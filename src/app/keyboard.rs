@@ -1,6 +1,7 @@
 //! Key presses and the actions they run.
 
 use super::*;
+use crate::keyboard_protocol::KeyInput;
 
 impl Session {
     pub(super) fn run_action(&mut self, action: Action, event_loop: &ActiveEventLoop) {
@@ -193,8 +194,9 @@ impl Session {
         // The active pane decides whether the key is a shortcut (run once, never
         // broadcast); otherwise every target types it in its own state.
         let active = self.workspace.active_pane_id();
+        let key_input = KeyInput::from_event(event, modifiers);
         for id in self.workspace.input_targets() {
-            let delivery = self.deliver_key(id, event, modifiers, action.is_some());
+            let delivery = self.deliver_key(id, &key_input, action.is_some());
             if delivery == Delivery::Shortcut
                 && Some(id) == active
                 && let Some(action) = action
@@ -445,20 +447,18 @@ impl Session {
     pub(super) fn deliver_key(
         &mut self,
         id: PaneId,
-        event: &KeyEvent,
-        modifiers: ModifiersState,
+        key_input: &KeyInput,
         is_shortcut: bool,
     ) -> Delivery {
         let Some(pane) = self.workspace.pane_mut(id) else {
             return Delivery::Shortcut;
         };
-        let rich = pane.rich_mode(modifiers);
+        let rich = pane.rich_mode(key_input.mods);
         let delivery = input::resolve_key(
-            &event.logical_key,
-            event.text.as_deref(),
-            modifiers,
+            key_input,
             rich,
             pane.mode(),
+            pane.modify_other_keys(),
             is_shortcut,
         );
         match &delivery {

@@ -549,7 +549,7 @@ mod tests {
             }
         }
 
-        /// A [`Term`] with `kitty_keyboard` on, as Graphene once its encoder is wired.
+        /// A [`Term`] with `kitty_keyboard` on, as Graphene configures it.
         struct KittyTerm {
             term: Term<Replies>,
             parser: Processor,

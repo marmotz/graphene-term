@@ -6,9 +6,6 @@
 //! sequences. [`encode`] picks the encoding from the pane's state: an active kitty
 //! flag first, then the modifyOtherKeys level, then the legacy encoding.
 
-// `encode` and `KeyInput` are wired to the keyboard path by issue #194.
-#![allow(dead_code)]
-
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU8, Ordering};
 
@@ -66,8 +63,9 @@ pub struct KeyInput {
 }
 
 impl KeyInput {
-    /// A press of `key` typing `text`, with no physical key: what the tests and the
-    /// legacy callers know of a key.
+    /// A press of `key` typing `text`, with no physical key: what the tests know of a
+    /// key.
+    #[cfg(test)]
     pub fn new(key: Key, text: Option<&str>, mods: ModifiersState) -> Self {
         let unmodified = match &key {
             Key::Character(c) => Key::Character(c.to_lowercase().into()),

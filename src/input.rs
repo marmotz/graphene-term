@@ -1,11 +1,10 @@
 //! Translation of keyboard input into PTY bytes and application actions.
 
 use alacritty_terminal::term::TermMode;
-use winit::keyboard::{Key, ModifiersState};
 
 use crate::i18n::{Direction, Msg};
 use crate::input_editor::{self, EditorCommand};
-use crate::keyboard_protocol;
+use crate::keyboard_protocol::{self, KeyInput};
 
 /// Actions handled by Graphene Term itself rather than forwarded to the shell.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -238,31 +237,31 @@ pub enum Delivery {
     },
 }
 
-/// How a pane with the rich flag `rich` and the terminal mode `mode` handles a key.
-/// `is_shortcut` tells whether the key is bound to an action. The order is the editor
-/// commands, then the shortcuts, then the input.
+/// How a pane with the rich flag `rich`, the terminal mode `mode` and the
+/// modifyOtherKeys level `modify_other_keys` handles a key. `is_shortcut` tells whether
+/// the key is bound to an action. The order is the editor commands, then the
+/// shortcuts, then the input, encoded by [`keyboard_protocol::encode`].
 pub fn resolve_key(
-    key: &Key,
-    text: Option<&str>,
-    mods: ModifiersState,
+    input: &KeyInput,
     rich: bool,
     mode: TermMode,
+    modify_other_keys: u8,
     is_shortcut: bool,
 ) -> Delivery {
-    if let Some(command) = input_editor::prompt_command(key, mods, rich) {
+    if let Some(command) = input_editor::prompt_command(&input.key, input.mods, rich) {
         return Delivery::Editor(command);
     }
     if is_shortcut {
         return Delivery::Shortcut;
     }
     let replacing = if rich {
-        input_editor::replacing_text(key, text, mods)
+        input_editor::replacing_text(&input.key, input.text.as_deref(), input.mods)
     } else {
         None
     };
     Delivery::Input {
         replacing,
-        bytes: keyboard_protocol::key_to_bytes(key, text, mods, mode),
+        bytes: keyboard_protocol::encode(input, mode, modify_other_keys),
     }
 }
 
@@ -280,7 +279,7 @@ pub fn paste_bytes(text: &str, mode: TermMode) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use winit::keyboard::NamedKey;
+    use winit::keyboard::{Key, ModifiersState, NamedKey};
 
     fn ch(s: &str) -> Key {
         Key::Character(s.into())
@@ -303,8 +302,17 @@ mod tests {
     }
 
     fn resolve(key: &Key, rich: bool, mode: TermMode, is_shortcut: bool) -> Delivery {
-        resolve_key(key, None, NONE, rich, mode, is_shortcut)
+        resolve_key(
+            &KeyInput::new(key.clone(), None, NONE),
+            rich,
+            mode,
+            0,
+            is_shortcut,
+        )
     }
+
+    /// The kitty "disambiguate escape codes" flag, as pushed by `CSI > 1 u`.
+    const KITTY: TermMode = TermMode::DISAMBIGUATE_ESC_CODES;
 
     #[test]
     fn a_shortcut_is_never_typed() {
@@ -319,13 +327,14 @@ mod tests {
     fn an_editor_command_wins_over_a_shortcut_at_the_prompt() {
         let key = named(NamedKey::Home);
         let mods = ModifiersState::SHIFT;
+        let input = KeyInput::new(key, None, mods);
         // Shift+Home is an editor command at the prompt, a shortcut elsewhere.
         assert!(matches!(
-            resolve_key(&key, None, mods, true, TermMode::empty(), true),
+            resolve_key(&input, true, TermMode::empty(), 0, true),
             Delivery::Editor(_)
         ));
         assert_eq!(
-            resolve_key(&key, None, mods, false, TermMode::empty(), true),
+            resolve_key(&input, false, TermMode::empty(), 0, true),
             Delivery::Shortcut
         );
     }
@@ -350,10 +359,47 @@ mod tests {
     }
 
     #[test]
+    fn a_shortcut_is_still_captured_in_a_kitty_mode() {
+        let key = named(NamedKey::ScrollLock);
+        assert_eq!(resolve(&key, false, KITTY, true), Delivery::Shortcut);
+        assert_eq!(
+            resolve(&key, false, TermMode::REPORT_ALL_KEYS_AS_ESC, true),
+            Delivery::Shortcut
+        );
+    }
+
+    #[test]
+    fn an_editor_command_is_still_run_in_a_kitty_mode() {
+        let input = KeyInput::new(named(NamedKey::Home), None, ModifiersState::SHIFT);
+        assert!(matches!(
+            resolve_key(&input, true, KITTY, 0, false),
+            Delivery::Editor(_)
+        ));
+    }
+
+    #[test]
+    fn each_pane_encodes_the_key_in_its_own_protocol() {
+        // Broadcast resolves the key once per pane, with that pane's state.
+        let input = KeyInput::new(ch("a"), Some("a"), ModifiersState::CONTROL);
+        let bytes = |mode, modify_other_keys| match resolve_key(
+            &input,
+            false,
+            mode,
+            modify_other_keys,
+            false,
+        ) {
+            Delivery::Input { bytes, .. } => bytes,
+            other => panic!("unexpected {other:?}"),
+        };
+        assert_eq!(bytes(TermMode::empty(), 0), Some(vec![0x01]));
+        assert_eq!(bytes(KITTY, 0), Some(b"\x1b[97;5u".to_vec()));
+        assert_eq!(bytes(TermMode::empty(), 2), Some(b"\x1b[27;5;97~".to_vec()));
+    }
+
+    #[test]
     fn typing_over_a_selection_is_only_offered_at_the_prompt() {
-        let key = ch("a");
-        let typed = |rich| match resolve_key(&key, Some("a"), NONE, rich, TermMode::empty(), false)
-        {
+        let input = KeyInput::new(ch("a"), Some("a"), NONE);
+        let typed = |rich| match resolve_key(&input, rich, TermMode::empty(), 0, false) {
             Delivery::Input { replacing, bytes } => (replacing, bytes),
             other => panic!("unexpected {other:?}"),
         };

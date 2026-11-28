@@ -906,8 +906,9 @@ mod tests {
         };
         let pty = tty::new(&options, size, 0).unwrap();
         let (tx, rx) = mpsc::channel();
+        // Graphene's own terminal settings, so the tests see what the app enables.
         let term = Arc::new(FairMutex::new(Term::new(
-            Config::default(),
+            crate::config::Config::default().term_config(),
             &TermSize::new(20, 5),
             Events(tx.clone()),
         )));
@@ -934,6 +935,8 @@ mod tests {
             let left = deadline.saturating_duration_since(Instant::now());
             match rx.recv_timeout(left).expect("child exit") {
                 Event::ChildExit(_) => break,
+                // The terminal's replies, written back by the app's event handler.
+                Event::PtyWrite(text) => sender.send(Msg::Input(Cow::Owned(text.into_bytes()))),
                 _ => continue,
             }
         }
@@ -963,6 +966,20 @@ mod tests {
             b"",
         );
         assert!(text.contains("got:E[>4;2m"), "{text:?}");
+    }
+
+    #[test]
+    fn real_pty_kitty_keyboard_query_gets_the_pushed_mode() {
+        // Each reply is 5 bytes, `ESC [ ? <flags> u`, printed with `ESC` as `E`: no
+        // flag first, then the "disambiguate escape codes" flag pushed by `CSI > 1 u`.
+        let text = run_in_pty(
+            "stty -icanon -echo; \
+             printf '\\033[?u'; a=$(dd bs=1 count=5 2>/dev/null); \
+             printf '\\033[>1u\\033[?u'; b=$(dd bs=1 count=5 2>/dev/null); \
+             printf 'got:%s%s' \"$a\" \"$b\" | tr '\\033' E; sleep 0.3",
+            b"",
+        );
+        assert!(text.contains("got:E[?0uE[?1u"), "{text:?}");
     }
 
     #[test]

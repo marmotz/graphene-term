@@ -297,6 +297,10 @@ impl Config {
             // Programs may set the clipboard, never read it: any output (a file shown,
             // a remote host) could otherwise exfiltrate it.
             osc52: Osc52::OnlyCopy,
+            // The kitty keyboard protocol: `alacritty_terminal` keeps the mode stack,
+            // answers `CSI ? u` and swaps it with the alternate screen; the keys are
+            // encoded by `keyboard_protocol`.
+            kitty_keyboard: true,
             ..Default::default()
         }
     }
@@ -1369,6 +1373,7 @@ autostart = true
         assert_eq!(term.default_cursor_style.shape, TermCursorShape::Underline);
         assert!(term.default_cursor_style.blinking);
         assert_eq!(term.osc52, Osc52::OnlyCopy);
+        assert!(term.kitty_keyboard);
     }
 
     #[test]

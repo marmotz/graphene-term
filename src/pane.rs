@@ -281,7 +281,6 @@ impl Pane {
     }
 
     /// The modifyOtherKeys level (0, 1 or 2) set by the program in this pane.
-    #[allow(dead_code, reason = "read by the key encoder, wired by issue #194")]
     pub fn modify_other_keys(&self) -> u8 {
         self.terminal.modify_other_keys()
     }

@@ -880,15 +880,20 @@ is reset with the glyph cache, and the frame is resolved again.
   tabs, panes, command palette). Letters are matched on the character typed, else on
   the physical key; `Alt+1..9` on the physical digit row. While an overlay is open,
   keys go to it only.
-- Otherwise `keyboard_protocol::key_to_bytes` encodes the key following xterm
-  conventions: modifier parameter `1 + shift + 2*alt + 4*ctrl`, application cursor
-  mode (`SS3`), Alt as ESC prefix, Ctrl+char control codes.
-- `keyboard_protocol::encode` (not yet on the keyboard path) takes a `KeyInput` (logical
-  key, key without modifiers, physical key, location, text, modifiers and locks, press,
-  repeat or release) and picks the encoding: an active kitty flag of `TermMode` first
+- Otherwise `Session::key_press` builds a `KeyInput` from the winit event (logical
+  key, key without modifiers, physical key, location, text, modifiers and locks, press
+  or repeat) and `input::resolve_key` runs, per input target, the editor commands, the
+  shortcuts, then `keyboard_protocol::encode` with that pane's `TermMode` and
+  modifyOtherKeys level, so a broadcast types each pane in its own protocol. `encode`
+  picks an active kitty flag of `TermMode` first
   (`CSI code[:shifted[:base]] ; mods[:event] [; text] u`, `CSI 1;mods X`,
   `CSI n;mods ~`, keypad, side modifiers and media keys in the 57344+ area), then the
-  modifyOtherKeys level (`CSI 27 ; mods ; code ~`), then the legacy encoding above.
+  modifyOtherKeys level (`CSI 27 ; mods ; code ~`), then the legacy xterm encoding
+  (`key_to_bytes`: modifier parameter `1 + shift + 2*alt + 4*ctrl`, application cursor
+  mode (`SS3`), Alt as ESC prefix, Ctrl+char control codes).
+- `Config::term_config` sets `kitty_keyboard: true`: `alacritty_terminal` keeps the
+  kitty mode stack (one per screen), answers `CSI ? u` and resets it on `ESC c`; the
+  keys are encoded by Graphene.
 - Any input scrolls the view back to the bottom.
 - Rich input editor (`input_editor`): active while the current block is at an editing
   prompt (`timeline::Current::editing`, set by the `prompt` signal, cleared when the
