@@ -160,13 +160,26 @@ When the shell of a pane exits (`exit`, `Ctrl+D`), the pane closes; when the las
 of the window closes, Graphene quits.
 
 The programs of the panes run in a background Graphene process, started with the first
-window, rather than in the window itself; closing the window still stops them.
+window, rather than in the window itself. Closing the window while one of them runs
+asks what to do with them:
 
-If the window crashes, its programs keep running. The next launch of Graphene opens it
-again as it was: its size, tabs, panes, tab names and folded blocks, and in each pane
+- **Keep in background** (the default, `Enter`): the window closes, its programs go on.
+- **Stop all**: the window closes and its programs stop.
+- **Cancel** (`Escape`): the window stays open.
+
+Check **Don't ask again** (or press `Space`) to make the answer the
+[`window.on_close`](configuration.md#window) setting: the next windows then do it
+without asking. Set it back to `"ask"` in the settings tab to get the dialog again.
+When only shells are running, the window closes and they stop, whatever the setting.
+Closing a pane or a tab always stops its programs. The quick terminal always stops
+them too, since it starts over.
+
+If the window crashes, or was closed keeping its programs, they keep running. The next
+launch of Graphene opens it again as it was: its size, tabs, panes, tab names and folded blocks, and in each pane
 its screen, scrollback and command blocks, with its program still running. Full-screen
 programs (an editor, `htop`) draw their screen again. Each window that crashed opens in
-a window of its own, and a pane whose program ended meanwhile is left out. The saved
+a window of its own, and a pane whose program ended meanwhile is left out. Kept programs
+live as long as your desktop session. The saved
 session (`window.restore_session`) is then not restored. A launch with `-e` always opens
 a new window.
 

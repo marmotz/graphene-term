@@ -45,7 +45,7 @@ Réalisé ([src/mux/client.rs](../../../src/mux/client.rs), [src/terminal.rs](..
 - Une connexion par fenêtre (`terminal::Host`, choisi une fois dans `spawn_workspace`), partagée par ses panes, avec un seul thread lecteur qui répartit les trames par pane.
 - Sans `-e`, la fenêtre nomme elle-même le shell de l'utilisateur (`$SHELL`, sinon la base des mots de passe, sinon `/bin/sh`, via `login` sous macOS) et envoie tout son environnement, sans `XDG_ACTIVATION_TOKEN` ni `DESKTOP_STARTUP_ID`.
 - Le répertoire courant des titres est lu en arrière-plan et gardé 250 ms ; les nouveaux panes et la fermeture attendent la réponse du serveur, 500 ms au plus.
-- En attendant #209, la fermeture de la fenêtre envoie `CloseWindow` : les programmes s'arrêtent comme avant. Un serveur plus ancien est utilisé tel quel en attendant la passation (#210).
+- La fermeture de la fenêtre envoie `Detach` si l'utilisateur a gardé ses programmes, `CloseWindow` sinon (#209). Un serveur plus ancien est utilisé tel quel en attendant la passation (#210).
 
 ## Serveur
 
@@ -111,6 +111,8 @@ Réalisé ([src/mux/client.rs](../../../src/mux/client.rs), [src/terminal.rs](..
   - Si la case est cochée, le choix est écrit dans `config.toml` via `config_edit` (`toml_edit`).
   - Avec `keep` ou `stop`, la fenêtre agit sans dialogue.
 - Fermer un pane ou un onglet ne change pas : il n'y a pas d'option "garder", et `ClosePane` arrête son programme.
+- Le dialogue n'offre de garder les programmes que si la fenêtre les fait tourner sur le serveur et n'est pas le quick terminal (qui repart de zéro). Ailleurs, il garde Annuler / Fermer, et `on_close = "keep"` y demande quand même ; `stop` agit sans dialogue partout.
+- `Entrée` donne « Garder en arrière-plan », `Espace` coche la case. Les `ClosePane` envoyés par les panes détruits après `Detach` sont ignorés par le serveur, la fenêtre n'étant plus celle du client.
 - **Plantage** : il n'y a pas de dialogue. Le socket se ferme et le serveur détache la fenêtre. Ce comportement ne dépend pas de `on_close` (décision produit).
 
 ## Lancement et rattachement

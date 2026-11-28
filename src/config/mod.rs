@@ -99,6 +99,7 @@ impl Default for Config {
                 background_opacity: 1.0,
                 progress: true,
                 restore_session: false,
+                on_close: OnClose::Ask,
             },
             scrollback_lines: 10_000,
             cursor: CursorConfig {
@@ -511,6 +512,7 @@ padding = 4
 background_opacity = 0.8
 progress = false
 restore_session = true
+on_close = "keep"
 
 [scrollback]
 lines = 5000
@@ -577,6 +579,7 @@ autostart = true
                     background_opacity: 0.8,
                     progress: false,
                     restore_session: true,
+                    on_close: OnClose::Keep,
                 },
                 scrollback_lines: 5000,
                 cursor: CursorConfig {
@@ -985,6 +988,27 @@ autostart = true
             assert!(errors.is_empty());
             assert_eq!(config.window.startup_mode, mode);
         }
+    }
+
+    #[test]
+    fn on_close_is_read() {
+        for (name, choice) in OnClose::VALUES {
+            let text = format!("[window]\non_close = \"{name}\"\n");
+            let (config, errors) = parse(&text);
+            assert!(errors.is_empty(), "{errors:?}");
+            assert_eq!(config.window.on_close, choice);
+        }
+        assert_eq!(Config::default().window.on_close, OnClose::Ask);
+    }
+
+    #[test]
+    fn unknown_on_close_keeps_the_previous_value() {
+        let mut previous = Config::default();
+        previous.window.on_close = OnClose::Stop;
+        let text = "[window]\non_close = \"never\"\n";
+        let (config, errors) = Config::parse(text, &previous, &file());
+        assert_eq!(config.window.on_close, OnClose::Stop);
+        assert_eq!(errors.len(), 1);
     }
 
     #[test]

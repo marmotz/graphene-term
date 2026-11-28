@@ -43,9 +43,10 @@ décommenter la ligne ci-dessous.
   [diffusion](docs/fr/tabs-and-panes.md#diffusion).
 - **Restauration de session** : onglets, disposition des panneaux, répertoires et tailles
   de police reviennent au lancement suivant : [configuration](docs/fr/configuration.md#window).
-- **Des programmes qui survivent à un plantage** : ils tournent dans un processus
-  d'arrière-plan, et le lancement suivant rouvre la fenêtre avec ses écrans, son
-  historique et ses blocs de commande :
+- **Des programmes qui survivent à la fenêtre** : ils tournent dans un processus
+  d'arrière-plan. Que la fenêtre soit fermée en les gardant ou qu'elle plante, le
+  lancement suivant la rouvre avec ses écrans, son historique et ses blocs de
+  commande :
   [onglets et panneaux](docs/fr/tabs-and-panes.md#fermeture-et-confirmation).
 - **Taille de police par panneau**, avec `Ctrl+=` / `Ctrl+-` ou `Ctrl` + molette :
   [raccourcis clavier](docs/fr/keybindings.md#défilement-et-taille-de-police).
@@ -112,7 +113,7 @@ machine de test et la façon de les reproduire sont dans
 | Déplacer les panneaux à la souris                                                           | ✅             | ❌               | ✅           | ❌               | ✅               | ❌                    |
 | Zoom sur un panneau                                                                         | ✅             | ❌               | ✅           | ✅               | ✅               | ❌                    |
 | Palette de commandes (recherche approximative)                                              | ✅             | ❌               | ✅           | ✅               | ❌               | ❌                    |
-| Programmes qui survivent à un plantage de la fenêtre                                        | ✅             | ❌               | ❌           | ⚠️¹⁰             | ❌               | ❌                    |
+| Programmes qui survivent à la fermeture ou au plantage de la fenêtre                        | ✅             | ❌               | ❌           | ⚠️¹⁰             | ❌               | ❌                    |
 | **Interaction**                                                                             |                |                  |              |                  |                  |                       |
 | Liens cliquables (OSC 8 et URL détectées)                                                   | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |
 | Sélection rectangulaire                                                                     | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |

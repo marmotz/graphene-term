@@ -170,15 +170,28 @@ Quand le shell d'un panneau se termine (`exit`, `Ctrl+D`), le panneau se ferme ;
 le dernier panneau de la fenêtre se ferme, Graphene quitte.
 
 Les programmes des panneaux tournent dans un processus Graphene d'arrière-plan, lancé
-avec la première fenêtre, plutôt que dans la fenêtre elle-même ; fermer la fenêtre les
-arrête toujours.
+avec la première fenêtre, plutôt que dans la fenêtre elle-même. Fermer la fenêtre
+pendant que l'un d'eux tourne demande quoi en faire :
 
-Si la fenêtre plante, ses programmes continuent de tourner. Le lancement suivant de
-Graphene la rouvre telle qu'elle était : sa taille, ses onglets, ses panneaux, les noms
+- **Garder en arrière-plan** (par défaut, `Entrée`) : la fenêtre se ferme, ses programmes
+  continuent.
+- **Tout arrêter** : la fenêtre se ferme et ses programmes s'arrêtent.
+- **Annuler** (`Échap`) : la fenêtre reste ouverte.
+
+Cochez **Ne plus demander** (ou appuyez sur `Espace`) pour faire de la réponse le
+réglage [`window.on_close`](configuration.md#window) : les fenêtres suivantes
+l'appliquent alors sans demander. Remettez-le à `"ask"` dans l'onglet des réglages pour
+retrouver le dialogue. Quand seuls des shells tournent, la fenêtre se ferme et ils
+s'arrêtent, quel que soit le réglage. Fermer un panneau ou un onglet arrête toujours ses
+programmes. Le quick terminal les arrête toujours aussi, puisqu'il repart de zéro.
+
+Si la fenêtre plante, ou a été fermée en gardant ses programmes, ils continuent de
+tourner. Le lancement suivant de Graphene la rouvre telle qu'elle était : sa taille, ses onglets, ses panneaux, les noms
 des onglets et les blocs repliés, et dans chaque panneau son écran, son historique et
 ses blocs de commande, avec son programme toujours en cours. Les programmes plein écran
 (un éditeur, `htop`) redessinent leur écran. Chaque fenêtre qui a planté s'ouvre dans sa
 propre fenêtre, et un panneau dont le programme s'est terminé entre-temps est retiré.
+Les programmes gardés vivent aussi longtemps que votre session de bureau.
 La session sauvegardée (`window.restore_session`) n'est alors pas restaurée. Un
 lancement avec `-e` ouvre toujours une nouvelle fenêtre.
 

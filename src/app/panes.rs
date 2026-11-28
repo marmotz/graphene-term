@@ -174,14 +174,24 @@ impl Session {
                     .and_then(|pane| pane.terminal.foreground_program())
             })
             .collect();
-        match ConfirmClose::request(target.clone(), programs) {
-            Some(confirm) => {
+        // The quick terminal starts over when it closes: its programs never go on.
+        let background = target == Target::Window && !self.quick && !self.host.is_local();
+        match CloseRequest::new(target.clone(), programs, self.on_close, background) {
+            CloseRequest::Ask(confirm) => {
                 self.overlay = Some(Overlay::Confirm(confirm));
                 self.window.request_redraw();
                 self.update_pointer();
             }
-            None => self.close(&target, event_loop),
+            CloseRequest::Now(Answer::Keep) => self.close_keeping(event_loop),
+            CloseRequest::Now(_) => self.close(&target, event_loop),
         }
+    }
+
+    /// Closes the window, its programs left running on the server for the next window
+    /// to take back (see [`App::exiting`]).
+    pub(super) fn close_keeping(&mut self, event_loop: &ActiveEventLoop) {
+        self.keep_programs = true;
+        self.end_window(event_loop);
     }
 
     /// Closes `target` without asking: the window, or each of its panes still open;

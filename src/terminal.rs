@@ -264,6 +264,14 @@ impl Host {
             connection.close_window();
         }
     }
+
+    /// The window closes with its programs left running: the server keeps them for a
+    /// later window to take back. Locally they stop with the process.
+    pub fn detach(&self) {
+        if let Self::Remote(connection) = self {
+            connection.detach();
+        }
+    }
 }
 
 /// The detached window to take back out of `detached` (most recent first), and the

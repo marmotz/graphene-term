@@ -440,11 +440,20 @@ Renderer::render(pane frames, interface rects)
 - When the shell of a pane exits, the pane closes, without confirmation; the last pane
   closes its tab, the last tab closes the window.
 - Closing a pane (`ClosePane`), a tab (close button, middle click) or the window
-  (`CloseRequested`) goes through `Session::request_close`: when a targeted pane runs a
-  program other than its shell in the foreground (`Terminal::foreground_program`), a
-  `chrome::dialog::ConfirmClose` opens as the session overlay instead. While it is open
-  it takes every key (`Enter` closes, `Escape` cancels) and every mouse press (its
-  buttons); the wheel is ignored.
+  (`CloseRequested`) goes through `Session::request_close`, which asks
+  `chrome::dialog::CloseRequest::new` what to do from the foreground program of each
+  targeted pane (`Terminal::foreground_program`), `window.on_close` (`Session::on_close`)
+  and whether the window's programs can go on in the background (a remote host, not the
+  quick terminal). Without a program running it closes at once and stops everything. A
+  pane or a tab, or a window that cannot keep its programs, opens the Cancel / Close
+  `ConfirmClose` (unless `on_close = "stop"` for the window). A window that can keep them
+  follows `on_close`: `keep` and `stop` act at once, `ask` opens the dialog with
+  Cancel / Stop all / Keep in background and the "Don't ask again" box
+  (`ConfirmClose::background`). While it is open it takes every key (`Enter` gives the
+  default answer, `Keep` when offered, `Escape` cancels, `Space` toggles the box) and
+  every mouse press (its buttons and its box); the wheel is ignored. A checked box writes
+  the answer as `window.on_close` with `config_edit` (`overlays::write_on_close`).
+  `Answer::Keep` sets `Session::keep_programs` then ends the window.
 - The PTY thread (`src/pty.rs`) is Graphene's own, with the structure of alacritty's
   `EventLoop`: one `polling::Poller` for the PTY, the child exit and the channel;
   `Msg::{Input, Resize, Shutdown}` sent through `pty::Sender` (mpsc + `poller.notify()`);
@@ -1197,8 +1206,11 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
   `QueryCwd` and wait 500 ms at most for the answer. Titles read `title_dir` instead:
   the last answer, cached for 250 ms, asked again in the background, the pane woken up
   when it changes.
-- **Window end**: `App::exiting` sends `CloseWindow`, so closing the window still stops
-  its programs; a crash closes the socket and the server detaches the window.
+- **Window end**: `App::exiting` sends `Detach` when the window was closed keeping its
+  programs (`Session::keep_programs`, `Host::detach`), `CloseWindow` otherwise; the
+  `ClosePane` of the panes dropped afterwards are ignored by the server, the window no
+  longer being the client's. A crash closes the socket and the server detaches the
+  window, whatever `on_close`.
 - **Offsets and trim**: `OutputReader::parse` parses its bytes in pieces that each end
   with a string terminator (`BEL`, or the `\` of `ESC \`, the `ESC` possibly ending the
   previous read), and tells the timeline the offset of the end of each piece

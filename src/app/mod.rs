@@ -50,7 +50,7 @@ use crate::chrome::command_palette::{
 use crate::chrome::context_menu::{
     self, BlockState, Command as MenuCommand, ContextMenu, MenuContext, MenuHit, MenuLayout,
 };
-use crate::chrome::dialog::{self, Answer, ConfirmClose, DialogHit, DialogLayout, Target};
+use crate::chrome::dialog::{Answer, CloseRequest, ConfirmClose, DialogHit, DialogLayout, Target};
 use crate::chrome::pane_bar::{self, PaneBarAction, PaneBarHit, PaneBarLayout};
 use crate::chrome::rename_tab::{RenameOutcome, RenameTab, RenameTabLayout};
 use crate::chrome::search_bar::{SearchBarHit, SearchBarLayout};
@@ -60,7 +60,7 @@ use crate::chrome::tooltip::TooltipLayout;
 use crate::clipboard::{self, Content};
 use crate::config::{
     self, Config, ConfigError, FontConfig, MAX_FONT_SIZE, MIN_FONT_SIZE, NotificationsConfig,
-    StartupMode, ThemeConfig, WindowConfig,
+    OnClose, StartupMode, ThemeConfig, WindowConfig,
 };
 use crate::config_edit::{self, ConfigEdit};
 use crate::cursor_blink::CursorBlink;
@@ -345,6 +345,11 @@ struct Session {
     ime_area: Option<ime::CursorArea>,
     /// Keeps the layout of the window on the multiplexing server.
     layout_sync: attach::LayoutSync,
+    /// `window.on_close`: what closing the window does to its running programs.
+    on_close: OnClose,
+    /// The window closes with its programs left running on the server: it detaches
+    /// instead of closing them.
+    keep_programs: bool,
 }
 
 impl Session {}

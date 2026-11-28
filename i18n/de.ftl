@@ -112,6 +112,7 @@ settings-field = { $field ->
     [background-opacity] Deckkraft des Hintergrunds
     [window-progress] Fortschritt der Programme anzeigen
     [restore-session] Sitzung beim Start wiederherstellen
+    [on-close] Beim Schließen eines Fensters
     [scrollback-lines] Behaltene Zeilen
     [cursor-shape] Form
     [cursor-blinking] Blinken
@@ -254,6 +255,9 @@ programs-running = { $count ->
 }
 close = Schließen
 cancel = Abbrechen
+keep-in-background = Im Hintergrund behalten
+stop-all = Alle beenden
+dont-ask-again = Nicht mehr fragen
 
 ## Update banner
 
@@ -348,6 +352,11 @@ choice-startup-mode = { $mode ->
    *[default] Konfigurierte Größe
     [maximized] Maximiert
     [remember] Größe des letzten Fensters
+}
+choice-on-close = { $choice ->
+   *[ask] Fragen
+    [keep] Programme im Hintergrund behalten
+    [stop] Programme beenden
 }
 choice-update-interval = { $interval ->
    *[auto] Automatisch

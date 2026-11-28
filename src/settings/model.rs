@@ -11,8 +11,8 @@ use crate::appearance::Appearance;
 use crate::config::{
     self, Config, ConfigError, ConfigErrorKind, CursorShape, Language, MAX_FONT_SIZE,
     MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES, MIN_FONT_SIZE,
-    MIN_QUICK_TERMINAL_SIZE, QuickTerminalEdge, QuickTerminalScreen, StartupMode, TabPosition,
-    UpdateInterval,
+    MIN_QUICK_TERMINAL_SIZE, OnClose, QuickTerminalEdge, QuickTerminalScreen, StartupMode,
+    TabPosition, UpdateInterval,
 };
 use crate::i18n::{
     self, ChoiceMsg, Lang, Msg, SettingsField as Field, SettingsSection as Section, UiText,
@@ -169,6 +169,7 @@ pub fn section_fields(section: Section) -> &'static [Field] {
             Field::BackgroundOpacity,
             Field::WindowProgress,
             Field::RestoreSession,
+            Field::OnClose,
         ],
         Section::Scrollback => &[Field::ScrollbackLines],
         Section::Cursor => &[Field::CursorShape, Field::CursorBlinking],
@@ -218,6 +219,7 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
         Field::BackgroundOpacity => &["window", "background_opacity"],
         Field::WindowProgress => &["window", "progress"],
         Field::RestoreSession => &["window", "restore_session"],
+        Field::OnClose => &["window", "on_close"],
         Field::ScrollbackLines => &["scrollback", "lines"],
         Field::CursorShape => &["cursor", "shape"],
         Field::CursorBlinking => &["cursor", "blinking"],
@@ -260,6 +262,7 @@ pub fn widget(field: Field) -> Widget {
         Field::Language
         | Field::FontFamily
         | Field::StartupMode
+        | Field::OnClose
         | Field::CursorShape
         | Field::TabPosition
         | Field::ThemeName
@@ -698,6 +701,7 @@ impl SettingsModel {
             Field::BackgroundOpacity => Value::Float(f64::from(c.window.background_opacity)),
             Field::WindowProgress => Value::Bool(c.window.progress),
             Field::RestoreSession => Value::Bool(c.window.restore_session),
+            Field::OnClose => text(name_of(&OnClose::VALUES, c.window.on_close)),
             Field::ScrollbackLines => Value::Integer(c.scrollback_lines as i64),
             Field::CursorShape => text(name_of(&CursorShape::VALUES, c.cursor.shape)),
             Field::CursorBlinking => Value::Bool(c.cursor.blinking),
@@ -783,6 +787,7 @@ impl SettingsModel {
                 choices
             }
             Field::StartupMode => names(&StartupMode::VALUES),
+            Field::OnClose => names(&OnClose::VALUES),
             Field::CursorShape => names(&CursorShape::VALUES),
             Field::TabPosition => names(&TabPosition::VALUES),
             Field::ThemeName | Field::ThemeLight | Field::ThemeDark => named(&self.theme_choices),
@@ -1126,6 +1131,7 @@ height = 700
 padding = 4.0
 background_opacity = 0.9
 progress = false
+on_close = "keep"
 [scrollback]
 lines = 500
 [cursor]
@@ -1154,6 +1160,7 @@ bell = true
             (Field::FontFamily, "Fira Code"),
             (Field::FontSize, "16.5"),
             (Field::StartupMode, "maximized"),
+            (Field::OnClose, "keep"),
             (Field::WindowWidth, "1,200"),
             (Field::WindowHeight, "700"),
             (Field::Padding, "4"),
@@ -1190,6 +1197,7 @@ bell = true
         assert!(m.on(Field::UpdatesCheck));
         assert!(m.on(Field::WindowProgress));
         assert!(!m.on(Field::RestoreSession));
+        assert_eq!(m.text(Field::OnClose), "ask");
         assert!(m.on(Field::KeyboardIme));
         assert!(m.on(Field::NotificationsProgram));
         assert!(m.on(Field::NotificationsCommandFinished));
@@ -1902,6 +1910,7 @@ bell = true
             Some("gone")
         );
         assert_eq!(values(Field::CursorShape), ["block", "beam", "underline"]);
+        assert_eq!(values(Field::OnClose), ["ask", "keep", "stop"]);
         assert_eq!(
             values(Field::Language),
             ["auto", "en-US", "en-GB", "fr", "fr-CA", "es", "de", "it"]
@@ -1933,6 +1942,7 @@ bell = true
         for field in [
             Field::Language,
             Field::StartupMode,
+            Field::OnClose,
             Field::TabPosition,
             Field::UpdatesInterval,
             Field::QuickTerminalEdge,

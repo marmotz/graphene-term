@@ -363,6 +363,8 @@ impl App {
             ime: Composition::default(),
             ime_area: None,
             layout_sync: LayoutSync::default(),
+            on_close: self.config.window.on_close,
+            keep_programs: false,
         };
         if restored.is_some() {
             // The restored panes were all given the size of a single pane.
@@ -661,10 +663,15 @@ impl ApplicationHandler<UserEvent> for App {
     }
 
     fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
-        // The window closes for good: its programs stop, as they would in it. A crash
-        // never gets here, and leaves them running in the server.
+        // The window closes: its programs stop, as they would in it, unless the user
+        // kept them in the background. A crash never gets here, and leaves them running
+        // in the server.
         if let Some(session) = &self.session {
-            session.host.close_window();
+            if session.keep_programs {
+                session.host.detach();
+            } else {
+                session.host.close_window();
+            }
         }
         if let Some(session) = &self.session
             && !session.sized_by_grid
@@ -1328,6 +1335,7 @@ mod tests {
             background_opacity: 1.0,
             progress: true,
             restore_session: false,
+            on_close: crate::config::OnClose::Ask,
         }
     }
 

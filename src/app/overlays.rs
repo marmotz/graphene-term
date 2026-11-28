@@ -20,15 +20,43 @@ impl Session {
         ))
     }
 
-    /// Applies the user's `answer` to the open dialog and closes it.
+    /// Applies the user's `answer` to the open dialog and closes it. With "Don't ask
+    /// again" checked, the answer becomes `window.on_close` in the configuration file.
     pub(super) fn answer_dialog(&mut self, answer: Answer, event_loop: &ActiveEventLoop) {
         let Some(Overlay::Confirm(confirm)) = self.overlay.take() else {
             return;
         };
         self.window.request_redraw();
         self.update_pointer();
-        if answer == Answer::Close {
-            self.close(&confirm.target, event_loop);
+        if let Some(choice) = confirm.remembered(answer) {
+            self.remember_on_close(choice);
+        }
+        match answer {
+            Answer::Keep => self.close_keeping(event_loop),
+            Answer::Stop => self.close(&confirm.target, event_loop),
+            Answer::Cancel => {}
+        }
+    }
+
+    /// Checks or unchecks "Don't ask again" in the open dialog.
+    pub(super) fn toggle_dont_ask(&mut self) {
+        if let Some(Overlay::Confirm(confirm)) = &mut self.overlay {
+            confirm.toggle_dont_ask();
+            self.window.request_redraw();
+        }
+    }
+
+    /// Makes `choice` the `window.on_close` setting, at once for this window and in the
+    /// configuration file for the next ones. A failed write shows in the config banner.
+    fn remember_on_close(&mut self, choice: OnClose) {
+        self.on_close = choice;
+        let Some(file) = config::config_file() else {
+            let error = ConfigError::read(PathBuf::from("config.toml"), ConfigMsg::NoConfigDir);
+            self.show_config_error(error);
+            return;
+        };
+        if let Err(error) = write_on_close(&file, choice) {
+            self.show_config_error(error);
         }
     }
 
@@ -451,11 +479,12 @@ impl Session {
             return;
         }
         if !matches!(self.overlay, Some(Overlay::Palette(_))) {
-            if button == mouse::Button::Left
-                && let Some(DialogHit::Button(answer)) =
-                    self.dialog_layout().and_then(|layout| layout.hit(x, y))
-            {
-                self.answer_dialog(answer, event_loop);
+            if button == mouse::Button::Left {
+                match self.dialog_layout().and_then(|layout| layout.hit(x, y)) {
+                    Some(DialogHit::Button(answer)) => self.answer_dialog(answer, event_loop),
+                    Some(DialogHit::DontAsk) => self.toggle_dont_ask(),
+                    Some(DialogHit::Box) | None => {}
+                }
             }
             return;
         }
@@ -510,5 +539,69 @@ impl Session {
             }
             _ => {}
         }
+    }
+}
+
+/// Writes `choice` as `window.on_close` in the configuration `file`, keeping the rest
+/// of it as it is.
+pub(super) fn write_on_close(file: &std::path::Path, choice: OnClose) -> Result<(), ConfigError> {
+    let name = OnClose::VALUES
+        .iter()
+        .find(|(_, value)| *value == choice)
+        .map(|(name, _)| *name)
+        .expect("every choice has a name");
+    config_edit::write(
+        file,
+        config_edit::default_file_text,
+        |edit: &mut ConfigEdit| edit.set(&["window", "on_close"], name),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("graphene-on-close-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn the_remembered_close_answer_is_written_to_the_configuration() {
+        let dir = temp_dir("write");
+        let file = dir.join("config.toml");
+        std::fs::write(&file, "# mine\n[window]\nwidth = 700\n").unwrap();
+        write_on_close(&file, OnClose::Keep).unwrap();
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(
+            text.starts_with("# mine\n[window]\nwidth = 700\n"),
+            "{text}"
+        );
+        let (config, errors) = Config::parse(&text, &Config::default(), &file);
+        assert!(errors.is_empty(), "{errors:?}");
+        assert_eq!(config.window.on_close, OnClose::Keep);
+        assert_eq!(config.window.width, 700);
+
+        write_on_close(&file, OnClose::Stop).unwrap();
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert_eq!(text.matches("on_close").count(), 1, "{text}");
+        let (config, _) = Config::parse(&text, &Config::default(), &file);
+        assert_eq!(config.window.on_close, OnClose::Stop);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_missing_configuration_starts_from_the_default_file() {
+        let dir = temp_dir("missing");
+        let file = dir.join("config.toml");
+        write_on_close(&file, OnClose::Stop).unwrap();
+        let text = std::fs::read_to_string(&file).unwrap();
+        let (config, errors) = Config::parse(&text, &Config::default(), &file);
+        assert!(errors.is_empty(), "{errors:?}");
+        assert_eq!(config.window.on_close, OnClose::Stop);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

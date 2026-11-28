@@ -391,6 +391,40 @@ fn a_client_that_disappears_without_detaching_leaves_its_window_detached() {
 }
 
 #[test]
+fn a_window_kept_in_the_background_survives_the_close_of_its_panes() {
+    // A window closed with "Keep in background" detaches, then its panes are dropped,
+    // each sending `ClosePane`: the server keeps them, the window no longer being its.
+    let server = Server::start();
+    let mut client = server.connect();
+    let window = client.create_window();
+    let pane = client.spawn(window, "sh", &["-c", "echo pid=$$; exec sleep 60"]);
+    client.wait_output("pid=");
+    client.settle(Duration::from_millis(100));
+    let pid = printed_pid(&client.output);
+    client.send(ClientMessage::Detach);
+    client.send(ClientMessage::ClosePane { pane });
+    client.send(ClientMessage::CloseWindow);
+    drop(client);
+
+    let mut next = server.connect();
+    next.send(ClientMessage::ListDetached);
+    match next.recv_control() {
+        ServerMessage::Windows { windows } => {
+            assert_eq!(windows.len(), 1);
+            assert_eq!(
+                (windows[0].id, windows[0].panes.clone()),
+                (window, vec![pane])
+            );
+        }
+        other => panic!("expected Windows, got {other:?}"),
+    }
+    // SAFETY: signal 0 only checks that the process exists.
+    assert_eq!(unsafe { libc::kill(pid, 0) }, 0, "the kept program stopped");
+    // SAFETY: stops the kept program, which the server would keep for the session.
+    unsafe { libc::kill(pid, libc::SIGKILL) };
+}
+
+#[test]
 fn closing_the_window_stops_its_programs_and_then_the_server() {
     let mut server = Server::start();
     let mut client = server.connect();

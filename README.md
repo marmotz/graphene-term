@@ -40,8 +40,9 @@ uncomment the line below.
   [broadcast](docs/en/tabs-and-panes.md#broadcast).
 - **Session restore**: tabs, pane layout, directories and font sizes come back at the
   next launch: [configuration](docs/en/configuration.md#window).
-- **Programs that survive a crash**: they run in a background process, and the next
-  launch opens the window again with its screens, scrollback and command blocks:
+- **Programs that outlive the window**: they run in a background process. Close the
+  window keeping them in the background, or let it crash, and the next launch opens it
+  again with its screens, scrollback and command blocks:
   [tabs and panes](docs/en/tabs-and-panes.md#closing-and-confirmation).
 - **Per-pane font size**, zoomed with `Ctrl+=` / `Ctrl+-` or `Ctrl` + mouse wheel:
   [keyboard shortcuts](docs/en/keybindings.md#scrolling-and-font-size).
@@ -102,7 +103,7 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 | Drag panes to rearrange | ✅ | ❌ | ✅ | ❌ | ✅ | ❌ |
 | Zoom a pane | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ |
 | Command palette (fuzzy) | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
-| Programs survive a window crash | ✅ | ❌ | ❌ | ⚠️¹⁰ | ❌ | ❌ |
+| Programs survive closing or a crash of the window | ✅ | ❌ | ❌ | ⚠️¹⁰ | ❌ | ❌ |
 | **Interaction** | | | | | | |
 | Clickable links (OSC 8 and detected URLs) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Rectangular selection | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |

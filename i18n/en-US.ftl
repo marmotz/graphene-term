@@ -114,6 +114,7 @@ settings-field = { $field ->
     [background-opacity] Background opacity
     [window-progress] Show program progress
     [restore-session] Restore the session at launch
+    [on-close] When a window closes
     [scrollback-lines] Lines kept
     [cursor-shape] Shape
     [cursor-blinking] Blinking
@@ -261,6 +262,10 @@ programs-running = { $count ->
 }
 close = Close
 cancel = Cancel
+keep-in-background = Keep in background
+stop-all = Stop all
+# Check box of the close dialog: its answer becomes the window.on_close setting.
+dont-ask-again = Don't ask again
 
 ## Update banner
 
@@ -368,6 +373,11 @@ choice-startup-mode = { $mode ->
    *[default] Configured size
     [maximized] Maximized
     [remember] Size of the last window
+}
+choice-on-close = { $choice ->
+   *[ask] Ask
+    [keep] Keep the programs in the background
+    [stop] Stop the programs
 }
 choice-update-interval = { $interval ->
    *[auto] Automatic
