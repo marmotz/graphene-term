@@ -9,6 +9,7 @@ with their current shortcut. The same shortcuts are used on Linux and macOS (wit
 
 - [Default shortcuts](#default-shortcuts)
 - [Changing shortcuts](#changing-shortcuts)
+- [Keyboard protocols](#keyboard-protocols)
 - [Action names](#action-names)
 
 Shortcuts that only work while editing the command line are on the
@@ -155,6 +156,37 @@ Rules:
 - `Alt` + a digit matches the digit row on any keyboard layout.
 - On a keyboard layout without Latin letters (Cyrillic, Greek...), a letter shortcut
   matches the key where that letter is on a US keyboard.
+
+## Keyboard protocols
+
+Some programs ask the terminal for a richer keyboard encoding, which tells apart keys
+that the classic encoding mixes up (`Tab` and `Ctrl+I`, `Enter` and `Ctrl+M`,
+`Escape` and `Ctrl+[`, `Ctrl+Shift` + a letter) and can report key releases. Graphene
+supports both protocols in use:
+
+- the **kitty keyboard protocol**, with all its options, asked for by Neovim, Helix,
+  Kakoune and fish 4;
+- xterm's **modifyOtherKeys**, levels 1 and 2, asked for by Vim and Emacs.
+
+There is nothing to set: a protocol is on only while the program that asked for it
+runs, and the other programs get the classic encoding. When a program turns both on,
+the kitty protocol wins. With [broadcast](tabs-and-panes.md#broadcast), each pane gets
+the key in the protocol its own program asked for.
+
+What Graphene keeps for itself:
+
+- **Graphene shortcuts** stay Graphene's, even in a program that turned a protocol on.
+  To give a key to the program, remove the shortcut with `"none"` (see
+  [Changing shortcuts](#changing-shortcuts)).
+- **At the prompt**, the [input editor](input-editor.md) keeps its keys even when the
+  shell (fish 4) turned the kitty protocol on. Only the keys it passes on to the shell
+  are encoded in the protocol.
+- **Key releases** are sent only to a program that asked for them, and only for keys
+  whose press went to that program, to the pane that got the press. A key taken by
+  Graphene sends no release, and neither does a key still held when the window loses
+  the keyboard.
+
+The state of `Caps Lock` and `Num Lock` is not reported to programs.
 
 ## Action names
 

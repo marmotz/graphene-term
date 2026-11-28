@@ -24,6 +24,7 @@ mod ime;
 mod input;
 mod input_editor;
 mod keybindings;
+mod keyboard_protocol;
 mod layout;
 mod links;
 mod mouse;
@@ -130,7 +131,7 @@ pub mod bench {
     pub use crate::frame_cache::FrameCache;
     pub use crate::layout::{CellSize, GridLayout, Rect};
     pub use crate::palette::Palette;
-    pub use crate::pty::process;
+    pub use crate::pty::{Keyboard, process};
     pub use crate::renderer::scene;
     pub use crate::renderer::{FontOptions, GlyphKey, Glyphs, GridSize, Headless, pack_argb32};
     pub use crate::search::{Query, Searcher};

@@ -17,6 +17,7 @@ use alacritty_terminal::tty;
 use winit::event_loop::EventLoopProxy;
 
 use crate::graphics::ImageStore;
+use crate::keyboard_protocol::ModifyOtherKeys;
 use crate::process;
 use crate::pty::{self, Msg, PtyLoop};
 use crate::shell_integration;
@@ -137,6 +138,8 @@ pub struct Terminal {
     pub timeline: Arc<Mutex<Timeline>>,
     /// The images shown by the grids. Lock order: `term`, `timeline`, then `images`.
     pub images: Arc<Mutex<ImageStore>>,
+    /// The modifyOtherKeys level set by the program, kept up to date by the PTY thread.
+    modify_other_keys: ModifyOtherKeys,
     sender: pty::Sender,
     /// Process id of the shell.
     shell_pid: u32,
@@ -191,12 +194,14 @@ impl Terminal {
             pty,
         )?;
         let sender = pty_loop.sender();
+        let modify_other_keys = pty_loop.modify_other_keys();
         pty_loop.spawn();
 
         Ok(Self {
             term,
             timeline,
             images,
+            modify_other_keys,
             sender,
             shell_pid,
             wakeup,
@@ -222,6 +227,12 @@ impl Terminal {
     /// shell itself or it cannot be read.
     pub fn foreground_program(&self) -> Option<String> {
         process::foreground_program(self.shell_pid)
+    }
+
+    /// The modifyOtherKeys level (0, 1 or 2) set by the program, read without locking
+    /// the terminal.
+    pub fn modify_other_keys(&self) -> u8 {
+        self.modify_other_keys.level()
     }
 
     /// Sends bytes to the shell.

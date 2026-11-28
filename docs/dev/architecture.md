@@ -96,7 +96,8 @@ src/
   terminal.rs      PTY spawn, live Term, timeline and session token, event proxy to the UI thread
   pty.rs           PTY thread: poller, write queue, read, split (`process`) and parse (`feed`) into Term
   signals.rs       incremental scanner of the private block signals, screen clears,
-                   OSC 9 / 777 notifications and OSC 9;4 progress (pure)
+                   OSC 9 / 777 notifications, OSC 9;4 progress and xterm
+                   modifyOtherKeys requests (pure)
   progress.rs      OSC 9;4 progress: parsing, state, transitions and expiry (pure, time passed in)
   taskbar/
     mod.rs         Taskbar: progress of the active tab on the window icon, deduplicated, per platform
@@ -136,7 +137,8 @@ src/
                    search again on a new pane revision, key routing of a focused bar (pure)
   i18n.rs          UI language detection (LC_ALL, LC_MESSAGES, LANG, macOS preferred language; `language` forces it) and label translations, read from the Fluent files of `i18n/`, as `UiText` (the only type the display fields take); numbers and dates in the format of the language (ICU4X)
   ime.rs           input method: composition state and the target it belongs to, delivery of the committed text to the input targets (pure)
-  input.rs         key -> bytes encoding, per-pane key resolution (editor command, shortcut, input), actions and their ids, paste wrapping
+  input.rs         per-pane key resolution (editor command, shortcut, input), actions and their ids, paste wrapping
+  keyboard_protocol.rs  key -> bytes encoding: kitty keyboard protocol, xterm modifyOtherKeys, legacy xterm (pure)
   keybindings.rs   default shortcut table, [keybindings] overrides, key event lookup, labels (pure)
   mouse.rs         mouse, focus and alternate scroll encoding, mouse routing between app and Graphene (pure)
   input_editor.rs  rich input editor: rich mode, prompt shortcuts, private key sequences, buffer distance, click moves, keyboard selection, selection replacement (pure)
@@ -387,7 +389,8 @@ keyboard / mouse  --pty::Sender(Msg)-->   writes to PTY (WriteQueue)
                                           cuts the image sequences out,
                                           signals::Scanner splits the VT bytes,
                                           pty::feed parses VT into Term,
-                                          Timeline::apply handles each signal
+                                          Timeline::apply handles each signal,
+                                          pty::Keyboard the modifyOtherKeys requests
 request_redraw   <--UserEvent::Terminal-- EventProxy::send_event(Wakeup, Title, ...)
 RedrawRequested, for each pane shown by the active tab:
   lock Term (FairMutex), then Timeline
@@ -431,7 +434,13 @@ Renderer::render(pane frames, interface rects)
   `pty::feed` (the single parse step), and each signal or clear is applied by
   `Timeline::apply` right after the bytes of its sequence, so the live grid holds
   everything the shell wrote before it (a synchronized update holding bytes is flushed
-  first, and its timeout flush also releases the signals held on the alternate screen). The `Term` lock is leased before reading and held for at most 64 KiB of parsing.
+  first, and its timeout flush also releases the signals held on the alternate screen).
+  The modifyOtherKeys requests (`CSI > 4 ; n m`, `CSI ? 4 m`), which `Term` does not
+  implement, go to `pty::Keyboard` instead: the level is stored in a
+  `keyboard_protocol::ModifyOtherKeys` (an `Arc<AtomicU8>` shared with `Terminal`, read
+  through `Pane::modify_other_keys` without locking `Term`), the query reply
+  `CSI > 4 ; n m` is pushed to the `WriteQueue` after the read, and a full reset
+  (`ESC c`) sets the level back to 0. The `Term` lock is leased before reading and held for at most 64 KiB of parsing.
 - The `update-check` thread (started in `App::resumed` when `updates.check` is true)
   wakes up when a check is due, reloads `update.json`, calls GitHub only when the last
   check is one interval old (otherwise reuses the cached release), saves the state and
@@ -871,9 +880,29 @@ is reset with the glyph cache, and the frame is resolved again.
   tabs, panes, command palette). Letters are matched on the character typed, else on
   the physical key; `Alt+1..9` on the physical digit row. While an overlay is open,
   keys go to it only.
-- Otherwise `input::key_to_bytes` encodes the key following xterm conventions:
-  modifier parameter `1 + shift + 2*alt + 4*ctrl`, application cursor mode (`SS3`),
-  Alt as ESC prefix, Ctrl+char control codes.
+- Otherwise `Session::key_press` builds a `KeyInput` from the winit event (logical
+  key, key without modifiers, physical key, location, text, modifiers and locks, press
+  or repeat) and `input::resolve_key` runs, per input target, the editor commands, the
+  shortcuts, then `keyboard_protocol::encode` with that pane's `TermMode` and
+  modifyOtherKeys level, so a broadcast types each pane in its own protocol. `encode`
+  picks an active kitty flag of `TermMode` first
+  (`CSI code[:shifted[:base]] ; mods[:event] [; text] u`, `CSI 1;mods X`,
+  `CSI n;mods ~`, keypad, side modifiers and media keys in the 57344+ area), then the
+  modifyOtherKeys level (`CSI 27 ; mods ; code ~`), then the legacy xterm encoding
+  (`key_to_bytes`: modifier parameter `1 + shift + 2*alt + 4*ctrl`, application cursor
+  mode (`SS3`), Alt as ESC prefix, Ctrl+char control codes).
+- `Config::term_config` sets `kitty_keyboard: true`: `alacritty_terminal` keeps the
+  kitty mode stack (one per screen), answers `CSI ? u` and resets it on `ESC c`; the
+  keys are encoded by Graphene.
+- Releases: a non-synthetic release goes to `Session::key_release`, never to the
+  overlays, the pane drag or the shortcuts. Each `Pane` keeps a
+  `keyboard_protocol::SentKeys`, the physical keys whose press `deliver_key` wrote to
+  the program (`Delivery::written`, so never a key taken by a shortcut, the editor or a
+  selection replacement). A release is encoded only for those panes, even when the
+  focus moved since, and only in a kitty mode with `REPORT_EVENT_TYPES`; it does not
+  clear the selection or scroll. The set is emptied when a key event finds the program
+  out of that mode, and for every pane when the window loses the focus. Repeats are
+  presses with `KeyEventKind::Repeat`.
 - Any input scrolls the view back to the bottom.
 - Rich input editor (`input_editor`): active while the current block is at an editing
   prompt (`timeline::Current::editing`, set by the `prompt` signal, cleared when the

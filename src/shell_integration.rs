@@ -473,9 +473,14 @@ mod tests {
         use super::*;
         use crate::signals::{Chunk, Scanner, Signal};
         use alacritty_terminal::event::WindowSize;
+        use alacritty_terminal::event::{Event, EventListener};
+        use alacritty_terminal::term::test::TermSize;
+        use alacritty_terminal::term::{Config as TermConfig, Term, TermMode};
         use alacritty_terminal::tty::{self, EventedReadWrite};
+        use alacritty_terminal::vte::ansi::Processor;
         use std::io::{Read, Write};
         use std::process::Command;
+        use std::sync::{Arc, Mutex};
         use std::time::{Duration, Instant};
 
         const TIMEOUT: Duration = Duration::from_secs(10);
@@ -526,6 +531,50 @@ mod tests {
             scanner: Scanner,
             /// Primary device attributes queries answered so far.
             answered: usize,
+            /// Terminal that reads the output and answers its queries instead of the
+            /// fixed primary device attributes reply, when the test needs a terminal
+            /// supporting the kitty keyboard protocol.
+            term: Option<KittyTerm>,
+        }
+
+        /// Collects the replies a [`Term`] writes back to the PTY.
+        #[derive(Clone, Default)]
+        struct Replies(Arc<Mutex<Vec<String>>>);
+
+        impl EventListener for Replies {
+            fn send_event(&self, event: Event) {
+                if let Event::PtyWrite(text) = event {
+                    self.0.lock().unwrap().push(text);
+                }
+            }
+        }
+
+        /// A [`Term`] with `kitty_keyboard` on, as Graphene configures it.
+        struct KittyTerm {
+            term: Term<Replies>,
+            parser: Processor,
+            replies: Replies,
+        }
+
+        impl KittyTerm {
+            fn new() -> Self {
+                let replies = Replies::default();
+                let config = TermConfig {
+                    kitty_keyboard: true,
+                    ..Default::default()
+                };
+                Self {
+                    term: Term::new(config, &TermSize::new(80, 24), replies.clone()),
+                    parser: Processor::new(),
+                    replies,
+                }
+            }
+
+            /// Feeds `bytes` and returns the replies the terminal wrote.
+            fn advance(&mut self, bytes: &[u8]) -> Vec<String> {
+                self.parser.advance(&mut self.term, bytes);
+                std::mem::take(&mut *self.replies.0.lock().unwrap())
+            }
         }
 
         /// Occurrences of `needle` in `haystack`.
@@ -559,6 +608,21 @@ mod tests {
 
             /// [`Session::spawn`] started as on macOS when `macos` is set.
             fn spawn_as(shell: &str, home: &Path, macos: bool) -> Self {
+                Self::spawn_with(shell, home, macos, None)
+            }
+
+            /// [`Session::spawn`] behind a terminal supporting the kitty keyboard
+            /// protocol.
+            fn spawn_kitty(shell: &str, home: &Path) -> Self {
+                Self::spawn_with(
+                    shell,
+                    home,
+                    cfg!(target_os = "macos"),
+                    Some(KittyTerm::new()),
+                )
+            }
+
+            fn spawn_with(shell: &str, home: &Path, macos: bool, term: Option<KittyTerm>) -> Self {
                 let path = find(shell).expect("shell present");
                 let root = home
                     .join("runtime")
@@ -610,6 +674,7 @@ mod tests {
                     prompt_signals: 0,
                     scanner: Scanner::new(TOKEN),
                     answered: 0,
+                    term,
                 };
                 session.read_until("the first prompt", |s| s.prompts() >= 1);
                 session
@@ -650,6 +715,12 @@ mod tests {
                                 }
                             }
                             self.output.extend_from_slice(read);
+                            if let Some(term) = &mut self.term {
+                                for reply in term.advance(read) {
+                                    self.write(&reply);
+                                }
+                                continue;
+                            }
                             // Queries may be split across reads: count them in the
                             // whole output.
                             let queries = count_da1(&self.output);
@@ -1125,7 +1196,11 @@ mod tests {
         /// configuration already written in `home`. `suggests`: the shell shows
         /// autosuggestions.
         fn check_editor(shell: &str, home: &Path, suggests: bool) {
-            let mut session = Session::spawn(shell, home);
+            check_editor_in(Session::spawn(shell, home), shell, suggests);
+        }
+
+        /// Runs the [`editor_cases`] in `session`.
+        fn check_editor_in(mut session: Session, shell: &str, suggests: bool) {
             for command in HISTORY {
                 session.run(command);
             }
@@ -1234,6 +1309,36 @@ mod tests {
                 )
                 .unwrap();
                 check_editor("fish", &home.0, true);
+            }
+        }
+
+        /// fish 4 turns the kitty keyboard protocol on at its prompt when the terminal
+        /// answers `CSI ? u`, and decodes its input in that mode: the raw bindings of
+        /// the private sequences must still match.
+        #[test]
+        fn fish_editor_sequences_with_kitty_keyboard() {
+            if find("fish").is_none() {
+                eprintln!("fish not installed, skipped");
+                return;
+            }
+            for (name, bindings) in [("emacs", ""), ("vi", "fish_vi_key_bindings\n")] {
+                let home = TempDir::new(&format!("fish-editor-kitty-{name}"));
+                let dir = home.0.join(".config").join("fish");
+                fs::create_dir_all(&dir).unwrap();
+                fs::write(
+                    dir.join("config.fish"),
+                    format!("{bindings}function fish_prompt; echo -n '> '; end\n{FISH_READY}"),
+                )
+                .unwrap();
+                let mut session = Session::spawn_kitty("fish", &home.0);
+                session.read_until("the kitty keyboard flags", |s| {
+                    s.term.as_ref().is_some_and(|term| {
+                        term.term
+                            .mode()
+                            .intersects(TermMode::KITTY_KEYBOARD_PROTOCOL)
+                    })
+                });
+                check_editor_in(session, "fish", true);
             }
         }
     }

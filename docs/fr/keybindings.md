@@ -9,6 +9,7 @@ sont les mêmes sous Linux et macOS (avec `Ctrl`, pas `Cmd`).
 
 - [Raccourcis par défaut](#raccourcis-par-défaut)
 - [Modifier les raccourcis](#modifier-les-raccourcis)
+- [Protocoles clavier](#protocoles-clavier)
 - [Noms des actions](#noms-des-actions)
 
 Les raccourcis qui ne servent qu'à modifier la ligne de commande sont sur la page
@@ -168,6 +169,38 @@ Règles :
   du clavier.
 - Avec une disposition sans lettres latines (cyrillique, grec...), un raccourci avec
   une lettre correspond à la touche où se trouve cette lettre sur un clavier américain.
+
+## Protocoles clavier
+
+Certains programmes demandent au terminal un encodage du clavier plus riche, qui
+distingue des touches que l'encodage classique confond (`Tab` et `Ctrl+I`, `Enter` et
+`Ctrl+M`, `Escape` et `Ctrl+[`, `Ctrl+Shift` + une lettre) et peut signaler le
+relâchement des touches. Graphene supporte les deux protocoles en usage :
+
+- le **protocole clavier de kitty**, avec toutes ses options, demandé par Neovim, Helix,
+  Kakoune et fish 4 ;
+- le mode **modifyOtherKeys** d'xterm, niveaux 1 et 2, demandé par Vim et Emacs.
+
+Il n'y a rien à régler : un protocole n'est actif que pendant que le programme qui l'a
+demandé tourne, et les autres programmes reçoivent l'encodage classique. Quand un
+programme active les deux, le protocole de kitty l'emporte. Avec la
+[diffusion](tabs-and-panes.md#diffusion), chaque panneau reçoit la touche dans le
+protocole demandé par son propre programme.
+
+Ce que Graphene garde pour lui :
+
+- **Les raccourcis de Graphene** restent à Graphene, même dans un programme qui a activé
+  un protocole. Pour donner une touche au programme, retirez le raccourci avec `"none"`
+  (voir [Modifier les raccourcis](#modifier-les-raccourcis)).
+- **À l'invite**, l'[éditeur de saisie](input-editor.md) garde ses touches même quand le
+  shell (fish 4) a activé le protocole de kitty. Seules les touches qu'il transmet au
+  shell sont encodées dans le protocole.
+- **Les relâchements** ne sont envoyés qu'à un programme qui les a demandés, et seulement
+  pour les touches dont l'appui est allé à ce programme, au panneau qui a reçu l'appui.
+  Une touche prise par Graphene n'envoie pas de relâchement, pas plus qu'une touche
+  encore enfoncée quand la fenêtre perd le clavier.
+
+L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 
 ## Noms des actions
 

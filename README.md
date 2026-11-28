@@ -50,6 +50,9 @@ uncomment the line below.
 - **Mouse selection**, including rectangular selection, and mouse reporting to
   applications: [selection and clipboard](docs/en/selection-and-clipboard.md).
 - **Remappable keybindings**: [keyboard shortcuts](docs/en/keybindings.md).
+- **Kitty keyboard protocol** and xterm's modifyOtherKeys for the programs that ask for
+  them (Neovim, Helix, fish 4, Vim), Graphene shortcuts kept:
+  [keyboard protocols](docs/en/keybindings.md#keyboard-protocols).
 - **Desktop notifications** for long commands, programs (OSC 9, OSC 777) and the bell,
   and a **progress indicator** (OSC 9;4): [notifications](docs/en/configuration.md#notifications),
   [progress](docs/en/tabs-and-panes.md#progress).

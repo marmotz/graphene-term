@@ -738,8 +738,22 @@ pub(super) fn route(id: WindowId, session: Option<WindowId>) -> Route {
     }
 }
 
-pub(super) fn is_real_key_press(state: ElementState, is_synthetic: bool) -> bool {
-    state == ElementState::Pressed && !is_synthetic
+/// What a key event of the window is to the session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum KeyRoute {
+    Press,
+    Release,
+    /// A key winit makes up when the window gains or loses the focus, which the user
+    /// did not type: ignored both ways.
+    Synthetic,
+}
+
+pub(super) fn key_route(state: ElementState, is_synthetic: bool) -> KeyRoute {
+    match (state, is_synthetic) {
+        (_, true) => KeyRoute::Synthetic,
+        (ElementState::Pressed, false) => KeyRoute::Press,
+        (ElementState::Released, false) => KeyRoute::Release,
+    }
 }
 
 impl App {
@@ -775,6 +789,7 @@ impl App {
                 if !focused {
                     session.cancel_pane_drag();
                     session.clear_composition();
+                    session.forget_sent_keys();
                 }
                 if let Some(pane) = session.workspace.active_pane()
                     && let Some(bytes) = mouse::focus_report(focused, pane.mode())
@@ -796,9 +811,11 @@ impl App {
                 event,
                 is_synthetic,
                 ..
-            } if is_real_key_press(event.state, is_synthetic) => {
-                session.key_press(&event, event_loop);
-            }
+            } => match key_route(event.state, is_synthetic) {
+                KeyRoute::Press => session.key_press(&event, event_loop),
+                KeyRoute::Release => session.key_release(&event),
+                KeyRoute::Synthetic => {}
+            },
             WindowEvent::Ime(ime) => session.ime_event(ime),
             WindowEvent::MouseWheel { delta, .. } => session.mouse_wheel(delta),
             WindowEvent::CursorMoved { position, .. } => session.cursor_moved(position),
@@ -1144,11 +1161,11 @@ mod tests {
     }
 
     #[test]
-    fn synthetic_focus_key_presses_are_not_forwarded() {
-        assert!(is_real_key_press(ElementState::Pressed, false));
-        assert!(!is_real_key_press(ElementState::Pressed, true));
-        assert!(!is_real_key_press(ElementState::Released, false));
-        assert!(!is_real_key_press(ElementState::Released, true));
+    fn synthetic_focus_keys_are_not_forwarded() {
+        assert_eq!(key_route(ElementState::Pressed, false), KeyRoute::Press);
+        assert_eq!(key_route(ElementState::Released, false), KeyRoute::Release);
+        assert_eq!(key_route(ElementState::Pressed, true), KeyRoute::Synthetic);
+        assert_eq!(key_route(ElementState::Released, true), KeyRoute::Synthetic);
     }
 
     #[test]

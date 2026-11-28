@@ -24,6 +24,7 @@ use polling::{Event as PollingEvent, Events, PollMode, Poller};
 
 use crate::graphics::sequence::{self, Splitter};
 use crate::graphics::{Handler, Image, ImageStore, StoreHandler};
+use crate::keyboard_protocol::ModifyOtherKeys;
 use crate::signals::{Chunk, Scanner};
 use crate::timeline::Timeline;
 
@@ -70,13 +71,24 @@ pub fn feed<L: EventListener>(processor: &mut Processor, term: &mut Term<L>, byt
     processor.advance(term, bytes);
 }
 
+/// The program's keyboard requests found in the stream, which `Term` does not
+/// implement: its modifyOtherKeys level, and the replies to its queries, to write to
+/// the PTY after the read.
+#[derive(Debug, Default)]
+pub struct Keyboard {
+    pub modify_other_keys: ModifyOtherKeys,
+    pub replies: Vec<u8>,
+}
+
 /// Parses `bytes` into `term` and applies the block signals and screen clears found in
 /// them to `timeline`, each one right after the bytes of its sequence, so the live grid
-/// holds everything the shell wrote before it. `now` is the time of the read.
+/// holds everything the shell wrote before it. The modifyOtherKeys requests go to
+/// `keyboard`. `now` is the time of the read.
 pub fn process<L: EventListener>(
     scanner: &mut Scanner,
     processor: &mut Processor,
     timeline: &mut Timeline,
+    keyboard: &mut Keyboard,
     term: &mut Term<L>,
     bytes: &[u8],
     now: Instant,
@@ -86,6 +98,11 @@ pub fn process<L: EventListener>(
             Chunk::Bytes(bytes) => {
                 feed(processor, term, bytes);
                 timeline.apply(term, Chunk::Bytes(bytes), now);
+            }
+            Chunk::ModifyOtherKeys(level) => keyboard.modify_other_keys.set(level),
+            Chunk::ModifyOtherKeysQuery => {
+                let report = keyboard.modify_other_keys.report();
+                keyboard.replies.extend_from_slice(&report);
             }
             chunk => {
                 // A synchronized update holds bytes back: flush them so the live grid is
@@ -102,7 +119,8 @@ pub fn process<L: EventListener>(
 /// Read path of the PTY output: cuts the image sequences out of `bytes` first, so an
 /// image payload is never seen by the block signal scanner; the VT bytes go through
 /// [`process`], and each image sequence or full reset reaches `graphics` right after the
-/// bytes before it are applied to `term`. `now` is the time of the read.
+/// bytes before it are applied to `term`. A full reset also sets the modifyOtherKeys
+/// level of `keyboard` back to 0. `now` is the time of the read.
 #[allow(
     clippy::too_many_arguments,
     reason = "the read path state, borrowed piecewise"
@@ -112,6 +130,7 @@ pub fn handle_output<L: EventListener>(
     scanner: &mut Scanner,
     processor: &mut Processor,
     timeline: &mut Timeline,
+    keyboard: &mut Keyboard,
     graphics: &mut impl Handler,
     term: &mut Term<L>,
     bytes: &[u8],
@@ -120,7 +139,7 @@ pub fn handle_output<L: EventListener>(
     for chunk in splitter.feed(bytes) {
         match chunk {
             sequence::Chunk::Vt(bytes) => {
-                process(scanner, processor, timeline, term, &bytes, now);
+                process(scanner, processor, timeline, keyboard, term, &bytes, now);
             }
             sequence::Chunk::Kitty(payload) => {
                 flush_sync(processor, timeline, term, now);
@@ -133,6 +152,7 @@ pub fn handle_output<L: EventListener>(
             sequence::Chunk::Reset => {
                 flush_sync(processor, timeline, term, now);
                 graphics.reset(term);
+                keyboard.modify_other_keys.set(0);
             }
         }
     }
@@ -211,6 +231,8 @@ pub struct PtyLoop<T, L: EventListener> {
     images: Arc<Mutex<ImageStore>>,
     /// Size at spawn: the pixel size of a cell sizes the kitty placements.
     size: WindowSize,
+    /// The modifyOtherKeys level set by the program, read by the keyboard path.
+    modify_other_keys: ModifyOtherKeys,
     event_proxy: L,
 }
 
@@ -220,6 +242,7 @@ struct State {
     processor: Processor,
     splitter: Splitter,
     scanner: Scanner,
+    keyboard: Keyboard,
     graphics: StoreHandler,
 }
 
@@ -248,6 +271,7 @@ where
             token,
             images,
             size,
+            modify_other_keys: ModifyOtherKeys::default(),
             event_proxy,
         })
     }
@@ -257,6 +281,11 @@ where
             sender: self.tx.clone(),
             poller: self.poller.clone(),
         }
+    }
+
+    /// The modifyOtherKeys level the thread keeps up to date.
+    pub fn modify_other_keys(&self) -> ModifyOtherKeys {
+        self.modify_other_keys.clone()
     }
 
     pub fn spawn(mut self) -> JoinHandle<()> {
@@ -269,6 +298,10 @@ where
             processor: Processor::new(),
             splitter: Splitter::new(),
             scanner: Scanner::new(&self.token),
+            keyboard: Keyboard {
+                modify_other_keys: self.modify_other_keys.clone(),
+                replies: Vec::new(),
+            },
             graphics: StoreHandler::new(self.images.clone()),
         };
         state
@@ -448,14 +481,21 @@ where
                 &mut state.scanner,
                 &mut state.processor,
                 &mut timeline,
+                &mut state.keyboard,
                 &mut state.graphics,
                 term,
                 &buf[..unprocessed],
                 Instant::now(),
             );
-            // Kitty graphics replies, written once the poller says the PTY is writable.
+            // Kitty graphics and modifyOtherKeys replies, written once the poller says
+            // the PTY is writable.
             if let Some(replies) = state.graphics.take_replies() {
                 state.writes.push(Cow::Owned(replies));
+            }
+            if !state.keyboard.replies.is_empty() {
+                state
+                    .writes
+                    .push(Cow::Owned(std::mem::take(&mut state.keyboard.replies)));
             }
             processed += unprocessed;
             unprocessed = 0;
@@ -536,12 +576,14 @@ mod tests {
         let mut timeline = Timeline::new(100);
         let mut scanner = Scanner::new(TOKEN);
         let mut processor = Processor::new();
+        let mut keyboard = Keyboard::default();
         for read in bytes.as_bytes().chunks(split) {
             let now = Instant::now();
             process(
                 &mut scanner,
                 &mut processor,
                 &mut timeline,
+                &mut keyboard,
                 &mut term,
                 read,
                 now,
@@ -620,11 +662,21 @@ mod tests {
     /// Feeds `bytes` to a fresh 20x5 session through `handle_output`, `split` bytes per
     /// read.
     fn handle_in_reads(bytes: &[u8], split: usize) -> (Term<VoidListener>, Timeline, Recorder) {
+        let (term, timeline, _, recorder) = handle_with_keyboard(bytes, split);
+        (term, timeline, recorder)
+    }
+
+    /// [`handle_in_reads`], also returning the keyboard state.
+    fn handle_with_keyboard(
+        bytes: &[u8],
+        split: usize,
+    ) -> (Term<VoidListener>, Timeline, Keyboard, Recorder) {
         let mut term = term();
         let mut timeline = Timeline::new(100);
         let mut splitter = Splitter::new();
         let mut scanner = Scanner::new(TOKEN);
         let mut processor = Processor::new();
+        let mut keyboard = Keyboard::default();
         let mut recorder = Recorder::default();
         for read in bytes.chunks(split) {
             handle_output(
@@ -632,13 +684,39 @@ mod tests {
                 &mut scanner,
                 &mut processor,
                 &mut timeline,
+                &mut keyboard,
                 &mut recorder,
                 &mut term,
                 read,
                 Instant::now(),
             );
         }
-        (term, timeline, recorder)
+        (term, timeline, keyboard, recorder)
+    }
+
+    #[test]
+    fn handle_output_sets_and_reports_the_modify_other_keys_level() {
+        let bytes = b"a\x1b[?4m\x1b[>4;2mb\x1b[?4m\x1b[>4;1m";
+        for split in [1, 4, bytes.len()] {
+            let (term, _, keyboard, _) = handle_with_keyboard(bytes, split);
+            assert_eq!(keyboard.modify_other_keys.level(), 1, "split {split}");
+            assert_eq!(keyboard.replies, b"\x1b[>4;0m\x1b[>4;2m", "split {split}");
+            assert_eq!(texts(&term)[0], "ab");
+        }
+    }
+
+    #[test]
+    fn full_reset_turns_modify_other_keys_off() {
+        let (_, _, keyboard, _) = handle_with_keyboard(b"\x1b[>4;2m\x1bcx", 1);
+        assert_eq!(keyboard.modify_other_keys.level(), 0);
+        let (_, _, keyboard, _) = handle_with_keyboard(b"\x1bc\x1b[>4;2m", 1);
+        assert_eq!(keyboard.modify_other_keys.level(), 2);
+    }
+
+    #[test]
+    fn modify_other_keys_level_is_kept_on_the_alternate_screen() {
+        let (_, _, keyboard, _) = handle_with_keyboard(b"\x1b[>4;2m\x1b[?1049h\x1b[?1049l", 3);
+        assert_eq!(keyboard.modify_other_keys.level(), 2);
     }
 
     #[test]
@@ -828,8 +906,9 @@ mod tests {
         };
         let pty = tty::new(&options, size, 0).unwrap();
         let (tx, rx) = mpsc::channel();
+        // Graphene's own terminal settings, so the tests see what the app enables.
         let term = Arc::new(FairMutex::new(Term::new(
-            Config::default(),
+            crate::config::Config::default().term_config(),
             &TermSize::new(20, 5),
             Events(tx.clone()),
         )));
@@ -856,6 +935,8 @@ mod tests {
             let left = deadline.saturating_duration_since(Instant::now());
             match rx.recv_timeout(left).expect("child exit") {
                 Event::ChildExit(_) => break,
+                // The terminal's replies, written back by the app's event handler.
+                Event::PtyWrite(text) => sender.send(Msg::Input(Cow::Owned(text.into_bytes()))),
                 _ => continue,
             }
         }
@@ -872,6 +953,33 @@ mod tests {
     fn real_pty_round_trip_until_child_exit() {
         let text = run_in_pty("read l; printf 'got:%s' \"$l\"; sleep 0.3", b"abc\n");
         assert!(text.contains("got:abc"), "{text:?}");
+    }
+
+    #[test]
+    fn real_pty_modify_other_keys_query_gets_its_reply() {
+        // The reply is 7 bytes: `ESC [ > 4 ; 2 m`, printed with `ESC` as `E`.
+        let text = run_in_pty(
+            "stty -icanon -echo; \
+             printf '\\033[>4;2m\\033[?4m'; \
+             r=$(dd bs=1 count=7 2>/dev/null); \
+             printf 'got:%s' \"$r\" | tr '\\033' E; sleep 0.3",
+            b"",
+        );
+        assert!(text.contains("got:E[>4;2m"), "{text:?}");
+    }
+
+    #[test]
+    fn real_pty_kitty_keyboard_query_gets_the_pushed_mode() {
+        // Each reply is 5 bytes, `ESC [ ? <flags> u`, printed with `ESC` as `E`: no
+        // flag first, then the "disambiguate escape codes" flag pushed by `CSI > 1 u`.
+        let text = run_in_pty(
+            "stty -icanon -echo; \
+             printf '\\033[?u'; a=$(dd bs=1 count=5 2>/dev/null); \
+             printf '\\033[>1u\\033[?u'; b=$(dd bs=1 count=5 2>/dev/null); \
+             printf 'got:%s%s' \"$a\" \"$b\" | tr '\\033' E; sleep 0.3",
+            b"",
+        );
+        assert!(text.contains("got:E[?0uE[?1u"), "{text:?}");
     }
 
     #[test]

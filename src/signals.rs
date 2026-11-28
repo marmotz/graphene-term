@@ -18,8 +18,10 @@
 //! OSC 9 (`ESC ] 9 ; <text> ST`) and OSC 777 (`ESC ] 777 ; notify ; <title> ; <body>
 //! ST`), reported as [`Chunk::Notify`], and for the progress of OSC 9;4
 //! (`ESC ] 9 ; 4 ; <state> [; <value>] ST`), reported as [`Chunk::Progress`] whatever
-//! the token, so a program run without shell integration is still seen. The scanner is incremental (a sequence split across reads is
-//! still found) and never consumes bytes: every byte, signals included, comes back as
+//! the token, so a program run without shell integration is still seen. xterm's
+//! modifyOtherKeys requests (`CSI > 4 ; <level> m`, `CSI ? 4 m`) are found here too:
+//! `alacritty_terminal` does not implement them. The scanner is incremental (a
+//! sequence split across reads is still found) and never consumes bytes: every byte, signals included, comes back as
 //! [`Chunk::Bytes`] so the `vte` parser still sees the whole stream.
 
 use crate::progress::{ProgressReport, parse_progress};
@@ -42,7 +44,8 @@ const MAX_SIGNAL_LEN: usize = MAX_COMMAND_LEN.div_ceil(3) * 4 + 256;
 /// Longest title or body of a notification, in characters.
 pub const MAX_NOTICE_LEN: usize = 256;
 
-/// Parameter bytes kept for a CSI sequence; longer parameters are never a clear.
+/// Parameter bytes kept for a CSI sequence; longer parameters are never a clear nor a
+/// modifyOtherKeys request.
 const MAX_CSI_PARAMS: usize = 16;
 
 const ESC: u8 = 0x1b;
@@ -87,6 +90,12 @@ pub enum Chunk<'a> {
     Notify(Notice),
     /// An OSC 9;4 progress whose sequence ends with the previous `Bytes` chunk.
     Progress(ProgressReport),
+    /// `CSI > 4 ; <level> m`: the program sets the modifyOtherKeys level (0, 1 or 2;
+    /// 0 when the level is left out), ending with the previous `Bytes` chunk.
+    ModifyOtherKeys(u8),
+    /// `CSI ? 4 m`: the program asks for the modifyOtherKeys level, ending with the
+    /// previous `Bytes` chunk.
+    ModifyOtherKeysQuery,
 }
 
 /// What a finished sequence reports.
@@ -95,6 +104,8 @@ enum Event {
     Clear,
     Notify(Notice),
     Progress(ProgressReport),
+    ModifyOtherKeys(u8),
+    ModifyOtherKeysQuery,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -125,7 +136,7 @@ pub struct Scanner {
     payload: Vec<u8>,
     /// The signal payload went over [`MAX_SIGNAL_LEN`]: the rest was dropped.
     overflowed: bool,
-    /// CSI parameters, or `None` once they can no longer form a clear.
+    /// CSI parameters, or `None` once they can no longer form a sequence of interest.
     csi: Option<Vec<u8>>,
 }
 
@@ -251,17 +262,15 @@ impl Scanner {
                 }
                 None
             }
-            // Intermediate bytes: never part of an erase in display.
+            // Intermediate bytes: never part of a sequence of interest.
             0x20..=0x2f => {
                 self.csi = None;
                 None
             }
             // Final byte.
             0x40..=0x7e => {
-                let params = self.csi.take();
                 self.state = State::Ground;
-                let clear = byte == b'J' && matches!(params.as_deref(), Some(b"2" | b"3"));
-                clear.then_some(Event::Clear)
+                csi_event(&self.csi.take()?, byte)
             }
             // C0 controls are executed inside a CSI without ending it; other bytes
             // spoil the sequence.
@@ -317,6 +326,23 @@ impl Scanner {
     }
 }
 
+/// What a finished CSI sequence with these parameters and final byte reports.
+fn csi_event(params: &[u8], final_byte: u8) -> Option<Event> {
+    match (final_byte, params) {
+        (b'J', b"2" | b"3") => Some(Event::Clear),
+        (b'm', b"?4") => Some(Event::ModifyOtherKeysQuery),
+        (b'm', [b'>', b'4', rest @ ..]) => {
+            let level = match rest {
+                [] | [b';'] => 0,
+                [b';', digit @ b'0'..=b'2'] => digit - b'0',
+                _ => return None,
+            };
+            Some(Event::ModifyOtherKeys(level))
+        }
+        _ => None,
+    }
+}
+
 /// Iterator returned by [`Scanner::split`].
 pub struct Split<'s, 'a> {
     scanner: &'s mut Scanner,
@@ -335,6 +361,8 @@ impl<'a> Iterator for Split<'_, 'a> {
                 Event::Clear => Chunk::Clear,
                 Event::Notify(notice) => Chunk::Notify(notice),
                 Event::Progress(report) => Chunk::Progress(report),
+                Event::ModifyOtherKeys(level) => Chunk::ModifyOtherKeys(level),
+                Event::ModifyOtherKeysQuery => Chunk::ModifyOtherKeysQuery,
             });
         }
         if self.pos >= self.bytes.len() {
@@ -481,6 +509,8 @@ mod tests {
         Clear,
         Notify(Notice),
         Progress(ProgressReport),
+        ModifyOtherKeys(u8),
+        ModifyOtherKeysQuery,
     }
 
     /// Feeds `reads` through one scanner; returns the concatenated bytes and the events.
@@ -496,6 +526,8 @@ mod tests {
                     Chunk::Clear => seen.push(Seen::Clear),
                     Chunk::Notify(n) => seen.push(Seen::Notify(n)),
                     Chunk::Progress(p) => seen.push(Seen::Progress(p)),
+                    Chunk::ModifyOtherKeys(level) => seen.push(Seen::ModifyOtherKeys(level)),
+                    Chunk::ModifyOtherKeysQuery => seen.push(Seen::ModifyOtherKeysQuery),
                 }
             }
         }
@@ -751,6 +783,98 @@ mod tests {
     #[test]
     fn control_inside_csi_keeps_the_sequence() {
         assert_eq!(events(&[b"\x1b[2\nJ"]), [Seen::Clear]);
+    }
+
+    #[test]
+    fn modify_other_keys_levels() {
+        assert_eq!(
+            events(&[b"\x1b[>4;1m\x1b[>4;2m\x1b[>4;0m"]),
+            [
+                Seen::ModifyOtherKeys(1),
+                Seen::ModifyOtherKeys(2),
+                Seen::ModifyOtherKeys(0)
+            ]
+        );
+        // A left-out level resets it, as in xterm.
+        assert_eq!(
+            events(&[b"\x1b[>4m\x1b[>4;m"]),
+            [Seen::ModifyOtherKeys(0), Seen::ModifyOtherKeys(0)]
+        );
+    }
+
+    #[test]
+    fn fish_4_prompt_signal_after_modify_other_keys() {
+        // What fish 4.9 writes before each prompt: modifyOtherKeys 1 on, then the
+        // prompt signal of the Graphene integration.
+        let prompt =
+            format!("\x1b[?2004h\x1b[?2031h\x1b[>4;1m\x1b=\x1b]6973;{TOKEN};prompt\x1b\\> ");
+        assert_eq!(
+            events(&[prompt.as_bytes()]),
+            [Seen::ModifyOtherKeys(1), Seen::Signal(Signal::Prompt)]
+        );
+    }
+
+    #[test]
+    fn vim_9_modify_other_keys_start_and_exit() {
+        // What Vim 9.2 writes at start and exit with TERM=xterm-256color, mixed with its
+        // other private modes: level 2 on, then reset with a left-out level.
+        let start = b"\x1b[?1006;1000h\x1b[?1049h\x1b[22;0;0t\x1b[>4;2m\x1b[?1h\x1b=\x1b[?2004h";
+        let exit = b"\x1b[?2004l\x1b[>4;m\x1b[23;2t\x1b[?1l\x1b>\x1b[?1049l\x1b[23;0;0t\x1b[>4;m";
+        assert_eq!(
+            events(&[start, exit]),
+            [
+                Seen::ModifyOtherKeys(2),
+                Seen::ModifyOtherKeys(0),
+                Seen::ModifyOtherKeys(0)
+            ]
+        );
+    }
+
+    #[test]
+    fn modify_other_keys_query() {
+        assert_eq!(events(&[b"\x1b[?4m"]), [Seen::ModifyOtherKeysQuery]);
+    }
+
+    #[test]
+    fn modify_other_keys_follows_the_bytes_of_its_sequence() {
+        let mut scanner = Scanner::new(TOKEN);
+        let chunks: Vec<_> = scanner.split(b"a\x1b[>4;2mb\x1b[?4mc").collect();
+        assert_eq!(
+            chunks,
+            [
+                Chunk::Bytes(b"a\x1b[>4;2m"),
+                Chunk::ModifyOtherKeys(2),
+                Chunk::Bytes(b"b\x1b[?4m"),
+                Chunk::ModifyOtherKeysQuery,
+                Chunk::Bytes(b"c"),
+            ]
+        );
+    }
+
+    #[test]
+    fn modify_other_keys_split_across_reads() {
+        let stream = b"\x1b[>4;2m\x1b[?4m";
+        for cut in 1..stream.len() {
+            assert_eq!(
+                events(&[&stream[..cut], &stream[cut..]]),
+                [Seen::ModifyOtherKeys(2), Seen::ModifyOtherKeysQuery],
+                "cut at {cut}"
+            );
+        }
+        let bytes: Vec<&[u8]> = stream.chunks(1).collect();
+        assert_eq!(
+            events(&bytes),
+            [Seen::ModifyOtherKeys(2), Seen::ModifyOtherKeysQuery]
+        );
+    }
+
+    #[test]
+    fn other_modify_other_keys_sequences_are_ignored() {
+        // Unknown level, extra parameter, another resource, no `>`, SGR, an
+        // intermediate byte, another final byte, another query, an aborted sequence.
+        let stream = b"\x1b[>4;3m\x1b[>4;1;2m\x1b[>4;12m\x1b[>5;1m\x1b[4;1m\x1b[4m\
+            \x1b[>4;1 m\x1b[>4;1n\x1b[?4n\x1b[?4;1m\x1b[?14m\x1b[>4;1\x18m";
+        assert!(events(&[stream]).is_empty());
     }
 
     #[test]

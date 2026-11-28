@@ -55,6 +55,9 @@ décommenter la ligne ci-dessous.
 - **Sélection à la souris**, y compris rectangulaire, et transmission de la souris aux
   applications : [sélection et presse-papiers](docs/fr/selection-and-clipboard.md).
 - **Raccourcis clavier modifiables** : [raccourcis clavier](docs/fr/keybindings.md).
+- **Protocole clavier de kitty** et modifyOtherKeys d'xterm pour les programmes qui les
+  demandent (Neovim, Helix, fish 4, Vim), raccourcis de Graphene conservés :
+  [protocoles clavier](docs/fr/keybindings.md#protocoles-clavier).
 - **Notifications de bureau** pour les commandes longues, les programmes (OSC 9, OSC 777)
   et la cloche, et un **indicateur de progression** (OSC 9;4) :
   [notifications](docs/fr/configuration.md#notifications),

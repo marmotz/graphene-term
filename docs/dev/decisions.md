@@ -308,6 +308,51 @@ holds the program's state, and a composition written there would be selected, co
 and reflowed with it. Double input (key text plus commit) is avoided by ignoring the
 keys while a composition is in progress and by delivering only the committed text.
 
+### Keyboard encoder written in-house
+
+`src/keyboard_protocol.rs` encodes keys for the kitty keyboard protocol, xterm's
+modifyOtherKeys and the legacy xterm encoding, written from the kitty specification
+and the xterm control sequences, with no dependency. Alacritty's encoder lives in its
+binary under the Apache licence only, which does not fit Graphene's MIT/Apache dual
+licence; `termwiz` is a large dependency with its own key types to convert.
+
+- In kitty mode the cursor keys and F1-F4 always use their `CSI` form, never `SS3`:
+  the specification lists only `CSI` forms once a flag is on.
+- modifyOtherKeys level 1 only covers what the legacy encoding cannot tell apart
+  (Ctrl+Shift+letter, Ctrl with a key that has no control code); level 2 covers every
+  key with Ctrl or Alt, and Enter, Tab, Backspace, Escape, Space with Shift too, but
+  Shift+Tab keeps `CSI Z`.
+- winit 0.30 does not report the Caps Lock and Num Lock states: `KeyInput` carries
+  them, its constructor from a winit event leaves them off. The bit of a modifier key
+  follows its own event (set on press, cleared on release), whatever winit reports at
+  that time.
+- A release is sent only for a key whose press was written to the program, to the
+  pane that got it (kitty does the same): a release of a shortcut key would reach a
+  program that never saw it go down. The keys are kept per pane by physical key; a key
+  winit cannot identify is not kept, its release could not be matched. Leaving the
+  event mode is noticed at the next key of that pane, not when the program sends it:
+  until then the kept keys can produce nothing, since a release is only encoded with
+  `REPORT_EVENT_TYPES`.
+
+### modifyOtherKeys caught by the block signals scanner
+
+`vte` parses `CSI > 4 ; n m` and `CSI ? 4 m` and calls `set_modify_other_keys` /
+`report_modify_other_keys`, but `alacritty_terminal`'s `Term` leaves both empty.
+`signals::Scanner`, which already collects the CSI parameters for the screen clears,
+reports them as `Chunk::ModifyOtherKeys(level)` and `Chunk::ModifyOtherKeysQuery`; the
+bytes still reach `vte`. Wrapping `Term` in a `vte::ansi::Handler` of our own was set
+aside: the trait has dozens of methods to forward, for two sequences.
+
+- The level lives in an `Arc<AtomicU8>`: the PTY thread writes it, the keyboard path
+  reads it at each key without taking the `Term` lock.
+- Only levels 0, 1 and 2 are taken; a left-out level means 0, as in xterm. Another
+  value, or more parameters, leaves the level unchanged.
+- As in xterm, the level is global to the terminal, not per screen; a full reset
+  (`ESC c`) sets it back to 0.
+- Checked against Vim 9.2 (`TERM=xterm-256color`): it writes `CSI > 4 ; 2 m` at start
+  and `CSI > 4 ; m` at exit; the test `vim_9_modify_other_keys_start_and_exit` replays
+  those bytes.
+
 ### Input editor: shell bindings for private sequences
 
 The shell keeps the command line buffer; Graphene never edits it. Editor moves are
@@ -333,7 +378,11 @@ and vi insert keymaps.
   `bind --function-names`. `forward-word`, `kill-word`, `end-of-line` and
   `end-of-buffer` accept the autosuggestion at the end of the buffer, the only place
   it shows: they only run when the cursor is not there. Bound again before a prompt
-  when gone (`fish_vi_key_bindings` erases bindings).
+  when gone (`fish_vi_key_bindings` erases bindings). fish 4 turns the kitty keyboard
+  protocol on at its prompt once the terminal answers `CSI ? u`: the raw bindings
+  still match the private sequences in that mode (verified on 4.9.3, emacs and vi,
+  by `fish_editor_sequences_with_kitty_keyboard`), so `graphene.fish` needs no
+  second form.
 
 ### Input editor: rich mode at the prompt
 

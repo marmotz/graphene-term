@@ -365,6 +365,8 @@ impl Timeline {
             Chunk::Progress(report) => {
                 self.progress = Progress::apply(self.progress, report, now);
             }
+            // Keyboard requests, handled by the PTY thread.
+            Chunk::ModifyOtherKeys(_) | Chunk::ModifyOtherKeysQuery => {}
         }
     }
 

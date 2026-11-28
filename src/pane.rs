@@ -17,7 +17,7 @@ use alacritty_terminal::term::{self, Term, TermMode};
 use alacritty_terminal::vte::ansi::Processor;
 use winit::dpi::PhysicalPosition;
 use winit::event::MouseScrollDelta;
-use winit::keyboard::ModifiersState;
+use winit::keyboard::{ModifiersState, PhysicalKey};
 
 use crate::block_actions::{self, Direction, Part};
 use crate::chrome::command_palette::PaneContext;
@@ -29,6 +29,7 @@ use crate::graphics;
 use crate::i18n::{self, Lang, Msg};
 use crate::input;
 use crate::input_editor::{self, EditorCommand};
+use crate::keyboard_protocol::{KeyInput, SentKeys};
 use crate::layout::{GridLayout, Hit};
 use crate::links::{self, Link};
 use crate::mouse;
@@ -126,6 +127,8 @@ pub struct Pane {
     pub hold: Hold,
     /// The open search bar, `None` while it is closed.
     pub search: Option<SearchState>,
+    /// The keys whose press was written to the program, which owe it their release.
+    sent_keys: SentKeys,
 }
 
 impl ProgressSource for Pane {
@@ -178,6 +181,7 @@ impl Pane {
             progress_seen: None,
             hold: Hold::Off,
             search: None,
+            sent_keys: SentKeys::default(),
         }
     }
 
@@ -278,6 +282,38 @@ impl Pane {
 
     pub fn mode(&self) -> TermMode {
         *self.terminal.term.lock().mode()
+    }
+
+    /// The modifyOtherKeys level (0, 1 or 2) set by the program in this pane.
+    pub fn modify_other_keys(&self) -> u8 {
+        self.terminal.modify_other_keys()
+    }
+
+    /// The keys whose press was written to the program (see [`SentKeys`]).
+    pub fn sent_keys(&self) -> &SentKeys {
+        &self.sent_keys
+    }
+
+    /// Notes that the press of `physical` was written to the program, so its release
+    /// goes there too.
+    pub fn press_sent(&mut self, physical: PhysicalKey) {
+        let mode = self.mode();
+        self.sent_keys.press(physical, mode);
+    }
+
+    /// Writes the release `input` when its press was sent to the program in a mode that
+    /// reports releases. Unlike a press, it leaves the selection and the view alone.
+    pub fn release_key(&mut self, input: &KeyInput) {
+        let mode = self.mode();
+        let modify_other_keys = self.modify_other_keys();
+        if let Some(bytes) = self.sent_keys.release(input, mode, modify_other_keys) {
+            self.terminal.write(bytes);
+        }
+    }
+
+    /// Forgets the keys sent to the program, as when the window loses the focus.
+    pub fn forget_sent_keys(&mut self) {
+        self.sent_keys.clear();
     }
 
     /// Whether the rich input editor is active (see [`input_editor::rich_mode`]).
