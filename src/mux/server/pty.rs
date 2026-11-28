@@ -96,17 +96,47 @@ impl PanePty {
         }
     }
 
-    /// Sets the size of the PTY; the kernel sends `SIGWINCH` to its foreground group
-    /// when the size changes.
+    /// Sets the size of the PTY. Its foreground group gets `SIGWINCH` in any case: from
+    /// the kernel when the size changes, from here otherwise, so that a window that
+    /// takes the pane back after replaying it has the program draw its screen again.
     pub fn resize(&self, size: PtySize) -> io::Result<()> {
         let winsize = winsize(size);
+        let unchanged = self
+            .size()
+            .is_ok_and(|current| same_size(&current, &winsize));
         // SAFETY: `winsize` is a valid `struct winsize` and the descriptor is open.
         #[allow(clippy::useless_conversion)]
         let result = unsafe { libc::ioctl(self.fd(), libc::TIOCSWINSZ.into(), &winsize) };
         if result < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        if unchanged {
+            self.signal_foreground(libc::SIGWINCH);
+        }
+        Ok(())
+    }
+
+    /// The size of the PTY.
+    fn size(&self) -> io::Result<libc::winsize> {
+        // SAFETY: `winsize` is plain data, valid when zeroed.
+        let mut winsize: libc::winsize = unsafe { std::mem::zeroed() };
+        // SAFETY: `winsize` is a valid out pointer and the descriptor is open.
+        #[allow(clippy::useless_conversion)]
+        let result = unsafe { libc::ioctl(self.fd(), libc::TIOCGWINSZ.into(), &mut winsize) };
+        if result < 0 {
             Err(io::Error::last_os_error())
         } else {
-            Ok(())
+            Ok(winsize)
+        }
+    }
+
+    /// Sends `signal` to the foreground process group of the PTY.
+    fn signal_foreground(&self, signal: libc::c_int) {
+        // SAFETY: the descriptor is open; `tcgetpgrp` only reads it.
+        let group = unsafe { libc::tcgetpgrp(self.fd()) };
+        if group > 0 {
+            // SAFETY: `kill` has no memory precondition.
+            unsafe { libc::kill(-group, signal) };
         }
     }
 
@@ -141,6 +171,10 @@ impl PanePty {
 /// process `pid`.
 fn foreground_group(pid: libc::pid_t, group: libc::pid_t) -> Option<libc::pid_t> {
     (group > 0 && group != pid).then_some(group)
+}
+
+fn same_size(a: &libc::winsize, b: &libc::winsize) -> bool {
+    (a.ws_row, a.ws_col, a.ws_xpixel, a.ws_ypixel) == (b.ws_row, b.ws_col, b.ws_xpixel, b.ws_ypixel)
 }
 
 fn winsize(size: PtySize) -> libc::winsize {

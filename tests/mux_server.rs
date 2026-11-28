@@ -13,6 +13,13 @@ use graphene::mux_protocol::{
 };
 
 const TIMEOUT: Duration = Duration::from_secs(10);
+/// Size of the panes spawned by the tests.
+const SIZE: PtySize = PtySize {
+    cols: 80,
+    rows: 24,
+    cell_width: 8,
+    cell_height: 16,
+};
 
 /// A `graphene --mux` process on a fresh runtime folder, killed with the folder at the
 /// end of the test.
@@ -196,12 +203,7 @@ impl Client {
             args: args.iter().map(|arg| (*arg).to_owned()).collect(),
             env: vec![("PS1".into(), "$ ".into())],
             cwd,
-            size: PtySize {
-                cols: 80,
-                rows: 24,
-                cell_width: 8,
-                cell_height: 16,
-            },
+            size: SIZE,
         }));
         match self.recv_control() {
             ServerMessage::Spawned { request: 7, result } => result.expect("spawned"),
@@ -293,6 +295,16 @@ fn a_detached_window_replays_its_output_to_the_next_client() {
 
     second.send(ClientMessage::Attach { window });
     match second.recv_control() {
+        ServerMessage::Attached {
+            window: attached,
+            result,
+        } => {
+            assert_eq!(attached, window);
+            assert_eq!(result, Ok(vec![pane]));
+        }
+        other => panic!("expected Attached, got {other:?}"),
+    }
+    match second.recv_control() {
         ServerMessage::Replay {
             pane: replayed,
             from_offset,
@@ -309,6 +321,45 @@ fn a_detached_window_replays_its_output_to_the_next_client() {
     // The output goes on after the replay.
     second.type_text(pane, "echo again-$((1 + 1))\n");
     second.wait_output("again-2");
+}
+
+#[test]
+fn a_window_attached_elsewhere_or_unknown_is_refused() {
+    let server = Server::start();
+    let mut first = server.connect();
+    let window = first.create_window();
+    first.spawn(window, "sh", &[]);
+
+    let mut second = server.connect();
+    for wanted in [window, WindowId(window.0 + 100)] {
+        second.send(ClientMessage::Attach { window: wanted });
+        match second.recv_control() {
+            ServerMessage::Attached {
+                window: refused,
+                result: Err(_),
+            } => assert_eq!(refused, wanted),
+            other => panic!("expected a refusal, got {other:?}"),
+        }
+    }
+}
+
+#[test]
+fn resizing_a_pane_to_its_own_size_has_its_program_redraw() {
+    let server = Server::start();
+    let mut client = server.connect();
+    let window = client.create_window();
+    let pane = client.spawn(
+        window,
+        "sh",
+        &[
+            "-c",
+            "trap 'echo redraw' WINCH; echo ready; while :; do sleep 0.05; done",
+        ],
+    );
+    client.wait_output("ready");
+    // The size the pane was spawned with: the kernel sends no `SIGWINCH` for it.
+    client.send(ClientMessage::Resize { pane, size: SIZE });
+    client.wait_output("redraw");
 }
 
 #[test]

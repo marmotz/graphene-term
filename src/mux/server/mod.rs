@@ -502,8 +502,35 @@ impl Server {
                 self.send(id, &ServerMessage::WindowCreated { window });
             }
             ClientMessage::Attach { window } => match self.registry.attach(window, id, now_ms()) {
-                Ok(()) => self.replay(id, window),
-                Err(error) => log::warn!("cannot attach window {}: {error:?}", window.0),
+                Ok(()) => {
+                    let panes = self
+                        .registry
+                        .get(window)
+                        .map(|window| window.panes.clone())
+                        .unwrap_or_default();
+                    self.send(
+                        id,
+                        &ServerMessage::Attached {
+                            window,
+                            result: Ok(panes),
+                        },
+                    );
+                    self.replay(id, window);
+                }
+                Err(error) => {
+                    log::warn!("cannot attach window {}: {error:?}", window.0);
+                    let error = match error {
+                        registry::AttachError::Unknown => "no such window",
+                        registry::AttachError::Taken => "the window is attached to another one",
+                    };
+                    self.send(
+                        id,
+                        &ServerMessage::Attached {
+                            window,
+                            result: Err(error.to_owned()),
+                        },
+                    );
+                }
             },
             ClientMessage::Spawn(spawn) => self.spawn(id, spawn),
             ClientMessage::Input { pane, bytes } => {

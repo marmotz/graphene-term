@@ -113,8 +113,9 @@ pub enum ClientMessage {
     ListDetached,
     /// Creates an empty server window, answered by [`ServerMessage::WindowCreated`].
     CreateWindow,
-    /// Attaches this client to a detached window: the server sends a
-    /// [`ServerMessage::Replay`] for each pane, then its [`ServerMessage::Output`].
+    /// Attaches this client to a detached window: the server answers with
+    /// [`ServerMessage::Attached`], then sends a [`ServerMessage::Replay`] for each
+    /// pane, then its [`ServerMessage::Output`].
     Attach {
         window: WindowId,
     },
@@ -182,6 +183,12 @@ pub enum ServerMessage {
     WindowCreated {
         window: WindowId,
     },
+    /// The answer to [`ClientMessage::Attach`]: the panes of `window`, whose
+    /// [`ServerMessage::Replay`] follow, or why the window cannot be attached.
+    Attached {
+        window: WindowId,
+        result: Result<Vec<ServerPaneId>, String>,
+    },
     /// The pane started by the [`Spawn`] numbered `request`, or why it failed.
     Spawned {
         request: u64,
@@ -246,6 +253,7 @@ mod server_type {
     pub const PANE_EXITED: u8 = 0x07;
     pub const FOREGROUND: u8 = 0x08;
     pub const CWD: u8 = 0x09;
+    pub const ATTACHED: u8 = 0x0A;
 }
 
 /// Why a frame could not be read or understood.
@@ -449,6 +457,14 @@ mod json {
 
     #[derive(Default, Serialize, Deserialize)]
     #[serde(default)]
+    pub struct Attached {
+        pub window: WindowId,
+        pub panes: Vec<ServerPaneId>,
+        pub error: Option<String>,
+    }
+
+    #[derive(Default, Serialize, Deserialize)]
+    #[serde(default)]
     pub struct PaneExited {
         pub pane: ServerPaneId,
         pub status: Option<i32>,
@@ -643,6 +659,20 @@ impl ServerMessage {
             Self::WindowCreated { window } => {
                 json_frame(t::WINDOW_CREATED, &json::Window { window: *window })
             }
+            Self::Attached { window, result } => {
+                let (panes, error) = match result {
+                    Ok(panes) => (panes.clone(), None),
+                    Err(error) => (Vec::new(), Some(error.clone())),
+                };
+                json_frame(
+                    t::ATTACHED,
+                    &json::Attached {
+                        window: *window,
+                        panes,
+                        error,
+                    },
+                )
+            }
             Self::Spawned { request, result } => {
                 let (pane, error) = match result {
                     Ok(pane) => (Some(*pane), None),
@@ -703,6 +733,17 @@ impl ServerMessage {
             t::WINDOW_CREATED => Self::WindowCreated {
                 window: from_json::<json::Window>(payload)?.window,
             },
+            t::ATTACHED => {
+                let attached: json::Attached = from_json(payload)?;
+                let result = match attached.error {
+                    Some(error) => Err(error),
+                    None => Ok(attached.panes),
+                };
+                Self::Attached {
+                    window: attached.window,
+                    result,
+                }
+            }
             t::SPAWNED => {
                 let spawned: json::Spawned = from_json(payload)?;
                 let result = match spawned.pane {
@@ -840,6 +881,14 @@ mod tests {
             },
             ServerMessage::WindowCreated {
                 window: WindowId(5),
+            },
+            ServerMessage::Attached {
+                window: WindowId(4),
+                result: Ok(vec![pane, ServerPaneId(8)]),
+            },
+            ServerMessage::Attached {
+                window: WindowId(4),
+                result: Err("taken".into()),
             },
             ServerMessage::Spawned {
                 request: 9,
