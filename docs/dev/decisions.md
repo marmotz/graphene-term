@@ -333,7 +333,11 @@ and vi insert keymaps.
   `bind --function-names`. `forward-word`, `kill-word`, `end-of-line` and
   `end-of-buffer` accept the autosuggestion at the end of the buffer, the only place
   it shows: they only run when the cursor is not there. Bound again before a prompt
-  when gone (`fish_vi_key_bindings` erases bindings).
+  when gone (`fish_vi_key_bindings` erases bindings). fish 4 turns the kitty keyboard
+  protocol on at its prompt once the terminal answers `CSI ? u`: the raw bindings
+  still match the private sequences in that mode (verified on 4.9.3, emacs and vi,
+  by `fish_editor_sequences_with_kitty_keyboard`), so `graphene.fish` needs no
+  second form.
 
 ### Input editor: rich mode at the prompt
 
