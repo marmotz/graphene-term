@@ -803,6 +803,18 @@ mod tests {
     }
 
     #[test]
+    fn fish_4_prompt_signal_after_modify_other_keys() {
+        // What fish 4.9 writes before each prompt: modifyOtherKeys 1 on, then the
+        // prompt signal of the Graphene integration.
+        let prompt =
+            format!("\x1b[?2004h\x1b[?2031h\x1b[>4;1m\x1b=\x1b]6973;{TOKEN};prompt\x1b\\> ");
+        assert_eq!(
+            events(&[prompt.as_bytes()]),
+            [Seen::ModifyOtherKeys(1), Seen::Signal(Signal::Prompt)]
+        );
+    }
+
+    #[test]
     fn vim_9_modify_other_keys_start_and_exit() {
         // What Vim 9.2 writes at start and exit with TERM=xterm-256color, mixed with its
         // other private modes: level 2 on, then reset with a left-out level.
