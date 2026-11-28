@@ -176,7 +176,21 @@ fn open_pty(size: PtySize) -> io::Result<(OwnedFd, File)> {
     set_cloexec(master.as_raw_fd())?;
     set_cloexec(slave.as_raw_fd())?;
     set_nonblocking(master.as_raw_fd())?;
+    set_utf8(master.as_raw_fd());
     Ok((master, slave))
+}
+
+/// Marks the input of the PTY as UTF-8, as alacritty does for its PTYs: in canonical
+/// mode, erasing a character then erases all of its bytes. A failure is ignored.
+fn set_utf8(fd: RawFd) {
+    // SAFETY: `termios` is plain data, valid when zeroed, and filled by `tcgetattr`.
+    let mut termios: libc::termios = unsafe { std::mem::zeroed() };
+    // SAFETY: `termios` is writable and the descriptor is open.
+    if unsafe { libc::tcgetattr(fd, &mut termios) } == 0 {
+        termios.c_iflag |= libc::IUTF8;
+        // SAFETY: `termios` was filled by `tcgetattr`.
+        unsafe { libc::tcsetattr(fd, libc::TCSANOW, &termios) };
+    }
 }
 
 /// Sets `FD_CLOEXEC` on `fd`, so that the programs of other panes never inherit it.
@@ -263,6 +277,15 @@ mod tests {
         assert!(out.contains("24 80"), "{out:?}");
         assert!(out.contains("var=yes"), "{out:?}");
         assert!(out.contains("tty"), "{out:?}");
+        reap(pty.pid());
+    }
+
+    #[test]
+    fn the_input_of_the_terminal_is_utf8() {
+        let pty = spawn("sh", &["-c", "stty -a"]);
+        let out = read_all(&pty);
+        assert!(out.contains(" iutf8"), "{out:?}");
+        assert!(!out.contains("-iutf8"), "{out:?}");
         reap(pty.pid());
     }
 
