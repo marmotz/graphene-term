@@ -186,6 +186,29 @@ impl Registry {
             .unwrap_or_default()
     }
 
+    /// How many windows are detached: the icon shows while there is one.
+    pub fn detached_count(&self) -> usize {
+        self.windows
+            .values()
+            .filter(|window| window.client.is_none())
+            .count()
+    }
+
+    /// Forgets every detached window and returns their panes, for "Stop all" in the
+    /// menu of the icon. The attached windows are left alone.
+    pub fn close_detached(&mut self) -> Vec<ServerPaneId> {
+        let detached: Vec<_> = self
+            .windows
+            .iter()
+            .filter(|(_, window)| window.client.is_none())
+            .map(|(id, _)| *id)
+            .collect();
+        detached
+            .into_iter()
+            .flat_map(|window| self.close(window))
+            .collect()
+    }
+
     /// The detached windows, most recently detached first.
     pub fn detached(&self) -> Vec<DetachedWindow> {
         let mut windows: Vec<_> = self
@@ -361,5 +384,38 @@ mod tests {
         let window = registry.create(A, 0);
         assert!(registry.set_layout(A, "x".into()));
         assert_eq!(registry.get(window).unwrap().layout, "x");
+    }
+
+    #[test]
+    fn the_detached_windows_are_counted() {
+        let mut registry = Registry::new();
+        assert_eq!(registry.detached_count(), 0);
+        window_with(&mut registry, A, &[1]);
+        window_with(&mut registry, B, &[2]);
+        assert_eq!(registry.detached_count(), 0);
+        registry.detach(A, 1);
+        assert_eq!(registry.detached_count(), 1);
+        registry.detach(B, 2);
+        assert_eq!(registry.detached_count(), 2);
+    }
+
+    #[test]
+    fn stopping_all_closes_the_detached_windows_only() {
+        let mut registry = Registry::new();
+        let kept = window_with(&mut registry, A, &[1]);
+        window_with(&mut registry, B, &[2, 3]);
+        registry.detach(B, 1);
+        let other = window_with(&mut registry, ClientId(3), &[4]);
+        registry.detach(ClientId(3), 2);
+        assert_eq!(registry.detached_count(), 2);
+
+        let mut panes = registry.close_detached();
+        panes.sort();
+        assert_eq!(panes, vec![pane(2), pane(3), pane(4)]);
+        assert_eq!(registry.detached_count(), 0);
+        assert!(registry.get(other).is_none());
+        assert_eq!(registry.window_of(A), Some(kept));
+        assert_eq!(registry.get(kept).unwrap().panes, vec![pane(1)]);
+        assert!(registry.close_detached().is_empty());
     }
 }

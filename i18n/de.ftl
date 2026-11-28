@@ -259,6 +259,14 @@ keep-in-background = Im Hintergrund behalten
 stop-all = Alle beenden
 dont-ask-again = Nicht mehr fragen
 
+## Symbol der im Hintergrund behaltenen Fenster
+
+reopen = Wieder öffnen
+windows-in-background = { $count ->
+    [one] Ein Fenster im Hintergrund behalten
+   *[other] { $count } Fenster im Hintergrund behalten
+}
+
 ## Update banner
 
 update-available = Graphene { $tag } ist verfügbar

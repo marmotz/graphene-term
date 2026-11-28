@@ -201,6 +201,14 @@ programmes, et reprend les fenêtres gardées en arrière-plan. Les fenêtres de
 version encore ouvertes à ce moment perdent leurs panneaux à l'écran, mais leurs
 programmes continuent : ils reviennent au lancement suivant.
 
+Tant qu'une fenêtre est gardée en arrière-plan, une icône dans la zone de notification
+l'indique. Cliquez dessus, ou choisissez **Rouvrir** dans son menu, pour ouvrir
+Graphene, qui reprend ces fenêtres ; **Tout arrêter** arrête leurs programmes. L'icône
+disparaît avec la dernière d'entre elles. Sous Linux, elle demande un panneau qui
+affiche les icônes d'état (KDE, Cinnamon, Xfce, ou GNOME avec l'extension
+AppIndicator) ; sans lui, chaque fenêtre gardée en arrière-plan affiche à la place une
+notification avec un bouton **Rouvrir**.
+
 Quand ce processus ne peut pas être lancé, la fenêtre fait tourner ses
 programmes elle-même et un bandeau en haut l'indique : *Les programmes de cette fenêtre
 s'arrêteront à sa fermeture*. Cliquez sur **×** pour le masquer.

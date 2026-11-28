@@ -267,6 +267,18 @@ stop-all = Stop all
 # Check box of the close dialog: its answer becomes the window.on_close setting.
 dont-ask-again = Don't ask again
 
+## Icon of the windows kept in the background
+
+# Entry of the menu of the icon, and action of its notification: opens Graphene, which
+# takes the windows kept in the background back.
+reopen = Reopen
+# Tooltip of the icon and body of its notification. $count: the windows kept in the
+# background, at least one.
+windows-in-background = { $count ->
+    [one] One window kept in the background
+   *[other] { $count } windows kept in the background
+}
+
 ## Update banner
 
 # $tag: the tag of the newer release.

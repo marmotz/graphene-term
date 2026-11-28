@@ -163,6 +163,14 @@ L'icône est portée par le serveur, qui est le seul processus vivant quand aucu
 - **macOS** : `NSStatusItem` via `objc2-app-kit`. Le serveur passe en `NSApplicationActivationPolicyAccessory` (pas d'icône dans le Dock). La boucle AppKit tourne sur le thread principal et les E/S sur un autre thread.
 - Le code de l'icône tourne dans son propre thread sous `catch_unwind` (sauf sur macOS, où il est sur le thread principal). Une erreur d'icône ne doit jamais tuer le serveur ni les sessions.
 
+Réalisé sous Linux ([src/mux/server/tray/mod.rs](../../../src/mux/server/tray/mod.rs), [src/mux/server/tray/linux.rs](../../../src/mux/server/tray/linux.rs)) :
+
+- La boucle du serveur envoie le nombre de fenêtres détachées à chaque tour ; il ne part vers l'icône que s'il change. Un choix du menu revient par un canal et réveille la boucle par le tube de réveil.
+- `Presenter` décide, sans bureau, de ce qui change : icône affichée, mise à jour (infobulle avec le nombre de fenêtres) ou masquée ; sans hôte, notification à chaque nouvelle fenêtre détachée, fermée quand il n'en reste plus. Un hôte qui apparaît remplace la notification par l'icône ; une icône qui ne s'enregistre pas retombe sur la notification.
+- L'icône a sa propre connexion au bus, créée à l'affichage : la masquer, c'est fermer cette connexion, et le watcher oublie l'élément. Le menu est un `com.canonical.dbusmenu` plat ; un clic sur l'icône (`Activate`) rouvre aussi.
+- « Rouvrir » lance le binaire du serveur (ou `graphene` du `PATH` si une mise à jour l'a remplacé) dans le dossier personnel, dans son propre groupe de processus. « Tout arrêter » ferme les fenêtres détachées seulement.
+- Les textes suivent la langue de la configuration, relue à chaque affichage de l'icône. Rien de l'icône ne passe la passation : le nouveau binaire la réaffiche d'après le registre.
+
 ## Repli local
 
 Si le serveur reste injoignable après 1 s (pas de répertoire runtime, socket refusé, version plus récente), la fenêtre utilise `Backend::Local`. Elle affiche un bandeau ([src/banner.rs](../../../src/banner.rs)) : "Les programmes de cette fenêtre s'arrêteront à sa fermeture". Le dialogue de fermeture garde alors son comportement actuel.

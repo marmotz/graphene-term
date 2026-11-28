@@ -170,7 +170,13 @@ src/
       pty.rs       PanePty: openpty + fork/setsid/TIOCSCTTY/exec, resize, foreground (tcgetpgrp),
                    SIGHUP
       registry.rs  server windows: panes, layout blob, attached client, detach rules (pure)
-      wake.rs      wake-up pipe written on SIGCHLD and by the session bus watcher thread
+      tray/
+        mod.rs     icon of the detached windows: menu (Reopen, Stop all), Presenter (icon or
+                   notification, pure), Tray handle of the loop, actions sent back
+        linux.rs   StatusNotifierItem + com.canonical.dbusmenu over zbus, notification fallback
+                   without host (threads mux-tray, mux-tray-signals)
+      wake.rs      wake-up pipe written on SIGCHLD, by the session bus watcher thread and by the
+                   icon
   input_editor.rs  rich input editor: rich mode, prompt shortcuts, private key sequences, buffer distance, click moves, keyboard selection, selection replacement (pure)
   palette.rs       Palette (terminal, selection and UI colors), 256-color table, color resolution
   theme.rs         theme files: key-by-key parsing, built-in themes, name resolution
@@ -1168,6 +1174,31 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
   `mux-session` thread watches the D-Bus session bus (`zbus::MessageStream` ends when the
   connection closes): when the user's session ends, every pane gets `SIGHUP` and the
   server stops. Without a session bus, nothing is watched.
+- **Icon** (`tray/`): while a window is detached, the server shows an icon whose menu
+  has **Reopen** (runs the server's binary, or `graphene` from the `PATH` once an update
+  replaced it, in the home folder, stdio to `/dev/null`, in a process group of its own,
+  reaped with the panes' processes) and **Stop all** (`Registry::close_detached`, then
+  `SIGHUP` to each pane, attached windows untouched). The loop sends
+  `Registry::detached_count` to `tray::Tray` at the start of each turn; the tray sends
+  the count on only when it changes. A choice comes back through a channel and wakes
+  the loop with a byte of the wake-up pipe. `tray::Presenter` turns the counts into
+  changes (show, update or hide the icon, notify, close the notification), the same on
+  every system and tested without a desktop. The labels follow the `language` of the
+  configuration, read again each time the icon shows.
+- **Icon on Linux** (`tray/linux.rs`, threads `mux-tray` and `mux-tray-signals`, both
+  under `catch_unwind`, so an error leaves the icon hidden and never stops the server):
+  a `org.kde.StatusNotifierItem` at `/StatusNotifierItem` and its
+  `com.canonical.dbusmenu` menu at `/MenuBar`, served with `zbus` (no GTK) on a
+  connection of their own, registered with `org.kde.StatusNotifierWatcher`; hiding the
+  icon drops that connection, and the watcher forgets the item. `Activate` (a click)
+  reopens. The icon is `IconName` `graphene` plus a 64-pixel `IconPixmap` decoded from
+  `packaging/graphene.png`, for an icon theme without it. A host is found with
+  `IsStatusNotifierHostRegistered`; without one (GNOME without extension), or when the
+  registration fails, each newly detached window raises an
+  `org.freedesktop.Notifications` notification (replacing the previous one, closed once
+  no window is detached) whose default action and **Reopen** button reopen, through
+  `ActionInvoked`. No state of the icon goes through the handover: the new binary
+  shows it again from the registry.
 - **Handover** (`handoff.rs`): `Upgrade { exe }` replaces the server's binary in the same
   process, so the programs stay its children (`waitpid` goes on) and nothing waits on a
   socket. Refused, with the connection closed, when the window's `Hello` reads an older

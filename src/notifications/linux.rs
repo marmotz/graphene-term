@@ -19,20 +19,20 @@ use super::backend::{Command, Notifier};
 use crate::taskbar::linux::{LAUNCHER_APP, LAUNCHER_ENTRY, LAUNCHER_PATH};
 use crate::terminal::{PaneId, UserEvent};
 
-const SERVER: &str = "org.freedesktop.Notifications";
-const SERVER_PATH: &str = "/org/freedesktop/Notifications";
+pub(crate) const SERVER: &str = "org.freedesktop.Notifications";
+pub(crate) const SERVER_PATH: &str = "/org/freedesktop/Notifications";
 /// Name and icon of the application, as installed by `packaging/graphene.desktop`.
-const APP_NAME: &str = "Graphene";
-const APP_ICON: &str = "graphene";
-const DESKTOP_ENTRY: &str = "graphene";
+pub(crate) const APP_NAME: &str = "Graphene";
+pub(crate) const APP_ICON: &str = "graphene";
+pub(crate) const DESKTOP_ENTRY: &str = "graphene";
 /// Action invoked when the user clicks the notification itself.
-const DEFAULT_ACTION: &str = "default";
+pub(crate) const DEFAULT_ACTION: &str = "default";
 /// The notification stays until the user dismisses it, or Graphene closes it.
 const NEVER_EXPIRES: i32 = -1;
 
 /// Arguments of `org.freedesktop.Notifications.Notify`: app name, id to replace, icon,
 /// summary, body, actions, hints, timeout.
-type NotifyArgs<'a> = (
+pub(crate) type NotifyArgs<'a> = (
     &'a str,
     u32,
     &'a str,

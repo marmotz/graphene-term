@@ -8,10 +8,14 @@
 //! Everything is non-blocking: what a client cannot take yet waits in its output queue,
 //! and the PTYs of a window whose client lags behind are not read until it catches up,
 //! which holds their programs back as a slow terminal would.
+//!
+//! While a window is detached, the server shows an icon ([`tray`]) whose menu reopens
+//! Graphene or stops the programs of the detached windows.
 
 mod handoff;
 mod pty;
 mod registry;
+mod tray;
 mod wake;
 
 use std::collections::{BTreeMap, VecDeque};
@@ -27,6 +31,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use self::handoff::{Header, PaneState, WindowState};
 use self::pty::PanePty;
 use self::registry::{ClientId, Registry, Window};
+use self::tray::Tray;
 use self::wake::Wake;
 use super::journal::Journal;
 use super::protocol::{
@@ -222,6 +227,24 @@ fn exit_code(status: libc::c_int) -> Option<i32> {
     libc::WIFEXITED(status).then(|| libc::WEXITSTATUS(status))
 }
 
+/// Opens Graphene, which takes the detached windows back, for "Reopen" in the menu of
+/// the icon. The process is reaped with the panes' ones.
+fn reopen() {
+    let program = tray::reopen_program(std::env::current_exe().ok());
+    let dir = tray::reopen_dir(std::env::var_os("HOME").as_deref().map(Path::new));
+    let spawned = Command::new(&program)
+        .current_dir(dir)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .process_group(0)
+        .spawn();
+    match spawned {
+        Ok(child) => log::info!("reopened Graphene (process {})", child.id()),
+        Err(error) => log::warn!("cannot run {}: {error}", program.display()),
+    }
+}
+
 /// A connection of a window.
 struct Client {
     stream: UnixStream,
@@ -312,6 +335,8 @@ struct Server {
     /// with it.
     lock: File,
     wake: Wake,
+    /// The icon of the detached windows.
+    tray: Tray,
     uid: libc::uid_t,
     clients: BTreeMap<ClientId, Client>,
     panes: BTreeMap<ServerPaneId, Pane>,
@@ -330,11 +355,13 @@ impl Server {
     fn new(dir: &Path, listener: UnixListener, lock: File) -> io::Result<Self> {
         let wake = Wake::install()?;
         wake::watch_session(wake.notifier()?);
+        let tray = Tray::start(wake.notifier()?);
         Ok(Self {
             dir: dir.to_owned(),
             listener,
             lock,
             wake,
+            tray,
             // SAFETY: `getuid` has no precondition and cannot fail.
             uid: unsafe { libc::getuid() },
             clients: BTreeMap::new(),
@@ -407,6 +434,7 @@ impl Server {
 
     fn run(mut self) -> io::Result<()> {
         loop {
+            self.tray.update(self.registry.detached_count());
             if self.idle() {
                 // A window may have connected right before: serve it rather than leave
                 // it with a closed socket.
@@ -441,6 +469,11 @@ impl Server {
                             log::info!("the session ended, the multiplexing server stops");
                             self.stop_all();
                             return Ok(());
+                        }
+                        if events.tray {
+                            for action in self.tray.actions() {
+                                self.take(action);
+                            }
                         }
                     }
                     Slot::Listener => self.accept(),
@@ -1008,6 +1041,19 @@ impl Server {
     fn close_pane(&mut self, pane: ServerPaneId) {
         if let Some(pane) = self.panes.remove(&pane) {
             pane.pty.hang_up();
+        }
+    }
+
+    /// Does what the user chose in the menu of the icon.
+    fn take(&mut self, action: tray::Action) {
+        match action {
+            tray::Action::Reopen => reopen(),
+            tray::Action::StopAll => {
+                log::info!("stopping the programs of the detached windows");
+                for pane in self.registry.close_detached() {
+                    self.close_pane(pane);
+                }
+            }
         }
     }
 

@@ -1,6 +1,7 @@
 //! Wake-ups of the server loop from outside its descriptors: `SIGCHLD` (a pane's
-//! process ended) and, on Linux, the end of the D-Bus session bus (the user's session
-//! is over). Both write one byte to a pipe that the loop polls.
+//! process ended), on Linux the end of the D-Bus session bus (the user's session is
+//! over), and a choice in the menu of the icon ([`super::tray`]). Each writes one byte
+//! to a pipe that the loop polls.
 
 use std::io;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
@@ -12,6 +13,8 @@ use super::pty::{set_cloexec, set_nonblocking};
 const CHILD: u8 = b'c';
 /// Byte written when the session bus closed.
 const SESSION_END: u8 = b's';
+/// Byte written when the user chose an entry of the menu of the icon.
+const TRAY: u8 = b't';
 
 /// Write end of the pipe, for the signal handler. `-1` until [`Wake::install`].
 static SIGNAL_FD: AtomicI32 = AtomicI32::new(-1);
@@ -23,6 +26,8 @@ pub struct Events {
     pub child: bool,
     /// The user's session ended: stop everything.
     pub session_end: bool,
+    /// The user chose an entry of the menu of the icon: take the actions of the tray.
+    pub tray: bool,
 }
 
 /// The wake-up pipe of the server loop.
@@ -53,7 +58,7 @@ impl Wake {
     }
 
     /// Creates the pipe alone, without the signal handler.
-    fn new() -> io::Result<Self> {
+    pub(super) fn new() -> io::Result<Self> {
         let mut fds = [0 as RawFd; 2];
         // SAFETY: `fds` holds the two descriptors `pipe` writes.
         if unsafe { libc::pipe(fds.as_mut_ptr()) } < 0 {
@@ -92,6 +97,7 @@ impl Wake {
                 match *byte {
                     CHILD => events.child = true,
                     SESSION_END => events.session_end = true,
+                    TRAY => events.tray = true,
                     _ => {}
                 }
             }
@@ -119,6 +125,11 @@ impl Notifier {
     /// Tells the loop that the user's session ended.
     pub fn session_end(&self) {
         write_byte(self.0.as_raw_fd(), SESSION_END);
+    }
+
+    /// Tells the loop that the icon queued an action.
+    pub fn tray(&self) {
+        write_byte(self.0.as_raw_fd(), TRAY);
     }
 }
 
@@ -194,12 +205,14 @@ mod tests {
         let wake = Wake::new().unwrap();
         assert_eq!(wake.drain(), Events::default());
         wake.notifier().unwrap().session_end();
+        wake.notifier().unwrap().tray();
         write_byte(wake.write.as_raw_fd(), CHILD);
         assert_eq!(
             wake.drain(),
             Events {
                 child: true,
-                session_end: true
+                session_end: true,
+                tray: true,
             }
         );
         assert_eq!(wake.drain(), Events::default());

@@ -258,6 +258,14 @@ keep-in-background = Garder en arrière-plan
 stop-all = Tout arrêter
 dont-ask-again = Ne plus demander
 
+## Icône des fenêtres gardées en arrière-plan
+
+reopen = Rouvrir
+windows-in-background = { $count ->
+    [one] Une fenêtre gardée en arrière-plan
+   *[other] { $count } fenêtres gardées en arrière-plan
+}
+
 ## Update banner
 
 update-available = Graphene { $tag } est disponible

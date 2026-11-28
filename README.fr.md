@@ -46,7 +46,8 @@ décommenter la ligne ci-dessous.
 - **Des programmes qui survivent à la fenêtre** : ils tournent dans un processus
   d'arrière-plan. Que la fenêtre soit fermée en les gardant ou qu'elle plante, le
   lancement suivant la rouvre avec ses écrans, son historique et ses blocs de
-  commande, même après une mise à jour :
+  commande, même après une mise à jour. Une icône de la zone de notification les
+  rouvre ou les arrête :
   [onglets et panneaux](docs/fr/tabs-and-panes.md#fermeture-et-confirmation).
 - **Taille de police par panneau**, avec `Ctrl+=` / `Ctrl+-` ou `Ctrl` + molette :
   [raccourcis clavier](docs/fr/keybindings.md#défilement-et-taille-de-police).

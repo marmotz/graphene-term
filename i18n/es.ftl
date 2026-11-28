@@ -259,6 +259,14 @@ keep-in-background = Mantener en segundo plano
 stop-all = Detener todo
 dont-ask-again = No volver a preguntar
 
+## Icono de las ventanas mantenidas en segundo plano
+
+reopen = Reabrir
+windows-in-background = { $count ->
+    [one] Una ventana mantenida en segundo plano
+   *[other] { $count } ventanas mantenidas en segundo plano
+}
+
 ## Update banner
 
 update-available = Graphene { $tag } está disponible

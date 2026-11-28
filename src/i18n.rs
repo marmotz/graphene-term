@@ -619,6 +619,13 @@ pub enum Msg {
     StopAll,
     /// The box that makes the answer the `window.on_close` setting.
     DontAskAgain,
+    // Icon of the windows kept in the background.
+    /// Entry of the menu of the icon, and action of its notification: opens Graphene,
+    /// which takes the detached windows back.
+    Reopen,
+    /// Tooltip of the icon and body of its notification: the detached windows, at least
+    /// one.
+    WindowsInBackground(usize),
     // Update banner.
     /// A newer release, by its tag.
     UpdateAvailable(String),
@@ -1181,6 +1188,11 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::KeepInBackground => "keep-in-background",
         Msg::StopAll => "stop-all",
         Msg::DontAskAgain => "dont-ask-again",
+        Msg::Reopen => "reopen",
+        Msg::WindowsInBackground(count) => {
+            args.set("count", *count);
+            "windows-in-background"
+        }
         Msg::UpdateAvailable(tag) => {
             args.set("tag", tag.as_str());
             "update-available"
@@ -1746,9 +1758,11 @@ mod tests {
             Msg::KeepInBackground => 122,
             Msg::StopAll => 123,
             Msg::DontAskAgain => 124,
+            Msg::Reopen => 125,
+            Msg::WindowsInBackground(_) => 126,
         }
     }
-    const VARIANT_COUNT: usize = 125;
+    const VARIANT_COUNT: usize = 127;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -1975,6 +1989,9 @@ mod tests {
             Msg::KeepInBackground,
             Msg::StopAll,
             Msg::DontAskAgain,
+            Msg::Reopen,
+            Msg::WindowsInBackground(1),
+            Msg::WindowsInBackground(3),
             Msg::UpdateAvailable("v0.2.0".into()),
             Msg::OpenRelease,
             Msg::IgnoreVersion,
