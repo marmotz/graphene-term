@@ -43,12 +43,12 @@ _terminé — voir [technical.md](features/kitty-keyboard-protocol/technical.md)
 
 ## Multiplexage ·  [overview](features/multiplexing/overview.md)
 
-_tâches créées — voir [technical.md](features/multiplexing/technical.md)_ — 1/10 tasks done
+_tâches créées — voir [technical.md](features/multiplexing/technical.md)_ — 2/10 tasks done
 
 | Done | Issue                                                       | Title                                                                  | Blocked by |
 |------|-------------------------------------------------------------|------------------------------------------------------------------------|------------|
 | [x]  | [#197](https://github.com/marmotz/graphene-term/issues/197) | Multiplexage : protocole client/serveur                                | —          |
-| [ ]  | [#205](https://github.com/marmotz/graphene-term/issues/205) | Multiplexage : journal d'octets par pane                               | —          |
+| [x]  | [#205](https://github.com/marmotz/graphene-term/issues/205) | Multiplexage : journal d'octets par pane                               | —          |
 | [ ]  | [#206](https://github.com/marmotz/graphene-term/issues/206) | Multiplexage : serveur graphene --mux                                  | #197, #205 |
 | [ ]  | [#207](https://github.com/marmotz/graphene-term/issues/207) | Multiplexage : backend distant de Terminal et repli local              | #197, #206 |
 | [ ]  | [#208](https://github.com/marmotz/graphene-term/issues/208) | Multiplexage : rejeu et rattachement des fenêtres détachées            | #207       |

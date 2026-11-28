@@ -143,6 +143,8 @@ src/
   keybindings.rs   default shortcut table, [keybindings] overrides, key event lookup, labels (pure)
   mouse.rs         mouse, focus and alternate scroll encoding, mouse routing between app and Graphene (pure)
   mux/
+    journal.rs     per-pane journal of the server: raw output ring in absolute offsets, trim, 64 MiB
+                   cap cut at a newline, patch (pure)
     protocol.rs    window <-> `graphene --mux` server protocol: frames, JSON control messages, raw pane
                    streams, incremental FrameDecoder (pure)
   input_editor.rs  rich input editor: rich mode, prompt shortcuts, private key sequences, buffer distance, click moves, keyboard selection, selection replacement (pure)
@@ -1056,3 +1058,21 @@ backend that use it are still to come.
   change between versions.
 - `ServerPaneId` and `WindowId` are the server's ids; windows keep their own `PaneId`
   and map it to the `ServerPaneId`.
+
+### Pane journal
+
+`mux::journal::Journal` keeps the raw output of one pane on the server, what `Replay`
+sends to a window that attaches. Offsets are absolute since the creation of the pane
+(`start()` is the oldest byte kept, `end()` the offset of the next one).
+
+- `trim(offset)` (from `Trim`) forgets the bytes before `offset`, the start of the
+  oldest block the window keeps. A stale offset does nothing.
+- Hard cap `JOURNAL_CAP` (64 MiB), attached or not: past it, the journal forgets the
+  excess and up to the first `\n` after it (the excess alone when no `\n` follows),
+  and is marked `truncated`, so the replay resets the terminal first. A later trim
+  clears the mark, since the window trims at a clean block start.
+- `patch(start, end, bytes)` (from `Patch`) replaces a range still in the journal; the
+  bytes after it move by the change in length, and the window shifts its own byte
+  count by the same amount. A range partly forgotten or past the end is refused.
+- `read_from(offset)` / `replay()` return a `JournalSlice` (`from_offset`, `truncated`,
+  bytes) for `Replay`.
