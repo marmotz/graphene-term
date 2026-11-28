@@ -133,6 +133,7 @@ impl Session {
             self.set_ime_allowed(new.keyboard.ime);
         }
         self.workspace.set_progress_shown(new.window.progress);
+        self.on_close = new.window.on_close;
         self.config_banner = banner;
         // A changed cursor style shows at once, visible.
         self.reset_blink();

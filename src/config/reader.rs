@@ -145,6 +145,7 @@ impl Reader<'_> {
                 }
             }),
             ("window", "startup_mode") => self.set(value, key_segments, path, &mut config.window.startup_mode, &previous.window.startup_mode, Checked::Valid),
+            ("window", "on_close") => self.set(value, key_segments, path, &mut config.window.on_close, &previous.window.on_close, Checked::Valid),
             ("window", "width") => self.set(value, key_segments, path, &mut config.window.width, &previous.window.width, positive_size),
             ("window", "height") => self.set(value, key_segments, path, &mut config.window.height, &previous.window.height, positive_size),
             ("window", "padding") => self.set(value, key_segments, path, &mut config.window.padding, &previous.window.padding, |padding: f32| {

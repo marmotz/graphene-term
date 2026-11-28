@@ -1230,6 +1230,35 @@ mod tests {
     }
 
     #[test]
+    fn the_close_setting_shows_its_choice_in_the_window_section_below_the_session_switch() {
+        let label = i18n::text(Lang::Fr, &Msg::Field(Field::OnClose));
+        let session = i18n::text(Lang::Fr, &Msg::Field(Field::RestoreSession));
+        let keep = i18n::text(Lang::Fr, &Msg::Choice(crate::config::OnClose::Keep.into()));
+        let config = "[window]\non_close = \"keep\"\n";
+        let (texts, _) = section_texts(View::default(), SettingsSection::Window, config);
+        assert_eq!(count(&texts, &label), 1);
+        assert_eq!(count(&texts, &keep), 1);
+        let (session_rect, label_rect, value_rect) = (
+            rect_of(&texts, &session),
+            rect_of(&texts, &label),
+            rect_of(&texts, &keep),
+        );
+        assert!(
+            session_rect.bottom() <= label_rect.top(),
+            "{session_rect:?} vs {label_rect:?}"
+        );
+        // The value sits on the label's row, right of it.
+        assert!(
+            label_rect.right() < value_rect.left(),
+            "{label_rect:?} vs {value_rect:?}"
+        );
+        assert!(
+            (label_rect.center().y - value_rect.center().y).abs() < label_rect.height(),
+            "{label_rect:?} vs {value_rect:?}"
+        );
+    }
+
+    #[test]
     fn a_captured_key_press_sets_the_quick_terminal_hotkey() {
         let model = model("");
         let mut view = View {

@@ -151,6 +151,28 @@ impl StartupMode {
     ];
 }
 
+/// `window.on_close`: what closing a window does to the programs still running in it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum OnClose {
+    /// A dialog asks whether to keep them in the background or stop them.
+    #[default]
+    Ask,
+    /// They go on in the background, for the next window to take back.
+    Keep,
+    /// They stop with the window.
+    Stop,
+}
+
+impl OnClose {
+    /// Accepted values, in the order shown to the user.
+    pub const VALUES: [(&'static str, OnClose); 3] = [
+        ("ask", OnClose::Ask),
+        ("keep", OnClose::Keep),
+        ("stop", OnClose::Stop),
+    ];
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct FontConfig {
     /// `None` uses the system monospace font.
@@ -244,6 +266,8 @@ pub struct WindowConfig {
     /// Saves the windows, their tabs and panes, and reopens them at the next launch.
     /// Read at launch only.
     pub restore_session: bool,
+    /// What closing the window does to the programs still running in it.
+    pub on_close: OnClose,
 }
 
 /// `quick_terminal.edge`: the screen edge the quick terminal is attached to.

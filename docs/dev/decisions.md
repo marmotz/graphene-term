@@ -10,6 +10,8 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [`alacritty_terminal` for emulation](#alacritty_terminal-for-emulation)
   - [Own PTY loop](#own-pty-loop)
   - [Environment for the shell](#environment-for-the-shell)
+  - [Remote panes: one connection per window, parsed in the window](#remote-panes-one-connection-per-window-parsed-in-the-window)
+  - [Detached windows: replayed, offsets at string terminators](#detached-windows-replayed-offsets-at-string-terminators)
 - [Images](#images)
   - [Image splitter before the block signal scanner](#image-splitter-before-the-block-signal-scanner)
   - [Images anchored by placeholder cells](#images-anchored-by-placeholder-cells)
@@ -82,6 +84,52 @@ event) mirror alacritty's unix `tty`, where they are `pub(crate)`.
 
 `TERM=xterm-256color`, `COLORTERM=truecolor`, `TERM_PROGRAM=graphene`. We do not call
 `alacritty_terminal::tty::setup_env`, which would select the `alacritty` terminfo.
+
+A pane of the multiplexing server gets the whole environment of its window (the server
+was started by another window, whose variables may differ), less
+`XDG_ACTIVATION_TOKEN` and `DESKTOP_STARTUP_ID`, with `USER` and `HOME` filled from the
+password database when missing, as alacritty does for a local PTY. Without `-e`, the
+window names the shell itself (`$SHELL`, else the password database, else `/bin/sh`),
+through `/usr/bin/login -flp` on macOS like alacritty, since the server has no default.
+
+### Remote panes: one connection per window, parsed in the window
+
+Each window opens its own connection to the server, and all its panes share it: the
+server attaches one client to one window, and a window that crashes detaches all its
+panes at once when its socket closes. A reader thread per connection parses the output
+of every pane with the same `pty::OutputReader` as the local PTY thread, so the parse
+stays in the window (the server only relays bytes, see the design in
+`backlog/features/multiplexing/technical.md`). The answers that a window waits for
+(`Spawned`, `Foreground`, `Cwd`) are matched by their request number; a pane is
+registered by the reader thread as soon as its `Spawned` arrives, before any of its
+output. The current folder used by titles is read in the background and cached for
+250 ms, since titles are computed on every frame and a round trip from the UI thread
+could wait for a reader thread busy parsing; new panes and close requests ask the
+server and wait for its answer (500 ms at most).
+
+### Detached windows: replayed, offsets at string terminators
+
+A window taken back replays the raw journal of each pane into a fresh terminal rather
+than receiving a snapshot: `Term` cannot be serialized, and the replay reuses the read
+path as is. The events whose effects already happened are held back by a `ReplayGate`
+that the pane's `EventProxy` asks, since the listener of a `Term` is fixed at its
+creation and the same `Term` goes on with the live output after the replay.
+
+The block offsets (where to `Trim` the journal) must be exact: replaying from a byte
+too early would put the end of an evicted block into the first block kept. The splitter
+and the scanner both hold bytes across reads, so the stream offset of a signal is not
+known from their output. Instead the reader cuts its bytes after each string terminator
+(`BEL`, `ESC \`), which ends every signal: a signal found in a piece ends with the
+piece, whose end offset is known. The cut costs nothing measurable (the replay of 64 MiB
+without blocks runs at the speed of `parse/cat`).
+
+The layout blob reuses the `WindowSnapshot` of session restore (both features need the
+same tabs, trees and titles), with what only a pane taken back needs (its server pane,
+its block token, its folds by block offset, since block ids start again at the replay).
+An ordinary launch connects to the server before creating its window, so that the size
+and place of a window taken back are known when it is created, and so that it knows
+before the session starts whether the saved session must be left alone. The first
+launch pays the server start there (about 7 ms) instead of alongside the GPU setup.
 
 ## Images
 
@@ -460,7 +508,9 @@ PTY descriptor. Lookups happen on close requests, new panes and title refreshes,
 per frame. On macOS the current directory comes from
 `proc_pidinfo(PROC_PIDVNODEPATHINFO)` (`pvi_cdir`), which needs no shell integration
 either; the foreground program lookup returns nothing there, so closing never asks for
-confirmation.
+confirmation in a window that runs its programs itself. Panes of the multiplexing
+server ask it instead (`QueryCwd`, `QueryForeground`): it reads the foreground with
+`tcgetpgrp` on the PTY master, which works on macOS too.
 
 ### Translations in Fluent files
 

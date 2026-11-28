@@ -21,6 +21,11 @@ choices are in [decisions.md](decisions.md).
 - [Input](#input)
   - [Mouse selection](#mouse-selection)
   - [Links](#links)
+- [Multiplexing protocol](#multiplexing-protocol)
+  - [Pane journal](#pane-journal)
+  - [Multiplexing server](#multiplexing-server)
+  - [Remote panes](#remote-panes)
+  - [Detached windows](#detached-windows)
 
 ## Stack
 
@@ -48,12 +53,15 @@ choices are in [decisions.md](decisions.md).
 ```
 src/
   main.rs          binary entry point: --help, --version, --prune-config, --quick-toggle, --quick [--hidden],
-                   -e <program>, logger setup, calls lib::run
+                   -e <program>, internal --mux [--resume <fd>] and --attach <window>, logger setup,
+                   calls lib::run
   build_version.rs version string from the crate version and GRAPHENE_CHANNEL, shared with build.rs
   lib.rs           library root (modules, VERSION, run); `bench` re-exports for benches/
   perf.rs          startup and redraw timing logs (`graphene::perf` target)
   app.rs           winit ApplicationHandler, Session (the window, its workspace and overlay),
-                   window event routing, key and paste fan-out to the broadcast targets
+                   window event routing, key and paste fan-out to the broadcast targets;
+                   app/attach.rs: a detached window taken back (layout rebuilt, panes attached),
+                   the others reopened with --attach, the layout kept on the server
   settings/
     mod.rs         SettingsWindow: winit window, surface on the shared Gpu, egui_winit::State,
                    egui_wgpu::Renderer, redraw on demand
@@ -63,7 +71,7 @@ src/
     fonts.rs       the palette's sans-serif font and sizes for egui
     visuals.rs     egui Visuals from the active theme's colors (pure)
   pane.rs          Pane: one shell and its view state (layout, scroll, selection, blocks)
-  process.rs       /proc lookups (proc_pidinfo on macOS): foreground process group, program name, current directory
+  process.rs       /proc lookups (proc_pidinfo, proc_name on macOS): foreground process group, program name, current directory
   workspace/
     mod.rs         Workspace: tabs, panes by PaneId, active tab and pane, zoom, per-tab broadcast set, title fallback, pane moves (pure)
     drop.rs        drop targets of a dragged pane: edge or center of a pane, tab, new tab, highlight (pure)
@@ -93,8 +101,10 @@ src/
     macos.rs       Carbon RegisterEventHotKey and InstallEventHandler (FFI), on the main thread
   watcher.rs       config-watcher thread: notify on the config directory and themes/, debounced
   appearance.rs    appearance thread: system light/dark from the XDG desktop portal (zbus)
-  terminal.rs      PTY spawn, live Term, timeline and session token, event proxy to the UI thread
-  pty.rs           PTY thread: poller, write queue, read, split (`process`) and parse (`feed`) into Term
+  terminal.rs      Host (multiplexing server or this process), PTY spawn on it, live Term, timeline
+                   and session token, event proxy to the UI thread
+  pty.rs           PTY thread: poller, write queue, read; OutputReader: split (`process`) and parse
+                   (`feed`) into Term, whatever the source of the bytes
   signals.rs       incremental scanner of the private block signals, screen clears,
                    OSC 9 / 777 notifications, OSC 9;4 progress and xterm
                    modifyOtherKeys requests (pure)
@@ -141,6 +151,33 @@ src/
   keyboard_protocol.rs  key -> bytes encoding: kitty keyboard protocol, xterm modifyOtherKeys, legacy xterm (pure)
   keybindings.rs   default shortcut table, [keybindings] overrides, key event lookup, labels (pure)
   mouse.rs         mouse, focus and alternate scroll encoding, mouse routing between app and Graphene (pure)
+  mux/
+    client.rs      window connection to the server: connect or start it (double fork + setsid), Hello,
+                   CreateWindow / ListDetached / Attach, reader thread parsing each pane's output and
+                   replaying the journals (ReplayGate), Trim, requests and answers
+    layout.rs      layout blob of a window kept by the server: saved window and, per pane, its server
+                   pane, block token and folds (pure)
+    journal.rs     per-pane journal of the server: raw output ring in absolute offsets, trim, 64 MiB
+                   cap cut at a newline, patch (pure)
+    protocol.rs    window <-> `graphene --mux` server protocol: frames, JSON control messages, raw pane
+                   streams, incremental FrameDecoder (pure)
+    server/
+      mod.rs       `graphene --mux` server: lock, socket, peer uid check, poll loop over clients,
+                   PTY masters and the wake-up pipe; lifetime; handover to a new binary (Upgrade,
+                   --resume)
+      handoff.rs   state handed over to the new binary through exec: header and pane bytes, one
+                   reader per format (pure)
+      pty.rs       PanePty: openpty + fork/setsid/TIOCSCTTY/exec, resize, foreground (tcgetpgrp),
+                   SIGHUP
+      registry.rs  server windows: panes, layout blob, attached client, detach rules (pure)
+      tray/
+        mod.rs     icon of the detached windows: menu (Reopen, Stop all), Presenter (icon or
+                   notification, pure), Tray handle of the loop, actions sent back
+        linux.rs   StatusNotifierItem + com.canonical.dbusmenu over zbus, notification fallback
+                   without host (threads mux-tray, mux-tray-signals)
+        macos.rs   NSStatusItem and its NSMenu on the main thread, the server loop in mux-server
+      wake.rs      wake-up pipe written on SIGCHLD, by the session bus watcher thread and by the
+                   icon
   input_editor.rs  rich input editor: rich mode, prompt shortcuts, private key sequences, buffer distance, click moves, keyboard selection, selection replacement (pure)
   palette.rs       Palette (terminal, selection and UI colors), 256-color table, color resolution
   theme.rs         theme files: key-by-key parsing, built-in themes, name resolution
@@ -399,6 +436,10 @@ RedrawRequested, for each pane shown by the active tab:
 Renderer::render(pane frames, interface rects)
 ```
 
+- In a window connected to the multiplexing server, the `mux reader` thread of
+  `mux::client` takes the place of the PTY threads: it parses the output of every pane
+  of the window with the same `pty::OutputReader`, and `Terminal::write` / `resize`
+  send frames on the socket instead of `Msg` (see [Remote panes](#remote-panes)).
 - `Term` is shared as `Arc<FairMutex<Term<EventProxy>>>`. The UI thread only holds the
   lock to read the mode, scroll, resize or capture a frame.
 - The `Timeline` (`src/timeline.rs`) is shared as `Arc<Mutex<Timeline>>` in `Terminal`,
@@ -410,17 +451,27 @@ Renderer::render(pane frames, interface rects)
 - When the shell of a pane exits, the pane closes, without confirmation; the last pane
   closes its tab, the last tab closes the window.
 - Closing a pane (`ClosePane`), a tab (close button, middle click) or the window
-  (`CloseRequested`) goes through `Session::request_close`: when a targeted pane runs a
-  program other than its shell in the foreground (`Terminal::foreground_program`), a
-  `chrome::dialog::ConfirmClose` opens as the session overlay instead. While it is open
-  it takes every key (`Enter` closes, `Escape` cancels) and every mouse press (its
-  buttons); the wheel is ignored.
+  (`CloseRequested`) goes through `Session::request_close`, which asks
+  `chrome::dialog::CloseRequest::new` what to do from the foreground program of each
+  targeted pane (`Terminal::foreground_program`), `window.on_close` (`Session::on_close`)
+  and whether the window's programs can go on in the background (a remote host, not the
+  quick terminal). Without a program running it closes at once and stops everything. A
+  pane or a tab, or a window that cannot keep its programs, opens the Cancel / Close
+  `ConfirmClose` (unless `on_close = "stop"` for the window). A window that can keep them
+  follows `on_close`: `keep` and `stop` act at once, `ask` opens the dialog with
+  Cancel / Stop all / Keep in background and the "Don't ask again" box
+  (`ConfirmClose::background`). While it is open it takes every key (`Enter` gives the
+  default answer, `Keep` when offered, `Escape` cancels, `Space` toggles the box) and
+  every mouse press (its buttons and its box); the wheel is ignored. A checked box writes
+  the answer as `window.on_close` with `config_edit` (`overlays::write_on_close`).
+  `Answer::Keep` sets `Session::keep_programs` then ends the window.
 - The PTY thread (`src/pty.rs`) is Graphene's own, with the structure of alacritty's
   `EventLoop`: one `polling::Poller` for the PTY, the child exit and the channel;
   `Msg::{Input, Resize, Shutdown}` sent through `pty::Sender` (mpsc + `poller.notify()`);
   a `WriteQueue` resumed on partial writes; `EIO` on read ignored until the child exit
   event; synchronized updates flushed with `stop_sync` on their timeout. Each read goes
-  through `pty::handle_output`: `graphics::sequence::Splitter` first cuts the kitty
+  through `pty::OutputReader::parse` (which counts the bytes it parses, the absolute
+  offset of the pane stream) and so `pty::handle_output`: `graphics::sequence::Splitter` first cuts the kitty
   graphics commands (`ESC _ G ... ESC \`) and sixel images (DCS with final `q`) out of
   the raw bytes, keeping its state across reads and passing every other APC / DCS
   through; for each image sequence, and after each full reset (`ESC c`), a synchronized
@@ -487,7 +538,10 @@ Renderer::render(pane frames, interface rects)
   `default`). `window.json` is only read in `remember` mode.
 - The window is created hidden and shown once the renderer is ready, so it never shows
   empty. `Gpu::new` runs on its own thread (`gpu_alongside`, in sequence on macOS) while
-  `spawn_workspace` loads the glyphs and spawns the shells. winit asks for the maximized
+  `spawn_workspace` loads the glyphs, connects to the multiplexing server (or starts it;
+  an ordinary launch connects before the window, see
+  [Detached windows](#detached-windows)) and spawns the shells there (see
+  [Remote panes](#remote-panes)). winit asks for the maximized
   state with a client message that X11 window managers ignore before mapping, so
   `x11_window::preset_states` writes `_NET_WM_STATE` on the hidden window instead.
   The window manager still sends the maximized size just after mapping: `MaximizeHold`
@@ -775,6 +829,10 @@ file, with the count of the others when there are several (`Msg::MoreConfigError
 plural), in the interface language; every error is also logged, in English. A click
 hides it.
 
+`Shown::pick` orders the banners: configuration errors, then the one of a window whose
+programs run in it rather than in the multiplexing server (`Shown::Local`, closed by
+its "×"), then the update banner.
+
 ### Images
 
 An image is anchored in the grid by placeholder cells, as kitty's Unicode placeholders:
@@ -1026,3 +1084,280 @@ is reset with the glyph cache, and the frame is resolved again.
   It goes away with the hovered link (mouse moved off it, `CursorLeft`, content
   changed on `Wakeup`) and on a wheel event (`tooltip_hidden`, cleared by the next
   mouse move).
+
+## Multiplexing protocol
+
+`mux::protocol` is the wire format between a window and the `graphene --mux` server
+(design: `backlog/features/multiplexing/technical.md`). The server (see
+[Multiplexing server](#multiplexing-server)) and the windows (see
+[Remote panes](#remote-panes)) use it.
+
+- Frame: `[u32 length][u8 type][payload]`, little-endian, the length counting the
+  payload only, at most `MAX_PAYLOAD_LEN` (80 MiB, room for the replay of a 64 MiB
+  journal). `FrameDecoder` cuts frames out of a stream read in pieces of any size;
+  `read_frame` / `write_frame` work on blocking streams.
+- `ClientMessage` (window to server) and `ServerMessage` (server to window) each have
+  their own type bytes. Control messages are JSON, one struct per message with
+  `#[serde(default)]`: unknown fields are ignored, missing ones take their default.
+- `Input`, `Output`, `Replay` and `Patch` are raw: little-endian `u64` header fields
+  (pane, offsets, `truncated`) then the bytes, so the pane stream is never encoded.
+- Requests that need an answer carry a `request` number echoed back: `Spawn` ->
+  `Spawned` (the new `ServerPaneId` or the error), `QueryForeground` -> `Foreground`,
+  `QueryCwd` -> `Cwd`. `CreateWindow` is answered by `WindowCreated`, `ListDetached` by
+  `Windows`.
+- Frozen for life: `Hello` (type `0x01` both ways, `{"version","handoff_format"}`) and
+  `Upgrade` (type `0xFF`, `{"exe"}`). Their exact bytes are fixed by tests, so any
+  window can ask any older server to hand over to a newer binary. Everything else may
+  change between versions.
+- `ServerPaneId` and `WindowId` are the server's ids; windows keep their own `PaneId`
+  and map it to the `ServerPaneId`.
+
+### Pane journal
+
+`mux::journal::Journal` keeps the raw output of one pane on the server, what `Replay`
+sends to a window that attaches. Offsets are absolute since the creation of the pane
+(`start()` is the oldest byte kept, `end()` the offset of the next one).
+
+- `trim(offset)` (from `Trim`) forgets the bytes before `offset`, the start of the
+  oldest block the window keeps. A stale offset does nothing.
+- Hard cap `JOURNAL_CAP` (64 MiB), attached or not: past it, the journal forgets the
+  excess and up to the first `\n` after it (the excess alone when no `\n` follows),
+  and is marked `truncated`, so the replay resets the terminal first. A later trim
+  clears the mark, since the window trims at a clean block start.
+- `patch(start, end, bytes)` (from `Patch`) replaces a range of the journal; the
+  bytes after it move by the change in length, and the window shifts its own byte
+  count by the same amount. A range already forgotten, in whole or in part, still moves
+  the bytes after it (what is left of it is forgotten too), so both sides keep naming
+  the same bytes; a range past the end is refused.
+- `read_from(offset)` / `replay()` return a `JournalSlice` (`from_offset`, `truncated`,
+  bytes) for `Replay`.
+
+### Multiplexing server
+
+`graphene --mux` (hidden option, `lib::run_mux`) runs `mux::server`: no GPU, no winit.
+The first window that finds no server starts it (see [Remote panes](#remote-panes)).
+
+- **Files**: `mux.sock` and `mux.lock` in `config::runtime_dir` (`$XDG_RUNTIME_DIR/graphene`,
+  `$TMPDIR/graphene-<uid>` on macOS, mode `0700`). The server holds a `flock` on
+  `mux.lock` for its whole life; a second server waits up to 2 s for it (an exiting
+  server), then returns without error. The lock holder replaces a stale socket file and
+  removes it when it stops. Each connection is checked against the server's uid
+  (`SO_PEERCRED` on Linux, `getpeereid` on macOS).
+- **One thread**, a `poll` loop over the listener, the clients, the PTY masters and a
+  wake-up pipe (`wake.rs`). Everything is non-blocking: frames for a client wait in its
+  output queue, and input for a pane in its input queue. When a client has more than
+  4 MiB queued, the PTYs of its window are no longer read until it catches up, which
+  holds their programs back as a slow terminal does; detached panes are always read
+  (their journal is capped).
+- **PTYs** (`pty.rs`): `openpty`, then `std::process::Command` with a `pre_exec` that calls
+  `setsid` and `TIOCSCTTY`, the slave as stdio. The master is non-blocking, `FD_CLOEXEC`
+  and `IUTF8` (as alacritty's PTYs); the server owns it as a raw descriptor, which the handover passes on.
+  `Spawn.env` is set on top of the server's environment; a `cwd` that is not a folder is
+  ignored. The foreground program is `tcgetpgrp(master)` when it is not the pane's own
+  process, named with `process::program_name` (`/proc` on Linux, `proc_name` on macOS);
+  the current folder comes from `process::current_dir`.
+- **Windows** (`registry.rs`): `CreateWindow` creates a window attached to the client,
+  after detaching the one it had. A client has one window at most, a window one client at
+  most: `Attach` takes a detached window only (else `Attached` carries why), answered by
+  `Attached` with its panes, then the server queues a `Replay` of each
+  pane's journal, the next `Output` following it in the same queue, so nothing is lost or
+  repeated. `Detach`, or the connection ending (a crash), detaches the window; a window
+  without panes is dropped instead. `Spawn` only starts a pane in the client's own
+  window, and pane messages (`Input`, `Resize`, `Trim`, `Patch`, `ClosePane`, queries)
+  only act on its panes. The first message of a client must be `Hello`; the server sends
+  its own `Hello` (with `HANDOFF_FORMAT`, the newest handover format it writes) on accept.
+- **Ends of panes**: `SIGCHLD` writes to the wake-up pipe; the loop reaps with
+  `waitpid(-1, WNOHANG)`, reads what is left in the PTY, sends `PaneExited` (exit code,
+  `None` after a signal) to the attached client and forgets the pane. A PTY that reports
+  its end (`EIO`) is no longer polled until its process is reaped. `ClosePane` and
+  `CloseWindow` send `SIGHUP` to the pane's process group and close the master; their
+  processes are reaped later and ignored.
+- **Lifetime**: the server stops when it has neither pane nor client, once a client has
+  connected (or 10 s after its start, for a window that never came). On Linux a
+  `mux-session` thread watches the D-Bus session bus (`zbus::MessageStream` ends when the
+  connection closes): when the user's session ends, every pane gets `SIGHUP` and the
+  server stops. Without a session bus, nothing is watched.
+- **Icon** (`tray/`): while a window is detached, the server shows an icon whose menu
+  has **Reopen** (runs the server's binary, or `graphene` from the `PATH` once an update
+  replaced it, in the home folder, stdio to `/dev/null`, in a process group of its own,
+  reaped with the panes' processes) and **Stop all** (`Registry::close_detached`, then
+  `SIGHUP` to each pane, attached windows untouched). The loop sends
+  `Registry::detached_count` to `tray::Tray` at the start of each turn; the tray sends
+  the count on only when it changes. A choice comes back through a channel and wakes
+  the loop with a byte of the wake-up pipe. `tray::Presenter` turns the counts into
+  changes (show, update or hide the icon, notify, close the notification), the same on
+  every system and tested without a desktop. The labels follow the `language` of the
+  configuration, read again each time the icon shows.
+- **Icon on Linux** (`tray/linux.rs`, threads `mux-tray` and `mux-tray-signals`, both
+  under `catch_unwind`, so an error leaves the icon hidden and never stops the server):
+  a `org.kde.StatusNotifierItem` at `/StatusNotifierItem` and its
+  `com.canonical.dbusmenu` menu at `/MenuBar`, served with `zbus` (no GTK) on a
+  connection of their own, registered with `org.kde.StatusNotifierWatcher`; hiding the
+  icon drops that connection, and the watcher forgets the item. `Activate` (a click)
+  reopens. The icon is `IconName` `graphene` plus a 64-pixel `IconPixmap` decoded from
+  `packaging/graphene.png`, for an icon theme without it. A host is found with
+  `IsStatusNotifierHostRegistered`; without one (GNOME without extension), or when the
+  registration fails, each newly detached window raises an
+  `org.freedesktop.Notifications` notification (replacing the previous one, closed once
+  no window is detached) whose default action and **Reopen** button reopen, through
+  `ActionInvoked`. No state of the icon goes through the handover: the new binary
+  shows it again from the registry.
+- **Icon on macOS** (`tray/macos.rs`): an `NSStatusItem` of the system status bar, made
+  when the icon shows and removed when it hides, with the application icon at 18 points
+  (its title, `Graphene`, without bundle icon), the summary as the tooltip of its button
+  and an `NSMenu` whose items target `GrapheneMuxTray`, a class of the main thread. The
+  server takes `NSApplicationActivationPolicyAccessory` (no Dock icon). AppKit wants the
+  main thread: `tray::run_server` runs the server loop in a `mux-server` thread, which
+  exits the process when it returns (the handover runs `exec` from it), and the main
+  thread runs `NSApplication::run`; a 0.5 s `NSTimer` takes the counts the loop
+  sent. The menu bar always shows items, so `Presenter` always sees a host and never
+  notifies.
+- **Handover** (`handoff.rs`): `Upgrade { exe }` replaces the server's binary in the same
+  process, so the programs stay its children (`waitpid` goes on) and nothing waits on a
+  socket. Refused, with the connection closed, when the window's `Hello` reads an older
+  format than `HANDOFF_FORMAT`. Otherwise the loop stops reading (unread output waits in
+  the PTYs), writes the state to a `memfd` (Linux) or a `0600` file of the runtime
+  folder removed at once (macOS), clears `FD_CLOEXEC` on it, the listener, the lock and
+  every PTY master, and runs `exe --mux --resume <fd>` with `Command::exec`. The
+  connections of the windows are closed by `exec` (their windows are detached, the one
+  that asked connects again); the listener stays open, so a window that connects during
+  the handover waits in its backlog. If `exec` fails, the flags are set back, the
+  connection of the window is closed and the server goes on.
+- **State** (format 1): `GRPHMUXH`, the format (`u32` LE), the length (`u64` LE) of a
+  JSON header (descriptors of the listener and the lock, last pane and window ids, the
+  windows with their panes and blob, each pane's master, pid, journal start, length and
+  `truncated`, pending input length, `eof`), then each pane's journal and pending input.
+  `handoff::read` reads every format up to `FORMAT`; a change of what is written needs a
+  new format and a reader that converts the older ones (`tests/fixtures/handoff/` keeps
+  a frozen state of each format, read back by the tests, and the current format must
+  still write its fixture byte for byte).
+- **Resume** (`server::resume`, `--resume <fd>`): reads the state, takes back the
+  descriptors (marked `FD_CLOEXEC` again), the journals (`Journal::restore`) and the
+  windows (all detached, the attached ones at the time of the handover), reaps the
+  programs that ended meanwhile, then serves as a server just started (10 s for a first
+  window when no pane is left). A pane whose descriptor is not open is dropped. A state
+  that cannot be read stops the server, which closes every descriptor and hangs up the
+  programs.
+
+### Remote panes
+
+`Terminal` keeps its API (`term`, `timeline`, `images`, `write`, `resize`,
+`current_dir`, `foreground_program`); its backend is chosen by the `terminal::Host` of
+the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
+`Session.host` for every later pane:
+
+- `Host::connect` reaches the server of `config::runtime_dir` (`mux::client::connect`):
+  a first try, else `current_exe() --mux` started detached (`Launcher::launch`: a
+  `pre_exec` forks again and the intermediate exits, so the server is reparented to
+  `init`; `setsid`; every descriptor from 3 on marked `FD_CLOEXEC`, so the server never
+  keeps one of the window's; stdio to `/dev/null`, folder `/`, without the variables of
+  a desktop launch), then a try every 5 ms for up to 1 s (`CONNECT_WAIT`). Then `Hello` both ways
+  and `CreateWindow`, answered by `WindowCreated`, with a 1 s timeout. A server of an
+  older version whose handover format this binary reads (`1..=HANDOFF_FORMAT`) is first
+  handed over: the window sends its `Hello` then `Upgrade { exe: Launcher.program }`,
+  waits up to 5 s for the connection to close, then connects again (5 s for the new
+  `Hello`, which comes once the journals are read back). A server that cannot hand over,
+  or is still older afterwards, is used as is. `perf::mark`
+  logs "multiplexing server connected".
+- **Fallback** (`Host::Local`): no runtime folder, no path to the binary, the server
+  unreachable after 1 s, an unexpected answer, or a server of a newer version
+  (`semver` against `update::current_version`). The panes
+  then run on a local `PtyLoop` as before, and `Session.local_banner` shows
+  `Shown::Local` ("Programs in this window will stop when it closes", after the
+  configuration error banner, before the update banner) until its "×" is clicked.
+- `Backend::Remote` (`Connection::spawn`): the window computes what to start (`-e`, the
+  shell with its integration, else the user's shell, see
+  [decisions](decisions.md#environment-for-the-shell)) and sends `Spawn` with its
+  environment and the PTY size; the `PaneOutput` (the pane's `Term`, `Timeline`, an
+  `OutputReader` and its `EventProxy`) waits in the request until the reader thread
+  sees `Spawned`, then is registered under the `ServerPaneId`, before any of its
+  output. `write` sends `Input`, `resize` sends `Resize` (and updates the cell size of
+  the kitty placements). Dropping the `Terminal` sends `ClosePane`, except while
+  unwinding from a panic: a crash never stops the programs.
+- **Reader thread** (`mux reader`): reads the socket into a `FrameDecoder`, with a read
+  timeout set to the earliest synchronized update deadline of its panes, which it then
+  flushes. `Output` is parsed in slices of 64 KiB under the `Term` lock, the kitty
+  replies are sent back as `Input`, and a `Wakeup` follows unless a synchronized update
+  holds every byte. `PaneExited` sends `ChildExit` (with the exit code) then `Exit`, as
+  the local PTY thread does. When the socket closes, every pane gets `Exit`.
+- **Queries**: `foreground_program` and `current_dir` send `QueryForeground` /
+  `QueryCwd` and wait 500 ms at most for the answer. Titles read `title_dir` instead:
+  the last answer, cached for 250 ms, asked again in the background, the pane woken up
+  when it changes.
+- **Window end**: `App::exiting` sends `Detach` when the window was closed keeping its
+  programs (`Session::keep_programs`, `Host::detach`), `CloseWindow` otherwise; the
+  `ClosePane` of the panes dropped afterwards are ignored by the server, the window no
+  longer being the client's. A crash closes the socket and the server detaches the
+  window, whatever `on_close`.
+- **Offsets and trim**: `OutputReader::parse` parses its bytes in pieces that each end
+  with a string terminator (`BEL`, or the `\` of `ESC \`, the `ESC` possibly ending the
+  previous read), and tells the timeline the offset of the end of each piece
+  (`Timeline::set_offset`) before parsing it: a signal ends with its piece, so the block
+  it opens records that offset (`Current::opened`, then `Block::opened`; a signal held by
+  the alternate screen keeps its own). When `Timeline::evict` drops blocks, the offset
+  of the oldest block left waits in `take_trim`; the reader thread sends it as `Trim`
+  after the `Output` that caused it. Replaying the journal from there gives back exactly
+  the blocks kept.
+- **Images sent by file** (`t=t` temporary file, `t=s` shared memory, what `icat` uses
+  on a local terminal): their source is deleted once read, so the journal would replay
+  a sequence that names nothing. The `OutputReader` of a remote pane
+  (`set_inline_images`) has `kitty::Kitty` load such a transmission (`a=t`, `a=T`,
+  `a=f`) and run its in-line form (`t=d`, the control keys without `t`, `S`, `O`, the
+  data in base64); `StoreHandler::take_inline` hands that form over with the length of
+  the payload replaced. A kitty sequence ends its piece, so its range is
+  `received - (len + 5)..received`: the reader records an `OutputPatch` and moves its
+  count to the end of the in-line sequence. The reader thread sends the patches as
+  `Patch`, after the replies and before the `Trim`, whose offset counts them. Data over
+  `MAX_INLINE` (16 MiB of base64) is shown but not kept. A replay rewrites the same way
+  an image sent while no window was attached, when its source is still there.
+
+### Detached windows
+
+- **Layout** (`mux::layout::Layout`): the `WindowSnapshot` of session restore (size,
+  place, tabs, split trees and ratios, custom titles, active tab and panes, zoom, font
+  offsets) and, per leaf (tab after tab, depth first), a `PaneLayout`: the
+  `ServerPaneId`, the session token of the block signals (a pane taken back keeps its
+  shell, so its hooks keep sending it) and the `opened` offsets of the folded blocks.
+  `Session::sync_layout` (in `about_to_wait`) builds it every second at most and sends
+  `SetLayout` when it changed.
+- **Launch** (`run_app`, before the session): an ordinary window without `-e` nor
+  `--restore-session` calls `Host::connect_attaching`: `Hello`, then `ListDetached`
+  (`pick_detached`): the most recently detached window is taken back, and
+  `graphene --attach <window>` is started (`spawn_window`, `setsid`) for each other one,
+  which takes back only its own. Without detached window, `CreateWindow` as before. A
+  launch that takes a window back takes part in the session without restoring one
+  (`Instance::claim` alone, the saved windows left alone), and opens with the layout's
+  `WindowSnapshot` as its `restored` window (size, place). A blob that is empty or of
+  another version gives a tab per pane (`Layout::fallback`), without blocks.
+- **Rebuild** (`App::attach_workspace`, in `spawn_workspace`): `Workspace::restore` over
+  the saved tabs; each leaf still running gets `Terminal::attach`, a fresh `Term`,
+  `Timeline` and `ImageStore` whose `PaneOutput` is registered with `Connection::adopt`
+  (no `Spawn`); a leaf whose pane ended is left out. Once the window is laid out (so
+  the terminals have their final size), `Session::finish_attach` sends `Attach`: the
+  server answers `Attached` with the panes still running, then queues a `Replay` for
+  each. A pane that ended meanwhile leaves the tree; a refused attach, or no pane left,
+  opens a fresh shell in a new server window.
+- **Replay** (reader thread, `PaneOutput::replay`): `ReplayGate::begin`, a full reset
+  (`ESC c`) first when the journal is `truncated`, `OutputReader::seek` and
+  `Timeline::start_at` to `from_offset`, the bytes parsed in 64 KiB slices, the kitty
+  replies and the notices dropped, the saved folds applied (`Timeline::fold_opened`),
+  then `ReplayGate::end`: the `EventProxy` of the pane asks the gate for each event
+  (`mux::client::replayed`): `CursorBlinkingChange` goes on, only the last `Title` /
+  `ResetTitle` goes on at the end, every other one is dropped (`PtyWrite`,
+  `ClipboardStore`, `ClipboardLoad`, `Bell`, `ColorRequest`, `TextAreaSizeRequest`, the
+  `Wakeup`s, replaced by one at the end). The `Resize` that follows has the server send
+  `SIGWINCH` to the foreground group even when the size is unchanged
+  (`PanePty::resize`), so full-screen programs draw their screen again.
+  The journal is replayed at the pane's current size: what was written at another
+  width (before a split, a resize) wraps differently, so prompts that rely on the width
+  (zsh's `PROMPT_SP` mark, erased suggestions) can leave marks in old blocks.
+- **Cost** (`benches/render.rs`, `replay`, release build): a 64 MiB journal without
+  shell integration (`plain_64mib`, the case the cap is for) replays in about 0.96 s;
+  64 MiB of commands with blocks (`blocks_64mib`) in about 5 s, bound by the block
+  timeline (`parse/timeline` runs at about 20 MiB/s), a case the trim keeps rare since
+  a pane with blocks keeps about its scrollback.
+- **Cost** (release build, Linux, `RemoteShell` of the tests): about 7 ms for the first
+  window (server start, connection, first shell), about 0.6 ms for a window or a pane
+  once the server runs. At launch it runs alongside the GPU setup, which stays the
+  longest step: "multiplexing server connected" 7 ms after "window created", "shell
+  spawned" 2 ms after "glyphs ready", the first frame unchanged.

@@ -27,7 +27,7 @@ use intl_memoizer::concurrent::IntlLangMemoizer;
 use unic_langid::LanguageIdentifier;
 
 use crate::config::{
-    CursorShape, Language, QuickTerminalEdge, StartupMode, TabPosition, UpdateInterval,
+    CursorShape, Language, OnClose, QuickTerminalEdge, StartupMode, TabPosition, UpdateInterval,
 };
 use crate::theme::{ColorGroup, ColorKey, NameError};
 
@@ -221,6 +221,7 @@ pub enum SettingsField {
     BackgroundOpacity,
     WindowProgress,
     RestoreSession,
+    OnClose,
     ScrollbackLines,
     CursorShape,
     CursorBlinking,
@@ -250,7 +251,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 36] = [
+    pub const ALL: [SettingsField; 37] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -263,6 +264,7 @@ impl SettingsField {
         SettingsField::BackgroundOpacity,
         SettingsField::WindowProgress,
         SettingsField::RestoreSession,
+        SettingsField::OnClose,
         SettingsField::ScrollbackLines,
         SettingsField::CursorShape,
         SettingsField::CursorBlinking,
@@ -611,11 +613,26 @@ pub enum Msg {
     ProgramsRunning(Vec<String>),
     Close,
     Cancel,
+    /// Closes the window, its programs left running in the background.
+    KeepInBackground,
+    /// Closes the window and stops its programs.
+    StopAll,
+    /// The box that makes the answer the `window.on_close` setting.
+    DontAskAgain,
+    // Icon of the windows kept in the background.
+    /// Entry of the menu of the icon, and action of its notification: opens Graphene,
+    /// which takes the detached windows back.
+    Reopen,
+    /// Tooltip of the icon and body of its notification: the detached windows, at least
+    /// one.
+    WindowsInBackground(usize),
     // Update banner.
     /// A newer release, by its tag.
     UpdateAvailable(String),
     OpenRelease,
     IgnoreVersion,
+    // Banner of a window that runs its programs itself.
+    LocalPrograms,
     // Command blocks.
     /// Summary of a folded block: its hidden output rows.
     LinesHidden(usize),
@@ -657,6 +674,7 @@ pub enum ChoiceMsg {
     StartupMode(StartupMode),
     UpdateInterval(UpdateInterval),
     QuickTerminalEdge(QuickTerminalEdge),
+    OnClose(OnClose),
 }
 
 macro_rules! choice_from {
@@ -674,7 +692,8 @@ choice_from!(
     TabPosition,
     StartupMode,
     UpdateInterval,
-    QuickTerminalEdge
+    QuickTerminalEdge,
+    OnClose
 );
 
 /// Every language, in [`Lang`] order.
@@ -1166,12 +1185,21 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         }
         Msg::Close => "close",
         Msg::Cancel => "cancel",
+        Msg::KeepInBackground => "keep-in-background",
+        Msg::StopAll => "stop-all",
+        Msg::DontAskAgain => "dont-ask-again",
+        Msg::Reopen => "reopen",
+        Msg::WindowsInBackground(count) => {
+            args.set("count", *count);
+            "windows-in-background"
+        }
         Msg::UpdateAvailable(tag) => {
             args.set("tag", tag.as_str());
             "update-available"
         }
         Msg::OpenRelease => "open-release",
         Msg::IgnoreVersion => "ignore-version",
+        Msg::LocalPrograms => "local-programs",
         Msg::LinesHidden(rows) => {
             args.set("rows", *rows);
             "lines-hidden"
@@ -1255,6 +1283,17 @@ fn choice_fluent(choice: ChoiceMsg, args: &mut FluentArgs) -> &'static str {
                 },
             );
             "choice-startup-mode"
+        }
+        ChoiceMsg::OnClose(choice) => {
+            args.set(
+                "choice",
+                match choice {
+                    OnClose::Ask => "ask",
+                    OnClose::Keep => "keep",
+                    OnClose::Stop => "stop",
+                },
+            );
+            "choice-on-close"
         }
         ChoiceMsg::UpdateInterval(interval) => {
             // Fluent keys cannot start with a digit.
@@ -1488,6 +1527,7 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::BackgroundOpacity => "background-opacity",
         SettingsField::WindowProgress => "window-progress",
         SettingsField::RestoreSession => "restore-session",
+        SettingsField::OnClose => "on-close",
         SettingsField::ScrollbackLines => "scrollback-lines",
         SettingsField::CursorShape => "cursor-shape",
         SettingsField::CursorBlinking => "cursor-blinking",
@@ -1714,9 +1754,15 @@ mod tests {
             Msg::Config(_) => 118,
             Msg::MoreConfigErrors { .. } => 119,
             Msg::Choice(_) => 120,
+            Msg::LocalPrograms => 121,
+            Msg::KeepInBackground => 122,
+            Msg::StopAll => 123,
+            Msg::DontAskAgain => 124,
+            Msg::Reopen => 125,
+            Msg::WindowsInBackground(_) => 126,
         }
     }
-    const VARIANT_COUNT: usize = 121;
+    const VARIANT_COUNT: usize = 127;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -1731,6 +1777,7 @@ mod tests {
             list(&StartupMode::VALUES),
             list(&UpdateInterval::VALUES),
             list(&QuickTerminalEdge::VALUES),
+            list(&OnClose::VALUES),
         ];
         for (i, choices) in lists.iter().enumerate() {
             let index = match choices[0] {
@@ -1740,6 +1787,7 @@ mod tests {
                 ChoiceMsg::StartupMode(_) => 3,
                 ChoiceMsg::UpdateInterval(_) => 4,
                 ChoiceMsg::QuickTerminalEdge(_) => 5,
+                ChoiceMsg::OnClose(_) => 6,
             };
             assert_eq!(index, i);
         }
@@ -1938,9 +1986,16 @@ mod tests {
             Msg::ProgramsRunning(vec!["vim".into(), "cargo".into()]),
             Msg::Close,
             Msg::Cancel,
+            Msg::KeepInBackground,
+            Msg::StopAll,
+            Msg::DontAskAgain,
+            Msg::Reopen,
+            Msg::WindowsInBackground(1),
+            Msg::WindowsInBackground(3),
             Msg::UpdateAvailable("v0.2.0".into()),
             Msg::OpenRelease,
             Msg::IgnoreVersion,
+            Msg::LocalPrograms,
             Msg::LinesHidden(1),
             Msg::LinesHidden(42),
             Msg::SystemMonospace,

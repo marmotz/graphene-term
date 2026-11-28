@@ -79,6 +79,10 @@ pub struct Block {
     pub scroll: usize,
     /// Set by a screen clear: the view shows this block at its top.
     pub pin_top: bool,
+    /// Absolute offset in the pane's output of the end of the signal that opened the
+    /// block: replaying the output from there gives this block back, and the ones
+    /// after it.
+    pub opened: u64,
 }
 
 impl Block {
@@ -121,10 +125,13 @@ pub struct Current {
     prompt_start: Option<(usize, Column)>,
     /// When the command started (`start` signal). `None` at the prompt.
     started: Option<Instant>,
+    /// Absolute offset in the pane's output where the block opened (see
+    /// [`Block::opened`]).
+    pub opened: u64,
 }
 
 impl Current {
-    fn new(id: BlockId) -> Self {
+    fn new(id: BlockId, opened: u64) -> Self {
         Current {
             id,
             phase: Phase::Prompt,
@@ -136,6 +143,7 @@ impl Current {
             editing: false,
             prompt_start: None,
             started: None,
+            opened,
         }
     }
 
@@ -180,8 +188,15 @@ pub struct Timeline {
     pub scroll: usize,
     /// Cap on the frozen rows, and history size of the live grid.
     scrollback: usize,
-    /// Signals received on the alternate screen, applied once it is left.
-    pending: Vec<Signal>,
+    /// Signals received on the alternate screen, applied once it is left, each with
+    /// the offset of its end.
+    pending: Vec<(Signal, u64)>,
+    /// Absolute offset in the pane's output of the end of the bytes being applied: the
+    /// end of a signal they hold (see [`crate::pty::OutputReader`]).
+    offset: u64,
+    /// The offset of the oldest block kept, once blocks were evicted and until it is
+    /// taken (see [`Timeline::take_trim`]).
+    trim: Option<u64>,
     /// Notices not yet collected by the UI thread, oldest first.
     notices: Vec<PaneNotice>,
     /// The OSC 9;4 progress last reported by a program; cleared when the command
@@ -195,14 +210,59 @@ impl Timeline {
     pub fn new(scrollback: usize) -> Self {
         Timeline {
             blocks: VecDeque::new(),
-            current: Current::new(BlockId(0)),
+            current: Current::new(BlockId(0), 0),
             next_id: 1,
             scroll: 0,
             scrollback,
             pending: Vec::new(),
+            offset: 0,
+            trim: None,
             notices: Vec::new(),
             progress: None,
         }
+    }
+
+    /// Starts the timeline at the absolute offset `offset` of the pane's output, the
+    /// first byte it is given: a replay of the output from there.
+    pub fn start_at(&mut self, offset: u64) {
+        self.offset = offset;
+        self.current.opened = offset;
+    }
+
+    /// Sets the absolute offset of the end of the bytes about to be applied, which is
+    /// the end of any signal they hold.
+    pub fn set_offset(&mut self, offset: u64) {
+        self.offset = offset;
+    }
+
+    /// The offset from which the output must be kept to give back the blocks left,
+    /// once blocks were evicted since the last call.
+    pub fn take_trim(&mut self) -> Option<u64> {
+        self.trim.take()
+    }
+
+    /// Folds the blocks, finished or current, that opened at one of `offsets`: the
+    /// folds of a window detached then reattached, whose blocks were replayed.
+    pub fn fold_opened(&mut self, offsets: &[u64]) {
+        for block in &mut self.blocks {
+            if offsets.contains(&block.opened) {
+                block.folded = true;
+            }
+        }
+        if offsets.contains(&self.current.opened) {
+            self.current.folded = true;
+        }
+    }
+
+    /// The offsets of the blocks folded, finished or current (see
+    /// [`Timeline::fold_opened`]).
+    pub fn folded_offsets(&self) -> Vec<u64> {
+        self.blocks
+            .iter()
+            .filter(|block| block.folded)
+            .map(|block| block.opened)
+            .chain(self.current.folded.then_some(self.current.opened))
+            .collect()
     }
 
     /// Takes the notices queued since the last call, oldest first.
@@ -349,14 +409,14 @@ impl Timeline {
     pub fn apply<L: EventListener>(&mut self, term: &mut Term<L>, chunk: Chunk<'_>, now: Instant) {
         let alt = term.mode().contains(TermMode::ALT_SCREEN);
         if !alt && !self.pending.is_empty() {
-            for signal in mem::take(&mut self.pending) {
-                self.signal(term, signal, now);
+            for (signal, offset) in mem::take(&mut self.pending) {
+                self.signal(term, signal, offset, now);
             }
         }
         match chunk {
             Chunk::Bytes(_) => {}
-            Chunk::Signal(signal) if alt => self.pending.push(signal),
-            Chunk::Signal(signal) => self.signal(term, signal, now),
+            Chunk::Signal(signal) if alt => self.pending.push((signal, self.offset)),
+            Chunk::Signal(signal) => self.signal(term, signal, self.offset, now),
             Chunk::Clear if alt => {}
             Chunk::Clear => self.clear(term),
             Chunk::Notify(notice) => self.notices.push(PaneNotice::Program(notice)),
@@ -370,7 +430,14 @@ impl Timeline {
         }
     }
 
-    fn signal<L: EventListener>(&mut self, term: &mut Term<L>, signal: Signal, now: Instant) {
+    /// Applies `signal`, whose sequence ends at the absolute offset `offset`.
+    fn signal<L: EventListener>(
+        &mut self,
+        term: &mut Term<L>,
+        signal: Signal,
+        offset: u64,
+        now: Instant,
+    ) {
         match (signal, self.current.phase) {
             (Signal::Start { command }, Phase::Prompt) => {
                 self.current.header = Some(detach_header(term, self.scrollback));
@@ -391,7 +458,7 @@ impl Timeline {
                     duration,
                 });
                 let output = detach(term, self.scrollback);
-                let block = self.finish(term, output, status);
+                let block = self.finish(term, output, status, offset);
                 // A `clear` command: its block is empty, the next prompt goes on top.
                 if block.pin_top && block.output_is_empty() {
                     block.pin_top = false;
@@ -400,13 +467,13 @@ impl Timeline {
                 self.evict();
             }
             (Signal::Cancel, Phase::Prompt) if self.current.editing => {
-                self.finish_prompt(term, Status::Cancelled);
+                self.finish_prompt(term, Status::Cancelled, offset);
             }
             (Signal::Prompt, Phase::Prompt) => {
                 // A new prompt with no command run since the last one: the command line
                 // was empty.
                 if self.current.editing {
-                    self.finish_prompt(term, Status::Empty);
+                    self.finish_prompt(term, Status::Empty, offset);
                 }
                 let grid = term.grid();
                 let cursor = grid.cursor.point;
@@ -422,24 +489,26 @@ impl Timeline {
 
     /// Turns the prompt drawn for the current block, and the line typed so far, into a
     /// finished block with no output.
-    fn finish_prompt<L: EventListener>(&mut self, term: &mut Term<L>, status: Status) {
+    /// The next block opens at `offset`, the end of the signal.
+    fn finish_prompt<L: EventListener>(&mut self, term: &mut Term<L>, status: Status, offset: u64) {
         self.current.header = Some(detach_header(term, self.scrollback));
         let output = empty_term(term.columns());
-        self.finish(term, output, status);
+        self.finish(term, output, status, offset);
         self.evict();
     }
 
     /// Turns the current block into a finished one with `output` and `status`, and
-    /// starts the next current block. Returns the finished block.
+    /// starts the next current block, opened at `offset`. Returns the finished block.
     fn finish<L: EventListener>(
         &mut self,
         term: &Term<L>,
         output: Term<VoidListener>,
         status: Status,
+        offset: u64,
     ) -> &mut Block {
         let id = BlockId(self.next_id);
         self.next_id += 1;
-        let current = mem::replace(&mut self.current, Current::new(id));
+        let current = mem::replace(&mut self.current, Current::new(id, offset));
         let header = current.header.unwrap_or_else(|| empty_term(term.columns()));
         self.blocks.push_back(Block {
             id: current.id,
@@ -450,6 +519,7 @@ impl Timeline {
             folded: current.folded,
             scroll: current.scroll,
             pin_top: current.pin_top,
+            opened: current.opened,
         });
         self.blocks.back_mut().expect("block just pushed")
     }
@@ -475,14 +545,25 @@ impl Timeline {
         self.evict();
     }
 
-    /// Drops the oldest blocks, whole, while the frozen rows exceed the scrollback.
+    /// Drops the oldest blocks, whole, while the frozen rows exceed the scrollback. The
+    /// output before the oldest block left is no longer needed: its offset waits in
+    /// [`Timeline::take_trim`].
     fn evict(&mut self) {
         let mut rows = self.frozen_rows();
+        let mut evicted = false;
         while rows > self.scrollback {
             let Some(block) = self.blocks.pop_front() else {
                 break;
             };
             rows -= block.rows();
+            evicted = true;
+        }
+        if evicted {
+            let oldest = self
+                .blocks
+                .front()
+                .map_or(self.current.opened, |block| block.opened);
+            self.trim = Some(oldest);
         }
     }
 }
@@ -1303,6 +1384,50 @@ mod tests {
         let ids: Vec<BlockId> = session.timeline.blocks().iter().map(|b| b.id).collect();
         assert_eq!(ids, [BlockId(1), BlockId(2), BlockId(3)]);
         assert!(session.timeline.frozen_rows() <= 10);
+    }
+
+    #[test]
+    fn eviction_leaves_the_offset_of_the_oldest_block_kept_to_trim() {
+        let mut session = Session::new(10);
+        for (index, name) in ["a", "b", "c", "d"].iter().enumerate() {
+            // The signals of this command end at this offset.
+            session.timeline.set_offset((index as u64 + 1) * 100);
+            session.command(name, &["1", "2"], 0);
+        }
+        let opened: Vec<u64> = session.timeline.blocks().iter().map(|b| b.opened).collect();
+        assert_eq!(opened, [100, 200, 300]);
+        assert_eq!(session.timeline.current().opened, 400);
+        assert_eq!(session.timeline.take_trim(), Some(100));
+        assert_eq!(session.timeline.take_trim(), None);
+    }
+
+    #[test]
+    fn nothing_is_left_to_trim_without_eviction() {
+        let mut session = Session::new(100);
+        session.command("a", &["1"], 0);
+        assert_eq!(session.timeline.take_trim(), None);
+    }
+
+    #[test]
+    fn folds_are_found_again_by_the_offset_of_their_block() {
+        let mut session = Session::new(100);
+        for (index, name) in ["a", "b"].iter().enumerate() {
+            session.timeline.set_offset((index as u64 + 1) * 10);
+            session.command(name, &["1"], 0);
+        }
+        session.timeline.toggle_fold(BlockId(1));
+        session.timeline.toggle_fold(BlockId(2));
+        assert_eq!(session.timeline.folded_offsets(), [10, 20]);
+
+        let mut other = Session::new(100);
+        for (index, name) in ["a", "b"].iter().enumerate() {
+            other.timeline.set_offset((index as u64 + 1) * 10);
+            other.command(name, &["1"], 0);
+        }
+        other.timeline.fold_opened(&[10, 20]);
+        assert!(!other.timeline.is_folded(BlockId(0)));
+        assert!(other.timeline.is_folded(BlockId(1)));
+        assert!(other.timeline.is_folded(BlockId(2)));
     }
 
     #[test]

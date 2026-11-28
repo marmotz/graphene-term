@@ -43,20 +43,20 @@ _terminé — voir [technical.md](features/kitty-keyboard-protocol/technical.md)
 
 ## Multiplexage ·  [overview](features/multiplexing/overview.md)
 
-_tâches créées — voir [technical.md](features/multiplexing/technical.md)_ — 0/10 tasks done
+_terminé — voir [technical.md](features/multiplexing/technical.md)_ — 10/10 tasks done
 
 | Done | Issue                                                       | Title                                                                  | Blocked by |
 |------|-------------------------------------------------------------|------------------------------------------------------------------------|------------|
-| [ ]  | [#197](https://github.com/marmotz/graphene-term/issues/197) | Multiplexage : protocole client/serveur                                | —          |
-| [ ]  | [#205](https://github.com/marmotz/graphene-term/issues/205) | Multiplexage : journal d'octets par pane                               | —          |
-| [ ]  | [#206](https://github.com/marmotz/graphene-term/issues/206) | Multiplexage : serveur graphene --mux                                  | #197, #205 |
-| [ ]  | [#207](https://github.com/marmotz/graphene-term/issues/207) | Multiplexage : backend distant de Terminal et repli local              | #197, #206 |
-| [ ]  | [#208](https://github.com/marmotz/graphene-term/issues/208) | Multiplexage : rejeu et rattachement des fenêtres détachées            | #207       |
-| [ ]  | [#209](https://github.com/marmotz/graphene-term/issues/209) | Multiplexage : dialogue de fermeture et window.on_close                | #208       |
-| [ ]  | [#210](https://github.com/marmotz/graphene-term/issues/210) | Multiplexage : passation du serveur au nouveau binaire                 | #206, #207 |
-| [ ]  | [#211](https://github.com/marmotz/graphene-term/issues/211) | Multiplexage : icône et notification sous Linux                        | #206       |
-| [ ]  | [#213](https://github.com/marmotz/graphene-term/issues/213) | Multiplexage : icône de barre de menus sous macOS                      | #206       |
-| [ ]  | [#215](https://github.com/marmotz/graphene-term/issues/215) | Multiplexage : images kitty par fichier temporaire ou mémoire partagée | #205, #208 |
+| [x]  | [#197](https://github.com/marmotz/graphene-term/issues/197) | Multiplexage : protocole client/serveur                                | —          |
+| [x]  | [#205](https://github.com/marmotz/graphene-term/issues/205) | Multiplexage : journal d'octets par pane                               | —          |
+| [x]  | [#206](https://github.com/marmotz/graphene-term/issues/206) | Multiplexage : serveur graphene --mux                                  | #197, #205 |
+| [x]  | [#207](https://github.com/marmotz/graphene-term/issues/207) | Multiplexage : backend distant de Terminal et repli local              | #197, #206 |
+| [x]  | [#208](https://github.com/marmotz/graphene-term/issues/208) | Multiplexage : rejeu et rattachement des fenêtres détachées            | #207       |
+| [x]  | [#209](https://github.com/marmotz/graphene-term/issues/209) | Multiplexage : dialogue de fermeture et window.on_close                | #208       |
+| [x]  | [#210](https://github.com/marmotz/graphene-term/issues/210) | Multiplexage : passation du serveur au nouveau binaire                 | #206, #207 |
+| [x]  | [#211](https://github.com/marmotz/graphene-term/issues/211) | Multiplexage : icône et notification sous Linux                        | #206       |
+| [x]  | [#213](https://github.com/marmotz/graphene-term/issues/213) | Multiplexage : icône de barre de menus sous macOS                      | #206       |
+| [x]  | [#215](https://github.com/marmotz/graphene-term/issues/215) | Multiplexage : images kitty par fichier temporaire ou mémoire partagée | #205, #208 |
 
 ## Activation du quick terminal ·  [overview](features/quick-terminal-toggle/overview.md)
 

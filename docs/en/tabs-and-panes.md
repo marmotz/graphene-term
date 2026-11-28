@@ -153,7 +153,52 @@ Actions without a default shortcut, such as **Equalise panes** and
 
 Closing a pane, a tab or the window while a program other than the shell is running in
 it (an editor, `ssh`, a build...) asks for confirmation and names the program. When
-only the shell is running, it closes at once. On macOS, closing never asks.
+only the shell is running, it closes at once. On macOS, closing asks only in a window
+without the banner below; in a window with it, closing never asks.
 
 When the shell of a pane exits (`exit`, `Ctrl+D`), the pane closes; when the last pane
 of the window closes, Graphene quits.
+
+The programs of the panes run in a background Graphene process, started with the first
+window, rather than in the window itself. Closing the window while one of them runs
+asks what to do with them:
+
+- **Keep in background** (the default, `Enter`): the window closes, its programs go on.
+- **Stop all**: the window closes and its programs stop.
+- **Cancel** (`Escape`): the window stays open.
+
+Check **Don't ask again** (or press `Space`) to make the answer the
+[`window.on_close`](configuration.md#window) setting: the next windows then do it
+without asking. Set it back to `"ask"` in the settings tab to get the dialog again.
+When only shells are running, the window closes and they stop, whatever the setting.
+Closing a pane or a tab always stops its programs. The quick terminal always stops
+them too, since it starts over.
+
+If the window crashes, or was closed keeping its programs, they keep running. The next
+launch of Graphene opens it again as it was: its size, tabs, panes, tab names and folded blocks, and in each pane
+its screen, scrollback and command blocks, with its program still running. Full-screen
+programs (an editor, `htop`) draw their screen again. Images come back too, those shown
+from a temporary file or shared memory (`icat`) included; one printed while no window
+was open comes back only if its file is still there. Each window that crashed opens in
+a window of its own, and a pane whose program ended meanwhile is left out. Kept programs
+live as long as your desktop session. The saved
+session (`window.restore_session`) is then not restored. A launch with `-e` always opens
+a new window.
+
+Updating Graphene keeps them as well: the first window of the new version moves the
+background process to the new version without stopping its programs, and takes back the
+windows kept in the background. Windows of the previous version still open at that time
+lose their panes on screen, while their programs go on: they come back at the next
+launch.
+
+While a window is kept in the background, an icon in the notification area (the menu
+bar on macOS) says so.
+Click it, or choose **Reopen** in its menu, to open Graphene, which takes those windows
+back; **Stop all** stops their programs. The icon goes away with the last of them. On
+macOS, click it to open its menu. On Linux it needs a panel that shows status icons (KDE, Cinnamon, Xfce, or GNOME with the
+AppIndicator extension); without one, each window kept in the background raises a
+notification with a **Reopen** button instead.
+
+When
+that process cannot be started, the window runs its programs itself and a banner at the
+top says so: *Programs in this window will stop when it closes*. Click **×** to hide it.

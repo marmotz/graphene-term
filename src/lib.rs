@@ -28,6 +28,7 @@ mod keyboard_protocol;
 mod layout;
 mod links;
 mod mouse;
+mod mux;
 mod notifications;
 mod opener;
 mod palette;
@@ -70,13 +71,16 @@ pub const VERSION: &str = env!("GRAPHENE_VERSION");
 /// the window is sized to show `grid` when it sets a dimension. `no_restore` keeps the
 /// window out of the saved session (`--no-restore`). `restore_session` is a saved
 /// window handed over by the launch that restored the session (`--restore-session`).
+/// `attach` is a detached window of the multiplexing server handed over by the launch
+/// that took back the most recent one (`--attach`).
 pub fn run(
     program: Option<Program>,
     grid: GridSize,
     no_restore: bool,
     restore_session: Option<std::path::PathBuf>,
+    attach: Option<u64>,
 ) -> anyhow::Result<()> {
-    app::run(program, grid, no_restore, restore_session)
+    app::run(program, grid, no_restore, restore_session, attach)
 }
 
 /// Runs the resident quick terminal process (`graphene --quick`), hidden at startup
@@ -114,6 +118,34 @@ fn toggle_gate(quick: &config::QuickTerminalConfig) -> Result<(), String> {
     }
 }
 
+/// Runs the multiplexing server (`graphene --mux`, internal): no GPU and no window, only
+/// the PTYs of the panes, served on the socket of the runtime folder. Returns when it
+/// has nothing left to keep, or at once when another server runs. With `resume`
+/// (`--resume <fd>`), it takes over the state a server of an older version handed over
+/// in the same process before running this binary.
+pub fn run_mux(resume: Option<i32>) -> anyhow::Result<()> {
+    let dir = config::runtime_dir()?;
+    match resume {
+        Some(fd) => mux::server::resume(&dir, fd)?,
+        None => mux::server::run(&dir)?,
+    }
+    Ok(())
+}
+
+/// The multiplexing protocol, for the integration tests of the server. Not a stable API.
+#[doc(hidden)]
+pub mod mux_protocol {
+    pub use crate::mux::protocol::*;
+    pub use crate::mux::server::HANDOFF_FORMAT;
+}
+
+/// The window side of the multiplexing, for its integration tests. Not a stable API.
+#[doc(hidden)]
+pub mod mux_client {
+    pub use crate::mux::client::Launcher;
+    pub use crate::mux::client::testing::RemoteShell;
+}
+
 /// Lists and optionally removes unknown entries from the user's configuration file.
 pub fn prune_config(yes: bool) -> anyhow::Result<()> {
     config_edit::prune_config(yes)
@@ -129,9 +161,10 @@ pub fn start_perf_clock() {
 pub mod bench {
     pub use crate::frame::Frame;
     pub use crate::frame_cache::FrameCache;
+    pub use crate::graphics::ImageStore;
     pub use crate::layout::{CellSize, GridLayout, Rect};
     pub use crate::palette::Palette;
-    pub use crate::pty::{Keyboard, process};
+    pub use crate::pty::{Keyboard, OutputReader, process};
     pub use crate::renderer::scene;
     pub use crate::renderer::{FontOptions, GlyphKey, Glyphs, GridSize, Headless, pack_argb32};
     pub use crate::search::{Query, Searcher};

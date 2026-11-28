@@ -4,7 +4,7 @@
 
 pub mod backend;
 #[cfg(target_os = "linux")]
-mod linux;
+pub(crate) mod linux;
 #[cfg(any(target_os = "macos", test))]
 mod macos;
 

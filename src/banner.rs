@@ -61,18 +61,41 @@ impl Banner {
     }
 }
 
-/// Which banner is shown: the configuration error banner has priority over the update
-/// banner.
+impl Banner {
+    /// Banner of a window whose programs run in it rather than in the multiplexing
+    /// server, which could not be reached: they stop when it closes. Its only action
+    /// closes it.
+    pub fn local_programs(lang: Lang) -> Self {
+        Self {
+            text: i18n::text(lang, &Msg::LocalPrograms),
+            actions: vec![UiText::symbol(CLOSE_SYMBOL)],
+        }
+    }
+}
+
+/// Which banner is shown: the configuration error banner first, then the one of the
+/// programs that stop with the window, then the update banner.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Shown {
     Config(Banner),
+    Local(Banner),
     Update(Banner),
 }
 
 impl Shown {
-    pub fn pick(config: Option<&Banner>, update: &UpdateBanner, lang: Lang) -> Option<Self> {
+    /// `local` says that the programs of the window stop with it and the user did not
+    /// close that banner.
+    pub fn pick(
+        config: Option<&Banner>,
+        local: bool,
+        update: &UpdateBanner,
+        lang: Lang,
+    ) -> Option<Self> {
         if let Some(banner) = config {
             return Some(Shown::Config(banner.clone()));
+        }
+        if local {
+            return Some(Shown::Local(Banner::local_programs(lang)));
         }
         update
             .visible()
@@ -81,7 +104,7 @@ impl Shown {
 
     pub fn banner(&self) -> &Banner {
         match self {
-            Shown::Config(banner) | Shown::Update(banner) => banner,
+            Shown::Config(banner) | Shown::Local(banner) | Shown::Update(banner) => banner,
         }
     }
 }
@@ -371,20 +394,40 @@ mod tests {
         let mut update = UpdateBanner::default();
         update.set(Some(release("v0.2.0")));
         assert_eq!(
-            Shown::pick(Some(&config), &update, Lang::EnUs),
+            Shown::pick(Some(&config), true, &update, Lang::EnUs),
             Some(Shown::Config(config.clone()))
         );
         // Once the error banner is gone, the update banner shows.
         assert_eq!(
-            Shown::pick(None, &update, Lang::EnUs),
+            Shown::pick(None, false, &update, Lang::EnUs),
             Some(Shown::Update(Banner::update(
                 &release("v0.2.0"),
                 Lang::EnUs
             )))
         );
         assert_eq!(
-            Shown::pick(None, &UpdateBanner::default(), Lang::EnUs),
+            Shown::pick(None, false, &UpdateBanner::default(), Lang::EnUs),
             None
+        );
+    }
+
+    #[test]
+    fn the_local_programs_banner_comes_before_the_update_banner() {
+        let mut update = UpdateBanner::default();
+        update.set(Some(release("v0.2.0")));
+        let local = Banner::local_programs(Lang::EnUs);
+        assert_eq!(
+            Shown::pick(None, true, &update, Lang::EnUs),
+            Some(Shown::Local(local.clone()))
+        );
+        assert_eq!(
+            local.text,
+            "Programs in this window will stop when it closes"
+        );
+        assert_eq!(local.actions, vec![UiText::symbol(CLOSE_SYMBOL)]);
+        assert_eq!(
+            Banner::local_programs(Lang::Fr).text,
+            "Les programmes de cette fenêtre s'arrêteront à sa fermeture"
         );
     }
 
@@ -448,6 +491,22 @@ mod tests {
             assert_eq!(layout.hit(x, y), Some(BannerHit::Action(index)));
         }
         assert_eq!(layout.actions.len(), UpdateAction::ALL.len());
+        assert_eq!(layout.hit(25.0, 10.0), Some(BannerHit::Body));
+    }
+
+    #[test]
+    fn the_local_programs_banner_places_its_close_target_after_the_text() {
+        let banner = Banner::local_programs(Lang::EnUs);
+        let layout = BannerLayout::new(&banner, CELL, 2000.0);
+        assert_eq!(layout.texts.len(), 2);
+        assert_eq!(layout.texts[1].text, CLOSE_SYMBOL);
+        assert_eq!(layout.actions.len(), 1);
+        let close = layout.actions[0];
+        assert!(close.x > layout.texts[0].x);
+        assert_eq!(
+            layout.hit(close.x + close.width / 2.0, close.y + 1.0),
+            Some(BannerHit::Action(0))
+        );
         assert_eq!(layout.hit(25.0, 10.0), Some(BannerHit::Body));
     }
 

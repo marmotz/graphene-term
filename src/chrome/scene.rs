@@ -441,8 +441,9 @@ pub fn search_bar(
         .extend(border(bar.rect, DIALOG_BORDER, color(edge)));
 }
 
-/// The dialog, in the overlay: its box and border, its title and message, then its
-/// buttons, the default one in the accent color.
+/// The dialog, in the overlay: its box and border, its title and message, its "Don't
+/// ask again" box (a bordered square, filled in the accent color when checked, then its
+/// label), then its buttons, the default one in the accent color.
 fn dialog(dialog: &DialogLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLayer) {
     let color = |c| gpu_color(c, srgb_target);
     let (background, text) = (color(colors.palette_background), color(colors.palette_text));
@@ -462,6 +463,33 @@ fn dialog(dialog: &DialogLayout, colors: &UiColors, srgb_target: bool, ui: &mut 
             y,
             color: text,
             max_width: dialog.text_width,
+            font: UiFont::Chrome,
+        });
+    }
+    if let Some(check) = &dialog.check {
+        ui.overlay_rects.extend(border(
+            check.square,
+            DIALOG_BORDER,
+            color(colors.pane_border),
+        ));
+        if check.checked {
+            let inset = (check.square.width / 4.0).round();
+            ui.overlay_rects.push(rect(
+                Rect {
+                    x: check.square.x + inset,
+                    y: check.square.y + inset,
+                    width: check.square.width - 2.0 * inset,
+                    height: check.square.height - 2.0 * inset,
+                },
+                color(colors.palette_match),
+            ));
+        }
+        ui.overlay_texts.push(UiTextItem {
+            text: check.label.to_string(),
+            x: check.label_x,
+            y: check.label_y,
+            color: text,
+            max_width: (dialog.text_x + dialog.text_width - check.label_x).max(0.0),
             font: UiFont::Chrome,
         });
     }
@@ -1574,6 +1602,8 @@ mod tests {
         let confirm = ConfirmClose {
             target: Target::Window,
             programs: vec!["vim".to_owned()],
+            background: false,
+            dont_ask: false,
         };
         let metrics = UiMetrics {
             line_height: 18.0,
@@ -1633,6 +1663,85 @@ mod tests {
                 ("Close", color(DIALOG_BACKGROUND)),
             ]
         );
+    }
+
+    #[test]
+    fn the_keep_dialog_draws_its_box_to_check_then_three_buttons() {
+        use crate::chrome::dialog::{ConfirmClose, Target};
+        use crate::i18n::Lang;
+        let colors = UiColors {
+            palette_background: DIALOG_BACKGROUND,
+            palette_text: DIALOG_TEXT,
+            ..tab_colors()
+        };
+        let metrics = UiMetrics {
+            line_height: 18.0,
+            scale: 1.0,
+        };
+        let draw = |dont_ask: bool| {
+            let confirm = ConfirmClose {
+                target: Target::Window,
+                programs: vec!["vim".to_owned()],
+                background: true,
+                dont_ask,
+            };
+            let dialog = DialogLayout::new(
+                &confirm,
+                Lang::EnUs,
+                area(0.0, 0.0, 1000.0, 600.0),
+                metrics,
+                |t| t.chars().count() as f32 * 8.0,
+            );
+            let ui = build(
+                &two_columns(),
+                Some(PaneId(1)),
+                &[],
+                None,
+                Some(Overlay::Dialog(&dialog)),
+                &colors,
+                false,
+            );
+            (dialog, ui)
+        };
+        let color = |c| gpu_color(c, false);
+        let (dialog, ui) = draw(false);
+        let check = dialog.check.as_ref().expect("the box is offered");
+        // Box and border, the square's 4 sides, then the three buttons.
+        assert_eq!(ui.overlay_rects.len(), 5 + 4 + 3);
+        assert!(
+            ui.overlay_rects[5..9]
+                .iter()
+                .all(|r| r.color == color(BORDER))
+        );
+        assert_eq!(
+            ui.overlay_rects[5].position,
+            [check.square.x, check.square.y]
+        );
+        assert_eq!(ui.overlay_rects[11].color, color(ACCENT));
+        let texts: Vec<&str> = ui.overlay_texts.iter().map(|t| t.text.as_str()).collect();
+        assert_eq!(
+            texts,
+            [
+                "Close the window?",
+                "vim is still running",
+                "Don't ask again",
+                "Cancel",
+                "Stop all",
+                "Keep in background",
+            ]
+        );
+        // The label sits on the square's line, right of it.
+        let label = &ui.overlay_texts[2];
+        assert_eq!(label.y, check.square.y);
+        assert!(label.x > check.square.x + check.square.width);
+
+        // Checked: the square is filled in the accent color, inside its border.
+        let (dialog, ui) = draw(true);
+        let check = dialog.check.as_ref().unwrap();
+        assert_eq!(ui.overlay_rects.len(), 5 + 4 + 1 + 3);
+        let fill = &ui.overlay_rects[9];
+        assert_eq!(fill.color, color(ACCENT));
+        assert!(fill.position[0] > check.square.x && fill.position[1] > check.square.y);
     }
 
     #[test]

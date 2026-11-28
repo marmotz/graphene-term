@@ -115,9 +115,11 @@ impl Session {
         self.reset_blink();
         // While an overlay is open, keys go to it only.
         match &mut self.overlay {
-            Some(Overlay::Confirm(_)) => {
-                if let Some(answer) = dialog::answer_for(&event.logical_key) {
-                    self.answer_dialog(answer, event_loop);
+            Some(Overlay::Confirm(confirm)) => {
+                match confirm.key(&event.logical_key) {
+                    Some(answer) => self.answer_dialog(answer, event_loop),
+                    // "Don't ask again" may have been toggled.
+                    None => self.window.request_redraw(),
                 }
                 return;
             }

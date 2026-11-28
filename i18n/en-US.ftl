@@ -114,6 +114,7 @@ settings-field = { $field ->
     [background-opacity] Background opacity
     [window-progress] Show program progress
     [restore-session] Restore the session at launch
+    [on-close] When a window closes
     [scrollback-lines] Lines kept
     [cursor-shape] Shape
     [cursor-blinking] Blinking
@@ -261,6 +262,22 @@ programs-running = { $count ->
 }
 close = Close
 cancel = Cancel
+keep-in-background = Keep in background
+stop-all = Stop all
+# Check box of the close dialog: its answer becomes the window.on_close setting.
+dont-ask-again = Don't ask again
+
+## Icon of the windows kept in the background
+
+# Entry of the menu of the icon, and action of its notification: opens Graphene, which
+# takes the windows kept in the background back.
+reopen = Reopen
+# Tooltip of the icon and body of its notification. $count: the windows kept in the
+# background, at least one.
+windows-in-background = { $count ->
+    [one] One window kept in the background
+   *[other] { $count } windows kept in the background
+}
 
 ## Update banner
 
@@ -268,6 +285,12 @@ cancel = Cancel
 update-available = Graphene { $tag } is available
 open-release = Open release
 ignore-version = Ignore this version
+
+## Banner of a window that runs its programs itself
+
+# Shown when the multiplexing server cannot be reached: the programs of the window stop
+# when it closes, unlike the usual case where they keep running in the background.
+local-programs = Programs in this window will stop when it closes
 
 ## Desktop notifications
 
@@ -362,6 +385,11 @@ choice-startup-mode = { $mode ->
    *[default] Configured size
     [maximized] Maximized
     [remember] Size of the last window
+}
+choice-on-close = { $choice ->
+   *[ask] Ask
+    [keep] Keep the programs in the background
+    [stop] Stop the programs
 }
 choice-update-interval = { $interval ->
    *[auto] Automatic

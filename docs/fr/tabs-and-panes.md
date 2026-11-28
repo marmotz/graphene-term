@@ -163,7 +163,56 @@ raccourci, voir [Raccourcis clavier](keybindings.md#modifier-les-raccourcis)).
 Fermer un panneau, un onglet ou la fenêtre pendant qu'un programme autre que le shell
 y tourne (un éditeur, `ssh`, une compilation...) demande confirmation et nomme le
 programme. Quand seul le shell tourne, la fermeture est immédiate. Sous macOS, la
-fermeture ne demande jamais confirmation.
+fermeture ne demande confirmation que dans une fenêtre sans le bandeau ci-dessous ;
+dans une fenêtre qui l'affiche, elle ne demande jamais confirmation.
 
 Quand le shell d'un panneau se termine (`exit`, `Ctrl+D`), le panneau se ferme ; quand
 le dernier panneau de la fenêtre se ferme, Graphene quitte.
+
+Les programmes des panneaux tournent dans un processus Graphene d'arrière-plan, lancé
+avec la première fenêtre, plutôt que dans la fenêtre elle-même. Fermer la fenêtre
+pendant que l'un d'eux tourne demande quoi en faire :
+
+- **Garder en arrière-plan** (par défaut, `Entrée`) : la fenêtre se ferme, ses programmes
+  continuent.
+- **Tout arrêter** : la fenêtre se ferme et ses programmes s'arrêtent.
+- **Annuler** (`Échap`) : la fenêtre reste ouverte.
+
+Cochez **Ne plus demander** (ou appuyez sur `Espace`) pour faire de la réponse le
+réglage [`window.on_close`](configuration.md#window) : les fenêtres suivantes
+l'appliquent alors sans demander. Remettez-le à `"ask"` dans l'onglet des réglages pour
+retrouver le dialogue. Quand seuls des shells tournent, la fenêtre se ferme et ils
+s'arrêtent, quel que soit le réglage. Fermer un panneau ou un onglet arrête toujours ses
+programmes. Le quick terminal les arrête toujours aussi, puisqu'il repart de zéro.
+
+Si la fenêtre plante, ou a été fermée en gardant ses programmes, ils continuent de
+tourner. Le lancement suivant de Graphene la rouvre telle qu'elle était : sa taille, ses onglets, ses panneaux, les noms
+des onglets et les blocs repliés, et dans chaque panneau son écran, son historique et
+ses blocs de commande, avec son programme toujours en cours. Les programmes plein écran
+(un éditeur, `htop`) redessinent leur écran. Les images reviennent aussi, y compris
+celles affichées depuis un fichier temporaire ou une mémoire partagée (`icat`) ; une
+image affichée pendant qu'aucune fenêtre n'était ouverte ne revient que si son fichier
+existe encore. Chaque fenêtre qui a planté s'ouvre dans sa
+propre fenêtre, et un panneau dont le programme s'est terminé entre-temps est retiré.
+Les programmes gardés vivent aussi longtemps que votre session de bureau.
+La session sauvegardée (`window.restore_session`) n'est alors pas restaurée. Un
+lancement avec `-e` ouvre toujours une nouvelle fenêtre.
+
+Une mise à jour de Graphene les garde aussi : la première fenêtre de la nouvelle version
+fait passer le processus d'arrière-plan à la nouvelle version sans arrêter ses
+programmes, et reprend les fenêtres gardées en arrière-plan. Les fenêtres de l'ancienne
+version encore ouvertes à ce moment perdent leurs panneaux à l'écran, mais leurs
+programmes continuent : ils reviennent au lancement suivant.
+
+Tant qu'une fenêtre est gardée en arrière-plan, une icône dans la zone de notification
+(la barre des menus sous macOS) l'indique. Cliquez dessus, ou choisissez **Rouvrir** dans son menu, pour ouvrir
+Graphene, qui reprend ces fenêtres ; **Tout arrêter** arrête leurs programmes. L'icône
+disparaît avec la dernière d'entre elles. Sous macOS, cliquez dessus pour ouvrir son
+menu. Sous Linux, elle demande un panneau qui
+affiche les icônes d'état (KDE, Cinnamon, Xfce, ou GNOME avec l'extension
+AppIndicator) ; sans lui, chaque fenêtre gardée en arrière-plan affiche à la place une
+notification avec un bouton **Rouvrir**.
+
+Quand ce processus ne peut pas être lancé, la fenêtre fait tourner ses
+programmes elle-même et un bandeau en haut l'indique : *Les programmes de cette fenêtre
+s'arrêteront à sa fermeture*. Cliquez sur **×** pour le masquer.

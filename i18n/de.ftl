@@ -112,6 +112,7 @@ settings-field = { $field ->
     [background-opacity] Deckkraft des Hintergrunds
     [window-progress] Fortschritt der Programme anzeigen
     [restore-session] Sitzung beim Start wiederherstellen
+    [on-close] Beim Schließen eines Fensters
     [scrollback-lines] Behaltene Zeilen
     [cursor-shape] Form
     [cursor-blinking] Blinken
@@ -254,12 +255,27 @@ programs-running = { $count ->
 }
 close = Schließen
 cancel = Abbrechen
+keep-in-background = Im Hintergrund behalten
+stop-all = Alle beenden
+dont-ask-again = Nicht mehr fragen
+
+## Symbol der im Hintergrund behaltenen Fenster
+
+reopen = Wieder öffnen
+windows-in-background = { $count ->
+    [one] Ein Fenster im Hintergrund behalten
+   *[other] { $count } Fenster im Hintergrund behalten
+}
 
 ## Update banner
 
 update-available = Graphene { $tag } ist verfügbar
 open-release = Version ansehen
 ignore-version = Diese Version ignorieren
+
+## Banner of a window that runs its programs itself
+
+local-programs = Die Programme dieses Fensters werden beim Schließen beendet
 
 ## Desktop notifications
 
@@ -344,6 +360,11 @@ choice-startup-mode = { $mode ->
    *[default] Konfigurierte Größe
     [maximized] Maximiert
     [remember] Größe des letzten Fensters
+}
+choice-on-close = { $choice ->
+   *[ask] Fragen
+    [keep] Programme im Hintergrund behalten
+    [stop] Programme beenden
 }
 choice-update-interval = { $interval ->
    *[auto] Automatisch

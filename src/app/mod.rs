@@ -1,6 +1,7 @@
 //! Window and event handling.
 
 mod application;
+mod attach;
 mod geometry;
 mod hotkey;
 mod notices;
@@ -9,6 +10,7 @@ mod quick;
 mod refresh;
 mod terminal_events;
 pub use self::application::*;
+use self::attach::{Attaching, LayoutSync, spawn_attached_window};
 use self::quick::{QuickState, WindowMode};
 
 mod copy_paste;
@@ -48,7 +50,7 @@ use crate::chrome::command_palette::{
 use crate::chrome::context_menu::{
     self, BlockState, Command as MenuCommand, ContextMenu, MenuContext, MenuHit, MenuLayout,
 };
-use crate::chrome::dialog::{self, Answer, ConfirmClose, DialogHit, DialogLayout, Target};
+use crate::chrome::dialog::{Answer, CloseRequest, ConfirmClose, DialogHit, DialogLayout, Target};
 use crate::chrome::pane_bar::{self, PaneBarAction, PaneBarHit, PaneBarLayout};
 use crate::chrome::rename_tab::{RenameOutcome, RenameTab, RenameTabLayout};
 use crate::chrome::search_bar::{SearchBarHit, SearchBarLayout};
@@ -58,7 +60,7 @@ use crate::chrome::tooltip::TooltipLayout;
 use crate::clipboard::{self, Content};
 use crate::config::{
     self, Config, ConfigError, FontConfig, MAX_FONT_SIZE, MIN_FONT_SIZE, NotificationsConfig,
-    StartupMode, ThemeConfig, WindowConfig,
+    OnClose, StartupMode, ThemeConfig, WindowConfig,
 };
 use crate::config_edit::{self, ConfigEdit};
 use crate::cursor_blink::CursorBlink;
@@ -95,7 +97,7 @@ use crate::selection::{self, ClickTracker};
 use crate::session::{Placement, SESSION_VERSION, SessionSaver, WindowKind, WindowSnapshot};
 use crate::settings::{self, LoadErrors, SettingsTab};
 use crate::taskbar::Taskbar;
-use crate::terminal::{EventProxy, PaneId, Terminal, UserEvent};
+use crate::terminal::{EventProxy, Host, PaneId, Terminal, UserEvent};
 use crate::theme;
 use crate::update::checker::Checker;
 use crate::view::RowSource;
@@ -225,6 +227,8 @@ struct Session {
     proxy: EventLoopProxy<UserEvent>,
     /// Terminal settings new panes are spawned with.
     term_config: TermConfig,
+    /// Where the panes run their programs: the multiplexing server, or this process.
+    host: Host,
     renderer: Renderer,
     workspace: Workspace<Pane>,
     /// Mouse gesture in progress.
@@ -273,6 +277,9 @@ struct Session {
     window_title: String,
     /// Configuration error banner; `None` once dismissed or without error.
     config_banner: Option<Banner>,
+    /// Whether the banner saying that the programs stop with the window shows: the
+    /// panes run in this process, and the user did not close it.
+    local_banner: bool,
     /// Update banner: the newer release reported by the check thread.
     update: UpdateBanner,
     /// Tag the user just chose to ignore, forwarded to the update check thread.
@@ -336,6 +343,13 @@ struct Session {
     /// Rectangle given to the input method last for its candidate window, `None` until
     /// one is given again.
     ime_area: Option<ime::CursorArea>,
+    /// Keeps the layout of the window on the multiplexing server.
+    layout_sync: attach::LayoutSync,
+    /// `window.on_close`: what closing the window does to its running programs.
+    on_close: OnClose,
+    /// The window closes with its programs left running on the server: it detaches
+    /// instead of closing them.
+    keep_programs: bool,
 }
 
 impl Session {}

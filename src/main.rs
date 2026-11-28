@@ -46,16 +46,22 @@ fn main() -> anyhow::Result<()> {
                 }
             }
         }
+        Command::Mux { resume } => {
+            env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn"))
+                .init();
+            graphene::run_mux(resume)
+        }
         Command::Run {
             program,
             grid,
             no_restore,
             restore_session,
+            attach,
         } => {
             graphene::start_perf_clock();
             env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn"))
                 .init();
-            graphene::run(program, grid, no_restore, restore_session)
+            graphene::run(program, grid, no_restore, restore_session, attach)
         }
     }
 }
@@ -75,16 +81,26 @@ enum Command {
     Quick {
         hidden: bool,
     },
+    /// Runs the multiplexing server that keeps the panes of every window (internal,
+    /// started by the windows, left out of the help). `resume` (`--resume <fd>`,
+    /// internal) is the descriptor of the state handed over by the server this one
+    /// replaces in the same process.
+    Mux {
+        resume: Option<i32>,
+    },
     /// Opens the window; its first pane runs `program` instead of the shell when given
     /// (and stays open once it ends with `-E`), and the window is sized to `grid` when it sets a dimension. With `no_restore`
     /// (`--no-restore`), the window stays out of the saved session. `restore_session`
     /// (`--restore-session <file>`, internal) is a saved window handed over by the
-    /// launch that restored the session, reopened by this one.
+    /// launch that restored the session, reopened by this one. `attach` (`--attach
+    /// <window>`, internal, left out of the help) is a detached window of the
+    /// multiplexing server handed over by the launch that took back the most recent one.
     Run {
         program: Option<Program>,
         grid: GridSize,
         no_restore: bool,
         restore_session: Option<PathBuf>,
+        attach: Option<u64>,
     },
 }
 
@@ -126,8 +142,14 @@ const FLAGS: [&str; 7] = [
     "--no-restore",
 ];
 
+/// Internal options without a value, left out of the help.
+const HIDDEN: [&str; 1] = ["--mux"];
+
 /// Options followed by a value, checked by `count` and `value`.
 const VALUED: [&str; 3] = ["--columns", "--lines", "--restore-session"];
+
+/// Internal options followed by a value, left out of the help.
+const HIDDEN_VALUED: [&str; 2] = ["--attach", "--resume"];
 
 /// Parses the arguments. `-e` (or `-E`, which keeps the window open once the program
 /// ends) takes every following argument as the program and its arguments, so options
@@ -154,9 +176,9 @@ fn command(args: &[String]) -> Result<Command, String> {
     }
     let mut walk = options.iter();
     while let Some(arg) = walk.next() {
-        if VALUED.contains(&arg.as_str()) {
+        if VALUED.contains(&arg.as_str()) || HIDDEN_VALUED.contains(&arg.as_str()) {
             walk.next();
-        } else if !FLAGS.contains(&arg.as_str()) {
+        } else if !FLAGS.contains(&arg.as_str()) && !HIDDEN.contains(&arg.as_str()) {
             return Err(format!(
                 "unknown argument '{arg}'; run 'graphene --help' for the options"
             ));
@@ -164,6 +186,10 @@ fn command(args: &[String]) -> Result<Command, String> {
     }
     Ok(if options.iter().any(|arg| arg == "--version") {
         Command::Version
+    } else if options.iter().any(|arg| arg == "--mux") {
+        Command::Mux {
+            resume: handoff(options)?,
+        }
     } else if options.iter().any(|arg| arg == "--prune-config") {
         Command::PruneConfig {
             yes: options.iter().any(|arg| arg == "--yes"),
@@ -185,6 +211,7 @@ fn command(args: &[String]) -> Result<Command, String> {
             restore_session: value(options, "--restore-session")
                 .map_err(str::to_owned)?
                 .map(PathBuf::from),
+            attach: window(options)?,
         }
     })
 }
@@ -197,6 +224,28 @@ fn value<'a>(options: &'a [String], name: &str) -> Result<Option<&'a str>, &'sta
     match options.get(index + 1) {
         Some(value) if !value.starts_with('-') => Ok(Some(value)),
         _ => Err("--restore-session requires a file"),
+    }
+}
+
+/// The detached window given to `--attach`, its id as the next argument.
+fn window(options: &[String]) -> Result<Option<u64>, String> {
+    let Some(index) = options.iter().position(|arg| arg == "--attach") else {
+        return Ok(None);
+    };
+    match options.get(index + 1).map(|value| value.parse::<u64>()) {
+        Some(Ok(window)) => Ok(Some(window)),
+        _ => Err("--attach requires a window number".to_owned()),
+    }
+}
+
+/// The descriptor given to `--resume`, as the next argument.
+fn handoff(options: &[String]) -> Result<Option<i32>, String> {
+    let Some(index) = options.iter().position(|arg| arg == "--resume") else {
+        return Ok(None);
+    };
+    match options.get(index + 1).map(|value| value.parse::<i32>()) {
+        Some(Ok(fd)) if fd >= 0 => Ok(Some(fd)),
+        _ => Err("--resume requires a file descriptor".to_owned()),
     }
 }
 
@@ -241,6 +290,7 @@ mod tests {
             grid: GridSize::default(),
             no_restore: false,
             restore_session: None,
+            attach: None,
         }
     }
 
@@ -265,7 +315,8 @@ mod tests {
                 program: Some(execute(&["vim", "--help"])),
                 grid: GridSize::default(),
                 no_restore: false,
-                restore_session: None
+                restore_session: None,
+                attach: None
             })
         );
     }
@@ -321,6 +372,48 @@ mod tests {
     }
 
     #[test]
+    fn mux_runs_the_server_and_stays_out_of_the_help() {
+        assert_eq!(
+            command(&args(&["--mux"])),
+            Ok(Command::Mux { resume: None })
+        );
+        assert_eq!(command(&args(&["--mux", "--help"])), Ok(Command::Help));
+        for option in HIDDEN {
+            assert!(!HELP.contains(option), "{option} is internal");
+        }
+    }
+
+    #[test]
+    fn resume_hands_the_state_of_the_previous_server_over() {
+        assert_eq!(
+            command(&args(&["--mux", "--resume", "5"])),
+            Ok(Command::Mux { resume: Some(5) })
+        );
+        assert!(command(&args(&["--mux", "--resume"])).is_err());
+        assert!(command(&args(&["--mux", "--resume", "-1"])).is_err());
+        assert!(command(&args(&["--mux", "--resume", "state"])).is_err());
+    }
+
+    #[test]
+    fn attach_takes_back_a_detached_window_and_stays_out_of_the_help() {
+        assert_eq!(
+            command(&args(&["--attach", "12"])),
+            Ok(Command::Run {
+                program: None,
+                grid: GridSize::default(),
+                no_restore: false,
+                restore_session: None,
+                attach: Some(12),
+            })
+        );
+        for option in HIDDEN_VALUED {
+            assert!(!HELP.contains(option), "{option} is internal");
+        }
+        assert!(command(&args(&["--attach"])).is_err());
+        assert!(command(&args(&["--attach", "window"])).is_err());
+    }
+
+    #[test]
     fn quick_toggle_dispatches_before_the_gui() {
         assert_eq!(
             command(&args(&["--quick-toggle"])),
@@ -345,7 +438,8 @@ mod tests {
                 program: None,
                 grid: GridSize::default(),
                 no_restore: false,
-                restore_session: None
+                restore_session: None,
+                attach: None
             })
         );
     }
@@ -358,7 +452,8 @@ mod tests {
                 program: None,
                 grid: GridSize::default(),
                 no_restore: false,
-                restore_session: None
+                restore_session: None,
+                attach: None
             })
         );
     }
@@ -371,7 +466,8 @@ mod tests {
                 program: Some(execute(&["cat", "file.txt"])),
                 grid: GridSize::default(),
                 no_restore: false,
-                restore_session: None
+                restore_session: None,
+                attach: None
             })
         );
     }
@@ -416,7 +512,8 @@ mod tests {
                     lines: None
                 },
                 no_restore: false,
-                restore_session: None
+                restore_session: None,
+                attach: None
             })
         );
     }
@@ -448,7 +545,8 @@ mod tests {
                 program: Some(execute(&["vim", "--version", "--prune-config"])),
                 grid: GridSize::default(),
                 no_restore: false,
-                restore_session: None
+                restore_session: None,
+                attach: None
             })
         );
     }
@@ -476,7 +574,8 @@ mod tests {
                     lines: Some(36)
                 },
                 no_restore: false,
-                restore_session: None
+                restore_session: None,
+                attach: None
             })
         );
         assert_eq!(
@@ -488,7 +587,8 @@ mod tests {
                     lines: Some(40)
                 },
                 no_restore: false,
-                restore_session: None
+                restore_session: None,
+                attach: None
             })
         );
     }
@@ -501,7 +601,8 @@ mod tests {
                 program: None,
                 grid: GridSize::default(),
                 no_restore: true,
-                restore_session: None
+                restore_session: None,
+                attach: None
             })
         );
         // After `-e`, it belongs to the program.
@@ -511,7 +612,8 @@ mod tests {
                 program: Some(execute(&["tool", "--no-restore"])),
                 grid: GridSize::default(),
                 no_restore: false,
-                restore_session: None
+                restore_session: None,
+                attach: None
             })
         );
     }
@@ -527,7 +629,8 @@ mod tests {
                 program: None,
                 grid: GridSize::default(),
                 no_restore: false,
-                restore_session: Some(PathBuf::from("/state/sessions/pending-0.json"))
+                restore_session: Some(PathBuf::from("/state/sessions/pending-0.json")),
+                attach: None
             })
         );
         assert!(command(&args(&["--restore-session"])).is_err());
@@ -539,7 +642,8 @@ mod tests {
                 program: Some(execute(&["tool", "--restore-session", "x"])),
                 grid: GridSize::default(),
                 no_restore: false,
-                restore_session: None
+                restore_session: None,
+                attach: None
             })
         );
     }
@@ -566,7 +670,8 @@ mod tests {
                 program: Some(execute(&["less", "--lines", "5"])),
                 grid: GridSize::default(),
                 no_restore: false,
-                restore_session: None
+                restore_session: None,
+                attach: None
             })
         );
     }

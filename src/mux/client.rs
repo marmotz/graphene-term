@@ -1,0 +1,1658 @@
+//! The window side of the multiplexing [`server`](super::server): one connection per
+//! window, over which every pane of the window runs.
+//!
+//! [`Connection::open`] reaches the server of the runtime folder, starting it when none
+//! runs, and greets it. The window then creates its server window
+//! ([`Connection::create_window`]), or takes back a detached one
+//! ([`Connection::attach`]). A reader thread takes the frames of the socket: the output
+//! of each pane is parsed as [`crate::pty::PtyLoop`] parses the output of a local PTY
+//! ([`OutputReader`]), the ends of programs become the same `ChildExit` and `Exit`
+//! events, and the answers to the requests reach the thread waiting for them.
+//!
+//! A pane taken back is first given its whole journal ([`ServerMessage::Replay`]),
+//! parsed into its fresh terminal while its [`ReplayGate`] holds back the events whose
+//! effects already happened when the bytes were first written (answers to the program,
+//! clipboard, bell).
+
+use std::collections::HashMap;
+use std::fmt;
+use std::io::{self, Read};
+use std::net::Shutdown;
+use std::os::unix::net::UnixStream;
+use std::os::unix::process::{CommandExt, ExitStatusExt};
+use std::path::{Path, PathBuf};
+use std::process::{Command, ExitStatus, Stdio};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::mpsc::{self, SyncSender};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
+
+use alacritty_terminal::event::{Event, EventListener, WindowSize};
+use alacritty_terminal::sync::FairMutex;
+use alacritty_terminal::term::Term;
+use semver::Version;
+
+use super::protocol::{
+    ClientMessage, DetachedWindow, ForegroundProgram, FrameDecoder, Hello, ProtocolError, PtySize,
+    ServerMessage, ServerPaneId, Spawn, WindowId, read_frame, write_frame,
+};
+use super::server::{HANDOFF_FORMAT, socket_path};
+use crate::pty::{OutputPatch, OutputReader};
+use crate::timeline::Timeline;
+
+/// How long a window waits for a server it started to listen.
+pub const CONNECT_WAIT: Duration = Duration::from_secs(1);
+/// How long the greeting, the creation of the window or its attachment may take.
+const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(1);
+/// How long a server handing over to the binary of this window may take to close the
+/// connection, and the new binary to greet the window: it reads back every journal.
+const UPGRADE_TIMEOUT: Duration = Duration::from_secs(5);
+/// The full reset that starts the replay of a journal cut by its size cap.
+const FULL_RESET: &[u8] = b"\x1bc";
+/// How long a window waits for a pane to start.
+const SPAWN_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long a window waits for the answer to a query.
+const QUERY_TIMEOUT: Duration = Duration::from_millis(500);
+/// How long the current directory read for a title stays fresh.
+const DIR_FRESHNESS: Duration = Duration::from_millis(250);
+/// Bytes parsed while holding the `Term` lock, as for a local PTY.
+const MAX_LOCKED_READ: usize = u16::MAX as usize;
+/// Bytes read from the socket at once.
+const READ_CHUNK: usize = 64 * 1024;
+/// Variables of a desktop launch that must not reach the programs (as alacritty does).
+pub const STARTUP_VARIABLES: [&str; 2] = ["XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID"];
+
+/// Why a window runs its panes itself rather than on the server.
+#[derive(Debug)]
+pub enum ConnectError {
+    /// No runtime folder to hold the socket.
+    NoRuntimeDir(io::Error),
+    /// The server could not be reached, nor started.
+    Unreachable(io::Error),
+    /// The server did not greet or create the window as expected.
+    Protocol(ProtocolError),
+    /// The server is of a newer version than this window: it is left alone.
+    Newer(String),
+}
+
+impl fmt::Display for ConnectError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NoRuntimeDir(error) => write!(f, "no runtime folder: {error}"),
+            Self::Unreachable(error) => write!(f, "server unreachable: {error}"),
+            Self::Protocol(error) => write!(f, "unexpected answer of the server: {error}"),
+            Self::Newer(version) => write!(f, "the server is newer ({version})"),
+        }
+    }
+}
+
+impl std::error::Error for ConnectError {}
+
+impl From<ProtocolError> for ConnectError {
+    fn from(error: ProtocolError) -> Self {
+        Self::Protocol(error)
+    }
+}
+
+/// How to start the server: `program --mux`, with `env` added to its environment.
+#[derive(Debug, Clone)]
+pub struct Launcher {
+    pub program: PathBuf,
+    pub env: Vec<(String, String)>,
+}
+
+impl Launcher {
+    /// This binary.
+    pub fn current() -> io::Result<Self> {
+        Ok(Self {
+            program: std::env::current_exe()?,
+            env: Vec::new(),
+        })
+    }
+
+    /// Starts the server, detached from this process: a double fork reparents it to
+    /// `init`, `setsid` takes it out of the session of the window (a terminal closing
+    /// does not hang it up), and its standard streams go to `/dev/null`. Returns once it
+    /// runs its binary, or with the error of `exec`.
+    pub fn launch(&self) -> io::Result<()> {
+        let mut command = Command::new(&self.program);
+        command
+            .arg("--mux")
+            .envs(self.env.iter().map(|(key, value)| (key, value)))
+            .current_dir("/")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        for variable in STARTUP_VARIABLES {
+            command.env_remove(variable);
+        }
+        // SAFETY: the closure only makes async-signal-safe calls (`fork`, `_exit`,
+        // `setsid`), as required between `fork` and `exec`.
+        unsafe {
+            command.pre_exec(|| {
+                match libc::fork() {
+                    -1 => return Err(io::Error::last_os_error()),
+                    // The intermediate process: its end hands the server to `init`.
+                    // `exec` errors still reach the window: the pipe that reports them
+                    // is shared with the grandchild.
+                    0 => {}
+                    _ => libc::_exit(0),
+                }
+                if libc::setsid() < 0 {
+                    return Err(io::Error::last_os_error());
+                }
+                close_on_exec_from(3);
+                Ok(())
+            });
+        }
+        let mut intermediate = command.spawn()?;
+        intermediate.wait()?;
+        Ok(())
+    }
+}
+
+/// Marks every descriptor from `first` on as closed on `exec`, so that the server never
+/// keeps a descriptor of the window opened without `O_CLOEXEC` by a library (the
+/// display connection, a GPU device): the server outlives the window. Only makes
+/// async-signal-safe calls, for `pre_exec`.
+fn close_on_exec_from(first: libc::c_int) {
+    #[cfg(target_os = "linux")]
+    {
+        const CLOSE_RANGE_CLOEXEC: libc::c_uint = 1 << 2;
+        // SAFETY: `close_range` only changes the flags of descriptors.
+        let done = unsafe {
+            libc::syscall(
+                libc::SYS_close_range,
+                first as libc::c_uint,
+                libc::c_uint::MAX,
+                CLOSE_RANGE_CLOEXEC,
+            )
+        } == 0;
+        if done {
+            return;
+        }
+    }
+    // Before Linux 5.11, and on macOS: one descriptor at a time, up to the limit.
+    // SAFETY: `getdtablesize` has no precondition.
+    let limit = unsafe { libc::getdtablesize() }.min(65_536);
+    for fd in first..limit {
+        // SAFETY: `fcntl` on any number only fails for a descriptor that is not open.
+        unsafe {
+            let flags = libc::fcntl(fd, libc::F_GETFD);
+            if flags >= 0 {
+                libc::fcntl(fd, libc::F_SETFD, flags | libc::FD_CLOEXEC);
+            }
+        }
+    }
+}
+
+/// Connects to the server of the runtime folder `dir`, starting it with `launcher` when
+/// none listens, then waiting up to [`CONNECT_WAIT`] for it.
+pub fn connect(dir: &Path, launcher: &Launcher) -> io::Result<UnixStream> {
+    let socket = socket_path(dir);
+    if let Ok(stream) = UnixStream::connect(&socket) {
+        return Ok(stream);
+    }
+    launcher.launch()?;
+    let deadline = Instant::now() + CONNECT_WAIT;
+    loop {
+        std::thread::sleep(Duration::from_millis(5));
+        match UnixStream::connect(&socket) {
+            Ok(stream) => return Ok(stream),
+            Err(error) if Instant::now() >= deadline => return Err(error),
+            Err(_) => {}
+        }
+    }
+}
+
+/// Connects to the server of `dir` (see [`connect`]) and reads its `Hello` within
+/// `timeout`. A server newer than this window is left alone.
+fn greet(
+    dir: &Path,
+    launcher: &Launcher,
+    timeout: Duration,
+) -> Result<(UnixStream, Hello), ConnectError> {
+    let mut stream = connect(dir, launcher).map_err(ConnectError::Unreachable)?;
+    stream
+        .set_read_timeout(Some(timeout))
+        .map_err(ConnectError::Unreachable)?;
+    let hello = match receive(&mut stream)? {
+        ServerMessage::Hello(hello) => hello,
+        other => return Err(unexpected(&other)),
+    };
+    if newer(&hello.version, &crate::update::current_version()) {
+        return Err(ConnectError::Newer(hello.version));
+    }
+    Ok((stream, hello))
+}
+
+/// Sends the `Hello` of this window, the first message a server takes.
+fn say_hello(stream: &mut UnixStream) -> Result<(), ConnectError> {
+    send(
+        stream,
+        &ClientMessage::Hello(Hello {
+            version: crate::VERSION.to_owned(),
+            handoff_format: HANDOFF_FORMAT,
+        }),
+    )
+}
+
+/// Asks the server of `stream` to hand over to the binary `exe`, then waits for the
+/// connection to close: it does once the server runs `exe`, or gave up and goes on.
+fn hand_over(mut stream: UnixStream, exe: &Path) -> Result<(), ConnectError> {
+    say_hello(&mut stream)?;
+    send(
+        &mut stream,
+        &ClientMessage::Upgrade {
+            exe: exe.to_owned(),
+        },
+    )?;
+    stream
+        .set_read_timeout(Some(UPGRADE_TIMEOUT))
+        .map_err(ConnectError::Unreachable)?;
+    let mut buf = [0u8; 1024];
+    loop {
+        match stream.read(&mut buf) {
+            Ok(0) => return Ok(()),
+            Ok(_) => {}
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+            // A reset connection is closed too.
+            Err(error) if error.kind() == io::ErrorKind::ConnectionReset => return Ok(()),
+            Err(error) => return Err(ConnectError::Unreachable(error)),
+        }
+    }
+}
+
+/// Whether the server that greeted with `hello` is older than this window, whose
+/// version is `own`, and writes a handover state this binary reads: the window then
+/// hands it over to its own binary.
+fn upgradable(hello: &Hello, own: &Version) -> bool {
+    let older = Version::parse(&hello.version).is_ok_and(|version| version < *own);
+    older && (1..=HANDOFF_FORMAT).contains(&hello.handoff_format)
+}
+
+/// Whether a server of `version` is newer than this window, whose version is `own`: the
+/// window then leaves it alone. A version that does not parse is not newer.
+fn newer(version: &str, own: &Version) -> bool {
+    Version::parse(version).is_ok_and(|version| version > *own)
+}
+
+/// What to do with an event of a pane while its journal is replayed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Replayed {
+    /// Passed on: it only changes how the pane looks.
+    Kept,
+    /// Only the last one counts: passed on once the replay ends.
+    Last,
+    /// Dropped: it was handled when the bytes were first written (an answer to the
+    /// program, the clipboard, the bell), or a redraw that the end of the replay asks.
+    Dropped,
+}
+
+/// What happens to `event` during a replay (see [`Replayed`]).
+pub fn replayed(event: &Event) -> Replayed {
+    match event {
+        Event::CursorBlinkingChange => Replayed::Kept,
+        Event::Title(_) | Event::ResetTitle => Replayed::Last,
+        _ => Replayed::Dropped,
+    }
+}
+
+/// Holds back the events of a pane while its journal is replayed. Shared by the
+/// listener of the pane's terminal, which asks [`ReplayGate::filter`] for each event,
+/// and the reader thread, which opens and closes the replay.
+#[derive(Clone, Default)]
+pub struct ReplayGate {
+    replaying: Arc<AtomicBool>,
+    /// The last title event of the replay.
+    title: Arc<Mutex<Option<Event>>>,
+}
+
+impl ReplayGate {
+    /// `event` when it goes on now, `None` when the replay holds it back or drops it.
+    pub fn filter(&self, event: Event) -> Option<Event> {
+        if !self.replaying.load(Ordering::Acquire) {
+            return Some(event);
+        }
+        match replayed(&event) {
+            Replayed::Kept => Some(event),
+            Replayed::Last => {
+                *lock(&self.title) = Some(event);
+                None
+            }
+            Replayed::Dropped => None,
+        }
+    }
+
+    fn begin(&self) {
+        self.replaying.store(true, Ordering::Release);
+    }
+
+    /// Ends the replay: the last title event held back, to pass on.
+    fn end(&self) -> Option<Event> {
+        self.replaying.store(false, Ordering::Release);
+        lock(&self.title).take()
+    }
+}
+
+/// What the window sends back to the server once a pane's output is parsed.
+#[derive(Debug, Default)]
+struct Parsed {
+    /// The kitty graphics replies, for the program.
+    replies: Vec<u8>,
+    /// The images rewritten in line, for the journal: sent before `trim`, whose offset
+    /// counts them.
+    patches: Vec<OutputPatch>,
+    /// Where to trim the journal at, when blocks were evicted.
+    trim: Option<u64>,
+}
+
+/// What a pane of a remote terminal parses its output into.
+pub struct PaneOutput<L: EventListener> {
+    pub term: Arc<FairMutex<Term<L>>>,
+    pub timeline: Arc<Mutex<Timeline>>,
+    pub reader: OutputReader,
+    /// Gets the `Wakeup`, `ChildExit` and `Exit` events of the pane.
+    pub listener: L,
+    /// Consulted by `listener` for each event.
+    pub gate: ReplayGate,
+    /// Size of the pane, sent again once a replay is parsed.
+    pub size: WindowSize,
+    /// Offsets of the blocks to fold once the journal is replayed.
+    pub folds: Vec<u64>,
+}
+
+impl<L: EventListener> PaneOutput<L> {
+    /// Parses `bytes`, holding the lock of `term` for at most [`MAX_LOCKED_READ`]
+    /// bytes at once.
+    fn parse(&mut self, bytes: &[u8]) -> Parsed {
+        let mut parsed = Parsed::default();
+        for chunk in bytes.chunks(MAX_LOCKED_READ) {
+            let mut term = self.term.lock();
+            // Lock order: `Term`, then `Timeline`.
+            let mut timeline = lock(&self.timeline);
+            if let Some(reply) = self
+                .reader
+                .parse(&mut term, &mut timeline, chunk, Instant::now())
+            {
+                parsed.replies.extend(reply);
+            }
+            parsed.trim = timeline.take_trim().or(parsed.trim);
+        }
+        parsed.patches = self.reader.take_patches();
+        if self.reader.shows(bytes.len()) {
+            self.listener.send_event(Event::Wakeup);
+        }
+        parsed
+    }
+
+    /// Parses the journal `bytes`, which starts at the absolute offset `from_offset`,
+    /// into the fresh terminal of the pane: from a full reset when the start of the
+    /// journal was cut (`truncated`). The events whose effects already happened are
+    /// dropped (see [`ReplayGate`]), and so are the answers to the program and the
+    /// notices (the commands replayed ended long ago). The saved folds are applied.
+    /// An image sent by file while no window was attached is rewritten in line if its
+    /// source is still there. Returns what to send back: no replies, the program does
+    /// not wait for them any more.
+    fn replay(&mut self, from_offset: u64, truncated: bool, bytes: &[u8]) -> Parsed {
+        self.gate.begin();
+        let now = Instant::now();
+        {
+            let mut term = self.term.lock();
+            let mut timeline = lock(&self.timeline);
+            if truncated {
+                let _ = self.reader.parse(&mut term, &mut timeline, FULL_RESET, now);
+            }
+            self.reader.seek(from_offset);
+            timeline.start_at(from_offset);
+        }
+        let mut parsed = Parsed::default();
+        for chunk in bytes.chunks(MAX_LOCKED_READ) {
+            let mut term = self.term.lock();
+            let mut timeline = lock(&self.timeline);
+            let _ = self.reader.parse(&mut term, &mut timeline, chunk, now);
+            parsed.trim = timeline.take_trim().or(parsed.trim);
+        }
+        parsed.patches = self.reader.take_patches();
+        {
+            let _term = self.term.lock();
+            let mut timeline = lock(&self.timeline);
+            timeline.take_notices();
+            timeline.fold_opened(&self.folds);
+        }
+        if let Some(title) = self.gate.end() {
+            self.listener.send_event(title);
+        }
+        self.listener.send_event(Event::Wakeup);
+        parsed
+    }
+
+    /// Ends a synchronized update that timed out.
+    fn stop_sync(&mut self) {
+        let mut term = self.term.lock();
+        self.reader.stop_sync(&mut term, &mut lock(&self.timeline));
+        drop(term);
+        self.listener.send_event(Event::Wakeup);
+    }
+
+    /// The program ended, with the exit code `status` when it exited normally.
+    fn exited(&mut self, status: Option<i32>) {
+        if let Some(code) = status {
+            self.listener
+                .send_event(Event::ChildExit(ExitStatus::from_raw(code << 8)));
+        }
+        self.term.lock().exit();
+        self.listener.send_event(Event::Wakeup);
+    }
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The current directory of a pane last read for its title, refreshed in the
+/// background (see [`Connection::cached_dir`]).
+#[derive(Default)]
+pub struct DirCache {
+    value: Mutex<(Option<Instant>, Option<PathBuf>)>,
+    asked: AtomicBool,
+}
+
+/// A request waiting for its answer.
+enum Pending<L: EventListener> {
+    /// The pane starts with this output; it is registered as soon as the server says
+    /// so, before any of its output.
+    Spawn {
+        output: Arc<Mutex<PaneOutput<L>>>,
+        reply: SyncSender<Result<ServerPaneId, String>>,
+    },
+    Foreground(SyncSender<Option<ForegroundProgram>>),
+    Cwd(SyncSender<Option<PathBuf>>),
+    /// A title refresh: the cache is updated and the pane woken when it changed.
+    DirCache {
+        cache: Arc<DirCache>,
+        listener: L,
+    },
+}
+
+/// What the window and its reader thread share.
+struct Inner<L: EventListener> {
+    writer: Mutex<UnixStream>,
+    /// The server window of the connection, once created or attached.
+    window: Mutex<Option<WindowId>>,
+    /// Where the answer to the control request in progress goes (`ListDetached`,
+    /// `CreateWindow`, `Attach`), which carry no request number: one at a time.
+    control: Mutex<Option<SyncSender<ServerMessage>>>,
+    /// Held for the whole of a control request.
+    control_turn: Mutex<()>,
+    next_request: AtomicU64,
+    panes: Mutex<HashMap<ServerPaneId, Arc<Mutex<PaneOutput<L>>>>>,
+    pending: Mutex<HashMap<u64, Pending<L>>>,
+    /// The connection ended: nothing is sent any more and every pane has ended.
+    closed: AtomicBool,
+}
+
+/// A window's connection to the server. Dropping it closes the socket.
+pub struct Connection<L: EventListener> {
+    inner: Arc<Inner<L>>,
+}
+
+impl<L: EventListener + Clone + Send + 'static> Connection<L> {
+    /// Connects to the server of `dir` (see [`connect`]), greets it and creates the
+    /// window of this connection.
+    pub fn open_window(dir: &Path, launcher: &Launcher) -> Result<Self, ConnectError> {
+        let connection = Self::open(dir, launcher)?;
+        connection.create_window()?;
+        Ok(connection)
+    }
+
+    /// Connects to the server of `dir` (see [`connect`]) and greets it. The window of
+    /// the connection is yet to be created or attached.
+    ///
+    /// A server of an older version is first handed over to the binary of this window
+    /// (`Upgrade`, see [`super::server`]), and the window connects again. A server that
+    /// cannot hand over, or is still older afterwards, is used as it is.
+    pub fn open(dir: &Path, launcher: &Launcher) -> Result<Self, ConnectError> {
+        let own = crate::update::current_version();
+        let (mut stream, hello) = greet(dir, launcher, HANDSHAKE_TIMEOUT)?;
+        if upgradable(&hello, &own) {
+            log::info!(
+                "handing the multiplexing server {} over to this binary",
+                hello.version
+            );
+            hand_over(stream, &launcher.program)?;
+            let (again, hello) = greet(dir, launcher, UPGRADE_TIMEOUT)?;
+            if upgradable(&hello, &own) {
+                log::warn!(
+                    "the multiplexing server is still of version {}",
+                    hello.version
+                );
+            }
+            stream = again;
+            stream
+                .set_read_timeout(Some(HANDSHAKE_TIMEOUT))
+                .map_err(ConnectError::Unreachable)?;
+        }
+        say_hello(&mut stream)?;
+        let reader = stream.try_clone().map_err(ConnectError::Unreachable)?;
+        let inner = Arc::new(Inner {
+            writer: Mutex::new(stream),
+            window: Mutex::new(None),
+            control: Mutex::new(None),
+            control_turn: Mutex::new(()),
+            next_request: AtomicU64::new(0),
+            panes: Mutex::new(HashMap::new()),
+            pending: Mutex::new(HashMap::new()),
+            closed: AtomicBool::new(false),
+        });
+        let thread = inner.clone();
+        alacritty_terminal::thread::spawn_named("mux reader", move || thread.run(reader));
+        Ok(Self { inner })
+    }
+
+    /// Creates the server window of this connection, empty.
+    pub fn create_window(&self) -> Result<WindowId, ConnectError> {
+        match self.inner.control(&ClientMessage::CreateWindow)? {
+            ServerMessage::WindowCreated { window } => {
+                *lock(&self.inner.window) = Some(window);
+                Ok(window)
+            }
+            other => Err(unexpected(&other)),
+        }
+    }
+
+    /// The server windows no window is attached to, most recently detached first.
+    pub fn list_detached(&self) -> Result<Vec<DetachedWindow>, ConnectError> {
+        match self.inner.control(&ClientMessage::ListDetached)? {
+            ServerMessage::Windows { windows } => Ok(windows),
+            other => Err(unexpected(&other)),
+        }
+    }
+
+    /// Takes `output` for the output of `pane`, a pane of a detached window about to be
+    /// attached: its journal is replayed into it.
+    pub fn adopt(&self, pane: ServerPaneId, output: PaneOutput<L>) {
+        lock(&self.inner.panes).insert(pane, Arc::new(Mutex::new(output)));
+    }
+
+    /// Attaches this connection to the detached `window`, whose panes were adopted
+    /// (see [`Connection::adopt`]). Returns the panes still running, whose journals
+    /// follow; the other adopted panes are forgotten. The error says why the window
+    /// cannot be attached (taken by another window meanwhile, gone): every adopted pane
+    /// is forgotten then.
+    pub fn attach(&self, window: WindowId) -> Result<Vec<ServerPaneId>, String> {
+        let answer = self
+            .inner
+            .control(&ClientMessage::Attach { window })
+            .map_err(|error| error.to_string());
+        let result = match answer {
+            Ok(ServerMessage::Attached {
+                window: attached,
+                result,
+            }) if attached == window => result,
+            Ok(other) => Err(format!("unexpected answer {other:?}")),
+            Err(error) => Err(error),
+        };
+        let mut panes = lock(&self.inner.panes);
+        match &result {
+            Ok(running) => {
+                panes.retain(|pane, _| running.contains(pane));
+                *lock(&self.inner.window) = Some(window);
+            }
+            Err(_) => panes.clear(),
+        }
+        result
+    }
+
+    /// Writes the layout blob of the window, given back with it once detached.
+    pub fn set_layout(&self, layout: String) {
+        self.inner.send(&ClientMessage::SetLayout { layout });
+    }
+
+    /// Leaves the window to the server: its programs go on, for a later window to
+    /// attach it.
+    pub fn detach(&self) {
+        self.inner.send(&ClientMessage::Detach);
+    }
+
+    /// Starts `program` with `args`, the variables `env`, in `cwd`, on a PTY of `size`,
+    /// its output parsed into `output`. The error says why it did not start.
+    pub fn spawn(
+        &self,
+        program: String,
+        args: Vec<String>,
+        env: Vec<(String, String)>,
+        cwd: Option<PathBuf>,
+        size: WindowSize,
+        output: PaneOutput<L>,
+    ) -> Result<ServerPaneId, String> {
+        let Some(window) = *lock(&self.inner.window) else {
+            return Err("the window is not open on the multiplexing server".to_owned());
+        };
+        let (reply, answer) = mpsc::sync_channel(1);
+        let request = self.inner.request(Pending::Spawn {
+            output: Arc::new(Mutex::new(output)),
+            reply,
+        });
+        self.inner.send(&ClientMessage::Spawn(Spawn {
+            request,
+            window,
+            program,
+            args,
+            env,
+            cwd,
+            size: pty_size(size),
+        }));
+        let result = answer.recv_timeout(SPAWN_TIMEOUT);
+        lock(&self.inner.pending).remove(&request);
+        result.unwrap_or_else(|_| Err("the multiplexing server did not answer".to_owned()))
+    }
+
+    /// Sends `bytes` to the program of `pane`.
+    pub fn input(&self, pane: ServerPaneId, bytes: Vec<u8>) {
+        self.inner.send(&ClientMessage::Input { pane, bytes });
+    }
+
+    /// Resizes the PTY of `pane`; the kitty placements follow the new cell size.
+    pub fn resize(&self, pane: ServerPaneId, size: WindowSize) {
+        if let Some(output) = self.inner.pane(pane) {
+            let mut output = lock(&output);
+            output.size = size;
+            output
+                .reader
+                .set_cell_size(size.cell_width, size.cell_height);
+        }
+        self.inner.send(&ClientMessage::Resize {
+            pane,
+            size: pty_size(size),
+        });
+    }
+
+    /// Stops the program of `pane` and forgets its output.
+    pub fn close_pane(&self, pane: ServerPaneId) {
+        lock(&self.inner.panes).remove(&pane);
+        self.inner.send(&ClientMessage::ClosePane { pane });
+    }
+
+    /// Stops every program of the window: the window closes for good.
+    pub fn close_window(&self) {
+        self.inner.send(&ClientMessage::CloseWindow);
+    }
+
+    /// The program in the foreground of `pane`, `None` when it is the shell, or when the
+    /// server does not answer in time.
+    pub fn foreground(&self, pane: ServerPaneId) -> Option<ForegroundProgram> {
+        let (reply, answer) = mpsc::sync_channel(1);
+        let request = self.inner.request(Pending::Foreground(reply));
+        self.inner
+            .send(&ClientMessage::QueryForeground { request, pane });
+        self.inner.answer(request, &answer).flatten()
+    }
+
+    /// The current directory of the program of `pane`, asked now.
+    pub fn current_dir(&self, pane: ServerPaneId) -> Option<PathBuf> {
+        let (reply, answer) = mpsc::sync_channel(1);
+        let request = self.inner.request(Pending::Cwd(reply));
+        self.inner.send(&ClientMessage::QueryCwd { request, pane });
+        self.inner.answer(request, &answer).flatten()
+    }
+
+    /// The current directory of `pane` last read into `cache`, without waiting: when
+    /// it is older than [`DIR_FRESHNESS`], it is asked again in the background and
+    /// `listener` gets a `Wakeup` once the answer changes it.
+    pub fn cached_dir(
+        &self,
+        pane: ServerPaneId,
+        cache: &Arc<DirCache>,
+        listener: &L,
+    ) -> Option<PathBuf> {
+        let (read_at, value) = lock(&cache.value).clone();
+        let stale = read_at.is_none_or(|at| at.elapsed() >= DIR_FRESHNESS);
+        if stale && !cache.asked.swap(true, Ordering::AcqRel) {
+            let request = self.inner.request(Pending::DirCache {
+                cache: cache.clone(),
+                listener: listener.clone(),
+            });
+            self.inner.send(&ClientMessage::QueryCwd { request, pane });
+        }
+        value
+    }
+}
+
+impl<L: EventListener> Drop for Connection<L> {
+    fn drop(&mut self) {
+        // Ends the reader thread, which holds the other half of the socket.
+        let _ = lock(&self.inner.writer).shutdown(Shutdown::Both);
+    }
+}
+
+impl<L: EventListener + Clone> Inner<L> {
+    fn send(&self, message: &ClientMessage) {
+        if self.closed.load(Ordering::Acquire) {
+            return;
+        }
+        if let Err(error) = write_frame(&mut *lock(&self.writer), &message.to_frame()) {
+            log::warn!("multiplexing server gone: {error}");
+        }
+    }
+
+    /// Sends the control request `message` and waits for its answer.
+    fn control(&self, message: &ClientMessage) -> Result<ServerMessage, ConnectError> {
+        let _turn = lock(&self.control_turn);
+        let (reply, answer) = mpsc::sync_channel(1);
+        *lock(&self.control) = Some(reply);
+        self.send(message);
+        let result = answer.recv_timeout(HANDSHAKE_TIMEOUT);
+        *lock(&self.control) = None;
+        result.map_err(|_| ConnectError::Unreachable(io::ErrorKind::TimedOut.into()))
+    }
+
+    /// Hands `message`, the answer to a control request, to the thread waiting for it.
+    fn control_answered(&self, message: ServerMessage) {
+        match lock(&self.control).take() {
+            Some(reply) => {
+                let _ = reply.try_send(message);
+            }
+            None => log::debug!("unexpected message of the multiplexing server: {message:?}"),
+        }
+    }
+
+    fn request(&self, pending: Pending<L>) -> u64 {
+        let request = self.next_request.fetch_add(1, Ordering::Relaxed) + 1;
+        lock(&self.pending).insert(request, pending);
+        request
+    }
+
+    /// Waits for the answer to `request`, `None` when it does not come in time.
+    fn answer<T>(&self, request: u64, answer: &mpsc::Receiver<T>) -> Option<T> {
+        let value = answer.recv_timeout(QUERY_TIMEOUT).ok();
+        lock(&self.pending).remove(&request);
+        value
+    }
+
+    fn pane(&self, pane: ServerPaneId) -> Option<Arc<Mutex<PaneOutput<L>>>> {
+        lock(&self.panes).get(&pane).cloned()
+    }
+
+    /// The reader thread: handles the frames of the server until the socket closes.
+    fn run(self: Arc<Self>, mut stream: UnixStream) {
+        let mut decoder = FrameDecoder::new();
+        let mut buf = vec![0u8; READ_CHUNK];
+        'read: loop {
+            // Wakes up when a synchronized update must be flushed.
+            let timeout = self.sync_deadline().map(|deadline| {
+                deadline
+                    .saturating_duration_since(Instant::now())
+                    .max(Duration::from_millis(1))
+            });
+            if let Err(error) = stream.set_read_timeout(timeout) {
+                log::warn!("multiplexing socket: {error}");
+                break;
+            }
+            match stream.read(&mut buf) {
+                Ok(0) => break,
+                Ok(read) => decoder.push(&buf[..read]),
+                Err(error)
+                    if matches!(
+                        error.kind(),
+                        io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+                    ) => {}
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                Err(error) => {
+                    log::warn!("multiplexing socket: {error}");
+                    break;
+                }
+            }
+            loop {
+                match decoder.next_frame().and_then(|frame| {
+                    frame
+                        .map(|frame| ServerMessage::from_frame(&frame))
+                        .transpose()
+                }) {
+                    Ok(Some(message)) => self.handle(message),
+                    Ok(None) => break,
+                    Err(error) => {
+                        log::warn!("invalid message of the multiplexing server: {error}");
+                        break 'read;
+                    }
+                }
+            }
+            self.flush_timed_out_syncs();
+        }
+        self.disconnected();
+    }
+
+    /// Sends back what parsing the output of `pane` gave: the replies to the program,
+    /// then the images rewritten in line, then the trim, whose offset counts them.
+    fn send_parsed(&self, pane: ServerPaneId, parsed: Parsed) {
+        if !parsed.replies.is_empty() {
+            self.send(&ClientMessage::Input {
+                pane,
+                bytes: parsed.replies,
+            });
+        }
+        for OutputPatch { start, end, bytes } in parsed.patches {
+            self.send(&ClientMessage::Patch {
+                pane,
+                start,
+                end,
+                bytes,
+            });
+        }
+        if let Some(offset) = parsed.trim {
+            self.send(&ClientMessage::Trim { pane, offset });
+        }
+    }
+
+    fn handle(&self, message: ServerMessage) {
+        match message {
+            ServerMessage::Output { pane, bytes } => {
+                let Some(output) = self.pane(pane) else {
+                    return;
+                };
+                let parsed = lock(&output).parse(&bytes);
+                self.send_parsed(pane, parsed);
+            }
+            ServerMessage::Replay {
+                pane,
+                from_offset,
+                truncated,
+                bytes,
+            } => {
+                let Some(output) = self.pane(pane) else {
+                    return;
+                };
+                let mut output = lock(&output);
+                let parsed = output.replay(from_offset, truncated, &bytes);
+                // The real size, and a `SIGWINCH` from the server: full-screen programs
+                // draw their screen again.
+                let size = pty_size(output.size);
+                drop(output);
+                self.send(&ClientMessage::Resize { pane, size });
+                self.send_parsed(pane, parsed);
+            }
+            message @ (ServerMessage::Windows { .. }
+            | ServerMessage::WindowCreated { .. }
+            | ServerMessage::Attached { .. }) => self.control_answered(message),
+            ServerMessage::PaneExited { pane, status } => {
+                let output = lock(&self.panes).remove(&pane);
+                if let Some(output) = output {
+                    lock(&output).exited(status);
+                }
+            }
+            ServerMessage::Spawned { request, result } => {
+                let pending = lock(&self.pending).remove(&request);
+                if let Some(Pending::Spawn { output, reply }) = pending {
+                    if let Ok(pane) = result {
+                        lock(&self.panes).insert(pane, output);
+                    }
+                    let _ = reply.try_send(result);
+                }
+            }
+            ServerMessage::Foreground { request, program } => {
+                let pending = lock(&self.pending).remove(&request);
+                if let Some(Pending::Foreground(reply)) = pending {
+                    let _ = reply.try_send(program);
+                }
+            }
+            ServerMessage::Cwd { request, path } => {
+                let pending = lock(&self.pending).remove(&request);
+                self.dir_answered(pending, path);
+            }
+            other => log::debug!("unexpected message of the multiplexing server: {other:?}"),
+        }
+    }
+
+    /// Hands the current directory `path` to the request that asked for it.
+    fn dir_answered(&self, pending: Option<Pending<L>>, path: Option<PathBuf>) {
+        match pending {
+            Some(Pending::Cwd(reply)) => {
+                let _ = reply.try_send(path);
+            }
+            Some(Pending::DirCache { cache, listener }) => {
+                let changed = {
+                    let mut value = lock(&cache.value);
+                    let changed = value.1 != path;
+                    *value = (Some(Instant::now()), path);
+                    changed
+                };
+                cache.asked.store(false, Ordering::Release);
+                if changed {
+                    listener.send_event(Event::Wakeup);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// The earliest timeout of a synchronized update in progress.
+    fn sync_deadline(&self) -> Option<Instant> {
+        let panes: Vec<_> = lock(&self.panes).values().cloned().collect();
+        panes
+            .iter()
+            .filter_map(|output| lock(output).reader.sync_deadline())
+            .min()
+    }
+
+    fn flush_timed_out_syncs(&self) {
+        let now = Instant::now();
+        let panes: Vec<_> = lock(&self.panes).values().cloned().collect();
+        for output in panes {
+            let mut output = lock(&output);
+            if output
+                .reader
+                .sync_deadline()
+                .is_some_and(|deadline| deadline <= now)
+            {
+                output.stop_sync();
+            }
+        }
+    }
+
+    /// The server is gone, and with it every program: the panes end.
+    fn disconnected(&self) {
+        self.closed.store(true, Ordering::Release);
+        lock(&self.pending).clear();
+        lock(&self.control).take();
+        let panes: Vec<_> = lock(&self.panes)
+            .drain()
+            .map(|(_, output)| output)
+            .collect();
+        if !panes.is_empty() {
+            log::warn!("the multiplexing server closed the connection");
+        }
+        for output in panes {
+            lock(&output).exited(None);
+        }
+    }
+}
+
+fn pty_size(size: WindowSize) -> PtySize {
+    PtySize {
+        cols: size.num_cols,
+        rows: size.num_lines,
+        cell_width: size.cell_width,
+        cell_height: size.cell_height,
+    }
+}
+
+fn send(stream: &mut UnixStream, message: &ClientMessage) -> Result<(), ConnectError> {
+    write_frame(stream, &message.to_frame()).map_err(ConnectError::Unreachable)
+}
+
+fn receive(stream: &mut UnixStream) -> Result<ServerMessage, ConnectError> {
+    match read_frame(stream)? {
+        Some(frame) => Ok(ServerMessage::from_frame(&frame)?),
+        None => Err(ConnectError::Unreachable(
+            io::ErrorKind::UnexpectedEof.into(),
+        )),
+    }
+}
+
+fn unexpected(message: &ServerMessage) -> ConnectError {
+    ConnectError::Protocol(ProtocolError::Io(io::Error::other(format!(
+        "unexpected {message:?}"
+    ))))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_newer_server_is_left_alone() {
+        let own = Version::parse("0.12.0-dev.20261128120000").unwrap();
+        assert!(newer("0.12.0-dev.20261128130000", &own));
+        assert!(newer("0.13.0", &own));
+        assert!(!newer("0.12.0-dev.20261128120000", &own));
+        assert!(!newer("0.12.0-dev.20261127120000", &own));
+        assert!(!newer("not a version", &own));
+    }
+
+    #[test]
+    fn only_an_older_server_that_can_hand_over_is_upgraded() {
+        let own = Version::parse("0.12.0").unwrap();
+        let hello = |version: &str, handoff_format| Hello {
+            version: version.into(),
+            handoff_format,
+        };
+        assert!(upgradable(&hello("0.11.0", 1), &own));
+        assert!(upgradable(&hello("0.12.0-dev.20261128120000", 1), &own));
+        // Same version, newer, or not a version.
+        assert!(!upgradable(&hello("0.12.0", 1), &own));
+        assert!(!upgradable(&hello("0.13.0", 1), &own));
+        assert!(!upgradable(&hello("not a version", 1), &own));
+        // A server that cannot hand over, or writes a format this binary cannot read.
+        assert!(!upgradable(&hello("0.11.0", 0), &own));
+        assert!(!upgradable(&hello("0.11.0", HANDOFF_FORMAT + 1), &own));
+    }
+
+    /// A fake server of version `version` on the socket of `dir`: it greets, takes the
+    /// `Hello` and the `Upgrade` of the window, then closes the connection and greets
+    /// the next one as `then`. Returns the messages the window sent.
+    fn old_server(
+        dir: &Path,
+        version: &'static str,
+        then: &'static str,
+    ) -> std::thread::JoinHandle<Vec<ClientMessage>> {
+        let listener = std::os::unix::net::UnixListener::bind(socket_path(dir)).unwrap();
+        std::thread::spawn(move || {
+            let mut received = Vec::new();
+            for version in [version, then] {
+                let (mut stream, _) = listener.accept().unwrap();
+                stream
+                    .set_read_timeout(Some(Duration::from_secs(5)))
+                    .unwrap();
+                write_frame(
+                    &mut stream,
+                    &ServerMessage::Hello(Hello {
+                        version: version.into(),
+                        handoff_format: HANDOFF_FORMAT,
+                    })
+                    .to_frame(),
+                )
+                .unwrap();
+                let hello = read_frame(&mut stream).unwrap().unwrap();
+                received.push(ClientMessage::from_frame(&hello).unwrap());
+                if version == then {
+                    return received;
+                }
+                let upgrade = read_frame(&mut stream).unwrap().unwrap();
+                received.push(ClientMessage::from_frame(&upgrade).unwrap());
+            }
+            received
+        })
+    }
+
+    #[test]
+    fn an_older_server_is_handed_over_to_the_binary_of_the_window() {
+        let dir = std::env::temp_dir().join(format!("gmux-upgrade-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let server = old_server(&dir, "0.0.1", crate::VERSION);
+        let launcher = Launcher {
+            program: PathBuf::from("/opt/graphene/new"),
+            env: Vec::new(),
+        };
+        #[derive(Clone)]
+        struct Quiet;
+        impl EventListener for Quiet {
+            fn send_event(&self, _: Event) {}
+        }
+        let connection = Connection::<Quiet>::open(&dir, &launcher).unwrap();
+        let received = server.join().unwrap();
+        let hello = ClientMessage::Hello(Hello {
+            version: crate::VERSION.to_owned(),
+            handoff_format: HANDOFF_FORMAT,
+        });
+        assert_eq!(
+            received,
+            vec![
+                hello.clone(),
+                ClientMessage::Upgrade {
+                    exe: PathBuf::from("/opt/graphene/new"),
+                },
+                hello,
+            ]
+        );
+        drop(connection);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_server_that_cannot_start_is_unreachable_at_once() {
+        let dir = std::env::temp_dir().join(format!("gmux-client-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let launcher = Launcher {
+            program: PathBuf::from("/nonexistent/graphene"),
+            env: Vec::new(),
+        };
+        let started = Instant::now();
+        let error = connect(&dir, &launcher).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::NotFound);
+        assert!(started.elapsed() < CONNECT_WAIT);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_server_that_never_listens_is_given_up_after_the_wait() {
+        let dir = std::env::temp_dir().join(format!("gmux-client-wait-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        // Starts, ignores `--mux` and exits: nothing ever listens. Found in `PATH`, as it
+        // is `/bin/true` on Linux and `/usr/bin/true` on macOS.
+        let launcher = Launcher {
+            program: PathBuf::from("true"),
+            env: Vec::new(),
+        };
+        let started = Instant::now();
+        assert!(connect(&dir, &launcher).is_err());
+        assert!(started.elapsed() >= CONNECT_WAIT);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn descriptors_are_closed_on_exec_from_the_first_one_given() {
+        // A pipe opened by `libc::pipe`, without `O_CLOEXEC`, as a library could.
+        let mut fds = [0; 2];
+        // SAFETY: `fds` holds two descriptors.
+        assert_eq!(unsafe { libc::pipe(fds.as_mut_ptr()) }, 0);
+        let cloexec = |fd| {
+            // SAFETY: `fd` is open.
+            let flags = unsafe { libc::fcntl(fd, libc::F_GETFD) };
+            flags & libc::FD_CLOEXEC != 0
+        };
+        assert!(!cloexec(fds[0]) && !cloexec(fds[1]));
+        close_on_exec_from(fds[1]);
+        assert!(!cloexec(fds[0]));
+        assert!(cloexec(fds[1]));
+        // SAFETY: both are open and owned here.
+        unsafe {
+            libc::close(fds[0]);
+            libc::close(fds[1]);
+        }
+    }
+
+    use alacritty_terminal::term::Config;
+    use alacritty_terminal::term::test::TermSize;
+
+    use crate::graphics::ImageStore;
+    use crate::mux::journal::Journal;
+    use crate::timeline::testing::{TOKEN, end, prompt, start, texts};
+
+    /// Keeps the events of a pane, through its replay gate.
+    #[derive(Clone)]
+    struct Recorder {
+        events: Arc<Mutex<Vec<String>>>,
+        gate: ReplayGate,
+    }
+
+    impl EventListener for Recorder {
+        fn send_event(&self, event: Event) {
+            if let Some(event) = self.gate.filter(event) {
+                lock(&self.events).push(format!("{event:?}"));
+            }
+        }
+    }
+
+    const SIZE: WindowSize = WindowSize {
+        num_lines: 5,
+        num_cols: 20,
+        cell_width: 8,
+        cell_height: 16,
+    };
+
+    type Images = Arc<Mutex<ImageStore>>;
+
+    /// A fresh pane output keeping `scrollback` rows, with its events.
+    fn pane(scrollback: usize) -> (PaneOutput<Recorder>, Arc<Mutex<Vec<String>>>) {
+        let (output, events, _) = pane_with_images(scrollback);
+        (output, events)
+    }
+
+    /// [`pane`], with its images.
+    fn pane_with_images(
+        scrollback: usize,
+    ) -> (PaneOutput<Recorder>, Arc<Mutex<Vec<String>>>, Images) {
+        let images = Arc::new(Mutex::new(ImageStore::new()));
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let gate = ReplayGate::default();
+        let listener = Recorder {
+            events: events.clone(),
+            gate: gate.clone(),
+        };
+        let config = Config {
+            scrolling_history: scrollback,
+            ..Config::default()
+        };
+        let term = Term::new(config, &TermSize::new(20, 5), listener.clone());
+        let output = PaneOutput {
+            term: Arc::new(FairMutex::new(term)),
+            timeline: Arc::new(Mutex::new(Timeline::new(scrollback))),
+            reader: OutputReader::new(TOKEN, images.clone(), SIZE),
+            listener,
+            gate,
+            size: SIZE,
+            folds: Vec::new(),
+        };
+        (output, events, images)
+    }
+
+    /// What the pane shows: the commands, header and output texts of the finished
+    /// blocks, then the live grid.
+    fn shown(output: &PaneOutput<Recorder>) -> Vec<String> {
+        let term = output.term.lock();
+        let timeline = lock(&output.timeline);
+        let mut shown = Vec::new();
+        for block in timeline.blocks() {
+            shown.push(format!("[{}]", block.command));
+            shown.extend(texts(&block.header));
+            shown.extend(texts(&block.output));
+        }
+        shown.extend(texts(&*term));
+        shown
+    }
+
+    /// A session with blocks, an answer asked by the program (`DA`), a bell, a kitty
+    /// image sent in line, the alternate screen and a title.
+    fn session() -> String {
+        format!(
+            "{p}$ ls\r\n{}file-a\r\n{}{p}$ vim\r\n{}\x1b[?1049h\x1b[cfull\x1b[?1049l{}\
+             \x1b]0;my title\x07{p}$ img\r\n{}\x1b_Ga=T,i=5,f=24,s=1,v=1;AAAA\x1b\\\x07\r\n{}{p}$ ",
+            start("ls"),
+            end(0),
+            start("vim"),
+            end(0),
+            start("img"),
+            end(1),
+            p = prompt(),
+        )
+    }
+
+    #[test]
+    fn a_replayed_journal_shows_the_same_without_answering_the_program_again() {
+        let stream = session();
+        let (mut live, live_events) = pane(100);
+        let replies = live.parse(stream.as_bytes()).replies;
+        // The program got its answers the first time.
+        assert!(!replies.is_empty(), "kitty reply");
+        assert!(lock(&live_events).iter().any(|e| e.starts_with("PtyWrite")));
+        assert!(lock(&live_events).iter().any(|e| e.starts_with("Bell")));
+
+        let (mut replayed, recorded, images) = pane_with_images(100);
+        assert_eq!(replayed.replay(0, false, stream.as_bytes()).trim, None);
+        assert_eq!(shown(&replayed), shown(&live));
+        assert_eq!(shown(&replayed)[0], "[ls]");
+        assert!(lock(&images).get(5).is_some());
+        let events = lock(&recorded).clone();
+        assert!(
+            !events.iter().any(|e| e.starts_with("PtyWrite")),
+            "{events:?}"
+        );
+        assert!(!events.iter().any(|e| e.starts_with("Bell")), "{events:?}");
+        let titles: Vec<_> = events.iter().filter(|e| e.starts_with("Title")).collect();
+        assert_eq!(titles, ["Title(my title)"]);
+        assert_eq!(events.last().map(String::as_str), Some("Wakeup"));
+        // The commands replayed ended long ago: no notice of them.
+        assert!(lock(&replayed.timeline).take_notices().is_empty());
+        // After the replay, events go through again.
+        replayed.parse(b"\x07");
+        assert!(lock(&recorded).iter().any(|e| e.starts_with("Bell")));
+    }
+
+    #[test]
+    fn an_image_sent_by_temp_file_comes_back_in_a_replay_once_patched() {
+        let pixels = [4u8; 4];
+        let (path, data) = crate::graphics::testing::temp_image_file("replay", &pixels);
+        let stream = format!(
+            "{p}$ icat\r\n{}\x1b_Ga=T,f=32,s=1,v=1,i=7,t=t;{data}\x1b\\\r\n{}{p}$ ",
+            start("icat"),
+            end(0),
+            p = prompt(),
+        );
+        let (mut live, _, live_images) = pane_with_images(100);
+        live.reader.set_inline_images(true);
+        let parsed = live.parse(stream.as_bytes());
+        assert!(lock(&live_images).get(7).is_some());
+        assert!(!path.exists(), "the source is gone");
+        assert_eq!(parsed.patches.len(), 1);
+
+        // What the server keeps: the journal as received, then patched.
+        let mut journal = Journal::new();
+        journal.append(stream.as_bytes());
+        let unpatched = journal.replay();
+        for patch in &parsed.patches {
+            journal.patch(patch.start, patch.end, &patch.bytes).unwrap();
+        }
+        assert_eq!(journal.end(), live.reader.received());
+
+        let replayed_journal = journal.replay();
+        let (mut replayed, _, images) = pane_with_images(100);
+        replayed.reader.set_inline_images(true);
+        let parsed = replayed.replay(0, false, &replayed_journal.bytes);
+        assert_eq!(lock(&images).get(7).unwrap().frames[0].rgba, pixels);
+        assert_eq!(shown(&replayed), shown(&live));
+        assert_eq!(replayed.reader.received(), live.reader.received());
+        // In line already: nothing left to rewrite.
+        assert!(parsed.patches.is_empty());
+
+        // Not patched (sent while no window was attached) and its source gone: the
+        // image is lost.
+        let (mut lost, _, lost_images) = pane_with_images(100);
+        lost.reader.set_inline_images(true);
+        assert!(lost.replay(0, false, &unpatched.bytes).patches.is_empty());
+        assert!(lock(&lost_images).get(7).is_none());
+    }
+
+    #[test]
+    fn a_replay_rewrites_an_image_sent_while_detached_whose_source_is_still_there() {
+        let pixels = [6u8; 4];
+        let (path, data) = crate::graphics::testing::temp_image_file("detached", &pixels);
+        let stream = format!("a\x1b_Ga=T,f=32,s=1,v=1,i=8,t=t;{data}\x1b\\b");
+        let (mut replayed, _, images) = pane_with_images(100);
+        replayed.reader.set_inline_images(true);
+        let parsed = replayed.replay(100, false, stream.as_bytes());
+        assert!(lock(&images).get(8).is_some());
+        assert!(!path.exists());
+        let [patch] = &parsed.patches[..] else {
+            panic!("{:?}", parsed.patches);
+        };
+        assert_eq!(
+            (patch.start, patch.end),
+            (101, 100 + stream.len() as u64 - 1)
+        );
+        // Patched, the journal replays the image again.
+        let mut journal = Journal::new();
+        journal.append(&[b'.'; 100]);
+        journal.append(stream.as_bytes());
+        journal.patch(patch.start, patch.end, &patch.bytes).unwrap();
+        assert_eq!(journal.end(), replayed.reader.received());
+        let (mut again, _, again_images) = pane_with_images(100);
+        again.replay(100, false, &journal.read_from(100).bytes);
+        assert!(lock(&again_images).get(8).is_some());
+    }
+
+    #[test]
+    fn a_journal_replayed_from_its_trim_offset_gives_back_the_blocks_kept() {
+        let mut stream = String::new();
+        for name in ["a", "b", "c", "d", "e"] {
+            stream += &format!(
+                "{p}$ {name}\r\n{}1\r\n2\r\n{}",
+                start(name),
+                end(0),
+                p = prompt()
+            );
+        }
+        stream += &format!("{}$ ", prompt());
+        let (mut live, _) = pane(10);
+        let trim = live.parse(stream.as_bytes()).trim;
+        let trim = trim.expect("blocks evicted");
+        let kept: Vec<_> = lock(&live.timeline)
+            .blocks()
+            .iter()
+            .map(|block| block.command.clone())
+            .collect();
+        assert_eq!(kept, ["c", "d", "e"]);
+
+        let (mut replayed, _) = pane(10);
+        let journal = &stream.as_bytes()[trim as usize..];
+        replayed.replay(trim, false, journal);
+        assert_eq!(shown(&replayed), shown(&live));
+        let opened = |output: &PaneOutput<Recorder>| -> Vec<u64> {
+            lock(&output.timeline)
+                .blocks()
+                .iter()
+                .map(|b| b.opened)
+                .collect()
+        };
+        assert_eq!(opened(&replayed), opened(&live));
+    }
+
+    #[test]
+    fn a_journal_cut_by_its_cap_is_replayed_from_a_full_reset() {
+        let (mut replayed, _) = pane(100);
+        // Left by the bytes cut: a color and the cursor away from the origin.
+        replayed.parse(b"\x1b[31m\x1b[3;5H");
+        replayed.replay(4096, true, b"line\r\n$ ");
+        let term = replayed.term.lock();
+        assert_eq!(texts(&*term)[..2], ["line", "$"]);
+        drop(term);
+        assert_eq!(lock(&replayed.timeline).current().opened, 4096);
+        assert_eq!(replayed.reader.received(), 4096 + 8);
+    }
+
+    #[test]
+    fn the_folds_saved_with_the_layout_are_applied_after_the_replay() {
+        let stream = session();
+        let (mut live, _) = pane(100);
+        live.parse(stream.as_bytes());
+        let second = lock(&live.timeline).blocks()[1].opened;
+        let (mut replayed, _) = pane(100);
+        replayed.folds = vec![second];
+        replayed.replay(0, false, stream.as_bytes());
+        let timeline = lock(&replayed.timeline);
+        let folded: Vec<_> = timeline.blocks().iter().map(|b| b.folded).collect();
+        assert_eq!(folded[..3], [false, true, false]);
+    }
+
+    #[test]
+    fn only_titles_and_cursor_blinking_survive_a_replay() {
+        assert_eq!(replayed(&Event::CursorBlinkingChange), Replayed::Kept);
+        assert_eq!(replayed(&Event::Title("t".into())), Replayed::Last);
+        assert_eq!(replayed(&Event::ResetTitle), Replayed::Last);
+        for event in [
+            Event::PtyWrite("x".into()),
+            Event::Bell,
+            Event::Wakeup,
+            Event::ClipboardStore(
+                alacritty_terminal::term::ClipboardType::Clipboard,
+                "x".into(),
+            ),
+        ] {
+            assert_eq!(replayed(&event), Replayed::Dropped, "{event:?}");
+        }
+    }
+
+    #[test]
+    fn exit_codes_become_exit_statuses() {
+        assert_eq!(ExitStatus::from_raw(3 << 8).code(), Some(3));
+        assert!(ExitStatus::from_raw(0).success());
+    }
+}
+
+/// A pane on the server without window, for the integration tests of the remote
+/// backend. Not a stable API.
+pub mod testing {
+    use std::sync::mpsc::{Receiver, Sender};
+
+    use alacritty_terminal::index::{Column, Line, Point};
+    use alacritty_terminal::term::Config;
+    use alacritty_terminal::term::test::TermSize;
+
+    use super::*;
+    use crate::graphics::ImageStore;
+
+    /// The session token of the panes started by [`RemoteShell::start`].
+    pub const TOKEN: &str = "0123456789abcdef0123456789abcdef";
+
+    const SIZE: WindowSize = WindowSize {
+        num_lines: 5,
+        num_cols: 40,
+        cell_width: 8,
+        cell_height: 16,
+    };
+
+    /// Forwards the events of the pane to the test, through its replay gate.
+    #[derive(Clone)]
+    pub struct Events {
+        sender: Sender<Event>,
+        gate: ReplayGate,
+    }
+
+    impl EventListener for Events {
+        fn send_event(&self, event: Event) {
+            if let Some(event) = self.gate.filter(event) {
+                let _ = self.sender.send(event);
+            }
+        }
+    }
+
+    /// `argv` running on the server of `dir`, on a 40×5 grid.
+    pub struct RemoteShell {
+        connection: Connection<Events>,
+        pane: ServerPaneId,
+        term: Arc<FairMutex<Term<Events>>>,
+        timeline: Arc<Mutex<Timeline>>,
+        events: Receiver<Event>,
+        images: Arc<Mutex<ImageStore>>,
+    }
+
+    /// A pane output for the test, with its terminal, timeline, events and images.
+    type Output = (
+        PaneOutput<Events>,
+        Arc<FairMutex<Term<Events>>>,
+        Arc<Mutex<Timeline>>,
+        Receiver<Event>,
+        Arc<Mutex<ImageStore>>,
+    );
+
+    /// A fresh pane output for the test, with its terminal and events.
+    fn output() -> Output {
+        let (sender, events) = mpsc::channel();
+        let gate = ReplayGate::default();
+        let listener = Events {
+            sender,
+            gate: gate.clone(),
+        };
+        let dims = TermSize::new(SIZE.num_cols as usize, SIZE.num_lines as usize);
+        let config = Config {
+            scrolling_history: 100,
+            ..Config::default()
+        };
+        let term = Arc::new(FairMutex::new(Term::new(config, &dims, listener.clone())));
+        let timeline = Arc::new(Mutex::new(Timeline::new(100)));
+        let images = Arc::new(Mutex::new(ImageStore::new()));
+        let mut reader = OutputReader::new(TOKEN, images.clone(), SIZE);
+        reader.set_inline_images(true);
+        let output = PaneOutput {
+            term: term.clone(),
+            timeline: timeline.clone(),
+            reader,
+            listener,
+            gate,
+            size: SIZE,
+            folds: Vec::new(),
+        };
+        (output, term, timeline, events, images)
+    }
+
+    impl RemoteShell {
+        pub fn start(dir: &Path, launcher: &Launcher, argv: &[&str]) -> Result<Self, String> {
+            let connection =
+                Connection::open_window(dir, launcher).map_err(|error| error.to_string())?;
+            let (output, term, timeline, events, images) = output();
+            let pane = connection.spawn(
+                argv[0].to_owned(),
+                argv[1..].iter().map(|arg| (*arg).to_owned()).collect(),
+                vec![("TERM".to_owned(), "xterm-256color".to_owned())],
+                None,
+                SIZE,
+                output,
+            )?;
+            Ok(Self {
+                connection,
+                pane,
+                term,
+                timeline,
+                events,
+                images,
+            })
+        }
+
+        /// Takes back the most recently detached window of the server of `dir`, whose
+        /// first pane runs `argv` as [`RemoteShell::start`] started it: its journal is
+        /// replayed into a fresh terminal.
+        pub fn reattach(dir: &Path, launcher: &Launcher) -> Result<Self, String> {
+            let connection = Connection::open(dir, launcher).map_err(|error| error.to_string())?;
+            let window = connection
+                .list_detached()
+                .map_err(|error| error.to_string())?
+                .into_iter()
+                .next()
+                .ok_or("no detached window")?;
+            let pane = *window.panes.first().ok_or("no pane")?;
+            let (output, term, timeline, events, images) = output();
+            connection.adopt(pane, output);
+            let running = connection.attach(window.id)?;
+            if !running.contains(&pane) {
+                return Err("the pane is gone".to_owned());
+            }
+            Ok(Self {
+                connection,
+                pane,
+                term,
+                timeline,
+                events,
+                images,
+            })
+        }
+
+        pub fn write(&self, bytes: &[u8]) {
+            self.connection.input(self.pane, bytes.to_vec());
+        }
+
+        /// The text of the grid, one line per row.
+        pub fn screen(&self) -> String {
+            let term = self.term.lock();
+            let mut text = String::new();
+            for line in 0..SIZE.num_lines as i32 {
+                for column in 0..SIZE.num_cols as usize {
+                    text.push(term.grid()[Point::new(Line(line), Column(column))].c);
+                }
+                text.push('\n');
+            }
+            text
+        }
+
+        /// The commands of the finished blocks, oldest first.
+        pub fn commands(&self) -> Vec<String> {
+            let _term = self.term.lock();
+            lock(&self.timeline)
+                .blocks()
+                .iter()
+                .map(|block| block.command.clone())
+                .collect()
+        }
+
+        /// Whether the kitty image `id` is stored.
+        pub fn has_image(&self, id: u32) -> bool {
+            lock(&self.images).get(id).is_some()
+        }
+
+        /// The events received so far, without waiting.
+        pub fn events(&self) -> Vec<Event> {
+            self.events.try_iter().collect()
+        }
+
+        /// Waits for the program to end: its exit code, `None` without `ChildExit`.
+        pub fn wait_exit(&self, timeout: Duration) -> Result<Option<i32>, String> {
+            let deadline = Instant::now() + timeout;
+            let mut code = None;
+            loop {
+                let left = deadline.saturating_duration_since(Instant::now());
+                match self.events.recv_timeout(left) {
+                    Ok(Event::ChildExit(status)) => code = status.code(),
+                    Ok(Event::Exit) => return Ok(code),
+                    Ok(_) => {}
+                    Err(error) => return Err(format!("no exit: {error}")),
+                }
+            }
+        }
+
+        pub fn current_dir(&self) -> Option<PathBuf> {
+            self.connection.current_dir(self.pane)
+        }
+
+        /// The name of the program in the foreground, `None` for the pane's own one.
+        pub fn foreground(&self) -> Option<String> {
+            self.connection
+                .foreground(self.pane)
+                .map(|program| program.name)
+        }
+
+        /// Stops the program of the pane.
+        pub fn close_pane(&self) {
+            self.connection.close_pane(self.pane);
+        }
+
+        /// Stops every program of the window.
+        pub fn close_window(&self) {
+            self.connection.close_window();
+        }
+
+        /// Leaves the window to the server, its programs running, and closes the
+        /// connection.
+        pub fn detach(self) {
+            self.connection.detach();
+        }
+    }
+}
