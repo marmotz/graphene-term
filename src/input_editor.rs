@@ -791,7 +791,8 @@ mod tests {
             Some(EditorCommand::SelectAll)
         );
         assert_eq!(
-            crate::input::key_to_bytes(&key, Some("a"), CTRL, TermMode::empty()).as_deref(),
+            crate::keyboard_protocol::key_to_bytes(&key, Some("a"), CTRL, TermMode::empty())
+                .as_deref(),
             Some(&[0x01][..])
         );
     }

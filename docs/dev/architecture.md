@@ -136,7 +136,8 @@ src/
                    search again on a new pane revision, key routing of a focused bar (pure)
   i18n.rs          UI language detection (LC_ALL, LC_MESSAGES, LANG, macOS preferred language; `language` forces it) and label translations, read from the Fluent files of `i18n/`, as `UiText` (the only type the display fields take); numbers and dates in the format of the language (ICU4X)
   ime.rs           input method: composition state and the target it belongs to, delivery of the committed text to the input targets (pure)
-  input.rs         key -> bytes encoding, per-pane key resolution (editor command, shortcut, input), actions and their ids, paste wrapping
+  input.rs         per-pane key resolution (editor command, shortcut, input), actions and their ids, paste wrapping
+  keyboard_protocol.rs  key -> bytes encoding: kitty keyboard protocol, xterm modifyOtherKeys, legacy xterm (pure)
   keybindings.rs   default shortcut table, [keybindings] overrides, key event lookup, labels (pure)
   mouse.rs         mouse, focus and alternate scroll encoding, mouse routing between app and Graphene (pure)
   input_editor.rs  rich input editor: rich mode, prompt shortcuts, private key sequences, buffer distance, click moves, keyboard selection, selection replacement (pure)
@@ -871,9 +872,15 @@ is reset with the glyph cache, and the frame is resolved again.
   tabs, panes, command palette). Letters are matched on the character typed, else on
   the physical key; `Alt+1..9` on the physical digit row. While an overlay is open,
   keys go to it only.
-- Otherwise `input::key_to_bytes` encodes the key following xterm conventions:
-  modifier parameter `1 + shift + 2*alt + 4*ctrl`, application cursor mode (`SS3`),
-  Alt as ESC prefix, Ctrl+char control codes.
+- Otherwise `keyboard_protocol::key_to_bytes` encodes the key following xterm
+  conventions: modifier parameter `1 + shift + 2*alt + 4*ctrl`, application cursor
+  mode (`SS3`), Alt as ESC prefix, Ctrl+char control codes.
+- `keyboard_protocol::encode` (not yet on the keyboard path) takes a `KeyInput` (logical
+  key, key without modifiers, physical key, location, text, modifiers and locks, press,
+  repeat or release) and picks the encoding: an active kitty flag of `TermMode` first
+  (`CSI code[:shifted[:base]] ; mods[:event] [; text] u`, `CSI 1;mods X`,
+  `CSI n;mods ~`, keypad, side modifiers and media keys in the 57344+ area), then the
+  modifyOtherKeys level (`CSI 27 ; mods ; code ~`), then the legacy encoding above.
 - Any input scrolls the view back to the bottom.
 - Rich input editor (`input_editor`): active while the current block is at an editing
   prompt (`timeline::Current::editing`, set by the `prompt` signal, cleared when the

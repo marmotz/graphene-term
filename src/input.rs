@@ -1,10 +1,11 @@
 //! Translation of keyboard input into PTY bytes and application actions.
 
 use alacritty_terminal::term::TermMode;
-use winit::keyboard::{Key, ModifiersState, NamedKey};
+use winit::keyboard::{Key, ModifiersState};
 
 use crate::i18n::{Direction, Msg};
 use crate::input_editor::{self, EditorCommand};
+use crate::keyboard_protocol;
 
 /// Actions handled by Graphene Term itself rather than forwarded to the shell.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -261,131 +262,8 @@ pub fn resolve_key(
     };
     Delivery::Input {
         replacing,
-        bytes: key_to_bytes(key, text, mods, mode),
+        bytes: keyboard_protocol::key_to_bytes(key, text, mods, mode),
     }
-}
-
-/// xterm modifier parameter: 1 + shift(1) + alt(2) + ctrl(4).
-fn modifier_param(mods: ModifiersState) -> u8 {
-    1 + mods.shift_key() as u8 + 2 * mods.alt_key() as u8 + 4 * mods.control_key() as u8
-}
-
-fn has_mods(mods: ModifiersState) -> bool {
-    mods.shift_key() || mods.alt_key() || mods.control_key()
-}
-
-/// Sequence for cursor-style keys (arrows, Home, End): `CSI 1;m X` or `SS3 X` / `CSI X`.
-fn cursor_key(letter: char, mods: ModifiersState, mode: TermMode) -> Vec<u8> {
-    if has_mods(mods) {
-        format!("\x1b[1;{}{letter}", modifier_param(mods)).into_bytes()
-    } else if mode.contains(TermMode::APP_CURSOR) {
-        format!("\x1bO{letter}").into_bytes()
-    } else {
-        format!("\x1b[{letter}").into_bytes()
-    }
-}
-
-/// Sequence for tilde-style keys (PageUp, Delete, F5...): `CSI n ~` or `CSI n;m ~`.
-fn tilde_key(code: u8, mods: ModifiersState) -> Vec<u8> {
-    if has_mods(mods) {
-        format!("\x1b[{code};{}~", modifier_param(mods)).into_bytes()
-    } else {
-        format!("\x1b[{code}~").into_bytes()
-    }
-}
-
-/// Sequence for F1-F4: `SS3 X` or `CSI 1;m X`.
-fn ss3_key(letter: char, mods: ModifiersState) -> Vec<u8> {
-    if has_mods(mods) {
-        format!("\x1b[1;{}{letter}", modifier_param(mods)).into_bytes()
-    } else {
-        format!("\x1bO{letter}").into_bytes()
-    }
-}
-
-fn with_alt(mut bytes: Vec<u8>, mods: ModifiersState) -> Vec<u8> {
-    if mods.alt_key() {
-        bytes.insert(0, 0x1b);
-    }
-    bytes
-}
-
-/// Control code produced by Ctrl+<char>, following xterm conventions.
-fn control_code(c: char) -> Option<u8> {
-    match c.to_ascii_lowercase() {
-        c @ 'a'..='z' => Some(c as u8 - b'a' + 1),
-        '@' | ' ' | '2' => Some(0x00),
-        '[' | '3' => Some(0x1b),
-        '\\' | '4' => Some(0x1c),
-        ']' | '5' => Some(0x1d),
-        '^' | '6' => Some(0x1e),
-        '_' | '7' | '/' => Some(0x1f),
-        '8' | '?' => Some(0x7f),
-        _ => None,
-    }
-}
-
-/// Converts a key press into the bytes to write to the PTY.
-///
-/// `text` is the text produced by the key according to the keyboard layout.
-pub fn key_to_bytes(
-    key: &Key,
-    text: Option<&str>,
-    mods: ModifiersState,
-    mode: TermMode,
-) -> Option<Vec<u8>> {
-    if let Key::Named(named) = key {
-        let bytes = match named {
-            NamedKey::Enter => with_alt(b"\r".to_vec(), mods),
-            NamedKey::Tab if mods.shift_key() => b"\x1b[Z".to_vec(),
-            NamedKey::Tab => with_alt(b"\t".to_vec(), mods),
-            NamedKey::Backspace if mods.control_key() => with_alt(vec![0x08], mods),
-            NamedKey::Backspace => with_alt(vec![0x7f], mods),
-            NamedKey::Escape => with_alt(vec![0x1b], mods),
-            NamedKey::Space if mods.control_key() => with_alt(vec![0x00], mods),
-            NamedKey::Space => with_alt(b" ".to_vec(), mods),
-            NamedKey::ArrowUp => cursor_key('A', mods, mode),
-            NamedKey::ArrowDown => cursor_key('B', mods, mode),
-            NamedKey::ArrowRight => cursor_key('C', mods, mode),
-            NamedKey::ArrowLeft => cursor_key('D', mods, mode),
-            NamedKey::Home => cursor_key('H', mods, mode),
-            NamedKey::End => cursor_key('F', mods, mode),
-            NamedKey::Insert => tilde_key(2, mods),
-            NamedKey::Delete => tilde_key(3, mods),
-            NamedKey::PageUp => tilde_key(5, mods),
-            NamedKey::PageDown => tilde_key(6, mods),
-            NamedKey::F1 => ss3_key('P', mods),
-            NamedKey::F2 => ss3_key('Q', mods),
-            NamedKey::F3 => ss3_key('R', mods),
-            NamedKey::F4 => ss3_key('S', mods),
-            NamedKey::F5 => tilde_key(15, mods),
-            NamedKey::F6 => tilde_key(17, mods),
-            NamedKey::F7 => tilde_key(18, mods),
-            NamedKey::F8 => tilde_key(19, mods),
-            NamedKey::F9 => tilde_key(20, mods),
-            NamedKey::F10 => tilde_key(21, mods),
-            NamedKey::F11 => tilde_key(23, mods),
-            NamedKey::F12 => tilde_key(24, mods),
-            _ => return None,
-        };
-        return Some(bytes);
-    }
-
-    if let Key::Character(c) = key
-        && mods.control_key()
-        && let mut chars = c.chars()
-        && let (Some(ch), None) = (chars.next(), chars.next())
-        && let Some(code) = control_code(ch)
-    {
-        return Some(with_alt(vec![code], mods));
-    }
-
-    let text = text.filter(|t| !t.is_empty())?;
-    // Drop control characters the platform may have generated: handled above.
-    if text.chars().all(|c| c.is_control()) {
-        return None;
-    }
-    Some(with_alt(text.as_bytes().to_vec(), mods))
 }
 
 /// Wraps pasted text according to the terminal mode.
@@ -402,6 +280,7 @@ pub fn paste_bytes(text: &str, mode: TermMode) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use winit::keyboard::NamedKey;
 
     fn ch(s: &str) -> Key {
         Key::Character(s.into())
@@ -552,89 +431,6 @@ mod tests {
         labels.sort();
         labels.dedup();
         assert_eq!(labels.len(), Action::ALL.len());
-    }
-
-    #[test]
-    fn plain_text_is_forwarded() {
-        let b = key_to_bytes(&ch("é"), Some("é"), NONE, TermMode::empty());
-        assert_eq!(b, Some("é".as_bytes().to_vec()));
-    }
-
-    #[test]
-    fn ctrl_letters_produce_control_codes() {
-        let b = key_to_bytes(&ch("c"), None, ModifiersState::CONTROL, TermMode::empty());
-        assert_eq!(b, Some(vec![0x03]));
-        let b = key_to_bytes(&ch("["), None, ModifiersState::CONTROL, TermMode::empty());
-        assert_eq!(b, Some(vec![0x1b]));
-    }
-
-    #[test]
-    fn alt_prefixes_escape() {
-        let b = key_to_bytes(&ch("b"), Some("b"), ModifiersState::ALT, TermMode::empty());
-        assert_eq!(b, Some(b"\x1bb".to_vec()));
-    }
-
-    #[test]
-    fn arrows_follow_cursor_mode() {
-        let up = named(NamedKey::ArrowUp);
-        assert_eq!(
-            key_to_bytes(&up, None, NONE, TermMode::empty()),
-            Some(b"\x1b[A".to_vec())
-        );
-        assert_eq!(
-            key_to_bytes(&up, None, NONE, TermMode::APP_CURSOR),
-            Some(b"\x1bOA".to_vec())
-        );
-        assert_eq!(
-            key_to_bytes(&up, None, ModifiersState::CONTROL, TermMode::empty()),
-            Some(b"\x1b[1;5A".to_vec())
-        );
-    }
-
-    #[test]
-    fn special_keys() {
-        let m = TermMode::empty();
-        assert_eq!(
-            key_to_bytes(&named(NamedKey::Enter), None, NONE, m),
-            Some(b"\r".to_vec())
-        );
-        assert_eq!(
-            key_to_bytes(&named(NamedKey::Backspace), None, NONE, m),
-            Some(vec![0x7f])
-        );
-        assert_eq!(
-            key_to_bytes(&named(NamedKey::Tab), None, NONE, m),
-            Some(b"\t".to_vec())
-        );
-        assert_eq!(
-            key_to_bytes(&named(NamedKey::Tab), None, ModifiersState::SHIFT, m),
-            Some(b"\x1b[Z".to_vec())
-        );
-        assert_eq!(
-            key_to_bytes(&named(NamedKey::Delete), None, NONE, m),
-            Some(b"\x1b[3~".to_vec())
-        );
-        assert_eq!(
-            key_to_bytes(&named(NamedKey::F1), None, NONE, m),
-            Some(b"\x1bOP".to_vec())
-        );
-        assert_eq!(
-            key_to_bytes(&named(NamedKey::F5), None, ModifiersState::SHIFT, m),
-            Some(b"\x1b[15;2~".to_vec())
-        );
-    }
-
-    #[test]
-    fn unknown_named_key_is_ignored() {
-        let b = key_to_bytes(&named(NamedKey::Shift), None, NONE, TermMode::empty());
-        assert_eq!(b, None);
-    }
-
-    #[test]
-    fn ctrl_shift_letters_produce_control_codes() {
-        let cs = ModifiersState::CONTROL | ModifiersState::SHIFT;
-        let b = key_to_bytes(&ch("X"), None, cs, TermMode::empty());
-        assert_eq!(b, Some(vec![0x18]));
     }
 
     #[test]

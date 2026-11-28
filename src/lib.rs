@@ -24,6 +24,7 @@ mod ime;
 mod input;
 mod input_editor;
 mod keybindings;
+mod keyboard_protocol;
 mod layout;
 mod links;
 mod mouse;

@@ -308,6 +308,25 @@ holds the program's state, and a composition written there would be selected, co
 and reflowed with it. Double input (key text plus commit) is avoided by ignoring the
 keys while a composition is in progress and by delivering only the committed text.
 
+### Keyboard encoder written in-house
+
+`src/keyboard_protocol.rs` encodes keys for the kitty keyboard protocol, xterm's
+modifyOtherKeys and the legacy xterm encoding, written from the kitty specification
+and the xterm control sequences, with no dependency. Alacritty's encoder lives in its
+binary under the Apache licence only, which does not fit Graphene's MIT/Apache dual
+licence; `termwiz` is a large dependency with its own key types to convert.
+
+- In kitty mode the cursor keys and F1-F4 always use their `CSI` form, never `SS3`:
+  the specification lists only `CSI` forms once a flag is on.
+- modifyOtherKeys level 1 only covers what the legacy encoding cannot tell apart
+  (Ctrl+Shift+letter, Ctrl with a key that has no control code); level 2 covers every
+  key with Ctrl or Alt, and Enter, Tab, Backspace, Escape, Space with Shift too, but
+  Shift+Tab keeps `CSI Z`.
+- winit 0.30 does not report the Caps Lock and Num Lock states: `KeyInput` carries
+  them, its constructor from a winit event leaves them off. The bit of a modifier key
+  follows its own event (set on press, cleared on release), whatever winit reports at
+  that time.
+
 ### Input editor: shell bindings for private sequences
 
 The shell keeps the command line buffer; Graphene never edits it. Editor moves are
