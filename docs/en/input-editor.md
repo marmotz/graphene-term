@@ -67,7 +67,8 @@ sources on macOS): Chinese, Japanese and Korean text, emoji, composed characters
   the command line, like typing. It never triggers a keyboard shortcut.
 - **In the command palette**, the text being composed is shown after your search,
   underlined, and filters the list once committed.
-- **In the history search field**, committed text goes into the field.
+- **In the [history search](command-blocks.md#searching-the-history) field**, committed
+  text goes into the field.
 - **In the settings tab**, text fields use the input method as well.
 
 Moving the focus (another pane, the palette, the search bar, another window) drops the
