@@ -239,11 +239,111 @@ pub struct PtyLoop<T, L: EventListener> {
 /// Mutable state of the running thread.
 struct State {
     writes: WriteQueue,
+    reader: OutputReader,
+}
+
+/// The parse state of one pane's output, whatever its source: the PTY of the
+/// [`PtyLoop`], or the frames of the multiplexing server (`mux::client`). Counts the
+/// bytes it is given, so each one has an absolute offset since the pane started.
+pub struct OutputReader {
     processor: Processor,
     splitter: Splitter,
     scanner: Scanner,
     keyboard: Keyboard,
     graphics: StoreHandler,
+    /// Bytes parsed since the pane started: the offset of the next one.
+    received: u64,
+}
+
+impl OutputReader {
+    /// A reader for the block signals of `token`, storing the images in `images`. The
+    /// pixel size of a cell in `size` sizes the kitty placements.
+    pub fn new(token: &str, images: Arc<Mutex<ImageStore>>, size: WindowSize) -> Self {
+        let mut graphics = StoreHandler::new(images);
+        graphics.set_cell_size(size.cell_width, size.cell_height);
+        Self {
+            processor: Processor::new(),
+            splitter: Splitter::new(),
+            scanner: Scanner::new(token),
+            keyboard: Keyboard::default(),
+            graphics,
+            received: 0,
+        }
+    }
+
+    /// Shares the modifyOtherKeys level the reader keeps up to date with `level`, read
+    /// by the keyboard path.
+    pub fn with_modify_other_keys(mut self, level: ModifyOtherKeys) -> Self {
+        self.keyboard.modify_other_keys = level;
+        self
+    }
+
+    /// The pixel size of a cell changed (new font size or scale).
+    pub fn set_cell_size(&mut self, width: u16, height: u16) {
+        self.graphics.set_cell_size(width, height);
+    }
+
+    /// Bytes parsed since the pane started.
+    #[cfg_attr(
+        not(test),
+        allow(
+            dead_code,
+            reason = "the offsets of `Trim`, sent once blocks are evicted"
+        )
+    )]
+    pub fn received(&self) -> u64 {
+        self.received
+    }
+
+    /// Parses `bytes` into `term`, `timeline` and the image store (see
+    /// [`handle_output`]). Returns the kitty graphics and modifyOtherKeys replies to
+    /// write back to the program, if any.
+    pub fn parse<L: EventListener>(
+        &mut self,
+        term: &mut Term<L>,
+        timeline: &mut Timeline,
+        bytes: &[u8],
+        now: Instant,
+    ) -> Option<Vec<u8>> {
+        handle_output(
+            &mut self.splitter,
+            &mut self.scanner,
+            &mut self.processor,
+            timeline,
+            &mut self.keyboard,
+            &mut self.graphics,
+            term,
+            bytes,
+            now,
+        );
+        self.received += bytes.len() as u64;
+        let mut replies = self.graphics.take_replies();
+        if !self.keyboard.replies.is_empty() {
+            let keyboard = std::mem::take(&mut self.keyboard.replies);
+            replies.get_or_insert_with(Vec::new).extend(keyboard);
+        }
+        replies
+    }
+
+    /// Whether some of the last `parsed` bytes reach the screen: `false` when a
+    /// synchronized update holds all of them back, so no redraw is due.
+    pub fn shows(&self, parsed: usize) -> bool {
+        parsed > 0 && self.processor.sync_bytes_count() < parsed
+    }
+
+    /// When the synchronized update in progress, if any, times out.
+    pub fn sync_deadline(&self) -> Option<Instant> {
+        self.processor.sync_timeout().sync_timeout()
+    }
+
+    /// Ends the synchronized update in progress, on its timeout: the bytes it held are
+    /// applied.
+    pub fn stop_sync<L: EventListener>(&mut self, term: &mut Term<L>, timeline: &mut Timeline) {
+        self.processor.stop_sync(term);
+        // The flushed bytes may leave the alternate screen: release the signals held
+        // meanwhile.
+        timeline.apply(term, Chunk::Bytes(&[]), Instant::now());
+    }
 }
 
 impl<T, L> PtyLoop<T, L>
@@ -295,18 +395,9 @@ where
     fn run(&mut self) {
         let mut state = State {
             writes: WriteQueue::default(),
-            processor: Processor::new(),
-            splitter: Splitter::new(),
-            scanner: Scanner::new(&self.token),
-            keyboard: Keyboard {
-                modify_other_keys: self.modify_other_keys.clone(),
-                replies: Vec::new(),
-            },
-            graphics: StoreHandler::new(self.images.clone()),
+            reader: OutputReader::new(&self.token, self.images.clone(), self.size)
+                .with_modify_other_keys(self.modify_other_keys.clone()),
         };
-        state
-            .graphics
-            .set_cell_size(self.size.cell_width, self.size.cell_height);
         let mut buf = vec![0u8; READ_BUFFER_SIZE];
         let mode = PollMode::Level;
         let mut interest = PollingEvent::readable(0);
@@ -322,9 +413,8 @@ where
 
         'event_loop: loop {
             let timeout = state
-                .processor
-                .sync_timeout()
-                .sync_timeout()
+                .reader
+                .sync_deadline()
                 .map(|deadline| deadline.saturating_duration_since(Instant::now()));
 
             events.clear();
@@ -343,11 +433,9 @@ where
                 }
                 if peeked.is_none() {
                     let mut term = self.term.lock();
-                    state.processor.stop_sync(&mut *term);
-                    // The flushed bytes may leave the alternate screen: release the
-                    // signals held meanwhile.
-                    self.lock_timeline()
-                        .apply(&mut *term, Chunk::Bytes(&[]), Instant::now());
+                    state
+                        .reader
+                        .stop_sync(&mut *term, &mut self.lock_timeline());
                     drop(term);
                     self.event_proxy.send_event(Event::Wakeup);
                     continue;
@@ -432,7 +520,7 @@ where
                 Msg::Input(bytes) => state.writes.push(bytes),
                 Msg::Resize(size) => {
                     state
-                        .graphics
+                        .reader
                         .set_cell_size(size.cell_width, size.cell_height);
                     self.pty.on_resize(size);
                 }
@@ -476,26 +564,14 @@ where
 
             // Lock order: `Term`, then `Timeline`.
             let mut timeline = self.timeline.lock().unwrap_or_else(PoisonError::into_inner);
-            handle_output(
-                &mut state.splitter,
-                &mut state.scanner,
-                &mut state.processor,
-                &mut timeline,
-                &mut state.keyboard,
-                &mut state.graphics,
-                term,
-                &buf[..unprocessed],
-                Instant::now(),
-            );
+            let replies =
+                state
+                    .reader
+                    .parse(term, &mut timeline, &buf[..unprocessed], Instant::now());
             // Kitty graphics and modifyOtherKeys replies, written once the poller says
             // the PTY is writable.
-            if let Some(replies) = state.graphics.take_replies() {
+            if let Some(replies) = replies {
                 state.writes.push(Cow::Owned(replies));
-            }
-            if !state.keyboard.replies.is_empty() {
-                state
-                    .writes
-                    .push(Cow::Owned(std::mem::take(&mut state.keyboard.replies)));
             }
             processed += unprocessed;
             unprocessed = 0;
@@ -506,7 +582,7 @@ where
         }
 
         // Redraw unless every parsed byte is held by a synchronized update.
-        if processed > 0 && state.processor.sync_bytes_count() < processed {
+        if state.reader.shows(processed) {
             self.event_proxy.send_event(Event::Wakeup);
         }
         Ok(())
@@ -538,6 +614,32 @@ mod tests {
             text.push('\n');
         }
         text
+    }
+
+    #[test]
+    fn the_output_reader_counts_the_bytes_it_parses() {
+        let images = Arc::new(Mutex::new(ImageStore::new()));
+        let size = WindowSize {
+            num_lines: 5,
+            num_cols: 20,
+            cell_width: 8,
+            cell_height: 16,
+        };
+        let mut reader = OutputReader::new(TOKEN, images, size);
+        let mut term = term();
+        let mut timeline = Timeline::new(100);
+        assert_eq!(reader.received(), 0);
+        assert!(
+            reader
+                .parse(&mut term, &mut timeline, b"hello", Instant::now())
+                .is_none()
+        );
+        assert!(reader.shows(5));
+        reader.parse(&mut term, &mut timeline, b"\r\nworld", Instant::now());
+        assert_eq!(reader.received(), 12);
+        assert!(screen(&term).starts_with("hello"));
+        assert!(!reader.shows(0));
+        assert_eq!(reader.sync_deadline(), None);
     }
 
     #[test]
