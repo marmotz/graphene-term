@@ -265,6 +265,20 @@ pub fn resolve_key(
     }
 }
 
+impl Delivery {
+    /// The bytes written to the program, given whether the key `replaced` an input
+    /// selection instead: only typed input that is not replaced reaches it, and only
+    /// such a press owes the program its release.
+    pub fn written(&self, replaced: bool) -> Option<&[u8]> {
+        match self {
+            Delivery::Input {
+                bytes: Some(bytes), ..
+            } if !replaced => Some(bytes),
+            _ => None,
+        }
+    }
+}
+
 /// Wraps pasted text according to the terminal mode.
 pub fn paste_bytes(text: &str, mode: TermMode) -> Vec<u8> {
     if mode.contains(TermMode::BRACKETED_PASTE) {

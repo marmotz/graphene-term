@@ -6,12 +6,15 @@
 //! sequences. [`encode`] picks the encoding from the pane's state: an active kitty
 //! flag first, then the modifyOtherKeys level, then the legacy encoding.
 
+use std::collections::HashSet;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU8, Ordering};
 
 use alacritty_terminal::term::TermMode;
 use winit::event::{ElementState, KeyEvent};
-use winit::keyboard::{Key, KeyCode, KeyLocation, ModifiersState, NamedKey, PhysicalKey};
+use winit::keyboard::{
+    Key, KeyCode, KeyLocation, ModifiersState, NamedKey, NativeKeyCode, PhysicalKey,
+};
 use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
 
 /// What happened to the key.
@@ -120,6 +123,62 @@ impl ModifyOtherKeys {
     /// The reply to `CSI ? 4 m`: `CSI > 4 ; <level> m`.
     pub fn report(&self) -> Vec<u8> {
         format!("\x1b[>4;{}m", self.level()).into_bytes()
+    }
+}
+
+/// The physical keys of a pane whose press was written to its program, so their release
+/// is sent there and only there, whichever pane has the focus when the key comes up.
+/// A key taken by a shortcut or the editor never enters it: the program never saw it
+/// go down. Releases only exist in a kitty mode with `REPORT_EVENT_TYPES`: outside it
+/// nothing is kept, and the keys kept are forgotten, so a program that left the mode
+/// and enters it again gets no stale release.
+#[derive(Debug, Default)]
+pub struct SentKeys(HashSet<PhysicalKey>);
+
+impl SentKeys {
+    /// Notes that the press (or repeat) of `physical` was written to the program in
+    /// `mode`. A key winit cannot identify is not kept: its release could not be told
+    /// apart from another's.
+    pub fn press(&mut self, physical: PhysicalKey, mode: TermMode) {
+        if !mode.contains(TermMode::REPORT_EVENT_TYPES) {
+            self.0.clear();
+        } else if physical != PhysicalKey::Unidentified(NativeKeyCode::Unidentified) {
+            self.0.insert(physical);
+        }
+    }
+
+    /// Whether the release of `physical` is owed to the program.
+    pub fn owes(&self, physical: PhysicalKey) -> bool {
+        self.0.contains(&physical)
+    }
+
+    /// The bytes of the release `input` for the program in `mode`, with the
+    /// modifyOtherKeys level `modify_other_keys`; `None` when its press was not sent or
+    /// the mode reports no event types. The key is forgotten either way.
+    pub fn release(
+        &mut self,
+        input: &KeyInput,
+        mode: TermMode,
+        modify_other_keys: u8,
+    ) -> Option<Vec<u8>> {
+        if !mode.contains(TermMode::REPORT_EVENT_TYPES) {
+            self.0.clear();
+            return None;
+        }
+        if !self.0.remove(&input.physical) {
+            return None;
+        }
+        encode(input, mode, modify_other_keys)
+    }
+
+    /// Forgets every key, as when the window loses the focus: no key stays down for the
+    /// program.
+    pub fn clear(&mut self) {
+        self.0.clear();
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
     }
 }
 
@@ -1278,5 +1337,86 @@ mod tests {
         let cs = ModifiersState::CONTROL | ModifiersState::SHIFT;
         let b = key_to_bytes(&ch("X"), None, cs, TermMode::empty());
         assert_eq!(b, Some(vec![0x18]));
+    }
+
+    /// The input of the physical key `code`, as a release or a press.
+    fn on_key(code: KeyCode, kind_: KeyEventKind) -> KeyInput {
+        let mut input = kind(named_input(NamedKey::Escape, NONE), kind_);
+        input.physical = PhysicalKey::Code(code);
+        input
+    }
+
+    #[test]
+    fn a_sent_press_owes_one_release() {
+        let mut sent = SentKeys::default();
+        sent.press(PhysicalKey::Code(KeyCode::Escape), D | E);
+        assert!(sent.owes(PhysicalKey::Code(KeyCode::Escape)));
+        let release = on_key(KeyCode::Escape, KeyEventKind::Release);
+        assert_eq!(
+            sent.release(&release, D | E, 0),
+            Some(b"\x1b[27;1:3u".to_vec())
+        );
+        // Released once: a second release is not sent.
+        assert_eq!(sent.release(&release, D | E, 0), None);
+        assert!(sent.is_empty());
+    }
+
+    #[test]
+    fn a_key_never_sent_owes_no_release() {
+        let mut sent = SentKeys::default();
+        sent.press(PhysicalKey::Code(KeyCode::KeyA), D | E);
+        let other = on_key(KeyCode::Escape, KeyEventKind::Release);
+        assert_eq!(sent.release(&other, D | E, 0), None);
+        assert!(sent.owes(PhysicalKey::Code(KeyCode::KeyA)));
+    }
+
+    #[test]
+    fn a_release_without_event_types_sends_nothing() {
+        let release = on_key(KeyCode::Escape, KeyEventKind::Release);
+        for mode in [TermMode::empty(), D, D | K] {
+            let mut sent = SentKeys::default();
+            sent.press(PhysicalKey::Code(KeyCode::Escape), mode);
+            assert!(sent.is_empty(), "{mode:?}");
+            assert_eq!(sent.release(&release, mode, 0), None, "{mode:?}");
+            assert_eq!(sent.release(&release, mode, 2), None, "{mode:?}");
+        }
+    }
+
+    #[test]
+    fn leaving_the_event_mode_forgets_the_sent_keys() {
+        let escape = PhysicalKey::Code(KeyCode::Escape);
+        let release = on_key(KeyCode::Escape, KeyEventKind::Release);
+        // A release that comes once the program left the mode empties the set.
+        let mut sent = SentKeys::default();
+        sent.press(escape, D | E);
+        assert_eq!(sent.release(&release, D, 0), None);
+        assert!(sent.is_empty());
+        // So does a press: the program back in the mode gets no stale release.
+        let mut sent = SentKeys::default();
+        sent.press(escape, D | E);
+        sent.press(PhysicalKey::Code(KeyCode::KeyA), D);
+        assert!(sent.is_empty());
+        assert_eq!(sent.release(&release, D | E, 0), None);
+    }
+
+    #[test]
+    fn clearing_forgets_every_sent_key() {
+        let mut sent = SentKeys::default();
+        sent.press(PhysicalKey::Code(KeyCode::Escape), D | E);
+        sent.press(PhysicalKey::Code(KeyCode::KeyA), D | E);
+        sent.clear();
+        assert!(sent.is_empty());
+        let release = on_key(KeyCode::Escape, KeyEventKind::Release);
+        assert_eq!(sent.release(&release, D | E, 0), None);
+    }
+
+    #[test]
+    fn an_unidentified_key_is_not_kept() {
+        let mut sent = SentKeys::default();
+        sent.press(
+            PhysicalKey::Unidentified(NativeKeyCode::Unidentified),
+            D | E,
+        );
+        assert!(sent.is_empty());
     }
 }

@@ -1,7 +1,8 @@
 //! Key presses and the actions they run.
 
 use super::*;
-use crate::keyboard_protocol::KeyInput;
+use crate::keyboard_protocol::{KeyInput, SentKeys};
+use winit::keyboard::PhysicalKey;
 
 impl Session {
     pub(super) fn run_action(&mut self, action: Action, event_loop: &ActiveEventLoop) {
@@ -470,16 +471,51 @@ impl Session {
                 }
             }
             Delivery::Shortcut => {}
-            Delivery::Input { replacing, bytes } => {
+            Delivery::Input { replacing, .. } => {
                 let replaced = replacing
                     .as_ref()
                     .is_some_and(|typed| pane.replace_selection(typed));
-                if !replaced && let Some(bytes) = bytes {
-                    pane.type_bytes(bytes.clone());
+                if let Some(bytes) = delivery.written(replaced) {
+                    pane.type_bytes(bytes.to_vec());
+                    pane.press_sent(key_input.physical);
                 }
             }
         }
         delivery
+    }
+
+    /// A key comes up: its release goes to each pane that sent its press to the
+    /// program, even when the focus moved since, and nowhere else. Overlays, the pane
+    /// drag and shortcuts only act on presses.
+    pub(super) fn key_release(&mut self, event: &KeyEvent) {
+        let input = KeyInput::from_event(event, self.modifiers);
+        let owed = release_targets(
+            self.workspace
+                .panes()
+                .map(|(id, pane)| (id, pane.sent_keys())),
+            input.physical,
+        );
+        for id in owed {
+            if let Some(pane) = self.workspace.pane_mut(id) {
+                pane.release_key(&input);
+            }
+        }
+    }
+
+    /// Forgets the keys every pane sent to its program: once the window lost the
+    /// focus, their releases go elsewhere and no key must stay down for the program.
+    pub(super) fn forget_sent_keys(&mut self) {
+        let kept: Vec<PaneId> = self
+            .workspace
+            .panes()
+            .filter(|(_, pane)| !pane.sent_keys().is_empty())
+            .map(|(id, _)| id)
+            .collect();
+        for id in kept {
+            if let Some(pane) = self.workspace.pane_mut(id) {
+                pane.forget_sent_keys();
+            }
+        }
     }
 }
 
@@ -494,6 +530,19 @@ pub(super) enum ImeTarget {
     Palette,
     /// Something that takes no text: a dialog, a menu, the settings tab, no pane.
     Other,
+}
+
+/// The panes, among `panes` and their sent keys, that owe the release of `physical` to
+/// their program: those that sent its press, whichever has the focus now.
+pub(super) fn release_targets<'a>(
+    panes: impl IntoIterator<Item = (PaneId, &'a SentKeys)>,
+    physical: PhysicalKey,
+) -> Vec<PaneId> {
+    panes
+        .into_iter()
+        .filter(|(_, sent)| sent.owes(physical))
+        .map(|(id, _)| id)
+        .collect()
 }
 
 /// Whether `key` closes a pane waiting after its program (`-E`): every key but a
@@ -565,6 +614,64 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::input::{self, Delivery};
+    use alacritty_terminal::term::TermMode;
+    use winit::keyboard::{KeyCode, ModifiersState};
+
+    const EVENTS: TermMode = TermMode::DISAMBIGUATE_ESC_CODES.union(TermMode::REPORT_EVENT_TYPES);
+    const ESCAPE: PhysicalKey = PhysicalKey::Code(KeyCode::Escape);
+
+    /// What `deliver_key` notes for the press `delivery`: the key when it was written.
+    fn note(sent: &mut SentKeys, delivery: &Delivery, replaced: bool) {
+        if delivery.written(replaced).is_some() {
+            sent.press(ESCAPE, EVENTS);
+        }
+    }
+
+    #[test]
+    fn a_press_taken_by_a_shortcut_or_the_editor_owes_no_release() {
+        let mut press = KeyInput::new(Key::Named(NamedKey::Escape), None, ModifiersState::empty());
+        press.physical = ESCAPE;
+        let shortcut = input::resolve_key(&press, false, EVENTS, 0, true);
+        assert_eq!(shortcut, Delivery::Shortcut);
+        let mut sent = SentKeys::default();
+        note(&mut sent, &shortcut, false);
+        assert!(release_targets([(PaneId(1), &sent)], ESCAPE).is_empty());
+        // The same key typed reaches the program, and owes it its release.
+        let typed = input::resolve_key(&press, false, EVENTS, 0, false);
+        note(&mut sent, &typed, false);
+        assert_eq!(
+            release_targets([(PaneId(1), &sent)], ESCAPE),
+            vec![PaneId(1)]
+        );
+        // Typed over an input selection, it never reaches the program.
+        let mut replaced = SentKeys::default();
+        note(&mut replaced, &typed, true);
+        assert!(replaced.is_empty());
+    }
+
+    #[test]
+    fn a_release_goes_to_the_pane_that_got_the_press() {
+        // The press went to pane 1; the focus then moved to pane 2.
+        let mut first = SentKeys::default();
+        first.press(ESCAPE, EVENTS);
+        let second = SentKeys::default();
+        let panes = [(PaneId(1), &first), (PaneId(2), &second)];
+        assert_eq!(release_targets(panes, ESCAPE), vec![PaneId(1)]);
+        // A broadcast press owes its release to every pane that typed it.
+        let mut both = SentKeys::default();
+        both.press(ESCAPE, EVENTS);
+        let panes = [(PaneId(1), &first), (PaneId(2), &both)];
+        assert_eq!(release_targets(panes, ESCAPE), vec![PaneId(1), PaneId(2)]);
+    }
+
+    #[test]
+    fn losing_the_focus_owes_no_release() {
+        let mut sent = SentKeys::default();
+        sent.press(ESCAPE, EVENTS);
+        sent.clear();
+        assert!(release_targets([(PaneId(1), &sent)], ESCAPE).is_empty());
+    }
 
     #[test]
     fn any_key_but_a_modifier_alone_closes_a_waiting_pane() {

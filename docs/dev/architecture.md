@@ -894,6 +894,15 @@ is reset with the glyph cache, and the frame is resolved again.
 - `Config::term_config` sets `kitty_keyboard: true`: `alacritty_terminal` keeps the
   kitty mode stack (one per screen), answers `CSI ? u` and resets it on `ESC c`; the
   keys are encoded by Graphene.
+- Releases: a non-synthetic release goes to `Session::key_release`, never to the
+  overlays, the pane drag or the shortcuts. Each `Pane` keeps a
+  `keyboard_protocol::SentKeys`, the physical keys whose press `deliver_key` wrote to
+  the program (`Delivery::written`, so never a key taken by a shortcut, the editor or a
+  selection replacement). A release is encoded only for those panes, even when the
+  focus moved since, and only in a kitty mode with `REPORT_EVENT_TYPES`; it does not
+  clear the selection or scroll. The set is emptied when a key event finds the program
+  out of that mode, and for every pane when the window loses the focus. Repeats are
+  presses with `KeyEventKind::Repeat`.
 - Any input scrolls the view back to the bottom.
 - Rich input editor (`input_editor`): active while the current block is at an editing
   prompt (`timeline::Current::editing`, set by the `prompt` signal, cleared when the

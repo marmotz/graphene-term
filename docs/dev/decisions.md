@@ -326,6 +326,13 @@ licence; `termwiz` is a large dependency with its own key types to convert.
   them, its constructor from a winit event leaves them off. The bit of a modifier key
   follows its own event (set on press, cleared on release), whatever winit reports at
   that time.
+- A release is sent only for a key whose press was written to the program, to the
+  pane that got it (kitty does the same): a release of a shortcut key would reach a
+  program that never saw it go down. The keys are kept per pane by physical key; a key
+  winit cannot identify is not kept, its release could not be matched. Leaving the
+  event mode is noticed at the next key of that pane, not when the program sends it:
+  until then the kept keys can produce nothing, since a release is only encoded with
+  `REPORT_EVENT_TYPES`.
 
 ### modifyOtherKeys caught by the block signals scanner
 

@@ -30,7 +30,7 @@ _tâches créées — voir [technical.md](features/ime-input/technical.md)_ — 
 
 ## Protocole clavier kitty ·  [overview](features/kitty-keyboard-protocol/overview.md)
 
-_tâches créées — voir [technical.md](features/kitty-keyboard-protocol/technical.md)_ — 4/6 tasks done
+_tâches créées — voir [technical.md](features/kitty-keyboard-protocol/technical.md)_ — 5/6 tasks done
 
 | Done | Issue                                                       | Title                                                                      | Blocked by       |
 |------|-------------------------------------------------------------|----------------------------------------------------------------------------|------------------|
@@ -38,7 +38,7 @@ _tâches créées — voir [technical.md](features/kitty-keyboard-protocol/techn
 | [x]  | [#192](https://github.com/marmotz/graphene-term/issues/192) | [Clavier] Module d'encodage kitty, modifyOtherKeys et legacy               | —                |
 | [x]  | [#193](https://github.com/marmotz/graphene-term/issues/193) | [Terminal] Capter modifyOtherKeys et répondre à sa requête                 | —                |
 | [x]  | [#194](https://github.com/marmotz/graphene-term/issues/194) | [Clavier] Brancher l'encodeur et activer le protocole kitty                | #191, #192, #193 |
-| [ ]  | [#195](https://github.com/marmotz/graphene-term/issues/195) | [Clavier] Transmettre les relâchements des touches envoyées au programme   | #194             |
+| [x]  | [#195](https://github.com/marmotz/graphene-term/issues/195) | [Clavier] Transmettre les relâchements des touches envoyées au programme   | #194             |
 | [ ]  | [#196](https://github.com/marmotz/graphene-term/issues/196) | [Docs] Documenter les protocoles clavier et vérifier les plateformes       | #194, #195       |
 
 ## Multiplexage ·  [overview](features/multiplexing/overview.md)
