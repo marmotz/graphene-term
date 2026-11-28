@@ -253,6 +253,8 @@ pub struct OutputReader {
     graphics: StoreHandler,
     /// Bytes parsed since the pane started: the offset of the next one.
     received: u64,
+    /// The last byte parsed was `ESC`: a `\` first in the next bytes ends a sequence.
+    after_esc: bool,
 }
 
 impl OutputReader {
@@ -268,6 +270,7 @@ impl OutputReader {
             keyboard: Keyboard::default(),
             graphics,
             received: 0,
+            after_esc: false,
         }
     }
 
@@ -278,6 +281,12 @@ impl OutputReader {
         self
     }
 
+    /// Takes the next byte for the one at the absolute offset `offset`: the output is
+    /// replayed from there.
+    pub fn seek(&mut self, offset: u64) {
+        self.received = offset;
+    }
+
     /// The pixel size of a cell changed (new font size or scale).
     pub fn set_cell_size(&mut self, width: u16, height: u16) {
         self.graphics.set_cell_size(width, height);
@@ -286,10 +295,7 @@ impl OutputReader {
     /// Bytes parsed since the pane started.
     #[cfg_attr(
         not(test),
-        allow(
-            dead_code,
-            reason = "the offsets of `Trim`, sent once blocks are evicted"
-        )
+        allow(dead_code, reason = "the offsets are read by the tests")
     )]
     pub fn received(&self) -> u64 {
         self.received
@@ -298,6 +304,10 @@ impl OutputReader {
     /// Parses `bytes` into `term`, `timeline` and the image store (see
     /// [`handle_output`]). Returns the kitty graphics and modifyOtherKeys replies to
     /// write back to the program, if any.
+    ///
+    /// The bytes are parsed in pieces that each end with a string terminator (`BEL` or
+    /// `ESC \`), so the signal a piece holds ends with it: the timeline is told the
+    /// offset of that end, where the block the signal opens starts.
     pub fn parse<L: EventListener>(
         &mut self,
         term: &mut Term<L>,
@@ -305,18 +315,24 @@ impl OutputReader {
         bytes: &[u8],
         now: Instant,
     ) -> Option<Vec<u8>> {
-        handle_output(
-            &mut self.splitter,
-            &mut self.scanner,
-            &mut self.processor,
-            timeline,
-            &mut self.keyboard,
-            &mut self.graphics,
-            term,
-            bytes,
-            now,
-        );
-        self.received += bytes.len() as u64;
+        for piece in terminated_pieces(bytes, self.after_esc) {
+            self.received += piece.len() as u64;
+            timeline.set_offset(self.received);
+            handle_output(
+                &mut self.splitter,
+                &mut self.scanner,
+                &mut self.processor,
+                timeline,
+                &mut self.keyboard,
+                &mut self.graphics,
+                term,
+                piece,
+                now,
+            );
+        }
+        if let Some(&last) = bytes.last() {
+            self.after_esc = last == 0x1b;
+        }
         let mut replies = self.graphics.take_replies();
         if !self.keyboard.replies.is_empty() {
             let keyboard = std::mem::take(&mut self.keyboard.replies);
@@ -344,6 +360,34 @@ impl OutputReader {
         // meanwhile.
         timeline.apply(term, Chunk::Bytes(&[]), Instant::now());
     }
+}
+
+/// Cuts `bytes` after each string terminator: `BEL`, or the `\` of `ESC \` (the `ESC`
+/// may end the bytes before, as `after_esc` says). The pieces put together give
+/// `bytes` back.
+pub fn terminated_pieces(bytes: &[u8], after_esc: bool) -> impl Iterator<Item = &[u8]> {
+    let mut start = 0;
+    let mut previous_esc = after_esc;
+    let mut index = 0;
+    std::iter::from_fn(move || {
+        if start >= bytes.len() {
+            return None;
+        }
+        while index < bytes.len() {
+            let byte = bytes[index];
+            let ends = byte == 0x07 || (byte == b'\\' && previous_esc);
+            previous_esc = byte == 0x1b;
+            index += 1;
+            if ends {
+                let piece = &bytes[start..index];
+                start = index;
+                return Some(piece);
+            }
+        }
+        let piece = &bytes[start..];
+        start = bytes.len();
+        Some(piece)
+    })
 }
 
 impl<T, L> PtyLoop<T, L>
@@ -640,6 +684,86 @@ mod tests {
         assert!(screen(&term).starts_with("hello"));
         assert!(!reader.shows(0));
         assert_eq!(reader.sync_deadline(), None);
+    }
+
+    #[test]
+    fn pieces_end_with_each_string_terminator() {
+        let pieces: Vec<&[u8]> = terminated_pieces(b"a\x07b\x1b\\c\\d", false).collect();
+        assert_eq!(pieces, [&b"a\x07"[..], b"b\x1b\\", b"c\\d"]);
+        // The `ESC` of the terminator ended the bytes before.
+        let pieces: Vec<&[u8]> = terminated_pieces(b"\\x", true).collect();
+        assert_eq!(pieces, [&b"\\"[..], b"x"]);
+        assert_eq!(terminated_pieces(b"", false).count(), 0);
+        assert_eq!(terminated_pieces(b"\x07", false).count(), 1);
+    }
+
+    /// Parses `bytes` into a fresh 20x5 session, `split` bytes per read, and returns
+    /// the offsets the blocks opened at, finished ones then the current one.
+    fn opened_offsets(bytes: &[u8], split: usize) -> Vec<u64> {
+        let images = Arc::new(Mutex::new(ImageStore::new()));
+        let size = WindowSize {
+            num_lines: 5,
+            num_cols: 20,
+            cell_width: 8,
+            cell_height: 16,
+        };
+        let mut reader = OutputReader::new(TOKEN, images, size);
+        let mut term = term();
+        let mut timeline = Timeline::new(100);
+        for read in bytes.chunks(split) {
+            reader.parse(&mut term, &mut timeline, read, Instant::now());
+        }
+        timeline
+            .blocks()
+            .iter()
+            .map(|block| block.opened)
+            .chain([timeline.current().opened])
+            .collect()
+    }
+
+    #[test]
+    fn a_block_opens_at_the_end_of_the_signal_that_ends_the_one_before() {
+        let first = format!("$ a\r\n{}x\r\n{}", start("a"), end(0));
+        // The second signal ends with `ESC \`, as some hooks send it.
+        let second = format!("$ b\r\n{}y\r\n\x1b]6973;{TOKEN};end;1\x1b\\", start("b"));
+        let bytes = format!("{first}{second}$ ");
+        let expected = [0, first.len() as u64, (first.len() + second.len()) as u64];
+        for split in [1, 2, 7, bytes.len()] {
+            assert_eq!(
+                opened_offsets(bytes.as_bytes(), split),
+                expected,
+                "split {split}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_signal_held_by_the_alternate_screen_keeps_its_offset() {
+        let first = format!("$ vim\r\n{}\x1b[?1049h", start("vim"));
+        let ended = format!("{first}{}", end(0));
+        let bytes = format!("{ended}screen\x1b[?1049l$ ");
+        assert_eq!(opened_offsets(bytes.as_bytes(), 3), [0, ended.len() as u64]);
+    }
+
+    #[test]
+    fn a_reader_seeked_to_an_offset_counts_from_there() {
+        let images = Arc::new(Mutex::new(ImageStore::new()));
+        let size = WindowSize {
+            num_lines: 5,
+            num_cols: 20,
+            cell_width: 8,
+            cell_height: 16,
+        };
+        let mut reader = OutputReader::new(TOKEN, images, size);
+        let mut term = term();
+        let mut timeline = Timeline::new(100);
+        reader.seek(1000);
+        timeline.start_at(1000);
+        let block = format!("$ a\r\n{}x\r\n{}", start("a"), end(0));
+        reader.parse(&mut term, &mut timeline, block.as_bytes(), Instant::now());
+        assert_eq!(timeline.blocks()[0].opened, 1000);
+        assert_eq!(timeline.current().opened, 1000 + block.len() as u64);
+        assert_eq!(reader.received(), 1000 + block.len() as u64);
     }
 
     #[test]
