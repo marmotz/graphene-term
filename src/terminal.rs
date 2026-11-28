@@ -400,7 +400,7 @@ impl Terminal {
                         launch.program,
                         launch.args,
                         remote_env(std::env::vars_os(), env, &user),
-                        cwd,
+                        remote_cwd(cwd, std::env::current_dir().ok()),
                         size,
                         output,
                     )
@@ -715,6 +715,13 @@ fn remote_env(
     env
 }
 
+/// The directory a remote pane starts in: `cwd` when given, else `current`, the
+/// directory of this window as a local PTY inherits it. The server's own directory is
+/// `/`, never where Graphene was launched.
+fn remote_cwd(cwd: Option<PathBuf>, current: Option<PathBuf>) -> Option<PathBuf> {
+    cwd.or(current)
+}
+
 /// A new session token: 32 random hex characters, so a signal printed by a program (a
 /// file shown by `cat`, a remote shell) is not taken for one of this session's hooks.
 fn session_token() -> String {
@@ -762,6 +769,17 @@ mod tests {
             assert!(token.bytes().all(|c| c.is_ascii_hexdigit()));
         }
         assert_ne!(a, b);
+    }
+
+    #[test]
+    fn remote_panes_start_in_the_window_directory_unless_told_otherwise() {
+        let window = Some(PathBuf::from("/home/user/project"));
+        assert_eq!(remote_cwd(None, window.clone()), window);
+        assert_eq!(
+            remote_cwd(Some(PathBuf::from("/tmp")), window),
+            Some(PathBuf::from("/tmp"))
+        );
+        assert_eq!(remote_cwd(None, None), None);
     }
 
     #[test]
