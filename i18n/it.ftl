@@ -261,6 +261,10 @@ update-available = Graphene { $tag } è disponibile
 open-release = Vedi la versione
 ignore-version = Ignora questa versione
 
+## Banner of a window that runs its programs itself
+
+local-programs = I programmi di questa finestra si fermeranno alla sua chiusura
+
 ## Desktop notifications
 
 command-finished = Comando terminato

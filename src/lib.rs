@@ -130,6 +130,13 @@ pub mod mux_protocol {
     pub use crate::mux::protocol::*;
 }
 
+/// The window side of the multiplexing, for its integration tests. Not a stable API.
+#[doc(hidden)]
+pub mod mux_client {
+    pub use crate::mux::client::Launcher;
+    pub use crate::mux::client::testing::RemoteShell;
+}
+
 /// Lists and optionally removes unknown entries from the user's configuration file.
 pub fn prune_config(yes: bool) -> anyhow::Result<()> {
     config_edit::prune_config(yes)

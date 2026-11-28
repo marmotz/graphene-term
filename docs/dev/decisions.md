@@ -10,6 +10,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [`alacritty_terminal` for emulation](#alacritty_terminal-for-emulation)
   - [Own PTY loop](#own-pty-loop)
   - [Environment for the shell](#environment-for-the-shell)
+  - [Remote panes: one connection per window, parsed in the window](#remote-panes-one-connection-per-window-parsed-in-the-window)
 - [Images](#images)
   - [Image splitter before the block signal scanner](#image-splitter-before-the-block-signal-scanner)
   - [Images anchored by placeholder cells](#images-anchored-by-placeholder-cells)
@@ -82,6 +83,28 @@ event) mirror alacritty's unix `tty`, where they are `pub(crate)`.
 
 `TERM=xterm-256color`, `COLORTERM=truecolor`, `TERM_PROGRAM=graphene`. We do not call
 `alacritty_terminal::tty::setup_env`, which would select the `alacritty` terminfo.
+
+A pane of the multiplexing server gets the whole environment of its window (the server
+was started by another window, whose variables may differ), less
+`XDG_ACTIVATION_TOKEN` and `DESKTOP_STARTUP_ID`, with `USER` and `HOME` filled from the
+password database when missing, as alacritty does for a local PTY. Without `-e`, the
+window names the shell itself (`$SHELL`, else the password database, else `/bin/sh`),
+through `/usr/bin/login -flp` on macOS like alacritty, since the server has no default.
+
+### Remote panes: one connection per window, parsed in the window
+
+Each window opens its own connection to the server, and all its panes share it: the
+server attaches one client to one window, and a window that crashes detaches all its
+panes at once when its socket closes. A reader thread per connection parses the output
+of every pane with the same `pty::OutputReader` as the local PTY thread, so the parse
+stays in the window (the server only relays bytes, see the design in
+`backlog/features/multiplexing/technical.md`). The answers that a window waits for
+(`Spawned`, `Foreground`, `Cwd`) are matched by their request number; a pane is
+registered by the reader thread as soon as its `Spawned` arrives, before any of its
+output. The current folder used by titles is read in the background and cached for
+250 ms, since titles are computed on every frame and a round trip from the UI thread
+could wait for a reader thread busy parsing; new panes and close requests ask the
+server and wait for its answer (500 ms at most).
 
 ## Images
 
@@ -460,7 +483,9 @@ PTY descriptor. Lookups happen on close requests, new panes and title refreshes,
 per frame. On macOS the current directory comes from
 `proc_pidinfo(PROC_PIDVNODEPATHINFO)` (`pvi_cdir`), which needs no shell integration
 either; the foreground program lookup returns nothing there, so closing never asks for
-confirmation.
+confirmation in a window that runs its programs itself. Panes of the multiplexing
+server ask it instead (`QueryCwd`, `QueryForeground`): it reads the foreground with
+`tcgetpgrp` on the PTY master, which works on macOS too.
 
 ### Translations in Fluent files
 

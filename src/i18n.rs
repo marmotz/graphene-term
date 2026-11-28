@@ -616,6 +616,8 @@ pub enum Msg {
     UpdateAvailable(String),
     OpenRelease,
     IgnoreVersion,
+    // Banner of a window that runs its programs itself.
+    LocalPrograms,
     // Command blocks.
     /// Summary of a folded block: its hidden output rows.
     LinesHidden(usize),
@@ -1172,6 +1174,7 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         }
         Msg::OpenRelease => "open-release",
         Msg::IgnoreVersion => "ignore-version",
+        Msg::LocalPrograms => "local-programs",
         Msg::LinesHidden(rows) => {
             args.set("rows", *rows);
             "lines-hidden"
@@ -1714,9 +1717,10 @@ mod tests {
             Msg::Config(_) => 118,
             Msg::MoreConfigErrors { .. } => 119,
             Msg::Choice(_) => 120,
+            Msg::LocalPrograms => 121,
         }
     }
-    const VARIANT_COUNT: usize = 121;
+    const VARIANT_COUNT: usize = 122;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -1941,6 +1945,7 @@ mod tests {
             Msg::UpdateAvailable("v0.2.0".into()),
             Msg::OpenRelease,
             Msg::IgnoreVersion,
+            Msg::LocalPrograms,
             Msg::LinesHidden(1),
             Msg::LinesHidden(42),
             Msg::SystemMonospace,

@@ -95,7 +95,7 @@ use crate::selection::{self, ClickTracker};
 use crate::session::{Placement, SESSION_VERSION, SessionSaver, WindowKind, WindowSnapshot};
 use crate::settings::{self, LoadErrors, SettingsTab};
 use crate::taskbar::Taskbar;
-use crate::terminal::{EventProxy, PaneId, Terminal, UserEvent};
+use crate::terminal::{EventProxy, Host, PaneId, Terminal, UserEvent};
 use crate::theme;
 use crate::update::checker::Checker;
 use crate::view::RowSource;
@@ -225,6 +225,8 @@ struct Session {
     proxy: EventLoopProxy<UserEvent>,
     /// Terminal settings new panes are spawned with.
     term_config: TermConfig,
+    /// Where the panes run their programs: the multiplexing server, or this process.
+    host: Host,
     renderer: Renderer,
     workspace: Workspace<Pane>,
     /// Mouse gesture in progress.
@@ -273,6 +275,9 @@ struct Session {
     window_title: String,
     /// Configuration error banner; `None` once dismissed or without error.
     config_banner: Option<Banner>,
+    /// Whether the banner saying that the programs stop with the window shows: the
+    /// panes run in this process, and the user did not close it.
+    local_banner: bool,
     /// Update banner: the newer release reported by the check thread.
     update: UpdateBanner,
     /// Tag the user just chose to ignore, forwarded to the update check thread.

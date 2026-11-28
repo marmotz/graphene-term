@@ -269,6 +269,12 @@ update-available = Graphene { $tag } is available
 open-release = Open release
 ignore-version = Ignore this version
 
+## Banner of a window that runs its programs itself
+
+# Shown when the multiplexing server cannot be reached: the programs of the window stop
+# when it closes, unlike the usual case where they keep running in the background.
+local-programs = Programs in this window will stop when it closes
+
 ## Desktop notifications
 
 command-finished = Command finished

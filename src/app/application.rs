@@ -265,7 +265,7 @@ impl App {
         let (gpu, first_pane) = gpu_alongside(window.clone(), display.clone(), || {
             self.spawn_workspace(&window, restored.as_ref())
         });
-        let (glyphs, workspace) = first_pane?;
+        let (glyphs, workspace, host) = first_pane?;
         let (gpu, surface) = gpu?;
         let scale = window.scale_factor() as f32;
         let mut renderer = Renderer::new(
@@ -298,6 +298,8 @@ impl App {
             window,
             proxy: self.proxy.clone(),
             term_config: self.config.term_config(),
+            local_banner: host.is_local(),
+            host,
             renderer,
             workspace,
             drag: None,
@@ -363,14 +365,16 @@ impl App {
         Ok(session)
     }
 
-    /// Loads the glyphs of the first window and spawns the shells of its workspace: the
-    /// tabs of `restored` when given and at least one of their shells starts, else a
-    /// single pane.
+    /// Loads the glyphs of the first window, connects to the multiplexing server and
+    /// spawns the shells of its workspace there (in this process when the server cannot
+    /// be reached): the tabs of `restored` when given and at least one of their shells
+    /// starts, else a single pane.
     fn spawn_workspace(
         &mut self,
         window: &Window,
         restored: Option<&WindowSnapshot>,
-    ) -> anyhow::Result<(Glyphs, Workspace<Pane>)> {
+    ) -> anyhow::Result<(Glyphs, Workspace<Pane>, Host)> {
+        let host = Host::connect();
         let scale = window.scale_factor() as f32;
         let mut glyphs = Glyphs::new(
             &font_options(&self.config.font),
@@ -380,11 +384,13 @@ impl App {
         perf::mark("glyphs ready");
 
         let mut size = window.inner_size();
-        // A single tab: no tab bar. A configuration error banner is already shown; the
-        // update banner only comes later, from the check thread.
-        let banner_height = match self.config_banner {
-            Some(_) => BannerLayout::height(glyphs.cell_size()),
-            None => 0.0,
+        // A single tab: no tab bar. A configuration error banner, or the one of programs
+        // that stop with the window, is already shown; the update banner only comes
+        // later, from the check thread.
+        let banner_height = if self.config_banner.is_some() || host.is_local() {
+            BannerLayout::height(glyphs.cell_size())
+        } else {
+            0.0
         };
         let ui = UiMetrics {
             line_height: glyphs.ui_line_height(UiFont::Chrome),
@@ -412,7 +418,7 @@ impl App {
             self.config.window.padding * scale,
         );
         let mut workspace = match restored {
-            Some(snapshot) => self.restore_workspace(snapshot, layout),
+            Some(snapshot) => self.restore_workspace(&host, snapshot, layout),
             None => Workspace::new(),
         };
         if workspace.tabs().is_empty() {
@@ -420,6 +426,7 @@ impl App {
             let program = self.first_program.take();
             let hold = program.as_ref().is_some_and(|program| program.hold);
             let terminal = Terminal::spawn(
+                &host,
                 EventProxy::new(self.proxy.clone(), id),
                 layout.window_size(),
                 self.config.term_config(),
@@ -435,13 +442,18 @@ impl App {
         workspace.set_progress_shown(self.config.window.progress);
         perf::mark("shell spawned");
 
-        Ok((glyphs, workspace))
+        Ok((glyphs, workspace, host))
     }
 
     /// The tabs of `snapshot`, each shell started in its saved directory (or its nearest
     /// parent still there) with `layout`, resized once the window lays them out. A shell
     /// that fails is logged and left out.
-    fn restore_workspace(&self, snapshot: &WindowSnapshot, layout: GridLayout) -> Workspace<Pane> {
+    fn restore_workspace(
+        &self,
+        host: &Host,
+        snapshot: &WindowSnapshot,
+        layout: GridLayout,
+    ) -> Workspace<Pane> {
         let home = std::env::var_os("HOME").map(PathBuf::from);
         let workspace = Workspace::restore(
             &snapshot.tabs,
@@ -450,6 +462,7 @@ impl App {
                 let cwd =
                     cwd.and_then(|cwd| crate::session::nearest_existing_dir(&cwd, home.clone()));
                 match Terminal::spawn(
+                    host,
                     EventProxy::new(self.proxy.clone(), id),
                     layout.window_size(),
                     self.config.term_config(),
@@ -619,6 +632,11 @@ impl ApplicationHandler<UserEvent> for App {
     }
 
     fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
+        // The window closes for good: its programs stop, as they would in it. A crash
+        // never gets here, and leaves them running in the server.
+        if let Some(session) = &self.session {
+            session.host.close_window();
+        }
         if let Some(session) = &self.session
             && !session.sized_by_grid
             && self.mode == WindowMode::Normal

@@ -143,7 +143,7 @@ impl TitleSource for Pane {
     }
 
     fn current_dir(&self) -> Option<PathBuf> {
-        self.terminal.current_dir()
+        self.terminal.title_dir()
     }
 
     fn shell_name(&self) -> Option<String> {

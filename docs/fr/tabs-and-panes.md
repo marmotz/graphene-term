@@ -163,7 +163,14 @@ raccourci, voir [Raccourcis clavier](keybindings.md#modifier-les-raccourcis)).
 Fermer un panneau, un onglet ou la fenêtre pendant qu'un programme autre que le shell
 y tourne (un éditeur, `ssh`, une compilation...) demande confirmation et nomme le
 programme. Quand seul le shell tourne, la fermeture est immédiate. Sous macOS, la
-fermeture ne demande jamais confirmation.
+fermeture ne demande confirmation que dans une fenêtre sans le bandeau ci-dessous ;
+dans une fenêtre qui l'affiche, elle ne demande jamais confirmation.
 
 Quand le shell d'un panneau se termine (`exit`, `Ctrl+D`), le panneau se ferme ; quand
 le dernier panneau de la fenêtre se ferme, Graphene quitte.
+
+Les programmes des panneaux tournent dans un processus Graphene d'arrière-plan, lancé
+avec la première fenêtre, plutôt que dans la fenêtre elle-même ; fermer la fenêtre les
+arrête toujours. Quand ce processus ne peut pas être lancé, la fenêtre fait tourner ses
+programmes elle-même et un bandeau en haut l'indique : *Les programmes de cette fenêtre
+s'arrêteront à sa fermeture*. Cliquez sur **×** pour le masquer.

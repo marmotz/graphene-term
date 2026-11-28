@@ -4,9 +4,14 @@ use super::*;
 
 impl Session {
     /// Banner shown at the top of the window: the configuration errors first, then the
-    /// update notice.
+    /// programs that stop with the window, then the update notice.
     pub(super) fn shown_banner(&self) -> Option<Shown> {
-        Shown::pick(self.config_banner.as_ref(), &self.update, self.lang)
+        Shown::pick(
+            self.config_banner.as_ref(),
+            self.local_banner,
+            &self.update,
+            self.lang,
+        )
     }
 
     /// Places `shown` in pixels.
@@ -38,6 +43,8 @@ impl Session {
         match (shown, hit) {
             // The configuration error banner has no action: any click dismisses it.
             (Shown::Config(_), _) => self.config_banner = None,
+            (Shown::Local(_), BannerHit::Action(_)) => self.local_banner = false,
+            (Shown::Local(_), BannerHit::Body) => {}
             (Shown::Update(_), BannerHit::Action(index)) => match self.update.press(index) {
                 Some(UpdateEffect::Open(url)) => opener::open(&url),
                 Some(UpdateEffect::Ignore(tag)) => self.ignored_tag = Some(tag),

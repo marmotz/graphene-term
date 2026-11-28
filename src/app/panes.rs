@@ -55,7 +55,9 @@ impl Session {
         font_offset: f32,
     ) -> impl FnOnce(PaneId) -> Option<Pane> + use<> {
         let (proxy, config) = (self.proxy.clone(), self.term_config.clone());
+        let host = self.host.clone();
         move |id| match Terminal::spawn(
+            &host,
             EventProxy::new(proxy, id),
             layout.window_size(),
             config,

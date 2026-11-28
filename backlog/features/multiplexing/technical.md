@@ -39,6 +39,14 @@ icône / notification ◄┘                    └─ journal d'octets par pane
 
 La boucle de lecture de `PtyLoop::read` ([src/pty.rs](../../../src/pty.rs)) est factorisée pour accepter n'importe quelle source d'octets : `Read` du PTY ou trames du socket.
 
+Réalisé ([src/mux/client.rs](../../../src/mux/client.rs), [src/terminal.rs](../../../src/terminal.rs)) :
+
+- L'état de lecture est `pty::OutputReader`, partagé par `PtyLoop` et le client. Il compte les octets lus (offset absolu, pour `Trim`).
+- Une connexion par fenêtre (`terminal::Host`, choisi une fois dans `spawn_workspace`), partagée par ses panes, avec un seul thread lecteur qui répartit les trames par pane.
+- Sans `-e`, la fenêtre nomme elle-même le shell de l'utilisateur (`$SHELL`, sinon la base des mots de passe, sinon `/bin/sh`, via `login` sous macOS) et envoie tout son environnement, sans `XDG_ACTIVATION_TOKEN` ni `DESKTOP_STARTUP_ID`.
+- Le répertoire courant des titres est lu en arrière-plan et gardé 250 ms ; les nouveaux panes et la fermeture attendent la réponse du serveur, 500 ms au plus.
+- En attendant #209, la fermeture de la fenêtre envoie `CloseWindow` : les programmes s'arrêtent comme avant. Un serveur plus ancien est utilisé tel quel en attendant la passation (#210).
+
 ## Serveur
 
 ### PTY
@@ -148,7 +156,7 @@ Si le serveur reste injoignable après 1 s (pas de répertoire runtime, socket r
 
 ## Conséquences vérifiées
 
-- **Démarrage** : un aller-retour sur le socket remplace `tty::new` dans `create_session` ([src/app/application.rs:290](../../../src/app/application.rs#L290)). Le premier lancement paie en plus le démarrage du serveur. Il faut le mesurer avec `perf::mark` ("shell spawned"), car le démarrage a été optimisé récemment (`5180b78`).
+- **Démarrage** : un aller-retour sur le socket remplace `tty::new` dans `create_session` ([src/app/application.rs:290](../../../src/app/application.rs#L290)). Le premier lancement paie en plus le démarrage du serveur. Il faut le mesurer avec `perf::mark` ("shell spawned"), car le démarrage a été optimisé récemment (`5180b78`). Mesuré (build release, Linux, sans fenêtre) : environ 7 ms pour la première fenêtre (démarrage du serveur, connexion, premier shell), environ 0,6 ms par fenêtre ou pane ensuite. `perf::mark` note aussi « multiplexing server connected » : 7 ms après « window created » au premier lancement, pendant la préparation du GPU qui reste l'étape la plus longue ; la première image n'est pas retardée.
 - **Les deux sites de `Terminal::spawn`** ([src/app/application.rs:290](../../../src/app/application.rs#L290), [src/app/panes.rs:50](../../../src/app/panes.rs#L50)) passent par le backend choisi à la connexion.
 - **Panes sans intégration shell** : il n'y a pas d'élagage par blocs, seulement le plafond de 64 Mio. Le rejeu redonne un historique plus long que `scrollback.lines`, que `Term` retaille de lui-même.
 - **Modes posés avant l'offset d'élagage** (titre, couleurs OSC 4, protocole clavier) : ils sont perdus au rejeu. Les shells intégrés reposent leurs modes à chaque invite, et `SIGWINCH` fait redessiner les applications plein écran.

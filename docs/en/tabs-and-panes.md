@@ -153,7 +153,13 @@ Actions without a default shortcut, such as **Equalise panes** and
 
 Closing a pane, a tab or the window while a program other than the shell is running in
 it (an editor, `ssh`, a build...) asks for confirmation and names the program. When
-only the shell is running, it closes at once. On macOS, closing never asks.
+only the shell is running, it closes at once. On macOS, closing asks only in a window
+without the banner below; in a window with it, closing never asks.
 
 When the shell of a pane exits (`exit`, `Ctrl+D`), the pane closes; when the last pane
 of the window closes, Graphene quits.
+
+The programs of the panes run in a background Graphene process, started with the first
+window, rather than in the window itself; closing the window still stops them. When
+that process cannot be started, the window runs its programs itself and a banner at the
+top says so: *Programs in this window will stop when it closes*. Click **×** to hide it.
