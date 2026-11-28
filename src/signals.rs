@@ -803,6 +803,22 @@ mod tests {
     }
 
     #[test]
+    fn vim_9_modify_other_keys_start_and_exit() {
+        // What Vim 9.2 writes at start and exit with TERM=xterm-256color, mixed with its
+        // other private modes: level 2 on, then reset with a left-out level.
+        let start = b"\x1b[?1006;1000h\x1b[?1049h\x1b[22;0;0t\x1b[>4;2m\x1b[?1h\x1b=\x1b[?2004h";
+        let exit = b"\x1b[?2004l\x1b[>4;m\x1b[23;2t\x1b[?1l\x1b>\x1b[?1049l\x1b[23;0;0t\x1b[>4;m";
+        assert_eq!(
+            events(&[start, exit]),
+            [
+                Seen::ModifyOtherKeys(2),
+                Seen::ModifyOtherKeys(0),
+                Seen::ModifyOtherKeys(0)
+            ]
+        );
+    }
+
+    #[test]
     fn modify_other_keys_query() {
         assert_eq!(events(&[b"\x1b[?4m"]), [Seen::ModifyOtherKeysQuery]);
     }

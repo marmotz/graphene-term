@@ -349,6 +349,9 @@ aside: the trait has dozens of methods to forward, for two sequences.
   value, or more parameters, leaves the level unchanged.
 - As in xterm, the level is global to the terminal, not per screen; a full reset
   (`ESC c`) sets it back to 0.
+- Checked against Vim 9.2 (`TERM=xterm-256color`): it writes `CSI > 4 ; 2 m` at start
+  and `CSI > 4 ; m` at exit; the test `vim_9_modify_other_keys_start_and_exit` replays
+  those bytes.
 
 ### Input editor: shell bindings for private sequences
 
