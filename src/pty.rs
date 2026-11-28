@@ -255,7 +255,24 @@ pub struct OutputReader {
     received: u64,
     /// The last byte parsed was `ESC`: a `\` first in the next bytes ends a sequence.
     after_esc: bool,
+    /// Kitty images rewritten in line since the last [`take_patches`](Self::take_patches).
+    patches: Vec<OutputPatch>,
 }
+
+/// A kitty image sequence of the output sent by temporary file or shared memory, and
+/// its in-line form: the journal of the pane on the multiplexing server replaces
+/// `start..end` (absolute offsets) with `bytes`, since the source is gone when it is
+/// replayed. The bytes after it move by the change in length, and so does the count
+/// of the reader.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OutputPatch {
+    pub start: u64,
+    pub end: u64,
+    pub bytes: Vec<u8>,
+}
+
+/// Bytes of a kitty sequence around its payload: `ESC _ G` and `ESC \`.
+const KITTY_FRAME: usize = 5;
 
 impl OutputReader {
     /// A reader for the block signals of `token`, storing the images in `images`. The
@@ -271,6 +288,7 @@ impl OutputReader {
             graphics,
             received: 0,
             after_esc: false,
+            patches: Vec::new(),
         }
     }
 
@@ -279,6 +297,18 @@ impl OutputReader {
     pub fn with_modify_other_keys(mut self, level: ModifyOtherKeys) -> Self {
         self.keyboard.modify_other_keys = level;
         self
+    }
+
+    /// Whether the kitty images sent by temporary file or shared memory are rewritten in
+    /// line, as [`OutputPatch`]es: on for a pane of the multiplexing server, off while
+    /// its journal is replayed (the journal already holds what it can of them).
+    pub fn set_inline_images(&mut self, inline: bool) {
+        self.graphics.set_inline_media(inline);
+    }
+
+    /// The images rewritten in line since the last call, in stream order.
+    pub fn take_patches(&mut self) -> Vec<OutputPatch> {
+        std::mem::take(&mut self.patches)
     }
 
     /// Takes the next byte for the one at the absolute offset `offset`: the output is
@@ -329,6 +359,18 @@ impl OutputReader {
                 piece,
                 now,
             );
+            // A kitty sequence ends with its piece.
+            if let Some(inline) = self.graphics.take_inline() {
+                let end = self.received;
+                let start = end.saturating_sub((inline.replaced + KITTY_FRAME) as u64);
+                let mut bytes = Vec::with_capacity(inline.payload.len() + KITTY_FRAME);
+                bytes.extend_from_slice(b"\x1b_G");
+                bytes.extend_from_slice(&inline.payload);
+                bytes.extend_from_slice(b"\x1b\\");
+                self.received = start + bytes.len() as u64;
+                timeline.set_offset(self.received);
+                self.patches.push(OutputPatch { start, end, bytes });
+            }
         }
         if let Some(&last) = bytes.last() {
             self.after_esc = last == 0x1b;
@@ -684,6 +726,90 @@ mod tests {
         assert!(screen(&term).starts_with("hello"));
         assert!(!reader.shows(0));
         assert_eq!(reader.sync_deadline(), None);
+    }
+
+    /// A kitty image sent by temporary file, between `ab` and `cd`, the sequence it
+    /// should become in line, and where it starts.
+    fn stream_with_a_temp_image(name: &str) -> (Vec<u8>, Vec<u8>) {
+        use base64::Engine as _;
+        let pixels = [9u8; 4];
+        let (_, data) = crate::graphics::testing::temp_image_file(name, &pixels);
+        let stream = format!("ab\x1b_Ga=T,f=32,s=1,v=1,i=5,t=t;{data}\x1b\\cd");
+        let inline = format!(
+            "\x1b_Ga=T,f=32,s=1,v=1,i=5,t=d;{}\x1b\\",
+            base64::engine::general_purpose::STANDARD.encode(pixels)
+        );
+        (stream.into_bytes(), inline.into_bytes())
+    }
+
+    fn reader_with_inline_images() -> (OutputReader, Arc<Mutex<ImageStore>>) {
+        let images = Arc::new(Mutex::new(ImageStore::new()));
+        let size = WindowSize {
+            num_lines: 5,
+            num_cols: 20,
+            cell_width: 8,
+            cell_height: 16,
+        };
+        let mut reader = OutputReader::new(TOKEN, images.clone(), size);
+        reader.set_inline_images(true);
+        (reader, images)
+    }
+
+    #[test]
+    fn a_temp_file_image_gives_a_patch_and_shifts_the_count_after_it() {
+        for split in [1, 5, 40, usize::MAX] {
+            let (stream, inline) = stream_with_a_temp_image(&format!("patch-{split}"));
+            let (mut reader, images) = reader_with_inline_images();
+            let mut term = term();
+            let mut timeline = Timeline::new(100);
+            for read in stream.chunks(split.min(stream.len())) {
+                reader.parse(&mut term, &mut timeline, read, Instant::now());
+            }
+            assert!(images.lock().unwrap().get(5).is_some(), "split {split}");
+            let patches = reader.take_patches();
+            assert_eq!(
+                patches,
+                [OutputPatch {
+                    start: 2,
+                    end: stream.len() as u64 - 2,
+                    bytes: inline.clone(),
+                }],
+                "split {split}"
+            );
+            assert!(reader.take_patches().is_empty());
+            // The count is the one of the stream patched.
+            assert_eq!(reader.received(), 2 + inline.len() as u64 + 2);
+
+            let mut journal = crate::mux::journal::Journal::new();
+            journal.append(&stream);
+            let patch = &patches[0];
+            journal.patch(patch.start, patch.end, &patch.bytes).unwrap();
+            assert_eq!(journal.end(), reader.received());
+            assert_eq!(&journal.replay().bytes[..2], b"ab");
+            assert_eq!(&journal.replay().bytes[2..2 + inline.len()], &inline[..]);
+        }
+    }
+
+    #[test]
+    fn a_reader_keeps_the_images_as_sent_unless_asked() {
+        let (stream, _) = stream_with_a_temp_image("unpatched");
+        let images = Arc::new(Mutex::new(ImageStore::new()));
+        let size = WindowSize {
+            num_lines: 5,
+            num_cols: 20,
+            cell_width: 8,
+            cell_height: 16,
+        };
+        let mut reader = OutputReader::new(TOKEN, images.clone(), size);
+        reader.parse(
+            &mut term(),
+            &mut Timeline::new(100),
+            &stream,
+            Instant::now(),
+        );
+        assert!(images.lock().unwrap().get(5).is_some());
+        assert!(reader.take_patches().is_empty());
+        assert_eq!(reader.received(), stream.len() as u64);
     }
 
     #[test]

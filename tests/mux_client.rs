@@ -232,3 +232,85 @@ fn a_window_taken_back_shows_what_its_program_printed_and_goes_on() {
     assert!(eventually(|| taken.screen().contains("again-2")));
     taken.close_window();
 }
+
+/// A temporary file of the kitty graphics protocol holding one RGBA pixel, and the
+/// command that shows it as image `id`, as `printf` prints it.
+fn temp_image(root: &Root, id: u32) -> (PathBuf, String) {
+    use base64::Engine as _;
+    let path = root.0.join(format!("img-tty-graphics-protocol-{id}"));
+    std::fs::write(&path, [1u8, 2, 3, 255]).unwrap();
+    let name = base64::engine::general_purpose::STANDARD.encode(path.to_str().unwrap());
+    let command = format!("\\033_Ga=T,f=32,s=1,v=1,i={id},q=2,t=t;{name}\\033\\\\");
+    (path, command)
+}
+
+/// Takes back the most recently detached window of `root`.
+fn reattach(root: &Root) -> RemoteShell {
+    let dir = root.dir();
+    let launcher = root.launcher();
+    let mut taken = None;
+    assert!(eventually(|| {
+        taken = RemoteShell::reattach(&dir, &launcher).ok();
+        taken.is_some()
+    }));
+    taken.unwrap()
+}
+
+#[test]
+fn an_image_sent_by_temp_file_comes_back_when_the_window_is_taken_back() {
+    let root = Root::new();
+    let (path, image) = temp_image(&root, 7);
+    let shell = root.start(&[
+        "sh",
+        "-c",
+        &format!("printf '{image}'; echo shown; exec sleep 30"),
+    ]);
+    assert!(eventually(
+        || shell.has_image(7) && shell.screen().contains("shown")
+    ));
+    // Read and deleted by the window, as the protocol requires.
+    assert!(!path.exists());
+    shell.detach();
+
+    // The journal holds the image in line: it comes back, twice.
+    for _ in 0..2 {
+        let taken = reattach(&root);
+        assert!(
+            eventually(|| taken.screen().contains("shown")),
+            "{}",
+            taken.screen()
+        );
+        assert!(taken.has_image(7));
+        taken.detach();
+    }
+    reattach(&root).close_window();
+}
+
+#[test]
+fn an_image_sent_while_detached_is_lost_once_its_source_is_gone() {
+    let root = Root::new();
+    let trigger = root.0.join("trigger");
+    let (path, image) = temp_image(&root, 9);
+    let shell = root.start(&[
+        "sh",
+        "-c",
+        &format!(
+            "while [ ! -e {} ]; do sleep 0.02; done; printf '{image}'; echo sent; exec sleep 30",
+            trigger.display()
+        ),
+    ]);
+    shell.detach();
+    std::fs::write(&trigger, b"").unwrap();
+    // No window reads it: its program (or the system) removes it meanwhile.
+    std::thread::sleep(Duration::from_millis(300));
+    std::fs::remove_file(&path).unwrap();
+
+    let taken = reattach(&root);
+    assert!(
+        eventually(|| taken.screen().contains("sent")),
+        "{}",
+        taken.screen()
+    );
+    assert!(!taken.has_image(9));
+    taken.close_window();
+}

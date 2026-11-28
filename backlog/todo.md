@@ -43,7 +43,7 @@ _terminé — voir [technical.md](features/kitty-keyboard-protocol/technical.md)
 
 ## Multiplexage ·  [overview](features/multiplexing/overview.md)
 
-_tâches créées — voir [technical.md](features/multiplexing/technical.md)_ — 9/10 tasks done
+_terminé — voir [technical.md](features/multiplexing/technical.md)_ — 10/10 tasks done
 
 | Done | Issue                                                       | Title                                                                  | Blocked by |
 |------|-------------------------------------------------------------|------------------------------------------------------------------------|------------|
@@ -56,7 +56,7 @@ _tâches créées — voir [technical.md](features/multiplexing/technical.md)_ �
 | [x]  | [#210](https://github.com/marmotz/graphene-term/issues/210) | Multiplexage : passation du serveur au nouveau binaire                 | #206, #207 |
 | [x]  | [#211](https://github.com/marmotz/graphene-term/issues/211) | Multiplexage : icône et notification sous Linux                        | #206       |
 | [x]  | [#213](https://github.com/marmotz/graphene-term/issues/213) | Multiplexage : icône de barre de menus sous macOS                      | #206       |
-| [ ]  | [#215](https://github.com/marmotz/graphene-term/issues/215) | Multiplexage : images kitty par fichier temporaire ou mémoire partagée | #205, #208 |
+| [x]  | [#215](https://github.com/marmotz/graphene-term/issues/215) | Multiplexage : images kitty par fichier temporaire ou mémoire partagée | #205, #208 |
 
 ## Activation du quick terminal ·  [overview](features/quick-terminal-toggle/overview.md)
 

@@ -54,9 +54,21 @@ pub struct StoreHandler {
     kitty: kitty::Kitty,
     /// Replies to write to the PTY, in order.
     replies: Vec<u8>,
+    /// The last kitty sequence handled, rewritten in line (see [`Inline`]).
+    inline: Option<Inline>,
     /// Pixel size of a cell, to size the sixel images in cells.
     cell_width: u32,
     cell_height: u32,
+}
+
+/// A kitty sequence sent by temporary file or shared memory, rewritten in line (see
+/// [`StoreHandler::set_inline_media`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Inline {
+    /// Length of the payload replaced, without the leading `G`.
+    pub replaced: usize,
+    /// The in-line payload, without the leading `G`.
+    pub payload: Vec<u8>,
 }
 
 /// Placement id of every sixel image: each sixel is its own image with one placement.
@@ -68,6 +80,7 @@ impl StoreHandler {
             store,
             kitty: kitty::Kitty::new(),
             replies: Vec::new(),
+            inline: None,
             cell_width: DEFAULT_CELL.0,
             cell_height: DEFAULT_CELL.1,
         }
@@ -123,6 +136,17 @@ impl StoreHandler {
         place(term, id, SIXEL_PLACEMENT, cols, rows, CursorMove::Below);
     }
 
+    /// Whether the kitty images sent by temporary file or shared memory are rewritten in
+    /// line, for [`take_inline`](Self::take_inline).
+    pub fn set_inline_media(&mut self, inline: bool) {
+        self.kitty.set_inline_media(inline);
+    }
+
+    /// The last kitty sequence handled, when it was rewritten in line.
+    pub fn take_inline(&mut self) -> Option<Inline> {
+        self.inline.take()
+    }
+
     /// The replies to write to the PTY since the last call, `None` when there is none.
     pub fn take_replies(&mut self) -> Option<Vec<u8>> {
         (!self.replies.is_empty()).then(|| std::mem::take(&mut self.replies))
@@ -161,6 +185,10 @@ impl Handler for StoreHandler {
                 if let Some(reply) = self.kitty.handle(term, &mut store, &payload) {
                     self.replies.extend_from_slice(&reply);
                 }
+                self.inline = self.kitty.take_inline().map(|inline| Inline {
+                    replaced: payload.len(),
+                    payload: inline,
+                });
             }
             Image::Sixel(body) => self.sixel(term, &body),
         }
@@ -170,6 +198,26 @@ impl Handler for StoreHandler {
     fn reset<L: EventListener>(&mut self, _term: &mut Term<L>) {
         lock(&self.store).clear();
         self.kitty.reset();
+    }
+}
+
+/// Helpers for the tests of the images sent by file.
+#[cfg(test)]
+pub mod testing {
+    use std::path::PathBuf;
+
+    use base64::Engine as _;
+
+    /// A temporary file of the kitty graphics protocol (`t=t`) holding `bytes`, unique
+    /// to this process and `name`, and its path in base64, the data of the command.
+    pub fn temp_image_file(name: &str, bytes: &[u8]) -> (PathBuf, String) {
+        let path = std::env::temp_dir().join(format!(
+            "graphene-{}-tty-graphics-protocol-{name}",
+            std::process::id()
+        ));
+        std::fs::write(&path, bytes).unwrap();
+        let data = base64::engine::general_purpose::STANDARD.encode(path.to_str().unwrap());
+        (path, data)
     }
 }
 

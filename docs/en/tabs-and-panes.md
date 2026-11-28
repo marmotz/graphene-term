@@ -177,7 +177,9 @@ them too, since it starts over.
 If the window crashes, or was closed keeping its programs, they keep running. The next
 launch of Graphene opens it again as it was: its size, tabs, panes, tab names and folded blocks, and in each pane
 its screen, scrollback and command blocks, with its program still running. Full-screen
-programs (an editor, `htop`) draw their screen again. Each window that crashed opens in
+programs (an editor, `htop`) draw their screen again. Images come back too, those shown
+from a temporary file or shared memory (`icat`) included; one printed while no window
+was open comes back only if its file is still there. Each window that crashed opens in
 a window of its own, and a pane whose program ended meanwhile is left out. Kept programs
 live as long as your desktop session. The saved
 session (`window.restore_session`) is then not restored. A launch with `-e` always opens

@@ -101,6 +101,12 @@ Réalisé ([src/mux/client.rs](../../../src/mux/client.rs), [src/terminal.rs](..
   - Le serveur n'envoie `SIGWINCH` lui-même que si la taille ne change pas : sinon le noyau l'envoie déjà.
   - Mesuré ([benches/render.rs](../../../benches/render.rs), `replay`, build release) : 64 Mio sans intégration shell (le cas du plafond) en 0,96 s ; 64 Mio de commandes avec blocs en 5 s, borné par la timeline des blocs (`parse/timeline` à 20 Mio/s). Ce second cas reste rare : l'élagage garde le journal d'un pane à blocs autour de son historique.
 - **Images kitty `t=t` et `t=s`** (fichier temporaire, mémoire partagée), qu'utilise `icat` en local : la source a disparu au moment du rejeu. Quand la fenêtre parse une telle transmission, elle envoie `Patch { pane, range, bytes }` pour que le serveur remplace la séquence dans le journal par son équivalent `t=d` (données en ligne). Une image transmise pendant que la fenêtre est détachée reste perdue au rejeu.
+  - Réalisé ([src/graphics/kitty/mod.rs](../../../src/graphics/kitty/mod.rs), [src/pty.rs](../../../src/pty.rs), [src/mux/client.rs](../../../src/mux/client.rs)) :
+    - Le `Kitty` d'un pane distant charge la transmission (`a=t`, `a=T`, `a=f`) et exécute directement sa forme en ligne : les clés de contrôle sans `t`, `S` ni `O`, puis `t=d` et les données en base64. L'image affichée est donc exactement celle que le rejeu redonnera.
+    - Une séquence kitty finit toujours son morceau (`OutputReader` coupe après chaque `ESC \`) : sa plage est `received - (longueur + 5)..received`. Le lecteur enregistre un `OutputPatch` et avance son compteur jusqu'à la fin de la séquence en ligne. Le thread lecteur envoie les `Patch` après les réponses et avant le `Trim`, dont l'offset les compte déjà.
+    - Une plage déjà oubliée, en tout ou en partie (le plafond a coupé entre-temps), décale quand même les octets qui suivent côté serveur, pour que les offsets restent alignés.
+    - Au-delà de 16 Mio de base64, l'image est affichée mais pas gardée, pour ne pas vider le journal.
+    - Écart : le rejeu réécrit lui aussi une image transmise pendant que la fenêtre était détachée, si sa source existe encore au rattachement. Elle n'est perdue que si sa source a disparu entre-temps.
 
 ## Fermeture
 

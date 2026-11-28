@@ -396,7 +396,7 @@ impl Terminal {
                 let output = PaneOutput {
                     term: term.clone(),
                     timeline: timeline.clone(),
-                    reader: OutputReader::new(&token, images.clone(), size)
+                    reader: remote_reader(&token, &images, size)
                         .with_modify_other_keys(modify_other_keys.clone()),
                     listener: proxy.clone(),
                     gate: proxy.replay.clone(),
@@ -456,7 +456,7 @@ impl Terminal {
             PaneOutput {
                 term: term.clone(),
                 timeline: timeline.clone(),
-                reader: OutputReader::new(&saved.token, images.clone(), size)
+                reader: remote_reader(&saved.token, &images, size)
                     .with_modify_other_keys(modify_other_keys.clone()),
                 listener: proxy.clone(),
                 gate: proxy.replay.clone(),
@@ -728,6 +728,14 @@ fn remote_env(
 /// `/`, never where Graphene was launched.
 fn remote_cwd(cwd: Option<PathBuf>, current: Option<PathBuf>) -> Option<PathBuf> {
     cwd.or(current)
+}
+
+/// The output reader of a remote pane: it rewrites in line the kitty images sent by
+/// temporary file or shared memory, for the journal of the server.
+fn remote_reader(token: &str, images: &Arc<Mutex<ImageStore>>, size: WindowSize) -> OutputReader {
+    let mut reader = OutputReader::new(token, images.clone(), size);
+    reader.set_inline_images(true);
+    reader
 }
 
 /// A new session token: 32 random hex characters, so a signal printed by a program (a

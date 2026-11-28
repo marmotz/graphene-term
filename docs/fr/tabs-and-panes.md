@@ -189,7 +189,10 @@ Si la fenêtre plante, ou a été fermée en gardant ses programmes, ils continu
 tourner. Le lancement suivant de Graphene la rouvre telle qu'elle était : sa taille, ses onglets, ses panneaux, les noms
 des onglets et les blocs repliés, et dans chaque panneau son écran, son historique et
 ses blocs de commande, avec son programme toujours en cours. Les programmes plein écran
-(un éditeur, `htop`) redessinent leur écran. Chaque fenêtre qui a planté s'ouvre dans sa
+(un éditeur, `htop`) redessinent leur écran. Les images reviennent aussi, y compris
+celles affichées depuis un fichier temporaire ou une mémoire partagée (`icat`) ; une
+image affichée pendant qu'aucune fenêtre n'était ouverte ne revient que si son fichier
+existe encore. Chaque fenêtre qui a planté s'ouvre dans sa
 propre fenêtre, et un panneau dont le programme s'est terminé entre-temps est retiré.
 Les programmes gardés vivent aussi longtemps que votre session de bureau.
 La session sauvegardée (`window.restore_session`) n'est alors pas restaurée. Un

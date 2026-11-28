@@ -8,6 +8,30 @@ pub(super) const FORBIDDEN_DIRS: [&str; 3] = ["/proc", "/sys", "/dev"];
 /// Part a temporary file medium (`t=t`) must have in its path, as the protocol requires.
 pub(super) const TEMP_MARKER: &str = "tty-graphics-protocol";
 
+/// Largest base64 data of an image rewritten in line (see [`inline_payload`]): beyond,
+/// the journal of the pane would lose too much of what comes before it.
+pub(super) const MAX_INLINE: usize = 16 << 20;
+
+/// `payload` sent in line: its control keys without the medium and the range read
+/// (`t`, `S`, `O`), then `t=d` and the base64 data `encoded`.
+pub(super) fn inline_payload(payload: &[u8], encoded: &[u8]) -> Vec<u8> {
+    let control = payload
+        .split(|&byte| byte == b';')
+        .next()
+        .unwrap_or_default();
+    let mut inline = Vec::with_capacity(control.len() + encoded.len() + 4);
+    for pair in control.split(|&byte| byte == b',') {
+        if pair.is_empty() || matches!(pair, [b't' | b'S' | b'O', b'=', ..]) {
+            continue;
+        }
+        inline.extend_from_slice(pair);
+        inline.push(b',');
+    }
+    inline.extend_from_slice(b"t=d;");
+    inline.extend_from_slice(encoded);
+    inline
+}
+
 /// The bytes of the image a command transmits: its base64 `data` decoded, or the file or
 /// shared memory it names read.
 pub fn load(command: &Command, data: &[u8]) -> Result<Vec<u8>, Error> {

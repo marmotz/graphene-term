@@ -1124,9 +1124,11 @@ sends to a window that attaches. Offsets are absolute since the creation of the 
   excess and up to the first `\n` after it (the excess alone when no `\n` follows),
   and is marked `truncated`, so the replay resets the terminal first. A later trim
   clears the mark, since the window trims at a clean block start.
-- `patch(start, end, bytes)` (from `Patch`) replaces a range still in the journal; the
+- `patch(start, end, bytes)` (from `Patch`) replaces a range of the journal; the
   bytes after it move by the change in length, and the window shifts its own byte
-  count by the same amount. A range partly forgotten or past the end is refused.
+  count by the same amount. A range already forgotten, in whole or in part, still moves
+  the bytes after it (what is left of it is forgotten too), so both sides keep naming
+  the same bytes; a range past the end is refused.
 - `read_from(offset)` / `replay()` return a `JournalSlice` (`from_offset`, `truncated`,
   bytes) for `Replay`.
 
@@ -1296,6 +1298,18 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
   of the oldest block left waits in `take_trim`; the reader thread sends it as `Trim`
   after the `Output` that caused it. Replaying the journal from there gives back exactly
   the blocks kept.
+- **Images sent by file** (`t=t` temporary file, `t=s` shared memory, what `icat` uses
+  on a local terminal): their source is deleted once read, so the journal would replay
+  a sequence that names nothing. The `OutputReader` of a remote pane
+  (`set_inline_images`) has `kitty::Kitty` load such a transmission (`a=t`, `a=T`,
+  `a=f`) and run its in-line form (`t=d`, the control keys without `t`, `S`, `O`, the
+  data in base64); `StoreHandler::take_inline` hands that form over with the length of
+  the payload replaced. A kitty sequence ends its piece, so its range is
+  `received - (len + 5)..received`: the reader records an `OutputPatch` and moves its
+  count to the end of the in-line sequence. The reader thread sends the patches as
+  `Patch`, after the replies and before the `Trim`, whose offset counts them. Data over
+  `MAX_INLINE` (16 MiB of base64) is shown but not kept. A replay rewrites the same way
+  an image sent while no window was attached, when its source is still there.
 
 ### Detached windows
 

@@ -37,7 +37,7 @@ use super::protocol::{
     ServerMessage, ServerPaneId, Spawn, WindowId, read_frame, write_frame,
 };
 use super::server::{HANDOFF_FORMAT, socket_path};
-use crate::pty::OutputReader;
+use crate::pty::{OutputPatch, OutputReader};
 use crate::timeline::Timeline;
 
 /// How long a window waits for a server it started to listen.
@@ -335,6 +335,18 @@ impl ReplayGate {
     }
 }
 
+/// What the window sends back to the server once a pane's output is parsed.
+#[derive(Debug, Default)]
+struct Parsed {
+    /// The kitty graphics replies, for the program.
+    replies: Vec<u8>,
+    /// The images rewritten in line, for the journal: sent before `trim`, whose offset
+    /// counts them.
+    patches: Vec<OutputPatch>,
+    /// Where to trim the journal at, when blocks were evicted.
+    trim: Option<u64>,
+}
+
 /// What a pane of a remote terminal parses its output into.
 pub struct PaneOutput<L: EventListener> {
     pub term: Arc<FairMutex<Term<L>>>,
@@ -352,11 +364,9 @@ pub struct PaneOutput<L: EventListener> {
 
 impl<L: EventListener> PaneOutput<L> {
     /// Parses `bytes`, holding the lock of `term` for at most [`MAX_LOCKED_READ`]
-    /// bytes at once. Returns the kitty graphics replies to send back, and the offset
-    /// to trim the journal at when blocks were evicted.
-    fn parse(&mut self, bytes: &[u8]) -> (Vec<u8>, Option<u64>) {
-        let mut replies = Vec::new();
-        let mut trim = None;
+    /// bytes at once.
+    fn parse(&mut self, bytes: &[u8]) -> Parsed {
+        let mut parsed = Parsed::default();
         for chunk in bytes.chunks(MAX_LOCKED_READ) {
             let mut term = self.term.lock();
             // Lock order: `Term`, then `Timeline`.
@@ -365,14 +375,15 @@ impl<L: EventListener> PaneOutput<L> {
                 .reader
                 .parse(&mut term, &mut timeline, chunk, Instant::now())
             {
-                replies.extend(reply);
+                parsed.replies.extend(reply);
             }
-            trim = timeline.take_trim().or(trim);
+            parsed.trim = timeline.take_trim().or(parsed.trim);
         }
+        parsed.patches = self.reader.take_patches();
         if self.reader.shows(bytes.len()) {
             self.listener.send_event(Event::Wakeup);
         }
-        (replies, trim)
+        parsed
     }
 
     /// Parses the journal `bytes`, which starts at the absolute offset `from_offset`,
@@ -380,8 +391,10 @@ impl<L: EventListener> PaneOutput<L> {
     /// journal was cut (`truncated`). The events whose effects already happened are
     /// dropped (see [`ReplayGate`]), and so are the answers to the program and the
     /// notices (the commands replayed ended long ago). The saved folds are applied.
-    /// Returns the offset to trim the journal at when blocks were evicted.
-    pub fn replay(&mut self, from_offset: u64, truncated: bool, bytes: &[u8]) -> Option<u64> {
+    /// An image sent by file while no window was attached is rewritten in line if its
+    /// source is still there. Returns what to send back: no replies, the program does
+    /// not wait for them any more.
+    fn replay(&mut self, from_offset: u64, truncated: bool, bytes: &[u8]) -> Parsed {
         self.gate.begin();
         let now = Instant::now();
         {
@@ -393,13 +406,14 @@ impl<L: EventListener> PaneOutput<L> {
             self.reader.seek(from_offset);
             timeline.start_at(from_offset);
         }
-        let mut trim = None;
+        let mut parsed = Parsed::default();
         for chunk in bytes.chunks(MAX_LOCKED_READ) {
             let mut term = self.term.lock();
             let mut timeline = lock(&self.timeline);
             let _ = self.reader.parse(&mut term, &mut timeline, chunk, now);
-            trim = timeline.take_trim().or(trim);
+            parsed.trim = timeline.take_trim().or(parsed.trim);
         }
+        parsed.patches = self.reader.take_patches();
         {
             let _term = self.term.lock();
             let mut timeline = lock(&self.timeline);
@@ -410,7 +424,7 @@ impl<L: EventListener> PaneOutput<L> {
             self.listener.send_event(title);
         }
         self.listener.send_event(Event::Wakeup);
-        trim
+        parsed
     }
 
     /// Ends a synchronized update that timed out.
@@ -808,22 +822,36 @@ impl<L: EventListener + Clone> Inner<L> {
         self.disconnected();
     }
 
+    /// Sends back what parsing the output of `pane` gave: the replies to the program,
+    /// then the images rewritten in line, then the trim, whose offset counts them.
+    fn send_parsed(&self, pane: ServerPaneId, parsed: Parsed) {
+        if !parsed.replies.is_empty() {
+            self.send(&ClientMessage::Input {
+                pane,
+                bytes: parsed.replies,
+            });
+        }
+        for OutputPatch { start, end, bytes } in parsed.patches {
+            self.send(&ClientMessage::Patch {
+                pane,
+                start,
+                end,
+                bytes,
+            });
+        }
+        if let Some(offset) = parsed.trim {
+            self.send(&ClientMessage::Trim { pane, offset });
+        }
+    }
+
     fn handle(&self, message: ServerMessage) {
         match message {
             ServerMessage::Output { pane, bytes } => {
                 let Some(output) = self.pane(pane) else {
                     return;
                 };
-                let (replies, trim) = lock(&output).parse(&bytes);
-                if !replies.is_empty() {
-                    self.send(&ClientMessage::Input {
-                        pane,
-                        bytes: replies,
-                    });
-                }
-                if let Some(offset) = trim {
-                    self.send(&ClientMessage::Trim { pane, offset });
-                }
+                let parsed = lock(&output).parse(&bytes);
+                self.send_parsed(pane, parsed);
             }
             ServerMessage::Replay {
                 pane,
@@ -835,15 +863,13 @@ impl<L: EventListener + Clone> Inner<L> {
                     return;
                 };
                 let mut output = lock(&output);
-                let trim = output.replay(from_offset, truncated, &bytes);
+                let parsed = output.replay(from_offset, truncated, &bytes);
                 // The real size, and a `SIGWINCH` from the server: full-screen programs
                 // draw their screen again.
                 let size = pty_size(output.size);
                 drop(output);
                 self.send(&ClientMessage::Resize { pane, size });
-                if let Some(offset) = trim {
-                    self.send(&ClientMessage::Trim { pane, offset });
-                }
+                self.send_parsed(pane, parsed);
             }
             message @ (ServerMessage::Windows { .. }
             | ServerMessage::WindowCreated { .. }
@@ -1129,6 +1155,7 @@ mod tests {
     use alacritty_terminal::term::test::TermSize;
 
     use crate::graphics::ImageStore;
+    use crate::mux::journal::Journal;
     use crate::timeline::testing::{TOKEN, end, prompt, start, texts};
 
     /// Keeps the events of a pane, through its replay gate.
@@ -1224,14 +1251,14 @@ mod tests {
     fn a_replayed_journal_shows_the_same_without_answering_the_program_again() {
         let stream = session();
         let (mut live, live_events) = pane(100);
-        let (replies, _) = live.parse(stream.as_bytes());
+        let replies = live.parse(stream.as_bytes()).replies;
         // The program got its answers the first time.
         assert!(!replies.is_empty(), "kitty reply");
         assert!(lock(&live_events).iter().any(|e| e.starts_with("PtyWrite")));
         assert!(lock(&live_events).iter().any(|e| e.starts_with("Bell")));
 
         let (mut replayed, recorded, images) = pane_with_images(100);
-        assert_eq!(replayed.replay(0, false, stream.as_bytes()), None);
+        assert_eq!(replayed.replay(0, false, stream.as_bytes()).trim, None);
         assert_eq!(shown(&replayed), shown(&live));
         assert_eq!(shown(&replayed)[0], "[ls]");
         assert!(lock(&images).get(5).is_some());
@@ -1252,6 +1279,78 @@ mod tests {
     }
 
     #[test]
+    fn an_image_sent_by_temp_file_comes_back_in_a_replay_once_patched() {
+        let pixels = [4u8; 4];
+        let (path, data) = crate::graphics::testing::temp_image_file("replay", &pixels);
+        let stream = format!(
+            "{p}$ icat\r\n{}\x1b_Ga=T,f=32,s=1,v=1,i=7,t=t;{data}\x1b\\\r\n{}{p}$ ",
+            start("icat"),
+            end(0),
+            p = prompt(),
+        );
+        let (mut live, _, live_images) = pane_with_images(100);
+        live.reader.set_inline_images(true);
+        let parsed = live.parse(stream.as_bytes());
+        assert!(lock(&live_images).get(7).is_some());
+        assert!(!path.exists(), "the source is gone");
+        assert_eq!(parsed.patches.len(), 1);
+
+        // What the server keeps: the journal as received, then patched.
+        let mut journal = Journal::new();
+        journal.append(stream.as_bytes());
+        let unpatched = journal.replay();
+        for patch in &parsed.patches {
+            journal.patch(patch.start, patch.end, &patch.bytes).unwrap();
+        }
+        assert_eq!(journal.end(), live.reader.received());
+
+        let replayed_journal = journal.replay();
+        let (mut replayed, _, images) = pane_with_images(100);
+        replayed.reader.set_inline_images(true);
+        let parsed = replayed.replay(0, false, &replayed_journal.bytes);
+        assert_eq!(lock(&images).get(7).unwrap().frames[0].rgba, pixels);
+        assert_eq!(shown(&replayed), shown(&live));
+        assert_eq!(replayed.reader.received(), live.reader.received());
+        // In line already: nothing left to rewrite.
+        assert!(parsed.patches.is_empty());
+
+        // Not patched (sent while no window was attached) and its source gone: the
+        // image is lost.
+        let (mut lost, _, lost_images) = pane_with_images(100);
+        lost.reader.set_inline_images(true);
+        assert!(lost.replay(0, false, &unpatched.bytes).patches.is_empty());
+        assert!(lock(&lost_images).get(7).is_none());
+    }
+
+    #[test]
+    fn a_replay_rewrites_an_image_sent_while_detached_whose_source_is_still_there() {
+        let pixels = [6u8; 4];
+        let (path, data) = crate::graphics::testing::temp_image_file("detached", &pixels);
+        let stream = format!("a\x1b_Ga=T,f=32,s=1,v=1,i=8,t=t;{data}\x1b\\b");
+        let (mut replayed, _, images) = pane_with_images(100);
+        replayed.reader.set_inline_images(true);
+        let parsed = replayed.replay(100, false, stream.as_bytes());
+        assert!(lock(&images).get(8).is_some());
+        assert!(!path.exists());
+        let [patch] = &parsed.patches[..] else {
+            panic!("{:?}", parsed.patches);
+        };
+        assert_eq!(
+            (patch.start, patch.end),
+            (101, 100 + stream.len() as u64 - 1)
+        );
+        // Patched, the journal replays the image again.
+        let mut journal = Journal::new();
+        journal.append(&[b'.'; 100]);
+        journal.append(stream.as_bytes());
+        journal.patch(patch.start, patch.end, &patch.bytes).unwrap();
+        assert_eq!(journal.end(), replayed.reader.received());
+        let (mut again, _, again_images) = pane_with_images(100);
+        again.replay(100, false, &journal.read_from(100).bytes);
+        assert!(lock(&again_images).get(8).is_some());
+    }
+
+    #[test]
     fn a_journal_replayed_from_its_trim_offset_gives_back_the_blocks_kept() {
         let mut stream = String::new();
         for name in ["a", "b", "c", "d", "e"] {
@@ -1264,7 +1363,7 @@ mod tests {
         }
         stream += &format!("{}$ ", prompt());
         let (mut live, _) = pane(10);
-        let (_, trim) = live.parse(stream.as_bytes());
+        let trim = live.parse(stream.as_bytes()).trim;
         let trim = trim.expect("blocks evicted");
         let kept: Vec<_> = lock(&live.timeline)
             .blocks()
@@ -1383,14 +1482,16 @@ pub mod testing {
         term: Arc<FairMutex<Term<Events>>>,
         timeline: Arc<Mutex<Timeline>>,
         events: Receiver<Event>,
+        images: Arc<Mutex<ImageStore>>,
     }
 
-    /// A pane output for the test, with its terminal, timeline and events.
+    /// A pane output for the test, with its terminal, timeline, events and images.
     type Output = (
         PaneOutput<Events>,
         Arc<FairMutex<Term<Events>>>,
         Arc<Mutex<Timeline>>,
         Receiver<Event>,
+        Arc<Mutex<ImageStore>>,
     );
 
     /// A fresh pane output for the test, with its terminal and events.
@@ -1409,23 +1510,25 @@ pub mod testing {
         let term = Arc::new(FairMutex::new(Term::new(config, &dims, listener.clone())));
         let timeline = Arc::new(Mutex::new(Timeline::new(100)));
         let images = Arc::new(Mutex::new(ImageStore::new()));
+        let mut reader = OutputReader::new(TOKEN, images.clone(), SIZE);
+        reader.set_inline_images(true);
         let output = PaneOutput {
             term: term.clone(),
             timeline: timeline.clone(),
-            reader: OutputReader::new(TOKEN, images, SIZE),
+            reader,
             listener,
             gate,
             size: SIZE,
             folds: Vec::new(),
         };
-        (output, term, timeline, events)
+        (output, term, timeline, events, images)
     }
 
     impl RemoteShell {
         pub fn start(dir: &Path, launcher: &Launcher, argv: &[&str]) -> Result<Self, String> {
             let connection =
                 Connection::open_window(dir, launcher).map_err(|error| error.to_string())?;
-            let (output, term, timeline, events) = output();
+            let (output, term, timeline, events, images) = output();
             let pane = connection.spawn(
                 argv[0].to_owned(),
                 argv[1..].iter().map(|arg| (*arg).to_owned()).collect(),
@@ -1440,6 +1543,7 @@ pub mod testing {
                 term,
                 timeline,
                 events,
+                images,
             })
         }
 
@@ -1455,7 +1559,7 @@ pub mod testing {
                 .next()
                 .ok_or("no detached window")?;
             let pane = *window.panes.first().ok_or("no pane")?;
-            let (output, term, timeline, events) = output();
+            let (output, term, timeline, events, images) = output();
             connection.adopt(pane, output);
             let running = connection.attach(window.id)?;
             if !running.contains(&pane) {
@@ -1467,6 +1571,7 @@ pub mod testing {
                 term,
                 timeline,
                 events,
+                images,
             })
         }
 
@@ -1495,6 +1600,11 @@ pub mod testing {
                 .iter()
                 .map(|block| block.command.clone())
                 .collect()
+        }
+
+        /// Whether the kitty image `id` is stored.
+        pub fn has_image(&self, id: u32) -> bool {
+            lock(&self.images).get(id).is_some()
         }
 
         /// The events received so far, without waiting.

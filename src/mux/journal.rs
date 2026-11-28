@@ -49,8 +49,7 @@ pub struct JournalSlice {
 pub enum PatchError {
     /// `start` is after `end`.
     InvalidRange { start: u64, end: u64 },
-    /// The range is not entirely inside the journal: part of it was already forgotten,
-    /// or it goes past the last byte received.
+    /// The range goes past the last byte received.
     OutOfRange {
         start: u64,
         end: u64,
@@ -174,17 +173,29 @@ impl Journal {
     /// Replaces the bytes of `start..end` (absolute offsets) with `bytes`. The bytes
     /// after the range move by `bytes.len() - (end - start)`, and so does
     /// [`end`](Self::end). The cap applies afterwards.
+    ///
+    /// A range already forgotten, in whole or in part, still moves the bytes after it:
+    /// the window shifted its own count when it sent the patch, so both sides keep
+    /// naming the same bytes. What is left of the range is forgotten too.
     pub fn patch(&mut self, start: u64, end: u64, bytes: &[u8]) -> Result<(), PatchError> {
         if start > end {
             return Err(PatchError::InvalidRange { start, end });
         }
-        if start < self.start || end > self.end() {
+        if end > self.end() {
             return Err(PatchError::OutOfRange {
                 start,
                 end,
                 journal_start: self.start,
                 journal_end: self.end(),
             });
+        }
+        let new_len = bytes.len() as u64;
+        if start < self.start {
+            // The byte at `end` moves to `start + new_len`.
+            let left = end.saturating_sub(self.start) as usize;
+            self.bytes.drain(..left);
+            self.start = self.start.max(end) - end + start + new_len;
+            return Ok(());
         }
         let from = (start - self.start) as usize;
         let to = (end - self.start) as usize;
@@ -420,29 +431,52 @@ mod tests {
     }
 
     #[test]
-    fn patch_refuses_ranges_outside_the_journal() {
+    fn patch_refuses_ranges_past_the_end_or_reversed() {
         let mut journal = Journal::new();
         journal.append(b"0123456789");
         journal.trim(4);
 
         assert_eq!(
-            journal.patch(2, 6, b"x"),
+            journal.patch(8, 12, b"x"),
             Err(PatchError::OutOfRange {
-                start: 2,
-                end: 6,
+                start: 8,
+                end: 12,
                 journal_start: 4,
                 journal_end: 10,
             })
         );
-        assert!(matches!(
-            journal.patch(8, 12, b"x"),
-            Err(PatchError::OutOfRange { .. })
-        ));
         assert_eq!(
             journal.patch(7, 5, b"x"),
             Err(PatchError::InvalidRange { start: 7, end: 5 })
         );
         assert_eq!(journal.replay().bytes, b"456789");
+        assert_eq!(journal.start(), 4);
+    }
+
+    #[test]
+    fn patch_of_a_range_partly_forgotten_drops_its_rest_and_shifts_what_follows() {
+        let mut journal = Journal::new();
+        journal.append(b"0123456789");
+        journal.trim(4);
+        // "6" was at offset 6; the patch grows 2..6 to 6 bytes: it moves to 8.
+        journal.patch(2, 6, b"abcdef").unwrap();
+        assert_eq!(journal.replay().bytes, b"6789");
+        assert_eq!(journal.start(), 8);
+        assert_eq!(journal.end(), 12);
+        assert!(!journal.is_truncated());
+    }
+
+    #[test]
+    fn patch_of_a_range_forgotten_shifts_what_follows() {
+        let mut journal = Journal::new();
+        journal.append(b"0123456789");
+        journal.trim(6);
+        // Shrinks 1..3 to 1 byte: everything kept moves back by 1.
+        journal.patch(1, 3, b"x").unwrap();
+        assert_eq!(journal.replay().bytes, b"6789");
+        assert_eq!(journal.start(), 5);
+        journal.append(b"A");
+        assert_eq!(journal.read_from(9).bytes, b"A");
     }
 
     #[test]

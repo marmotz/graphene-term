@@ -79,6 +79,11 @@ pub struct Kitty {
     next_placement: u32,
     cell_width: u32,
     cell_height: u32,
+    /// Images sent by temporary file or shared memory are run in line, and their in-line
+    /// sequence kept for [`take_inline`](Self::take_inline).
+    inline_media: bool,
+    /// The in-line payload of the last command, when it was rewritten.
+    inline: Option<Vec<u8>>,
 }
 
 impl Default for Kitty {
@@ -95,7 +100,22 @@ impl Kitty {
             next_placement: MAX_PLACEMENT,
             cell_width: DEFAULT_CELL.0,
             cell_height: DEFAULT_CELL.1,
+            inline_media: false,
+            inline: None,
         }
+    }
+
+    /// Whether an image sent by temporary file or shared memory (`t=t`, `t=s`) is
+    /// rewritten in line (`t=d`): the window of the multiplexing server keeps that form
+    /// in the journal of the pane, since the source is gone when the journal is replayed.
+    pub fn set_inline_media(&mut self, inline: bool) {
+        self.inline_media = inline;
+    }
+
+    /// The payload, sent in line, of the last command handled when it was rewritten (see
+    /// [`set_inline_media`](Self::set_inline_media)).
+    pub fn take_inline(&mut self) -> Option<Vec<u8>> {
+        self.inline.take()
     }
 
     /// Pixel size of a cell, used to size placements without `c` or `r`. Zero sizes
@@ -162,7 +182,46 @@ impl Kitty {
             });
             return None;
         }
+        if self.inline_media
+            && matches!(command.medium, b't' | b's')
+            && matches!(command.action, b't' | b'T' | b'f')
+        {
+            return self.run_inline(term, store, &command, payload, data);
+        }
         self.run(term, store, &command, data)
+    }
+
+    /// Runs a command sent by temporary file or shared memory in its in-line form, and
+    /// keeps that form when its data is at most [`MAX_INLINE`] bytes.
+    fn run_inline<L: EventListener>(
+        &mut self,
+        term: &mut Term<L>,
+        store: &mut ImageStore,
+        command: &Command,
+        payload: &[u8],
+        data: &[u8],
+    ) -> Option<Vec<u8>> {
+        let bytes = match load(command, data) {
+            Ok(bytes) => bytes,
+            Err(err) => return reply(command, Err(err)),
+        };
+        let encoded = BASE64.encode(&bytes).into_bytes();
+        let direct = Command {
+            medium: b'd',
+            size: 0,
+            offset: 0,
+            ..command.clone()
+        };
+        let reply = self.run(term, store, &direct, &encoded);
+        if encoded.len() <= MAX_INLINE {
+            self.inline = Some(inline_payload(payload, &encoded));
+        } else {
+            debug!(
+                "image of {} bytes too large to keep for a replay",
+                bytes.len()
+            );
+        }
+        reply
     }
 
     fn run<L: EventListener>(
@@ -818,6 +877,63 @@ mod tests {
     /// `width` x `height` RGBA pixels of value `fill`.
     fn rgba(width: u32, height: u32, fill: u8) -> Vec<u8> {
         vec![fill; (width * height * 4) as usize]
+    }
+
+    #[test]
+    fn a_temporary_file_image_is_run_and_kept_in_line_when_asked() {
+        let mut setup = Setup::new();
+        setup.kitty.set_inline_media(true);
+        let pixels = rgba(2, 1, 7);
+        let (path, name) = crate::graphics::testing::temp_image_file("inline", &pixels);
+        let reply = setup.run_raw(&format!("a=T,f=32,s=2,v=1,i=5,t=t,S=8,O=0;{name}"));
+        assert_eq!(reply, ok("i=5"));
+        assert!(!path.exists(), "deleted as the protocol requires");
+        assert_eq!(setup.store.get(5).unwrap().frames[0].rgba, pixels);
+        assert_eq!(setup.cell_count(), 1);
+
+        let inline = String::from_utf8(setup.kitty.take_inline().unwrap()).unwrap();
+        assert_eq!(
+            inline,
+            format!("a=T,f=32,s=2,v=1,i=5,t=d;{}", BASE64.encode(&pixels))
+        );
+        assert_eq!(setup.kitty.take_inline(), None);
+        // Run in a fresh terminal, the in-line form gives the same image.
+        let mut replayed = Setup::new();
+        assert_eq!(replayed.run_raw(&inline), ok("i=5"));
+        assert_eq!(replayed.store.get(5).unwrap().frames[0].rgba, pixels);
+        assert_eq!(replayed.cells(), setup.cells());
+    }
+
+    #[test]
+    fn only_images_read_from_a_source_that_disappears_are_kept_in_line() {
+        let mut setup = Setup::new();
+        setup.kitty.set_inline_media(true);
+        let pixels = rgba(1, 1, 3);
+        // In line already, or a file that stays: nothing to rewrite.
+        setup.run("a=t,f=32,s=1,v=1,i=1", &pixels);
+        assert_eq!(setup.kitty.take_inline(), None);
+        let (path, name) = crate::graphics::testing::temp_image_file("kept", &pixels);
+        let file = format!("a=t,f=32,s=1,v=1,i=2,t=f;{name}");
+        assert_eq!(setup.run_raw(&file), ok("i=2"));
+        assert_eq!(setup.kitty.take_inline(), None);
+        // A query stores nothing.
+        let query = format!("a=q,f=32,s=1,v=1,i=3,t=t;{name}");
+        assert_eq!(setup.run_raw(&query), ok("i=3"));
+        assert_eq!(setup.kitty.take_inline(), None);
+        assert!(!path.exists());
+        // A source already gone is an error, with nothing to keep.
+        let gone = format!("a=t,f=32,s=1,v=1,i=4,t=t;{name}");
+        assert!(setup.run_raw(&gone).unwrap().contains("EBADF"));
+        assert_eq!(setup.kitty.take_inline(), None);
+
+        // Without the multiplexing server, nothing is rewritten.
+        let mut local = Setup::new();
+        let (_, name) = crate::graphics::testing::temp_image_file("local", &pixels);
+        assert_eq!(
+            local.run_raw(&format!("a=t,f=32,s=1,v=1,i=5,t=t;{name}")),
+            ok("i=5")
+        );
+        assert_eq!(local.kitty.take_inline(), None);
     }
 
     #[test]
