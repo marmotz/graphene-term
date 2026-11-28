@@ -115,6 +115,21 @@ fn toggle_gate(quick: &config::QuickTerminalConfig) -> Result<(), String> {
     }
 }
 
+/// Runs the multiplexing server (`graphene --mux`, internal): no GPU and no window, only
+/// the PTYs of the panes, served on the socket of the runtime folder. Returns when it
+/// has nothing left to keep, or at once when another server runs.
+pub fn run_mux() -> anyhow::Result<()> {
+    let dir = config::runtime_dir()?;
+    mux::server::run(&dir)?;
+    Ok(())
+}
+
+/// The multiplexing protocol, for the integration tests of the server. Not a stable API.
+#[doc(hidden)]
+pub mod mux_protocol {
+    pub use crate::mux::protocol::*;
+}
+
 /// Lists and optionally removes unknown entries from the user's configuration file.
 pub fn prune_config(yes: bool) -> anyhow::Result<()> {
     config_edit::prune_config(yes)

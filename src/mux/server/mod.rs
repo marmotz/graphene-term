@@ -1,0 +1,774 @@
+//! The `graphene --mux` server: one per user, without GPU or window. It owns the PTYs
+//! of every pane and keeps their raw output in a [`Journal`], so that a window that
+//! closes or crashes never stops its programs; a window that attaches again replays the
+//! journal.
+//!
+//! One thread runs a `poll` loop over the listening socket, the clients, the PTY masters
+//! and a wake-up pipe ([`wake`]) written on `SIGCHLD` and when the session bus closes.
+//! Everything is non-blocking: what a client cannot take yet waits in its output queue,
+//! and the PTYs of a window whose client lags behind are not read until it catches up,
+//! which holds their programs back as a slow terminal would.
+
+mod pty;
+mod registry;
+mod wake;
+
+use std::collections::{BTreeMap, VecDeque};
+use std::io::{self, Read, Write};
+use std::os::fd::{AsRawFd, RawFd};
+use std::os::unix::net::{UnixListener, UnixStream};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use self::pty::PanePty;
+use self::registry::{ClientId, Registry};
+use self::wake::Wake;
+use super::journal::Journal;
+use super::protocol::{ClientMessage, FrameDecoder, Hello, ServerMessage, ServerPaneId, Spawn};
+
+/// Newest handover state format this server can write and read. `0`: this server
+/// cannot hand over to a new binary.
+pub const HANDOFF_FORMAT: u32 = 0;
+
+/// How long a server started for a window waits for its first client before it gives
+/// up, when it has no pane.
+const STARTUP_GRACE: Duration = Duration::from_secs(10);
+/// How long a new server waits for an exiting one to release the lock.
+const LOCK_WAIT: Duration = Duration::from_secs(2);
+/// Output queued for a client beyond which the PTYs of its window are no longer read.
+const CLIENT_BACKLOG: usize = 4 * 1024 * 1024;
+/// Bytes read from one PTY or client per turn of the loop, so that none starves the
+/// others.
+const READ_CHUNK: usize = 64 * 1024;
+
+/// Socket of the server in the runtime folder `dir` (`config::runtime_dir`, mode
+/// `0700`).
+pub fn socket_path(dir: &Path) -> PathBuf {
+    dir.join("mux.sock")
+}
+
+/// Lock file held by the running server for its whole life, so that two windows
+/// starting at the same time never start two servers.
+pub fn lock_path(dir: &Path) -> PathBuf {
+    dir.join("mux.lock")
+}
+
+/// Runs the server of the runtime folder `dir` until it has nothing left to keep. Returns
+/// at once when another server holds the lock.
+pub fn run(dir: &Path) -> io::Result<()> {
+    let Some(_lock) = claim(dir)? else {
+        log::info!("another multiplexing server runs");
+        return Ok(());
+    };
+    let listener = bind(dir)?;
+    let wake = Wake::install()?;
+    wake::watch_session(wake.notifier()?);
+    let result = Server::new(listener, wake).run();
+    // Under the lock, the socket file is this server's.
+    let _ = std::fs::remove_file(socket_path(dir));
+    result
+}
+
+/// Takes the lock of `dir`, waiting a little for a server that is exiting.
+fn claim(dir: &Path) -> io::Result<Option<std::fs::File>> {
+    let deadline = Instant::now() + LOCK_WAIT;
+    loop {
+        if let Some(lock) = crate::quick_terminal::control::try_lock(&lock_path(dir))? {
+            return Ok(Some(lock));
+        }
+        if Instant::now() >= deadline {
+            return Ok(None);
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// Listens on the socket of `dir`. Only the lock holder calls it, so a socket file left
+/// there belongs to a server that died and is replaced.
+fn bind(dir: &Path) -> io::Result<UnixListener> {
+    let socket = socket_path(dir);
+    match std::fs::remove_file(&socket) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+        _ => {}
+    }
+    let listener = UnixListener::bind(socket)?;
+    listener.set_nonblocking(true)?;
+    Ok(listener)
+}
+
+/// The user id of the process at the other end of `stream`.
+#[cfg(target_os = "linux")]
+fn peer_uid(stream: &UnixStream) -> io::Result<libc::uid_t> {
+    // SAFETY: `ucred` is plain data, valid when zeroed.
+    let mut cred: libc::ucred = unsafe { std::mem::zeroed() };
+    let mut len = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
+    // SAFETY: `cred` is writable for `len` bytes and the descriptor is open.
+    let result = unsafe {
+        libc::getsockopt(
+            stream.as_raw_fd(),
+            libc::SOL_SOCKET,
+            libc::SO_PEERCRED,
+            (&mut cred as *mut libc::ucred).cast(),
+            &mut len,
+        )
+    };
+    if result < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(cred.uid)
+}
+
+/// The user id of the process at the other end of `stream`.
+#[cfg(target_os = "macos")]
+fn peer_uid(stream: &UnixStream) -> io::Result<libc::uid_t> {
+    let mut uid: libc::uid_t = 0;
+    let mut gid: libc::gid_t = 0;
+    // SAFETY: both out pointers are valid and the descriptor is open.
+    if unsafe { libc::getpeereid(stream.as_raw_fd(), &mut uid, &mut gid) } < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(uid)
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+/// The exit code of a `waitpid` status, `None` when a signal ended the process.
+fn exit_code(status: libc::c_int) -> Option<i32> {
+    libc::WIFEXITED(status).then(|| libc::WEXITSTATUS(status))
+}
+
+/// A connection of a window.
+struct Client {
+    stream: UnixStream,
+    decoder: FrameDecoder,
+    /// Encoded frames not yet taken by the socket.
+    out: VecDeque<u8>,
+    /// Whether the client sent its `Hello`; nothing else is accepted before it.
+    greeted: bool,
+    /// The connection ended or broke: the client is dropped at the end of the turn.
+    closed: bool,
+}
+
+impl Client {
+    fn send(&mut self, message: &ServerMessage) {
+        self.out.extend(message.to_frame().to_bytes());
+    }
+
+    /// Writes what the socket takes of the queued output.
+    fn flush(&mut self) {
+        while !self.out.is_empty() {
+            let (front, _) = self.out.as_slices();
+            match self.stream.write(front) {
+                Ok(0) => {
+                    self.closed = true;
+                    return;
+                }
+                Ok(written) => {
+                    self.out.drain(..written);
+                }
+                Err(error) if error.kind() == io::ErrorKind::WouldBlock => return,
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+                Err(error) => {
+                    log::debug!("client gone: {error}");
+                    self.closed = true;
+                    return;
+                }
+            }
+        }
+    }
+}
+
+/// A pane: its PTY, its journal and the input the PTY has not taken yet.
+struct Pane {
+    pty: PanePty,
+    journal: Journal,
+    input: VecDeque<u8>,
+    /// The PTY reported its end; the pane waits for its process to be reaped.
+    eof: bool,
+}
+
+impl Pane {
+    /// Writes what the PTY takes of the pending input.
+    fn flush_input(&mut self) {
+        while !self.input.is_empty() {
+            let (front, _) = self.input.as_slices();
+            match self.pty.write(front) {
+                Ok(written) => {
+                    self.input.drain(..written);
+                }
+                Err(error) if error.kind() == io::ErrorKind::WouldBlock => return,
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+                Err(error) => {
+                    log::debug!("pane input dropped: {error}");
+                    self.input.clear();
+                    return;
+                }
+            }
+        }
+    }
+}
+
+/// What a polled descriptor stands for.
+#[derive(Clone, Copy)]
+enum Slot {
+    Wake,
+    Listener,
+    Client(ClientId),
+    Pane(ServerPaneId),
+}
+
+struct Server {
+    listener: UnixListener,
+    wake: Wake,
+    uid: libc::uid_t,
+    clients: BTreeMap<ClientId, Client>,
+    panes: BTreeMap<ServerPaneId, Pane>,
+    registry: Registry,
+    next_client: u64,
+    next_pane: u64,
+    started: Instant,
+    /// Whether a client ever connected: from then on, the server exits as soon as it
+    /// has neither pane nor client.
+    seen_client: bool,
+}
+
+impl Server {
+    fn new(listener: UnixListener, wake: Wake) -> Self {
+        Self {
+            listener,
+            wake,
+            // SAFETY: `getuid` has no precondition and cannot fail.
+            uid: unsafe { libc::getuid() },
+            clients: BTreeMap::new(),
+            panes: BTreeMap::new(),
+            registry: Registry::new(),
+            next_client: 0,
+            next_pane: 0,
+            started: Instant::now(),
+            seen_client: false,
+        }
+    }
+
+    fn run(mut self) -> io::Result<()> {
+        loop {
+            if self.idle() {
+                // A window may have connected right before: serve it rather than leave
+                // it with a closed socket.
+                self.accept();
+                if self.clients.is_empty() {
+                    log::info!("nothing left to keep, the multiplexing server stops");
+                    return Ok(());
+                }
+            }
+            let (mut fds, slots) = self.poll_set();
+            let timeout = if self.seen_client { -1 } else { 1000 };
+            // SAFETY: `fds` is a valid array of `fds.len()` entries.
+            let ready = unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, timeout) };
+            if ready < 0 {
+                let error = io::Error::last_os_error();
+                if error.kind() == io::ErrorKind::Interrupted {
+                    continue;
+                }
+                return Err(error);
+            }
+            for (fd, slot) in fds.iter().zip(slots) {
+                if fd.revents == 0 {
+                    continue;
+                }
+                match slot {
+                    Slot::Wake => {
+                        let events = self.wake.drain();
+                        if events.child {
+                            self.reap();
+                        }
+                        if events.session_end {
+                            log::info!("the session ended, the multiplexing server stops");
+                            self.stop_all();
+                            return Ok(());
+                        }
+                    }
+                    Slot::Listener => self.accept(),
+                    Slot::Client(id) => {
+                        if fd.revents & libc::POLLOUT != 0
+                            && let Some(client) = self.clients.get_mut(&id)
+                        {
+                            client.flush();
+                        }
+                        if fd.revents & (libc::POLLIN | libc::POLLHUP | libc::POLLERR) != 0 {
+                            self.read_client(id);
+                        }
+                    }
+                    Slot::Pane(id) => {
+                        if fd.revents & libc::POLLOUT != 0
+                            && let Some(pane) = self.panes.get_mut(&id)
+                        {
+                            pane.flush_input();
+                        }
+                        if fd.revents & (libc::POLLIN | libc::POLLHUP | libc::POLLERR) != 0 {
+                            self.read_pane(id);
+                        }
+                    }
+                }
+            }
+            self.drop_closed_clients();
+        }
+    }
+
+    /// Whether the server has nothing left to keep and no one to serve.
+    fn idle(&self) -> bool {
+        self.panes.is_empty()
+            && self.clients.is_empty()
+            && (self.seen_client || self.started.elapsed() >= STARTUP_GRACE)
+    }
+
+    /// The descriptors to poll this turn, and what each stands for.
+    fn poll_set(&self) -> (Vec<libc::pollfd>, Vec<Slot>) {
+        let entry = |fd: RawFd, events: libc::c_short| libc::pollfd {
+            fd,
+            events,
+            revents: 0,
+        };
+        let mut fds = vec![
+            entry(self.wake.fd(), libc::POLLIN),
+            entry(self.listener.as_raw_fd(), libc::POLLIN),
+        ];
+        let mut slots = vec![Slot::Wake, Slot::Listener];
+        for (id, client) in &self.clients {
+            let mut events = libc::POLLIN;
+            if !client.out.is_empty() {
+                events |= libc::POLLOUT;
+            }
+            fds.push(entry(client.stream.as_raw_fd(), events));
+            slots.push(Slot::Client(*id));
+        }
+        for (id, pane) in &self.panes {
+            let mut events = 0;
+            if !pane.eof && !self.backlogged(*id) {
+                events |= libc::POLLIN;
+            }
+            if !pane.input.is_empty() {
+                events |= libc::POLLOUT;
+            }
+            if events != 0 {
+                fds.push(entry(pane.pty.fd(), events));
+                slots.push(Slot::Pane(*id));
+            }
+        }
+        (fds, slots)
+    }
+
+    /// Whether the client attached to `pane` has too much output queued to take more.
+    fn backlogged(&self, pane: ServerPaneId) -> bool {
+        self.registry
+            .client_of_pane(pane)
+            .and_then(|client| self.clients.get(&client))
+            .is_some_and(|client| client.out.len() > CLIENT_BACKLOG)
+    }
+
+    /// Accepts the pending connections of processes of the same user.
+    fn accept(&mut self) {
+        loop {
+            let stream = match self.listener.accept() {
+                Ok((stream, _)) => stream,
+                Err(error) if error.kind() == io::ErrorKind::WouldBlock => return,
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                Err(error) => {
+                    log::warn!("multiplexing socket: {error}");
+                    return;
+                }
+            };
+            match peer_uid(&stream) {
+                Ok(uid) if uid == self.uid => {}
+                Ok(uid) => {
+                    log::warn!("refused a connection of user {uid}");
+                    continue;
+                }
+                Err(error) => {
+                    log::warn!("refused a connection of an unknown user: {error}");
+                    continue;
+                }
+            }
+            if let Err(error) = stream.set_nonblocking(true) {
+                log::warn!("multiplexing socket: {error}");
+                continue;
+            }
+            self.next_client += 1;
+            let id = ClientId(self.next_client);
+            let mut client = Client {
+                stream,
+                decoder: FrameDecoder::new(),
+                out: VecDeque::new(),
+                greeted: false,
+                closed: false,
+            };
+            client.send(&ServerMessage::Hello(Hello {
+                version: crate::VERSION.to_owned(),
+                handoff_format: HANDOFF_FORMAT,
+            }));
+            client.flush();
+            self.clients.insert(id, client);
+            self.seen_client = true;
+        }
+    }
+
+    /// Reads and handles what `id` sent.
+    fn read_client(&mut self, id: ClientId) {
+        let Some(client) = self.clients.get_mut(&id) else {
+            return;
+        };
+        let mut buf = vec![0u8; READ_CHUNK];
+        loop {
+            match client.stream.read(&mut buf) {
+                Ok(0) => {
+                    client.closed = true;
+                    break;
+                }
+                Ok(read) => client.decoder.push(&buf[..read]),
+                Err(error) if error.kind() == io::ErrorKind::WouldBlock => break,
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+                Err(error) => {
+                    log::debug!("client gone: {error}");
+                    client.closed = true;
+                    break;
+                }
+            }
+        }
+        loop {
+            let Some(client) = self.clients.get_mut(&id) else {
+                return;
+            };
+            let message = match client.decoder.next_frame() {
+                Ok(Some(frame)) => ClientMessage::from_frame(&frame),
+                Ok(None) => break,
+                Err(error) => Err(error),
+            };
+            match message {
+                Ok(message) => self.handle(id, message),
+                Err(error) => {
+                    log::warn!("dropped a client that sent an invalid message: {error}");
+                    client.closed = true;
+                    break;
+                }
+            }
+        }
+        if let Some(client) = self.clients.get_mut(&id) {
+            client.flush();
+        }
+    }
+
+    fn send(&mut self, id: ClientId, message: &ServerMessage) {
+        if let Some(client) = self.clients.get_mut(&id) {
+            client.send(message);
+        }
+    }
+
+    /// Whether `pane` belongs to the window `client` is attached to.
+    fn owns(&self, client: ClientId, pane: ServerPaneId) -> bool {
+        self.registry.client_of_pane(pane) == Some(client)
+    }
+
+    fn handle(&mut self, id: ClientId, message: ClientMessage) {
+        let greeted = self.clients.get(&id).is_some_and(|client| client.greeted);
+        if !greeted {
+            match message {
+                ClientMessage::Hello(hello) => {
+                    log::debug!("window of version {} connected", hello.version);
+                    if let Some(client) = self.clients.get_mut(&id) {
+                        client.greeted = true;
+                    }
+                }
+                _ => {
+                    log::warn!("dropped a client that did not start with Hello");
+                    if let Some(client) = self.clients.get_mut(&id) {
+                        client.closed = true;
+                    }
+                }
+            }
+            return;
+        }
+        match message {
+            ClientMessage::Hello(_) => {}
+            ClientMessage::ListDetached => {
+                let windows = self.registry.detached();
+                self.send(id, &ServerMessage::Windows { windows });
+            }
+            ClientMessage::CreateWindow => {
+                let window = self.registry.create(id, now_ms());
+                self.send(id, &ServerMessage::WindowCreated { window });
+            }
+            ClientMessage::Attach { window } => match self.registry.attach(window, id, now_ms()) {
+                Ok(()) => self.replay(id, window),
+                Err(error) => log::warn!("cannot attach window {}: {error:?}", window.0),
+            },
+            ClientMessage::Spawn(spawn) => self.spawn(id, spawn),
+            ClientMessage::Input { pane, bytes } => {
+                if self.owns(id, pane)
+                    && let Some(pane) = self.panes.get_mut(&pane)
+                {
+                    pane.input.extend(bytes);
+                    pane.flush_input();
+                }
+            }
+            ClientMessage::Resize { pane, size } => {
+                if self.owns(id, pane)
+                    && let Some(pane) = self.panes.get(&pane)
+                    && let Err(error) = pane.pty.resize(size)
+                {
+                    log::warn!("cannot resize a pane: {error}");
+                }
+            }
+            ClientMessage::Trim { pane, offset } => {
+                if self.owns(id, pane)
+                    && let Some(pane) = self.panes.get_mut(&pane)
+                {
+                    pane.journal.trim(offset);
+                }
+            }
+            ClientMessage::Patch {
+                pane,
+                start,
+                end,
+                bytes,
+            } => {
+                if self.owns(id, pane)
+                    && let Some(pane) = self.panes.get_mut(&pane)
+                    && let Err(error) = pane.journal.patch(start, end, &bytes)
+                {
+                    log::warn!("cannot patch a pane journal: {error:?}");
+                }
+            }
+            ClientMessage::SetLayout { layout } => {
+                self.registry.set_layout(id, layout);
+            }
+            ClientMessage::Detach => self.registry.detach(id, now_ms()),
+            ClientMessage::CloseWindow => {
+                if let Some(window) = self.registry.window_of(id) {
+                    for pane in self.registry.close(window) {
+                        self.close_pane(pane);
+                    }
+                }
+            }
+            ClientMessage::ClosePane { pane } => {
+                if self.owns(id, pane) {
+                    self.registry.remove_pane(pane);
+                    self.close_pane(pane);
+                }
+            }
+            ClientMessage::QueryForeground { request, pane } => {
+                let program = self
+                    .panes
+                    .get(&pane)
+                    .filter(|_| self.owns(id, pane))
+                    .and_then(|pane| pane.pty.foreground());
+                self.send(id, &ServerMessage::Foreground { request, program });
+            }
+            ClientMessage::QueryCwd { request, pane } => {
+                let path = self
+                    .panes
+                    .get(&pane)
+                    .filter(|_| self.owns(id, pane))
+                    .and_then(|pane| pane.pty.current_dir());
+                self.send(id, &ServerMessage::Cwd { request, path });
+            }
+            ClientMessage::Upgrade { exe } => {
+                log::warn!(
+                    "handover to {} asked, but this server cannot hand over",
+                    exe.display()
+                );
+            }
+        }
+    }
+
+    /// Starts the pane of `spawn` in the window of `id`, and answers with its id.
+    fn spawn(&mut self, id: ClientId, spawn: Spawn) {
+        let result = if self.registry.window_of(id) != Some(spawn.window) {
+            Err(format!("window {} is not attached", spawn.window.0))
+        } else {
+            match PanePty::spawn(&spawn) {
+                Ok(pty) => {
+                    self.next_pane += 1;
+                    let pane = ServerPaneId(self.next_pane);
+                    self.registry.add_pane(spawn.window, pane);
+                    self.panes.insert(
+                        pane,
+                        Pane {
+                            pty,
+                            journal: Journal::new(),
+                            input: VecDeque::new(),
+                            eof: false,
+                        },
+                    );
+                    Ok(pane)
+                }
+                Err(error) => Err(pty::spawn_error(&spawn.program, &error)),
+            }
+        };
+        self.send(
+            id,
+            &ServerMessage::Spawned {
+                request: spawn.request,
+                result,
+            },
+        );
+    }
+
+    /// Sends the journal of each pane of `window` to `id`, which just attached. The
+    /// output that follows goes out after it, with no gap: both are queued in order.
+    fn replay(&mut self, id: ClientId, window: crate::mux::protocol::WindowId) {
+        let panes = self
+            .registry
+            .get(window)
+            .map(|window| window.panes.clone())
+            .unwrap_or_default();
+        for pane in panes {
+            let Some(slice) = self.panes.get(&pane).map(|pane| pane.journal.replay()) else {
+                continue;
+            };
+            self.send(
+                id,
+                &ServerMessage::Replay {
+                    pane,
+                    from_offset: slice.from_offset,
+                    truncated: slice.truncated,
+                    bytes: slice.bytes,
+                },
+            );
+        }
+    }
+
+    /// Reads what the program of `id` wrote, keeps it in the journal and passes it on
+    /// to the attached client.
+    fn read_pane(&mut self, id: ServerPaneId) {
+        let client = self.registry.client_of_pane(id);
+        let Some(pane) = self.panes.get_mut(&id) else {
+            return;
+        };
+        let mut buf = vec![0u8; READ_CHUNK];
+        let read = match pane.pty.read(&mut buf) {
+            Ok(0) => {
+                pane.eof = true;
+                return;
+            }
+            Ok(read) => read,
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
+                ) =>
+            {
+                return;
+            }
+            Err(error) => {
+                log::debug!("pane output ended: {error}");
+                pane.eof = true;
+                return;
+            }
+        };
+        let bytes = &buf[..read];
+        pane.journal.append(bytes);
+        if let Some(client) = client.and_then(|client| self.clients.get_mut(&client)) {
+            client.send(&ServerMessage::Output {
+                pane: id,
+                bytes: bytes.to_vec(),
+            });
+        }
+    }
+
+    /// Reaps the ended processes: the last output of each pane is read and the pane is
+    /// gone.
+    fn reap(&mut self) {
+        loop {
+            let mut status = 0;
+            // SAFETY: `status` is a valid out pointer.
+            let pid = unsafe { libc::waitpid(-1, &mut status, libc::WNOHANG) };
+            if pid <= 0 {
+                return;
+            }
+            let Some(pane) = self
+                .panes
+                .iter()
+                .find_map(|(id, pane)| (pane.pty.pid() == pid).then_some(*id))
+            else {
+                // The process of a closed pane.
+                continue;
+            };
+            self.drain_pane(pane);
+            if let Some(client) = self.registry.client_of_pane(pane) {
+                self.send(
+                    client,
+                    &ServerMessage::PaneExited {
+                        pane,
+                        status: exit_code(status),
+                    },
+                );
+            }
+            self.registry.remove_pane(pane);
+            self.panes.remove(&pane);
+        }
+    }
+
+    /// Reads all the output left in the PTY of `id`.
+    fn drain_pane(&mut self, id: ServerPaneId) {
+        loop {
+            let before = self.panes.get(&id).map(|pane| pane.journal.end());
+            self.read_pane(id);
+            let after = self.panes.get(&id).map(|pane| pane.journal.end());
+            if before == after {
+                return;
+            }
+        }
+    }
+
+    /// Stops the program of `pane` and forgets it; its process is reaped later.
+    fn close_pane(&mut self, pane: ServerPaneId) {
+        if let Some(pane) = self.panes.remove(&pane) {
+            pane.pty.hang_up();
+        }
+    }
+
+    /// Stops every program, when the user's session ends.
+    fn stop_all(&mut self) {
+        for (_, pane) in std::mem::take(&mut self.panes) {
+            pane.pty.hang_up();
+        }
+    }
+
+    /// Drops the clients whose connection ended: their window is detached.
+    fn drop_closed_clients(&mut self) {
+        let closed: Vec<_> = self
+            .clients
+            .iter()
+            .filter(|(_, client)| client.closed)
+            .map(|(id, _)| *id)
+            .collect();
+        for id in closed {
+            self.registry.detach(id, now_ms());
+            self.clients.remove(&id);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exit_codes_come_from_normal_exits_only() {
+        // `waitpid` statuses: exit code in the second byte, signal in the low bits.
+        assert_eq!(exit_code(3 << 8), Some(3));
+        assert_eq!(exit_code(0), Some(0));
+        assert_eq!(exit_code(libc::SIGHUP), None);
+    }
+
+    #[test]
+    fn the_socket_and_the_lock_live_in_the_runtime_folder() {
+        let dir = Path::new("/run/user/1000/graphene");
+        assert_eq!(socket_path(dir), dir.join("mux.sock"));
+        assert_eq!(lock_path(dir), dir.join("mux.lock"));
+    }
+}

@@ -102,6 +102,8 @@ impl Journal {
         }
     }
 
+    // Read by the tests; the server only replays and appends.
+    #[cfg_attr(not(test), allow(dead_code))]
     /// Absolute offset of the oldest byte kept.
     pub fn start(&self) -> u64 {
         self.start
@@ -113,15 +115,21 @@ impl Journal {
         self.start + self.bytes.len() as u64
     }
 
+    // Read by the tests; the server only replays and appends.
+    #[cfg_attr(not(test), allow(dead_code))]
     /// Number of bytes kept.
     pub fn len(&self) -> usize {
         self.bytes.len()
     }
 
+    // Read by the tests; the server only replays and appends.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn is_empty(&self) -> bool {
         self.bytes.is_empty()
     }
 
+    // Read by the tests; the server only replays and appends.
+    #[cfg_attr(not(test), allow(dead_code))]
     /// The cap cut the beginning of what is kept: the journal no longer starts at the
     /// beginning of the pane or at a block the window kept.
     pub fn is_truncated(&self) -> bool {
@@ -348,7 +356,10 @@ mod tests {
         let mut journal = Journal::new();
         journal.append(b"before\x1b_Gt=t;path\x1b\\after");
         let (start, end) = (6, 6 + 13);
-        assert_eq!(&journal.read_from(start).bytes[..13], b"\x1b_Gt=t;path\x1b\\");
+        assert_eq!(
+            &journal.read_from(start).bytes[..13],
+            b"\x1b_Gt=t;path\x1b\\"
+        );
 
         journal
             .patch(start, end, b"\x1b_Gt=d;aW1hZ2UgZGF0YQ==\x1b\\")

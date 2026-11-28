@@ -43,7 +43,7 @@ La boucle de lecture de `PtyLoop::read` ([src/pty.rs](../../../src/pty.rs)) est 
 
 ### PTY
 
-- Le serveur crée ses PTY lui-même avec `libc::openpty` + `fork`/`setsid`/`TIOCSCTTY`/`execve`, sans passer par `alacritty_terminal::tty`. Une `Pty` d'alacritty ne peut pas être reconstruite à partir d'un fd brut, or la passation entre versions en a besoin (voir plus bas).
+- Le serveur crée ses PTY lui-même avec `libc::openpty`, sans passer par `alacritty_terminal::tty`. Une `Pty` d'alacritty ne peut pas être reconstruite à partir d'un fd brut, or la passation entre versions en a besoin (voir plus bas). Le processus est lancé par `std::process::Command` avec un `pre_exec` qui fait `setsid` et `TIOCSCTTY` (fork et exec, recherche dans le `PATH` et remise à zéro des signaux compris) ; le serveur garde le fd maître brut.
 - La fenêtre envoie `Spawn { program, args, env, cwd, size }`. `shell_integration::prepare` et le jeton de session ([src/terminal.rs](../../../src/terminal.rs)) restent calculés côté fenêtre.
 - Le premier plan est lu avec `tcgetpgrp(master)` sur le fd maître, sans `/proc`. `foreground_program` fonctionne donc aussi sur macOS (nom du processus et répertoire courant via libproc, `proc_name`/`proc_pidinfo` : leur exposition par le crate `libc` reste à confirmer à l'implémentation). Le répertoire courant reste lu dans `/proc` sous Linux.
 - Le serveur récupère les fins de processus (`SIGCHLD` + `waitpid`), ferme le pane et le notifie aux fenêtres rattachées.
@@ -59,10 +59,11 @@ La boucle de lecture de `PtyLoop::read` ([src/pty.rs](../../../src/pty.rs)) est 
 - Le serveur regroupe les panes en **fenêtres serveur** (`WindowId`). Chaque fenêtre serveur a au plus un client rattaché, et elle porte un **blob de disposition opaque** (JSON) écrit par la fenêtre : onglets, arbre et ratios, onglet actif, titres renommés, blocs pliés, taille de la fenêtre.
 - La fenêtre renvoie `SetLayout` à chaque changement. Le serveur ne l'interprète pas.
 - **Détachement** : sur `Detach` ou sur une coupure du socket (plantage), la fenêtre serveur passe à l'état `detached`. Les PTY gardent leur dernière taille.
+- `Attach` ne prend qu'une fenêtre détachée. Une fenêtre serveur sans pane n'est pas gardée au détachement.
 
 ### Durée de vie
 
-- Le serveur s'arrête quand il ne reste aucun pane.
+- Le serveur s'arrête quand il ne reste ni pane ni client, dès qu'un client s'est connecté (ou 10 s après son démarrage si aucune fenêtre n'est venue). Un second serveur attend jusqu'à 2 s le verrou d'un serveur qui s'arrête, puis renonce sans erreur.
 - **Déconnexion** : le serveur garde une connexion au bus de session D-Bus sous Linux, et s'arrête quand celle-ci se ferme. Le bus de session dure tant que l'utilisateur a une session ouverte. Il envoie alors `SIGHUP` aux groupes de processus des shells, comme une fermeture de terminal. Sous macOS, la fermeture de session termine les processus de la session Aqua.
 - **Tout arrêter** : `SIGHUP` à chaque pane, fermeture des maîtres, puis arrêt du serveur.
 

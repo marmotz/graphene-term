@@ -46,6 +46,11 @@ fn main() -> anyhow::Result<()> {
                 }
             }
         }
+        Command::Mux => {
+            env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn"))
+                .init();
+            graphene::run_mux()
+        }
         Command::Run {
             program,
             grid,
@@ -75,6 +80,9 @@ enum Command {
     Quick {
         hidden: bool,
     },
+    /// Runs the multiplexing server that keeps the panes of every window (internal,
+    /// started by the windows, left out of the help).
+    Mux,
     /// Opens the window; its first pane runs `program` instead of the shell when given
     /// (and stays open once it ends with `-E`), and the window is sized to `grid` when it sets a dimension. With `no_restore`
     /// (`--no-restore`), the window stays out of the saved session. `restore_session`
@@ -126,6 +134,9 @@ const FLAGS: [&str; 7] = [
     "--no-restore",
 ];
 
+/// Internal options without a value, left out of the help.
+const HIDDEN: [&str; 1] = ["--mux"];
+
 /// Options followed by a value, checked by `count` and `value`.
 const VALUED: [&str; 3] = ["--columns", "--lines", "--restore-session"];
 
@@ -156,7 +167,7 @@ fn command(args: &[String]) -> Result<Command, String> {
     while let Some(arg) = walk.next() {
         if VALUED.contains(&arg.as_str()) {
             walk.next();
-        } else if !FLAGS.contains(&arg.as_str()) {
+        } else if !FLAGS.contains(&arg.as_str()) && !HIDDEN.contains(&arg.as_str()) {
             return Err(format!(
                 "unknown argument '{arg}'; run 'graphene --help' for the options"
             ));
@@ -164,6 +175,8 @@ fn command(args: &[String]) -> Result<Command, String> {
     }
     Ok(if options.iter().any(|arg| arg == "--version") {
         Command::Version
+    } else if options.iter().any(|arg| arg == "--mux") {
+        Command::Mux
     } else if options.iter().any(|arg| arg == "--prune-config") {
         Command::PruneConfig {
             yes: options.iter().any(|arg| arg == "--yes"),
@@ -318,6 +331,15 @@ mod tests {
             command(&args(&["--prune-config", "--yes"])),
             Ok(Command::PruneConfig { yes: true })
         );
+    }
+
+    #[test]
+    fn mux_runs_the_server_and_stays_out_of_the_help() {
+        assert_eq!(command(&args(&["--mux"])), Ok(Command::Mux));
+        assert_eq!(command(&args(&["--mux", "--help"])), Ok(Command::Help));
+        for option in HIDDEN {
+            assert!(!HELP.contains(option), "{option} is internal");
+        }
     }
 
     #[test]

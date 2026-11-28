@@ -22,6 +22,8 @@ choices are in [decisions.md](decisions.md).
   - [Mouse selection](#mouse-selection)
   - [Links](#links)
 - [Multiplexing protocol](#multiplexing-protocol)
+  - [Pane journal](#pane-journal)
+  - [Multiplexing server](#multiplexing-server)
 
 ## Stack
 
@@ -64,7 +66,7 @@ src/
     fonts.rs       the palette's sans-serif font and sizes for egui
     visuals.rs     egui Visuals from the active theme's colors (pure)
   pane.rs          Pane: one shell and its view state (layout, scroll, selection, blocks)
-  process.rs       /proc lookups (proc_pidinfo on macOS): foreground process group, program name, current directory
+  process.rs       /proc lookups (proc_pidinfo, proc_name on macOS): foreground process group, program name, current directory
   workspace/
     mod.rs         Workspace: tabs, panes by PaneId, active tab and pane, zoom, per-tab broadcast set, title fallback, pane moves (pure)
     drop.rs        drop targets of a dragged pane: edge or center of a pane, tab, new tab, highlight (pure)
@@ -147,6 +149,13 @@ src/
                    cap cut at a newline, patch (pure)
     protocol.rs    window <-> `graphene --mux` server protocol: frames, JSON control messages, raw pane
                    streams, incremental FrameDecoder (pure)
+    server/
+      mod.rs       `graphene --mux` server: lock, socket, peer uid check, poll loop over clients,
+                   PTY masters and the wake-up pipe; lifetime
+      pty.rs       PanePty: openpty + fork/setsid/TIOCSCTTY/exec, resize, foreground (tcgetpgrp),
+                   SIGHUP
+      registry.rs  server windows: panes, layout blob, attached client, detach rules (pure)
+      wake.rs      wake-up pipe written on SIGCHLD and by the session bus watcher thread
   input_editor.rs  rich input editor: rich mode, prompt shortcuts, private key sequences, buffer distance, click moves, keyboard selection, selection replacement (pure)
   palette.rs       Palette (terminal, selection and UI colors), 256-color table, color resolution
   theme.rs         theme files: key-by-key parsing, built-in themes, name resolution
@@ -1036,8 +1045,9 @@ is reset with the glyph cache, and the frame is resolved again.
 ## Multiplexing protocol
 
 `mux::protocol` is the wire format between a window and the `graphene --mux` server
-(design: `backlog/features/multiplexing/technical.md`). The server and the remote
-backend that use it are still to come.
+(design: `backlog/features/multiplexing/technical.md`). The server uses it (see
+[Multiplexing server](#multiplexing-server)); the remote backend of the windows is still
+to come.
 
 - Frame: `[u32 length][u8 type][payload]`, little-endian, the length counting the
   payload only, at most `MAX_PAYLOAD_LEN` (80 MiB, room for the replay of a 64 MiB
@@ -1076,3 +1086,49 @@ sends to a window that attaches. Offsets are absolute since the creation of the 
   count by the same amount. A range partly forgotten or past the end is refused.
 - `read_from(offset)` / `replay()` return a `JournalSlice` (`from_offset`, `truncated`,
   bytes) for `Replay`.
+
+### Multiplexing server
+
+`graphene --mux` (hidden option, `lib::run_mux`) runs `mux::server`: no GPU, no winit.
+Windows do not start it yet; the remote backend of `Terminal` will.
+
+- **Files**: `mux.sock` and `mux.lock` in `config::runtime_dir` (`$XDG_RUNTIME_DIR/graphene`,
+  `$TMPDIR/graphene-<uid>` on macOS, mode `0700`). The server holds a `flock` on
+  `mux.lock` for its whole life; a second server waits up to 2 s for it (an exiting
+  server), then returns without error. The lock holder replaces a stale socket file and
+  removes it when it stops. Each connection is checked against the server's uid
+  (`SO_PEERCRED` on Linux, `getpeereid` on macOS).
+- **One thread**, a `poll` loop over the listener, the clients, the PTY masters and a
+  wake-up pipe (`wake.rs`). Everything is non-blocking: frames for a client wait in its
+  output queue, and input for a pane in its input queue. When a client has more than
+  4 MiB queued, the PTYs of its window are no longer read until it catches up, which
+  holds their programs back as a slow terminal does; detached panes are always read
+  (their journal is capped).
+- **PTYs** (`pty.rs`): `openpty`, then `std::process::Command` with a `pre_exec` that calls
+  `setsid` and `TIOCSCTTY`, the slave as stdio. The master is non-blocking and
+  `FD_CLOEXEC`; the server owns it as a raw descriptor, which the handover will pass on.
+  `Spawn.env` is set on top of the server's environment; a `cwd` that is not a folder is
+  ignored. The foreground program is `tcgetpgrp(master)` when it is not the pane's own
+  process, named with `process::program_name` (`/proc` on Linux, `proc_name` on macOS);
+  the current folder comes from `process::current_dir`.
+- **Windows** (`registry.rs`): `CreateWindow` creates a window attached to the client,
+  after detaching the one it had. A client has one window at most, a window one client at
+  most: `Attach` takes a detached window only, then the server queues a `Replay` of each
+  pane's journal, the next `Output` following it in the same queue, so nothing is lost or
+  repeated. `Detach`, or the connection ending (a crash), detaches the window; a window
+  without panes is dropped instead. `Spawn` only starts a pane in the client's own
+  window, and pane messages (`Input`, `Resize`, `Trim`, `Patch`, `ClosePane`, queries)
+  only act on its panes. The first message of a client must be `Hello`; the server sends
+  its own `Hello` (`HANDOFF_FORMAT` `0`: it cannot hand over yet) on accept.
+- **Ends of panes**: `SIGCHLD` writes to the wake-up pipe; the loop reaps with
+  `waitpid(-1, WNOHANG)`, reads what is left in the PTY, sends `PaneExited` (exit code,
+  `None` after a signal) to the attached client and forgets the pane. A PTY that reports
+  its end (`EIO`) is no longer polled until its process is reaped. `ClosePane` and
+  `CloseWindow` send `SIGHUP` to the pane's process group and close the master; their
+  processes are reaped later and ignored.
+- **Lifetime**: the server stops when it has neither pane nor client, once a client has
+  connected (or 10 s after its start, for a window that never came). On Linux a
+  `mux-session` thread watches the D-Bus session bus (`zbus::MessageStream` ends when the
+  connection closes): when the user's session ends, every pane gets `SIGHUP` and the
+  server stops. Without a session bus, nothing is watched.
+- `Upgrade` is logged and ignored until the handover is implemented.

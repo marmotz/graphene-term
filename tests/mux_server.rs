@@ -1,0 +1,464 @@
+//! `graphene --mux` on a temporary runtime folder, driven over its socket with the
+//! protocol of the windows.
+
+use std::os::unix::net::UnixStream;
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
+
+use graphene::mux_protocol::{
+    ClientMessage, Hello, PtySize, ServerMessage, ServerPaneId, Spawn, WindowId, read_frame,
+    write_frame,
+};
+
+const TIMEOUT: Duration = Duration::from_secs(10);
+
+/// A `graphene --mux` process on a fresh runtime folder, killed with the folder at the
+/// end of the test.
+struct Server {
+    root: PathBuf,
+    child: Child,
+}
+
+impl Server {
+    fn start() -> Self {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        // Short: the path of a Unix socket is limited to about 100 bytes.
+        let root = PathBuf::from("/tmp").join(format!(
+            "gmux-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let child = spawn_server(&root);
+        let server = Self { root, child };
+        let deadline = Instant::now() + TIMEOUT;
+        // Waits for the socket file rather than connecting: a client that comes and goes
+        // with no pane lets the server stop.
+        while !server.socket().exists() {
+            assert!(Instant::now() < deadline, "the server never listened");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        server
+    }
+
+    /// The runtime folder the server derives from the environment it was given.
+    fn dir(&self) -> PathBuf {
+        runtime_dir(&self.root)
+    }
+
+    fn socket(&self) -> PathBuf {
+        self.dir().join("mux.sock")
+    }
+
+    /// A client that said `Hello`.
+    fn connect(&self) -> Client {
+        let stream = UnixStream::connect(self.socket()).unwrap();
+        stream.set_read_timeout(Some(TIMEOUT)).unwrap();
+        let mut client = Client {
+            stream,
+            output: Vec::new(),
+        };
+        client.send(ClientMessage::Hello(Hello {
+            version: graphene::VERSION.into(),
+            handoff_format: 0,
+        }));
+        match client.recv() {
+            ServerMessage::Hello(hello) => assert_eq!(hello.version, graphene::VERSION),
+            other => panic!("expected Hello, got {other:?}"),
+        }
+        client
+    }
+
+    /// Waits for the server to exit, `true` when it did within the timeout.
+    fn exits(&mut self) -> bool {
+        let deadline = Instant::now() + TIMEOUT;
+        while Instant::now() < deadline {
+            if self.child.try_wait().unwrap().is_some() {
+                return true;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        false
+    }
+}
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        let _ = std::fs::remove_dir_all(&self.root);
+    }
+}
+
+/// `graphene --mux` with its runtime folder under `root`, and without a session bus to
+/// watch.
+fn spawn_server(root: &Path) -> Child {
+    Command::new(env!("CARGO_BIN_EXE_graphene"))
+        .arg("--mux")
+        .env("XDG_RUNTIME_DIR", root)
+        .env("TMPDIR", root)
+        .env("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap()
+}
+
+/// `config::runtime_dir` for the environment of [`spawn_server`].
+fn runtime_dir(root: &Path) -> PathBuf {
+    if cfg!(target_os = "macos") {
+        // SAFETY: `getuid` has no precondition and cannot fail.
+        let uid = unsafe { libc::getuid() };
+        root.join(format!("graphene-{uid}"))
+    } else {
+        root.join("graphene")
+    }
+}
+
+struct Client {
+    stream: UnixStream,
+    /// Output received so far, of every pane.
+    output: Vec<u8>,
+}
+
+impl Client {
+    fn send(&mut self, message: ClientMessage) {
+        write_frame(&mut self.stream, &message.to_frame()).unwrap();
+    }
+
+    fn recv(&mut self) -> ServerMessage {
+        let frame = read_frame(&mut self.stream)
+            .unwrap()
+            .expect("the server closed the connection");
+        ServerMessage::from_frame(&frame).unwrap()
+    }
+
+    /// The next message that is not `Output`, keeping the output met on the way.
+    fn recv_control(&mut self) -> ServerMessage {
+        loop {
+            match self.recv() {
+                ServerMessage::Output { bytes, .. } => self.output.extend(bytes),
+                other => return other,
+            }
+        }
+    }
+
+    /// Reads output until it contains `text`.
+    fn wait_output(&mut self, text: &str) {
+        while !String::from_utf8_lossy(&self.output).contains(text) {
+            match self.recv() {
+                ServerMessage::Output { bytes, .. } => self.output.extend(bytes),
+                other => panic!("expected output, got {other:?}"),
+            }
+        }
+    }
+
+    /// Reads output until none comes for `quiet`.
+    fn settle(&mut self, quiet: Duration) {
+        self.stream.set_read_timeout(Some(quiet)).unwrap();
+        while let Ok(Some(frame)) = read_frame(&mut self.stream) {
+            match ServerMessage::from_frame(&frame).unwrap() {
+                ServerMessage::Output { bytes, .. } => self.output.extend(bytes),
+                other => panic!("expected output, got {other:?}"),
+            }
+        }
+        self.stream.set_read_timeout(Some(TIMEOUT)).unwrap();
+    }
+
+    fn create_window(&mut self) -> WindowId {
+        self.send(ClientMessage::CreateWindow);
+        match self.recv_control() {
+            ServerMessage::WindowCreated { window } => window,
+            other => panic!("expected WindowCreated, got {other:?}"),
+        }
+    }
+
+    /// Starts `program` in `window`.
+    fn spawn(&mut self, window: WindowId, program: &str, args: &[&str]) -> ServerPaneId {
+        self.spawn_in(window, program, args, None)
+    }
+
+    fn spawn_in(
+        &mut self,
+        window: WindowId,
+        program: &str,
+        args: &[&str],
+        cwd: Option<PathBuf>,
+    ) -> ServerPaneId {
+        self.send(ClientMessage::Spawn(Spawn {
+            request: 7,
+            window,
+            program: program.into(),
+            args: args.iter().map(|arg| (*arg).to_owned()).collect(),
+            env: vec![("PS1".into(), "$ ".into())],
+            cwd,
+            size: PtySize {
+                cols: 80,
+                rows: 24,
+                cell_width: 8,
+                cell_height: 16,
+            },
+        }));
+        match self.recv_control() {
+            ServerMessage::Spawned { request: 7, result } => result.expect("spawned"),
+            other => panic!("expected Spawned, got {other:?}"),
+        }
+    }
+
+    fn type_text(&mut self, pane: ServerPaneId, text: &str) {
+        self.send(ClientMessage::Input {
+            pane,
+            bytes: text.as_bytes().to_vec(),
+        });
+    }
+}
+
+/// Whether the process `pid` runs, waiting for it to end within the timeout.
+fn process_ends(pid: i32) -> bool {
+    let deadline = Instant::now() + TIMEOUT;
+    while Instant::now() < deadline {
+        // SAFETY: signal 0 only checks that the process exists.
+        if unsafe { libc::kill(pid, 0) } != 0 {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    false
+}
+
+/// The number printed after `pid=` in `output`.
+fn printed_pid(output: &[u8]) -> i32 {
+    let text = String::from_utf8_lossy(output);
+    let start = text.find("pid=").expect("pid printed") + 4;
+    text[start..]
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect::<String>()
+        .parse()
+        .unwrap()
+}
+
+#[test]
+fn the_socket_folder_is_private() {
+    use std::os::unix::fs::PermissionsExt;
+    let server = Server::start();
+    let mode = std::fs::metadata(server.dir())
+        .unwrap()
+        .permissions()
+        .mode();
+    assert_eq!(mode & 0o777, 0o700);
+}
+
+#[test]
+fn a_shell_receives_input_and_sends_output() {
+    let server = Server::start();
+    let mut client = server.connect();
+    let window = client.create_window();
+    let pane = client.spawn(window, "sh", &[]);
+    client.type_text(pane, "echo mux-$((40 + 2))\n");
+    // The echo of the line shows `$((40 + 2))`: only the shell prints `mux-42`.
+    client.wait_output("mux-42");
+}
+
+#[test]
+fn a_detached_window_replays_its_output_to_the_next_client() {
+    let server = Server::start();
+    let mut first = server.connect();
+    let window = first.create_window();
+    let pane = first.spawn(window, "sh", &[]);
+    first.send(ClientMessage::SetLayout {
+        layout: "{\"tabs\":1}".into(),
+    });
+    first.type_text(pane, "echo mux-$((40 + 2))\n");
+    first.wait_output("mux-42");
+    first.settle(Duration::from_millis(300));
+    first.send(ClientMessage::Detach);
+    let seen = first.output.clone();
+    drop(first);
+
+    let mut second = server.connect();
+    second.send(ClientMessage::ListDetached);
+    let windows = match second.recv_control() {
+        ServerMessage::Windows { windows } => windows,
+        other => panic!("expected Windows, got {other:?}"),
+    };
+    assert_eq!(windows.len(), 1);
+    assert_eq!(windows[0].id, window);
+    assert_eq!(windows[0].panes, vec![pane]);
+    assert_eq!(windows[0].layout, "{\"tabs\":1}");
+
+    second.send(ClientMessage::Attach { window });
+    match second.recv_control() {
+        ServerMessage::Replay {
+            pane: replayed,
+            from_offset,
+            truncated,
+            bytes,
+        } => {
+            assert_eq!(replayed, pane);
+            assert_eq!(from_offset, 0);
+            assert!(!truncated);
+            assert_eq!(bytes, seen);
+        }
+        other => panic!("expected Replay, got {other:?}"),
+    }
+    // The output goes on after the replay.
+    second.type_text(pane, "echo again-$((1 + 1))\n");
+    second.wait_output("again-2");
+}
+
+#[test]
+fn a_client_that_disappears_without_detaching_leaves_its_window_detached() {
+    let server = Server::start();
+    let mut first = server.connect();
+    let window = first.create_window();
+    let pane = first.spawn(window, "sh", &[]);
+    // A crashed window: its socket closes without `Detach`.
+    drop(first);
+
+    let mut second = server.connect();
+    let deadline = Instant::now() + TIMEOUT;
+    loop {
+        second.send(ClientMessage::ListDetached);
+        match second.recv_control() {
+            ServerMessage::Windows { windows } if !windows.is_empty() => {
+                assert_eq!(windows[0].id, window);
+                assert_eq!(windows[0].panes, vec![pane]);
+                break;
+            }
+            ServerMessage::Windows { .. } => {
+                assert!(Instant::now() < deadline, "the window never detached");
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            other => panic!("expected Windows, got {other:?}"),
+        }
+    }
+}
+
+#[test]
+fn closing_the_window_stops_its_programs_and_then_the_server() {
+    let mut server = Server::start();
+    let mut client = server.connect();
+    let window = client.create_window();
+    client.spawn(window, "sh", &["-c", "echo pid=$$; exec sleep 60"]);
+    client.wait_output("pid=");
+    client.settle(Duration::from_millis(100));
+    let pid = printed_pid(&client.output);
+    client.send(ClientMessage::CloseWindow);
+    assert!(process_ends(pid), "the program survived CloseWindow");
+    drop(client);
+    assert!(server.exits(), "the server kept running without panes");
+}
+
+#[test]
+fn a_program_that_ends_closes_its_pane_with_its_status() {
+    let server = Server::start();
+    let mut client = server.connect();
+    let window = client.create_window();
+    let pane = client.spawn(window, "sh", &["-c", "echo bye; exit 3"]);
+    match client.recv_control() {
+        ServerMessage::PaneExited {
+            pane: exited,
+            status,
+        } => {
+            assert_eq!(exited, pane);
+            assert_eq!(status, Some(3));
+        }
+        other => panic!("expected PaneExited, got {other:?}"),
+    }
+    // The last output comes before the exit.
+    assert!(String::from_utf8_lossy(&client.output).contains("bye"));
+}
+
+#[test]
+fn a_missing_program_is_reported_to_the_window() {
+    let server = Server::start();
+    let mut client = server.connect();
+    let window = client.create_window();
+    client.send(ClientMessage::Spawn(Spawn {
+        request: 3,
+        window,
+        program: "graphene-no-such-program".into(),
+        ..Spawn::default()
+    }));
+    match client.recv_control() {
+        ServerMessage::Spawned { request: 3, result } => {
+            assert!(result.unwrap_err().contains("graphene-no-such-program"));
+        }
+        other => panic!("expected Spawned, got {other:?}"),
+    }
+}
+
+#[test]
+fn queries_answer_the_foreground_program_and_the_current_folder() {
+    let server = Server::start();
+    let mut client = server.connect();
+    let window = client.create_window();
+    let dir = server.root.canonicalize().unwrap();
+    // Job control gives `sleep` a group of its own, as in an interactive shell.
+    let pane = client.spawn_in(
+        window,
+        "sh",
+        &["-c", "set -m; sleep 60; true"],
+        Some(dir.clone()),
+    );
+    client.send(ClientMessage::QueryCwd { request: 1, pane });
+    match client.recv_control() {
+        ServerMessage::Cwd { request: 1, path } => {
+            assert_eq!(path.map(|path| path.canonicalize().unwrap()), Some(dir));
+        }
+        other => panic!("expected Cwd, got {other:?}"),
+    }
+    let deadline = Instant::now() + TIMEOUT;
+    loop {
+        client.send(ClientMessage::QueryForeground { request: 2, pane });
+        match client.recv_control() {
+            ServerMessage::Foreground {
+                request: 2,
+                program: Some(program),
+            } => {
+                assert_eq!(program.name, "sleep");
+                break;
+            }
+            ServerMessage::Foreground { request: 2, .. } => {
+                assert!(
+                    Instant::now() < deadline,
+                    "sleep never reached the foreground"
+                );
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            other => panic!("expected Foreground, got {other:?}"),
+        }
+    }
+    client.send(ClientMessage::CloseWindow);
+}
+
+#[test]
+fn a_second_server_leaves_the_running_one_alone() {
+    let server = Server::start();
+    let mut second = spawn_server(&server.root);
+    let status = second.wait().unwrap();
+    assert!(status.success());
+    // The first one still serves.
+    let mut client = server.connect();
+    client.create_window();
+}
+
+#[test]
+fn a_client_must_say_hello_first() {
+    let server = Server::start();
+    let mut stream = UnixStream::connect(server.socket()).unwrap();
+    stream.set_read_timeout(Some(TIMEOUT)).unwrap();
+    // The server's own Hello comes first.
+    let frame = read_frame(&mut stream).unwrap().unwrap();
+    assert!(matches!(
+        ServerMessage::from_frame(&frame).unwrap(),
+        ServerMessage::Hello(_)
+    ));
+    write_frame(&mut stream, &ClientMessage::CreateWindow.to_frame()).unwrap();
+    assert!(matches!(read_frame(&mut stream), Ok(None) | Err(_)));
+}
