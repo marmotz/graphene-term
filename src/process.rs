@@ -1,6 +1,6 @@
 //! What a pane's shell is doing: its current directory (from `/proc` on Linux,
-//! `proc_pidinfo` on macOS) and the program in the foreground of its terminal (Linux
-//! only).
+//! `proc_pidinfo` on macOS), the program in the foreground of its terminal (Linux
+//! only), and the name of a process (`/proc` on Linux, `proc_name` on macOS).
 
 #[cfg(target_os = "linux")]
 use std::fs;
@@ -40,8 +40,8 @@ pub fn foreground_program(shell_pid: u32) -> Option<String> {
     }
 }
 
-/// The program name of the process `pid` (`/proc/<pid>/comm`), `None` when it cannot
-/// be read.
+/// The program name of the process `pid` (`/proc/<pid>/comm` on Linux, `proc_name` on
+/// macOS), `None` when it cannot be read.
 pub fn program_name(pid: u32) -> Option<String> {
     #[cfg(target_os = "linux")]
     {
@@ -49,11 +49,29 @@ pub fn program_name(pid: u32) -> Option<String> {
         let name = comm.trim();
         (!name.is_empty()).then(|| name.to_owned())
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "macos")]
+    {
+        macos_program_name(pid)
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     {
         let _ = pid;
         None
     }
+}
+
+/// The name of `pid` from `proc_name`, `None` when the call fails or the name is empty.
+#[cfg(target_os = "macos")]
+fn macos_program_name(pid: u32) -> Option<String> {
+    let pid = libc::c_int::try_from(pid).ok()?;
+    // `proc_name` writes at most `2 * MAXCOMLEN` bytes and a nul.
+    let mut buf = [0u8; 2 * libc::MAXCOMLEN + 1];
+    // SAFETY: `buf` is writable for `buf.len()` bytes, the size passed to the call.
+    let written = unsafe { libc::proc_name(pid, buf.as_mut_ptr().cast(), buf.len() as u32) };
+    let len = usize::try_from(written).ok().filter(|&len| len > 0)?;
+    let name = String::from_utf8_lossy(&buf[..len.min(buf.len())]);
+    let name = name.trim_end_matches('\0');
+    (!name.is_empty()).then(|| name.to_owned())
 }
 
 /// The shell's current directory, `None` when it cannot be read.
@@ -174,7 +192,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     fn own_process_has_a_program_name() {
         let name = program_name(std::process::id()).expect("own comm is readable");
         assert!(!name.is_empty());
