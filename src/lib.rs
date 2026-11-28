@@ -28,6 +28,7 @@ mod keyboard_protocol;
 mod layout;
 mod links;
 mod mouse;
+mod mux;
 mod notifications;
 mod opener;
 mod palette;

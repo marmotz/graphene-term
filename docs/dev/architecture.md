@@ -21,6 +21,7 @@ choices are in [decisions.md](decisions.md).
 - [Input](#input)
   - [Mouse selection](#mouse-selection)
   - [Links](#links)
+- [Multiplexing protocol](#multiplexing-protocol)
 
 ## Stack
 
@@ -141,6 +142,9 @@ src/
   keyboard_protocol.rs  key -> bytes encoding: kitty keyboard protocol, xterm modifyOtherKeys, legacy xterm (pure)
   keybindings.rs   default shortcut table, [keybindings] overrides, key event lookup, labels (pure)
   mouse.rs         mouse, focus and alternate scroll encoding, mouse routing between app and Graphene (pure)
+  mux/
+    protocol.rs    window <-> `graphene --mux` server protocol: frames, JSON control messages, raw pane
+                   streams, incremental FrameDecoder (pure)
   input_editor.rs  rich input editor: rich mode, prompt shortcuts, private key sequences, buffer distance, click moves, keyboard selection, selection replacement (pure)
   palette.rs       Palette (terminal, selection and UI colors), 256-color table, color resolution
   theme.rs         theme files: key-by-key parsing, built-in themes, name resolution
@@ -1026,3 +1030,29 @@ is reset with the glyph cache, and the frame is resolved again.
   It goes away with the hovered link (mouse moved off it, `CursorLeft`, content
   changed on `Wakeup`) and on a wheel event (`tooltip_hidden`, cleared by the next
   mouse move).
+
+## Multiplexing protocol
+
+`mux::protocol` is the wire format between a window and the `graphene --mux` server
+(design: `backlog/features/multiplexing/technical.md`). The server and the remote
+backend that use it are still to come.
+
+- Frame: `[u32 length][u8 type][payload]`, little-endian, the length counting the
+  payload only, at most `MAX_PAYLOAD_LEN` (80 MiB, room for the replay of a 64 MiB
+  journal). `FrameDecoder` cuts frames out of a stream read in pieces of any size;
+  `read_frame` / `write_frame` work on blocking streams.
+- `ClientMessage` (window to server) and `ServerMessage` (server to window) each have
+  their own type bytes. Control messages are JSON, one struct per message with
+  `#[serde(default)]`: unknown fields are ignored, missing ones take their default.
+- `Input`, `Output`, `Replay` and `Patch` are raw: little-endian `u64` header fields
+  (pane, offsets, `truncated`) then the bytes, so the pane stream is never encoded.
+- Requests that need an answer carry a `request` number echoed back: `Spawn` ->
+  `Spawned` (the new `ServerPaneId` or the error), `QueryForeground` -> `Foreground`,
+  `QueryCwd` -> `Cwd`. `CreateWindow` is answered by `WindowCreated`, `ListDetached` by
+  `Windows`.
+- Frozen for life: `Hello` (type `0x01` both ways, `{"version","handoff_format"}`) and
+  `Upgrade` (type `0xFF`, `{"exe"}`). Their exact bytes are fixed by tests, so any
+  window can ask any older server to hand over to a newer binary. Everything else may
+  change between versions.
+- `ServerPaneId` and `WindowId` are the server's ids; windows keep their own `PaneId`
+  and map it to the `ServerPaneId`.

@@ -71,8 +71,9 @@ La boucle de lecture de `PtyLoop::read` ([src/pty.rs](../../../src/pty.rs)) est 
 - **Trames** : `[u32 longueur][u8 type][charge]`.
   - Messages de contrôle en JSON (`serde`, champs inconnus ignorés, `#[serde(default)]`).
   - `Output`/`Input` en octets bruts, pour ne pas encoder le flux.
-- **Messages client vers serveur** : `Hello`, `ListDetached`, `CreateWindow`, `Attach { window }`, `Spawn`, `Input`, `Resize`, `Trim`, `SetLayout`, `Detach`, `CloseWindow` (tout arrêter), `ClosePane`, `Upgrade { exe }`.
-- **Messages serveur vers client** : `Hello`, `Windows`, `Replay { pane, from_offset, bytes, truncated }`, `Output`, `PaneExited`, `Foreground` (réponse à une requête), `Cwd`.
+- **Messages client vers serveur** : `Hello`, `ListDetached`, `CreateWindow`, `Attach { window }`, `Spawn`, `Input`, `Resize`, `Trim`, `Patch`, `SetLayout`, `Detach`, `CloseWindow` (tout arrêter), `ClosePane`, `QueryForeground`, `QueryCwd`, `Upgrade { exe }`.
+- **Messages serveur vers client** : `Hello`, `Windows`, `WindowCreated`, `Spawned { request, result }`, `Replay { pane, from_offset, bytes, truncated }`, `Output`, `PaneExited`, `Foreground` (réponse à `QueryForeground`), `Cwd` (réponse à `QueryCwd`).
+- Les requêtes qui attendent une réponse portent un numéro `request` renvoyé dans la réponse. `Patch` est aussi en octets bruts.
 - **Rattachement** : pour chaque pane, le serveur envoie `Replay` (le journal en entier), puis bascule en `Output` sans trou. Le flux du pane est suspendu pendant l'envoi.
 
 ## Fenêtre : rejeu
