@@ -43,7 +43,7 @@ uncomment the line below.
 - **Programs that outlive the window**: they run in a background process. Close the
   window keeping them in the background, or let it crash, and the next launch opens it
   again with its screens, scrollback and command blocks, even after an update. An icon
-  in the notification area reopens them or stops them:
+  in the notification area (the menu bar on macOS) reopens them or stops them:
   [tabs and panes](docs/en/tabs-and-panes.md#closing-and-confirmation).
 - **Per-pane font size**, zoomed with `Ctrl+=` / `Ctrl+-` or `Ctrl` + mouse wheel:
   [keyboard shortcuts](docs/en/keybindings.md#scrolling-and-font-size).

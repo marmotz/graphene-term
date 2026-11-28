@@ -171,6 +171,12 @@ Réalisé sous Linux ([src/mux/server/tray/mod.rs](../../../src/mux/server/tray/
 - « Rouvrir » lance le binaire du serveur (ou `graphene` du `PATH` si une mise à jour l'a remplacé) dans le dossier personnel, dans son propre groupe de processus. « Tout arrêter » ferme les fenêtres détachées seulement.
 - Les textes suivent la langue de la configuration, relue à chaque affichage de l'icône. Rien de l'icône ne passe la passation : le nouveau binaire la réaffiche d'après le registre.
 
+Réalisé sous macOS ([src/mux/server/tray/macos.rs](../../../src/mux/server/tray/macos.rs)) :
+
+- `tray::run_server` fait tourner la boucle du serveur dans un thread `mux-server`, qui termine le processus quand elle s'arrête, et la boucle AppKit sur le thread principal. Un `NSTimer` de 0,5 s y relève les nombres envoyés par la boucle.
+- L'`NSStatusItem` est créé à l'affichage et retiré au masquage. Il porte l'icône de l'application (18 points), le résumé en infobulle et le même menu que sous Linux, dont les entrées visent une classe du thread principal. La barre des menus montre toujours les éléments : `Presenter` voit toujours un hôte et ne notifie jamais.
+- Vérifié par `cargo check` et `cargo clippy` croisés vers `aarch64-apple-darwin` seulement ; ni lancé ni vu sous macOS.
+
 ## Repli local
 
 Si le serveur reste injoignable après 1 s (pas de répertoire runtime, socket refusé, version plus récente), la fenêtre utilise `Backend::Local`. Elle affiche un bandeau ([src/banner.rs](../../../src/banner.rs)) : "Les programmes de cette fenêtre s'arrêteront à sa fermeture". Le dialogue de fermeture garde alors son comportement actuel.

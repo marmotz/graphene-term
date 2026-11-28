@@ -6,14 +6,19 @@
 //! The server loop tells the icon how many windows are detached ([`Tray::update`]); the
 //! icon sends back what the user chose ([`Action`]) through a channel and wakes the loop
 //! up ([`super::wake`]). Nothing here may stop the server: on Linux the icon runs in a
-//! thread of its own under `catch_unwind`, and any error only leaves it hidden.
+//! thread of its own under `catch_unwind`, and any error only leaves it hidden. On macOS
+//! AppKit wants the main thread, so [`run_server`] moves the server loop to a thread of
+//! its own and runs the icon on the main one.
 //!
 //! The menu ([`menu`]) and what changes on the desktop ([`Presenter`]) are the same on
 //! every system and tested without a desktop.
 
 #[cfg(target_os = "linux")]
 mod linux;
+#[cfg(target_os = "macos")]
+mod macos;
 
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -57,7 +62,8 @@ pub fn menu(lang: Lang) -> Vec<MenuEntry> {
     ]
 }
 
-/// The action of the entry `id` of the menu.
+/// The action of the entry `id` of the menu, for the menus that report ids (D-Bus).
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn action_of(id: i32) -> Option<Action> {
     match id {
         REOPEN_ID => Some(Action::Reopen),
@@ -136,8 +142,11 @@ impl Tray {
             updates: linux::spawn(actions),
             ..tray
         };
-        #[cfg(not(target_os = "linux"))]
-        let _ = actions;
+        #[cfg(target_os = "macos")]
+        let tray = Self {
+            updates: macos::spawn(actions),
+            ..tray
+        };
         tray
     }
 
@@ -174,6 +183,31 @@ impl Tray {
     pub fn actions(&self) -> Vec<Action> {
         self.actions.try_iter().collect()
     }
+}
+
+/// Runs `serve`, the server loop, until it stops. On macOS, from the main thread, the
+/// loop runs in a thread of its own, the process exits when it returns, and the main
+/// thread runs the AppKit loop of the icon. Elsewhere, or without icon, it runs here.
+pub fn run_server(serve: impl FnOnce() -> io::Result<()> + Send + 'static) -> io::Result<()> {
+    #[cfg(target_os = "macos")]
+    if let Some(main_thread) = objc2::MainThreadMarker::new()
+        && let Some(side) = macos::take()
+    {
+        std::thread::Builder::new()
+            .name("mux-server".into())
+            .spawn(move || {
+                let code = match serve() {
+                    Ok(()) => 0,
+                    Err(error) => {
+                        log::error!("multiplexing server: {error}");
+                        1
+                    }
+                };
+                std::process::exit(code);
+            })?;
+        macos::run(main_thread, side);
+    }
+    serve()
 }
 
 /// A change to make on the desktop.
@@ -238,6 +272,7 @@ impl Presenter {
     }
 
     /// The icon could not be shown: the window just detached gets the notification.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     pub fn icon_failed(&mut self) -> Vec<Effect> {
         self.icon = false;
         self.notification = true;
@@ -374,6 +409,16 @@ mod tests {
             PathBuf::from("graphene")
         );
         assert_eq!(reopen_program(None), PathBuf::from("graphene"));
+    }
+
+    #[test]
+    fn the_server_runs_in_place_without_icon_to_drive() {
+        let thread = std::thread::current().id();
+        let ran = run_server(move || {
+            assert_eq!(std::thread::current().id(), thread);
+            Err(io::Error::other("stopped"))
+        });
+        assert_eq!(ran.unwrap_err().to_string(), "stopped");
     }
 
     #[test]

@@ -175,6 +175,7 @@ src/
                    notification, pure), Tray handle of the loop, actions sent back
         linux.rs   StatusNotifierItem + com.canonical.dbusmenu over zbus, notification fallback
                    without host (threads mux-tray, mux-tray-signals)
+        macos.rs   NSStatusItem and its NSMenu on the main thread, the server loop in mux-server
       wake.rs      wake-up pipe written on SIGCHLD, by the session bus watcher thread and by the
                    icon
   input_editor.rs  rich input editor: rich mode, prompt shortcuts, private key sequences, buffer distance, click moves, keyboard selection, selection replacement (pure)
@@ -1199,6 +1200,16 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
   no window is detached) whose default action and **Reopen** button reopen, through
   `ActionInvoked`. No state of the icon goes through the handover: the new binary
   shows it again from the registry.
+- **Icon on macOS** (`tray/macos.rs`): an `NSStatusItem` of the system status bar, made
+  when the icon shows and removed when it hides, with the application icon at 18 points
+  (its title, `Graphene`, without bundle icon), the summary as the tooltip of its button
+  and an `NSMenu` whose items target `GrapheneMuxTray`, a class of the main thread. The
+  server takes `NSApplicationActivationPolicyAccessory` (no Dock icon). AppKit wants the
+  main thread: `tray::run_server` runs the server loop in a `mux-server` thread, which
+  exits the process when it returns (the handover runs `exec` from it), and the main
+  thread runs `NSApplication::run`; a 0.5 s `NSTimer` takes the counts the loop
+  sent. The menu bar always shows items, so `Presenter` always sees a host and never
+  notifies.
 - **Handover** (`handoff.rs`): `Upgrade { exe }` replaces the server's binary in the same
   process, so the programs stay its children (`waitpid` goes on) and nothing waits on a
   socket. Refused, with the connection closed, when the window's `Hello` reads an older

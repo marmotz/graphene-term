@@ -123,6 +123,7 @@ pub struct Notifier(OwnedFd);
 
 impl Notifier {
     /// Tells the loop that the user's session ended.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     pub fn session_end(&self) {
         write_byte(self.0.as_raw_fd(), SESSION_END);
     }

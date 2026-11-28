@@ -189,10 +189,11 @@ windows kept in the background. Windows of the previous version still open at th
 lose their panes on screen, while their programs go on: they come back at the next
 launch.
 
-While a window is kept in the background, an icon in the notification area says so.
+While a window is kept in the background, an icon in the notification area (the menu
+bar on macOS) says so.
 Click it, or choose **Reopen** in its menu, to open Graphene, which takes those windows
 back; **Stop all** stops their programs. The icon goes away with the last of them. On
-Linux it needs a panel that shows status icons (KDE, Cinnamon, Xfce, or GNOME with the
+macOS, click it to open its menu. On Linux it needs a panel that shows status icons (KDE, Cinnamon, Xfce, or GNOME with the
 AppIndicator extension); without one, each window kept in the background raises a
 notification with a **Reopen** button instead.
 

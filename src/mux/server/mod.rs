@@ -98,12 +98,14 @@ pub fn resume(dir: &Path, fd: RawFd) -> io::Result<()> {
 }
 
 /// Runs `server` until it stops, then removes its socket file: under the lock, it is
-/// this server's.
+/// this server's. On macOS the loop runs beside the icon (see [`tray::run_server`]).
 fn serve(server: Server) -> io::Result<()> {
-    let socket = socket_path(&server.dir);
-    let result = server.run();
-    let _ = std::fs::remove_file(socket);
-    result
+    tray::run_server(move || {
+        let socket = socket_path(&server.dir);
+        let result = server.run();
+        let _ = std::fs::remove_file(socket);
+        result
+    })
 }
 
 /// Whether `fd` is an open descriptor.
