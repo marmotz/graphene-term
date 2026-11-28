@@ -1118,9 +1118,10 @@ mod tests {
     fn a_server_that_never_listens_is_given_up_after_the_wait() {
         let dir = std::env::temp_dir().join(format!("gmux-client-wait-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        // Starts, ignores `--mux` and exits: nothing ever listens.
+        // Starts, ignores `--mux` and exits: nothing ever listens. Found in `PATH`, as it
+        // is `/bin/true` on Linux and `/usr/bin/true` on macOS.
         let launcher = Launcher {
-            program: PathBuf::from("/bin/true"),
+            program: PathBuf::from("true"),
             env: Vec::new(),
         };
         let started = Instant::now();
