@@ -280,6 +280,12 @@ impl Pane {
         *self.terminal.term.lock().mode()
     }
 
+    /// The modifyOtherKeys level (0, 1 or 2) set by the program in this pane.
+    #[allow(dead_code, reason = "read by the key encoder, wired by issue #194")]
+    pub fn modify_other_keys(&self) -> u8 {
+        self.terminal.modify_other_keys()
+    }
+
     /// Whether the rich input editor is active (see [`input_editor::rich_mode`]).
     pub fn rich_mode(&self, modifiers: ModifiersState) -> bool {
         let term = self.terminal.term.lock();

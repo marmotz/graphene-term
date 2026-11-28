@@ -9,6 +9,9 @@
 // `encode` and `KeyInput` are wired to the keyboard path by issue #194.
 #![allow(dead_code)]
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU8, Ordering};
+
 use alacritty_terminal::term::TermMode;
 use winit::event::{ElementState, KeyEvent};
 use winit::keyboard::{Key, KeyCode, KeyLocation, ModifiersState, NamedKey, PhysicalKey};
@@ -96,6 +99,29 @@ impl KeyInput {
             num_lock: false,
             kind: KeyEventKind::of(event.state, event.repeat),
         }
+    }
+}
+
+/// The modifyOtherKeys level set by the program with `CSI > 4 ; <level> m`, shared by
+/// the PTY thread, which sets it, and the keyboard path, which reads it to encode the
+/// keys without locking the terminal. Global to the terminal, not per screen, as in
+/// xterm; a full reset (`ESC c`) sets it back to 0.
+#[derive(Debug, Clone, Default)]
+pub struct ModifyOtherKeys(Arc<AtomicU8>);
+
+impl ModifyOtherKeys {
+    /// The current level: 0 (off), 1 or 2.
+    pub fn level(&self) -> u8 {
+        self.0.load(Ordering::Relaxed)
+    }
+
+    pub fn set(&self, level: u8) {
+        self.0.store(level, Ordering::Relaxed);
+    }
+
+    /// The reply to `CSI ? 4 m`: `CSI > 4 ; <level> m`.
+    pub fn report(&self) -> Vec<u8> {
+        format!("\x1b[>4;{}m", self.level()).into_bytes()
     }
 }
 

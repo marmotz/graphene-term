@@ -30,8 +30,8 @@ use alacritty_terminal::vte::ansi::Processor;
 use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
 use graphene::bench::{
     CellSize, FontOptions, Frame, FrameCache, GlyphKey, Glyphs, GridLayout, GridSize, Headless,
-    Palette, Query, Rect, Scanner, Searcher, Timeline, pack_argb32, process, scene, scroll_block,
-    view_rows,
+    Keyboard, Palette, Query, Rect, Scanner, Searcher, Timeline, pack_argb32, process, scene,
+    scroll_block, view_rows,
 };
 
 /// Terminal size of the recordings.
@@ -115,6 +115,7 @@ fn feed(session: &mut Session, bytes: &[u8]) {
         &mut scanner,
         &mut parser,
         timeline,
+        &mut Keyboard::default(),
         term,
         bytes,
         Instant::now(),

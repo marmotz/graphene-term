@@ -96,7 +96,8 @@ src/
   terminal.rs      PTY spawn, live Term, timeline and session token, event proxy to the UI thread
   pty.rs           PTY thread: poller, write queue, read, split (`process`) and parse (`feed`) into Term
   signals.rs       incremental scanner of the private block signals, screen clears,
-                   OSC 9 / 777 notifications and OSC 9;4 progress (pure)
+                   OSC 9 / 777 notifications, OSC 9;4 progress and xterm
+                   modifyOtherKeys requests (pure)
   progress.rs      OSC 9;4 progress: parsing, state, transitions and expiry (pure, time passed in)
   taskbar/
     mod.rs         Taskbar: progress of the active tab on the window icon, deduplicated, per platform
@@ -388,7 +389,8 @@ keyboard / mouse  --pty::Sender(Msg)-->   writes to PTY (WriteQueue)
                                           cuts the image sequences out,
                                           signals::Scanner splits the VT bytes,
                                           pty::feed parses VT into Term,
-                                          Timeline::apply handles each signal
+                                          Timeline::apply handles each signal,
+                                          pty::Keyboard the modifyOtherKeys requests
 request_redraw   <--UserEvent::Terminal-- EventProxy::send_event(Wakeup, Title, ...)
 RedrawRequested, for each pane shown by the active tab:
   lock Term (FairMutex), then Timeline
@@ -432,7 +434,13 @@ Renderer::render(pane frames, interface rects)
   `pty::feed` (the single parse step), and each signal or clear is applied by
   `Timeline::apply` right after the bytes of its sequence, so the live grid holds
   everything the shell wrote before it (a synchronized update holding bytes is flushed
-  first, and its timeout flush also releases the signals held on the alternate screen). The `Term` lock is leased before reading and held for at most 64 KiB of parsing.
+  first, and its timeout flush also releases the signals held on the alternate screen).
+  The modifyOtherKeys requests (`CSI > 4 ; n m`, `CSI ? 4 m`), which `Term` does not
+  implement, go to `pty::Keyboard` instead: the level is stored in a
+  `keyboard_protocol::ModifyOtherKeys` (an `Arc<AtomicU8>` shared with `Terminal`, read
+  through `Pane::modify_other_keys` without locking `Term`), the query reply
+  `CSI > 4 ; n m` is pushed to the `WriteQueue` after the read, and a full reset
+  (`ESC c`) sets the level back to 0. The `Term` lock is leased before reading and held for at most 64 KiB of parsing.
 - The `update-check` thread (started in `App::resumed` when `updates.check` is true)
   wakes up when a check is due, reloads `update.json`, calls GitHub only when the last
   check is one interval old (otherwise reuses the cached release), saves the state and

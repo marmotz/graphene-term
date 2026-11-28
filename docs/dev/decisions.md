@@ -327,6 +327,22 @@ licence; `termwiz` is a large dependency with its own key types to convert.
   follows its own event (set on press, cleared on release), whatever winit reports at
   that time.
 
+### modifyOtherKeys caught by the block signals scanner
+
+`vte` parses `CSI > 4 ; n m` and `CSI ? 4 m` and calls `set_modify_other_keys` /
+`report_modify_other_keys`, but `alacritty_terminal`'s `Term` leaves both empty.
+`signals::Scanner`, which already collects the CSI parameters for the screen clears,
+reports them as `Chunk::ModifyOtherKeys(level)` and `Chunk::ModifyOtherKeysQuery`; the
+bytes still reach `vte`. Wrapping `Term` in a `vte::ansi::Handler` of our own was set
+aside: the trait has dozens of methods to forward, for two sequences.
+
+- The level lives in an `Arc<AtomicU8>`: the PTY thread writes it, the keyboard path
+  reads it at each key without taking the `Term` lock.
+- Only levels 0, 1 and 2 are taken; a left-out level means 0, as in xterm. Another
+  value, or more parameters, leaves the level unchanged.
+- As in xterm, the level is global to the terminal, not per screen; a full reset
+  (`ESC c`) sets it back to 0.
+
 ### Input editor: shell bindings for private sequences
 
 The shell keeps the command line buffer; Graphene never edits it. Editor moves are
