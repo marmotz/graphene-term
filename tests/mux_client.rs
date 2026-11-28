@@ -198,3 +198,37 @@ fn a_program_that_cannot_start_is_reported() {
         .unwrap();
     assert!(error.contains("/nonexistent/program"), "{error}");
 }
+
+#[test]
+fn a_window_taken_back_shows_what_its_program_printed_and_goes_on() {
+    let root = Root::new();
+    let shell = root.start(&["sh"]);
+    shell.write(b"echo replay-$((40 + 2))\n");
+    assert!(eventually(|| shell.screen().contains("replay-42")));
+    // The window closes, its program left running in the server.
+    shell.detach();
+
+    let dir = root.dir();
+    let launcher = root.launcher();
+    let mut taken = None;
+    assert!(eventually(|| {
+        taken = RemoteShell::reattach(&dir, &launcher).ok();
+        taken.is_some()
+    }));
+    let taken = taken.unwrap();
+    assert!(
+        eventually(|| taken.screen().contains("replay-42")),
+        "{}",
+        taken.screen()
+    );
+    // The replay answered nothing to the program: no event but the redraws.
+    assert!(
+        taken
+            .events()
+            .iter()
+            .all(|event| matches!(event, alacritty_terminal::event::Event::Wakeup))
+    );
+    taken.write(b"echo again-$((1 + 1))\n");
+    assert!(eventually(|| taken.screen().contains("again-2")));
+    taken.close_window();
+}

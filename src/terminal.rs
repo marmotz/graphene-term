@@ -21,8 +21,8 @@ use winit::event_loop::EventLoopProxy;
 
 use crate::graphics::ImageStore;
 use crate::keyboard_protocol::ModifyOtherKeys;
-use crate::mux::client::{self, Connection, DirCache, Launcher, PaneOutput};
-use crate::mux::protocol::ServerPaneId;
+use crate::mux::client::{self, Connection, DirCache, Launcher, PaneOutput, ReplayGate};
+use crate::mux::protocol::{DetachedWindow, ServerPaneId, WindowId};
 use crate::process;
 use crate::pty::{self, Msg, OutputReader, PtyLoop};
 use crate::shell_integration;
@@ -81,6 +81,8 @@ pub struct EventProxy {
     proxy: EventLoopProxy<UserEvent>,
     pane: PaneId,
     wakeup: WakeupGate,
+    /// Holds the events back while the output of the pane is replayed.
+    replay: ReplayGate,
 }
 
 impl EventProxy {
@@ -89,12 +91,16 @@ impl EventProxy {
             proxy,
             pane,
             wakeup: WakeupGate::default(),
+            replay: ReplayGate::default(),
         }
     }
 }
 
 impl EventListener for EventProxy {
     fn send_event(&self, event: Event) {
+        let Some(event) = self.replay.filter(event) else {
+            return;
+        };
         if matches!(event, Event::Wakeup) && !self.wakeup.open() {
             return;
         }
@@ -173,12 +179,75 @@ impl Host {
 
     /// Connects to the server of the runtime folder `dir`, started by `launcher`.
     pub fn connect_to(dir: &Path, launcher: &Launcher) -> Self {
-        match Connection::open(dir, launcher) {
+        match Connection::open_window(dir, launcher) {
             Ok(connection) => Self::Remote(Arc::new(connection)),
             Err(error) => {
                 log::warn!("programs run in the window: {error}");
                 Self::Local
             }
+        }
+    }
+
+    /// Connects to the multiplexing server as [`Host::connect`] does, and picks the
+    /// detached window this window takes back: `wanted` when given (`--attach`), else
+    /// the most recently detached one, `reopen` being called with the id of each other
+    /// one, so that it opens in a window of its own. Without detached window (or when
+    /// `wanted` is no longer one), the window of the connection is created at once.
+    pub fn connect_attaching(
+        wanted: Option<WindowId>,
+        reopen: impl FnMut(WindowId),
+    ) -> (Self, Option<DetachedWindow>) {
+        let connection = match crate::config::runtime_dir() {
+            Ok(dir) => match Launcher::current() {
+                Ok(launcher) => Connection::open(&dir, &launcher),
+                Err(error) => {
+                    log::warn!("programs run in the window: no path to this binary: {error}");
+                    crate::perf::mark("multiplexing server connected");
+                    return (Self::Local, None);
+                }
+            },
+            Err(error) => Err(client::ConnectError::NoRuntimeDir(error)),
+        };
+        let host = match connection {
+            Ok(connection) => Self::attaching(connection, wanted, reopen),
+            Err(error) => {
+                log::warn!("programs run in the window: {error}");
+                (Self::Local, None)
+            }
+        };
+        crate::perf::mark("multiplexing server connected");
+        host
+    }
+
+    /// The host of `connection`, with the detached window it takes back (see
+    /// [`Host::connect_attaching`]).
+    fn attaching(
+        connection: Connection<EventProxy>,
+        wanted: Option<WindowId>,
+        mut reopen: impl FnMut(WindowId),
+    ) -> (Self, Option<DetachedWindow>) {
+        let detached = connection.list_detached().unwrap_or_else(|error| {
+            log::warn!("cannot list the detached windows: {error}");
+            Vec::new()
+        });
+        let (taken, others) = pick_detached(detached, wanted);
+        for window in others {
+            reopen(window.id);
+        }
+        if taken.is_none()
+            && let Err(error) = connection.create_window()
+        {
+            log::warn!("programs run in the window: {error}");
+            return (Self::Local, None);
+        }
+        (Self::Remote(Arc::new(connection)), taken)
+    }
+
+    /// The connection to the server, `None` for [`Host::Local`].
+    pub fn connection(&self) -> Option<&Arc<Connection<EventProxy>>> {
+        match self {
+            Self::Local => None,
+            Self::Remote(connection) => Some(connection),
         }
     }
 
@@ -193,6 +262,29 @@ impl Host {
     pub fn close_window(&self) {
         if let Self::Remote(connection) = self {
             connection.close_window();
+        }
+    }
+}
+
+/// The detached window to take back out of `detached` (most recent first), and the
+/// others, each to reopen in a window of its own: `wanted` when given, with no other
+/// (`--attach`, the launch that started it reopens the others); else the most recent.
+pub fn pick_detached(
+    mut detached: Vec<DetachedWindow>,
+    wanted: Option<WindowId>,
+) -> (Option<DetachedWindow>, Vec<DetachedWindow>) {
+    match wanted {
+        Some(wanted) => {
+            let taken = detached
+                .iter()
+                .position(|window| window.id == wanted)
+                .map(|index| detached.swap_remove(index));
+            (taken, Vec::new())
+        }
+        None if detached.is_empty() => (None, Vec::new()),
+        None => {
+            let taken = detached.remove(0);
+            (Some(taken), detached)
         }
     }
 }
@@ -215,6 +307,9 @@ enum Backend {
         dir: Arc<DirCache>,
         /// Wakes the pane when the title directory changes.
         proxy: EventProxy,
+        /// Session token of the block signals, kept with the window layout so that the
+        /// blocks are found again when the pane is taken back.
+        token: String,
     },
 }
 
@@ -296,6 +391,9 @@ impl Terminal {
                     reader: OutputReader::new(&token, images.clone(), size)
                         .with_modify_other_keys(modify_other_keys.clone()),
                     listener: proxy.clone(),
+                    gate: proxy.replay.clone(),
+                    size,
+                    folds: Vec::new(),
                 };
                 let pane = connection
                     .spawn(
@@ -313,6 +411,7 @@ impl Terminal {
                     shell_name,
                     dir: Arc::default(),
                     proxy,
+                    token,
                 }
             }
         };
@@ -325,6 +424,85 @@ impl Terminal {
             backend,
             wakeup,
         })
+    }
+
+    /// The terminal of `pane`, a pane of a detached window about to be attached on
+    /// `connection`: fresh, its journal is replayed into it (see
+    /// [`Connection::attach`]). `saved` is what the window layout kept of it.
+    pub fn attach(
+        connection: &Arc<Connection<EventProxy>>,
+        proxy: EventProxy,
+        size: WindowSize,
+        config: Config,
+        saved: &crate::mux::layout::PaneLayout,
+    ) -> Self {
+        let dims = TermSize::new(size.num_cols as usize, size.num_lines as usize);
+        let timeline = Arc::new(Mutex::new(Timeline::new(config.scrolling_history)));
+        let wakeup = proxy.wakeup.clone();
+        let term = Arc::new(FairMutex::new(Term::new(config, &dims, proxy.clone())));
+        let images = Arc::new(Mutex::new(ImageStore::new()));
+        // Set again by the replay, as the program left it.
+        let modify_other_keys = ModifyOtherKeys::default();
+        connection.adopt(
+            saved.pane,
+            PaneOutput {
+                term: term.clone(),
+                timeline: timeline.clone(),
+                reader: OutputReader::new(&saved.token, images.clone(), size)
+                    .with_modify_other_keys(modify_other_keys.clone()),
+                listener: proxy.clone(),
+                gate: proxy.replay.clone(),
+                size,
+                folds: saved.folded.clone(),
+            },
+        );
+        Self {
+            term,
+            timeline,
+            images,
+            modify_other_keys,
+            backend: Backend::Remote {
+                connection: connection.clone(),
+                pane: saved.pane,
+                shell_name: saved.shell_name.clone(),
+                dir: Arc::default(),
+                proxy,
+                token: saved.token.clone(),
+            },
+            wakeup,
+        }
+    }
+
+    /// The pane of the multiplexing server this terminal shows, `None` when it runs in
+    /// this process.
+    pub fn server_pane(&self) -> Option<ServerPaneId> {
+        match &self.backend {
+            Backend::Local { .. } => None,
+            Backend::Remote { pane, .. } => Some(*pane),
+        }
+    }
+
+    /// What the window layout keeps of this terminal to take it back once detached:
+    /// `None` when it runs in this process.
+    pub fn layout(&self) -> Option<crate::mux::layout::PaneLayout> {
+        match &self.backend {
+            Backend::Local { .. } => None,
+            Backend::Remote {
+                pane,
+                shell_name,
+                token,
+                ..
+            } => Some(crate::mux::layout::PaneLayout {
+                pane: *pane,
+                token: token.clone(),
+                shell_name: shell_name.clone(),
+                folded: self
+                    .timeline
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .folded_offsets(),
+            }),
+        }
     }
 
     /// To call when the UI thread handles a `Wakeup` of this terminal, before reading it.

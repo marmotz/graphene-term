@@ -160,6 +160,16 @@ When the shell of a pane exits (`exit`, `Ctrl+D`), the pane closes; when the las
 of the window closes, Graphene quits.
 
 The programs of the panes run in a background Graphene process, started with the first
-window, rather than in the window itself; closing the window still stops them. When
+window, rather than in the window itself; closing the window still stops them.
+
+If the window crashes, its programs keep running. The next launch of Graphene opens it
+again as it was: its size, tabs, panes, tab names and folded blocks, and in each pane
+its screen, scrollback and command blocks, with its program still running. Full-screen
+programs (an editor, `htop`) draw their screen again. Each window that crashed opens in
+a window of its own, and a pane whose program ended meanwhile is left out. The saved
+session (`window.restore_session`) is then not restored. A launch with `-e` always opens
+a new window.
+
+When
 that process cannot be started, the window runs its programs itself and a banner at the
 top says so: *Programs in this window will stop when it closes*. Click **×** to hide it.

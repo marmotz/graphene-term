@@ -71,13 +71,16 @@ pub const VERSION: &str = env!("GRAPHENE_VERSION");
 /// the window is sized to show `grid` when it sets a dimension. `no_restore` keeps the
 /// window out of the saved session (`--no-restore`). `restore_session` is a saved
 /// window handed over by the launch that restored the session (`--restore-session`).
+/// `attach` is a detached window of the multiplexing server handed over by the launch
+/// that took back the most recent one (`--attach`).
 pub fn run(
     program: Option<Program>,
     grid: GridSize,
     no_restore: bool,
     restore_session: Option<std::path::PathBuf>,
+    attach: Option<u64>,
 ) -> anyhow::Result<()> {
-    app::run(program, grid, no_restore, restore_session)
+    app::run(program, grid, no_restore, restore_session, attach)
 }
 
 /// Runs the resident quick terminal process (`graphene --quick`), hidden at startup
@@ -152,9 +155,10 @@ pub fn start_perf_clock() {
 pub mod bench {
     pub use crate::frame::Frame;
     pub use crate::frame_cache::FrameCache;
+    pub use crate::graphics::ImageStore;
     pub use crate::layout::{CellSize, GridLayout, Rect};
     pub use crate::palette::Palette;
-    pub use crate::pty::{Keyboard, process};
+    pub use crate::pty::{Keyboard, OutputReader, process};
     pub use crate::renderer::scene;
     pub use crate::renderer::{FontOptions, GlyphKey, Glyphs, GridSize, Headless, pack_argb32};
     pub use crate::search::{Query, Searcher};

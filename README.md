@@ -40,6 +40,9 @@ uncomment the line below.
   [broadcast](docs/en/tabs-and-panes.md#broadcast).
 - **Session restore**: tabs, pane layout, directories and font sizes come back at the
   next launch: [configuration](docs/en/configuration.md#window).
+- **Programs that survive a crash**: they run in a background process, and the next
+  launch opens the window again with its screens, scrollback and command blocks:
+  [tabs and panes](docs/en/tabs-and-panes.md#closing-and-confirmation).
 - **Per-pane font size**, zoomed with `Ctrl+=` / `Ctrl+-` or `Ctrl` + mouse wheel:
   [keyboard shortcuts](docs/en/keybindings.md#scrolling-and-font-size).
 - **Font ligatures** and OpenType features: [font settings](docs/en/configuration.md#font).
@@ -99,6 +102,7 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 | Drag panes to rearrange | ✅ | ❌ | ✅ | ❌ | ✅ | ❌ |
 | Zoom a pane | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ |
 | Command palette (fuzzy) | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| Programs survive a window crash | ✅ | ❌ | ❌ | ⚠️¹⁰ | ❌ | ❌ |
 | **Interaction** | | | | | | |
 | Clickable links (OSC 8 and detected URLs) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Rectangular selection | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -123,6 +127,8 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 7. WezTerm needs a few lines of Lua in the configuration.
 8. GNOME Terminal follows the system mode only with the system theme colors.
 9. Kitty checks for updates only in its official builds, not in distribution packages.
+10. WezTerm keeps the programs in its multiplexer server once a unix domain is
+    configured and connected to.
 
 ## Install
 

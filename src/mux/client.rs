@@ -2,11 +2,17 @@
 //! window, over which every pane of the window runs.
 //!
 //! [`Connection::open`] reaches the server of the runtime folder, starting it when none
-//! runs, greets it and creates the server window. A reader thread then takes the frames
-//! of the socket: the output of each pane is parsed as [`crate::pty::PtyLoop`] parses
-//! the output of a local PTY ([`OutputReader`]), the ends of programs become the same
-//! `ChildExit` and `Exit` events, and the answers to the requests reach the thread
-//! waiting for them.
+//! runs, and greets it. The window then creates its server window
+//! ([`Connection::create_window`]), or takes back a detached one
+//! ([`Connection::attach`]). A reader thread takes the frames of the socket: the output
+//! of each pane is parsed as [`crate::pty::PtyLoop`] parses the output of a local PTY
+//! ([`OutputReader`]), the ends of programs become the same `ChildExit` and `Exit`
+//! events, and the answers to the requests reach the thread waiting for them.
+//!
+//! A pane taken back is first given its whole journal ([`ServerMessage::Replay`]),
+//! parsed into its fresh terminal while its [`ReplayGate`] holds back the events whose
+//! effects already happened when the bytes were first written (answers to the program,
+//! clipboard, bell).
 
 use std::collections::HashMap;
 use std::fmt;
@@ -27,8 +33,8 @@ use alacritty_terminal::term::Term;
 use semver::Version;
 
 use super::protocol::{
-    ClientMessage, ForegroundProgram, FrameDecoder, Hello, ProtocolError, PtySize, ServerMessage,
-    ServerPaneId, Spawn, WindowId, read_frame, write_frame,
+    ClientMessage, DetachedWindow, ForegroundProgram, FrameDecoder, Hello, ProtocolError, PtySize,
+    ServerMessage, ServerPaneId, Spawn, WindowId, read_frame, write_frame,
 };
 use super::server::{HANDOFF_FORMAT, socket_path};
 use crate::pty::OutputReader;
@@ -36,8 +42,10 @@ use crate::timeline::Timeline;
 
 /// How long a window waits for a server it started to listen.
 pub const CONNECT_WAIT: Duration = Duration::from_secs(1);
-/// How long the greeting and the creation of the window may take.
+/// How long the greeting, the creation of the window or its attachment may take.
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(1);
+/// The full reset that starts the replay of a journal cut by its size cap.
+const FULL_RESET: &[u8] = b"\x1bc";
 /// How long a window waits for a pane to start.
 const SPAWN_TIMEOUT: Duration = Duration::from_secs(5);
 /// How long a window waits for the answer to a query.
@@ -74,6 +82,8 @@ impl fmt::Display for ConnectError {
         }
     }
 }
+
+impl std::error::Error for ConnectError {}
 
 impl From<ProtocolError> for ConnectError {
     fn from(error: ProtocolError) -> Self {
@@ -198,6 +208,64 @@ fn newer(version: &str, own: &Version) -> bool {
     Version::parse(version).is_ok_and(|version| version > *own)
 }
 
+/// What to do with an event of a pane while its journal is replayed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Replayed {
+    /// Passed on: it only changes how the pane looks.
+    Kept,
+    /// Only the last one counts: passed on once the replay ends.
+    Last,
+    /// Dropped: it was handled when the bytes were first written (an answer to the
+    /// program, the clipboard, the bell), or a redraw that the end of the replay asks.
+    Dropped,
+}
+
+/// What happens to `event` during a replay (see [`Replayed`]).
+pub fn replayed(event: &Event) -> Replayed {
+    match event {
+        Event::CursorBlinkingChange => Replayed::Kept,
+        Event::Title(_) | Event::ResetTitle => Replayed::Last,
+        _ => Replayed::Dropped,
+    }
+}
+
+/// Holds back the events of a pane while its journal is replayed. Shared by the
+/// listener of the pane's terminal, which asks [`ReplayGate::filter`] for each event,
+/// and the reader thread, which opens and closes the replay.
+#[derive(Clone, Default)]
+pub struct ReplayGate {
+    replaying: Arc<AtomicBool>,
+    /// The last title event of the replay.
+    title: Arc<Mutex<Option<Event>>>,
+}
+
+impl ReplayGate {
+    /// `event` when it goes on now, `None` when the replay holds it back or drops it.
+    pub fn filter(&self, event: Event) -> Option<Event> {
+        if !self.replaying.load(Ordering::Acquire) {
+            return Some(event);
+        }
+        match replayed(&event) {
+            Replayed::Kept => Some(event),
+            Replayed::Last => {
+                *lock(&self.title) = Some(event);
+                None
+            }
+            Replayed::Dropped => None,
+        }
+    }
+
+    fn begin(&self) {
+        self.replaying.store(true, Ordering::Release);
+    }
+
+    /// Ends the replay: the last title event held back, to pass on.
+    fn end(&self) -> Option<Event> {
+        self.replaying.store(false, Ordering::Release);
+        lock(&self.title).take()
+    }
+}
+
 /// What a pane of a remote terminal parses its output into.
 pub struct PaneOutput<L: EventListener> {
     pub term: Arc<FairMutex<Term<L>>>,
@@ -205,13 +273,21 @@ pub struct PaneOutput<L: EventListener> {
     pub reader: OutputReader,
     /// Gets the `Wakeup`, `ChildExit` and `Exit` events of the pane.
     pub listener: L,
+    /// Consulted by `listener` for each event.
+    pub gate: ReplayGate,
+    /// Size of the pane, sent again once a replay is parsed.
+    pub size: WindowSize,
+    /// Offsets of the blocks to fold once the journal is replayed.
+    pub folds: Vec<u64>,
 }
 
 impl<L: EventListener> PaneOutput<L> {
     /// Parses `bytes`, holding the lock of `term` for at most [`MAX_LOCKED_READ`]
-    /// bytes at once. Returns the kitty graphics replies to send back.
-    fn parse(&mut self, bytes: &[u8]) -> Vec<u8> {
+    /// bytes at once. Returns the kitty graphics replies to send back, and the offset
+    /// to trim the journal at when blocks were evicted.
+    fn parse(&mut self, bytes: &[u8]) -> (Vec<u8>, Option<u64>) {
         let mut replies = Vec::new();
+        let mut trim = None;
         for chunk in bytes.chunks(MAX_LOCKED_READ) {
             let mut term = self.term.lock();
             // Lock order: `Term`, then `Timeline`.
@@ -222,11 +298,50 @@ impl<L: EventListener> PaneOutput<L> {
             {
                 replies.extend(reply);
             }
+            trim = timeline.take_trim().or(trim);
         }
         if self.reader.shows(bytes.len()) {
             self.listener.send_event(Event::Wakeup);
         }
-        replies
+        (replies, trim)
+    }
+
+    /// Parses the journal `bytes`, which starts at the absolute offset `from_offset`,
+    /// into the fresh terminal of the pane: from a full reset when the start of the
+    /// journal was cut (`truncated`). The events whose effects already happened are
+    /// dropped (see [`ReplayGate`]), and so are the answers to the program and the
+    /// notices (the commands replayed ended long ago). The saved folds are applied.
+    /// Returns the offset to trim the journal at when blocks were evicted.
+    pub fn replay(&mut self, from_offset: u64, truncated: bool, bytes: &[u8]) -> Option<u64> {
+        self.gate.begin();
+        let now = Instant::now();
+        {
+            let mut term = self.term.lock();
+            let mut timeline = lock(&self.timeline);
+            if truncated {
+                let _ = self.reader.parse(&mut term, &mut timeline, FULL_RESET, now);
+            }
+            self.reader.seek(from_offset);
+            timeline.start_at(from_offset);
+        }
+        let mut trim = None;
+        for chunk in bytes.chunks(MAX_LOCKED_READ) {
+            let mut term = self.term.lock();
+            let mut timeline = lock(&self.timeline);
+            let _ = self.reader.parse(&mut term, &mut timeline, chunk, now);
+            trim = timeline.take_trim().or(trim);
+        }
+        {
+            let _term = self.term.lock();
+            let mut timeline = lock(&self.timeline);
+            timeline.take_notices();
+            timeline.fold_opened(&self.folds);
+        }
+        if let Some(title) = self.gate.end() {
+            self.listener.send_event(title);
+        }
+        self.listener.send_event(Event::Wakeup);
+        trim
     }
 
     /// Ends a synchronized update that timed out.
@@ -280,7 +395,13 @@ enum Pending<L: EventListener> {
 /// What the window and its reader thread share.
 struct Inner<L: EventListener> {
     writer: Mutex<UnixStream>,
-    window: WindowId,
+    /// The server window of the connection, once created or attached.
+    window: Mutex<Option<WindowId>>,
+    /// Where the answer to the control request in progress goes (`ListDetached`,
+    /// `CreateWindow`, `Attach`), which carry no request number: one at a time.
+    control: Mutex<Option<SyncSender<ServerMessage>>>,
+    /// Held for the whole of a control request.
+    control_turn: Mutex<()>,
     next_request: AtomicU64,
     panes: Mutex<HashMap<ServerPaneId, Arc<Mutex<PaneOutput<L>>>>>,
     pending: Mutex<HashMap<u64, Pending<L>>>,
@@ -296,6 +417,14 @@ pub struct Connection<L: EventListener> {
 impl<L: EventListener + Clone + Send + 'static> Connection<L> {
     /// Connects to the server of `dir` (see [`connect`]), greets it and creates the
     /// window of this connection.
+    pub fn open_window(dir: &Path, launcher: &Launcher) -> Result<Self, ConnectError> {
+        let connection = Self::open(dir, launcher)?;
+        connection.create_window()?;
+        Ok(connection)
+    }
+
+    /// Connects to the server of `dir` (see [`connect`]) and greets it. The window of
+    /// the connection is yet to be created or attached.
     pub fn open(dir: &Path, launcher: &Launcher) -> Result<Self, ConnectError> {
         let mut stream = connect(dir, launcher).map_err(ConnectError::Unreachable)?;
         stream
@@ -315,15 +444,12 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
                 handoff_format: HANDOFF_FORMAT,
             }),
         )?;
-        send(&mut stream, &ClientMessage::CreateWindow)?;
-        let window = match receive(&mut stream)? {
-            ServerMessage::WindowCreated { window } => window,
-            other => return Err(unexpected(&other)),
-        };
         let reader = stream.try_clone().map_err(ConnectError::Unreachable)?;
         let inner = Arc::new(Inner {
             writer: Mutex::new(stream),
-            window,
+            window: Mutex::new(None),
+            control: Mutex::new(None),
+            control_turn: Mutex::new(()),
             next_request: AtomicU64::new(0),
             panes: Mutex::new(HashMap::new()),
             pending: Mutex::new(HashMap::new()),
@@ -332,6 +458,71 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
         let thread = inner.clone();
         alacritty_terminal::thread::spawn_named("mux reader", move || thread.run(reader));
         Ok(Self { inner })
+    }
+
+    /// Creates the server window of this connection, empty.
+    pub fn create_window(&self) -> Result<WindowId, ConnectError> {
+        match self.inner.control(&ClientMessage::CreateWindow)? {
+            ServerMessage::WindowCreated { window } => {
+                *lock(&self.inner.window) = Some(window);
+                Ok(window)
+            }
+            other => Err(unexpected(&other)),
+        }
+    }
+
+    /// The server windows no window is attached to, most recently detached first.
+    pub fn list_detached(&self) -> Result<Vec<DetachedWindow>, ConnectError> {
+        match self.inner.control(&ClientMessage::ListDetached)? {
+            ServerMessage::Windows { windows } => Ok(windows),
+            other => Err(unexpected(&other)),
+        }
+    }
+
+    /// Takes `output` for the output of `pane`, a pane of a detached window about to be
+    /// attached: its journal is replayed into it.
+    pub fn adopt(&self, pane: ServerPaneId, output: PaneOutput<L>) {
+        lock(&self.inner.panes).insert(pane, Arc::new(Mutex::new(output)));
+    }
+
+    /// Attaches this connection to the detached `window`, whose panes were adopted
+    /// (see [`Connection::adopt`]). Returns the panes still running, whose journals
+    /// follow; the other adopted panes are forgotten. The error says why the window
+    /// cannot be attached (taken by another window meanwhile, gone): every adopted pane
+    /// is forgotten then.
+    pub fn attach(&self, window: WindowId) -> Result<Vec<ServerPaneId>, String> {
+        let answer = self
+            .inner
+            .control(&ClientMessage::Attach { window })
+            .map_err(|error| error.to_string());
+        let result = match answer {
+            Ok(ServerMessage::Attached {
+                window: attached,
+                result,
+            }) if attached == window => result,
+            Ok(other) => Err(format!("unexpected answer {other:?}")),
+            Err(error) => Err(error),
+        };
+        let mut panes = lock(&self.inner.panes);
+        match &result {
+            Ok(running) => {
+                panes.retain(|pane, _| running.contains(pane));
+                *lock(&self.inner.window) = Some(window);
+            }
+            Err(_) => panes.clear(),
+        }
+        result
+    }
+
+    /// Writes the layout blob of the window, given back with it once detached.
+    pub fn set_layout(&self, layout: String) {
+        self.inner.send(&ClientMessage::SetLayout { layout });
+    }
+
+    /// Leaves the window to the server: its programs go on, for a later window to
+    /// attach it.
+    pub fn detach(&self) {
+        self.inner.send(&ClientMessage::Detach);
     }
 
     /// Starts `program` with `args`, the variables `env`, in `cwd`, on a PTY of `size`,
@@ -345,6 +536,9 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
         size: WindowSize,
         output: PaneOutput<L>,
     ) -> Result<ServerPaneId, String> {
+        let Some(window) = *lock(&self.inner.window) else {
+            return Err("the window is not open on the multiplexing server".to_owned());
+        };
         let (reply, answer) = mpsc::sync_channel(1);
         let request = self.inner.request(Pending::Spawn {
             output: Arc::new(Mutex::new(output)),
@@ -352,7 +546,7 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
         });
         self.inner.send(&ClientMessage::Spawn(Spawn {
             request,
-            window: self.inner.window,
+            window,
             program,
             args,
             env,
@@ -372,7 +566,9 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
     /// Resizes the PTY of `pane`; the kitty placements follow the new cell size.
     pub fn resize(&self, pane: ServerPaneId, size: WindowSize) {
         if let Some(output) = self.inner.pane(pane) {
-            lock(&output)
+            let mut output = lock(&output);
+            output.size = size;
+            output
                 .reader
                 .set_cell_size(size.cell_width, size.cell_height);
         }
@@ -450,6 +646,27 @@ impl<L: EventListener + Clone> Inner<L> {
         }
     }
 
+    /// Sends the control request `message` and waits for its answer.
+    fn control(&self, message: &ClientMessage) -> Result<ServerMessage, ConnectError> {
+        let _turn = lock(&self.control_turn);
+        let (reply, answer) = mpsc::sync_channel(1);
+        *lock(&self.control) = Some(reply);
+        self.send(message);
+        let result = answer.recv_timeout(HANDSHAKE_TIMEOUT);
+        *lock(&self.control) = None;
+        result.map_err(|_| ConnectError::Unreachable(io::ErrorKind::TimedOut.into()))
+    }
+
+    /// Hands `message`, the answer to a control request, to the thread waiting for it.
+    fn control_answered(&self, message: ServerMessage) {
+        match lock(&self.control).take() {
+            Some(reply) => {
+                let _ = reply.try_send(message);
+            }
+            None => log::debug!("unexpected message of the multiplexing server: {message:?}"),
+        }
+    }
+
     fn request(&self, pending: Pending<L>) -> u64 {
         let request = self.next_request.fetch_add(1, Ordering::Relaxed) + 1;
         lock(&self.pending).insert(request, pending);
@@ -521,14 +738,40 @@ impl<L: EventListener + Clone> Inner<L> {
                 let Some(output) = self.pane(pane) else {
                     return;
                 };
-                let replies = lock(&output).parse(&bytes);
+                let (replies, trim) = lock(&output).parse(&bytes);
                 if !replies.is_empty() {
                     self.send(&ClientMessage::Input {
                         pane,
                         bytes: replies,
                     });
                 }
+                if let Some(offset) = trim {
+                    self.send(&ClientMessage::Trim { pane, offset });
+                }
             }
+            ServerMessage::Replay {
+                pane,
+                from_offset,
+                truncated,
+                bytes,
+            } => {
+                let Some(output) = self.pane(pane) else {
+                    return;
+                };
+                let mut output = lock(&output);
+                let trim = output.replay(from_offset, truncated, &bytes);
+                // The real size, and a `SIGWINCH` from the server: full-screen programs
+                // draw their screen again.
+                let size = pty_size(output.size);
+                drop(output);
+                self.send(&ClientMessage::Resize { pane, size });
+                if let Some(offset) = trim {
+                    self.send(&ClientMessage::Trim { pane, offset });
+                }
+            }
+            message @ (ServerMessage::Windows { .. }
+            | ServerMessage::WindowCreated { .. }
+            | ServerMessage::Attached { .. }) => self.control_answered(message),
             ServerMessage::PaneExited { pane, status } => {
                 let output = lock(&self.panes).remove(&pane);
                 if let Some(output) = output {
@@ -608,6 +851,7 @@ impl<L: EventListener + Clone> Inner<L> {
     fn disconnected(&self) {
         self.closed.store(true, Ordering::Release);
         lock(&self.pending).clear();
+        lock(&self.control).take();
         let panes: Vec<_> = lock(&self.panes)
             .drain()
             .map(|(_, output)| output)
@@ -715,6 +959,213 @@ mod tests {
         }
     }
 
+    use alacritty_terminal::term::Config;
+    use alacritty_terminal::term::test::TermSize;
+
+    use crate::graphics::ImageStore;
+    use crate::timeline::testing::{TOKEN, end, prompt, start, texts};
+
+    /// Keeps the events of a pane, through its replay gate.
+    #[derive(Clone)]
+    struct Recorder {
+        events: Arc<Mutex<Vec<String>>>,
+        gate: ReplayGate,
+    }
+
+    impl EventListener for Recorder {
+        fn send_event(&self, event: Event) {
+            if let Some(event) = self.gate.filter(event) {
+                lock(&self.events).push(format!("{event:?}"));
+            }
+        }
+    }
+
+    const SIZE: WindowSize = WindowSize {
+        num_lines: 5,
+        num_cols: 20,
+        cell_width: 8,
+        cell_height: 16,
+    };
+
+    type Images = Arc<Mutex<ImageStore>>;
+
+    /// A fresh pane output keeping `scrollback` rows, with its events.
+    fn pane(scrollback: usize) -> (PaneOutput<Recorder>, Arc<Mutex<Vec<String>>>) {
+        let (output, events, _) = pane_with_images(scrollback);
+        (output, events)
+    }
+
+    /// [`pane`], with its images.
+    fn pane_with_images(
+        scrollback: usize,
+    ) -> (PaneOutput<Recorder>, Arc<Mutex<Vec<String>>>, Images) {
+        let images = Arc::new(Mutex::new(ImageStore::new()));
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let gate = ReplayGate::default();
+        let listener = Recorder {
+            events: events.clone(),
+            gate: gate.clone(),
+        };
+        let config = Config {
+            scrolling_history: scrollback,
+            ..Config::default()
+        };
+        let term = Term::new(config, &TermSize::new(20, 5), listener.clone());
+        let output = PaneOutput {
+            term: Arc::new(FairMutex::new(term)),
+            timeline: Arc::new(Mutex::new(Timeline::new(scrollback))),
+            reader: OutputReader::new(TOKEN, images.clone(), SIZE),
+            listener,
+            gate,
+            size: SIZE,
+            folds: Vec::new(),
+        };
+        (output, events, images)
+    }
+
+    /// What the pane shows: the commands, header and output texts of the finished
+    /// blocks, then the live grid.
+    fn shown(output: &PaneOutput<Recorder>) -> Vec<String> {
+        let term = output.term.lock();
+        let timeline = lock(&output.timeline);
+        let mut shown = Vec::new();
+        for block in timeline.blocks() {
+            shown.push(format!("[{}]", block.command));
+            shown.extend(texts(&block.header));
+            shown.extend(texts(&block.output));
+        }
+        shown.extend(texts(&*term));
+        shown
+    }
+
+    /// A session with blocks, an answer asked by the program (`DA`), a bell, a kitty
+    /// image sent in line, the alternate screen and a title.
+    fn session() -> String {
+        format!(
+            "{p}$ ls\r\n{}file-a\r\n{}{p}$ vim\r\n{}\x1b[?1049h\x1b[cfull\x1b[?1049l{}\
+             \x1b]0;my title\x07{p}$ img\r\n{}\x1b_Ga=T,i=5,f=24,s=1,v=1;AAAA\x1b\\\x07\r\n{}{p}$ ",
+            start("ls"),
+            end(0),
+            start("vim"),
+            end(0),
+            start("img"),
+            end(1),
+            p = prompt(),
+        )
+    }
+
+    #[test]
+    fn a_replayed_journal_shows_the_same_without_answering_the_program_again() {
+        let stream = session();
+        let (mut live, live_events) = pane(100);
+        let (replies, _) = live.parse(stream.as_bytes());
+        // The program got its answers the first time.
+        assert!(!replies.is_empty(), "kitty reply");
+        assert!(lock(&live_events).iter().any(|e| e.starts_with("PtyWrite")));
+        assert!(lock(&live_events).iter().any(|e| e.starts_with("Bell")));
+
+        let (mut replayed, recorded, images) = pane_with_images(100);
+        assert_eq!(replayed.replay(0, false, stream.as_bytes()), None);
+        assert_eq!(shown(&replayed), shown(&live));
+        assert_eq!(shown(&replayed)[0], "[ls]");
+        assert!(lock(&images).get(5).is_some());
+        let events = lock(&recorded).clone();
+        assert!(
+            !events.iter().any(|e| e.starts_with("PtyWrite")),
+            "{events:?}"
+        );
+        assert!(!events.iter().any(|e| e.starts_with("Bell")), "{events:?}");
+        let titles: Vec<_> = events.iter().filter(|e| e.starts_with("Title")).collect();
+        assert_eq!(titles, ["Title(my title)"]);
+        assert_eq!(events.last().map(String::as_str), Some("Wakeup"));
+        // The commands replayed ended long ago: no notice of them.
+        assert!(lock(&replayed.timeline).take_notices().is_empty());
+        // After the replay, events go through again.
+        replayed.parse(b"\x07");
+        assert!(lock(&recorded).iter().any(|e| e.starts_with("Bell")));
+    }
+
+    #[test]
+    fn a_journal_replayed_from_its_trim_offset_gives_back_the_blocks_kept() {
+        let mut stream = String::new();
+        for name in ["a", "b", "c", "d", "e"] {
+            stream += &format!(
+                "{p}$ {name}\r\n{}1\r\n2\r\n{}",
+                start(name),
+                end(0),
+                p = prompt()
+            );
+        }
+        stream += &format!("{}$ ", prompt());
+        let (mut live, _) = pane(10);
+        let (_, trim) = live.parse(stream.as_bytes());
+        let trim = trim.expect("blocks evicted");
+        let kept: Vec<_> = lock(&live.timeline)
+            .blocks()
+            .iter()
+            .map(|block| block.command.clone())
+            .collect();
+        assert_eq!(kept, ["c", "d", "e"]);
+
+        let (mut replayed, _) = pane(10);
+        let journal = &stream.as_bytes()[trim as usize..];
+        replayed.replay(trim, false, journal);
+        assert_eq!(shown(&replayed), shown(&live));
+        let opened = |output: &PaneOutput<Recorder>| -> Vec<u64> {
+            lock(&output.timeline)
+                .blocks()
+                .iter()
+                .map(|b| b.opened)
+                .collect()
+        };
+        assert_eq!(opened(&replayed), opened(&live));
+    }
+
+    #[test]
+    fn a_journal_cut_by_its_cap_is_replayed_from_a_full_reset() {
+        let (mut replayed, _) = pane(100);
+        // Left by the bytes cut: a color and the cursor away from the origin.
+        replayed.parse(b"\x1b[31m\x1b[3;5H");
+        replayed.replay(4096, true, b"line\r\n$ ");
+        let term = replayed.term.lock();
+        assert_eq!(texts(&*term)[..2], ["line", "$"]);
+        drop(term);
+        assert_eq!(lock(&replayed.timeline).current().opened, 4096);
+        assert_eq!(replayed.reader.received(), 4096 + 8);
+    }
+
+    #[test]
+    fn the_folds_saved_with_the_layout_are_applied_after_the_replay() {
+        let stream = session();
+        let (mut live, _) = pane(100);
+        live.parse(stream.as_bytes());
+        let second = lock(&live.timeline).blocks()[1].opened;
+        let (mut replayed, _) = pane(100);
+        replayed.folds = vec![second];
+        replayed.replay(0, false, stream.as_bytes());
+        let timeline = lock(&replayed.timeline);
+        let folded: Vec<_> = timeline.blocks().iter().map(|b| b.folded).collect();
+        assert_eq!(folded[..3], [false, true, false]);
+    }
+
+    #[test]
+    fn only_titles_and_cursor_blinking_survive_a_replay() {
+        assert_eq!(replayed(&Event::CursorBlinkingChange), Replayed::Kept);
+        assert_eq!(replayed(&Event::Title("t".into())), Replayed::Last);
+        assert_eq!(replayed(&Event::ResetTitle), Replayed::Last);
+        for event in [
+            Event::PtyWrite("x".into()),
+            Event::Bell,
+            Event::Wakeup,
+            Event::ClipboardStore(
+                alacritty_terminal::term::ClipboardType::Clipboard,
+                "x".into(),
+            ),
+        ] {
+            assert_eq!(replayed(&event), Replayed::Dropped, "{event:?}");
+        }
+    }
+
     #[test]
     fn exit_codes_become_exit_statuses() {
         assert_eq!(ExitStatus::from_raw(3 << 8).code(), Some(3));
@@ -734,6 +1185,9 @@ pub mod testing {
     use super::*;
     use crate::graphics::ImageStore;
 
+    /// The session token of the panes started by [`RemoteShell::start`].
+    pub const TOKEN: &str = "0123456789abcdef0123456789abcdef";
+
     const SIZE: WindowSize = WindowSize {
         num_lines: 5,
         num_cols: 40,
@@ -741,13 +1195,18 @@ pub mod testing {
         cell_height: 16,
     };
 
-    /// Forwards the events of the pane to the test.
+    /// Forwards the events of the pane to the test, through its replay gate.
     #[derive(Clone)]
-    pub struct Events(Sender<Event>);
+    pub struct Events {
+        sender: Sender<Event>,
+        gate: ReplayGate,
+    }
 
     impl EventListener for Events {
         fn send_event(&self, event: Event) {
-            let _ = self.0.send(event);
+            if let Some(event) = self.gate.filter(event) {
+                let _ = self.sender.send(event);
+            }
         }
     }
 
@@ -756,27 +1215,51 @@ pub mod testing {
         connection: Connection<Events>,
         pane: ServerPaneId,
         term: Arc<FairMutex<Term<Events>>>,
+        timeline: Arc<Mutex<Timeline>>,
         events: Receiver<Event>,
+    }
+
+    /// A pane output for the test, with its terminal, timeline and events.
+    type Output = (
+        PaneOutput<Events>,
+        Arc<FairMutex<Term<Events>>>,
+        Arc<Mutex<Timeline>>,
+        Receiver<Event>,
+    );
+
+    /// A fresh pane output for the test, with its terminal and events.
+    fn output() -> Output {
+        let (sender, events) = mpsc::channel();
+        let gate = ReplayGate::default();
+        let listener = Events {
+            sender,
+            gate: gate.clone(),
+        };
+        let dims = TermSize::new(SIZE.num_cols as usize, SIZE.num_lines as usize);
+        let config = Config {
+            scrolling_history: 100,
+            ..Config::default()
+        };
+        let term = Arc::new(FairMutex::new(Term::new(config, &dims, listener.clone())));
+        let timeline = Arc::new(Mutex::new(Timeline::new(100)));
+        let images = Arc::new(Mutex::new(ImageStore::new()));
+        let output = PaneOutput {
+            term: term.clone(),
+            timeline: timeline.clone(),
+            reader: OutputReader::new(TOKEN, images, SIZE),
+            listener,
+            gate,
+            size: SIZE,
+            folds: Vec::new(),
+        };
+        (output, term, timeline, events)
     }
 
     impl RemoteShell {
         pub fn start(dir: &Path, launcher: &Launcher, argv: &[&str]) -> Result<Self, String> {
-            let connection = Connection::open(dir, launcher).map_err(|error| error.to_string())?;
-            let (sender, events) = mpsc::channel();
-            let listener = Events(sender);
-            let dims = TermSize::new(SIZE.num_cols as usize, SIZE.num_lines as usize);
-            let term = Arc::new(FairMutex::new(Term::new(
-                Config::default(),
-                &dims,
-                listener.clone(),
-            )));
-            let images = Arc::new(Mutex::new(ImageStore::new()));
-            let output = PaneOutput {
-                term: term.clone(),
-                timeline: Arc::new(Mutex::new(Timeline::new(100))),
-                reader: OutputReader::new("0123456789abcdef0123456789abcdef", images, SIZE),
-                listener,
-            };
+            let connection =
+                Connection::open_window(dir, launcher).map_err(|error| error.to_string())?;
+            let (output, term, timeline, events) = output();
             let pane = connection.spawn(
                 argv[0].to_owned(),
                 argv[1..].iter().map(|arg| (*arg).to_owned()).collect(),
@@ -789,6 +1272,34 @@ pub mod testing {
                 connection,
                 pane,
                 term,
+                timeline,
+                events,
+            })
+        }
+
+        /// Takes back the most recently detached window of the server of `dir`, whose
+        /// first pane runs `argv` as [`RemoteShell::start`] started it: its journal is
+        /// replayed into a fresh terminal.
+        pub fn reattach(dir: &Path, launcher: &Launcher) -> Result<Self, String> {
+            let connection = Connection::open(dir, launcher).map_err(|error| error.to_string())?;
+            let window = connection
+                .list_detached()
+                .map_err(|error| error.to_string())?
+                .into_iter()
+                .next()
+                .ok_or("no detached window")?;
+            let pane = *window.panes.first().ok_or("no pane")?;
+            let (output, term, timeline, events) = output();
+            connection.adopt(pane, output);
+            let running = connection.attach(window.id)?;
+            if !running.contains(&pane) {
+                return Err("the pane is gone".to_owned());
+            }
+            Ok(Self {
+                connection,
+                pane,
+                term,
+                timeline,
                 events,
             })
         }
@@ -808,6 +1319,21 @@ pub mod testing {
                 text.push('\n');
             }
             text
+        }
+
+        /// The commands of the finished blocks, oldest first.
+        pub fn commands(&self) -> Vec<String> {
+            let _term = self.term.lock();
+            lock(&self.timeline)
+                .blocks()
+                .iter()
+                .map(|block| block.command.clone())
+                .collect()
+        }
+
+        /// The events received so far, without waiting.
+        pub fn events(&self) -> Vec<Event> {
+            self.events.try_iter().collect()
         }
 
         /// Waits for the program to end: its exit code, `None` without `ChildExit`.
@@ -844,6 +1370,12 @@ pub mod testing {
         /// Stops every program of the window.
         pub fn close_window(&self) {
             self.connection.close_window();
+        }
+
+        /// Leaves the window to the server, its programs running, and closes the
+        /// connection.
+        pub fn detach(self) {
+            self.connection.detach();
         }
     }
 }

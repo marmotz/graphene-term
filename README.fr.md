@@ -43,6 +43,10 @@ décommenter la ligne ci-dessous.
   [diffusion](docs/fr/tabs-and-panes.md#diffusion).
 - **Restauration de session** : onglets, disposition des panneaux, répertoires et tailles
   de police reviennent au lancement suivant : [configuration](docs/fr/configuration.md#window).
+- **Des programmes qui survivent à un plantage** : ils tournent dans un processus
+  d'arrière-plan, et le lancement suivant rouvre la fenêtre avec ses écrans, son
+  historique et ses blocs de commande :
+  [onglets et panneaux](docs/fr/tabs-and-panes.md#fermeture-et-confirmation).
 - **Taille de police par panneau**, avec `Ctrl+=` / `Ctrl+-` ou `Ctrl` + molette :
   [raccourcis clavier](docs/fr/keybindings.md#défilement-et-taille-de-police).
 - **Ligatures** et fonctionnalités OpenType des polices :
@@ -108,6 +112,7 @@ machine de test et la façon de les reproduire sont dans
 | Déplacer les panneaux à la souris                                                           | ✅             | ❌               | ✅           | ❌               | ✅               | ❌                    |
 | Zoom sur un panneau                                                                         | ✅             | ❌               | ✅           | ✅               | ✅               | ❌                    |
 | Palette de commandes (recherche approximative)                                              | ✅             | ❌               | ✅           | ✅               | ❌               | ❌                    |
+| Programmes qui survivent à un plantage de la fenêtre                                        | ✅             | ❌               | ❌           | ⚠️¹⁰             | ❌               | ❌                    |
 | **Interaction**                                                                             |                |                  |              |                  |                  |                       |
 | Liens cliquables (OSC 8 et URL détectées)                                                   | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |
 | Sélection rectangulaire                                                                     | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |
@@ -134,6 +139,8 @@ machine de test et la façon de les reproduire sont dans
 8. GNOME Terminal suit le mode du système uniquement avec les couleurs du thème système.
 9. Kitty ne vérifie les mises à jour que dans ses versions officielles, pas dans les
    paquets des distributions.
+10. WezTerm garde les programmes dans son serveur de multiplexage une fois un domaine
+    unix configuré et utilisé pour s'y connecter.
 
 ## Installation
 

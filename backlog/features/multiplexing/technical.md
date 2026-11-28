@@ -81,7 +81,7 @@ Réalisé ([src/mux/client.rs](../../../src/mux/client.rs), [src/terminal.rs](..
   - Messages de contrôle en JSON (`serde`, champs inconnus ignorés, `#[serde(default)]`).
   - `Output`/`Input` en octets bruts, pour ne pas encoder le flux.
 - **Messages client vers serveur** : `Hello`, `ListDetached`, `CreateWindow`, `Attach { window }`, `Spawn`, `Input`, `Resize`, `Trim`, `Patch`, `SetLayout`, `Detach`, `CloseWindow` (tout arrêter), `ClosePane`, `QueryForeground`, `QueryCwd`, `Upgrade { exe }`.
-- **Messages serveur vers client** : `Hello`, `Windows`, `WindowCreated`, `Spawned { request, result }`, `Replay { pane, from_offset, bytes, truncated }`, `Output`, `PaneExited`, `Foreground` (réponse à `QueryForeground`), `Cwd` (réponse à `QueryCwd`).
+- **Messages serveur vers client** : `Hello`, `Windows`, `WindowCreated`, `Attached { window, result }` (réponse à `Attach` : les panes rejoués ensuite, ou la raison du refus), `Spawned { request, result }`, `Replay { pane, from_offset, bytes, truncated }`, `Output`, `PaneExited`, `Foreground` (réponse à `QueryForeground`), `Cwd` (réponse à `QueryCwd`).
 - Les requêtes qui attendent une réponse portent un numéro `request` renvoyé dans la réponse. `Patch` est aussi en octets bruts.
 - **Rattachement** : pour chaque pane, le serveur envoie `Replay` (le journal en entier), puis bascule en `Output` sans trou. Le flux du pane est suspendu pendant l'envoi.
 
@@ -94,6 +94,12 @@ Réalisé ([src/mux/client.rs](../../../src/mux/client.rs), [src/terminal.rs](..
 - Si `truncated` est vrai, le rejeu commence par un RIS (`ESC c`) pour partir d'un état propre.
 - Après le rejeu, la fenêtre envoie `Resize` à sa taille réelle. Le serveur envoie en plus `SIGWINCH` au groupe au premier plan, même si la taille n'a pas changé : vim, htop ou less se redessinent même si leur écran a été tronqué.
 - **Ordre de grandeur** : le rejeu de 64 Mio est borné par le débit du parseur. Le bench [benches/render.rs](../../../benches/render.rs) servira à le mesurer, et l'objectif est sous la seconde. Le blob de disposition est appliqué d'abord, pour que la fenêtre ait sa forme finale pendant le rejeu des panes.
+- Réalisé ([src/mux/client.rs](../../../src/mux/client.rs), [src/app/attach.rs](../../../src/app/attach.rs)) :
+  - Le filtre est un `ReplayGate` que l'`EventProxy` du pane consulte pour chaque événement : le `Term` garde son listener après le rejeu. Les `Wakeup` du rejeu sont jetés et remplacés par un seul à la fin, les notices des commandes rejouées aussi.
+  - Les offsets : `OutputReader` découpe ses octets après chaque terminateur de chaîne (`BEL`, `ESC \`), si bien qu'un signal finit avec son morceau ; la `Timeline` reçoit l'offset de la fin de chaque morceau. `Trim` part après l'`Output` qui a provoqué l'éviction.
+  - Les plis sont gardés par l'offset d'ouverture de leur bloc (les `BlockId` repartent de zéro au rejeu) et appliqués à la fin du rejeu.
+  - Le serveur n'envoie `SIGWINCH` lui-même que si la taille ne change pas : sinon le noyau l'envoie déjà.
+  - Mesuré ([benches/render.rs](../../../benches/render.rs), `replay`, build release) : 64 Mio sans intégration shell (le cas du plafond) en 0,96 s ; 64 Mio de commandes avec blocs en 5 s, borné par la timeline des blocs (`parse/timeline` à 20 Mio/s). Ce second cas reste rare : l'élagage garde le journal d'un pane à blocs autour de son historique.
 - **Images kitty `t=t` et `t=s`** (fichier temporaire, mémoire partagée), qu'utilise `icat` en local : la source a disparu au moment du rejeu. Quand la fenêtre parse une telle transmission, elle envoie `Patch { pane, range, bytes }` pour que le serveur remplace la séquence dans le journal par son équivalent `t=d` (données en ligne). Une image transmise pendant que la fenêtre est détachée reste perdue au rejeu.
 
 ## Fermeture
@@ -116,6 +122,12 @@ Réalisé ([src/mux/client.rs](../../../src/mux/client.rs), [src/terminal.rs](..
    - S'il y a des fenêtres détachées, la restauration de session ne s'applique pas : le multiplexage est prioritaire (voir [overview.md](overview.md#features-liées)).
 3. Avec `-e`, la fenêtre fait toujours `CreateWindow`, sans rien rattacher.
 4. Au rattachement, la disposition est appliquée à partir du blob. Un pane du blob que le serveur ne connaît plus (programme terminé entre-temps) est retiré de l'arbre. La taille de la fenêtre est celle du blob.
+
+Réalisé ([src/app/attach.rs](../../../src/app/attach.rs), [src/mux/layout.rs](../../../src/mux/layout.rs)) :
+
+- Le blob reprend le `WindowSnapshot` de la restauration de session, avec pour chaque feuille (onglet après onglet, en profondeur) le `ServerPaneId`, le jeton des signaux de blocs et les plis. Il est recalculé au plus chaque seconde et envoyé s'il a changé.
+- La connexion au serveur se fait avant la création de la fenêtre, pour connaître sa taille et sa place, et savoir avant la session s'il faut laisser les sessions sauvegardées tranquilles : la fenêtre rattachée participe à la session sans en restaurer.
+- Les panes sont rattachés une fois la fenêtre disposée, pour que le rejeu se fasse à leur taille finale. Un blob vide ou d'une autre version donne un onglet par pane, sans blocs. Un rattachement refusé, ou sans pane restant, ouvre un shell neuf.
 
 Les `PaneId` de la fenêtre restent locaux ([src/workspace/mod.rs](../../../src/workspace/mod.rs) `allocate_id`). La fenêtre garde une table `PaneId → ServerPaneId`, et le blob ne contient que des `ServerPaneId`.
 
@@ -158,6 +170,7 @@ Si le serveur reste injoignable après 1 s (pas de répertoire runtime, socket r
 
 - **Démarrage** : un aller-retour sur le socket remplace `tty::new` dans `create_session` ([src/app/application.rs:290](../../../src/app/application.rs#L290)). Le premier lancement paie en plus le démarrage du serveur. Il faut le mesurer avec `perf::mark` ("shell spawned"), car le démarrage a été optimisé récemment (`5180b78`). Mesuré (build release, Linux, sans fenêtre) : environ 7 ms pour la première fenêtre (démarrage du serveur, connexion, premier shell), environ 0,6 ms par fenêtre ou pane ensuite. `perf::mark` note aussi « multiplexing server connected » : 7 ms après « window created » au premier lancement, pendant la préparation du GPU qui reste l'étape la plus longue ; la première image n'est pas retardée.
 - **Les deux sites de `Terminal::spawn`** ([src/app/application.rs:290](../../../src/app/application.rs#L290), [src/app/panes.rs:50](../../../src/app/panes.rs#L50)) passent par le backend choisi à la connexion.
+- **Largeur au rejeu** : le journal est rejoué à la taille actuelle du pane. Ce qu'un programme a écrit à une autre largeur (avant une division, un redimensionnement) se replie autrement : des invites qui comptent sur la largeur (le `%` de `PROMPT_SP` de zsh, les suggestions effacées) peuvent laisser des traces dans les blocs anciens. Les écrans plein écran se redessinent avec `SIGWINCH`.
 - **Panes sans intégration shell** : il n'y a pas d'élagage par blocs, seulement le plafond de 64 Mio. Le rejeu redonne un historique plus long que `scrollback.lines`, que `Term` retaille de lui-même.
 - **Modes posés avant l'offset d'élagage** (titre, couleurs OSC 4, protocole clavier) : ils sont perdus au rejeu. Les shells intégrés reposent leurs modes à chaque invite, et `SIGWINCH` fait redessiner les applications plein écran.
 - **Scripts d'intégration** dans `temp_dir` ([src/shell_integration.rs](../../../src/shell_integration.rs)) : ils sont chargés au démarrage du shell, donc une mise à jour qui les change n'affecte pas les shells déjà lancés.

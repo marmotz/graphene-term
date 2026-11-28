@@ -145,6 +145,11 @@ pub struct App {
     pub(super) session_saver: Option<SessionSaver>,
     /// The saved window this launch reopens, taken when the window is created.
     pub(super) restored: Option<WindowSnapshot>,
+    /// The connection to the multiplexing server made before the window, to know which
+    /// detached window it takes back; taken when the window is created.
+    pub(super) host: Option<Host>,
+    /// The detached window this launch takes back, taken when the window is created.
+    pub(super) attaching: Option<Attaching>,
 }
 
 /// Whether the window is created transparent for a background `opacity`. Elsewhere
@@ -265,7 +270,7 @@ impl App {
         let (gpu, first_pane) = gpu_alongside(window.clone(), display.clone(), || {
             self.spawn_workspace(&window, restored.as_ref())
         });
-        let (glyphs, workspace, host) = first_pane?;
+        let (glyphs, workspace, host, attach) = first_pane?;
         let (gpu, surface) = gpu?;
         let scale = window.scale_factor() as f32;
         let mut renderer = Renderer::new(
@@ -357,24 +362,36 @@ impl App {
             ime_allowed: self.config.keyboard.ime,
             ime: Composition::default(),
             ime_area: None,
+            layout_sync: LayoutSync::default(),
         };
         if restored.is_some() {
             // The restored panes were all given the size of a single pane.
             session.relayout();
         }
+        // Replayed at their final size, the window having its final shape.
+        if let Some(window) = attach {
+            session.finish_attach(window)?;
+        }
         Ok(session)
     }
 
-    /// Loads the glyphs of the first window, connects to the multiplexing server and
-    /// spawns the shells of its workspace there (in this process when the server cannot
-    /// be reached): the tabs of `restored` when given and at least one of their shells
-    /// starts, else a single pane.
+    /// Loads the glyphs of the first window, connects to the multiplexing server (unless
+    /// the launch already did) and spawns the shells of its workspace there (in this
+    /// process when the server cannot be reached): the panes of the detached window the
+    /// launch takes back, whose server window is returned to attach once laid out; else
+    /// the tabs of `restored` when given and at least one of their shells starts; else
+    /// a single pane.
     fn spawn_workspace(
         &mut self,
         window: &Window,
         restored: Option<&WindowSnapshot>,
-    ) -> anyhow::Result<(Glyphs, Workspace<Pane>, Host)> {
-        let host = Host::connect();
+    ) -> anyhow::Result<(
+        Glyphs,
+        Workspace<Pane>,
+        Host,
+        Option<crate::mux::protocol::WindowId>,
+    )> {
+        let host = self.host.take().unwrap_or_else(Host::connect);
         let scale = window.scale_factor() as f32;
         let mut glyphs = Glyphs::new(
             &font_options(&self.config.font),
@@ -417,9 +434,21 @@ impl App {
             glyphs.cell_size(),
             self.config.window.padding * scale,
         );
-        let mut workspace = match restored {
-            Some(snapshot) => self.restore_workspace(&host, snapshot, layout),
-            None => Workspace::new(),
+        let attaching = self.attaching.take();
+        let mut attach = None;
+        let mut workspace = match (attaching, host.connection(), restored) {
+            (Some(attaching), Some(connection), _) => {
+                let workspace = self.attach_workspace(connection, &attaching, layout);
+                if workspace.tabs().is_empty() {
+                    // Every pane ended: a fresh shell in a window of its own.
+                    connection.create_window()?;
+                } else {
+                    attach = Some(attaching.window);
+                }
+                workspace
+            }
+            (_, _, Some(snapshot)) => self.restore_workspace(&host, snapshot, layout),
+            _ => Workspace::new(),
         };
         if workspace.tabs().is_empty() {
             let id = workspace.allocate_id();
@@ -442,7 +471,7 @@ impl App {
         workspace.set_progress_shown(self.config.window.progress);
         perf::mark("shell spawned");
 
-        Ok((glyphs, workspace, host))
+        Ok((glyphs, workspace, host, attach))
     }
 
     /// The tabs of `snapshot`, each shell started in its saved directory (or its nearest
@@ -664,6 +693,7 @@ impl ApplicationHandler<UserEvent> for App {
             let deadline = earliest(deadline, session.pane_drag_tick(now));
             let deadline = earliest(deadline, session.renderer.finish_presentation(now));
             let deadline = earliest(deadline, session.deferred_redraw(now));
+            let deadline = earliest(deadline, session.sync_layout(now));
             session.flush_panes();
             deadline
         });
@@ -890,6 +920,7 @@ pub fn run(
     grid: GridSize,
     no_restore: bool,
     restore_session: Option<PathBuf>,
+    attach: Option<u64>,
 ) -> anyhow::Result<()> {
     let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
     run_app(
@@ -900,6 +931,7 @@ pub fn run(
         Restore {
             no_restore,
             handed_over: restore_session,
+            attach: attach.map(crate::mux::protocol::WindowId),
         },
     )
     .map(|_| ())
@@ -912,6 +944,15 @@ struct Restore {
     no_restore: bool,
     /// `--restore-session <file>`: the saved window this launch reopens.
     handed_over: Option<PathBuf>,
+    /// `--attach <window>`: the detached window this launch takes back, handed over by
+    /// the launch that took back the most recent one.
+    attach: Option<crate::mux::protocol::WindowId>,
+}
+
+/// Whether a launch takes back detached windows: an ordinary window, without `-e`
+/// (which runs its own program), nor a saved window handed over to reopen.
+fn takes_back_detached(mode: &WindowMode, program: bool, restore: &Restore) -> bool {
+    *mode == WindowMode::Normal && !program && restore.handed_over.is_none()
 }
 
 /// The exit code of a `--quick` process that must not run for `config`, before it takes
@@ -980,17 +1021,49 @@ fn run_app(
         WindowMode::Normal => WindowKind::Normal,
         WindowMode::Quick(_) => WindowKind::Quick,
     };
+    // Before the session: a launch that takes back a detached window restores no
+    // saved one, the programs that still run being worth more than fresh shells.
+    let (host, attaching) = if takes_back_detached(&mode, first_program.is_some(), &restore) {
+        let (host, detached) = Host::connect_attaching(restore.attach, |window| {
+            if let Err(error) = spawn_attached_window(window) {
+                log::warn!("cannot reopen the detached window {}: {error}", window.0);
+            }
+        });
+        let state = initial_window(&config.window, None).0;
+        let state = WindowState {
+            width: state.width,
+            height: state.height,
+            maximized: false,
+        };
+        (
+            Some(host),
+            detached.map(|window| Attaching::new(window, state)),
+        )
+    } else {
+        (None, None)
+    };
     let session_saver = crate::session::participates(
         config.window.restore_session,
         first_program.is_some(),
         grid.is_set(),
         restore.no_restore,
     )
-    .then(|| start_session(kind, restore.handed_over.as_deref()))
+    .then(|| {
+        start_session(
+            kind,
+            restore.handed_over.as_deref(),
+            attaching.is_none() && restore.attach.is_none(),
+        )
+    })
     .flatten();
     let (session_saver, restored) = match session_saver {
         Some((saver, restored)) => (Some(saver), restored),
         None => (None, None),
+    };
+    // The window taken back opens as it was: size, place and tabs.
+    let restored = match &attaching {
+        Some(attaching) => Some(attaching.layout.window.clone()),
+        None => restored,
     };
     if let Some(dir) = config::config_dir() {
         let proxy = event_loop.create_proxy();
@@ -1022,6 +1095,8 @@ fn run_app(
         quick_supported: false,
         session_saver,
         restored,
+        host,
+        attaching,
     };
     if let Some(first) = app.watch_appearance()
         && let Ok(appearance) = first.recv_timeout(APPEARANCE_STARTUP_WAIT)
@@ -1036,13 +1111,15 @@ fn run_app(
 }
 
 /// A saver for a new instance of `kind` in the session folder, with the saved window it
-/// reopens: `handed_over` when given (see [`crate::session::adopt`]), else the one of
-/// `kind` it picks, starting a process for each other window to reopen (see
-/// [`crate::session::start`]; never for the quick terminal). `None`, logged, when the
-/// folder cannot be found or the instance cannot be claimed.
+/// reopens: `handed_over` when given (see [`crate::session::adopt`]), else, when
+/// `restore`, the one of `kind` it picks, starting a process for each other window to
+/// reopen (see [`crate::session::start`]; never for the quick terminal); else none, the
+/// saved windows being left alone. `None`, logged, when the folder cannot be found or
+/// the instance cannot be claimed.
 fn start_session(
     kind: WindowKind,
     handed_over: Option<&std::path::Path>,
+    restore: bool,
 ) -> Option<(SessionSaver, Option<WindowSnapshot>)> {
     let Some(dir) = crate::session::sessions_dir() else {
         log::warn!("neither XDG_STATE_HOME nor HOME is set: the session is not saved");
@@ -1050,7 +1127,8 @@ fn start_session(
     };
     let started = match handed_over {
         Some(file) => crate::session::adopt(&dir, file),
-        None => crate::session::start(&dir, kind, spawn_restored_window),
+        None if restore => crate::session::start(&dir, kind, spawn_restored_window),
+        None => crate::session::Instance::claim(&dir).map(|instance| (instance, None)),
     };
     match started {
         Ok((instance, restored)) => Some((SessionSaver::new(instance, Instant::now()), restored)),
@@ -1062,14 +1140,19 @@ fn start_session(
 }
 
 /// Starts `graphene --restore-session <file>`, the window that reopens `file`, in a
-/// session of its own and without waiting for it. A thread reaps it when it exits.
+/// session of its own and without waiting for it.
 fn spawn_restored_window(file: &std::path::Path) -> std::io::Result<()> {
+    spawn_window(&["--restore-session".into(), file.into()])
+}
+
+/// Starts `graphene <args>`, another window, in a session of its own and without
+/// waiting for it. A thread reaps it when it exits.
+pub(super) fn spawn_window(args: &[std::ffi::OsString]) -> std::io::Result<()> {
     use std::os::unix::process::CommandExt;
     use std::process::{Command, Stdio};
     let mut command = Command::new(std::env::current_exe()?);
     command
-        .arg("--restore-session")
-        .arg(file)
+        .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
@@ -1085,12 +1168,12 @@ fn spawn_restored_window(file: &std::path::Path) -> std::io::Result<()> {
     let mut child = command.spawn()?;
     // The window runs already: a thread that cannot start only leaves it unreaped.
     if let Err(error) = std::thread::Builder::new()
-        .name("restored-window".to_owned())
+        .name("window-reaper".to_owned())
         .spawn(move || {
             let _ = child.wait();
         })
     {
-        log::warn!("cannot wait for a restored window: {error}");
+        log::warn!("cannot wait for a launched window: {error}");
     }
     Ok(())
 }

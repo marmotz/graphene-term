@@ -18,20 +18,26 @@
 //!   `x11` from an RGBA or a BGRA
 //!   target. Skipped when no GPU adapter is available;
 //! - `search`: a search over 10 000 lines of history, with a new query (`typed`, every
-//!   grid searched) or the same one (`output`, only the live grid searched again).
+//!   grid searched) or the same one (`output`, only the live grid searched again);
+//! - `replay`: the 64 MiB journal of a pane of the multiplexing server replayed into a
+//!   fresh session through the whole read path (`OutputReader`), as a window taking a
+//!   detached pane back does: commands with their blocks (`blocks_64mib`), or a pane
+//!   without shell integration (`plain_64mib`).
 
 use std::hint::black_box;
 use std::time::{Duration, Instant};
 
-use alacritty_terminal::event::VoidListener;
+use std::sync::{Arc, Mutex};
+
+use alacritty_terminal::event::{VoidListener, WindowSize};
 use alacritty_terminal::term::test::TermSize;
 use alacritty_terminal::term::{Config, Term};
 use alacritty_terminal::vte::ansi::Processor;
 use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
 use graphene::bench::{
     CellSize, FontOptions, Frame, FrameCache, GlyphKey, Glyphs, GridLayout, GridSize, Headless,
-    Keyboard, Palette, Query, Rect, Scanner, Searcher, Timeline, pack_argb32, process, scene,
-    scroll_block, view_rows,
+    ImageStore, Keyboard, OutputReader, Palette, Query, Rect, Scanner, Searcher, Timeline,
+    pack_argb32, process, scene, scroll_block, view_rows,
 };
 
 /// Terminal size of the recordings.
@@ -459,6 +465,56 @@ fn present(c: &mut Criterion) {
     group.finish();
 }
 
+/// Size of the journal of a pane at its cap.
+const JOURNAL_CAP: usize = 64 << 20;
+
+/// The fixture `name` repeated up to [`JOURNAL_CAP`].
+fn journal(name: &str) -> Vec<u8> {
+    let fixture = FIXTURES
+        .iter()
+        .find(|fixture| fixture.name == name)
+        .expect("fixture");
+    let commands = bytes_for(fixture);
+    let mut bytes = Vec::with_capacity(JOURNAL_CAP + commands.len());
+    while bytes.len() < JOURNAL_CAP {
+        bytes.extend_from_slice(&commands);
+    }
+    bytes.truncate(JOURNAL_CAP);
+    bytes
+}
+
+fn replay(c: &mut Criterion) {
+    let size = WindowSize {
+        num_lines: LINES as u16,
+        num_cols: COLUMNS as u16,
+        cell_width: 9,
+        cell_height: 18,
+    };
+    let mut group = c.benchmark_group("replay");
+    group.sample_size(10);
+    // `timeline`: commands and their blocks; `cat`: a pane without shell integration.
+    for (name, fixture) in [("blocks_64mib", "timeline"), ("plain_64mib", "cat")] {
+        let bytes = journal(fixture);
+        group.throughput(Throughput::Bytes(bytes.len() as u64));
+        group.bench_function(name, |b| {
+            b.iter_batched_ref(
+                new_session,
+                |session| {
+                    let images = Arc::new(Mutex::new(ImageStore::new()));
+                    let mut reader = OutputReader::new(TOKEN, images, size);
+                    let Session { term, timeline } = session;
+                    // In the pieces a window parses holding the terminal lock.
+                    for chunk in black_box(&bytes).chunks(u16::MAX as usize) {
+                        reader.parse(term, timeline, chunk, Instant::now());
+                    }
+                },
+                BatchSize::LargeInput,
+            )
+        });
+    }
+    group.finish();
+}
+
 criterion_group!(
     benches,
     parse,
@@ -467,6 +523,7 @@ criterion_group!(
     glyphs,
     gpu_prepare,
     present,
-    search
+    search,
+    replay
 );
 criterion_main!(benches);

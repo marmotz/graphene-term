@@ -1,6 +1,7 @@
 //! Window and event handling.
 
 mod application;
+mod attach;
 mod geometry;
 mod hotkey;
 mod notices;
@@ -9,6 +10,7 @@ mod quick;
 mod refresh;
 mod terminal_events;
 pub use self::application::*;
+use self::attach::{Attaching, LayoutSync, spawn_attached_window};
 use self::quick::{QuickState, WindowMode};
 
 mod copy_paste;
@@ -341,6 +343,8 @@ struct Session {
     /// Rectangle given to the input method last for its candidate window, `None` until
     /// one is given again.
     ime_area: Option<ime::CursorArea>,
+    /// Keeps the layout of the window on the multiplexing server.
+    layout_sync: attach::LayoutSync,
 }
 
 impl Session {}

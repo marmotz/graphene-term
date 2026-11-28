@@ -171,6 +171,17 @@ le dernier panneau de la fenêtre se ferme, Graphene quitte.
 
 Les programmes des panneaux tournent dans un processus Graphene d'arrière-plan, lancé
 avec la première fenêtre, plutôt que dans la fenêtre elle-même ; fermer la fenêtre les
-arrête toujours. Quand ce processus ne peut pas être lancé, la fenêtre fait tourner ses
+arrête toujours.
+
+Si la fenêtre plante, ses programmes continuent de tourner. Le lancement suivant de
+Graphene la rouvre telle qu'elle était : sa taille, ses onglets, ses panneaux, les noms
+des onglets et les blocs repliés, et dans chaque panneau son écran, son historique et
+ses blocs de commande, avec son programme toujours en cours. Les programmes plein écran
+(un éditeur, `htop`) redessinent leur écran. Chaque fenêtre qui a planté s'ouvre dans sa
+propre fenêtre, et un panneau dont le programme s'est terminé entre-temps est retiré.
+La session sauvegardée (`window.restore_session`) n'est alors pas restaurée. Un
+lancement avec `-e` ouvre toujours une nouvelle fenêtre.
+
+Quand ce processus ne peut pas être lancé, la fenêtre fait tourner ses
 programmes elle-même et un bandeau en haut l'indique : *Les programmes de cette fenêtre
 s'arrêteront à sa fermeture*. Cliquez sur **×** pour le masquer.

@@ -11,6 +11,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Own PTY loop](#own-pty-loop)
   - [Environment for the shell](#environment-for-the-shell)
   - [Remote panes: one connection per window, parsed in the window](#remote-panes-one-connection-per-window-parsed-in-the-window)
+  - [Detached windows: replayed, offsets at string terminators](#detached-windows-replayed-offsets-at-string-terminators)
 - [Images](#images)
   - [Image splitter before the block signal scanner](#image-splitter-before-the-block-signal-scanner)
   - [Images anchored by placeholder cells](#images-anchored-by-placeholder-cells)
@@ -105,6 +106,30 @@ output. The current folder used by titles is read in the background and cached f
 250 ms, since titles are computed on every frame and a round trip from the UI thread
 could wait for a reader thread busy parsing; new panes and close requests ask the
 server and wait for its answer (500 ms at most).
+
+### Detached windows: replayed, offsets at string terminators
+
+A window taken back replays the raw journal of each pane into a fresh terminal rather
+than receiving a snapshot: `Term` cannot be serialized, and the replay reuses the read
+path as is. The events whose effects already happened are held back by a `ReplayGate`
+that the pane's `EventProxy` asks, since the listener of a `Term` is fixed at its
+creation and the same `Term` goes on with the live output after the replay.
+
+The block offsets (where to `Trim` the journal) must be exact: replaying from a byte
+too early would put the end of an evicted block into the first block kept. The splitter
+and the scanner both hold bytes across reads, so the stream offset of a signal is not
+known from their output. Instead the reader cuts its bytes after each string terminator
+(`BEL`, `ESC \`), which ends every signal: a signal found in a piece ends with the
+piece, whose end offset is known. The cut costs nothing measurable (the replay of 64 MiB
+without blocks runs at the speed of `parse/cat`).
+
+The layout blob reuses the `WindowSnapshot` of session restore (both features need the
+same tabs, trees and titles), with what only a pane taken back needs (its server pane,
+its block token, its folds by block offset, since block ids start again at the replay).
+An ordinary launch connects to the server before creating its window, so that the size
+and place of a window taken back are known when it is created, and so that it knows
+before the session starts whether the saved session must be left alone. The first
+launch pays the server start there (about 7 ms) instead of alongside the GPU setup.
 
 ## Images
 

@@ -25,6 +25,7 @@ choices are in [decisions.md](decisions.md).
   - [Pane journal](#pane-journal)
   - [Multiplexing server](#multiplexing-server)
   - [Remote panes](#remote-panes)
+  - [Detached windows](#detached-windows)
 
 ## Stack
 
@@ -52,12 +53,14 @@ choices are in [decisions.md](decisions.md).
 ```
 src/
   main.rs          binary entry point: --help, --version, --prune-config, --quick-toggle, --quick [--hidden],
-                   -e <program>, logger setup, calls lib::run
+                   -e <program>, internal --mux and --attach <window>, logger setup, calls lib::run
   build_version.rs version string from the crate version and GRAPHENE_CHANNEL, shared with build.rs
   lib.rs           library root (modules, VERSION, run); `bench` re-exports for benches/
   perf.rs          startup and redraw timing logs (`graphene::perf` target)
   app.rs           winit ApplicationHandler, Session (the window, its workspace and overlay),
-                   window event routing, key and paste fan-out to the broadcast targets
+                   window event routing, key and paste fan-out to the broadcast targets;
+                   app/attach.rs: a detached window taken back (layout rebuilt, panes attached),
+                   the others reopened with --attach, the layout kept on the server
   settings/
     mod.rs         SettingsWindow: winit window, surface on the shared Gpu, egui_winit::State,
                    egui_wgpu::Renderer, redraw on demand
@@ -149,7 +152,10 @@ src/
   mouse.rs         mouse, focus and alternate scroll encoding, mouse routing between app and Graphene (pure)
   mux/
     client.rs      window connection to the server: connect or start it (double fork + setsid), Hello,
-                   CreateWindow, reader thread parsing each pane's output, requests and answers
+                   CreateWindow / ListDetached / Attach, reader thread parsing each pane's output and
+                   replaying the journals (ReplayGate), Trim, requests and answers
+    layout.rs      layout blob of a window kept by the server: saved window and, per pane, its server
+                   pane, block token and folds (pure)
     journal.rs     per-pane journal of the server: raw output ring in absolute offsets, trim, 64 MiB
                    cap cut at a newline, patch (pure)
     protocol.rs    window <-> `graphene --mux` server protocol: frames, JSON control messages, raw pane
@@ -512,8 +518,10 @@ Renderer::render(pane frames, interface rects)
   `default`). `window.json` is only read in `remember` mode.
 - The window is created hidden and shown once the renderer is ready, so it never shows
   empty. `Gpu::new` runs on its own thread (`gpu_alongside`, in sequence on macOS) while
-  `spawn_workspace` loads the glyphs, connects to the multiplexing server (or starts it)
-  and spawns the shells there (see [Remote panes](#remote-panes)). winit asks for the maximized
+  `spawn_workspace` loads the glyphs, connects to the multiplexing server (or starts it;
+  an ordinary launch connects before the window, see
+  [Detached windows](#detached-windows)) and spawns the shells there (see
+  [Remote panes](#remote-panes)). winit asks for the maximized
   state with a client message that X11 window managers ignore before mapping, so
   `x11_window::preset_states` writes `_NET_WM_STATE` on the hidden window instead.
   The window manager still sends the maximized size just after mapping: `MaximizeHold`
@@ -1128,7 +1136,8 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
   the current folder comes from `process::current_dir`.
 - **Windows** (`registry.rs`): `CreateWindow` creates a window attached to the client,
   after detaching the one it had. A client has one window at most, a window one client at
-  most: `Attach` takes a detached window only, then the server queues a `Replay` of each
+  most: `Attach` takes a detached window only (else `Attached` carries why), answered by
+  `Attached` with its panes, then the server queues a `Replay` of each
   pane's journal, the next `Output` following it in the same queue, so nothing is lost or
   repeated. `Detach`, or the connection ending (a crash), detaches the window; a window
   without panes is dropped instead. `Spawn` only starts a pane in the client's own
@@ -1190,6 +1199,61 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
   when it changes.
 - **Window end**: `App::exiting` sends `CloseWindow`, so closing the window still stops
   its programs; a crash closes the socket and the server detaches the window.
+- **Offsets and trim**: `OutputReader::parse` parses its bytes in pieces that each end
+  with a string terminator (`BEL`, or the `\` of `ESC \`, the `ESC` possibly ending the
+  previous read), and tells the timeline the offset of the end of each piece
+  (`Timeline::set_offset`) before parsing it: a signal ends with its piece, so the block
+  it opens records that offset (`Current::opened`, then `Block::opened`; a signal held by
+  the alternate screen keeps its own). When `Timeline::evict` drops blocks, the offset
+  of the oldest block left waits in `take_trim`; the reader thread sends it as `Trim`
+  after the `Output` that caused it. Replaying the journal from there gives back exactly
+  the blocks kept.
+
+### Detached windows
+
+- **Layout** (`mux::layout::Layout`): the `WindowSnapshot` of session restore (size,
+  place, tabs, split trees and ratios, custom titles, active tab and panes, zoom, font
+  offsets) and, per leaf (tab after tab, depth first), a `PaneLayout`: the
+  `ServerPaneId`, the session token of the block signals (a pane taken back keeps its
+  shell, so its hooks keep sending it) and the `opened` offsets of the folded blocks.
+  `Session::sync_layout` (in `about_to_wait`) builds it every second at most and sends
+  `SetLayout` when it changed.
+- **Launch** (`run_app`, before the session): an ordinary window without `-e` nor
+  `--restore-session` calls `Host::connect_attaching`: `Hello`, then `ListDetached`
+  (`pick_detached`): the most recently detached window is taken back, and
+  `graphene --attach <window>` is started (`spawn_window`, `setsid`) for each other one,
+  which takes back only its own. Without detached window, `CreateWindow` as before. A
+  launch that takes a window back takes part in the session without restoring one
+  (`Instance::claim` alone, the saved windows left alone), and opens with the layout's
+  `WindowSnapshot` as its `restored` window (size, place). A blob that is empty or of
+  another version gives a tab per pane (`Layout::fallback`), without blocks.
+- **Rebuild** (`App::attach_workspace`, in `spawn_workspace`): `Workspace::restore` over
+  the saved tabs; each leaf still running gets `Terminal::attach`, a fresh `Term`,
+  `Timeline` and `ImageStore` whose `PaneOutput` is registered with `Connection::adopt`
+  (no `Spawn`); a leaf whose pane ended is left out. Once the window is laid out (so
+  the terminals have their final size), `Session::finish_attach` sends `Attach`: the
+  server answers `Attached` with the panes still running, then queues a `Replay` for
+  each. A pane that ended meanwhile leaves the tree; a refused attach, or no pane left,
+  opens a fresh shell in a new server window.
+- **Replay** (reader thread, `PaneOutput::replay`): `ReplayGate::begin`, a full reset
+  (`ESC c`) first when the journal is `truncated`, `OutputReader::seek` and
+  `Timeline::start_at` to `from_offset`, the bytes parsed in 64 KiB slices, the kitty
+  replies and the notices dropped, the saved folds applied (`Timeline::fold_opened`),
+  then `ReplayGate::end`: the `EventProxy` of the pane asks the gate for each event
+  (`mux::client::replayed`): `CursorBlinkingChange` goes on, only the last `Title` /
+  `ResetTitle` goes on at the end, every other one is dropped (`PtyWrite`,
+  `ClipboardStore`, `ClipboardLoad`, `Bell`, `ColorRequest`, `TextAreaSizeRequest`, the
+  `Wakeup`s, replaced by one at the end). The `Resize` that follows has the server send
+  `SIGWINCH` to the foreground group even when the size is unchanged
+  (`PanePty::resize`), so full-screen programs draw their screen again.
+  The journal is replayed at the pane's current size: what was written at another
+  width (before a split, a resize) wraps differently, so prompts that rely on the width
+  (zsh's `PROMPT_SP` mark, erased suggestions) can leave marks in old blocks.
+- **Cost** (`benches/render.rs`, `replay`, release build): a 64 MiB journal without
+  shell integration (`plain_64mib`, the case the cap is for) replays in about 0.96 s;
+  64 MiB of commands with blocks (`blocks_64mib`) in about 5 s, bound by the block
+  timeline (`parse/timeline` runs at about 20 MiB/s), a case the trim keeps rare since
+  a pane with blocks keeps about its scrollback.
 - **Cost** (release build, Linux, `RemoteShell` of the tests): about 7 ms for the first
   window (server start, connection, first shell), about 0.6 ms for a window or a pane
   once the server runs. At launch it runs alongside the GPU setup, which stays the
