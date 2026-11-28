@@ -73,7 +73,8 @@ caractères composés.
   la ligne de commande, comme une frappe. Il ne déclenche jamais de raccourci clavier.
 - **Dans la palette de commandes**, le texte en cours de composition s'affiche après
   votre recherche, souligné, et ne filtre la liste qu'une fois validé.
-- **Dans le champ de recherche de l'historique**, le texte validé va dans le champ.
+- **Dans le champ de [recherche de l'historique](command-blocks.md#rechercher-dans-lhistorique)**,
+  le texte validé va dans le champ.
 - **Dans l'onglet des paramètres**, les champs texte utilisent aussi la méthode de
   saisie.
 
