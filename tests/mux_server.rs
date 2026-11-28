@@ -8,8 +8,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use graphene::mux_protocol::{
-    ClientMessage, Hello, PtySize, ServerMessage, ServerPaneId, Spawn, WindowId, read_frame,
-    write_frame,
+    ClientMessage, HANDOFF_FORMAT, Hello, PtySize, ServerMessage, ServerPaneId, Spawn, WindowId,
+    read_frame, write_frame,
 };
 
 const TIMEOUT: Duration = Duration::from_secs(10);
@@ -60,8 +60,14 @@ impl Server {
         self.dir().join("mux.sock")
     }
 
-    /// A client that said `Hello`.
+    /// A client that said `Hello`, of a binary that reads no handover state.
     fn connect(&self) -> Client {
+        self.connect_reading(0)
+    }
+
+    /// A client that said `Hello`, of a binary that reads the handover states up to
+    /// `handoff_format`.
+    fn connect_reading(&self, handoff_format: u32) -> Client {
         let stream = UnixStream::connect(self.socket()).unwrap();
         stream.set_read_timeout(Some(TIMEOUT)).unwrap();
         let mut client = Client {
@@ -70,7 +76,7 @@ impl Server {
         };
         client.send(ClientMessage::Hello(Hello {
             version: graphene::VERSION.into(),
-            handoff_format: 0,
+            handoff_format,
         }));
         match client.recv() {
             ServerMessage::Hello(hello) => assert_eq!(hello.version, graphene::VERSION),
@@ -208,6 +214,46 @@ impl Client {
         match self.recv_control() {
             ServerMessage::Spawned { request: 7, result } => result.expect("spawned"),
             other => panic!("expected Spawned, got {other:?}"),
+        }
+    }
+
+    /// Reads until the server closes the connection.
+    fn wait_closed(&mut self) {
+        loop {
+            match read_frame(&mut self.stream) {
+                Ok(Some(frame)) => {
+                    if let Ok(ServerMessage::Output { bytes, .. }) =
+                        ServerMessage::from_frame(&frame)
+                    {
+                        self.output.extend(bytes);
+                    }
+                }
+                Ok(None) => return,
+                Err(error) if error.to_string().contains("timed out") => {
+                    panic!("the server kept the connection open")
+                }
+                Err(_) => return,
+            }
+        }
+    }
+
+    /// Attaches the detached `window`, returning the journal replayed for `pane`.
+    fn attach(&mut self, window: WindowId, pane: ServerPaneId) -> Vec<u8> {
+        self.send(ClientMessage::Attach { window });
+        match self.recv_control() {
+            ServerMessage::Attached { result, .. } => assert_eq!(result, Ok(vec![pane])),
+            other => panic!("expected Attached, got {other:?}"),
+        }
+        match self.recv_control() {
+            ServerMessage::Replay {
+                pane: replayed,
+                bytes,
+                ..
+            } => {
+                assert_eq!(replayed, pane);
+                bytes
+            }
+            other => panic!("expected Replay, got {other:?}"),
         }
     }
 
@@ -546,4 +592,109 @@ fn a_client_must_say_hello_first() {
     ));
     write_frame(&mut stream, &ClientMessage::CreateWindow.to_frame()).unwrap();
     assert!(matches!(read_frame(&mut stream), Ok(None) | Err(_)));
+}
+
+#[test]
+fn a_server_handed_over_to_a_new_binary_keeps_its_programs() {
+    let mut server = Server::start();
+    let mut first = server.connect_reading(HANDOFF_FORMAT);
+    let window = first.create_window();
+    let pane = first.spawn(window, "sh", &[]);
+    first.send(ClientMessage::SetLayout {
+        layout: "{\"tabs\":1}".into(),
+    });
+    // Quoted so that the echo of the command line holds no `pid=`.
+    first.type_text(pane, "echo \"pid\"=$$\n");
+    first.wait_output("pid=");
+    first.settle(Duration::from_millis(300));
+    let shell = printed_pid(&first.output);
+    // Written while the server hands over: nothing is lost.
+    first.type_text(pane, "sleep 0.5; echo late-$((20 + 1))\n");
+    first.settle(Duration::from_millis(100));
+    first.send(ClientMessage::Upgrade {
+        exe: env!("CARGO_BIN_EXE_graphene").into(),
+    });
+    first.wait_closed();
+    let seen = first.output.clone();
+
+    let mut second = server.connect_reading(HANDOFF_FORMAT);
+    second.send(ClientMessage::ListDetached);
+    let windows = match second.recv_control() {
+        ServerMessage::Windows { windows } => windows,
+        other => panic!("expected Windows, got {other:?}"),
+    };
+    assert_eq!(windows.len(), 1);
+    assert_eq!(windows[0].id, window);
+    assert_eq!(windows[0].layout, "{\"tabs\":1}");
+    let replayed = second.attach(window, pane);
+    assert!(replayed.starts_with(&seen));
+    second.output = replayed;
+    second.wait_output("late-21");
+    // The same shell, child of the same process.
+    second.type_text(pane, "echo \"again-pid\"=$$\n");
+    second.wait_output("again-pid=");
+    second.settle(Duration::from_millis(200));
+    let text = String::from_utf8_lossy(&second.output).into_owned();
+    let again = text.rfind("again-pid=").unwrap();
+    assert_eq!(printed_pid(&text.as_bytes()[again + 6..]), shell);
+    assert!(server.child.try_wait().unwrap().is_none());
+    // The handed over server still reaps its programs.
+    second.type_text(pane, "exit 3\n");
+    loop {
+        match second.recv_control() {
+            ServerMessage::PaneExited {
+                pane: ended,
+                status,
+            } if ended == pane => {
+                assert_eq!(status, Some(3));
+                break;
+            }
+            ServerMessage::Output { .. } => {}
+            other => panic!("expected PaneExited, got {other:?}"),
+        }
+    }
+    // A new window and pane get new ids.
+    let next = second.create_window();
+    assert_ne!(next, window);
+    assert_ne!(second.spawn(next, "sh", &[]), pane);
+}
+
+#[test]
+fn a_handover_the_window_cannot_read_is_refused() {
+    let mut server = Server::start();
+    let mut first = server.connect();
+    let window = first.create_window();
+    let pane = first.spawn(window, "sh", &[]);
+    first.type_text(pane, "echo before-$((1 + 1))\n");
+    first.wait_output("before-2");
+    first.send(ClientMessage::Upgrade {
+        exe: env!("CARGO_BIN_EXE_graphene").into(),
+    });
+    // The connection closes, and the server goes on with its window detached.
+    first.wait_closed();
+    let mut second = server.connect();
+    let replayed = second.attach(window, pane);
+    assert!(String::from_utf8_lossy(&replayed).contains("before-2"));
+    assert!(server.child.try_wait().unwrap().is_none());
+}
+
+#[test]
+fn a_handover_to_a_missing_binary_leaves_the_server_running() {
+    let mut server = Server::start();
+    let mut first = server.connect_reading(HANDOFF_FORMAT);
+    let window = first.create_window();
+    let pane = first.spawn(window, "sh", &[]);
+    first.type_text(pane, "echo kept-$((2 + 2))\n");
+    first.wait_output("kept-4");
+    first.send(ClientMessage::Upgrade {
+        exe: "/nonexistent/graphene".into(),
+    });
+    first.wait_closed();
+    let mut second = server.connect_reading(HANDOFF_FORMAT);
+    let replayed = second.attach(window, pane);
+    assert!(String::from_utf8_lossy(&replayed).contains("kept-4"));
+    second.type_text(pane, "echo still-$((3 + 3))\n");
+    second.output = replayed;
+    second.wait_output("still-6");
+    assert!(server.child.try_wait().unwrap().is_none());
 }

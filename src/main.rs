@@ -46,10 +46,10 @@ fn main() -> anyhow::Result<()> {
                 }
             }
         }
-        Command::Mux => {
+        Command::Mux { resume } => {
             env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn"))
                 .init();
-            graphene::run_mux()
+            graphene::run_mux(resume)
         }
         Command::Run {
             program,
@@ -82,8 +82,12 @@ enum Command {
         hidden: bool,
     },
     /// Runs the multiplexing server that keeps the panes of every window (internal,
-    /// started by the windows, left out of the help).
-    Mux,
+    /// started by the windows, left out of the help). `resume` (`--resume <fd>`,
+    /// internal) is the descriptor of the state handed over by the server this one
+    /// replaces in the same process.
+    Mux {
+        resume: Option<i32>,
+    },
     /// Opens the window; its first pane runs `program` instead of the shell when given
     /// (and stays open once it ends with `-E`), and the window is sized to `grid` when it sets a dimension. With `no_restore`
     /// (`--no-restore`), the window stays out of the saved session. `restore_session`
@@ -145,7 +149,7 @@ const HIDDEN: [&str; 1] = ["--mux"];
 const VALUED: [&str; 3] = ["--columns", "--lines", "--restore-session"];
 
 /// Internal options followed by a value, left out of the help.
-const HIDDEN_VALUED: [&str; 1] = ["--attach"];
+const HIDDEN_VALUED: [&str; 2] = ["--attach", "--resume"];
 
 /// Parses the arguments. `-e` (or `-E`, which keeps the window open once the program
 /// ends) takes every following argument as the program and its arguments, so options
@@ -183,7 +187,9 @@ fn command(args: &[String]) -> Result<Command, String> {
     Ok(if options.iter().any(|arg| arg == "--version") {
         Command::Version
     } else if options.iter().any(|arg| arg == "--mux") {
-        Command::Mux
+        Command::Mux {
+            resume: handoff(options)?,
+        }
     } else if options.iter().any(|arg| arg == "--prune-config") {
         Command::PruneConfig {
             yes: options.iter().any(|arg| arg == "--yes"),
@@ -229,6 +235,17 @@ fn window(options: &[String]) -> Result<Option<u64>, String> {
     match options.get(index + 1).map(|value| value.parse::<u64>()) {
         Some(Ok(window)) => Ok(Some(window)),
         _ => Err("--attach requires a window number".to_owned()),
+    }
+}
+
+/// The descriptor given to `--resume`, as the next argument.
+fn handoff(options: &[String]) -> Result<Option<i32>, String> {
+    let Some(index) = options.iter().position(|arg| arg == "--resume") else {
+        return Ok(None);
+    };
+    match options.get(index + 1).map(|value| value.parse::<i32>()) {
+        Some(Ok(fd)) if fd >= 0 => Ok(Some(fd)),
+        _ => Err("--resume requires a file descriptor".to_owned()),
     }
 }
 
@@ -356,11 +373,25 @@ mod tests {
 
     #[test]
     fn mux_runs_the_server_and_stays_out_of_the_help() {
-        assert_eq!(command(&args(&["--mux"])), Ok(Command::Mux));
+        assert_eq!(
+            command(&args(&["--mux"])),
+            Ok(Command::Mux { resume: None })
+        );
         assert_eq!(command(&args(&["--mux", "--help"])), Ok(Command::Help));
         for option in HIDDEN {
             assert!(!HELP.contains(option), "{option} is internal");
         }
+    }
+
+    #[test]
+    fn resume_hands_the_state_of_the_previous_server_over() {
+        assert_eq!(
+            command(&args(&["--mux", "--resume", "5"])),
+            Ok(Command::Mux { resume: Some(5) })
+        );
+        assert!(command(&args(&["--mux", "--resume"])).is_err());
+        assert!(command(&args(&["--mux", "--resume", "-1"])).is_err());
+        assert!(command(&args(&["--mux", "--resume", "state"])).is_err());
     }
 
     #[test]

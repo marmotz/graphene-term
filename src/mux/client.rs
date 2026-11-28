@@ -44,6 +44,9 @@ use crate::timeline::Timeline;
 pub const CONNECT_WAIT: Duration = Duration::from_secs(1);
 /// How long the greeting, the creation of the window or its attachment may take.
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(1);
+/// How long a server handing over to the binary of this window may take to close the
+/// connection, and the new binary to greet the window: it reads back every journal.
+const UPGRADE_TIMEOUT: Duration = Duration::from_secs(5);
 /// The full reset that starts the replay of a journal cut by its size cap.
 const FULL_RESET: &[u8] = b"\x1bc";
 /// How long a window waits for a pane to start.
@@ -200,6 +203,72 @@ pub fn connect(dir: &Path, launcher: &Launcher) -> io::Result<UnixStream> {
             Err(_) => {}
         }
     }
+}
+
+/// Connects to the server of `dir` (see [`connect`]) and reads its `Hello` within
+/// `timeout`. A server newer than this window is left alone.
+fn greet(
+    dir: &Path,
+    launcher: &Launcher,
+    timeout: Duration,
+) -> Result<(UnixStream, Hello), ConnectError> {
+    let mut stream = connect(dir, launcher).map_err(ConnectError::Unreachable)?;
+    stream
+        .set_read_timeout(Some(timeout))
+        .map_err(ConnectError::Unreachable)?;
+    let hello = match receive(&mut stream)? {
+        ServerMessage::Hello(hello) => hello,
+        other => return Err(unexpected(&other)),
+    };
+    if newer(&hello.version, &crate::update::current_version()) {
+        return Err(ConnectError::Newer(hello.version));
+    }
+    Ok((stream, hello))
+}
+
+/// Sends the `Hello` of this window, the first message a server takes.
+fn say_hello(stream: &mut UnixStream) -> Result<(), ConnectError> {
+    send(
+        stream,
+        &ClientMessage::Hello(Hello {
+            version: crate::VERSION.to_owned(),
+            handoff_format: HANDOFF_FORMAT,
+        }),
+    )
+}
+
+/// Asks the server of `stream` to hand over to the binary `exe`, then waits for the
+/// connection to close: it does once the server runs `exe`, or gave up and goes on.
+fn hand_over(mut stream: UnixStream, exe: &Path) -> Result<(), ConnectError> {
+    say_hello(&mut stream)?;
+    send(
+        &mut stream,
+        &ClientMessage::Upgrade {
+            exe: exe.to_owned(),
+        },
+    )?;
+    stream
+        .set_read_timeout(Some(UPGRADE_TIMEOUT))
+        .map_err(ConnectError::Unreachable)?;
+    let mut buf = [0u8; 1024];
+    loop {
+        match stream.read(&mut buf) {
+            Ok(0) => return Ok(()),
+            Ok(_) => {}
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+            // A reset connection is closed too.
+            Err(error) if error.kind() == io::ErrorKind::ConnectionReset => return Ok(()),
+            Err(error) => return Err(ConnectError::Unreachable(error)),
+        }
+    }
+}
+
+/// Whether the server that greeted with `hello` is older than this window, whose
+/// version is `own`, and writes a handover state this binary reads: the window then
+/// hands it over to its own binary.
+fn upgradable(hello: &Hello, own: &Version) -> bool {
+    let older = Version::parse(&hello.version).is_ok_and(|version| version < *own);
+    older && (1..=HANDOFF_FORMAT).contains(&hello.handoff_format)
 }
 
 /// Whether a server of `version` is newer than this window, whose version is `own`: the
@@ -425,25 +494,32 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
 
     /// Connects to the server of `dir` (see [`connect`]) and greets it. The window of
     /// the connection is yet to be created or attached.
+    ///
+    /// A server of an older version is first handed over to the binary of this window
+    /// (`Upgrade`, see [`super::server`]), and the window connects again. A server that
+    /// cannot hand over, or is still older afterwards, is used as it is.
     pub fn open(dir: &Path, launcher: &Launcher) -> Result<Self, ConnectError> {
-        let mut stream = connect(dir, launcher).map_err(ConnectError::Unreachable)?;
-        stream
-            .set_read_timeout(Some(HANDSHAKE_TIMEOUT))
-            .map_err(ConnectError::Unreachable)?;
-        let hello = match receive(&mut stream)? {
-            ServerMessage::Hello(hello) => hello,
-            other => return Err(unexpected(&other)),
-        };
-        if newer(&hello.version, &crate::update::current_version()) {
-            return Err(ConnectError::Newer(hello.version));
+        let own = crate::update::current_version();
+        let (mut stream, hello) = greet(dir, launcher, HANDSHAKE_TIMEOUT)?;
+        if upgradable(&hello, &own) {
+            log::info!(
+                "handing the multiplexing server {} over to this binary",
+                hello.version
+            );
+            hand_over(stream, &launcher.program)?;
+            let (again, hello) = greet(dir, launcher, UPGRADE_TIMEOUT)?;
+            if upgradable(&hello, &own) {
+                log::warn!(
+                    "the multiplexing server is still of version {}",
+                    hello.version
+                );
+            }
+            stream = again;
+            stream
+                .set_read_timeout(Some(HANDSHAKE_TIMEOUT))
+                .map_err(ConnectError::Unreachable)?;
         }
-        send(
-            &mut stream,
-            &ClientMessage::Hello(Hello {
-                version: crate::VERSION.to_owned(),
-                handoff_format: HANDOFF_FORMAT,
-            }),
-        )?;
+        say_hello(&mut stream)?;
         let reader = stream.try_clone().map_err(ConnectError::Unreachable)?;
         let inner = Arc::new(Inner {
             writer: Mutex::new(stream),
@@ -905,6 +981,96 @@ mod tests {
         assert!(!newer("0.12.0-dev.20261128120000", &own));
         assert!(!newer("0.12.0-dev.20261127120000", &own));
         assert!(!newer("not a version", &own));
+    }
+
+    #[test]
+    fn only_an_older_server_that_can_hand_over_is_upgraded() {
+        let own = Version::parse("0.12.0").unwrap();
+        let hello = |version: &str, handoff_format| Hello {
+            version: version.into(),
+            handoff_format,
+        };
+        assert!(upgradable(&hello("0.11.0", 1), &own));
+        assert!(upgradable(&hello("0.12.0-dev.20261128120000", 1), &own));
+        // Same version, newer, or not a version.
+        assert!(!upgradable(&hello("0.12.0", 1), &own));
+        assert!(!upgradable(&hello("0.13.0", 1), &own));
+        assert!(!upgradable(&hello("not a version", 1), &own));
+        // A server that cannot hand over, or writes a format this binary cannot read.
+        assert!(!upgradable(&hello("0.11.0", 0), &own));
+        assert!(!upgradable(&hello("0.11.0", HANDOFF_FORMAT + 1), &own));
+    }
+
+    /// A fake server of version `version` on the socket of `dir`: it greets, takes the
+    /// `Hello` and the `Upgrade` of the window, then closes the connection and greets
+    /// the next one as `then`. Returns the messages the window sent.
+    fn old_server(
+        dir: &Path,
+        version: &'static str,
+        then: &'static str,
+    ) -> std::thread::JoinHandle<Vec<ClientMessage>> {
+        let listener = std::os::unix::net::UnixListener::bind(socket_path(dir)).unwrap();
+        std::thread::spawn(move || {
+            let mut received = Vec::new();
+            for version in [version, then] {
+                let (mut stream, _) = listener.accept().unwrap();
+                stream
+                    .set_read_timeout(Some(Duration::from_secs(5)))
+                    .unwrap();
+                write_frame(
+                    &mut stream,
+                    &ServerMessage::Hello(Hello {
+                        version: version.into(),
+                        handoff_format: HANDOFF_FORMAT,
+                    })
+                    .to_frame(),
+                )
+                .unwrap();
+                let hello = read_frame(&mut stream).unwrap().unwrap();
+                received.push(ClientMessage::from_frame(&hello).unwrap());
+                if version == then {
+                    return received;
+                }
+                let upgrade = read_frame(&mut stream).unwrap().unwrap();
+                received.push(ClientMessage::from_frame(&upgrade).unwrap());
+            }
+            received
+        })
+    }
+
+    #[test]
+    fn an_older_server_is_handed_over_to_the_binary_of_the_window() {
+        let dir = std::env::temp_dir().join(format!("gmux-upgrade-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let server = old_server(&dir, "0.0.1", crate::VERSION);
+        let launcher = Launcher {
+            program: PathBuf::from("/opt/graphene/new"),
+            env: Vec::new(),
+        };
+        #[derive(Clone)]
+        struct Quiet;
+        impl EventListener for Quiet {
+            fn send_event(&self, _: Event) {}
+        }
+        let connection = Connection::<Quiet>::open(&dir, &launcher).unwrap();
+        let received = server.join().unwrap();
+        let hello = ClientMessage::Hello(Hello {
+            version: crate::VERSION.to_owned(),
+            handoff_format: HANDOFF_FORMAT,
+        });
+        assert_eq!(
+            received,
+            vec![
+                hello.clone(),
+                ClientMessage::Upgrade {
+                    exe: PathBuf::from("/opt/graphene/new"),
+                },
+                hello,
+            ]
+        );
+        drop(connection);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

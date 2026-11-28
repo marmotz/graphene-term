@@ -45,7 +45,7 @@ Réalisé ([src/mux/client.rs](../../../src/mux/client.rs), [src/terminal.rs](..
 - Une connexion par fenêtre (`terminal::Host`, choisi une fois dans `spawn_workspace`), partagée par ses panes, avec un seul thread lecteur qui répartit les trames par pane.
 - Sans `-e`, la fenêtre nomme elle-même le shell de l'utilisateur (`$SHELL`, sinon la base des mots de passe, sinon `/bin/sh`, via `login` sous macOS) et envoie tout son environnement, sans `XDG_ACTIVATION_TOKEN` ni `DESKTOP_STARTUP_ID`.
 - Le répertoire courant des titres est lu en arrière-plan et gardé 250 ms ; les nouveaux panes et la fermeture attendent la réponse du serveur, 500 ms au plus.
-- La fermeture de la fenêtre envoie `Detach` si l'utilisateur a gardé ses programmes, `CloseWindow` sinon (#209). Un serveur plus ancien est utilisé tel quel en attendant la passation (#210).
+- La fermeture de la fenêtre envoie `Detach` si l'utilisateur a gardé ses programmes, `CloseWindow` sinon (#209). Un serveur plus ancien est d'abord passé au binaire de la fenêtre (#210).
 
 ## Serveur
 
@@ -145,6 +145,14 @@ Les `PaneId` de la fenêtre restent locaux ([src/workspace/mod.rs](../../../src/
   Le pid ne change pas, donc les shells restent ses enfants et `waitpid` continue de marcher. Les clients se reconnectent sur le socket, que le verrou garde au même chemin.
 - **Compatibilité** : le nouveau binaire sait lire tous les `handoff_format` antérieurs. Les tests figent un exemple de chaque format. Le protocole entre une fenêtre et un serveur de la même version peut donc évoluer librement.
 - **Serveur plus récent que la fenêtre** (retour à une version antérieure, rare) : la fenêtre ne fait pas de passation. Elle passe en mode local avec le bandeau de repli.
+
+Réalisé ([src/mux/server/handoff.rs](../../../src/mux/server/handoff.rs), [src/mux/server/mod.rs](../../../src/mux/server/mod.rs), [src/mux/client.rs](../../../src/mux/client.rs)) :
+
+- Format 1 : `GRPHMUXH`, le numéro de format, un en-tête JSON (fd du socket d'écoute et du verrou, derniers ids, fenêtres et blobs, pour chaque pane son fd maître, son pid, le début et la longueur de son journal, `truncated`, l'entrée en attente, `eof`), puis les octets des journaux et des entrées. Le fichier figé `tests/fixtures/handoff/format-1.bin` est relu par les tests, et le format courant doit toujours l'écrire à l'identique.
+- Le socket d'écoute et le verrou passent aussi l'`execve` : aucune fenêtre ne trouve le socket fermé, et aucun autre serveur ne peut démarrer pendant la passation. Les connexions des fenêtres, elles, se ferment : leurs fenêtres sont détachées dans l'état, et celle qui a demandé la passation se reconnecte.
+- Les fenêtres encore ouvertes d'une version antérieure perdent leur connexion (elles ne parlent pas le protocole du nouveau serveur) ; leurs programmes continuent et se rattachent au lancement suivant.
+- Le serveur refuse la passation (et ferme la connexion) si le `Hello` de la fenêtre lit un format plus ancien que le sien. Si `exec` échoue, il remet `FD_CLOEXEC`, ferme la connexion et continue ; la fenêtre le retrouve plus ancien et l'utilise tel quel.
+- La fenêtre ne demande la passation qu'à un serveur plus ancien dont elle lit le format (`1..=HANDOFF_FORMAT`). Elle attend la fermeture 5 s au plus, puis le nouveau `Hello` 5 s au plus (relecture des journaux).
 
 ## Icône et notification
 

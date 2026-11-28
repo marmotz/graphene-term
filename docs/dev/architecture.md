@@ -53,7 +53,8 @@ choices are in [decisions.md](decisions.md).
 ```
 src/
   main.rs          binary entry point: --help, --version, --prune-config, --quick-toggle, --quick [--hidden],
-                   -e <program>, internal --mux and --attach <window>, logger setup, calls lib::run
+                   -e <program>, internal --mux [--resume <fd>] and --attach <window>, logger setup,
+                   calls lib::run
   build_version.rs version string from the crate version and GRAPHENE_CHANNEL, shared with build.rs
   lib.rs           library root (modules, VERSION, run); `bench` re-exports for benches/
   perf.rs          startup and redraw timing logs (`graphene::perf` target)
@@ -162,7 +163,10 @@ src/
                    streams, incremental FrameDecoder (pure)
     server/
       mod.rs       `graphene --mux` server: lock, socket, peer uid check, poll loop over clients,
-                   PTY masters and the wake-up pipe; lifetime
+                   PTY masters and the wake-up pipe; lifetime; handover to a new binary (Upgrade,
+                   --resume)
+      handoff.rs   state handed over to the new binary through exec: header and pane bytes, one
+                   reader per format (pure)
       pty.rs       PanePty: openpty + fork/setsid/TIOCSCTTY/exec, resize, foreground (tcgetpgrp),
                    SIGHUP
       registry.rs  server windows: panes, layout blob, attached client, detach rules (pure)
@@ -1138,7 +1142,7 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
   (their journal is capped).
 - **PTYs** (`pty.rs`): `openpty`, then `std::process::Command` with a `pre_exec` that calls
   `setsid` and `TIOCSCTTY`, the slave as stdio. The master is non-blocking, `FD_CLOEXEC`
-  and `IUTF8` (as alacritty's PTYs); the server owns it as a raw descriptor, which the handover will pass on.
+  and `IUTF8` (as alacritty's PTYs); the server owns it as a raw descriptor, which the handover passes on.
   `Spawn.env` is set on top of the server's environment; a `cwd` that is not a folder is
   ignored. The foreground program is `tcgetpgrp(master)` when it is not the pane's own
   process, named with `process::program_name` (`/proc` on Linux, `proc_name` on macOS);
@@ -1152,7 +1156,7 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
   without panes is dropped instead. `Spawn` only starts a pane in the client's own
   window, and pane messages (`Input`, `Resize`, `Trim`, `Patch`, `ClosePane`, queries)
   only act on its panes. The first message of a client must be `Hello`; the server sends
-  its own `Hello` (`HANDOFF_FORMAT` `0`: it cannot hand over yet) on accept.
+  its own `Hello` (with `HANDOFF_FORMAT`, the newest handover format it writes) on accept.
 - **Ends of panes**: `SIGCHLD` writes to the wake-up pipe; the loop reaps with
   `waitpid(-1, WNOHANG)`, reads what is left in the PTY, sends `PaneExited` (exit code,
   `None` after a signal) to the attached client and forgets the pane. A PTY that reports
@@ -1164,7 +1168,32 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
   `mux-session` thread watches the D-Bus session bus (`zbus::MessageStream` ends when the
   connection closes): when the user's session ends, every pane gets `SIGHUP` and the
   server stops. Without a session bus, nothing is watched.
-- `Upgrade` is logged and ignored until the handover is implemented.
+- **Handover** (`handoff.rs`): `Upgrade { exe }` replaces the server's binary in the same
+  process, so the programs stay its children (`waitpid` goes on) and nothing waits on a
+  socket. Refused, with the connection closed, when the window's `Hello` reads an older
+  format than `HANDOFF_FORMAT`. Otherwise the loop stops reading (unread output waits in
+  the PTYs), writes the state to a `memfd` (Linux) or a `0600` file of the runtime
+  folder removed at once (macOS), clears `FD_CLOEXEC` on it, the listener, the lock and
+  every PTY master, and runs `exe --mux --resume <fd>` with `Command::exec`. The
+  connections of the windows are closed by `exec` (their windows are detached, the one
+  that asked connects again); the listener stays open, so a window that connects during
+  the handover waits in its backlog. If `exec` fails, the flags are set back, the
+  connection of the window is closed and the server goes on.
+- **State** (format 1): `GRPHMUXH`, the format (`u32` LE), the length (`u64` LE) of a
+  JSON header (descriptors of the listener and the lock, last pane and window ids, the
+  windows with their panes and blob, each pane's master, pid, journal start, length and
+  `truncated`, pending input length, `eof`), then each pane's journal and pending input.
+  `handoff::read` reads every format up to `FORMAT`; a change of what is written needs a
+  new format and a reader that converts the older ones (`tests/fixtures/handoff/` keeps
+  a frozen state of each format, read back by the tests, and the current format must
+  still write its fixture byte for byte).
+- **Resume** (`server::resume`, `--resume <fd>`): reads the state, takes back the
+  descriptors (marked `FD_CLOEXEC` again), the journals (`Journal::restore`) and the
+  windows (all detached, the attached ones at the time of the handover), reaps the
+  programs that ended meanwhile, then serves as a server just started (10 s for a first
+  window when no pane is left). A pane whose descriptor is not open is dropped. A state
+  that cannot be read stops the server, which closes every descriptor and hangs up the
+  programs.
 
 ### Remote panes
 
@@ -1179,11 +1208,16 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
   `init`; `setsid`; every descriptor from 3 on marked `FD_CLOEXEC`, so the server never
   keeps one of the window's; stdio to `/dev/null`, folder `/`, without the variables of
   a desktop launch), then a try every 5 ms for up to 1 s (`CONNECT_WAIT`). Then `Hello` both ways
-  and `CreateWindow`, answered by `WindowCreated`, with a 1 s timeout. `perf::mark`
+  and `CreateWindow`, answered by `WindowCreated`, with a 1 s timeout. A server of an
+  older version whose handover format this binary reads (`1..=HANDOFF_FORMAT`) is first
+  handed over: the window sends its `Hello` then `Upgrade { exe: Launcher.program }`,
+  waits up to 5 s for the connection to close, then connects again (5 s for the new
+  `Hello`, which comes once the journals are read back). A server that cannot hand over,
+  or is still older afterwards, is used as is. `perf::mark`
   logs "multiplexing server connected".
 - **Fallback** (`Host::Local`): no runtime folder, no path to the binary, the server
   unreachable after 1 s, an unexpected answer, or a server of a newer version
-  (`semver` against `update::current_version`; an older one is used as is). The panes
+  (`semver` against `update::current_version`). The panes
   then run on a local `PtyLoop` as before, and `Session.local_banner` shows
   `Shown::Local` ("Programs in this window will stop when it closes", after the
   configuration error banner, before the update banner) until its "×" is clicked.

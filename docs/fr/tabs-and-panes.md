@@ -195,6 +195,12 @@ Les programmes gardés vivent aussi longtemps que votre session de bureau.
 La session sauvegardée (`window.restore_session`) n'est alors pas restaurée. Un
 lancement avec `-e` ouvre toujours une nouvelle fenêtre.
 
+Une mise à jour de Graphene les garde aussi : la première fenêtre de la nouvelle version
+fait passer le processus d'arrière-plan à la nouvelle version sans arrêter ses
+programmes, et reprend les fenêtres gardées en arrière-plan. Les fenêtres de l'ancienne
+version encore ouvertes à ce moment perdent leurs panneaux à l'écran, mais leurs
+programmes continuent : ils reviennent au lancement suivant.
+
 Quand ce processus ne peut pas être lancé, la fenêtre fait tourner ses
 programmes elle-même et un bandeau en haut l'indique : *Les programmes de cette fenêtre
 s'arrêteront à sa fermeture*. Cliquez sur **×** pour le masquer.

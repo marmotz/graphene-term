@@ -62,6 +62,15 @@ impl PanePty {
         Ok(Self { master, pid })
     }
 
+    /// The PTY of a pane whose master is `master` and whose process is `pid`, handed
+    /// over by the server this one replaced: `master` is made non-blocking and closed on
+    /// `exec` again.
+    pub fn resume(master: OwnedFd, pid: libc::pid_t) -> io::Result<Self> {
+        set_cloexec(master.as_raw_fd())?;
+        set_nonblocking(master.as_raw_fd())?;
+        Ok(Self { master, pid })
+    }
+
     pub fn pid(&self) -> libc::pid_t {
         self.pid
     }
@@ -232,6 +241,20 @@ pub fn set_cloexec(fd: RawFd) -> io::Result<()> {
     // SAFETY: `fcntl` on an open descriptor has no memory precondition.
     let flags = unsafe { libc::fcntl(fd, libc::F_GETFD) };
     if flags < 0 || unsafe { libc::fcntl(fd, libc::F_SETFD, flags | libc::FD_CLOEXEC) } < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
+}
+
+/// Sets or clears `FD_CLOEXEC` on `fd`: a handover keeps the descriptors it passes on
+/// open across `exec`.
+pub fn set_inherited(fd: RawFd, inherited: bool) -> io::Result<()> {
+    if !inherited {
+        return set_cloexec(fd);
+    }
+    // SAFETY: `fcntl` on an open descriptor has no memory precondition.
+    let flags = unsafe { libc::fcntl(fd, libc::F_GETFD) };
+    if flags < 0 || unsafe { libc::fcntl(fd, libc::F_SETFD, flags & !libc::FD_CLOEXEC) } < 0 {
         return Err(io::Error::last_os_error());
     }
     Ok(())

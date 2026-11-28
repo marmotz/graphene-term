@@ -183,6 +183,12 @@ live as long as your desktop session. The saved
 session (`window.restore_session`) is then not restored. A launch with `-e` always opens
 a new window.
 
+Updating Graphene keeps them as well: the first window of the new version moves the
+background process to the new version without stopping its programs, and takes back the
+windows kept in the background. Windows of the previous version still open at that time
+lose their panes on screen, while their programs go on: they come back at the next
+launch.
+
 When
 that process cannot be started, the window runs its programs itself and a banner at the
 top says so: *Programs in this window will stop when it closes*. Click **×** to hide it.

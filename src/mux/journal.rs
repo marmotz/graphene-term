@@ -102,8 +102,6 @@ impl Journal {
         }
     }
 
-    // Read by the tests; the server only replays and appends.
-    #[cfg_attr(not(test), allow(dead_code))]
     /// Absolute offset of the oldest byte kept.
     pub fn start(&self) -> u64 {
         self.start
@@ -128,12 +126,28 @@ impl Journal {
         self.bytes.is_empty()
     }
 
-    // Read by the tests; the server only replays and appends.
-    #[cfg_attr(not(test), allow(dead_code))]
     /// The cap cut the beginning of what is kept: the journal no longer starts at the
     /// beginning of the pane or at a block the window kept.
     pub fn is_truncated(&self) -> bool {
         self.truncated
+    }
+
+    /// A journal of the [`JOURNAL_CAP`] cap holding `bytes` from the absolute offset
+    /// `start`, as a server handed it over to the binary that replaces it.
+    pub fn restore(start: u64, truncated: bool, bytes: Vec<u8>) -> Self {
+        let mut journal = Self {
+            bytes: bytes.into(),
+            start,
+            cap: JOURNAL_CAP,
+            truncated,
+        };
+        journal.enforce_cap();
+        journal
+    }
+
+    /// The bytes kept, oldest first, in the two parts of the ring that holds them.
+    pub fn as_slices(&self) -> (&[u8], &[u8]) {
+        self.bytes.as_slices()
     }
 
     /// Records output of the pane, then applies the cap.

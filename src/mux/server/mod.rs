@@ -9,26 +9,33 @@
 //! and the PTYs of a window whose client lags behind are not read until it catches up,
 //! which holds their programs back as a slow terminal would.
 
+mod handoff;
 mod pty;
 mod registry;
 mod wake;
 
 use std::collections::{BTreeMap, VecDeque};
-use std::io::{self, Read, Write};
-use std::os::fd::{AsRawFd, RawFd};
+use std::fs::File;
+use std::io::{self, BufReader, BufWriter, Read, Seek, Write};
+use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
 use std::os::unix::net::{UnixListener, UnixStream};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use self::handoff::{Header, PaneState, WindowState};
 use self::pty::PanePty;
-use self::registry::{ClientId, Registry};
+use self::registry::{ClientId, Registry, Window};
 use self::wake::Wake;
 use super::journal::Journal;
-use super::protocol::{ClientMessage, FrameDecoder, Hello, ServerMessage, ServerPaneId, Spawn};
+use super::protocol::{
+    ClientMessage, FrameDecoder, Hello, ServerMessage, ServerPaneId, Spawn, WindowId,
+};
 
-/// Newest handover state format this server can write and read. `0`: this server
-/// cannot hand over to a new binary.
-pub const HANDOFF_FORMAT: u32 = 0;
+/// Newest handover state format this server writes and reads (see [`handoff`]); a
+/// window hands a server over to its own binary only when it reads the server's format.
+pub const HANDOFF_FORMAT: u32 = handoff::FORMAT;
 
 /// How long a server started for a window waits for its first client before it gives
 /// up, when it has no pane.
@@ -56,17 +63,90 @@ pub fn lock_path(dir: &Path) -> PathBuf {
 /// Runs the server of the runtime folder `dir` until it has nothing left to keep. Returns
 /// at once when another server holds the lock.
 pub fn run(dir: &Path) -> io::Result<()> {
-    let Some(_lock) = claim(dir)? else {
+    let Some(lock) = claim(dir)? else {
         log::info!("another multiplexing server runs");
         return Ok(());
     };
     let listener = bind(dir)?;
-    let wake = Wake::install()?;
-    wake::watch_session(wake.notifier()?);
-    let result = Server::new(listener, wake).run();
-    // Under the lock, the socket file is this server's.
-    let _ = std::fs::remove_file(socket_path(dir));
+    serve(Server::new(dir, listener, lock)?)
+}
+
+/// Runs the server whose state the server of an older version handed over through the
+/// descriptor `fd` before running this binary in its process (see [`handoff`]).
+pub fn resume(dir: &Path, fd: RawFd) -> io::Result<()> {
+    if !is_open(fd) {
+        return Err(io::Error::other(format!("no handed over state on {fd}")));
+    }
+    // SAFETY: the descriptor is open, and the server this process ran before `execve`
+    // passed it on to this binary alone.
+    let mut file = unsafe { File::from_raw_fd(fd) };
+    let state = handoff::read(&mut BufReader::new(&mut file))?;
+    drop(file);
+    let mut server = Server::resume(dir, state)?;
+    // A program that ended during the handover sent its `SIGCHLD` to no handler.
+    server.reap();
+    log::info!(
+        "multiplexing server resumed with {} panes",
+        server.panes.len()
+    );
+    serve(server)
+}
+
+/// Runs `server` until it stops, then removes its socket file: under the lock, it is
+/// this server's.
+fn serve(server: Server) -> io::Result<()> {
+    let socket = socket_path(&server.dir);
+    let result = server.run();
+    let _ = std::fs::remove_file(socket);
     result
+}
+
+/// Whether `fd` is an open descriptor.
+fn is_open(fd: RawFd) -> bool {
+    // SAFETY: `fcntl` on any number only fails for a descriptor that is not open.
+    fd >= 0 && unsafe { libc::fcntl(fd, libc::F_GETFD) } >= 0
+}
+
+/// Takes the open descriptor `fd` of a handed over state.
+fn adopt(fd: RawFd) -> io::Result<OwnedFd> {
+    if !is_open(fd) {
+        return Err(io::Error::other(format!(
+            "descriptor {fd} handed over closed"
+        )));
+    }
+    // SAFETY: the descriptor is open and was handed over to this process alone.
+    Ok(unsafe { OwnedFd::from_raw_fd(fd) })
+}
+
+/// An anonymous file for the state of a handover, kept open across `exec` once its
+/// `FD_CLOEXEC` is cleared: a `memfd`.
+#[cfg(target_os = "linux")]
+fn state_file(_dir: &Path) -> io::Result<File> {
+    // SAFETY: the name is a valid C string; the descriptor returned is owned here.
+    let fd = unsafe { libc::memfd_create(c"graphene-mux-handoff".as_ptr(), libc::MFD_CLOEXEC) };
+    if fd < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    // SAFETY: `memfd_create` succeeded, so the descriptor is open and owned by nobody
+    // else.
+    Ok(unsafe { File::from_raw_fd(fd) })
+}
+
+/// An anonymous file for the state of a handover, kept open across `exec` once its
+/// `FD_CLOEXEC` is cleared: a `0600` file of the runtime folder, removed at once.
+#[cfg(not(target_os = "linux"))]
+fn state_file(dir: &Path) -> io::Result<File> {
+    use std::os::unix::fs::OpenOptionsExt;
+    let path = dir.join(format!("mux-handoff-{}", std::process::id()));
+    let _ = std::fs::remove_file(&path);
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&path)?;
+    std::fs::remove_file(&path)?;
+    Ok(file)
 }
 
 /// Takes the lock of `dir`, waiting a little for a server that is exiting.
@@ -146,6 +226,8 @@ fn exit_code(status: libc::c_int) -> Option<i32> {
 struct Client {
     stream: UnixStream,
     decoder: FrameDecoder,
+    /// The newest handover format the binary of the window reads, from its `Hello`.
+    handoff_format: u32,
     /// Encoded frames not yet taken by the socket.
     out: VecDeque<u8>,
     /// Whether the client sent its `Hello`; nothing else is accepted before it.
@@ -223,7 +305,12 @@ enum Slot {
 }
 
 struct Server {
+    /// The runtime folder.
+    dir: PathBuf,
     listener: UnixListener,
+    /// The lock of the runtime folder, held for the life of the server and handed over
+    /// with it.
+    lock: File,
     wake: Wake,
     uid: libc::uid_t,
     clients: BTreeMap<ClientId, Client>,
@@ -238,9 +325,15 @@ struct Server {
 }
 
 impl Server {
-    fn new(listener: UnixListener, wake: Wake) -> Self {
-        Self {
+    /// A server without panes on `listener`, holding `lock`. Routes `SIGCHLD` and the end
+    /// of the session to its loop.
+    fn new(dir: &Path, listener: UnixListener, lock: File) -> io::Result<Self> {
+        let wake = Wake::install()?;
+        wake::watch_session(wake.notifier()?);
+        Ok(Self {
+            dir: dir.to_owned(),
             listener,
+            lock,
             wake,
             // SAFETY: `getuid` has no precondition and cannot fail.
             uid: unsafe { libc::getuid() },
@@ -251,7 +344,65 @@ impl Server {
             next_pane: 0,
             started: Instant::now(),
             seen_client: false,
+        })
+    }
+
+    /// The server of a handed over `state`. Every window is detached: the windows
+    /// connected to the previous binary lost their connection with `execve`, and the one
+    /// that asked for the handover connects again. Until a window connects, the server
+    /// waits as one just started does.
+    fn resume(dir: &Path, state: handoff::State) -> io::Result<Self> {
+        let header = state.header;
+        let listener = UnixListener::from(adopt(header.listener)?);
+        pty::set_cloexec(listener.as_raw_fd())?;
+        listener.set_nonblocking(true)?;
+        let lock = File::from(adopt(header.lock)?);
+        pty::set_cloexec(lock.as_raw_fd())?;
+        let mut server = Self::new(dir, listener, lock)?;
+        for (pane, bytes) in header.panes.iter().zip(state.panes) {
+            let pty = match adopt(pane.master).and_then(|master| PanePty::resume(master, pane.pid))
+            {
+                Ok(pty) => pty,
+                Err(error) => {
+                    log::warn!("pane {} lost in the handover: {error}", pane.id);
+                    continue;
+                }
+            };
+            server.panes.insert(
+                ServerPaneId(pane.id),
+                Pane {
+                    pty,
+                    journal: Journal::restore(pane.journal_start, pane.truncated, bytes.journal),
+                    input: bytes.input.into(),
+                    eof: pane.eof,
+                },
+            );
         }
+        let windows = header
+            .windows
+            .into_iter()
+            .map(|window| {
+                let panes: Vec<_> = window
+                    .panes
+                    .into_iter()
+                    .map(ServerPaneId)
+                    .filter(|pane| server.panes.contains_key(pane))
+                    .collect();
+                (
+                    WindowId(window.id),
+                    Window {
+                        panes,
+                        layout: window.layout,
+                        client: None,
+                        detached_at_ms: window.detached_at_ms,
+                    },
+                )
+            })
+            .filter(|(_, window)| !window.panes.is_empty())
+            .collect();
+        server.registry = Registry::restore(windows, header.last_window);
+        server.next_pane = header.last_pane;
+        Ok(server)
     }
 
     fn run(mut self) -> io::Result<()> {
@@ -402,6 +553,7 @@ impl Server {
             let mut client = Client {
                 stream,
                 decoder: FrameDecoder::new(),
+                handoff_format: 0,
                 out: VecDeque::new(),
                 greeted: false,
                 closed: false,
@@ -480,6 +632,7 @@ impl Server {
                     log::debug!("window of version {} connected", hello.version);
                     if let Some(client) = self.clients.get_mut(&id) {
                         client.greeted = true;
+                        client.handoff_format = hello.handoff_format;
                     }
                 }
                 _ => {
@@ -602,13 +755,113 @@ impl Server {
                     .and_then(|pane| pane.pty.current_dir());
                 self.send(id, &ServerMessage::Cwd { request, path });
             }
-            ClientMessage::Upgrade { exe } => {
-                log::warn!(
-                    "handover to {} asked, but this server cannot hand over",
-                    exe.display()
-                );
-            }
+            ClientMessage::Upgrade { exe } => self.upgrade(id, &exe),
         }
+    }
+
+    /// Hands the server over to the binary `exe` that the window of `id` runs, in the
+    /// same process. Only returns when the handover failed: this server then goes on,
+    /// and the connection of `id` is closed, so that its window connects to it again
+    /// and finds the same version.
+    fn upgrade(&mut self, id: ClientId, exe: &Path) {
+        let readable = self
+            .clients
+            .get(&id)
+            .is_some_and(|client| client.handoff_format >= HANDOFF_FORMAT);
+        if readable {
+            log::info!("the multiplexing server hands over to {}", exe.display());
+            let error = self.hand_over(exe);
+            log::warn!("cannot hand over to {}: {error}", exe.display());
+        } else {
+            log::warn!("handover refused: the binary of the window cannot read this server");
+        }
+        if let Some(client) = self.clients.get_mut(&id) {
+            client.closed = true;
+        }
+    }
+
+    /// Writes the state of the server, keeps its descriptors open across `exec` and runs
+    /// `exe --mux --resume <fd>`. Returns the error when the binary did not start; the
+    /// descriptors are then closed on `exec` again.
+    fn hand_over(&mut self, exe: &Path) -> io::Error {
+        let state = match self.write_state() {
+            Ok(state) => state,
+            Err(error) => return error,
+        };
+        let mut inherited = vec![
+            self.listener.as_raw_fd(),
+            self.lock.as_raw_fd(),
+            state.as_raw_fd(),
+        ];
+        inherited.extend(self.panes.values().map(|pane| pane.pty.fd()));
+        let kept = inherited
+            .iter()
+            .try_for_each(|&fd| pty::set_inherited(fd, true));
+        let error = match kept {
+            Ok(()) => Command::new(exe)
+                .arg("--mux")
+                .arg("--resume")
+                .arg(state.as_raw_fd().to_string())
+                .exec(),
+            Err(error) => error,
+        };
+        for fd in inherited {
+            let _ = pty::set_inherited(fd, false);
+        }
+        error
+    }
+
+    /// The state of the server in a file read from its start, for [`handoff::read`].
+    fn write_state(&self) -> io::Result<File> {
+        let now = now_ms();
+        let windows = self
+            .registry
+            .windows()
+            .iter()
+            .filter(|(_, window)| !window.panes.is_empty())
+            .map(|(id, window)| WindowState {
+                id: id.0,
+                panes: window.panes.iter().map(|pane| pane.0).collect(),
+                layout: window.layout.clone(),
+                // The windows attached now detach with the handover.
+                detached_at_ms: if window.client.is_some() {
+                    now
+                } else {
+                    window.detached_at_ms
+                },
+            })
+            .collect();
+        let panes = self
+            .panes
+            .iter()
+            .map(|(id, pane)| PaneState {
+                id: id.0,
+                master: pane.pty.fd(),
+                pid: pane.pty.pid(),
+                journal_start: pane.journal.start(),
+                journal_len: pane.journal.len() as u64,
+                truncated: pane.journal.is_truncated(),
+                input_len: pane.input.len() as u64,
+                eof: pane.eof,
+            })
+            .collect();
+        let header = Header {
+            listener: self.listener.as_raw_fd(),
+            lock: self.lock.as_raw_fd(),
+            last_pane: self.next_pane,
+            last_window: self.registry.last_window(),
+            windows,
+            panes,
+        };
+        let bytes = self.panes.values().flat_map(|pane| {
+            let (journal_front, journal_back) = pane.journal.as_slices();
+            let (input_front, input_back) = pane.input.as_slices();
+            [journal_front, journal_back, input_front, input_back]
+        });
+        let mut file = state_file(&self.dir)?;
+        handoff::write(&mut BufWriter::new(&mut file), &header, bytes)?;
+        file.rewind()?;
+        Ok(file)
     }
 
     /// Starts the pane of `spawn` in the window of `id`, and answers with its id.
@@ -646,7 +899,7 @@ impl Server {
 
     /// Sends the journal of each pane of `window` to `id`, which just attached. The
     /// output that follows goes out after it, with no gap: both are queued in order.
-    fn replay(&mut self, id: ClientId, window: crate::mux::protocol::WindowId) {
+    fn replay(&mut self, id: ClientId, window: WindowId) {
         let panes = self
             .registry
             .get(window)

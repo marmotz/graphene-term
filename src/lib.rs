@@ -120,10 +120,15 @@ fn toggle_gate(quick: &config::QuickTerminalConfig) -> Result<(), String> {
 
 /// Runs the multiplexing server (`graphene --mux`, internal): no GPU and no window, only
 /// the PTYs of the panes, served on the socket of the runtime folder. Returns when it
-/// has nothing left to keep, or at once when another server runs.
-pub fn run_mux() -> anyhow::Result<()> {
+/// has nothing left to keep, or at once when another server runs. With `resume`
+/// (`--resume <fd>`), it takes over the state a server of an older version handed over
+/// in the same process before running this binary.
+pub fn run_mux(resume: Option<i32>) -> anyhow::Result<()> {
     let dir = config::runtime_dir()?;
-    mux::server::run(&dir)?;
+    match resume {
+        Some(fd) => mux::server::resume(&dir, fd)?,
+        None => mux::server::run(&dir)?,
+    }
     Ok(())
 }
 
@@ -131,6 +136,7 @@ pub fn run_mux() -> anyhow::Result<()> {
 #[doc(hidden)]
 pub mod mux_protocol {
     pub use crate::mux::protocol::*;
+    pub use crate::mux::server::HANDOFF_FORMAT;
 }
 
 /// The window side of the multiplexing, for its integration tests. Not a stable API.

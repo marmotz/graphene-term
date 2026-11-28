@@ -44,6 +44,25 @@ impl Registry {
         Self::default()
     }
 
+    /// Registry of `windows`, the next window created taking the id after
+    /// `last_window`: the state a server handed over to the binary that replaces it.
+    pub fn restore(windows: BTreeMap<WindowId, Window>, last_window: u64) -> Self {
+        Self {
+            windows,
+            next_window: last_window,
+        }
+    }
+
+    /// Every window, by id.
+    pub fn windows(&self) -> &BTreeMap<WindowId, Window> {
+        &self.windows
+    }
+
+    /// The id of the last window created, `0` before the first.
+    pub fn last_window(&self) -> u64 {
+        self.next_window
+    }
+
     pub fn get(&self, window: WindowId) -> Option<&Window> {
         self.windows.get(&window)
     }

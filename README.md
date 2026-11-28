@@ -42,7 +42,7 @@ uncomment the line below.
   next launch: [configuration](docs/en/configuration.md#window).
 - **Programs that outlive the window**: they run in a background process. Close the
   window keeping them in the background, or let it crash, and the next launch opens it
-  again with its screens, scrollback and command blocks:
+  again with its screens, scrollback and command blocks, even after an update:
   [tabs and panes](docs/en/tabs-and-panes.md#closing-and-confirmation).
 - **Per-pane font size**, zoomed with `Ctrl+=` / `Ctrl+-` or `Ctrl` + mouse wheel:
   [keyboard shortcuts](docs/en/keybindings.md#scrolling-and-font-size).
