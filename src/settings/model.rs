@@ -1135,7 +1135,10 @@ mod tests {
         for field in Field::ALL {
             let Some(path) = path(field) else { continue };
             let key = config::key_path(path);
-            assert!(documented.contains(&key), "{key} is missing from config.default.toml");
+            assert!(
+                documented.contains(&key),
+                "{key} is missing from config.default.toml"
+            );
         }
     }
 
