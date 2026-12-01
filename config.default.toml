@@ -30,6 +30,8 @@
 # background_opacity = 1.0
 ## Show the progress reported by programs (OSC 9;4) in tabs, pane bars, blocks and the taskbar (true or false).
 # progress = true
+## Save the windows, their tabs and panes, and reopen them at the next launch (true or false). Read at launch only.
+# restore_session = false
 ## Closing a window while programs run in it: "ask", "keep" (they go on in the background) or "stop".
 # on_close = "ask"
 
