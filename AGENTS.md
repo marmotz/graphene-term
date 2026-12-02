@@ -18,6 +18,18 @@ English and French stay in sync: same content, same structure. Before considerin
 change done, check that no page still describes the old behaviour (old shortcut, old
 default, old option name).
 
+## Changesets
+
+Every pull request MUST add at least one changeset in `.changeset/`, one per change the
+users can notice (format and types in `.changeset/README.md`):
+
+- `node scripts/changeset.mjs add --type <type> --message <text>`, with the type
+  `breaking`, `feature`, `change` or `fix`. Write the text in English, for the users: what
+  they can do or will notice, not how the code changed.
+- `node scripts/changeset.mjs add --type none` when the pull request has no effect for the
+  users (internal documentation, CI, refactoring).
+- Never edit `CHANGELOG.md` or the version by hand: the release command does it.
+
 ## User interface
 
 Every change to a window, panel or dialog MUST look polished, not just work:

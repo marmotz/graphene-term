@@ -1,6 +1,6 @@
 # Changesets for release tracking
 
-**Statut** : tâches créées, voir [technical.md](technical.md)
+**Statut** : terminé, voir [technical.md](technical.md)
 
 ## Contexte
 

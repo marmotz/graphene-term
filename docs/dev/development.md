@@ -22,7 +22,8 @@ cargo bench                       # criterion benchmarks (benches/render.rs)
 
 CI runs `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`,
 `cargo test --locked` and a release build on Linux, and the tests and release build on
-Apple Silicon and Intel macOS (`.github/workflows/ci.yml`).
+Apple Silicon and Intel macOS (`.github/workflows/ci.yml`). Pull requests must also add a
+[changeset](#changesets), except those of Dependabot.
 
 The application is a library (`src/lib.rs`) plus a thin binary (`src/main.rs`), so the
 benchmarks can reach its internals through `graphene::bench`.
