@@ -1168,7 +1168,11 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
   (`SO_PEERCRED` on Linux, `getpeereid` on macOS).
 - **One thread**, a `poll` loop over the listener, the clients, the PTY masters and a
   wake-up pipe (`wake.rs`). Everything is non-blocking: frames for a client wait in its
-  output queue, and input for a pane in its input queue. When a client has more than
+  output queue, and input for a pane in its input queue. A turn reads at most 64 KiB from
+  each client and each pane, so that none starves the others; `poll` reports the rest on
+  the next one. A write that fails because the window left only ends the output of its
+  client: what the window sent before leaving, such as `CloseWindow`, is still read, and
+  the end of the socket is what drops the client. When a client has more than
   4 MiB queued, the PTYs of its window are no longer read until it catches up, which
   holds their programs back as a slow terminal does; detached panes are always read
   (their journal is capped).
