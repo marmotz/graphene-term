@@ -50,189 +50,298 @@ choices are in [decisions.md](decisions.md).
 
 ## Modules
 
+The modules are grouped into families, one folder of `src/` each. The module named after
+its family is its `mod.rs` (`terminal::Terminal` is in `src/terminal/mod.rs`).
+
+| Family      | Role                                                                          |
+|-------------|-------------------------------------------------------------------------------|
+| `config`    | Configuration files: parsing, text-preserving edits, hot reload               |
+| `input`     | Keys, shortcuts, input method and mouse turned into actions or terminal bytes |
+| `platform`  | Operating system and desktop: files, clipboard, notifications, global hotkey  |
+| `renderer`  | Everything drawn: frame capture, interface (`chrome`), images, GPU            |
+| `search`    | History search and text selection                                             |
+| `state`     | State kept between two launches: saved session, window size                   |
+| `terminal`  | A shell and its pane: PTY, processes, progress, grid geometry, links          |
+| `theme`     | Theme files, palette, system appearance                                       |
+| `timeline`  | Command blocks: block signals, shell integration, view rows, block actions    |
+
+The other modules each stand for a whole part of the application: `app` (windows and
+events), `workspace` (tabs and splits), `mux` (multiplexing server and its client),
+`settings` (settings tab), `quick_terminal`, `update`, `easter_eggs`, `i18n`, `perf` and
+`build_version`.
+
+A new module joins one of these families, not the root of `src/`. Inside a family, a
+submodule used outside of it is `pub mod`, the others are `mod`. A `pub mod` is named by its
+full path (`crate::terminal::pty`), never re-exported at the root of its family.
+
+The text of these pages shortens paths to the last modules, as the code does after a
+`use`: `view::rows` is `crate::timeline::view::rows`.
+
 ```
 src/
-  main.rs          binary entry point: --help, --version, --prune-config, --quick-toggle, --quick [--hidden],
-                   -e <program>, internal --mux [--resume <fd>] and --attach <window>, logger setup,
-                   calls lib::run
-  build_version.rs version string from the crate version and GRAPHENE_CHANNEL, shared with build.rs
+  main.rs          binary entry point: --help, --version, --prune-config, --quick-toggle, --quick
+                   [--hidden], -e <program>, internal --mux [--resume <fd>] and --attach <window>,
+                   logger setup, calls lib::run
   lib.rs           library root (modules, VERSION, run); `bench` re-exports for benches/
+  build_version.rs  version string from the crate version and GRAPHENE_CHANNEL, shared with build.rs
+  i18n.rs          UI language detection (LC_ALL, LC_MESSAGES, LANG, macOS preferred language;
+                   `language` forces it) and label translations, read from the Fluent files of
+                   `i18n/`, as `UiText` (the only type the display fields take); numbers and dates
+                   in the format of the language (ICU4X)
   perf.rs          startup and redraw timing logs (`graphene::perf` target)
-  app.rs           winit ApplicationHandler, Session (the window, its workspace and overlay),
-                   window event routing, key and paste fan-out to the broadcast targets;
-                   app/attach.rs: a detached window taken back (layout rebuilt, panes attached),
-                   the others reopened with --attach, the layout kept on the server
-  settings/
-    mod.rs         SettingsWindow: winit window, surface on the shared Gpu, egui_winit::State,
-                   egui_wgpu::Renderer, redraw on demand
-    model.rs       SettingsModel: field values from Config, errors by key, locked state,
-                   edits -> changes to write (pure)
-    view.rs        egui drawing: sections sidebar, file problems, section fields (thin)
-    fonts.rs       the palette's sans-serif font and sizes for egui
-    visuals.rs     egui Visuals from the active theme's colors (pure)
-  pane.rs          Pane: one shell and its view state (layout, scroll, selection, blocks)
-  process.rs       /proc lookups (proc_pidinfo, proc_name on macOS): foreground process group, program name, current directory
-  workspace/
-    mod.rs         Workspace: tabs, panes by PaneId, active tab and pane, zoom, per-tab broadcast set, title fallback, pane moves (pure)
-    drop.rs        drop targets of a dragged pane: edge or center of a pane, tab, new tab, highlight (pure)
-    tree.rs        binary split tree: split, remove, layout, neighbours, resize, equalise (pure)
-  banner.rs        top banner: content, priority, update banner actions, pixel layout, hit-testing
-  config.rs        config.toml, state and runtime directory locations, model, key-by-key parsing and validation
-  config_edit.rs   text-preserving config.toml edits (toml_edit): completion of missing options,
-                   --prune of unknown keys, ConfigEdit set / remove of one key and atomic write
-  window_state.rs  window.json state file: last window size and maximized state (window.startup_mode)
-  session.rs       saved session (window.restore_session): WindowSnapshot format, per-instance
-                   sessions/<pid>-<start ns>.json and its flock .lock, SessionSaver (periodic save, heartbeat),
-                   start (pick and adopt the snapshot to reopen, GRACE)
-  x11_window.rs    X11 _NET_WM_STATE (maximized, quick terminal) written on the hidden window before
-                   it is mapped, cursor position (QueryPointer), keyboard focus of the quick
-                   terminal dock window (SetInputFocus)
-  quick_terminal/
-    mod.rs         QuickCommand, placement of the quick terminal: pick_monitor, frame, slide
-                   (hidden_origin, slide_position, Slide) (pure)
-    control.rs     quick.lock single instance (flock), quick.sock command thread, --quick-toggle client,
-                   hidden start for the hotkey; --quick exit codes (3 Wayland, 4 disabled)
-    macos.rs       macOS: cursor (NSEvent), visible screen area (NSScreen), Spaces behavior (NSWindow)
-  hotkey/
-    mod.rs         Hotkey: quick_terminal.hotkey registration; Shortcut to X11 keysym / keycode and
-                   macOS kVK code and modifiers (pure)
-    x11.rs         GrabKey on the root window (with and without Lock, Mod2), own x11rb connection
-                   read by a thread; BadAccess = taken
-    macos.rs       Carbon RegisterEventHotKey and InstallEventHandler (FFI), on the main thread
-  watcher.rs       config-watcher thread: notify on the config directory and themes/, debounced
-  appearance.rs    appearance thread: system light/dark from the XDG desktop portal (zbus)
-  terminal.rs      Host (multiplexing server or this process), PTY spawn on it, live Term, timeline
-                   and session token, event proxy to the UI thread
-  pty.rs           PTY thread: poller, write queue, read; OutputReader: split (`process`) and parse
-                   (`feed`) into Term, whatever the source of the bytes
-  signals.rs       incremental scanner of the private block signals, screen clears,
-                   OSC 9 / 777 notifications, OSC 9;4 progress and xterm
-                   modifyOtherKeys requests (pure)
-  progress.rs      OSC 9;4 progress: parsing, state, transitions and expiry (pure, time passed in)
-  notifications/
-    mod.rs         which notices raise a desktop notification and what it says, Badge (unseen count
-                   of the window's icon, increases limited) (pure)
-    limit.rs       rate limit: Bucket (burst, then a steady rate), Outbox of a pane (the latest
-                   notification waits) (pure, time passed in)
-    backend.rs     Command (show, close, badge) and the Notifier handing it to the system
-    linux.rs       notification thread: org.freedesktop.Notifications, badge by
-                   com.canonical.Unity.LauncherEntry (zbus)
-    macos.rs       User Notifications framework and Dock badge, on the main thread
-  taskbar/
-    mod.rs         Taskbar: progress of the active tab on the window icon, deduplicated, per platform
-    linux.rs       taskbar thread: com.canonical.Unity.LauncherEntry progress signal (zbus)
-    xapp.rs        X11: _NET_WM_XAPP_PROGRESS(_PULSE) window hints, read by Cinnamon (x11rb)
-    dock.rs        macOS: bar drawn over the application icon on the NSDockTile (layout tested everywhere)
-  graphics/
-    mod.rs         Image (kitty / sixel sequence), Handler hook called by the PTY thread,
-                   StoreHandler (runs kitty commands, keeps their PTY replies, places the
-                   sixel images, clears the image store on a full reset)
-    kitty.rs       kitty graphics protocol: control keys, chunked transfer, media (direct,
-                   file, temp file, shared memory), base64 / zlib / PNG / raw decoding,
-                   transmit / put / query / delete, animation frames / control /
-                   composition, replies
-    sixel.rs       sixel decoder to RGBA: color registers (RGB / HLS), repeat, `$`, `-`,
-                   raster attributes, background from p2 (pure)
-    sequence.rs    incremental splitter of the kitty and sixel sequences in the PTY stream (pure)
-    store.rs       ImageStore: images (RGBA frames and gaps, generation, animation
-                   playback), placements, 256 MiB budget with oldest-first eviction,
-                   terminal-assigned ids (pure, time passed in)
-    placeholder.rs Unicode placeholder cells: place an image at the cursor, erase it,
-                   decode a row of cells into image cells (pure, on a Term)
-    diacritics.rs  kitty's row / column diacritics table
-  timeline.rs      command blocks: finished blocks frozen in their own Term, current block (pure)
-  block_actions.rs target block, block navigation, copied block / command / output (pure)
-  view.rs          view rows over the timeline: source grid and line of each row, caps,
-                   block and timeline scrolls, mouse point mapping (pure)
-  shell_integration.rs  zsh / bash / fish integration: scripts written at startup, injection env
-  frame.rs         snapshot of the visible grid with resolved colors and block marks
-  frame_cache.rs   frame of each shown pane, drawn again while its key is unchanged
-  fold_animation.rs  fold chevron animations, per pane (pure, time passed in)
-  cursor_blink.rs  blink phase of the text cursor (pure, time passed in)
-  timeline_selection.rs  text selection across blocks, split into one Selection per grid
-  search.rs        history search: query, regex, matches per grid (zone and status filters,
-                   whole word, 10 000 cap, frozen grid cache), current match navigation (pure)
-  pane_search.rs   search bar state of a pane: field, toggles, matches, current match, focus,
-                   search again on a new pane revision, key routing of a focused bar (pure)
-  i18n.rs          UI language detection (LC_ALL, LC_MESSAGES, LANG, macOS preferred language; `language` forces it) and label translations, read from the Fluent files of `i18n/`, as `UiText` (the only type the display fields take); numbers and dates in the format of the language (ICU4X)
-  ime.rs           input method: composition state and the target it belongs to, delivery of the committed text to the input targets (pure)
-  input.rs         per-pane key resolution (editor command, shortcut, input), actions and their ids, paste wrapping
-  keyboard_protocol.rs  key -> bytes encoding: kitty keyboard protocol, xterm modifyOtherKeys, legacy xterm (pure)
-  keybindings.rs   default shortcut table, [keybindings] overrides, key event lookup, labels (pure)
-  mouse.rs         mouse, focus and alternate scroll encoding, mouse routing between app and Graphene (pure)
+  app/
+    mod.rs           Session: the window, its workspace and overlay
+    application.rs   App: winit ApplicationHandler, window creation and event routing, configuration
+                     reload
+    attach.rs        a detached window taken back (layout rebuilt, panes attached), the others
+                     reopened with --attach, the layout kept on the server
+    copy_paste.rs    clipboard and primary selection, paste fan-out to the broadcast targets
+    geometry.rs      banner, tab bar, pane bars and what lies under the mouse
+    hotkey.rs        global hotkey of the quick terminal process, its hidden start and autostart
+                     entry
+    hover.rs         pointer shape, hovered links and tooltips
+    keyboard.rs      key presses, the actions they run, key fan-out to the broadcast targets
+    notices.rs       desktop notifications of the panes, unseen counts, window badge
+    overlays.rs      dialog, command palette and context menus
+    pane_drag.rs     dragging a pane to another place of the workspace
+    panes.rs         panes and tabs: focus, split, creation, closing
+    pointer.rs       mouse buttons, moves and wheel
+    quick.rs         window of the quick terminal: placement, shown and hidden on the commands of
+                     its socket
+    redraw.rs        drawing the window
+    refresh.rs       configuration, font size, animations, cursor blink and title kept up to date
+    settings_tab.rs  settings tab: egui drawing over the content area, events while it is shown
+    terminal_events.rs  events sent by the terminals
+  config/
+    mod.rs           Config: the model of config.toml, key-by-key parsing and validation
+    error.rs         errors found in the files, with their place and key path
+    files.rs         loading and reloading of the files: creation, completion, migration
+    paths.rs         configuration, state and runtime directory locations
+    reader.rs        reading of the tables, invalid and unknown keys reported
+    values.rs        values of the options that are not plain numbers or strings
+    watcher.rs       config-watcher thread: notify on the config directory and themes/, debounced
+    edit/
+      mod.rs           text-preserving config.toml edits (toml_edit): ConfigEdit set / remove of one
+                       key and atomic write
+      completion.rs    missing options added, commented, with their documentation
+      migration.rs     shortcuts moved from config.toml to their own file
+      prune.rs         removal of the unknown keys, after confirmation
+  easter_eggs/
+    mod.rs           hidden features
+    art.rs           ASCII drawing of graphene and its box (pure)
+    honeycomb.rs     honeycomb shown over the active pane by the Konami code
+    konami.rs        detection of the Konami code
+    secrets.rs       secret entries of the command palette
+    special_days.rs  special days that decorate the window title
+  input/
+    mod.rs           per-pane key resolution (editor command, shortcut, input), actions and their
+                     ids, paste wrapping
+    ime.rs           input method: composition state and the target it belongs to, delivery of the
+                     committed text to the input targets (pure)
+    input_editor.rs  rich input editor: rich mode, prompt shortcuts, private key sequences, buffer
+                     distance, click moves, keyboard selection, selection replacement (pure)
+    keybindings.rs   default shortcut table, [keybindings] overrides, key event lookup, labels
+                     (pure)
+    keyboard_protocol.rs  key -> bytes encoding: kitty keyboard protocol, xterm modifyOtherKeys,
+                          legacy xterm (pure)
+    mouse.rs         mouse, focus and alternate scroll encoding, mouse routing between app and
+                     Graphene (pure)
   mux/
-    client.rs      window connection to the server: connect or start it (double fork + setsid), Hello,
-                   CreateWindow / ListDetached / Attach, reader thread parsing each pane's output and
-                   replaying the journals (ReplayGate), Trim, requests and answers
-    layout.rs      layout blob of a window kept by the server: saved window and, per pane, its server
-                   pane, block token and folds (pure)
-    journal.rs     per-pane journal of the server: raw output ring in absolute offsets, trim, 64 MiB
-                   cap cut at a newline, patch (pure)
-    protocol.rs    window <-> `graphene --mux` server protocol: frames, JSON control messages, raw pane
-                   streams, incremental FrameDecoder (pure)
+    mod.rs           multiplexing: programs kept alive by a per-user server
+    client.rs        window connection to the server: connect or start it (double fork + setsid),
+                     Hello, CreateWindow / ListDetached / Attach, reader thread parsing each pane's
+                     output and replaying the journals (ReplayGate), Trim, requests and answers
+    journal.rs       per-pane journal of the server: raw output ring in absolute offsets, trim, 64
+                     MiB cap cut at a newline, patch (pure)
+    layout.rs        layout blob of a window kept by the server: saved window and, per pane, its
+                     server pane, block token and folds (pure)
+    protocol.rs      window <-> `graphene --mux` server protocol: frames, JSON control messages, raw
+                     pane streams, incremental FrameDecoder (pure)
     server/
-      mod.rs       `graphene --mux` server: lock, socket, peer uid check, poll loop over clients,
-                   PTY masters and the wake-up pipe; lifetime; handover to a new binary (Upgrade,
-                   --resume)
-      handoff.rs   state handed over to the new binary through exec: header and pane bytes, one
-                   reader per format (pure)
-      pty.rs       PanePty: openpty + fork/setsid/TIOCSCTTY/exec, resize, foreground (tcgetpgrp),
-                   SIGHUP
-      registry.rs  server windows: panes, layout blob, attached client, detach rules (pure)
+      mod.rs           `graphene --mux` server: lock, socket, peer uid check, poll loop over
+                       clients, PTY masters and the wake-up pipe; lifetime; handover to a new binary
+                       (Upgrade, --resume)
+      handoff.rs       state handed over to the new binary through exec: header and pane bytes, one
+                       reader per format (pure)
+      pty.rs           PanePty: openpty + fork/setsid/TIOCSCTTY/exec, resize, foreground
+                       (tcgetpgrp), SIGHUP
+      registry.rs      server windows: panes, layout blob, attached client, detach rules (pure)
+      wake.rs          wake-up pipe written on SIGCHLD, by the session bus watcher thread and by the
+                       icon
       tray/
-        mod.rs     icon of the detached windows: menu (Reopen, Stop all), Presenter (icon or
-                   notification, pure), Tray handle of the loop, actions sent back
-        linux.rs   StatusNotifierItem + com.canonical.dbusmenu over zbus, notification fallback
-                   without host (threads mux-tray, mux-tray-signals)
-        macos.rs   NSStatusItem and its NSMenu on the main thread, the server loop in mux-server
-      wake.rs      wake-up pipe written on SIGCHLD, by the session bus watcher thread and by the
-                   icon
-  input_editor.rs  rich input editor: rich mode, prompt shortcuts, private key sequences, buffer distance, click moves, keyboard selection, selection replacement (pure)
-  palette.rs       Palette (terminal, selection and UI colors), 256-color table, color resolution
-  theme.rs         theme files: key-by-key parsing, built-in themes, name resolution
-  layout.rs        pixels <-> grid geometry, card margins, rows in half-lines, hit-testing
-  links.rs         OSC 8 and detected URL under a point, hover / click / open rules (pure)
-  opener.rs        opens a URI with xdg-open (open on macOS) from a detached thread
-  selection.rs     click counting, mouse capture rule, selection updates, copied text cleanup
-                   (image placeholders stripped), image placements inside a selection
-  clipboard.rs     copy with an image: text or image choice, PNG of the shown part, Wayland
-                   offer (`wl-clipboard-rs`), X11 selection owner thread (`x11rb`, INCR)
-  chrome/
-    command_palette.rs  palette entries, fuzzy matching, keys, layout, recent actions file (pure)
-    context_menu.rs  pane and tab context menus: entries, submenus, keys, layout (pure)
-    dialog.rs      close confirmation: targeted panes, messages, box layout, hit-testing, keys (pure)
-    pane_bar.rs    pane title bar: bar / content split, title and close button layout, hit-testing, press routing (pure)
-    rename_tab.rs  tab rename box: keys, layout centered like the palette (pure)
-    search_bar.rs  pane search bar: layout at the top right of the content, narrow layouts
-                   dropping the selectors then the toggles, hit-testing (pure)
-    search_field.rs  search field: single-line editor with a caret, word erase, one-line paste (pure)
-    scene.rs       interface layer: pane title bars, tab bar, dividers, active pane border, dialog or palette overlay (pure)
-    tab_bar.rs     tab bar layout, hit-testing, dragged tab slots (pure)
-    text_field.rs  single-line text editing shared by the palette and the rename box (pure)
-    tooltip.rs     link tooltip layout: box near the mouse, inside the window, URI truncated (pure)
-  update/
-    mod.rs         GitHub release check, release selection, notice and scheduling decisions
-    state.rs       update.json state file (last check, latest release, ignored tag)
-    checker.rs     update-check thread, pure tick (check or reuse the cache, next wake-up)
-    releases.fixture.json  GitHub API response used by the tests
+        mod.rs           icon of the detached windows: menu (Reopen, Stop all), Presenter (icon or
+                         notification, pure), Tray handle of the loop, actions sent back
+        linux.rs         StatusNotifierItem + com.canonical.dbusmenu over zbus, notification
+                         fallback without host (threads mux-tray, mux-tray-signals)
+        macos.rs         NSStatusItem and its NSMenu on the main thread, the server loop in
+                         mux-server
+  platform/
+    mod.rs           declarations only
+    atomic_file.rs   files replaced atomically: written next to their target, then renamed over it
+    opener.rs        opens a URI with xdg-open (open on macOS) from a detached thread
+    x11_window.rs    X11 _NET_WM_STATE (maximized, quick terminal) written on the hidden window
+                     before it is mapped, cursor position (QueryPointer), keyboard focus of the
+                     quick terminal dock window (SetInputFocus)
+    clipboard/
+      mod.rs           copy with an image: text or image choice, PNG of the shown part
+      wayland.rs       Wayland offer (`wl-clipboard-rs`)
+      x11.rs           X11 selection owner thread (`x11rb`, INCR)
+    hotkey/
+      mod.rs           Hotkey: quick_terminal.hotkey registration; Shortcut to X11 keysym / keycode
+                       and macOS kVK code and modifiers (pure)
+      macos.rs         Carbon RegisterEventHotKey and InstallEventHandler (FFI), on the main thread
+      x11.rs           GrabKey on the root window (with and without Lock, Mod2), own x11rb
+                       connection read by a thread; BadAccess = taken
+    notifications/
+      mod.rs           which notices raise a desktop notification and what it says, Badge (unseen
+                       count of the window's icon, increases limited) (pure)
+      backend.rs       Command (show, close, badge) and the Notifier handing it to the system
+      limit.rs         rate limit: Bucket (burst, then a steady rate), Outbox of a pane (the latest
+                       notification waits) (pure, time passed in)
+      linux.rs         notification thread: org.freedesktop.Notifications, badge by
+                       com.canonical.Unity.LauncherEntry (zbus)
+      macos.rs         User Notifications framework and Dock badge, on the main thread
+    taskbar/
+      mod.rs           Taskbar: progress of the active tab on the window icon, deduplicated, per
+                       platform
+      dock.rs          macOS: bar drawn over the application icon on the NSDockTile (layout tested
+                       everywhere)
+      linux.rs         taskbar thread: com.canonical.Unity.LauncherEntry progress signal (zbus)
+      xapp.rs          X11: _NET_WM_XAPP_PROGRESS(_PULSE) window hints, read by Cinnamon (x11rb)
+  quick_terminal/
+    mod.rs           QuickCommand, placement of the quick terminal: pick_monitor, frame, slide
+                     (hidden_origin, slide_position, Slide) (pure)
+    autostart.rs     session autostart entry following quick_terminal.autostart
+    control.rs       quick.lock single instance (flock), quick.sock command thread, --quick-toggle
+                     client, hidden start for the hotkey; --quick exit codes (3 Wayland, 4 disabled)
+    macos.rs         macOS: cursor (NSEvent), visible screen area (NSScreen), Spaces behavior
+                     (NSWindow)
   renderer/
-    mod.rs         Gpu context (shared), per-window surface, frame orchestration, headless renderer (benches)
-    scene.rs       Frame -> rects + glyph instances (pure, no GPU)
+    mod.rs           Gpu context (shared), per-window surface, frame orchestration, headless
+                     renderer (benches)
+    atlas.rs         shelf allocator of the mask and color atlas pages (pure, no GPU)
+    banner.rs        top banner: content, priority, update banner actions, pixel layout, hit-testing
+    cell.wgsl        shader for glyphs (mask tinted with the cell color, or color glyph)
+    cells.rs         instanced glyph pipeline: atlas textures, uploads, one quad per glyph
+    cursor_blink.rs  blink phase of the text cursor (pure, time passed in)
+    frame.rs         snapshot of the visible grid with resolved colors and block marks
+    frame_cache.rs   frame of each shown pane, drawn again while its key is unchanged
+    glyphs.rs        font system, cell metrics, glyph cache (char, bold, italic, ui) -> atlas slot,
+                     interface font shaping
+    image.wgsl       shader for images
+    images.rs        textured image quad pipeline, one texture per image frame
+    offscreen.rs     offscreen target read back without waiting, pixel packing for X11
+    pipeline.rs      shared pipeline building blocks; screen uniform and instance buffers that skip
+                     the upload of unchanged contents
     progress_bar.rs  progress bar track and fill rects, shared by tabs, pane bars and cards (pure)
-    glyphs.rs      font system, cell metrics, glyph cache (char, bold, italic, ui) -> atlas slot,
-                   interface font shaping
-    ui_text.rs     interface text: truncation with an ellipsis, shaped line cache, glyph instances
-    atlas.rs       shelf allocator of the mask and color atlas pages (pure, no GPU)
-    cells.rs       instanced glyph pipeline: atlas textures, uploads, one quad per glyph
-    cell.wgsl      shader for glyphs (mask tinted with the cell color, or color glyph)
-    rects.rs       instanced solid rectangle pipeline
-    rect.wgsl      shader for rectangles
-    images.rs      textured image quad pipeline, one texture per image frame
-    image.wgsl     shader for images
-    pipeline.rs    shared pipeline building blocks; screen uniform and instance buffers that
-                   skip the upload of unchanged contents
-    offscreen.rs   offscreen target read back without waiting, pixel packing for X11
+    rect.wgsl        shader for rectangles
+    rects.rs         instanced solid rectangle pipeline
+    scene.rs         Frame -> rects + glyph instances (pure, no GPU)
+    ui_text.rs       interface text: truncation with an ellipsis, shaped line cache, glyph instances
     x11_presenter.rs  X11 ARGB presentation when the GPU backend offers only opaque surfaces
+    chrome/
+      mod.rs           declarations only
+      badge.rs         counter badge of the unseen notifications (pure)
+      command_palette.rs  palette entries, fuzzy matching, keys, layout, recent actions file (pure)
+      context_menu.rs  pane and tab context menus: entries, submenus, keys, layout (pure)
+      dialog.rs        close confirmation: targeted panes, messages, box layout, hit-testing, keys
+                       (pure)
+      pane_bar.rs      pane title bar: bar / content split, title and close button layout,
+                       hit-testing, press routing (pure)
+      rename_tab.rs    tab rename box: keys, layout centered like the palette (pure)
+      scene.rs         interface layer: pane title bars, tab bar, dividers, active pane border,
+                       dialog or palette overlay (pure)
+      search_bar.rs    pane search bar: layout at the top right of the content, narrow layouts
+                       dropping the selectors then the toggles, hit-testing (pure)
+      search_field.rs  search field: single-line editor with a caret, word erase, one-line paste
+                       (pure)
+      tab_bar.rs       tab bar layout, hit-testing, dragged tab slots (pure)
+      text_field.rs    single-line text editing shared by the palette and the rename box (pure)
+      tooltip.rs       link tooltip layout: box near the mouse, inside the window, URI truncated
+                       (pure)
+    graphics/
+      mod.rs           Image (kitty / sixel sequence), Handler hook called by the PTY thread,
+                       StoreHandler (runs kitty commands, keeps their PTY replies, places the sixel
+                       images, clears the image store on a full reset)
+      diacritics.rs    kitty's row / column diacritics table
+      placeholder.rs   Unicode placeholder cells: place an image at the cursor, erase it, decode a
+                       row of cells into image cells (pure, on a Term)
+      sequence.rs      incremental splitter of the kitty and sixel sequences in the PTY stream
+                       (pure)
+      sixel.rs         sixel decoder to RGBA: color registers (RGB / HLS), repeat, `$`, `-`, raster
+                       attributes, background from p2 (pure)
+      store.rs         ImageStore: images (RGBA frames and gaps, generation, animation playback),
+                       placements, 256 MiB budget with oldest-first eviction, terminal-assigned ids
+                       (pure, time passed in)
+      kitty/
+        mod.rs           kitty graphics protocol: chunked transfer, transmit / put / query / delete,
+                         animation frames / control / composition, replies
+        command.rs       control keys of a command, errors it replies
+        decode.rs        raw, PNG and zlib data decoded to RGBA
+        media.rs         transmission media: direct, file, temp file, shared memory
+  search/
+    mod.rs           history search: query, regex, matches per grid (zone and status filters, whole
+                     word, 10 000 cap, frozen grid cache), current match navigation (pure)
+    pane_search.rs   search bar state of a pane: field, toggles, matches, current match, focus,
+                     search again on a new pane revision, key routing of a focused bar (pure)
+    selection.rs     click counting, mouse capture rule, selection updates, copied text cleanup
+                     (image placeholders stripped), image placements inside a selection
+    timeline_selection.rs  text selection across blocks, split into one Selection per grid
+  settings/
+    mod.rs           SettingsTab: egui drawn over the window's content area, in the terminal's
+                     frame, redraw on demand
+    fonts.rs         the palette's sans-serif font and sizes for egui
+    model.rs         SettingsModel: field values from Config, errors by key, locked state, edits ->
+                     changes to write (pure)
+    visuals.rs       egui Visuals from the active theme's colors (pure)
+    view/
+      mod.rs           egui drawing: sections sidebar, file problems, section fields (thin)
+      shortcuts.rs     shortcuts section: capture of a key press, conflicts, list of bindings
+      text.rs          egui text methods taking only UiText (Texts)
+      theme_editor.rs  theme section: color pickers, user themes
+  state/
+    mod.rs           declarations only
+    session.rs       saved session (window.restore_session): WindowSnapshot format, per-instance
+                     sessions/<pid>-<start ns>.json and its flock .lock, SessionSaver (periodic
+                     save, heartbeat), start (pick and adopt the snapshot to reopen, GRACE)
+    window_state.rs  window.json state file: last window size and maximized state
+                     (window.startup_mode)
+  terminal/
+    mod.rs           Host (multiplexing server or this process), PTY spawn on it, live Term,
+                     timeline and session token, event proxy to the UI thread
+    layout.rs        pixels <-> grid geometry, card margins, rows in half-lines, hit-testing
+    links.rs         OSC 8 and detected URL under a point, hover / click / open rules (pure)
+    pane.rs          Pane: one shell and its view state (layout, scroll, selection, blocks)
+    process.rs       /proc lookups (proc_pidinfo, proc_name on macOS): foreground process group,
+                     program name, current directory
+    progress.rs      OSC 9;4 progress: parsing, state, transitions and expiry (pure, time passed in)
+    pty.rs           PTY thread: poller, write queue, read; OutputReader: split (`process`) and
+                     parse (`feed`) into Term, whatever the source of the bytes
+  theme/
+    mod.rs           theme files: key-by-key parsing, built-in themes, name resolution
+    appearance.rs    appearance thread: system light/dark from the XDG desktop portal (zbus)
+    edit.rs          user theme files written by the theme editor of the settings tab
+    palette.rs       Palette (terminal, selection and UI colors), 256-color table, color resolution
+  timeline/
+    mod.rs           command blocks: finished blocks frozen in their own Term, current block (pure)
+    block_actions.rs  target block, block navigation, copied block / command / output (pure)
+    fold_animation.rs  fold chevron animations, per pane (pure, time passed in)
+    shell_integration.rs  zsh / bash / fish integration: scripts written at startup, injection env
+    signals.rs       incremental scanner of the private block signals, screen clears, OSC 9 / 777
+                     notifications, OSC 9;4 progress and xterm modifyOtherKeys requests (pure)
+    view.rs          view rows over the timeline: source grid and line of each row, caps, block and
+                     timeline scrolls, mouse point mapping (pure)
+  update/
+    mod.rs           GitHub release check, release selection, notice and scheduling decisions
+    checker.rs       update-check thread, pure tick (check or reuse the cache, next wake-up)
+    releases.fixture.json  GitHub API response used by the tests
+    state.rs         update.json state file (last check, latest release, ignored tag)
+  workspace/
+    mod.rs           Workspace: tabs, panes by PaneId, active tab and pane, zoom, per-tab broadcast
+                     set, title fallback, pane moves (pure)
+    drop.rs          drop targets of a dragged pane: edge or center of a pane, tab, new tab,
+                     highlight (pure)
+    tree.rs          binary split tree: split, remove, layout, neighbours, resize, equalise (pure)
 themes/            built-in themes, embedded with include_str!
 shell-integration/ zsh, bash and fish scripts (block signals, editor key bindings), embedded with include_str!
 benches/
@@ -241,8 +350,15 @@ benches/
   fixtures/        recorded PTY output (btop, cat, vim) and the recorder script
 ```
 
-Pure modules (`banner`, `signals`, `keybindings`, `mouse`, `links`, `cursor_blink`, `fold_animation`, `graphics/sequence`, `graphics/store`, `timeline`, `block_actions`, `view`, `config`, `palette`, `theme`, `input`, `ime`, `input_editor`, `layout`, `frame`, `selection`, `i18n`, `workspace`, `chrome`, `renderer/scene`, `renderer/atlas`, `settings/visuals`, `settings/model`, `update`) hold the logic
-and are unit tested. GPU, window and HTTP code (`update::fetch_latest`) stay thin.
+Pure modules (`config/mod`, `config/reader`, `config/values`, `i18n`, `input/ime`,
+`input/input_editor`, `input/keybindings`, `input/mod`, `input/mouse`, `renderer/atlas`,
+`renderer/banner`, `renderer/chrome`, `renderer/cursor_blink`, `renderer/frame`,
+`renderer/graphics/sequence`, `renderer/graphics/store`, `renderer/scene`, `search/mod`,
+`search/pane_search`, `search/selection`, `settings/model`, `settings/visuals`,
+`terminal/layout`, `terminal/links`, `theme/mod`, `theme/palette`,
+`timeline/block_actions`, `timeline/fold_animation`, `timeline/mod`, `timeline/signals`,
+`timeline/view`, `update`, `workspace`) hold the logic and are unit tested. GPU, window
+and HTTP code (`update::fetch_latest`) stay thin.
 
 ## Session and panes
 
@@ -375,7 +491,7 @@ and are unit tested. GPU, window and HTTP code (`update::fetch_latest`) stay thi
 - Why not a second window: under Cinnamon X11 a settings window stayed under the quick
   terminal, a dock window: the window manager raises docks when the pointer enters
   them, and forgets `WM_TRANSIENT_FOR` when the quick terminal is unmapped at each hide.
-- Layout (`settings/view.rs`): a sidebar with the ten sections (`i18n::SettingsSection`:
+- Layout (`settings/view/mod.rs`): a sidebar with the ten sections (`i18n::SettingsSection`:
   Language, Font, Window, Scrollback, Cursor, Selection, Tabs, Theme, Keyboard shortcuts,
   Updates) and the selected section's fields (label, widget, errors under it); labels
   in the configuration's resolved language (`Msg::Field(SettingsField)`), written
@@ -386,7 +502,7 @@ and are unit tested. GPU, window and HTTP code (`update::fetch_latest`) stay thi
   typing the start of a choice highlights it and scrolls to it, `Enter` picks it; the
   typed text starts over after a one-second pause.
 - Fields (`settings/model.rs`): one per setting except the shortcuts, read from the
-  applied `Config`. Choices and ranges come from `config.rs` (`Language::VALUES`,
+  applied `Config`. Choices and ranges come from `config` (`Language::VALUES`,
   `StartupMode::VALUES`, `CursorShape::VALUES`, `TabPosition::VALUES`,
   `UpdateInterval::VALUES`, `MIN_FONT_SIZE`...). Font families: "System monospace"
   (empty) then the monospaced families of the system font database, loaded when the
@@ -395,7 +511,7 @@ and are unit tested. GPU, window and HTTP code (`update::fetch_latest`) stay thi
   `dark`; turning it on sets both (to the current theme when unset), off removes both.
 - Writes: combo and toggle on change, text and number on `Enter` or focus loss (a
   number out of range is shown under its field, not written), slider when the drag ends
-  and on each click or keyboard step. Each edit is one `config_edit::write`; the file
+  and on each click or keyboard step. Each edit is one `config::edit::write`; the file
   read back is parsed at once so the tab shows the result before the reload. The
   watcher sees the rename and `UserEvent::ConfigChanged` applies it to the terminal
   and refreshes the settings tab (`SettingsTab::apply`), as for a hand edit.
@@ -451,7 +567,7 @@ Renderer::render(pane frames, interface rects)
   send frames on the socket instead of `Msg` (see [Remote panes](#remote-panes)).
 - `Term` is shared as `Arc<FairMutex<Term<EventProxy>>>`. The UI thread only holds the
   lock to read the mode, scroll, resize or capture a frame.
-- The `Timeline` (`src/timeline.rs`) is shared as `Arc<Mutex<Timeline>>` in `Terminal`,
+- The `Timeline` (`src/timeline/mod.rs`) is shared as `Arc<Mutex<Timeline>>` in `Terminal`,
   and so is the `graphics::ImageStore` (`Arc<Mutex<ImageStore>>`, written by the PTY
   thread, read when a frame is captured). Lock order, everywhere: `Term`, then
   `Timeline`, then `ImageStore`.
@@ -472,9 +588,9 @@ Renderer::render(pane frames, interface rects)
   (`ConfirmClose::background`). While it is open it takes every key (`Enter` gives the
   default answer, `Keep` when offered, `Escape` cancels, `Space` toggles the box) and
   every mouse press (its buttons and its box); the wheel is ignored. A checked box writes
-  the answer as `window.on_close` with `config_edit` (`overlays::write_on_close`).
+  the answer as `window.on_close` with `config::edit` (`overlays::write_on_close`).
   `Answer::Keep` sets `Session::keep_programs` then ends the window.
-- The PTY thread (`src/pty.rs`) is Graphene's own, with the structure of alacritty's
+- The PTY thread (`src/terminal/pty.rs`) is Graphene's own, with the structure of alacritty's
   `EventLoop`: one `polling::Poller` for the PTY, the child exit and the channel;
   `Msg::{Input, Resize, Shutdown}` sent through `pty::Sender` (mpsc + `poller.notify()`);
   a `WriteQueue` resumed on partial writes; `EIO` on read ignored until the child exit
@@ -514,7 +630,7 @@ Renderer::render(pane frames, interface rects)
   hides it and sends `Command::Ignore` to the thread, which writes `ignored` in
   `update.json` (written directly when the thread is not running).
 
-- The `config-watcher` thread (`src/watcher.rs`, started in `app::run` when the config
+- The `config-watcher` thread (`src/config/watcher.rs`, started in `app::run` when the config
   directory exists) watches that directory and its `themes/` with `notify`,
   non-recursively: the directory, not the file, since editors save through a rename
   that replaces the watched inode. Creations, changes and removals of `config.toml` or
@@ -528,7 +644,7 @@ Renderer::render(pane frames, interface rects)
   keeps its `Pane::font_offset` from the new `font.size`), the padding, the background
   opacity, the palette and the keybindings, then lays the panes out again. `width`,
   `height` and `startup_mode` only affect windows created afterwards.
-- The `appearance` thread (`src/appearance.rs`) follows the system light/dark
+- The `appearance` thread (`src/theme/appearance.rs`) follows the system light/dark
   appearance: winit 0.30 does not report the theme on X11 or Wayland, so it reads
   `color-scheme` from `org.freedesktop.portal.Settings` (`ReadOne`, else `Read` on older
   portals) with zbus, then listens to `SettingChanged`. 2 is light; 1, 0 (no
@@ -721,7 +837,7 @@ Renderer::render(pane frames, interface rects)
   signal's command line, or the last header row) / the output; an empty part leaves the
   clipboard untouched. The current block has a command once it runs (from `Current`),
   none at the prompt, and never an output (frozen only at `end`).
-- Copy with images (`Pane::copy_content`, `clipboard.rs`): copied text never holds the
+- Copy with images (`Pane::copy_content`, `platform/clipboard/`): copied text never holds the
   image placeholders (`clean_copied_text` strips `U+10EEEE` and its diacritics). When
   the text selection covers exactly one image placement
   (`timeline_selection::images`, over every grid), `Ctrl+Shift+C` offers the shown part
@@ -826,7 +942,7 @@ same glyph cache and atlas as the grid, under keys marked with their `UiFont`.
 
 ### Banner
 
-`Frame.banner` holds a `BannerLayout` (from `banner.rs`) and its theme colors
+`Frame.banner` holds a `BannerLayout` (from `renderer/banner.rs`) and its theme colors
 (`ui.banner_background`, `ui.banner_text`). It covers the top of the window, over the
 grid (the grid does not move), in the frame of the active pane: its rect goes to the
 scene's overlay rects and its text to its overlay glyphs (one character per cell
@@ -852,13 +968,13 @@ An image is anchored in the grid by placeholder cells, as kitty's Unicode placeh
 `graphics::place` writes `U+10EEEE` at the cursor for each cell of the placement, the
 image id in the foreground color (low 24 bits; its high byte in a third diacritic), the
 placement id in the underline color, and the cell's row and column in the image as
-combining diacritics (kitty's table, `graphics/diacritics.rs`). Rows go down from the
+combining diacritics (kitty's table, `renderer/graphics/diacritics.rs`). Rows go down from the
 cursor line, scrolling at the bottom like text, and are clipped at the right edge. `Term`
 then scrolls, erases, keeps in history and clears these cells like any other, and
 `graphics::erase` blanks the cells of a deleted image or placement (screen and history).
 A cell without a column diacritic continues its left neighbour (column + 1).
 
-Kitty graphics (`graphics/kitty.rs`): a command is parsed from its control keys; a
+Kitty graphics (`renderer/graphics/kitty/`): a command is parsed from its control keys; a
 chunked transfer (`m=1`) collects the base64 data of every chunk until `m=0` and runs the
 first chunk's command (a later `q` applies to the reply). The data is base64 (padding
 optional), or names a file (`t=f`, not under `/proc`, `/sys`, `/dev`), a temporary file
@@ -919,7 +1035,7 @@ Playback (`ImageStore::advance`, `next_frame_deadline`) only runs for images tha
 count runs out, the animation stops on the first frame. After a long pause (hidden pane,
 sleep) playback resumes from the current time instead of replaying the missed frames.
 
-Sixel (`graphics/sixel.rs`): the DCS body `<p1>;<p2>;<p3>q<data>` is decoded to RGBA with
+Sixel (`renderer/graphics/sixel.rs`): the DCS body `<p1>;<p2>;<p3>q<data>` is decoded to RGBA with
 1024 color registers (the first 16 start with the VT340 palette), `#Pc;1;H;L;S` (HLS, DEC
 hue: 0 blue, 120 red, 240 green) and `#Pc;2;R;G;B` (percent) definitions, `!Pn` repeats,
 `$` (back to column 0) and `-` (next band of 6 rows). Pixels are square (the aspect
@@ -954,7 +1070,7 @@ is reset with the glyph cache, and the frame is resolved again.
 
 ## Input
 
-- `Keybindings::action` (`src/keybindings.rs`: the default table, then the
+- `Keybindings::action` (`src/input/keybindings.rs`: the default table, then the
   `[keybindings]` entries) checks app shortcuts first (paste, scrollback, font size,
   tabs, panes, command palette). Letters are matched on the character typed, else on
   the physical key; `Alt+1..9` on the physical digit row. While an overlay is open,

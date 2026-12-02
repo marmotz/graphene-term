@@ -55,23 +55,23 @@ Note: `cargo test` and `cargo clippy` do not rebuild `target/debug/graphene`. Ru
 launch, when the file is missing, the embedded `config.default.toml` (every setting
 commented out, default values) is written there; a write failure is only logged.
 
-Parsing (`src/config.rs`) reads the file key by key: a missing key takes its default, an
+Parsing (`src/config/`) reads the file key by key: a missing key takes its default, an
 invalid value or an unknown key is logged with its line and ignored, a TOML syntax error
 ignores the whole file. Every key is applied: interface language (`auto` resolves the
 locale, see `Language::resolve`), font family and size, window startup mode, size,
 padding and background opacity, scrollback, word separators, cursor shape and blinking,
-tab bar position, theme, keybindings (`src/keybindings.rs`: default table, then the
+tab bar position, theme, keybindings (`src/input/keybindings.rs`: default table, then the
 configured entries; an invalid key or action is reported like any invalid value) and
-the update check. The configuration directory is watched (`src/watcher.rs`) and a change
+the update check. The configuration directory is watched (`src/config/watcher.rs`) and a change
 is applied without restarting. The settings window (`src/settings/`) writes each change
-to `config.toml` (`src/config_edit.rs`), and the hot reload applies it.
+to `config.toml` (`src/config/edit/`), and the hot reload applies it.
 `graphene --prune-config [--yes]` removes the keys the parser does not recognize.
 
 The user documentation lists every key in `docs/en/configuration.md` and
 `docs/fr/configuration.md`: update both pages when a key is added, removed or changes
 meaning.
 
-The cursor blinks (`src/cursor_blink.rs`) when its style asks for it (`cursor.blinking`,
+The cursor blinks (`src/renderer/cursor_blink.rs`) when its style asks for it (`cursor.blinking`,
 or DECSCUSR from the application) and the window has the focus: the phase toggles every
 500 ms, `App::about_to_wait` waits until the next toggle, and a key press or a paste
 restarts the cycle on a visible phase.
@@ -88,11 +88,11 @@ equals `Config::default()`, so keep the file in sync with the code.
 ### Themes
 
 Built-in themes are TOML files in [themes/](../../themes/), embedded in the binary
-(`theme::BUILT_IN`) and parsed by `src/theme.rs` into a `Palette` (`src/palette.rs`
+(`theme::BUILT_IN`) and parsed by `src/theme/mod.rs` into a `Palette` (`src/theme/palette.rs`
 holds the palette type and the 256-color table). User themes are files in the `themes/`
 subfolder of the configuration directory. A missing or invalid color keeps the value of
 the base theme `graphene-night`, so a partial theme still works. `theme.light` and
-`theme.dark` follow the system appearance (`src/appearance.rs`). To add a built-in
+`theme.dark` follow the system appearance (`src/theme/appearance.rs`). To add a built-in
 theme, add its file to `themes/` and an entry to `theme::BUILT_IN`.
 
 ### Startup and redraw timing
@@ -116,7 +116,7 @@ RUST_LOG=graphene::perf=debug cargo run --release
 
 Keyboard shortcuts and mouse gestures are user documentation: see
 [keybindings](../en/keybindings.md). The default table is `keybindings::DEFAULTS`
-in `src/keybindings.rs`.
+in `src/input/keybindings.rs`.
 
 ## Tests
 
@@ -137,8 +137,8 @@ in `src/keybindings.rs`.
   (`workflow_actions.rs`) and the policy of the [dependency audit](#dependency-audit)
   (`dependency_audit.rs`).
 
-Run one module's tests with `cargo test <module>::`, one integration file with
-`cargo test --test <name>`.
+Run one module's tests with its path, `cargo test <family>::<module>::` (for example
+`cargo test terminal::pty::`), one integration file with `cargo test --test <name>`.
 
 ## Dependency audit
 
@@ -287,7 +287,7 @@ alignment), wide characters, box drawing, colors, cursor in vim.
 ## Manual check of input methods
 
 The input method cannot be driven from the tests: check it by hand after changes to
-`ime.rs`, the composition drawing or the palette, on each platform the change touches.
+`src/input/ime.rs`, the composition drawing or the palette, on each platform the change touches.
 
 Platforms: fcitx5 and IBus, each on X11 and on Wayland; the Japanese and Chinese input
 sources on macOS. With a Chinese (pinyin) or Japanese engine:
