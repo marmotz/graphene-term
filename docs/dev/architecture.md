@@ -1108,6 +1108,10 @@ is reset with the glyph cache, and the frame is resolved again.
   payload only, at most `MAX_PAYLOAD_LEN` (80 MiB, room for the replay of a 64 MiB
   journal). `FrameDecoder` cuts frames out of a stream read in pieces of any size;
   `read_frame` / `write_frame` work on blocking streams.
+- `FrameDecoder` moves a cursor over its buffer instead of removing each frame, so a
+  batch is decoded in linear time. Once no complete frame is left, it drops the bytes
+  already returned in one go, and gives back the memory a big frame took (it keeps at
+  most 256 KiB, unless the incomplete frame is larger).
 - `ClientMessage` (window to server) and `ServerMessage` (server to window) each have
   their own type bytes. Control messages are JSON, one struct per message with
   `#[serde(default)]`: unknown fields are ignored, missing ones take their default.
