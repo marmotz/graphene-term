@@ -855,6 +855,14 @@ and `O` selecting a range. It is inflated when `o=z`, then decoded as PNG (`f=10
 raw RGB / RGBA (`f=24` / `f=32` with `s`, `v`). Every decoded or read size is capped at
 the 256 MiB store budget.
 
+The path of a file is resolved (symbolic links followed) and checked, then
+`kitty::media::open_resolved` opens it one directory at a time with `openat` and
+`O_NOFOLLOW`, and only a regular file. A temporary file is deleted with `unlinkat` from
+the directory it was opened in. Whatever makes a file or shared memory object unusable,
+its content included, is logged (`debug`) and replied as
+`EBADF:Failed to read image file`
+([why](decisions.md#kitty-graphics-one-error-for-every-unusable-source)).
+
 - `a=t` stores the image; `a=T` also places it; `a=q` decodes without storing. A client
   id `i` replaces the image of that id and erases its direct placements; an image
   number `I` gets a terminal id from the top of the 32-bit range, and `a=p` / `d=n` with
@@ -871,8 +879,8 @@ the 256 MiB store budget.
   range (`r`). Position deletes scan the placeholder cells of the screen; the cells of a
   virtual placement, printed by the client, stay.
 - A command naming an image (`i` or `I`) gets `ESC _ G i=..,I=..,p=..;OK ESC \` or
-  `CODE:message` (`EINVAL`, `ENOENT`, `ENODATA`, `EFBIG`, `EBADF`); `q=1` mutes `OK`,
-  `q=2` mutes errors too.
+  `CODE:message` (`EINVAL`, `ENOENT`, `ENODATA`, `EFBIG`, `EBADF`), in printable ASCII
+  only; `q=1` mutes `OK`, `q=2` mutes errors too.
 
 Kitty animations: an image holds its frames, each with a gap in milliseconds (0 is a
 gapless frame, skipped when playing; the root frame starts gapless, new frames get 40
@@ -1301,10 +1309,10 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
 - **Images sent by file** (`t=t` temporary file, `t=s` shared memory, what `icat` uses
   on a local terminal): their source is deleted once read, so the journal would replay
   a sequence that names nothing. The `OutputReader` of a remote pane
-  (`set_inline_images`) has `kitty::Kitty` load such a transmission (`a=t`, `a=T`,
-  `a=f`) and run its in-line form (`t=d`, the control keys without `t`, `S`, `O`, the
-  data in base64); `StoreHandler::take_inline` hands that form over with the length of
-  the payload replaced. A kitty sequence ends its piece, so its range is
+  (`set_inline_images`) has `kitty::Kitty` keep the data such a transmission (`a=t`,
+  `a=T`, `a=f`) read, once decoded, and build its in-line form (`t=d`, the control keys
+  without `t`, `S`, `O`, the data in base64); `StoreHandler::take_inline` hands that form
+  over with the length of the payload replaced. A kitty sequence ends its piece, so its range is
   `received - (len + 5)..received`: the reader records an `OutputPatch` and moves its
   count to the end of the in-line sequence. The reader thread sends the patches as
   `Patch`, after the replies and before the `Trim`, whose offset counts them. Data over

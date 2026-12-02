@@ -17,6 +17,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Images anchored by placeholder cells](#images-anchored-by-placeholder-cells)
   - [Kitty animations: frames stored whole, played on the UI thread](#kitty-animations-frames-stored-whole-played-on-the-ui-thread)
   - [Kitty graphics: unnamed placements and replies](#kitty-graphics-unnamed-placements-and-replies)
+  - [Kitty graphics: one error for every unusable source](#kitty-graphics-one-error-for-every-unusable-source)
   - [Sixel: square pixels, images padded to whole cells](#sixel-square-pixels-images-padded-to-whole-cells)
 - [Command blocks](#command-blocks)
   - [One terminal per block: live grid and frozen blocks](#one-terminal-per-block-live-grid-and-frozen-blocks)
@@ -186,6 +187,27 @@ keeps them apart, and deleting one does not erase the others. Client placement i
 Replies are kept by the graphics handler and pushed to the PTY write queue after each
 parsed read, so the handler needs no access to the loop's writer and stays testable on
 a plain `Term`.
+
+### Kitty graphics: one error for every unusable source
+
+A program can name any path in `t=f`, `t=t` or `t=s`, and may run on another machine
+(SSH), so the replies must not describe the local files. Every failure of such a source
+gives the same `EBADF:Failed to read image file`, kitty's own text, as the protocol
+requires. Graphene also gives it when the content is not a valid image, which would tell
+that the file exists. The reason goes to the log, at the `debug` level so that a program
+cannot fill it by default. Data sent in line (`t=d`) keeps its detailed errors.
+
+Replies are reduced to printable ASCII where they are built, since the program in the
+foreground reads them as typed text.
+
+The resolved path is opened one directory at a time without following links, rather than
+with `O_NOFOLLOW` alone (it only covers the last name) or by reading back the path of the
+descriptor (it opens before checking, and does not cover the deletion of `t=t`).
+
+Accepted limit: a file that can be read as an image is answered `OK`, and a few bytes of
+any readable file make a raw image (`f=24`), so a program can still tell that such a file
+exists. Refusing `t=f` in remote panes would need to recognise them reliably (`tmux`,
+aliases, containers), and refusing it everywhere would break local programs.
 
 ### Sixel: square pixels, images padded to whole cells
 
