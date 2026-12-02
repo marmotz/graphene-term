@@ -1,5 +1,6 @@
 //! Checks that the workflows reference every action by commit SHA: a tag can be moved to
 //! another commit, which would then run with the permissions of the workflow.
+//! Also checks that Dependabot keeps these SHAs up to date.
 
 use std::fs;
 
@@ -111,4 +112,27 @@ fn every_workflow_pins_its_actions() {
         "actions must be pinned as `<owner>/<repo>@<full commit SHA> # vX.Y.Z`:\n{}",
         errors.join("\n")
     );
+}
+
+#[test]
+fn dependabot_updates_each_action_weekly() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/.github/dependabot.yml");
+    let config = fs::read_to_string(path).unwrap();
+    let lines: Vec<&str> = config.lines().map(str::trim).collect();
+    for expected in [
+        "version: 2",
+        "- package-ecosystem: github-actions",
+        "directory: /",
+        "interval: weekly",
+        "prefix: ci",
+    ] {
+        assert!(lines.contains(&expected), "missing `{expected}`:\n{config}");
+    }
+    // One pull request per action, on the default branch.
+    for unexpected in ["groups:", "target-branch:"] {
+        assert!(
+            !lines.iter().any(|line| line.starts_with(unexpected)),
+            "unexpected `{unexpected}`:\n{config}"
+        );
+    }
 }

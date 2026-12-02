@@ -1,0 +1,9 @@
+version: 2
+updates:
+  # Updates the commit SHA of each action and the version in its comment.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci

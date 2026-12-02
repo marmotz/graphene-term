@@ -34,6 +34,9 @@ version:
 gh api repos/actions/checkout/commits/v7.0.1 --jq .sha
 ```
 
+Dependabot (`.github/dependabot.yml`) checks the actions every week and opens one pull
+request per action to update, which changes the SHA and the version in the comment.
+
 The application is a library (`src/lib.rs`) plus a thin binary (`src/main.rs`), so the
 benchmarks can reach its internals through `graphene::bench`.
 
