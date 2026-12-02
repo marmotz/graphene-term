@@ -1136,6 +1136,23 @@ autostart = true
     }
 
     #[test]
+    fn unknown_key_of_a_nested_section_carries_an_unquoted_path() {
+        let mut reader = Reader {
+            text: "",
+            file: &file(),
+            errors: Vec::new(),
+            unknown_keys: Vec::new(),
+        };
+        reader.unknown_key(Some("a.b"), "key", false, None);
+        assert_eq!(
+            keys(&reader.errors),
+            vec![(Some("a.b.key"), ConfigErrorKind::UnknownKey)]
+        );
+        assert_eq!(reader.unknown_keys[0].section.as_deref(), Some("a.b"));
+        assert_eq!(reader.unknown_keys[0].path, "a.b.key");
+    }
+
+    #[test]
     fn keybinding_error_carries_a_quoted_key_path() {
         let (_, errors, _) = parse_keybindings("[keybindings]\n\"Ctrl+Q\" = \"not_an_action\"\n");
         assert_eq!(

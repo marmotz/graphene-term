@@ -142,11 +142,13 @@ pub(super) fn pruned_text(plan: &PrunePlan) -> anyhow::Result<String> {
         .map_err(|error| anyhow::anyhow!("invalid TOML in {}: {error}", path.display()))?;
     let mut ranges = Vec::with_capacity(unknown.len());
     for key in unknown {
+        let section = key
+            .section
+            .as_deref()
+            .and_then(|section| section_item(document.as_table(), section));
         let item = match &key.section {
             None => document.as_table().get(&key.key),
-            Some(section) => document
-                .as_table()
-                .get(section)
+            Some(_) => section
                 .and_then(toml_edit::Item::as_table_like)
                 .and_then(|table| table.get(&key.key)),
         }
@@ -158,25 +160,15 @@ pub(super) fn pruned_text(plan: &PrunePlan) -> anyhow::Result<String> {
             let section_span = span.start..item_source_end(item).unwrap_or(span.end);
             full_line_range(text, section_span)?
         } else {
-            match &key.section {
-                Some(section)
-                    if document
-                        .as_table()
-                        .get(section)
-                        .is_some_and(toml_edit::Item::is_value) =>
-                {
-                    let table = document
-                        .as_table()
-                        .get(section)
-                        .and_then(toml_edit::Item::as_table_like)
-                        .expect("inline table is table-like");
+            match section.and_then(toml_edit::Item::as_inline_table) {
+                Some(table) => {
                     let key_span = table
                         .key(&key.key)
                         .and_then(toml_edit::Key::span)
                         .ok_or_else(|| anyhow::anyhow!("cannot locate key `{}`", key.path))?;
                     inline_entry_range(text, key_span.start..span.end)?
                 }
-                _ => full_line_range(text, span)?,
+                None => full_line_range(text, span)?,
             }
         };
         ranges.push(range);
@@ -329,10 +321,8 @@ pub(super) fn active_item<'a>(
 ) -> Option<&'a toml_edit::Item> {
     match &option.section {
         None => document.as_table().get(&option.key),
-        Some(section) => document
-            .as_table()
-            .get(section)
-            .and_then(|item| item.as_table_like())
+        Some(section) => section_item(document.as_table(), section)
+            .and_then(toml_edit::Item::as_table_like)
             .and_then(|table| table.get(&option.key)),
     }
 }
@@ -572,6 +562,45 @@ mod tests {
         assert!(!updated.contains("value = 1"));
         updated.parse::<DocumentMut>().unwrap();
         remove_temporary_config(directory);
+    }
+
+    /// `text` without the key `unknown` of the nested section `keybindings.nested`: the
+    /// parser of `config.toml` does not look into `[keybindings]`, so it accepts the rest.
+    fn pruned_nested(text: &str) -> String {
+        pruned_text(&PrunePlan {
+            path: Path::new("config.toml"),
+            kind: PruneKind::Config,
+            text: text.to_owned(),
+            unknown: vec![crate::config::UnknownConfigKey {
+                section: Some("keybindings.nested".to_owned()),
+                key: "unknown".to_owned(),
+                path: "keybindings.nested.unknown".to_owned(),
+                whole_section: false,
+            }],
+        })
+        .unwrap()
+    }
+
+    #[test]
+    fn prune_removes_an_unknown_key_of_a_nested_table() {
+        assert_eq!(
+            pruned_nested(
+                "[keybindings]\nunknown = 0\n[keybindings.nested]\nunknown = 1\nknown = 2\n"
+            ),
+            "[keybindings]\nunknown = 0\n[keybindings.nested]\nknown = 2\n"
+        );
+    }
+
+    #[test]
+    fn prune_removes_an_unknown_key_of_a_nested_inline_table() {
+        assert_eq!(
+            pruned_nested("[keybindings]\nnested = { known = 2, unknown = 1 }\n"),
+            "[keybindings]\nnested = { known = 2}\n"
+        );
+        assert_eq!(
+            pruned_nested("keybindings = { nested = { unknown = 1, known = 2 } }\n"),
+            "keybindings = { nested = {known = 2 } }\n"
+        );
     }
 
     #[test]

@@ -18,6 +18,8 @@ pub(crate) struct UnknownConfigKey {
 }
 
 impl Reader<'_> {
+    /// Reports `key` of `section`, a known section name whose dots separate nested tables
+    /// (`a.b`).
     pub(super) fn unknown_key(
         &mut self,
         section: Option<&str>,
@@ -26,7 +28,11 @@ impl Reader<'_> {
         span: Option<Range<usize>>,
     ) {
         let path = section.map_or_else(|| key.to_owned(), |section| format!("{section}.{key}"));
-        let segments: Vec<&str> = section.into_iter().chain([key]).collect();
+        let segments: Vec<&str> = section
+            .into_iter()
+            .flat_map(|section| section.split('.'))
+            .chain([key])
+            .collect();
         self.unknown_keys.push(UnknownConfigKey {
             section: section.map(str::to_owned),
             key: key.to_owned(),

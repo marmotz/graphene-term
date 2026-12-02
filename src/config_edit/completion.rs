@@ -701,6 +701,55 @@ mod tests {
         assert_eq!(complete_defaults(&completed).unwrap(), None);
     }
 
+    /// The options of a table and of a table nested in it.
+    fn nested_options() -> Vec<OptionLine> {
+        [("a", "key"), ("a.b", "first"), ("a.b", "second")]
+            .map(|(section, key)| OptionLine {
+                section: Some(section.to_owned()),
+                key: key.to_owned(),
+                line: format!("{key} = 1"),
+                documentation: vec![format!("Help of {key}.")],
+            })
+            .to_vec()
+    }
+
+    #[test]
+    fn completion_adds_a_missing_nested_table_once() {
+        let original = "[a]\n## Help of key.\nkey = 3\n";
+        let completed = complete_with(original, nested_options(), &[])
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            completed,
+            format!(
+                "{original}\n# [a.b]\n## Help of first.\n# first = 1\n## Help of second.\n# second = 1\n"
+            )
+        );
+        assert_eq!(
+            complete_with(&completed, nested_options(), &[]).unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn completion_does_not_repeat_an_active_option_of_a_nested_table() {
+        for original in [
+            "[a]\nkey = 3\n[a.b]\nfirst = 2\n",
+            "[a]\nkey = 3\nb = { first = 2 }\n",
+            "[a]\nkey = 3\nb.first = 2\n",
+        ] {
+            let completed = complete_with(original, nested_options(), &[])
+                .unwrap()
+                .unwrap();
+            assert!(!completed.contains("# first"), "{completed}");
+            assert_eq!(completed.matches("# second = 1\n").count(), 1);
+            assert_eq!(
+                complete_with(&completed, nested_options(), &[]).unwrap(),
+                None
+            );
+        }
+    }
+
     #[test]
     fn keybindings_completion_adds_documentation_and_default_shortcuts() {
         let completed = complete_keybindings_defaults("").unwrap().unwrap();

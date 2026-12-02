@@ -92,11 +92,20 @@ fn commented_keys(section: Option<&str>, body: &str) -> Option<Vec<String>> {
         None => format!("{body}\n"),
     };
     let value = toml::from_str::<toml::Value>(&source).ok()?;
-    let table = match section {
-        Some(section) => value.get(section)?.as_table()?,
-        None => value.as_table()?,
-    };
+    let table = section
+        .into_iter()
+        .flat_map(|section| section.split('.'))
+        .try_fold(&value, |table, segment| table.get(segment))?
+        .as_table()?;
     Some(table.keys().cloned().collect())
+}
+
+/// The item holding `section`, whose dots separate nested tables (`a.b`): a table, an
+/// inline table, or any other value set in its place.
+fn section_item<'a>(table: &'a toml_edit::Table, section: &str) -> Option<&'a toml_edit::Item> {
+    let mut segments = section.split('.');
+    let root = table.get(segments.next()?)?;
+    segments.try_fold(root, |item, segment| item.as_table_like()?.get(segment))
 }
 
 /// Returns the body of a single- or multi-hash TOML comment.
@@ -428,6 +437,38 @@ mod tests {
             config.to_string(),
             "[font]\nfamily = \"Iosevka\"\nsize = 18.0\n\n[window]\npadding = 4\n"
         );
+    }
+
+    #[test]
+    fn set_creates_a_missing_nested_table() {
+        for (original, expected) in [
+            ("", "[a]\n\n[a.b]\nkey = 2\n"),
+            ("[a]\nother = 1\n", "[a]\nother = 1\n\n[a.b]\nkey = 2\n"),
+            (
+                "a = { b = { other = 1 } }\n",
+                "a = { b = { other = 1 , key = 2 } }\n",
+            ),
+        ] {
+            let mut config = edit(original);
+            config.set(&["a", "b", "key"], 2).unwrap();
+            let text = config.to_string();
+            assert_eq!(text, expected);
+            assert_eq!(
+                edit(&text)
+                    .value(&["a", "b", "key"])
+                    .and_then(toml_edit::Value::as_integer),
+                Some(2)
+            );
+        }
+    }
+
+    #[test]
+    fn commented_keys_reads_a_nested_section() {
+        assert_eq!(
+            commented_keys(Some("a.b"), "key = 1"),
+            Some(vec!["key".to_owned()])
+        );
+        assert_eq!(commented_keys(Some("a.b"), "Some help."), None);
     }
 
     #[test]
