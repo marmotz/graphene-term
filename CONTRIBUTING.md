@@ -58,8 +58,8 @@ language, fix a translation or mark a language as reviewed, see
   pull request against `develop`. `main` only receives releases.
 - Write commit messages in the [Conventional Commits](https://www.conventionalcommits.org)
   format: `feat: ...`, `fix: ...`, `docs: ...`, `refactor: ...`, `test: ...`. The
-  release notes are generated from these prefixes (see
-  [Releases](docs/dev/development.md#releases)).
+  release notes do not come from them, but from the changesets (see
+  [Changesets](docs/dev/development.md#changesets)).
 - Keep a pull request to one subject, and describe what it changes and how you tested
   it.
 

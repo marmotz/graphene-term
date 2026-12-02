@@ -4,13 +4,13 @@
 
 ## Changesets for release tracking  ·  [overview](features/changesets/overview.md)
 
-_tâches créées, voir [technical.md](features/changesets/technical.md)_ — 2/4 tasks done
+_tâches créées, voir [technical.md](features/changesets/technical.md)_ — 3/4 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
 | [x]  | [#314](https://github.com/marmotz/graphene-term/issues/314) | feat(release): add the changeset script with the add and check commands | — |
 | [x]  | [#315](https://github.com/marmotz/graphene-term/issues/315) | feat(release): prepare the version and the changelog from the changesets | #314 |
-| [ ]  | [#316](https://github.com/marmotz/graphene-term/issues/316) | ci(release): publish the release notes from the changelog | #315 |
+| [x]  | [#316](https://github.com/marmotz/graphene-term/issues/316) | ci(release): publish the release notes from the changelog | #315 |
 | [ ]  | [#317](https://github.com/marmotz/graphene-term/issues/317) | ci: require a changeset in pull requests | #316 |
 
 ## ime-input
