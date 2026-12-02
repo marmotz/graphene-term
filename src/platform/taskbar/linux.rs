@@ -18,7 +18,7 @@ use zbus::Variant;
 
 use super::xapp::XAppHints;
 use super::{Shown, Taskbar};
-use crate::progress::ProgressState;
+use crate::terminal::progress::ProgressState;
 
 /// Interface of the launcher entry signals.
 pub(crate) const LAUNCHER_ENTRY: &str = "com.canonical.Unity.LauncherEntry";

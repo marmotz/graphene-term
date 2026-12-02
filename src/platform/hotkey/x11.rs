@@ -180,8 +180,8 @@ fn listen(connection: &RustConnection, on_press: &(dyn Fn() + Send + Sync)) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hotkey::{x11_key, x11_modifiers};
-    use crate::keybindings::Shortcut;
+    use crate::input::keybindings::Shortcut;
+    use crate::platform::hotkey::{x11_key, x11_modifiers};
 
     /// A combination no desktop binds, so that the test grab disturbs nothing.
     const UNUSED: &str = "Ctrl+Shift+Alt+Super+F24";

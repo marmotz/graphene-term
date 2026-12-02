@@ -8,8 +8,8 @@ use semver::Version;
 
 use crate::config::{ConfigError, NotPrivateDir};
 use crate::i18n::{self, Lang, Msg, UiText};
-use crate::layout::{CellSize, Rect};
 use crate::renderer;
+use crate::terminal::layout::{CellSize, Rect};
 use crate::update::{self, Release};
 
 /// Label of the action closing the update banner for the session.

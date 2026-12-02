@@ -2,6 +2,13 @@
 //! multiplexing server ([`Host::Remote`]), so the programs outlive the window; or, when
 //! the server cannot be reached, in this process ([`Host::Local`]).
 
+pub mod layout;
+pub mod links;
+pub mod pane;
+pub mod process;
+pub mod progress;
+pub mod pty;
+
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::ffi::CStr;
@@ -19,14 +26,13 @@ use alacritty_terminal::term::{Config, Term};
 use alacritty_terminal::tty;
 use winit::event_loop::EventLoopProxy;
 
-use crate::graphics::ImageStore;
-use crate::keyboard_protocol::ModifyOtherKeys;
+use crate::input::keyboard_protocol::ModifyOtherKeys;
 use crate::mux::client::{self, Connection, DirCache, Launcher, PaneOutput, ReplayGate};
 use crate::mux::protocol::{DetachedWindow, ServerPaneId, WindowId};
-use crate::process;
-use crate::pty::{self, Msg, OutputReader, PtyLoop};
-use crate::shell_integration;
+use crate::renderer::graphics::ImageStore;
+use crate::terminal::pty::{Msg, OutputReader, PtyLoop};
 use crate::timeline::Timeline;
+use crate::timeline::shell_integration;
 
 /// Identifies a pane, and so the terminal running in it, for the whole session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -43,7 +49,7 @@ pub enum UserEvent {
     /// `config.toml` or a theme file changed on disk.
     ConfigChanged,
     /// The system light/dark appearance, at startup and on each change.
-    Appearance(crate::appearance::Appearance),
+    Appearance(crate::theme::appearance::Appearance),
     /// The user clicked the desktop notification of a pane.
     #[cfg_attr(
         not(any(target_os = "linux", target_os = "macos")),
@@ -855,14 +861,17 @@ mod tests {
         assert!(host.is_local());
         // Closing such a window has nothing to tell a server.
         host.close_window();
-        let shown = crate::banner::Shown::pick(
+        let shown = crate::renderer::banner::Shown::pick(
             None,
             host.is_local(),
             None,
-            &crate::banner::UpdateBanner::default(),
+            &crate::renderer::banner::UpdateBanner::default(),
             crate::i18n::Lang::EnUs,
         );
-        assert!(matches!(shown, Some(crate::banner::Shown::Local(_))));
+        assert!(matches!(
+            shown,
+            Some(crate::renderer::banner::Shown::Local(_))
+        ));
     }
 
     fn user(shell: &str) -> ShellUser {

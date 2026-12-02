@@ -7,8 +7,8 @@ use super::command_palette::{MARGIN, MAX_WIDTH, PADDING, ROW_PADDING, TEXT_PADDI
 use super::tab_bar::UiMetrics;
 use super::text_field::TextField;
 use crate::i18n::{self, Lang, Msg, UiText};
-use crate::layout::Rect;
 use crate::terminal::PaneId;
+use crate::terminal::layout::Rect;
 
 /// What a key asks of the open rename box.
 #[derive(Debug, Clone, PartialEq, Eq)]

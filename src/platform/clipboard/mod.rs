@@ -4,7 +4,7 @@
 
 use anyhow::Result;
 
-use crate::graphics::{Pixels, SourceRect};
+use crate::renderer::graphics::{Pixels, SourceRect};
 
 /// MIME type of the image offer.
 #[cfg(target_os = "linux")]

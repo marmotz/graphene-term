@@ -10,9 +10,9 @@ use alacritty_terminal::index::{Column, Line, Point, Side};
 use alacritty_terminal::selection::{Selection, SelectionType};
 use alacritty_terminal::term::Term;
 
-use crate::selection::{self, clean_copied_text};
+use crate::search::selection::{self, clean_copied_text};
+use crate::timeline::view::{self, RowSource};
 use crate::timeline::{BlockId, Phase, Timeline};
-use crate::view::{self, RowSource};
 
 /// One end of a selection: a cell side in a view source. A summary row stands for the
 /// whole hidden output of its block.

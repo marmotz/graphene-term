@@ -7,6 +7,10 @@
 //! Matches are kept oldest first; they are numbered from the bottom, 1 being the most
 //! recent.
 
+pub mod pane_search;
+pub mod selection;
+pub mod timeline_selection;
+
 use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::ops::RangeInclusive;
@@ -17,8 +21,8 @@ use alacritty_terminal::term::Term;
 use alacritty_terminal::term::cell::Flags;
 use alacritty_terminal::term::search::{RegexIter, RegexSearch};
 
+use crate::timeline::view::RowSource;
 use crate::timeline::{BlockId, Phase, Status, Timeline, content_rows};
-use crate::view::RowSource;
 
 /// Most matches collected: past it the collection stops, keeping the most recent ones.
 pub const CAP: usize = 10_000;

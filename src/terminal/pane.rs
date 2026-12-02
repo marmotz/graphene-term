@@ -19,29 +19,29 @@ use winit::dpi::PhysicalPosition;
 use winit::event::MouseScrollDelta;
 use winit::keyboard::{ModifiersState, PhysicalKey};
 
-use crate::block_actions::{self, Direction, Part};
-use crate::chrome::command_palette::PaneContext;
-use crate::clipboard::{self, Content};
 use crate::config::{MAX_FONT_SIZE, MIN_FONT_SIZE};
-use crate::fold_animation::FoldAnimations;
-use crate::frame;
-use crate::graphics;
 use crate::i18n::{self, Lang, Msg};
 use crate::input;
-use crate::input_editor::{self, EditorCommand};
-use crate::keyboard_protocol::{KeyInput, SentKeys};
-use crate::layout::{GridLayout, Hit};
-use crate::links::{self, Link};
-use crate::mouse;
-use crate::notifications::limit::Outbox;
-use crate::pane_search::{self, SearchState};
-use crate::progress::{self, Progress};
+use crate::input::input_editor::{self, EditorCommand};
+use crate::input::keyboard_protocol::{KeyInput, SentKeys};
+use crate::input::mouse;
+use crate::platform::clipboard::{self, Content};
+use crate::platform::notifications::limit::Outbox;
+use crate::renderer::chrome::command_palette::PaneContext;
+use crate::renderer::frame;
+use crate::renderer::graphics;
 use crate::search;
-use crate::selection::{self, ClickTracker, SelectionSnapshot};
+use crate::search::pane_search::{self, SearchState};
+use crate::search::selection::{self, ClickTracker, SelectionSnapshot};
+use crate::search::timeline_selection::{self, End, TimelineSelection};
+use crate::terminal::layout::{GridLayout, Hit};
+use crate::terminal::links::{self, Link};
+use crate::terminal::progress::{self, Progress};
 use crate::terminal::{EventProxy, PaneId, Terminal};
+use crate::timeline::block_actions::{self, Direction, Part};
+use crate::timeline::fold_animation::FoldAnimations;
+use crate::timeline::view::{self, Anchor, RowSource, ScrollTarget, ViewRow};
 use crate::timeline::{BlockId, Timeline};
-use crate::timeline_selection::{self, End, TimelineSelection};
-use crate::view::{self, Anchor, RowSource, ScrollTarget, ViewRow};
 use crate::workspace::{FontOffsetSource, ProgressSource, TitleSource};
 
 /// How often a pane without OSC title has its fallback title (its directory) read
@@ -222,12 +222,12 @@ impl Pane {
         self.request_redraw();
     }
 
-    /// Resets the unseen notices (see [`crate::notifications::clear`]): the command
+    /// Resets the unseen notices (see [`crate::platform::notifications::clear`]): the command
     /// closing the pane's notification, `None` when nothing was unseen. The notification
     /// still waiting is dropped, so none shows after it.
-    pub fn clear_unseen(&mut self) -> Option<crate::notifications::backend::Command> {
+    pub fn clear_unseen(&mut self) -> Option<crate::platform::notifications::backend::Command> {
         self.outbox.clear();
-        let command = crate::notifications::clear(&mut self.unseen, self.id);
+        let command = crate::platform::notifications::clear(&mut self.unseen, self.id);
         if command.is_some() {
             self.request_redraw();
         }
@@ -1134,7 +1134,7 @@ pub fn write_exit<L: EventListener>(term: &mut Term<L>, text: &str) {
     bytes.extend_from_slice(b"\x1b[7m");
     bytes.extend_from_slice(text.as_bytes());
     bytes.extend_from_slice(b"\x1b[0m\x1b[?25l");
-    crate::pty::feed(&mut Processor::new(), term, &bytes);
+    crate::terminal::pty::feed(&mut Processor::new(), term, &bytes);
 }
 
 pub fn lock(timeline: &Mutex<Timeline>) -> MutexGuard<'_, Timeline> {
@@ -1163,11 +1163,11 @@ pub fn shown_rows(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::layout::{CellSize, Rect};
+    use crate::search::timeline_selection::{End, TimelineSelection};
+    use crate::terminal::layout::{CellSize, Rect};
     use crate::timeline::BlockId;
     use crate::timeline::testing::Session as TimelineSession;
-    use crate::timeline_selection::{End, TimelineSelection};
-    use crate::view::RowSource;
+    use crate::timeline::view::RowSource;
     use alacritty_terminal::index::{Line, Side};
     use alacritty_terminal::selection::SelectionType;
 
@@ -1372,7 +1372,7 @@ mod tests {
         use alacritty_terminal::term::cell::Flags;
         let mut term = exit_term();
         // Output left mid-line, in bold red.
-        crate::pty::feed(&mut Processor::new(), &mut term, b"\x1b[1;31mtotal 0");
+        crate::terminal::pty::feed(&mut Processor::new(), &mut term, b"\x1b[1;31mtotal 0");
         write_exit(&mut term, "Done");
         assert_eq!(line_text(&term, 0), "total 0");
         assert_eq!(line_text(&term, 1), "Done");
@@ -1394,7 +1394,7 @@ mod tests {
     #[test]
     fn exit_message_stays_on_the_cursor_line_at_column_zero() {
         let mut term = exit_term();
-        crate::pty::feed(&mut Processor::new(), &mut term, b"done\r\n");
+        crate::terminal::pty::feed(&mut Processor::new(), &mut term, b"done\r\n");
         write_exit(&mut term, "Ended");
         assert_eq!(line_text(&term, 0), "done");
         assert_eq!(line_text(&term, 1), "Ended");

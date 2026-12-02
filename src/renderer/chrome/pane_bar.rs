@@ -8,10 +8,10 @@
 
 use super::badge::Pill;
 use super::tab_bar::UiMetrics;
-use crate::layout::Rect;
-use crate::mouse::Button;
-use crate::progress::{self, ProgressBar, ProgressColors, ProgressView};
+use crate::input::mouse::Button;
 use crate::terminal::PaneId;
+use crate::terminal::layout::Rect;
+use crate::terminal::progress::{self, ProgressBar, ProgressColors, ProgressView};
 
 /// Height of a pane bar, in pixels: a line of interface text and its padding.
 pub fn height(metrics: UiMetrics) -> f32 {
@@ -181,7 +181,7 @@ pub enum PaneBarAction {
 }
 
 /// What a press of `button` on `hit` does, the press being click `clicks` of its series
-/// on the bar (see [`crate::selection::ClickTracker`]): a double click on the title
+/// on the bar (see [`crate::search::selection::ClickTracker`]): a double click on the title
 /// toggles the zoom. With `ctrl`, a press on the title toggles the broadcast instead.
 pub fn press_action(
     button: Button,

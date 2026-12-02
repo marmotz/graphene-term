@@ -7,13 +7,15 @@ use alacritty_terminal::vte::ansi::{CursorShape, Rgb};
 use super::glyphs::{GlyphKey, GridSize};
 use super::progress_bar::progress_rects;
 use super::rects::RectInstance;
-use crate::fold_animation;
-use crate::frame::{self, CARD_ALPHA, CARD_SELECTED_ALPHA, Card, Frame, FrameImage, ScrollBar};
-use crate::graphics::{ImageCell, Pixels};
 use crate::i18n::{self, Msg};
-use crate::layout::{GridLayout, Rect};
-use crate::progress;
+use crate::renderer::frame::{
+    self, CARD_ALPHA, CARD_SELECTED_ALPHA, Card, Frame, FrameImage, ScrollBar,
+};
+use crate::renderer::graphics::{ImageCell, Pixels};
+use crate::terminal::layout::{GridLayout, Rect};
+use crate::terminal::progress;
 use crate::timeline::Status;
+use crate::timeline::fold_animation;
 
 /// A glyph to draw: the character of one cell (or of the banner), anchored at the
 /// top-left corner of its cell. Spaces never produce one.
@@ -625,13 +627,15 @@ pub fn build(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::banner::{Banner, BannerLayout};
-    use crate::frame::{
+    use crate::renderer::banner::{Banner, BannerLayout};
+    use crate::renderer::frame::{
         BlockColors, Card, Fold, FrameBanner, FrameCell, FrameCursor, RowDecoration, ScrollBar,
     };
-    use crate::layout::CellSize;
-    use crate::progress::{PROGRESS_TRACK_OPACITY, ProgressColors, ProgressState, ProgressView};
     use crate::renderer::rects::Shape;
+    use crate::terminal::layout::CellSize;
+    use crate::terminal::progress::{
+        PROGRESS_TRACK_OPACITY, ProgressColors, ProgressState, ProgressView,
+    };
     use crate::timeline::Status;
 
     const BG: Rgb = Rgb { r: 0, g: 0, b: 0 };
@@ -780,7 +784,7 @@ mod tests {
             placement: 1,
             cols: 2,
             rows: 2,
-            source: crate::graphics::SourceRect {
+            source: crate::renderer::graphics::SourceRect {
                 x: 0,
                 y: 0,
                 width: 4,

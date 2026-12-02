@@ -9,8 +9,8 @@
 //! text.
 
 use super::badge::Pill;
-use crate::layout::Rect;
-use crate::progress::{self, ProgressBar, ProgressColors, ProgressView};
+use crate::terminal::layout::Rect;
+use crate::terminal::progress::{self, ProgressBar, ProgressColors, ProgressView};
 use crate::workspace::TabBarPosition;
 
 /// Widest a tab gets, in logical pixels: also the width of a side bar.
@@ -44,7 +44,7 @@ impl UiMetrics {
 }
 
 /// Whether a left click on a tab, `clicks` being its rank in its series (see
-/// [`crate::selection::ClickTracker`]), opens the tab's rename box rather than grabbing
+/// [`crate::search::selection::ClickTracker`]), opens the tab's rename box rather than grabbing
 /// the tab: the second click of a double click.
 pub fn opens_rename(clicks: u8) -> bool {
     clicks == 2
@@ -380,7 +380,7 @@ impl TabBarLayout {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::selection::ClickTracker;
+    use crate::search::selection::ClickTracker;
     use std::time::{Duration, Instant};
 
     #[test]
@@ -443,7 +443,7 @@ mod tests {
 
     fn view(value: u8) -> ProgressView {
         ProgressView {
-            state: crate::progress::ProgressState::Normal,
+            state: crate::terminal::progress::ProgressState::Normal,
             value,
             offset: 0.0,
         }

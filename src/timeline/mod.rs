@@ -2,11 +2,17 @@
 //! and the current block, whose content lives in the session's grid.
 //!
 //! The shell hooks send `start` when a command starts and `end` when it ends
-//! ([`crate::signals`]). On `start`, the live grid (prompt and typed command) is
+//! ([`crate::timeline::signals`]). On `start`, the live grid (prompt and typed command) is
 //! detached into the current block's header; on `end`, the live grid (the command's
 //! output) is detached into its output and the block joins the finished ones. Each
 //! detach hands the session a fresh grid, so a command can only ever redraw its own
 //! block. Without signals nothing is detached: the current block keeps growing.
+
+pub mod block_actions;
+pub mod fold_animation;
+pub mod shell_integration;
+pub mod signals;
+pub mod view;
 
 use std::collections::VecDeque;
 use std::mem;
@@ -19,8 +25,8 @@ use alacritty_terminal::term::cell::Cell;
 use alacritty_terminal::term::{Config, Term, TermMode};
 use alacritty_terminal::vte::ansi::Color;
 
-use crate::progress::Progress;
-use crate::signals::{Chunk, Notice, Signal};
+use crate::terminal::progress::Progress;
+use crate::timeline::signals::{Chunk, Notice, Signal};
 
 /// Identifier of a command block, increasing with time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -192,7 +198,7 @@ pub struct Timeline {
     /// the offset of its end.
     pending: Vec<(Signal, u64)>,
     /// Absolute offset in the pane's output of the end of the bytes being applied: the
-    /// end of a signal they hold (see [`crate::pty::OutputReader`]).
+    /// end of a signal they hold (see [`crate::terminal::pty::OutputReader`]).
     offset: u64,
     /// The offset of the oldest block kept, once blocks were evicted and until it is
     /// taken (see [`Timeline::take_trim`]).
@@ -701,7 +707,7 @@ pub(crate) mod testing {
     use alacritty_terminal::term::test::TermSize;
     use alacritty_terminal::vte::ansi::{Processor, StdSyncHandler};
 
-    use crate::signals::Scanner;
+    use crate::timeline::signals::Scanner;
 
     pub const TOKEN: &str = "0123456789abcdef0123456789abcdef";
     pub const COLUMNS: usize = 20;
@@ -815,7 +821,7 @@ pub(crate) mod testing {
 mod tests {
     use super::testing::*;
     use super::*;
-    use crate::progress::ProgressState;
+    use crate::terminal::progress::ProgressState;
     use alacritty_terminal::vte::ansi::NamedColor;
 
     #[test]

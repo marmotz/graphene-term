@@ -5,7 +5,7 @@ use alacritty_terminal::index::{Line, Side};
 use alacritty_terminal::term::{MIN_COLUMNS, MIN_SCREEN_LINES};
 
 use crate::timeline::BlockId;
-use crate::view::{RowSource, ViewRow};
+use crate::timeline::view::{RowSource, ViewRow};
 
 /// Size of a single character cell, in physical pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -342,7 +342,7 @@ impl GridLayout {
 mod tests {
     use super::*;
     use crate::timeline::BlockId;
-    use crate::view::RowSource;
+    use crate::timeline::view::RowSource;
     use alacritty_terminal::index::Line;
 
     const CELL: CellSize = CellSize {

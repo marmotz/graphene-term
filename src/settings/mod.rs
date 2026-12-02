@@ -18,14 +18,15 @@ use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 use winit::window::Window;
 
-use crate::appearance::Appearance;
+use crate::config::edit::ConfigEdit;
 use crate::config::{self, Config, ConfigError};
-use crate::config_edit::{self, ConfigEdit};
 use crate::i18n::Lang;
-use crate::layout::Rect;
-use crate::palette::Palette;
+use crate::platform::opener;
 use crate::renderer::Gpu;
-use crate::{opener, theme, theme_edit};
+use crate::terminal::layout::Rect;
+use crate::theme;
+use crate::theme::appearance::Appearance;
+use crate::theme::palette::Palette;
 
 pub use model::LoadErrors;
 use model::{Change, SettingsModel, ThemeOp};
@@ -435,14 +436,14 @@ fn write_changes(dir: &Path, changes: &[Change]) -> Result<(), ConfigError> {
     if !others.is_empty() {
         write_file(
             &dir.join(config::CONFIG_FILE),
-            config_edit::default_file_text,
+            config::edit::default_file_text,
             &others,
         )?;
     }
     if !shortcuts.is_empty() {
         write_file(
             &dir.join(config::KEYBINDINGS_FILE),
-            config_edit::default_keybindings_text,
+            config::edit::default_keybindings_text,
             &shortcuts,
         )?;
     }
@@ -490,10 +491,10 @@ fn write_edits(
 /// Applies `op` to the user theme `name` of `dir`.
 fn write_theme_op(dir: &Path, name: &str, op: &ThemeOp) -> Result<(), ConfigError> {
     match op {
-        ThemeOp::SetColor(key, color) => theme_edit::set_color(dir, name, *key, *color),
-        ThemeOp::Duplicate(to) => theme_edit::duplicate(dir, name, to),
-        ThemeOp::Rename(to) => theme_edit::rename(dir, name, to),
-        ThemeOp::Delete => theme_edit::delete(dir, name),
+        ThemeOp::SetColor(key, color) => theme::edit::set_color(dir, name, *key, *color),
+        ThemeOp::Duplicate(to) => theme::edit::duplicate(dir, name, to),
+        ThemeOp::Rename(to) => theme::edit::rename(dir, name, to),
+        ThemeOp::Delete => theme::edit::delete(dir, name),
     }
 }
 
@@ -509,7 +510,7 @@ fn write_file(
     default_text: fn() -> String,
     changes: &[&Change],
 ) -> Result<(), ConfigError> {
-    config_edit::write(file, default_text, |edit: &mut ConfigEdit| {
+    config::edit::write(file, default_text, |edit: &mut ConfigEdit| {
         for change in changes {
             match change {
                 Change::Set(path, value) => {
@@ -640,7 +641,7 @@ mod tests {
             &config,
             &model::LoadErrors::default(),
             None,
-            crate::appearance::Appearance::Dark,
+            crate::theme::appearance::Appearance::Dark,
         );
         write_changes(&dir, &model.unlock_hidden_theme()).unwrap();
         let text = std::fs::read_to_string(&file).unwrap();
@@ -799,7 +800,7 @@ mod tests {
         )
         .unwrap();
         let text = std::fs::read_to_string(dir.join(config::KEYBINDINGS_FILE)).unwrap();
-        let template = config_edit::default_keybindings_text();
+        let template = config::edit::default_keybindings_text();
         let header = template.split("\n[keybindings]\n").next().unwrap();
         assert!(text.starts_with(header), "{text}");
         assert!(text.contains("\n# \"Ctrl+Shift+C\" = \"copy\"\n"), "{text}");

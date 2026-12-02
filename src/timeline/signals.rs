@@ -24,7 +24,7 @@
 //! sequence split across reads is still found) and never consumes bytes: every byte, signals included, comes back as
 //! [`Chunk::Bytes`] so the `vte` parser still sees the whole stream.
 
-use crate::progress::{ProgressReport, parse_progress};
+use crate::terminal::progress::{ProgressReport, parse_progress};
 
 /// The private OSC number used for block signals. Checked unused in xterm's ctlseqs,
 /// kitty, iTerm2, WezTerm and foot.
@@ -498,7 +498,7 @@ fn decode_base64(input: &[u8]) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::progress::ProgressState;
+    use crate::terminal::progress::ProgressState;
 
     const TOKEN: &str = "0123456789abcdef0123456789abcdef";
 

@@ -1,5 +1,5 @@
 //! Shell integration: makes zsh, bash and fish tell Graphene when a command starts and
-//! ends (the block signals of [`crate::signals`]) without touching the user's dotfiles.
+//! ends (the block signals of [`crate::timeline::signals`]) without touching the user's dotfiles.
 //!
 //! The scripts of `shell-integration/` are embedded in the binary, written at startup
 //! to a private runtime folder, and injected into the spawned shell through its startup
@@ -35,15 +35,15 @@ const BASH_SCRIPT: &str = "bash/graphene.bash";
 const SCRIPTS: [(&str, &str); 3] = [
     (
         "zsh/.zshenv",
-        include_str!("../shell-integration/zsh/.zshenv"),
+        include_str!("../../shell-integration/zsh/.zshenv"),
     ),
     (
         BASH_SCRIPT,
-        include_str!("../shell-integration/bash/graphene.bash"),
+        include_str!("../../shell-integration/bash/graphene.bash"),
     ),
     (
         "fish/vendor_conf.d/graphene.fish",
-        include_str!("../shell-integration/fish/vendor_conf.d/graphene.fish"),
+        include_str!("../../shell-integration/fish/vendor_conf.d/graphene.fish"),
     ),
 ];
 
@@ -384,7 +384,7 @@ mod tests {
     #[test]
     fn scripts_bind_every_editor_sequence() {
         for (relative, content) in SCRIPTS {
-            for (sequence, bytes) in crate::input_editor::SEQUENCES {
+            for (sequence, bytes) in crate::input::input_editor::SEQUENCES {
                 let code = std::str::from_utf8(&bytes[2..]).unwrap();
                 assert!(content.contains(code), "{relative}: {sequence:?} ({code})");
             }
@@ -395,7 +395,7 @@ mod tests {
     /// is not installed.
     mod shells {
         use super::*;
-        use crate::signals::{Chunk, Scanner, Signal};
+        use crate::timeline::signals::{Chunk, Scanner, Signal};
         use alacritty_terminal::event::WindowSize;
         use alacritty_terminal::event::{Event, EventListener};
         use alacritty_terminal::term::test::TermSize;
@@ -1013,7 +1013,7 @@ mod tests {
             Suggestion,
         }
 
-        use crate::input_editor::Sequence;
+        use crate::input::input_editor::Sequence;
         use Input::{Repeat, Seq, Suggestion, Text};
         use Sequence::*;
 

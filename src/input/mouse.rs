@@ -6,9 +6,9 @@ use alacritty_terminal::term::TermMode;
 use winit::keyboard::ModifiersState;
 use winit::window::CursorIcon;
 
-use crate::layout::Hit;
+use crate::terminal::layout::Hit;
 use crate::timeline::BlockId;
-use crate::view::{RowSource, ScrollTarget};
+use crate::timeline::view::{RowSource, ScrollTarget};
 use crate::workspace::tree::Axis;
 
 /// Highest 1-based coordinate the X10 encoding can carry (`32 + 223 = 255`).

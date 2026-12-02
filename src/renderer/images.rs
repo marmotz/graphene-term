@@ -13,7 +13,7 @@ use bytemuck::{Pod, Zeroable};
 use super::pipeline::{InstanceBuffer, ScreenUniform, instanced_pipeline, uniform_entry};
 
 use super::scene::ImageQuad;
-use crate::graphics::Pixels;
+use crate::renderer::graphics::Pixels;
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]

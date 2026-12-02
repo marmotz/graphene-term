@@ -13,8 +13,8 @@ pub mod tab_bar;
 pub mod text_field;
 pub mod tooltip;
 
-use crate::layout::Rect;
 use crate::terminal::PaneId;
+use crate::terminal::layout::Rect;
 use tab_bar::{TabBarHit, TabBarLayout, UiMetrics};
 
 /// A button of the chrome drawn hovered under the mouse: the settings tab, the close

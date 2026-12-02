@@ -9,7 +9,7 @@ use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
 
 use super::Shown;
-use crate::progress::ProgressState;
+use crate::terminal::progress::ProgressState;
 
 /// Progress hint, a CARDINAL from 0 to 100; 0 removes the progress.
 const PROGRESS: &[u8] = b"_NET_WM_XAPP_PROGRESS";

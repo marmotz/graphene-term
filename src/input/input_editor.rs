@@ -14,10 +14,10 @@ use alacritty_terminal::term::cell::{Cell, Flags};
 use alacritty_terminal::term::{Term, TermMode};
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 
-use crate::selection;
+use crate::search::selection;
+use crate::search::timeline_selection::{End, TimelineSelection};
+use crate::timeline::view::RowSource;
 use crate::timeline::{Phase, Timeline};
-use crate::timeline_selection::{End, TimelineSelection};
-use crate::view::RowSource;
 
 /// Whether the rich input editor is active: the shell's line editor reads a command
 /// line with Graphene's key bindings (`prompt` signalled, no command running), the
@@ -791,8 +791,8 @@ mod tests {
             Some(EditorCommand::SelectAll)
         );
         assert_eq!(
-            crate::keyboard_protocol::encode(
-                &crate::keyboard_protocol::KeyInput::new(key, Some("a"), CTRL),
+            crate::input::keyboard_protocol::encode(
+                &crate::input::keyboard_protocol::KeyInput::new(key, Some("a"), CTRL),
                 TermMode::empty(),
                 0
             )
@@ -917,7 +917,7 @@ mod tests {
 
     /// Text of the selection over the session's grids.
     fn selected(session: &crate::timeline::testing::Session) -> Option<String> {
-        crate::timeline_selection::text(&session.term, &session.timeline)
+        crate::search::timeline_selection::text(&session.term, &session.timeline)
     }
 
     /// Applies an extension the way the app does once the cursor moved.
@@ -930,7 +930,11 @@ mod tests {
             return false;
         };
         selection.update(cursor_end(cursor), &session.term);
-        crate::timeline_selection::apply(Some(selection), &mut session.term, &mut session.timeline);
+        crate::search::timeline_selection::apply(
+            Some(selection),
+            &mut session.term,
+            &mut session.timeline,
+        );
         true
     }
 
@@ -1034,7 +1038,7 @@ mod tests {
     fn select_all_is_anchored_at_the_prompt_start() {
         let mut session = editing("echo a\x1b[3D");
         let mut selection = select_all(&session.timeline, &session.term);
-        crate::timeline_selection::apply(
+        crate::search::timeline_selection::apply(
             Some(&selection),
             &mut session.term,
             &mut session.timeline,
@@ -1051,7 +1055,7 @@ mod tests {
     fn select_all_with_the_cursor_at_the_end_is_complete_at_once() {
         let mut session = editing("pwd");
         let selection = select_all(&session.timeline, &session.term);
-        crate::timeline_selection::apply(
+        crate::search::timeline_selection::apply(
             Some(&selection),
             &mut session.term,
             &mut session.timeline,
@@ -1066,7 +1070,8 @@ mod tests {
         let pending = PendingExtend::at(&session.term);
         session.feed("\x08\x08");
         assert!(finish(&mut session, pending, &mut selection));
-        let mut snapshot = crate::selection::SelectionSnapshot::capture(&session.term).unwrap();
+        let mut snapshot =
+            crate::search::selection::SelectionSnapshot::capture(&session.term).unwrap();
         // The shell redraws the line unchanged: the selection survives.
         session.feed("\r\x1b[K$ echo hello\x1b[2D");
         assert!(snapshot.validate(&mut session.term));
@@ -1092,7 +1097,7 @@ mod tests {
     ) -> TimelineSelection {
         let mut selection = TimelineSelection::new(ty, from, &session.timeline, &session.term);
         selection.update(to, &session.term);
-        crate::timeline_selection::apply(
+        crate::search::timeline_selection::apply(
             Some(&selection),
             &mut session.term,
             &mut session.timeline,

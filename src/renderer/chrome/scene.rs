@@ -15,13 +15,13 @@ use super::tab_bar::TabBarLayout;
 use super::tooltip::TooltipLayout;
 use crate::easter_eggs::art::ArtLayout;
 use crate::i18n::UiText;
-use crate::layout::Rect;
-use crate::palette::UiColors;
-use crate::progress::{ProgressBar, ProgressColors};
 use crate::renderer::progress_bar::progress_rects;
 use crate::renderer::scene::gpu_color;
 use crate::renderer::{RectInstance, UiFont, UiLayer, UiTextItem};
 use crate::terminal::PaneId;
+use crate::terminal::layout::Rect;
+use crate::terminal::progress::{ProgressBar, ProgressColors};
+use crate::theme::palette::UiColors;
 use crate::workspace::tree::Layout;
 use alacritty_terminal::vte::ansi::Rgb;
 
@@ -810,8 +810,8 @@ mod tests {
     use alacritty_terminal::vte::ansi::Rgb;
 
     use super::*;
-    use crate::chrome::tab_bar::UiMetrics;
-    use crate::progress::{ProgressState, ProgressView};
+    use crate::renderer::chrome::tab_bar::UiMetrics;
+    use crate::terminal::progress::{ProgressState, ProgressView};
     use crate::workspace::TabBarPosition;
     use crate::workspace::tree::{Axis, Branch, Divider};
 
@@ -1329,7 +1329,7 @@ mod tests {
         assert_eq!(track.size, [band.width, band.height]);
         assert_eq!(
             track.color,
-            [r, g, b, crate::progress::PROGRESS_TRACK_OPACITY]
+            [r, g, b, crate::terminal::progress::PROGRESS_TRACK_OPACITY]
         );
         assert_eq!(progress_fill(&ui, band), gpu_color(WARM, false));
         let bars = ui
@@ -1591,8 +1591,8 @@ mod tests {
 
     #[test]
     fn dialog_is_drawn_in_the_overlay() {
-        use crate::chrome::dialog::{ConfirmClose, Target};
         use crate::i18n::Lang;
+        use crate::renderer::chrome::dialog::{ConfirmClose, Target};
         let colors = UiColors {
             palette_background: DIALOG_BACKGROUND,
             palette_text: DIALOG_TEXT,
@@ -1666,8 +1666,8 @@ mod tests {
 
     #[test]
     fn the_keep_dialog_draws_its_box_to_check_then_three_buttons() {
-        use crate::chrome::dialog::{ConfirmClose, Target};
         use crate::i18n::Lang;
+        use crate::renderer::chrome::dialog::{ConfirmClose, Target};
         let colors = UiColors {
             palette_background: DIALOG_BACKGROUND,
             palette_text: DIALOG_TEXT,
@@ -1745,8 +1745,8 @@ mod tests {
 
     #[test]
     fn rename_box_is_drawn_in_the_overlay() {
-        use crate::chrome::rename_tab::{RenameTab, RenameTabLayout};
         use crate::i18n::Lang;
+        use crate::renderer::chrome::rename_tab::{RenameTab, RenameTabLayout};
         const SELECTION: Rgb = Rgb { r: 70, g: 0, b: 0 };
         let colors = UiColors {
             palette_background: DIALOG_BACKGROUND,
@@ -1795,9 +1795,11 @@ mod tests {
 
     #[test]
     fn palette_is_drawn_in_the_overlay() {
-        use crate::chrome::command_palette::{Command, CommandPalette, Entry, PaletteLayout};
         use crate::i18n::Lang;
         use crate::input::Action;
+        use crate::renderer::chrome::command_palette::{
+            Command, CommandPalette, Entry, PaletteLayout,
+        };
         use winit::keyboard::Key;
         const SELECTED_ROW: Rgb = Rgb { r: 50, g: 0, b: 0 };
         let colors = UiColors {
@@ -1885,8 +1887,8 @@ mod tests {
 
     #[test]
     fn empty_palette_query_shows_its_hint_dimmed() {
-        use crate::chrome::command_palette::{CommandPalette, PaletteLayout};
         use crate::i18n::Lang;
+        use crate::renderer::chrome::command_palette::{CommandPalette, PaletteLayout};
         let palette = CommandPalette::new(Lang::EnUs, Vec::new(), Vec::new());
         let layout = PaletteLayout::new(
             &palette,
@@ -1917,8 +1919,8 @@ mod tests {
 
     #[test]
     fn palette_composition_is_underlined_after_the_query() {
-        use crate::chrome::command_palette::{CommandPalette, PaletteLayout};
         use crate::i18n::Lang;
+        use crate::renderer::chrome::command_palette::{CommandPalette, PaletteLayout};
         let mut palette = CommandPalette::new(Lang::EnUs, Vec::new(), Vec::new());
         palette.insert("ab");
         let layout = PaletteLayout::new(
@@ -1963,10 +1965,10 @@ mod tests {
 
     #[test]
     fn context_menu_uses_chrome_colors_and_palette_font() {
-        use crate::chrome::context_menu::{
+        use crate::input::Action;
+        use crate::renderer::chrome::context_menu::{
             Command, ContextMenu, Item, MenuHit, MenuLayout, MenuLevel,
         };
-        use crate::input::Action;
         const HOVER_SELECTION: Rgb = Rgb {
             r: 150,
             g: 100,
@@ -2095,7 +2097,7 @@ mod tests {
 
     #[test]
     fn a_search_bar_draws_its_box_field_and_controls_with_an_error_border() {
-        use crate::chrome::search_bar::{SearchBarHit, SearchBarView};
+        use crate::renderer::chrome::search_bar::{SearchBarHit, SearchBarView};
         const ERROR: Rgb = Rgb { r: 90, g: 0, b: 0 };
         let colors = UiColors {
             palette_background: DIALOG_BACKGROUND,

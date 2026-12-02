@@ -21,7 +21,7 @@ use cosmic_text::{
 };
 
 use super::atlas::{Atlas, Page, Region};
-use crate::layout::CellSize;
+use crate::terminal::layout::CellSize;
 
 /// Side of each atlas page, in pixels.
 const ATLAS_SIZE: u32 = 1024;

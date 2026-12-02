@@ -18,15 +18,15 @@ use alacritty_terminal::vte::ansi::{Color, CursorShape, NamedColor, Rgb};
 
 use unicode_width::UnicodeWidthChar;
 
-use crate::banner::BannerLayout;
-use crate::graphics::placeholder::{self, PLACEHOLDER};
-use crate::graphics::{ImageCell, ImageStore, Pixels, SourceRect};
 use crate::i18n::Lang;
-use crate::ime::Preedit;
-use crate::palette::{Palette, UiColors};
-use crate::progress::{ProgressColors, ProgressView};
+use crate::input::ime::Preedit;
+use crate::renderer::banner::BannerLayout;
+use crate::renderer::graphics::placeholder::{self, PLACEHOLDER};
+use crate::renderer::graphics::{ImageCell, ImageStore, Pixels, SourceRect};
+use crate::terminal::progress::{ProgressColors, ProgressView};
+use crate::theme::palette::{Palette, UiColors};
+use crate::timeline::view::{self, RowSource, ViewRow};
 use crate::timeline::{BlockId, Phase, Status, Timeline};
-use crate::view::{self, RowSource, ViewRow};
 
 /// A single cell ready to be drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -246,7 +246,7 @@ pub struct Frame {
 }
 
 impl Frame {
-    /// Captures the rows shown by `view` (see [`crate::view::rows`]): frozen rows from
+    /// Captures the rows shown by `view` (see [`crate::timeline::view::rows`]): frozen rows from
     /// their block's grid in `timeline`, live rows and the cursor from `live`, the
     /// session's terminal. The card of `selected_block` is `selected`. A focused cursor
     /// is hidden when `cursor_visible` is false (the hidden phase of a blink).
@@ -967,7 +967,7 @@ mod tests {
 
     #[test]
     fn attach_images_lists_each_shown_placement_once() {
-        use crate::graphics::{self, CursorMove, Placement, PlacementKind};
+        use crate::renderer::graphics::{self, CursorMove, Placement, PlacementKind};
 
         let mut session = session_with("");
         graphics::place(&mut session.term, 9, 3, 2, 2, CursorMove::After);
@@ -1696,7 +1696,7 @@ mod tests {
 
     fn indeterminate() -> ProgressView {
         ProgressView {
-            state: crate::progress::ProgressState::Indeterminate,
+            state: crate::terminal::progress::ProgressState::Indeterminate,
             value: 0,
             offset: 0.5,
         }

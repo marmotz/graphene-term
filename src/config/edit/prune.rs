@@ -330,7 +330,7 @@ pub(super) fn active_item<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config_edit::tests::{remove_temporary_config, temporary_config};
+    use crate::config::edit::tests::{remove_temporary_config, temporary_config};
 
     fn prune_one(
         path: &Path,

@@ -12,10 +12,10 @@ use std::path::{Path, PathBuf};
 
 use alacritty_terminal::vte::ansi::Rgb;
 
-use crate::atomic_file;
-use crate::config::{ConfigError, ConfigErrorKind};
-use crate::config_edit::{self, ConfigEdit};
+use crate::config::edit::ConfigEdit;
+use crate::config::{self, ConfigError, ConfigErrorKind};
 use crate::i18n::ConfigMsg;
+use crate::platform::atomic_file;
 use crate::theme::{self, ColorKey};
 
 /// Sets `key` of the user theme `name` to `color` (`None` writes `""`, which only means
@@ -28,7 +28,7 @@ pub fn set_color(
     color: Option<Rgb>,
 ) -> Result<(), ConfigError> {
     let file = theme_file(config_dir, name)?;
-    config_edit::write_existing(&file, |edit| edit.set(key.path(), color_value(color)))
+    config::edit::write_existing(&file, |edit| edit.set(key.path(), color_value(color)))
 }
 
 /// Copies the theme `from` (user file, else built-in source) to a new user theme `to`.
@@ -53,10 +53,10 @@ pub fn duplicate(config_dir: &Path, from: &str, to: &str) -> Result<(), ConfigEr
         return Err(exists_error(&target, to));
     }
     if let Some(parent) = target.parent() {
-        fs::create_dir_all(parent).map_err(|error| config_edit::write_error(&target, &error))?;
+        fs::create_dir_all(parent).map_err(|error| config::edit::write_error(&target, &error))?;
     }
     atomic_file::write_atomic(&target, &edit.to_string())
-        .map_err(|error| config_edit::write_error(&target, &error))
+        .map_err(|error| config::edit::write_error(&target, &error))
 }
 
 /// Renames the user theme `from` to `to`; refused when `to` already has a file.
@@ -66,13 +66,13 @@ pub fn rename(config_dir: &Path, from: &str, to: &str) -> Result<(), ConfigError
     if target.exists() {
         return Err(exists_error(&target, to));
     }
-    fs::rename(&source, &target).map_err(|error| config_edit::write_error(&source, &error))
+    fs::rename(&source, &target).map_err(|error| config::edit::write_error(&source, &error))
 }
 
 /// Deletes the user theme file `name`.
 pub fn delete(config_dir: &Path, name: &str) -> Result<(), ConfigError> {
     let file = theme_file(config_dir, name)?;
-    fs::remove_file(&file).map_err(|error| config_edit::write_error(&file, &error))
+    fs::remove_file(&file).map_err(|error| config::edit::write_error(&file, &error))
 }
 
 fn theme_file(config_dir: &Path, name: &str) -> Result<PathBuf, ConfigError> {

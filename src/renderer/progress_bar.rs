@@ -3,8 +3,8 @@
 
 use super::rects::RectInstance;
 use super::scene::gpu_color;
-use crate::layout::Rect;
-use crate::progress::{self, PROGRESS_TRACK_OPACITY, ProgressColors, ProgressView};
+use crate::terminal::layout::Rect;
+use crate::terminal::progress::{self, PROGRESS_TRACK_OPACITY, ProgressColors, ProgressView};
 
 /// The track filling `rect`, then the part of it `view` fills, in the color of its
 /// state.
@@ -32,7 +32,7 @@ pub fn progress_rects(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::progress::ProgressState;
+    use crate::terminal::progress::ProgressState;
     use alacritty_terminal::vte::ansi::Rgb;
 
     const RECT: Rect = Rect {

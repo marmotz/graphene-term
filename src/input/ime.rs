@@ -5,9 +5,9 @@
 use winit::event::Ime;
 use winit::keyboard::ModifiersState;
 
-use crate::frame::Frame;
-use crate::layout::{GridLayout, Rect};
-use crate::pane::Pane;
+use crate::renderer::frame::Frame;
+use crate::terminal::layout::{GridLayout, Rect};
+use crate::terminal::pane::Pane;
 use crate::workspace::Workspace;
 
 /// Text being composed by the input method, shown at the cursor until committed.
@@ -192,7 +192,7 @@ impl CursorArea {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::layout::{CellSize, Rect};
+    use crate::terminal::layout::{CellSize, Rect};
     use crate::workspace::DIVIDER_THICKNESS;
     use crate::workspace::tree::{Axis, Geometry};
 
@@ -449,11 +449,11 @@ mod tests {
 
     /// The frame of a 10x3 terminal fed with `bytes`, with a block cursor.
     fn frame_of(bytes: &str) -> Frame {
-        use crate::palette::Palette;
+        use crate::theme::palette::Palette;
         use crate::timeline::testing::Session;
         let mut session = Session::sized(10, 3, 100);
         session.feed(bytes);
-        let rows = crate::view::rows(&session.timeline, &session.term, 3);
+        let rows = crate::timeline::view::rows(&session.timeline, &session.term, 3);
         Frame::capture(
             &session.term,
             &session.timeline,

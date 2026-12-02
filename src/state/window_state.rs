@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::{atomic_file, config};
+use crate::config;
+use crate::platform::atomic_file;
 
 /// Name of the file inside the state directory.
 pub const WINDOW_FILE: &str = "window.json";

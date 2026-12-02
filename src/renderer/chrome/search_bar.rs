@@ -8,8 +8,8 @@
 
 use super::tab_bar::UiMetrics;
 use crate::i18n::UiText;
-use crate::layout::Rect;
 use crate::terminal::PaneId;
+use crate::terminal::layout::Rect;
 
 /// Widest bar, in logical pixels.
 pub const MAX_WIDTH: f32 = 420.0;

@@ -14,9 +14,10 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
-use crate::window_state::WindowState;
+use crate::config;
+use crate::platform::atomic_file;
+use crate::state::window_state::WindowState;
 use crate::workspace::tree::Axis;
-use crate::{atomic_file, config};
 
 /// Version of the format written; a file of another version is ignored and removed.
 pub const SESSION_VERSION: u32 = 1;

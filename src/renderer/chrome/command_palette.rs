@@ -19,16 +19,16 @@ use alacritty_terminal::term::{Term, TermMode};
 
 use super::tab_bar::UiMetrics;
 use super::text_field::TextField;
-use crate::block_actions::{self, Direction as BlockDirection, Part};
 use crate::config::{MAX_FONT_SIZE, MIN_FONT_SIZE};
 use crate::easter_eggs::secrets::{self, Secret};
 use crate::i18n::{self, Lang, Msg, UiText};
 use crate::input::Action;
-use crate::keybindings::Keybindings;
-use crate::layout::Rect;
+use crate::input::keybindings::Keybindings;
 use crate::terminal::PaneId;
+use crate::terminal::layout::Rect;
+use crate::timeline::block_actions::{self, Direction as BlockDirection, Part};
+use crate::timeline::view::{self, ScrollTarget};
 use crate::timeline::{BlockId, Timeline};
-use crate::view::{self, ScrollTarget};
 use crate::workspace::tree::{Axis, Geometry};
 use crate::workspace::{RESIZE_STEP_CELLS, TitleSource, Workspace};
 
@@ -807,7 +807,7 @@ impl PaletteLayout {
 mod tests {
     use super::*;
     use crate::i18n::Direction;
-    use crate::layout::CellSize;
+    use crate::terminal::layout::CellSize;
     use crate::timeline::testing::{Session, start};
     use crate::workspace::DIVIDER_THICKNESS;
 

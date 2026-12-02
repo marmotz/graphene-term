@@ -23,7 +23,7 @@ mod xapp;
 #[cfg(any(target_os = "linux", test))]
 use std::sync::mpsc;
 
-use crate::progress::{Progress, ProgressColors, ProgressState};
+use crate::terminal::progress::{Progress, ProgressColors, ProgressState};
 
 /// What the icon shows of a progress: its state and value, without its timestamp, so a
 /// repeated sequence does not reach the desktop again.
@@ -176,7 +176,7 @@ impl Taskbar {
 pub fn spawn(window: &winit::window::Window) -> Taskbar {
     #[cfg(target_os = "linux")]
     {
-        let x11_window = crate::x11_window::window_id(window)
+        let x11_window = crate::platform::x11_window::window_id(window)
             .map_err(|error| log::debug!("no X11 window for the taskbar ({error:#})"))
             .ok()
             .flatten();

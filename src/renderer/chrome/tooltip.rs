@@ -3,7 +3,7 @@
 //! window width.
 
 use super::tab_bar::UiMetrics;
-use crate::layout::Rect;
+use crate::terminal::layout::Rect;
 
 /// Horizontal space between the text and the box edges, in logical pixels.
 const PADDING: f32 = 6.0;

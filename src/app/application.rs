@@ -134,14 +134,14 @@ pub struct App {
     /// Exit code of the process once the event loop ends.
     pub(super) exit_code: i32,
     /// Global hotkey of the quick terminal process, created at its first registration.
-    pub(super) hotkey: Option<crate::hotkey::Hotkey>,
+    pub(super) hotkey: Option<crate::platform::hotkey::Hotkey>,
     /// Why the hotkey could not be registered, shown by the configuration banner.
     pub(super) hotkey_error: Option<ConfigError>,
     /// Whether the session supports the quick terminal (not Wayland), known once the
     /// event loop resumed.
     pub(super) quick_supported: bool,
     /// Saves the window to the session while it runs, when this launch takes part in it
-    /// (see [`crate::session::participates`]).
+    /// (see [`crate::state::session::participates`]).
     pub(super) session_saver: Option<SessionSaver>,
     /// The saved window this launch reopens, taken when the window is created.
     pub(super) restored: Option<WindowSnapshot>,
@@ -218,7 +218,7 @@ impl App {
                 .available_monitors()
                 .filter_map(|monitor| monitor.name())
                 .collect();
-            crate::session::restored_position(
+            crate::state::session::restored_position(
                 snapshot.placement.as_ref(),
                 monitors.iter().map(String::as_str),
             )
@@ -256,8 +256,10 @@ impl App {
         }
         #[cfg(target_os = "linux")]
         if maximized
-            && let Err(error) =
-                crate::x11_window::preset_states(&window, &crate::x11_window::MAXIMIZED)
+            && let Err(error) = crate::platform::x11_window::preset_states(
+                &window,
+                &crate::platform::x11_window::MAXIMIZED,
+            )
         {
             log::warn!("cannot open the window maximized: {error:#}");
         }
@@ -289,7 +291,7 @@ impl App {
             window.set_visible(true);
             perf::mark("window shown");
         }
-        let taskbar = crate::taskbar::spawn(&window);
+        let taskbar = crate::platform::taskbar::spawn(&window);
         let maximize_hold = maximized.then(|| {
             redraw::MaximizeHold::new(initial_size.to_physical(scale.into()), Instant::now())
         });
@@ -492,8 +494,9 @@ impl App {
             &snapshot.tabs,
             snapshot.active_tab,
             |id, cwd, font_offset| {
-                let cwd =
-                    cwd.and_then(|cwd| crate::session::nearest_existing_dir(&cwd, home.clone()));
+                let cwd = cwd.and_then(|cwd| {
+                    crate::state::session::nearest_existing_dir(&cwd, home.clone())
+                });
                 match Terminal::spawn(
                     host,
                     EventProxy::new(self.proxy.clone(), id),
@@ -684,7 +687,7 @@ impl ApplicationHandler<UserEvent> for App {
         if let Some(session) = &self.session
             && let Some(saver) = self.session_saver.as_mut()
         {
-            let closed_at = crate::session::unix_seconds(std::time::SystemTime::now());
+            let closed_at = crate::state::session::unix_seconds(std::time::SystemTime::now());
             saver.finish(&session.window_snapshot(Some(closed_at)));
         }
     }
@@ -1052,7 +1055,7 @@ fn run_app(
     } else {
         (None, None)
     };
-    let session_saver = crate::session::participates(
+    let session_saver = crate::state::session::participates(
         config.window.restore_session,
         first_program.is_some(),
         grid.is_set(),
@@ -1121,9 +1124,9 @@ fn run_app(
 }
 
 /// A saver for a new instance of `kind` in the session folder, with the saved window it
-/// reopens: `handed_over` when given (see [`crate::session::adopt`]), else, when
+/// reopens: `handed_over` when given (see [`crate::state::session::adopt`]), else, when
 /// `restore`, the one of `kind` it picks, starting a process for each other window to
-/// reopen (see [`crate::session::start`]; never for the quick terminal); else none, the
+/// reopen (see [`crate::state::session::start`]; never for the quick terminal); else none, the
 /// saved windows being left alone. `None`, logged, when the folder cannot be found or
 /// the instance cannot be claimed.
 fn start_session(
@@ -1131,14 +1134,14 @@ fn start_session(
     handed_over: Option<&std::path::Path>,
     restore: bool,
 ) -> Option<(SessionSaver, Option<WindowSnapshot>)> {
-    let Some(dir) = crate::session::sessions_dir() else {
+    let Some(dir) = crate::state::session::sessions_dir() else {
         log::warn!("neither XDG_STATE_HOME nor HOME is set: the session is not saved");
         return None;
     };
     let started = match handed_over {
-        Some(file) => crate::session::adopt(&dir, file),
-        None if restore => crate::session::start(&dir, kind, spawn_restored_window),
-        None => crate::session::Instance::claim(&dir).map(|instance| (instance, None)),
+        Some(file) => crate::state::session::adopt(&dir, file),
+        None if restore => crate::state::session::start(&dir, kind, spawn_restored_window),
+        None => crate::state::session::Instance::claim(&dir).map(|instance| (instance, None)),
     };
     match started {
         Ok((instance, restored)) => Some((SessionSaver::new(instance, Instant::now()), restored)),

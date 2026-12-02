@@ -21,7 +21,7 @@ use std::sync::Arc;
 use winit::keyboard::{ModifiersState, NamedKey};
 
 use crate::i18n::{self, ConfigMsg, Lang, Msg, ValueError};
-use crate::keybindings::{KeyId, Shortcut};
+use crate::input::keybindings::{KeyId, Shortcut};
 
 /// What a press of the hotkey runs. It is called from the hotkey thread on X11.
 pub type OnPress = Arc<dyn Fn() + Send + Sync>;

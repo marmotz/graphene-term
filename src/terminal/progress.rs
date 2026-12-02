@@ -14,7 +14,7 @@
 //!
 //! The value is capped at 100, a value that is not a number counts as missing, and a
 //! sequence with an unknown or missing state is ignored. The sequence is found in the
-//! PTY stream by [`crate::signals::Scanner`]; the resulting state lives in the
+//! PTY stream by [`crate::timeline::signals::Scanner`]; the resulting state lives in the
 //! pane's [`crate::timeline::Timeline`].
 
 use std::time::{Duration, Instant};
@@ -22,8 +22,8 @@ use std::time::{Duration, Instant};
 use alacritty_terminal::term::color::Colors;
 use alacritty_terminal::vte::ansi::{Color, NamedColor, Rgb};
 
-use crate::layout::Rect;
-use crate::palette::Palette;
+use crate::terminal::layout::Rect;
+use crate::theme::palette::Palette;
 
 /// A progress with no new sequence for this long is dropped.
 pub const PROGRESS_TIMEOUT: Duration = Duration::from_secs(15);

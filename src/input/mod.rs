@@ -1,10 +1,16 @@
 //! Translation of keyboard input into PTY bytes and application actions.
 
+pub mod ime;
+pub mod input_editor;
+pub mod keybindings;
+pub mod keyboard_protocol;
+pub mod mouse;
+
 use alacritty_terminal::term::TermMode;
 
 use crate::i18n::{Direction, Msg};
-use crate::input_editor::{self, EditorCommand};
-use crate::keyboard_protocol::{self, KeyInput};
+use crate::input::input_editor::EditorCommand;
+use crate::input::keyboard_protocol::KeyInput;
 
 /// Actions handled by Graphene Term itself rather than forwarded to the shell.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

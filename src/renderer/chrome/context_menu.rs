@@ -3,12 +3,12 @@
 use winit::keyboard::{Key, NamedKey};
 
 use super::tab_bar::UiMetrics;
-use crate::block_actions::Part;
 use crate::i18n::{self, Lang, Msg, UiText};
 use crate::input::Action;
-use crate::keybindings::Keybindings;
-use crate::layout::Rect;
+use crate::input::keybindings::Keybindings;
+use crate::terminal::layout::Rect;
 use crate::timeline::BlockId;
+use crate::timeline::block_actions::Part;
 
 const PADDING: f32 = 6.0;
 const ROW_PADDING: f32 = 4.0;

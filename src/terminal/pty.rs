@@ -22,11 +22,11 @@ use alacritty_terminal::vte::ansi::Processor;
 use log::error;
 use polling::{Event as PollingEvent, Events, PollMode, Poller};
 
-use crate::graphics::sequence::{self, Splitter};
-use crate::graphics::{Handler, Image, ImageStore, StoreHandler};
-use crate::keyboard_protocol::ModifyOtherKeys;
-use crate::signals::{Chunk, Scanner};
+use crate::input::keyboard_protocol::ModifyOtherKeys;
+use crate::renderer::graphics::sequence::{self, Splitter};
+use crate::renderer::graphics::{Handler, Image, ImageStore, StoreHandler};
 use crate::timeline::Timeline;
+use crate::timeline::signals::{Chunk, Scanner};
 
 /// Max bytes read from the PTY before forcing the `Term` lock.
 const READ_BUFFER_SIZE: usize = 0x10_0000;
@@ -679,7 +679,7 @@ mod tests {
     use alacritty_terminal::term::Config;
     use alacritty_terminal::term::test::TermSize;
 
-    use crate::progress::ProgressState;
+    use crate::terminal::progress::ProgressState;
     use crate::timeline::Status;
     use crate::timeline::testing::{TOKEN, end, start, texts};
 
@@ -729,7 +729,7 @@ mod tests {
     fn stream_with_a_temp_image(name: &str) -> (Vec<u8>, Vec<u8>) {
         use base64::Engine as _;
         let pixels = [9u8; 4];
-        let (_, data) = crate::graphics::testing::temp_image_file(name, &pixels);
+        let (_, data) = crate::renderer::graphics::testing::temp_image_file(name, &pixels);
         let stream = format!("ab\x1b_Ga=T,f=32,s=1,v=1,i=5,t=t;{data}\x1b\\cd");
         let inline = format!(
             "\x1b_Ga=T,f=32,s=1,v=1,i=5,t=d;{}\x1b\\",

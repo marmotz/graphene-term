@@ -137,7 +137,7 @@ mod native {
     use winit::event_loop::EventLoopProxy;
 
     use super::{Gate, Pending, Shown, badge_label, identifier, pane_of};
-    use crate::notifications::backend::{Command, Notifier};
+    use crate::platform::notifications::backend::{Command, Notifier};
     use crate::terminal::{PaneId, UserEvent};
 
     /// Starts the macOS backend. Must run on the main thread, like the event loop.

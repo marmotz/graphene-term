@@ -6,12 +6,12 @@ use alacritty_terminal::index::Line;
 use alacritty_terminal::term::Term;
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 
-use crate::chrome::search_bar::SearchBarView;
-use crate::chrome::search_field::SearchField;
 use crate::i18n::{self, Lang, Msg, UiText};
 use crate::input::Action;
+use crate::renderer::chrome::search_bar::SearchBarView;
+use crate::renderer::chrome::search_field::SearchField;
 use crate::search::{self, Match, Matches, Query, Searcher, StatusFilter, Zone};
-use crate::view::{RowSource, ViewRow};
+use crate::timeline::view::{RowSource, ViewRow};
 
 /// What a key does while the search bar has the keyboard.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -320,7 +320,7 @@ fn part(source: RowSource) -> u8 {
 mod tests {
     use super::*;
     use crate::timeline::testing::*;
-    use crate::view;
+    use crate::timeline::view;
     use alacritty_terminal::grid::Dimensions;
 
     /// Finished blocks echoing `foo`, then a prompt.

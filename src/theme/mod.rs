@@ -5,6 +5,10 @@
 //! the 16 ANSI colors) and a `[ui]` table. A missing or invalid color keeps the value of
 //! the base palette (`graphene-night`), so a partial user theme still works.
 
+pub mod appearance;
+pub mod edit;
+pub mod palette;
+
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -15,7 +19,7 @@ use toml::de::{DeTable, DeValue};
 
 use crate::config::{CONFIG_FILE, ConfigError, ConfigErrorKind};
 use crate::i18n::{ConfigMsg, ValueError};
-use crate::palette::{Palette, build_indexed};
+use crate::theme::palette::{Palette, build_indexed};
 
 /// Theme used when the configured one cannot be found.
 pub const DEFAULT_THEME: &str = "graphene-night";
@@ -27,29 +31,35 @@ pub const THEMES_DIR: &str = "themes";
 pub const BUILT_IN: &[(&str, &str)] = &[
     (
         "graphene-night",
-        include_str!("../themes/graphene-night.toml"),
+        include_str!("../../themes/graphene-night.toml"),
     ),
-    ("graphene-day", include_str!("../themes/graphene-day.toml")),
+    (
+        "graphene-day",
+        include_str!("../../themes/graphene-day.toml"),
+    ),
     (
         "solarized-dark",
-        include_str!("../themes/solarized-dark.toml"),
+        include_str!("../../themes/solarized-dark.toml"),
     ),
     (
         "solarized-light",
-        include_str!("../themes/solarized-light.toml"),
+        include_str!("../../themes/solarized-light.toml"),
     ),
-    ("gruvbox-dark", include_str!("../themes/gruvbox-dark.toml")),
+    (
+        "gruvbox-dark",
+        include_str!("../../themes/gruvbox-dark.toml"),
+    ),
     (
         "gruvbox-light",
-        include_str!("../themes/gruvbox-light.toml"),
+        include_str!("../../themes/gruvbox-light.toml"),
     ),
     (
         "catppuccin-mocha",
-        include_str!("../themes/catppuccin-mocha.toml"),
+        include_str!("../../themes/catppuccin-mocha.toml"),
     ),
     (
         "catppuccin-latte",
-        include_str!("../themes/catppuccin-latte.toml"),
+        include_str!("../../themes/catppuccin-latte.toml"),
     ),
 ];
 
@@ -57,7 +67,7 @@ pub const BUILT_IN: &[(&str, &str)] = &[
 /// [`available`] once unlocked (`theme.unlocked`).
 pub const HIDDEN: &[(&str, &str)] = &[(
     crate::easter_eggs::HIDDEN_THEME,
-    include_str!("../themes/phosphor-crt.toml"),
+    include_str!("../../themes/phosphor-crt.toml"),
 )];
 
 /// Reference (`&` or `&mut`) to the required color a [`ColorKey`] stores in a
@@ -671,7 +681,7 @@ impl<'a> Reader<'a> {
 mod tests {
     use super::*;
     use crate::i18n::Lang;
-    use crate::palette::UiColors;
+    use crate::theme::palette::UiColors;
 
     fn rgb(hex: u32) -> Rgb {
         Rgb {
@@ -738,7 +748,7 @@ mod tests {
 
     #[test]
     fn every_built_in_theme_keeps_the_pane_bars_readable() {
-        use crate::chrome::scene::pane_bar_colors;
+        use crate::renderer::chrome::scene::pane_bar_colors;
         for (name, text) in BUILT_IN.iter().chain(HIDDEN) {
             let (palette, _) = parse(text, &Palette::blank(), Path::new(name));
             for active in [true, false] {

@@ -16,7 +16,7 @@ use winit::event_loop::EventLoopProxy;
 use zbus::Variant;
 
 use super::backend::{Command, Notifier};
-use crate::taskbar::linux::{LAUNCHER_APP, LAUNCHER_ENTRY, LAUNCHER_PATH};
+use crate::platform::taskbar::linux::{LAUNCHER_APP, LAUNCHER_ENTRY, LAUNCHER_PATH};
 use crate::terminal::{PaneId, UserEvent};
 
 pub(crate) const SERVER: &str = "org.freedesktop.Notifications";

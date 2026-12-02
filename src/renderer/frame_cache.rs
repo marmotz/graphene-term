@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::hash::Hash;
 
-use crate::frame::Frame;
+use crate::renderer::frame::Frame;
 
 /// Frames by pane, each with the key of what it was captured from.
 pub struct FrameCache<Id, Key> {
@@ -49,8 +49,8 @@ mod tests {
     use alacritty_terminal::vte::ansi::Rgb;
 
     use super::*;
-    use crate::frame::BlockColors;
     use crate::i18n::Lang;
+    use crate::renderer::frame::BlockColors;
 
     fn frame(background: u8) -> Frame {
         let color = Rgb {
@@ -77,7 +77,7 @@ mod tests {
             banner: None,
             lang: Lang::EnUs,
             images: Vec::new(),
-            progress_colors: crate::progress::ProgressColors {
+            progress_colors: crate::terminal::progress::ProgressColors {
                 normal: color,
                 error: color,
                 paused: color,

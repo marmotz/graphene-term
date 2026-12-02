@@ -6,7 +6,7 @@ use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Line, Point};
 use alacritty_terminal::term::Term;
 
-use crate::selection::clean_copied_text;
+use crate::search::selection::clean_copied_text;
 use crate::timeline::{BlockId, Phase, Timeline};
 
 /// Direction of a block navigation.

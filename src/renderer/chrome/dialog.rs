@@ -11,8 +11,8 @@ use winit::keyboard::{Key, NamedKey};
 use super::tab_bar::UiMetrics;
 use crate::config::OnClose;
 use crate::i18n::{self, CloseTarget, Lang, Msg, UiText};
-use crate::layout::Rect;
 use crate::terminal::PaneId;
+use crate::terminal::layout::Rect;
 use crate::workspace::Workspace;
 
 /// Space between the box edges and its content, in logical pixels.
@@ -509,7 +509,7 @@ mod tests {
 
     /// Two tabs: panes 0 and 2 (split) in the first, pane 1 in the second.
     fn workspace() -> Workspace<()> {
-        use crate::layout::{CellSize, Rect};
+        use crate::terminal::layout::{CellSize, Rect};
         use crate::workspace::tree::{Axis, Geometry};
         let mut workspace = Workspace::new();
         let first = workspace.allocate_id();

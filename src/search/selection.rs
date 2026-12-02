@@ -10,7 +10,7 @@ use alacritty_terminal::selection::{Selection, SelectionType};
 use alacritty_terminal::term::{Term, TermMode};
 use winit::keyboard::ModifiersState;
 
-use crate::graphics::placeholder::{self, PLACEHOLDER};
+use crate::renderer::graphics::placeholder::{self, PLACEHOLDER};
 
 /// Maximum delay between two clicks of the same series.
 const MULTI_CLICK_DELAY: Duration = Duration::from_millis(400);
@@ -710,7 +710,7 @@ mod tests {
     /// `ab`, a 2x2 image (id 7, placement 3) after them, then `cd` below the image, at its
     /// first column, and a 1x1 image (id 9, placement 1) after `cd`.
     fn term_with_images() -> Term<VoidListener> {
-        use crate::graphics::{CursorMove, place};
+        use crate::renderer::graphics::{CursorMove, place};
         let mut term = term_with(10, 6, b"ab");
         place(&mut term, 7, 3, 2, 2, CursorMove::Below);
         let mut parser: Processor = Processor::new();

@@ -3,7 +3,7 @@
 //! title, just before the close button.
 
 use super::tab_bar::UiMetrics;
-use crate::layout::Rect;
+use crate::terminal::layout::Rect;
 
 /// Largest count shown as is: above, the badge reads `99+`.
 pub const MAX_SHOWN: u32 = 99;

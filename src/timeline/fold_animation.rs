@@ -6,9 +6,9 @@
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use crate::frame::{Card, Fold};
+use crate::renderer::frame::{Card, Fold};
 use crate::timeline::BlockId;
-use crate::view::ViewRow;
+use crate::timeline::view::ViewRow;
 
 /// How long a chevron takes to go from one fold to the other.
 pub const DURATION: Duration = Duration::from_millis(220);
@@ -81,7 +81,7 @@ mod tests {
     use super::*;
     use alacritty_terminal::index::Line;
 
-    use crate::view::RowSource;
+    use crate::timeline::view::RowSource;
 
     fn view() -> Vec<ViewRow> {
         (0..2)

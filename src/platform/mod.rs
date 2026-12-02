@@ -1,0 +1,11 @@
+//! Integration with the operating system and the desktop: files, windows, clipboard,
+//! notifications and global shortcuts.
+
+pub mod atomic_file;
+pub mod clipboard;
+pub mod hotkey;
+pub mod notifications;
+pub mod opener;
+pub mod taskbar;
+#[cfg(target_os = "linux")]
+pub mod x11_window;

@@ -820,7 +820,7 @@ mod tests {
     use alacritty_terminal::term::test::TermSize;
 
     use super::*;
-    use crate::graphics::placeholder::{ImageCell, row_cells};
+    use crate::renderer::graphics::placeholder::{ImageCell, row_cells};
 
     /// A 10x5 terminal with 10x20 pixel cells.
     struct Setup {
@@ -892,7 +892,7 @@ mod tests {
         let mut setup = Setup::new();
         setup.kitty.set_inline_media(true);
         let pixels = rgba(2, 1, 7);
-        let (path, name) = crate::graphics::testing::temp_image_file("inline", &pixels);
+        let (path, name) = crate::renderer::graphics::testing::temp_image_file("inline", &pixels);
         let reply = setup.run_raw(&format!("a=T,f=32,s=2,v=1,i=5,t=t,S=8,O=0;{name}"));
         assert_eq!(reply, ok("i=5"));
         assert!(!path.exists(), "deleted as the protocol requires");
@@ -920,7 +920,7 @@ mod tests {
         // In line already, or a file that stays: nothing to rewrite.
         setup.run("a=t,f=32,s=1,v=1,i=1", &pixels);
         assert_eq!(setup.kitty.take_inline(), None);
-        let (path, name) = crate::graphics::testing::temp_image_file("kept", &pixels);
+        let (path, name) = crate::renderer::graphics::testing::temp_image_file("kept", &pixels);
         let file = format!("a=t,f=32,s=1,v=1,i=2,t=f;{name}");
         assert_eq!(setup.run_raw(&file), ok("i=2"));
         assert_eq!(setup.kitty.take_inline(), None);
@@ -936,7 +936,7 @@ mod tests {
 
         // Without the multiplexing server, nothing is rewritten.
         let mut local = Setup::new();
-        let (_, name) = crate::graphics::testing::temp_image_file("local", &pixels);
+        let (_, name) = crate::renderer::graphics::testing::temp_image_file("local", &pixels);
         assert_eq!(
             local.run_raw(&format!("a=t,f=32,s=1,v=1,i=5,t=t;{name}")),
             ok("i=5")
@@ -955,7 +955,10 @@ mod tests {
             let mut setup = Setup::new();
             setup.kitty.set_inline_media(inline);
             let file = |name: &str, bytes: &[u8]| {
-                crate::graphics::testing::temp_image_file(&format!("{name}-{inline}"), bytes)
+                crate::renderer::graphics::testing::temp_image_file(
+                    &format!("{name}-{inline}"),
+                    bytes,
+                )
             };
             let (text, _) = file("text", b"not an image");
             let (locked, _) = file("locked", b"not an image");
@@ -999,8 +1002,10 @@ mod tests {
         for inline in [false, true] {
             let mut setup = Setup::new();
             setup.kitty.set_inline_media(inline);
-            let (path, name) =
-                crate::graphics::testing::temp_image_file(&format!("refused-{inline}"), &[0; 4]);
+            let (path, name) = crate::renderer::graphics::testing::temp_image_file(
+                &format!("refused-{inline}"),
+                &[0; 4],
+            );
             for control in ["a=f,i=9", "a=t,i=1,I=2", "a=T,i=1,I=2"] {
                 let command = format!("{control},t=t,f=32,s=1,v=1");
                 let present = setup.run_raw(&format!("{command};{name}"));

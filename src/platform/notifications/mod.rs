@@ -13,8 +13,8 @@ use std::time::{Duration, Instant};
 
 use crate::config::{NotificationsConfig, RateLimit};
 use crate::i18n::{self, Lang, Msg, UiText};
-use crate::signals;
 use crate::terminal::PaneId;
+use crate::timeline::signals;
 use crate::timeline::{PaneNotice, Status};
 
 use self::backend::Command;

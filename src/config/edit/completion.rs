@@ -782,7 +782,7 @@ mod tests {
             assert!(completed.contains(&format!("## {documentation}\n")));
         }
         assert_eq!(completed.matches("[keybindings]").count(), 1);
-        for (key, action) in crate::keybindings::defaults() {
+        for (key, action) in crate::input::keybindings::defaults() {
             assert!(completed.contains(&format!("# {key:?} = {:?}\n", action.id())));
         }
         assert_eq!(complete_keybindings_defaults(&completed).unwrap(), None);

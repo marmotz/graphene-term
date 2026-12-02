@@ -9,9 +9,9 @@ use std::path::{Path, PathBuf};
 
 use toml_edit::DocumentMut;
 
-use crate::atomic_file::write_atomic;
 use crate::config::{ConfigError, ConfigErrorKind, DEFAULT_CONFIG, DEFAULT_KEYBINDINGS, key_path};
 use crate::i18n::ConfigMsg;
+use crate::platform::atomic_file::write_atomic;
 
 mod completion;
 mod migration;
@@ -57,7 +57,7 @@ fn option_lines() -> Vec<OptionLine> {
 
 /// One commented line per default shortcut, in the `[keybindings]` table.
 fn keybinding_option_lines() -> Vec<OptionLine> {
-    crate::keybindings::defaults()
+    crate::input::keybindings::defaults()
         .map(|(key, action)| OptionLine {
             section: Some("keybindings".to_owned()),
             key: key.to_owned(),

@@ -15,7 +15,7 @@
 use alacritty_terminal::vte::ansi::Rgb;
 
 use super::Shown;
-use crate::progress::{ProgressColors, ProgressState};
+use crate::terminal::progress::{ProgressColors, ProgressState};
 
 /// Space left on each side of the bar, as a share of the tile width.
 const SIDE_INSET: f64 = 0.12;
@@ -115,8 +115,8 @@ mod native {
     use objc2_foundation::{NSPoint, NSRect, NSSize};
 
     use super::{DockBar, Fill, Frame, dock_bar};
-    use crate::progress::ProgressColors;
-    use crate::taskbar::{Shown, Taskbar};
+    use crate::platform::taskbar::{Shown, Taskbar};
+    use crate::terminal::progress::ProgressColors;
 
     /// Starts the macOS backend. Must run on the main thread, like the event loop.
     pub fn spawn() -> Taskbar {
