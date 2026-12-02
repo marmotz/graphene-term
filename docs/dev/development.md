@@ -277,6 +277,8 @@ and the types are in [`.changeset/README.md`](../../.changeset/README.md).
 ```bash
 node scripts/changeset.mjs add                            # create one, with questions
 node scripts/changeset.mjs check --base origin/develop    # require one on this branch
+node scripts/changeset.mjs release                        # next version and its changelog
+node scripts/changeset.mjs notes 0.6.0                    # changelog of one version
 ```
 
 The release notes do not use them yet: they still come from the commit subjects (see

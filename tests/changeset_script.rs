@@ -1,5 +1,5 @@
 //! Checks `scripts/changeset.mjs` in a temporary git repository: the changesets it writes,
-//! those it rejects, and when it requires one.
+//! those it rejects, when it requires one, and the version and changelog it makes of them.
 //! Skipped when `node` is missing.
 
 use std::fs;
@@ -9,8 +9,58 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 static COUNTER: AtomicU32 = AtomicU32::new(0);
 
-const MANIFEST: &str = "[package]\nname = \"graphene\"\nversion = \"0.5.0\"\n\n\
-                        [dependencies]\nserde = { version = \"1.0\" }\n";
+const MANIFEST: &str = r#"[package]
+name = "graphene"
+version = "0.5.0"
+repository = "https://github.com/marmotz/graphene-term"
+
+[dependencies]
+serde = { version = "1.0" }
+
+[dependencies.other]
+version = "0.5.0"
+"#;
+
+const LOCKFILE: &str = r#"version = 4
+
+[[package]]
+name = "other"
+version = "0.5.0"
+
+[[package]]
+name = "graphene"
+version = "0.5.0"
+dependencies = [
+ "other",
+]
+"#;
+
+const CHANGELOG: &str = "# Changelog
+
+Introduction.
+
+## 0.5.0 - 2026-11-28
+
+### Features
+
+- Previous feature.
+  ```markdown
+## 0.4.9 in code
+### Not a title
+  ```
+
+### Fixes
+
+- Previous fix.
+
+## 0.4.0 - 2026-11-26
+
+### Fixes
+
+- Older fix.
+
+## 0.3.0 - 2026-11-22
+";
 
 /// A repository with one commit, tagged `base`.
 struct Sandbox(PathBuf);
@@ -39,6 +89,8 @@ impl Sandbox {
         sandbox.git(&["config", "user.email", "graphene-test@example.invalid"]);
         sandbox.git(&["config", "commit.gpgsign", "false"]);
         sandbox.write("Cargo.toml", MANIFEST);
+        sandbox.write("Cargo.lock", LOCKFILE);
+        sandbox.write("CHANGELOG.md", CHANGELOG);
         sandbox.write(".changeset/README.md", "# Changesets\n");
         sandbox.write(".changeset/earlier.md", "---\ntype: fix\n---\n\nEarlier.\n");
         sandbox.commit("chore: first commit");
@@ -62,6 +114,55 @@ impl Sandbox {
     fn commit(&self, subject: &str) {
         self.git(&["add", "-A"]);
         self.git(&["commit", "-q", "-m", subject]);
+    }
+
+    /// Replaces the changesets of the sandbox.
+    fn set_changesets(&self, changesets: &[(&str, &str)]) {
+        for name in self.changesets() {
+            if name != "README.md" {
+                fs::remove_file(self.0.join(".changeset").join(name)).unwrap();
+            }
+        }
+        for (name, kind) in changesets {
+            self.write(
+                &format!(".changeset/{name}.md"),
+                &format!("---\ntype: {kind}\n---\n\nText of {name}.\n"),
+            );
+        }
+    }
+
+    /// Commits one changeset at the given time, in seconds.
+    fn commit_changeset(&self, name: &str, kind: &str, text: &str, subject: &str, time: u32) {
+        self.write(
+            &format!(".changeset/{name}.md"),
+            &format!("---\ntype: {kind}\n---\n\n{text}\n"),
+        );
+        self.git(&["add", "-A"]);
+        let status = Command::new("git")
+            .args(["commit", "-q", "-m", subject])
+            .env(
+                "GIT_COMMITTER_DATE",
+                format!("@{} +0000", 1_700_000_000 + time),
+            )
+            .current_dir(&self.0)
+            .status()
+            .unwrap();
+        assert!(status.success());
+    }
+
+    /// The files a release changes.
+    fn release_files(&self) -> [String; 3] {
+        ["Cargo.toml", "Cargo.lock", "CHANGELOG.md"].map(|path| self.read(path))
+    }
+
+    /// The hash of the last commit.
+    fn head(&self) -> String {
+        let output = Command::new("git")
+            .args(["rev-parse", "HEAD"])
+            .current_dir(&self.0)
+            .output()
+            .unwrap();
+        String::from_utf8(output.stdout).unwrap()[..40].to_string()
     }
 
     fn write(&self, path: &str, content: &str) {
@@ -385,4 +486,320 @@ fn the_changesets_of_this_repository_are_valid() {
         output.status.success() || error.starts_with("no changeset added"),
         "{error}"
     );
+}
+
+#[test]
+fn release_computes_the_version_from_the_strongest_type() {
+    let Some(sandbox) = Sandbox::new() else {
+        return;
+    };
+    for (current, kinds, expected) in [
+        ("0.5.2", &["fix"][..], "0.5.3"),
+        ("0.5.2", &["change"], "0.5.3"),
+        ("0.5.2", &["feature"], "0.6.0"),
+        ("0.5.2", &["breaking"], "0.6.0"),
+        ("0.5.2", &["fix", "none", "feature", "change"], "0.6.0"),
+        ("1.5.2", &["fix"], "1.5.3"),
+        ("1.5.2", &["change"], "1.5.3"),
+        ("1.5.2", &["fix", "feature"], "1.6.0"),
+        ("1.5.2", &["feature", "breaking", "fix"], "2.0.0"),
+    ] {
+        let replace = |text: &str| {
+            text.replace(
+                "name = \"graphene\"\nversion = \"0.5.0\"",
+                &format!("name = \"graphene\"\nversion = \"{current}\""),
+            )
+        };
+        sandbox.write("Cargo.toml", &replace(MANIFEST));
+        sandbox.write("Cargo.lock", &replace(LOCKFILE));
+        sandbox.write("CHANGELOG.md", CHANGELOG);
+        let names: Vec<String> = (0..kinds.len()).map(|index| format!("c{index}")).collect();
+        let changesets: Vec<(&str, &str)> = names
+            .iter()
+            .map(String::as_str)
+            .zip(kinds.iter().copied())
+            .collect();
+        sandbox.set_changesets(&changesets);
+
+        let output = sandbox.succeed(&["release"]);
+        assert!(
+            output.starts_with(&format!("{current} -> {expected}")),
+            "{kinds:?}: {output}"
+        );
+        let version = format!("name = \"graphene\"\nversion = \"{expected}\"");
+        assert!(sandbox.read("Cargo.toml").contains(&version), "{kinds:?}");
+        assert!(sandbox.read("Cargo.lock").contains(&version), "{kinds:?}");
+        assert!(
+            sandbox
+                .read("CHANGELOG.md")
+                .contains(&format!("\n## {expected} - 2")),
+            "{kinds:?}"
+        );
+    }
+}
+
+#[test]
+fn release_writes_the_changelog_and_removes_the_changesets() {
+    let Some(sandbox) = Sandbox::new() else {
+        return;
+    };
+    sandbox.set_changesets(&[]);
+    sandbox.commit_changeset("b", "fix", "Second fix.", "fix: second (#12)", 20);
+    sandbox.commit_changeset("z", "fix", "First fix.", "fix: first (#11)", 10);
+    sandbox.commit_changeset(
+        "long",
+        "feature",
+        "A feature over\ntwo lines:\n- one `$&`\n\nMore.\n\n```toml\n# code\n\nkey = 1\n```",
+        "feat: long (#13)",
+        30,
+    );
+    sandbox.commit_changeset(
+        "direct",
+        "breaking",
+        "Pushed directly.",
+        "feat!: direct",
+        40,
+    );
+    let direct = sandbox.head();
+    sandbox.commit_changeset("list", "change", "- only\n- a list", "perf: list (#14)", 50);
+    sandbox.commit_changeset("internal", "none", "Hidden.", "ci: internal (#15)", 60);
+    // Rewording a changeset keeps the link to the pull request that added it.
+    sandbox.write(
+        ".changeset/b.md",
+        "---\ntype: fix\n---\n\nSecond fix, reworded.\n",
+    );
+    sandbox.commit("docs: reword (#16)");
+    sandbox.write(".changeset/a.md", "---\ntype: fix\n---\n\nNot committed.\n");
+
+    sandbox.succeed(&["release"]);
+
+    let changelog = sandbox.read("CHANGELOG.md");
+    let title = changelog
+        .lines()
+        .find(|line| line.starts_with("## "))
+        .unwrap()
+        .to_string();
+    let date = title.strip_prefix("## 0.6.0 - ").expect(&title);
+    assert!(
+        date.len() == 10 && date.split('-').all(|part| part.parse::<u32>().is_ok()),
+        "{title}"
+    );
+    let url = "https://github.com/marmotz/graphene-term";
+    let short = &direct[..7];
+    let expected = format!(
+        "# Changelog
+
+Introduction.
+
+{title}
+
+### Breaking changes
+
+- Pushed directly. ([{short}]({url}/commit/{direct}))
+
+### Features
+
+- A feature over
+  two lines: ([#13]({url}/pull/13))
+  - one `$&`
+
+  More.
+
+  ```toml
+  # code
+
+  key = 1
+  ```
+
+### Changes
+
+- - only
+  - a list
+
+  ([#14]({url}/pull/14))
+
+### Fixes
+
+- First fix. ([#11]({url}/pull/11))
+- Second fix, reworded. ([#12]({url}/pull/12))
+- Not committed.
+
+"
+    );
+    let previous = &CHANGELOG[CHANGELOG.find("## 0.5.0").unwrap()..];
+    assert_eq!(changelog, expected + previous);
+
+    // Only the version of the package changes, not the one of the dependencies.
+    let bump = |text: &str| {
+        text.replace(
+            "name = \"graphene\"\nversion = \"0.5.0\"",
+            "name = \"graphene\"\nversion = \"0.6.0\"",
+        )
+    };
+    assert_eq!(sandbox.read("Cargo.toml"), bump(MANIFEST));
+    assert_eq!(sandbox.read("Cargo.lock"), bump(LOCKFILE));
+    assert_eq!(sandbox.changesets(), ["README.md"]);
+
+    let notes = sandbox.succeed(&["notes", "0.6.0"]);
+    assert!(
+        notes.starts_with("## Breaking changes\n\n- Pushed"),
+        "{notes}"
+    );
+    assert!(notes.ends_with("- Not committed.\n"), "{notes}");
+    sandbox.check();
+}
+
+#[test]
+fn release_does_not_link_a_new_file_to_an_older_one_of_the_same_name() {
+    let Some(sandbox) = Sandbox::new() else {
+        return;
+    };
+    sandbox.set_changesets(&[]);
+    sandbox.commit("chore: release");
+    sandbox.set_changesets(&[("earlier", "fix")]);
+    let output = sandbox.succeed(&["release", "--dry-run"]);
+    assert!(output.contains("\n- Text of earlier.\n"), "{output}");
+
+    sandbox.commit("fix: again (#20)");
+    let output = sandbox.succeed(&["release", "--dry-run"]);
+    assert!(output.contains("- Text of earlier. ([#20]("), "{output}");
+}
+
+#[test]
+fn release_creates_a_missing_changelog() {
+    let Some(sandbox) = Sandbox::new() else {
+        return;
+    };
+    fs::remove_file(sandbox.0.join("CHANGELOG.md")).unwrap();
+    sandbox.succeed(&["release"]);
+    let changelog = sandbox.read("CHANGELOG.md");
+    assert!(
+        changelog.starts_with("# Changelog\n\n## 0.5.1 - "),
+        "{changelog}"
+    );
+    assert!(
+        changelog.contains("\n\n### Fixes\n\n- Earlier. ("),
+        "{changelog}"
+    );
+}
+
+#[test]
+fn release_takes_an_explicit_greater_version() {
+    let Some(sandbox) = Sandbox::new() else {
+        return;
+    };
+    let before = sandbox.release_files();
+    for version in ["0.5.0", "0.4.9", "0.5", "v1.0.0", "1.0.0-rc.1", "01.0.0"] {
+        let error = sandbox.fail(&["release", "--as", version]);
+        assert!(error.contains(version), "{version}: {error}");
+    }
+    assert_eq!(sandbox.release_files(), before);
+
+    sandbox.succeed(&["release", "--as", "1.0.0"]);
+    assert!(sandbox.read("Cargo.toml").contains("version = \"1.0.0\""));
+}
+
+#[test]
+fn release_dry_run_writes_nothing() {
+    let Some(sandbox) = Sandbox::new() else {
+        return;
+    };
+    let before = (sandbox.release_files(), sandbox.changesets());
+    let output = sandbox.succeed(&["release", "--dry-run"]);
+    assert!(output.starts_with("0.5.0 -> 0.5.1"), "{output}");
+    assert!(output.contains("### Fixes\n\n- Earlier."), "{output}");
+    assert_eq!((sandbox.release_files(), sandbox.changesets()), before);
+}
+
+#[test]
+fn release_changes_no_file_on_error() {
+    let Some(sandbox) = Sandbox::new() else {
+        return;
+    };
+    let cases: [(&str, String, &str); 6] = [
+        (
+            "Cargo.lock",
+            LOCKFILE.replace("\"graphene\"", "\"renamed\""),
+            "Cargo.lock: expected the version 0.5.0",
+        ),
+        (
+            "Cargo.lock",
+            LOCKFILE.replace(
+                "name = \"graphene\"\nversion = \"0.5.0\"",
+                "name = \"graphene\"\nversion = \"0.4.0\"",
+            ),
+            "Cargo.lock: expected the version 0.5.0",
+        ),
+        (
+            "Cargo.toml",
+            MANIFEST.replace("repository", "homepage"),
+            "Cargo.toml: no repository",
+        ),
+        (
+            "CHANGELOG.md",
+            format!("{CHANGELOG}\n## 0.5.1 - 2026-11-30\n"),
+            "CHANGELOG.md: the version 0.5.1 already exists",
+        ),
+        (
+            ".changeset/earlier.md",
+            "---\ntype: major\n---\n\nText.\n".to_string(),
+            ".changeset/earlier.md: unknown type",
+        ),
+        (
+            ".changeset/earlier.md",
+            "---\ntype: none\n---\n".to_string(),
+            "nothing to release",
+        ),
+    ];
+    for (path, content, expected) in cases {
+        let original = sandbox.read(path);
+        sandbox.write(path, &content);
+        let before = (sandbox.release_files(), sandbox.changesets());
+        let error = sandbox.fail(&["release"]);
+        assert!(error.contains(expected), "{path}: {error}");
+        assert_eq!((sandbox.release_files(), sandbox.changesets()), before);
+        sandbox.write(path, &original);
+    }
+
+    sandbox.set_changesets(&[]);
+    let error = sandbox.fail(&["release"]);
+    assert!(error.contains("nothing to release"), "{error}");
+}
+
+#[test]
+fn notes_prints_one_version_with_its_titles_moved_up() {
+    let Some(sandbox) = Sandbox::new() else {
+        return;
+    };
+    assert_eq!(
+        sandbox.succeed(&["notes", "0.5.0"]),
+        "## Features
+
+- Previous feature.
+  ```markdown
+## 0.4.9 in code
+### Not a title
+  ```
+
+## Fixes
+
+- Previous fix.
+"
+    );
+    assert_eq!(
+        sandbox.succeed(&["notes", "0.4.0"]),
+        "## Fixes\n\n- Older fix.\n"
+    );
+    for (args, expected) in [
+        (&["notes", "0.4.9"][..], "no version 0.4.9"),
+        (&["notes", "0.3.0"], "0.3.0 is empty"),
+        (&["notes", "0.5"], "invalid version \"0.5\""),
+        (&["notes"], "notes needs one version"),
+        (&["notes", "0.5.0", "0.4.0"], "notes needs one version"),
+    ] {
+        let error = sandbox.fail(args);
+        assert!(error.contains(expected), "{args:?}: {error}");
+    }
+    fs::remove_file(sandbox.0.join("CHANGELOG.md")).unwrap();
+    assert!(sandbox.fail(&["notes", "0.5.0"]).contains("no version"));
 }

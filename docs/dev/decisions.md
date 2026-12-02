@@ -651,12 +651,16 @@ no portal or no preference, `dark` is used.
 
 Each change is described for the users in its own file (`.changeset/`), since commit
 subjects are written for developers and give one line per pull request. The author only
-gives the nature of the change (`breaking`, `feature`, `change`, `fix`, `none`), which is
-meant to decide both its section and the version: in 0.x, a minor version for `breaking`
-and `feature`, a patch for `change` and `fix`.
+gives the nature of the change (`breaking`, `feature`, `change`, `fix`, `none`), which
+decides both its section and the version: in 0.x, a minor version for `breaking` and
+`feature`, a patch for `change` and `fix`.
 
 No existing tool does this for a single crate: changesets (npm) has fixed Major / Minor /
 Patch sections and only knows `package.json`, Knope gives a patch version to a feature in
 0.x, and Sampo orders the sections by appearance and leaves the version level to the
 author. `scripts/changeset.mjs` only uses the Node.js standard library, so the repository
 has no `package.json`, lockfile or `node_modules`.
+
+The version of `Cargo.lock` is replaced in the text rather than with `cargo update
+--workspace`: it is a single line, and `--locked` in CI already rejects a lockfile that
+does not match `Cargo.toml`.
