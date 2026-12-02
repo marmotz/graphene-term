@@ -858,6 +858,7 @@ mod tests {
         let shown = crate::banner::Shown::pick(
             None,
             host.is_local(),
+            None,
             &crate::banner::UpdateBanner::default(),
             crate::i18n::Lang::EnUs,
         );

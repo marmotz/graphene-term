@@ -304,6 +304,7 @@ impl App {
             proxy: self.proxy.clone(),
             term_config: self.config.term_config(),
             local_banner: host.is_local(),
+            runtime_refusal: host.is_local().then(config::runtime_dir_refusal).flatten(),
             host,
             renderer,
             workspace,

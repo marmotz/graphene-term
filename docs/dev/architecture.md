@@ -822,7 +822,8 @@ same glyph cache and atlas as the grid, under keys marked with their `UiFont`.
 grid (the grid does not move), in the frame of the active pane: its rect goes to the
 scene's overlay rects and its text to its overlay glyphs (one character per cell
 width), drawn after every pane and the interface, unclipped, under the dialog. The layout gives the pixel rect of each action,
-and `Session::left_press` hit-tests the banner before starting a selection.
+and `Session::left_press` hit-tests the banner before starting a selection. A message too
+long for the window is cut with `…`, so that the actions stay in it.
 
 The configuration error banner shows the first error of `config.toml` and the theme
 file, with the count of the others when there are several (`Msg::MoreConfigErrors`, a
@@ -831,7 +832,10 @@ hides it.
 
 `Shown::pick` orders the banners: configuration errors, then the one of a window whose
 programs run in it rather than in the multiplexing server (`Shown::Local`, closed by
-its "×"), then the update banner.
+its "×"), then the update banner. When `config::runtime_dir_refusal` tells that the
+runtime folder is refused (`Session.runtime_refusal`), the second one names the folder
+and the reason (`Msg::LocalProgramsRefused`), the path last since the end is what a
+narrow window cuts.
 
 ### Images
 
@@ -1279,7 +1283,8 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
   (`semver` against `update::current_version`). The panes
   then run on a local `PtyLoop` as before, and `Session.local_banner` shows
   `Shown::Local` ("Programs in this window will stop when it closes", after the
-  configuration error banner, before the update banner) until its "×" is clicked.
+  configuration error banner, before the update banner) until its "×" is clicked. A
+  refused runtime folder is named in it (see [Banner](#banner)).
 - `Backend::Remote` (`Connection::spawn`): the window computes what to start (`-e`, the
   shell with its integration, else the user's shell, see
   [decisions](decisions.md#environment-for-the-shell)) and sends `Spawn` with its

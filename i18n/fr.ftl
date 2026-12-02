@@ -275,6 +275,11 @@ ignore-version = Ignorer cette version
 ## Bandeau d'une fenêtre qui fait tourner ses programmes elle-même
 
 local-programs = Les programmes de cette fenêtre s'arrêteront à sa fermeture
+local-programs-refused = Les programmes s'arrêteront avec cette fenêtre, { $reason ->
+    [symlink] lien symbolique refusé
+    [not-a-directory] ce n'est pas un dossier
+   *[other-owner] dossier d'un autre utilisateur refusé
+} : { $dir }
 
 ## Desktop notifications
 

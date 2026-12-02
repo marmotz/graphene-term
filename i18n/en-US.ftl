@@ -291,6 +291,13 @@ ignore-version = Ignore this version
 # Shown when the multiplexing server cannot be reached: the programs of the window stop
 # when it closes, unlike the usual case where they keep running in the background.
 local-programs = Programs in this window will stop when it closes
+# Same, because the folder of the server's socket is refused. The path comes last: a
+# narrow window cuts the end of the text. $dir: the path of the folder.
+local-programs-refused = Programs will stop with this window, { $reason ->
+    [symlink] symbolic link refused
+    [not-a-directory] not a folder
+   *[other-owner] folder of another user refused
+}: { $dir }
 
 ## Desktop notifications
 

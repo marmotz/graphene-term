@@ -6,9 +6,10 @@
 
 use semver::Version;
 
-use crate::config::ConfigError;
+use crate::config::{ConfigError, NotPrivateDir};
 use crate::i18n::{self, Lang, Msg, UiText};
 use crate::layout::{CellSize, Rect};
+use crate::renderer;
 use crate::update::{self, Release};
 
 /// Label of the action closing the update banner for the session.
@@ -63,11 +64,18 @@ impl Banner {
 
 impl Banner {
     /// Banner of a window whose programs run in it rather than in the multiplexing
-    /// server, which could not be reached: they stop when it closes. Its only action
-    /// closes it.
-    pub fn local_programs(lang: Lang) -> Self {
+    /// server, which could not be reached: they stop when it closes. Names the runtime
+    /// folder when its `refusal` is the cause. Its only action closes it.
+    pub fn local_programs(lang: Lang, refusal: Option<&NotPrivateDir>) -> Self {
+        let msg = match refusal {
+            None => Msg::LocalPrograms,
+            Some(NotPrivateDir { dir, reason }) => Msg::LocalProgramsRefused {
+                dir: dir.display().to_string(),
+                reason: *reason,
+            },
+        };
         Self {
-            text: i18n::text(lang, &Msg::LocalPrograms),
+            text: i18n::text(lang, &msg),
             actions: vec![UiText::symbol(CLOSE_SYMBOL)],
         }
     }
@@ -84,10 +92,11 @@ pub enum Shown {
 
 impl Shown {
     /// `local` says that the programs of the window stop with it and the user did not
-    /// close that banner.
+    /// close that banner, `refusal` that it is because the runtime folder is refused.
     pub fn pick(
         config: Option<&Banner>,
         local: bool,
+        refusal: Option<&NotPrivateDir>,
         update: &UpdateBanner,
         lang: Lang,
     ) -> Option<Self> {
@@ -95,7 +104,7 @@ impl Shown {
             return Some(Shown::Config(banner.clone()));
         }
         if local {
-            return Some(Shown::Local(Banner::local_programs(lang)));
+            return Some(Shown::Local(Banner::local_programs(lang, refusal)));
         }
         update
             .visible()
@@ -232,7 +241,8 @@ pub struct BannerLayout {
 
 impl BannerLayout {
     /// Places `banner` at the top of a window `width` pixels wide. The text uses the grid
-    /// font, so a character is one cell wide.
+    /// font, so a character is one cell wide. A message too long for the window is cut, so
+    /// that the actions stay in it.
     pub fn new(banner: &Banner, cell: CellSize, width: f32) -> Self {
         let margin = Self::margin(cell);
         let height = Self::height(cell);
@@ -240,12 +250,20 @@ impl BannerLayout {
         let text_width = |text: &str| text.chars().count() as f32 * cell.width;
 
         let mut x = 2.0 * cell.width;
+        let actions_width: f32 = banner
+            .actions
+            .iter()
+            .map(|label| gap + text_width(label))
+            .sum();
+        // Half a gap on the right: the target of the last action ends with the window.
+        let max_width = width - x - actions_width - gap / 2.0;
+        let message = renderer::truncate(&banner.text, max_width, text_width);
+        x += text_width(&message);
         let mut texts = vec![PlacedText {
-            x,
+            x: 2.0 * cell.width,
             y: margin,
-            text: banner.text.to_string(),
+            text: message,
         }];
-        x += text_width(&banner.text);
         let mut actions = Vec::with_capacity(banner.actions.len());
         for label in &banner.actions {
             x += gap;
@@ -316,6 +334,7 @@ mod tests {
     use std::path::PathBuf;
 
     use super::*;
+    use crate::config::NotPrivateReason;
 
     /// An unknown key `path` at `line` of `config.toml`.
     fn error(line: usize, path: &str) -> ConfigError {
@@ -394,19 +413,19 @@ mod tests {
         let mut update = UpdateBanner::default();
         update.set(Some(release("v0.2.0")));
         assert_eq!(
-            Shown::pick(Some(&config), true, &update, Lang::EnUs),
+            Shown::pick(Some(&config), true, None, &update, Lang::EnUs),
             Some(Shown::Config(config.clone()))
         );
         // Once the error banner is gone, the update banner shows.
         assert_eq!(
-            Shown::pick(None, false, &update, Lang::EnUs),
+            Shown::pick(None, false, None, &update, Lang::EnUs),
             Some(Shown::Update(Banner::update(
                 &release("v0.2.0"),
                 Lang::EnUs
             )))
         );
         assert_eq!(
-            Shown::pick(None, false, &UpdateBanner::default(), Lang::EnUs),
+            Shown::pick(None, false, None, &UpdateBanner::default(), Lang::EnUs),
             None
         );
     }
@@ -415,9 +434,9 @@ mod tests {
     fn the_local_programs_banner_comes_before_the_update_banner() {
         let mut update = UpdateBanner::default();
         update.set(Some(release("v0.2.0")));
-        let local = Banner::local_programs(Lang::EnUs);
+        let local = Banner::local_programs(Lang::EnUs, None);
         assert_eq!(
-            Shown::pick(None, true, &update, Lang::EnUs),
+            Shown::pick(None, true, None, &update, Lang::EnUs),
             Some(Shown::Local(local.clone()))
         );
         assert_eq!(
@@ -426,9 +445,93 @@ mod tests {
         );
         assert_eq!(local.actions, vec![UiText::symbol(CLOSE_SYMBOL)]);
         assert_eq!(
-            Banner::local_programs(Lang::Fr).text,
+            Banner::local_programs(Lang::Fr, None).text,
             "Les programmes de cette fenêtre s'arrêteront à sa fermeture"
         );
+    }
+
+    fn refusal(dir: &str, reason: NotPrivateReason) -> NotPrivateDir {
+        NotPrivateDir {
+            dir: PathBuf::from(dir),
+            reason,
+        }
+    }
+
+    #[test]
+    fn the_local_programs_banner_names_the_refused_folder_and_the_reason() {
+        let text = |lang, reason| {
+            Banner::local_programs(lang, Some(&refusal("/tmp/graphene-1000", reason)))
+                .text
+                .to_string()
+        };
+        assert_eq!(
+            text(Lang::EnUs, NotPrivateReason::Symlink),
+            "Programs will stop with this window, symbolic link refused: /tmp/graphene-1000"
+        );
+        assert_eq!(
+            text(Lang::EnUs, NotPrivateReason::NotADirectory),
+            "Programs will stop with this window, not a folder: /tmp/graphene-1000"
+        );
+        assert_eq!(
+            text(Lang::EnUs, NotPrivateReason::OtherOwner),
+            "Programs will stop with this window, folder of another user refused: \
+             /tmp/graphene-1000"
+        );
+        assert_eq!(
+            text(Lang::Fr, NotPrivateReason::Symlink),
+            "Les programmes s'arrêteront avec cette fenêtre, lien symbolique refusé : \
+             /tmp/graphene-1000"
+        );
+    }
+
+    #[test]
+    fn the_refusal_shows_in_the_local_programs_banner_only() {
+        let refused = refusal("/tmp/graphene-1000", NotPrivateReason::OtherOwner);
+        let update = UpdateBanner::default();
+        let banner = Banner::local_programs(Lang::EnUs, Some(&refused));
+        assert_eq!(banner.actions, vec![UiText::symbol(CLOSE_SYMBOL)]);
+        assert_eq!(
+            Shown::pick(None, true, Some(&refused), &update, Lang::EnUs),
+            Some(Shown::Local(banner))
+        );
+        // Closed by the user.
+        assert_eq!(
+            Shown::pick(None, false, Some(&refused), &update, Lang::EnUs),
+            None
+        );
+        let config = Banner::config_errors(&[error(2, "a")], Lang::EnUs).unwrap();
+        assert_eq!(
+            Shown::pick(Some(&config), true, Some(&refused), &update, Lang::EnUs),
+            Some(Shown::Config(config.clone()))
+        );
+    }
+
+    #[test]
+    fn a_long_path_is_cut_and_keeps_the_close_target_in_a_narrow_window() {
+        let refused = refusal(
+            "/var/folders/zz/zyxvpxvq6csfxvn_n0000000000000/T/graphene-501",
+            NotPrivateReason::Symlink,
+        );
+        let banner = Banner::local_programs(Lang::EnUs, Some(&refused));
+        let layout = BannerLayout::new(&banner, CELL, 800.0);
+        let message = &layout.texts[0].text;
+        assert!(
+            message
+                .starts_with("Programs will stop with this window, symbolic link refused: /var/"),
+            "{message}"
+        );
+        assert!(message.ends_with('…'), "{message}");
+        let close = layout.actions[0];
+        assert_eq!(close.x + close.width, 800.0);
+        assert!(layout.texts[0].x + message.chars().count() as f32 * CELL.width <= close.x);
+        assert_eq!(layout.hit(795.0, 10.0), Some(BannerHit::Action(0)));
+        // The whole text is back as soon as it fits.
+        let wide = BannerLayout::new(&banner, CELL, 2000.0);
+        assert_eq!(wide.texts[0].text, banner.text.to_string());
+        // Even without any room for the message, the action stays.
+        let tiny = BannerLayout::new(&banner, CELL, 60.0);
+        assert_eq!(tiny.texts[0].text, "");
+        assert_eq!(tiny.texts[1].x, 40.0);
     }
 
     #[test]
@@ -496,7 +599,7 @@ mod tests {
 
     #[test]
     fn the_local_programs_banner_places_its_close_target_after_the_text() {
-        let banner = Banner::local_programs(Lang::EnUs);
+        let banner = Banner::local_programs(Lang::EnUs, None);
         let layout = BannerLayout::new(&banner, CELL, 2000.0);
         assert_eq!(layout.texts.len(), 2);
         assert_eq!(layout.texts[1].text, CLOSE_SYMBOL);

@@ -9,6 +9,7 @@ impl Session {
         Shown::pick(
             self.config_banner.as_ref(),
             self.local_banner,
+            self.runtime_refusal.as_ref(),
             &self.update,
             self.lang,
         )

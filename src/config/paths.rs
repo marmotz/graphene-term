@@ -79,6 +79,12 @@ pub fn runtime_dir() -> std::io::Result<PathBuf> {
     Ok(dir)
 }
 
+/// Why [`runtime_dir`] refuses the folder, `None` when it accepts it or fails for another
+/// reason.
+pub fn runtime_dir_refusal() -> Option<NotPrivateDir> {
+    NotPrivateDir::of(&runtime_dir().err()?).cloned()
+}
+
 fn current_uid() -> u32 {
     // SAFETY: `getuid` has no precondition and cannot fail.
     unsafe { libc::getuid() }
@@ -122,10 +128,6 @@ pub enum NotPrivateReason {
 
 impl NotPrivateDir {
     /// The refusal behind `error`, if that is its cause.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "read by the local programs banner, still to come")
-    )]
     pub fn of(error: &std::io::Error) -> Option<&Self> {
         error.get_ref()?.downcast_ref()
     }

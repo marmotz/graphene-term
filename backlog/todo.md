@@ -66,12 +66,12 @@ _tâches créées — voir [technical.md](bugs/ci-dependency-audit/technical.md)
 
 ### Duplicated and inconsistent private directory logic  ·  [overview](bugs/duplicated-private-dir-logic/overview.md)
 
-_tâches créées — voir [technical.md](bugs/duplicated-private-dir-logic/technical.md)_ — 1/2 tasks done
+_terminé — voir [technical.md](bugs/duplicated-private-dir-logic/technical.md)_ — 2/2 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
 | [x]  | [#291](https://github.com/marmotz/graphene-term/issues/291) | Private dir: one strict rule and one runtime folder computation | — |
-| [ ]  | [#293](https://github.com/marmotz/graphene-term/issues/293) | Private dir: name the refused runtime folder in the local programs banner | #291 |
+| [x]  | [#293](https://github.com/marmotz/graphene-term/issues/293) | Private dir: name the refused runtime folder in the local programs banner | #291 |
 
 ### Flat module layout of the crate root  ·  [overview](bugs/flat-module-layout/overview.md)
 
