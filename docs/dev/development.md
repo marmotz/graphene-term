@@ -25,6 +25,18 @@ CI runs `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings
 Apple Silicon and Intel macOS (`.github/workflows/ci.yml`). Pull requests must also add a
 [changeset](#changesets), except those of Dependabot.
 
+The workflows reference every action by full commit SHA, with the exact version in a
+comment (`uses: actions/checkout@<sha> # v7.0.1`): a tag can be moved to another commit.
+`tests/workflow_actions.rs` fails on any other form. This command gives the SHA of a
+version:
+
+```bash
+gh api repos/actions/checkout/commits/v7.0.1 --jq .sha
+```
+
+Dependabot (`.github/dependabot.yml`) checks the actions every week and opens one pull
+request per action to update, which changes the SHA and the version in the comment.
+
 The application is a library (`src/lib.rs`) plus a thin binary (`src/main.rs`), so the
 benchmarks can reach its internals through `graphene::bench`.
 
@@ -115,7 +127,8 @@ in `src/keybindings.rs`.
   `config_prune_command.rs`) or the scripts of `scripts/` in a sandbox with stubbed
   external tools (`package_script.rs`, `macos_package_script.rs`,
   `arch_package_script.rs`, `changeset_script.rs`), and check invariants of the release
-  workflow (`release_workflow.rs`).
+  workflow (`release_workflow.rs`) and the pinning of the actions in every workflow
+  (`workflow_actions.rs`).
 
 Run one module's tests with `cargo test <module>::`, one integration file with
 `cargo test --test <name>`.

@@ -56,7 +56,7 @@ fn caches_are_only_saved_from_develop() {
         assert!(
             lines
                 .iter()
-                .any(|line| line.trim() == "- uses: Swatinem/rust-cache@v2"),
+                .any(|line| line.trim().starts_with("- uses: Swatinem/rust-cache@")),
             "{job} must use Swatinem/rust-cache"
         );
         assert!(
