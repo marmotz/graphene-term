@@ -49,3 +49,29 @@ version of `Cargo.toml` prepares a release and needs no changeset.
 ```bash
 node scripts/changeset.mjs check --base origin/develop
 ```
+
+## Release
+
+This command, run on `develop`, computes the next version from the types, adds its section
+to `CHANGELOG.md`, updates `Cargo.toml` and `Cargo.lock`, and deletes the changesets. It
+does not commit: review the result first.
+
+```bash
+node scripts/changeset.mjs release --dry-run    # only show the version and its section
+node scripts/changeset.mjs release
+```
+
+| Strongest type    | From 0.5.0 | From 1.5.0 |
+|-------------------|------------|------------|
+| `breaking`        | 0.6.0      | 2.0.0      |
+| `feature`         | 0.6.0      | 1.6.0      |
+| `change` or `fix` | 0.5.1      | 1.5.1      |
+
+`--as` sets the version instead: `release --as 1.0.0` is the only way to leave 0.x. Each
+entry links to the pull request that added its changeset, or else to the commit.
+
+This command prints the section of a version, ready for the text of a GitHub release:
+
+```bash
+node scripts/changeset.mjs notes 0.6.0
+```

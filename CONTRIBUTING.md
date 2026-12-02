@@ -57,9 +57,12 @@ language, fix a translation or mark a language as reviewed, see
 - `develop` is the default branch: create your branch from `develop` and open your
   pull request against `develop`. `main` only receives releases.
 - Write commit messages in the [Conventional Commits](https://www.conventionalcommits.org)
-  format: `feat: ...`, `fix: ...`, `docs: ...`, `refactor: ...`, `test: ...`. The
-  release notes are generated from these prefixes (see
-  [Releases](docs/dev/development.md#releases)).
+  format: `feat: ...`, `fix: ...`, `docs: ...`, `refactor: ...`, `test: ...`.
+- Add a changeset to every pull request: run `node scripts/changeset.mjs add`, or write
+  the file by hand (see [Changesets](.changeset/README.md)). It describes the change in
+  English, for the users, and becomes a line of the release notes. When the change has no
+  effect for them (internal documentation, CI, refactoring), add an empty one with
+  `--type none`. CI fails without a changeset.
 - Keep a pull request to one subject, and describe what it changes and how you tested
   it.
 

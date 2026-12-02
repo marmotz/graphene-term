@@ -82,3 +82,33 @@ fn release_builds_are_skipped_in_pull_requests() {
         );
     }
 }
+
+#[test]
+fn pull_requests_require_a_changeset_except_those_of_dependabot() {
+    let workflow = workflow();
+    let lines = job_lines(&workflow, "changeset");
+    let condition: Vec<&str> = lines
+        .iter()
+        .skip_while(|line| line.trim() != "if: >-")
+        .skip(1)
+        .take(2)
+        .map(|line| line.trim())
+        .collect();
+    assert_eq!(
+        condition,
+        [
+            "github.event_name == 'pull_request' &&",
+            "github.event.pull_request.user.login != 'dependabot[bot]'"
+        ]
+    );
+    assert!(
+        lines.iter().any(|line| line.trim() == "fetch-depth: 2"),
+        "the first parent of the merge commit must be fetched"
+    );
+    let step = step_lines(&lines, "Require a changeset");
+    assert!(
+        step.iter()
+            .any(|line| line.trim() == "run: node scripts/changeset.mjs check --base HEAD^1"),
+        "the changesets must be compared with the base of the pull request"
+    );
+}

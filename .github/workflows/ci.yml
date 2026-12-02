@@ -23,6 +23,21 @@ env:
   CARGO_PROFILE_DEV_DEBUG: 0
 
 jobs:
+  # Dependabot cannot write a changeset, and its updates have no effect for the users.
+  changeset:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The merge commit of the pull request and its parents: HEAD^1 is develop.
+          fetch-depth: 2
+
+      - name: Require a changeset
+        run: node scripts/changeset.mjs check --base HEAD^1
+
   check-linux:
     runs-on: ubuntu-latest
     steps:

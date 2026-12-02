@@ -46,6 +46,8 @@ jobs:
             echo "Tag $GITHUB_REF_NAME does not match Cargo.toml version $version." >&2
             exit 1
           fi
+          # Fails before the builds when the changelog has no section for this version.
+          node scripts/changeset.mjs notes "$version" > /dev/null
           echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
 
   linux:
@@ -164,8 +166,6 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
 
       - uses: actions/download-artifact@v8
         with:
@@ -185,14 +185,10 @@ jobs:
             done
           ) > dist/SHA256SUMS
 
-      - name: Generate categorized release notes
+      - name: Extract the release notes from the changelog
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          previous_tag=$(gh release list --limit 100 --json tagName,isDraft,isPrerelease \
-            --jq '[.[] | select(.isDraft == false and .isPrerelease == false)][0].tagName // ""')
-          scripts/release-notes.sh "$previous_tag" "$GITHUB_SHA" "$GITHUB_REPOSITORY" \
-            > "$RUNNER_TEMP/release-notes.md"
+          TAG: ${{ needs.guard.outputs.release_tag }}
+        run: node scripts/changeset.mjs notes "${TAG#v}" > "$RUNNER_TEMP/release-notes.md"
 
       - name: Publish release
         env:
