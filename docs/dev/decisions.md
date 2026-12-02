@@ -48,6 +48,8 @@ Each entry states a technical choice and the reasons behind it. How the code wor
 - [Configuration](#configuration)
   - [Configuration parsed key by key](#configuration-parsed-key-by-key)
   - [Light/dark appearance from the XDG desktop portal](#lightdark-appearance-from-the-xdg-desktop-portal)
+- [Project tooling](#project-tooling)
+  - [Changesets: own Node.js script](#changesets-own-nodejs-script)
 
 ## Stack
 
@@ -642,3 +644,19 @@ Wayland, so the appearance comes from the XDG desktop portal
 `zbus`, on a dedicated thread that reads it then listens to `SettingChanged`. The
 thread only runs when the configuration sets both `theme.light` and `theme.dark`; with
 no portal or no preference, `dark` is used.
+
+## Project tooling
+
+### Changesets: own Node.js script
+
+Each change is described for the users in its own file (`.changeset/`), since commit
+subjects are written for developers and give one line per pull request. The author only
+gives the nature of the change (`breaking`, `feature`, `change`, `fix`, `none`), which is
+meant to decide both its section and the version: in 0.x, a minor version for `breaking`
+and `feature`, a patch for `change` and `fix`.
+
+No existing tool does this for a single crate: changesets (npm) has fixed Major / Minor /
+Patch sections and only knows `package.json`, Knope gives a patch version to a feature in
+0.x, and Sampo orders the sections by appearance and leaves the version level to the
+author. `scripts/changeset.mjs` only uses the Node.js standard library, so the repository
+has no `package.json`, lockfile or `node_modules`.
