@@ -216,3 +216,16 @@ notification avec un bouton **Rouvrir**.
 Quand ce processus ne peut pas être lancé, la fenêtre fait tourner ses
 programmes elle-même et un bandeau en haut l'indique : *Les programmes de cette fenêtre
 s'arrêteront à sa fermeture*. Cliquez sur **×** pour le masquer.
+
+Quand la cause est le dossier que Graphene partage avec ce processus, le bandeau le nomme
+et dit pourquoi il est refusé : *Les programmes s'arrêteront avec cette fenêtre, lien symbolique refusé :
+/run/user/1000/graphene*. Ce dossier doit être un vrai dossier qui vous appartient :
+
+- **lien symbolique refusé** ou **ce n'est pas un dossier** : supprimez le lien ou le
+  fichier qui se trouve à ce chemin ;
+- **dossier d'un autre utilisateur refusé** : demandez à cet utilisateur ou à un
+  administrateur de le supprimer, ou lancez Graphene avec `TMPDIR` réglé sur un dossier à
+  vous quand le chemin est dans le dossier temporaire.
+
+Fermez ensuite toutes les fenêtres de Graphene et ouvrez-le à nouveau : il crée le
+dossier lui-même.

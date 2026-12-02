@@ -161,6 +161,7 @@ impl Session {
             log::warn!("programs run in the window: {error}");
             self.host = Host::Local;
             self.local_banner = true;
+            self.runtime_refusal = config::runtime_dir_refusal();
         }
         let id = self.workspace.allocate_id();
         let terminal = Terminal::spawn(

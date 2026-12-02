@@ -276,6 +276,11 @@ ignore-version = Ignora questa versione
 ## Banner of a window that runs its programs itself
 
 local-programs = I programmi di questa finestra si fermeranno alla sua chiusura
+local-programs-refused = I programmi si fermeranno con questa finestra, { $reason ->
+    [symlink] collegamento simbolico rifiutato
+    [not-a-directory] non è una cartella
+   *[other-owner] cartella di un altro utente rifiutata
+}: { $dir }
 
 ## Desktop notifications
 

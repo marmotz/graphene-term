@@ -27,7 +27,8 @@ use intl_memoizer::concurrent::IntlLangMemoizer;
 use unic_langid::LanguageIdentifier;
 
 use crate::config::{
-    CursorShape, Language, OnClose, QuickTerminalEdge, StartupMode, TabPosition, UpdateInterval,
+    CursorShape, Language, NotPrivateReason, OnClose, QuickTerminalEdge, StartupMode, TabPosition,
+    UpdateInterval,
 };
 use crate::theme::{ColorGroup, ColorKey, NameError};
 
@@ -633,6 +634,11 @@ pub enum Msg {
     IgnoreVersion,
     // Banner of a window that runs its programs itself.
     LocalPrograms,
+    /// Same, because the runtime folder `dir` is refused.
+    LocalProgramsRefused {
+        dir: String,
+        reason: NotPrivateReason,
+    },
     // Command blocks.
     /// Summary of a folded block: its hidden output rows.
     LinesHidden(usize),
@@ -1200,6 +1206,11 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::OpenRelease => "open-release",
         Msg::IgnoreVersion => "ignore-version",
         Msg::LocalPrograms => "local-programs",
+        Msg::LocalProgramsRefused { dir, reason } => {
+            args.set("reason", not_private_key(*reason));
+            args.set("dir", dir.as_str());
+            "local-programs-refused"
+        }
         Msg::LinesHidden(rows) => {
             args.set("rows", *rows);
             "lines-hidden"
@@ -1493,6 +1504,15 @@ fn close_target_key(target: CloseTarget) -> &'static str {
     }
 }
 
+/// Selector key of the reason why a folder is refused in the Fluent files.
+fn not_private_key(reason: NotPrivateReason) -> &'static str {
+    match reason {
+        NotPrivateReason::Symlink => "symlink",
+        NotPrivateReason::NotADirectory => "not-a-directory",
+        NotPrivateReason::OtherOwner => "other-owner",
+    }
+}
+
 /// Selector key of a settings section in the Fluent files.
 fn section_key(section: SettingsSection) -> &'static str {
     match section {
@@ -1760,9 +1780,10 @@ mod tests {
             Msg::DontAskAgain => 124,
             Msg::Reopen => 125,
             Msg::WindowsInBackground(_) => 126,
+            Msg::LocalProgramsRefused { .. } => 127,
         }
     }
-    const VARIANT_COUNT: usize = 127;
+    const VARIANT_COUNT: usize = 128;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -1917,6 +1938,10 @@ mod tests {
 
     /// Every variant, with every value of its enum fields.
     fn all_messages() -> Vec<Msg> {
+        let refused = |reason| Msg::LocalProgramsRefused {
+            dir: "/tmp/graphene-1000".into(),
+            reason,
+        };
         let mut messages = vec![
             Msg::Copy,
             Msg::Paste,
@@ -1996,6 +2021,9 @@ mod tests {
             Msg::OpenRelease,
             Msg::IgnoreVersion,
             Msg::LocalPrograms,
+            refused(NotPrivateReason::Symlink),
+            refused(NotPrivateReason::NotADirectory),
+            refused(NotPrivateReason::OtherOwner),
             Msg::LinesHidden(1),
             Msg::LinesHidden(42),
             Msg::SystemMonospace,

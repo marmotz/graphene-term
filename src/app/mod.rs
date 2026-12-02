@@ -59,8 +59,8 @@ use crate::chrome::tab_bar::{self, TabBarHit, TabBarLayout, UiMetrics};
 use crate::chrome::tooltip::TooltipLayout;
 use crate::clipboard::{self, Content};
 use crate::config::{
-    self, Config, ConfigError, FontConfig, MAX_FONT_SIZE, MIN_FONT_SIZE, NotificationsConfig,
-    OnClose, StartupMode, ThemeConfig, WindowConfig,
+    self, Config, ConfigError, FontConfig, MAX_FONT_SIZE, MIN_FONT_SIZE, NotPrivateDir,
+    NotificationsConfig, OnClose, StartupMode, ThemeConfig, WindowConfig,
 };
 use crate::config_edit::{self, ConfigEdit};
 use crate::cursor_blink::CursorBlink;
@@ -280,6 +280,9 @@ struct Session {
     /// Whether the banner saying that the programs stop with the window shows: the
     /// panes run in this process, and the user did not close it.
     local_banner: bool,
+    /// Runtime folder whose refusal made the panes run in this process, named by that
+    /// banner.
+    runtime_refusal: Option<NotPrivateDir>,
     /// Update banner: the newer release reported by the check thread.
     update: UpdateBanner,
     /// Tag the user just chose to ignore, forwarded to the update check thread.

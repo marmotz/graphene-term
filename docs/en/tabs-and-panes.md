@@ -202,3 +202,14 @@ notification with a **Reopen** button instead.
 When
 that process cannot be started, the window runs its programs itself and a banner at the
 top says so: *Programs in this window will stop when it closes*. Click **×** to hide it.
+
+When the cause is the folder Graphene shares with that process, the banner names it and
+says why it is refused: *Programs will stop with this window, symbolic link refused:
+/run/user/1000/graphene*. This folder must be a real folder that belongs to you:
+
+- **symbolic link refused** or **not a folder**: delete the link or the file at that path;
+- **folder of another user refused**: ask that user or an administrator to delete it, or
+  start Graphene with `TMPDIR` set to a folder of yours when the path is in the temporary
+  folder.
+
+Then close every Graphene window and open it again: it creates the folder itself.

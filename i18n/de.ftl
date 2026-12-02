@@ -276,6 +276,11 @@ ignore-version = Diese Version ignorieren
 ## Banner of a window that runs its programs itself
 
 local-programs = Die Programme dieses Fensters werden beim Schließen beendet
+local-programs-refused = Programme enden mit diesem Fenster, { $reason ->
+    [symlink] symbolischer Link abgelehnt
+    [not-a-directory] kein Ordner
+   *[other-owner] Ordner eines anderen Benutzers abgelehnt
+}: { $dir }
 
 ## Desktop notifications
 

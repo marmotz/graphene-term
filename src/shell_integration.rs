@@ -10,9 +10,9 @@
 
 use std::ffi::OsStr;
 use std::fs::{self, DirBuilder};
-use std::io::{self, ErrorKind};
-use std::os::unix::fs::{DirBuilderExt, MetadataExt};
-use std::path::{Path, PathBuf};
+use std::io;
+use std::os::unix::fs::DirBuilderExt;
+use std::path::Path;
 use std::sync::OnceLock;
 
 use log::warn;
@@ -68,11 +68,13 @@ pub fn prepare(token: &str) -> Option<Injection> {
         return None;
     }
     let shell = var("SHELL")?;
-    let root = root_dir(
-        var("XDG_RUNTIME_DIR").as_deref(),
-        &std::env::temp_dir(),
-        uid(),
-    );
+    let root = match crate::config::runtime_dir() {
+        Ok(dir) => dir.join("shell-integration"),
+        Err(err) => {
+            warn!("shell integration disabled, no runtime folder: {err}");
+            return None;
+        }
+    };
     let injection = injection(&shell, &root, token, var)?;
     // Written once per process: every shell spawned afterwards reuses the folder.
     static INSTALLED: OnceLock<bool> = OnceLock::new();
@@ -92,16 +94,6 @@ pub fn prepare(token: &str) -> Option<Injection> {
 /// Whether the integration is on, from the value of [`OPT_OUT_VAR`].
 fn enabled(opt_out: Option<&str>) -> bool {
     opt_out != Some("0")
-}
-
-/// Folder the scripts are written to: `$XDG_RUNTIME_DIR/graphene/shell-integration`,
-/// or a per-user folder of `temp_dir` when the runtime directory is unknown.
-fn root_dir(runtime_dir: Option<&str>, temp_dir: &Path, uid: u32) -> PathBuf {
-    let base = match runtime_dir {
-        Some(dir) if !dir.is_empty() => Path::new(dir).join("graphene"),
-        _ => temp_dir.join(format!("graphene-{uid}")),
-    };
-    base.join("shell-integration")
 }
 
 /// Injection for `shell` (a path or a name) with the session `token`, reading the
@@ -177,13 +169,9 @@ fn injection_for(
     })
 }
 
-/// Writes the scripts under `root`. Its parent is created private to the user, or must
-/// already be: the shell sources these files, so nobody else may plant them.
+/// Writes the scripts under `root`, in the runtime folder. The shell sources these files:
+/// that folder is private to the user, so nobody else can plant them.
 fn install(root: &Path) -> io::Result<()> {
-    let parent = root
-        .parent()
-        .ok_or_else(|| io::Error::new(ErrorKind::InvalidInput, "no parent folder"))?;
-    private_dir(parent)?;
     for (relative, content) in SCRIPTS {
         let path = root.join(relative);
         let dir = path.parent().expect("script paths have a folder");
@@ -197,39 +185,12 @@ fn install(root: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// Creates `dir` with mode 700, or checks that the existing one is a real folder of the
-/// current user that nobody else can write to.
-fn private_dir(dir: &Path) -> io::Result<()> {
-    if let Some(parent) = dir.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    match DirBuilder::new().mode(0o700).create(dir) {
-        Ok(()) => Ok(()),
-        Err(err) if err.kind() == ErrorKind::AlreadyExists => {
-            let meta = fs::symlink_metadata(dir)?;
-            if meta.is_dir() && meta.uid() == uid() && meta.mode() & 0o022 == 0 {
-                Ok(())
-            } else {
-                Err(io::Error::new(
-                    ErrorKind::PermissionDenied,
-                    "not a private folder of the current user",
-                ))
-            }
-        }
-        Err(err) => Err(err),
-    }
-}
-
-fn uid() -> u32 {
-    // SAFETY: getuid has no precondition and cannot fail.
-    unsafe { libc::getuid() }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::collections::HashMap;
     use std::os::unix::fs::PermissionsExt;
+    use std::path::PathBuf;
 
     /// Fresh folder under the system temp dir, removed on drop.
     struct TempDir(PathBuf);
@@ -277,20 +238,6 @@ mod tests {
         assert!(enabled(Some("1")));
         assert!(enabled(Some("")));
         assert!(!enabled(Some("0")));
-    }
-
-    #[test]
-    fn root_in_runtime_dir_or_per_user_temp_dir() {
-        let tmp = Path::new("/tmp");
-        assert_eq!(root_dir(Some("/run/user/1000"), tmp, 1000), Path::new(ROOT));
-        assert_eq!(
-            root_dir(None, tmp, 1000),
-            Path::new("/tmp/graphene-1000/shell-integration")
-        );
-        assert_eq!(
-            root_dir(Some(""), tmp, 42),
-            Path::new("/tmp/graphene-42/shell-integration")
-        );
     }
 
     #[test]
@@ -416,7 +363,7 @@ mod tests {
     #[test]
     fn install_writes_every_script_in_a_private_folder() {
         let dir = TempDir::new("install");
-        let root = dir.0.join("graphene").join("shell-integration");
+        let root = dir.0.join("shell-integration");
         install(&root).unwrap();
         // A second start overwrites the files.
         install(&root).unwrap();
@@ -424,36 +371,13 @@ mod tests {
         for (relative, content) in SCRIPTS {
             assert_eq!(fs::read_to_string(root.join(relative)).unwrap(), content);
         }
-        let mode = fs::metadata(dir.0.join("graphene")).unwrap().mode();
+        let mode = fs::metadata(&root).unwrap().permissions().mode();
         assert_eq!(mode & 0o777, 0o700);
         let leftovers: Vec<_> = fs::read_dir(root.join("zsh"))
             .unwrap()
             .map(|entry| entry.unwrap().file_name())
             .collect();
         assert_eq!(leftovers, [".zshenv"]);
-    }
-
-    #[test]
-    fn install_refuses_a_folder_others_can_write() {
-        let dir = TempDir::new("shared");
-        let parent = dir.0.join("graphene");
-        fs::create_dir(&parent).unwrap();
-        fs::set_permissions(&parent, fs::Permissions::from_mode(0o777)).unwrap();
-
-        let err = install(&parent.join("shell-integration")).unwrap_err();
-        assert_eq!(err.kind(), ErrorKind::PermissionDenied);
-    }
-
-    #[test]
-    fn install_refuses_a_symlink() {
-        let dir = TempDir::new("symlink");
-        let target = dir.0.join("target");
-        fs::create_dir(&target).unwrap();
-        fs::set_permissions(&target, fs::Permissions::from_mode(0o700)).unwrap();
-        std::os::unix::fs::symlink(&target, dir.0.join("graphene")).unwrap();
-
-        let err = install(&dir.0.join("graphene").join("shell-integration")).unwrap_err();
-        assert_eq!(err.kind(), ErrorKind::PermissionDenied);
     }
 
     /// Every script binds every private sequence of the input editor table.
@@ -478,7 +402,7 @@ mod tests {
         use alacritty_terminal::term::{Config as TermConfig, Term, TermMode};
         use alacritty_terminal::tty::{self, EventedReadWrite};
         use alacritty_terminal::vte::ansi::Processor;
-        use std::io::{Read, Write};
+        use std::io::{ErrorKind, Read, Write};
         use std::process::Command;
         use std::sync::{Arc, Mutex};
         use std::time::{Duration, Instant};

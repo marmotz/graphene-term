@@ -622,8 +622,8 @@ Renderer::render(pane frames, interface rects)
   dropped whole. Frozen blocks are reflowed for new columns only when the view shows
   them (`Timeline::reflow`, from `view::prepare`).
 - The integration scripts (`shell-integration/`, embedded in the binary) are written at
-  startup to `$XDG_RUNTIME_DIR/graphene/shell-integration/` (a per-user folder of the
-  temporary directory when that variable is unset) and injected through each shell's
+  startup to the `shell-integration/` folder of `config::runtime_dir` (see
+  [Multiplexing server](#multiplexing-server)) and injected through each shell's
   startup mechanism, without touching the user's dotfiles: `ZDOTDIR` for zsh (its
   `.zshenv` restores `ZDOTDIR` and sources the user's), `--posix` + `ENV` for bash
   (`--rcfile` on macOS; the script turns POSIX mode off and sources the usual startup
@@ -822,7 +822,8 @@ same glyph cache and atlas as the grid, under keys marked with their `UiFont`.
 grid (the grid does not move), in the frame of the active pane: its rect goes to the
 scene's overlay rects and its text to its overlay glyphs (one character per cell
 width), drawn after every pane and the interface, unclipped, under the dialog. The layout gives the pixel rect of each action,
-and `Session::left_press` hit-tests the banner before starting a selection.
+and `Session::left_press` hit-tests the banner before starting a selection. A message too
+long for the window is cut with `…`, so that the actions stay in it.
 
 The configuration error banner shows the first error of `config.toml` and the theme
 file, with the count of the others when there are several (`Msg::MoreConfigErrors`, a
@@ -831,7 +832,10 @@ hides it.
 
 `Shown::pick` orders the banners: configuration errors, then the one of a window whose
 programs run in it rather than in the multiplexing server (`Shown::Local`, closed by
-its "×"), then the update banner.
+its "×"), then the update banner. When `config::runtime_dir_refusal` tells that the
+runtime folder is refused (`Session.runtime_refusal`), the second one names the folder
+and the reason (`Msg::LocalProgramsRefused`), the path last since the end is what a
+narrow window cuts.
 
 ### Images
 
@@ -1145,8 +1149,15 @@ sends to a window that attaches. Offsets are absolute since the creation of the 
 `graphene --mux` (hidden option, `lib::run_mux`) runs `mux::server`: no GPU, no winit.
 The first window that finds no server starts it (see [Remote panes](#remote-panes)).
 
-- **Files**: `mux.sock` and `mux.lock` in `config::runtime_dir` (`$XDG_RUNTIME_DIR/graphene`,
-  `$TMPDIR/graphene-<uid>` on macOS, mode `0700`). The server holds a `flock` on
+- **Runtime folder**: `config::runtime_dir` is the only computation of the folder that
+  holds the sockets, the locks and the shell integration scripts:
+  `$XDG_RUNTIME_DIR/graphene`, or `graphene-<uid>` in `$TMPDIR` (else `/tmp`) on macOS and
+  when that variable is not an absolute path. `create_private_dir` creates it with mode
+  `0700` and brings an existing folder of the user back to that mode. It refuses a
+  symbolic link, another kind of file and a folder of another user: the `io::Error` then
+  carries a `NotPrivateDir` (folder and reason), the shell starts without integration and
+  the server is unavailable.
+- **Files**: `mux.sock` and `mux.lock` in the runtime folder. The server holds a `flock` on
   `mux.lock` for its whole life; a second server waits up to 2 s for it (an exiting
   server), then returns without error. The lock holder replaces a stale socket file and
   removes it when it stops. Each connection is checked against the server's uid
@@ -1272,7 +1283,8 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
   (`semver` against `update::current_version`). The panes
   then run on a local `PtyLoop` as before, and `Session.local_banner` shows
   `Shown::Local` ("Programs in this window will stop when it closes", after the
-  configuration error banner, before the update banner) until its "×" is clicked.
+  configuration error banner, before the update banner) until its "×" is clicked. A
+  refused runtime folder is named in it (see [Banner](#banner)).
 - `Backend::Remote` (`Connection::spawn`): the window computes what to start (`-e`, the
   shell with its integration, else the user's shell, see
   [decisions](decisions.md#environment-for-the-shell)) and sends `Spawn` with its

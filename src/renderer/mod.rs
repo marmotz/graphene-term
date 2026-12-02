@@ -30,7 +30,7 @@ pub use rects::RectInstance;
 use rects::RectRenderer;
 use scene::GlyphInstance;
 use ui_text::UiText;
-pub use ui_text::UiTextItem;
+pub use ui_text::{UiTextItem, truncate};
 
 /// The interface drawn over the panes (tab bar, dividers, active pane border): its
 /// rectangles, then its text over them. The overlay (confirmation dialog) is drawn
