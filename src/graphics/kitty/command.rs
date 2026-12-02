@@ -24,6 +24,12 @@ impl Error {
     pub(super) fn too_big() -> Self {
         Self::new("EFBIG", "image data too large")
     }
+
+    /// The only error replied when the file or shared memory of an image cannot be used,
+    /// whatever the reason: a reply tells the program nothing about the source.
+    pub(super) fn unreadable() -> Self {
+        Self::new("EBADF", "Failed to read image file")
+    }
 }
 
 impl fmt::Display for Error {

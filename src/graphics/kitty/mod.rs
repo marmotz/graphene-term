@@ -6,14 +6,14 @@
 //! to write back to the PTY.
 
 use std::collections::{BTreeSet, HashMap};
-use std::ffi::CString;
+use std::ffi::{CStr, CString};
 use std::fmt;
 use std::fs::File;
-use std::io::{Cursor, Read, Seek, SeekFrom};
-#[cfg(not(target_os = "macos"))]
-use std::os::fd::FromRawFd;
+use std::io::{self, Cursor, Read, Seek, SeekFrom};
+use std::os::fd::{AsRawFd as _, FromRawFd as _, OwnedFd};
+use std::os::unix::ffi::OsStrExt as _;
 use std::os::unix::fs::OpenOptionsExt as _;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
 use alacritty_terminal::event::EventListener;
@@ -79,9 +79,13 @@ pub struct Kitty {
     next_placement: u32,
     cell_width: u32,
     cell_height: u32,
-    /// Images sent by temporary file or shared memory are run in line, and their in-line
-    /// sequence kept for [`take_inline`](Self::take_inline).
+    /// The in-line sequence of the images sent by temporary file or shared memory is kept
+    /// for [`take_inline`](Self::take_inline).
     inline_media: bool,
+    /// The command running is one of them.
+    rewriting: bool,
+    /// The base64 data it read, once decoded.
+    encoded: Option<Vec<u8>>,
     /// The in-line payload of the last command, when it was rewritten.
     inline: Option<Vec<u8>>,
 }
@@ -101,6 +105,8 @@ impl Kitty {
             cell_width: DEFAULT_CELL.0,
             cell_height: DEFAULT_CELL.1,
             inline_media: false,
+            rewriting: false,
+            encoded: None,
             inline: None,
         }
     }
@@ -182,46 +188,33 @@ impl Kitty {
             });
             return None;
         }
-        if self.inline_media
+        self.rewriting = self.inline_media
             && matches!(command.medium, b't' | b's')
-            && matches!(command.action, b't' | b'T' | b'f')
-        {
-            return self.run_inline(term, store, &command, payload, data);
-        }
-        self.run(term, store, &command, data)
-    }
-
-    /// Runs a command sent by temporary file or shared memory in its in-line form, and
-    /// keeps that form when its data is at most [`MAX_INLINE`] bytes.
-    fn run_inline<L: EventListener>(
-        &mut self,
-        term: &mut Term<L>,
-        store: &mut ImageStore,
-        command: &Command,
-        payload: &[u8],
-        data: &[u8],
-    ) -> Option<Vec<u8>> {
-        let bytes = match load(command, data) {
-            Ok(bytes) => bytes,
-            Err(err) => return reply(command, Err(err)),
-        };
-        let encoded = BASE64.encode(&bytes).into_bytes();
-        let direct = Command {
-            medium: b'd',
-            size: 0,
-            offset: 0,
-            ..command.clone()
-        };
-        let reply = self.run(term, store, &direct, &encoded);
-        if encoded.len() <= MAX_INLINE {
+            && matches!(command.action, b't' | b'T' | b'f');
+        let reply = self.run(term, store, &command, data);
+        self.rewriting = false;
+        if let Some(encoded) = self.encoded.take() {
             self.inline = Some(inline_payload(payload, &encoded));
-        } else {
-            debug!(
-                "image of {} bytes too large to keep for a replay",
-                bytes.len()
-            );
         }
         reply
+    }
+
+    /// The pixels a command transmits. When they come from a file or shared memory, every
+    /// failure gives the same error, and the data is kept for
+    /// [`take_inline`](Self::take_inline) while a command is rewritten.
+    fn load_pixels(&mut self, command: &Command, data: &[u8]) -> Result<Arc<Pixels>, Error> {
+        let bytes = load(command, data)?;
+        if command.medium == b'd' {
+            return decode(command, bytes);
+        }
+        let encoded = if self.rewriting {
+            encode_inline(&bytes)
+        } else {
+            None
+        };
+        let pixels = decode(command, bytes).map_err(|err| hide_reason(&err))?;
+        self.encoded = encoded;
+        Ok(pixels)
     }
 
     fn run<L: EventListener>(
@@ -263,7 +256,7 @@ impl Kitty {
         if command.id != 0 && command.number != 0 {
             return Err(Error::invalid("i and I cannot be used together"));
         }
-        let pixels = decode(command, load(command, data)?)?;
+        let pixels = self.load_pixels(command, data)?;
         if command.action == b'q' {
             return Ok(command.id);
         }
@@ -320,7 +313,12 @@ impl Kitty {
     /// `a=f`: adds a frame to an image, or edits one (`r`). The data covers a
     /// rectangle at `x`, `y` (the whole image by default), drawn over the base frame
     /// `c`, or a `Y` background. Returns the image id.
-    fn frame(&self, store: &mut ImageStore, command: &Command, data: &[u8]) -> Result<u32, Error> {
+    fn frame(
+        &mut self,
+        store: &mut ImageStore,
+        command: &Command,
+        data: &[u8],
+    ) -> Result<u32, Error> {
         let id = self.image_id(command)?;
         let image = store.get(id).ok_or_else(|| no_image(id))?;
         let root = image.frames[0].clone();
@@ -343,7 +341,7 @@ impl Kitty {
             format.width = root.width;
             format.height = root.height;
         }
-        let rect = decode(&format, load(command, data)?)?;
+        let rect = self.load_pixels(&format, data)?;
         let mut canvas = match edited.or(base) {
             Some(frame) => frame.rgba.clone(),
             None => command
@@ -777,7 +775,9 @@ fn z_of(store: &ImageStore, id: u32, placement: u32) -> Option<i32> {
 }
 
 /// The reply to a command: `ESC _ G i=..,I=..,p=..;OK ESC \` or the error, nothing when
-/// the command names no image (`i` or `I`) or its `q` mutes it.
+/// the command names no image (`i` or `I`) or its `q` mutes it. The message is printable
+/// ASCII only: the program in the foreground reads it as typed, so a line break taken
+/// from the command would run as a shell command.
 fn reply(command: &Command, result: Result<u32, Error>) -> Option<Vec<u8>> {
     if command.id == 0 && command.number == 0 {
         if let Err(err) = &result {
@@ -789,7 +789,7 @@ fn reply(command: &Command, result: Result<u32, Error>) -> Option<Vec<u8>> {
         Ok(_) if command.quiet >= 1 => return None,
         Err(_) if command.quiet >= 2 => return None,
         Ok(id) => (id, "OK".to_owned()),
-        Err(err) => (command.id, err.to_string()),
+        Err(err) => (command.id, printable(&err.to_string())),
     };
     let mut keys = Vec::new();
     if id != 0 {
@@ -802,6 +802,14 @@ fn reply(command: &Command, result: Result<u32, Error>) -> Option<Vec<u8>> {
         keys.push(format!("p={}", command.placement));
     }
     Some(format!("\x1b_G{};{message}\x1b\\", keys.join(",")).into_bytes())
+}
+
+/// `message` with every character but printable ASCII replaced by `?`.
+fn printable(message: &str) -> String {
+    message
+        .chars()
+        .map(|c| if matches!(c, ' '..='~') { c } else { '?' })
+        .collect()
 }
 
 #[cfg(test)]
@@ -934,6 +942,99 @@ mod tests {
             ok("i=5")
         );
         assert_eq!(local.kitty.take_inline(), None);
+    }
+
+    /// Every failure of a source, with and without the rewriting in line: the replies
+    /// are the same to the byte.
+    #[test]
+    fn a_source_that_cannot_be_used_always_gets_the_same_reply() {
+        use std::os::unix::fs::PermissionsExt as _;
+
+        let expected = Some("\x1b_Gi=1;EBADF:Failed to read image file\x1b\\".to_owned());
+        for inline in [false, true] {
+            let mut setup = Setup::new();
+            setup.kitty.set_inline_media(inline);
+            let file = |name: &str, bytes: &[u8]| {
+                crate::graphics::testing::temp_image_file(&format!("{name}-{inline}"), bytes)
+            };
+            let (text, _) = file("text", b"not an image");
+            let (locked, _) = file("locked", b"not an image");
+            std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();
+            let dir = std::env::temp_dir();
+            let cases = [
+                ("t=f,f=100", "/nonexistent/graphene"),
+                ("t=f,f=100", locked.to_str().unwrap()),
+                ("t=f,f=100", dir.to_str().unwrap()),
+                ("t=f,f=100", "/proc/self/status"),
+                ("t=f,f=100", "/nul\0byte"),
+                ("t=f,f=100", text.to_str().unwrap()),
+                ("t=f,f=24,s=10,v=10", text.to_str().unwrap()),
+                ("t=f,f=24,s=100000,v=100000", text.to_str().unwrap()),
+                ("t=f,f=24,s=1,v=1,o=z", text.to_str().unwrap()),
+                ("t=f,f=24", text.to_str().unwrap()),
+                ("t=f,f=42", text.to_str().unwrap()),
+                ("t=t,f=100", "/nonexistent/graphene"),
+                ("t=t,f=100", "/etc/passwd"),
+                ("t=s,f=100", "/graphene-nonexistent"),
+            ];
+            for action in ["q", "t", "T"] {
+                for (control, name) in cases {
+                    let reply = setup.run(&format!("a={action},i=1,{control}"), name.as_bytes());
+                    assert_eq!(reply, expected, "a={action},{control} {name:?}");
+                }
+                let (path, name) = file("bad", b"not an image");
+                let reply = setup.run_raw(&format!("a={action},i=1,t=t,f=100;{name}"));
+                assert_eq!(reply, expected);
+                assert!(!path.exists());
+            }
+            assert_eq!(setup.kitty.take_inline(), None);
+            assert!(setup.store.is_empty());
+            std::fs::remove_file(text).unwrap();
+            std::fs::remove_file(locked).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_command_refused_for_itself_does_not_touch_its_source() {
+        for inline in [false, true] {
+            let mut setup = Setup::new();
+            setup.kitty.set_inline_media(inline);
+            let (path, name) =
+                crate::graphics::testing::temp_image_file(&format!("refused-{inline}"), &[0; 4]);
+            for control in ["a=f,i=9", "a=t,i=1,I=2", "a=T,i=1,I=2"] {
+                let command = format!("{control},t=t,f=32,s=1,v=1");
+                let present = setup.run_raw(&format!("{command};{name}"));
+                let absent = setup.run(&command, b"/nonexistent/graphene");
+                assert!(present.is_some());
+                assert_eq!(present, absent, "{command}");
+                assert!(path.exists(), "{command}");
+            }
+            std::fs::remove_file(path).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_reply_holds_nothing_but_printable_ascii() {
+        let mut setup = Setup::new();
+        let mut replies = Vec::new();
+        for medium in ["f", "t", "s"] {
+            let name = "/x\necho injected\r\x03\x1b\\\u{9b}\u{e9}";
+            replies.push(setup.run(&format!("a=q,i=1,t={medium}"), name.as_bytes()));
+        }
+        for byte in ['\n', '\r', '\x03', '\x7f'] {
+            replies.push(setup.run_raw(&format!("a={byte},i=1")));
+            replies.push(setup.run_raw(&format!("a=q,i=1,t={byte}")));
+            replies.push(setup.run_raw(&format!("a=q,i=1,o={byte},f=24,s=1,v=1;AAAA")));
+        }
+        for reply in replies {
+            let reply = reply.unwrap();
+            let body = reply
+                .strip_prefix("\x1b_G")
+                .and_then(|reply| reply.strip_suffix("\x1b\\"))
+                .unwrap();
+            assert!(body.chars().all(|c| matches!(c, ' '..='~')), "{reply:?}");
+            assert!(!body.contains("injected"), "{reply:?}");
+        }
     }
 
     #[test]
