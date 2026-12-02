@@ -1108,6 +1108,10 @@ is reset with the glyph cache, and the frame is resolved again.
   payload only, at most `MAX_PAYLOAD_LEN` (80 MiB, room for the replay of a 64 MiB
   journal). `FrameDecoder` cuts frames out of a stream read in pieces of any size;
   `read_frame` / `write_frame` work on blocking streams.
+- `FrameDecoder` moves a cursor over its buffer instead of removing each frame, so a
+  batch is decoded in linear time. Once no complete frame is left, it drops the bytes
+  already returned in one go, and gives back the memory a big frame took (it keeps at
+  most 256 KiB, unless the incomplete frame is larger).
 - `ClientMessage` (window to server) and `ServerMessage` (server to window) each have
   their own type bytes. Control messages are JSON, one struct per message with
   `#[serde(default)]`: unknown fields are ignored, missing ones take their default.
@@ -1164,7 +1168,11 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
   (`SO_PEERCRED` on Linux, `getpeereid` on macOS).
 - **One thread**, a `poll` loop over the listener, the clients, the PTY masters and a
   wake-up pipe (`wake.rs`). Everything is non-blocking: frames for a client wait in its
-  output queue, and input for a pane in its input queue. When a client has more than
+  output queue, and input for a pane in its input queue. A turn reads at most 64 KiB from
+  each client and each pane, so that none starves the others; `poll` reports the rest on
+  the next one. A write that fails because the window left only ends the output of its
+  client: what the window sent before leaving, such as `CloseWindow`, is still read, and
+  the end of the socket is what drops the client. When a client has more than
   4 MiB queued, the PTYs of its window are no longer read until it catches up, which
   holds their programs back as a slow terminal does; detached panes are always read
   (their journal is capped).

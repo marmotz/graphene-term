@@ -84,12 +84,12 @@ _tâches créées — voir [technical.md](bugs/flat-module-layout/technical.md)_
 
 ### Quadratic cost of the mux frame decoder on many buffered frames  ·  [overview](bugs/mux-frame-decoder-quadratic-drain/overview.md)
 
-_tâches créées — voir [technical.md](bugs/mux-frame-decoder-quadratic-drain/technical.md)_ — 0/2 tasks done
+_terminé — voir [technical.md](bugs/mux-frame-decoder-quadratic-drain/technical.md)_ — 2/2 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
-| [ ]  | [#304](https://github.com/marmotz/graphene-term/issues/304) | perf(mux): decode frames in linear time and release the memory of big ones | — |
-| [ ]  | [#305](https://github.com/marmotz/graphene-term/issues/305) | fix(mux): bound what the server reads from a window per turn | — |
+| [x]  | [#304](https://github.com/marmotz/graphene-term/issues/304) | perf(mux): decode frames in linear time and release the memory of big ones | — |
+| [x]  | [#305](https://github.com/marmotz/graphene-term/issues/305) | fix(mux): bound what the server reads from a window per turn | — |
 
 ### No rate limit on desktop notifications  ·  [overview](bugs/notification-rate-limit/overview.md)
 

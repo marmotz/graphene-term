@@ -31,6 +31,11 @@ pub const HEADER_LEN: usize = 5;
 /// journal and its header.
 pub const MAX_PAYLOAD_LEN: usize = 80 * 1024 * 1024;
 
+/// Capacity the buffer of a [`FrameDecoder`] keeps between two batches of frames. The
+/// reads are of 64 KiB and the frames of a pane's output hardly larger, so only a rare
+/// big frame goes past it.
+const RETAINED_CAPACITY: usize = 256 * 1024;
+
 /// A pane of the server, unique for the life of the server (handovers included).
 /// Windows keep their own `PaneId` and map it to this one.
 #[derive(
@@ -315,10 +320,14 @@ impl Frame {
     }
 }
 
-/// Cuts frames out of a byte stream that arrives in pieces of any size.
+/// Cuts frames out of a byte stream that arrives in pieces of any size. Decoding until
+/// `None` before pushing more keeps the cost linear and the buffer small: the bytes
+/// already returned are only forgotten then.
 #[derive(Debug, Default)]
 pub struct FrameDecoder {
     buf: Vec<u8>,
+    /// Start of the bytes of `buf` not yet returned in a frame.
+    start: usize,
 }
 
 impl FrameDecoder {
@@ -334,25 +343,39 @@ impl FrameDecoder {
     /// The next complete frame, `None` until enough bytes have been pushed. An error
     /// leaves the stream unusable: the connection should be closed.
     pub fn next_frame(&mut self) -> Result<Option<Frame>, ProtocolError> {
-        if self.buf.len() < HEADER_LEN {
+        let pending = &self.buf[self.start..];
+        if pending.len() < HEADER_LEN {
+            self.compact();
             return Ok(None);
         }
-        let len = u32::from_le_bytes(self.buf[..4].try_into().expect("4 bytes")) as usize;
+        let len = u32::from_le_bytes(pending[..4].try_into().expect("4 bytes")) as usize;
         if len > MAX_PAYLOAD_LEN {
             return Err(ProtocolError::TooLong(len));
         }
-        if self.buf.len() < HEADER_LEN + len {
+        if pending.len() < HEADER_LEN + len {
+            self.compact();
             return Ok(None);
         }
-        let kind = self.buf[4];
-        let payload = self.buf[HEADER_LEN..HEADER_LEN + len].to_vec();
-        self.buf.drain(..HEADER_LEN + len);
+        let kind = pending[4];
+        let payload = pending[HEADER_LEN..HEADER_LEN + len].to_vec();
+        self.start += HEADER_LEN + len;
         Ok(Some(Frame { kind, payload }))
     }
 
     /// Bytes pushed and not yet returned in a frame.
     pub fn pending(&self) -> usize {
-        self.buf.len()
+        self.buf.len() - self.start
+    }
+
+    /// Forgets the bytes already returned, and the memory a big frame took.
+    fn compact(&mut self) {
+        if self.start > 0 {
+            self.buf.drain(..self.start);
+            self.start = 0;
+        }
+        if self.buf.capacity() > RETAINED_CAPACITY && self.buf.len() <= RETAINED_CAPACITY {
+            self.buf.shrink_to(RETAINED_CAPACITY);
+        }
     }
 }
 
@@ -1013,6 +1036,89 @@ mod tests {
         assert!(decoder.next_frame().unwrap().is_none());
         decoder.push(&bytes[bytes.len() - 1..]);
         assert!(decoder.next_frame().unwrap().is_some());
+    }
+
+    /// A frame whose payload is `len` bytes that depend on their position.
+    fn patterned_frame(len: usize) -> Frame {
+        Frame {
+            kind: server_type::OUTPUT,
+            payload: (0..len).map(|index| (index % 251) as u8).collect(),
+        }
+    }
+
+    #[test]
+    fn returning_a_frame_does_not_move_the_rest_of_the_batch() {
+        let frames: Vec<Frame> = (0..50).map(patterned_frame).collect();
+        let mut decoder = FrameDecoder::new();
+        for frame in &frames {
+            decoder.push(&frame.to_bytes());
+        }
+        let pushed = decoder.buf.len();
+        let mut start = 0;
+        for frame in &frames {
+            assert_eq!(decoder.next_frame().unwrap().as_ref(), Some(frame));
+            start += HEADER_LEN + frame.payload.len();
+            assert_eq!(decoder.buf.len(), pushed);
+            assert_eq!(decoder.start, start);
+            assert_eq!(decoder.pending(), pushed - start);
+        }
+        assert!(decoder.next_frame().unwrap().is_none());
+        assert!(decoder.buf.is_empty());
+        assert_eq!(decoder.start, 0);
+    }
+
+    #[test]
+    fn a_frame_cut_at_the_end_of_a_batch_is_kept_whole() {
+        let first = patterned_frame(100);
+        let cut = patterned_frame(300);
+        let bytes = cut.to_bytes();
+        // Within the header, then within the payload.
+        for split in [3, 50] {
+            let mut decoder = FrameDecoder::new();
+            decoder.push(&first.to_bytes());
+            decoder.push(&bytes[..split]);
+            assert_eq!(decoder.next_frame().unwrap().as_ref(), Some(&first));
+            assert!(decoder.next_frame().unwrap().is_none());
+            assert_eq!(decoder.pending(), split);
+            assert_eq!(decoder.start, 0);
+            decoder.push(&bytes[split..]);
+            assert_eq!(decoder.next_frame().unwrap().as_ref(), Some(&cut));
+        }
+    }
+
+    #[test]
+    fn the_memory_of_a_big_frame_is_released() {
+        const BIG: usize = 1024 * 1024;
+        let big = patterned_frame(BIG);
+        let next = patterned_frame(300);
+        let bytes = next.to_bytes();
+        let mut decoder = FrameDecoder::new();
+        decoder.push(&big.to_bytes());
+        decoder.push(&bytes[..50]);
+        assert!(decoder.buf.capacity() > BIG);
+        assert_eq!(decoder.next_frame().unwrap().as_ref(), Some(&big));
+        assert!(decoder.next_frame().unwrap().is_none());
+        assert!(decoder.buf.capacity() < BIG);
+        assert_eq!(decoder.pending(), 50);
+        decoder.push(&bytes[50..]);
+        assert_eq!(decoder.next_frame().unwrap().as_ref(), Some(&next));
+    }
+
+    #[test]
+    fn ordinary_batches_do_not_reallocate_the_buffer() {
+        const READ: usize = 64 * 1024;
+        let batch = patterned_frame(READ - HEADER_LEN).to_bytes();
+        let mut decoder = FrameDecoder::new();
+        let mut capacity = None;
+        for _ in 0..5 {
+            decoder.push(&batch);
+            while decoder.next_frame().unwrap().is_some() {}
+            assert_eq!(
+                *capacity.get_or_insert(decoder.buf.capacity()),
+                decoder.buf.capacity()
+            );
+        }
+        assert!(capacity.unwrap() >= READ);
     }
 
     #[test]
