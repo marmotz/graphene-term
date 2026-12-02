@@ -25,6 +25,12 @@ CI runs `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings
 Apple Silicon and Intel macOS (`.github/workflows/ci.yml`). Pull requests must also add a
 [changeset](#changesets), except those of Dependabot.
 
+`.github/workflows/dependency-audit.yml` runs the [dependency audit](#dependency-audit) on
+the same events, and every Monday on `develop` to catch advisories published without any
+code change. The job summary shows the whole report, warnings included. When the weekly
+run fails, it opens an issue labelled `dependency-audit` with the errors, or comments on
+the one already open.
+
 The workflows reference every action by full commit SHA, with the exact version in a
 comment (`uses: actions/checkout@<sha> # v7.0.1`): a tag can be moved to another commit.
 `tests/workflow_actions.rs` fails on any other form. This command gives the SHA of a

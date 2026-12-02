@@ -151,8 +151,10 @@ on:
     - cron: "0 6 * * 1"
   workflow_dispatch:
 
+# The event is part of the group: a push to develop must not cancel a pending weekly run,
+# the only one that opens an issue.
 concurrency:
-  group: dependency-audit-${{ github.event.pull_request.number || github.ref }}
+  group: dependency-audit-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -166,7 +168,7 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install cargo-deny
         run: |
@@ -184,21 +186,24 @@ jobs:
           cargo deny --color never --locked check 2>&1 | tee "$RUNNER_TEMP/deny-report.txt"
 
       # Duplicate versions only warn: the summary is where they show up.
+      # A longer fence than any the report may hold.
       - name: Report
         if: always()
         run: |
           {
             echo '## Dependency audit'
-            echo '```text'
+            echo '`````text'
             cat "$RUNNER_TEMP/deny-report.txt" 2>/dev/null || echo 'No report: cargo-deny did not run.'
-            echo '```'
+            echo '`````'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure() && github.event_name == 'schedule'
         with:
           name: deny-report
           path: ${{ runner.temp }}/deny-report.txt
+          # No report when cargo-deny could not be installed: the issue says so.
+          if-no-files-found: ignore
           retention-days: 7
 
   open-issue:
@@ -208,29 +213,43 @@ jobs:
     permissions:
       issues: write
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
         with:
           name: deny-report
           path: ${{ runner.temp }}
 
+      # Only the errors: the duplicate warnings alone exceed the size limit of an issue.
+      # 60000 bytes stay under the 65536 characters of an issue body; iconv drops a
+      # character cut in half.
       - name: Open or update the audit issue
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          report="$RUNNER_TEMP/deny-report.txt"
+          errors="$RUNNER_TEMP/deny-errors.txt"
+          if [[ -f "$report" ]]; then
+            awk '/^(error|warning)/ { keep = /^error/ } keep || /^advisories (ok|FAILED)/' \
+              "$report" > "$errors"
+            [[ -s "$errors" ]] || cp "$report" "$errors"
+          else
+            echo 'No report: cargo-deny did not run, see the run log.' > "$errors"
+          fi
           body="$RUNNER_TEMP/issue.md"
           {
             echo "The weekly dependency audit of \`develop\` failed: $RUN_URL"
             echo
-            echo '```text'
-            head -c 60000 "$RUNNER_TEMP/deny-report.txt"
-            echo '```'
+            echo '`````text'
+            head -c 60000 "$errors" | iconv -f UTF-8 -t UTF-8 -c || true
+            echo
+            echo '`````'
           } > "$body"
           gh label create dependency-audit --color B60205 \
             --description "Failure of the weekly dependency audit" --force
           issue=$(gh issue list --label dependency-audit --state open --limit 1 \
-            --json number --jq '.[0].number')
+            --json number --jq '.[0].number // empty')
           if [[ -n "$issue" ]]; then
             gh issue comment "$issue" --body-file "$body"
           else
@@ -261,13 +280,21 @@ Détails :
   en commentaire (lien du run et rapport) ; sinon une issue est créée. `gh label create
   --force` rend la création du label idempotente. Le label n'a volontairement pas la
   forme `bug:<slug>` : `backlog-sync` rattacherait sinon ces issues au backlog.
-  Le rapport est tronqué à 60 000 caractères, sous la limite de 65 536 caractères du
-  corps d'une issue GitHub.
-- **Actions** : `actions/checkout@v7`, `actions/upload-artifact@v7`,
-  `actions/download-artifact@v8`, mêmes versions que les workflows existants. Si le bug
-  `ci-actions-pinned-by-sha` est livré avant, elles suivent son format (SHA complet
-  + `# vX.Y.Z`), et son test `tests/workflow_actions.rs` couvrira ce workflow sans
-  modification, car il parcourt tous les fichiers de `.github/workflows/`.
+  L'issue ne reprend que les diagnostics `error[…]` et la ligne de bilan : le rapport
+  complet dépasse déjà 80 Ko à cause des seuls doublons, et une troncature en tête
+  aurait fait disparaître les erreurs. Le résultat est tronqué à 60 000 octets (sous la
+  limite de 65 536 caractères du corps d'une issue), `iconv -c` retirant un caractère
+  UTF-8 coupé. Si l'audit échoue avant de produire un rapport (installation de
+  cargo-deny, réseau), l'artifact est absent (`if-no-files-found: ignore`), le
+  téléchargement est en `continue-on-error` et l'issue l'indique en renvoyant au log
+  du run. `.[0].number // empty` garde la variable vide quand aucune issue n'est ouverte.
+- **Bloc de code** : le rapport est entouré d'une clôture de cinq backticks, plus longue
+  que celles qu'un avis RustSec peut contenir.
+- **Concurrence** : le groupe inclut `github.event_name`, sinon un push sur `develop`
+  annulerait une exécution planifiée en attente, la seule qui ouvre une issue.
+- **Actions** : référencées par SHA complet + `# vX.Y.Z` (format du bug
+  `ci-actions-pinned-by-sha`, déjà livré), mêmes SHA que `ci.yml` et `release.yml` ;
+  `tests/workflow_actions.rs` couvre ce workflow sans modification.
 
 ### 4. Tests : `tests/dependency_audit.rs`
 
@@ -295,6 +322,9 @@ Invariants de `dependency-audit.yml` :
   `open-issue` ;
 - `open-issue` ne s'exécute que sur `failure() && github.event_name == 'schedule'` ;
 - l'étape d'audit pose `pipefail` et le SHA256 est vérifié avec `sha256sum --check`.
+- le groupe de concurrence inclut `github.event_name` ;
+- l'upload du rapport porte la même condition que `open-issue`, et l'étape `Report` est
+  en `if: always()`.
 
 La fonction de validation des exceptions (`ignore` sans `reason`) est une fonction pure
 couverte par des tests unitaires sur des TOML en ligne (entrée valide, chaîne nue,

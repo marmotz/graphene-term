@@ -690,3 +690,11 @@ Only the released platforms are audited: the Windows and wasm crates of `Cargo.l
 never built. The allowed licenses are the permissive ones, plus MPL-2.0
 (`nucleo-matcher`), whose copyleft stops at its own files, and the licenses of the fonts
 embedded by egui (OFL-1.1, Ubuntu-font-1.0).
+
+The audit has its own workflow, apart from `ci.yml`: it is the only one with a schedule and
+with the right to write issues, given to its `open-issue` job alone. cargo-deny is the
+prebuilt release binary, pinned by version and SHA256 like `appimagetool` in
+`release.yml`: `cargo install` would compile it on every run, and `cargo-deny-action`
+builds a Docker image on every run and only writes to the log, where the job summary and
+the issue need the report. Only the weekly run opens an issue: a pull request already
+shows its failed check, while nobody watches the scheduled runs.

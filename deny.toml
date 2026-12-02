@@ -1,4 +1,5 @@
 # Dependency audit: security advisories, licenses, sources and duplicate versions.
+# Run by .github/workflows/dependency-audit.yml.
 # Docs: https://embarkstudios.github.io/cargo-deny/
 
 [graph]

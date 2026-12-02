@@ -1,0 +1,117 @@
+name: Dependency audit
+
+on:
+  pull_request:
+    branches: [develop]
+  push:
+    branches: [develop]
+  # Weekly, to catch advisories published without any code change.
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+# The event is part of the group: a push to develop must not cancel a pending weekly run,
+# the only one that opens an issue.
+concurrency:
+  group: dependency-audit-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_DENY_VERSION: 0.22.2
+  CARGO_DENY_SHA256: 9f831cfb5d03a5093c0810091a7bd3b5e4724a1288cbe5718d8ce8cef2590adf
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install cargo-deny
+        run: |
+          archive="cargo-deny-${CARGO_DENY_VERSION}-x86_64-unknown-linux-musl"
+          curl -sSfL -o "$RUNNER_TEMP/cargo-deny.tar.gz" \
+            "https://github.com/EmbarkStudios/cargo-deny/releases/download/${CARGO_DENY_VERSION}/${archive}.tar.gz"
+          echo "${CARGO_DENY_SHA256}  $RUNNER_TEMP/cargo-deny.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/cargo-deny.tar.gz" -C "$RUNNER_TEMP" --strip-components=1 \
+            "${archive}/cargo-deny"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Audit dependencies
+        run: |
+          set -o pipefail
+          cargo deny --color never --locked check 2>&1 | tee "$RUNNER_TEMP/deny-report.txt"
+
+      # Duplicate versions only warn: the summary is where they show up.
+      # A longer fence than any the report may hold.
+      - name: Report
+        if: always()
+        run: |
+          {
+            echo '## Dependency audit'
+            echo '`````text'
+            cat "$RUNNER_TEMP/deny-report.txt" 2>/dev/null || echo 'No report: cargo-deny did not run.'
+            echo '`````'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure() && github.event_name == 'schedule'
+        with:
+          name: deny-report
+          path: ${{ runner.temp }}/deny-report.txt
+          # No report when cargo-deny could not be installed: the issue says so.
+          if-no-files-found: ignore
+          retention-days: 7
+
+  open-issue:
+    needs: audit
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: deny-report
+          path: ${{ runner.temp }}
+
+      # Only the errors: the duplicate warnings alone exceed the size limit of an issue.
+      # 60000 bytes stay under the 65536 characters of an issue body; iconv drops a
+      # character cut in half.
+      - name: Open or update the audit issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          report="$RUNNER_TEMP/deny-report.txt"
+          errors="$RUNNER_TEMP/deny-errors.txt"
+          if [[ -f "$report" ]]; then
+            awk '/^(error|warning)/ { keep = /^error/ } keep || /^advisories (ok|FAILED)/' \
+              "$report" > "$errors"
+            [[ -s "$errors" ]] || cp "$report" "$errors"
+          else
+            echo 'No report: cargo-deny did not run, see the run log.' > "$errors"
+          fi
+          body="$RUNNER_TEMP/issue.md"
+          {
+            echo "The weekly dependency audit of \`develop\` failed: $RUN_URL"
+            echo
+            echo '`````text'
+            head -c 60000 "$errors" | iconv -f UTF-8 -t UTF-8 -c || true
+            echo
+            echo '`````'
+          } > "$body"
+          gh label create dependency-audit --color B60205 \
+            --description "Failure of the weekly dependency audit" --force
+          issue=$(gh issue list --label dependency-audit --state open --limit 1 \
+            --json number --jq '.[0].number // empty')
+          if [[ -n "$issue" ]]; then
+            gh issue comment "$issue" --body-file "$body"
+          else
+            gh issue create --title "Weekly dependency audit failed" \
+              --label dependency-audit --body-file "$body"
+          fi
