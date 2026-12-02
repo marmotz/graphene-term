@@ -189,6 +189,8 @@ pub fn section_fields(section: Section) -> &'static [Field] {
             Field::NotificationsCommandFinished,
             Field::NotificationsCommandThreshold,
             Field::NotificationsBell,
+            Field::NotificationsBurstCount,
+            Field::NotificationsPerSecond,
         ],
         Section::QuickTerminal => &[
             Field::QuickTerminalEnabled,
@@ -236,6 +238,8 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
         Field::NotificationsCommandFinished => &["notifications", "command_finished"],
         Field::NotificationsCommandThreshold => &["notifications", "command_threshold"],
         Field::NotificationsBell => &["notifications", "bell"],
+        Field::NotificationsBurstCount => &["notifications", "rate_limit", "burst_count"],
+        Field::NotificationsPerSecond => &["notifications", "rate_limit", "per_second"],
         Field::QuickTerminalEnabled => &["quick_terminal", "enabled"],
         Field::QuickTerminalHotkey => &["quick_terminal", "hotkey"],
         Field::QuickTerminalEdge => &["quick_terminal", "edge"],
@@ -277,7 +281,7 @@ pub fn widget(field: Field) -> Widget {
             integer: false,
         }),
         Field::WindowWidth | Field::WindowHeight => Widget::Number(window_size),
-        Field::Padding => Widget::Number(NumberRange {
+        Field::Padding | Field::NotificationsPerSecond => Widget::Number(NumberRange {
             min: 0.0,
             max: None,
             integer: false,
@@ -292,11 +296,13 @@ pub fn widget(field: Field) -> Widget {
             max: 1.0,
             step: 0.01,
         },
-        Field::NotificationsCommandThreshold => Widget::Number(NumberRange {
-            min: 1.0,
-            max: Some(f64::from(u32::MAX)),
-            integer: true,
-        }),
+        Field::NotificationsCommandThreshold | Field::NotificationsBurstCount => {
+            Widget::Number(NumberRange {
+                min: 1.0,
+                max: Some(f64::from(u32::MAX)),
+                integer: true,
+            })
+        }
         Field::QuickTerminalSize => Widget::Number(NumberRange {
             min: f64::from(MIN_QUICK_TERMINAL_SIZE),
             max: Some(f64::from(MAX_QUICK_TERMINAL_SIZE)),
@@ -720,6 +726,12 @@ impl SettingsModel {
                 Value::Integer(i64::try_from(c.notifications.command_threshold).unwrap_or(i64::MAX))
             }
             Field::NotificationsBell => Value::Bool(c.notifications.bell),
+            Field::NotificationsBurstCount => {
+                Value::Integer(i64::from(c.notifications.rate_limit.burst_count))
+            }
+            Field::NotificationsPerSecond => {
+                Value::Float(f64::from(c.notifications.rate_limit.per_second))
+            }
             Field::QuickTerminalEnabled => Value::Bool(c.quick_terminal.enabled),
             Field::QuickTerminalHotkey => text(&c.quick_terminal.hotkey),
             Field::QuickTerminalEdge => {
@@ -1179,6 +1191,9 @@ program = false
 command_finished = false
 command_threshold = 25
 bell = true
+[notifications.rate_limit]
+burst_count = 1500
+per_second = 0.2
 "#,
         );
         let texts = [
@@ -1197,6 +1212,8 @@ bell = true
             (Field::ThemeName, "gruvbox-dark"),
             (Field::UpdatesInterval, "1w"),
             (Field::NotificationsCommandThreshold, "25"),
+            (Field::NotificationsBurstCount, "1,500"),
+            (Field::NotificationsPerSecond, "0.2"),
         ];
         for (field, expected) in texts {
             assert_eq!(m.text(field), expected, "{field:?}");
@@ -1229,6 +1246,8 @@ bell = true
         assert!(m.on(Field::NotificationsCommandFinished));
         assert_eq!(m.text(Field::NotificationsCommandThreshold), "10");
         assert!(!m.on(Field::NotificationsBell));
+        assert_eq!(m.text(Field::NotificationsBurstCount), "5");
+        assert_eq!(m.text(Field::NotificationsPerSecond), "1");
     }
 
     #[test]
@@ -1355,8 +1374,108 @@ bell = true
                 Field::NotificationsCommandFinished,
                 Field::NotificationsCommandThreshold,
                 Field::NotificationsBell,
+                Field::NotificationsBurstCount,
+                Field::NotificationsPerSecond,
             ]
         );
+    }
+
+    #[test]
+    fn notification_rate_limit_fields_write_their_nested_key() {
+        let burst = |value| {
+            set(
+                &["notifications", "rate_limit", "burst_count"],
+                Value::Integer(value),
+            )
+        };
+        let rate = |value| {
+            set(
+                &["notifications", "rate_limit", "per_second"],
+                Value::Float(value),
+            )
+        };
+        let max = u32::MAX;
+        let mut m = model("");
+        let cases = [
+            (Field::NotificationsBurstCount, "3", Ok(burst(3))),
+            (Field::NotificationsBurstCount, "1", Ok(burst(1))),
+            (Field::NotificationsBurstCount, "5", Ok(Vec::new())),
+            (
+                Field::NotificationsBurstCount,
+                "0",
+                Err(InputError::AtLeast(1.0)),
+            ),
+            (
+                Field::NotificationsBurstCount,
+                "2.5",
+                Err(InputError::NotAWholeNumber),
+            ),
+            (
+                Field::NotificationsBurstCount,
+                "4294967295",
+                Ok(burst(i64::from(max))),
+            ),
+            (
+                Field::NotificationsBurstCount,
+                "4294967296",
+                Err(InputError::AtMost(f64::from(max))),
+            ),
+            (Field::NotificationsPerSecond, "0.2", Ok(rate(0.2))),
+            (Field::NotificationsPerSecond, "0", Ok(rate(0.0))),
+            (Field::NotificationsPerSecond, "1", Ok(Vec::new())),
+            (
+                Field::NotificationsPerSecond,
+                "-1",
+                Err(InputError::AtLeast(0.0)),
+            ),
+            (
+                Field::NotificationsPerSecond,
+                "inf",
+                Err(InputError::NotANumber),
+            ),
+        ];
+        for (field, typed, expected) in cases {
+            assert_eq!(
+                m.edit(field, Input::Text(typed.into())),
+                expected,
+                "{field:?} {typed}"
+            );
+        }
+        m.set_lang(Lang::Fr);
+        assert_eq!(
+            m.edit(Field::NotificationsPerSecond, Input::Text("0,2".into())),
+            Ok(rate(0.2))
+        );
+    }
+
+    #[test]
+    fn notification_rate_limit_edits_are_read_back_from_the_file() {
+        for before in ["", "[notifications]\nbell = true\n"] {
+            let m = model(before);
+            let mut changes = m
+                .edit(Field::NotificationsBurstCount, Input::Text("3".into()))
+                .unwrap();
+            changes.extend(
+                m.edit(Field::NotificationsPerSecond, Input::Text("0.2".into()))
+                    .unwrap(),
+            );
+            let (text, m) = apply(before, &changes);
+            assert_eq!(m.text(Field::NotificationsBurstCount), "3", "{text}");
+            assert_eq!(m.text(Field::NotificationsPerSecond), "0.2", "{text}");
+            assert_eq!(m.on(Field::NotificationsBell), !before.is_empty());
+            assert!(m.unknown_keys().is_empty(), "{text}");
+        }
+    }
+
+    #[test]
+    fn notification_rate_limit_errors_go_under_their_field() {
+        let m = model("[notifications.rate_limit]\nburst_count = 0\nper_second = -1\n");
+        assert_eq!(m.field_errors(Field::NotificationsBurstCount).len(), 1);
+        assert_eq!(m.field_errors(Field::NotificationsPerSecond).len(), 1);
+        assert!(m.section_errors(Section::Notifications).is_empty());
+
+        let m = model("[notifications]\nrate_limit = 3\n");
+        assert_eq!(m.section_errors(Section::Notifications).len(), 1);
     }
 
     #[test]

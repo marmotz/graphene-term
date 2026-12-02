@@ -253,8 +253,10 @@ s'affichent toutes, puis elles sont espacées.
 | `burst_count` | `5`     | Nombre entier, au moins 1. Notifications qu'un panneau peut envoyer d'affilée avant d'être limité. |
 | `per_second`  | `1.0`   | Nombre, zéro ou plus. Notifications par seconde une fois la rafale épuisée : `0.2` en donne une toutes les 5 secondes. `0` désactive la limite. |
 
-Une valeur invalide est refusée et la précédente conservée. Par exemple, pour permettre
-3 notifications d'affilée, puis une toutes les 5 secondes :
+Les deux sont aussi dans la section **Notifications** de
+l'[onglet des paramètres](#onglet-des-paramètres). Une valeur invalide est refusée et la
+précédente conservée. Par exemple, pour permettre 3 notifications d'affilée,
+puis une toutes les 5 secondes :
 
 ```toml
 [notifications.rate_limit]

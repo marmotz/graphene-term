@@ -243,7 +243,8 @@ show, then they are spaced out.
 | `burst_count` | `5`     | Whole number, at least 1. Notifications a pane can send at once before being limited.      |
 | `per_second`  | `1.0`   | Number, zero or greater. Notifications per second once the burst is used up: `0.2` is one every 5 seconds. `0` turns the limit off. |
 
-An invalid value is rejected and the previous one kept. For example, to allow 3
+Both are also in the **Notifications** section of the [settings tab](#settings-tab). An
+invalid value is rejected and the previous one kept. For example, to allow 3
 notifications in a row, then one every 5 seconds:
 
 ```toml

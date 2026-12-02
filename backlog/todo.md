@@ -93,13 +93,13 @@ _terminé — voir [technical.md](bugs/mux-frame-decoder-quadratic-drain/technic
 
 ### No rate limit on desktop notifications  ·  [overview](bugs/notification-rate-limit/overview.md)
 
-_tâches créées — voir [technical.md](bugs/notification-rate-limit/technical.md)_ — 2/3 tasks done
+_terminé — voir [technical.md](bugs/notification-rate-limit/technical.md)_ — 3/3 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
 | [x]  | [#309](https://github.com/marmotz/graphene-term/issues/309) | refactor(config): support nested tables in config.toml completion and pruning | — |
 | [x]  | [#310](https://github.com/marmotz/graphene-term/issues/310) | fix(notifications): limit the rate of notifications, badge updates and attention requests | #309 |
-| [ ]  | [#311](https://github.com/marmotz/graphene-term/issues/311) | feat(settings): edit the notification rate limit in the settings window | #310 |
+| [x]  | [#311](https://github.com/marmotz/graphene-term/issues/311) | feat(settings): edit the notification rate limit in the settings window | #310 |
 
 ### Commented-out AUR publishing block in the release workflow  ·  [overview](bugs/release-workflow-commented-aur-block/overview.md)
 
