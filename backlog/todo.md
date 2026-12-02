@@ -48,11 +48,11 @@ _tâches créées, voir [technical.md](bugs/cargo-lints-section/technical.md)_ �
 
 ### GitHub Actions referenced by mutable tags  ·  [overview](bugs/ci-actions-pinned-by-sha/overview.md)
 
-_tâches créées, voir [technical.md](bugs/ci-actions-pinned-by-sha/technical.md)_ — 0/2 tasks done
+_tâches créées, voir [technical.md](bugs/ci-actions-pinned-by-sha/technical.md)_ — 1/2 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
-| [ ]  | [#289](https://github.com/marmotz/graphene-term/issues/289) | ci: pin GitHub Actions by commit SHA and guard it with a test | — |
+| [x]  | [#289](https://github.com/marmotz/graphene-term/issues/289) | ci: pin GitHub Actions by commit SHA and guard it with a test | — |
 | [ ]  | [#290](https://github.com/marmotz/graphene-term/issues/290) | ci: keep pinned GitHub Actions up to date with Dependabot | #289 |
 
 ### No dependency vulnerability or license audit in CI  ·  [overview](bugs/ci-dependency-audit/overview.md)
