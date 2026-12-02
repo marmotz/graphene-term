@@ -803,3 +803,22 @@ fn notes_prints_one_version_with_its_titles_moved_up() {
     fs::remove_file(sandbox.0.join("CHANGELOG.md")).unwrap();
     assert!(sandbox.fail(&["notes", "0.5.0"]).contains("no version"));
 }
+
+#[test]
+fn the_changelog_of_this_repository_has_the_current_version() {
+    if Sandbox::new().is_none() {
+        return;
+    }
+    let output = Command::new("node")
+        .args(["scripts/changeset.mjs", "notes", env!("CARGO_PKG_VERSION")])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let notes = String::from_utf8(output.stdout).unwrap();
+    assert!(notes.starts_with("## "), "{notes}");
+}
