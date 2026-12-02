@@ -96,8 +96,14 @@ impl Session {
                     .write(format(pane.layout.window_size()).into_bytes());
             }
             TermEvent::Bell => {
-                self.window
-                    .request_user_attention(Some(winit::window::UserAttentionType::Informational));
+                if self
+                    .attention
+                    .take(self.notifications.rate_limit, Instant::now())
+                {
+                    self.window.request_user_attention(Some(
+                        winit::window::UserAttentionType::Informational,
+                    ));
+                }
                 notices.push(Notice::Bell);
             }
             TermEvent::ChildExit(status) => self.program_ended(id, Some(status), event_loop),

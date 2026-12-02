@@ -33,6 +33,7 @@ use crate::keyboard_protocol::{KeyInput, SentKeys};
 use crate::layout::{GridLayout, Hit};
 use crate::links::{self, Link};
 use crate::mouse;
+use crate::notifications::limit::Outbox;
 use crate::pane_search::{self, SearchState};
 use crate::progress::{self, Progress};
 use crate::search;
@@ -121,6 +122,8 @@ pub struct Pane {
     /// Notices raised while the pane was not watched, reset once it is. Change it with
     /// [`Self::add_unseen`] and [`Self::clear_unseen`], which redraw the pane.
     unseen: u32,
+    /// The notifications of the pane on their way to the desktop.
+    pub outbox: Outbox,
     /// The timeline's progress as last read by the window (see [`Self::sync_progress`]).
     progress_seen: Option<Progress>,
     /// What the pane does once its program ends (see `-E`).
@@ -178,6 +181,7 @@ impl Pane {
             redraw: Cell::new(false),
             primary: None,
             unseen: 0,
+            outbox: Outbox::default(),
             progress_seen: None,
             hold: Hold::Off,
             search: None,
@@ -219,8 +223,10 @@ impl Pane {
     }
 
     /// Resets the unseen notices (see [`crate::notifications::clear`]): the command
-    /// closing the pane's notification, `None` when nothing was unseen.
+    /// closing the pane's notification, `None` when nothing was unseen. The notification
+    /// still waiting is dropped, so none shows after it.
     pub fn clear_unseen(&mut self) -> Option<crate::notifications::backend::Command> {
+        self.outbox.clear();
         let command = crate::notifications::clear(&mut self.unseen, self.id);
         if command.is_some() {
             self.request_redraw();

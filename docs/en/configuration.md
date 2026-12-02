@@ -233,6 +233,35 @@ moved to `keybindings.toml` at startup.
 
 A change applies to the next notification.
 
+#### `[notifications.rate_limit]`
+
+Keeps a program that loops from flooding the desktop: a few notifications in a row all
+show, then they are spaced out.
+
+| Setting       | Default | Values                                                                                     |
+|---------------|---------|--------------------------------------------------------------------------------------------|
+| `burst_count` | `5`     | Whole number, at least 1. Notifications a pane can send at once before being limited.      |
+| `per_second`  | `1.0`   | Number, zero or greater. Notifications per second once the burst is used up: `0.2` is one every 5 seconds. `0` turns the limit off. |
+
+An invalid value is rejected and the previous one kept. For example, to allow 3
+notifications in a row, then one every 5 seconds:
+
+```toml
+[notifications.rate_limit]
+burst_count = 3
+per_second = 0.2
+```
+
+- Each pane has its own limit, shared by its programs, its commands and its bell.
+- Past the limit, only the latest notification of the pane is kept. It shows as soon as
+  the limit allows it, unless you look at the pane or close it first.
+- The counters on the tabs and pane bars count every notification at once, shown or not.
+- The unseen count on the window's icon and the window's requests for attention (the
+  bell) follow the same settings, each on its own. The count catches up with the exact
+  total, and goes down at once; the extra requests are ignored.
+
+#### Desktop support
+
 On Linux, notifications go to the desktop's notification server over D-Bus: each pane
 shows at most one, clicking it brings back the pane, and the window's unseen count is
 shown on the taskbar icon by docks that support it (KDE Plasma, the Ubuntu dock, Dash to

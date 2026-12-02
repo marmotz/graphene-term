@@ -604,6 +604,48 @@ mod tests {
     }
 
     #[test]
+    fn prune_removes_the_unknown_keys_of_the_rate_limit() {
+        for (original, expected) in [
+            (
+                "[notifications.rate_limit]\nburst_count = 2\nx = 1\n",
+                "[notifications.rate_limit]\nburst_count = 2\n",
+            ),
+            (
+                "[notifications]\nrate_limit.x = 1\nrate_limit.burst_count = 2\n",
+                "[notifications]\nrate_limit.burst_count = 2\n",
+            ),
+            (
+                "[notifications]\nrate_limit = { x = 1, burst_count = 2 }\n",
+                "[notifications]\nrate_limit = {burst_count = 2 }\n",
+            ),
+        ] {
+            let (directory, path) = temporary_config(Some(original));
+            let outcome = prune_one(&path, PruneKind::Config, |_| true).unwrap();
+            assert_eq!(
+                outcome,
+                PruneOutcome::Pruned(vec!["config.toml: notifications.rate_limit.x".into()])
+            );
+            assert_eq!(fs::read_to_string(&path).unwrap(), expected);
+            remove_temporary_config(directory);
+        }
+    }
+
+    #[test]
+    fn prune_leaves_the_file_untouched_on_a_dotted_key_of_an_inline_table() {
+        for original in [
+            "notifications = { rate_limit.x = 1 }\n",
+            "notifications = { rate_limit.x = 1, program = false }\n",
+            "notifications = { program = false, rate_limit.x = 1 }\n",
+            "notifications = { rate_limit.x = 1, rate_limit.burst_count = 2 }\n",
+        ] {
+            let (directory, path) = temporary_config(Some(original));
+            assert!(prune_one(&path, PruneKind::Config, |_| true).is_err());
+            assert_eq!(fs::read_to_string(&path).unwrap(), original);
+            remove_temporary_config(directory);
+        }
+    }
+
+    #[test]
     fn prune_creates_completed_default_file_when_missing_without_confirmation() {
         let (directory, path) = temporary_config(None);
         let report = prune_files(&[(PruneKind::Config, &path)], |_| {

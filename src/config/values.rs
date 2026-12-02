@@ -414,6 +414,17 @@ pub struct NotificationsConfig {
     pub command_threshold: u64,
     /// Turn the terminal bell into a notification.
     pub bell: bool,
+    pub rate_limit: RateLimit,
+}
+
+/// `[notifications.rate_limit]`: how often a pane's notifications, the badge and the
+/// attention requests reach the desktop.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RateLimit {
+    /// Sends per second once the burst is used up; 0 turns the limit off.
+    pub per_second: f32,
+    /// Sends allowed at once before being limited (at least 1).
+    pub burst_count: u32,
 }
 
 #[derive(Debug, Clone, PartialEq)]

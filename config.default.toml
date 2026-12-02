@@ -81,6 +81,12 @@
 ## Turn the terminal bell into a notification.
 # bell = false
 
+# [notifications.rate_limit]
+## Notifications a pane can send at once before being limited (at least 1). The badge and the attention requests of the window follow the same limit, each on its own.
+# burst_count = 5
+## Notifications per second once the burst is used up (0.2 is one every 5 seconds). 0 turns the limit off.
+# per_second = 1.0
+
 # [quick_terminal]
 ## Allow Graphene to start the quick terminal. Off, it is never launched and `graphene --quick-toggle` fails. Applies the next time Graphene starts.
 # enabled = false

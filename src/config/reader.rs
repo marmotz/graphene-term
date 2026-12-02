@@ -212,6 +212,7 @@ impl Reader<'_> {
                 }
             }),
             ("notifications", "bell") => self.set(value, key_segments, path, &mut config.notifications.bell, &previous.notifications.bell, Checked::Valid),
+            ("notifications", "rate_limit") => self.read_rate_limit(value, &mut config.notifications.rate_limit, &previous.notifications.rate_limit),
             ("quick_terminal", "enabled") => self.set(value, key_segments, path, &mut config.quick_terminal.enabled, &previous.quick_terminal.enabled, Checked::Valid),
             ("quick_terminal", "hotkey") => self.set(value, key_segments, path, &mut config.quick_terminal.hotkey, &previous.quick_terminal.hotkey, |hotkey: String| {
                 if hotkey.is_empty() {
@@ -265,6 +266,68 @@ impl Reader<'_> {
                 matches!(value.get_ref(), DeValue::Table(_)),
                 Some(key.span()),
             ),
+        }
+    }
+
+    /// Reads `[notifications.rate_limit]` key by key. Anything but a table keeps
+    /// `previous`.
+    fn read_rate_limit(
+        &mut self,
+        value: &Spanned<DeValue<'_>>,
+        limit: &mut RateLimit,
+        previous: &RateLimit,
+    ) {
+        const SECTION: &str = "notifications.rate_limit";
+        let DeValue::Table(table) = value.get_ref() else {
+            self.error(
+                Some(value.span()),
+                Some(SECTION.to_owned()),
+                ConfigErrorKind::InvalidValue,
+                ConfigMsg::MustBeTable(SECTION.to_owned()),
+            );
+            *limit = *previous;
+            return;
+        };
+        for (key, value) in table.iter() {
+            let name = key.get_ref().as_ref();
+            let segments = ["notifications", "rate_limit", name];
+            let path = format!("{SECTION}.{name}");
+            match name {
+                "per_second" => self.set(
+                    value,
+                    &segments,
+                    &path,
+                    &mut limit.per_second,
+                    &previous.per_second,
+                    |rate: f32| {
+                        if rate.is_finite() && rate >= 0.0 {
+                            Checked::Valid(rate)
+                        } else {
+                            Checked::Invalid(ValueError::NotNegative)
+                        }
+                    },
+                ),
+                "burst_count" => self.set(
+                    value,
+                    &segments,
+                    &path,
+                    &mut limit.burst_count,
+                    &previous.burst_count,
+                    |count: u32| {
+                        if count >= 1 {
+                            Checked::Valid(count)
+                        } else {
+                            Checked::Invalid(ValueError::AtLeast(1.0))
+                        }
+                    },
+                ),
+                _ => self.unknown_key(
+                    Some(SECTION),
+                    name,
+                    matches!(value.get_ref(), DeValue::Table(_)),
+                    Some(key.span()),
+                ),
+            }
         }
     }
 }

@@ -751,6 +751,31 @@ mod tests {
     }
 
     #[test]
+    fn a_file_without_the_rate_limit_gets_it_once() {
+        let defaults = default_file_text();
+        let (before, rest) = defaults
+            .split_once("# [notifications.rate_limit]\n")
+            .unwrap();
+        let (_, after) = rest.split_once("\n\n").unwrap();
+        let original = format!("{before}{after}").replace("# [notifications]", "[notifications]");
+        let updated = complete_defaults(&original).unwrap().unwrap();
+        assert_eq!(updated.matches("# [notifications.rate_limit]\n").count(), 1);
+        assert_eq!(updated.matches("# burst_count = 5\n").count(), 1);
+        assert_eq!(updated.matches("# per_second = 1.0\n").count(), 1);
+        assert_eq!(complete_defaults(&updated).unwrap(), None);
+    }
+
+    #[test]
+    fn an_active_rate_limit_option_is_not_repeated() {
+        let original = "[notifications.rate_limit]\nburst_count = 2\n";
+        let updated = complete_defaults(original).unwrap().unwrap();
+        assert!(!updated.contains("# burst_count"));
+        assert_eq!(updated.matches("# per_second = 1.0\n").count(), 1);
+        assert_eq!(updated.matches("[notifications.rate_limit]").count(), 1);
+        assert_eq!(complete_defaults(&updated).unwrap(), None);
+    }
+
+    #[test]
     fn keybindings_completion_adds_documentation_and_default_shortcuts() {
         let completed = complete_keybindings_defaults("").unwrap().unwrap();
         for documentation in keybinding_documentation() {

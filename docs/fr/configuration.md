@@ -243,6 +243,39 @@ démarrage.
 
 Un changement s'applique à la notification suivante.
 
+#### `[notifications.rate_limit]`
+
+Empêche un programme qui boucle d'inonder le bureau : quelques notifications d'affilée
+s'affichent toutes, puis elles sont espacées.
+
+| Paramètre     | Défaut  | Valeurs                                                                                    |
+|---------------|---------|--------------------------------------------------------------------------------------------|
+| `burst_count` | `5`     | Nombre entier, au moins 1. Notifications qu'un panneau peut envoyer d'affilée avant d'être limité. |
+| `per_second`  | `1.0`   | Nombre, zéro ou plus. Notifications par seconde une fois la rafale épuisée : `0.2` en donne une toutes les 5 secondes. `0` désactive la limite. |
+
+Une valeur invalide est refusée et la précédente conservée. Par exemple, pour permettre
+3 notifications d'affilée, puis une toutes les 5 secondes :
+
+```toml
+[notifications.rate_limit]
+burst_count = 3
+per_second = 0.2
+```
+
+- Chaque panneau a sa propre limite, partagée par ses programmes, ses commandes et sa
+  sonnerie.
+- Au-delà de la limite, seule la notification la plus récente du panneau est gardée. Elle
+  s'affiche dès que la limite le permet, sauf si vous regardez le panneau ou le fermez
+  avant.
+- Les compteurs des onglets et des barres de panneau comptent aussitôt toutes les
+  notifications, affichées ou non.
+- Le nombre de notifications non vues sur l'icône de la fenêtre et les demandes
+  d'attention de la fenêtre (la sonnerie) suivent les mêmes réglages, chacun de son côté.
+  Le nombre rattrape le total exact, et baisse aussitôt ; les demandes en trop sont
+  ignorées.
+
+#### Prise en charge par le bureau
+
 Sous Linux, les notifications passent par le serveur de notifications du bureau, via
 D-Bus : chaque panneau en affiche au plus une, un clic dessus ramène le panneau, et le
 nombre de notifications non vues de la fenêtre s'affiche sur l'icône de la barre des
