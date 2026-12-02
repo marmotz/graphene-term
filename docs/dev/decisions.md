@@ -12,6 +12,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Environment for the shell](#environment-for-the-shell)
   - [Remote panes: one connection per window, parsed in the window](#remote-panes-one-connection-per-window-parsed-in-the-window)
   - [Detached windows: replayed, offsets at string terminators](#detached-windows-replayed-offsets-at-string-terminators)
+  - [Runtime folder: checked and closed through its descriptor](#runtime-folder-checked-and-closed-through-its-descriptor)
 - [Images](#images)
   - [Image splitter before the block signal scanner](#image-splitter-before-the-block-signal-scanner)
   - [Images anchored by placeholder cells](#images-anchored-by-placeholder-cells)
@@ -133,6 +134,18 @@ An ordinary launch connects to the server before creating its window, so that th
 and place of a window taken back are known when it is created, and so that it knows
 before the session starts whether the saved session must be left alone. The first
 launch pays the server start there (about 7 ms) instead of alongside the GPU setup.
+
+### Runtime folder: checked and closed through its descriptor
+
+The runtime folder can be in `/tmp`, where another user may create its path first. It is
+opened with `O_DIRECTORY | O_NOFOLLOW`, then its owner is read (`fstat`) and its mode set
+to `0700` (`fchmod`) on the descriptor: checking then changing the path would leave time
+to replace the folder with a link, which `chmod` follows.
+
+A folder of the user that is too open is closed rather than refused, so that one left by
+an older version does not prevent the start. When the folder cannot be opened, its path is
+read only to tell the reason, since the error code is not enough: with these two flags
+Linux gives `ENOTDIR` for a link, and a closed folder of another user gives `EACCES`.
 
 ## Images
 

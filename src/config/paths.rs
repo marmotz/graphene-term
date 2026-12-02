@@ -67,18 +67,21 @@ pub(super) fn default_state_base(home: OsString) -> PathBuf {
     base
 }
 
-/// Folder of the sockets and locks shared by the `graphene` processes of the user,
-/// created with mode `0700` so that only the user reaches them.
+/// Folder of the sockets, locks and shell integration scripts shared by the `graphene`
+/// processes of the user, private to the user (see [`create_private_dir`]).
 pub fn runtime_dir() -> std::io::Result<PathBuf> {
-    // SAFETY: `getuid` has no precondition and cannot fail.
-    let uid = unsafe { libc::getuid() };
     let dir = runtime_dir_from(
         std::env::var_os("XDG_RUNTIME_DIR"),
         std::env::var_os("TMPDIR"),
-        uid,
+        current_uid(),
     );
     create_private_dir(&dir)?;
     Ok(dir)
+}
+
+fn current_uid() -> u32 {
+    // SAFETY: `getuid` has no precondition and cannot fail.
+    unsafe { libc::getuid() }
 }
 
 /// `$XDG_RUNTIME_DIR/graphene` on Linux, else `graphene-<uid>` in the temporary
@@ -102,15 +105,104 @@ pub(super) fn runtime_dir_from(
     tmp.join(format!("graphene-{uid}"))
 }
 
-/// Creates `dir` and its parents, and gives it mode `0700`.
-pub(super) fn create_private_dir(dir: &Path) -> std::io::Result<()> {
-    use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
-    std::fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(dir)?;
-    // An existing folder keeps its mode with `create`.
-    std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))
+/// A folder refused by [`create_private_dir`]. Carried by its `io::Error`, see
+/// [`NotPrivateDir::of`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NotPrivateDir {
+    pub dir: PathBuf,
+    pub reason: NotPrivateReason,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NotPrivateReason {
+    Symlink,
+    NotADirectory,
+    OtherOwner,
+}
+
+impl NotPrivateDir {
+    /// The refusal behind `error`, if that is its cause.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "read by the local programs banner, still to come")
+    )]
+    pub fn of(error: &std::io::Error) -> Option<&Self> {
+        error.get_ref()?.downcast_ref()
+    }
+}
+
+impl std::fmt::Display for NotPrivateDir {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let reason = match self.reason {
+            NotPrivateReason::Symlink => "is a symbolic link",
+            NotPrivateReason::NotADirectory => "is not a folder",
+            NotPrivateReason::OtherOwner => "belongs to another user",
+        };
+        write!(f, "{} {reason}", self.dir.display())
+    }
+}
+
+impl std::error::Error for NotPrivateDir {}
+
+/// Creates `dir` with mode `0700`, and its parents with the default mode. An existing
+/// folder of the user is brought back to `0700`; a symbolic link, another kind of file or
+/// a folder of another user is refused with a [`NotPrivateDir`].
+pub(crate) fn create_private_dir(dir: &Path) -> std::io::Result<()> {
+    use std::io::{Error, ErrorKind};
+    use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
+
+    if let Some(parent) = dir.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    match std::fs::DirBuilder::new().mode(0o700).create(dir) {
+        Err(error) if error.kind() != ErrorKind::AlreadyExists => return Err(error),
+        _ => {}
+    }
+    let refuse_if_not_private = |metadata: &std::fs::Metadata| match not_private(
+        metadata.file_type(),
+        std::os::unix::fs::MetadataExt::uid(metadata),
+        current_uid(),
+    ) {
+        Some(reason) => Err(Error::new(
+            ErrorKind::PermissionDenied,
+            NotPrivateDir {
+                dir: dir.to_owned(),
+                reason,
+            },
+        )),
+        None => Ok(()),
+    };
+    // The checks and the `chmod` apply to the open folder, not to its path, which another
+    // user could replace by a link in between.
+    let folder = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+        .open(dir)
+        .or_else(|error| {
+            // The error code does not tell the reason: Linux reports a link as "not a
+            // directory", and a closed folder of another user as "permission denied".
+            refuse_if_not_private(&std::fs::symlink_metadata(dir)?)?;
+            Err(error)
+        })?;
+    let metadata = folder.metadata()?;
+    refuse_if_not_private(&metadata)?;
+    if metadata.permissions().mode() & 0o777 != 0o700 {
+        folder.set_permissions(std::fs::Permissions::from_mode(0o700))?;
+    }
+    Ok(())
+}
+
+/// Why a file of type `kind` owned by `owner` is not a private folder of the user `uid`.
+fn not_private(kind: std::fs::FileType, owner: u32, uid: u32) -> Option<NotPrivateReason> {
+    if kind.is_symlink() {
+        Some(NotPrivateReason::Symlink)
+    } else if !kind.is_dir() {
+        Some(NotPrivateReason::NotADirectory)
+    } else if owner != uid {
+        Some(NotPrivateReason::OtherOwner)
+    } else {
+        None
+    }
 }
 
 #[cfg(test)]
@@ -142,17 +234,137 @@ mod tests {
         );
     }
 
+    /// Fresh folder under the system temp dir, removed on drop.
+    struct TempDir(PathBuf);
+
+    impl TempDir {
+        fn new(name: &str) -> Self {
+            let dir = std::env::temp_dir()
+                .join(format!("graphene-private-{name}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            Self(dir)
+        }
+    }
+
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn mode(path: &Path) -> u32 {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::metadata(path).unwrap().permissions().mode() & 0o777
+    }
+
+    fn set_mode(path: &Path, mode: u32) {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
+    }
+
+    /// Reason of the refusal of `dir`, which the error must name.
+    fn refusal(dir: &Path) -> NotPrivateReason {
+        let error = create_private_dir(dir).unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied);
+        let refused = NotPrivateDir::of(&error).expect("a refused folder");
+        assert_eq!(refused.dir, dir);
+        refused.reason
+    }
+
     #[test]
     fn private_dir_is_created_with_mode_0700() {
-        use std::os::unix::fs::PermissionsExt;
-        let base = std::env::temp_dir().join(format!("graphene-runtime-{}", std::process::id()));
-        let dir = base.join("nested");
+        let base = TempDir::new("created");
+        let dir = base.0.join("parent/nested");
         create_private_dir(&dir).unwrap();
-        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(mode(&dir), 0o700);
         create_private_dir(&dir).unwrap();
-        let mode = std::fs::metadata(&dir).unwrap().permissions().mode();
-        assert_eq!(mode & 0o777, 0o700);
-        std::fs::remove_dir_all(&base).unwrap();
+        assert_eq!(mode(&dir), 0o700);
+    }
+
+    #[test]
+    fn private_dir_closes_an_open_folder_of_the_user() {
+        let base = TempDir::new("open");
+        for open in [0o755, 0o777] {
+            set_mode(&base.0, open);
+            create_private_dir(&base.0).unwrap();
+            assert_eq!(mode(&base.0), 0o700);
+        }
+    }
+
+    #[test]
+    fn private_dir_refuses_a_symlink() {
+        let base = TempDir::new("symlink");
+        let target = base.0.join("target");
+        std::fs::create_dir(&target).unwrap();
+        let link = base.0.join("link");
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+        for target_mode in [0o700, 0o755] {
+            set_mode(&target, target_mode);
+            assert_eq!(refusal(&link), NotPrivateReason::Symlink);
+            assert_eq!(mode(&target), target_mode);
+        }
+        std::fs::remove_dir(&target).unwrap();
+        assert_eq!(refusal(&link), NotPrivateReason::Symlink);
+        assert!(!target.exists());
+    }
+
+    #[test]
+    fn private_dir_refuses_a_file() {
+        let base = TempDir::new("file");
+        let file = base.0.join("file");
+        std::fs::write(&file, "").unwrap();
+        set_mode(&file, 0o644);
+        assert_eq!(refusal(&file), NotPrivateReason::NotADirectory);
+        assert_eq!(mode(&file), 0o644);
+    }
+
+    /// `/root` cannot even be opened, like the folder another user would close.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn private_dir_refuses_a_folder_of_another_user() {
+        if current_uid() == 0 {
+            return;
+        }
+        for dir in ["/usr", "/root"].map(Path::new) {
+            if dir.exists() {
+                assert_eq!(refusal(dir), NotPrivateReason::OtherOwner);
+            }
+        }
+    }
+
+    #[test]
+    fn only_a_folder_of_the_user_is_private() {
+        let base = TempDir::new("owner");
+        let kind = std::fs::symlink_metadata(&base.0).unwrap().file_type();
+        assert_eq!(not_private(kind, 1000, 1000), None);
+        assert_eq!(
+            not_private(kind, 1001, 1000),
+            Some(NotPrivateReason::OtherOwner)
+        );
+        assert_eq!(
+            not_private(kind, 0, 1000),
+            Some(NotPrivateReason::OtherOwner)
+        );
+    }
+
+    #[test]
+    fn refusal_is_told_apart_from_other_errors() {
+        let refused = NotPrivateDir {
+            dir: "/run/user/1000/graphene".into(),
+            reason: NotPrivateReason::Symlink,
+        };
+        let error = std::io::Error::new(std::io::ErrorKind::PermissionDenied, refused.clone());
+        assert_eq!(NotPrivateDir::of(&error), Some(&refused));
+        assert_eq!(
+            error.to_string(),
+            "/run/user/1000/graphene is a symbolic link"
+        );
+        assert_eq!(
+            NotPrivateDir::of(&std::io::ErrorKind::PermissionDenied.into()),
+            None
+        );
+        assert_eq!(NotPrivateDir::of(&std::io::Error::other("other")), None);
     }
 
     #[test]
