@@ -5,6 +5,9 @@
 The repository pins the toolchain in `rust-toolchain.toml` (`stable`). This is needed
 on machines where rustup has no default toolchain. Edition: 2024.
 
+Node.js 22 or later is only needed to run `scripts/changeset.mjs` (see
+[Changesets](#changesets)), never to build Graphene. Its tests are skipped without it.
+
 ## Commands
 
 ```bash
@@ -110,8 +113,8 @@ in `src/keybindings.rs`.
 - **Integration tests** in `tests/` run the built binary (`version.rs`,
   `config_prune_command.rs`) or the scripts of `scripts/` in a sandbox with stubbed
   external tools (`package_script.rs`, `macos_package_script.rs`,
-  `arch_package_script.rs`, `release_notes_script.rs`), and check invariants of the
-  release workflow (`release_workflow.rs`).
+  `arch_package_script.rs`, `release_notes_script.rs`, `changeset_script.rs`), and check
+  invariants of the release workflow (`release_workflow.rs`).
 
 Run one module's tests with `cargo test <module>::`, one integration file with
 `cargo test --test <name>`.
@@ -265,6 +268,19 @@ sources on macOS. With a Chinese (pinyin) or Japanese engine:
 8. `[keyboard] ime = false`, then the switch back on in the settings tab: the input
    method stops and comes back without a restart. On macOS, check that dead keys no
    longer combine while it is off.
+
+## Changesets
+
+A changeset is a file of `.changeset/` that describes one change for the users. The format
+and the types are in [`.changeset/README.md`](../../.changeset/README.md).
+
+```bash
+node scripts/changeset.mjs add                            # create one, with questions
+node scripts/changeset.mjs check --base origin/develop    # require one on this branch
+```
+
+The release notes do not use them yet: they still come from the commit subjects (see
+[Releases](#releases)).
 
 ## Releases
 
