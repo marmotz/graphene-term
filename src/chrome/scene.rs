@@ -68,7 +68,6 @@ pub enum Overlay<'a> {
     Dialog(&'a DialogLayout),
     Palette(&'a PaletteLayout),
     RenameTab(&'a RenameTabLayout),
-    #[allow(dead_code)] // Instantiated when menu opening is wired in issue #103.
     Menu(&'a MenuLayout),
     Art(&'a ArtLayout),
 }
@@ -1998,7 +1997,7 @@ mod tests {
             text.chars().count() as f32 * 8.0
         });
         menu.hover(MenuHit::Entry {
-            level: MenuLevel::MAIN,
+            level: MenuLevel(0),
             index: layout.rows[0].index,
         });
         let layout = MenuLayout::new(&menu, area(0.0, 0.0, 300.0, 200.0), metrics, |text| {

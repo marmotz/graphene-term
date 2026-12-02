@@ -121,8 +121,8 @@ _tâches créées, voir [technical.md](bugs/silently-ignored-errors/technical.md
 
 ### Stale `allow(dead_code)` attributes after the context menu integration  ·  [overview](bugs/stale-dead-code-allows/overview.md)
 
-_tâches créées — voir [technical.md](bugs/stale-dead-code-allows/technical.md)_ — 0/1 tasks done
+_terminé — voir [technical.md](bugs/stale-dead-code-allows/technical.md)_ — 1/1 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
-| [ ]  | [#302](https://github.com/marmotz/graphene-term/issues/302) | refactor: remove stale allow(dead_code) attributes and the dead code they hide | — |
+| [x]  | [#302](https://github.com/marmotz/graphene-term/issues/302) | refactor: remove stale allow(dead_code) attributes and the dead code they hide | — |

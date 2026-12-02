@@ -64,7 +64,6 @@ pub struct MenuContext<'a> {
     pub only_tab: bool,
     pub block: Option<BlockState>,
     pub themes: &'a [String],
-    pub active_theme: &'a str,
     /// Rows a theme menu holds before "More...": as many as the window height allows.
     pub theme_rows: usize,
 }
@@ -267,10 +266,6 @@ pub enum Outcome {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MenuLevel(pub usize);
 
-impl MenuLevel {
-    pub const MAIN: Self = Self(0);
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MenuHit {
     Entry { level: MenuLevel, index: usize },
@@ -317,10 +312,6 @@ impl ContextMenu {
         self
     }
 
-    pub fn from_context(anchor: (f32, f32), items: Vec<Item>, context: &MenuContext<'_>) -> Self {
-        Self::new(anchor, items).with_active_theme(context.active_theme)
-    }
-
     /// The theme of the entry under the pointer or the arrows, previewed in the terminal
     /// until the menu closes.
     pub fn previewed_theme(&self) -> Option<&str> {
@@ -332,10 +323,6 @@ impl ContextMenu {
             } => Some(name),
             _ => None,
         }
-    }
-
-    pub fn submenu_open(&self) -> bool {
-        !self.submenus.is_empty()
     }
 
     /// Number of open submenus.
@@ -856,7 +843,6 @@ mod tests {
             only_tab: false,
             block: None,
             themes: Box::leak(vec!["Dark".into(), "Light".into()].into_boxed_slice()),
-            active_theme: "Dark",
             theme_rows: 30,
         }
     }
@@ -1023,18 +1009,18 @@ mod tests {
         );
         assert_eq!(menu.key(&Key::Named(NamedKey::ArrowDown)), None);
         assert_eq!(menu.hovered, Some(0));
-        assert!(!menu.submenu_open());
+        assert_eq!(menu.depth(), 0);
         assert_eq!(menu.key(&Key::Named(NamedKey::ArrowDown)), None);
         assert_eq!(menu.hovered, Some(1));
-        assert!(!menu.submenu_open());
+        assert_eq!(menu.depth(), 0);
         assert_eq!(menu.key(&Key::Named(NamedKey::ArrowRight)), None);
-        assert!(menu.submenu_open());
+        assert_eq!(menu.depth(), 1);
         assert_eq!(
             menu.key(&Key::Named(NamedKey::Escape)),
             None,
             "first Escape closes only the submenu"
         );
-        assert!(!menu.submenu_open());
+        assert_eq!(menu.depth(), 0);
         assert_eq!(
             menu.key(&Key::Named(NamedKey::Escape)),
             Some(Outcome::Close)
@@ -1061,7 +1047,7 @@ mod tests {
         assert_eq!(
             layout.hit(row.rect.x + 1.0, row.rect.y + 1.0),
             MenuHit::Entry {
-                level: MenuLevel::MAIN,
+                level: MenuLevel(0),
                 index: 0
             }
         );
@@ -1161,7 +1147,7 @@ mod tests {
         let window = Rect::from_size(800, 2 * 6 + 28 * 10);
         let mut menu = paged_menu(25, rows_fitting(window.height, METRICS));
         menu.hover(MenuHit::Entry {
-            level: MenuLevel::MAIN,
+            level: MenuLevel(0),
             index: 0,
         });
         let layout = MenuLayout::new(&menu, window, METRICS, width);
@@ -1240,7 +1226,7 @@ mod tests {
         let mut menu = paged_menu(3, 10);
         menu.anchor = (145.0, 20.0);
         menu.hover(MenuHit::Entry {
-            level: MenuLevel::MAIN,
+            level: MenuLevel(0),
             index: 0,
         });
         let layout = MenuLayout::new(&menu, Rect::from_size(150, 200), METRICS, width);
@@ -1273,7 +1259,7 @@ mod tests {
     }
 
     const THEMES_ROW: MenuHit = MenuHit::Entry {
-        level: MenuLevel::MAIN,
+        level: MenuLevel(0),
         index: 1,
     };
 
@@ -1289,7 +1275,7 @@ mod tests {
         let mut menu = theme_menu();
         // Opening the submenu selects its first theme without previewing it.
         menu.hover(THEMES_ROW);
-        assert!(menu.submenu_open());
+        assert_eq!(menu.depth(), 1);
         assert_eq!(menu.previewed_theme(), None);
 
         menu.hover(theme_row(1));
@@ -1305,7 +1291,7 @@ mod tests {
         assert_eq!(menu.previewed_theme(), None);
         menu.hover(theme_row(1));
         menu.hover(MenuHit::Entry {
-            level: MenuLevel::MAIN,
+            level: MenuLevel(0),
             index: 0,
         });
         assert_eq!(menu.previewed_theme(), None);
@@ -1320,7 +1306,7 @@ mod tests {
         menu.key(&Key::Named(NamedKey::ArrowDown));
         menu.key(&Key::Named(NamedKey::ArrowDown));
         menu.key(&Key::Named(NamedKey::ArrowRight));
-        assert!(menu.submenu_open());
+        assert_eq!(menu.depth(), 1);
         assert_eq!(menu.previewed_theme(), None);
         menu.key(&Key::Named(NamedKey::ArrowDown));
         assert_eq!(menu.previewed_theme(), Some("Light"));
@@ -1331,8 +1317,7 @@ mod tests {
 
     #[test]
     fn active_theme_is_marked_and_hits_can_be_chosen() {
-        let context = context();
-        let menu = ContextMenu::from_context(
+        let mut menu = ContextMenu::new(
             (0.0, 0.0),
             vec![Item::Submenu {
                 label: UiText::user("Themes"),
@@ -1343,14 +1328,13 @@ mod tests {
                     command: Command::Theme("Dark".into()),
                 }],
             }],
-            &context,
-        );
-        let mut menu = menu;
+        )
+        .with_active_theme("Dark");
         menu.hover(MenuHit::Entry {
-            level: MenuLevel::MAIN,
+            level: MenuLevel(0),
             index: 0,
         });
-        assert!(menu.submenu_open());
+        assert_eq!(menu.depth(), 1);
         let layout = MenuLayout::new(&menu, Rect::from_size(400, 200), METRICS, width);
         let submenu = &layout.submenus[0];
         assert!(submenu.rows[0].active_theme);

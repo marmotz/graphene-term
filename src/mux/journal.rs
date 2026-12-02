@@ -112,8 +112,6 @@ impl Journal {
         self.start + self.bytes.len() as u64
     }
 
-    // Read by the tests; the server only replays and appends.
-    #[cfg_attr(not(test), allow(dead_code))]
     /// Number of bytes kept.
     pub fn len(&self) -> usize {
         self.bytes.len()

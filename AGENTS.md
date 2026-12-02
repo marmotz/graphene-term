@@ -42,3 +42,10 @@ Every change to a window, panel or dialog MUST look polished, not just work:
   the existing helpers and styles before adding new ones.
 - Check the result as a user would see it (render it, or cover the layout with a test on
   the drawn shapes) before considering the change done.
+
+## Dead code
+
+- Code waiting for its integration carries `#[expect(dead_code, reason = "...")]` on the
+  item itself, never on a whole module: the compiler warns once the attribute is useless.
+- `allow(dead_code)` is only for code used in some builds and not in others (platform,
+  tests), inside a `cfg_attr` naming the builds where it is unused.
