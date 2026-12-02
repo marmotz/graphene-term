@@ -2,7 +2,6 @@
 
 pub mod badge;
 pub mod command_palette;
-#[allow(dead_code)] // Runtime integration is tracked by issue #103.
 pub mod context_menu;
 pub mod dialog;
 pub mod pane_bar;

@@ -464,21 +464,14 @@ pub enum Msg {
     PreviousPane,
     ToggleZoom,
     ToggleBroadcastAll,
-    #[allow(dead_code)] // Used by the context menu; its event integration is issue #103.
     ZoomPane,
-    #[allow(dead_code)]
     UnzoomPane,
-    #[allow(dead_code)]
     SplitVertical,
-    #[allow(dead_code)]
     SplitHorizontal,
-    #[allow(dead_code)]
     Themes,
     /// Last row of a theme menu, opening the themes that do not fit in it.
     MoreThemes,
-    #[allow(dead_code)]
     FoldBlock,
-    #[allow(dead_code)]
     UnfoldBlock,
     CommandPalette,
     EqualisePanes,

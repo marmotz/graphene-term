@@ -75,7 +75,6 @@ pub struct Config {
     /// Valid `"keys" = "action"` pairs, applied on top of the default shortcuts by
     /// [`crate::keybindings::Keybindings`].
     pub keybindings: BTreeMap<String, String>,
-    #[allow(dead_code, reason = "applied by the update check thread task")]
     pub updates: UpdatesConfig,
     pub notifications: NotificationsConfig,
     pub quick_terminal: QuickTerminalConfig,

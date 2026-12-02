@@ -323,10 +323,6 @@ impl OutputReader {
     }
 
     /// Bytes parsed since the pane started.
-    #[cfg_attr(
-        not(test),
-        allow(dead_code, reason = "the offsets are read by the tests")
-    )]
     pub fn received(&self) -> u64 {
         self.received
     }
