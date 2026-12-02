@@ -1,0 +1,47 @@
+# Dependency audit: security advisories, licenses, sources and duplicate versions.
+# Docs: https://embarkstudios.github.io/cargo-deny/
+
+[graph]
+# Only the platforms Graphene is built and released for (release.yml).
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-apple-darwin",
+    "x86_64-apple-darwin",
+]
+
+[advisories]
+yanked = "deny"
+unmaintained = "all"
+unsound = "all"
+unused-ignored-advisory = "warn"
+# Every entry needs a `reason`: why it does not affect us, and what we wait for.
+ignore = [
+    { id = "RUSTSEC-2026-0192", reason = "ttf-parser is unmaintained, with no known vulnerability: it is written without unsafe code and only reads installed fonts. No fixed version exists. Waiting for a cosmic-text release on fontdb 0.24, which dropped it, and for a stable winit 0.31, whose window decorations can use skrifa instead." },
+]
+
+[licenses]
+confidence-threshold = 0.95
+# The allow list is the policy, not a mirror of the current graph.
+unused-allowed-license = "allow"
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "BSL-1.0",
+    "MPL-2.0",
+    "OFL-1.1",
+    "Ubuntu-font-1.0",
+]
+
+[bans]
+multiple-versions = "warn"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
