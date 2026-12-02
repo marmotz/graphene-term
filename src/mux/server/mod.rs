@@ -1151,9 +1151,16 @@ mod tests {
     /// Checks that `client`, whose window left after it sent `sent`, gives up on its
     /// output but still reads every message before it closes.
     fn assert_reads_all_then_closes(mut client: Client, sent: &[ClientMessage]) {
-        client.send(&output());
-        client.flush();
-        assert!(client.output_closed);
+        // The write may be accepted for a while: macOS refuses it only once the socket is
+        // closed, not shut down, and a process that another test starts holds a copy of
+        // the socket until its `exec`.
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !client.output_closed && !client.closed {
+            assert!(Instant::now() < deadline, "the output is still accepted");
+            client.send(&output());
+            client.flush();
+            std::thread::sleep(Duration::from_millis(1));
+        }
         assert!(!client.closed, "closed before the last messages were read");
         assert!(client.out.is_empty());
 
@@ -1207,9 +1214,9 @@ mod tests {
         for message in &sent {
             window.write_all(&message.to_frame().to_bytes()).unwrap();
         }
-        // As `Connection` does. Dropping the socket is not enough: a process that another
-        // test starts holds a copy of it until its `exec`.
+        // As `Connection` does.
         window.shutdown(std::net::Shutdown::Both).unwrap();
+        drop(window);
         assert_reads_all_then_closes(client, &sent);
     }
 
