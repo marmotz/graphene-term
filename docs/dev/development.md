@@ -25,6 +25,12 @@ CI runs `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings
 Apple Silicon and Intel macOS (`.github/workflows/ci.yml`). Pull requests must also add a
 [changeset](#changesets), except those of Dependabot.
 
+`.github/workflows/dependency-audit.yml` runs the [dependency audit](#dependency-audit) on
+the same events, and every Monday on `develop` to catch advisories published without any
+code change. The job summary shows the whole report, warnings included. When the weekly
+run fails, it opens an issue labelled `dependency-audit` with the errors, or comments on
+the one already open.
+
 The workflows reference every action by full commit SHA, with the exact version in a
 comment (`uses: actions/checkout@<sha> # v7.0.1`): a tag can be moved to another commit.
 `tests/workflow_actions.rs` fails on any other form. This command gives the SHA of a
@@ -127,11 +133,31 @@ in `src/keybindings.rs`.
   `config_prune_command.rs`) or the scripts of `scripts/` in a sandbox with stubbed
   external tools (`package_script.rs`, `macos_package_script.rs`,
   `arch_package_script.rs`, `changeset_script.rs`), and check invariants of the release
-  workflow (`release_workflow.rs`) and the pinning of the actions in every workflow
-  (`workflow_actions.rs`).
+  workflow (`release_workflow.rs`), the pinning of the actions in every workflow
+  (`workflow_actions.rs`) and the policy of the [dependency audit](#dependency-audit)
+  (`dependency_audit.rs`).
 
 Run one module's tests with `cargo test <module>::`, one integration file with
 `cargo test --test <name>`.
+
+## Dependency audit
+
+`deny.toml` configures [cargo-deny](https://embarkstudios.github.io/cargo-deny/), which
+checks the dependencies of the released platforms:
+
+```bash
+cargo install cargo-deny --locked    # once
+cargo deny check
+```
+
+It fails on a security advisory, an unmaintained or yanked crate, a license that is not in
+the allowed list, and a crate that does not come from crates.io. Several versions of the
+same crate only give a warning.
+
+For an advisory, first look for a fixed version (`cargo update -p <crate>`). Without one,
+add it to `advisories.ignore` with a `reason`: why it does not affect Graphene, and what
+to wait for before removing the exception. `tests/dependency_audit.rs` rejects an
+exception without a reason.
 
 ## Benchmarks
 

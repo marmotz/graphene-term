@@ -57,12 +57,12 @@ _terminé, voir [technical.md](bugs/ci-actions-pinned-by-sha/technical.md)_ — 
 
 ### No dependency vulnerability or license audit in CI  ·  [overview](bugs/ci-dependency-audit/overview.md)
 
-_tâches créées — voir [technical.md](bugs/ci-dependency-audit/technical.md)_ — 0/2 tasks done
+_terminé — voir [technical.md](bugs/ci-dependency-audit/technical.md)_ — 2/2 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
-| [ ]  | [#300](https://github.com/marmotz/graphene-term/issues/300) | ci: add the cargo-deny configuration for the dependency audit | — |
-| [ ]  | [#301](https://github.com/marmotz/graphene-term/issues/301) | ci: run the dependency audit in CI with a weekly issue on failure | #300 |
+| [x]  | [#300](https://github.com/marmotz/graphene-term/issues/300) | ci: add the cargo-deny configuration for the dependency audit | — |
+| [x]  | [#301](https://github.com/marmotz/graphene-term/issues/301) | ci: run the dependency audit in CI with a weekly issue on failure | #300 |
 
 ### Duplicated and inconsistent private directory logic  ·  [overview](bugs/duplicated-private-dir-logic/overview.md)
 

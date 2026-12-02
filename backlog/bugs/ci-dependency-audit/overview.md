@@ -1,6 +1,6 @@
 # No dependency vulnerability or license audit in CI
 
-**Statut** : tâches créées — voir [technical.md](technical.md)
+**Statut** : terminé — voir [technical.md](technical.md)
 
 ## Contexte
 
