@@ -103,11 +103,11 @@ _tâches créées — voir [technical.md](bugs/notification-rate-limit/technical
 
 ### Commented-out AUR publishing block in the release workflow  ·  [overview](bugs/release-workflow-commented-aur-block/overview.md)
 
-_tâches créées, voir [technical.md](bugs/release-workflow-commented-aur-block/technical.md)_ — 0/1 tasks done
+_terminé, voir [technical.md](bugs/release-workflow-commented-aur-block/technical.md)_ — 1/1 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
-| [ ]  | [#303](https://github.com/marmotz/graphene-term/issues/303) | ci: remove the commented-out AUR publishing step from the release workflow | — |
+| [x]  | [#303](https://github.com/marmotz/graphene-term/issues/303) | ci: remove the commented-out AUR publishing step from the release workflow | — |
 
 ### Errors silently ignored with `let _ =`  ·  [overview](bugs/silently-ignored-errors/overview.md)
 
