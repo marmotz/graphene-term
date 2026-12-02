@@ -84,7 +84,7 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 
 ✅ supported, ❌ not supported, ⚠️ partial (see the notes under the table).
 
-| Feature | Graphene 0.4.1 | Alacritty 0.17.0 | Kitty 0.50.0 | WezTerm 20260716 | Terminator 2.1.6 | GNOME Terminal 3.60.0 |
+| Feature | Graphene 0.5.0 | Alacritty 0.17.0 | Kitty 0.50.0 | WezTerm 20260716 | Terminator 2.1.6 | GNOME Terminal 3.60.0 |
 |---|---|---|---|---|---|---|
 | **Rendering** | | | | | | |
 | GPU rendering | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |

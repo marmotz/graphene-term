@@ -207,6 +207,7 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `resize_pane_left`, `resize_pane_right`, `resize_pane_up`, `resize_pane_down` | Resize the pane |
 | `next_pane`, `previous_pane`             | Cycle through the panes of the tab                |
 | `toggle_zoom`                            | Zoom the pane, or back                            |
+| `toggle_broadcast_all`                   | Broadcast input to every pane of the tab, or stop |
 | `equalise_panes`                         | Give all panes of the tab the same size (no default shortcut) |
 | `detach_pane`                            | Move the pane to a new tab (no default shortcut)  |
 | `new_tab`, `close_tab`                   | Open / close a tab                                |

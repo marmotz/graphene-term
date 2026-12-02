@@ -1117,6 +1117,32 @@ mod tests {
     }
 
     #[test]
+    fn every_key_of_a_field_is_documented_in_the_default_file() {
+        let mut section = String::new();
+        let mut documented = Vec::new();
+        for line in config::DEFAULT_CONFIG.lines() {
+            let line = line.trim_start_matches('#').trim();
+            if let Some(name) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
+                section = name.to_owned();
+            } else if let Some((key, _)) = line.split_once(" = ") {
+                documented.push(if section.is_empty() {
+                    key.to_owned()
+                } else {
+                    format!("{section}.{key}")
+                });
+            }
+        }
+        for field in Field::ALL {
+            let Some(path) = path(field) else { continue };
+            let key = config::key_path(path);
+            assert!(
+                documented.contains(&key),
+                "{key} is missing from config.default.toml"
+            );
+        }
+    }
+
+    #[test]
     fn fields_show_the_configured_values() {
         let m = model(
             r#"
