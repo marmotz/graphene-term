@@ -240,6 +240,8 @@ pub enum SettingsField {
     NotificationsCommandFinished,
     NotificationsCommandThreshold,
     NotificationsBell,
+    NotificationsBurstCount,
+    NotificationsPerSecond,
     QuickTerminalEnabled,
     QuickTerminalHotkey,
     QuickTerminalEdge,
@@ -252,7 +254,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 37] = [
+    pub const ALL: [SettingsField; 39] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -282,6 +284,8 @@ impl SettingsField {
         SettingsField::NotificationsCommandFinished,
         SettingsField::NotificationsCommandThreshold,
         SettingsField::NotificationsBell,
+        SettingsField::NotificationsBurstCount,
+        SettingsField::NotificationsPerSecond,
         SettingsField::QuickTerminalEnabled,
         SettingsField::QuickTerminalHotkey,
         SettingsField::QuickTerminalEdge,
@@ -1564,6 +1568,8 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::NotificationsCommandFinished => "notifications-command-finished",
         SettingsField::NotificationsCommandThreshold => "notifications-command-threshold",
         SettingsField::NotificationsBell => "notifications-bell",
+        SettingsField::NotificationsBurstCount => "notifications-burst-count",
+        SettingsField::NotificationsPerSecond => "notifications-per-second",
         SettingsField::QuickTerminalEnabled => "quick-terminal-enabled",
         SettingsField::QuickTerminalHotkey => "quick-terminal-hotkey",
         SettingsField::QuickTerminalEdge => "quick-terminal-edge",

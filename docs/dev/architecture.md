@@ -109,6 +109,15 @@ src/
                    OSC 9 / 777 notifications, OSC 9;4 progress and xterm
                    modifyOtherKeys requests (pure)
   progress.rs      OSC 9;4 progress: parsing, state, transitions and expiry (pure, time passed in)
+  notifications/
+    mod.rs         which notices raise a desktop notification and what it says, Badge (unseen count
+                   of the window's icon, increases limited) (pure)
+    limit.rs       rate limit: Bucket (burst, then a steady rate), Outbox of a pane (the latest
+                   notification waits) (pure, time passed in)
+    backend.rs     Command (show, close, badge) and the Notifier handing it to the system
+    linux.rs       notification thread: org.freedesktop.Notifications, badge by
+                   com.canonical.Unity.LauncherEntry (zbus)
+    macos.rs       User Notifications framework and Dock badge, on the main thread
   taskbar/
     mod.rs         Taskbar: progress of the active tab on the window icon, deduplicated, per platform
     linux.rs       taskbar thread: com.canonical.Unity.LauncherEntry progress signal (zbus)
@@ -1053,6 +1062,10 @@ is reset with the glyph cache, and the frame is resolved again.
   and returns the next frame deadline. The event loop waits until the earliest of it and
   the auto-scroll deadline; with neither, it waits for events only, so no timer runs
   while no shown pane plays an animation.
+- Notifications: `about_to_wait` also calls `Session::notices_tick`, which sends the
+  notifications waiting in the `Outbox` of a pane and the late badge once
+  `[notifications.rate_limit]` allows them, and returns the next deadline, `None` when
+  nothing waits.
 - Middle press pastes the primary selection through `input::paste_bytes` and, like
   every paste, clears the selection.
 - Text change: the release stores a `selection::SelectionSnapshot` in the `Session`.

@@ -46,6 +46,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Translations in Fluent files](#translations-in-fluent-files)
   - [Numbers and dates of the language: ICU4X](#numbers-and-dates-of-the-language-icu4x)
   - [Command palette: `nucleo-matcher` and a recent actions file](#command-palette-nucleo-matcher-and-a-recent-actions-file)
+  - [Notifications: a burst then a rate, limited on the UI thread](#notifications-a-burst-then-a-rate-limited-on-the-ui-thread)
 - [Configuration](#configuration)
   - [Configuration parsed key by key](#configuration-parsed-key-by-key)
   - [Light/dark appearance from the XDG desktop portal](#lightdark-appearance-from-the-xdg-desktop-portal)
@@ -637,6 +638,25 @@ for highlighting. Recently run actions are kept in a state file
 (`$XDG_STATE_HOME/graphene/palette-recent`), so they survive restarts and are shared by
 every window; tab and pane entries are not stored since they do not outlive the
 session.
+
+### Notifications: a burst then a rate, limited on the UI thread
+
+A program that loops on OSC 9, OSC 777 or the bell would make one call to the desktop per
+notice. `[notifications.rate_limit]` allows a burst, then a steady rate (as Synapse does):
+a minimum delay between two notifications would hold back two close messages. Each pane
+has its bucket, so a looping pane does not delay the others; the badge and the attention
+requests have theirs, for the window.
+
+Past the limit, the pane keeps only its latest notification: a desktop notification
+replaces the previous one of its pane, so the ones in between would not stay on screen
+anyway. It is dropped when the pane is watched or closed. A late badge needs no queue, the
+total is read again when it is due, and an attention request has nothing to catch up with.
+
+The limit is applied on the UI thread (`notifications::limit`), not in the backends: it is
+written once for Linux and macOS, also covers the attention requests, and keeps the
+unbounded queue of the Linux thread short, so a `Close` does not wait behind late
+notifications. A crate such as `governor` would replace a few lines of arithmetic without
+the rule that keeps the latest.
 
 ## Configuration
 

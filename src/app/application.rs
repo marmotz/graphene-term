@@ -356,6 +356,7 @@ impl App {
                 crate::i18n::text(lang, &crate::i18n::Msg::ShowPane).into(),
             ),
             badge: Badge::default(),
+            attention: Bucket::default(),
             progress_epoch: Instant::now(),
             taskbar,
             quick,
@@ -696,6 +697,7 @@ impl ApplicationHandler<UserEvent> for App {
             let deadline = earliest(deadline, session.fold_animate(now));
             let deadline = earliest(deadline, session.progress_tick(now));
             session.sync_taskbar();
+            let deadline = earliest(deadline, session.notices_tick(now));
             let deadline = earliest(deadline, session.honeycomb_tick(now));
             let deadline = earliest(deadline, session.special_day_tick(now));
             let deadline = earliest(deadline, session.pane_drag_tick(now));

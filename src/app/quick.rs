@@ -605,7 +605,7 @@ impl Session {
         if !reset_workspace(&mut self.workspace, spawn) {
             return false;
         }
-        self.sync_badge();
+        self.sync_badge(Instant::now());
         self.focus_changed(None);
         true
     }

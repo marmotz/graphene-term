@@ -235,7 +235,7 @@ impl Session {
             return;
         }
         // The closed pane's unseen notices leave the window's total.
-        self.sync_badge();
+        self.sync_badge(Instant::now());
         // A dialog about panes that are all gone has nothing left to close.
         if let Some(Overlay::Confirm(confirm)) = &self.overlay
             && confirm.target != Target::Window

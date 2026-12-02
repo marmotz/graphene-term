@@ -3,20 +3,22 @@
 //! hands the result to a [`backend`].
 
 pub mod backend;
+pub mod limit;
 #[cfg(target_os = "linux")]
 pub(crate) mod linux;
 #[cfg(any(target_os = "macos", test))]
 mod macos;
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use crate::config::NotificationsConfig;
+use crate::config::{NotificationsConfig, RateLimit};
 use crate::i18n::{self, Lang, Msg, UiText};
 use crate::signals;
 use crate::terminal::PaneId;
 use crate::timeline::{PaneNotice, Status};
 
 use self::backend::Command;
+use self::limit::Bucket;
 
 /// Title of a notification when the pane has none.
 const APP_NAME: &str = "Graphene";
@@ -111,17 +113,29 @@ pub fn clear(unseen: &mut u32, pane: PaneId) -> Option<Command> {
 #[derive(Debug, Default)]
 pub struct Badge {
     shown: u32,
+    /// The increases already sent.
+    bucket: Bucket,
 }
 
 impl Badge {
     /// The command showing `total`, the unseen notices of every pane, when it differs
-    /// from the count shown.
-    pub fn sync(&mut self, total: u32) -> Option<Command> {
-        if total == self.shown {
+    /// from the count shown. An increase waits for `limit` (see [`Self::deadline`]), a
+    /// decrease never does.
+    pub fn sync(&mut self, total: u32, limit: RateLimit, now: Instant) -> Option<Command> {
+        if total == self.shown || total > self.shown && !self.bucket.take(limit, now) {
             return None;
         }
         self.shown = total;
         Some(Command::Badge(total))
+    }
+
+    /// When the badge can catch up with `total`, `None` when it is not behind.
+    pub fn deadline(&self, total: u32, limit: RateLimit, now: Instant) -> Option<Instant> {
+        if total > self.shown {
+            self.bucket.ready_at(limit, now)
+        } else {
+            None
+        }
     }
 }
 
@@ -136,12 +150,18 @@ mod tests {
         (title.into(), body.into())
     }
 
+    const LIMIT: RateLimit = RateLimit {
+        per_second: 1.0,
+        burst_count: 2,
+    };
+
     fn config() -> NotificationsConfig {
         NotificationsConfig {
             program: true,
             command_finished: true,
             command_threshold: 10,
             bell: false,
+            rate_limit: LIMIT,
         }
     }
 
@@ -301,12 +321,47 @@ mod tests {
 
     #[test]
     fn the_badge_is_sent_only_when_the_total_changes() {
+        let now = Instant::now();
         let mut badge = Badge::default();
-        assert_eq!(badge.sync(0), None);
-        assert_eq!(badge.sync(1), Some(Command::Badge(1)));
-        assert_eq!(badge.sync(1), None);
-        assert_eq!(badge.sync(3), Some(Command::Badge(3)));
-        assert_eq!(badge.sync(0), Some(Command::Badge(0)));
-        assert_eq!(badge.sync(0), None);
+        let mut sync = |total| badge.sync(total, LIMIT, now);
+        assert_eq!(sync(0), None);
+        assert_eq!(sync(1), Some(Command::Badge(1)));
+        assert_eq!(sync(1), None);
+        assert_eq!(sync(3), Some(Command::Badge(3)));
+        assert_eq!(sync(0), Some(Command::Badge(0)));
+        assert_eq!(sync(0), None);
+    }
+
+    #[test]
+    fn a_limited_badge_catches_up_with_the_exact_total() {
+        let now = Instant::now();
+        let mut badge = Badge::default();
+        let sent: Vec<_> = (1..=10)
+            .filter_map(|total| badge.sync(total, LIMIT, now))
+            .collect();
+        assert_eq!(sent, [Command::Badge(1), Command::Badge(2)]);
+
+        let due = badge.deadline(10, LIMIT, now).unwrap();
+        assert_eq!(due, now + Duration::from_secs(1));
+        assert_eq!(badge.sync(10, LIMIT, due), Some(Command::Badge(10)));
+        assert_eq!(badge.deadline(10, LIMIT, due), None);
+    }
+
+    #[test]
+    fn a_badge_goes_down_at_once_without_using_the_limit() {
+        let now = Instant::now();
+        let mut badge = Badge::default();
+        badge.sync(4, LIMIT, now);
+        badge.sync(5, LIMIT, now);
+        assert_eq!(badge.sync(6, LIMIT, now), None);
+        for total in [3, 2, 0] {
+            assert_eq!(badge.deadline(total, LIMIT, now), None);
+            assert_eq!(badge.sync(total, LIMIT, now), Some(Command::Badge(total)));
+        }
+        // Only the two increases count.
+        assert_eq!(
+            badge.deadline(1, LIMIT, now),
+            Some(now + Duration::from_secs(1))
+        );
     }
 }

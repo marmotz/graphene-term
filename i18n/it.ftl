@@ -129,6 +129,8 @@ settings-field = { $field ->
     [notifications-command-finished] Avvisa quando termina un comando lungo
     [notifications-command-threshold] Soglia di un comando lungo (secondi)
     [notifications-bell] Avvisa al campanello del terminale
+    [notifications-burst-count] Notifiche di fila prima del limite
+    [notifications-per-second] Notifiche al secondo in seguito (0: nessun limite)
     [quick-terminal-enabled] Attiva il quick terminal
     [quick-terminal-hotkey] Scorciatoia globale
     [quick-terminal-edge] Bordo dello schermo

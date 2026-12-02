@@ -701,6 +701,80 @@ mod tests {
         assert_eq!(complete_defaults(&completed).unwrap(), None);
     }
 
+    /// The options of a table and of a table nested in it.
+    fn nested_options() -> Vec<OptionLine> {
+        [("a", "key"), ("a.b", "first"), ("a.b", "second")]
+            .map(|(section, key)| OptionLine {
+                section: Some(section.to_owned()),
+                key: key.to_owned(),
+                line: format!("{key} = 1"),
+                documentation: vec![format!("Help of {key}.")],
+            })
+            .to_vec()
+    }
+
+    #[test]
+    fn completion_adds_a_missing_nested_table_once() {
+        let original = "[a]\n## Help of key.\nkey = 3\n";
+        let completed = complete_with(original, nested_options(), &[])
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            completed,
+            format!(
+                "{original}\n# [a.b]\n## Help of first.\n# first = 1\n## Help of second.\n# second = 1\n"
+            )
+        );
+        assert_eq!(
+            complete_with(&completed, nested_options(), &[]).unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn completion_does_not_repeat_an_active_option_of_a_nested_table() {
+        for original in [
+            "[a]\nkey = 3\n[a.b]\nfirst = 2\n",
+            "[a]\nkey = 3\nb = { first = 2 }\n",
+            "[a]\nkey = 3\nb.first = 2\n",
+        ] {
+            let completed = complete_with(original, nested_options(), &[])
+                .unwrap()
+                .unwrap();
+            assert!(!completed.contains("# first"), "{completed}");
+            assert_eq!(completed.matches("# second = 1\n").count(), 1);
+            assert_eq!(
+                complete_with(&completed, nested_options(), &[]).unwrap(),
+                None
+            );
+        }
+    }
+
+    #[test]
+    fn a_file_without_the_rate_limit_gets_it_once() {
+        let defaults = default_file_text();
+        let (before, rest) = defaults
+            .split_once("# [notifications.rate_limit]\n")
+            .unwrap();
+        let (_, after) = rest.split_once("\n\n").unwrap();
+        let original = format!("{before}{after}").replace("# [notifications]", "[notifications]");
+        let updated = complete_defaults(&original).unwrap().unwrap();
+        assert_eq!(updated.matches("# [notifications.rate_limit]\n").count(), 1);
+        assert_eq!(updated.matches("# burst_count = 5\n").count(), 1);
+        assert_eq!(updated.matches("# per_second = 1.0\n").count(), 1);
+        assert_eq!(complete_defaults(&updated).unwrap(), None);
+    }
+
+    #[test]
+    fn an_active_rate_limit_option_is_not_repeated() {
+        let original = "[notifications.rate_limit]\nburst_count = 2\n";
+        let updated = complete_defaults(original).unwrap().unwrap();
+        assert!(!updated.contains("# burst_count"));
+        assert_eq!(updated.matches("# per_second = 1.0\n").count(), 1);
+        assert_eq!(updated.matches("[notifications.rate_limit]").count(), 1);
+        assert_eq!(complete_defaults(&updated).unwrap(), None);
+    }
+
     #[test]
     fn keybindings_completion_adds_documentation_and_default_shortcuts() {
         let completed = complete_keybindings_defaults("").unwrap().unwrap();

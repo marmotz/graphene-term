@@ -60,7 +60,7 @@ use crate::chrome::tooltip::TooltipLayout;
 use crate::clipboard::{self, Content};
 use crate::config::{
     self, Config, ConfigError, FontConfig, MAX_FONT_SIZE, MIN_FONT_SIZE, NotPrivateDir,
-    NotificationsConfig, OnClose, StartupMode, ThemeConfig, WindowConfig,
+    NotificationsConfig, OnClose, RateLimit, StartupMode, ThemeConfig, WindowConfig,
 };
 use crate::config_edit::{self, ConfigEdit};
 use crate::cursor_blink::CursorBlink;
@@ -84,6 +84,7 @@ use crate::layout::{CellSize, GridLayout, Hit, Rect};
 use crate::links::{self, Link};
 use crate::mouse;
 use crate::notifications::backend::{Command as NotificationCommand, Notifier};
+use crate::notifications::limit::Bucket;
 use crate::notifications::{self, Badge, Notice};
 use crate::opener;
 use crate::palette::Palette;
@@ -329,6 +330,8 @@ struct Session {
     notifier: Notifier,
     /// Unseen notices shown on the window's icon.
     badge: Badge,
+    /// Attention requests of the window already made.
+    attention: Bucket,
     /// Origin of the indeterminate progress animation (see [`ProgressView::new`]).
     progress_epoch: Instant,
     /// Shows the progress of the active tab on the window's icon.

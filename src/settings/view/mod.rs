@@ -1259,6 +1259,66 @@ mod tests {
     }
 
     #[test]
+    fn the_notification_limits_fit_the_default_window_in_every_language() {
+        let defaults = Config::default().window;
+        let screen = Rect::from_min_size(
+            Pos2::ZERO,
+            Vec2::new(defaults.width as f32, defaults.height as f32),
+        );
+        let model = model(
+            "[notifications]\ncommand_threshold = 77\n[notifications.rate_limit]\nburst_count = 88\nper_second = 99\n",
+        );
+        for lang in i18n::LANGS {
+            let ctx = egui::Context::default();
+            ctx.all_styles_mut(|style| {
+                style.text_styles = crate::settings::fonts::text_styles();
+            });
+            let mut view = View {
+                section: SettingsSection::Notifications,
+                ..View::default()
+            };
+            let mut texts = Vec::new();
+            // The grid knows its column widths from the second frame on.
+            for _ in 0..2 {
+                let input = egui::RawInput {
+                    screen_rect: Some(screen),
+                    ..egui::RawInput::default()
+                };
+                let mut output = ctx.run_ui(input, |ui| {
+                    view.show(ui, lang, &model);
+                });
+                output.textures_delta.clear();
+                texts = drawn_texts(&output);
+            }
+            let row = |field, value| {
+                let label = rect_of(&texts, &i18n::text(lang, &Msg::Field(field)));
+                (label, rect_of(&texts, value))
+            };
+            let rows = [
+                row(Field::NotificationsCommandThreshold, "77"),
+                row(Field::NotificationsBurstCount, "88"),
+                row(Field::NotificationsPerSecond, "99"),
+            ];
+            let (first_label, first_value) = rows[0];
+            for (label, value) in rows {
+                assert_eq!(label.height(), first_label.height(), "{lang:?}: one line");
+                assert_eq!(label.left(), first_label.left(), "{lang:?}");
+                assert_eq!(value.left(), first_value.left(), "{lang:?}");
+                assert!(label.right() < value.left(), "{lang:?}");
+                assert!(
+                    (label.center().y - value.center().y).abs() < label.height(),
+                    "{lang:?}"
+                );
+                assert!(
+                    value.left() + FIELD_WIDTH <= screen.right(),
+                    "{lang:?}: {value:?}"
+                );
+            }
+            assert!(rows[1].0.bottom() < rows[2].0.top(), "{lang:?}");
+        }
+    }
+
+    #[test]
     fn a_captured_key_press_sets_the_quick_terminal_hotkey() {
         let model = model("");
         let mut view = View {
@@ -1754,7 +1814,12 @@ mod tests {
             view.show(ui, Lang::Fr, &model);
         });
         output.textures_delta.clear();
-        let texts = output
+        (drawn_texts(&output), ctx.content_rect().width())
+    }
+
+    /// The texts of `output`, with their rects.
+    fn drawn_texts(output: &egui::FullOutput) -> Vec<(String, Rect)> {
+        output
             .shapes
             .iter()
             .filter_map(|clipped| match &clipped.shape {
@@ -1764,8 +1829,7 @@ mod tests {
                 )),
                 _ => None,
             })
-            .collect();
-        (texts, ctx.content_rect().width())
+            .collect()
     }
 
     fn count(texts: &[(String, Rect)], wanted: &str) -> usize {

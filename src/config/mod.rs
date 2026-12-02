@@ -125,6 +125,10 @@ impl Default for Config {
                 command_finished: true,
                 command_threshold: 10,
                 bell: false,
+                rate_limit: RateLimit {
+                    per_second: 1.0,
+                    burst_count: 5,
+                },
             },
             quick_terminal: QuickTerminalConfig {
                 enabled: false,
@@ -545,6 +549,10 @@ command_finished = false
 command_threshold = 30
 bell = true
 
+[notifications.rate_limit]
+per_second = 0.2
+burst_count = 3
+
 [quick_terminal]
 enabled = true
 hotkey = "Ctrl+`"
@@ -605,6 +613,10 @@ autostart = true
                     command_finished: false,
                     command_threshold: 30,
                     bell: true,
+                    rate_limit: RateLimit {
+                        per_second: 0.2,
+                        burst_count: 3,
+                    },
                 },
                 quick_terminal: QuickTerminalConfig {
                     enabled: true,
@@ -807,6 +819,84 @@ autostart = true
         assert_eq!(config.notifications, Config::default().notifications);
         assert_eq!(errors.len(), 1);
         assert_eq!(errors[0].kind, ConfigErrorKind::InvalidValue);
+    }
+
+    #[test]
+    fn rate_limit_accepts_a_whole_rate_and_no_limit() {
+        for (value, per_second) in [("2", 2.0), ("0", 0.0), ("0.25", 0.25)] {
+            let (config, errors) = parse(&format!(
+                "[notifications]\nrate_limit.per_second = {value}\n"
+            ));
+            assert_eq!(errors, Vec::new(), "{value}");
+            let limit = config.notifications.rate_limit;
+            assert_eq!((limit.per_second, limit.burst_count), (per_second, 5));
+        }
+    }
+
+    #[test]
+    fn invalid_rate_limit_values_keep_the_previous_ones() {
+        let mut previous = Config::default();
+        previous.notifications.rate_limit = RateLimit {
+            per_second: 4.0,
+            burst_count: 7,
+        };
+        for (key, value) in [
+            ("per_second", "-1"),
+            ("per_second", "nan"),
+            ("per_second", "inf"),
+            ("per_second", "\"fast\""),
+            ("burst_count", "0"),
+            ("burst_count", "-1"),
+            ("burst_count", "1.5"),
+        ] {
+            // The other key is valid, and still read.
+            let (other, expected) = if key == "per_second" {
+                ("burst_count", (4.0, 2))
+            } else {
+                ("per_second", (2.0, 7))
+            };
+            let text = format!("[notifications.rate_limit]\n{key} = {value}\n{other} = 2\n");
+            let (config, errors) = Config::parse(&text, &previous, &file());
+            let limit = config.notifications.rate_limit;
+            assert_eq!((limit.per_second, limit.burst_count), expected, "{text}");
+            let path = format!("notifications.rate_limit.{key}");
+            assert_eq!(
+                keys(&errors),
+                vec![(Some(path.as_str()), ConfigErrorKind::InvalidValue)],
+                "{text}"
+            );
+            assert_eq!(errors[0].line, Some(2), "{text}");
+        }
+    }
+
+    #[test]
+    fn rate_limit_must_be_a_table() {
+        let mut previous = Config::default();
+        previous.notifications.rate_limit.burst_count = 7;
+        let text = "[notifications]\nrate_limit = 3\nbell = true\n";
+        let (config, errors) = Config::parse(text, &previous, &file());
+        assert_eq!(config.notifications.rate_limit.burst_count, 7);
+        assert!(config.notifications.bell);
+        assert_eq!(
+            keys(&errors),
+            vec![(
+                Some("notifications.rate_limit"),
+                ConfigErrorKind::InvalidValue
+            )]
+        );
+    }
+
+    #[test]
+    fn unknown_rate_limit_key_is_reported_with_its_path() {
+        let (config, errors) = parse("[notifications.rate_limit]\nburst_count = 2\nx = 1\n");
+        assert_eq!(config.notifications.rate_limit.burst_count, 2);
+        assert_eq!(
+            keys(&errors),
+            vec![(
+                Some("notifications.rate_limit.x"),
+                ConfigErrorKind::UnknownKey
+            )]
+        );
     }
 
     #[test]
@@ -1133,6 +1223,23 @@ autostart = true
                 (Some("nope"), ConfigErrorKind::UnknownKey),
             ]
         );
+    }
+
+    #[test]
+    fn unknown_key_of_a_nested_section_carries_an_unquoted_path() {
+        let mut reader = Reader {
+            text: "",
+            file: &file(),
+            errors: Vec::new(),
+            unknown_keys: Vec::new(),
+        };
+        reader.unknown_key(Some("a.b"), "key", false, None);
+        assert_eq!(
+            keys(&reader.errors),
+            vec![(Some("a.b.key"), ConfigErrorKind::UnknownKey)]
+        );
+        assert_eq!(reader.unknown_keys[0].section.as_deref(), Some("a.b"));
+        assert_eq!(reader.unknown_keys[0].path, "a.b.key");
     }
 
     #[test]
