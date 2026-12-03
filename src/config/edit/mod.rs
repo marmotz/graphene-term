@@ -3,22 +3,24 @@
 
 use std::collections::HashSet;
 use std::fs;
-use std::io::{self, IsTerminal};
-use std::ops::Range;
+use std::io;
 use std::path::{Path, PathBuf};
 
 use toml_edit::DocumentMut;
 
-use crate::config::{ConfigError, ConfigErrorKind, DEFAULT_CONFIG, DEFAULT_KEYBINDINGS, key_path};
+use crate::config::{ConfigError, ConfigErrorKind, DEFAULT_CONFIG, key_path};
 use crate::i18n::ConfigMsg;
 use crate::platform::atomic_file::write_atomic;
 
 mod completion;
 mod migration;
 mod prune;
-pub(crate) use self::completion::*;
-pub(crate) use self::migration::*;
-pub(crate) use self::prune::*;
+use self::completion::OptionLine;
+pub(crate) use self::completion::{
+    complete_defaults, complete_keybindings_defaults, default_file_text, default_keybindings_text,
+};
+pub(crate) use self::migration::migrate_keybindings;
+pub(crate) use self::prune::prune_config;
 
 fn option_lines() -> Vec<OptionLine> {
     let mut options = Vec::new();

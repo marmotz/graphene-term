@@ -1,6 +1,12 @@
 //! Dragging a pane to another place of the workspace.
 
-use super::*;
+use std::time::Instant;
+
+use crate::renderer::chrome::pane_bar;
+use crate::terminal::PaneId;
+use crate::workspace::drop::{self, DropTarget};
+
+use super::{Drag, Session};
 
 impl Session {
     /// Auto-scroll while dragging a selection past the top or bottom edge of its pane:

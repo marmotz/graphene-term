@@ -1,6 +1,8 @@
 //! Errors found in the configuration files, with the place and key path of each.
 
-use super::*;
+use std::path::PathBuf;
+
+use crate::i18n::{self, ConfigMsg, Lang, Msg, UiText};
 
 /// An error found in a configuration file.
 #[derive(Debug, Clone, PartialEq)]

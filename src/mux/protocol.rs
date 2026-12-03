@@ -366,6 +366,7 @@ impl FrameDecoder {
     }
 
     /// Bytes pushed and not yet returned in a frame.
+    #[cfg(test)]
     pub fn pending(&self) -> usize {
         self.buf.len() - self.start
     }
@@ -418,7 +419,11 @@ pub fn write_frame(writer: &mut impl Write, frame: &Frame) -> io::Result<()> {
 /// Payloads of the JSON control messages, one struct per message so that each keeps
 /// `#[serde(default)]` on its fields.
 mod json {
-    use super::*;
+    use std::path::PathBuf;
+
+    use serde::{Deserialize, Serialize};
+
+    use super::{DetachedWindow, ForegroundProgram, PtySize, ServerPaneId, WindowId};
 
     #[derive(Default, Serialize, Deserialize)]
     #[serde(default)]

@@ -1,6 +1,20 @@
 //! Reading of the configuration tables into a [], reporting invalid and unknown keys.
 
-use super::*;
+use std::ops::Range;
+use std::path::Path;
+
+use serde::de::DeserializeOwned;
+use toml::Spanned;
+use toml::de::{DeValue, ValueDeserializer};
+
+use super::error::{ConfigError, ConfigErrorKind, key_path};
+use super::values::{FontFeatureList, QuickTerminalScreen, RateLimit, UpdateInterval};
+use super::{
+    Config, MAX_FONT_SIZE, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE,
+    MAX_SCROLLBACK_LINES, MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE,
+};
+use crate::i18n::{ConfigMsg, ValueError};
+use crate::input::keybindings;
 
 pub(super) struct Reader<'a> {
     pub(super) text: &'a str,

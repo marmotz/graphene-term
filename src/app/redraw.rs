@@ -1,14 +1,27 @@
 //! Drawing a session window.
 
 use std::ops::RangeInclusive;
+use std::time::{Duration, Instant};
 
+use alacritty_terminal::index::Point;
 use alacritty_terminal::term::Term;
+use winit::dpi::PhysicalSize;
 
-use super::*;
+use crate::i18n::Lang;
 use crate::input::ime::Preedit;
+use crate::perf;
+use crate::renderer::frame::{Frame, FrameBanner, INACTIVE_PANE_DIM};
 use crate::renderer::scene::gpu_color;
+use crate::renderer::{PaneFrame, UiFont, chrome, graphics};
 use crate::search::pane_search::SearchState;
-use crate::timeline::view::ViewRow;
+use crate::terminal::PaneId;
+use crate::terminal::pane::{self, Pane};
+use crate::terminal::progress::{self, ProgressView};
+use crate::theme::palette::Palette;
+use crate::timeline::view::{RowSource, ViewRow};
+use crate::workspace::drop;
+
+use super::{Drag, Session, keyboard, refresh};
 
 /// What the frame of a pane is captured from, besides its terminal: the frame drawn
 /// last is drawn again while the key is the same.

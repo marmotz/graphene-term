@@ -1,8 +1,22 @@
 //! The shortcuts section: capture of a key press, conflicts and the list of bindings.
 
+use egui::{
+    Align, Color32, FontId, Frame, Label, Layout, Margin, Pos2, Rect, RichText, Shape, TextEdit,
+    TextStyle, Ui, UiBuilder, Vec2,
+};
 use nucleo_matcher::chars;
+use winit::keyboard::{Key, ModifiersState, NamedKey, PhysicalKey};
 
-use super::*;
+use super::text::{Style, Texts};
+use super::{
+    ADD_MARK, CHIP_REMOVE, Capture, Conflict, FIELD_WIDTH, HIGHLIGHT, LABEL_SHARE, ROW_MARGIN,
+    SHORTCUTS_GAP, ShortcutFilter, View, chip, chip_width, column, field_section, square_button,
+    warn_label,
+};
+use crate::i18n::{self, Lang, Msg, SettingsSection, UiText};
+use crate::input::Action;
+use crate::input::keybindings::Shortcut;
+use crate::settings::model::{Change, Input, SettingsModel};
 
 /// The rows of `rows` kept by `filter`, in their order.
 pub(super) fn filtered(

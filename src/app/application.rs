@@ -1,6 +1,50 @@
 //! The application: its windows, their creation from the configuration, and the routing of the event loop to them.
 
-use super::*;
+use std::path::PathBuf;
+use std::sync::{Arc, mpsc};
+use std::time::Instant;
+
+use winit::application::ApplicationHandler;
+use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
+use winit::event::{ElementState, WindowEvent};
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
+use winit::keyboard::ModifiersState;
+use winit::window::{ImePurpose, Window, WindowId};
+
+use crate::config::{self, Config, ConfigError, FontConfig, StartupMode, WindowConfig, watcher};
+use crate::easter_eggs;
+use crate::easter_eggs::konami::KonamiDetector;
+use crate::easter_eggs::special_days;
+use crate::i18n::Lang;
+use crate::input::ime::Composition;
+use crate::input::keybindings::Keybindings;
+use crate::input::mouse;
+use crate::perf;
+use crate::platform::notifications::limit::Bucket;
+use crate::platform::notifications::{self, Badge};
+use crate::renderer::banner::{self, Banner, BannerLayout, UpdateBanner};
+use crate::renderer::chrome::dialog::Target;
+use crate::renderer::chrome::pane_bar;
+use crate::renderer::chrome::tab_bar::UiMetrics;
+use crate::renderer::cursor_blink::CursorBlink;
+use crate::renderer::frame_cache::FrameCache;
+use crate::renderer::{FontOptions, Glyphs, Gpu, Renderer, UiFont};
+use crate::search::selection::ClickTracker;
+use crate::settings::{LoadErrors, SettingsTab};
+use crate::state::session::{SessionSaver, WindowKind, WindowSnapshot};
+use crate::state::window_state::{self, WindowState};
+use crate::terminal::layout::{CellSize, GridLayout, Rect};
+use crate::terminal::pane::{Hold, Pane};
+use crate::terminal::{EventProxy, Host, Terminal, UserEvent};
+use crate::theme;
+use crate::theme::appearance::{self, Appearance};
+use crate::theme::palette::Palette;
+use crate::update::checker::Checker;
+use crate::workspace::Workspace;
+
+use super::attach::{Attaching, LayoutSync, spawn_attached_window};
+use super::quick::{QuickState, WindowMode};
+use super::{APPEARANCE_STARTUP_WAIT, DEFAULT_TITLE, Session, hotkey, quick, redraw};
 
 /// Window size asked on the command line, in cells of the first pane's grid. A
 /// dimension left unset keeps the size from the configuration.
@@ -1209,6 +1253,7 @@ pub(super) fn spawn_window(args: &[std::ffi::OsString]) -> std::io::Result<()> {
 mod tests {
     use super::*;
     use crate::config::FontFeatureList;
+    use std::time::Duration;
 
     #[test]
     fn a_disabled_quick_terminal_process_exits_with_its_code() {

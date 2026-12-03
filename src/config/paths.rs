@@ -1,6 +1,9 @@
 //! Folders of the configuration and of the state files.
 
-use super::*;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+
+use super::CONFIG_FILE;
 use crate::update::Channel;
 
 /// `$XDG_CONFIG_HOME/graphene`, else the platform's default application config directory.

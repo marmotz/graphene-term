@@ -1,6 +1,15 @@
 //! Migration of the shortcuts from  to their own file.
 
-use super::*;
+use std::collections::HashSet;
+use std::path::Path;
+
+use toml_edit::DocumentMut;
+
+use super::completion::{
+    SectionBlock, default_keybindings_text, normalize_legacy_documentation, section_blocks,
+};
+use super::{ConfigEdit, comment_body, keybinding_option_lines};
+use crate::config::DEFAULT_KEYBINDINGS;
 
 /// What moving the `[keybindings]` section out of `config.toml` changes.
 #[derive(Debug)]

@@ -1,7 +1,16 @@
 //! Desktop notifications of a session: the notices of the panes, their unseen counts
 //! and the window's badge.
 
-use super::*;
+use std::time::Instant;
+
+use crate::config::RateLimit;
+use crate::platform::notifications::backend::{Command as NotificationCommand, Notifier};
+use crate::platform::notifications::{self, Notice};
+use crate::terminal::PaneId;
+use crate::terminal::pane::Pane;
+
+use super::Session;
+use super::application::earliest;
 
 impl Session {
     /// Raises `notice` from the pane `id` when the configuration wants it and the user

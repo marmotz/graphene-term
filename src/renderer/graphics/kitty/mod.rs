@@ -6,20 +6,11 @@
 //! to write back to the PTY.
 
 use std::collections::{BTreeSet, HashMap};
-use std::ffi::{CStr, CString};
-use std::fmt;
-use std::fs::File;
-use std::io::{self, Cursor, Read, Seek, SeekFrom};
-use std::os::fd::{AsRawFd as _, FromRawFd as _, OwnedFd};
-use std::os::unix::ffi::OsStrExt as _;
-use std::os::unix::fs::OpenOptionsExt as _;
-use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
 use alacritty_terminal::event::EventListener;
 use alacritty_terminal::index::{Column, Line, Point};
 use alacritty_terminal::term::Term;
-use base64::Engine as _;
 use base64::alphabet;
 use base64::engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig};
 use log::debug;
@@ -34,9 +25,9 @@ use super::{
 mod command;
 mod decode;
 mod media;
-pub(super) use self::command::*;
-pub(super) use self::decode::*;
-pub(super) use self::media::*;
+use self::command::{Command, Error, parse};
+use self::decode::decode;
+use self::media::{encode_inline, hide_reason, inline_payload, load};
 
 /// Largest decoded payload, decompressed data or file read: the store budget.
 const MAX_DATA: usize = BUDGET;
@@ -818,6 +809,7 @@ mod tests {
     use alacritty_terminal::event::VoidListener;
     use alacritty_terminal::term::Config;
     use alacritty_terminal::term::test::TermSize;
+    use base64::Engine as _;
 
     use super::*;
     use crate::renderer::graphics::placeholder::{ImageCell, row_cells};

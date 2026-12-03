@@ -1,6 +1,36 @@
 //! Dialog, command palette and context menus of a session.
 
-use super::*;
+use std::path::PathBuf;
+use std::time::Instant;
+
+use winit::event_loop::ActiveEventLoop;
+
+use crate::config::edit::ConfigEdit;
+use crate::config::{self, ConfigError, OnClose};
+use crate::easter_eggs;
+use crate::easter_eggs::art::ArtLayout;
+use crate::easter_eggs::secrets::{self, Secret};
+use crate::i18n::{ConfigMsg, Lang};
+use crate::input::mouse;
+use crate::platform::clipboard;
+use crate::platform::opener;
+use crate::renderer::UiFont;
+use crate::renderer::banner::Banner;
+use crate::renderer::chrome::command_palette::{
+    self, Command, CommandPalette, Outcome, PaletteHit, PaletteLayout,
+};
+use crate::renderer::chrome::context_menu::{
+    self, BlockState, Command as MenuCommand, ContextMenu, MenuContext, MenuHit, MenuLayout,
+};
+use crate::renderer::chrome::dialog::{Answer, DialogHit, DialogLayout, Target};
+use crate::renderer::chrome::rename_tab::{RenameOutcome, RenameTab, RenameTabLayout};
+use crate::renderer::chrome::tab_bar::{self, TabBarHit, TabBarLayout};
+use crate::terminal::PaneId;
+use crate::terminal::layout::{Hit, Rect};
+use crate::terminal::pane::{self, Pane};
+use crate::theme;
+
+use super::{Drag, MenuTheme, MenuThemeStep, Overlay, Session, menu_theme_step};
 
 impl Session {
     /// The open dialog laid out in the window.
@@ -557,6 +587,7 @@ pub(super) fn write_on_close(file: &std::path::Path, choice: OnClose) -> Result<
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::Config;
 
     fn temp_dir(name: &str) -> PathBuf {
         let dir =

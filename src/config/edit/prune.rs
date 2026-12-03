@@ -1,6 +1,16 @@
 //! Removal of the unknown keys of the configuration files, after confirmation.
 
-use super::*;
+use std::fs;
+use std::io::{self, IsTerminal};
+use std::ops::Range;
+use std::path::{Path, PathBuf};
+
+use toml_edit::DocumentMut;
+
+use super::completion::{OptionLine, complete_defaults, default_keybindings_text};
+use super::section_item;
+use crate::config::DEFAULT_CONFIG;
+use crate::platform::atomic_file::write_atomic;
 use crate::platform::cli_output;
 
 /// A file `--prune-config` cleans, which decides the parser that classifies its keys.

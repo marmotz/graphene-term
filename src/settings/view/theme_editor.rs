@@ -1,6 +1,16 @@
 //! The theme section: color pickers, hexadecimal codes, and the naming, duplication and deletion of user themes.
 
-use super::*;
+use alacritty_terminal::vte::ansi::Rgb;
+use egui::{Button, Frame, Grid, Margin, Popup, TextEdit, TextStyle, Ui};
+
+use super::text::{Style, Texts};
+use super::{
+    BOX_MARGIN, COLOR_INDENT, Edits, FIELD_WIDTH, HEX_CHARS, HexInput, NameAction, Naming, Picking,
+    View, error_label, parse_hex, theme_selector, warn_label,
+};
+use crate::i18n::{self, Lang, Msg, UiText};
+use crate::settings::model::{SettingsModel, ThemeOp};
+use crate::theme::{ColorGroup, ColorKey, format_color};
 
 impl View {
     /// The key and color of the open color picker, previewed until it closes.

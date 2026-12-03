@@ -1,6 +1,18 @@
 //! Events sent by the terminals of a session.
 
-use super::*;
+use std::time::Instant;
+
+use alacritty_terminal::event::Event as TermEvent;
+use winit::event_loop::ActiveEventLoop;
+
+use crate::i18n::{self, Exit, Msg};
+use crate::perf;
+use crate::platform::clipboard;
+use crate::platform::notifications::Notice;
+use crate::terminal::PaneId;
+use crate::terminal::pane::{self, HoldStep};
+
+use super::Session;
 
 impl Session {
     /// Handles an event from the terminal of the pane `id`; events of a pane already
@@ -112,7 +124,7 @@ impl Session {
     }
 
     /// The program of the pane `id` ended, with `status` when known: the pane closes,
-    /// or with `-E` shows the end message and waits for a key (see [`Hold`]).
+    /// or with `-E` shows the end message and waits for a key (see [`Hold`](pane::Hold)).
     fn program_ended(
         &mut self,
         id: PaneId,

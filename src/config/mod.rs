@@ -2,22 +2,13 @@
 //! invalid value or unknown key never discards the rest of the file.
 
 use std::collections::BTreeMap;
-use std::ffi::OsString;
-use std::fmt;
-use std::ops::Range;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use alacritty_terminal::term::{Config as TermConfig, Osc52};
-use alacritty_terminal::vte::ansi::{CursorShape as TermCursorShape, CursorStyle};
-use cosmic_text::{FeatureTag, FontFeatures};
-use serde::Deserialize;
-use serde::de::DeserializeOwned;
-use toml::Spanned;
-use toml::de::{DeTable, DeValue, ValueDeserializer};
+use alacritty_terminal::vte::ansi::CursorStyle;
+use toml::de::{DeTable, DeValue};
 
-use crate::i18n::{self, ConfigMsg, Lang, Msg, UiText, ValueError};
-use crate::input::keybindings;
-use crate::theme::appearance::Appearance;
+use crate::i18n::ConfigMsg;
 
 pub mod edit;
 mod error;
@@ -26,11 +17,22 @@ mod paths;
 mod reader;
 mod values;
 pub mod watcher;
-pub use self::error::*;
-pub use self::files::*;
-pub use self::paths::*;
-pub(crate) use self::reader::*;
-pub use self::values::*;
+pub use self::error::{ConfigError, ConfigErrorKind, key_path};
+pub(crate) use self::files::reload_from;
+pub use self::files::{load, reload};
+pub(crate) use self::paths::config_file;
+pub use self::paths::{
+    NotPrivateDir, NotPrivateReason, config_dir, release_runtime_dir, runtime_dir,
+    runtime_dir_refusal, state_dir,
+};
+pub(crate) use self::reader::UnknownConfigKey;
+use self::reader::{Checked, Reader};
+use self::values::{CursorConfig, KeyboardConfig};
+pub use self::values::{
+    CursorShape, FontConfig, FontFeatureList, Language, NotificationsConfig, OnClose,
+    QuickTerminalConfig, QuickTerminalEdge, QuickTerminalScreen, RateLimit, StartupMode,
+    TabPosition, ThemeConfig, UpdateInterval, UpdatesConfig, WindowConfig,
+};
 
 /// The fully commented default configuration, written on first launch.
 pub const DEFAULT_CONFIG: &str = include_str!("../../config.default.toml");
@@ -314,8 +316,15 @@ impl Config {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use std::path::PathBuf;
+
     use alacritty_terminal::term;
+    use alacritty_terminal::vte::ansi::CursorShape as TermCursorShape;
+    use cosmic_text::FeatureTag;
+
+    use super::*;
+    use crate::i18n::{Lang, UiText, ValueError};
+    use crate::theme::appearance::Appearance;
 
     fn file() -> PathBuf {
         PathBuf::from("/home/user/.config/graphene/config.toml")

@@ -9,9 +9,7 @@ mod panes;
 mod quick;
 mod refresh;
 mod terminal_events;
-pub use self::application::*;
-use self::attach::{Attaching, LayoutSync, spawn_attached_window};
-use self::quick::{QuickState, WindowMode};
+pub use self::application::{GridSize, Program, run, run_quick};
 
 mod copy_paste;
 mod hover;
@@ -22,97 +20,47 @@ mod pointer;
 mod redraw;
 mod settings_tab;
 
-use std::path::PathBuf;
-use std::sync::{Arc, mpsc};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use alacritty_terminal::event::Event as TermEvent;
 use alacritty_terminal::index::Point;
-use alacritty_terminal::term::color::Colors;
-use alacritty_terminal::term::{Config as TermConfig, TermMode};
-#[cfg(target_os = "linux")]
-use arboard::{GetExtLinux, LinuxClipboardKind, SetExtLinux};
-use winit::application::ApplicationHandler;
+use alacritty_terminal::term::Config as TermConfig;
+use winit::dpi::LogicalSize;
 use winit::dpi::PhysicalPosition;
-use winit::dpi::{LogicalSize, PhysicalSize};
-use winit::event::{ElementState, Ime, KeyEvent, MouseButton, MouseScrollDelta, WindowEvent};
-use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
-use winit::keyboard::{Key, ModifiersState, NamedKey};
-use winit::window::{ImePurpose, Window, WindowId};
+use winit::event_loop::EventLoopProxy;
+use winit::keyboard::ModifiersState;
+use winit::window::Window;
 
-use crate::config::edit::ConfigEdit;
-use crate::config::watcher;
-use crate::config::{
-    self, Config, ConfigError, FontConfig, MAX_FONT_SIZE, MIN_FONT_SIZE, NotPrivateDir,
-    NotificationsConfig, OnClose, RateLimit, StartupMode, ThemeConfig, WindowConfig,
-};
-use crate::easter_eggs::secrets::{self, Secret};
-use crate::easter_eggs::{
-    self,
-    art::ArtLayout,
-    honeycomb::Honeycomb,
-    konami::KonamiDetector,
-    special_days::{self, Decoration},
-};
-use crate::i18n::{self, ConfigMsg, Exit, Lang, Msg};
+use crate::config::{NotPrivateDir, NotificationsConfig, OnClose, ThemeConfig};
+use crate::easter_eggs::{honeycomb::Honeycomb, konami::KonamiDetector, special_days::Decoration};
+use crate::i18n::Lang;
 use crate::input::ime::{self, Composition};
-use crate::input::input_editor;
 use crate::input::keybindings::Keybindings;
-use crate::input::mouse;
-use crate::input::{self, Action, Delivery};
 use crate::perf;
-use crate::platform::clipboard::{self, Content};
-use crate::platform::notifications::backend::{Command as NotificationCommand, Notifier};
+use crate::platform::notifications::Badge;
+use crate::platform::notifications::backend::Notifier;
 use crate::platform::notifications::limit::Bucket;
-use crate::platform::notifications::{self, Badge, Notice};
-use crate::platform::opener;
 use crate::platform::taskbar::Taskbar;
-use crate::renderer::banner::{
-    self, Banner, BannerHit, BannerLayout, Shown, UpdateBanner, UpdateEffect,
-};
+use crate::renderer::Renderer;
+use crate::renderer::banner::{Banner, UpdateBanner};
 use crate::renderer::chrome;
-use crate::renderer::chrome::command_palette::{
-    self, Command, CommandPalette, Outcome, PaletteHit, PaletteLayout,
-};
-use crate::renderer::chrome::context_menu::{
-    self, BlockState, Command as MenuCommand, ContextMenu, MenuContext, MenuHit, MenuLayout,
-};
-use crate::renderer::chrome::dialog::{
-    Answer, CloseRequest, ConfirmClose, DialogHit, DialogLayout, Target,
-};
-use crate::renderer::chrome::pane_bar::{self, PaneBarAction, PaneBarHit, PaneBarLayout};
-use crate::renderer::chrome::rename_tab::{RenameOutcome, RenameTab, RenameTabLayout};
-use crate::renderer::chrome::search_bar::{SearchBarHit, SearchBarLayout};
-use crate::renderer::chrome::search_field::SearchField;
-use crate::renderer::chrome::tab_bar::{self, TabBarHit, TabBarLayout, UiMetrics};
-use crate::renderer::chrome::tooltip::TooltipLayout;
+use crate::renderer::chrome::command_palette::CommandPalette;
+use crate::renderer::chrome::context_menu::ContextMenu;
+use crate::renderer::chrome::dialog::ConfirmClose;
+use crate::renderer::chrome::rename_tab::RenameTab;
 use crate::renderer::cursor_blink::CursorBlink;
-use crate::renderer::frame::{Frame, FrameBanner, INACTIVE_PANE_DIM};
 use crate::renderer::frame_cache::FrameCache;
-use crate::renderer::graphics;
-use crate::renderer::{self, FontOptions, Glyphs, Gpu, PaneFrame, Renderer, UiFont};
-use crate::search;
-use crate::search::pane_search::{self, BarKey};
-use crate::search::selection::{self, ClickTracker};
-use crate::settings::{self, LoadErrors, SettingsTab};
-use crate::state::session::{Placement, SESSION_VERSION, SessionSaver, WindowKind, WindowSnapshot};
-use crate::state::window_state::{self, WindowState};
-use crate::terminal::layout::{CellSize, GridLayout, Hit, Rect};
+use crate::search::selection::ClickTracker;
+use crate::settings::SettingsTab;
 use crate::terminal::links::{self, Link};
-use crate::terminal::pane::{self, Hold, HoldStep, Pane};
-use crate::terminal::progress::{self, Progress, ProgressColors, ProgressState, ProgressView};
-use crate::terminal::{EventProxy, Host, PaneId, Terminal, UserEvent};
-use crate::theme;
-use crate::theme::appearance::{self, Appearance};
+use crate::terminal::pane::Pane;
+use crate::terminal::{Host, PaneId, UserEvent};
+use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
-use crate::timeline::block_actions::{Direction, Part};
 use crate::timeline::view::RowSource;
-use crate::update::checker::Checker;
-use crate::workspace::drop::{self, DropTarget};
-use crate::workspace::tree::{Axis, Geometry, Layout, NodePath};
-use crate::workspace::{
-    self, DIVIDER_THICKNESS, ProgressSource, RESIZE_STEP_CELLS, TabBarPosition, Workspace,
-};
+use crate::workspace::drop::DropTarget;
+use crate::workspace::tree::{Axis, NodePath};
+use crate::workspace::{TabBarPosition, Workspace};
 
 const DEFAULT_TITLE: &str = "Graphene Term";
 
@@ -136,7 +84,8 @@ enum Drag {
     /// left edge.
     Tab { index: usize, grab_offset: f32 },
     /// A pane grabbed by its title bar: pending until the pointer moves past
-    /// [`pane_bar::PANE_DRAG_THRESHOLD`], then dragged onto a drop target.
+    /// [`pane_bar::PANE_DRAG_THRESHOLD`](chrome::pane_bar::PANE_DRAG_THRESHOLD), then
+    /// dragged onto a drop target.
     Pane {
         pane: PaneId,
         /// Where the title was pressed.
@@ -145,15 +94,15 @@ enum Drag {
         /// The tab was zoomed when the drag started: restored on cancel.
         was_zoomed: bool,
         /// Tab of the bar under the pointer and since when, for the switch after
-        /// [`drop::TAB_HOVER_DELAY`].
+        /// [`drop::TAB_HOVER_DELAY`](crate::workspace::drop::TAB_HOVER_DELAY).
         tab_hover: Option<(usize, Instant)>,
         /// Where the pane would land if released now.
         target: Option<DropTarget>,
     },
     /// A left press with `Ctrl` in the content of a pane, never reported to the
     /// application: a click toggles the pane in the broadcast set; a drag past
-    /// [`pane_bar::PANE_DRAG_THRESHOLD`] outside the captured areas becomes a rectangular
-    /// selection, and does nothing inside them.
+    /// [`pane_bar::PANE_DRAG_THRESHOLD`](chrome::pane_bar::PANE_DRAG_THRESHOLD) outside
+    /// the captured areas becomes a rectangular selection, and does nothing inside them.
     BroadcastClick {
         pane: PaneId,
         /// Where the content was pressed.
@@ -309,8 +258,9 @@ struct Session {
     /// Last inner size seen while the window was not maximized, in logical pixels:
     /// winit has no getter for the size a maximized window is restored to.
     restore_size: LogicalSize<u32>,
-    /// Set by [`Action::OpenSettings`] and the settings tab of the bar: [`App`], which
-    /// holds the configuration, opens the tab after the event.
+    /// Set by [`Action::OpenSettings`](crate::input::Action::OpenSettings) and the
+    /// settings tab of the bar: [`App`](application::App), which holds the configuration,
+    /// opens the tab after the event.
     settings_requested: bool,
     /// The settings tab, while it is the one shown; the active tab of the workspace is
     /// the terminal tab shown again once it is left.
@@ -336,7 +286,8 @@ struct Session {
     badge: Badge,
     /// Attention requests of the window already made.
     attention: Bucket,
-    /// Origin of the indeterminate progress animation (see [`ProgressView::new`]).
+    /// Origin of the indeterminate progress animation (see
+    /// [`ProgressView::new`](crate::terminal::progress::ProgressView::new)).
     progress_epoch: Instant,
     /// Shows the progress of the active tab on the window's icon.
     taskbar: Taskbar,

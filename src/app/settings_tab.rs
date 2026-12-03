@@ -1,7 +1,12 @@
 //! The settings tab of a session: shown first in the tab bar, drawn with egui over the
 //! content area, and given the events of the window while it is shown.
 
-use super::*;
+use winit::event::{ElementState, WindowEvent};
+
+use crate::settings::{self, SettingsTab};
+use crate::terminal::layout::Rect;
+
+use super::Session;
 
 /// Who gets an event of the window while the settings tab is shown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -65,7 +70,7 @@ impl Session {
         self.settings.is_some()
     }
 
-    /// Shows the settings tab `settings`, opened by [`App`].
+    /// Shows the settings tab `settings`, opened by [`App`](super::application::App).
     pub(super) fn show_settings(&mut self, settings: SettingsTab) {
         self.settings = Some(settings);
         // egui allows the input method while one of its text fields has the keyboard.

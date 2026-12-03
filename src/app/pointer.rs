@@ -1,6 +1,25 @@
 //! Mouse buttons, moves and wheel of a session.
 
-use super::*;
+use std::time::Instant;
+
+use alacritty_terminal::index::Point;
+use winit::dpi::PhysicalPosition;
+use winit::event::{ElementState, MouseButton, MouseScrollDelta};
+use winit::event_loop::ActiveEventLoop;
+use winit::keyboard::ModifiersState;
+
+use crate::input::mouse;
+use crate::renderer::UiFont;
+use crate::renderer::chrome::dialog::Target;
+use crate::renderer::chrome::pane_bar::{self, PaneBarAction, PaneBarHit};
+use crate::renderer::chrome::search_bar::SearchBarHit;
+use crate::search::selection;
+use crate::terminal::PaneId;
+use crate::terminal::layout::Hit;
+use crate::terminal::links;
+use crate::workspace::tree::Axis;
+
+use super::{Drag, LinkPress, Overlay, Session};
 
 impl Session {
     pub(super) fn mouse_input(

@@ -1,8 +1,13 @@
 //! Decoding of the transmitted data into RGBA pixels: raw RGB(A) or PNG, optionally zlib-compressed.
 
-use super::*;
+use std::io::{Cursor, Read};
+use std::sync::Arc;
 
-/// Decodes the bytes of an image, as [`load`] returns them, to RGBA pixels.
+use super::MAX_DATA;
+use super::command::{Command, Error};
+use crate::renderer::graphics::store::Pixels;
+
+/// Decodes the bytes of an image, as [`load`](super::load) returns them, to RGBA pixels.
 pub fn decode(command: &Command, bytes: Vec<u8>) -> Result<Arc<Pixels>, Error> {
     let bytes = match command.compression {
         0 => bytes,
@@ -105,6 +110,7 @@ mod tests {
     use std::io::Write as _;
 
     use super::*;
+    use crate::renderer::graphics::kitty::command::parse;
 
     #[test]
     fn raw_rgb_and_rgba_are_decoded() {
