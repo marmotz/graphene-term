@@ -147,6 +147,10 @@ impl Taskbar {
             Sink::None => {}
             #[cfg(any(target_os = "linux", test))]
             Sink::Channel(sender) => {
+                #[expect(
+                    clippy::let_underscore_must_use,
+                    reason = "the thread of the backend may have stopped"
+                )]
                 let _ = sender.send(self.shown);
             }
             #[cfg(target_os = "macos")]

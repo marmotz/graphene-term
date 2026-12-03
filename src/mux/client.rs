@@ -722,6 +722,10 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
 impl<L: EventListener> Drop for Connection<L> {
     fn drop(&mut self) {
         // Ends the reader thread, which holds the other half of the socket.
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "the socket may already be closed"
+        )]
         let _ = lock(&self.inner.writer).shutdown(Shutdown::Both);
     }
 }
@@ -751,6 +755,10 @@ impl<L: EventListener + Clone> Inner<L> {
     fn control_answered(&self, message: ServerMessage) {
         match lock(&self.control).take() {
             Some(reply) => {
+                #[expect(
+                    clippy::let_underscore_must_use,
+                    reason = "the requester may have given up after its timeout"
+                )]
                 let _ = reply.try_send(message);
             }
             None => log::debug!("unexpected message of the multiplexing server: {message:?}"),
@@ -891,12 +899,20 @@ impl<L: EventListener + Clone> Inner<L> {
                     if let Ok(pane) = result {
                         lock(&self.panes).insert(pane, output);
                     }
+                    #[expect(
+                        clippy::let_underscore_must_use,
+                        reason = "the requester may have given up after its timeout"
+                    )]
                     let _ = reply.try_send(result);
                 }
             }
             ServerMessage::Foreground { request, program } => {
                 let pending = lock(&self.pending).remove(&request);
                 if let Some(Pending::Foreground(reply)) = pending {
+                    #[expect(
+                        clippy::let_underscore_must_use,
+                        reason = "the requester may have given up after its timeout"
+                    )]
                     let _ = reply.try_send(program);
                 }
             }
@@ -912,6 +928,10 @@ impl<L: EventListener + Clone> Inner<L> {
     fn dir_answered(&self, pending: Option<Pending<L>>, path: Option<PathBuf>) {
         match pending {
             Some(Pending::Cwd(reply)) => {
+                #[expect(
+                    clippy::let_underscore_must_use,
+                    reason = "the requester may have given up after its timeout"
+                )]
                 let _ = reply.try_send(path);
             }
             Some(Pending::DirCache { cache, listener }) => {
@@ -1476,6 +1496,10 @@ pub mod testing {
     impl EventListener for Events {
         fn send_event(&self, event: Event) {
             if let Some(event) = self.gate.filter(event) {
+                #[expect(
+                    clippy::let_underscore_must_use,
+                    reason = "the test may already be over"
+                )]
                 let _ = self.sender.send(event);
             }
         }

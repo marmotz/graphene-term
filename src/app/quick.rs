@@ -401,7 +401,10 @@ impl App {
             let current = window.inner_size();
             let wanted = placement.size.to_physical::<u32>(window.scale_factor());
             if current != wanted {
-                // The grid follows at the `Resized` event.
+                #[expect(
+                    clippy::let_underscore_must_use,
+                    reason = "the grid follows at the `Resized` event"
+                )]
                 let _ = window.request_inner_size(placement.size);
             }
             let placed = Placed {

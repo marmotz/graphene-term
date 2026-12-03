@@ -110,7 +110,10 @@ impl EventListener for EventProxy {
         if matches!(event, Event::Wakeup) && !self.wakeup.open() {
             return;
         }
-        // The event loop may already be closed during shutdown.
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "the event loop may already be closed during shutdown"
+        )]
         let _ = self.proxy.send_event(UserEvent::Terminal(self.pane, event));
     }
 }

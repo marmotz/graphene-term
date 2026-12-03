@@ -98,6 +98,10 @@ impl OffscreenTarget {
         let (send, receive) = mpsc::sync_channel(1);
         self.readback
             .map_async(wgpu::MapMode::Read, .., move |result| {
+                #[expect(
+                    clippy::let_underscore_must_use,
+                    reason = "the readback may have been dropped"
+                )]
                 let _ = send.send(result);
             });
         self.pending = Some(receive);

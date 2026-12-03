@@ -1,5 +1,7 @@
 //! Graphene Term: the application, built as a library so the benchmarks can reach its
 //! internals. The `graphene` binary only calls [`run`].
+// Clippy has no option to exempt the tests from this lint.
+#![cfg_attr(test, allow(clippy::let_underscore_must_use))]
 
 mod app;
 #[cfg(test)]

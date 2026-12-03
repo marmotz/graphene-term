@@ -108,6 +108,10 @@ impl Wake {
 impl Drop for Wake {
     fn drop(&mut self) {
         // The handler must never write to a descriptor number reused after this one.
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "another `Wake` may have taken the place"
+        )]
         let _ = SIGNAL_FD.compare_exchange(
             self.write.as_raw_fd(),
             -1,

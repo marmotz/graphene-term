@@ -238,6 +238,10 @@ fn listen(
                             match message.body().deserialize::<(u32, String)>() {
                                 Ok((id, action)) => {
                                     if let Some(pane) = lock(&shown).clicked(id, &action) {
+                                        #[expect(
+                                            clippy::let_underscore_must_use,
+                                            reason = "the event loop may already be closed during shutdown"
+                                        )]
                                         let _ =
                                             events.send_event(UserEvent::NotificationClicked(pane));
                                     }

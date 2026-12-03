@@ -98,6 +98,10 @@ impl Notifier {
         match &self.sink {
             Sink::None => {}
             Sink::Channel(sender) => {
+                #[expect(
+                    clippy::let_underscore_must_use,
+                    reason = "the thread of the backend may have stopped"
+                )]
                 let _ = sender.send(command);
             }
             #[cfg(target_os = "macos")]

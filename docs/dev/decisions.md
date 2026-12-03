@@ -161,6 +161,9 @@ The `[lints]` section applies to every target, locally as in CI:
 - `clippy::print_stdout` and `clippy::print_stderr`: messages go through `log`. The output
   of the command-line options goes through `platform/cli_output.rs`, the only module
   allowed to print.
+- `clippy::let_underscore_must_use`: no error disappears without a trace. It is returned,
+  logged (`warn` when an action of the user or of a program fails, `debug` for a cleanup or
+  a secondary operation), or ignored on purpose with the reason written down.
 - `clippy::dbg_macro`, `clippy::todo` and `clippy::unimplemented`: no leftovers.
 
 The level is `warn`, so that work in progress still compiles; CI runs clippy with
@@ -171,9 +174,18 @@ Where the code proves that a panic cannot happen (embedded data, a list that is 
 empty), `#[expect(clippy::expect_used, reason = "...")]` on the statement, or on the
 smallest function around it, states why. Unlike `allow`, it warns once it is useless.
 
+A result ignored on purpose is a `let _ =` under
+`#[expect(clippy::let_underscore_must_use, reason = "...")]`. The lint sees neither `.ok()`
+nor `drop(result)`: they must not be used to get around it, and an `.ok()` that loses an
+error worth knowing logs it first, or says in a comment why it does not matter. This part
+is left to the review.
+
 Tests may panic and print: `clippy.toml` exempts the `#[test]` functions and the
 `#[cfg(test)]` modules, and an `#![allow(...)]` at the top of each file of `tests/` and
 `benches/` covers their helpers, which `clippy.toml` does not reach.
+`clippy.toml` has no option for `let_underscore_must_use`: `src/lib.rs` allows it under
+`cfg(test)`, and the files of `tests/` that need it list it in their `#![allow(...)]`. The
+library is also compiled without `cfg(test)`, so its production code stays checked.
 
 ## Images
 

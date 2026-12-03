@@ -147,6 +147,10 @@ fn state_file(_dir: &Path) -> io::Result<File> {
 fn state_file(dir: &Path) -> io::Result<File> {
     use std::os::unix::fs::OpenOptionsExt;
     let path = dir.join(format!("mux-handoff-{}", std::process::id()));
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "the file is normally missing; one that stays makes `create_new` fail"
+    )]
     let _ = std::fs::remove_file(&path);
     let file = std::fs::OpenOptions::new()
         .read(true)

@@ -69,7 +69,10 @@ impl App {
         let proxy = self.proxy.clone();
         let hotkey = self.hotkey.get_or_insert_with(|| {
             Hotkey::new(Arc::new(move || {
-                // The event loop may already be closed during shutdown.
+                #[expect(
+                    clippy::let_underscore_must_use,
+                    reason = "the event loop may already be closed during shutdown"
+                )]
                 let _ = proxy.send_event(UserEvent::Quick(QuickCommand::Toggle));
             }))
         });
