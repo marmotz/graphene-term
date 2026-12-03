@@ -229,10 +229,8 @@ impl SettingsTab {
     pub fn leave(&mut self) {
         if let Some(op) = self.view.finish_picking() {
             let mut edits = Edits::default();
-            if let Ok(theme_op) = self.model.theme_op(op) {
-                edits.theme_ops.push(theme_op);
-                self.write(&edits);
-            }
+            edits.push_theme_op(&self.model, op);
+            self.write(&edits);
         }
         // egui may have asked for the input method of a text field.
         self.window.set_ime_allowed(false);

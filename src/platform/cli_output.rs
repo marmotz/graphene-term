@@ -13,6 +13,10 @@ use std::io::{self, Write};
 /// can be a question waiting for its answer.
 pub fn print(text: fmt::Arguments<'_>) {
     print!("{text}");
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "the answer is read even when the question does not show"
+    )]
     let _ = io::stdout().flush();
 }
 

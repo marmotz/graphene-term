@@ -366,7 +366,10 @@ impl Session {
                 false
             }
             BarKey::Paste => {
-                let text = self.clipboard.as_mut().and_then(|c| c.get_text().ok());
+                let text = self
+                    .clipboard
+                    .as_mut()
+                    .and_then(|c| clipboard::text_or_log(c.get_text(), log::Level::Warn));
                 text.is_some_and(|text| self.edit_search(id, |field| field.insert(&text)))
             }
             BarKey::Shortcut(action) => {

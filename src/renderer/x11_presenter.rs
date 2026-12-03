@@ -195,6 +195,10 @@ impl X11Presenter {
 
 impl Drop for X11Presenter {
     fn drop(&mut self) {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "the X server frees the context with the connection"
+        )]
         let _ = self.connection.free_gc(self.gc);
     }
 }

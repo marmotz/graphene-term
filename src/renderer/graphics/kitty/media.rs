@@ -210,6 +210,7 @@ pub(super) fn temp_dirs() -> Vec<PathBuf> {
         PathBuf::from("/dev/shm"),
     ]
     .into_iter()
+    // A missing folder holds no file: nothing to allow there.
     .filter_map(|dir| dir.canonicalize().ok())
     .collect()
 }

@@ -330,6 +330,10 @@ mod native {
                 if response.actionIdentifier().isEqualToString(default) {
                     let identifier = response.notification().request().identifier();
                     if let Some(pane) = pane_of(&identifier.to_string()) {
+                        #[expect(
+                            clippy::let_underscore_must_use,
+                            reason = "the event loop may already be closed during shutdown"
+                        )]
                         let _ = self
                             .ivars()
                             .events

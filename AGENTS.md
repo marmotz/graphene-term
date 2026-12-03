@@ -54,3 +54,12 @@ Every change to a window, panel or dialog MUST look polished, not just work:
   item itself, never on a whole module: the compiler warns once the attribute is useless.
 - `allow(dead_code)` is only for code used in some builds and not in others (platform,
   tests), inside a `cfg_attr` naming the builds where it is unused.
+
+## Ignored errors
+
+- An error is returned, logged (`warn` when an action of the user or of a program fails,
+  `debug` for a cleanup or a secondary operation), or ignored on purpose with its reason.
+- A result ignored on purpose is a `let _ =` under
+  `#[expect(clippy::let_underscore_must_use, reason = "...")]`.
+- The lint sees neither `.ok()` nor `drop(result)`: never use them to get around it, and
+  log the error an `.ok()` loses, or say in a one-line comment why it does not matter.

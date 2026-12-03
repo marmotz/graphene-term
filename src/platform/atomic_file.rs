@@ -15,7 +15,16 @@ pub fn write_atomic(path: &Path, contents: &str) -> io::Result<()> {
 
     let parent = path.parent().unwrap_or_else(|| Path::new("."));
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let metadata = fs::metadata(path).ok();
+    let metadata = match fs::metadata(path) {
+        Ok(metadata) => Some(metadata),
+        Err(error) => {
+            // A missing file is a new one: it has no permissions to keep.
+            if error.kind() != io::ErrorKind::NotFound {
+                log::debug!("cannot keep the permissions of {}: {error}", path.display());
+            }
+            None
+        }
+    };
     let mut temp = None;
 
     for _ in 0..100 {
@@ -50,13 +59,17 @@ pub fn write_atomic(path: &Path, contents: &str) -> io::Result<()> {
         drop(temp_file);
         fs::rename(&temp_path, path)?;
         // Persist the rename where the platform supports syncing directories.
-        if let Ok(directory) = OpenOptions::new().read(true).open(parent) {
-            let _ = directory.sync_all();
+        if let Ok(directory) = OpenOptions::new().read(true).open(parent)
+            && let Err(error) = directory.sync_all()
+        {
+            log::debug!("cannot sync {}: {error}", parent.display());
         }
         Ok(())
     })();
-    if result.is_err() {
-        let _ = fs::remove_file(&temp_path);
+    if result.is_err()
+        && let Err(error) = fs::remove_file(&temp_path)
+    {
+        log::debug!("cannot remove {}: {error}", temp_path.display());
     }
     result
 }
@@ -109,6 +122,44 @@ mod tests {
         fs::write(&path, "old").unwrap();
         write_atomic(&path, "new\n").unwrap();
         assert_eq!(fs::read_to_string(&path).unwrap(), "new\n");
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn atomic_writer_creates_a_missing_file() {
+        let dir = temp_dir("create");
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("config.toml");
+        write_atomic(&path, "new\n").unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "new\n");
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn atomic_writer_keeps_the_permissions_of_the_file() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = temp_dir("permissions");
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("config.toml");
+        fs::write(&path, "old").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        write_atomic(&path, "new\n").unwrap();
+        let mode = fs::metadata(&path).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_failed_atomic_write_leaves_no_temporary_file() {
+        let dir = temp_dir("failed");
+        // A folder in place of the target refuses the rename.
+        let path = dir.join("config.toml");
+        fs::create_dir_all(path.join("nested")).unwrap();
+        assert!(write_atomic(&path, "new\n").is_err());
         assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
         fs::remove_dir_all(dir).unwrap();
     }

@@ -568,9 +568,15 @@ impl App {
         let proxy = self.proxy.clone();
         let (sender, receiver) = mpsc::sync_channel(1);
         appearance::spawn(move |appearance| {
-            // Only the first value is waited for; a full or closed channel is fine.
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "only the first value is waited for; a full or closed channel is fine"
+            )]
             let _ = sender.try_send(appearance);
-            // The event loop may already be closed during shutdown.
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "the event loop may already be closed during shutdown"
+            )]
             let _ = proxy.send_event(UserEvent::Appearance(appearance));
         });
         Some(receiver)
@@ -1081,13 +1087,19 @@ fn run_app(
     if let Some(dir) = config::config_dir() {
         let proxy = event_loop.create_proxy();
         watcher::spawn(dir, move || {
-            // The event loop may already be closed during shutdown.
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "the event loop may already be closed during shutdown"
+            )]
             let _ = proxy.send_event(UserEvent::ConfigChanged);
         });
     }
     let mut app = App {
         update_checker: Checker::new(move |release| {
-            // The event loop may already be closed during shutdown.
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "the event loop may already be closed during shutdown"
+            )]
             let _ = update_proxy.send_event(UserEvent::Update(release));
         }),
         proxy: event_loop.create_proxy(),
@@ -1183,7 +1195,9 @@ pub(super) fn spawn_window(args: &[std::ffi::OsString]) -> std::io::Result<()> {
     if let Err(error) = std::thread::Builder::new()
         .name("window-reaper".to_owned())
         .spawn(move || {
-            let _ = child.wait();
+            if let Err(error) = child.wait() {
+                log::debug!("cannot wait for a launched window: {error}");
+            }
         })
     {
         log::warn!("cannot wait for a launched window: {error}");

@@ -463,7 +463,12 @@ fn entry_properties(entry: &MenuEntry, names: &[String]) -> HashMap<String, Owne
     ];
     all.into_iter()
         .filter(|(name, _)| names.is_empty() || names.iter().any(|wanted| wanted == name))
-        .filter_map(|(name, value)| Some((name.to_owned(), OwnedVariant::try_from(value).ok()?)))
+        .filter_map(|(name, value)| {
+            let value = OwnedVariant::try_from(value)
+                .inspect_err(|error| log::debug!("menu property {name} left out: {error}"))
+                .ok()?;
+            Some((name.to_owned(), value))
+        })
         .collect()
 }
 
@@ -516,13 +521,17 @@ fn layout(entries: &[MenuEntry], id: i32, depth: i32, names: &[String]) -> Optio
 
 /// `node` in a variant, as the children of a layout hold it.
 fn node_variant(node: Node) -> Option<OwnedVariant> {
+    let id = node.id;
     let structure = zbus::wire::StructureBuilder::new()
         .add_field(node.id)
         .add_field(node.properties)
         .add_field(node.children)
         .build()
+        .inspect_err(|error| log::debug!("menu entry {id} left out: {error}"))
         .ok()?;
-    OwnedVariant::try_from(Variant::from(structure)).ok()
+    OwnedVariant::try_from(Variant::from(structure))
+        .inspect_err(|error| log::debug!("menu entry {id} left out: {error}"))
+        .ok()
 }
 
 /// The `com.canonical.dbusmenu` object of the menu of the icon.
