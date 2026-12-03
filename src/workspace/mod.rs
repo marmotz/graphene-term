@@ -11,10 +11,10 @@ use std::path::{Path, PathBuf};
 
 use crate::config::TabPosition;
 use crate::i18n::Direction;
-use crate::layout::Rect;
-use crate::progress::Progress;
-use crate::session::{NodeSnapshot, TabSnapshot};
+use crate::state::session::{NodeSnapshot, TabSnapshot};
 use crate::terminal::PaneId;
+use crate::terminal::layout::Rect;
+use crate::terminal::progress::Progress;
 use tree::{Axis, Branch, Geometry, Layout, Node};
 
 /// Thickness of the divider between two panes, in physical pixels.
@@ -979,7 +979,7 @@ fn display_dir(dir: &Path, home: Option<&Path>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::layout::CellSize;
+    use crate::terminal::layout::CellSize;
 
     #[test]
     fn mutable_access_changes_the_pane_revision() {
@@ -1906,7 +1906,7 @@ mod tests {
 
     fn progress(value: u8) -> Progress {
         Progress {
-            state: crate::progress::ProgressState::Normal,
+            state: crate::terminal::progress::ProgressState::Normal,
             value,
             updated: std::time::Instant::now(),
         }

@@ -7,8 +7,10 @@
 use serde::{Deserialize, Serialize};
 
 use crate::mux::protocol::ServerPaneId;
-use crate::session::{NodeSnapshot, SESSION_VERSION, TabSnapshot, WindowKind, WindowSnapshot};
-use crate::window_state::WindowState;
+use crate::state::session::{
+    NodeSnapshot, SESSION_VERSION, TabSnapshot, WindowKind, WindowSnapshot,
+};
+use crate::state::window_state::WindowState;
 
 /// Version of the blob written; a blob of another version is not used.
 pub const LAYOUT_VERSION: u32 = 1;

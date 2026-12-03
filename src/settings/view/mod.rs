@@ -20,7 +20,7 @@ use self::text::{Style, Texts};
 use super::model::{self, Change, Input, InputError, SettingsModel, ThemeOp, Widget};
 use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsSection, UiText};
 use crate::input::Action;
-use crate::keybindings::Shortcut;
+use crate::input::keybindings::Shortcut;
 use crate::theme::{ColorGroup, ColorKey, NameError, format_color, parse_color};
 
 /// Width of the sections sidebar, in points.
@@ -752,8 +752,8 @@ mod tests {
     use winit::keyboard::KeyCode;
 
     use super::model::{LoadErrors, Value};
-    use crate::appearance::Appearance;
     use crate::config::Config;
+    use crate::theme::appearance::Appearance;
 
     fn model(text: &str) -> SettingsModel {
         let file = std::path::PathBuf::from("/tmp/config.toml");

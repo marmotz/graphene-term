@@ -1,7 +1,7 @@
 //! Key presses and the actions they run.
 
 use super::*;
-use crate::keyboard_protocol::{KeyInput, SentKeys};
+use crate::input::keyboard_protocol::{KeyInput, SentKeys};
 use winit::keyboard::PhysicalKey;
 
 impl Session {

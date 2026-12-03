@@ -3,8 +3,8 @@
 use alacritty_terminal::vte::ansi::Rgb;
 use egui::{Color32, Stroke, Theme, Visuals};
 
-use crate::frame::blend;
-use crate::palette::Palette;
+use crate::renderer::frame::blend;
+use crate::theme::palette::Palette;
 
 /// egui theme matching a background: dark when its luminance is below half.
 pub fn theme(background: Rgb) -> Theme {

@@ -155,13 +155,13 @@ impl PanePty {
         // SAFETY: the descriptor is open; `tcgetpgrp` only reads it.
         let group = unsafe { libc::tcgetpgrp(self.fd()) };
         let group = foreground_group(self.pid, group)?;
-        let name = crate::process::program_name(u32::try_from(group).ok()?)?;
+        let name = crate::terminal::process::program_name(u32::try_from(group).ok()?)?;
         Some(ForegroundProgram { pid: group, name })
     }
 
     /// The current folder of the pane's process.
     pub fn current_dir(&self) -> Option<PathBuf> {
-        crate::process::current_dir(u32::try_from(self.pid).ok()?)
+        crate::terminal::process::current_dir(u32::try_from(self.pid).ok()?)
     }
 
     /// Sends `SIGHUP` to the process group of the pane, as closing a terminal does.

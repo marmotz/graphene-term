@@ -5,7 +5,7 @@
 //! runs, and greets it. The window then creates its server window
 //! ([`Connection::create_window`]), or takes back a detached one
 //! ([`Connection::attach`]). A reader thread takes the frames of the socket: the output
-//! of each pane is parsed as [`crate::pty::PtyLoop`] parses the output of a local PTY
+//! of each pane is parsed as [`crate::terminal::pty::PtyLoop`] parses the output of a local PTY
 //! ([`OutputReader`]), the ends of programs become the same `ChildExit` and `Exit`
 //! events, and the answers to the requests reach the thread waiting for them.
 //!
@@ -37,7 +37,7 @@ use super::protocol::{
     ServerMessage, ServerPaneId, Spawn, WindowId, read_frame, write_frame,
 };
 use super::server::{HANDOFF_FORMAT, socket_path};
-use crate::pty::{OutputPatch, OutputReader};
+use crate::terminal::pty::{OutputPatch, OutputReader};
 use crate::timeline::Timeline;
 
 /// How long a window waits for a server it started to listen.
@@ -1155,8 +1155,8 @@ mod tests {
     use alacritty_terminal::term::Config;
     use alacritty_terminal::term::test::TermSize;
 
-    use crate::graphics::ImageStore;
     use crate::mux::journal::Journal;
+    use crate::renderer::graphics::ImageStore;
     use crate::timeline::testing::{TOKEN, end, prompt, start, texts};
 
     /// Keeps the events of a pane, through its replay gate.
@@ -1282,7 +1282,7 @@ mod tests {
     #[test]
     fn an_image_sent_by_temp_file_comes_back_in_a_replay_once_patched() {
         let pixels = [4u8; 4];
-        let (path, data) = crate::graphics::testing::temp_image_file("replay", &pixels);
+        let (path, data) = crate::renderer::graphics::testing::temp_image_file("replay", &pixels);
         let stream = format!(
             "{p}$ icat\r\n{}\x1b_Ga=T,f=32,s=1,v=1,i=7,t=t;{data}\x1b\\\r\n{}{p}$ ",
             start("icat"),
@@ -1326,7 +1326,7 @@ mod tests {
     #[test]
     fn a_replay_rewrites_an_image_sent_while_detached_whose_source_is_still_there() {
         let pixels = [6u8; 4];
-        let (path, data) = crate::graphics::testing::temp_image_file("detached", &pixels);
+        let (path, data) = crate::renderer::graphics::testing::temp_image_file("detached", &pixels);
         let stream = format!("a\x1b_Ga=T,f=32,s=1,v=1,i=8,t=t;{data}\x1b\\b");
         let (mut replayed, _, images) = pane_with_images(100);
         replayed.reader.set_inline_images(true);
@@ -1449,7 +1449,7 @@ pub mod testing {
     use alacritty_terminal::term::test::TermSize;
 
     use super::*;
-    use crate::graphics::ImageStore;
+    use crate::renderer::graphics::ImageStore;
 
     /// The session token of the panes started by [`RemoteShell::start`].
     pub const TOKEN: &str = "0123456789abcdef0123456789abcdef";

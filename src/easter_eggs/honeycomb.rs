@@ -4,8 +4,8 @@
 
 use std::time::{Duration, Instant};
 
-use crate::layout::Rect;
 use crate::renderer::RectInstance;
+use crate::terminal::layout::Rect;
 
 /// How long the wave takes to reach the farthest hexagons.
 const WAVE: Duration = Duration::from_millis(600);

@@ -6,10 +6,10 @@
 
 use std::time::{Duration, Instant};
 
-use crate::chrome::tab_bar::{TabBarHit, TabBarLayout};
 use crate::i18n::Direction;
-use crate::layout::Rect;
+use crate::renderer::chrome::tab_bar::{TabBarHit, TabBarLayout};
 use crate::terminal::PaneId;
+use crate::terminal::layout::Rect;
 
 use super::tree::Layout;
 
@@ -195,7 +195,7 @@ mod tests {
         );
         assert_eq!(tab_hover_deadline(None), None);
     }
-    use crate::chrome::tab_bar::UiMetrics;
+    use crate::renderer::chrome::tab_bar::UiMetrics;
     use crate::workspace::TabBarPosition;
 
     const METRICS: UiMetrics = UiMetrics {

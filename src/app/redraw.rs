@@ -5,10 +5,10 @@ use std::ops::RangeInclusive;
 use alacritty_terminal::term::Term;
 
 use super::*;
-use crate::ime::Preedit;
-use crate::pane_search::SearchState;
+use crate::input::ime::Preedit;
 use crate::renderer::scene::gpu_color;
-use crate::view::ViewRow;
+use crate::search::pane_search::SearchState;
+use crate::timeline::view::ViewRow;
 
 /// What the frame of a pane is captured from, besides its terminal: the frame drawn
 /// last is drawn again while the key is the same.

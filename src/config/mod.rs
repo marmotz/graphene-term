@@ -15,15 +15,17 @@ use serde::de::DeserializeOwned;
 use toml::Spanned;
 use toml::de::{DeTable, DeValue, ValueDeserializer};
 
-use crate::appearance::Appearance;
 use crate::i18n::{self, ConfigMsg, Lang, Msg, UiText, ValueError};
-use crate::keybindings;
+use crate::input::keybindings;
+use crate::theme::appearance::Appearance;
 
+pub mod edit;
 mod error;
 mod files;
 mod paths;
 mod reader;
 mod values;
+pub mod watcher;
 pub use self::error::*;
 pub use self::files::*;
 pub use self::paths::*;
@@ -73,7 +75,7 @@ pub struct Config {
     pub tab_position: TabPosition,
     pub theme: ThemeConfig,
     /// Valid `"keys" = "action"` pairs, applied on top of the default shortcuts by
-    /// [`crate::keybindings::Keybindings`].
+    /// [`crate::input::keybindings::Keybindings`].
     pub keybindings: BTreeMap<String, String>,
     pub updates: UpdatesConfig,
     pub notifications: NotificationsConfig,

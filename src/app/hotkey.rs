@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::config::QuickTerminalConfig;
-use crate::hotkey::{Hotkey, HotkeyError};
+use crate::platform::hotkey::{Hotkey, HotkeyError};
 use crate::quick_terminal::{QuickCommand, autostart, control};
 
 /// Whether an ordinary window starts the quick terminal hidden for `quick`: the quick

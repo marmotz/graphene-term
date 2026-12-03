@@ -43,6 +43,11 @@ Every change to a window, panel or dialog MUST look polished, not just work:
 - Check the result as a user would see it (render it, or cover the layout with a test on
   the drawn shapes) before considering the change done.
 
+## Modules
+
+- Every new module joins one of the families listed in `docs/dev/architecture.md`
+  (**Modules** section), not the root of `src/`; update that section in the same change.
+
 ## Dead code
 
 - Code waiting for its integration carries `#[expect(dead_code, reason = "...")]` on the

@@ -81,7 +81,7 @@ alacritty's `event_loop::EventLoop` parses whole read buffers, sometimes several
 at once, inside its own thread: the cursor position at a given byte of the stream is
 unknown. Command blocks need it (a block signal must be applied where the shell emitted
 it, and `vte` 0.15 drops unknown OSC without a callback). Graphene therefore runs its
-own PTY thread (`src/pty.rs`), a close copy of alacritty's loop on `polling`, whose
+own PTY thread (`src/terminal/pty.rs`), a close copy of alacritty's loop on `polling`, whose
 parse step `pty::feed` can be split around signals. alacritty's `tty` module still spawns the
 shell and owns the PTY file descriptors. Poller keys `0` (read/write) and `1` (child
 event) mirror alacritty's unix `tty`, where they are `pub(crate)`.
@@ -397,7 +397,7 @@ keys while a composition is in progress and by delivering only the committed tex
 
 ### Keyboard encoder written in-house
 
-`src/keyboard_protocol.rs` encodes keys for the kitty keyboard protocol, xterm's
+`src/input/keyboard_protocol.rs` encodes keys for the kitty keyboard protocol, xterm's
 modifyOtherKeys and the legacy xterm encoding, written from the kitty specification
 and the xterm control sequences, with no dependency. Alacritty's encoder lives in its
 binary under the Apache licence only, which does not fit Graphene's MIT/Apache dual
@@ -444,7 +444,7 @@ aside: the trait has dozens of methods to forward, for two sequences.
 
 The shell keeps the command line buffer; Graphene never edits it. Editor moves are
 private `CSI <code> u` sequences (code points 59136 to 59149, Unicode private use
-area, table in `src/input_editor.rs`) bound by the integration scripts in the emacs
+area, table in `src/input/input_editor.rs`) bound by the integration scripts in the emacs
 and vi insert keymaps.
 
 - Every move is passive: clamped at both ends of the buffer, never leaving it for the

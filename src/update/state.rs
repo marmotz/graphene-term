@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use super::Release;
-use crate::{atomic_file, config};
+use crate::config;
+use crate::platform::atomic_file;
 
 /// Name of the state file inside the state directory.
 pub const STATE_FILE: &str = "update.json";

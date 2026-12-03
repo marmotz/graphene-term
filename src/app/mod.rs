@@ -40,30 +40,12 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy}
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 use winit::window::{ImePurpose, Window, WindowId};
 
-use crate::appearance::{self, Appearance};
-use crate::banner::{self, Banner, BannerHit, BannerLayout, Shown, UpdateBanner, UpdateEffect};
-use crate::block_actions::{Direction, Part};
-use crate::chrome;
-use crate::chrome::command_palette::{
-    self, Command, CommandPalette, Outcome, PaletteHit, PaletteLayout,
-};
-use crate::chrome::context_menu::{
-    self, BlockState, Command as MenuCommand, ContextMenu, MenuContext, MenuHit, MenuLayout,
-};
-use crate::chrome::dialog::{Answer, CloseRequest, ConfirmClose, DialogHit, DialogLayout, Target};
-use crate::chrome::pane_bar::{self, PaneBarAction, PaneBarHit, PaneBarLayout};
-use crate::chrome::rename_tab::{RenameOutcome, RenameTab, RenameTabLayout};
-use crate::chrome::search_bar::{SearchBarHit, SearchBarLayout};
-use crate::chrome::search_field::SearchField;
-use crate::chrome::tab_bar::{self, TabBarHit, TabBarLayout, UiMetrics};
-use crate::chrome::tooltip::TooltipLayout;
-use crate::clipboard::{self, Content};
+use crate::config::edit::ConfigEdit;
+use crate::config::watcher;
 use crate::config::{
     self, Config, ConfigError, FontConfig, MAX_FONT_SIZE, MIN_FONT_SIZE, NotPrivateDir,
     NotificationsConfig, OnClose, RateLimit, StartupMode, ThemeConfig, WindowConfig,
 };
-use crate::config_edit::{self, ConfigEdit};
-use crate::cursor_blink::CursorBlink;
 use crate::easter_eggs::secrets::{self, Secret};
 use crate::easter_eggs::{
     self,
@@ -72,38 +54,60 @@ use crate::easter_eggs::{
     konami::KonamiDetector,
     special_days::{self, Decoration},
 };
-use crate::frame::{Frame, FrameBanner, INACTIVE_PANE_DIM};
-use crate::frame_cache::FrameCache;
-use crate::graphics;
 use crate::i18n::{self, ConfigMsg, Exit, Lang, Msg};
-use crate::ime::{self, Composition};
+use crate::input::ime::{self, Composition};
+use crate::input::input_editor;
+use crate::input::keybindings::Keybindings;
+use crate::input::mouse;
 use crate::input::{self, Action, Delivery};
-use crate::input_editor;
-use crate::keybindings::Keybindings;
-use crate::layout::{CellSize, GridLayout, Hit, Rect};
-use crate::links::{self, Link};
-use crate::mouse;
-use crate::notifications::backend::{Command as NotificationCommand, Notifier};
-use crate::notifications::limit::Bucket;
-use crate::notifications::{self, Badge, Notice};
-use crate::opener;
-use crate::palette::Palette;
-use crate::pane::{self, Hold, HoldStep, Pane};
-use crate::pane_search::{self, BarKey};
 use crate::perf;
-use crate::progress::{self, Progress, ProgressColors, ProgressState, ProgressView};
+use crate::platform::clipboard::{self, Content};
+use crate::platform::notifications::backend::{Command as NotificationCommand, Notifier};
+use crate::platform::notifications::limit::Bucket;
+use crate::platform::notifications::{self, Badge, Notice};
+use crate::platform::opener;
+use crate::platform::taskbar::Taskbar;
+use crate::renderer::banner::{
+    self, Banner, BannerHit, BannerLayout, Shown, UpdateBanner, UpdateEffect,
+};
+use crate::renderer::chrome;
+use crate::renderer::chrome::command_palette::{
+    self, Command, CommandPalette, Outcome, PaletteHit, PaletteLayout,
+};
+use crate::renderer::chrome::context_menu::{
+    self, BlockState, Command as MenuCommand, ContextMenu, MenuContext, MenuHit, MenuLayout,
+};
+use crate::renderer::chrome::dialog::{
+    Answer, CloseRequest, ConfirmClose, DialogHit, DialogLayout, Target,
+};
+use crate::renderer::chrome::pane_bar::{self, PaneBarAction, PaneBarHit, PaneBarLayout};
+use crate::renderer::chrome::rename_tab::{RenameOutcome, RenameTab, RenameTabLayout};
+use crate::renderer::chrome::search_bar::{SearchBarHit, SearchBarLayout};
+use crate::renderer::chrome::search_field::SearchField;
+use crate::renderer::chrome::tab_bar::{self, TabBarHit, TabBarLayout, UiMetrics};
+use crate::renderer::chrome::tooltip::TooltipLayout;
+use crate::renderer::cursor_blink::CursorBlink;
+use crate::renderer::frame::{Frame, FrameBanner, INACTIVE_PANE_DIM};
+use crate::renderer::frame_cache::FrameCache;
+use crate::renderer::graphics;
 use crate::renderer::{self, FontOptions, Glyphs, Gpu, PaneFrame, Renderer, UiFont};
 use crate::search;
-use crate::selection::{self, ClickTracker};
-use crate::session::{Placement, SESSION_VERSION, SessionSaver, WindowKind, WindowSnapshot};
+use crate::search::pane_search::{self, BarKey};
+use crate::search::selection::{self, ClickTracker};
 use crate::settings::{self, LoadErrors, SettingsTab};
-use crate::taskbar::Taskbar;
+use crate::state::session::{Placement, SESSION_VERSION, SessionSaver, WindowKind, WindowSnapshot};
+use crate::state::window_state::{self, WindowState};
+use crate::terminal::layout::{CellSize, GridLayout, Hit, Rect};
+use crate::terminal::links::{self, Link};
+use crate::terminal::pane::{self, Hold, HoldStep, Pane};
+use crate::terminal::progress::{self, Progress, ProgressColors, ProgressState, ProgressView};
 use crate::terminal::{EventProxy, Host, PaneId, Terminal, UserEvent};
 use crate::theme;
+use crate::theme::appearance::{self, Appearance};
+use crate::theme::palette::Palette;
+use crate::timeline::block_actions::{Direction, Part};
+use crate::timeline::view::RowSource;
 use crate::update::checker::Checker;
-use crate::view::RowSource;
-use crate::watcher;
-use crate::window_state::{self, WindowState};
 use crate::workspace::drop::{self, DropTarget};
 use crate::workspace::tree::{Axis, Geometry, Layout, NodePath};
 use crate::workspace::{

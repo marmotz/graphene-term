@@ -246,7 +246,7 @@ fn cursor_position(monitors: &[MonitorHandle]) -> Option<(i32, i32)> {
     #[cfg(target_os = "linux")]
     {
         let _ = monitors;
-        crate::x11_window::cursor_position()
+        crate::platform::x11_window::cursor_position()
             .map_err(|error| log::debug!("cannot read the cursor position: {error:#}"))
             .ok()
     }
@@ -328,7 +328,7 @@ pub(super) fn placement(
 #[cfg(target_os = "linux")]
 fn x11_work_areas(monitors: &mut [Monitor]) {
     let rects: Vec<PixelRect> = monitors.iter().map(|monitor| monitor.rect).collect();
-    match crate::x11_window::work_areas(&rects) {
+    match crate::platform::x11_window::work_areas(&rects) {
         Ok(areas) => {
             for (monitor, area) in monitors.iter_mut().zip(areas) {
                 monitor.work_area = area;
@@ -341,7 +341,9 @@ fn x11_work_areas(monitors: &mut [Monitor]) {
 /// Gives the hidden quick terminal `window` its platform states before it is shown.
 pub(super) fn prepare_window(window: &Window) {
     #[cfg(target_os = "linux")]
-    if let Err(error) = crate::x11_window::preset_states(window, &crate::x11_window::QUICK) {
+    if let Err(error) =
+        crate::platform::x11_window::preset_states(window, &crate::platform::x11_window::QUICK)
+    {
         log::warn!("cannot set the quick terminal window states: {error:#}");
     }
     #[cfg(target_os = "macos")]
@@ -354,7 +356,7 @@ pub(super) fn prepare_window(window: &Window) {
 /// again.
 fn give_focus(window: &Window) {
     #[cfg(target_os = "linux")]
-    if let Err(error) = crate::x11_window::focus(window) {
+    if let Err(error) = crate::platform::x11_window::focus(window) {
         log::debug!("cannot focus the quick terminal yet: {error:#}");
     }
     #[cfg(not(target_os = "linux"))]
@@ -796,7 +798,7 @@ mod tests {
         assert_eq!(tabs.len(), 1);
         assert_eq!(
             tabs[0].tree,
-            crate::session::NodeSnapshot::Pane {
+            crate::state::session::NodeSnapshot::Pane {
                 cwd: Some(PathBuf::from("/home")),
                 font_offset: 0.0,
             }

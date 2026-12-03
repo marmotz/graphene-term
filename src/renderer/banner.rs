@@ -1,0 +1,719 @@
+//! One-line banner at the top of the window, in a strip of its own: the tab bar and the
+//! panes are laid out below it (see [`below_banner`]).
+//!
+//! The banner content is plain data; [`BannerLayout`] places it in pixels so both the
+//! renderer and the mouse handling use the same geometry.
+
+use semver::Version;
+
+use crate::config::{ConfigError, NotPrivateDir};
+use crate::i18n::{self, Lang, Msg, UiText};
+use crate::renderer;
+use crate::terminal::layout::{CellSize, Rect};
+use crate::update::{self, Release};
+
+/// Label of the action closing the update banner for the session.
+const CLOSE_SYMBOL: &str = "×";
+
+/// Content of the banner: a message followed by clickable actions.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Banner {
+    pub text: UiText,
+    /// Labels of the click targets, drawn after the text, left to right.
+    pub actions: Vec<UiText>,
+}
+
+impl Banner {
+    /// Banner reporting configuration errors in `lang`: the first one, plus the count
+    /// of the others when there are several. `None` when there is no error.
+    pub fn config_errors(errors: &[ConfigError], lang: Lang) -> Option<Self> {
+        let first = errors.first()?.text(lang);
+        let text = match errors.len() - 1 {
+            0 => first,
+            more => i18n::text(
+                lang,
+                &Msg::MoreConfigErrors {
+                    first: first.into(),
+                    more,
+                },
+            ),
+        };
+        Some(Self {
+            text,
+            actions: Vec::new(),
+        })
+    }
+}
+
+impl Banner {
+    /// Banner announcing `release`, with its actions in [`UpdateAction`] order.
+    pub fn update(release: &Release, lang: Lang) -> Self {
+        Self {
+            text: i18n::text(lang, &Msg::UpdateAvailable(release.tag.clone())),
+            actions: UpdateAction::ALL
+                .iter()
+                .map(|action| match action {
+                    UpdateAction::Open => i18n::text(lang, &Msg::OpenRelease),
+                    UpdateAction::Ignore => i18n::text(lang, &Msg::IgnoreVersion),
+                    UpdateAction::Close => UiText::symbol(CLOSE_SYMBOL),
+                })
+                .collect(),
+        }
+    }
+}
+
+impl Banner {
+    /// Banner of a window whose programs run in it rather than in the multiplexing
+    /// server, which could not be reached: they stop when it closes. Names the runtime
+    /// folder when its `refusal` is the cause. Its only action closes it.
+    pub fn local_programs(lang: Lang, refusal: Option<&NotPrivateDir>) -> Self {
+        let msg = match refusal {
+            None => Msg::LocalPrograms,
+            Some(NotPrivateDir { dir, reason }) => Msg::LocalProgramsRefused {
+                dir: dir.display().to_string(),
+                reason: *reason,
+            },
+        };
+        Self {
+            text: i18n::text(lang, &msg),
+            actions: vec![UiText::symbol(CLOSE_SYMBOL)],
+        }
+    }
+}
+
+/// Which banner is shown: the configuration error banner first, then the one of the
+/// programs that stop with the window, then the update banner.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Shown {
+    Config(Banner),
+    Local(Banner),
+    Update(Banner),
+}
+
+impl Shown {
+    /// `local` says that the programs of the window stop with it and the user did not
+    /// close that banner, `refusal` that it is because the runtime folder is refused.
+    pub fn pick(
+        config: Option<&Banner>,
+        local: bool,
+        refusal: Option<&NotPrivateDir>,
+        update: &UpdateBanner,
+        lang: Lang,
+    ) -> Option<Self> {
+        if let Some(banner) = config {
+            return Some(Shown::Config(banner.clone()));
+        }
+        if local {
+            return Some(Shown::Local(Banner::local_programs(lang, refusal)));
+        }
+        update
+            .visible()
+            .map(|release| Shown::Update(Banner::update(release, lang)))
+    }
+
+    pub fn banner(&self) -> &Banner {
+        match self {
+            Shown::Config(banner) | Shown::Local(banner) | Shown::Update(banner) => banner,
+        }
+    }
+}
+
+/// Click targets of the update banner, left to right.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UpdateAction {
+    /// Opens the release page; the banner stays.
+    Open,
+    /// Ignores this version for good.
+    Ignore,
+    /// Hides the banner until the next launch.
+    Close,
+}
+
+impl UpdateAction {
+    pub const ALL: [UpdateAction; 3] = [
+        UpdateAction::Open,
+        UpdateAction::Ignore,
+        UpdateAction::Close,
+    ];
+}
+
+/// Side effect of an update banner action, run by the caller.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UpdateEffect {
+    /// Open this URL.
+    Open(String),
+    /// Record this tag as ignored.
+    Ignore(String),
+}
+
+/// Visibility of the update banner: the release reported by the check thread, minus what
+/// the user closed during this session.
+#[derive(Debug, Clone, Default)]
+pub struct UpdateBanner {
+    release: Option<Release>,
+    /// Version closed with ×: only a newer release shows the banner again.
+    closed: Option<Version>,
+}
+
+impl UpdateBanner {
+    /// New release from the check thread, `None` when nothing is to be shown.
+    pub fn set(&mut self, release: Option<Release>) {
+        self.release = release;
+    }
+
+    /// The release to show, if any.
+    pub fn visible(&self) -> Option<&Release> {
+        let release = self.release.as_ref()?;
+        match &self.closed {
+            None => Some(release),
+            Some(closed) => update::parse_tag(&release.tag)
+                .is_some_and(|version| version > *closed)
+                .then_some(release),
+        }
+    }
+
+    /// Runs the action at `index` of [`UpdateAction::ALL`]. Returns the side effect left
+    /// to the caller.
+    pub fn press(&mut self, index: usize) -> Option<UpdateEffect> {
+        let release = self.visible()?.clone();
+        match UpdateAction::ALL.get(index)? {
+            UpdateAction::Open => Some(UpdateEffect::Open(release.url)),
+            UpdateAction::Ignore => {
+                self.release = None;
+                Some(UpdateEffect::Ignore(release.tag))
+            }
+            UpdateAction::Close => {
+                self.closed = update::parse_tag(&release.tag);
+                // A tag that is not a version cannot be compared: hide it for the session.
+                if self.closed.is_none() {
+                    self.release = None;
+                }
+                None
+            }
+        }
+    }
+}
+
+/// Axis-aligned rectangle in physical pixels.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PixelRect {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
+impl PixelRect {
+    pub fn contains(&self, x: f32, y: f32) -> bool {
+        x >= self.x && x < self.x + self.width && y >= self.y && y < self.y + self.height
+    }
+}
+
+/// A piece of banner text and the pixel position of its top-left corner.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlacedText {
+    pub x: f32,
+    pub y: f32,
+    pub text: String,
+}
+
+/// What a click on the banner hits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BannerHit {
+    /// The action at this index in [`Banner::actions`].
+    Action(usize),
+    /// The banner outside any action.
+    Body,
+}
+
+/// Pixel geometry of a [`Banner`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct BannerLayout {
+    /// Background, spanning the window width.
+    pub rect: PixelRect,
+    /// Message then action labels.
+    pub texts: Vec<PlacedText>,
+    /// Click target of each action, in [`Banner::actions`] order.
+    pub actions: Vec<PixelRect>,
+    /// Width of a character of the texts: the width of the cell it was laid out with.
+    pub advance: f32,
+}
+
+impl BannerLayout {
+    /// Places `banner` at the top of a window `width` pixels wide. The text uses the grid
+    /// font, so a character is one cell wide. A message too long for the window is cut, so
+    /// that the actions stay in it.
+    pub fn new(banner: &Banner, cell: CellSize, width: f32) -> Self {
+        let margin = Self::margin(cell);
+        let height = Self::height(cell);
+        let gap = 2.0 * cell.width;
+        let text_width = |text: &str| text.chars().count() as f32 * cell.width;
+
+        let mut x = 2.0 * cell.width;
+        let actions_width: f32 = banner
+            .actions
+            .iter()
+            .map(|label| gap + text_width(label))
+            .sum();
+        // Half a gap on the right: the target of the last action ends with the window.
+        let max_width = width - x - actions_width - gap / 2.0;
+        let message = renderer::truncate(&banner.text, max_width, text_width);
+        x += text_width(&message);
+        let mut texts = vec![PlacedText {
+            x: 2.0 * cell.width,
+            y: margin,
+            text: message,
+        }];
+        let mut actions = Vec::with_capacity(banner.actions.len());
+        for label in &banner.actions {
+            x += gap;
+            texts.push(PlacedText {
+                x,
+                y: margin,
+                text: label.to_string(),
+            });
+            // The target extends half a gap around the label, over the full banner height.
+            actions.push(PixelRect {
+                x: x - gap / 2.0,
+                y: 0.0,
+                width: text_width(label) + gap,
+                height,
+            });
+            x += text_width(label);
+        }
+
+        Self {
+            rect: PixelRect {
+                x: 0.0,
+                y: 0.0,
+                width,
+                height,
+            },
+            texts,
+            actions,
+            advance: cell.width,
+        }
+    }
+
+    /// Space above and below the banner text.
+    fn margin(cell: CellSize) -> f32 {
+        (cell.height / 4.0).round()
+    }
+
+    /// Height of a banner drawn with `cell`, whatever its text.
+    pub fn height(cell: CellSize) -> f32 {
+        cell.height + 2.0 * Self::margin(cell)
+    }
+
+    /// What the pixel (`x`, `y`) hits, `None` outside the banner.
+    pub fn hit(&self, x: f32, y: f32) -> Option<BannerHit> {
+        if !self.rect.contains(x, y) {
+            return None;
+        }
+        Some(
+            self.actions
+                .iter()
+                .position(|target| target.contains(x, y))
+                .map_or(BannerHit::Body, BannerHit::Action),
+        )
+    }
+}
+
+/// `window` without the strip of `banner_height` pixels the banner takes at its top.
+pub fn below_banner(window: Rect, banner_height: f32) -> Rect {
+    let height = banner_height.clamp(0.0, window.height);
+    Rect {
+        y: window.y + height,
+        height: window.height - height,
+        ..window
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+
+    use super::*;
+    use crate::config::NotPrivateReason;
+
+    /// An unknown key `path` at `line` of `config.toml`.
+    fn error(line: usize, path: &str) -> ConfigError {
+        ConfigError {
+            file: PathBuf::from("/home/me/.config/graphene/config.toml"),
+            line: Some(line),
+            key: None,
+            kind: crate::config::ConfigErrorKind::UnknownKey,
+            detail: Box::new(crate::i18n::ConfigMsg::UnknownKey(path.to_owned())),
+        }
+    }
+
+    const CELL: CellSize = CellSize {
+        width: 10.0,
+        height: 20.0,
+    };
+
+    #[test]
+    fn no_error_gives_no_banner() {
+        assert_eq!(Banner::config_errors(&[], Lang::EnUs), None);
+    }
+
+    #[test]
+    fn one_error_is_shown_as_is() {
+        let banner = Banner::config_errors(&[error(12, "font.sise")], Lang::EnUs).unwrap();
+        assert_eq!(banner.text, "config.toml:12: unknown key `font.sise`");
+        assert!(banner.actions.is_empty());
+        let banner = Banner::config_errors(&[error(12, "font.sise")], Lang::Fr).unwrap();
+        assert_eq!(banner.text, "config.toml:12: clé inconnue `font.sise`");
+    }
+
+    #[test]
+    fn several_errors_show_the_first_and_a_count() {
+        let errors = [error(2, "a"), error(5, "b"), error(9, "c")];
+        let banner = Banner::config_errors(&errors, Lang::EnUs).unwrap();
+        assert_eq!(banner.text, "config.toml:2: unknown key `a` (+2 more)");
+        let banner = Banner::config_errors(&errors, Lang::Fr).unwrap();
+        assert_eq!(banner.text, "config.toml:2: clé inconnue `a` (+2 autres)");
+        let banner = Banner::config_errors(&errors[..2], Lang::Fr).unwrap();
+        assert_eq!(banner.text, "config.toml:2: clé inconnue `a` (+1 autre)");
+    }
+
+    fn release(tag: &str) -> Release {
+        Release {
+            tag: tag.to_owned(),
+            url: format!("https://github.com/marmotz/graphene-term/releases/tag/{tag}"),
+        }
+    }
+
+    #[test]
+    fn update_banner_text_and_actions() {
+        let banner = Banner::update(&release("v0.2.0"), Lang::EnUs);
+        assert_eq!(banner.text, "Graphene v0.2.0 is available");
+        assert_eq!(
+            banner.actions,
+            vec!["Open release", "Ignore this version", "×"]
+        );
+        let banner = Banner::update(&release("v0.2.0"), Lang::Fr);
+        assert_eq!(banner.text, "Graphene v0.2.0 est disponible");
+        assert_eq!(banner.actions[1], "Ignorer cette version");
+    }
+
+    #[test]
+    fn update_banner_shows_the_reported_release() {
+        let mut banner = UpdateBanner::default();
+        assert_eq!(banner.visible(), None);
+        banner.set(Some(release("v0.2.0")));
+        assert_eq!(banner.visible(), Some(&release("v0.2.0")));
+        banner.set(None);
+        assert_eq!(banner.visible(), None);
+    }
+
+    #[test]
+    fn config_banner_has_priority() {
+        let config = Banner::config_errors(&[error(2, "a")], Lang::EnUs).unwrap();
+        let mut update = UpdateBanner::default();
+        update.set(Some(release("v0.2.0")));
+        assert_eq!(
+            Shown::pick(Some(&config), true, None, &update, Lang::EnUs),
+            Some(Shown::Config(config.clone()))
+        );
+        // Once the error banner is gone, the update banner shows.
+        assert_eq!(
+            Shown::pick(None, false, None, &update, Lang::EnUs),
+            Some(Shown::Update(Banner::update(
+                &release("v0.2.0"),
+                Lang::EnUs
+            )))
+        );
+        assert_eq!(
+            Shown::pick(None, false, None, &UpdateBanner::default(), Lang::EnUs),
+            None
+        );
+    }
+
+    #[test]
+    fn the_local_programs_banner_comes_before_the_update_banner() {
+        let mut update = UpdateBanner::default();
+        update.set(Some(release("v0.2.0")));
+        let local = Banner::local_programs(Lang::EnUs, None);
+        assert_eq!(
+            Shown::pick(None, true, None, &update, Lang::EnUs),
+            Some(Shown::Local(local.clone()))
+        );
+        assert_eq!(
+            local.text,
+            "Programs in this window will stop when it closes"
+        );
+        assert_eq!(local.actions, vec![UiText::symbol(CLOSE_SYMBOL)]);
+        assert_eq!(
+            Banner::local_programs(Lang::Fr, None).text,
+            "Les programmes de cette fenêtre s'arrêteront à sa fermeture"
+        );
+    }
+
+    fn refusal(dir: &str, reason: NotPrivateReason) -> NotPrivateDir {
+        NotPrivateDir {
+            dir: PathBuf::from(dir),
+            reason,
+        }
+    }
+
+    #[test]
+    fn the_local_programs_banner_names_the_refused_folder_and_the_reason() {
+        let text = |lang, reason| {
+            Banner::local_programs(lang, Some(&refusal("/tmp/graphene-1000", reason)))
+                .text
+                .to_string()
+        };
+        assert_eq!(
+            text(Lang::EnUs, NotPrivateReason::Symlink),
+            "Programs will stop with this window, symbolic link refused: /tmp/graphene-1000"
+        );
+        assert_eq!(
+            text(Lang::EnUs, NotPrivateReason::NotADirectory),
+            "Programs will stop with this window, not a folder: /tmp/graphene-1000"
+        );
+        assert_eq!(
+            text(Lang::EnUs, NotPrivateReason::OtherOwner),
+            "Programs will stop with this window, folder of another user refused: \
+             /tmp/graphene-1000"
+        );
+        assert_eq!(
+            text(Lang::Fr, NotPrivateReason::Symlink),
+            "Les programmes s'arrêteront avec cette fenêtre, lien symbolique refusé : \
+             /tmp/graphene-1000"
+        );
+    }
+
+    #[test]
+    fn the_refusal_shows_in_the_local_programs_banner_only() {
+        let refused = refusal("/tmp/graphene-1000", NotPrivateReason::OtherOwner);
+        let update = UpdateBanner::default();
+        let banner = Banner::local_programs(Lang::EnUs, Some(&refused));
+        assert_eq!(banner.actions, vec![UiText::symbol(CLOSE_SYMBOL)]);
+        assert_eq!(
+            Shown::pick(None, true, Some(&refused), &update, Lang::EnUs),
+            Some(Shown::Local(banner))
+        );
+        // Closed by the user.
+        assert_eq!(
+            Shown::pick(None, false, Some(&refused), &update, Lang::EnUs),
+            None
+        );
+        let config = Banner::config_errors(&[error(2, "a")], Lang::EnUs).unwrap();
+        assert_eq!(
+            Shown::pick(Some(&config), true, Some(&refused), &update, Lang::EnUs),
+            Some(Shown::Config(config.clone()))
+        );
+    }
+
+    #[test]
+    fn a_long_path_is_cut_and_keeps_the_close_target_in_a_narrow_window() {
+        let refused = refusal(
+            "/var/folders/zz/zyxvpxvq6csfxvn_n0000000000000/T/graphene-501",
+            NotPrivateReason::Symlink,
+        );
+        let banner = Banner::local_programs(Lang::EnUs, Some(&refused));
+        let layout = BannerLayout::new(&banner, CELL, 800.0);
+        let message = &layout.texts[0].text;
+        assert!(
+            message
+                .starts_with("Programs will stop with this window, symbolic link refused: /var/"),
+            "{message}"
+        );
+        assert!(message.ends_with('…'), "{message}");
+        let close = layout.actions[0];
+        assert_eq!(close.x + close.width, 800.0);
+        assert!(layout.texts[0].x + message.chars().count() as f32 * CELL.width <= close.x);
+        assert_eq!(layout.hit(795.0, 10.0), Some(BannerHit::Action(0)));
+        // The whole text is back as soon as it fits.
+        let wide = BannerLayout::new(&banner, CELL, 2000.0);
+        assert_eq!(wide.texts[0].text, banner.text.to_string());
+        // Even without any room for the message, the action stays.
+        let tiny = BannerLayout::new(&banner, CELL, 60.0);
+        assert_eq!(tiny.texts[0].text, "");
+        assert_eq!(tiny.texts[1].x, 40.0);
+    }
+
+    #[test]
+    fn open_keeps_the_banner() {
+        let mut banner = UpdateBanner::default();
+        banner.set(Some(release("v0.2.0")));
+        assert_eq!(
+            banner.press(0),
+            Some(UpdateEffect::Open(release("v0.2.0").url))
+        );
+        assert_eq!(banner.visible(), Some(&release("v0.2.0")));
+    }
+
+    #[test]
+    fn ignore_hides_the_banner_and_reports_the_tag() {
+        let mut banner = UpdateBanner::default();
+        banner.set(Some(release("v0.2.0")));
+        assert_eq!(
+            banner.press(1),
+            Some(UpdateEffect::Ignore("v0.2.0".to_owned()))
+        );
+        assert_eq!(banner.visible(), None);
+        // A newer release reported later shows again.
+        banner.set(Some(release("v0.3.0")));
+        assert_eq!(banner.visible(), Some(&release("v0.3.0")));
+    }
+
+    #[test]
+    fn close_hides_until_a_newer_release() {
+        let mut banner = UpdateBanner::default();
+        banner.set(Some(release("v0.2.0-dev.20261112093000")));
+        assert_eq!(banner.press(2), None);
+        assert_eq!(banner.visible(), None);
+        // The same release reported again stays hidden.
+        banner.set(Some(release("v0.2.0-dev.20261112093000")));
+        assert_eq!(banner.visible(), None);
+        // A newer one shows the banner again.
+        banner.set(Some(release("v0.2.0-dev.20261113093000")));
+        assert_eq!(
+            banner.visible(),
+            Some(&release("v0.2.0-dev.20261113093000"))
+        );
+    }
+
+    #[test]
+    fn press_without_visible_release_or_out_of_range_does_nothing() {
+        let mut banner = UpdateBanner::default();
+        assert_eq!(banner.press(0), None);
+        banner.set(Some(release("v0.2.0")));
+        assert_eq!(banner.press(3), None);
+        assert_eq!(banner.visible(), Some(&release("v0.2.0")));
+    }
+
+    #[test]
+    fn update_banner_targets_are_hit_tested() {
+        let banner = Banner::update(&release("v0.2.0"), Lang::EnUs);
+        let layout = BannerLayout::new(&banner, CELL, 2000.0);
+        for (index, target) in layout.actions.iter().enumerate() {
+            let (x, y) = (target.x + target.width / 2.0, target.y + 1.0);
+            assert_eq!(layout.hit(x, y), Some(BannerHit::Action(index)));
+        }
+        assert_eq!(layout.actions.len(), UpdateAction::ALL.len());
+        assert_eq!(layout.hit(25.0, 10.0), Some(BannerHit::Body));
+    }
+
+    #[test]
+    fn the_local_programs_banner_places_its_close_target_after_the_text() {
+        let banner = Banner::local_programs(Lang::EnUs, None);
+        let layout = BannerLayout::new(&banner, CELL, 2000.0);
+        assert_eq!(layout.texts.len(), 2);
+        assert_eq!(layout.texts[1].text, CLOSE_SYMBOL);
+        assert_eq!(layout.actions.len(), 1);
+        let close = layout.actions[0];
+        assert!(close.x > layout.texts[0].x);
+        assert_eq!(
+            layout.hit(close.x + close.width / 2.0, close.y + 1.0),
+            Some(BannerHit::Action(0))
+        );
+        assert_eq!(layout.hit(25.0, 10.0), Some(BannerHit::Body));
+    }
+
+    #[test]
+    fn layout_spans_the_window_top() {
+        let banner = Banner {
+            text: UiText::user("hello"),
+            actions: Vec::new(),
+        };
+        let layout = BannerLayout::new(&banner, CELL, 800.0);
+        assert_eq!(
+            layout.rect,
+            PixelRect {
+                x: 0.0,
+                y: 0.0,
+                width: 800.0,
+                height: 30.0,
+            }
+        );
+        assert_eq!(
+            layout.texts,
+            vec![PlacedText {
+                x: 20.0,
+                y: 5.0,
+                text: "hello".into(),
+            }]
+        );
+        assert!(layout.actions.is_empty());
+    }
+
+    #[test]
+    fn actions_follow_the_text() {
+        let banner = Banner {
+            text: UiText::user("abc"),
+            actions: vec![UiText::user("open"), UiText::user("x")],
+        };
+        let layout = BannerLayout::new(&banner, CELL, 800.0);
+        // Text from 20 to 50, then a 20 px gap before each action.
+        let xs: Vec<f32> = layout.texts.iter().map(|t| t.x).collect();
+        assert_eq!(xs, vec![20.0, 70.0, 130.0]);
+        assert_eq!(layout.actions[0].x, 60.0);
+        assert_eq!(layout.actions[0].width, 60.0);
+        assert_eq!(layout.actions[1].x, 120.0);
+        assert_eq!(layout.actions[1].width, 30.0);
+    }
+
+    #[test]
+    fn hit_testing() {
+        let banner = Banner {
+            text: UiText::user("abc"),
+            actions: vec![UiText::user("open"), UiText::user("x")],
+        };
+        let layout = BannerLayout::new(&banner, CELL, 800.0);
+        assert_eq!(layout.hit(30.0, 10.0), Some(BannerHit::Body));
+        assert_eq!(layout.hit(75.0, 10.0), Some(BannerHit::Action(0)));
+        assert_eq!(layout.hit(135.0, 29.0), Some(BannerHit::Action(1)));
+        assert_eq!(layout.hit(500.0, 0.0), Some(BannerHit::Body));
+        assert_eq!(layout.hit(30.0, 30.0), None);
+    }
+
+    #[test]
+    fn layout_height_does_not_depend_on_the_text() {
+        let short = Banner {
+            text: UiText::user("a"),
+            actions: Vec::new(),
+        };
+        let long = Banner::update(&release("v0.2.0"), Lang::EnUs);
+        let height = BannerLayout::height(CELL);
+        assert_eq!(height, 30.0);
+        assert_eq!(BannerLayout::new(&short, CELL, 800.0).rect.height, height);
+        assert_eq!(BannerLayout::new(&long, CELL, 800.0).rect.height, height);
+    }
+
+    fn window() -> Rect {
+        Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 800.0,
+            height: 600.0,
+        }
+    }
+
+    #[test]
+    fn no_banner_keeps_the_window() {
+        assert_eq!(below_banner(window(), 0.0), window());
+    }
+
+    #[test]
+    fn the_banner_strip_is_removed_from_the_top() {
+        assert_eq!(
+            below_banner(window(), 30.0),
+            Rect {
+                x: 0.0,
+                y: 30.0,
+                width: 800.0,
+                height: 570.0,
+            }
+        );
+    }
+
+    #[test]
+    fn a_banner_taller_than_the_window_leaves_an_empty_area() {
+        let area = below_banner(window(), 900.0);
+        assert_eq!(area.y, 600.0);
+        assert_eq!(area.height, 0.0);
+    }
+}

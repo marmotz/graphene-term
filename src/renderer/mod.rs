@@ -1,8 +1,14 @@
 //! GPU renderer: owns the wgpu surface and draws [`Frame`]s.
 
 mod atlas;
+pub mod banner;
 mod cells;
+pub mod chrome;
+pub mod cursor_blink;
+pub mod frame;
+pub mod frame_cache;
 mod glyphs;
+pub mod graphics;
 mod images;
 mod offscreen;
 mod pipeline;
@@ -20,9 +26,9 @@ use std::time::{Duration, Instant};
 use anyhow::Context;
 use winit::window::Window;
 
-use crate::frame::Frame;
-use crate::layout::{CellSize, GridLayout, Rect};
 use crate::perf;
+use crate::renderer::frame::Frame;
+use crate::terminal::layout::{CellSize, GridLayout, Rect};
 use cells::{CellRenderer, GlyphGroup};
 pub use glyphs::{FontOptions, GlyphKey, Glyphs, GridSize, UiFont};
 use images::ImageRenderer;
@@ -1237,8 +1243,8 @@ mod tests {
             [0.8, 0.4, 0.2, 1.0]
         );
     }
-    use crate::frame::{BlockColors, FrameCell};
-    use crate::layout::Rect;
+    use crate::renderer::frame::{BlockColors, FrameCell};
+    use crate::terminal::layout::Rect;
 
     const SIZE: u32 = 64;
     const BLACK: Rgb = Rgb { r: 0, g: 0, b: 0 };
@@ -1363,7 +1369,7 @@ mod tests {
             banner: None,
             lang: crate::i18n::Lang::EnUs,
             images: Vec::new(),
-            progress_colors: crate::progress::ProgressColors {
+            progress_colors: crate::terminal::progress::ProgressColors {
                 normal: WHITE,
                 error: WHITE,
                 paused: WHITE,
@@ -1411,7 +1417,7 @@ mod tests {
             banner: None,
             lang: crate::i18n::Lang::EnUs,
             images: Vec::new(),
-            progress_colors: crate::progress::ProgressColors {
+            progress_colors: crate::terminal::progress::ProgressColors {
                 normal: WHITE,
                 error: WHITE,
                 paused: WHITE,
@@ -1463,7 +1469,7 @@ mod tests {
             banner: None,
             lang: crate::i18n::Lang::EnUs,
             images: Vec::new(),
-            progress_colors: crate::progress::ProgressColors {
+            progress_colors: crate::terminal::progress::ProgressColors {
                 normal: WHITE,
                 error: WHITE,
                 paused: WHITE,
@@ -1501,7 +1507,7 @@ mod tests {
         let frame = Frame {
             rows: vec![vec![cell(' ')]],
             decorations: Vec::new(),
-            cards: vec![crate::frame::Card {
+            cards: vec![crate::renderer::frame::Card {
                 rows: 0..1,
                 clipped_top: false,
                 status: None,
@@ -1526,7 +1532,7 @@ mod tests {
             banner: None,
             lang: crate::i18n::Lang::EnUs,
             images: Vec::new(),
-            progress_colors: crate::progress::ProgressColors {
+            progress_colors: crate::terminal::progress::ProgressColors {
                 normal: WHITE,
                 error: WHITE,
                 paused: WHITE,
@@ -1596,7 +1602,7 @@ mod tests {
             banner: None,
             lang: crate::i18n::Lang::EnUs,
             images: Vec::new(),
-            progress_colors: crate::progress::ProgressColors {
+            progress_colors: crate::terminal::progress::ProgressColors {
                 normal: WHITE,
                 error: WHITE,
                 paused: WHITE,
@@ -1608,8 +1614,8 @@ mod tests {
 
     #[test]
     fn image_pixels_reach_the_target_centered_in_their_box() {
-        use crate::frame::FrameImage;
-        use crate::graphics::{ImageCell, Pixels, SourceRect};
+        use crate::renderer::frame::FrameImage;
+        use crate::renderer::graphics::{ImageCell, Pixels, SourceRect};
 
         let Some(mut renderer) =
             Headless::new(SIZE, SIZE, Glyphs::new(&FontOptions::default(), 14.0))

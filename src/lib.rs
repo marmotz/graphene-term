@@ -2,63 +2,25 @@
 //! internals. The `graphene` binary only calls [`run`].
 
 mod app;
-mod appearance;
-mod atomic_file;
-mod banner;
-mod block_actions;
 #[cfg(test)]
 mod build_version;
-mod chrome;
-mod clipboard;
 mod config;
-mod config_edit;
-mod cursor_blink;
 mod easter_eggs;
-mod fold_animation;
-mod frame;
-mod frame_cache;
-mod graphics;
-mod hotkey;
 mod i18n;
-mod ime;
 mod input;
-mod input_editor;
-mod keybindings;
-mod keyboard_protocol;
-mod layout;
-mod links;
-mod mouse;
 mod mux;
-mod notifications;
-mod opener;
-mod palette;
-mod pane;
-mod pane_search;
 mod perf;
-mod process;
-mod progress;
-mod pty;
+mod platform;
 mod quick_terminal;
 mod renderer;
 mod search;
-mod selection;
-mod session;
 mod settings;
-mod shell_integration;
-mod signals;
-mod taskbar;
+mod state;
 mod terminal;
 mod theme;
-mod theme_edit;
 mod timeline;
-mod timeline_selection;
 mod update;
-mod view;
-mod watcher;
-mod window_state;
 mod workspace;
-#[cfg(target_os = "linux")]
-mod x11_window;
 
 pub use app::{GridSize, Program};
 
@@ -148,7 +110,7 @@ pub mod mux_client {
 
 /// Lists and optionally removes unknown entries from the user's configuration file.
 pub fn prune_config(yes: bool) -> anyhow::Result<()> {
-    config_edit::prune_config(yes)
+    config::edit::prune_config(yes)
 }
 
 /// Starts the startup clock used by the `graphene::perf` logs. Call it first in `main`.
@@ -159,18 +121,18 @@ pub fn start_perf_clock() {
 /// Internals exercised by `benches/render.rs`. Not a stable API.
 #[doc(hidden)]
 pub mod bench {
-    pub use crate::frame::Frame;
-    pub use crate::frame_cache::FrameCache;
-    pub use crate::graphics::ImageStore;
-    pub use crate::layout::{CellSize, GridLayout, Rect};
-    pub use crate::palette::Palette;
-    pub use crate::pty::{Keyboard, OutputReader, process};
+    pub use crate::renderer::frame::Frame;
+    pub use crate::renderer::frame_cache::FrameCache;
+    pub use crate::renderer::graphics::ImageStore;
     pub use crate::renderer::scene;
     pub use crate::renderer::{FontOptions, GlyphKey, Glyphs, GridSize, Headless, pack_argb32};
     pub use crate::search::{Query, Searcher};
-    pub use crate::signals::Scanner;
+    pub use crate::terminal::layout::{CellSize, GridLayout, Rect};
+    pub use crate::terminal::pty::{Keyboard, OutputReader, process};
+    pub use crate::theme::palette::Palette;
     pub use crate::timeline::Timeline;
-    pub use crate::view::{rows as view_rows, scroll_block};
+    pub use crate::timeline::signals::Scanner;
+    pub use crate::timeline::view::{rows as view_rows, scroll_block};
 }
 
 #[cfg(test)]

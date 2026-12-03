@@ -1,9 +1,9 @@
 //! ASCII drawing of graphene (pure, no GPU access): its text, and the box centered in
 //! the window it is shown in, opened from the `graphene` secret of the command palette.
 
-use crate::chrome::dialog::{MARGIN, PADDING};
-use crate::chrome::tab_bar::UiMetrics;
-use crate::layout::Rect;
+use crate::renderer::chrome::dialog::{MARGIN, PADDING};
+use crate::renderer::chrome::tab_bar::UiMetrics;
+use crate::terminal::layout::Rect;
 
 /// A honeycomb lattice and its name, in pure ASCII, every line of the same length.
 pub const GRAPHENE_ART: &[&str] = &[

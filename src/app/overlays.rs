@@ -227,16 +227,16 @@ impl Session {
             let block = timeline.block(id)?;
             Some(BlockState {
                 id,
-                command_copyable: crate::block_actions::text(
+                command_copyable: crate::timeline::block_actions::text(
                     &timeline,
                     id,
-                    crate::block_actions::Part::Command,
+                    crate::timeline::block_actions::Part::Command,
                 )
                 .is_some(),
-                output_copyable: crate::block_actions::text(
+                output_copyable: crate::timeline::block_actions::text(
                     &timeline,
                     id,
-                    crate::block_actions::Part::Output,
+                    crate::timeline::block_actions::Part::Output,
                 )
                 .is_some(),
                 folded: block.folded,
@@ -356,9 +356,9 @@ impl Session {
             return false;
         };
         let key = self.theme.active_key(self.appearance);
-        match config_edit::write(
+        match config::edit::write(
             &file,
-            config_edit::default_file_text,
+            config::edit::default_file_text,
             |edit: &mut ConfigEdit| edit.set(key, name),
         ) {
             Ok(()) => true,
@@ -546,9 +546,9 @@ pub(super) fn write_on_close(file: &std::path::Path, choice: OnClose) -> Result<
         .find(|(_, value)| *value == choice)
         .map(|(name, _)| *name)
         .expect("every choice has a name");
-    config_edit::write(
+    config::edit::write(
         file,
-        config_edit::default_file_text,
+        config::edit::default_file_text,
         |edit: &mut ConfigEdit| edit.set(&["window", "on_close"], name),
     )
 }

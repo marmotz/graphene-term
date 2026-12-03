@@ -7,7 +7,6 @@ use std::path::PathBuf;
 use alacritty_terminal::vte::ansi::Rgb;
 use cosmic_text::fontdb;
 
-use crate::appearance::Appearance;
 use crate::config::{
     self, Config, ConfigError, ConfigErrorKind, CursorShape, Language, MAX_FONT_SIZE,
     MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES, MIN_FONT_SIZE,
@@ -18,8 +17,9 @@ use crate::i18n::{
     self, ChoiceMsg, Lang, Msg, SettingsField as Field, SettingsSection as Section, UiText,
 };
 use crate::input::Action;
-use crate::keybindings::{self, Keybindings, NONE_ACTION, Shortcut};
-use crate::palette::Palette;
+use crate::input::keybindings::{self, Keybindings, NONE_ACTION, Shortcut};
+use crate::theme::appearance::Appearance;
+use crate::theme::palette::Palette;
 use crate::theme::{self, ColorKey, NameError};
 
 /// Errors of the last load of the configuration file and of its theme.
@@ -2157,7 +2157,7 @@ per_second = 0.2
 
     /// The file `text` once `changes` are applied, and its model.
     fn apply(text: &str, changes: &[Change]) -> (String, SettingsModel) {
-        let mut edit = crate::config_edit::ConfigEdit::parse(text, &file()).unwrap();
+        let mut edit = crate::config::edit::ConfigEdit::parse(text, &file()).unwrap();
         for change in changes {
             match change {
                 Change::Set(path, value) => {
@@ -2510,7 +2510,7 @@ per_second = 0.2
         assert_eq!(preview, expected);
 
         // Once written, the reload loads the same colors.
-        crate::theme_edit::set_color(&dir, "mine", ColorKey::Cursor, Some(GREEN)).unwrap();
+        crate::theme::edit::set_color(&dir, "mine", ColorKey::Cursor, Some(GREEN)).unwrap();
         assert_eq!(m.active_palette(), preview);
         std::fs::remove_dir_all(dir).unwrap();
     }

@@ -26,7 +26,7 @@ use zbus::{OwnedObjectPath, OwnedVariant, Type, Variant};
 
 use super::{ActionSender, Effect, MenuEntry, Presenter, action_of, lang, menu, summary};
 use crate::i18n::Lang;
-use crate::notifications::linux::{
+use crate::platform::notifications::linux::{
     APP_ICON, APP_NAME, DEFAULT_ACTION, DESKTOP_ENTRY, NotifyArgs, SERVER, SERVER_PATH,
 };
 

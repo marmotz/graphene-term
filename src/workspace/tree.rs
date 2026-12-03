@@ -5,8 +5,8 @@
 //! when laid out, so the stored ratio survives window resizes without drifting.
 
 use crate::i18n::Direction;
-use crate::layout::{CellSize, Rect};
 use crate::terminal::PaneId;
+use crate::terminal::layout::{CellSize, Rect};
 
 /// Fewest grid columns a pane may be split down to.
 pub const MIN_PANE_COLUMNS: usize = 10;

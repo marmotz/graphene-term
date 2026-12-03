@@ -75,12 +75,12 @@ _terminé — voir [technical.md](bugs/duplicated-private-dir-logic/technical.md
 
 ### Flat module layout of the crate root  ·  [overview](bugs/flat-module-layout/overview.md)
 
-_tâches créées — voir [technical.md](bugs/flat-module-layout/technical.md)_ — 0/2 tasks done
+_terminé — voir [technical.md](bugs/flat-module-layout/technical.md)_ — 2/2 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
-| [ ]  | [#292](https://github.com/marmotz/graphene-term/issues/292) | refactor: group the crate root modules into families | #302 |
-| [ ]  | [#294](https://github.com/marmotz/graphene-term/issues/294) | docs(dev): document the module families | #292 |
+| [x]  | [#292](https://github.com/marmotz/graphene-term/issues/292) | refactor: group the crate root modules into families | #302 |
+| [x]  | [#294](https://github.com/marmotz/graphene-term/issues/294) | docs(dev): document the module families | #292 |
 
 ### Quadratic cost of the mux frame decoder on many buffered frames  ·  [overview](bugs/mux-frame-decoder-quadratic-drain/overview.md)
 

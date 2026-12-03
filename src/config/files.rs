@@ -95,7 +95,7 @@ pub(super) fn migrate_keybindings_section(dir: &Path) -> (Option<String>, Vec<Co
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
         Err(_) => return (None, Vec::new()),
     };
-    let Some(migration) = crate::config_edit::migrate_keybindings(
+    let Some(migration) = crate::config::edit::migrate_keybindings(
         &config_text,
         keybindings_text.as_deref(),
         &keybindings_file,
@@ -104,19 +104,20 @@ pub(super) fn migrate_keybindings_section(dir: &Path) -> (Option<String>, Vec<Co
     };
 
     if let Some(text) = &migration.keybindings
-        && let Err(error) = crate::atomic_file::write_atomic(&keybindings_file, text)
+        && let Err(error) = crate::platform::atomic_file::write_atomic(&keybindings_file, text)
     {
         log::warn!("cannot write {}: {error}", keybindings_file.display());
         return (
             migration.keybindings,
-            vec![crate::config_edit::write_error(&keybindings_file, &error)],
+            vec![crate::config::edit::write_error(&keybindings_file, &error)],
         );
     }
-    if let Err(error) = crate::atomic_file::write_atomic(&config_file, &migration.config) {
+    if let Err(error) = crate::platform::atomic_file::write_atomic(&config_file, &migration.config)
+    {
         log::warn!("cannot write {}: {error}", config_file.display());
         return (
             migration.keybindings,
-            vec![crate::config_edit::write_error(&config_file, &error)],
+            vec![crate::config::edit::write_error(&config_file, &error)],
         );
     }
 
@@ -138,14 +139,16 @@ pub(super) fn load_config_file(dir: &Path) -> (Config, Vec<ConfigError>) {
     let file = dir.join(CONFIG_FILE);
     match std::fs::read_to_string(&file) {
         Ok(text) => {
-            let text = match crate::config_edit::complete_defaults(&text) {
-                Ok(Some(updated)) => match crate::atomic_file::write_atomic(&file, &updated) {
-                    Ok(()) => updated,
-                    Err(error) => {
-                        log::warn!("cannot update {}: {error}", file.display());
-                        text
+            let text = match crate::config::edit::complete_defaults(&text) {
+                Ok(Some(updated)) => {
+                    match crate::platform::atomic_file::write_atomic(&file, &updated) {
+                        Ok(()) => updated,
+                        Err(error) => {
+                            log::warn!("cannot update {}: {error}", file.display());
+                            text
+                        }
                     }
-                },
+                }
                 Ok(None) | Err(_) => text,
             };
             Config::parse(&text, &Config::default(), &file)
@@ -155,8 +158,8 @@ pub(super) fn load_config_file(dir: &Path) -> (Config, Vec<ConfigError>) {
                 log::warn!("cannot create {}: {error}", dir.display());
                 return (Config::default(), Vec::new());
             }
-            let defaults = crate::config_edit::default_file_text();
-            if let Err(error) = crate::atomic_file::write_atomic(&file, &defaults) {
+            let defaults = crate::config::edit::default_file_text();
+            if let Err(error) = crate::platform::atomic_file::write_atomic(&file, &defaults) {
                 log::warn!("cannot write {}: {error}", file.display());
             }
             (Config::default(), Vec::new())
@@ -179,14 +182,16 @@ pub(super) fn load_keybindings_file(
     let file = dir.join(KEYBINDINGS_FILE);
     match merged.map_or_else(|| std::fs::read_to_string(&file), Ok) {
         Ok(text) => {
-            let text = match crate::config_edit::complete_keybindings_defaults(&text) {
-                Ok(Some(updated)) => match crate::atomic_file::write_atomic(&file, &updated) {
-                    Ok(()) => updated,
-                    Err(error) => {
-                        log::warn!("cannot update {}: {error}", file.display());
-                        text
+            let text = match crate::config::edit::complete_keybindings_defaults(&text) {
+                Ok(Some(updated)) => {
+                    match crate::platform::atomic_file::write_atomic(&file, &updated) {
+                        Ok(()) => updated,
+                        Err(error) => {
+                            log::warn!("cannot update {}: {error}", file.display());
+                            text
+                        }
                     }
-                },
+                }
                 Ok(None) | Err(_) => text,
             };
             let (keybindings, errors, _) =
@@ -198,8 +203,8 @@ pub(super) fn load_keybindings_file(
                 log::warn!("cannot create {}: {error}", dir.display());
                 return (BTreeMap::new(), Vec::new());
             }
-            let defaults = crate::config_edit::default_keybindings_text();
-            if let Err(error) = crate::atomic_file::write_atomic(&file, &defaults) {
+            let defaults = crate::config::edit::default_keybindings_text();
+            if let Err(error) = crate::platform::atomic_file::write_atomic(&file, &defaults) {
                 log::warn!("cannot write {}: {error}", file.display());
             }
             (BTreeMap::new(), Vec::new())

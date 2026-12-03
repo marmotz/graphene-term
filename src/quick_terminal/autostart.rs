@@ -10,7 +10,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::atomic_file::write_atomic;
+use crate::platform::atomic_file::write_atomic;
 
 /// Arguments of the autostarted process, exactly what a hidden `spawn_quick` launches.
 const ARGUMENTS: [&str; 2] = ["--quick", "--hidden"];
