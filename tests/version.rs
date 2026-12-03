@@ -1,3 +1,10 @@
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::print_stdout,
+    clippy::print_stderr
+)]
+
 use std::process::Command;
 
 #[test]
@@ -23,4 +30,34 @@ fn build_version_starts_with_crate_version() {
         assert_eq!(timestamp.len(), 14);
         assert!(timestamp.bytes().all(|b| b.is_ascii_digit()));
     }
+}
+
+#[test]
+fn help_flag_prints_the_options_on_the_standard_output() {
+    let output = Command::new(env!("CARGO_BIN_EXE_graphene"))
+        .arg("--help")
+        .output()
+        .expect("run graphene --help");
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(output.status.success());
+    assert!(
+        stdout.starts_with("Usage: graphene [options]"),
+        "{stdout:?}"
+    );
+    assert!(stdout.ends_with("Example: `graphene -E ls -la`.\n"));
+    assert!(output.stderr.is_empty());
+}
+
+#[test]
+fn an_unknown_argument_is_reported_on_the_standard_error() {
+    let output = Command::new(env!("CARGO_BIN_EXE_graphene"))
+        .arg("--unknown")
+        .output()
+        .expect("run graphene --unknown");
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty());
+    assert_eq!(
+        String::from_utf8(output.stderr).unwrap(),
+        "graphene: unknown argument '--unknown'; run 'graphene --help' for the options\n"
+    );
 }

@@ -16,8 +16,7 @@ pub fn write_atomic(path: &Path, contents: &str) -> io::Result<()> {
     let parent = path.parent().unwrap_or_else(|| Path::new("."));
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let metadata = fs::metadata(path).ok();
-    let mut temp_path = None;
-    let mut temp_file = None;
+    let mut temp = None;
 
     for _ in 0..100 {
         let suffix = NEXT_TEMP.fetch_add(1, Ordering::Relaxed);
@@ -28,8 +27,7 @@ pub fn write_atomic(path: &Path, contents: &str) -> io::Result<()> {
             .open(&candidate)
         {
             Ok(file) => {
-                temp_path = Some(candidate);
-                temp_file = Some(file);
+                temp = Some((candidate, file));
                 break;
             }
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
@@ -37,14 +35,13 @@ pub fn write_atomic(path: &Path, contents: &str) -> io::Result<()> {
         }
     }
 
-    let temp_path = temp_path.ok_or_else(|| {
+    let (temp_path, mut temp_file) = temp.ok_or_else(|| {
         io::Error::new(
             io::ErrorKind::AlreadyExists,
             "could not allocate a temporary configuration file",
         )
     })?;
     let result = (|| {
-        let mut temp_file = temp_file.expect("temporary path and file are set together");
         if let Some(metadata) = metadata {
             temp_file.set_permissions(metadata.permissions())?;
         }

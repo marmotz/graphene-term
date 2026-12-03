@@ -357,6 +357,10 @@ impl Keybindings {
         let mut actions = HashMap::new();
         let mut order = Vec::new();
         for &(keys, action) in DEFAULTS {
+            #[expect(
+                clippy::expect_used,
+                reason = "the default shortcuts are constants, all parsed by the tests"
+            )]
             let shortcut = Shortcut::parse(keys).expect("valid default shortcut");
             actions.insert(shortcut, action);
             order.push(shortcut);

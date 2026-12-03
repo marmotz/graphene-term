@@ -1,5 +1,11 @@
 //! Runs `scripts/build-arch-package.sh` against a local fake release (file:// URLs)
 //! with a stubbed `makepkg`, and checks the resolved tag and the rendered PKGBUILD.
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::print_stdout,
+    clippy::print_stderr
+)]
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;

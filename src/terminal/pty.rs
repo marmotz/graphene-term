@@ -490,7 +490,8 @@ where
             return;
         }
 
-        let mut events = Events::with_capacity(NonZeroUsize::new(1024).unwrap());
+        const EVENTS_CAPACITY: NonZeroUsize = NonZeroUsize::new(1024).unwrap();
+        let mut events = Events::with_capacity(EVENTS_CAPACITY);
         let mut peeked: Option<Msg> = None;
 
         'event_loop: loop {

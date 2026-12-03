@@ -1,4 +1,10 @@
 //! Exercises macOS release packaging with stubbed Apple tools and a fake binary.
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::print_stdout,
+    clippy::print_stderr
+)]
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;

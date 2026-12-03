@@ -132,7 +132,9 @@ impl Registry {
         let Some(id) = self.window_of(client) else {
             return;
         };
-        let window = self.windows.get_mut(&id).expect("window of the client");
+        let Some(window) = self.windows.get_mut(&id) else {
+            return;
+        };
         if window.panes.is_empty() {
             self.windows.remove(&id);
         } else {
@@ -158,7 +160,9 @@ impl Registry {
         let Some(id) = self.window_of_pane(pane) else {
             return;
         };
-        let window = self.windows.get_mut(&id).expect("window of the pane");
+        let Some(window) = self.windows.get_mut(&id) else {
+            return;
+        };
         window.panes.retain(|&other| other != pane);
         if window.panes.is_empty() && window.client.is_none() {
             self.windows.remove(&id);
@@ -171,10 +175,10 @@ impl Registry {
         let Some(id) = self.window_of(client) else {
             return false;
         };
-        self.windows
-            .get_mut(&id)
-            .expect("window of the client")
-            .layout = layout;
+        let Some(window) = self.windows.get_mut(&id) else {
+            return false;
+        };
+        window.layout = layout;
         true
     }
 

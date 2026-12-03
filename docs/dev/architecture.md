@@ -57,7 +57,7 @@ its family is its `mod.rs` (`terminal::Terminal` is in `src/terminal/mod.rs`).
 |-------------|-------------------------------------------------------------------------------|
 | `config`    | Configuration files: parsing, text-preserving edits, hot reload               |
 | `input`     | Keys, shortcuts, input method and mouse turned into actions or terminal bytes |
-| `platform`  | Operating system and desktop: files, clipboard, notifications, global hotkey  |
+| `platform`  | System and desktop: files, CLI output, clipboard, notifications, hotkey       |
 | `renderer`  | Everything drawn: frame capture, interface (`chrome`), images, GPU            |
 | `search`    | History search and text selection                                             |
 | `state`     | State kept between two launches: saved session, window size                   |
@@ -178,6 +178,7 @@ src/
   platform/
     mod.rs           declarations only
     atomic_file.rs   files replaced atomically: written next to their target, then renamed over it
+    cli_output.rs    output of the command-line options, the only module that prints
     opener.rs        opens a URI with xdg-open (open on macOS) from a detached thread
     x11_window.rs    X11 _NET_WM_STATE (maximized, quick terminal) written on the hidden window
                      before it is mapped, cursor position (QueryPointer), keyboard focus of the

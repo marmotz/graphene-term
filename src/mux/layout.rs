@@ -48,6 +48,10 @@ impl Layout {
         }
     }
 
+    #[expect(
+        clippy::expect_used,
+        reason = "a layout only holds types that serialize to JSON"
+    )]
     pub fn to_blob(&self) -> String {
         serde_json::to_string(self).expect("the layout serializes")
     }

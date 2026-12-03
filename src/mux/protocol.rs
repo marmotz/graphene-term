@@ -312,6 +312,10 @@ impl Frame {
     /// The frame on the wire: header then payload.
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut bytes = Vec::with_capacity(HEADER_LEN + self.payload.len());
+        #[expect(
+            clippy::expect_used,
+            reason = "payloads are far below 4 GiB, the peer refuses them above `MAX_PAYLOAD_LEN`"
+        )]
         let len = u32::try_from(self.payload.len()).expect("payload length fits in u32");
         bytes.extend_from_slice(&len.to_le_bytes());
         bytes.push(self.kind);
@@ -344,11 +348,11 @@ impl FrameDecoder {
     /// leaves the stream unusable: the connection should be closed.
     pub fn next_frame(&mut self) -> Result<Option<Frame>, ProtocolError> {
         let pending = &self.buf[self.start..];
-        if pending.len() < HEADER_LEN {
+        let Some(&header) = pending.first_chunk::<HEADER_LEN>() else {
             self.compact();
             return Ok(None);
-        }
-        let len = u32::from_le_bytes(pending[..4].try_into().expect("4 bytes")) as usize;
+        };
+        let (len, kind) = parse_header(header);
         if len > MAX_PAYLOAD_LEN {
             return Err(ProtocolError::TooLong(len));
         }
@@ -356,7 +360,6 @@ impl FrameDecoder {
             self.compact();
             return Ok(None);
         }
-        let kind = pending[4];
         let payload = pending[HEADER_LEN..HEADER_LEN + len].to_vec();
         self.start += HEADER_LEN + len;
         Ok(Some(Frame { kind, payload }))
@@ -379,6 +382,11 @@ impl FrameDecoder {
     }
 }
 
+/// Payload length and kind of a frame, from its header.
+fn parse_header([a, b, c, d, kind]: [u8; HEADER_LEN]) -> (usize, u8) {
+    (u32::from_le_bytes([a, b, c, d]) as usize, kind)
+}
+
 /// Reads one frame from a blocking stream. `Ok(None)` when the stream ends cleanly
 /// between two frames.
 pub fn read_frame(reader: &mut impl Read) -> Result<Option<Frame>, ProtocolError> {
@@ -393,16 +401,13 @@ pub fn read_frame(reader: &mut impl Read) -> Result<Option<Frame>, ProtocolError
             Err(error) => return Err(error.into()),
         }
     }
-    let len = u32::from_le_bytes(header[..4].try_into().expect("4 bytes")) as usize;
+    let (len, kind) = parse_header(header);
     if len > MAX_PAYLOAD_LEN {
         return Err(ProtocolError::TooLong(len));
     }
     let mut payload = vec![0u8; len];
     reader.read_exact(&mut payload)?;
-    Ok(Some(Frame {
-        kind: header[4],
-        payload,
-    }))
+    Ok(Some(Frame { kind, payload }))
 }
 
 /// Writes one frame to `writer` in a single call.
@@ -509,6 +514,10 @@ mod json {
 }
 
 fn json_frame(kind: u8, value: &impl Serialize) -> Frame {
+    #[expect(
+        clippy::expect_used,
+        reason = "the messages only hold types that serialize to JSON"
+    )]
     let payload = serde_json::to_vec(value).expect("protocol messages serialize");
     Frame { kind, payload }
 }
@@ -532,12 +541,12 @@ fn split_raw<const N: usize>(kind: u8, payload: &[u8]) -> Result<([u64; N], &[u8
     if payload.len() < N * 8 {
         return Err(ProtocolError::Truncated(kind));
     }
+    let (head, tail) = payload.split_at(N * 8);
     let mut fields = [0u64; N];
-    for (index, field) in fields.iter_mut().enumerate() {
-        let start = index * 8;
-        *field = u64::from_le_bytes(payload[start..start + 8].try_into().expect("8 bytes"));
+    for (field, bytes) in fields.iter_mut().zip(head.as_chunks::<8>().0) {
+        *field = u64::from_le_bytes(*bytes);
     }
-    Ok((fields, &payload[N * 8..]))
+    Ok((fields, tail))
 }
 
 impl ClientMessage {

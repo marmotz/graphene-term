@@ -1,23 +1,23 @@
 use std::path::PathBuf;
 
-use graphene::{GridSize, Program};
+use graphene::{GridSize, Program, cli_output};
 
 fn main() -> anyhow::Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let command = match command(&args) {
         Ok(command) => command,
         Err(error) => {
-            eprintln!("graphene: {error}");
+            cli_output::eprintln(format_args!("graphene: {error}"));
             std::process::exit(2);
         }
     };
     match command {
         Command::Help => {
-            print!("{HELP}");
+            cli_output::print(format_args!("{HELP}"));
             Ok(())
         }
         Command::Version => {
-            println!("graphene {}", graphene::VERSION);
+            cli_output::println(format_args!("graphene {}", graphene::VERSION));
             Ok(())
         }
         Command::PruneConfig { yes } => {
@@ -28,7 +28,7 @@ fn main() -> anyhow::Result<()> {
         Command::QuickToggle => match graphene::quick_toggle() {
             Ok(()) => Ok(()),
             Err(message) => {
-                eprintln!("graphene: {message}");
+                cli_output::eprintln(format_args!("graphene: {message}"));
                 std::process::exit(1);
             }
         },
@@ -40,7 +40,7 @@ fn main() -> anyhow::Result<()> {
                 0 => Ok(()),
                 code => {
                     if let Some(message) = graphene::quick_exit_message(code) {
-                        eprintln!("graphene: {message}");
+                        cli_output::eprintln(format_args!("graphene: {message}"));
                     }
                     std::process::exit(code)
                 }

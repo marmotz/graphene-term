@@ -354,6 +354,10 @@ pub fn user_file(config_dir: &Path, name: &str) -> Option<PathBuf> {
 pub fn default_palette() -> &'static Palette {
     static DEFAULT: OnceLock<Palette> = OnceLock::new();
     DEFAULT.get_or_init(|| {
+        #[expect(
+            clippy::expect_used,
+            reason = "the default theme is embedded in the binary"
+        )]
         let text = built_in(DEFAULT_THEME).expect("graphene-night is built in");
         let (palette, errors) = parse(text, &Palette::blank(), Path::new("graphene-night.toml"));
         debug_assert!(errors.is_empty(), "graphene-night has errors: {errors:?}");
@@ -506,6 +510,10 @@ pub fn parse(text: &str, base: &Palette, file: &Path) -> (Palette, Vec<ConfigErr
             _ => reader.unknown(key, name),
         }
     }
+    #[expect(
+        clippy::expect_used,
+        reason = "a slice of 16 colors converts to an array of 16"
+    )]
     let ansi: [Rgb; 16] = palette.indexed[..16].try_into().expect("16 ANSI colors");
     palette.indexed = build_indexed(ansi);
     // Keys are visited in alphabetical order: report errors in file order.

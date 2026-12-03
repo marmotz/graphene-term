@@ -16,6 +16,10 @@ fn main() {
     let channel = std::env::var("GRAPHENE_CHANNEL").ok();
     let channel = BuildChannel::parse(channel.as_deref()).unwrap_or_else(|e| panic!("{e}"));
 
+    #[expect(
+        clippy::expect_used,
+        reason = "a build script reports its errors by panicking"
+    )]
     let epoch = match std::env::var("SOURCE_DATE_EPOCH") {
         Ok(value) => value
             .trim()
@@ -27,6 +31,10 @@ fn main() {
             .as_secs(),
     };
 
+    #[expect(
+        clippy::expect_used,
+        reason = "a build script reports its errors by panicking"
+    )]
     let pkg_version = std::env::var("CARGO_PKG_VERSION").expect("CARGO_PKG_VERSION");
     let version = build_version(&pkg_version, channel, epoch);
     println!("cargo:rustc-env=GRAPHENE_VERSION={version}");

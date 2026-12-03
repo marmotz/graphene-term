@@ -62,8 +62,9 @@ fn numbers(bytes: &[u8]) -> Vec<u32> {
     for &b in bytes {
         match b {
             b'0'..=b'9' => {
-                let last = out.last_mut().expect("never empty");
-                *last = last.saturating_mul(10).saturating_add(u32::from(b - b'0'));
+                if let Some(last) = out.last_mut() {
+                    *last = last.saturating_mul(10).saturating_add(u32::from(b - b'0'));
+                }
             }
             b';' => out.push(0),
             _ => {}
@@ -128,8 +129,9 @@ impl Decoder {
         for &b in data {
             match b {
                 b'0'..=b'9' if self.command != Command::None => {
-                    let last = self.args.last_mut().expect("a command has an argument");
-                    *last = last.saturating_mul(10).saturating_add(u32::from(b - b'0'));
+                    if let Some(last) = self.args.last_mut() {
+                        *last = last.saturating_mul(10).saturating_add(u32::from(b - b'0'));
+                    }
                 }
                 b';' if self.command != Command::None => self.args.push(0),
                 b'?'..=b'~' => {

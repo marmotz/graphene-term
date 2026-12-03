@@ -23,6 +23,12 @@
 //!   fresh session through the whole read path (`OutputReader`), as a window taking a
 //!   detached pane back does: commands with their blocks (`blocks_64mib`), or a pane
 //!   without shell integration (`plain_64mib`).
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::print_stdout,
+    clippy::print_stderr
+)]
 
 use std::hint::black_box;
 use std::time::{Duration, Instant};

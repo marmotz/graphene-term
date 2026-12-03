@@ -1,6 +1,12 @@
 //! Checks that the workflows reference every action by commit SHA: a tag can be moved to
 //! another commit, which would then run with the permissions of the workflow.
 //! Also checks that Dependabot keeps these SHAs up to date.
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::print_stdout,
+    clippy::print_stderr
+)]
 
 use std::fs;
 

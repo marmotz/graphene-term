@@ -38,6 +38,9 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
+- The lints are declared in `Cargo.toml`: no `unwrap`, `expect` or `println!` outside of the
+  tests, and a `// SAFETY:` comment above each `unsafe` block. See
+  [Lint policy](docs/dev/decisions.md#lint-policy-in-cargotoml).
 - Add or update tests with every change: unit tests next to the code in a
   `#[cfg(test)] mod tests`, integration tests in `tests/`. See
   [Tests](docs/dev/development.md#tests).
