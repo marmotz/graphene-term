@@ -36,6 +36,25 @@ pub fn content(
     text.map(Content::Text)
 }
 
+/// The text read from the clipboard. An empty clipboard, or one without text, is not a
+/// failure; any other error is logged at `level`.
+pub fn text_or_log(result: Result<String, arboard::Error>, level: log::Level) -> Option<String> {
+    match result {
+        Ok(text) => Some(text),
+        Err(error) => {
+            if is_read_failure(&error) {
+                log::log!(level, "clipboard read failed: {error}");
+            }
+            None
+        }
+    }
+}
+
+/// Whether `error` is a failure to read the clipboard, not just the absence of text.
+fn is_read_failure(error: &arboard::Error) -> bool {
+    !matches!(error, arboard::Error::ContentNotAvailable)
+}
+
 /// PNG of the part `source` (the whole image when `None`) of `pixels`. `None` when the
 /// part is empty or the encoder fails.
 pub fn encode_png(pixels: &Pixels, source: Option<SourceRect>) -> Option<Vec<u8>> {
@@ -175,6 +194,32 @@ mod tests {
     fn nothing_to_copy_is_none() {
         assert_eq!(content(Some(String::new()), &[], |_, _| None), None);
         assert_eq!(content(None, &[(7, 3), (9, 1)], |_, _| None), None);
+    }
+
+    #[test]
+    fn the_text_read_is_returned() {
+        let text = text_or_log(Ok("hello".into()), log::Level::Warn);
+        assert_eq!(text.as_deref(), Some("hello"));
+    }
+
+    #[test]
+    fn a_read_error_gives_no_text() {
+        for error in [
+            arboard::Error::ContentNotAvailable,
+            arboard::Error::ClipboardOccupied,
+        ] {
+            assert_eq!(text_or_log(Err(error), log::Level::Warn), None);
+        }
+    }
+
+    #[test]
+    fn only_a_missing_text_is_not_a_read_failure() {
+        assert!(!is_read_failure(&arboard::Error::ContentNotAvailable));
+        assert!(is_read_failure(&arboard::Error::ClipboardOccupied));
+        assert!(is_read_failure(&arboard::Error::ClipboardNotSupported));
+        assert!(is_read_failure(&arboard::Error::Unknown {
+            description: "lost connection".into()
+        }));
     }
 
     #[test]

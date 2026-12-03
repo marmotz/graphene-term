@@ -5,7 +5,11 @@ use super::*;
 impl Session {
     pub(super) fn paste(&mut self) {
         self.reset_blink();
-        let Some(text) = self.clipboard.as_mut().and_then(|c| c.get_text().ok()) else {
+        let Some(text) = self
+            .clipboard
+            .as_mut()
+            .and_then(|c| clipboard::text_or_log(c.get_text(), log::Level::Warn))
+        else {
             return;
         };
         self.paste_text(&text);

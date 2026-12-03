@@ -73,16 +73,13 @@ impl Session {
                 self.window.request_redraw();
             }
             TermEvent::PtyWrite(text) => pane.terminal.write(text.into_bytes()),
-            TermEvent::ClipboardStore(_, text) => {
-                if let Some(clipboard) = self.clipboard.as_mut() {
-                    let _ = clipboard.set_text(text);
-                }
-            }
+            TermEvent::ClipboardStore(_, text) => self.set_clipboard(Some(text)),
             TermEvent::ClipboardLoad(_, format) => {
                 let text = self
                     .clipboard
                     .as_mut()
-                    .and_then(|c| c.get_text().ok())
+                    .and_then(|c| clipboard::text_or_log(c.get_text(), log::Level::Warn))
+                    // The program waits for an answer, even an empty one.
                     .unwrap_or_default();
                 pane.terminal.write(format(&text).into_bytes());
             }

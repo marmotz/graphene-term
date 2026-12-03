@@ -71,7 +71,7 @@ impl Session {
             paste: self
                 .clipboard
                 .as_mut()
-                .and_then(|clipboard| clipboard.get_text().ok())
+                .and_then(|c| clipboard::text_or_log(c.get_text(), log::Level::Debug))
                 .is_some_and(|text| !text.is_empty()),
             font_size: self.workspace.active_pane().map_or(self.font_size, |pane| {
                 pane::pane_font_size(self.font_size, pane.font_offset)
