@@ -146,6 +146,10 @@ install -Dm755 target/release/graphene ~/.local/bin/graphene
 
 On Linux, the menu entry and icon are in `packaging/` (`graphene.desktop`,
 `graphene.svg`); install them as shown for the [Linux archive](#linux-archive-targz).
+
+A version built this way runs beside an installed release: each has its own background
+process, and takes back only its own windows.
+
 To work on Graphene itself, see the [development guide](../dev/development.md).
 
 ## Requirements

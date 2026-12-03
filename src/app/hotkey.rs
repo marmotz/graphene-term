@@ -105,7 +105,8 @@ impl App {
 
     /// From an ordinary window, starts the quick terminal hidden when it is enabled, a
     /// hotkey is configured and none listens, so that the hotkey works before any
-    /// `--quick-toggle`. The single instance lock makes simultaneous starts harmless.
+    /// `--quick-toggle`. The single instance lock makes simultaneous starts harmless. A
+    /// dev build leaves the hotkey to the quick terminal of an installed release.
     pub(super) fn start_hidden_quick(&self) {
         if self.mode != WindowMode::Normal
             || !wants_hidden_quick(&self.config.quick_terminal, self.quick_supported)
@@ -115,7 +116,9 @@ impl App {
         let spawned = std::thread::Builder::new()
             .name("quick-terminal-start".into())
             .spawn(|| {
-                let started = config::runtime_dir().and_then(|dir| control::start_hidden(&dir));
+                let started = config::runtime_dir().and_then(|dir| {
+                    control::start_hidden(&dir, config::release_runtime_dir().as_deref())
+                });
                 if let Err(error) = started {
                     log::warn!("cannot start the quick terminal: {error}");
                 }

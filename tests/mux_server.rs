@@ -130,12 +130,16 @@ fn spawn_server(root: &Path) -> Child {
 
 /// `config::runtime_dir` for the environment of [`spawn_server`].
 fn runtime_dir(root: &Path) -> PathBuf {
+    let name = match env!("GRAPHENE_BUILD_CHANNEL") {
+        "stable" => "graphene",
+        _ => "graphene-dev",
+    };
     if cfg!(target_os = "macos") {
         // SAFETY: `getuid` has no precondition and cannot fail.
         let uid = unsafe { libc::getuid() };
-        root.join(format!("graphene-{uid}"))
+        root.join(format!("{name}-{uid}"))
     } else {
-        root.join("graphene")
+        root.join(name)
     }
 }
 

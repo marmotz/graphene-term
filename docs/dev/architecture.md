@@ -1286,7 +1286,9 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
 - **Runtime folder**: `config::runtime_dir` is the only computation of the folder that
   holds the sockets, the locks and the shell integration scripts:
   `$XDG_RUNTIME_DIR/graphene`, or `graphene-<uid>` in `$TMPDIR` (else `/tmp`) on macOS and
-  when that variable is not an absolute path. `create_private_dir` creates it with mode
+  when that variable is not an absolute path. A dev build (`update::Channel`) uses
+  `graphene-dev` instead of `graphene` (see
+  [decisions](decisions.md#runtime-folder-separate-for-dev-builds)). `create_private_dir` creates it with mode
   `0700` and brings an existing folder of the user back to that mode. It refuses a
   symbolic link, another kind of file and a folder of another user: the `io::Error` then
   carries a `NotPrivateDir` (folder and reason), the shell starts without integration and

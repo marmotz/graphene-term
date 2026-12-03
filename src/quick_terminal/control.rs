@@ -188,17 +188,28 @@ pub fn toggle(dir: &Path) -> Result<(), ToggleError> {
 }
 
 /// Starts the quick terminal of the runtime folder `dir` hidden, for its global hotkey,
-/// unless one already listens. Returns whether it started one; the call waits for that
+/// unless one already listens there or in `release_dir`, the runtime folder of an
+/// installed release, which holds the same hotkey. Returns whether it started one; the call waits for that
 /// process to end, so it runs in a thread of its own.
-pub fn start_hidden(dir: &Path) -> io::Result<bool> {
-    start_hidden_with(&socket_path(dir), || spawn_quick(true))
+pub fn start_hidden(dir: &Path, release_dir: Option<&Path>) -> io::Result<bool> {
+    let sockets: Vec<PathBuf> = std::iter::once(dir)
+        .chain(release_dir)
+        .map(socket_path)
+        .collect();
+    start_hidden_with(&sockets, || spawn_quick(true))
 }
 
-/// Starts `spawn` unless a process listens on `socket`, and waits for it to end: a
+/// Starts `spawn` unless a process listens on one of `sockets`, and waits for it to end: a
 /// second process exits at once, the resident one at the end of the session.
-fn start_hidden_with(socket: &Path, spawn: impl FnOnce() -> io::Result<Child>) -> io::Result<bool> {
+fn start_hidden_with(
+    sockets: &[PathBuf],
+    spawn: impl FnOnce() -> io::Result<Child>,
+) -> io::Result<bool> {
     // A connection without a command line is dropped by the socket thread.
-    if UnixStream::connect(socket).is_ok() {
+    if sockets
+        .iter()
+        .any(|socket| UnixStream::connect(socket).is_ok())
+    {
         return Ok(false);
     }
     let mut child = spawn()?;
@@ -439,10 +450,22 @@ mod tests {
         let dir = runtime("hidden-running");
         let received = server(&dir);
         let spawned = || -> io::Result<Child> { panic!("nothing to start") };
-        assert!(!start_hidden_with(&socket_path(&dir), spawned).unwrap());
+        assert!(!start_hidden_with(&[socket_path(&dir)], spawned).unwrap());
         // The probe sends no command: the window stays as it is.
         assert!(received.recv_timeout(Duration::from_millis(200)).is_err());
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn hidden_start_is_skipped_when_the_quick_terminal_of_a_release_listens() {
+        let dir = runtime("hidden-dev");
+        let release = runtime("hidden-release");
+        let _received = server(&release);
+        let spawned = || -> io::Result<Child> { panic!("nothing to start") };
+        let sockets = [socket_path(&dir), socket_path(&release)];
+        assert!(!start_hidden_with(&sockets, spawned).unwrap());
+        std::fs::remove_dir_all(&dir).unwrap();
+        std::fs::remove_dir_all(&release).unwrap();
     }
 
     #[test]
@@ -452,7 +475,7 @@ mod tests {
         // socket bound here could live on in a child another test forks meanwhile,
         // where the close-on-exec flag is set after the socket is created (macOS).
         leave_dead_socket(&dir);
-        assert!(start_hidden_with(&socket_path(&dir), || shell("exit 0")).unwrap());
+        assert!(start_hidden_with(&[socket_path(&dir)], || shell("exit 0")).unwrap());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

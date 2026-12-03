@@ -138,6 +138,19 @@ and place of a window taken back are known when it is created, and so that it kn
 before the session starts whether the saved session must be left alone. The first
 launch pays the server start there (about 7 ms) instead of alongside the GPU setup.
 
+### Runtime folder: separate for dev builds
+
+`0.5.0-dev.<timestamp>` is older than `0.5.0` in semver. In a shared folder, a dev build
+found the server of the installed release newer than itself and ran its programs in the
+window. With a higher version (`0.5.1-dev`), it would instead hand that server over to the
+dev binary, with the programs in use, and the installed release would be the one left
+without a server. Dev builds therefore have their own folder, so their own server, quick
+terminal and detached windows.
+
+Both read the same configuration, so the same global hotkey: a window of a dev build does
+not start its quick terminal hidden while the one of a release listens
+(`config::release_runtime_dir`). `--quick-toggle` still starts it.
+
 ### Runtime folder: checked and closed through its descriptor
 
 The runtime folder can be in `/tmp`, where another user may create its path first. It is

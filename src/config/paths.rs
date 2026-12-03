@@ -1,6 +1,7 @@
 //! Folders of the configuration and of the state files.
 
 use super::*;
+use crate::update::Channel;
 
 /// `$XDG_CONFIG_HOME/graphene`, else the platform's default application config directory.
 pub fn config_dir() -> Option<PathBuf> {
@@ -68,15 +69,27 @@ pub(super) fn default_state_base(home: OsString) -> PathBuf {
 }
 
 /// Folder of the sockets, locks and shell integration scripts shared by the `graphene`
-/// processes of the user, private to the user (see [`create_private_dir`]).
+/// processes of the user, private to the user (see [`create_private_dir`]). Dev builds
+/// have their own, so that they never share a server with an installed release.
 pub fn runtime_dir() -> std::io::Result<PathBuf> {
-    let dir = runtime_dir_from(
+    let dir = runtime_dir_of(Channel::current());
+    create_private_dir(&dir)?;
+    Ok(dir)
+}
+
+/// From a dev build, the runtime folder of an installed release, neither created nor
+/// checked. `None` from a release, whose folder is [`runtime_dir`].
+pub fn release_runtime_dir() -> Option<PathBuf> {
+    (Channel::current() == Channel::Dev).then(|| runtime_dir_of(Channel::Stable))
+}
+
+fn runtime_dir_of(channel: Channel) -> PathBuf {
+    runtime_dir_from(
         std::env::var_os("XDG_RUNTIME_DIR"),
         std::env::var_os("TMPDIR"),
         current_uid(),
-    );
-    create_private_dir(&dir)?;
-    Ok(dir)
+        channel,
+    )
 }
 
 /// Why [`runtime_dir`] refuses the folder, `None` when it accepts it or fails for another
@@ -91,24 +104,30 @@ fn current_uid() -> u32 {
 }
 
 /// `$XDG_RUNTIME_DIR/graphene` on Linux, else `graphene-<uid>` in the temporary
-/// directory (`$TMPDIR`, else `/tmp`), which is the case on macOS.
+/// directory (`$TMPDIR`, else `/tmp`), which is the case on macOS. `graphene` becomes
+/// `graphene-dev` for a dev build.
 pub(super) fn runtime_dir_from(
     xdg_runtime_dir: Option<OsString>,
     tmpdir: Option<OsString>,
     uid: u32,
+    channel: Channel,
 ) -> PathBuf {
+    let name = match channel {
+        Channel::Dev => "graphene-dev",
+        Channel::Stable => "graphene",
+    };
     // The XDG spec ignores an empty or relative `XDG_RUNTIME_DIR`.
     let xdg = xdg_runtime_dir
         .map(PathBuf::from)
         .filter(|path| path.is_absolute() && cfg!(not(target_os = "macos")));
     if let Some(xdg) = xdg {
-        return xdg.join("graphene");
+        return xdg.join(name);
     }
     let tmp = tmpdir
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())
         .unwrap_or_else(|| PathBuf::from("/tmp"));
-    tmp.join(format!("graphene-{uid}"))
+    tmp.join(format!("{name}-{uid}"))
 }
 
 /// A folder refused by [`create_private_dir`]. Carried by its `io::Error`, see
@@ -213,7 +232,12 @@ mod tests {
 
     #[test]
     fn runtime_dir_prefers_xdg_runtime_dir_on_linux() {
-        let dir = runtime_dir_from(Some("/run/user/1000".into()), Some("/tmp".into()), 1000);
+        let dir = runtime_dir_from(
+            Some("/run/user/1000".into()),
+            Some("/tmp".into()),
+            1000,
+            Channel::Stable,
+        );
         #[cfg(target_os = "macos")]
         assert_eq!(dir, PathBuf::from("/tmp/graphene-1000"));
         #[cfg(not(target_os = "macos"))]
@@ -223,16 +247,29 @@ mod tests {
     #[test]
     fn runtime_dir_falls_back_to_the_temporary_directory() {
         assert_eq!(
-            runtime_dir_from(None, Some("/var/folders/x".into()), 501),
+            runtime_dir_from(None, Some("/var/folders/x".into()), 501, Channel::Stable),
             PathBuf::from("/var/folders/x/graphene-501")
         );
         assert_eq!(
-            runtime_dir_from(Some("relative".into()), None, 501),
+            runtime_dir_from(Some("relative".into()), None, 501, Channel::Stable),
             PathBuf::from("/tmp/graphene-501")
         );
         assert_eq!(
-            runtime_dir_from(Some("".into()), Some("".into()), 7),
+            runtime_dir_from(Some("".into()), Some("".into()), 7, Channel::Stable),
             PathBuf::from("/tmp/graphene-7")
+        );
+    }
+
+    #[test]
+    fn a_dev_build_has_its_own_runtime_dir() {
+        let dir = runtime_dir_from(Some("/run/user/1000".into()), None, 1000, Channel::Dev);
+        #[cfg(target_os = "macos")]
+        assert_eq!(dir, PathBuf::from("/tmp/graphene-dev-1000"));
+        #[cfg(not(target_os = "macos"))]
+        assert_eq!(dir, PathBuf::from("/run/user/1000/graphene-dev"));
+        assert_eq!(
+            runtime_dir_from(None, None, 501, Channel::Dev),
+            PathBuf::from("/tmp/graphene-dev-501")
         );
     }
 
