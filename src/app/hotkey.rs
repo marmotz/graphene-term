@@ -1,10 +1,19 @@
 //! The global hotkey of the quick terminal process, the hidden start of that process
 //! by an ordinary window when a hotkey is configured, and its session autostart entry.
 
-use super::*;
-use crate::config::QuickTerminalConfig;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use crate::config::{self, ConfigError, QuickTerminalConfig};
+use crate::i18n::Lang;
 use crate::platform::hotkey::{Hotkey, HotkeyError};
 use crate::quick_terminal::{QuickCommand, autostart, control};
+use crate::renderer::banner::Banner;
+use crate::settings::LoadErrors;
+use crate::terminal::UserEvent;
+
+use super::application::App;
+use super::quick::WindowMode;
 
 /// Whether an ordinary window starts the quick terminal hidden for `quick`: the quick
 /// terminal is enabled, has a hotkey, and is `supported` by the session.
@@ -153,6 +162,8 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::Config;
+    use crate::i18n::ConfigMsg;
 
     /// A quick terminal configuration, `enabled` or not, with `hotkey` and `autostart`.
     fn quick(enabled: bool, hotkey: &str, autostart: bool) -> QuickTerminalConfig {

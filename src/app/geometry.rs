@@ -1,6 +1,25 @@
 //! Geometry of a session window: banner, tab bar, pane bars and what lies under the mouse.
 
-use super::*;
+use std::time::Instant;
+
+use alacritty_terminal::term::color::Colors;
+
+use crate::easter_eggs::special_days;
+use crate::platform::opener;
+use crate::renderer::UiFont;
+use crate::renderer::banner::{self, BannerHit, BannerLayout, Shown, UpdateEffect};
+use crate::renderer::chrome::pane_bar::{self, PaneBarHit, PaneBarLayout};
+use crate::renderer::chrome::search_bar::{SearchBarHit, SearchBarLayout};
+use crate::renderer::chrome::tab_bar::{self, TabBarLayout, UiMetrics};
+use crate::search;
+use crate::terminal::PaneId;
+use crate::terminal::layout::Rect;
+use crate::terminal::pane::{self, Pane};
+use crate::terminal::progress::ProgressColors;
+use crate::workspace::DIVIDER_THICKNESS;
+use crate::workspace::tree::{Geometry, Layout};
+
+use super::{DEFAULT_TITLE, Drag, Session};
 
 impl Session {
     /// Banner shown at the top of the window: the configuration errors first, then the

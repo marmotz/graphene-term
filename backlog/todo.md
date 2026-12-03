@@ -29,11 +29,11 @@ _terminé, voir [technical.md](features/changesets/technical.md)_ — 4/4 tasks 
 
 ### Glob imports hide the dependencies of the `app` submodules  ·  [overview](bugs/app-glob-imports/overview.md)
 
-_tâches créées — voir [technical.md](bugs/app-glob-imports/technical.md)_ — 0/4 tasks done
+_tâches créées — voir [technical.md](bugs/app-glob-imports/technical.md)_ — 1/4 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
-| [ ]  | [#295](https://github.com/marmotz/graphene-term/issues/295) | refactor(app): replace the glob imports of the app submodules with explicit imports | #292 |
+| [x]  | [#295](https://github.com/marmotz/graphene-term/issues/295) | refactor(app): replace the glob imports of the app submodules with explicit imports | #292 |
 | [ ]  | [#296](https://github.com/marmotz/graphene-term/issues/296) | refactor(config, kitty): replace the glob imports of config, config_edit and kitty with explicit imports | #292 |
 | [ ]  | [#297](https://github.com/marmotz/graphene-term/issues/297) | refactor(settings, mux): replace the remaining glob imports of settings and mux with explicit imports | #292 |
 | [ ]  | [#298](https://github.com/marmotz/graphene-term/issues/298) | chore(lints): enable clippy::wildcard_imports and document explicit imports | #295, #296, #297 |

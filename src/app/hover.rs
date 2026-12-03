@@ -1,6 +1,16 @@
 //! Pointer shape, hovered links and tooltips of a session.
 
-use super::*;
+use alacritty_terminal::term::TermMode;
+
+use crate::input::mouse;
+use crate::platform::opener;
+use crate::renderer::chrome::search_bar::SearchBarHit;
+use crate::renderer::chrome::tooltip::TooltipLayout;
+use crate::renderer::{UiFont, chrome};
+use crate::terminal::layout::Rect;
+use crate::terminal::links;
+
+use super::{Drag, HoveredLink, LinkPress, Session};
 
 impl Session {
     /// Hand over a fold chevron or an active link, arrow while the application captures

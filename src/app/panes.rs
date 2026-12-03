@@ -1,6 +1,21 @@
 //! Panes and tabs of a session: focus, split, creation and closing.
 
-use super::*;
+use std::path::PathBuf;
+use std::time::Instant;
+
+use winit::event_loop::ActiveEventLoop;
+
+use crate::input::mouse;
+use crate::renderer::chrome::dialog::{Answer, CloseRequest, Target};
+use crate::state::session::{Placement, SESSION_VERSION, WindowKind, WindowSnapshot};
+use crate::state::window_state::{self, WindowState};
+use crate::terminal::layout::GridLayout;
+use crate::terminal::pane::Pane;
+use crate::terminal::{EventProxy, PaneId, Terminal};
+use crate::workspace::tree::Axis;
+use crate::workspace::{self, Workspace};
+
+use super::{Drag, Overlay, Session};
 
 impl Session {
     /// Gives the keyboard focus to the pane `id`.
@@ -188,7 +203,7 @@ impl Session {
     }
 
     /// Closes the window, its programs left running on the server for the next window
-    /// to take back (see [`App::exiting`]).
+    /// to take back (see [`App::exiting`](winit::application::ApplicationHandler::exiting)).
     pub(super) fn close_keeping(&mut self, event_loop: &ActiveEventLoop) {
         self.keep_programs = true;
         self.end_window(event_loop);

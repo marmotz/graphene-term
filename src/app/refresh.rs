@@ -1,6 +1,25 @@
 //! Keeping a session up to date: configuration, font size, animations, cursor blink and title.
 
-use super::*;
+use std::time::Instant;
+
+use crate::config::{Config, MAX_FONT_SIZE, MIN_FONT_SIZE};
+use crate::easter_eggs::special_days;
+use crate::i18n::Lang;
+use crate::input::keybindings::Keybindings;
+use crate::renderer::banner::Banner;
+use crate::renderer::chrome::pane_bar;
+use crate::renderer::{self, UiFont, graphics};
+use crate::terminal::PaneId;
+use crate::terminal::layout::GridLayout;
+use crate::terminal::pane;
+use crate::terminal::progress::{self, Progress, ProgressState, ProgressView};
+use crate::theme::palette::Palette;
+use crate::workspace::ProgressSource;
+
+#[cfg(target_os = "macos")]
+use super::application::window_transparent;
+use super::application::{earliest, font_changed, font_options};
+use super::{DEFAULT_TITLE, Session};
 
 impl Session {
     /// Lays out every tab, hidden ones included, so each shell keeps a correct size;

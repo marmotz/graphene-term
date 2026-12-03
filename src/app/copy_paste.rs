@@ -1,6 +1,13 @@
 //! Copy and paste of a session: the clipboard and the primary selection.
 
-use super::*;
+#[cfg(target_os = "linux")]
+use arboard::{GetExtLinux, LinuxClipboardKind, SetExtLinux};
+
+use crate::platform::clipboard::{self, Content};
+use crate::terminal::pane::Pane;
+use crate::timeline::block_actions::Part;
+
+use super::Session;
 
 impl Session {
     pub(super) fn paste(&mut self) {

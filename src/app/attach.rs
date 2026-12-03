@@ -2,9 +2,21 @@
 //! panes replayed, the other detached windows reopened each in a process of its own;
 //! and the layout of a window kept up to date on the server for that.
 
-use super::*;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use crate::config;
 use crate::mux::layout::{Layout, PaneLayout};
 use crate::mux::protocol::{DetachedWindow, ServerPaneId, WindowId as ServerWindowId};
+use crate::perf;
+use crate::state::window_state::WindowState;
+use crate::terminal::layout::GridLayout;
+use crate::terminal::pane::Pane;
+use crate::terminal::{EventProxy, Host, PaneId, Terminal};
+use crate::workspace::Workspace;
+
+use super::Session;
+use super::application::{App, spawn_window};
 
 /// How often the layout of a window is checked for changes to send to the server.
 pub(super) const LAYOUT_SYNC_INTERVAL: Duration = Duration::from_secs(1);

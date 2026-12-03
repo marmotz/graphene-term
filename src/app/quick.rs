@@ -1,14 +1,24 @@
 //! The window of the quick terminal process: its placement on a screen edge, shown and
 //! hidden on the commands of its socket.
 
-use winit::dpi::{Position, Size};
-use winit::monitor::MonitorHandle;
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
-use super::*;
+use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize, Position, Size};
+use winit::event_loop::ActiveEventLoop;
+use winit::monitor::MonitorHandle;
+use winit::window::Window;
+
 use crate::config::QuickTerminalConfig;
 use crate::quick_terminal::{
     self, BLUR_DELAY, Monitor, PixelRect, Point, QuickCommand, SLIDE_FRAME, Slide,
 };
+use crate::terminal::PaneId;
+use crate::terminal::layout::GridLayout;
+use crate::workspace::Workspace;
+
+use super::Session;
+use super::application::{App, earliest};
 
 /// How long the quick terminal window is given the keyboard focus at each tick until it
 /// has it.
