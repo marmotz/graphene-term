@@ -1,6 +1,13 @@
 //! Completion of a configuration file: options missing from it are added, commented, with their documentation.
 
-use super::*;
+use toml_edit::DocumentMut;
+
+use super::prune::active_item;
+use super::{
+    comment_body, commented_keys, commented_options, keybinding_option_lines, option_lines,
+    table_header,
+};
+use crate::config::{DEFAULT_CONFIG, DEFAULT_KEYBINDINGS};
 
 #[derive(Debug, Clone)]
 pub(super) struct OptionLine {
@@ -668,6 +675,8 @@ pub(crate) fn default_keybindings_text() -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+
     use super::*;
 
     #[test]

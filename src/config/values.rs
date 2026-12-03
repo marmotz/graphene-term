@@ -1,6 +1,13 @@
 //! Values of the configuration options that are not plain numbers or strings.
 
-use super::*;
+use std::fmt;
+
+use alacritty_terminal::vte::ansi::CursorShape as TermCursorShape;
+use cosmic_text::{FeatureTag, FontFeatures};
+use serde::Deserialize;
+
+use crate::i18n::{Lang, ValueError};
+use crate::theme::appearance::Appearance;
 
 /// Value of the `language` setting: a BCP 47 tag, case ignored.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -334,13 +341,14 @@ pub struct QuickTerminalConfig {
     /// Native global shortcut, in the syntax of `keybindings.toml`; empty for none.
     pub hotkey: String,
     pub edge: QuickTerminalEdge,
-    /// Percentage of the screen, from [`MIN_QUICK_TERMINAL_SIZE`] to
-    /// [`MAX_QUICK_TERMINAL_SIZE`]: the height for `top`/`bottom`, the width for
-    /// `left`/`right`.
+    /// Percentage of the screen, from
+    /// [`MIN_QUICK_TERMINAL_SIZE`](super::MIN_QUICK_TERMINAL_SIZE) to
+    /// [`MAX_QUICK_TERMINAL_SIZE`](super::MAX_QUICK_TERMINAL_SIZE): the height for
+    /// `top`/`bottom`, the width for `left`/`right`.
     pub size: u32,
     pub screen: QuickTerminalScreen,
     /// Duration of the slide, in milliseconds; 0 for none, at most
-    /// [`MAX_QUICK_TERMINAL_ANIMATION_MS`].
+    /// [`MAX_QUICK_TERMINAL_ANIMATION_MS`](super::MAX_QUICK_TERMINAL_ANIMATION_MS).
     pub animation_ms: u32,
     /// Hides the quick terminal when it loses the focus.
     pub hide_on_focus_loss: bool,

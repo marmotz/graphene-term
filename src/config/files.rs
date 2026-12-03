@@ -1,6 +1,12 @@
 //! Loading and reloading of  and : creation, completion and migration of the files.
 
-use super::*;
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use super::error::{ConfigError, ConfigErrorKind, key_path};
+use super::paths::config_dir;
+use super::{CONFIG_FILE, Config, KEYBINDINGS_FILE};
+use crate::i18n::ConfigMsg;
 
 /// Loads `config.toml` and `keybindings.toml` from the config directory. A missing file
 /// is created from its default (a write failure is only logged) and yields the default.
@@ -221,8 +227,13 @@ pub(super) fn load_keybindings_file(
 
 #[cfg(test)]
 mod tests {
+    use std::path::PathBuf;
+
     use super::*;
+    use crate::config::DEFAULT_KEYBINDINGS;
     use crate::config::tests::previous_with_shortcut;
+    use crate::i18n::Lang;
+    use crate::input::keybindings;
 
     #[test]
     fn missing_file_is_created_from_the_default() {

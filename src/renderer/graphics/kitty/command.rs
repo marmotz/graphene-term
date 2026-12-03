@@ -1,6 +1,6 @@
 //! Parsing of the control keys of a graphics command, and the errors it replies.
 
-use super::*;
+use std::fmt;
 
 /// A failed command, replied as `CODE:message`.
 #[derive(Debug, Clone, PartialEq, Eq)]

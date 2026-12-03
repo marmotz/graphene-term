@@ -1,6 +1,19 @@
 //! Transmission media of the image data: direct, file, temporary file or shared memory.
 
-use super::*;
+use std::ffi::{CStr, CString};
+use std::fmt;
+use std::fs::File;
+use std::io::{self, Read, Seek, SeekFrom};
+use std::os::fd::{AsRawFd as _, FromRawFd as _, OwnedFd};
+use std::os::unix::ffi::OsStrExt as _;
+use std::os::unix::fs::OpenOptionsExt as _;
+use std::path::{Component, Path, PathBuf};
+
+use base64::Engine as _;
+use log::debug;
+
+use super::command::{Command, Error};
+use super::{BASE64, MAX_DATA};
 
 /// Directories a file medium (`t=f`) may not read from.
 pub(super) const FORBIDDEN_DIRS: [&str; 3] = ["/proc", "/sys", "/dev"];
@@ -329,6 +342,7 @@ pub(super) fn read_from(mut file: File, command: &Command) -> Result<Vec<u8>, Er
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::renderer::graphics::kitty::command::parse;
 
     #[test]
     fn direct_data_is_base64_with_or_without_padding() {
