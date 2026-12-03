@@ -103,7 +103,9 @@ fn serve(server: Server) -> io::Result<()> {
     tray::run_server(move || {
         let socket = socket_path(&server.dir);
         let result = server.run();
-        let _ = std::fs::remove_file(socket);
+        if let Err(error) = std::fs::remove_file(&socket) {
+            log::debug!("cannot remove {}: {error}", socket.display());
+        }
         result
     })
 }
@@ -232,7 +234,10 @@ fn exit_code(status: libc::c_int) -> Option<i32> {
 /// Opens Graphene, which takes the detached windows back, for "Reopen" in the menu of
 /// the icon. The process is reaped with the panes' ones.
 fn reopen() {
-    let program = tray::reopen_program(std::env::current_exe().ok());
+    let exe = std::env::current_exe()
+        .inspect_err(|error| log::debug!("cannot find the running binary: {error}"))
+        .ok();
+    let program = tray::reopen_program(exe);
     let dir = tray::reopen_dir(std::env::var_os("HOME").as_deref().map(Path::new));
     let spawned = Command::new(&program)
         .current_dir(dir)
@@ -867,7 +872,9 @@ impl Server {
             Err(error) => error,
         };
         for fd in inherited {
-            let _ = pty::set_inherited(fd, false);
+            if let Err(error) = pty::set_inherited(fd, false) {
+                log::debug!("cannot close descriptor {fd} on exec again: {error}");
+            }
         }
         error
     }

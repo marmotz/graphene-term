@@ -409,12 +409,15 @@ impl Terminal {
                     size,
                     folds: Vec::new(),
                 };
+                let current_dir = std::env::current_dir()
+                    .inspect_err(|error| log::debug!("cannot read the current folder: {error}"))
+                    .ok();
                 let pane = connection
                     .spawn(
                         launch.program,
                         launch.args,
                         remote_env(std::env::vars_os(), env, &user),
-                        remote_cwd(cwd, std::env::current_dir().ok()),
+                        remote_cwd(cwd, current_dir),
                         size,
                         output,
                     )

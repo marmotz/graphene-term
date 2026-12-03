@@ -983,11 +983,16 @@ impl Headless {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let adapter =
             pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))
+                .inspect_err(|error| log::debug!("no headless GPU adapter: {error}"))
                 .ok()?;
         let (device, queue) =
-            pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())).ok()?;
+            pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default()))
+                .inspect_err(|error| log::debug!("no headless GPU device: {error}"))
+                .ok()?;
         let format = wgpu::TextureFormat::Rgba8UnormSrgb;
-        let target = offscreen::OffscreenTarget::new(&device, format, width, height).ok()?;
+        let target = offscreen::OffscreenTarget::new(&device, format, width, height)
+            .inspect_err(|error| log::debug!("no headless target: {error:#}"))
+            .ok()?;
         let layers = Layers::new(&device, format, glyphs);
         Some(Self {
             device,

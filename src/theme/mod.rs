@@ -381,7 +381,17 @@ pub fn built_in(name: &str) -> Option<&'static str> {
 /// (and unlocked hidden) themes are returned.
 pub fn available(config_dir: Option<&Path>, unlocked: &[String]) -> Vec<String> {
     let mut themes: Vec<String> = config_dir
-        .and_then(|dir| std::fs::read_dir(dir.join(THEMES_DIR)).ok())
+        .and_then(|dir| {
+            let dir = dir.join(THEMES_DIR);
+            std::fs::read_dir(&dir)
+                .inspect_err(|error| {
+                    // The folder is optional.
+                    if error.kind() != std::io::ErrorKind::NotFound {
+                        log::debug!("cannot list {}: {error}", dir.display());
+                    }
+                })
+                .ok()
+        })
         .into_iter()
         .flatten()
         .flatten()
@@ -1143,6 +1153,16 @@ banner = "#000000"
                 .map(|(name, _)| (*name).to_owned())
                 .collect::<Vec<_>>()
         );
+    }
+
+    #[test]
+    fn available_with_an_unreadable_themes_directory_returns_built_ins() {
+        let dir = temp_dir("available-unreadable");
+        let themes_dir = dir.join(THEMES_DIR);
+        std::fs::remove_dir(&themes_dir).unwrap();
+        std::fs::write(&themes_dir, "").unwrap();
+        assert_eq!(available(Some(&dir), &[]), available(None, &[]));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

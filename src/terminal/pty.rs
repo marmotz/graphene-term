@@ -19,7 +19,7 @@ use alacritty_terminal::term::Term;
 use alacritty_terminal::thread;
 use alacritty_terminal::tty::{self, EventedPty};
 use alacritty_terminal::vte::ansi::Processor;
-use log::error;
+use log::{debug, error, warn};
 use polling::{Event as PollingEvent, Events, PollMode, Poller};
 
 use crate::input::keyboard_protocol::ModifyOtherKeys;
@@ -59,8 +59,11 @@ pub struct Sender {
 impl Sender {
     pub fn send(&self, msg: Msg) {
         // The thread may already be gone (shell exited): nothing left to do.
-        if self.sender.send(msg).is_ok() {
-            let _ = self.poller.notify();
+        if self.sender.send(msg).is_ok()
+            && let Err(err) = self.poller.notify()
+        {
+            // The message waits for the next wake-up of the thread.
+            warn!("cannot wake the PTY thread: {err}");
         }
     }
 }
@@ -577,7 +580,9 @@ where
             }
         }
 
-        let _ = self.pty.deregister(&self.poller);
+        if let Err(err) = self.pty.deregister(&self.poller) {
+            debug!("PTY deregistration error: {err}");
+        }
     }
 
     /// Locks the timeline. Only while `term` is locked: lock order `Term`, then

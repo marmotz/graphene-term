@@ -649,6 +649,7 @@ pub(super) fn normalize_malformed_comments(text: &str, options: &[OptionLine]) -
 
 /// The text of a new `config.toml`: [`DEFAULT_CONFIG`] with its documentation completed.
 pub(crate) fn default_file_text() -> String {
+    // The template is embedded: should it not parse, it is written as it is.
     complete_defaults(DEFAULT_CONFIG)
         .ok()
         .flatten()
@@ -658,6 +659,7 @@ pub(crate) fn default_file_text() -> String {
 /// The text of a new `keybindings.toml`: [`DEFAULT_KEYBINDINGS`] with every default
 /// shortcut as a commented line.
 pub(crate) fn default_keybindings_text() -> String {
+    // The template is embedded: should it not parse, it is written as it is.
     complete_keybindings_defaults(DEFAULT_KEYBINDINGS)
         .ok()
         .flatten()

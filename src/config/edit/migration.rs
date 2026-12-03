@@ -25,6 +25,7 @@ pub(crate) fn migrate_keybindings(
 ) -> Option<KeybindingsMigration> {
     let legacy = normalize_legacy_documentation(config_text);
     let text = legacy.as_deref().unwrap_or(config_text);
+    // Invalid TOML is never rewritten; loading the file reports the error.
     text.parse::<DocumentMut>().ok()?;
     let blocks: Vec<SectionBlock> = section_blocks(text)
         .into_iter()
@@ -43,6 +44,7 @@ pub(crate) fn migrate_keybindings(
         cursor = block.end;
         let body = &text[block.start..block.end];
         let leftover = if block.active {
+            // As above: an invalid section is left as it is.
             let document = body.parse::<DocumentMut>().ok()?;
             let table = document.get("keybindings")?.as_table()?;
             for (key, item) in table {
@@ -69,6 +71,7 @@ pub(crate) fn migrate_keybindings(
     let mut merged = None;
     if !entries.is_empty() {
         let destination = keybindings_text.map_or_else(default_keybindings_text, str::to_owned);
+        // Same for `keybindings.toml`, whose loading reports the error.
         let mut edit = ConfigEdit::parse(&destination, keybindings_file).ok()?;
         let mut added = false;
         for (key, value, prefix) in &entries {
@@ -80,6 +83,7 @@ pub(crate) fn migrate_keybindings(
             if present {
                 continue;
             }
+            // A `keybindings` that is not a table is an invalid file too.
             edit.set(&["keybindings", key], value.clone()).ok()?;
             if prefix.contains('#')
                 && let Some(mut node) = edit

@@ -765,7 +765,12 @@ impl<L: EventListener + Clone> Inner<L> {
 
     /// Waits for the answer to `request`, `None` when it does not come in time.
     fn answer<T>(&self, request: u64, answer: &mpsc::Receiver<T>) -> Option<T> {
-        let value = answer.recv_timeout(QUERY_TIMEOUT).ok();
+        let value = answer
+            .recv_timeout(QUERY_TIMEOUT)
+            .inspect_err(|error| {
+                log::debug!("no answer of the multiplexing server to request {request}: {error}");
+            })
+            .ok();
         lock(&self.pending).remove(&request);
         value
     }

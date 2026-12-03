@@ -1183,7 +1183,9 @@ pub(super) fn spawn_window(args: &[std::ffi::OsString]) -> std::io::Result<()> {
     if let Err(error) = std::thread::Builder::new()
         .name("window-reaper".to_owned())
         .spawn(move || {
-            let _ = child.wait();
+            if let Err(error) = child.wait() {
+                log::debug!("cannot wait for a launched window: {error}");
+            }
         })
     {
         log::warn!("cannot wait for a launched window: {error}");
