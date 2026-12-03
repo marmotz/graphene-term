@@ -299,8 +299,10 @@ mod native {
         #[ivars = Ivars]
         struct Delegate;
 
+        // SAFETY: `Delegate` inherits the methods of NSObject.
         unsafe impl NSObjectProtocol for Delegate {}
 
+        // SAFETY: the methods below have the signatures the protocol declares.
         unsafe impl UNUserNotificationCenterDelegate for Delegate {
             /// Shows the banner while Graphene is in front too: a pane of the active
             /// window may be out of sight.

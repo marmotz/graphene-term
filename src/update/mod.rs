@@ -63,6 +63,10 @@ struct GithubRelease {
 }
 
 /// The running binary's version.
+#[expect(
+    clippy::expect_used,
+    reason = "`build.rs` computes the version, and the tests parse it"
+)]
 pub fn current_version() -> Version {
     Version::parse(crate::VERSION).expect("GRAPHENE_VERSION is a valid semver version")
 }
@@ -161,6 +165,10 @@ fn repository_path(url: &str) -> Option<&str> {
 
 /// The GitHub API endpoint queried by `channel`.
 fn releases_url(channel: Channel) -> String {
+    #[expect(
+        clippy::expect_used,
+        reason = "the URL is a constant of `Cargo.toml`, read by the tests"
+    )]
     let repository = repository_path(env!("CARGO_PKG_REPOSITORY"))
         .expect("Cargo.toml `repository` is a GitHub repository URL");
     let base = format!("https://api.github.com/repos/{repository}/releases");

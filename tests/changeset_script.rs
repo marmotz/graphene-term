@@ -1,6 +1,12 @@
 //! Checks `scripts/changeset.mjs` in a temporary git repository: the changesets it writes,
 //! those it rejects, when it requires one, and the version and changelog it makes of them.
 //! Skipped when `node` is missing.
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::print_stdout,
+    clippy::print_stderr
+)]
 
 use std::fs;
 use std::path::{Path, PathBuf};

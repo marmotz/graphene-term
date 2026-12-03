@@ -419,7 +419,9 @@ impl Item {
 
     #[zbus(property)]
     fn menu(&self) -> OwnedObjectPath {
-        OwnedObjectPath::try_from(MENU_PATH).expect("valid object path")
+        #[expect(clippy::expect_used, reason = "`MENU_PATH` is a valid constant path")]
+        let path = OwnedObjectPath::try_from(MENU_PATH).expect("valid object path");
+        path
     }
 
     /// A click on the icon reopens Graphene.
@@ -466,6 +468,10 @@ fn entry_properties(entry: &MenuEntry, names: &[String]) -> HashMap<String, Owne
 }
 
 /// The properties of the root of the menu.
+#[expect(
+    clippy::expect_used,
+    reason = "only a file descriptor can fail to convert, and this is a string"
+)]
 fn root_properties() -> HashMap<String, OwnedVariant> {
     HashMap::from([(
         "children-display".to_owned(),

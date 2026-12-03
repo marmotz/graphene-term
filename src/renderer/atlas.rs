@@ -88,13 +88,14 @@ impl ShelfAllocator {
                 if self.size - self.next_y < h {
                     return None;
                 }
+                let index = self.shelves.len();
                 self.shelves.push(Shelf {
                     y: self.next_y,
                     height: h,
                     next_x: 0,
                 });
                 self.next_y += h;
-                self.shelves.last_mut().expect("shelf just pushed")
+                &mut self.shelves[index]
             }
         };
         let region = Region {

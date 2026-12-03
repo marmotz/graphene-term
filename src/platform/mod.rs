@@ -1,7 +1,8 @@
-//! Integration with the operating system and the desktop: files, windows, clipboard,
-//! notifications and global shortcuts.
+//! Integration with the operating system and the desktop: files, command-line output,
+//! windows, clipboard, notifications and global shortcuts.
 
 pub mod atomic_file;
+pub mod cli_output;
 pub mod clipboard;
 pub mod hotkey;
 pub mod notifications;

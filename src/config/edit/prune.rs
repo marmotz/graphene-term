@@ -1,6 +1,7 @@
 //! Removal of the unknown keys of the configuration files, after confirmation.
 
 use super::*;
+use crate::platform::cli_output;
 
 /// A file `--prune-config` cleans, which decides the parser that classifies its keys.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -278,39 +279,43 @@ pub(crate) fn prune_config(yes: bool) -> anyhow::Result<()> {
             (PruneKind::Keybindings, &keybindings),
         ],
         |paths| {
-            println!("Unknown configuration keys:");
+            cli_output::println(format_args!("Unknown configuration keys:"));
             for key in paths {
-                println!("  - {key}");
+                cli_output::println(format_args!("  - {key}"));
             }
             if yes {
                 return true;
             }
             if !stdin_tty || !stdout_tty {
-                eprintln!("Not pruning configuration: confirmation requires a terminal or --yes.");
+                cli_output::eprintln(format_args!(
+                    "Not pruning configuration: confirmation requires a terminal or --yes."
+                ));
                 return false;
             }
-            print!("Remove these keys? [y/N] ");
-            let _ = io::stdout().flush();
+            cli_output::print(format_args!("Remove these keys? [y/N] "));
             let mut answer = String::new();
             io::stdin().read_line(&mut answer).is_ok()
                 && matches!(answer.trim().to_ascii_lowercase().as_str(), "y" | "yes")
         },
     )?;
     for path in &report.created {
-        println!(
+        cli_output::println(format_args!(
             "Created {} from the default configuration; nothing to prune.",
             path.display()
-        );
+        ));
     }
     match report.outcome {
         PruneOutcome::NothingToPrune if report.created.is_empty() => {
-            println!("No unknown configuration keys to prune.")
+            cli_output::println(format_args!("No unknown configuration keys to prune."))
         }
         PruneOutcome::NothingToPrune => {}
-        PruneOutcome::Declined(_) => println!("Configuration left unchanged."),
-        PruneOutcome::Pruned(paths) => {
-            println!("Removed {} unknown configuration key(s).", paths.len())
+        PruneOutcome::Declined(_) => {
+            cli_output::println(format_args!("Configuration left unchanged."))
         }
+        PruneOutcome::Pruned(paths) => cli_output::println(format_args!(
+            "Removed {} unknown configuration key(s).",
+            paths.len()
+        )),
     }
     Ok(())
 }

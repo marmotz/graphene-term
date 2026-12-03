@@ -674,8 +674,8 @@ fn passwd_entry() -> Option<(String, String, String)> {
     if status != 0 || result.is_null() {
         return None;
     }
-    // SAFETY: on success, the fields point to NUL-terminated strings in `buf`.
     let field = |ptr: *const libc::c_char| {
+        // SAFETY: on success, the fields point to NUL-terminated strings in `buf`.
         unsafe { CStr::from_ptr(ptr) }
             .to_string_lossy()
             .into_owned()

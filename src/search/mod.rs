@@ -238,8 +238,7 @@ impl Searcher {
                 Zone::Command => false,
                 Zone::Output => current.phase == Phase::Running,
             };
-        if live_searched {
-            let regex = self.regex.as_mut().expect("regex checked above");
+        if live_searched && let Some(regex) = self.regex.as_mut() {
             let matches = find(live, regex, query.whole_word, None)
                 .into_iter()
                 .map(|range| live_match(live, current.id, range))

@@ -1,5 +1,11 @@
 //! Checks invariants of the dependency audit: what `deny.toml` blocks and only reports,
 //! that every exception is justified, and how `dependency-audit.yml` runs it.
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::print_stdout,
+    clippy::print_stderr
+)]
 
 use std::fs;
 

@@ -516,6 +516,7 @@ impl Timeline {
         self.next_id += 1;
         let current = mem::replace(&mut self.current, Current::new(id, offset));
         let header = current.header.unwrap_or_else(|| empty_term(term.columns()));
+        let index = self.blocks.len();
         self.blocks.push_back(Block {
             id: current.id,
             header,
@@ -527,7 +528,7 @@ impl Timeline {
             pin_top: current.pin_top,
             opened: current.opened,
         });
-        self.blocks.back_mut().expect("block just pushed")
+        &mut self.blocks[index]
     }
 
     /// A screen clear on the main screen: what was on screen before is dropped from the

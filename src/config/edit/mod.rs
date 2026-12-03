@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 use std::fs;
-use std::io::{self, IsTerminal, Write};
+use std::io::{self, IsTerminal};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
@@ -172,6 +172,10 @@ impl ConfigEdit {
         path: &[&str],
         value: impl Into<toml_edit::Value>,
     ) -> Result<(), ConfigError> {
+        #[expect(
+            clippy::expect_used,
+            reason = "the callers give the path of a key, never an empty one"
+        )]
         let (key, parents) = path.split_last().expect("a key path is never empty");
         let file = self.file.clone();
         let not_a_table = |end: usize| {
@@ -237,6 +241,10 @@ impl ConfigEdit {
     /// Removes the key at `path`, if present. An emptied `[keybindings]` table that holds
     /// no comment is removed too.
     pub(crate) fn remove(&mut self, path: &[&str]) {
+        #[expect(
+            clippy::expect_used,
+            reason = "the callers give the path of a key, never an empty one"
+        )]
         let (key, parents) = path.split_last().expect("a key path is never empty");
         let mut table: &mut dyn toml_edit::TableLike = self.document.as_table_mut();
         for parent in parents {

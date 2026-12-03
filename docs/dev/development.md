@@ -25,6 +25,9 @@ CI runs `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings
 Apple Silicon and Intel macOS (`.github/workflows/ci.yml`). Pull requests must also add a
 [changeset](#changesets), except those of Dependabot.
 
+The lints are declared in `Cargo.toml` (`[lints]`), with the exemptions of the tests in
+`clippy.toml`: see [Lint policy](decisions.md#lint-policy-in-cargotoml).
+
 `.github/workflows/dependency-audit.yml` runs the [dependency audit](#dependency-audit) on
 the same events, and every Monday on `develop` to catch advisories published without any
 code change. The job summary shows the whole report, warnings included. When the weekly

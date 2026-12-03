@@ -108,6 +108,12 @@ pub mod mux_client {
     pub use crate::mux::client::testing::RemoteShell;
 }
 
+/// The command-line output, for the binary. Not a stable API.
+#[doc(hidden)]
+pub mod cli_output {
+    pub use crate::platform::cli_output::*;
+}
+
 /// Lists and optionally removes unknown entries from the user's configuration file.
 pub fn prune_config(yes: bool) -> anyhow::Result<()> {
     config::edit::prune_config(yes)

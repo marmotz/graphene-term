@@ -240,7 +240,11 @@ fn set_utf8(fd: RawFd) {
 pub fn set_cloexec(fd: RawFd) -> io::Result<()> {
     // SAFETY: `fcntl` on an open descriptor has no memory precondition.
     let flags = unsafe { libc::fcntl(fd, libc::F_GETFD) };
-    if flags < 0 || unsafe { libc::fcntl(fd, libc::F_SETFD, flags | libc::FD_CLOEXEC) } < 0 {
+    if flags < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    // SAFETY: `fcntl` on an open descriptor has no memory precondition.
+    if unsafe { libc::fcntl(fd, libc::F_SETFD, flags | libc::FD_CLOEXEC) } < 0 {
         return Err(io::Error::last_os_error());
     }
     Ok(())
@@ -254,7 +258,11 @@ pub fn set_inherited(fd: RawFd, inherited: bool) -> io::Result<()> {
     }
     // SAFETY: `fcntl` on an open descriptor has no memory precondition.
     let flags = unsafe { libc::fcntl(fd, libc::F_GETFD) };
-    if flags < 0 || unsafe { libc::fcntl(fd, libc::F_SETFD, flags & !libc::FD_CLOEXEC) } < 0 {
+    if flags < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    // SAFETY: `fcntl` on an open descriptor has no memory precondition.
+    if unsafe { libc::fcntl(fd, libc::F_SETFD, flags & !libc::FD_CLOEXEC) } < 0 {
         return Err(io::Error::last_os_error());
     }
     Ok(())
@@ -264,7 +272,11 @@ pub fn set_inherited(fd: RawFd, inherited: bool) -> io::Result<()> {
 pub fn set_nonblocking(fd: RawFd) -> io::Result<()> {
     // SAFETY: `fcntl` on an open descriptor has no memory precondition.
     let flags = unsafe { libc::fcntl(fd, libc::F_GETFL) };
-    if flags < 0 || unsafe { libc::fcntl(fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0 {
+    if flags < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    // SAFETY: `fcntl` on an open descriptor has no memory precondition.
+    if unsafe { libc::fcntl(fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0 {
         return Err(io::Error::last_os_error());
     }
     Ok(())

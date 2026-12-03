@@ -1,5 +1,11 @@
 //! The remote backend of the panes: a window connection starts `graphene --mux` on a
 //! temporary runtime folder when none listens, then runs its programs there.
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::print_stdout,
+    clippy::print_stderr
+)]
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};

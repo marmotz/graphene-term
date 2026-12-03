@@ -541,6 +541,7 @@ impl Session {
 /// Writes `choice` as `window.on_close` in the configuration `file`, keeping the rest
 /// of it as it is.
 pub(super) fn write_on_close(file: &std::path::Path, choice: OnClose) -> Result<(), ConfigError> {
+    #[expect(clippy::expect_used, reason = "`OnClose::VALUES` lists every choice")]
     let name = OnClose::VALUES
         .iter()
         .find(|(_, value)| *value == choice)

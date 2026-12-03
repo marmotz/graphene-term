@@ -174,6 +174,10 @@ fn injection_for(
 fn install(root: &Path) -> io::Result<()> {
     for (relative, content) in SCRIPTS {
         let path = root.join(relative);
+        #[expect(
+            clippy::expect_used,
+            reason = "`path` is a relative path joined to `root`"
+        )]
         let dir = path.parent().expect("script paths have a folder");
         DirBuilder::new().recursive(true).mode(0o700).create(dir)?;
         // Write then rename, so a shell started by another Graphene never reads half a

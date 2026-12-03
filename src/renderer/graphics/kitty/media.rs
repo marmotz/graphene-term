@@ -250,6 +250,7 @@ pub(super) fn read_shared_memory_mapping(
     let bad = |err: &dyn fmt::Display| Error::new("EBADF", format!("shared memory: {err}"));
     // SAFETY: `stat` is a plain C struct and `fstat` initializes it on success.
     let mut stat: libc::stat = unsafe { std::mem::zeroed() };
+    // SAFETY: the descriptor is open and `stat` is writable.
     if unsafe { libc::fstat(fd, &mut stat) } != 0 {
         return Err(bad(&std::io::Error::last_os_error()));
     }

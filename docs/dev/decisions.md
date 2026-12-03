@@ -13,6 +13,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Remote panes: one connection per window, parsed in the window](#remote-panes-one-connection-per-window-parsed-in-the-window)
   - [Detached windows: replayed, offsets at string terminators](#detached-windows-replayed-offsets-at-string-terminators)
   - [Runtime folder: checked and closed through its descriptor](#runtime-folder-checked-and-closed-through-its-descriptor)
+  - [Lint policy in `Cargo.toml`](#lint-policy-in-cargotoml)
 - [Images](#images)
   - [Image splitter before the block signal scanner](#image-splitter-before-the-block-signal-scanner)
   - [Images anchored by placeholder cells](#images-anchored-by-placeholder-cells)
@@ -148,6 +149,31 @@ A folder of the user that is too open is closed rather than refused, so that one
 an older version does not prevent the start. When the folder cannot be opened, its path is
 read only to tell the reason, since the error code is not enough: with these two flags
 Linux gives `ENOTDIR` for a link, and a closed folder of another user gives `EACCES`.
+
+### Lint policy in `Cargo.toml`
+
+The `[lints]` section applies to every target, locally as in CI:
+
+- `unsafe_op_in_unsafe_fn` and `clippy::undocumented_unsafe_blocks`: every `unsafe` block
+  has its own `// SAFETY:` comment, right above it.
+- `clippy::unwrap_used` and `clippy::expect_used`: a panic takes every pane of the window
+  down, so an error is returned or logged.
+- `clippy::print_stdout` and `clippy::print_stderr`: messages go through `log`. The output
+  of the command-line options goes through `platform/cli_output.rs`, the only module
+  allowed to print.
+- `clippy::dbg_macro`, `clippy::todo` and `clippy::unimplemented`: no leftovers.
+
+The level is `warn`, so that work in progress still compiles; CI runs clippy with
+`-D warnings`, which makes them blocking. The `pedantic` group and the lints on casts are
+left out: too much noise for what they find.
+
+Where the code proves that a panic cannot happen (embedded data, a list that is never
+empty), `#[expect(clippy::expect_used, reason = "...")]` on the statement, or on the
+smallest function around it, states why. Unlike `allow`, it warns once it is useless.
+
+Tests may panic and print: `clippy.toml` exempts the `#[test]` functions and the
+`#[cfg(test)]` modules, and an `#![allow(...)]` at the top of each file of `tests/` and
+`benches/` covers their helpers, which `clippy.toml` does not reach.
 
 ## Images
 

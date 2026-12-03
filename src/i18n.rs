@@ -743,6 +743,10 @@ static BUNDLES: LazyLock<[Bundle; LANGS.len()]> = LazyLock::new(|| LANGS.map(bun
 /// tests parse every file, so it cannot ship.
 fn bundle(lang: Lang) -> Bundle {
     let tag = lang.tag();
+    #[expect(
+        clippy::expect_used,
+        reason = "the tags are constants, all parsed by the tests"
+    )]
     let id: LanguageIdentifier = tag.parse().expect("valid language tag");
     let resource = FluentResource::try_new(lang.source().to_owned())
         .unwrap_or_else(|(_, errors)| panic!("i18n/{tag}.ftl: {errors:?}"));
@@ -799,6 +803,10 @@ impl Memoizable for NumberFormatter {
 
 impl Lang {
     /// ICU locale of the language, from its [tag](Lang::tag).
+    #[expect(
+        clippy::expect_used,
+        reason = "the tags are constants, all parsed by the tests"
+    )]
     fn locale(self) -> Locale {
         self.tag().parse().expect("valid language tag")
     }
@@ -814,6 +822,10 @@ struct NumberSymbols {
 }
 
 impl NumberSymbols {
+    #[expect(
+        clippy::expect_used,
+        reason = "the ICU data is embedded, and the tests format numbers in every language"
+    )]
     fn new(lang: Lang) -> Self {
         let formatter = DecimalFormatter::try_new(lang.locale().into(), Default::default())
             .expect("decimal data of every language");
@@ -870,6 +882,10 @@ pub fn parse_number(lang: Lang, text: &str) -> Option<f64> {
 /// The Gregorian calendar is the one of every language of the interface, and fixing
 /// it leaves out the data of the others.
 #[cfg_attr(not(test), expect(dead_code, reason = "no date is shown yet"))]
+#[expect(
+    clippy::expect_used,
+    reason = "the ICU data is embedded, and the tests format dates in every language"
+)]
 static DATETIME_FORMATTERS: LazyLock<
     [FixedCalendarDateTimeFormatter<Gregorian, YMDT>; LANGS.len()],
 > = LazyLock::new(|| {

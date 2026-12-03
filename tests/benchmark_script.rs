@@ -2,6 +2,12 @@
 //! that its payloads write a measurement and their grid, that every terminal is launched
 //! with the same grid, and that `run` builds Graphene in release mode.
 //! Skipped when `python3` is missing.
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::print_stdout,
+    clippy::print_stderr
+)]
 
 use std::fs;
 use std::path::{Path, PathBuf};

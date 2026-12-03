@@ -388,6 +388,10 @@ pub fn follow<L>(timeline: &mut Timeline, live: &Term<L>, lines: usize, anchor: 
         return;
     }
     let shapes = shapes(timeline, live);
+    #[expect(
+        clippy::expect_used,
+        reason = "`shapes` always ends with the current block"
+    )]
     let current = *shapes.last().expect("the current block is always there");
     let geometry = Geometry::new(&shapes, timeline.pinned(), lines);
     let phase = timeline.current().phase;
