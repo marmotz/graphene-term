@@ -115,15 +115,14 @@ impl View {
     /// Deletes the edited theme once confirmed.
     pub(super) fn confirm_delete(&mut self, model: &SettingsModel, edits: &mut Edits) {
         if std::mem::take(&mut self.confirm_delete) && !model.edited_is_built_in() {
-            // Deleting checks no name: it cannot be refused.
-            let _ = edits.theme_op(model, ThemeOp::Delete);
+            edits.push_theme_op(model, ThemeOp::Delete);
         }
     }
 
     /// Shows `name` in the theme editor, writing the open picker's color first.
     pub(super) fn switch_theme(&mut self, model: &SettingsModel, name: String, edits: &mut Edits) {
         if let Some(op) = self.finish_picking() {
-            let _ = edits.theme_op(model, op);
+            edits.push_theme_op(model, op);
         }
         self.naming = None;
         self.confirm_delete = false;
@@ -305,7 +304,7 @@ impl View {
         }
         let [r, g, b] = srgb;
         if let Some(op) = self.picker_frame(key, saved, Rgb { r, g, b }, open) {
-            let _ = edits.theme_op(model, op);
+            edits.push_theme_op(model, op);
         }
         let typed = self.hex.as_ref().filter(|hex| hex.key == key);
         let invalid = typed.is_some_and(|hex| hex.invalid);
@@ -332,7 +331,7 @@ impl View {
                 // Escape drops the typed code.
                 self.hex = None;
             } else if let Some(op) = self.commit_hex(key, saved) {
-                let _ = edits.theme_op(model, op);
+                edits.push_theme_op(model, op);
             }
         }
         if key == ColorKey::SelectionForeground {
@@ -342,7 +341,7 @@ impl View {
                 .changed()
             {
                 let color = (!keep).then_some(palette.foreground);
-                let _ = edits.theme_op(model, ThemeOp::SetColor(key, color));
+                edits.push_theme_op(model, ThemeOp::SetColor(key, color));
             }
         }
         if invalid {

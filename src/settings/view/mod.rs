@@ -105,6 +105,14 @@ impl Edits {
         self.theme_ops.push(model.theme_op(op)?);
         Ok(())
     }
+
+    /// Adds `op`, which names no new theme: it cannot be refused, so an unexpected
+    /// refusal is only logged.
+    pub fn push_theme_op(&mut self, model: &SettingsModel, op: ThemeOp) {
+        if let Err(error) = self.theme_op(model, op) {
+            log::warn!("theme change refused: {error}");
+        }
+    }
 }
 
 /// A color picker open in the theme editor.
@@ -223,7 +231,7 @@ impl View {
                         && !selected
                         && let Some(op) = self.select_section(section)
                     {
-                        let _ = edits.theme_op(model, op);
+                        edits.push_theme_op(model, op);
                     }
                 }
                 ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
@@ -1655,6 +1663,22 @@ mod tests {
                 error: None,
             })
         );
+    }
+
+    #[test]
+    fn a_pushed_theme_operation_is_added_unless_its_name_is_refused() {
+        let model = model("");
+        let mut edits = Edits::default();
+        let color = ThemeOp::SetColor(ColorKey::BannerText, Some(GREEN));
+        edits.push_theme_op(&model, color.clone());
+        edits.push_theme_op(&model, ThemeOp::Delete);
+        let added = vec![
+            model.theme_op(color).unwrap(),
+            model.theme_op(ThemeOp::Delete).unwrap(),
+        ];
+        assert_eq!(edits.theme_ops, added);
+        edits.push_theme_op(&model, ThemeOp::Rename(String::new()));
+        assert_eq!(edits.theme_ops, added);
     }
 
     #[test]
