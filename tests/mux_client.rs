@@ -35,12 +35,16 @@ impl Root {
 
     /// `config::runtime_dir` for the environment of [`Root::launcher`].
     fn dir(&self) -> PathBuf {
+        let name = match env!("GRAPHENE_BUILD_CHANNEL") {
+            "stable" => "graphene",
+            _ => "graphene-dev",
+        };
         if cfg!(target_os = "macos") {
             // SAFETY: `getuid` has no precondition and cannot fail.
             let uid = unsafe { libc::getuid() };
-            self.0.join(format!("graphene-{uid}"))
+            self.0.join(format!("{name}-{uid}"))
         } else {
-            self.0.join("graphene")
+            self.0.join(name)
         }
     }
 

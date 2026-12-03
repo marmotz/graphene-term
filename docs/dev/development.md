@@ -52,6 +52,12 @@ benchmarks can reach its internals through `graphene::bench`.
 Note: `cargo test` and `cargo clippy` do not rebuild `target/debug/graphene`. Run
 `cargo build` before launching the binary directly.
 
+A dev build (any build without `GRAPHENE_CHANNEL=stable`) runs beside an installed
+release: it has its own runtime folder (`$XDG_RUNTIME_DIR/graphene-dev`), so its own
+background process, detached windows and quick terminal. The configuration and the saved
+session are shared. Its quick terminal does not start by itself while the one of the
+release runs: use `cargo run -- --quick-toggle`.
+
 ## Configuration
 
 `config.toml` in `$XDG_CONFIG_HOME/graphene/`, else `~/.config/graphene/`. On first
