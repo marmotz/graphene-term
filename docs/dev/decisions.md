@@ -14,6 +14,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Detached windows: replayed, offsets at string terminators](#detached-windows-replayed-offsets-at-string-terminators)
   - [Runtime folder: checked and closed through its descriptor](#runtime-folder-checked-and-closed-through-its-descriptor)
   - [Lint policy in `Cargo.toml`](#lint-policy-in-cargotoml)
+  - [Explicit imports](#explicit-imports)
 - [Images](#images)
   - [Image splitter before the block signal scanner](#image-splitter-before-the-block-signal-scanner)
   - [Images anchored by placeholder cells](#images-anchored-by-placeholder-cells)
@@ -177,6 +178,8 @@ The `[lints]` section applies to every target, locally as in CI:
 - `clippy::let_underscore_must_use`: no error disappears without a trace. It is returned,
   logged (`warn` when an action of the user or of a program fails, `debug` for a cleanup or
   a secondary operation), or ignored on purpose with the reason written down.
+- `clippy::wildcard_imports`: each module names what it uses, see
+  [Explicit imports](#explicit-imports).
 - `clippy::dbg_macro`, `clippy::todo` and `clippy::unimplemented`: no leftovers.
 
 The level is `warn`, so that work in progress still compiles; CI runs clippy with
@@ -199,6 +202,22 @@ Tests may panic and print: `clippy.toml` exempts the `#[test]` functions and the
 `clippy.toml` has no option for `let_underscore_must_use`: `src/lib.rs` allows it under
 `cfg(test)`, and the files of `tests/` that need it list it in their `#![allow(...)]`. The
 library is also compiled without `cfg(test)`, so its production code stays checked.
+
+### Explicit imports
+
+Each module lists what it uses, so that its dependencies can be read at its top and an
+import that is no longer used is reported:
+
+- A name is imported from its original path (`crate::...`, `std::...`, an external crate).
+  `super::` is only for what the parent defines and for the sibling modules: a `mod.rs`
+  that gathers the imports of its submodules would hide their dependencies again.
+- A `mod.rs` re-exports by name, and only what is used outside the submodule: the API of a
+  module is read in its parent.
+- An import used on one platform only carries the `#[cfg]` of the code that uses it.
+
+`clippy::wildcard_imports` refuses the glob imports outside the test modules, which keep
+`use super::*;`. It ignores the re-exports (`pub use self::module::*`, `pub(crate)`
+included): for them, the explicit list is a convention left to the review.
 
 ## Images
 
