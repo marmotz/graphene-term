@@ -1467,14 +1467,22 @@ mod tests {
 /// A pane on the server without window, for the integration tests of the remote
 /// backend. Not a stable API.
 pub mod testing {
-    use std::sync::mpsc::{Receiver, Sender};
+    use std::path::{Path, PathBuf};
+    use std::sync::mpsc::{self, Receiver, Sender};
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
 
+    use alacritty_terminal::event::{Event, EventListener, WindowSize};
     use alacritty_terminal::index::{Column, Line, Point};
-    use alacritty_terminal::term::Config;
+    use alacritty_terminal::sync::FairMutex;
     use alacritty_terminal::term::test::TermSize;
+    use alacritty_terminal::term::{Config, Term};
 
-    use super::*;
+    use super::{Connection, Launcher, PaneOutput, ReplayGate, lock};
+    use crate::mux::protocol::ServerPaneId;
     use crate::renderer::graphics::ImageStore;
+    use crate::terminal::pty::OutputReader;
+    use crate::timeline::Timeline;
 
     /// The session token of the panes started by [`RemoteShell::start`].
     pub const TOKEN: &str = "0123456789abcdef0123456789abcdef";

@@ -99,7 +99,10 @@ pub fn run_mux(resume: Option<i32>) -> anyhow::Result<()> {
 /// The multiplexing protocol, for the integration tests of the server. Not a stable API.
 #[doc(hidden)]
 pub mod mux_protocol {
-    pub use crate::mux::protocol::*;
+    pub use crate::mux::protocol::{
+        ClientMessage, Hello, PtySize, ServerMessage, ServerPaneId, Spawn, WindowId, read_frame,
+        write_frame,
+    };
     pub use crate::mux::server::HANDOFF_FORMAT;
 }
 
@@ -113,7 +116,7 @@ pub mod mux_client {
 /// The command-line output, for the binary. Not a stable API.
 #[doc(hidden)]
 pub mod cli_output {
-    pub use crate::platform::cli_output::*;
+    pub use crate::platform::cli_output::{eprintln, print, println};
 }
 
 /// Lists and optionally removes unknown entries from the user's configuration file.

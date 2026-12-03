@@ -10,18 +10,16 @@ use std::time::Instant;
 
 use alacritty_terminal::vte::ansi::Rgb;
 use egui::{
-    Align, Button, CentralPanel, Color32, ComboBox, FontId, Frame, Grid, Label, Layout, Margin,
-    Panel, Popup, Pos2, Rect, RichText, ScrollArea, Shape, Slider, TextEdit, TextStyle, Ui,
-    UiBuilder, Vec2,
+    Align, Button, CentralPanel, Color32, ComboBox, Grid, Label, Layout, Panel, Pos2, Rect,
+    RichText, ScrollArea, Slider, TextEdit, TextStyle, Ui, UiBuilder, Vec2,
 };
-use winit::keyboard::{Key, ModifiersState, NamedKey, PhysicalKey};
 
 use self::text::{Style, Texts};
 use super::model::{self, Change, Input, InputError, SettingsModel, ThemeOp, Widget};
 use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsSection, UiText};
 use crate::input::Action;
 use crate::input::keybindings::Shortcut;
-use crate::theme::{ColorGroup, ColorKey, NameError, format_color, parse_color};
+use crate::theme::{ColorKey, NameError, parse_color};
 
 /// Width of the sections sidebar, in points.
 const SIDEBAR_WIDTH: f32 = 180.0;
@@ -757,7 +755,8 @@ fn version_label(ui: &mut Ui) -> egui::Response {
 mod tests {
     use super::*;
 
-    use winit::keyboard::KeyCode;
+    use egui::Shape;
+    use winit::keyboard::{Key, KeyCode, ModifiersState, NamedKey, PhysicalKey};
 
     use super::model::{LoadErrors, Value};
     use crate::config::Config;
