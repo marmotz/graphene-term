@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.1 - 2026-12-04
+
+### Changes
+
+- When Graphene refuses its runtime folder (a symbolic link, not a folder, or a folder of another user), the banner of the windows that run their programs themselves names the folder and the reason. A banner too long for the window is now cut with an ellipsis, so its buttons stay reachable. ([#323](https://github.com/marmotz/graphene-term/pull/323))
+
+### Fixes
+
+- Kitty images: when the file or shared memory of an image cannot be used, programs always get the same error, as the protocol requires, so it no longer describes local files. A path replaced by a symbolic link while the image is loading is refused. ([#319](https://github.com/marmotz/graphene-term/pull/319))
+- The folder of the sockets and shell integration scripts is now refused when it is a symbolic link or belongs to another user, and one of yours that is too open is closed to other users instead of disabling the shell integration. ([#323](https://github.com/marmotz/graphene-term/pull/323))
+- A window that sends a lot at once, such as a large paste, no longer holds up the other windows and their programs. ([#324](https://github.com/marmotz/graphene-term/pull/324))
+- Taking back a detached window with a long output no longer leaves Graphene holding the memory used to transfer it. ([#324](https://github.com/marmotz/graphene-term/pull/324))
+- Limit the notifications sent to the desktop: a program that loops on notifications or on the bell no longer floods it. Each pane can send 5 notifications in a row, then one per second, and the latest one is never lost while the pane stays open and unseen. The count on the window's icon and the requests for attention follow the same limit. Change it in the Notifications section of the settings tab, or with `burst_count` and `per_second` in `[notifications.rate_limit]`; `per_second = 0` turns it off. ([#325](https://github.com/marmotz/graphene-term/pull/325))
+- Failures that left no trace are now written in the log: a theme change that is refused or a terminal that cannot be woken up as warnings, and secondary ones (an unreadable themes folder, a temporary file that cannot be removed, the background server not answering) at the debug level. ([#329](https://github.com/marmotz/graphene-term/pull/329))
+- When a program cannot write to the clipboard (OSC 52), or when the clipboard cannot be read for a paste, Graphene now writes a warning in its log instead of failing silently. ([#329](https://github.com/marmotz/graphene-term/pull/329))
+- A version built from source no longer shares its background process with an installed release: its programs keep running when its window closes, instead of the banner saying that they will stop. ([#330](https://github.com/marmotz/graphene-term/pull/330))
+
 ## 0.5.0 - 2026-11-28
 
 ### Features
