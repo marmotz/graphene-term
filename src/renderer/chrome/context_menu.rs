@@ -66,6 +66,8 @@ pub struct MenuContext<'a> {
     pub themes: &'a [String],
     /// Rows a theme menu holds before "More...": as many as the window height allows.
     pub theme_rows: usize,
+    /// The window is the quick terminal, which the menu offers to quit.
+    pub quick: bool,
 }
 
 fn entry(
@@ -129,7 +131,7 @@ fn theme_pages(themes: &[String], rows: usize, lang: Lang) -> Vec<Item> {
 }
 
 fn common_tail(context: &MenuContext<'_>, lang: Lang) -> Vec<Item> {
-    vec![
+    let mut items = vec![
         Item::Separator,
         entry(
             Msg::OpenSettings,
@@ -140,7 +142,17 @@ fn common_tail(context: &MenuContext<'_>, lang: Lang) -> Vec<Item> {
         ),
         themes(context, lang),
         entry(Msg::Quit, None, true, Command::Action(Action::Quit), lang),
-    ]
+    ];
+    if context.quick {
+        items.push(entry(
+            Msg::QuitQuickTerminal,
+            None,
+            true,
+            Command::Action(Action::QuitQuickTerminal),
+            lang,
+        ));
+    }
+    items
 }
 
 /// Builds the menu for a pane, with block actions only for a finished block.
@@ -844,6 +856,32 @@ mod tests {
             block: None,
             themes: Box::leak(vec!["Dark".into(), "Light".into()].into_boxed_slice()),
             theme_rows: 30,
+            quick: false,
+        }
+    }
+
+    #[test]
+    fn only_the_menus_of_the_quick_terminal_offer_to_quit_it() {
+        let menus = |quick| {
+            let context = MenuContext { quick, ..context() };
+            let keybindings = Keybindings::default();
+            [
+                pane_menu(&context, &keybindings, Lang::EnUs),
+                tab_menu(0, &context, &keybindings, Lang::EnUs),
+            ]
+        };
+        let last = |items: &[Item]| match items.last() {
+            Some(Item::Entry { command, .. }) => Some(command.clone()),
+            _ => None,
+        };
+        for items in menus(true) {
+            assert_eq!(
+                last(&items),
+                Some(Command::Action(Action::QuitQuickTerminal))
+            );
+        }
+        for items in menus(false) {
+            assert_eq!(last(&items), Some(Command::Action(Action::Quit)));
         }
     }
 

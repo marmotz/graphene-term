@@ -31,8 +31,7 @@ pub fn sync(enabled: bool) -> io::Result<()> {
         )
     })?;
     let contents = if enabled {
-        let exe = executable_from(std::env::var_os("APPIMAGE"), std::env::current_exe())?;
-        Some(entry_contents(&exe))
+        Some(entry_contents(crate::update::installed::executable()?))
     } else {
         None
     };
@@ -56,18 +55,6 @@ fn sync_at(path: &Path, contents: Option<&str>) -> io::Result<()> {
             Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
             result => result,
         },
-    }
-}
-
-/// The stable path of the running executable: the `.AppImage` file when running from
-/// one (`current_exe()` is then a temporary mount point), else `current_exe()`.
-fn executable_from(
-    appimage: Option<OsString>,
-    current: io::Result<PathBuf>,
-) -> io::Result<PathBuf> {
-    match appimage.map(PathBuf::from) {
-        Some(path) if path.is_file() => Ok(path),
-        _ => current,
     }
 }
 
@@ -286,35 +273,6 @@ mod tests {
     fn autostart_dir_needs_a_home_without_xdg_config_home() {
         assert_eq!(autostart_dir_from(None, None), None);
         assert_eq!(autostart_dir_from(None, Some("".into())), None);
-    }
-
-    #[test]
-    fn executable_prefers_an_existing_appimage() {
-        let dir = temp_dir("appimage");
-        fs::create_dir_all(&dir).unwrap();
-        let appimage = dir.join("Graphene.AppImage");
-        fs::write(&appimage, "").unwrap();
-        let exe = executable_from(
-            Some(appimage.clone().into_os_string()),
-            Ok(PathBuf::from("/tmp/.mount_x/graphene")),
-        )
-        .unwrap();
-        assert_eq!(exe, appimage);
-        let _ = fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn executable_falls_back_to_the_current_exe() {
-        let current = PathBuf::from("/usr/bin/graphene");
-        assert_eq!(executable_from(None, Ok(current.clone())).unwrap(), current);
-        assert_eq!(
-            executable_from(
-                Some("/missing/Graphene.AppImage".into()),
-                Ok(current.clone())
-            )
-            .unwrap(),
-            current
-        );
     }
 
     #[test]

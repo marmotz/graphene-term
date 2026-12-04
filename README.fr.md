@@ -69,10 +69,12 @@ décommenter la ligne ci-dessous.
   [notifications](docs/fr/configuration.md#notifications),
   [progression](docs/fr/tabs-and-panes.md#progression).
 - **Quick terminal** attaché à un bord de l'écran, à activer (`enabled`), affiché et
-  masqué par `graphene --quick-toggle` (macOS et X11), démarré et restauré avec la session :
+  masqué par `graphene --quick-toggle` (macOS et X11), démarré et restauré avec la session,
+  quitté par `graphene --quick-quit` :
   [quick terminal](docs/fr/quick-terminal.md).
 - **Fenêtre des paramètres**, rechargement à chaud de la configuration, taille de
-  fenêtre mémorisée, notification de mise à jour :
+  fenêtre mémorisée, notification de mise à jour, redémarrage sur la version qui vient
+  d'être installée en gardant onglets et programmes :
   [configuration](docs/fr/configuration.md).
 - **Huit thèmes intégrés**, vos propres fichiers de thème, un éditeur de thème, et des
   thèmes qui suivent le mode clair/sombre du système : [thèmes](docs/fr/themes.md).

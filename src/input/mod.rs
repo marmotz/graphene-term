@@ -66,13 +66,16 @@ pub enum Action {
     CommandPalette,
     /// Shows the settings tab.
     OpenSettings,
+    /// Closes the window; the quick terminal hides and starts over.
     Quit,
+    /// Ends the quick terminal process; no default key, nothing in an ordinary window.
+    QuitQuickTerminal,
 }
 
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 41] = [
+    pub const ALL: [Action; 42] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -114,6 +117,7 @@ impl Action {
         Action::FontSizeResetAll,
         Action::OpenSettings,
         Action::Quit,
+        Action::QuitQuickTerminal,
     ];
 
     /// Stable name of the action: the snake_case of its variant, the direction or tab
@@ -164,6 +168,7 @@ impl Action {
             Action::CommandPalette => "command_palette",
             Action::OpenSettings => "open_settings",
             Action::Quit => "quit",
+            Action::QuitQuickTerminal => "quit_quick_terminal",
         };
         name.to_owned()
     }
@@ -224,6 +229,7 @@ impl Action {
             Action::CommandPalette => Msg::CommandPalette,
             Action::OpenSettings => Msg::OpenSettings,
             Action::Quit => Msg::Quit,
+            Action::QuitQuickTerminal => Msg::QuitQuickTerminal,
         }
     }
 }
@@ -453,6 +459,7 @@ mod tests {
         assert_eq!(Action::from_id("open_settings"), Some(Action::OpenSettings));
         assert_eq!(Action::CloseTab.id(), "close_tab");
         assert_eq!(Action::Quit.id(), "quit");
+        assert_eq!(Action::QuitQuickTerminal.id(), "quit_quick_terminal");
         assert_eq!(Action::from_id("close_tab"), Some(Action::CloseTab));
         assert_eq!(Action::from_id("quit"), Some(Action::Quit));
         assert!(Action::ALL.contains(&Action::OpenSettings));

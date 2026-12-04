@@ -81,6 +81,7 @@ more-themes = Mehr...
 command-palette = Befehlspalette
 open-settings = Einstellungen
 quit = Graphene beenden
+quit-quick-terminal = Quick terminal beenden
 
 ## Settings tab
 
@@ -249,6 +250,8 @@ pane-entry = Tab { $tab } > Bereich { $pane }: { $title }
 confirm-close-title = { $target ->
     [pane] Diesen Bereich schließen?
     [tab] Diesen Tab schließen?
+    [quick-terminal] Das Quick terminal beenden?
+    [restart] Graphene neu starten?
    *[window] Das Fenster schließen?
 }
 programs-running = { $count ->
@@ -274,6 +277,11 @@ windows-in-background = { $count ->
 update-available = Graphene { $tag } ist verfügbar
 open-release = Version ansehen
 ignore-version = Diese Version ignorieren
+
+## Banner of a newer version installed while Graphene runs
+
+version-installed = Graphene { $version } ist installiert
+restart = Neu starten
 
 ## Banner of a window that runs its programs itself
 

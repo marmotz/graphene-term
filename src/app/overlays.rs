@@ -111,6 +111,7 @@ impl Session {
                 .workspace
                 .panes()
                 .any(|(_, pane)| pane.font_offset != 0.0),
+            quick: self.quick,
         };
         let entries = command_palette::entries(
             &self.workspace,
@@ -291,6 +292,7 @@ impl Session {
                 block,
                 themes: &themes,
                 theme_rows,
+                quick: self.quick,
             };
             context_menu::pane_menu(&context, &self.keybindings, self.lang)
         };
@@ -318,6 +320,7 @@ impl Session {
             block: None,
             themes: &themes,
             theme_rows: self.theme_rows(),
+            quick: self.quick,
         };
         let items = context_menu::tab_menu(index, &context, &self.keybindings, self.lang);
         self.open_menu(items);

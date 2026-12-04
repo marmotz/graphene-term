@@ -671,6 +671,34 @@ fn a_server_handed_over_to_a_new_binary_keeps_its_programs() {
 }
 
 #[test]
+fn programs_do_not_inherit_the_descriptors_left_by_what_starts_the_new_binary() {
+    use std::os::unix::fs::PermissionsExt;
+    let server = Server::start();
+    // As the runtime of an AppImage: same process, with a descriptor of its own.
+    let wrapper = server.dir().join("wrapper");
+    let graphene = env!("CARGO_BIN_EXE_graphene");
+    std::fs::write(
+        &wrapper,
+        format!("#!/bin/bash\nexec 99</dev/null\nexec '{graphene}' \"$@\"\n"),
+    )
+    .unwrap();
+    std::fs::set_permissions(&wrapper, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let mut first = server.connect_reading(HANDOFF_FORMAT);
+    let window = first.create_window();
+    first.spawn(window, "sh", &[]);
+    first.send(ClientMessage::Upgrade { exe: wrapper });
+    first.wait_closed();
+
+    let mut second = server.connect_reading(HANDOFF_FORMAT);
+    let next = second.create_window();
+    let check = "if [ -e /dev/fd/99 ]; then echo fd-left; else echo fd-closed; fi; sleep 30";
+    second.spawn(next, "sh", &["-c", check]);
+    second.wait_output("fd-");
+    second.settle(Duration::from_millis(100));
+    assert!(String::from_utf8_lossy(&second.output).contains("fd-closed"));
+}
+
+#[test]
 fn a_handover_the_window_cannot_read_is_refused() {
     let mut server = Server::start();
     let mut first = server.connect();

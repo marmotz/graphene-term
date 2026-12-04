@@ -244,6 +244,91 @@ fn a_window_taken_back_shows_what_its_program_printed_and_goes_on() {
     taken.close_window();
 }
 
+#[test]
+fn a_window_left_for_a_restart_is_taken_back_with_its_last_layout() {
+    let root = Root::new();
+    let shell = root.start(&["sh", "-c", "echo before; exec sleep 30"]);
+    assert!(eventually(|| shell.screen().contains("before")));
+    let id = shell.window().unwrap();
+    let (dir, launcher) = (root.dir(), root.launcher());
+    assert!(shell.leave("last"));
+    // The next process connects at once: the server already left the window to it.
+    assert_eq!(
+        RemoteShell::detached_layout(&dir, &launcher, id).as_deref(),
+        Some("last")
+    );
+    let taken = RemoteShell::attach(&dir, &launcher, id).unwrap();
+    assert!(eventually(|| taken.screen().contains("before")));
+
+    // A server handed over meanwhile detached the window itself.
+    RemoteShell::upgrade(&dir, &launcher).unwrap();
+    assert_eq!(taken.wait_exit(TIMEOUT), Ok(None));
+    assert!(taken.leave("too late"));
+    assert_eq!(
+        RemoteShell::detached_layout(&dir, &launcher, id).as_deref(),
+        Some("last")
+    );
+    RemoteShell::attach(&dir, &launcher, id)
+        .unwrap()
+        .close_window();
+}
+
+#[test]
+fn a_given_window_is_taken_back_once_after_the_server_is_upgraded() {
+    let root = Root::new();
+    let first = root.start(&["sh", "-c", "echo first; exec sleep 30"]);
+    let second = root.start(&["sh", "-c", "echo second; exec sleep 30"]);
+    assert!(eventually(|| first.screen().contains("first")));
+    assert!(eventually(|| second.screen().contains("second")));
+    let ids = [first.window().unwrap(), second.window().unwrap()];
+    let (dir, launcher) = (root.dir(), root.launcher());
+    RemoteShell::upgrade(&dir, &launcher).unwrap();
+    // The windows of the previous version lost their connection.
+    assert_eq!(first.wait_exit(TIMEOUT), Ok(None));
+    assert_eq!(second.wait_exit(TIMEOUT), Ok(None));
+    // They know why their panes ended: the server still listens.
+    assert!(first.interrupted() && second.interrupted());
+    assert!(RemoteShell::server_listens(&dir));
+
+    // Each takes back its own window, whatever the order.
+    for (id, text) in ids.into_iter().zip(["first", "second"]) {
+        let taken = RemoteShell::attach(&dir, &launcher, id).unwrap();
+        assert_eq!(taken.window(), Some(id));
+        assert!(
+            eventually(|| taken.screen().contains(text)),
+            "{}",
+            taken.screen()
+        );
+        // Another process that wants it finds nothing to open.
+        assert!(RemoteShell::attach(&dir, &launcher, id).is_err());
+        taken.close_window();
+    }
+}
+
+#[test]
+fn a_program_that_ends_does_not_interrupt_the_connection() {
+    let root = Root::new();
+    let shell = root.start(&["sh", "-c", "kill -9 $$"]);
+    // Killed by a signal: it ends without a code, as when the server closes.
+    assert_eq!(shell.wait_exit(TIMEOUT), Ok(None));
+    assert!(!shell.interrupted());
+    assert!(RemoteShell::server_listens(&root.dir()));
+}
+
+#[test]
+fn a_server_that_crashed_does_not_listen_any_more() {
+    let root = Root::new();
+    let file = root.0.join("server");
+    let script = format!("echo $PPID > {}; exec sleep 30", file.display());
+    let shell = root.start(&["sh", "-c", &script]);
+    let server = pid(&file);
+    // SAFETY: the process is the server of this test.
+    assert_eq!(unsafe { libc::kill(server, libc::SIGKILL) }, 0);
+    assert_eq!(shell.wait_exit(TIMEOUT), Ok(None));
+    assert!(shell.interrupted());
+    assert!(eventually(|| !RemoteShell::server_listens(&root.dir())));
+}
+
 /// A temporary file of the kitty graphics protocol holding one RGBA pixel, and the
 /// command that shows it as image `id`, as `printf` prints it.
 fn temp_image(root: &Root, id: u32) -> (PathBuf, String) {

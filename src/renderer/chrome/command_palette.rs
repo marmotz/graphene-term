@@ -161,6 +161,8 @@ pub struct Context {
     pub default_font_size: f32,
     /// A pane, in any tab, is not at the configured font size.
     pub any_pane_font_changed: bool,
+    /// The window is the quick terminal.
+    pub quick: bool,
 }
 
 /// Whether `action` would do something now, in `workspace` laid out in `geometry`.
@@ -178,6 +180,7 @@ pub fn available<P>(
         | Action::OpenSettings
         | Action::CommandPalette
         | Action::Quit => true,
+        Action::QuitQuickTerminal => context.quick,
         Action::RenameTab => workspace.active_tab().is_some(),
         Action::GoToTab(number) => usize::from(number) <= workspace.tabs().len(),
         Action::SplitRight => workspace.can_split(Axis::Horizontal, geometry),
@@ -1080,6 +1083,7 @@ mod tests {
             font_size: 12.0,
             default_font_size: 12.0,
             any_pane_font_changed: false,
+            quick: false,
         }
     }
 
@@ -1123,6 +1127,18 @@ mod tests {
                 Action::Quit,
             ]
         );
+    }
+
+    #[test]
+    fn only_the_quick_terminal_offers_to_quit_it() {
+        let quick = Context {
+            quick: true,
+            ..context()
+        };
+        let offered = actions(&single_pane(), &quick);
+        // Next to the action that only hides it.
+        assert!(offered.ends_with(&[Action::Quit, Action::QuitQuickTerminal]));
+        assert!(!actions(&single_pane(), &context()).contains(&Action::QuitQuickTerminal));
     }
 
     #[test]
@@ -1255,6 +1271,7 @@ mod tests {
                     | Action::DetachPane
                     | Action::FontSizeReset
                     | Action::FontSizeResetAll
+                    | Action::QuitQuickTerminal
             );
             assert_eq!(shown.contains(&action), expected, "{action:?}");
         }

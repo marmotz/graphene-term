@@ -82,7 +82,8 @@ par Graphene et n'atteignent jamais le programme du panneau.
 
 Le menu du panneau, qui s'ouvre aussi par un clic droit dans le panneau, propose de
 copier et coller, diviser, fermer, agrandir, ouvrir un nouvel onglet, fermer l'onglet,
-les paramètres, les thèmes et quitter. Ouvert sur un [bloc de commande](command-blocks.md)
+les paramètres, les thèmes et quitter (et, dans le
+[quick terminal](quick-terminal.md#quitter-le-quick-terminal), le quitter). Ouvert sur un [bloc de commande](command-blocks.md)
 terminé, il propose aussi de copier sa commande ou sa sortie et de le replier. Là où un
 programme utilise la souris (voir
 [Sélection et presse-papiers](selection-and-clipboard.md#quand-un-programme-utilise-la-souris)),
@@ -183,7 +184,8 @@ réglage [`window.on_close`](configuration.md#window) : les fenêtres suivantes
 l'appliquent alors sans demander. Remettez-le à `"ask"` dans l'onglet des réglages pour
 retrouver le dialogue. Quand seuls des shells tournent, la fenêtre se ferme et ils
 s'arrêtent, quel que soit le réglage. Fermer un panneau ou un onglet arrête toujours ses
-programmes. Le quick terminal les arrête toujours aussi, puisqu'il repart de zéro.
+programmes. Le quick terminal les arrête toujours aussi, puisqu'il repart de zéro ou
+se termine.
 
 Si la fenêtre plante, ou a été fermée en gardant ses programmes, ils continuent de
 tourner. Le lancement suivant de Graphene la rouvre telle qu'elle était : sa taille, ses onglets, ses panneaux, les noms
@@ -201,8 +203,15 @@ lancement avec `-e` ouvre toujours une nouvelle fenêtre.
 Une mise à jour de Graphene les garde aussi : la première fenêtre de la nouvelle version
 fait passer le processus d'arrière-plan à la nouvelle version sans arrêter ses
 programmes, et reprend les fenêtres gardées en arrière-plan. Les fenêtres de l'ancienne
-version encore ouvertes à ce moment perdent leurs panneaux à l'écran, mais leurs
-programmes continuent : ils reviennent au lancement suivant.
+version encore ouvertes à ce moment se ferment et se rouvrent sur la nouvelle version, avec
+leurs panneaux et leurs programmes toujours en cours ; la fenêtre que vous venez de lancer
+peut être l'une d'elles. Pour les faire passer sans lancer d'autre fenêtre, cliquez sur
+**Redémarrer** dans le [bandeau](configuration.md#redémarrer-après-une-mise-à-jour) que
+chacune affiche une fois la nouvelle version installée : les autres suivent. Une fenêtre
+lancée depuis un autre fichier que celui mis à jour (une AppImage téléchargée sous un autre
+nom) se ferme, et revient au lancement suivant. Tant que le
+[quick terminal](quick-terminal.md) tourne, les fenêtres ordinaires lui laissent ses
+onglets ; s'il a planté, la fenêtre suivante les reprend.
 
 Tant qu'une fenêtre est gardée en arrière-plan, une icône dans la zone de notification
 (la barre des menus sous macOS) l'indique. Cliquez dessus, ou choisissez **Rouvrir** dans son menu, pour ouvrir

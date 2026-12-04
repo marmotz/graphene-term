@@ -1,5 +1,6 @@
 //! Processes of the quick terminal: the single resident instance, its command socket,
-//! and the `graphene --quick-toggle` client that talks to it or starts it.
+//! the `graphene --quick-toggle` client that talks to it or starts it, and the
+//! `graphene --quick-quit` one that ends it.
 //!
 //! Both files live in the runtime folder (`config::runtime_dir`), whose `0700` mode is
 //! the only protection of the socket:
@@ -138,6 +139,17 @@ fn read_command(stream: UnixStream) -> io::Result<Option<QuickCommand>> {
     Ok(command)
 }
 
+/// Whether a quick terminal listens on the socket of the runtime folder `dir`.
+pub fn listens(dir: &Path) -> bool {
+    answers(&socket_path(dir))
+}
+
+/// Whether a process listens on `socket`. A connection without a command line is dropped
+/// by the socket thread.
+fn answers(socket: &Path) -> bool {
+    UnixStream::connect(socket).is_ok()
+}
+
 /// Sends `command` to the process listening on `socket`.
 pub fn send(socket: &Path, command: QuickCommand) -> io::Result<()> {
     let mut stream = UnixStream::connect(socket)?;
@@ -187,6 +199,23 @@ pub fn toggle(dir: &Path) -> Result<(), ToggleError> {
     toggle_with(&socket_path(dir), || spawn_quick(false), STARTUP_WAIT)
 }
 
+/// `graphene --quick-quit`: asks the resident quick terminal of the runtime folder `dir`
+/// to quit. Does nothing when there is none, and never starts one.
+pub fn quit(dir: &Path) -> io::Result<()> {
+    match send(&socket_path(dir), QuickCommand::Quit) {
+        // No socket, or one left by a process that died.
+        Err(error)
+            if matches!(
+                error.kind(),
+                io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused
+            ) =>
+        {
+            Ok(())
+        }
+        result => result,
+    }
+}
+
 /// Starts the quick terminal of the runtime folder `dir` hidden, for its global hotkey,
 /// unless one already listens there or in `release_dir`, the runtime folder of an
 /// installed release, which holds the same hotkey. Returns whether it started one; the call waits for that
@@ -205,11 +234,7 @@ fn start_hidden_with(
     sockets: &[PathBuf],
     spawn: impl FnOnce() -> io::Result<Child>,
 ) -> io::Result<bool> {
-    // A connection without a command line is dropped by the socket thread.
-    if sockets
-        .iter()
-        .any(|socket| UnixStream::connect(socket).is_ok())
-    {
+    if sockets.iter().any(|socket| answers(socket)) {
         return Ok(false);
     }
     let mut child = spawn()?;
@@ -247,7 +272,7 @@ fn toggle_with(
             Err(error) => return Err(ToggleError::Failed(error.to_string())),
         }
         // The new process starts shown: it only has to listen.
-        if UnixStream::connect(socket).is_ok() {
+        if answers(socket) {
             return Ok(());
         }
         if Instant::now() >= deadline {
@@ -264,7 +289,7 @@ fn toggle_with(
 /// detached from the terminal of the caller, so that it outlives it.
 fn spawn_quick(hidden: bool) -> io::Result<Child> {
     use std::os::unix::process::CommandExt;
-    let mut command = Command::new(std::env::current_exe()?);
+    let mut command = Command::new(crate::update::installed::executable()?);
     command.arg("--quick");
     if hidden {
         command.arg("--hidden");
@@ -332,6 +357,19 @@ mod tests {
             received.recv_timeout(Duration::from_secs(5)),
             Ok(QuickCommand::Toggle)
         );
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_quick_terminal_listens_only_while_its_process_runs() {
+        let dir = runtime("listens");
+        assert!(!listens(&dir));
+        leave_dead_socket(&dir);
+        assert!(!listens(&dir));
+        let received = server(&dir);
+        assert!(listens(&dir));
+        // Asking is not a command.
+        assert!(received.recv_timeout(Duration::from_millis(100)).is_err());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -412,6 +450,34 @@ mod tests {
             // SAFETY: plain signal to the test's own child.
             unsafe { libc::kill(pid as i32, libc::SIGKILL) };
         }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn quit_reaches_the_listening_process() {
+        let dir = runtime("quit");
+        let received = server(&dir);
+        quit(&dir).unwrap();
+        assert_eq!(
+            received.recv_timeout(Duration::from_secs(5)),
+            Ok(QuickCommand::Quit)
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn quit_without_a_quick_terminal_does_nothing() {
+        let dir = runtime("quit-none");
+        quit(&dir).unwrap();
+        assert!(!socket_path(&dir).exists());
+        // Nor does it take the lock a starting process needs.
+        assert!(!lock_path(&dir).exists());
+        // A socket left by a process that died. A real one, unlike `leave_dead_socket`:
+        // macOS reports a plain file with another error. If a child another test forks
+        // meanwhile still holds it, the command is sent to nobody, which succeeds too.
+        drop(bind(&dir).unwrap());
+        assert!(socket_path(&dir).exists());
+        quit(&dir).unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -507,7 +573,7 @@ mod tests {
         let dir = runtime("unknown");
         let received = server(&dir);
         let mut stream = UnixStream::connect(socket_path(&dir)).unwrap();
-        stream.write_all(b"quit\n").unwrap();
+        stream.write_all(b"restart\n").unwrap();
         drop(stream);
         send(&socket_path(&dir), QuickCommand::Hide).unwrap();
         assert_eq!(

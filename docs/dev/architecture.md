@@ -79,8 +79,10 @@ The text of these pages shortens paths to the last modules, as the code does aft
 
 ```
 src/
-  main.rs          binary entry point: --help, --version, --prune-config, --quick-toggle, --quick
-                   [--hidden], -e <program>, internal --mux [--resume <fd>] and --attach <window>,
+  main.rs          binary entry point: --help, --version, --prune-config, --quick-toggle,
+                   --quick-quit, --quick [--hidden] [--restore-session <file>],
+                   -e <program>, internal --mux [--resume <fd>] and --attach <window> (also with
+                   --quick),
                    logger setup, calls lib::run
   lib.rs           library root (modules, VERSION, run); `bench` re-exports for benches/
   build_version.rs  version string from the crate version and GRAPHENE_CHANNEL, shared with build.rs
@@ -110,6 +112,7 @@ src/
                      its socket
     redraw.rs        drawing the window
     refresh.rs       configuration, font size, animations, cursor blink and title kept up to date
+    restart.rs       restart on a newer version installed: what the next process reopens, its arguments
     settings_tab.rs  settings tab: egui drawing over the content area, events while it is shown
     terminal_events.rs  events sent by the terminals
   config/
@@ -214,7 +217,7 @@ src/
                      (hidden_origin, slide_position, Slide) (pure)
     autostart.rs     session autostart entry following quick_terminal.autostart
     control.rs       quick.lock single instance (flock), quick.sock command thread, --quick-toggle
-                     client, hidden start for the hotkey; --quick exit codes (3 Wayland, 4 disabled)
+                     and --quick-quit clients, hidden start for the hotkey; --quick exit codes (3 Wayland, 4 disabled)
     macos.rs         macOS: cursor (NSEvent), visible screen area (NSScreen), Spaces behavior
                      (NSWindow)
   renderer/
@@ -335,6 +338,8 @@ src/
   update/
     mod.rs           GitHub release check, release selection, notice and scheduling decisions
     checker.rs       update-check thread, pure tick (check or reuse the cache, next wake-up)
+    installed.rs     path of the installed executable, remembered at startup, and detection of a newer
+                     version installed at this path
     releases.fixture.json  GitHub API response used by the tests
     state.rs         update.json state file (last check, latest release, ignored tag)
   workspace/
@@ -416,7 +421,8 @@ and HTTP code (`update::fetch_latest`) stay thin.
 - A right press on a pane (content or title bar) opens the pane menu
   (`chrome::context_menu::pane_menu`): the block entries when the press hit a block
   (copy command, copy output, fold or unfold), then copy, paste, splits, close, zoom,
-  new and close tab, settings, the theme submenu and quit. A right press on a tab
+  new and close tab, settings, the theme submenu and quit (the quick terminal
+  adds `QuitQuickTerminal`). A right press on a tab
   opens the tab menu (`tab_menu`), whose close and rename entries keep the clicked index.
 - The menu is the session overlay (`Overlay::Menu`): it takes the keys and presses
   while open (a press outside closes it), the wheel scrolls an open submenu, and entries
@@ -574,6 +580,10 @@ Renderer::render(pane frames, interface rects)
   `Timeline`, then `ImageStore`.
 - Terminal events (`Wakeup`, `Title`, `PtyWrite`, clipboard and color queries,
   `ChildExit`...) are forwarded to winit through an `EventLoopProxy<UserEvent>`.
+- `QuickCommand::Quit` (`--quick-quit`) and `Action::QuitQuickTerminal` request the close
+  of `Target::QuickTerminal`, which leaves the event loop, where `Target::Window` hides
+  the quick terminal and starts it over (`Session::end_window`). `App::quit_quick` shows
+  the window when the dialog opens.
 - When the shell of a pane exits, the pane closes, without confirmation; the last pane
   closes its tab, the last tab closes the window.
 - Closing a pane (`ClosePane`), a tab (close button, middle click) or the window
@@ -630,6 +640,44 @@ Renderer::render(pane frames, interface rects)
   `opener::open`, "×" hides the banner until a newer release, "Ignore this version"
   hides it and sends `Command::Ignore` to the thread, which writes `ignored` in
   `update.json` (written directly when the thread is not running).
+- `update::installed` remembers the path of the executable when `app::run` or
+  `app::run_quick` starts (the `.AppImage` file when the process runs from its mount
+  point, else `current_exe()`), and every process Graphene starts from a window uses it:
+  on Linux, `current_exe()` names a deleted file once an update replaced the executable.
+- `installed::Monitor` compares the file at this path (device, inode, size, modification
+  time) with the one the process started from: every 60 s (a deadline of
+  `about_to_wait`), when the window gets the focus and when the quick terminal shows. It
+  does not depend on `updates.check`. For another file, an `installed-version` thread
+  runs `<executable> --version` and sends `UserEvent::Installed(Option<Version>)`: the
+  version when it is strictly newer than the process, else `None`. A version that cannot
+  be read (a file being written) is read again at the next check; one that was read is
+  not, until the file changes again.
+- `Session.restart_banner` (`RestartBanner`) shows that version; `None` withdraws it. Its
+  "Restart" calls `Session::restart`, which sets what the next process reopens
+  (`Session.restart`, a `restart::Reopen`) and leaves the event loop:
+  - on the multiplexing server, `Reopen::Attach` with the server window
+    (`Connection::window`). `exiting` sends the last layout and detaches
+    (`Connection::leave`), the programs going on. The new process hands the server over to
+    its binary as any launch does;
+  - with local programs, `request_close(Target::Restart)` asks when one runs, then
+    `session::hand_over` writes the snapshot to a `pending-<n>.json` (`Reopen::Restore`).
+    The window stays open when it cannot.
+
+  `exiting` then removes the session file (`SessionSaver::discard`), which would reopen the
+  window twice, and keeps it when the server could not be told. `App.restart` (`Plan`) is
+  launched once `run_app` returned, so with the window and its connection closed, and for
+  the quick terminal once its lock is released: `[--quick [--hidden]]` with
+  `--attach <window>` or `--restore-session <file>`. When it cannot start, the programs stay
+  on the server for the next launch, and the file becomes the one of a window that ended
+  (`session::give_back`).
+- The other windows follow without a message between processes: the handover closes their
+  connections, and each pane reports its end. Before `Session` handles the first one,
+  `Session::follow_server` restarts the window, as above, when the connection closed while
+  programs ran (`Connection::interrupted`), the server still listens (it did not crash) and
+  a newer version is installed (`Monitor::newer_now`, which waits up to 1 s for
+  `--version` when the file was replaced since the last check). A banner closed with "×"
+  does not matter. The ends of the panes are then ignored; in any other case they close, and
+  the answer holds for all of them (`Session.server_lost`).
 
 - The `config-watcher` thread (`src/config/watcher.rs`, started in `app::run` when the config
   directory exists) watches that directory and its `themes/` with `notify`,
@@ -690,7 +738,9 @@ Renderer::render(pane frames, interface rects)
   `HEARTBEAT` (10 s) to date a crash. `exiting` writes the final snapshot with
   `closed_at`; a window whose last shell exited saves no tab. The quick terminal and
   launches with `-e`, `--columns`/`--lines` or `--no-restore` take no part
-  (`session::participates`): no file, no lock.
+  (`session::participates`): no file, no lock. With `restore_session` off, a launch given
+  `--restore-session <file>` (a restart) still reopens it, and removes it
+  (`session::take`).
 - Restoration (`session::start`, from `run_app`): under the blocking
   `sessions/.restore.lock`, an alive instance of the same `WindowKind` (read from its
   JSON, `Normal` when missing or unreadable) means a fresh window. Else the dead
@@ -958,7 +1008,8 @@ hides it.
 
 `Shown::pick` orders the banners: configuration errors, then the one of a window whose
 programs run in it rather than in the multiplexing server (`Shown::Local`, closed by
-its "×"), then the update banner. When `config::runtime_dir_refusal` tells that the
+its "×"), then the one of a newer version installed (`Shown::Restart`), then the update
+banner, which leaves out a release already installed. When `config::runtime_dir_refusal` tells that the
 runtime folder is refused (`Session.runtime_refusal`), the second one names the folder
 and the reason (`Msg::LocalProgramsRefused`), the path last since the end is what a
 narrow window cuts.
@@ -1379,7 +1430,8 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
   folder removed at once (macOS), clears `FD_CLOEXEC` on it, the listener, the lock and
   every PTY master, and runs `exe --mux --resume <fd>` with `Command::exec`. The
   connections of the windows are closed by `exec` (their windows are detached, the one
-  that asked connects again); the listener stays open, so a window that connects during
+  that asked connects again, the others restart when a newer version is installed, see
+  `Session::follow_server`); the listener stays open, so a window that connects during
   the handover waits in its backlog. If `exec` fails, the flags are set back, the
   connection of the window is closed and the server goes on.
 - **State** (format 1): `GRPHMUXH`, the format (`u32` LE), the length (`u64` LE) of a
@@ -1393,7 +1445,9 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
 - **Resume** (`server::resume`, `--resume <fd>`): reads the state, takes back the
   descriptors (marked `FD_CLOEXEC` again), the journals (`Journal::restore`) and the
   windows (all detached, the attached ones at the time of the handover), reaps the
-  programs that ended meanwhile, then serves as a server just started (10 s for a first
+  programs that ended meanwhile, marks every other descriptor `FD_CLOEXEC` (the runtime of
+  an AppImage, which runs the binary in the same process, leaves some open, and its mount
+  process lives as long as one of them), then serves as a server just started (10 s for a first
   window when no pane is left). A pane whose descriptor is not open is dropped. A state
   that cannot be read stops the server, which closes every descriptor and hangs up the
   programs.
@@ -1406,7 +1460,7 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
 `Session.host` for every later pane:
 
 - `Host::connect` reaches the server of `config::runtime_dir` (`mux::client::connect`):
-  a first try, else `current_exe() --mux` started detached (`Launcher::launch`: a
+  a first try, else `<executable> --mux` (`update::installed::executable`) started detached (`Launcher::launch`: a
   `pre_exec` forks again and the intermediate exits, so the server is reparented to
   `init`; `setsid`; every descriptor from 3 on marked `FD_CLOEXEC`, so the server never
   keeps one of the window's; stdio to `/dev/null`, folder `/`, without the variables of
@@ -1415,7 +1469,8 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
   older version whose handover format this binary reads (`1..=HANDOFF_FORMAT`) is first
   handed over: the window sends its `Hello` then `Upgrade { exe: Launcher.program }`,
   waits up to 5 s for the connection to close, then connects again (5 s for the new
-  `Hello`, which comes once the journals are read back). A server that cannot hand over,
+  `Hello`, which comes once the journals are read back). `--attach` waits up to 5 s for the
+  first `Hello` (`Connection::reopen`): the server may be handing over. A server that cannot hand over,
   or is still older afterwards, is used as is. `perf::mark`
   logs "multiplexing server connected".
 - **Fallback** (`Host::Local`): no runtime folder, no path to the binary, the server
@@ -1484,7 +1539,12 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
   `--restore-session` calls `Host::connect_attaching`: `Hello`, then `ListDetached`
   (`pick_detached`): the most recently detached window is taken back, and
   `graphene --attach <window>` is started (`spawn_window`, `setsid`) for each other one,
-  which takes back only its own. Without detached window, `CreateWindow` as before. A
+  which takes back only its own. Without detached window, `CreateWindow` as before. The
+  windows whose layout is of `WindowKind::Quick` are left out while a quick terminal
+  listens on its socket (`control::listens`, asked before the server hands over, which
+  restarts the quick terminal): it takes its own back. The quick terminal
+  only takes back the window given to it (`--quick --attach <window>`), and reopens a
+  saved one with `--quick --restore-session <file>`. A
   launch that takes a window back takes part in the session without restoring one
   (`Instance::claim` alone, the saved windows left alone), and opens with the layout's
   `WindowSnapshot` as its `restored` window (size, place). A blob that is empty or of
@@ -1497,6 +1557,11 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
   server answers `Attached` with the panes still running, then queues a `Replay` for
   each. A pane that ended meanwhile leaves the tree; a refused attach, or no pane left,
   opens a fresh shell in a new server window.
+- **Given window gone** (`--attach`): when the window is not in `ListDetached`, when its
+  attach is refused (another process took it back in between: the server attaches one
+  client only) or when none of its panes is left, the process ends with `0` and opens no
+  window (`WindowGone`). The window is therefore shown only once attached. When the
+  server cannot be reached, it opens with local programs as any launch.
 - **Replay** (reader thread, `PaneOutput::replay`): `ReplayGate::begin`, a full reset
   (`ESC c`) first when the journal is `truncated`, `OutputReader::seek` and
   `Timeline::start_at` to `from_offset`, the bytes parsed in 64 KiB slices, the kitty

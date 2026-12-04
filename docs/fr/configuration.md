@@ -14,6 +14,7 @@ s'applique aussitôt à la fenêtre ouverte.
 - [Retirer les paramètres inconnus](#retirer-les-paramètres-inconnus)
 - [Liste des paramètres](#liste-des-paramètres)
 - [Recherche de mises à jour](#recherche-de-mises-à-jour)
+- [Redémarrer après une mise à jour](#redémarrer-après-une-mise-à-jour)
 - [État enregistré](#état-enregistré)
 - [Journaux](#journaux)
 
@@ -325,6 +326,29 @@ haut de la fenêtre propose :
 - **Ignorer cette version** : masque le bandeau définitivement, jusqu'à une version
   encore plus récente ;
 - **×** : le masque jusqu'au prochain lancement.
+
+## Redémarrer après une mise à jour
+
+Quand une version plus récente de Graphene est installée pendant qu'une fenêtre ou le
+[quick terminal](quick-terminal.md) tourne, un bandeau en haut l'indique dans la minute, ou
+dès que vous y revenez : *Graphene 0.6.0 est installé*. Il propose :
+
+- **Redémarrer** : rouvre cette fenêtre sur la nouvelle version, avec sa taille, ses
+  onglets et ses panneaux ; les autres fenêtres et le quick terminal suivent ;
+- **×** : masque le bandeau jusqu'à l'installation d'une version encore plus récente.
+
+Les programmes continuent de tourner pendant le redémarrage, puisqu'ils tournent dans le
+[processus d'arrière-plan](tabs-and-panes.md#fermeture-et-confirmation). Dans une fenêtre qui
+indique *Les programmes de cette fenêtre s'arrêteront à sa fermeture* (le bandeau s'affiche
+une fois celui-ci fermé), ils s'arrêtent, et la fenêtre ne redémarre que depuis son propre
+bandeau : une confirmation est demandée si l'un d'eux tourne
+encore, comme à la fermeture de la fenêtre ([`window.on_close`](#window) à `"stop"` la
+supprime), puis les onglets se rouvrent avec des shells neufs dans leurs répertoires, même si
+`window.restore_session` est désactivé.
+
+Cela ne fait aucune requête réseau et ne dépend pas de `updates.check`. Graphene regarde
+l'exécutable depuis lequel il a été lancé : une AppImage téléchargée sous un autre nom n'est
+pas remarquée, et une version plus ancienne remise en place non plus.
 
 ## État enregistré
 

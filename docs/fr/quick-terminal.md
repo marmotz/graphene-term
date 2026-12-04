@@ -26,8 +26,8 @@ Tant qu'il est désactivé, Graphene ne lance jamais le quick terminal : ni la p
 fenêtre que vous ouvrez, ni le raccourci global, ni l'entrée de démarrage de session, et
 `graphene --quick-toggle` échoue avec un message qui explique comment l'activer. Le
 changement s'applique au prochain démarrage de Graphene : un quick terminal déjà lancé
-reste jusqu'à la fin de votre session, mais `graphene --quick-toggle` refuse dès que le
-réglage est désactivé.
+reste jusqu'à ce que vous le [quittiez](#quitter-le-quick-terminal) ou jusqu'à la fin de
+votre session, mais `graphene --quick-toggle` refuse dès que le réglage est désactivé.
 
 ## L'afficher et le masquer
 
@@ -39,7 +39,8 @@ La commande affiche le quick terminal quand il est masqué et le masque quand il
 affiché. Elle exige `enabled = true` (voir
 [Activer le quick terminal](#activer-le-quick-terminal)) : sinon, elle affiche comment
 l'activer et sort avec le code 1. La première fois, elle lance le processus du quick terminal, qui reste ensuite
-en arrière-plan jusqu'à la fin de votre session graphique. Associez la commande à une
+en arrière-plan jusqu'à la fin de votre session graphique, ou jusqu'à ce que vous le
+[quittiez](#quitter-le-quick-terminal). Associez la commande à une
 touche dans votre gestionnaire de fenêtres ou dans les raccourcis clavier de votre
 système (par exemple `F12`).
 
@@ -115,6 +116,38 @@ fermeture de la fenêtre, ne met pas fin au quick terminal : il se masque, et re
 fois suivante avec un seul onglet neuf, son shell dans votre dossier personnel. La
 confirmation demandée quand un programme tourne encore est la même que pour une fenêtre
 ordinaire.
+
+## Quitter le quick terminal
+
+Pour mettre fin au processus du quick terminal lui-même, sans attendre la fin de votre
+session :
+
+```bash
+graphene --quick-quit
+```
+
+Vous pouvez aussi lancer **Quitter le quick terminal** depuis la palette de commandes ou
+le menu du clic droit du quick terminal, ou associer l'[action](keybindings.md#noms-des-actions)
+`quit_quick_terminal` à un raccourci. **Quitter Graphene**, dans le même menu, ne fait
+que le fermer comme décrit ci-dessus.
+
+Ses programmes s'arrêtent. Quand l'un d'eux tourne encore, le quick terminal s'affiche
+et demande d'abord une confirmation, comme à sa fermeture
+([`window.on_close`](configuration.md#window) à `"stop"` la supprime).
+
+La commande ne fait rien quand aucun quick terminal ne tourne, n'en démarre jamais, et
+fonctionne aussi quand le quick terminal est désactivé. Le quick terminal revient au
+prochain `graphene --quick-toggle`, à la prochaine ouverture de session avec `autostart`,
+ou avec la prochaine fenêtre Graphene tant qu'un raccourci global est défini. D'ici là,
+le raccourci global ne fait rien.
+
+## Redémarrer après une mise à jour
+
+Le quick terminal tourne jusqu'à la fin de votre session : après une mise à jour, il reste
+donc sur la version précédente. Son
+[bandeau](configuration.md#redémarrer-après-une-mise-à-jour) propose alors de le redémarrer :
+il revient sur la nouvelle version avec ses onglets et leurs programmes. Il le fait aussi de
+lui-même, en restant masqué s'il l'était, dès qu'une fenêtre de la nouvelle version s'ouvre.
 
 ## Restauration de session
 

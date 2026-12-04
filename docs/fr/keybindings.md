@@ -231,4 +231,5 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `command_palette`                        | Ouvrir la palette de commandes                    |
 | `open_settings`                          | Afficher l'onglet des paramètres                  |
 | `quit`                                   | Quitter Graphene                                  |
+| `quit_quick_terminal`                    | Quitter le quick terminal, depuis sa propre fenêtre seulement (pas de raccourci par défaut) |
 | `none`                                   | Supprimer le raccourci                            |

@@ -12,7 +12,7 @@ use crate::renderer;
 use crate::terminal::layout::{CellSize, Rect};
 use crate::update::{self, Release};
 
-/// Label of the action closing the update banner for the session.
+/// Label of the action closing a banner.
 const CLOSE_SYMBOL: &str = "×";
 
 /// Content of the banner: a message followed by clickable actions.
@@ -81,22 +81,43 @@ impl Banner {
     }
 }
 
+impl Banner {
+    /// Banner telling that the newer `version` is installed, with its actions in
+    /// [`RestartAction`] order.
+    pub fn restart(version: &Version, lang: Lang) -> Self {
+        Self {
+            text: i18n::text(lang, &Msg::VersionInstalled(version.to_string())),
+            actions: RestartAction::ALL
+                .iter()
+                .map(|action| match action {
+                    RestartAction::Restart => i18n::text(lang, &Msg::Restart),
+                    RestartAction::Close => UiText::symbol(CLOSE_SYMBOL),
+                })
+                .collect(),
+        }
+    }
+}
+
 /// Which banner is shown: the configuration error banner first, then the one of the
-/// programs that stop with the window, then the update banner.
+/// programs that stop with the window, then the one of a newer version installed, then
+/// the update banner.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Shown {
     Config(Banner),
     Local(Banner),
+    Restart(Banner),
     Update(Banner),
 }
 
 impl Shown {
     /// `local` says that the programs of the window stop with it and the user did not
     /// close that banner, `refusal` that it is because the runtime folder is refused.
+    /// A release already installed is not announced again by the update banner.
     pub fn pick(
         config: Option<&Banner>,
         local: bool,
         refusal: Option<&NotPrivateDir>,
+        restart: &RestartBanner,
         update: &UpdateBanner,
         lang: Lang,
     ) -> Option<Self> {
@@ -106,14 +127,78 @@ impl Shown {
         if local {
             return Some(Shown::Local(Banner::local_programs(lang, refusal)));
         }
+        if let Some(version) = restart.visible() {
+            return Some(Shown::Restart(Banner::restart(version, lang)));
+        }
         update
             .visible()
+            .filter(|release| !restart.covers(release))
             .map(|release| Shown::Update(Banner::update(release, lang)))
     }
 
     pub fn banner(&self) -> &Banner {
         match self {
-            Shown::Config(banner) | Shown::Local(banner) | Shown::Update(banner) => banner,
+            Shown::Config(banner)
+            | Shown::Local(banner)
+            | Shown::Restart(banner)
+            | Shown::Update(banner) => banner,
+        }
+    }
+}
+
+/// Click targets of the banner of a newer version installed, left to right.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RestartAction {
+    /// Restarts Graphene on the installed version.
+    Restart,
+    /// Hides the banner until an even newer version is installed.
+    Close,
+}
+
+impl RestartAction {
+    pub const ALL: [RestartAction; 2] = [RestartAction::Restart, RestartAction::Close];
+}
+
+/// Visibility of the banner of a newer version installed while this process runs.
+#[derive(Debug, Clone, Default)]
+pub struct RestartBanner {
+    /// The installed version, when it is newer than this process.
+    installed: Option<Version>,
+    /// Version closed with ×: only a newer one shows the banner again.
+    closed: Option<Version>,
+}
+
+impl RestartBanner {
+    /// The version now installed, `None` when it is not newer than this process.
+    pub fn set(&mut self, installed: Option<Version>) {
+        self.installed = installed;
+    }
+
+    /// The version to show, if any.
+    pub fn visible(&self) -> Option<&Version> {
+        self.installed
+            .as_ref()
+            .filter(|version| self.closed.as_ref().is_none_or(|closed| *version > closed))
+    }
+
+    /// Whether the installed version is `release` or a newer one.
+    fn covers(&self, release: &Release) -> bool {
+        self.installed
+            .as_ref()
+            .zip(update::parse_tag(&release.tag))
+            .is_some_and(|(installed, release)| *installed >= release)
+    }
+
+    /// Runs the action at `index` of [`RestartAction::ALL`]. Returns whether the caller
+    /// restarts Graphene: the banner then stays, the user may still cancel.
+    pub fn press(&mut self, index: usize) -> bool {
+        match RestartAction::ALL.get(index) {
+            Some(RestartAction::Restart) => self.visible().is_some(),
+            Some(RestartAction::Close) => {
+                self.closed = self.visible().cloned().or(self.closed.take());
+                false
+            }
+            None => false,
         }
     }
 }
@@ -413,19 +498,40 @@ mod tests {
         let mut update = UpdateBanner::default();
         update.set(Some(release("v0.2.0")));
         assert_eq!(
-            Shown::pick(Some(&config), true, None, &update, Lang::EnUs),
+            Shown::pick(
+                Some(&config),
+                true,
+                None,
+                &RestartBanner::default(),
+                &update,
+                Lang::EnUs
+            ),
             Some(Shown::Config(config.clone()))
         );
         // Once the error banner is gone, the update banner shows.
         assert_eq!(
-            Shown::pick(None, false, None, &update, Lang::EnUs),
+            Shown::pick(
+                None,
+                false,
+                None,
+                &RestartBanner::default(),
+                &update,
+                Lang::EnUs
+            ),
             Some(Shown::Update(Banner::update(
                 &release("v0.2.0"),
                 Lang::EnUs
             )))
         );
         assert_eq!(
-            Shown::pick(None, false, None, &UpdateBanner::default(), Lang::EnUs),
+            Shown::pick(
+                None,
+                false,
+                None,
+                &RestartBanner::default(),
+                &UpdateBanner::default(),
+                Lang::EnUs
+            ),
             None
         );
     }
@@ -436,7 +542,14 @@ mod tests {
         update.set(Some(release("v0.2.0")));
         let local = Banner::local_programs(Lang::EnUs, None);
         assert_eq!(
-            Shown::pick(None, true, None, &update, Lang::EnUs),
+            Shown::pick(
+                None,
+                true,
+                None,
+                &RestartBanner::default(),
+                &update,
+                Lang::EnUs
+            ),
             Some(Shown::Local(local.clone()))
         );
         assert_eq!(
@@ -448,6 +561,103 @@ mod tests {
             Banner::local_programs(Lang::Fr, None).text,
             "Les programmes de cette fenêtre s'arrêteront à sa fermeture"
         );
+    }
+
+    fn installed(version: &str) -> RestartBanner {
+        let mut banner = RestartBanner::default();
+        banner.set(Some(Version::parse(version).unwrap()));
+        banner
+    }
+
+    #[test]
+    fn restart_banner_text_and_actions() {
+        let version = Version::new(0, 6, 0);
+        let banner = Banner::restart(&version, Lang::EnUs);
+        assert_eq!(banner.text, "Graphene 0.6.0 is installed");
+        assert_eq!(banner.actions, vec!["Restart", "×"]);
+        let banner = Banner::restart(&version, Lang::Fr);
+        assert_eq!(banner.text, "Graphene 0.6.0 est installé");
+        assert_eq!(banner.actions, vec!["Redémarrer", "×"]);
+    }
+
+    #[test]
+    fn the_restart_banner_comes_between_the_local_programs_and_the_update() {
+        let restart = installed("0.6.0");
+        let mut update = UpdateBanner::default();
+        update.set(Some(release("v0.7.0")));
+        let config = Banner::config_errors(&[error(2, "a")], Lang::EnUs).unwrap();
+        let pick = |config, local| Shown::pick(config, local, None, &restart, &update, Lang::EnUs);
+        assert_eq!(
+            pick(Some(&config), true),
+            Some(Shown::Config(config.clone()))
+        );
+        assert!(matches!(pick(None, true), Some(Shown::Local(_))));
+        assert_eq!(
+            pick(None, false),
+            Some(Shown::Restart(Banner::restart(
+                &Version::new(0, 6, 0),
+                Lang::EnUs
+            )))
+        );
+    }
+
+    #[test]
+    fn the_update_banner_does_not_announce_an_installed_release() {
+        let mut restart = installed("0.6.0");
+        assert!(!restart.press(1));
+        let mut update = UpdateBanner::default();
+        let pick = |restart: &RestartBanner, update: &UpdateBanner| {
+            Shown::pick(None, false, None, restart, update, Lang::EnUs)
+        };
+        update.set(Some(release("v0.6.0")));
+        assert_eq!(pick(&restart, &update), None);
+        // A release newer than the installed version is.
+        update.set(Some(release("v0.7.0")));
+        assert!(matches!(pick(&restart, &update), Some(Shown::Update(_))));
+        // So is the same release once the installed version is rolled back.
+        update.set(Some(release("v0.6.0")));
+        restart.set(None);
+        assert!(matches!(pick(&restart, &update), Some(Shown::Update(_))));
+    }
+
+    #[test]
+    fn closing_the_restart_banner_hides_it_until_a_newer_version() {
+        let mut banner = installed("0.6.0");
+        assert!(!banner.press(1));
+        assert_eq!(banner.visible(), None);
+        assert!(!banner.press(0));
+        banner.set(Some(Version::new(0, 6, 0)));
+        assert_eq!(banner.visible(), None);
+        banner.set(Some(Version::new(0, 6, 1)));
+        assert_eq!(banner.visible(), Some(&Version::new(0, 6, 1)));
+        // An older version put back withdraws it.
+        banner.set(None);
+        assert_eq!(banner.visible(), None);
+    }
+
+    #[test]
+    fn restarting_keeps_the_banner_until_the_window_ends() {
+        let mut banner = installed("0.6.0");
+        assert!(banner.press(0));
+        assert_eq!(banner.visible(), Some(&Version::new(0, 6, 0)));
+        assert!(!banner.press(2));
+        assert!(!RestartBanner::default().press(0));
+    }
+
+    #[test]
+    fn the_restart_banner_targets_stay_in_a_narrow_window() {
+        let banner = Banner::restart(&Version::new(0, 6, 0), Lang::EnUs);
+        for width in [2000.0, 300.0] {
+            let layout = BannerLayout::new(&banner, CELL, width);
+            assert_eq!(layout.texts[1].text, "Restart");
+            assert_eq!(layout.texts[2].text, CLOSE_SYMBOL);
+            assert_eq!(layout.actions.len(), RestartAction::ALL.len());
+            for (index, target) in layout.actions.iter().enumerate() {
+                assert!(target.x + target.width <= width);
+                let (x, y) = (target.x + target.width / 2.0, target.y + 1.0);
+                assert_eq!(layout.hit(x, y), Some(BannerHit::Action(index)));
+            }
+        }
     }
 
     fn refusal(dir: &str, reason: NotPrivateReason) -> NotPrivateDir {
@@ -491,17 +701,38 @@ mod tests {
         let banner = Banner::local_programs(Lang::EnUs, Some(&refused));
         assert_eq!(banner.actions, vec![UiText::symbol(CLOSE_SYMBOL)]);
         assert_eq!(
-            Shown::pick(None, true, Some(&refused), &update, Lang::EnUs),
+            Shown::pick(
+                None,
+                true,
+                Some(&refused),
+                &RestartBanner::default(),
+                &update,
+                Lang::EnUs
+            ),
             Some(Shown::Local(banner))
         );
         // Closed by the user.
         assert_eq!(
-            Shown::pick(None, false, Some(&refused), &update, Lang::EnUs),
+            Shown::pick(
+                None,
+                false,
+                Some(&refused),
+                &RestartBanner::default(),
+                &update,
+                Lang::EnUs
+            ),
             None
         );
         let config = Banner::config_errors(&[error(2, "a")], Lang::EnUs).unwrap();
         assert_eq!(
-            Shown::pick(Some(&config), true, Some(&refused), &update, Lang::EnUs),
+            Shown::pick(
+                Some(&config),
+                true,
+                Some(&refused),
+                &RestartBanner::default(),
+                &update,
+                Lang::EnUs
+            ),
             Some(Shown::Config(config.clone()))
         );
     }

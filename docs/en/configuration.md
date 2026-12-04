@@ -13,6 +13,7 @@ both write the same file, and every change applies to the open window at once.
 - [Removing unknown settings](#removing-unknown-settings)
 - [Settings reference](#settings-reference)
 - [Update check](#update-check)
+- [Restart after an update](#restart-after-an-update)
 - [Saved state](#saved-state)
 - [Logs](#logs)
 
@@ -306,6 +307,27 @@ Graphene makes. When a newer release exists, a banner at the top of the window o
 - **Open release**: opens the release page in your browser;
 - **Ignore this version**: hides the banner for good, until an even newer release;
 - **×**: hides it until the next launch.
+
+## Restart after an update
+
+When a newer version of Graphene is installed while a window or the
+[quick terminal](quick-terminal.md) runs, a banner at its top says so within a minute, or
+as soon as you come back to it: *Graphene 0.6.0 is installed*. It offers:
+
+- **Restart**: reopens this window on the new version, with its size, tabs and panes; the
+  other windows and the quick terminal follow;
+- **×**: hides the banner until an even newer version is installed.
+
+The programs keep running through the restart, since they run in the
+[background process](tabs-and-panes.md#closing-and-confirmation). In a window that says
+*Programs in this window will stop when it closes* (the banner shows once you closed that
+one), they stop instead, and the window only restarts from its own banner: a confirmation is asked when one still runs, as when you close the
+window ([`window.on_close`](#window) set to `"stop"` skips it), then the tabs reopen with
+new shells in their directories, even with `window.restore_session` off.
+
+This makes no network request and does not depend on `updates.check`. Graphene looks at the
+executable it was started from: an AppImage downloaded under another name is not noticed,
+and neither is an older version put back.
 
 ## Saved state
 

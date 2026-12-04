@@ -33,6 +33,7 @@ use self::pty::PanePty;
 use self::registry::{ClientId, Registry, Window};
 use self::tray::Tray;
 use self::wake::Wake;
+use super::client::close_on_exec_from;
 use super::journal::Journal;
 use super::protocol::{
     ClientMessage, FrameDecoder, Hello, ServerMessage, ServerPaneId, Spawn, WindowId,
@@ -88,6 +89,10 @@ pub fn resume(dir: &Path, fd: RawFd) -> io::Result<()> {
     let state = handoff::read(&mut BufReader::new(&mut file))?;
     drop(file);
     let mut server = Server::resume(dir, state)?;
+    // The runtime of an AppImage leaves descriptors open across its `exec`, one of which
+    // keeps its mount process alive. That process holds the descriptors handed over: a
+    // program that inherits it and outlives the server would keep its lock taken.
+    close_on_exec_from(3);
     // A program that ended during the handover sent its `SIGCHLD` to no handler.
     server.reap();
     log::info!(

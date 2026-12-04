@@ -102,10 +102,10 @@ pub struct Launcher {
 }
 
 impl Launcher {
-    /// This binary.
+    /// The installed binary of Graphene.
     pub fn current() -> io::Result<Self> {
         Ok(Self {
-            program: std::env::current_exe()?,
+            program: crate::update::installed::executable()?.to_owned(),
             env: Vec::new(),
         })
     }
@@ -155,7 +155,7 @@ impl Launcher {
 /// keeps a descriptor of the window opened without `O_CLOEXEC` by a library (the
 /// display connection, a GPU device): the server outlives the window. Only makes
 /// async-signal-safe calls, for `pre_exec`.
-fn close_on_exec_from(first: libc::c_int) {
+pub(super) fn close_on_exec_from(first: libc::c_int) {
     #[cfg(target_os = "linux")]
     {
         const CLOSE_RANGE_CLOEXEC: libc::c_uint = 1 << 2;
@@ -203,6 +203,12 @@ pub fn connect(dir: &Path, launcher: &Launcher) -> io::Result<UnixStream> {
             Err(_) => {}
         }
     }
+}
+
+/// Whether a server listens in the runtime folder `dir`. It keeps its socket while it
+/// hands over to another binary.
+pub fn listens(dir: &Path) -> bool {
+    UnixStream::connect(socket_path(dir)).is_ok()
 }
 
 /// Connects to the server of `dir` (see [`connect`]) and reads its `Hello` within
@@ -490,6 +496,8 @@ struct Inner<L: EventListener> {
     pending: Mutex<HashMap<u64, Pending<L>>>,
     /// The connection ended: nothing is sent any more and every pane has ended.
     closed: AtomicBool,
+    /// It ended while programs of the window ran.
+    interrupted: AtomicBool,
 }
 
 /// A window's connection to the server. Dropping it closes the socket.
@@ -513,8 +521,23 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
     /// (`Upgrade`, see [`super::server`]), and the window connects again. A server that
     /// cannot hand over, or is still older afterwards, is used as it is.
     pub fn open(dir: &Path, launcher: &Launcher) -> Result<Self, ConnectError> {
+        Self::open_within(dir, launcher, HANDSHAKE_TIMEOUT)
+    }
+
+    /// Connects as [`Connection::open`] does, for a window left on the server: it may be
+    /// handing over to another binary, and greets once that one runs.
+    pub fn reopen(dir: &Path, launcher: &Launcher) -> Result<Self, ConnectError> {
+        Self::open_within(dir, launcher, UPGRADE_TIMEOUT)
+    }
+
+    /// Connects (see [`Connection::open`]) to a server that greets within `timeout`.
+    fn open_within(
+        dir: &Path,
+        launcher: &Launcher,
+        timeout: Duration,
+    ) -> Result<Self, ConnectError> {
         let own = crate::update::current_version();
-        let (mut stream, hello) = greet(dir, launcher, HANDSHAKE_TIMEOUT)?;
+        let (mut stream, hello) = greet(dir, launcher, timeout)?;
         if upgradable(&hello, &own) {
             log::info!(
                 "handing the multiplexing server {} over to this binary",
@@ -529,10 +552,10 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
                 );
             }
             stream = again;
-            stream
-                .set_read_timeout(Some(HANDSHAKE_TIMEOUT))
-                .map_err(ConnectError::Unreachable)?;
         }
+        stream
+            .set_read_timeout(Some(HANDSHAKE_TIMEOUT))
+            .map_err(ConnectError::Unreachable)?;
         say_hello(&mut stream)?;
         let reader = stream.try_clone().map_err(ConnectError::Unreachable)?;
         let inner = Arc::new(Inner {
@@ -544,6 +567,7 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
             panes: Mutex::new(HashMap::new()),
             pending: Mutex::new(HashMap::new()),
             closed: AtomicBool::new(false),
+            interrupted: AtomicBool::new(false),
         });
         let thread = inner.clone();
         alacritty_terminal::thread::spawn_named("mux reader", move || thread.run(reader));
@@ -615,6 +639,28 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
         self.inner.send(&ClientMessage::Detach);
     }
 
+    /// Leaves the window to the server, as [`Connection::detach`] does, with its last
+    /// `layout`, for the process that takes its place. `false` when the server cannot be
+    /// told: it is gone, and the window with it. A connection the server already closed
+    /// counts as left: the server detached the window itself.
+    pub fn leave(&self, layout: String) -> bool {
+        self.inner.closed.load(Ordering::Acquire)
+            || (self.inner.send(&ClientMessage::SetLayout { layout })
+                && self.inner.send(&ClientMessage::Detach))
+    }
+
+    /// Whether the server closed the connection while programs of the window ran: it
+    /// handed over to another binary, or it is gone. Already known when the panes end
+    /// for this reason.
+    pub fn interrupted(&self) -> bool {
+        self.inner.interrupted.load(Ordering::Acquire)
+    }
+
+    /// The server window of this connection, once created or attached.
+    pub fn window(&self) -> Option<WindowId> {
+        *lock(&self.inner.window)
+    }
+
     /// Starts `program` with `args`, the variables `env`, in `cwd`, on a PTY of `size`,
     /// its output parsed into `output`. The error says why it did not start.
     pub fn spawn(
@@ -626,7 +672,7 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
         size: WindowSize,
         output: PaneOutput<L>,
     ) -> Result<ServerPaneId, String> {
-        let Some(window) = *lock(&self.inner.window) else {
+        let Some(window) = self.window() else {
             return Err("the window is not open on the multiplexing server".to_owned());
         };
         let (reply, answer) = mpsc::sync_channel(1);
@@ -731,12 +777,17 @@ impl<L: EventListener> Drop for Connection<L> {
 }
 
 impl<L: EventListener + Clone> Inner<L> {
-    fn send(&self, message: &ClientMessage) {
+    /// Sends `message`; returns whether it was written.
+    fn send(&self, message: &ClientMessage) -> bool {
         if self.closed.load(Ordering::Acquire) {
-            return;
+            return false;
         }
-        if let Err(error) = write_frame(&mut *lock(&self.writer), &message.to_frame()) {
-            log::warn!("multiplexing server gone: {error}");
+        match write_frame(&mut *lock(&self.writer), &message.to_frame()) {
+            Ok(()) => true,
+            Err(error) => {
+                log::warn!("multiplexing server gone: {error}");
+                false
+            }
         }
     }
 
@@ -974,7 +1025,8 @@ impl<L: EventListener + Clone> Inner<L> {
         }
     }
 
-    /// The server is gone, and with it every program: the panes end.
+    /// The server is gone, and with it every program, or it handed over to another
+    /// binary: the panes end.
     fn disconnected(&self) {
         self.closed.store(true, Ordering::Release);
         lock(&self.pending).clear();
@@ -985,6 +1037,7 @@ impl<L: EventListener + Clone> Inner<L> {
             .collect();
         if !panes.is_empty() {
             log::warn!("the multiplexing server closed the connection");
+            self.interrupted.store(true, Ordering::Release);
         }
         for output in panes {
             lock(&output).exited(None);
@@ -1478,8 +1531,10 @@ pub mod testing {
     use alacritty_terminal::term::test::TermSize;
     use alacritty_terminal::term::{Config, Term};
 
-    use super::{Connection, Launcher, PaneOutput, ReplayGate, lock};
-    use crate::mux::protocol::ServerPaneId;
+    use super::{
+        Connection, HANDSHAKE_TIMEOUT, Launcher, PaneOutput, ReplayGate, greet, hand_over, lock,
+    };
+    use crate::mux::protocol::{ServerPaneId, WindowId};
     use crate::renderer::graphics::ImageStore;
     use crate::terminal::pty::OutputReader;
     use crate::timeline::Timeline;
@@ -1589,12 +1644,45 @@ pub mod testing {
         /// first pane runs `argv` as [`RemoteShell::start`] started it: its journal is
         /// replayed into a fresh terminal.
         pub fn reattach(dir: &Path, launcher: &Launcher) -> Result<Self, String> {
+            Self::take_back(dir, launcher, None)
+        }
+
+        /// Takes back the detached window `window`, as [`RemoteShell::reattach`] does
+        /// the most recent one (`--attach`).
+        pub fn attach(dir: &Path, launcher: &Launcher, window: u64) -> Result<Self, String> {
+            Self::take_back(dir, launcher, Some(window))
+        }
+
+        /// Hands the server of `dir` over to the binary of `launcher`, as the first
+        /// window of a newer version does: every connection closes.
+        pub fn upgrade(dir: &Path, launcher: &Launcher) -> Result<(), String> {
+            let (stream, _) =
+                greet(dir, launcher, HANDSHAKE_TIMEOUT).map_err(|error| error.to_string())?;
+            hand_over(stream, &launcher.program).map_err(|error| error.to_string())
+        }
+
+        /// Whether a server listens in `dir`.
+        pub fn server_listens(dir: &Path) -> bool {
+            super::listens(dir)
+        }
+
+        /// Whether the server closed the connection while the program ran.
+        pub fn interrupted(&self) -> bool {
+            self.connection.interrupted()
+        }
+
+        /// The id of the window on the server.
+        pub fn window(&self) -> Option<u64> {
+            self.connection.window().map(|WindowId(id)| id)
+        }
+
+        fn take_back(dir: &Path, launcher: &Launcher, wanted: Option<u64>) -> Result<Self, String> {
             let connection = Connection::open(dir, launcher).map_err(|error| error.to_string())?;
             let window = connection
                 .list_detached()
                 .map_err(|error| error.to_string())?
                 .into_iter()
-                .next()
+                .find(|window| wanted.is_none_or(|wanted| window.id.0 == wanted))
                 .ok_or("no detached window")?;
             let pane = *window.panes.first().ok_or("no pane")?;
             let (output, term, timeline, events, images) = output();
@@ -1690,6 +1778,23 @@ pub mod testing {
         /// connection.
         pub fn detach(self) {
             self.connection.detach();
+        }
+
+        /// Leaves the window with its last `layout` to the process that takes its place,
+        /// and closes the connection.
+        pub fn leave(self, layout: &str) -> bool {
+            self.connection.leave(layout.to_owned())
+        }
+
+        /// The layout of the detached window `window` of the server of `dir`.
+        pub fn detached_layout(dir: &Path, launcher: &Launcher, window: u64) -> Option<String> {
+            Connection::<Events>::open(dir, launcher)
+                .ok()?
+                .list_detached()
+                .ok()?
+                .into_iter()
+                .find(|detached| detached.id.0 == window)
+                .map(|detached| detached.layout)
         }
     }
 }

@@ -77,7 +77,8 @@ and never reach the program in the pane.
 | Drag               | Move the pane (see below)             |
 
 The pane menu, also opened by a right click inside the pane, offers copy and paste,
-split, close, zoom, new tab, close tab, settings, themes and quit. Right-clicked on a
+split, close, zoom, new tab, close tab, settings, themes and quit (and, in the
+[quick terminal](quick-terminal.md#quit-the-quick-terminal), quitting it). Right-clicked on a
 finished [command block](command-blocks.md), it also offers to copy its command or
 output and to fold it. Where a program uses the mouse (see
 [Selection and clipboard](selection-and-clipboard.md#when-a-program-uses-the-mouse)),
@@ -172,7 +173,7 @@ Check **Don't ask again** (or press `Space`) to make the answer the
 without asking. Set it back to `"ask"` in the settings tab to get the dialog again.
 When only shells are running, the window closes and they stop, whatever the setting.
 Closing a pane or a tab always stops its programs. The quick terminal always stops
-them too, since it starts over.
+them too, since it starts over or quits.
 
 If the window crashes, or was closed keeping its programs, they keep running. The next
 launch of Graphene opens it again as it was: its size, tabs, panes, tab names and folded blocks, and in each pane
@@ -188,8 +189,13 @@ a new window.
 Updating Graphene keeps them as well: the first window of the new version moves the
 background process to the new version without stopping its programs, and takes back the
 windows kept in the background. Windows of the previous version still open at that time
-lose their panes on screen, while their programs go on: they come back at the next
-launch.
+close and open again on the new version, with their panes and their programs still running;
+the window you just launched can be one of them. To move them without launching another
+window, click **Restart** in the [banner](configuration.md#restart-after-an-update) that each
+shows once the new version is installed: the others follow. A window started from another
+file than the one updated (an AppImage downloaded under another name) closes instead, and
+comes back at the next launch. While the [quick terminal](quick-terminal.md) runs, ordinary windows leave its
+tabs to it; if it crashed, the next window takes them back.
 
 While a window is kept in the background, an icon in the notification area (the menu
 bar on macOS) says so.

@@ -8,6 +8,7 @@ mod notices;
 mod panes;
 mod quick;
 mod refresh;
+mod restart;
 mod terminal_events;
 pub use self::application::{GridSize, Program, run, run_quick};
 
@@ -42,7 +43,7 @@ use crate::platform::notifications::backend::Notifier;
 use crate::platform::notifications::limit::Bucket;
 use crate::platform::taskbar::Taskbar;
 use crate::renderer::Renderer;
-use crate::renderer::banner::{Banner, UpdateBanner};
+use crate::renderer::banner::{Banner, RestartBanner, UpdateBanner};
 use crate::renderer::chrome;
 use crate::renderer::chrome::command_palette::CommandPalette;
 use crate::renderer::chrome::context_menu::ContextMenu;
@@ -237,6 +238,8 @@ struct Session {
     /// Runtime folder whose refusal made the panes run in this process, named by that
     /// banner.
     runtime_refusal: Option<NotPrivateDir>,
+    /// Banner of a newer version installed while this process runs.
+    restart_banner: RestartBanner,
     /// Update banner: the newer release reported by the check thread.
     update: UpdateBanner,
     /// Tag the user just chose to ignore, forwarded to the update check thread.
@@ -311,6 +314,12 @@ struct Session {
     /// The window closes with its programs left running on the server: it detaches
     /// instead of closing them.
     keep_programs: bool,
+    /// The window closes for another process to reopen it, and how (see
+    /// [`Session::restart`]).
+    restart: Option<restart::Reopen>,
+    /// The multiplexing server closed the connection, and the window does not restart
+    /// for it: its panes end (see [`Session::follow_server`]).
+    server_lost: bool,
 }
 
 impl Session {}

@@ -36,6 +36,10 @@ pub enum Target {
     /// not make the request close another tab.
     Tab(Vec<PaneId>),
     Window,
+    /// The quick terminal process: it ends, while [`Target::Window`] makes it start over.
+    QuickTerminal,
+    /// The window, reopened by the installed version of Graphene: its programs stop.
+    Restart,
 }
 
 impl Target {
@@ -55,7 +59,7 @@ impl Target {
                 .copied()
                 .filter(|&id| workspace.tab_of(id).is_some())
                 .collect(),
-            Self::Window => workspace
+            Self::Window | Self::QuickTerminal | Self::Restart => workspace
                 .tabs()
                 .iter()
                 .flat_map(|tab| tab.tree.leaves())
@@ -68,7 +72,14 @@ impl Target {
             Self::Pane(_) => CloseTarget::Pane,
             Self::Tab(_) => CloseTarget::Tab,
             Self::Window => CloseTarget::Window,
+            Self::QuickTerminal => CloseTarget::QuickTerminal,
+            Self::Restart => CloseTarget::Restart,
         }
+    }
+
+    /// Whether everything in the window closes, not some of its panes.
+    pub fn whole_window(&self) -> bool {
+        matches!(self, Self::Window | Self::QuickTerminal | Self::Restart)
     }
 }
 
@@ -111,7 +122,7 @@ impl CloseRequest {
         let Some(mut confirm) = ConfirmClose::request(target, programs) else {
             return Self::Now(Answer::Stop);
         };
-        if confirm.target != Target::Window {
+        if !confirm.target.whole_window() {
             return Self::Ask(confirm);
         }
         match (on_close, background) {
@@ -198,7 +209,11 @@ impl ConfirmClose {
                 (Answer::Keep, Msg::KeepInBackground),
             ]
         } else {
-            vec![(Answer::Cancel, Msg::Cancel), (Answer::Stop, Msg::Close)]
+            let confirm = match self.target {
+                Target::Restart => Msg::Restart,
+                _ => Msg::Close,
+            };
+            vec![(Answer::Cancel, Msg::Cancel), (Answer::Stop, confirm)]
         }
     }
 
@@ -490,6 +505,77 @@ mod tests {
         let tab = confirm(Target::Tab(vec![PaneId(1)]), &["vim", "cargo"]);
         assert_eq!(tab.title(Lang::EnUs), "Close this tab?");
         assert_eq!(tab.title(Lang::Fr), "Fermer cet onglet ?");
+    }
+
+    #[test]
+    fn quitting_the_quick_terminal_asks_for_the_programs_of_every_tab() {
+        let mut workspace = Workspace::<()>::new();
+        for _ in 0..2 {
+            let id = workspace.allocate_id();
+            workspace.new_tab(id, ());
+        }
+        assert_eq!(Target::QuickTerminal.panes(&workspace).len(), 2);
+        let request = |programs: [Option<String>; 2], on_close| {
+            CloseRequest::new(Target::QuickTerminal, programs, on_close, false)
+        };
+        let running = || [None, Some("vim".to_owned())];
+        let dialog = confirm(Target::QuickTerminal, &["vim"]);
+        assert_eq!(dialog.title(Lang::EnUs), "Quit the quick terminal?");
+        assert_eq!(
+            request([None, None], OnClose::Ask),
+            CloseRequest::Now(Answer::Stop)
+        );
+        // Its programs never go on in the background.
+        for on_close in [OnClose::Ask, OnClose::Keep] {
+            assert_eq!(
+                request(running(), on_close),
+                CloseRequest::Ask(dialog.clone())
+            );
+        }
+        assert_eq!(
+            request(running(), OnClose::Stop),
+            CloseRequest::Now(Answer::Stop)
+        );
+    }
+
+    #[test]
+    fn restarting_with_local_programs_asks_without_offering_to_keep_them() {
+        let dialog = confirm(Target::Restart, &["vim"]);
+        assert_eq!(dialog.title(Lang::EnUs), "Restart Graphene?");
+        assert_eq!(dialog.title(Lang::Fr), "Redémarrer Graphene ?");
+        let request = |program: Option<&str>, on_close| {
+            CloseRequest::new(
+                Target::Restart,
+                [program.map(str::to_owned)],
+                on_close,
+                false,
+            )
+        };
+        assert_eq!(request(None, OnClose::Ask), CloseRequest::Now(Answer::Stop));
+        assert_eq!(
+            request(Some("vim"), OnClose::Stop),
+            CloseRequest::Now(Answer::Stop)
+        );
+        for on_close in [OnClose::Ask, OnClose::Keep] {
+            assert_eq!(
+                request(Some("vim"), on_close),
+                CloseRequest::Ask(dialog.clone())
+            );
+        }
+        let layout = DialogLayout::new(&dialog, Lang::EnUs, window(1000.0, 600.0), METRICS, width);
+        let labels: Vec<_> = layout
+            .buttons
+            .iter()
+            .map(|button| (button.label.to_string(), button.answer))
+            .collect();
+        assert_eq!(
+            labels,
+            [
+                ("Cancel".to_owned(), Answer::Cancel),
+                ("Restart".to_owned(), Answer::Stop)
+            ]
+        );
+        assert!(layout.check.is_none());
     }
 
     #[test]

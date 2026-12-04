@@ -668,7 +668,10 @@ mod tests {
                 assert!(
                     matches!(
                         action,
-                        Action::EqualisePanes | Action::DetachPane | Action::RenameTab
+                        Action::EqualisePanes
+                            | Action::DetachPane
+                            | Action::RenameTab
+                            | Action::QuitQuickTerminal
                     ),
                     "{action:?} has no label"
                 );
