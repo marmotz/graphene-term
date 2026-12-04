@@ -257,6 +257,7 @@ confirm-close-title = { $target ->
     [pane] Close this pane?
     [tab] Close this tab?
     [quick-terminal] Quit the quick terminal?
+    [restart] Restart Graphene?
    *[window] Close the window?
 }
 # Foreground programs still running, at least one. $programs: their names, joined.
@@ -289,6 +290,13 @@ windows-in-background = { $count ->
 update-available = Graphene { $tag } is available
 open-release = Open release
 ignore-version = Ignore this version
+
+## Banner of a newer version installed while Graphene runs
+
+# $version: the version just installed, newer than the running one.
+version-installed = Graphene { $version } is installed
+# Button of the banner, and of the dialog asking for a confirmation.
+restart = Restart
 
 ## Banner of a window that runs its programs itself
 

@@ -141,6 +141,13 @@ prochain `graphene --quick-toggle`, à la prochaine ouverture de session avec `a
 ou avec la prochaine fenêtre Graphene tant qu'un raccourci global est défini. D'ici là,
 le raccourci global ne fait rien.
 
+## Redémarrer après une mise à jour
+
+Le quick terminal tourne jusqu'à la fin de votre session : après une mise à jour, il reste
+donc sur la version précédente. Son
+[bandeau](configuration.md#redémarrer-après-une-mise-à-jour) propose alors de le redémarrer :
+il revient sur la nouvelle version avec ses onglets et leurs programmes.
+
 ## Restauration de session
 
 Avec [`window.restore_session`](configuration.md#window) activé, le quick terminal

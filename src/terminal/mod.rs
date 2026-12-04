@@ -297,6 +297,14 @@ impl Host {
             connection.detach();
         }
     }
+
+    /// The window closes for another process to take its place, its programs left
+    /// running with its last `layout`; `false` when the server cannot be told. Locally,
+    /// nothing is left.
+    pub fn leave(&self, layout: String) -> bool {
+        self.connection()
+            .is_some_and(|connection| connection.leave(layout))
+    }
 }
 
 /// The detached window to take back out of `detached` (most recent first), and the
@@ -951,6 +959,7 @@ mod tests {
             None,
             host.is_local(),
             None,
+            &crate::renderer::banner::RestartBanner::default(),
             &crate::renderer::banner::UpdateBanner::default(),
             crate::i18n::Lang::EnUs,
         );

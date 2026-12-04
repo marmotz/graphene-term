@@ -130,6 +130,12 @@ while the quick terminal is disabled. The quick terminal comes back with the nex
 `graphene --quick-toggle`, at your next login with `autostart`, or with the next Graphene
 window while a global shortcut is set. Until then, the global shortcut does nothing.
 
+## Restart after an update
+
+The quick terminal runs until the end of your session, so it keeps running the previous
+version after an update. Its [banner](configuration.md#restart-after-an-update) then offers
+to restart it: it comes back on the new version with its tabs and their programs.
+
 ## Session restore
 
 With [`window.restore_session`](configuration.md#window) on, the quick terminal saves its

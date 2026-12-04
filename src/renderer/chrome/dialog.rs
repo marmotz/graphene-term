@@ -38,6 +38,8 @@ pub enum Target {
     Window,
     /// The quick terminal process: it ends, while [`Target::Window`] makes it start over.
     QuickTerminal,
+    /// The window, reopened by the installed version of Graphene: its programs stop.
+    Restart,
 }
 
 impl Target {
@@ -57,7 +59,7 @@ impl Target {
                 .copied()
                 .filter(|&id| workspace.tab_of(id).is_some())
                 .collect(),
-            Self::Window | Self::QuickTerminal => workspace
+            Self::Window | Self::QuickTerminal | Self::Restart => workspace
                 .tabs()
                 .iter()
                 .flat_map(|tab| tab.tree.leaves())
@@ -71,12 +73,13 @@ impl Target {
             Self::Tab(_) => CloseTarget::Tab,
             Self::Window => CloseTarget::Window,
             Self::QuickTerminal => CloseTarget::QuickTerminal,
+            Self::Restart => CloseTarget::Restart,
         }
     }
 
     /// Whether everything in the window closes, not some of its panes.
     pub fn whole_window(&self) -> bool {
-        matches!(self, Self::Window | Self::QuickTerminal)
+        matches!(self, Self::Window | Self::QuickTerminal | Self::Restart)
     }
 }
 
@@ -206,7 +209,11 @@ impl ConfirmClose {
                 (Answer::Keep, Msg::KeepInBackground),
             ]
         } else {
-            vec![(Answer::Cancel, Msg::Cancel), (Answer::Stop, Msg::Close)]
+            let confirm = match self.target {
+                Target::Restart => Msg::Restart,
+                _ => Msg::Close,
+            };
+            vec![(Answer::Cancel, Msg::Cancel), (Answer::Stop, confirm)]
         }
     }
 
@@ -529,6 +536,46 @@ mod tests {
             request(running(), OnClose::Stop),
             CloseRequest::Now(Answer::Stop)
         );
+    }
+
+    #[test]
+    fn restarting_with_local_programs_asks_without_offering_to_keep_them() {
+        let dialog = confirm(Target::Restart, &["vim"]);
+        assert_eq!(dialog.title(Lang::EnUs), "Restart Graphene?");
+        assert_eq!(dialog.title(Lang::Fr), "Redémarrer Graphene ?");
+        let request = |program: Option<&str>, on_close| {
+            CloseRequest::new(
+                Target::Restart,
+                [program.map(str::to_owned)],
+                on_close,
+                false,
+            )
+        };
+        assert_eq!(request(None, OnClose::Ask), CloseRequest::Now(Answer::Stop));
+        assert_eq!(
+            request(Some("vim"), OnClose::Stop),
+            CloseRequest::Now(Answer::Stop)
+        );
+        for on_close in [OnClose::Ask, OnClose::Keep] {
+            assert_eq!(
+                request(Some("vim"), on_close),
+                CloseRequest::Ask(dialog.clone())
+            );
+        }
+        let layout = DialogLayout::new(&dialog, Lang::EnUs, window(1000.0, 600.0), METRICS, width);
+        let labels: Vec<_> = layout
+            .buttons
+            .iter()
+            .map(|button| (button.label.to_string(), button.answer))
+            .collect();
+        assert_eq!(
+            labels,
+            [
+                ("Cancel".to_owned(), Answer::Cancel),
+                ("Restart".to_owned(), Answer::Stop)
+            ]
+        );
+        assert!(layout.check.is_none());
     }
 
     #[test]

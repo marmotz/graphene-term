@@ -250,6 +250,7 @@ confirm-close-title = { $target ->
     [pane] Fermer ce panneau ?
     [tab] Fermer cet onglet ?
     [quick-terminal] Quitter le quick terminal ?
+    [restart] Redémarrer Graphene ?
    *[window] Fermer la fenêtre ?
 }
 programs-running = { $count ->
@@ -275,6 +276,11 @@ windows-in-background = { $count ->
 update-available = Graphene { $tag } est disponible
 open-release = Voir la version
 ignore-version = Ignorer cette version
+
+## Banner of a newer version installed while Graphene runs
+
+version-installed = Graphene { $version } est installé
+restart = Redémarrer
 
 ## Bandeau d'une fenêtre qui fait tourner ses programmes elle-même
 

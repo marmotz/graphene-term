@@ -66,7 +66,8 @@ uncomment the line below.
   ended by `graphene --quick-quit`:
   [quick terminal](docs/en/quick-terminal.md).
 - **Settings window**, live config reload, remembered window size, update
-  notification: [configuration](docs/en/configuration.md).
+  notification, restart on the version just installed with the tabs and programs kept:
+  [configuration](docs/en/configuration.md).
 - **Eight built-in themes**, your own theme files, a theme editor, and themes that follow
   the system light/dark mode: [themes](docs/en/themes.md).
 - **Interface in English and French**, with their British and Canadian variants, and in

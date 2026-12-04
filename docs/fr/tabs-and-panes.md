@@ -204,7 +204,10 @@ Une mise à jour de Graphene les garde aussi : la première fenêtre de la nouve
 fait passer le processus d'arrière-plan à la nouvelle version sans arrêter ses
 programmes, et reprend les fenêtres gardées en arrière-plan. Les fenêtres de l'ancienne
 version encore ouvertes à ce moment perdent leurs panneaux à l'écran, mais leurs
-programmes continuent : ils reviennent au lancement suivant. Tant que le
+programmes continuent : ils reviennent au lancement suivant. Pour faire passer vous-même une
+fenêtre, avec ses panneaux et ses programmes, cliquez sur **Redémarrer** dans le
+[bandeau](configuration.md#redémarrer-après-une-mise-à-jour) qu'elle affiche une fois la
+nouvelle version installée. Tant que le
 [quick terminal](quick-terminal.md) tourne, les fenêtres ordinaires lui laissent ses
 onglets ; s'il a planté, la fenêtre suivante les reprend.
 

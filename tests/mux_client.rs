@@ -245,6 +245,35 @@ fn a_window_taken_back_shows_what_its_program_printed_and_goes_on() {
 }
 
 #[test]
+fn a_window_left_for_a_restart_is_taken_back_with_its_last_layout() {
+    let root = Root::new();
+    let shell = root.start(&["sh", "-c", "echo before; exec sleep 30"]);
+    assert!(eventually(|| shell.screen().contains("before")));
+    let id = shell.window().unwrap();
+    let (dir, launcher) = (root.dir(), root.launcher());
+    assert!(shell.leave("last"));
+    // The next process connects at once: the server already left the window to it.
+    assert_eq!(
+        RemoteShell::detached_layout(&dir, &launcher, id).as_deref(),
+        Some("last")
+    );
+    let taken = RemoteShell::attach(&dir, &launcher, id).unwrap();
+    assert!(eventually(|| taken.screen().contains("before")));
+
+    // A server handed over meanwhile detached the window itself.
+    RemoteShell::upgrade(&dir, &launcher).unwrap();
+    assert_eq!(taken.wait_exit(TIMEOUT), Ok(None));
+    assert!(taken.leave("too late"));
+    assert_eq!(
+        RemoteShell::detached_layout(&dir, &launcher, id).as_deref(),
+        Some("last")
+    );
+    RemoteShell::attach(&dir, &launcher, id)
+        .unwrap()
+        .close_window();
+}
+
+#[test]
 fn a_given_window_is_taken_back_once_after_the_server_is_upgraded() {
     let root = Root::new();
     let first = root.start(&["sh", "-c", "echo first; exec sleep 30"]);

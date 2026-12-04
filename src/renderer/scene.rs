@@ -960,6 +960,27 @@ mod tests {
     }
 
     #[test]
+    fn the_restart_banner_draws_its_message_then_its_actions() {
+        let version = semver::Version::new(0, 6, 0);
+        let banner = Banner::restart(&version, crate::i18n::Lang::EnUs);
+        let mut f = frame(vec![vec![cell('a')]]);
+        f.banner = Some(FrameBanner {
+            layout: BannerLayout::new(&banner, layout().cell, 600.0),
+            background: RED,
+            text: FG,
+        });
+        let scene = build_base(&f, &layout(), false, false);
+        assert_eq!(scene.overlay_rects.len(), 1);
+        assert_eq!(scene.overlay_rects[0].size, [600.0, 30.0]);
+        let drawn = placed(&scene.overlay);
+        let text: String = drawn.iter().map(|(_, c)| c).collect();
+        assert_eq!(text, "Graphene0.6.0isinstalledRestart×");
+        // One line, left to right, inside the window.
+        assert!(drawn.windows(2).all(|pair| pair[0].0[0] < pair[1].0[0]));
+        assert!(drawn.iter().all(|([x, y], _)| *x < 590.0 && *y == 5.0));
+    }
+
+    #[test]
     fn banner_goes_in_the_overlay_above_the_cursor() {
         let banner = Banner {
             text: crate::i18n::UiText::user("oops"),

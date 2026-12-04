@@ -167,6 +167,8 @@ pub enum CloseTarget {
     Tab,
     Window,
     QuickTerminal,
+    /// The window, reopened by the installed version.
+    Restart,
 }
 
 /// A section of the settings tab, in sidebar order.
@@ -631,6 +633,11 @@ pub enum Msg {
     UpdateAvailable(String),
     OpenRelease,
     IgnoreVersion,
+    // Banner of a newer version installed while Graphene runs.
+    /// The installed version.
+    VersionInstalled(String),
+    /// Restarts Graphene, from the banner and its confirmation dialog.
+    Restart,
     // Banner of a window that runs its programs itself.
     LocalPrograms,
     /// Same, because the runtime folder `dir` is refused.
@@ -1221,6 +1228,11 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         }
         Msg::OpenRelease => "open-release",
         Msg::IgnoreVersion => "ignore-version",
+        Msg::VersionInstalled(version) => {
+            args.set("version", version.as_str());
+            "version-installed"
+        }
+        Msg::Restart => "restart",
         Msg::LocalPrograms => "local-programs",
         Msg::LocalProgramsRefused { dir, reason } => {
             args.set("reason", not_private_key(*reason));
@@ -1518,6 +1530,7 @@ fn close_target_key(target: CloseTarget) -> &'static str {
         CloseTarget::Tab => "tab",
         CloseTarget::Window => "window",
         CloseTarget::QuickTerminal => "quick-terminal",
+        CloseTarget::Restart => "restart",
     }
 }
 
@@ -1665,11 +1678,12 @@ mod tests {
         Direction::Up,
         Direction::Down,
     ];
-    const TARGETS: [CloseTarget; 4] = [
+    const TARGETS: [CloseTarget; 5] = [
         CloseTarget::Pane,
         CloseTarget::Tab,
         CloseTarget::Window,
         CloseTarget::QuickTerminal,
+        CloseTarget::Restart,
     ];
 
     /// Index of the variant, through an exhaustive match: a new variant fails to compile
@@ -1806,9 +1820,11 @@ mod tests {
             Msg::Reopen => 125,
             Msg::WindowsInBackground(_) => 126,
             Msg::LocalProgramsRefused { .. } => 127,
+            Msg::VersionInstalled(_) => 129,
+            Msg::Restart => 130,
         }
     }
-    const VARIANT_COUNT: usize = 129;
+    const VARIANT_COUNT: usize = 131;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2046,6 +2062,8 @@ mod tests {
             Msg::UpdateAvailable("v0.2.0".into()),
             Msg::OpenRelease,
             Msg::IgnoreVersion,
+            Msg::VersionInstalled("0.6.0".into()),
+            Msg::Restart,
             Msg::LocalPrograms,
             refused(NotPrivateReason::Symlink),
             refused(NotPrivateReason::NotADirectory),

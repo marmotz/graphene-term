@@ -615,6 +615,21 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
         self.inner.send(&ClientMessage::Detach);
     }
 
+    /// Leaves the window to the server, as [`Connection::detach`] does, with its last
+    /// `layout`, for the process that takes its place. `false` when the server cannot be
+    /// told: it is gone, and the window with it. A connection the server already closed
+    /// counts as left: the server detached the window itself.
+    pub fn leave(&self, layout: String) -> bool {
+        self.inner.closed.load(Ordering::Acquire)
+            || (self.inner.send(&ClientMessage::SetLayout { layout })
+                && self.inner.send(&ClientMessage::Detach))
+    }
+
+    /// The server window of this connection, once created or attached.
+    pub fn window(&self) -> Option<WindowId> {
+        *lock(&self.inner.window)
+    }
+
     /// Starts `program` with `args`, the variables `env`, in `cwd`, on a PTY of `size`,
     /// its output parsed into `output`. The error says why it did not start.
     pub fn spawn(
@@ -626,7 +641,7 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
         size: WindowSize,
         output: PaneOutput<L>,
     ) -> Result<ServerPaneId, String> {
-        let Some(window) = *lock(&self.inner.window) else {
+        let Some(window) = self.window() else {
             return Err("the window is not open on the multiplexing server".to_owned());
         };
         let (reply, answer) = mpsc::sync_channel(1);
@@ -731,12 +746,17 @@ impl<L: EventListener> Drop for Connection<L> {
 }
 
 impl<L: EventListener + Clone> Inner<L> {
-    fn send(&self, message: &ClientMessage) {
+    /// Sends `message`; returns whether it was written.
+    fn send(&self, message: &ClientMessage) -> bool {
         if self.closed.load(Ordering::Acquire) {
-            return;
+            return false;
         }
-        if let Err(error) = write_frame(&mut *lock(&self.writer), &message.to_frame()) {
-            log::warn!("multiplexing server gone: {error}");
+        match write_frame(&mut *lock(&self.writer), &message.to_frame()) {
+            Ok(()) => true,
+            Err(error) => {
+                log::warn!("multiplexing server gone: {error}");
+                false
+            }
         }
     }
 
@@ -1610,7 +1630,7 @@ pub mod testing {
 
         /// The id of the window on the server.
         pub fn window(&self) -> Option<u64> {
-            lock(&self.connection.inner.window).map(|WindowId(id)| id)
+            self.connection.window().map(|WindowId(id)| id)
         }
 
         fn take_back(dir: &Path, launcher: &Launcher, wanted: Option<u64>) -> Result<Self, String> {
@@ -1715,6 +1735,23 @@ pub mod testing {
         /// connection.
         pub fn detach(self) {
             self.connection.detach();
+        }
+
+        /// Leaves the window with its last `layout` to the process that takes its place,
+        /// and closes the connection.
+        pub fn leave(self, layout: &str) -> bool {
+            self.connection.leave(layout.to_owned())
+        }
+
+        /// The layout of the detached window `window` of the server of `dir`.
+        pub fn detached_layout(dir: &Path, launcher: &Launcher, window: u64) -> Option<String> {
+            Connection::<Events>::open(dir, launcher)
+                .ok()?
+                .list_detached()
+                .ok()?
+                .into_iter()
+                .find(|detached| detached.id.0 == window)
+                .map(|detached| detached.layout)
         }
     }
 }

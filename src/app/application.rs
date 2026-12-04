@@ -22,7 +22,7 @@ use crate::input::mouse;
 use crate::perf;
 use crate::platform::notifications::limit::Bucket;
 use crate::platform::notifications::{self, Badge};
-use crate::renderer::banner::{self, Banner, BannerLayout, UpdateBanner};
+use crate::renderer::banner::{self, Banner, BannerLayout, RestartBanner, UpdateBanner};
 use crate::renderer::chrome::dialog::Target;
 use crate::renderer::chrome::pane_bar;
 use crate::renderer::chrome::tab_bar::UiMetrics;
@@ -45,6 +45,7 @@ use crate::workspace::Workspace;
 
 use super::attach::{Attaching, LayoutSync, WindowGone, spawn_attached_window};
 use super::quick::{QuickState, WindowMode};
+use super::restart::Plan;
 use super::{APPEARANCE_STARTUP_WAIT, DEFAULT_TITLE, Session, hotkey, quick, redraw};
 
 /// Window size asked on the command line, in cells of the first pane's grid. A
@@ -197,6 +198,8 @@ pub struct App {
     pub(super) host: Option<Host>,
     /// The detached window this launch takes back, taken when the window is created.
     pub(super) attaching: Option<Attaching>,
+    /// The process to start once this one is done, to restart Graphene.
+    restart: Option<Plan>,
 }
 
 /// Whether the window is created transparent for a background `opacity`. Elsewhere
@@ -386,6 +389,7 @@ impl App {
             hovered_button: None,
             window_title: title,
             config_banner: self.config_banner.clone(),
+            restart_banner: RestartBanner::default(),
             update: UpdateBanner::default(),
             ignored_tag: None,
             lang,
@@ -421,6 +425,7 @@ impl App {
             layout_sync: LayoutSync::default(),
             on_close: self.config.window.on_close,
             keep_programs: false,
+            restart: None,
         };
         if restored.is_some() {
             // The restored panes were all given the size of a single pane.
@@ -747,11 +752,15 @@ impl ApplicationHandler<UserEvent> for App {
         // The window closes: its programs stop, as they would in it, unless the user
         // kept them in the background. A crash never gets here, and leaves them running
         // in the server.
+        let mut reopened = false;
         if let Some(session) = &self.session {
-            if session.keep_programs {
-                session.host.detach();
-            } else {
-                session.host.close_window();
+            match &session.restart {
+                Some(reopen) => {
+                    reopened = session.hand_window_over(reopen);
+                    self.restart = Some(Plan::new(&self.mode, reopen.clone()));
+                }
+                None if session.keep_programs => session.host.detach(),
+                None => session.host.close_window(),
             }
         }
         if let Some(session) = &self.session
@@ -761,8 +770,11 @@ impl ApplicationHandler<UserEvent> for App {
             session.save_window_state();
         }
         if let Some(session) = &self.session
-            && let Some(saver) = self.session_saver.as_mut()
+            && let Some(mut saver) = self.session_saver.take()
         {
+            if reopened {
+                return saver.discard();
+            }
             let closed_at = crate::state::session::unix_seconds(std::time::SystemTime::now());
             saver.finish(&session.window_snapshot(Some(closed_at)));
         }
@@ -817,8 +829,13 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::Appearance(appearance) => return self.set_appearance(appearance),
             UserEvent::Quick(command) => return self.quick_command(event_loop, command),
             UserEvent::Installed(version) => {
-                if let Some(version) = version {
+                if let Some(version) = &version {
                     log::info!("Graphene {version} is installed, this process runs an older one");
+                }
+                if let Some(session) = self.session.as_mut() {
+                    session.restart_banner.set(version);
+                    // The banner may show or hide: the panes make room for it.
+                    session.relayout();
                 }
                 return;
             }
@@ -1029,7 +1046,7 @@ pub fn run(
 ) -> anyhow::Result<()> {
     installed::remember();
     let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
-    run_app(
+    let ended = run_app(
         event_loop,
         WindowMode::Normal,
         first_program,
@@ -1039,8 +1056,20 @@ pub fn run(
             handed_over: restore_session,
             attach: attach.map(crate::mux::protocol::WindowId),
         },
-    )
-    .map(|_| ())
+    )?;
+    if let Some(plan) = ended.restart {
+        plan.launch();
+    }
+    Ok(())
+}
+
+/// How the application ended.
+#[derive(Debug, Default)]
+struct Ended {
+    /// Exit code of the process.
+    code: i32,
+    /// The process to start in place of this one.
+    restart: Option<Plan>,
 }
 
 /// How a launch takes part in the session restoration.
@@ -1094,7 +1123,7 @@ pub fn run_quick(
     }
     let event_loop = builder.build()?;
     let mode = WindowMode::Quick(QuickState::new(hidden));
-    let code = run_app(
+    let ended = run_app(
         event_loop,
         mode,
         None,
@@ -1105,8 +1134,13 @@ pub fn run_quick(
             attach: attach.map(crate::mux::protocol::WindowId),
         },
     );
+    // The process that takes the place of this one needs the lock.
     drop(lock);
-    code
+    let ended = ended?;
+    if let Some(plan) = ended.restart {
+        plan.launch();
+    }
+    Ok(ended.code)
 }
 
 impl App {
@@ -1123,7 +1157,8 @@ impl App {
     }
 }
 
-/// Runs `event_loop` with the application in `mode`, and returns the exit code.
+/// Runs `event_loop` with the application in `mode`, and returns how it ended, the window
+/// and its connection closed.
 /// `restore` tells how the window takes part in the session.
 fn run_app(
     event_loop: EventLoop<UserEvent>,
@@ -1131,7 +1166,7 @@ fn run_app(
     first_program: Option<Program>,
     grid: GridSize,
     restore: Restore,
-) -> anyhow::Result<i32> {
+) -> anyhow::Result<Ended> {
     let update_proxy = event_loop.create_proxy();
     let (config, palette, config_banner, load_errors) = load_config();
     let kind = match mode {
@@ -1148,7 +1183,7 @@ fn run_app(
         });
         let Some((host, detached)) = connected else {
             log::info!("no window to open: {WindowGone}");
-            return Ok(0);
+            return Ok(Ended::default());
         };
         let state = initial_window(&config.window, None).0;
         let state = WindowState {
@@ -1163,23 +1198,35 @@ fn run_app(
     } else {
         (None, None)
     };
-    let session_saver = crate::state::session::participates(
-        config.window.restore_session,
-        first_program.is_some(),
-        grid.is_set(),
-        restore.no_restore,
-    )
-    .then(|| {
-        start_session(
-            kind,
-            restore.handed_over.as_deref(),
-            attaching.is_none() && restore.attach.is_none(),
+    let participates = |restore_session| {
+        crate::state::session::participates(
+            restore_session,
+            first_program.is_some(),
+            grid.is_set(),
+            restore.no_restore,
         )
-    })
-    .flatten();
+    };
+    let session_saver = participates(config.window.restore_session)
+        .then(|| {
+            start_session(
+                kind,
+                restore.handed_over.as_deref(),
+                attaching.is_none() && restore.attach.is_none(),
+            )
+        })
+        .flatten();
     let (session_saver, restored) = match session_saver {
         Some((saver, restored)) => (Some(saver), restored),
-        None => (None, None),
+        // A restart reopens its window whatever `window.restore_session` says.
+        None => (
+            None,
+            restore
+                .handed_over
+                .as_deref()
+                .filter(|_| !config.window.restore_session && participates(true))
+                .zip(crate::state::session::sessions_dir())
+                .and_then(|(file, dir)| crate::state::session::take(&dir, file)),
+        ),
     };
     // The window taken back opens as it was: size, place and tabs.
     let restored = match &attaching {
@@ -1232,6 +1279,7 @@ fn run_app(
         restored,
         host,
         attaching,
+        restart: None,
     };
     if let Some(first) = app.watch_appearance()
         && let Ok(appearance) = first.recv_timeout(APPEARANCE_STARTUP_WAIT)
@@ -1241,7 +1289,10 @@ fn run_app(
     event_loop.run_app(&mut app)?;
     match app.error {
         Some(error) => Err(error),
-        None => Ok(app.exit_code),
+        None => Ok(Ended {
+            code: app.exit_code,
+            restart: app.restart.take(),
+        }),
     }
 }
 

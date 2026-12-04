@@ -3,6 +3,7 @@
 use std::time::Instant;
 
 use alacritty_terminal::term::color::Colors;
+use winit::event_loop::ActiveEventLoop;
 
 use crate::easter_eggs::special_days;
 use crate::platform::opener;
@@ -23,12 +24,14 @@ use super::{DEFAULT_TITLE, Drag, Session};
 
 impl Session {
     /// Banner shown at the top of the window: the configuration errors first, then the
-    /// programs that stop with the window, then the update notice.
+    /// programs that stop with the window, then the newer version installed, then the
+    /// update notice.
     pub(super) fn shown_banner(&self) -> Option<Shown> {
         Shown::pick(
             self.config_banner.as_ref(),
             self.local_banner,
             self.runtime_refusal.as_ref(),
+            &self.restart_banner,
             &self.update,
             self.lang,
         )
@@ -52,7 +55,7 @@ impl Session {
 
     /// Handles a left press on the banner, before any selection. Returns whether the
     /// banner took it.
-    pub(super) fn banner_press(&mut self) -> bool {
+    pub(super) fn banner_press(&mut self, event_loop: &ActiveEventLoop) -> bool {
         let Some(shown) = self.shown_banner() else {
             return false;
         };
@@ -65,6 +68,12 @@ impl Session {
             (Shown::Config(_), _) => self.config_banner = None,
             (Shown::Local(_), BannerHit::Action(_)) => self.local_banner = false,
             (Shown::Local(_), BannerHit::Body) => {}
+            (Shown::Restart(_), BannerHit::Action(index)) => {
+                if self.restart_banner.press(index) {
+                    self.restart(event_loop);
+                }
+            }
+            (Shown::Restart(_), BannerHit::Body) => {}
             (Shown::Update(_), BannerHit::Action(index)) => match self.update.press(index) {
                 Some(UpdateEffect::Open(url)) => opener::open(&url),
                 Some(UpdateEffect::Ignore(tag)) => self.ignored_tag = Some(tag),

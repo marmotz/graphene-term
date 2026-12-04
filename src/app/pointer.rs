@@ -48,7 +48,7 @@ impl Session {
         if self.pane_dragging() {
             return;
         }
-        if button == mouse::Button::Left && self.banner_press() {
+        if button == mouse::Button::Left && self.banner_press(event_loop) {
             return;
         }
         let (x, y) = self.mouse_pixel();

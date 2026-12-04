@@ -293,21 +293,64 @@ pub fn start(
 /// Called under [`RESTORE_LOCK`], so that no other launch takes a name meanwhile.
 fn park(dir: &Path, files: impl IntoIterator<Item = PathBuf>) -> Vec<PathBuf> {
     let mut parked = Vec::new();
-    let mut next = 0_usize;
     for file in files {
-        let pending = loop {
-            let pending = dir.join(format!("{PENDING_PREFIX}{next}.json"));
-            next += 1;
-            if !pending.exists() {
-                break pending;
-            }
-        };
+        let pending = free_pending(dir);
         match fs::rename(&file, &pending) {
             Ok(()) => parked.push(pending),
             Err(error) => log::warn!("cannot keep {} to reopen: {error}", file.display()),
         }
     }
     parked
+}
+
+/// The first `pending-<n>.json` of `dir` that does not exist. Called under
+/// [`RESTORE_LOCK`].
+fn free_pending(dir: &Path) -> PathBuf {
+    let mut next = 0_usize;
+    loop {
+        let pending = dir.join(format!("{PENDING_PREFIX}{next}.json"));
+        if !pending.exists() {
+            return pending;
+        }
+        next += 1;
+    }
+}
+
+/// Writes `snapshot` in the session folder `dir` for the process that takes the place of
+/// this one (`--restore-session`), and returns its file.
+pub fn hand_over(dir: &Path, snapshot: &WindowSnapshot) -> io::Result<PathBuf> {
+    let json = serde_json::to_string_pretty(snapshot)?;
+    fs::create_dir_all(dir)?;
+    let _restoring = lock(&dir.join(RESTORE_LOCK))?;
+    let file = free_pending(dir);
+    atomic_file::write_atomic(&file, &json)?;
+    Ok(file)
+}
+
+/// Makes `file`, handed over to a process that could not start, the one of a window that
+/// ended: the next launch that restores the session reopens it. Returns its new name.
+pub fn give_back(file: &Path) -> io::Result<PathBuf> {
+    let dir = file.parent().unwrap_or(Path::new(""));
+    let _restoring = lock(&dir.join(RESTORE_LOCK))?;
+    let instance = Instance::claim(dir)?;
+    fs::rename(file, instance.file())?;
+    Ok(instance.file().to_path_buf())
+}
+
+/// Reads then removes `file`, a window handed over (`--restore-session`) to a launch that
+/// does not save its own: `window.restore_session` is off. `None`, a fresh window, when it
+/// cannot be read or is not a `pending-<n>.json` of `dir`.
+pub fn take(dir: &Path, file: &Path) -> Option<WindowSnapshot> {
+    if !is_pending(dir, file) {
+        log::warn!("{} is not a window to reopen", file.display());
+        return None;
+    }
+    let snapshot = WindowSnapshot::load(file);
+    if snapshot.is_none() {
+        log::warn!("cannot reopen {}", file.display());
+    }
+    remove(file);
+    snapshot
 }
 
 /// Takes the place of this process in the session folder `dir` and reopens `file`, a
@@ -532,6 +575,12 @@ impl SessionSaver {
         self.save(snapshot);
     }
 
+    /// Removes the session file: another process reopens the window, which a launch must
+    /// not reopen too.
+    pub fn discard(self) {
+        remove(self.file());
+    }
+
     /// Writes `snapshot` now, without waiting for the next check: the quick terminal
     /// starting over with a fresh tab.
     pub fn save(&mut self, snapshot: &WindowSnapshot) {
@@ -623,6 +672,54 @@ mod tests {
             active_tab: 1,
             closed_at: Some(1_700_000_000),
         }
+    }
+
+    #[test]
+    fn a_window_handed_over_is_reopened_once_by_the_process_given_its_file() {
+        let dir = TempDir::new("hand-over");
+        let first = hand_over(&dir.0, &snapshot()).unwrap();
+        let second = hand_over(&dir.0, &snapshot()).unwrap();
+        assert_ne!(first, second);
+        // No other launch reopens it.
+        let (_instance, restored) = start(&dir.0, WindowKind::Normal, |_| Ok(())).unwrap();
+        assert_eq!(restored, None);
+        // With the session saved, then without.
+        let (_adopted, restored) = adopt(&dir.0, &first).unwrap();
+        assert_eq!(restored, Some(snapshot()));
+        assert_eq!(take(&dir.0, &second), Some(snapshot()));
+        assert!(!first.exists() && !second.exists());
+        assert_eq!(take(&dir.0, &second), None);
+    }
+
+    #[test]
+    fn only_a_file_handed_over_is_taken() {
+        let dir = TempDir::new("take-other");
+        fs::create_dir_all(&dir.0).unwrap();
+        let file = dir.0.join("1-2.json");
+        fs::write(&file, "{}").unwrap();
+        assert_eq!(take(&dir.0, &file), None);
+        assert!(file.exists());
+    }
+
+    #[test]
+    fn a_window_no_process_could_reopen_is_restored_by_the_next_launch() {
+        let dir = TempDir::new("give-back");
+        let file = hand_over(&dir.0, &snapshot()).unwrap();
+        let kept = give_back(&file).unwrap();
+        assert!(!file.exists() && kept.exists());
+        let (_instance, restored) = start(&dir.0, WindowKind::Normal, |_| Ok(())).unwrap();
+        assert_eq!(restored, Some(snapshot()));
+    }
+
+    #[test]
+    fn a_discarded_session_is_not_restored() {
+        let dir = TempDir::new("discard");
+        let mut saver = SessionSaver::new(Instance::claim(&dir.0).unwrap(), Instant::now());
+        saver.save(&snapshot());
+        assert!(saver.file().exists());
+        saver.discard();
+        let (_instance, restored) = start(&dir.0, WindowKind::Normal, |_| Ok(())).unwrap();
+        assert_eq!(restored, None);
     }
 
     #[test]

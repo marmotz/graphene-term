@@ -112,6 +112,7 @@ src/
                      its socket
     redraw.rs        drawing the window
     refresh.rs       configuration, font size, animations, cursor blink and title kept up to date
+    restart.rs       restart on a newer version installed: what the next process reopens, its arguments
     settings_tab.rs  settings tab: egui drawing over the content area, events while it is shown
     terminal_events.rs  events sent by the terminals
   config/
@@ -651,6 +652,24 @@ Renderer::render(pane frames, interface rects)
   version when it is strictly newer than the process, else `None`. A version that cannot
   be read (a file being written) is read again at the next check; one that was read is
   not, until the file changes again.
+- `Session.restart_banner` (`RestartBanner`) shows that version; `None` withdraws it. Its
+  "Restart" calls `Session::restart`, which sets what the next process reopens
+  (`Session.restart`, a `restart::Reopen`) and leaves the event loop:
+  - on the multiplexing server, `Reopen::Attach` with the server window
+    (`Connection::window`). `exiting` sends the last layout and detaches
+    (`Connection::leave`), the programs going on. The new process hands the server over to
+    its binary as any launch does;
+  - with local programs, `request_close(Target::Restart)` asks when one runs, then
+    `session::hand_over` writes the snapshot to a `pending-<n>.json` (`Reopen::Restore`).
+    The window stays open when it cannot.
+
+  `exiting` then removes the session file (`SessionSaver::discard`), which would reopen the
+  window twice, and keeps it when the server could not be told. `App.restart` (`Plan`) is
+  launched once `run_app` returned, so with the window and its connection closed, and for
+  the quick terminal once its lock is released: `[--quick [--hidden]]` with
+  `--attach <window>` or `--restore-session <file>`. When it cannot start, the programs stay
+  on the server for the next launch, and the file becomes the one of a window that ended
+  (`session::give_back`).
 
 - The `config-watcher` thread (`src/config/watcher.rs`, started in `app::run` when the config
   directory exists) watches that directory and its `themes/` with `notify`,
@@ -711,7 +730,9 @@ Renderer::render(pane frames, interface rects)
   `HEARTBEAT` (10 s) to date a crash. `exiting` writes the final snapshot with
   `closed_at`; a window whose last shell exited saves no tab. The quick terminal and
   launches with `-e`, `--columns`/`--lines` or `--no-restore` take no part
-  (`session::participates`): no file, no lock.
+  (`session::participates`): no file, no lock. With `restore_session` off, a launch given
+  `--restore-session <file>` (a restart) still reopens it, and removes it
+  (`session::take`).
 - Restoration (`session::start`, from `run_app`): under the blocking
   `sessions/.restore.lock`, an alive instance of the same `WindowKind` (read from its
   JSON, `Normal` when missing or unreadable) means a fresh window. Else the dead
@@ -979,7 +1000,8 @@ hides it.
 
 `Shown::pick` orders the banners: configuration errors, then the one of a window whose
 programs run in it rather than in the multiplexing server (`Shown::Local`, closed by
-its "×"), then the update banner. When `config::runtime_dir_refusal` tells that the
+its "×"), then the one of a newer version installed (`Shown::Restart`), then the update
+banner, which leaves out a release already installed. When `config::runtime_dir_refusal` tells that the
 runtime folder is refused (`Session.runtime_refusal`), the second one names the folder
 and the reason (`Msg::LocalProgramsRefused`), the path last since the end is what a
 narrow window cuts.

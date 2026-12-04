@@ -46,7 +46,7 @@ text with `Shift+Arrow` like in an editor: see [Input editor](input-editor.md).
 | `graphene -E <program> [args...]`  | Like `-e`, but the window stays open once `<program>` ends, until a key is pressed |
 | `graphene --columns <n> --lines <n>` | Opens the window sized to show a grid of `<n>` columns and `<n>` lines |
 | `graphene --no-restore`            | Opens a new window without restoring the saved session, and keeps it out of the session (see `window.restore_session` in [Configuration](configuration.md#window)) |
-| `graphene --restore-session <file>` | Opens the window saved in `<file>`. Graphene runs it itself to reopen each window of a restored session; you do not need it by hand |
+| `graphene --restore-session <file>` | Opens the window saved in `<file>`. Graphene runs it itself to reopen each window of a restored session, or to restart after an update; you do not need it by hand |
 | `graphene --quick-toggle`          | Shows or hides the quick terminal, starting it if needed (see [Quick terminal](quick-terminal.md#show-and-hide-it)) |
 | `graphene --quick-quit`            | Quits the quick terminal if it runs (see [Quick terminal](quick-terminal.md#quit-the-quick-terminal)) |
 | `graphene --quick [--hidden]`      | Runs the quick terminal, hidden at start with `--hidden` (see [Quick terminal](quick-terminal.md#start-with-the-session)) |
