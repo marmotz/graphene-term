@@ -40,6 +40,7 @@ use crate::theme;
 use crate::theme::appearance::{self, Appearance};
 use crate::theme::palette::Palette;
 use crate::update::checker::Checker;
+use crate::update::installed;
 use crate::workspace::Workspace;
 
 use super::attach::{Attaching, LayoutSync, spawn_attached_window};
@@ -985,6 +986,7 @@ pub fn run(
     restore_session: Option<PathBuf>,
     attach: Option<u64>,
 ) -> anyhow::Result<()> {
+    installed::remember();
     let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
     run_app(
         event_loop,
@@ -1027,6 +1029,7 @@ fn quick_allowed(config: &Config) -> Option<i32> {
 
 /// Runs the quick terminal process: see [`crate::run_quick`].
 pub fn run_quick(hidden: bool) -> anyhow::Result<i32> {
+    installed::remember();
     let (config, _) = config::load();
     if let Some(code) = quick_allowed(&config) {
         return Ok(code);
@@ -1219,7 +1222,7 @@ fn spawn_restored_window(file: &std::path::Path) -> std::io::Result<()> {
 pub(super) fn spawn_window(args: &[std::ffi::OsString]) -> std::io::Result<()> {
     use std::os::unix::process::CommandExt;
     use std::process::{Command, Stdio};
-    let mut command = Command::new(std::env::current_exe()?);
+    let mut command = Command::new(installed::executable()?);
     command
         .args(args)
         .stdin(Stdio::null())

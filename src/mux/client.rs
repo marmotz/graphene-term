@@ -102,10 +102,10 @@ pub struct Launcher {
 }
 
 impl Launcher {
-    /// This binary.
+    /// The installed binary of Graphene.
     pub fn current() -> io::Result<Self> {
         Ok(Self {
-            program: std::env::current_exe()?,
+            program: crate::update::installed::executable()?.to_owned(),
             env: Vec::new(),
         })
     }

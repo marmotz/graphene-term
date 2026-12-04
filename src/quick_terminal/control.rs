@@ -264,7 +264,7 @@ fn toggle_with(
 /// detached from the terminal of the caller, so that it outlives it.
 fn spawn_quick(hidden: bool) -> io::Result<Child> {
     use std::os::unix::process::CommandExt;
-    let mut command = Command::new(std::env::current_exe()?);
+    let mut command = Command::new(crate::update::installed::executable()?);
     command.arg("--quick");
     if hidden {
         command.arg("--hidden");

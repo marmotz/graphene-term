@@ -335,6 +335,7 @@ src/
   update/
     mod.rs           GitHub release check, release selection, notice and scheduling decisions
     checker.rs       update-check thread, pure tick (check or reuse the cache, next wake-up)
+    installed.rs     path of the installed executable, remembered at startup
     releases.fixture.json  GitHub API response used by the tests
     state.rs         update.json state file (last check, latest release, ignored tag)
   workspace/
@@ -630,6 +631,10 @@ Renderer::render(pane frames, interface rects)
   `opener::open`, "×" hides the banner until a newer release, "Ignore this version"
   hides it and sends `Command::Ignore` to the thread, which writes `ignored` in
   `update.json` (written directly when the thread is not running).
+- `update::installed` remembers the path of the executable when `app::run` or
+  `app::run_quick` starts (the `.AppImage` file when the process runs from its mount
+  point, else `current_exe()`), and every process Graphene starts from a window uses it:
+  on Linux, `current_exe()` names a deleted file once an update replaced the executable.
 
 - The `config-watcher` thread (`src/config/watcher.rs`, started in `app::run` when the config
   directory exists) watches that directory and its `themes/` with `notify`,
@@ -1406,7 +1411,7 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
 `Session.host` for every later pane:
 
 - `Host::connect` reaches the server of `config::runtime_dir` (`mux::client::connect`):
-  a first try, else `current_exe() --mux` started detached (`Launcher::launch`: a
+  a first try, else `<executable> --mux` (`update::installed::executable`) started detached (`Launcher::launch`: a
   `pre_exec` forks again and the intermediate exits, so the server is reparented to
   `init`; `setsid`; every descriptor from 3 on marked `FD_CLOEXEC`, so the server never
   keeps one of the window's; stdio to `/dev/null`, folder `/`, without the variables of

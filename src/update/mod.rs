@@ -3,6 +3,7 @@
 //! (`notice`, release selection, scheduling) are pure functions.
 
 pub mod checker;
+pub mod installed;
 pub mod state;
 
 use std::time::Duration;
