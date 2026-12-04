@@ -472,8 +472,11 @@ mod tests {
         assert!(!socket_path(&dir).exists());
         // Nor does it take the lock a starting process needs.
         assert!(!lock_path(&dir).exists());
-        // A socket file left by a process that died.
-        leave_dead_socket(&dir);
+        // A socket left by a process that died. A real one, unlike `leave_dead_socket`:
+        // macOS reports a plain file with another error. If a child another test forks
+        // meanwhile still holds it, the command is sent to nobody, which succeeds too.
+        drop(bind(&dir).unwrap());
+        assert!(socket_path(&dir).exists());
         quit(&dir).unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
     }
