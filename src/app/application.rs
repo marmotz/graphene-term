@@ -159,6 +159,8 @@ pub struct App {
     pub(super) palette: Palette,
     pub(super) session: Option<Session>,
     pub(super) update_checker: Checker,
+    /// Tells when a newer version is installed; `None` without a path to the executable.
+    installed: Option<installed::Monitor>,
     pub(super) error: Option<anyhow::Error>,
     /// Banner reporting the errors of the configuration and theme files.
     pub(super) config_banner: Option<Banner>,
@@ -638,6 +640,13 @@ impl App {
         }
     }
 
+    /// Looks now whether a newer version was installed.
+    pub(super) fn check_installed(&mut self) {
+        if let Some(monitor) = self.installed.as_mut() {
+            monitor.check(Instant::now());
+        }
+    }
+
     /// Shows the settings tab of the window; it does nothing more when already shown.
     pub(super) fn open_settings(&mut self, event_loop: &ActiveEventLoop) {
         let Some(session) = self.session.as_mut() else {
@@ -764,6 +773,10 @@ impl ApplicationHandler<UserEvent> for App {
         let deadline = earliest(deadline, self.quick_tick(event_loop, now));
         let deadline = earliest(
             deadline,
+            self.installed.as_mut().map(|monitor| monitor.tick(now)),
+        );
+        let deadline = earliest(
+            deadline,
             self.session
                 .as_ref()
                 .zip(self.session_saver.as_mut())
@@ -787,6 +800,12 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::ConfigChanged => return self.reload_config(),
             UserEvent::Appearance(appearance) => return self.set_appearance(appearance),
             UserEvent::Quick(command) => return self.quick_command(event_loop, command),
+            UserEvent::Installed(version) => {
+                if let Some(version) = version {
+                    log::info!("Graphene {version} is installed, this process runs an older one");
+                }
+                return;
+            }
             UserEvent::Terminal(..) | UserEvent::Update(_) | UserEvent::NotificationClicked(_) => {}
         }
         let Some(session) = self.session.as_mut() else {
@@ -802,7 +821,10 @@ impl ApplicationHandler<UserEvent> for App {
                 session.relayout();
             }
             UserEvent::NotificationClicked(pane) => session.notification_clicked(pane),
-            UserEvent::ConfigChanged | UserEvent::Appearance(_) | UserEvent::Quick(_) => {}
+            UserEvent::ConfigChanged
+            | UserEvent::Appearance(_)
+            | UserEvent::Quick(_)
+            | UserEvent::Installed(_) => {}
         }
         session.flush_panes();
         self.open_requested_settings(event_loop);
@@ -815,6 +837,9 @@ impl ApplicationHandler<UserEvent> for App {
             Route::Session => {
                 if let WindowEvent::Focused(focused) = event {
                     self.quick_focus_changed(focused);
+                    if focused {
+                        self.check_installed();
+                    }
                 }
                 if let WindowEvent::MouseInput {
                     state: winit::event::ElementState::Pressed,
@@ -1141,7 +1166,15 @@ fn run_app(
             let _ = proxy.send_event(UserEvent::ConfigChanged);
         });
     }
+    let installed_proxy = event_loop.create_proxy();
     let mut app = App {
+        installed: installed::Monitor::new(Instant::now(), move |version| {
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "the event loop may already be closed during shutdown"
+            )]
+            let _ = installed_proxy.send_event(UserEvent::Installed(version));
+        }),
         update_checker: Checker::new(move |release| {
             #[expect(
                 clippy::let_underscore_must_use,

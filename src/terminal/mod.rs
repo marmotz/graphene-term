@@ -46,6 +46,9 @@ pub enum UserEvent {
     Terminal(PaneId, Event),
     /// Release to show in the update banner, `None` to hide it.
     Update(Option<crate::update::Release>),
+    /// The file of the executable was replaced: its version when it is newer than this
+    /// process, else `None`.
+    Installed(Option<semver::Version>),
     /// `config.toml` or a theme file changed on disk.
     ConfigChanged,
     /// The system light/dark appearance, at startup and on each change.

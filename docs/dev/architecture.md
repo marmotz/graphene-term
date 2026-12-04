@@ -335,7 +335,8 @@ src/
   update/
     mod.rs           GitHub release check, release selection, notice and scheduling decisions
     checker.rs       update-check thread, pure tick (check or reuse the cache, next wake-up)
-    installed.rs     path of the installed executable, remembered at startup
+    installed.rs     path of the installed executable, remembered at startup, and detection of a newer
+                     version installed at this path
     releases.fixture.json  GitHub API response used by the tests
     state.rs         update.json state file (last check, latest release, ignored tag)
   workspace/
@@ -635,6 +636,14 @@ Renderer::render(pane frames, interface rects)
   `app::run_quick` starts (the `.AppImage` file when the process runs from its mount
   point, else `current_exe()`), and every process Graphene starts from a window uses it:
   on Linux, `current_exe()` names a deleted file once an update replaced the executable.
+- `installed::Monitor` compares the file at this path (device, inode, size, modification
+  time) with the one the process started from: every 60 s (a deadline of
+  `about_to_wait`), when the window gets the focus and when the quick terminal shows. It
+  does not depend on `updates.check`. For another file, an `installed-version` thread
+  runs `<executable> --version` and sends `UserEvent::Installed(Option<Version>)`: the
+  version when it is strictly newer than the process, else `None`. A version that cannot
+  be read (a file being written) is read again at the next check; one that was read is
+  not, until the file changes again.
 
 - The `config-watcher` thread (`src/config/watcher.rs`, started in `app::run` when the config
   directory exists) watches that directory and its `themes/` with `notify`,

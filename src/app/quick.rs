@@ -393,6 +393,7 @@ impl App {
     /// Places the quick terminal on its screen edge, shows it, gives it the focus and
     /// slides it in from that edge, from where it is when it was sliding out.
     pub(super) fn show_quick(&mut self, event_loop: &ActiveEventLoop) {
+        self.check_installed();
         let now = Instant::now();
         let config = &self.config.quick_terminal;
         let (edge, full) = (
