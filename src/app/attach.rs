@@ -27,15 +27,34 @@ pub(super) struct Attaching {
     pub(super) layout: Layout,
     /// The panes of the window still running when it was listed.
     pub(super) running: Vec<ServerPaneId>,
+    /// Whether the launch only opens for this window (`--attach`): it ends with
+    /// [`WindowGone`] when the window cannot be taken back, rather than opening a fresh
+    /// shell.
+    pub(super) only: bool,
 }
 
+/// The window given to `--attach` is gone, or another window took it back first: the
+/// process ends without opening a window.
+#[derive(Debug)]
+pub(super) struct WindowGone;
+
+impl std::fmt::Display for WindowGone {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("the detached window is gone or was already taken back")
+    }
+}
+
+impl std::error::Error for WindowGone {}
+
 impl Attaching {
-    /// The detached `window` to take back; a window of `state` when it has no layout.
-    pub(super) fn new(window: DetachedWindow, state: WindowState) -> Self {
+    /// The detached `window` to take back, `only` it when it was given to the launch; a
+    /// window of `state` when it has no layout.
+    pub(super) fn new(window: DetachedWindow, state: WindowState, only: bool) -> Self {
         Self {
             layout: Layout::of_detached(&window.layout, &window.panes, state),
             window: window.id,
             running: window.panes,
+            only,
         }
     }
 
@@ -122,8 +141,13 @@ impl Session {
     /// Attaches the detached `window`, whose panes were rebuilt and laid out: their
     /// output is replayed in the background. A pane that ended meanwhile leaves the
     /// tree. When the window cannot be attached, or none of its panes is left, the
-    /// window opens with a fresh shell instead.
-    pub(super) fn finish_attach(&mut self, window: ServerWindowId) -> anyhow::Result<()> {
+    /// window opens with a fresh shell instead, or fails with [`WindowGone`] when `only`
+    /// that window was asked for.
+    pub(super) fn finish_attach(
+        &mut self,
+        window: ServerWindowId,
+        only: bool,
+    ) -> anyhow::Result<()> {
         let Some(connection) = self.host.connection().cloned() else {
             return Ok(());
         };
@@ -152,11 +176,14 @@ impl Session {
                     self.relayout();
                     return Ok(());
                 }
-                log::warn!("no pane left in the detached window: a fresh shell opens");
+                log::warn!("no pane left in the detached window");
             }
             Err(error) => {
                 log::warn!("cannot take back the detached window: {error}");
             }
+        }
+        if only {
+            return Err(WindowGone.into());
         }
         self.open_fresh(&connection, layout)
     }
@@ -244,7 +271,7 @@ mod tests {
 
     #[test]
     fn a_pane_that_ended_is_left_out_of_the_window_taken_back() {
-        let attaching = Attaching::new(detached("", &[4, 7]), state());
+        let attaching = Attaching::new(detached("", &[4, 7]), state(), false);
         let mut ended = attaching;
         ended.running = vec![ServerPaneId(7)];
         assert!(ended.pane(0).is_none());

@@ -244,6 +244,35 @@ fn a_window_taken_back_shows_what_its_program_printed_and_goes_on() {
     taken.close_window();
 }
 
+#[test]
+fn a_given_window_is_taken_back_once_after_the_server_is_upgraded() {
+    let root = Root::new();
+    let first = root.start(&["sh", "-c", "echo first; exec sleep 30"]);
+    let second = root.start(&["sh", "-c", "echo second; exec sleep 30"]);
+    assert!(eventually(|| first.screen().contains("first")));
+    assert!(eventually(|| second.screen().contains("second")));
+    let ids = [first.window().unwrap(), second.window().unwrap()];
+    let (dir, launcher) = (root.dir(), root.launcher());
+    RemoteShell::upgrade(&dir, &launcher).unwrap();
+    // The windows of the previous version lost their connection.
+    assert_eq!(first.wait_exit(TIMEOUT), Ok(None));
+    assert_eq!(second.wait_exit(TIMEOUT), Ok(None));
+
+    // Each takes back its own window, whatever the order.
+    for (id, text) in ids.into_iter().zip(["first", "second"]) {
+        let taken = RemoteShell::attach(&dir, &launcher, id).unwrap();
+        assert_eq!(taken.window(), Some(id));
+        assert!(
+            eventually(|| taken.screen().contains(text)),
+            "{}",
+            taken.screen()
+        );
+        // Another process that wants it finds nothing to open.
+        assert!(RemoteShell::attach(&dir, &launcher, id).is_err());
+        taken.close_window();
+    }
+}
+
 /// A temporary file of the kitty graphics protocol holding one RGBA pixel, and the
 /// command that shows it as image `id`, as `printf` prints it.
 fn temp_image(root: &Root, id: u32) -> (PathBuf, String) {

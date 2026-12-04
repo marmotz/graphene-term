@@ -190,7 +190,8 @@ Updating Graphene keeps them as well: the first window of the new version moves 
 background process to the new version without stopping its programs, and takes back the
 windows kept in the background. Windows of the previous version still open at that time
 lose their panes on screen, while their programs go on: they come back at the next
-launch.
+launch. While the [quick terminal](quick-terminal.md) runs, ordinary windows leave its
+tabs to it; if it crashed, the next window takes them back.
 
 While a window is kept in the background, an icon in the notification area (the menu
 bar on macOS) says so.

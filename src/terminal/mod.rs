@@ -28,8 +28,10 @@ use winit::event_loop::EventLoopProxy;
 
 use crate::input::keyboard_protocol::ModifyOtherKeys;
 use crate::mux::client::{self, Connection, DirCache, Launcher, PaneOutput, ReplayGate};
+use crate::mux::layout::Layout;
 use crate::mux::protocol::{DetachedWindow, ServerPaneId, WindowId};
 use crate::renderer::graphics::ImageStore;
+use crate::state::session::WindowKind;
 use crate::terminal::pty::{Msg, OutputReader, PtyLoop};
 use crate::timeline::Timeline;
 use crate::timeline::shell_integration;
@@ -203,28 +205,34 @@ impl Host {
     /// Connects to the multiplexing server as [`Host::connect`] does, and picks the
     /// detached window this window takes back: `wanted` when given (`--attach`), else
     /// the most recently detached one, `reopen` being called with the id of each other
-    /// one, so that it opens in a window of its own. Without detached window (or when
-    /// `wanted` is no longer one), the window of the connection is created at once.
+    /// one, so that it opens in a window of its own. Without detached window, the window
+    /// of the connection is created at once. `None` when `wanted` is no longer detached
+    /// (gone, or taken back by another window): there is nothing to open.
     pub fn connect_attaching(
         wanted: Option<WindowId>,
         reopen: impl FnMut(WindowId),
-    ) -> (Self, Option<DetachedWindow>) {
+    ) -> Option<(Self, Option<DetachedWindow>)> {
         let connection = match crate::config::runtime_dir() {
             Ok(dir) => match Launcher::current() {
-                Ok(launcher) => Connection::open(&dir, &launcher),
+                Ok(launcher) => {
+                    Connection::open(&dir, &launcher).map(|connection| (connection, dir))
+                }
                 Err(error) => {
                     log::warn!("programs run in the window: no path to this binary: {error}");
                     crate::perf::mark("multiplexing server connected");
-                    return (Self::Local, None);
+                    return Some((Self::Local, None));
                 }
             },
             Err(error) => Err(client::ConnectError::NoRuntimeDir(error)),
         };
         let host = match connection {
-            Ok(connection) => Self::attaching(connection, wanted, reopen),
+            Ok((connection, dir)) => {
+                let quick_runs = crate::quick_terminal::control::listens(&dir);
+                Self::attaching(connection, wanted, quick_runs, reopen)
+            }
             Err(error) => {
                 log::warn!("programs run in the window: {error}");
-                (Self::Local, None)
+                Some((Self::Local, None))
             }
         };
         crate::perf::mark("multiplexing server connected");
@@ -236,13 +244,18 @@ impl Host {
     fn attaching(
         connection: Connection<EventProxy>,
         wanted: Option<WindowId>,
+        quick_runs: bool,
         mut reopen: impl FnMut(WindowId),
-    ) -> (Self, Option<DetachedWindow>) {
-        let detached = connection.list_detached().unwrap_or_else(|error| {
-            log::warn!("cannot list the detached windows: {error}");
-            Vec::new()
-        });
-        let (taken, others) = pick_detached(detached, wanted);
+    ) -> Option<(Self, Option<DetachedWindow>)> {
+        let listed = connection
+            .list_detached()
+            .inspect_err(|error| log::warn!("cannot list the detached windows: {error}"));
+        // Without the list, `wanted` may still be there: a fresh window opens.
+        let known = listed.is_ok();
+        let (taken, others) = pick_detached(listed.unwrap_or_default(), wanted, quick_runs);
+        if known && taken.is_none() && wanted.is_some() {
+            return None;
+        }
         for window in others {
             reopen(window.id);
         }
@@ -250,9 +263,9 @@ impl Host {
             && let Err(error) = connection.create_window()
         {
             log::warn!("programs run in the window: {error}");
-            return (Self::Local, None);
+            return Some((Self::Local, None));
         }
-        (Self::Remote(Arc::new(connection)), taken)
+        Some((Self::Remote(Arc::new(connection)), taken))
     }
 
     /// The connection to the server, `None` for [`Host::Local`].
@@ -289,10 +302,19 @@ impl Host {
 /// The detached window to take back out of `detached` (most recent first), and the
 /// others, each to reopen in a window of its own: `wanted` when given, with no other
 /// (`--attach`, the launch that started it reopens the others); else the most recent.
+/// Without `wanted`, the windows of the quick terminal are left out while it runs
+/// (`quick_runs`): it takes its own back.
 pub fn pick_detached(
     mut detached: Vec<DetachedWindow>,
     wanted: Option<WindowId>,
+    quick_runs: bool,
 ) -> (Option<DetachedWindow>, Vec<DetachedWindow>) {
+    if wanted.is_none() && quick_runs {
+        detached.retain(|window| {
+            Layout::from_blob(&window.layout)
+                .is_none_or(|layout| layout.window.kind != WindowKind::Quick)
+        });
+    }
     match wanted {
         Some(wanted) => {
             let taken = detached
@@ -791,6 +813,61 @@ impl Drop for Terminal {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The detached window `id`, its layout one of `kind`; without layout for `None`.
+    fn detached(id: u64, kind: Option<WindowKind>) -> DetachedWindow {
+        let panes = vec![ServerPaneId(id)];
+        let layout = kind.map_or_else(String::new, |kind| {
+            let state = crate::state::window_state::WindowState {
+                width: 800,
+                height: 600,
+                maximized: false,
+            };
+            let mut layout = Layout::fallback(&panes, state);
+            layout.window.kind = kind;
+            layout.to_blob()
+        });
+        DetachedWindow {
+            id: WindowId(id),
+            detached_at_ms: 0,
+            layout,
+            panes,
+        }
+    }
+
+    /// The ids [`pick_detached`] takes back and reopens, the quick terminal's window
+    /// being the most recent of three.
+    fn picked(wanted: Option<u64>, quick_runs: bool) -> (Option<u64>, Vec<u64>) {
+        let windows = vec![
+            detached(3, Some(WindowKind::Quick)),
+            detached(2, Some(WindowKind::Normal)),
+            detached(1, None),
+        ];
+        let (taken, others) = pick_detached(windows, wanted.map(WindowId), quick_runs);
+        (
+            taken.map(|window| window.id.0),
+            others.iter().map(|window| window.id.0).collect(),
+        )
+    }
+
+    #[test]
+    fn the_window_of_a_running_quick_terminal_is_left_to_it() {
+        assert_eq!(picked(None, true), (Some(2), vec![1]));
+        // After a crash, nothing else would take it back.
+        assert_eq!(picked(None, false), (Some(3), vec![2, 1]));
+        let alone = vec![detached(3, Some(WindowKind::Quick))];
+        let (taken, others) = pick_detached(alone, None, true);
+        assert!(taken.is_none() && others.is_empty());
+    }
+
+    #[test]
+    fn a_given_window_is_taken_back_alone_or_not_at_all() {
+        for quick_runs in [false, true] {
+            assert_eq!(picked(Some(1), quick_runs), (Some(1), vec![]));
+            assert_eq!(picked(Some(3), quick_runs), (Some(3), vec![]));
+            assert_eq!(picked(Some(9), quick_runs), (None, vec![]));
+        }
+    }
 
     #[test]
     fn session_tokens_are_32_hex_characters_and_differ() {

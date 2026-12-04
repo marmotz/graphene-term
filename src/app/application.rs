@@ -43,7 +43,7 @@ use crate::update::checker::Checker;
 use crate::update::installed;
 use crate::workspace::Workspace;
 
-use super::attach::{Attaching, LayoutSync, spawn_attached_window};
+use super::attach::{Attaching, LayoutSync, WindowGone, spawn_attached_window};
 use super::quick::{QuickState, WindowMode};
 use super::{APPEARANCE_STARTUP_WAIT, DEFAULT_TITLE, Session, hotkey, quick, redraw};
 
@@ -239,6 +239,10 @@ impl App {
             StartupMode::Default | StartupMode::Maximized => None,
         };
         let restored = self.restored.take();
+        let attach_only = self
+            .attaching
+            .as_ref()
+            .is_some_and(|attaching| attaching.only);
         let (mut initial_size, maximized) = launch_window(
             &self.config.window,
             remembered,
@@ -334,7 +338,8 @@ impl App {
             self.config.theme.active(self.appearance),
         ));
 
-        if !quick {
+        // A window to attach is shown once it is: it may turn out to be gone.
+        if !quick && attach.is_none() {
             window.set_visible(true);
             perf::mark("window shown");
         }
@@ -423,7 +428,11 @@ impl App {
         }
         // Replayed at their final size, the window having its final shape.
         if let Some(window) = attach {
-            session.finish_attach(window)?;
+            session.finish_attach(window, attach_only)?;
+            if !quick {
+                session.window.set_visible(true);
+                perf::mark("window shown");
+            }
         }
         Ok(session)
     }
@@ -433,7 +442,8 @@ impl App {
     /// process when the server cannot be reached): the panes of the detached window the
     /// launch takes back, whose server window is returned to attach once laid out; else
     /// the tabs of `restored` when given and at least one of their shells starts; else
-    /// a single pane.
+    /// a single pane. [`WindowGone`] when the launch only opens for a detached window
+    /// none of whose panes is left.
     fn spawn_workspace(
         &mut self,
         window: &Window,
@@ -492,7 +502,9 @@ impl App {
         let mut workspace = match (attaching, host.connection(), restored) {
             (Some(attaching), Some(connection), _) => {
                 let workspace = self.attach_workspace(connection, &attaching, layout);
-                if workspace.tabs().is_empty() {
+                if workspace.tabs().is_empty() && attaching.only {
+                    return Err(WindowGone.into());
+                } else if workspace.tabs().is_empty() {
                     // Every pane ended: a fresh shell in a window of its own.
                     connection.create_window()?;
                 } else {
@@ -706,6 +718,10 @@ impl ApplicationHandler<UserEvent> for App {
             Ok(mut session) => {
                 session.update_pointer();
                 self.session = Some(session);
+            }
+            Err(error) if error.is::<WindowGone>() => {
+                log::info!("no window to open: {error}");
+                return event_loop.exit();
             }
             Err(error) => return self.fail(event_loop, error),
         }
@@ -1034,15 +1050,17 @@ struct Restore {
     no_restore: bool,
     /// `--restore-session <file>`: the saved window this launch reopens.
     handed_over: Option<PathBuf>,
-    /// `--attach <window>`: the detached window this launch takes back, handed over by
-    /// the launch that took back the most recent one.
+    /// `--attach <window>`: the only detached window this launch takes back, handed over
+    /// by the launch that took back the most recent one, or by the process it replaces.
     attach: Option<crate::mux::protocol::WindowId>,
 }
 
 /// Whether a launch takes back detached windows: an ordinary window, without `-e`
-/// (which runs its own program), nor a saved window handed over to reopen.
+/// (which runs its own program), nor a saved window handed over to reopen. The quick
+/// terminal only takes back the one it is given (`--attach`).
 fn takes_back_detached(mode: &WindowMode, program: bool, restore: &Restore) -> bool {
-    *mode == WindowMode::Normal && !program && restore.handed_over.is_none()
+    let allowed = *mode == WindowMode::Normal || restore.attach.is_some();
+    allowed && !program && restore.handed_over.is_none()
 }
 
 /// The exit code of a `--quick` process that must not run for `config`, before it takes
@@ -1053,7 +1071,11 @@ fn quick_allowed(config: &Config) -> Option<i32> {
 }
 
 /// Runs the quick terminal process: see [`crate::run_quick`].
-pub fn run_quick(hidden: bool) -> anyhow::Result<i32> {
+pub fn run_quick(
+    hidden: bool,
+    restore_session: Option<PathBuf>,
+    attach: Option<u64>,
+) -> anyhow::Result<i32> {
     installed::remember();
     let (config, _) = config::load();
     if let Some(code) = quick_allowed(&config) {
@@ -1077,7 +1099,11 @@ pub fn run_quick(hidden: bool) -> anyhow::Result<i32> {
         mode,
         None,
         GridSize::default(),
-        Restore::default(),
+        Restore {
+            no_restore: false,
+            handed_over: restore_session,
+            attach: attach.map(crate::mux::protocol::WindowId),
+        },
     );
     drop(lock);
     code
@@ -1115,11 +1141,15 @@ fn run_app(
     // Before the session: a launch that takes back a detached window restores no
     // saved one, the programs that still run being worth more than fresh shells.
     let (host, attaching) = if takes_back_detached(&mode, first_program.is_some(), &restore) {
-        let (host, detached) = Host::connect_attaching(restore.attach, |window| {
+        let connected = Host::connect_attaching(restore.attach, |window| {
             if let Err(error) = spawn_attached_window(window) {
                 log::warn!("cannot reopen the detached window {}: {error}", window.0);
             }
         });
+        let Some((host, detached)) = connected else {
+            log::info!("no window to open: {WindowGone}");
+            return Ok(0);
+        };
         let state = initial_window(&config.window, None).0;
         let state = WindowState {
             width: state.width,
@@ -1128,7 +1158,7 @@ fn run_app(
         };
         (
             Some(host),
-            detached.map(|window| Attaching::new(window, state)),
+            detached.map(|window| Attaching::new(window, state, restore.attach.is_some())),
         )
     } else {
         (None, None)
@@ -1300,6 +1330,30 @@ mod tests {
         );
         config.quick_terminal.enabled = true;
         assert_eq!(quick_allowed(&config), None);
+    }
+
+    #[test]
+    fn the_quick_terminal_only_takes_back_the_window_it_is_given() {
+        let quick = WindowMode::Quick(QuickState::new(true));
+        let given = || Restore {
+            attach: Some(crate::mux::protocol::WindowId(4)),
+            ..Restore::default()
+        };
+        assert!(!takes_back_detached(&quick, false, &Restore::default()));
+        assert!(takes_back_detached(&quick, false, &given()));
+        assert!(takes_back_detached(
+            &WindowMode::Normal,
+            false,
+            &Restore::default()
+        ));
+        assert!(takes_back_detached(&WindowMode::Normal, false, &given()));
+        assert!(!takes_back_detached(&WindowMode::Normal, true, &given()));
+        let saved = Restore {
+            handed_over: Some("/state/sessions/pending-0.json".into()),
+            ..Restore::default()
+        };
+        assert!(!takes_back_detached(&WindowMode::Normal, false, &saved));
+        assert!(!takes_back_detached(&quick, false, &saved));
     }
 
     #[test]

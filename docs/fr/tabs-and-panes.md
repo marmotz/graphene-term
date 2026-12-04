@@ -204,7 +204,9 @@ Une mise à jour de Graphene les garde aussi : la première fenêtre de la nouve
 fait passer le processus d'arrière-plan à la nouvelle version sans arrêter ses
 programmes, et reprend les fenêtres gardées en arrière-plan. Les fenêtres de l'ancienne
 version encore ouvertes à ce moment perdent leurs panneaux à l'écran, mais leurs
-programmes continuent : ils reviennent au lancement suivant.
+programmes continuent : ils reviennent au lancement suivant. Tant que le
+[quick terminal](quick-terminal.md) tourne, les fenêtres ordinaires lui laissent ses
+onglets ; s'il a planté, la fenêtre suivante les reprend.
 
 Tant qu'une fenêtre est gardée en arrière-plan, une icône dans la zone de notification
 (la barre des menus sous macOS) l'indique. Cliquez dessus, ou choisissez **Rouvrir** dans son menu, pour ouvrir

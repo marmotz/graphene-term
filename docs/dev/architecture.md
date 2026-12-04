@@ -80,8 +80,9 @@ The text of these pages shortens paths to the last modules, as the code does aft
 ```
 src/
   main.rs          binary entry point: --help, --version, --prune-config, --quick-toggle,
-                   --quick-quit, --quick
-                   [--hidden], -e <program>, internal --mux [--resume <fd>] and --attach <window>,
+                   --quick-quit, --quick [--hidden] [--restore-session <file>],
+                   -e <program>, internal --mux [--resume <fd>] and --attach <window> (also with
+                   --quick),
                    logger setup, calls lib::run
   lib.rs           library root (modules, VERSION, run); `bench` re-exports for benches/
   build_version.rs  version string from the crate version and GRAPHENE_CHANNEL, shared with build.rs
@@ -1504,7 +1505,11 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
   `--restore-session` calls `Host::connect_attaching`: `Hello`, then `ListDetached`
   (`pick_detached`): the most recently detached window is taken back, and
   `graphene --attach <window>` is started (`spawn_window`, `setsid`) for each other one,
-  which takes back only its own. Without detached window, `CreateWindow` as before. A
+  which takes back only its own. Without detached window, `CreateWindow` as before. The
+  windows whose layout is of `WindowKind::Quick` are left out while a quick terminal
+  listens on its socket (`control::listens`): it takes its own back. The quick terminal
+  only takes back the window given to it (`--quick --attach <window>`), and reopens a
+  saved one with `--quick --restore-session <file>`. A
   launch that takes a window back takes part in the session without restoring one
   (`Instance::claim` alone, the saved windows left alone), and opens with the layout's
   `WindowSnapshot` as its `restored` window (size, place). A blob that is empty or of
@@ -1517,6 +1522,11 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
   server answers `Attached` with the panes still running, then queues a `Replay` for
   each. A pane that ended meanwhile leaves the tree; a refused attach, or no pane left,
   opens a fresh shell in a new server window.
+- **Given window gone** (`--attach`): when the window is not in `ListDetached`, when its
+  attach is refused (another process took it back in between: the server attaches one
+  client only) or when none of its panes is left, the process ends with `0` and opens no
+  window (`WindowGone`). The window is therefore shown only once attached. When the
+  server cannot be reached, it opens with local programs as any launch.
 - **Replay** (reader thread, `PaneOutput::replay`): `ReplayGate::begin`, a full reset
   (`ESC c`) first when the journal is `truncated`, `OutputReader::seek` and
   `Timeline::start_at` to `from_offset`, the bytes parsed in 64 KiB slices, the kitty

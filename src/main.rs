@@ -27,11 +27,15 @@ fn main() -> anyhow::Result<()> {
         }
         Command::QuickToggle => client_result(graphene::quick_toggle()),
         Command::QuickQuit => client_result(graphene::quick_quit()),
-        Command::Quick { hidden } => {
+        Command::Quick {
+            hidden,
+            restore_session,
+            attach,
+        } => {
             graphene::start_perf_clock();
             env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn"))
                 .init();
-            match graphene::run_quick(hidden)? {
+            match graphene::run_quick(hidden, restore_session, attach)? {
                 0 => Ok(()),
                 code => {
                     if let Some(message) = graphene::quick_exit_message(code) {
@@ -83,9 +87,12 @@ enum Command {
     /// Quits the quick terminal when it runs.
     QuickQuit,
     /// Runs the resident quick terminal process (internal, started by `QuickToggle`),
-    /// its window hidden until a command shows it when `hidden`.
+    /// its window hidden until a command shows it when `hidden`. `restore_session` and
+    /// `attach` are the window it reopens, as for `Run`.
     Quick {
         hidden: bool,
+        restore_session: Option<PathBuf>,
+        attach: Option<u64>,
     },
     /// Runs the multiplexing server that keeps the panes of every window (internal,
     /// started by the windows, left out of the help). `resume` (`--resume <fd>`,
@@ -100,7 +107,8 @@ enum Command {
     /// (`--restore-session <file>`, internal) is a saved window handed over by the
     /// launch that restored the session, reopened by this one. `attach` (`--attach
     /// <window>`, internal, left out of the help) is a detached window of the
-    /// multiplexing server handed over by the launch that took back the most recent one.
+    /// multiplexing server handed over by the launch that took back the most recent one;
+    /// nothing opens when it is gone or already taken back.
     Run {
         program: Option<Program>,
         grid: GridSize,
@@ -209,6 +217,8 @@ fn command(args: &[String]) -> Result<Command, String> {
     } else if options.iter().any(|arg| arg == "--quick") {
         Command::Quick {
             hidden: options.iter().any(|arg| arg == "--hidden"),
+            restore_session: session_file(options)?,
+            attach: window(options)?,
         }
     } else {
         Command::Run {
@@ -218,9 +228,7 @@ fn command(args: &[String]) -> Result<Command, String> {
                 lines: count(options, "--lines").map_err(str::to_owned)?,
             },
             no_restore: options.iter().any(|arg| arg == "--no-restore"),
-            restore_session: value(options, "--restore-session")
-                .map_err(str::to_owned)?
-                .map(PathBuf::from),
+            restore_session: session_file(options)?,
             attach: window(options)?,
         }
     })
@@ -235,6 +243,12 @@ fn value<'a>(options: &'a [String], name: &str) -> Result<Option<&'a str>, &'sta
         Some(value) if !value.starts_with('-') => Ok(Some(value)),
         _ => Err("--restore-session requires a file"),
     }
+}
+
+/// The saved window given to `--restore-session`.
+fn session_file(options: &[String]) -> Result<Option<PathBuf>, String> {
+    let file = value(options, "--restore-session")?;
+    Ok(file.map(PathBuf::from))
 }
 
 /// The detached window given to `--attach`, its id as the next argument.
@@ -440,15 +454,39 @@ mod tests {
         );
     }
 
+    fn quick(hidden: bool, restore_session: Option<&str>, attach: Option<u64>) -> Command {
+        Command::Quick {
+            hidden,
+            restore_session: restore_session.map(PathBuf::from),
+            attach,
+        }
+    }
+
     #[test]
-    fn quick_runs_the_quick_terminal_optionally_hidden() {
+    fn quick_reopens_the_window_it_is_given() {
         assert_eq!(
-            command(&args(&["--quick"])),
-            Ok(Command::Quick { hidden: false })
+            command(&args(&["--quick", "--attach", "12"])),
+            Ok(quick(false, None, Some(12)))
         );
         assert_eq!(
+            command(&args(&["--quick", "--hidden", "--attach", "12"])),
+            Ok(quick(true, None, Some(12)))
+        );
+        let file = "/state/sessions/pending-0.json";
+        assert_eq!(
+            command(&args(&["--quick", "--hidden", "--restore-session", file])),
+            Ok(quick(true, Some(file), None))
+        );
+        assert!(command(&args(&["--quick", "--attach"])).is_err());
+        assert!(command(&args(&["--quick", "--restore-session"])).is_err());
+    }
+
+    #[test]
+    fn quick_runs_the_quick_terminal_optionally_hidden() {
+        assert_eq!(command(&args(&["--quick"])), Ok(quick(false, None, None)));
+        assert_eq!(
             command(&args(&["--quick", "--hidden"])),
-            Ok(Command::Quick { hidden: true })
+            Ok(quick(true, None, None))
         );
         // `--hidden` alone is not an option of an ordinary window.
         assert_eq!(

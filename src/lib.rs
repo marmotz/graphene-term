@@ -36,7 +36,8 @@ pub const VERSION: &str = env!("GRAPHENE_VERSION");
 /// window out of the saved session (`--no-restore`). `restore_session` is a saved
 /// window handed over by the launch that restored the session (`--restore-session`).
 /// `attach` is a detached window of the multiplexing server handed over by the launch
-/// that took back the most recent one (`--attach`).
+/// that took back the most recent one (`--attach`): nothing opens when it is gone or
+/// already taken back.
 pub fn run(
     program: Option<Program>,
     grid: GridSize,
@@ -52,8 +53,14 @@ pub fn run(
 /// `3` under Wayland, where it cannot run.
 /// Exits at once, with `0`, when another quick terminal process runs, after asking it
 /// to toggle its window unless `hidden`.
-pub fn run_quick(hidden: bool) -> anyhow::Result<i32> {
-    app::run_quick(hidden)
+///
+/// `restore_session` and `attach` are the window it reopens, as for [`run`].
+pub fn run_quick(
+    hidden: bool,
+    restore_session: Option<std::path::PathBuf>,
+    attach: Option<u64>,
+) -> anyhow::Result<i32> {
+    app::run_quick(hidden, restore_session, attach)
 }
 
 /// The message to print for the exit code `code` of [`run_quick`], if any.

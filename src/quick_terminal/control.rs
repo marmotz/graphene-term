@@ -139,6 +139,17 @@ fn read_command(stream: UnixStream) -> io::Result<Option<QuickCommand>> {
     Ok(command)
 }
 
+/// Whether a quick terminal listens on the socket of the runtime folder `dir`.
+pub fn listens(dir: &Path) -> bool {
+    answers(&socket_path(dir))
+}
+
+/// Whether a process listens on `socket`. A connection without a command line is dropped
+/// by the socket thread.
+fn answers(socket: &Path) -> bool {
+    UnixStream::connect(socket).is_ok()
+}
+
 /// Sends `command` to the process listening on `socket`.
 pub fn send(socket: &Path, command: QuickCommand) -> io::Result<()> {
     let mut stream = UnixStream::connect(socket)?;
@@ -223,11 +234,7 @@ fn start_hidden_with(
     sockets: &[PathBuf],
     spawn: impl FnOnce() -> io::Result<Child>,
 ) -> io::Result<bool> {
-    // A connection without a command line is dropped by the socket thread.
-    if sockets
-        .iter()
-        .any(|socket| UnixStream::connect(socket).is_ok())
-    {
+    if sockets.iter().any(|socket| answers(socket)) {
         return Ok(false);
     }
     let mut child = spawn()?;
@@ -265,7 +272,7 @@ fn toggle_with(
             Err(error) => return Err(ToggleError::Failed(error.to_string())),
         }
         // The new process starts shown: it only has to listen.
-        if UnixStream::connect(socket).is_ok() {
+        if answers(socket) {
             return Ok(());
         }
         if Instant::now() >= deadline {
@@ -350,6 +357,19 @@ mod tests {
             received.recv_timeout(Duration::from_secs(5)),
             Ok(QuickCommand::Toggle)
         );
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_quick_terminal_listens_only_while_its_process_runs() {
+        let dir = runtime("listens");
+        assert!(!listens(&dir));
+        leave_dead_socket(&dir);
+        assert!(!listens(&dir));
+        let received = server(&dir);
+        assert!(listens(&dir));
+        // Asking is not a command.
+        assert!(received.recv_timeout(Duration::from_millis(100)).is_err());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

@@ -1478,8 +1478,10 @@ pub mod testing {
     use alacritty_terminal::term::test::TermSize;
     use alacritty_terminal::term::{Config, Term};
 
-    use super::{Connection, Launcher, PaneOutput, ReplayGate, lock};
-    use crate::mux::protocol::ServerPaneId;
+    use super::{
+        Connection, HANDSHAKE_TIMEOUT, Launcher, PaneOutput, ReplayGate, greet, hand_over, lock,
+    };
+    use crate::mux::protocol::{ServerPaneId, WindowId};
     use crate::renderer::graphics::ImageStore;
     use crate::terminal::pty::OutputReader;
     use crate::timeline::Timeline;
@@ -1589,12 +1591,35 @@ pub mod testing {
         /// first pane runs `argv` as [`RemoteShell::start`] started it: its journal is
         /// replayed into a fresh terminal.
         pub fn reattach(dir: &Path, launcher: &Launcher) -> Result<Self, String> {
+            Self::take_back(dir, launcher, None)
+        }
+
+        /// Takes back the detached window `window`, as [`RemoteShell::reattach`] does
+        /// the most recent one (`--attach`).
+        pub fn attach(dir: &Path, launcher: &Launcher, window: u64) -> Result<Self, String> {
+            Self::take_back(dir, launcher, Some(window))
+        }
+
+        /// Hands the server of `dir` over to the binary of `launcher`, as the first
+        /// window of a newer version does: every connection closes.
+        pub fn upgrade(dir: &Path, launcher: &Launcher) -> Result<(), String> {
+            let (stream, _) =
+                greet(dir, launcher, HANDSHAKE_TIMEOUT).map_err(|error| error.to_string())?;
+            hand_over(stream, &launcher.program).map_err(|error| error.to_string())
+        }
+
+        /// The id of the window on the server.
+        pub fn window(&self) -> Option<u64> {
+            lock(&self.connection.inner.window).map(|WindowId(id)| id)
+        }
+
+        fn take_back(dir: &Path, launcher: &Launcher, wanted: Option<u64>) -> Result<Self, String> {
             let connection = Connection::open(dir, launcher).map_err(|error| error.to_string())?;
             let window = connection
                 .list_detached()
                 .map_err(|error| error.to_string())?
                 .into_iter()
-                .next()
+                .find(|window| wanted.is_none_or(|wanted| window.id.0 == wanted))
                 .ok_or("no detached window")?;
             let pane = *window.panes.first().ok_or("no pane")?;
             let (output, term, timeline, events, images) = output();
