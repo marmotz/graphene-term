@@ -155,7 +155,7 @@ impl Launcher {
 /// keeps a descriptor of the window opened without `O_CLOEXEC` by a library (the
 /// display connection, a GPU device): the server outlives the window. Only makes
 /// async-signal-safe calls, for `pre_exec`.
-fn close_on_exec_from(first: libc::c_int) {
+pub(super) fn close_on_exec_from(first: libc::c_int) {
     #[cfg(target_os = "linux")]
     {
         const CLOSE_RANGE_CLOEXEC: libc::c_uint = 1 << 2;

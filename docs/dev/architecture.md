@@ -1436,7 +1436,9 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
 - **Resume** (`server::resume`, `--resume <fd>`): reads the state, takes back the
   descriptors (marked `FD_CLOEXEC` again), the journals (`Journal::restore`) and the
   windows (all detached, the attached ones at the time of the handover), reaps the
-  programs that ended meanwhile, then serves as a server just started (10 s for a first
+  programs that ended meanwhile, marks every other descriptor `FD_CLOEXEC` (the runtime of
+  an AppImage, which runs the binary in the same process, leaves some open, and its mount
+  process lives as long as one of them), then serves as a server just started (10 s for a first
   window when no pane is left). A pane whose descriptor is not open is dropped. A state
   that cannot be read stops the server, which closes every descriptor and hangs up the
   programs.
