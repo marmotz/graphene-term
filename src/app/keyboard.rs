@@ -33,6 +33,11 @@ impl Session {
                 }
             }
             Action::Quit => self.request_close(Target::Window, event_loop),
+            Action::QuitQuickTerminal => {
+                if self.quick {
+                    self.request_close(Target::QuickTerminal, event_loop);
+                }
+            }
             Action::CommandPalette => self.open_palette(),
             Action::OpenSettings => self.settings_requested = true,
             Action::NextTab => self.change_tab(|workspace| {
@@ -631,7 +636,8 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::GoToTab(_)
         | Action::CommandPalette
         | Action::OpenSettings
-        | Action::Quit => {}
+        | Action::Quit
+        | Action::QuitQuickTerminal => {}
     }
 }
 

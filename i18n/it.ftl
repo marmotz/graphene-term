@@ -81,6 +81,7 @@ more-themes = Altro...
 command-palette = Tavolozza dei comandi
 open-settings = Impostazioni
 quit = Esci da Graphene
+quit-quick-terminal = Esci dal quick terminal
 
 ## Settings tab
 
@@ -249,6 +250,7 @@ pane-entry = Scheda { $tab } > riquadro { $pane }: { $title }
 confirm-close-title = { $target ->
     [pane] Chiudere questo riquadro?
     [tab] Chiudere questa scheda?
+    [quick-terminal] Uscire dal quick terminal?
    *[window] Chiudere la finestra?
 }
 programs-running = { $count ->

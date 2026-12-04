@@ -62,7 +62,8 @@ uncomment the line below.
   and a **progress indicator** (OSC 9;4): [notifications](docs/en/configuration.md#notifications),
   [progress](docs/en/tabs-and-panes.md#progress).
 - **Quick terminal** attached to a screen edge, opt-in (`enabled`), shown and hidden by
-  `graphene --quick-toggle` (macOS and X11), started and restored with the session:
+  `graphene --quick-toggle` (macOS and X11), started and restored with the session,
+  ended by `graphene --quick-quit`:
   [quick terminal](docs/en/quick-terminal.md).
 - **Settings window**, live config reload, remembered window size, update
   notification: [configuration](docs/en/configuration.md).

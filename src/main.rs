@@ -25,13 +25,8 @@ fn main() -> anyhow::Result<()> {
                 .init();
             graphene::prune_config(yes)
         }
-        Command::QuickToggle => match graphene::quick_toggle() {
-            Ok(()) => Ok(()),
-            Err(message) => {
-                cli_output::eprintln(format_args!("graphene: {message}"));
-                std::process::exit(1);
-            }
-        },
+        Command::QuickToggle => client_result(graphene::quick_toggle()),
+        Command::QuickQuit => client_result(graphene::quick_quit()),
         Command::Quick { hidden } => {
             graphene::start_perf_clock();
             env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn"))
@@ -66,6 +61,15 @@ fn main() -> anyhow::Result<()> {
     }
 }
 
+/// Prints the error of a command sent to the quick terminal, and exits with `1`.
+fn client_result(result: Result<(), String>) -> anyhow::Result<()> {
+    if let Err(message) = result {
+        cli_output::eprintln(format_args!("graphene: {message}"));
+        std::process::exit(1);
+    }
+    Ok(())
+}
+
 #[derive(Debug, PartialEq, Eq)]
 enum Command {
     /// Prints the command line help.
@@ -76,6 +80,8 @@ enum Command {
     },
     /// Shows or hides the quick terminal, starting it when it does not run.
     QuickToggle,
+    /// Quits the quick terminal when it runs.
+    QuickQuit,
     /// Runs the resident quick terminal process (internal, started by `QuickToggle`),
     /// its window hidden until a command shows it when `hidden`.
     Quick {
@@ -114,6 +120,7 @@ Options:
   --no-restore              Open a new window outside the saved session
   --restore-session <file>  Reopen the window saved in <file>
   --quick-toggle            Show or hide the quick terminal, starting it if needed
+  --quick-quit              Quit the quick terminal if it runs
   --quick                   Run the quick terminal
   --hidden                  With --quick, start with the window hidden
   --prune-config            Remove unknown settings from the configuration file
@@ -132,11 +139,12 @@ Running a program:
 ";
 
 /// Options without a value.
-const FLAGS: [&str; 7] = [
+const FLAGS: [&str; 8] = [
     "--version",
     "--prune-config",
     "--yes",
     "--quick-toggle",
+    "--quick-quit",
     "--quick",
     "--hidden",
     "--no-restore",
@@ -196,6 +204,8 @@ fn command(args: &[String]) -> Result<Command, String> {
         }
     } else if options.iter().any(|arg| arg == "--quick-toggle") {
         Command::QuickToggle
+    } else if options.iter().any(|arg| arg == "--quick-quit") {
+        Command::QuickQuit
     } else if options.iter().any(|arg| arg == "--quick") {
         Command::Quick {
             hidden: options.iter().any(|arg| arg == "--hidden"),
@@ -418,6 +428,15 @@ mod tests {
         assert_eq!(
             command(&args(&["--quick-toggle"])),
             Ok(Command::QuickToggle)
+        );
+    }
+
+    #[test]
+    fn quick_quit_never_starts_the_quick_terminal() {
+        assert_eq!(command(&args(&["--quick-quit"])), Ok(Command::QuickQuit));
+        assert_eq!(
+            command(&args(&["--quick", "--quick-quit"])),
+            Ok(Command::QuickQuit)
         );
     }
 

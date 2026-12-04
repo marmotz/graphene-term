@@ -83,6 +83,7 @@ more-themes = More...
 command-palette = Command palette
 open-settings = Settings
 quit = Quit Graphene
+quit-quick-terminal = Quit the quick terminal
 
 ## Settings tab
 
@@ -255,6 +256,7 @@ pane-entry = Tab { $tab } > pane { $pane }: { $title }
 confirm-close-title = { $target ->
     [pane] Close this pane?
     [tab] Close this tab?
+    [quick-terminal] Quit the quick terminal?
    *[window] Close the window?
 }
 # Foreground programs still running, at least one. $programs: their names, joined.

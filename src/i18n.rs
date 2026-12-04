@@ -166,6 +166,7 @@ pub enum CloseTarget {
     Pane,
     Tab,
     Window,
+    QuickTerminal,
 }
 
 /// A section of the settings tab, in sidebar order.
@@ -481,6 +482,7 @@ pub enum Msg {
     /// The settings action.
     OpenSettings,
     Quit,
+    QuitQuickTerminal,
     /// Sidebar entry of the settings tab.
     Section(SettingsSection),
     /// Label of a settings field.
@@ -1085,6 +1087,7 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::RenameTab => "rename-tab",
         Msg::OpenSettings => "open-settings",
         Msg::Quit => "quit",
+        Msg::QuitQuickTerminal => "quit-quick-terminal",
         Msg::Section(section) => {
             args.set("section", section_key(*section));
             "settings-section"
@@ -1514,6 +1517,7 @@ fn close_target_key(target: CloseTarget) -> &'static str {
         CloseTarget::Pane => "pane",
         CloseTarget::Tab => "tab",
         CloseTarget::Window => "window",
+        CloseTarget::QuickTerminal => "quick-terminal",
     }
 }
 
@@ -1661,7 +1665,12 @@ mod tests {
         Direction::Up,
         Direction::Down,
     ];
-    const TARGETS: [CloseTarget; 3] = [CloseTarget::Pane, CloseTarget::Tab, CloseTarget::Window];
+    const TARGETS: [CloseTarget; 4] = [
+        CloseTarget::Pane,
+        CloseTarget::Tab,
+        CloseTarget::Window,
+        CloseTarget::QuickTerminal,
+    ];
 
     /// Index of the variant, through an exhaustive match: a new variant fails to compile
     /// here until it gets an index, and `all_messages` must then cover it.
@@ -1722,6 +1731,7 @@ mod tests {
             Msg::OpenSettings => 41,
             Msg::CloseTab => 59,
             Msg::Quit => 60,
+            Msg::QuitQuickTerminal => 128,
             Msg::Section(_) => 42,
             Msg::Field(_) => 43,
             Msg::SystemMonospace => 44,
@@ -1798,7 +1808,7 @@ mod tests {
             Msg::LocalProgramsRefused { .. } => 127,
         }
     }
-    const VARIANT_COUNT: usize = 128;
+    const VARIANT_COUNT: usize = 129;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2009,6 +2019,7 @@ mod tests {
             Msg::RenameTab,
             Msg::OpenSettings,
             Msg::Quit,
+            Msg::QuitQuickTerminal,
             Msg::PalettePlaceholder,
             Msg::SecretAnswer,
             Msg::SecretAuthor,
@@ -2771,6 +2782,10 @@ mod tests {
         assert_eq!(text(Lang::Fr, &Msg::CloseTab), "Fermer l'onglet");
         assert_eq!(text(Lang::EnUs, &Msg::Quit), "Quit Graphene");
         assert_eq!(text(Lang::Fr, &Msg::Quit), "Quitter Graphene");
+        assert_eq!(
+            text(Lang::Fr, &Msg::QuitQuickTerminal),
+            "Quitter le quick terminal"
+        );
     }
 
     #[test]

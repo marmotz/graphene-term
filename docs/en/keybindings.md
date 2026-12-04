@@ -217,4 +217,5 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `command_palette`                        | Open the command palette                          |
 | `open_settings`                          | Show the settings tab                             |
 | `quit`                                   | Quit Graphene                                     |
+| `quit_quick_terminal`                    | Quit the quick terminal, from its own window only (no default shortcut) |
 | `none`                                   | Remove the shortcut                               |

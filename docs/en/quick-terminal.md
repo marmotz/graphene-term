@@ -24,8 +24,9 @@ explaining why; they can be changed again as soon as you turn it on.
 While it is disabled, Graphene never starts the quick terminal: neither the first window
 you open, nor the global shortcut, nor the login entry, and `graphene --quick-toggle`
 fails with a message that explains how to turn it on. The change applies the next time
-Graphene starts: a quick terminal already running stays until the end of your session,
-but `graphene --quick-toggle` refuses as soon as the setting is off.
+Graphene starts: a quick terminal already running stays until you
+[quit it](#quit-the-quick-terminal) or until the end of your session, but
+`graphene --quick-toggle` refuses as soon as the setting is off.
 
 ## Show and hide it
 
@@ -36,7 +37,8 @@ graphene --quick-toggle
 The command shows the quick terminal when it is hidden and hides it when it is shown.
 It requires `enabled = true` (see [Enable the quick terminal](#enable-the-quick-terminal)):
 otherwise it prints the way to turn it on and exits with the code 1. The first time, it starts the quick terminal process, which then stays in the background
-until the end of your graphical session. Bind the command to a key in your window
+until the end of your graphical session, or until you
+[quit it](#quit-the-quick-terminal). Bind the command to a key in your window
 manager or in the keyboard shortcuts of your system (for example `F12`).
 
 There is only ever one quick terminal per user: running the command several times at
@@ -105,6 +107,28 @@ Closing it, by its last pane, by the shell exiting or by the window shortcut, do
 end the quick terminal: it hides, and the next time it comes back with a single new tab,
 its shell in your home directory. The confirmation asked when a program still runs is
 the same as for an ordinary window.
+
+## Quit the quick terminal
+
+To end the quick terminal process itself, without waiting for the end of your session:
+
+```bash
+graphene --quick-quit
+```
+
+You can also run **Quit the quick terminal** from the command palette or the right-click
+menu of the quick terminal, or bind the `quit_quick_terminal`
+[action](keybindings.md#action-names) to a shortcut. **Quit Graphene**, in the same menu,
+only closes it as described above.
+
+Its programs stop. When one still runs, the quick terminal shows and asks for a
+confirmation first, as when you close it
+([`window.on_close`](configuration.md#window) set to `"stop"` skips it).
+
+The command does nothing when no quick terminal runs, never starts one, and also works
+while the quick terminal is disabled. The quick terminal comes back with the next
+`graphene --quick-toggle`, at your next login with `autostart`, or with the next Graphene
+window while a global shortcut is set. Until then, the global shortcut does nothing.
 
 ## Session restore
 

@@ -1,8 +1,10 @@
 //! The quick terminal: a window attached to a screen edge, shown and hidden by
-//! `graphene --quick-toggle`, held by a single resident `graphene --quick` process.
+//! `graphene --quick-toggle`, held by a single resident `graphene --quick` process until
+//! `graphene --quick-quit`.
 //!
 //! - [`autostart`]: the session autostart entry that starts the resident process.
-//! - [`control`]: single instance lock, command socket and the `--quick-toggle` client.
+//! - [`control`]: single instance lock, command socket and the `--quick-toggle` and
+//!   `--quick-quit` clients.
 //! - This module: the commands of the socket and the placement of the window, computed
 //!   without a window so that it is tested everywhere.
 
@@ -29,6 +31,8 @@ pub enum QuickCommand {
     Toggle,
     Show,
     Hide,
+    /// Ends the process, after the close dialog when a program runs.
+    Quit,
 }
 
 impl QuickCommand {
@@ -38,6 +42,7 @@ impl QuickCommand {
             Self::Toggle => "toggle",
             Self::Show => "show",
             Self::Hide => "hide",
+            Self::Quit => "quit",
         }
     }
 
@@ -47,6 +52,7 @@ impl QuickCommand {
             "toggle" => Some(Self::Toggle),
             "show" => Some(Self::Show),
             "hide" => Some(Self::Hide),
+            "quit" => Some(Self::Quit),
             _ => None,
         }
     }
@@ -499,7 +505,12 @@ mod tests {
 
     #[test]
     fn commands_are_read_from_their_line() {
-        for command in [QuickCommand::Toggle, QuickCommand::Show, QuickCommand::Hide] {
+        for command in [
+            QuickCommand::Toggle,
+            QuickCommand::Show,
+            QuickCommand::Hide,
+            QuickCommand::Quit,
+        ] {
             assert_eq!(QuickCommand::parse(command.as_str()), Some(command));
             assert_eq!(
                 QuickCommand::parse(&format!(" {}\n", command.as_str())),
@@ -507,7 +518,7 @@ mod tests {
             );
         }
         assert_eq!(QuickCommand::parse(""), None);
-        assert_eq!(QuickCommand::parse("quit"), None);
+        assert_eq!(QuickCommand::parse("restart"), None);
     }
 
     fn rect(x: i32, y: i32, width: u32, height: u32) -> PixelRect {

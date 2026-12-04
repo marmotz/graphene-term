@@ -77,7 +77,8 @@ and never reach the program in the pane.
 | Drag               | Move the pane (see below)             |
 
 The pane menu, also opened by a right click inside the pane, offers copy and paste,
-split, close, zoom, new tab, close tab, settings, themes and quit. Right-clicked on a
+split, close, zoom, new tab, close tab, settings, themes and quit (and, in the
+[quick terminal](quick-terminal.md#quit-the-quick-terminal), quitting it). Right-clicked on a
 finished [command block](command-blocks.md), it also offers to copy its command or
 output and to fold it. Where a program uses the mouse (see
 [Selection and clipboard](selection-and-clipboard.md#when-a-program-uses-the-mouse)),
@@ -172,7 +173,7 @@ Check **Don't ask again** (or press `Space`) to make the answer the
 without asking. Set it back to `"ask"` in the settings tab to get the dialog again.
 When only shells are running, the window closes and they stop, whatever the setting.
 Closing a pane or a tab always stops its programs. The quick terminal always stops
-them too, since it starts over.
+them too, since it starts over or quits.
 
 If the window crashes, or was closed keeping its programs, they keep running. The next
 launch of Graphene opens it again as it was: its size, tabs, panes, tab names and folded blocks, and in each pane

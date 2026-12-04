@@ -72,6 +72,15 @@ pub fn quick_toggle() -> Result<(), String> {
     quick_terminal::control::toggle(&dir).map_err(|error| error.to_string())
 }
 
+/// `graphene --quick-quit`: asks the running quick terminal to quit, even when it is
+/// disabled in the configuration; succeeds when there is none. The error is the message
+/// to print.
+pub fn quick_quit() -> Result<(), String> {
+    let dir = config::runtime_dir().map_err(|error| format!("no runtime folder: {error}"))?;
+    quick_terminal::control::quit(&dir)
+        .map_err(|error| format!("cannot quit the quick terminal: {error}"))
+}
+
 /// Whether `--quick-toggle` may go on for `quick`: the error message when the quick
 /// terminal is disabled.
 fn toggle_gate(quick: &config::QuickTerminalConfig) -> Result<(), String> {

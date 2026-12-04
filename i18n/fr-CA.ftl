@@ -12,5 +12,6 @@ confirm-delete-theme = Supprimer le thème { $name }? Son fichier est effacé.
 confirm-close-title = { $target ->
     [pane] Fermer ce panneau?
     [tab] Fermer cet onglet?
+    [quick-terminal] Quitter le quick terminal?
    *[window] Fermer la fenêtre?
 }

@@ -36,6 +36,8 @@ pub enum Target {
     /// not make the request close another tab.
     Tab(Vec<PaneId>),
     Window,
+    /// The quick terminal process: it ends, while [`Target::Window`] makes it start over.
+    QuickTerminal,
 }
 
 impl Target {
@@ -55,7 +57,7 @@ impl Target {
                 .copied()
                 .filter(|&id| workspace.tab_of(id).is_some())
                 .collect(),
-            Self::Window => workspace
+            Self::Window | Self::QuickTerminal => workspace
                 .tabs()
                 .iter()
                 .flat_map(|tab| tab.tree.leaves())
@@ -68,7 +70,13 @@ impl Target {
             Self::Pane(_) => CloseTarget::Pane,
             Self::Tab(_) => CloseTarget::Tab,
             Self::Window => CloseTarget::Window,
+            Self::QuickTerminal => CloseTarget::QuickTerminal,
         }
+    }
+
+    /// Whether everything in the window closes, not some of its panes.
+    pub fn whole_window(&self) -> bool {
+        matches!(self, Self::Window | Self::QuickTerminal)
     }
 }
 
@@ -111,7 +119,7 @@ impl CloseRequest {
         let Some(mut confirm) = ConfirmClose::request(target, programs) else {
             return Self::Now(Answer::Stop);
         };
-        if confirm.target != Target::Window {
+        if !confirm.target.whole_window() {
             return Self::Ask(confirm);
         }
         match (on_close, background) {
@@ -490,6 +498,37 @@ mod tests {
         let tab = confirm(Target::Tab(vec![PaneId(1)]), &["vim", "cargo"]);
         assert_eq!(tab.title(Lang::EnUs), "Close this tab?");
         assert_eq!(tab.title(Lang::Fr), "Fermer cet onglet ?");
+    }
+
+    #[test]
+    fn quitting_the_quick_terminal_asks_for_the_programs_of_every_tab() {
+        let mut workspace = Workspace::<()>::new();
+        for _ in 0..2 {
+            let id = workspace.allocate_id();
+            workspace.new_tab(id, ());
+        }
+        assert_eq!(Target::QuickTerminal.panes(&workspace).len(), 2);
+        let request = |programs: [Option<String>; 2], on_close| {
+            CloseRequest::new(Target::QuickTerminal, programs, on_close, false)
+        };
+        let running = || [None, Some("vim".to_owned())];
+        let dialog = confirm(Target::QuickTerminal, &["vim"]);
+        assert_eq!(dialog.title(Lang::EnUs), "Quit the quick terminal?");
+        assert_eq!(
+            request([None, None], OnClose::Ask),
+            CloseRequest::Now(Answer::Stop)
+        );
+        // Its programs never go on in the background.
+        for on_close in [OnClose::Ask, OnClose::Keep] {
+            assert_eq!(
+                request(running(), on_close),
+                CloseRequest::Ask(dialog.clone())
+            );
+        }
+        assert_eq!(
+            request(running(), OnClose::Stop),
+            CloseRequest::Now(Answer::Stop)
+        );
     }
 
     #[test]

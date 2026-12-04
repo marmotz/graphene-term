@@ -82,7 +82,8 @@ par Graphene et n'atteignent jamais le programme du panneau.
 
 Le menu du panneau, qui s'ouvre aussi par un clic droit dans le panneau, propose de
 copier et coller, diviser, fermer, agrandir, ouvrir un nouvel onglet, fermer l'onglet,
-les paramètres, les thèmes et quitter. Ouvert sur un [bloc de commande](command-blocks.md)
+les paramètres, les thèmes et quitter (et, dans le
+[quick terminal](quick-terminal.md#quitter-le-quick-terminal), le quitter). Ouvert sur un [bloc de commande](command-blocks.md)
 terminé, il propose aussi de copier sa commande ou sa sortie et de le replier. Là où un
 programme utilise la souris (voir
 [Sélection et presse-papiers](selection-and-clipboard.md#quand-un-programme-utilise-la-souris)),
@@ -183,7 +184,8 @@ réglage [`window.on_close`](configuration.md#window) : les fenêtres suivantes
 l'appliquent alors sans demander. Remettez-le à `"ask"` dans l'onglet des réglages pour
 retrouver le dialogue. Quand seuls des shells tournent, la fenêtre se ferme et ils
 s'arrêtent, quel que soit le réglage. Fermer un panneau ou un onglet arrête toujours ses
-programmes. Le quick terminal les arrête toujours aussi, puisqu'il repart de zéro.
+programmes. Le quick terminal les arrête toujours aussi, puisqu'il repart de zéro ou
+se termine.
 
 Si la fenêtre plante, ou a été fermée en gardant ses programmes, ils continuent de
 tourner. Le lancement suivant de Graphene la rouvre telle qu'elle était : sa taille, ses onglets, ses panneaux, les noms

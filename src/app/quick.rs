@@ -13,6 +13,7 @@ use crate::config::QuickTerminalConfig;
 use crate::quick_terminal::{
     self, BLUR_DELAY, Monitor, PixelRect, Point, QuickCommand, SLIDE_FRAME, Slide,
 };
+use crate::renderer::chrome::dialog::Target;
 use crate::terminal::PaneId;
 use crate::terminal::layout::GridLayout;
 use crate::workspace::Workspace;
@@ -387,6 +388,20 @@ impl App {
         match (command, shown) {
             (QuickCommand::Show, _) | (QuickCommand::Toggle, false) => self.show_quick(event_loop),
             (QuickCommand::Hide, _) | (QuickCommand::Toggle, true) => self.hide_quick(event_loop),
+            (QuickCommand::Quit, _) => self.quit_quick(event_loop),
+        }
+    }
+
+    /// Ends the quick terminal process. When a program runs, the window shows, and stays
+    /// if it was about to hide, with the dialog asking for it.
+    fn quit_quick(&mut self, event_loop: &ActiveEventLoop) {
+        let Some(session) = self.session.as_mut() else {
+            event_loop.exit();
+            return;
+        };
+        session.request_close(Target::QuickTerminal, event_loop);
+        if !event_loop.exiting() {
+            self.show_quick(event_loop);
         }
     }
 

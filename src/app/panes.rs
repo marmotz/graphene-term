@@ -209,12 +209,13 @@ impl Session {
         self.end_window(event_loop);
     }
 
-    /// Closes `target` without asking: the window, or each of its panes still open;
+    /// Closes `target` without asking: the window, the quick terminal process, or each of its panes still open;
     /// the window ends with the last pane (see [`Session::end_window`]).
     pub(super) fn close(&mut self, target: &Target, event_loop: &ActiveEventLoop) {
-        if *target == Target::Window {
-            self.end_window(event_loop);
-            return;
+        match target {
+            Target::Window => return self.end_window(event_loop),
+            Target::QuickTerminal => return event_loop.exit(),
+            Target::Pane(_) | Target::Tab(_) => {}
         }
         for id in target.panes(&self.workspace) {
             if event_loop.exiting() || self.quick_closed {
@@ -253,7 +254,7 @@ impl Session {
         self.sync_badge(Instant::now());
         // A dialog about panes that are all gone has nothing left to close.
         if let Some(Overlay::Confirm(confirm)) = &self.overlay
-            && confirm.target != Target::Window
+            && !confirm.target.whole_window()
             && confirm.target.panes(&self.workspace).is_empty()
         {
             self.overlay = None;

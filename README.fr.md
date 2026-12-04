@@ -69,7 +69,8 @@ décommenter la ligne ci-dessous.
   [notifications](docs/fr/configuration.md#notifications),
   [progression](docs/fr/tabs-and-panes.md#progression).
 - **Quick terminal** attaché à un bord de l'écran, à activer (`enabled`), affiché et
-  masqué par `graphene --quick-toggle` (macOS et X11), démarré et restauré avec la session :
+  masqué par `graphene --quick-toggle` (macOS et X11), démarré et restauré avec la session,
+  quitté par `graphene --quick-quit` :
   [quick terminal](docs/fr/quick-terminal.md).
 - **Fenêtre des paramètres**, rechargement à chaud de la configuration, taille de
   fenêtre mémorisée, notification de mise à jour :

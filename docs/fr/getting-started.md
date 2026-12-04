@@ -52,6 +52,7 @@ déplacer le curseur, et sélectionner du texte avec `Shift+Flèche` comme dans 
 | `graphene --no-restore`            | Ouvre une fenêtre neuve sans restaurer la session sauvegardée, et la garde hors de la session (voir `window.restore_session` dans [Configuration](configuration.md#window)) |
 | `graphene --restore-session <fichier>` | Ouvre la fenêtre sauvegardée dans `<fichier>`. Graphene le lance lui-même pour rouvrir chaque fenêtre d'une session restaurée ; inutile de l'utiliser à la main |
 | `graphene --quick-toggle`          | Affiche ou masque le quick terminal, en le démarrant si besoin (voir [Quick terminal](quick-terminal.md#lafficher-et-le-masquer)) |
+| `graphene --quick-quit`            | Quitte le quick terminal s'il tourne (voir [Quick terminal](quick-terminal.md#quitter-le-quick-terminal)) |
 | `graphene --quick [--hidden]`      | Lance le quick terminal, masqué au départ avec `--hidden` (voir [Quick terminal](quick-terminal.md#démarrer-avec-la-session)) |
 | `graphene --version`               | Affiche la version et quitte                                         |
 | `graphene --help`                  | Affiche les options de la ligne de commande et quitte                |

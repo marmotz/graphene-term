@@ -79,7 +79,8 @@ The text of these pages shortens paths to the last modules, as the code does aft
 
 ```
 src/
-  main.rs          binary entry point: --help, --version, --prune-config, --quick-toggle, --quick
+  main.rs          binary entry point: --help, --version, --prune-config, --quick-toggle,
+                   --quick-quit, --quick
                    [--hidden], -e <program>, internal --mux [--resume <fd>] and --attach <window>,
                    logger setup, calls lib::run
   lib.rs           library root (modules, VERSION, run); `bench` re-exports for benches/
@@ -214,7 +215,7 @@ src/
                      (hidden_origin, slide_position, Slide) (pure)
     autostart.rs     session autostart entry following quick_terminal.autostart
     control.rs       quick.lock single instance (flock), quick.sock command thread, --quick-toggle
-                     client, hidden start for the hotkey; --quick exit codes (3 Wayland, 4 disabled)
+                     and --quick-quit clients, hidden start for the hotkey; --quick exit codes (3 Wayland, 4 disabled)
     macos.rs         macOS: cursor (NSEvent), visible screen area (NSScreen), Spaces behavior
                      (NSWindow)
   renderer/
@@ -418,7 +419,8 @@ and HTTP code (`update::fetch_latest`) stay thin.
 - A right press on a pane (content or title bar) opens the pane menu
   (`chrome::context_menu::pane_menu`): the block entries when the press hit a block
   (copy command, copy output, fold or unfold), then copy, paste, splits, close, zoom,
-  new and close tab, settings, the theme submenu and quit. A right press on a tab
+  new and close tab, settings, the theme submenu and quit (the quick terminal
+  adds `QuitQuickTerminal`). A right press on a tab
   opens the tab menu (`tab_menu`), whose close and rename entries keep the clicked index.
 - The menu is the session overlay (`Overlay::Menu`): it takes the keys and presses
   while open (a press outside closes it), the wheel scrolls an open submenu, and entries
@@ -576,6 +578,10 @@ Renderer::render(pane frames, interface rects)
   `Timeline`, then `ImageStore`.
 - Terminal events (`Wakeup`, `Title`, `PtyWrite`, clipboard and color queries,
   `ChildExit`...) are forwarded to winit through an `EventLoopProxy<UserEvent>`.
+- `QuickCommand::Quit` (`--quick-quit`) and `Action::QuitQuickTerminal` request the close
+  of `Target::QuickTerminal`, which leaves the event loop, where `Target::Window` hides
+  the quick terminal and starts it over (`Session::end_window`). `App::quit_quick` shows
+  the window when the dialog opens.
 - When the shell of a pane exits, the pane closes, without confirmation; the last pane
   closes its tab, the last tab closes the window.
 - Closing a pane (`ClosePane`), a tab (close button, middle click) or the window
