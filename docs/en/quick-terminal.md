@@ -134,7 +134,8 @@ window while a global shortcut is set. Until then, the global shortcut does noth
 
 The quick terminal runs until the end of your session, so it keeps running the previous
 version after an update. Its [banner](configuration.md#restart-after-an-update) then offers
-to restart it: it comes back on the new version with its tabs and their programs.
+to restart it: it comes back on the new version with its tabs and their programs. It also
+does by itself, hidden if it was, as soon as a window of the new version opens.
 
 ## Session restore
 

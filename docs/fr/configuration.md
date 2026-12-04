@@ -334,13 +334,14 @@ Quand une version plus récente de Graphene est installée pendant qu'une fenêt
 dès que vous y revenez : *Graphene 0.6.0 est installé*. Il propose :
 
 - **Redémarrer** : rouvre cette fenêtre sur la nouvelle version, avec sa taille, ses
-  onglets et ses panneaux ;
+  onglets et ses panneaux ; les autres fenêtres et le quick terminal suivent ;
 - **×** : masque le bandeau jusqu'à l'installation d'une version encore plus récente.
 
 Les programmes continuent de tourner pendant le redémarrage, puisqu'ils tournent dans le
 [processus d'arrière-plan](tabs-and-panes.md#fermeture-et-confirmation). Dans une fenêtre qui
 indique *Les programmes de cette fenêtre s'arrêteront à sa fermeture* (le bandeau s'affiche
-une fois celui-ci fermé), ils s'arrêtent : une confirmation est demandée si l'un d'eux tourne
+une fois celui-ci fermé), ils s'arrêtent, et la fenêtre ne redémarre que depuis son propre
+bandeau : une confirmation est demandée si l'un d'eux tourne
 encore, comme à la fermeture de la fenêtre ([`window.on_close`](#window) à `"stop"` la
 supprime), puis les onglets se rouvrent avec des shells neufs dans leurs répertoires, même si
 `window.restore_session` est désactivé.

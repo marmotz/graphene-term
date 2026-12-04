@@ -205,6 +205,12 @@ pub fn connect(dir: &Path, launcher: &Launcher) -> io::Result<UnixStream> {
     }
 }
 
+/// Whether a server listens in the runtime folder `dir`. It keeps its socket while it
+/// hands over to another binary.
+pub fn listens(dir: &Path) -> bool {
+    UnixStream::connect(socket_path(dir)).is_ok()
+}
+
 /// Connects to the server of `dir` (see [`connect`]) and reads its `Hello` within
 /// `timeout`. A server newer than this window is left alone.
 fn greet(
@@ -490,6 +496,8 @@ struct Inner<L: EventListener> {
     pending: Mutex<HashMap<u64, Pending<L>>>,
     /// The connection ended: nothing is sent any more and every pane has ended.
     closed: AtomicBool,
+    /// It ended while programs of the window ran.
+    interrupted: AtomicBool,
 }
 
 /// A window's connection to the server. Dropping it closes the socket.
@@ -513,8 +521,23 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
     /// (`Upgrade`, see [`super::server`]), and the window connects again. A server that
     /// cannot hand over, or is still older afterwards, is used as it is.
     pub fn open(dir: &Path, launcher: &Launcher) -> Result<Self, ConnectError> {
+        Self::open_within(dir, launcher, HANDSHAKE_TIMEOUT)
+    }
+
+    /// Connects as [`Connection::open`] does, for a window left on the server: it may be
+    /// handing over to another binary, and greets once that one runs.
+    pub fn reopen(dir: &Path, launcher: &Launcher) -> Result<Self, ConnectError> {
+        Self::open_within(dir, launcher, UPGRADE_TIMEOUT)
+    }
+
+    /// Connects (see [`Connection::open`]) to a server that greets within `timeout`.
+    fn open_within(
+        dir: &Path,
+        launcher: &Launcher,
+        timeout: Duration,
+    ) -> Result<Self, ConnectError> {
         let own = crate::update::current_version();
-        let (mut stream, hello) = greet(dir, launcher, HANDSHAKE_TIMEOUT)?;
+        let (mut stream, hello) = greet(dir, launcher, timeout)?;
         if upgradable(&hello, &own) {
             log::info!(
                 "handing the multiplexing server {} over to this binary",
@@ -529,10 +552,10 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
                 );
             }
             stream = again;
-            stream
-                .set_read_timeout(Some(HANDSHAKE_TIMEOUT))
-                .map_err(ConnectError::Unreachable)?;
         }
+        stream
+            .set_read_timeout(Some(HANDSHAKE_TIMEOUT))
+            .map_err(ConnectError::Unreachable)?;
         say_hello(&mut stream)?;
         let reader = stream.try_clone().map_err(ConnectError::Unreachable)?;
         let inner = Arc::new(Inner {
@@ -544,6 +567,7 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
             panes: Mutex::new(HashMap::new()),
             pending: Mutex::new(HashMap::new()),
             closed: AtomicBool::new(false),
+            interrupted: AtomicBool::new(false),
         });
         let thread = inner.clone();
         alacritty_terminal::thread::spawn_named("mux reader", move || thread.run(reader));
@@ -623,6 +647,13 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
         self.inner.closed.load(Ordering::Acquire)
             || (self.inner.send(&ClientMessage::SetLayout { layout })
                 && self.inner.send(&ClientMessage::Detach))
+    }
+
+    /// Whether the server closed the connection while programs of the window ran: it
+    /// handed over to another binary, or it is gone. Already known when the panes end
+    /// for this reason.
+    pub fn interrupted(&self) -> bool {
+        self.inner.interrupted.load(Ordering::Acquire)
     }
 
     /// The server window of this connection, once created or attached.
@@ -994,7 +1025,8 @@ impl<L: EventListener + Clone> Inner<L> {
         }
     }
 
-    /// The server is gone, and with it every program: the panes end.
+    /// The server is gone, and with it every program, or it handed over to another
+    /// binary: the panes end.
     fn disconnected(&self) {
         self.closed.store(true, Ordering::Release);
         lock(&self.pending).clear();
@@ -1005,6 +1037,7 @@ impl<L: EventListener + Clone> Inner<L> {
             .collect();
         if !panes.is_empty() {
             log::warn!("the multiplexing server closed the connection");
+            self.interrupted.store(true, Ordering::Release);
         }
         for output in panes {
             lock(&output).exited(None);
@@ -1626,6 +1659,16 @@ pub mod testing {
             let (stream, _) =
                 greet(dir, launcher, HANDSHAKE_TIMEOUT).map_err(|error| error.to_string())?;
             hand_over(stream, &launcher.program).map_err(|error| error.to_string())
+        }
+
+        /// Whether a server listens in `dir`.
+        pub fn server_listens(dir: &Path) -> bool {
+            super::listens(dir)
+        }
+
+        /// Whether the server closed the connection while the program ran.
+        pub fn interrupted(&self) -> bool {
+            self.connection.interrupted()
         }
 
         /// The id of the window on the server.

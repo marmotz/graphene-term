@@ -4,7 +4,7 @@
 
 ## Restart after a new version is installed  ·  [overview](features/restart-after-upgrade/overview.md)
 
-_tâches créées — voir [technical.md](features/restart-after-upgrade/technical.md)_ — 4/5 tasks done
+_terminé — voir [technical.md](features/restart-after-upgrade/technical.md)_ — 5/5 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
@@ -12,4 +12,4 @@ _tâches créées — voir [technical.md](features/restart-after-upgrade/technic
 | [x]  | [#333](https://github.com/marmotz/graphene-term/issues/333) | feat(quick-terminal): quit the quick terminal | — |
 | [x]  | [#334](https://github.com/marmotz/graphene-term/issues/334) | feat(mux): take back a given window when relaunching | — |
 | [x]  | [#335](https://github.com/marmotz/graphene-term/issues/335) | feat(update): offer to restart once a newer version is installed | #332, #334 |
-| [ ]  | [#336](https://github.com/marmotz/graphene-term/issues/336) | feat(mux): relaunch every window after the server is upgraded | #335 |
+| [x]  | [#336](https://github.com/marmotz/graphene-term/issues/336) | feat(mux): relaunch every window after the server is upgraded | #335 |

@@ -317,6 +317,9 @@ struct Session {
     /// The window closes for another process to reopen it, and how (see
     /// [`Session::restart`]).
     restart: Option<restart::Reopen>,
+    /// The multiplexing server closed the connection, and the window does not restart
+    /// for it: its panes end (see [`Session::follow_server`]).
+    server_lost: bool,
 }
 
 impl Session {}

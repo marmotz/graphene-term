@@ -9,13 +9,17 @@ use std::io;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 use semver::Version;
 
 /// Time between two looks at the file of the executable.
 const CHECK_INTERVAL: Duration = Duration::from_secs(60);
+
+/// How long [`Monitor::newer_now`] waits for the version of a file just replaced: one
+/// `--version`, which an AppImage mounts itself for.
+const READ_WAIT: Duration = Duration::from_secs(1);
 
 static EXECUTABLE: OnceLock<Executable> = OnceLock::new();
 
@@ -131,6 +135,8 @@ pub struct Monitor {
     /// Version of this process.
     current: Version,
     seen: Arc<Mutex<Seen>>,
+    /// Notified when `Seen::reading` ends.
+    read_done: Arc<Condvar>,
     next: Instant,
     read: Arc<Read>,
     notify: Arc<Notify>,
@@ -141,6 +147,8 @@ struct Seen {
     identity: Option<Identity>,
     /// Whether a thread reads the version of a newer file.
     reading: bool,
+    /// Whether the last version read is newer than this process.
+    newer: bool,
 }
 
 impl Monitor {
@@ -177,7 +185,9 @@ impl Monitor {
             seen: Arc::new(Mutex::new(Seen {
                 identity,
                 reading: false,
+                newer: false,
             })),
+            read_done: Arc::new(Condvar::new()),
             next: now + CHECK_INTERVAL,
             read,
             notify,
@@ -213,6 +223,7 @@ impl Monitor {
         let path = self.path.clone();
         let current = self.current.clone();
         let seen = self.seen.clone();
+        let read_done = self.read_done.clone();
         let read = self.read.clone();
         let notify = self.notify.clone();
         let spawned = std::thread::Builder::new()
@@ -222,10 +233,12 @@ impl Monitor {
                 {
                     let mut seen = lock(&seen);
                     seen.reading = false;
-                    if version.is_ok() {
+                    if let Ok(version) = &version {
                         seen.identity = Some(identity);
+                        seen.newer = *version > current;
                     }
                 }
+                read_done.notify_all();
                 match version {
                     Ok(version) => notify((version > current).then_some(version)),
                     Err(error) => {
@@ -237,6 +250,21 @@ impl Monitor {
             lock(&self.seen).reading = false;
             log::debug!("cannot start the thread reading the installed version: {error}");
         }
+    }
+
+    /// Looks at the file now, and tells whether a newer version is installed. It only
+    /// waits for the version of a file not read yet, for [`READ_WAIT`] at most.
+    pub fn newer_now(&mut self, now: Instant) -> bool {
+        self.newer_within(now, READ_WAIT)
+    }
+
+    fn newer_within(&mut self, now: Instant, wait: Duration) -> bool {
+        self.check(now);
+        let (seen, _) = self
+            .read_done
+            .wait_timeout_while(lock(&self.seen), wait, |seen| seen.reading)
+            .unwrap_or_else(PoisonError::into_inner);
+        seen.newer
     }
 }
 
@@ -384,6 +412,50 @@ mod tests {
             monitor.check(now);
             assert_eq!(notices.recv_timeout(WAIT).unwrap(), None);
         }
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_newer_version_is_known_at_once() {
+        let dir = temp_dir("now");
+        let path = dir.join("graphene");
+        fs::write(&path, "graphene 0.5.1\n").unwrap();
+        let now = Instant::now();
+        let (mut monitor, _notices, _reads) = monitor(&path, now);
+        assert!(!monitor.newer_within(now, WAIT));
+        install(&path, "graphene 0.6.0\n");
+        assert!(monitor.newer_within(now, WAIT));
+        // Known already: there is nothing to wait for.
+        assert!(monitor.newer_within(now, Duration::ZERO));
+        // Put back to the version of the process.
+        install(&path, "graphene 0.5.1\n");
+        assert!(!monitor.newer_within(now, WAIT));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_version_slow_to_read_is_not_waited_for() {
+        let dir = temp_dir("slow");
+        let path = dir.join("graphene");
+        fs::write(&path, "old").unwrap();
+        let now = Instant::now();
+        let (release, released) = mpsc::channel::<()>();
+        let released = Mutex::new(released);
+        let mut monitor = Monitor::watching(
+            path.clone(),
+            Some(Identity::of(&path).unwrap()),
+            Version::new(0, 5, 1),
+            now,
+            Arc::new(move |_| {
+                let _ = released.lock().unwrap().recv();
+                Ok(Version::new(0, 6, 0))
+            }),
+            Arc::new(|_| {}),
+        );
+        install(&path, "new");
+        assert!(!monitor.newer_within(now, Duration::from_millis(10)));
+        release.send(()).unwrap();
+        assert!(monitor.newer_within(now, WAIT));
         let _ = fs::remove_dir_all(&dir);
     }
 

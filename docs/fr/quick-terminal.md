@@ -146,7 +146,8 @@ le raccourci global ne fait rien.
 Le quick terminal tourne jusqu'à la fin de votre session : après une mise à jour, il reste
 donc sur la version précédente. Son
 [bandeau](configuration.md#redémarrer-après-une-mise-à-jour) propose alors de le redémarrer :
-il revient sur la nouvelle version avec ses onglets et leurs programmes.
+il revient sur la nouvelle version avec ses onglets et leurs programmes. Il le fait aussi de
+lui-même, en restant masqué s'il l'était, dès qu'une fenêtre de la nouvelle version s'ouvre.
 
 ## Restauration de session
 

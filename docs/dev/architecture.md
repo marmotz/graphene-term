@@ -670,6 +670,14 @@ Renderer::render(pane frames, interface rects)
   `--attach <window>` or `--restore-session <file>`. When it cannot start, the programs stay
   on the server for the next launch, and the file becomes the one of a window that ended
   (`session::give_back`).
+- The other windows follow without a message between processes: the handover closes their
+  connections, and each pane reports its end. Before `Session` handles the first one,
+  `Session::follow_server` restarts the window, as above, when the connection closed while
+  programs ran (`Connection::interrupted`), the server still listens (it did not crash) and
+  a newer version is installed (`Monitor::newer_now`, which waits up to 1 s for
+  `--version` when the file was replaced since the last check). A banner closed with "×"
+  does not matter. The ends of the panes are then ignored; in any other case they close, and
+  the answer holds for all of them (`Session.server_lost`).
 
 - The `config-watcher` thread (`src/config/watcher.rs`, started in `app::run` when the config
   directory exists) watches that directory and its `themes/` with `notify`,
@@ -1422,7 +1430,8 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
   folder removed at once (macOS), clears `FD_CLOEXEC` on it, the listener, the lock and
   every PTY master, and runs `exe --mux --resume <fd>` with `Command::exec`. The
   connections of the windows are closed by `exec` (their windows are detached, the one
-  that asked connects again); the listener stays open, so a window that connects during
+  that asked connects again, the others restart when a newer version is installed, see
+  `Session::follow_server`); the listener stays open, so a window that connects during
   the handover waits in its backlog. If `exec` fails, the flags are set back, the
   connection of the window is closed and the server goes on.
 - **State** (format 1): `GRPHMUXH`, the format (`u32` LE), the length (`u64` LE) of a
@@ -1460,7 +1469,8 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
   older version whose handover format this binary reads (`1..=HANDOFF_FORMAT`) is first
   handed over: the window sends its `Hello` then `Upgrade { exe: Launcher.program }`,
   waits up to 5 s for the connection to close, then connects again (5 s for the new
-  `Hello`, which comes once the journals are read back). A server that cannot hand over,
+  `Hello`, which comes once the journals are read back). `--attach` waits up to 5 s for the
+  first `Hello` (`Connection::reopen`): the server may be handing over. A server that cannot hand over,
   or is still older afterwards, is used as is. `perf::mark`
   logs "multiplexing server connected".
 - **Fallback** (`Host::Local`): no runtime folder, no path to the binary, the server
@@ -1531,7 +1541,8 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
   `graphene --attach <window>` is started (`spawn_window`, `setsid`) for each other one,
   which takes back only its own. Without detached window, `CreateWindow` as before. The
   windows whose layout is of `WindowKind::Quick` are left out while a quick terminal
-  listens on its socket (`control::listens`): it takes its own back. The quick terminal
+  listens on its socket (`control::listens`, asked before the server hands over, which
+  restarts the quick terminal): it takes its own back. The quick terminal
   only takes back the window given to it (`--quick --attach <window>`), and reopens a
   saved one with `--quick --restore-session <file>`. A
   launch that takes a window back takes part in the session without restoring one

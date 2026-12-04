@@ -8,9 +8,12 @@ use std::path::PathBuf;
 
 use winit::event_loop::ActiveEventLoop;
 
+use crate::config;
+use crate::mux::client;
 use crate::mux::protocol::WindowId as ServerWindowId;
 use crate::renderer::chrome::dialog::Target;
 use crate::state::session;
+use crate::terminal::PaneId;
 
 use super::Session;
 use super::application::spawn_window;
@@ -106,6 +109,42 @@ impl Session {
         }
     }
 
+    /// The end of the pane `id` was reported. When it only ended because the server
+    /// moved to a newer version, which `newer` says is installed, the window restarts on
+    /// it with its panes, whose programs go on. Returns whether the end is to be ignored:
+    /// the window restarts, and takes its panes as they are.
+    pub(super) fn follow_server(
+        &mut self,
+        id: PaneId,
+        event_loop: &ActiveEventLoop,
+        newer: impl FnOnce() -> bool,
+    ) -> bool {
+        if self.restart.is_some() {
+            return true;
+        }
+        let interrupted = self
+            .host
+            .connection()
+            .is_some_and(|connection| connection.interrupted());
+        if !interrupted
+            || self.server_lost
+            || event_loop.exiting()
+            || self.workspace.pane(id).is_none()
+        {
+            return false;
+        }
+        if moved(
+            || config::runtime_dir().is_ok_and(|dir| client::listens(&dir)),
+            newer,
+        ) {
+            log::info!("the multiplexing server moved to a newer version: the window follows");
+            self.restart(event_loop);
+        }
+        // Every pane reports its end: the answer holds for all of them.
+        self.server_lost = self.restart.is_none();
+        !self.server_lost
+    }
+
     /// Restarts a window whose programs run in this process, without asking. The window
     /// stays open when its tabs cannot be saved for the new process.
     pub(super) fn restart_local(&mut self, event_loop: &ActiveEventLoop) {
@@ -134,6 +173,12 @@ impl Session {
             Reopen::Restore(_) => true,
         }
     }
+}
+
+/// Whether a server that closed the connection moved to a newer version: it still
+/// `listens`, where one that crashed does not, and a `newer` version is installed.
+fn moved(listens: impl FnOnce() -> bool, newer: impl FnOnce() -> bool) -> bool {
+    listens() && newer()
 }
 
 #[cfg(test)]
@@ -183,6 +228,15 @@ mod tests {
             args(&quick(false), restore()),
             ["--quick", "--hidden", "--restore-session", file]
         );
+    }
+
+    #[test]
+    fn a_window_only_follows_a_server_that_goes_on_in_a_newer_version() {
+        assert!(moved(|| true, || true));
+        // Closed for another reason: no newer version is installed.
+        assert!(!moved(|| true, || false));
+        // Crashed: the installed version is not even looked at.
+        assert!(!moved(|| false, || unreachable!()));
     }
 
     #[test]

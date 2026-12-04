@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, mpsc};
 use std::time::Instant;
 
+use alacritty_terminal::event::Event as TermEvent;
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
 use winit::event::{ElementState, WindowEvent};
@@ -390,6 +391,7 @@ impl App {
             window_title: title,
             config_banner: self.config_banner.clone(),
             restart_banner: RestartBanner::default(),
+            server_lost: false,
             update: UpdateBanner::default(),
             ignored_tag: None,
             lang,
@@ -846,6 +848,15 @@ impl ApplicationHandler<UserEvent> for App {
         };
         match event {
             UserEvent::Terminal(pane, event) => {
+                if matches!(event, TermEvent::ChildExit(_) | TermEvent::Exit)
+                    && session.follow_server(pane, event_loop, || {
+                        self.installed
+                            .as_mut()
+                            .is_some_and(|monitor| monitor.newer_now(Instant::now()))
+                    })
+                {
+                    return;
+                }
                 session.handle_terminal_event(pane, event, event_loop)
             }
             UserEvent::Update(release) => {

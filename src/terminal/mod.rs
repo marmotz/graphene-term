@@ -215,7 +215,14 @@ impl Host {
         let connection = match crate::config::runtime_dir() {
             Ok(dir) => match Launcher::current() {
                 Ok(launcher) => {
-                    Connection::open(&dir, &launcher).map(|connection| (connection, dir))
+                    // Before the server hands over, which restarts the quick terminal of
+                    // the previous version: it takes its window back.
+                    let quick_runs = crate::quick_terminal::control::listens(&dir);
+                    let connection = match wanted {
+                        Some(_) => Connection::reopen(&dir, &launcher),
+                        None => Connection::open(&dir, &launcher),
+                    };
+                    connection.map(|connection| (connection, quick_runs))
                 }
                 Err(error) => {
                     log::warn!("programs run in the window: no path to this binary: {error}");
@@ -226,10 +233,7 @@ impl Host {
             Err(error) => Err(client::ConnectError::NoRuntimeDir(error)),
         };
         let host = match connection {
-            Ok((connection, dir)) => {
-                let quick_runs = crate::quick_terminal::control::listens(&dir);
-                Self::attaching(connection, wanted, quick_runs, reopen)
-            }
+            Ok((connection, quick_runs)) => Self::attaching(connection, wanted, quick_runs, reopen),
             Err(error) => {
                 log::warn!("programs run in the window: {error}");
                 Some((Self::Local, None))

@@ -189,10 +189,12 @@ a new window.
 Updating Graphene keeps them as well: the first window of the new version moves the
 background process to the new version without stopping its programs, and takes back the
 windows kept in the background. Windows of the previous version still open at that time
-lose their panes on screen, while their programs go on: they come back at the next
-launch. To move a window yourself, with its panes and programs, click **Restart** in the
-[banner](configuration.md#restart-after-an-update) it shows once the new version is
-installed. While the [quick terminal](quick-terminal.md) runs, ordinary windows leave its
+close and open again on the new version, with their panes and their programs still running;
+the window you just launched can be one of them. To move them without launching another
+window, click **Restart** in the [banner](configuration.md#restart-after-an-update) that each
+shows once the new version is installed: the others follow. A window started from another
+file than the one updated (an AppImage downloaded under another name) closes instead, and
+comes back at the next launch. While the [quick terminal](quick-terminal.md) runs, ordinary windows leave its
 tabs to it; if it crashed, the next window takes them back.
 
 While a window is kept in the background, an icon in the notification area (the menu

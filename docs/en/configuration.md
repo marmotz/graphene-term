@@ -314,13 +314,14 @@ When a newer version of Graphene is installed while a window or the
 [quick terminal](quick-terminal.md) runs, a banner at its top says so within a minute, or
 as soon as you come back to it: *Graphene 0.6.0 is installed*. It offers:
 
-- **Restart**: reopens this window on the new version, with its size, tabs and panes;
+- **Restart**: reopens this window on the new version, with its size, tabs and panes; the
+  other windows and the quick terminal follow;
 - **×**: hides the banner until an even newer version is installed.
 
 The programs keep running through the restart, since they run in the
 [background process](tabs-and-panes.md#closing-and-confirmation). In a window that says
 *Programs in this window will stop when it closes* (the banner shows once you closed that
-one), they stop instead: a confirmation is asked when one still runs, as when you close the
+one), they stop instead, and the window only restarts from its own banner: a confirmation is asked when one still runs, as when you close the
 window ([`window.on_close`](#window) set to `"stop"` skips it), then the tabs reopen with
 new shells in their directories, even with `window.restore_session` off.
 
