@@ -58,6 +58,8 @@ pub struct SettingsTab {
     preview: LivePreview,
     /// The frame [`Self::prepare`] ran last, for [`Self::paint`].
     frame: Option<Prepared>,
+    /// The pointer shape egui asked for in that frame: see [`Self::pointer`].
+    pointer: egui::CursorIcon,
 }
 
 /// An egui frame ready to be painted.
@@ -128,6 +130,7 @@ impl SettingsTab {
             modifiers: ModifiersState::empty(),
             preview: LivePreview::default(),
             frame: None,
+            pointer: egui::CursorIcon::Default,
         };
         settings.apply(palette, lang, config, errors, appearance);
         settings
@@ -288,6 +291,7 @@ impl SettingsTab {
         if !edits.is_empty() {
             self.write(&edits);
         }
+        self.pointer = output.platform_output.cursor_icon;
         self.egui
             .handle_platform_output(&self.window, output.platform_output);
         let delay = output
@@ -320,6 +324,13 @@ impl SettingsTab {
             pixels_per_point: output.pixels_per_point,
             free: textures.free.drain().collect(),
         });
+    }
+
+    /// The pointer shape egui asked for over the tab in its last frame; none when it
+    /// hides the pointer. The session applies it: egui-winit only sets the shape when
+    /// it changes in its own eyes, and the session changes it too (tab bar, panes).
+    pub fn pointer(&self) -> Option<winit::window::CursorIcon> {
+        winit_cursor(self.pointer)
     }
 
     /// Records the frame [`Self::prepare`] ran into `encoder`, over `view`, a texture of
@@ -539,11 +550,74 @@ fn is_wayland(event_loop: &ActiveEventLoop) -> bool {
     }
 }
 
+/// The winit shape of the egui pointer `icon`, as egui-winit maps it; none when egui
+/// hides the pointer.
+fn winit_cursor(icon: egui::CursorIcon) -> Option<winit::window::CursorIcon> {
+    use egui::CursorIcon as Egui;
+    use winit::window::CursorIcon as Winit;
+    Some(match icon {
+        Egui::None => return None,
+        Egui::Default => Winit::Default,
+        Egui::Help => Winit::Help,
+        Egui::ContextMenu => Winit::ContextMenu,
+        Egui::PointingHand => Winit::Pointer,
+        Egui::Progress => Winit::Progress,
+        Egui::Wait => Winit::Wait,
+        Egui::Cell => Winit::Cell,
+        Egui::Crosshair => Winit::Crosshair,
+        Egui::Text => Winit::Text,
+        Egui::VerticalText => Winit::VerticalText,
+        Egui::Alias => Winit::Alias,
+        Egui::Copy => Winit::Copy,
+        Egui::Move => Winit::Move,
+        Egui::NoDrop => Winit::NoDrop,
+        Egui::NotAllowed => Winit::NotAllowed,
+        Egui::Grab => Winit::Grab,
+        Egui::Grabbing => Winit::Grabbing,
+        Egui::AllScroll => Winit::AllScroll,
+        Egui::ResizeHorizontal => Winit::EwResize,
+        Egui::ResizeNeSw => Winit::NeswResize,
+        Egui::ResizeNwSe => Winit::NwseResize,
+        Egui::ResizeVertical => Winit::NsResize,
+        Egui::ResizeEast => Winit::EResize,
+        Egui::ResizeSouthEast => Winit::SeResize,
+        Egui::ResizeSouth => Winit::SResize,
+        Egui::ResizeSouthWest => Winit::SwResize,
+        Egui::ResizeWest => Winit::WResize,
+        Egui::ResizeNorthWest => Winit::NwResize,
+        Egui::ResizeNorth => Winit::NResize,
+        Egui::ResizeNorthEast => Winit::NeResize,
+        Egui::ResizeColumn => Winit::ColResize,
+        Egui::ResizeRow => Winit::RowResize,
+        Egui::ZoomIn => Winit::ZoomIn,
+        Egui::ZoomOut => Winit::ZoomOut,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::config;
     use model::Value;
+
+    #[test]
+    fn the_egui_pointer_shapes_become_the_winit_ones() {
+        use winit::window::CursorIcon as Winit;
+        assert_eq!(
+            winit_cursor(egui::CursorIcon::Default),
+            Some(Winit::Default)
+        );
+        assert_eq!(winit_cursor(egui::CursorIcon::Text), Some(Winit::Text));
+        assert_eq!(
+            winit_cursor(egui::CursorIcon::PointingHand),
+            Some(Winit::Pointer)
+        );
+        assert_eq!(
+            winit_cursor(egui::CursorIcon::ResizeHorizontal),
+            Some(Winit::EwResize)
+        );
+        assert_eq!(winit_cursor(egui::CursorIcon::None), None);
+    }
 
     #[test]
     fn the_themes_folder_is_created_before_it_is_opened() {
