@@ -48,6 +48,10 @@ close it. The panel opens on the page you read last, the index the first time.
   leaving 20 columns to the terminal. The width is remembered for the next time.
 - The arrows at the top go back and forward through the pages you read; the menu next
   to them lists every page. The link at the bottom opens the page on GitHub.
+- The field below them searches every page of the guide as you type, without regard to
+  case or accents (`ecran` finds `écran`), code included. The sections found replace
+  the page, each under its page title: click one to open it at its heading, the matches
+  highlighted. Click the field again to get the list back; empty it to see the page.
 - Links to another page of the guide open in the panel. Links to anything else (the
   guide in another language, the contributor documentation, a website) open in your
   browser.

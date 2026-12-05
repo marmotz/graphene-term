@@ -2,25 +2,28 @@
 //! window, drawn in the window's egui layer (`renderer::egui_layer`).
 //!
 //! [`HelpPanel`] holds what the panel shows (the page, the history of the pages seen,
-//! its width) and lays it out; the session places it and gives it the events of the
-//! window that fall on it. [`guide`] holds the embedded pages.
+//! its width, the search) and lays it out; the session places it and gives it the
+//! events of the window that fall on it. [`guide`] holds the embedded pages, [`search`]
+//! searches them.
 
 pub mod guide;
+pub mod search;
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
 use egui::{
     Align, Button, CentralPanel, ComboBox, CursorIcon, Id, Layout, Panel, Rect, ScrollArea, Sense,
-    Ui, UiBuilder,
+    TextEdit, Ui, UiBuilder,
 };
 use egui_commonmark::{CommonMarkCache, CommonMarkViewer};
 
 use crate::i18n::{self, Lang, Msg, UiText};
-use crate::renderer::egui_layer::text::Texts;
+use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::terminal::layout::Rect as Area;
 
 use self::guide::{GuideLang, LinkTarget};
+use self::search::{GuideIndex, Hit};
 
 /// Width of the panel when it was never resized, in logical points.
 pub const DEFAULT_WIDTH: f32 = 420.0;
@@ -101,6 +104,17 @@ pub struct HelpPanel {
     requests: PanelRequests,
     /// The grip is being moved.
     resizing: bool,
+    /// The text of the search field.
+    query: String,
+    /// The sections found for `query`, and the language they were searched in.
+    hits: Vec<Hit>,
+    hits_lang: Option<GuideLang>,
+    /// The sections found are shown in place of the page.
+    show_hits: bool,
+    /// The pages of each language read for the search, at its first search.
+    indexes: HashMap<GuideLang, GuideIndex>,
+    /// The view of the page whose matches are highlighted.
+    highlighted: Option<Id>,
 }
 
 impl Default for HelpPanel {
@@ -116,6 +130,12 @@ impl Default for HelpPanel {
             to_top: true,
             requests: PanelRequests::default(),
             resizing: false,
+            query: String::new(),
+            hits: Vec::new(),
+            hits_lang: None,
+            show_hits: false,
+            indexes: HashMap::new(),
+            highlighted: None,
         }
     }
 }
@@ -214,6 +234,63 @@ impl HelpPanel {
         }
     }
 
+    /// Searches the guide in `lang` for the text of the search field.
+    fn run_search(&mut self, lang: GuideLang) {
+        self.clear_highlight();
+        self.hits_lang = Some(lang);
+        if self.query.trim().is_empty() {
+            self.hits.clear();
+            self.show_hits = false;
+            return;
+        }
+        let index = self
+            .indexes
+            .entry(lang)
+            .or_insert_with(|| GuideIndex::new(lang));
+        self.hits = index.search(&self.query);
+        self.show_hits = true;
+    }
+
+    /// Shows the section of the hit `index` in `lang`, the matches of its page
+    /// highlighted, its own first match as the active one.
+    fn open_hit(&mut self, lang: GuideLang, index: usize) {
+        let Some(hit) = self.hits.get(index).cloned() else {
+            return;
+        };
+        let ranges: Vec<_> = self
+            .hits
+            .iter()
+            .filter(|other| other.page == hit.page)
+            .flat_map(|other| other.ranges.iter().cloned())
+            .collect();
+        let active = hit
+            .ranges
+            .first()
+            .and_then(|first| ranges.iter().position(|range| range == first));
+        self.show_hits = false;
+        self.clear_highlight();
+        self.show_topic(&HelpTopic::Page {
+            page: hit.page,
+            anchor: hit.anchor,
+        });
+        let id = viewer_id(lang, hit.page);
+        let search = self.cache.search_cache_mut(&id);
+        search.set_search_ranges(ranges);
+        search.active_match = active;
+        search.sync_active_search_range();
+        self.highlighted = Some(id);
+    }
+
+    /// Removes the highlight of the matches of the last search.
+    fn clear_highlight(&mut self) {
+        if let Some(id) = self.highlighted.take() {
+            let search = self.cache.search_cache_mut(&id);
+            search.set_search_ranges(Vec::new());
+            search.active_match = None;
+            search.sync_active_search_range();
+        }
+    }
+
     /// Takes what the frames since the last call asked of the window.
     pub fn take_requests(&mut self) -> PanelRequests {
         std::mem::take(&mut self.requests)
@@ -245,7 +322,13 @@ impl HelpPanel {
                     let page = self.location().page;
                     ui.hyperlink_to(i18n::text(lang, &Msg::HelpOnline), guide.online(page));
                 });
-            CentralPanel::default().show(ui, |ui| self.body(ui, guide));
+            CentralPanel::default().show(ui, |ui| {
+                if self.show_hits {
+                    self.hits_list(ui, lang, guide);
+                } else {
+                    self.body(ui, guide);
+                }
+            });
             self.grip(ui, rect);
         });
     }
@@ -274,7 +357,57 @@ impl HelpPanel {
                 self.pages_menu(ui, guide);
             });
         });
+        ui.add_space(4.0);
+        self.search_field(ui, lang, guide);
         ui.add_space(2.0);
+    }
+
+    /// The search field, under the buttons: a search runs as it is typed, and shows
+    /// its sections again when the field is clicked.
+    fn search_field(&mut self, ui: &mut Ui, lang: Lang, guide: GuideLang) {
+        let response = ui.add(
+            TextEdit::singleline(&mut self.query)
+                .id_salt("help_search")
+                .hint_text(i18n::text(lang, &Msg::HelpSearch))
+                .desired_width(f32::INFINITY),
+        );
+        if response.changed() || self.hits_lang.is_some_and(|searched| searched != guide) {
+            self.run_search(guide);
+        } else if response.gained_focus() && !self.query.trim().is_empty() {
+            self.show_hits = true;
+        }
+    }
+
+    /// The sections found by the search, each with its page; a click shows it.
+    fn hits_list(&mut self, ui: &mut Ui, lang: Lang, guide: GuideLang) {
+        let mut chosen = None;
+        ScrollArea::vertical()
+            .id_salt("help_hits")
+            .auto_shrink(false)
+            .show(ui, |ui| {
+                ui.add_space(4.0);
+                if self.hits.is_empty() {
+                    ui.show_label(i18n::text(lang, &Msg::HelpNoResults).weak());
+                    return;
+                }
+                for (index, hit) in self.hits.iter().enumerate() {
+                    let section = hit_title(hit);
+                    if ui
+                        .show_selectable(false, UiText::user(section))
+                        .on_hover_cursor(CursorIcon::PointingHand)
+                        .clicked()
+                    {
+                        chosen = Some(index);
+                    }
+                    if section != hit.page_title {
+                        ui.show_label(UiText::user(hit.page_title.as_str()).weak().small());
+                    }
+                    ui.add_space(4.0);
+                }
+            });
+        if let Some(index) = chosen {
+            self.open_hit(guide, index);
+        }
     }
 
     /// The menu of the pages of the guide, by title, showing the page shown.
@@ -352,6 +485,15 @@ impl HelpPanel {
         if response.drag_stopped() {
             self.requests.resized = true;
         }
+    }
+}
+
+/// The title a hit is listed under: its section, or its page before the first heading.
+fn hit_title(hit: &Hit) -> &str {
+    if hit.section.is_empty() {
+        &hit.page_title
+    } else {
+        &hit.section
     }
 }
 
@@ -598,12 +740,9 @@ mod tests {
         assert_eq!(grip.y_range(), rect.y_range());
     }
 
-    #[test]
-    fn the_panel_lays_out_in_its_area() {
+    /// Lays `panel` out in `rect` of a 1000×700 window; the bounds of the shapes drawn.
+    fn lay_out(panel: &mut HelpPanel, rect: Rect) -> Vec<Rect> {
         let ctx = egui::Context::default();
-        let rect = Rect::from_min_max(egui::pos2(600.0, 20.0), egui::pos2(1000.0, 700.0));
-        let mut panel = HelpPanel::default();
-        panel.open(DEFAULT_WIDTH);
         let input = egui::RawInput {
             screen_rect: Some(Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -615,13 +754,97 @@ mod tests {
             panel.show(ui, rect, Lang::EnUs);
         });
         output.textures_delta.clear();
+        output
+            .shapes
+            .iter()
+            .map(|shape| shape.shape.visual_bounding_rect())
+            .filter(|bounds| bounds.is_positive())
+            .collect()
+    }
+
+    #[test]
+    fn the_panel_lays_out_in_its_area() {
+        let rect = Rect::from_min_max(egui::pos2(600.0, 20.0), egui::pos2(1000.0, 700.0));
+        let mut panel = HelpPanel::default();
+        panel.open(DEFAULT_WIDTH);
         // Nothing drawn left of the area: the panes stay visible.
-        for shape in &output.shapes {
-            let bounds = shape.shape.visual_bounding_rect();
-            if bounds.is_positive() {
-                assert!(bounds.left() >= rect.left() - 1.0, "{bounds:?}");
-            }
+        for bounds in lay_out(&mut panel, rect) {
+            assert!(bounds.left() >= rect.left() - 1.0, "{bounds:?}");
         }
         assert_eq!(panel.take_requests(), PanelRequests::default());
+    }
+
+    /// `panel` with `query` typed in its search field, in English.
+    fn searched(query: &str) -> HelpPanel {
+        let mut panel = HelpPanel::default();
+        panel.open(DEFAULT_WIDTH);
+        query.clone_into(&mut panel.query);
+        panel.run_search(GuideLang::En);
+        panel
+    }
+
+    #[test]
+    fn a_search_lists_its_sections_in_place_of_the_page() {
+        let panel = searched("Quick Terminal");
+        assert!(panel.show_hits);
+        assert!(!panel.hits.is_empty());
+        assert!(panel.hits.iter().all(|hit| !hit.ranges.is_empty()));
+        let blank = searched("  ");
+        assert!(!blank.show_hits);
+        assert!(blank.hits.is_empty());
+    }
+
+    #[test]
+    fn a_hit_opens_its_section_with_the_matches_highlighted() {
+        let mut panel = searched("font");
+        let hit = panel.hits[1].clone();
+        let on_page = panel
+            .hits
+            .iter()
+            .filter(|other| other.page == hit.page)
+            .map(|other| other.ranges.len())
+            .sum::<usize>();
+        panel.open_hit(GuideLang::En, 1);
+        assert!(!panel.show_hits);
+        assert_eq!(
+            panel.location(),
+            &Location {
+                page: hit.page,
+                anchor: hit.anchor.clone()
+            }
+        );
+        let id = viewer_id(GuideLang::En, hit.page);
+        assert_eq!(panel.cache.search_ranges(&id).len(), on_page);
+        let active = panel.cache.active_match(&id).unwrap();
+        assert_eq!(panel.cache.search_ranges(&id)[active], hit.ranges[0]);
+        // A new search removes the highlight.
+        panel.query.clear();
+        panel.run_search(GuideLang::En);
+        assert!(panel.cache.search_ranges(&id).is_empty());
+        assert_eq!(panel.highlighted, None);
+    }
+
+    #[test]
+    fn the_sections_found_lay_out_in_the_area() {
+        let rect = Rect::from_min_max(egui::pos2(600.0, 20.0), egui::pos2(1000.0, 700.0));
+        for query in ["font", "no such text anywhere"] {
+            let mut panel = searched(query);
+            let shapes = lay_out(&mut panel, rect);
+            assert!(!shapes.is_empty());
+            for bounds in shapes {
+                assert!(bounds.left() >= rect.left() - 1.0, "{query}: {bounds:?}");
+                assert!(bounds.right() <= rect.right() + 1.0, "{query}: {bounds:?}");
+            }
+            assert!(panel.show_hits, "{query}");
+        }
+    }
+
+    #[test]
+    fn a_hit_is_listed_under_its_section_or_its_page() {
+        let mut hit = searched("font").hits[0].clone();
+        hit.section = "Size".to_owned();
+        assert_eq!(hit_title(&hit), "Size");
+        hit.section.clear();
+        assert_eq!(hit_title(&hit), hit.page_title);
     }
 }

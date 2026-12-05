@@ -23,13 +23,13 @@ _terminé — voir [technical.md](features/shortcut-groups/technical.md)_ — 2/
 
 ## Aide et documentation dans l'application ·  [overview](features/in-app-help/overview.md)
 
-_tâches créées — voir [technical.md](features/in-app-help/technical.md)_ — 2/9 tasks done
+_tâches créées — voir [technical.md](features/in-app-help/technical.md)_ — 3/9 tasks done
 
 | Done | Issue                                                       | Title                                                           | Blocked by |
 |------|-------------------------------------------------------------|-----------------------------------------------------------------|------------|
 | [x]  | [#399](https://github.com/marmotz/graphene-term/issues/399) | refactor(settings): share one egui layer per window             | —          |
 | [x]  | [#401](https://github.com/marmotz/graphene-term/issues/401) | feat(help): show the user guide in a side panel                 | #399       |
-| [ ]  | [#402](https://github.com/marmotz/graphene-term/issues/402) | feat(help): search the user guide                               | #401       |
+| [x]  | [#402](https://github.com/marmotz/graphene-term/issues/402) | feat(help): search the user guide                               | #401       |
 | [ ]  | [#403](https://github.com/marmotz/graphene-term/issues/403) | docs: translate the user guide into Spanish, German and Italian | #401       |
 | [ ]  | [#404](https://github.com/marmotz/graphene-term/issues/404) | feat(settings): explain each setting and link to its help       | #401       |
 | [ ]  | [#405](https://github.com/marmotz/graphene-term/issues/405) | feat(help): add a shortcut cheat sheet                          | #401       |

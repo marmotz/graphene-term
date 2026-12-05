@@ -750,7 +750,7 @@ export) builds its own layer.
 ### Help panel: `egui_commonmark` and anchors added on load
 
 The user guide is shown with `egui_commonmark` 0.26, built without its default features
-(`load-images` and `regex` would pull `egui_extras/image`; the guide has no image): it
+but `regex` (`load-images` would pull `egui_extras/image`; the guide has no image): it
 renders tables, lists and code blocks, and scrolls to a heading given an anchor
 (`CommonMarkCache::scroll_to_heading`). A renderer of our own on `pulldown-cmark` was
 rejected: more code for tables, lists, anchors and search. Cost: `egui_commonmark`
@@ -764,6 +764,16 @@ punctuation dropped, spaces as `-`, `-1`, `-2` for repeats), so the links betwee
 (`configuration.md#font`) work in the panel as on GitHub. The headings are found by
 `pulldown-cmark`, already a dependency of `egui_commonmark`, so that a line of a code
 block that looks like a heading is left alone.
+
+The search of the guide finds its matches itself and only gives them to
+`egui_commonmark` to highlight (`set_search_ranges`, behind its `regex` feature, which
+adds `fancy-regex`). Its own search is a regular expression, case-insensitive but not
+accent-insensitive, over one page: the guide is searched over every page, `ecran`
+finding `écran`. The characters are folded by `unicode-normalization` (canonical
+decomposition, combining marks dropped) rather than a table of accented letters, which
+would miss those of the languages to come. A match is placed in the bytes of the page
+the way the view places its own, from the start of each text event, so its highlight
+falls on the text shown, inline code included.
 
 The pages are embedded with `include_str!` from a list written by hand, like the Fluent
 files, rather than by a build script; a test checks that it covers exactly the files of

@@ -253,6 +253,8 @@ theme-name-error = { $error ->
 help-back = Précédent
 help-forward = Suivant
 help-online = Ouvrir cette page en ligne
+help-search = Rechercher dans le guide
+help-no-results = Aucun résultat
 
 ## Command palette
 

@@ -306,10 +306,13 @@ src/
                      (image placeholders stripped), image placements inside a selection
     timeline_selection.rs  text selection across blocks, split into one Selection per grid
   help/
-    mod.rs           HelpPanel: page shown, history, width wanted, header, Markdown body, grip;
+    mod.rs           HelpPanel: page shown, history, width wanted, header, search field and
+                     sections found, Markdown body, grip;
                      HelpTopic; panel_width and beside_panel (pure)
     guide.rs         the guide pages embedded with include_str! (docs/en, docs/fr), guide
                      language of each interface language, heading anchors, link targets (pure)
+    search.rs        full-text search of a guide language: pages read into folded runs by
+                     section, matches as bytes of the page for the view's highlight (pure)
   settings/
     mod.rs           SettingsTab: model and view of the tab, drawn in the window's egui layer
                      over the content area, edits written to the files
@@ -590,14 +593,23 @@ and HTTP code (`update::fetch_latest`) stay thin.
 - Drawn in the window's egui layer, created when the panel opens if the settings tab
   did not already, dropped when the last of the two closes. The egui frame covers both
   areas (`app::egui::egui_area`); the settings tab and the panel each draw in a child
-  `Ui` of their own rectangle. Header (back, forward, menu of the page titles, close),
-  body (`egui_commonmark`, `CommonMarkViewer::show_with_id` in a vertical `ScrollArea`,
+  `Ui` of their own rectangle. Header (back, forward, menu of the page titles, close,
+  then the search field), body (`egui_commonmark`, `CommonMarkViewer::show_with_id` in a vertical `ScrollArea`,
   one viewer id per language and page), footer (the page on GitHub).
 - Pages (`help::guide`): `docs/en` and `docs/fr` embedded with `include_str!`, in the
   order of their index; `fr` and `fr-CA` read the French guide, the other languages the
   English one. Each page gets ` {#slug}` after each heading when first shown
   (`guide::with_anchors`, headings found by `pulldown-cmark`, slugs as GitHub writes
   them), so `page.md#anchor` links and `CommonMarkCache::scroll_to_heading` work.
+- Search (`help::search`): at the first search in a language, `GuideIndex` reads each
+  page with its anchors as the view parses it (same `pulldown-cmark` options): the runs
+  of text of each block (a style, a link, a line break do not end a run), each
+  character folded (lowercase, accents dropped by canonical decomposition) and placed
+  at its bytes in the page, by section (heading text and anchor). A search folds the
+  query the same way and gives a `Hit` per section found. The list replaces the body;
+  a click shows the section (`show_topic` with its anchor) and gives the matches of its
+  page to the view (`CommonMarkCache::search_cache_mut`, `set_search_ranges`, the
+  section's first match active), which highlights them; a new search removes them.
 - Links: `#anchor` is scrolled to by `egui_commonmark` itself. Others become
   `OutputCommand::OpenUrl`, taken out of the platform output by `EguiLayer::prepare`
   before egui-winit sees it and given back to the session (`Session::open_links`):

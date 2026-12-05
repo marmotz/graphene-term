@@ -54,6 +54,11 @@ première fois.
   largeur est retenue pour la fois suivante.
 - Les flèches du haut reviennent en arrière et en avant dans les pages lues ; le menu à
   côté liste toutes les pages. Le lien du bas ouvre la page sur GitHub.
+- Le champ en dessous cherche dans toutes les pages du guide pendant la frappe, sans
+  tenir compte de la casse ni des accents (`ecran` trouve `écran`), code compris. Les
+  sections trouvées remplacent la page, chacune sous le titre de sa page : cliquez-en
+  une pour l'ouvrir à son titre, les correspondances surlignées. Cliquez de nouveau
+  dans le champ pour retrouver la liste ; videz-le pour revoir la page.
 - Les liens vers une autre page du guide s'ouvrent dans le panneau. Les liens vers autre
   chose (le guide dans une autre langue, la documentation des contributeurs, un site)
   s'ouvrent dans votre navigateur.

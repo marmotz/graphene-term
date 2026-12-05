@@ -494,6 +494,10 @@ pub enum Msg {
     HelpForward,
     /// Link of the help panel opening the page shown in the browser.
     HelpOnline,
+    /// Hint of the search field of the help panel.
+    HelpSearch,
+    /// The search of the help panel found nothing.
+    HelpNoResults,
     /// Sidebar entry of the settings tab.
     Section(SettingsSection),
     /// Label of a settings field.
@@ -1119,6 +1123,8 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::HelpBack => "help-back",
         Msg::HelpForward => "help-forward",
         Msg::HelpOnline => "help-online",
+        Msg::HelpSearch => "help-search",
+        Msg::HelpNoResults => "help-no-results",
         Msg::Section(section) => {
             args.set("section", section_key(*section));
             "settings-section"
@@ -1878,9 +1884,11 @@ mod tests {
             Msg::HelpBack => 136,
             Msg::HelpForward => 137,
             Msg::HelpOnline => 138,
+            Msg::HelpSearch => 139,
+            Msg::HelpNoResults => 140,
         }
     }
-    const VARIANT_COUNT: usize = 139;
+    const VARIANT_COUNT: usize = 141;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2096,6 +2104,8 @@ mod tests {
             Msg::HelpBack,
             Msg::HelpForward,
             Msg::HelpOnline,
+            Msg::HelpSearch,
+            Msg::HelpNoResults,
             Msg::PalettePlaceholder,
             Msg::SecretAnswer,
             Msg::SecretAuthor,

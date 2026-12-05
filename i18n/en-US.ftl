@@ -260,6 +260,8 @@ theme-name-error = { $error ->
 help-back = Back
 help-forward = Forward
 help-online = Open this page online
+help-search = Search the guide
+help-no-results = No results
 
 ## Command palette
 
