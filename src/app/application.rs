@@ -947,7 +947,7 @@ impl App {
         let Some(session) = self.session.as_mut() else {
             return;
         };
-        if !session.settings_window_event(&event) {
+        if !session.settings_window_event(&event, event_loop) {
             session.flush_panes();
             return;
         }

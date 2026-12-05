@@ -183,6 +183,11 @@ impl SettingsTab {
         }
     }
 
+    /// Whether a shortcut is being captured: every key press goes to it.
+    pub fn capturing(&self) -> bool {
+        self.view.capturing()
+    }
+
     /// Handles an event of the window while the tab is shown. The pointer events over
     /// the tab bar and the overlays are the window's, not the tab's.
     pub fn window_event(&mut self, event: &WindowEvent) -> Outcome {
