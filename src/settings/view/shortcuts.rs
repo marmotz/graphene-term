@@ -1,8 +1,8 @@
 //! The shortcuts section: capture of a key press, conflicts and the list of bindings.
 
 use egui::{
-    Align, Color32, FontId, Frame, Label, Layout, Margin, Pos2, Rect, RichText, Sense, Shape,
-    TextEdit, TextStyle, Ui, UiBuilder, Vec2,
+    Align, Color32, CursorIcon, FontId, Frame, Label, Layout, Margin, Pos2, Rect, RichText, Sense,
+    Shape, TextEdit, TextStyle, Ui, UiBuilder, Vec2,
 };
 use nucleo_matcher::chars;
 use winit::keyboard::{Key, ModifiersState, NamedKey, PhysicalKey};
@@ -279,6 +279,8 @@ impl View {
             .inner_margin(Margin::symmetric(6, ROW_MARGIN))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
+                    // The whole heading is one button: its texts show no text cursor.
+                    ui.style_mut().interaction.selectable_labels = false;
                     ui.spacing_mut().item_spacing.x = ui.spacing().icon_spacing;
                     let side = Vec2::splat(ui.spacing().icon_width);
                     let (icon, _) = ui.allocate_exact_size(side, Sense::hover());
@@ -300,6 +302,9 @@ impl View {
             Sense::click()
         };
         let mut response = ui.interact(rect, ui.scope_id().with(("action_group", group)), sense);
+        if count > 0 {
+            response = response.on_hover_cursor(CursorIcon::PointingHand);
+        }
         if response.clicked() {
             self.toggle_group(group);
         }

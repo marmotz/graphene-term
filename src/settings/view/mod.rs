@@ -2220,6 +2220,43 @@ mod tests {
     }
 
     #[test]
+    fn a_heading_shows_the_hand_only_when_it_can_be_clicked() {
+        let model = model("");
+        let mut view = View::default();
+        view.select_section(SettingsSection::KeyboardShortcuts);
+        let ctx = egui::Context::default();
+        let draw = |view: &mut View, pointer: Option<Pos2>| {
+            let input = egui::RawInput {
+                events: pointer.map(egui::Event::PointerMoved).into_iter().collect(),
+                ..egui::RawInput::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                view.show(ui, Lang::Fr, &model);
+            });
+            output.textures_delta.clear();
+            (
+                in_section(&drawn_texts(&output)),
+                output.platform_output.cursor_icon,
+            )
+        };
+        let (texts, _) = draw(&mut view, None);
+        let font = rect_of(&texts, &heading(ActionGroup::Font, 4).0);
+        // On the name, the counter and the empty end of the heading alike.
+        for pos in [font.center(), font.right_center() + Vec2::new(40.0, 0.0)] {
+            draw(&mut view, Some(pos));
+            let (_, cursor) = draw(&mut view, Some(pos));
+            assert_eq!(cursor, egui::CursorIcon::PointingHand, "at {pos:?}");
+        }
+        // A group without result cannot be clicked: the plain arrow.
+        view.set_filter(ShortcutFilter::Text("zzz".into()), []);
+        let (texts, _) = draw(&mut view, None);
+        let tabs = rect_of(&texts, &heading(ActionGroup::Tabs, 0).0).center();
+        draw(&mut view, Some(tabs));
+        let (_, cursor) = draw(&mut view, Some(tabs));
+        assert_eq!(cursor, egui::CursorIcon::Default);
+    }
+
+    #[test]
     fn the_add_button_follows_the_last_shortcut_of_its_row() {
         let (texts, _) = shortcut_texts(View::default());
         assert_eq!(count(&texts, "Ajouter"), 0, "{texts:?}");
