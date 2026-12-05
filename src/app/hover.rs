@@ -6,6 +6,7 @@ use crate::input::mouse;
 use crate::platform::opener;
 use crate::renderer::chrome::search_bar::SearchBarHit;
 use crate::renderer::chrome::tooltip::TooltipLayout;
+use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::{UiFont, chrome};
 use crate::terminal::layout::Rect;
 use crate::terminal::links;
@@ -42,8 +43,8 @@ impl Session {
             return;
         }
         // The settings tab covers the panes: the shape egui asked for, not theirs.
-        if let Some(settings) = &self.settings {
-            if let Some(icon) = settings.pointer() {
+        if self.settings_shown() {
+            if let Some(icon) = self.egui.as_ref().and_then(EguiLayer::pointer) {
                 self.set_pointer(icon);
             }
             return;

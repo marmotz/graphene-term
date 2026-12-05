@@ -49,6 +49,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Numbers and dates of the language: ICU4X](#numbers-and-dates-of-the-language-icu4x)
   - [Command palette: `nucleo-matcher` and a recent actions file](#command-palette-nucleo-matcher-and-a-recent-actions-file)
   - [Notifications: a burst then a rate, limited on the UI thread](#notifications-a-burst-then-a-rate-limited-on-the-ui-thread)
+  - [One egui layer per window](#one-egui-layer-per-window)
 - [Configuration](#configuration)
   - [Configuration parsed key by key](#configuration-parsed-key-by-key)
   - [Light/dark appearance from the XDG desktop portal](#lightdark-appearance-from-the-xdg-desktop-portal)
@@ -671,8 +672,8 @@ or font name, command, path) and `UiText::symbol` from a symbol (`×`); it reads
 `str` and turns into a `String`, but no `String` turns into it, so a literal does not
 compile there. egui's `Ui::label`, `button`, `heading`, `selectable_label` and `strong`
 take any `&str`: `clippy.toml` lists them in `disallowed-methods` (CI runs
-`cargo clippy -- -D warnings`), and the Settings view calls the wrappers of
-`settings/view/text.rs` (`Texts::show_label`...), which take a `UiText` styled through
+`cargo clippy -- -D warnings`), and the egui views call the wrappers of
+`renderer/egui_layer/text.rs` (`Texts::show_label`...), which take a `UiText` styled through
 `Style` (`weak`, `strong`, `small`...). A test scanning the code for literals was
 rejected: false positives, and easy to get around. Key names of shortcuts (`Ctrl+T`)
 stay English, as written in the `keybindings` file.
@@ -727,6 +728,23 @@ written once for Linux and macOS, also covers the attention requests, and keeps 
 unbounded queue of the Linux thread short, so a `Close` does not wait behind late
 notifications. A crate such as `governor` would replace a few lines of arithmetic without
 the rule that keeps the latest.
+
+### One egui layer per window
+
+The egui views of a window (the settings tab, and the help panel shown next to it) share
+one egui context: `renderer::egui_layer::EguiLayer` holds the `egui_winit::State`, the
+`egui_wgpu::Renderer` and the frame, and runs one frame over the area the shown views
+cover, each view drawing in the `Ui` it is given. Two contexts on the same window were
+rejected: each would want the keyboard, the input method and the clipboard, and
+`take_egui_input` drains the events of a single `State`. With one frame, egui moves the
+focus between the views itself.
+
+The layer exists only while one of its views is shown (`Session.egui`), so a window
+without one holds no egui GPU resources. The route of the window events stays a pure
+function (`app::egui::egui_route`): presses and the wheel go to egui over the areas it
+draws, the keyboard when it has it, so an egui view that has not been clicked does not
+take the keyboard from the terminal. Another window (the export window of the block
+export) builds its own layer.
 
 ## Configuration
 

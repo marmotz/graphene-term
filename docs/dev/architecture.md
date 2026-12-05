@@ -98,6 +98,8 @@ src/
     attach.rs        a detached window taken back (layout rebuilt, panes attached), the others
                      reopened with --attach, the layout kept on the server
     copy_paste.rs    clipboard and primary selection, paste fan-out to the broadcast targets
+    egui.rs          egui layer of the session: route of the window events between egui and
+                     the window (pure), events handed to the shown egui view
     geometry.rs      banner, tab bar, pane bars and what lies under the mouse
     hotkey.rs        global hotkey of the quick terminal process, its hidden start and autostart
                      entry
@@ -113,7 +115,8 @@ src/
     redraw.rs        drawing the window
     refresh.rs       configuration, font size, animations, cursor blink and title kept up to date
     restart.rs       restart on a newer version installed: what the next process reopens, its arguments
-    settings_tab.rs  settings tab: egui drawing over the content area, events while it is shown
+    settings_tab.rs  settings tab: shown and left, egui layer created and dropped with it,
+                     quit shortcuts while it has the keyboard
     terminal_events.rs  events sent by the terminals
   config/
     mod.rs           Config: the model of config.toml, key-by-key parsing and validation
@@ -243,6 +246,13 @@ src/
     scene.rs         Frame -> rects + glyph instances (pure, no GPU)
     ui_text.rs       interface text: truncation with an ellipsis, shaped line cache, glyph instances
     x11_presenter.rs  X11 ARGB presentation when the GPU backend offers only opaque surfaces
+    egui_layer/
+      mod.rs           EguiLayer: the egui context, winit state and wgpu renderer of a window,
+                       one frame laid out in a given area, painted over the window's frame,
+                       repaint deadline, pointer shape
+      fonts.rs         the palette's sans-serif font and sizes for egui
+      text.rs          UiText wrappers of egui's text widgets (`Texts`, `Style`)
+      visuals.rs       egui Visuals from the active theme's colors (pure)
     chrome/
       mod.rs           declarations only
       badge.rs         counter badge of the unseen notifications (pure)
@@ -292,12 +302,10 @@ src/
                      (image placeholders stripped), image placements inside a selection
     timeline_selection.rs  text selection across blocks, split into one Selection per grid
   settings/
-    mod.rs           SettingsTab: egui drawn over the window's content area, in the terminal's
-                     frame, redraw on demand
-    fonts.rs         the palette's sans-serif font and sizes for egui
+    mod.rs           SettingsTab: model and view of the tab, drawn in the window's egui layer
+                     over the content area, edits written to the files
     model.rs         SettingsModel: field values from Config, errors by key, locked state, edits ->
                      changes to write (pure)
-    visuals.rs       egui Visuals from the active theme's colors (pure)
     view/
       mod.rs           egui drawing: sections sidebar, file problems, section fields (thin)
       shortcuts.rs     shortcuts section: capture of a key press, conflicts, list of bindings
@@ -360,7 +368,7 @@ Pure modules (`config/mod`, `config/reader`, `config/values`, `i18n`, `input/ime
 `input/input_editor`, `input/keybindings`, `input/mod`, `input/mouse`, `renderer/atlas`,
 `renderer/banner`, `renderer/chrome`, `renderer/cursor_blink`, `renderer/frame`,
 `renderer/graphics/sequence`, `renderer/graphics/store`, `renderer/scene`, `search/mod`,
-`search/pane_search`, `search/selection`, `settings/model`, `settings/visuals`,
+`search/pane_search`, `search/selection`, `settings/model`, `renderer/egui_layer/visuals`,
 `terminal/layout`, `terminal/links`, `theme/mod`, `theme/palette`,
 `timeline/block_actions`, `timeline/fold_animation`, `timeline/mod`, `timeline/signals`,
 `timeline/view`, `update`, `workspace`) hold the logic and are unit tested. GPU, window
@@ -483,18 +491,23 @@ and HTTP code (`update::fetch_latest`) stay thin.
   being picked, gives the terminal the theme's colors back and drops the tab, rebuilt
   when shown again. Closing the last terminal tab closes the window as before.
 - Drawn in the terminal window's frame: `Session::shown_layout` has no pane while it is
-  shown, and `Renderer::render_with` paints the egui frame (`SettingsTab::prepare`, then
-  `SettingsTab::paint`) after the interface and the banner, before the overlay, in a
+  shown, and `Renderer::render_with` paints the egui frame (`EguiLayer::prepare`, which
+  runs `SettingsTab::show` in the content area, then `EguiLayer::paint`) after the
+  interface and the banner, before the overlay, in a
   pass of its own, on the GPU surface as on the X11 offscreen target. egui lays it out
   in the content area (`RawInput::screen_rect`); `egui_wgpu::Renderer` draws in the
   renderer's format and picks its shader for an sRGB one. It is drawn on demand: when
   egui says an event needs a repaint, or after the delay egui asks for
   (`repaint_delay`, folded into `about_to_wait`'s deadline).
-- Events (`Session::settings_window_event`, `settings_tab::settings_route`): while it is
-  shown, the keyboard goes to the tab (to the window while an overlay is open); presses
-  and the wheel over the tab bar or an overlay go to the window, the others to the tab;
-  moves, releases, focus, size and modifiers go to both. `egui_winit::State` applies the
-  platform output (cursor, clipboard, IME).
+- One egui layer per window (`renderer::egui_layer::EguiLayer`, `Session.egui`): created
+  when the tab is shown, dropped when it is left, so no GPU resources are held for egui
+  otherwise. The tab keeps its model and view and draws in the `Ui` the layer gives it.
+- Events (`Session::egui_window_event`, `egui::egui_route`): the keyboard goes to egui
+  when it has it (the settings tab is shown, or one of its widgets has the focus), to the
+  window while an overlay is open; presses and the wheel over an area egui draws (the
+  content area while the tab is shown) go to egui, the others (tab bar, banner, an
+  overlay) to the window; moves, releases, focus, size and modifiers go to both.
+  `egui_winit::State` applies the platform output (cursor, clipboard, IME).
 - Why not a second window: under Cinnamon X11 a settings window stayed under the quick
   terminal, a dock window: the window manager raises docks when the pointer enters
   them, and forgets `WM_TRANSIENT_FOR` when the quick terminal is unmapped at each hide.
@@ -502,9 +515,9 @@ and HTTP code (`update::fetch_latest`) stay thin.
   Language, Font, Window, Scrollback, Cursor, Selection, Tabs, Theme, Keyboard shortcuts,
   Updates) and the selected section's fields (label, widget, errors under it); labels
   in the configuration's resolved language (`Msg::Field(SettingsField)`), written
-  through the `UiText` wrappers of `settings/view/text.rs` (egui's own text methods are
+  through the `UiText` wrappers of `renderer/egui_layer/text.rs` (egui's own text methods are
   disallowed by `clippy.toml`). Text uses the
-  command palette's font (`settings/fonts.rs`: the sans-serif face of cosmic-text's font
+  command palette's font (`renderer/egui_layer/fonts.rs`: the sans-serif face of cosmic-text's font
   database, in front of egui's fonts) at the palette's size. In an open combo box,
   typing the start of a choice highlights it and scrolls to it, `Enter` picks it; the
   typed text starts over after a one-second pause.
@@ -542,7 +555,7 @@ and HTTP code (`update::fetch_latest`) stay thin.
   section, unknown keys and a failed write at the top of the tab. A syntax or read
   error shows the error, the file path and a "fix it by hand" note, and disables every
   field until a reload reads the file again.
-- Look: egui's bundled fonts; `settings::visuals` maps the active palette to egui
+- Look: egui's bundled fonts; `egui_layer::visuals` maps the active palette to egui
   `Visuals` (dark or light base from the background's luma, panels from the background,
   text from the foreground, accent from `ui.palette_match`, borders from
   `ui.pane_border`, controls from the tab bar colors). Rebuilt by `App::reload_config`,

@@ -13,6 +13,7 @@ mod terminal_events;
 pub use self::application::{GridSize, Program, run, run_quick};
 
 mod copy_paste;
+mod egui;
 mod hover;
 mod keyboard;
 mod overlays;
@@ -50,6 +51,7 @@ use crate::renderer::chrome::context_menu::ContextMenu;
 use crate::renderer::chrome::dialog::ConfirmClose;
 use crate::renderer::chrome::rename_tab::RenameTab;
 use crate::renderer::cursor_blink::CursorBlink;
+use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::frame_cache::FrameCache;
 use crate::search::selection::ClickTracker;
 use crate::settings::SettingsTab;
@@ -268,6 +270,9 @@ struct Session {
     /// The settings tab, while it is the one shown; the active tab of the workspace is
     /// the terminal tab shown again once it is left.
     settings: Option<SettingsTab>,
+    /// The egui layer the settings tab is drawn in, while it is shown: no GPU resources
+    /// are held for egui otherwise.
+    egui: Option<EguiLayer>,
     /// Whether the window was sized by `--columns` or `--lines`: its size is then not
     /// saved to `window.json`.
     sized_by_grid: bool,

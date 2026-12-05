@@ -350,21 +350,29 @@ impl Session {
         }
         let area = self.settings_area();
         let gpu = self.renderer.gpu().clone();
-        let rendered = match self.settings.as_mut() {
-            Some(settings) => {
-                settings.prepare(&gpu, area);
+        let rendered = match self.egui.as_mut() {
+            Some(layer) => {
+                let settings = &mut self.settings;
+                layer.prepare(&gpu, area, |ui| {
+                    if let Some(settings) = settings.as_mut() {
+                        settings.show(ui);
+                    }
+                });
+                if let Some(settings) = settings.as_mut() {
+                    settings.write_shown();
+                }
                 // The size of the drawn texture, not of the window: right after a resize
                 // the window is already at its new size while the surface is not yet.
                 let mut paint = |encoder: &mut wgpu::CommandEncoder,
                                  view: &wgpu::TextureView,
                                  size: (u32, u32)| {
-                    settings.paint(&gpu, encoder, view, size);
+                    layer.paint(&gpu, encoder, view, size);
                 };
                 self.renderer.render_with(&panes, &ui, Some(&mut paint))
             }
             None => self.renderer.render(&panes, &ui),
         };
-        // The frame of the settings tab gave the pointer shape it wants.
+        // The egui frame gave the pointer shape it wants.
         if self.settings_shown() {
             self.update_pointer();
         }

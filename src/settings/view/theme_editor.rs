@@ -3,12 +3,12 @@
 use alacritty_terminal::vte::ansi::Rgb;
 use egui::{Button, Frame, Grid, Margin, Popup, TextEdit, TextStyle, Ui};
 
-use super::text::{Style, Texts};
 use super::{
     BOX_MARGIN, COLOR_INDENT, Edits, FIELD_WIDTH, HEX_CHARS, HexInput, NameAction, Naming, Picking,
     View, error_label, parse_hex, theme_selector, warn_label,
 };
 use crate::i18n::{self, Lang, Msg, UiText};
+use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::{SettingsModel, ThemeOp};
 use crate::theme::{ColorGroup, ColorKey, format_color};
 

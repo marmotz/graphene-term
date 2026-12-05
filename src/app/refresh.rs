@@ -103,6 +103,9 @@ impl Session {
     /// edited in the settings tab.
     pub(super) fn preview_palette(&mut self, palette: &Palette) {
         palette.clone_into(&mut self.palette);
+        if let Some(layer) = &self.egui {
+            layer.recolor(palette);
+        }
         self.window.request_redraw();
     }
 
@@ -141,6 +144,9 @@ impl Session {
         self.window
             .set_transparent(window_transparent(new.window.background_opacity, true));
         self.palette = palette.clone();
+        if let Some(layer) = &self.egui {
+            layer.recolor(palette);
+        }
         // A menu still pointing at a theme previews it again over the new colors.
         self.menu_theme = None;
         self.theme = new.theme.clone();

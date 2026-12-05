@@ -1,7 +1,8 @@
-//! How the Settings view writes its texts. egui's `label`, `button`, `heading` and
-//! `selectable_label` take any `&str`, so `clippy.toml` forbids them: the view calls
-//! the [`Texts`] methods instead, which only take a [`Shown`], built from a
-//! [`UiText`]. A string literal is then refused by the compiler, not only by review.
+//! How the views of the egui layer (settings, help) write their texts. egui's `label`,
+//! `button`, `heading` and `selectable_label` take any `&str`, so `clippy.toml` forbids
+//! them: the views call the [`Texts`] methods instead, which only take a [`Shown`],
+//! built from a [`UiText`]. A string literal is then refused by the compiler, not only
+//! by review.
 
 use egui::{Color32, CursorIcon, Response, RichText, Ui, WidgetText};
 
@@ -50,7 +51,7 @@ impl Style for UiText {}
 impl Style for Shown {}
 
 /// Gives back `response` with the plain arrow over it. egui shows the text cursor over
-/// a selectable label; the texts of the view stay selectable, but only a text field
+/// a selectable label; the texts of the views stay selectable, but only a text field
 /// takes the text cursor.
 pub fn with_arrow(response: Response) -> Response {
     response.on_hover_cursor(CursorIcon::Default)

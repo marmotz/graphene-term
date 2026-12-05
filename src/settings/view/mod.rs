@@ -2,7 +2,6 @@
 //! top and the selected section's fields.
 
 mod shortcuts;
-mod text;
 mod theme_editor;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -14,11 +13,11 @@ use egui::{
     RichText, ScrollArea, Slider, TextEdit, TextStyle, Ui, UiBuilder, Vec2,
 };
 
-use self::text::{Style, Texts};
 use super::model::{self, Change, Input, InputError, SettingsModel, ThemeOp, Widget};
 use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsSection, UiText};
 use crate::input::keybindings::Shortcut;
 use crate::input::{Action, ActionGroup};
+use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::theme::{ColorKey, NameError, parse_color};
 
 /// Width of the sections sidebar, in points.
@@ -1453,7 +1452,7 @@ mod tests {
         for lang in i18n::LANGS {
             let ctx = egui::Context::default();
             ctx.all_styles_mut(|style| {
-                style.text_styles = crate::settings::fonts::text_styles();
+                style.text_styles = crate::renderer::egui_layer::fonts::text_styles();
             });
             let mut view = View {
                 section: SettingsSection::Notifications,
@@ -2360,7 +2359,9 @@ mod tests {
     #[test]
     fn a_square_button_stays_square_with_the_settings_text_size() {
         let ctx = egui::Context::default();
-        ctx.all_styles_mut(|style| style.text_styles = crate::settings::fonts::text_styles());
+        ctx.all_styles_mut(|style| {
+            style.text_styles = crate::renderer::egui_layer::fonts::text_styles()
+        });
         let mut sizes = Vec::new();
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             let interact = ui.spacing().interact_size.y;

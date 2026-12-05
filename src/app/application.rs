@@ -28,6 +28,7 @@ use crate::renderer::chrome::dialog::Target;
 use crate::renderer::chrome::pane_bar;
 use crate::renderer::chrome::tab_bar::UiMetrics;
 use crate::renderer::cursor_blink::CursorBlink;
+use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::frame_cache::FrameCache;
 use crate::renderer::{FontOptions, Glyphs, Gpu, Renderer, UiFont};
 use crate::search::selection::ClickTracker;
@@ -405,6 +406,7 @@ impl App {
             restore_size: initial_size,
             settings_requested: false,
             settings: None,
+            egui: None,
             sized_by_grid: self.grid.is_set(),
             konami: KonamiDetector::default(),
             honeycomb: None,
@@ -605,7 +607,6 @@ impl App {
         self.config_banner = banner.clone();
         if let Some(settings) = self.session.as_mut().and_then(|s| s.settings.as_mut()) {
             settings.apply(
-                &self.palette,
                 self.config.language.resolve(Lang::detect),
                 &self.config,
                 &self.load_errors,
@@ -679,19 +680,31 @@ impl App {
             return;
         };
         let lang = self.config.language.resolve(Lang::detect);
+        // The database cosmic-text builds: the egui text is in its sans-serif family, the
+        // font field lists its monospaced ones.
+        let system = cosmic_text::FontSystem::new();
+        let fonts = system.db();
+        let layer = session.egui.is_none().then(|| {
+            EguiLayer::new(
+                event_loop,
+                session.renderer.gpu(),
+                session.renderer.format(),
+                session.window.clone(),
+                fonts,
+                &self.palette,
+            )
+        });
         let settings = SettingsTab::open(
             event_loop,
-            session.renderer.gpu(),
-            session.renderer.format(),
             session.window.clone(),
-            &self.palette,
+            fonts,
             lang,
             &self.config,
             &self.load_errors,
             self.appearance,
             dir,
         );
-        session.show_settings(settings);
+        session.show_settings(settings, layer);
     }
 
     /// Shows the settings tab when the last event asked for it.
@@ -816,10 +829,10 @@ impl ApplicationHandler<UserEvent> for App {
             deadline,
             self.session
                 .as_mut()
-                .and_then(|session| session.settings.as_mut())
-                .and_then(|settings| {
-                    settings.wake(now);
-                    settings.deadline()
+                .and_then(|session| session.egui.as_mut())
+                .and_then(|layer| {
+                    layer.wake(now);
+                    layer.deadline()
                 }),
         );
         event_loop.set_control_flow(deadline.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
@@ -947,7 +960,7 @@ impl App {
         let Some(session) = self.session.as_mut() else {
             return;
         };
-        if !session.settings_window_event(&event, event_loop) {
+        if !session.egui_window_event(&event, event_loop) {
             session.flush_panes();
             return;
         }
