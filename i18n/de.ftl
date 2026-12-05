@@ -142,6 +142,49 @@ settings-field = { $field ->
     [quick-terminal-hide-on-focus-loss] Bei Fokusverlust ausblenden
    *[quick-terminal-autostart] Mit der Sitzung starten
 }
+# Zeile unter jedem Feld des Einstellungs-Tabs: seine Wirkung und sein Standardwert.
+# $default: Standardwert eines Zahlenfelds, im Format der Sprache.
+settings-field-hint = { $field ->
+    [language] Sprache der Menüs, der Palette und der Einstellungen. Standard: die des Systems.
+    [font-family] Schrift des Terminaltexts. Standard: die Monospace-Schrift des Systems.
+    [font-size] Größe des Terminaltexts, in Punkt. Standard: { $default }.
+    [font-ligatures] Zeichnet -> oder === als ein Symbol, bei Schriften mit Ligaturen. Standard: an.
+    [font-features] OpenType-Features der Schrift, etwa zero oder ss01. Standard: keine.
+    [startup-mode] Größe eines neuen Fensters: die unten, maximiert oder die des letzten. Standard: konfigurierte Größe.
+    [window-width] Breite eines neuen Fensters, in Pixeln. Standard: { $default }.
+    [window-height] Höhe eines neuen Fensters, in Pixeln. Standard: { $default }.
+    [padding] Abstand um den Text, in Pixeln. Standard: { $default }.
+    [background-opacity] Von 0 (durchsichtig) bis 1 (deckend). Standard: { $default }.
+    [window-progress] Zeigt den von Programmen gemeldeten Fortschritt in den Tabs und der Taskleiste. Standard: an.
+    [restore-session] Öffnet beim Start die Tabs und Bereiche des letzten Fensters wieder. Standard: aus.
+    [on-close] Was das Schließen eines Fensters mit noch laufenden Programmen macht. Standard: fragen.
+    [scrollback-lines] Verlaufszeilen, die jeder Bereich behält. Standard: { $default }.
+    [cursor-shape] Form des Cursors; Programme können sie ändern. Standard: Block.
+    [cursor-blinking] Lässt den Cursor blinken; Programme können das ändern. Standard: aus.
+    [keyboard-ime] Tippt über die Eingabemethode des Systems: CJK-Text, Emoji. Standard: an.
+    [word-separators] Zeichen, die bei einem Doppelklick ein Wort beenden.
+    [tab-position] Fensterrand, an dem die Tableiste liegt. Standard: oben.
+    [theme-follow] Wechselt mit dem System zwischen einem hellen und einem dunklen Theme. Standard: aus.
+    [theme-name] Theme des Terminals und der Oberfläche. Standard: Graphene Night.
+    [theme-light] Theme, wenn das System im hellen Modus ist.
+    [theme-dark] Theme, wenn das System im dunklen Modus ist.
+    [updates-check] Sucht auf GitHub nach einer neuen Version; aus, kein Netzwerkzugriff. Standard: an.
+    [updates-interval] Zeit zwischen zwei Prüfungen. Standard: automatisch, alle 24 Stunden.
+    [notifications-program] Zeigt die Benachrichtigungen, die Programme senden. Standard: an.
+    [notifications-command-finished] Meldet, wenn ein langer Befehl endet. Standard: an.
+    [notifications-command-threshold] Mindestdauer eines Befehls für eine Meldung, in Sekunden. Standard: { $default }.
+    [notifications-bell] Macht aus der Terminalglocke eine Benachrichtigung. Standard: aus.
+    [notifications-burst-count] Benachrichtigungen, die ein Bereich auf einmal senden kann. Standard: { $default }.
+    [notifications-per-second] Takt der Benachrichtigungen über diese Zahl hinaus. Standard: { $default }.
+    [quick-terminal-enabled] Erlaubt Graphene, das Quick terminal zu starten. Standard: aus.
+    [quick-terminal-hotkey] Zeigt oder verbirgt das Quick terminal aus jeder Anwendung. Standard: keines.
+    [quick-terminal-edge] Bildschirmrand, von dem es hereingleitet. Standard: oben.
+    [quick-terminal-size] Seine Höhe, oder seine Breite von einem Seitenrand. Standard: { $default }.
+    [quick-terminal-screen] Bildschirm, auf dem es erscheint. Standard: der Bildschirm unter dem Mauszeiger.
+    [quick-terminal-animation] Dauer des Gleitens; 0 für keines. Standard: { $default }.
+    [quick-terminal-hide-on-focus-loss] Verbirgt es, wenn ein anderes Fenster den Fokus nimmt. Standard: an.
+   *[quick-terminal-autostart] Startet es verborgen bei der Anmeldung. Standard: aus.
+}
 system-monospace = Monospace-Schrift des Systems
 active-screen = Bildschirm unter dem Mauszeiger
 primary-screen = Hauptbildschirm
@@ -256,6 +299,7 @@ help-forward = Vorwärts
 help-online = Diese Seite online öffnen
 help-search = Im Handbuch suchen
 help-no-results = Keine Ergebnisse
+help-learn-more = Mehr erfahren
 
 ## Command palette
 

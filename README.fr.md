@@ -76,9 +76,10 @@ décommenter la ligne ci-dessous.
   masqué par `graphene --quick-toggle` (macOS et X11), démarré et restauré avec la session,
   quitté par `graphene --quick-quit` :
   [quick terminal](docs/fr/quick-terminal.md).
-- **Fenêtre des paramètres**, rechargement à chaud de la configuration, taille de
-  fenêtre mémorisée, notification de mise à jour, redémarrage sur la version qui vient
-  d'être installée en gardant onglets et programmes :
+- **Fenêtre des paramètres**, chaque paramètre expliqué avec un lien vers son aide,
+  rechargement à chaud de la configuration, taille de fenêtre mémorisée, notification de
+  mise à jour, redémarrage sur la version qui vient d'être installée en gardant onglets
+  et programmes :
   [configuration](docs/fr/configuration.md).
 - **Huit thèmes intégrés**, vos propres fichiers de thème, un éditeur de thème, et des
   thèmes qui suivent le mode clair/sombre du système : [thèmes](docs/fr/themes.md).

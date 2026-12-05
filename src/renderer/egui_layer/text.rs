@@ -1,5 +1,5 @@
 //! How the views of the egui layer (settings, help) write their texts. egui's `label`,
-//! `button`, `heading` and `selectable_label` take any `&str`, so `clippy.toml` forbids
+//! `button`, `heading`, `selectable_label` and `link` take any `&str`, so `clippy.toml` forbids
 //! them: the views call the [`Texts`] methods instead, which only take a [`Shown`],
 //! built from a [`UiText`]. A string literal is then refused by the compiler, not only
 //! by review.
@@ -64,6 +64,7 @@ pub trait Texts {
     fn show_button(&mut self, text: impl Into<Shown>) -> Response;
     fn show_heading(&mut self, text: impl Into<Shown>) -> Response;
     fn show_selectable(&mut self, selected: bool, text: impl Into<Shown>) -> Response;
+    fn show_link(&mut self, text: impl Into<Shown>) -> Response;
 }
 
 impl Texts for Ui {
@@ -88,5 +89,10 @@ impl Texts for Ui {
     )]
     fn show_selectable(&mut self, selected: bool, text: impl Into<Shown>) -> Response {
         self.selectable_label(selected, text.into().0)
+    }
+
+    #[expect(clippy::disallowed_methods, reason = "the wrapper of `Ui::link`")]
+    fn show_link(&mut self, text: impl Into<Shown>) -> Response {
+        self.link(text.into().0)
     }
 }

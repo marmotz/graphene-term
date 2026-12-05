@@ -69,8 +69,9 @@ uncomment the line below.
   `graphene --quick-toggle` (macOS and X11), started and restored with the session,
   ended by `graphene --quick-quit`:
   [quick terminal](docs/en/quick-terminal.md).
-- **Settings window**, live config reload, remembered window size, update
-  notification, restart on the version just installed with the tabs and programs kept:
+- **Settings window**, each setting explained with a link to its help, live config
+  reload, remembered window size, update notification, restart on the version just
+  installed with the tabs and programs kept:
   [configuration](docs/en/configuration.md).
 - **Eight built-in themes**, your own theme files, a theme editor, and themes that follow
   the system light/dark mode: [themes](docs/en/themes.md).

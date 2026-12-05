@@ -144,6 +144,49 @@ settings-field = { $field ->
     [quick-terminal-hide-on-focus-loss] Hide when the focus is lost
    *[quick-terminal-autostart] Start with the session
 }
+# Line under each field of the settings tab: what it does and its default.
+# $default: the default of a number field, formatted for the language.
+settings-field-hint = { $field ->
+    [language] Language of the menus, the palette and the settings. Default: the system's.
+    [font-family] Font of the terminal text. Default: the system monospace font.
+    [font-size] Size of the terminal text, in points. Default: { $default }.
+    [font-ligatures] Draws -> or === as one symbol, with the fonts that have ligatures. Default: on.
+    [font-features] OpenType features of the font, such as zero or ss01. Default: none.
+    [startup-mode] Size of a new window: the one below, maximized, or the last one's. Default: configured size.
+    [window-width] Width of a new window, in pixels. Default: { $default }.
+    [window-height] Height of a new window, in pixels. Default: { $default }.
+    [padding] Space around the text, in pixels. Default: { $default }.
+    [background-opacity] From 0 (transparent) to 1 (opaque). Default: { $default }.
+    [window-progress] Shows the progress programs report in the tabs and the taskbar. Default: on.
+    [restore-session] Reopens the tabs and panes of the last window at launch. Default: off.
+    [on-close] What closing a window does to the programs still running. Default: ask.
+    [scrollback-lines] History lines kept by each pane. Default: { $default }.
+    [cursor-shape] Shape of the cursor; programs can change it. Default: block.
+    [cursor-blinking] Makes the cursor blink; programs can change it. Default: off.
+    [keyboard-ime] Types through the system input method: CJK text, emoji. Default: on.
+    [word-separators] Characters that end a word when you double-click.
+    [tab-position] Edge of the window the tab bar is on. Default: top.
+    [theme-follow] Switches between a light and a dark theme with the system. Default: off.
+    [theme-name] Theme of the terminal and the interface. Default: Graphene Night.
+    [theme-light] Theme used while the system is in light mode.
+    [theme-dark] Theme used while the system is in dark mode.
+    [updates-check] Checks GitHub for a newer version; off makes no network call. Default: on.
+    [updates-interval] Time between two checks. Default: automatic, every 24 hours.
+    [notifications-program] Shows the notifications that programs send. Default: on.
+    [notifications-command-finished] Notifies when a long command finishes. Default: on.
+    [notifications-command-threshold] Shortest run of a command that notifies, in seconds. Default: { $default }.
+    [notifications-bell] Turns the terminal bell into a notification. Default: off.
+    [notifications-burst-count] Notifications a pane can send at once. Default: { $default }.
+    [notifications-per-second] Pace of the notifications past that number. Default: { $default }.
+    [quick-terminal-enabled] Lets Graphene start the quick terminal. Default: off.
+    [quick-terminal-hotkey] Shows or hides the quick terminal from any application. Default: none.
+    [quick-terminal-edge] Edge of the screen it slides from. Default: top.
+    [quick-terminal-size] Its height, or its width from a side edge. Default: { $default }.
+    [quick-terminal-screen] Screen it shows on. Default: the screen under the mouse cursor.
+    [quick-terminal-animation] Duration of the slide; 0 for none. Default: { $default }.
+    [quick-terminal-hide-on-focus-loss] Hides it when another window takes the focus. Default: on.
+   *[quick-terminal-autostart] Starts it hidden when you log in. Default: off.
+}
 system-monospace = System monospace
 active-screen = Screen under the mouse cursor
 primary-screen = Primary screen
@@ -262,6 +305,7 @@ help-forward = Forward
 help-online = Open this page online
 help-search = Search the guide
 help-no-results = No results
+help-learn-more = Learn more
 
 ## Command palette
 

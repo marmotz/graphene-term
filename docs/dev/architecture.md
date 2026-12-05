@@ -623,6 +623,14 @@ and HTTP code (`update::fetch_latest`) stay thin.
   uses it for a menu) and a Graphene shortcut runs its action
   (`help_panel::help_key`); the other keys go to egui. Presses and the wheel over the
   panel go to egui (`EguiState::over_egui`), and so does the pointer shape.
+- Help of a setting: the settings grid gives each field a second row, its hint
+  (`settings-field-hint`, the default of a number field from `Config::default`) and a
+  **Learn more** link. A click sets `Edits::help`; `SettingsTab::write_shown` gives the
+  field back and `Session::show_help_topic` opens the panel beside the tab on
+  `HelpTopic::Setting`. Its heading is found in the configuration page of each language
+  (`guide::setting_anchor`): the heading of its table (`` `[font]` ``, the same
+  everywhere), or for a key outside any table (`language`) the heading above its first
+  row, which is translated.
 
 ## Threads
 

@@ -8,7 +8,7 @@ use winit::event::{ElementState, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::{Key, NamedKey};
 
-use crate::help::{self, DEFAULT_WIDTH, MIN_COLUMNS, PanelRequests};
+use crate::help::{self, DEFAULT_WIDTH, HelpTopic, MIN_COLUMNS, PanelRequests};
 use crate::input::Action;
 use crate::platform::opener;
 use crate::renderer::banner::{self, BannerLayout};
@@ -116,6 +116,12 @@ impl Session {
                 &self.palette,
             ));
         }
+        self.open_help_panel();
+    }
+
+    /// Opens the help panel at the width remembered in `help.json`, in the egui layer
+    /// of the window, already there.
+    fn open_help_panel(&mut self) {
         let width = help_state::path()
             .map(|file| HelpState::load(&file))
             .and_then(|state| state.panel_width)
@@ -123,6 +129,16 @@ impl Session {
         self.help.open(width);
         self.relayout();
         self.update_pointer();
+    }
+
+    /// Shows `topic` in the help panel, opened beside the egui view that asked for it:
+    /// the egui layer is there.
+    pub(super) fn show_help_topic(&mut self, topic: &HelpTopic) {
+        if !self.help.is_open() {
+            self.open_help_panel();
+        }
+        self.help.show_topic(topic);
+        self.window.request_redraw();
     }
 
     /// Closes the help panel: the panes take its place, and the keyboard back. The egui

@@ -91,6 +91,10 @@ tastiera, notifiche, quick terminal, aggiornamenti), e ogni modifica viene scrit
 subito in `config.toml`, o in `keybindings.toml` per le scorciatoie da tastiera,
 conservando i commenti dei file, poi applicata come una modifica a mano.
 
+- Sotto ogni impostazione, una riga breve dice cosa fa e ne dà il valore predefinito.
+  **Scopri di più** apre il [pannello di aiuto](getting-started.md#il-pannello-di-aiuto)
+  accanto alla scheda, sull'impostazione nel [riferimento](#riferimento-delle-impostazioni)
+  più in basso.
 - **Scorciatoie da tastiera**: elenca tutte le azioni con le loro scorciatoie. Fai clic
   su **+** dopo le scorciatoie di un'azione e premi la nuova per aggiungerla (`Escape`
   annulla), o rimuovine una.

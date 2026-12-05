@@ -251,6 +251,17 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
     })
 }
 
+/// Where the configuration reference documents `field`: its table, empty for a key at
+/// the top of the file, and its key. The appearance toggle is documented with the
+/// `theme.light` and `theme.dark` it writes.
+pub fn reference(field: Field) -> (&'static [&'static str], &'static str) {
+    let path = path(field).unwrap_or(&["theme", "light"]);
+    match path.split_last() {
+        Some((key, table)) => (table, key),
+        None => (&[], ""),
+    }
+}
+
 fn owned(path: &[&str]) -> Vec<String> {
     path.iter().map(|segment| (*segment).to_owned()).collect()
 }

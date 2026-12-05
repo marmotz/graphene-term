@@ -18,8 +18,9 @@ use egui::{
 };
 use egui_commonmark::{CommonMarkCache, CommonMarkViewer};
 
-use crate::i18n::{self, Lang, Msg, UiText};
+use crate::i18n::{self, Lang, Msg, SettingsField, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
+use crate::settings;
 use crate::terminal::layout::Rect as Area;
 
 use self::guide::{GuideLang, LinkTarget};
@@ -44,6 +45,8 @@ pub enum HelpTopic {
         page: &'static str,
         anchor: Option<String>,
     },
+    /// The reference of a setting, in the configuration page.
+    Setting(SettingsField),
 }
 
 impl HelpTopic {
@@ -60,17 +63,47 @@ impl HelpTopic {
         match self {
             HelpTopic::Page { page, anchor } => Location {
                 page,
-                anchor: anchor.clone(),
+                anchor: anchor.clone().map(Anchor::Heading),
+            },
+            HelpTopic::Setting(field) => Location {
+                page: CONFIGURATION,
+                anchor: Some(Anchor::Setting(*field)),
             },
         }
     }
 }
 
+/// The page of the guide holding the reference of the settings.
+const CONFIGURATION: &str = "configuration.md";
+
 /// A place in the guide: a page, and a heading of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Location {
     page: &'static str,
-    anchor: Option<String>,
+    anchor: Option<Anchor>,
+}
+
+impl Location {
+    /// The anchor of the heading in the page of `lang`, if the page has it.
+    fn anchor(&self, lang: GuideLang) -> Option<String> {
+        match self.anchor.as_ref()? {
+            Anchor::Heading(anchor) => Some(anchor.clone()),
+            Anchor::Setting(field) => {
+                let (_, markdown) = lang.page(self.page)?;
+                let (table, key) = settings::reference(*field);
+                guide::setting_anchor(markdown, table, key)
+            }
+        }
+    }
+}
+
+/// A heading of a page.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Anchor {
+    /// By its anchor, the same in every language.
+    Heading(String),
+    /// The reference of a setting, whose heading may be translated.
+    Setting(SettingsField),
 }
 
 /// What the panel asks of the window after a frame.
@@ -210,15 +243,12 @@ impl HelpPanel {
     /// Scrolls the place just shown into view: its heading, or the top of its page.
     fn arrive(&mut self) {
         let location = self.location().clone();
-        match location.anchor {
-            Some(anchor) => {
-                self.to_top = false;
-                for lang in GuideLang::ALL {
-                    self.cache
-                        .scroll_to_heading(&viewer_id(lang, location.page), Some(anchor.clone()));
-                }
+        self.to_top = location.anchor.is_none();
+        if location.anchor.is_some() {
+            for lang in GuideLang::ALL {
+                self.cache
+                    .scroll_to_heading(&viewer_id(lang, location.page), location.anchor(lang));
             }
-            None => self.to_top = true,
         }
     }
 
@@ -635,6 +665,47 @@ mod tests {
     }
 
     #[test]
+    fn every_setting_opens_on_a_heading_of_the_configuration_page_in_every_language() {
+        for field in SettingsField::ALL {
+            let location = HelpTopic::Setting(field).location();
+            assert_eq!(location.page, CONFIGURATION);
+            for lang in GuideLang::ALL {
+                let anchor = location
+                    .anchor(lang)
+                    .unwrap_or_else(|| panic!("{field:?} {lang:?}: no heading"));
+                let (_, markdown) = lang.page(CONFIGURATION).unwrap();
+                assert!(
+                    guide::with_anchors(markdown).contains(&format!("{{#{anchor}}}")),
+                    "{field:?} {lang:?}: {anchor}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_setting_opens_on_the_heading_of_its_section_in_the_language_of_the_guide() {
+        let font = HelpTopic::Setting(SettingsField::FontSize).location();
+        let language = HelpTopic::Setting(SettingsField::Language).location();
+        let follow = HelpTopic::Setting(SettingsField::ThemeFollow).location();
+        let rate = HelpTopic::Setting(SettingsField::NotificationsPerSecond).location();
+        for lang in GuideLang::ALL {
+            assert_eq!(font.anchor(lang).as_deref(), Some("font"), "{lang:?}");
+            assert_eq!(follow.anchor(lang).as_deref(), Some("theme"), "{lang:?}");
+            assert_eq!(
+                rate.anchor(lang).as_deref(),
+                Some("notificationsrate_limit"),
+                "{lang:?}"
+            );
+        }
+        assert_eq!(language.anchor(GuideLang::En).as_deref(), Some("general"));
+        assert_eq!(language.anchor(GuideLang::De).as_deref(), Some("allgemein"));
+        assert_eq!(language.anchor(GuideLang::It).as_deref(), Some("generale"));
+        let mut panel = HelpPanel::default();
+        panel.show_topic(&HelpTopic::Setting(SettingsField::FontSize));
+        assert_eq!(panel.location(), &font);
+    }
+
+    #[test]
     fn the_panel_opens_on_the_index_then_on_the_page_seen_last() {
         let mut panel = HelpPanel::default();
         panel.open(DEFAULT_WIDTH);
@@ -686,7 +757,7 @@ mod tests {
             panel.location(),
             &Location {
                 page: "configuration.md",
-                anchor: Some("font".to_owned())
+                anchor: Some(Anchor::Heading("font".to_owned()))
             }
         );
         assert_eq!(
@@ -810,7 +881,7 @@ mod tests {
             panel.location(),
             &Location {
                 page: hit.page,
-                anchor: hit.anchor.clone()
+                anchor: hit.anchor.clone().map(Anchor::Heading)
             }
         );
         let id = viewer_id(GuideLang::En, hit.page);

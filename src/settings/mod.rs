@@ -17,15 +17,15 @@ use winit::window::Window;
 
 use crate::config::edit::ConfigEdit;
 use crate::config::{self, Config, ConfigError};
-use crate::i18n::Lang;
+use crate::i18n::{Lang, SettingsField};
 use crate::platform::opener;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::theme;
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
 
-pub use model::LoadErrors;
 use model::{Change, SettingsModel, ThemeOp};
+pub use model::{LoadErrors, reference};
 use view::{Edits, View};
 
 /// What the window does after an event of the settings tab.
@@ -219,12 +219,15 @@ impl SettingsTab {
         self.shown = self.view.show(ui, self.lang, &self.model);
     }
 
-    /// Writes the changes made in the last pass of the egui frame.
-    pub fn write_shown(&mut self) {
-        let edits = std::mem::take(&mut self.shown);
+    /// Writes the changes made in the last pass of the egui frame. Gives back the field
+    /// whose help was asked, for the help panel.
+    pub fn write_shown(&mut self) -> Option<SettingsField> {
+        let mut edits = std::mem::take(&mut self.shown);
+        let help = edits.help.take();
         if !edits.is_empty() {
             self.write(&edits);
         }
+        help
     }
 }
 

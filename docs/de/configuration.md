@@ -92,6 +92,9 @@ wird sofort in `config.toml` geschrieben, oder in `keybindings.toml` für die
 Tastenkürzel, unter Beibehaltung der Kommentare der Dateien, und dann wie eine
 Bearbeitung von Hand angewendet.
 
+- Unter jeder Einstellung sagt eine kurze Zeile, was sie bewirkt, und nennt ihren
+  Standardwert. **Mehr erfahren** öffnet das [Hilfe-Panel](getting-started.md#das-hilfe-panel)
+  neben dem Tab, bei der Einstellung in der [Referenz](#referenz-der-einstellungen) unten.
 - **Tastenkürzel**: listet jede Aktion mit ihren Tastenkürzeln auf. Klicken Sie auf
   **+** nach den Tastenkürzeln einer Aktion und drücken Sie das neue, um es
   hinzuzufügen (`Escape` bricht ab), oder entfernen Sie eines.

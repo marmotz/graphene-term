@@ -92,6 +92,9 @@ chaque changement est écrit aussitôt dans `config.toml`, ou dans `keybindings.
 les raccourcis clavier, en conservant les commentaires des fichiers, puis appliqué comme
 une modification à la main.
 
+- Sous chaque paramètre, une ligne courte dit ce qu'il fait et donne sa valeur par
+  défaut. **En savoir plus** ouvre le [panneau d'aide](getting-started.md#le-panneau-daide)
+  à côté de l'onglet, sur le paramètre dans la [liste](#liste-des-paramètres) plus bas.
 - **Raccourcis clavier** : liste chaque action avec ses raccourcis. Cliquez sur **+**
   après les raccourcis d'une action puis appuyez sur le nouveau pour l'ajouter (`Échap`
   annule), ou supprimez-en un.

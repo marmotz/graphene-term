@@ -91,6 +91,9 @@ notificaciones, quick terminal, actualizaciones), y cada cambio se escribe al in
 en `config.toml`, o en `keybindings.toml` para los atajos de teclado, conservando los
 comentarios de los archivos, y luego se aplica como una edición a mano.
 
+- Bajo cada ajuste, una línea corta dice qué hace y da su valor predeterminado. **Más
+  información** abre el [panel de ayuda](getting-started.md#el-panel-de-ayuda) junto a la
+  pestaña, en el ajuste de la [referencia](#referencia-de-los-ajustes) más abajo.
 - **Atajos de teclado**: lista todas las acciones con sus atajos. Haga clic en **+**
   tras los atajos de una acción y pulse el nuevo para añadirlo (`Escape` cancela), o
   quite uno.

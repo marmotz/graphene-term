@@ -86,6 +86,9 @@ quick terminal, updates), and each change is written at once to `config.toml`, o
 `keybindings.toml` for keyboard shortcuts, keeping the files' comments, then applied like
 a hand edit.
 
+- Under each setting, a short line says what it does and gives its default. **Learn
+  more** opens the [help panel](getting-started.md#the-help-panel) beside the tab, on
+  the setting in the [reference](#settings-reference) below.
 - **Keyboard shortcuts**: lists every action with its shortcuts. Click **+** after an
   action's shortcuts and press the new one to add it (`Escape` cancels), or remove one.
 - Numbers are shown in the format of the interface language (`1,280` in English,

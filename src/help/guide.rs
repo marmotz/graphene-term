@@ -214,17 +214,9 @@ pub fn slug(text: &str) -> String {
 /// Markdown view scrolls to. The files of the repository have none, GitHub would show
 /// them.
 pub fn with_anchors(markdown: &str) -> String {
-    let mut seen: HashMap<String, usize> = HashMap::new();
     let mut text = String::with_capacity(markdown.len() + 1024);
     let mut copied = 0;
-    for heading in headings(markdown) {
-        let base = slug(&heading.text);
-        let count = seen.entry(base.clone()).or_default();
-        let anchor = match *count {
-            0 => base,
-            n => format!("{base}-{n}"),
-        };
-        *count += 1;
+    for (heading, anchor) in anchored(markdown) {
         let line = markdown[copied..heading.line_end].trim_end();
         text.push_str(line);
         text.push_str(" {#");
@@ -234,6 +226,53 @@ pub fn with_anchors(markdown: &str) -> String {
     }
     text.push_str(&markdown[copied..]);
     text
+}
+
+/// The headings of `markdown`, each with the anchor GitHub gives it: its slug, the
+/// second heading of the same slug suffixed `-1`, the third `-2`.
+fn anchored(markdown: &str) -> Vec<(Heading, String)> {
+    let mut seen: HashMap<String, usize> = HashMap::new();
+    headings(markdown)
+        .into_iter()
+        .map(|heading| {
+            let base = slug(&heading.text);
+            let count = seen.entry(base.clone()).or_default();
+            let anchor = match *count {
+                0 => base,
+                n => format!("{base}-{n}"),
+            };
+            *count += 1;
+            (heading, anchor)
+        })
+        .collect()
+}
+
+/// The anchor of the reference of the setting `key` of the table `table` in `markdown`,
+/// the configuration page of a language: the heading of the table (`` `[font]` `` for
+/// `["font"]`), written the same in every language; for a key outside any table
+/// (`language`), the heading above the first row of its table, whose text is
+/// translated.
+pub fn setting_anchor(markdown: &str, table: &[&str], key: &str) -> Option<String> {
+    let anchored = anchored(markdown);
+    if !table.is_empty() {
+        let text = format!("[{}]", table.join("."));
+        return anchored
+            .into_iter()
+            .find(|(heading, _)| heading.text == text)
+            .map(|(_, anchor)| anchor);
+    }
+    let row = format!("| `{key}`");
+    let mut offset = 0;
+    let row_start = markdown.split_inclusive('\n').find_map(|line| {
+        let start = offset;
+        offset += line.len();
+        line.trim_start().starts_with(&row).then_some(start)
+    })?;
+    anchored
+        .into_iter()
+        .take_while(|(heading, _)| heading.line_end < row_start)
+        .last()
+        .map(|(_, anchor)| anchor)
 }
 
 /// Where a link of the guide leads.
@@ -295,6 +334,58 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
+
+    const REFERENCE: &str = "# Configuration
+
+## Settings reference
+
+### General
+
+| Setting    | Default |
+|------------|---------|
+| `language` | `auto`  |
+
+### `[font]`
+
+| Setting | Default |
+|---------|---------|
+| `size`  | `14`    |
+
+#### `[notifications.rate_limit]`
+
+```toml
+| `language` | in a code block |
+```
+
+### `[font]`
+";
+
+    #[test]
+    fn a_setting_of_a_table_is_at_the_heading_of_its_table() {
+        assert_eq!(
+            setting_anchor(REFERENCE, &["font"], "size").as_deref(),
+            Some("font")
+        );
+        assert_eq!(
+            setting_anchor(REFERENCE, &["notifications", "rate_limit"], "per_second").as_deref(),
+            Some("notificationsrate_limit")
+        );
+        assert_eq!(setting_anchor(REFERENCE, &["cursor"], "shape"), None);
+    }
+
+    #[test]
+    fn a_setting_out_of_any_table_is_at_the_heading_above_its_row() {
+        assert_eq!(
+            setting_anchor(REFERENCE, &[], "language").as_deref(),
+            Some("general")
+        );
+        let german = REFERENCE.replace("### General", "### Allgemein");
+        assert_eq!(
+            setting_anchor(&german, &[], "language").as_deref(),
+            Some("allgemein")
+        );
+        assert_eq!(setting_anchor(REFERENCE, &[], "missing"), None);
+    }
 
     #[test]
     fn the_pages_are_exactly_the_files_of_each_folder() {

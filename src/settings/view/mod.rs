@@ -22,6 +22,11 @@ use crate::theme::{ColorKey, NameError, parse_color};
 
 /// Width of the sections sidebar, in points.
 const SIDEBAR_WIDTH: f32 = 180.0;
+/// Space between a control of the settings grid and its hint, below it.
+const ROW_GAP: f32 = 4.0;
+/// Space added under a hint, before the next control: with [`ROW_GAP`], the space
+/// between two fields.
+const HINT_GAP: f32 = 6.0;
 /// Width of the field widgets, in points.
 const FIELD_WIDTH: f32 = 260.0;
 /// Space between the action label and its shortcuts, in points.
@@ -90,6 +95,8 @@ pub struct Edits {
     pub edit_theme: Option<String>,
     /// Whether to open the user themes folder.
     pub open_themes_dir: bool,
+    /// The field whose help to show in the help panel.
+    pub help: Option<Field>,
 }
 
 impl Edits {
@@ -340,7 +347,7 @@ impl View {
     }
 
     fn section_body(&mut self, ui: &mut Ui, lang: Lang, model: &SettingsModel, edits: &mut Edits) {
-        let changes = &mut edits.changes;
+        let Edits { changes, help, .. } = edits;
         for message in model.section_errors(self.section) {
             error_label(ui, message);
         }
@@ -354,11 +361,11 @@ impl View {
             return;
         }
         if self.section == SettingsSection::QuickTerminal {
-            self.quick_terminal_switch(ui, lang, model, changes);
+            self.quick_terminal_switch(ui, lang, model, changes, help);
         }
         Grid::new(("settings_fields", self.section))
             .num_columns(2)
-            .spacing([16.0, 10.0])
+            .spacing([16.0, ROW_GAP])
             .show(ui, |ui| {
                 for &field in model::section_fields(self.section) {
                     if !model.visible(field) || field == Field::QuickTerminalEnabled {
@@ -377,6 +384,13 @@ impl View {
                         }
                     });
                     ui.end_row();
+                    // Its own row, so that the label stays level with the control.
+                    ui.allocate_space(egui::Vec2::ZERO);
+                    ui.vertical(|ui| {
+                        field_hint(ui, lang, field, help);
+                        ui.add_space(HINT_GAP);
+                    });
+                    ui.end_row();
                 }
             });
         if self.section == SettingsSection::Theme {
@@ -392,6 +406,7 @@ impl View {
         lang: Lang,
         model: &SettingsModel,
         changes: &mut Vec<Change>,
+        help: &mut Option<Field>,
     ) {
         let field = Field::QuickTerminalEnabled;
         let mut on = model.on(field);
@@ -399,6 +414,9 @@ impl View {
         if ui.checkbox(&mut on, text).changed() {
             self.write_input(model, field, Input::Toggle(on), changes);
         }
+        ui.indent("quick_terminal_hint", |ui| {
+            field_hint(ui, lang, field, help)
+        });
         if model.quick_terminal_disabled(self.section) {
             ui.indent("quick_terminal_disabled", |ui| {
                 ui.show_label(i18n::text(lang, &Msg::QuickTerminalDisabled).weak().small());
@@ -776,6 +794,18 @@ fn file_problems(ui: &mut Ui, lang: Lang, model: &SettingsModel, section: Settin
     if shown {
         ui.separator();
     }
+}
+
+/// The line under the control of `field`: what it does and its default, then the link
+/// asking for its help in `help`.
+fn field_hint(ui: &mut Ui, lang: Lang, field: Field, help: &mut Option<Field>) {
+    ui.horizontal_wrapped(|ui| {
+        ui.show_label(i18n::text(lang, &Msg::FieldHint(field)).weak().small());
+        let more = i18n::text(lang, &Msg::HelpLearnMore).small();
+        if ui.show_link(more).clicked() {
+            *help = Some(field);
+        }
+    });
 }
 
 fn error_label(ui: &mut Ui, text: UiText) {
@@ -1411,6 +1441,120 @@ mod tests {
     }
 
     #[test]
+    fn the_quick_terminal_switch_explains_itself_between_it_and_the_disabled_hint() {
+        let field = Field::QuickTerminalEnabled;
+        let switch = i18n::text(Lang::Fr, &Msg::Field(field));
+        let explained = i18n::text(Lang::Fr, &Msg::FieldHint(field));
+        let disabled = i18n::text(Lang::Fr, &Msg::QuickTerminalDisabled);
+        let (texts, _) = section_texts(View::default(), SettingsSection::QuickTerminal, "");
+        assert_eq!(count(&texts, &explained), 1);
+        let (switch, explained, disabled) = (
+            rect_of(&texts, &switch),
+            rect_of(&texts, &explained),
+            rect_of(&texts, &disabled),
+        );
+        assert!(
+            switch.bottom() <= explained.top(),
+            "{switch:?} vs {explained:?}"
+        );
+        assert!(
+            explained.bottom() <= disabled.top(),
+            "{explained:?} vs {disabled:?}"
+        );
+    }
+
+    #[test]
+    fn each_field_explains_itself_under_its_control_above_the_next_field() {
+        let more = i18n::text(Lang::Fr, &Msg::HelpLearnMore);
+        for toml in [
+            "",
+            "[theme]\nlight = \"graphene-day\"\ndark = \"graphene-night\"\n",
+        ] {
+            let model = model(toml);
+            for section in SettingsSection::ALL {
+                if section == SettingsSection::KeyboardShortcuts {
+                    continue;
+                }
+                let fields: Vec<Field> = model::section_fields(section)
+                    .iter()
+                    .copied()
+                    .filter(|&field| model.visible(field) && field != Field::QuickTerminalEnabled)
+                    .collect();
+                let (texts, _) = section_texts(View::default(), section, toml);
+                let texts = in_section(&texts);
+                let links = count(&texts, &more);
+                let switch = usize::from(section == SettingsSection::QuickTerminal);
+                assert_eq!(links, fields.len() + switch, "{section:?}");
+                for (index, &field) in fields.iter().enumerate() {
+                    // The last text of the name: the heading of a one-field section
+                    // has it too.
+                    let label = last_rect_of(&texts, &i18n::text(Lang::Fr, &Msg::Field(field)));
+                    let hint = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::FieldHint(field)));
+                    // In the right column, under the top of its row.
+                    assert!(
+                        label.right() < hint.left(),
+                        "{field:?}: {label:?} vs {hint:?}"
+                    );
+                    assert!(label.top() < hint.top(), "{field:?}: {label:?} vs {hint:?}");
+                    if let Some(&next) = fields.get(index + 1) {
+                        let next = last_rect_of(&texts, &i18n::text(Lang::Fr, &Msg::Field(next)));
+                        assert!(
+                            hint.bottom() < next.top(),
+                            "{field:?}: {hint:?} vs {next:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_click_on_learn_more_asks_for_the_help_of_its_field() {
+        let model = model("");
+        let mut view = View {
+            section: SettingsSection::Font,
+            ..View::default()
+        };
+        let ctx = egui::Context::default();
+        // The grid lays its rows out from the sizes of the frame before.
+        frame(&ctx, &mut view, &model, vec![]);
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(ui, Lang::Fr, &model);
+        });
+        output.textures_delta.clear();
+        let more = i18n::text(Lang::Fr, &Msg::HelpLearnMore);
+        let mut links: Vec<Rect> = drawn_texts(&output)
+            .into_iter()
+            .filter(|(text, _)| more == *text)
+            .map(|(_, rect)| rect)
+            .collect();
+        links.sort_by(|a, b| a.top().total_cmp(&b.top()));
+        // The second field of the section: its size. The link follows the hint on its
+        // line: its text ends at the right of its rect, which starts at the line's.
+        let pos = Pos2::new(links[1].right() - 8.0, links[1].center().y);
+        let button = |pressed| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        assert_eq!(
+            model::section_fields(SettingsSection::Font)[1],
+            Field::FontSize
+        );
+        frame(
+            &ctx,
+            &mut view,
+            &model,
+            vec![egui::Event::PointerMoved(pos)],
+        );
+        frame(&ctx, &mut view, &model, vec![button(true)]);
+        let edits = frame(&ctx, &mut view, &model, vec![button(false)]);
+        assert_eq!(edits.help, Some(Field::FontSize));
+        assert!(edits.is_empty());
+    }
+
+    #[test]
     fn the_close_setting_shows_its_choice_in_the_window_section_below_the_session_switch() {
         let label = i18n::text(Lang::Fr, &Msg::Field(Field::OnClose));
         let session = i18n::text(Lang::Fr, &Msg::Field(Field::RestoreSession));
@@ -2037,6 +2181,14 @@ mod tests {
         texts
             .iter()
             .find(|(text, _)| text == wanted)
+            .map(|(_, rect)| *rect)
+            .unwrap_or_else(|| panic!("no {wanted:?} text in {texts:?}"))
+    }
+
+    fn last_rect_of(texts: &[(String, Rect)], wanted: &str) -> Rect {
+        texts
+            .iter()
+            .rfind(|(text, _)| text == wanted)
             .map(|(_, rect)| *rect)
             .unwrap_or_else(|| panic!("no {wanted:?} text in {texts:?}"))
     }

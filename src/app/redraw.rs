@@ -7,6 +7,7 @@ use alacritty_terminal::index::Point;
 use alacritty_terminal::term::Term;
 use winit::dpi::PhysicalSize;
 
+use crate::help::HelpTopic;
 use crate::i18n::Lang;
 use crate::input::ime::Preedit;
 use crate::perf;
@@ -357,6 +358,7 @@ impl Session {
         let lang = self.lang;
         let gpu = self.renderer.gpu().clone();
         let mut links = Vec::new();
+        let mut setting_help = None;
         let rendered = match self.egui.as_mut() {
             Some(layer) => {
                 let settings = &mut self.settings;
@@ -375,7 +377,7 @@ impl Session {
                     }
                 });
                 if let Some(settings) = settings.as_mut() {
-                    settings.write_shown();
+                    setting_help = settings.write_shown();
                 }
                 // The size of the drawn texture, not of the window: right after a resize
                 // the window is already at its new size while the surface is not yet.
@@ -390,6 +392,9 @@ impl Session {
         };
         self.open_links(links);
         self.after_help_frame();
+        if let Some(field) = setting_help {
+            self.show_help_topic(&HelpTopic::Setting(field));
+        }
         // The egui frame gave the pointer shape it wants.
         if self.settings_shown() || self.help.is_open() {
             self.update_pointer();

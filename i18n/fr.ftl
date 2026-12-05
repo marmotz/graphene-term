@@ -141,6 +141,49 @@ settings-field = { $field ->
     [quick-terminal-hide-on-focus-loss] Masquer à la perte du focus
    *[quick-terminal-autostart] Démarrer avec la session
 }
+# Ligne sous chaque champ de l'onglet réglages : son effet et sa valeur par défaut.
+# $default : valeur par défaut d'un champ numérique, formatée pour la langue.
+settings-field-hint = { $field ->
+    [language] Langue des menus, de la palette et des réglages. Par défaut : celle du système.
+    [font-family] Police du texte du terminal. Par défaut : la police monospace du système.
+    [font-size] Taille du texte du terminal, en points. Par défaut : { $default }.
+    [font-ligatures] Dessine -> ou === en un seul symbole, avec les polices qui ont des ligatures. Par défaut : activé.
+    [font-features] Fonctionnalités OpenType de la police, comme zero ou ss01. Par défaut : aucune.
+    [startup-mode] Taille d'une nouvelle fenêtre : celle ci-dessous, maximisée ou celle de la dernière. Par défaut : taille configurée.
+    [window-width] Largeur d'une nouvelle fenêtre, en pixels. Par défaut : { $default }.
+    [window-height] Hauteur d'une nouvelle fenêtre, en pixels. Par défaut : { $default }.
+    [padding] Espace autour du texte, en pixels. Par défaut : { $default }.
+    [background-opacity] De 0 (transparent) à 1 (opaque). Par défaut : { $default }.
+    [window-progress] Affiche la progression signalée par les programmes dans les onglets et la barre des tâches. Par défaut : activé.
+    [restore-session] Rouvre au lancement les onglets et les panneaux de la dernière fenêtre. Par défaut : désactivé.
+    [on-close] Ce que la fermeture d'une fenêtre fait des programmes encore lancés. Par défaut : demander.
+    [scrollback-lines] Lignes d'historique gardées par chaque panneau. Par défaut : { $default }.
+    [cursor-shape] Forme du curseur ; les programmes peuvent la changer. Par défaut : bloc.
+    [cursor-blinking] Fait clignoter le curseur ; les programmes peuvent le changer. Par défaut : désactivé.
+    [keyboard-ime] Saisit par la méthode d'entrée du système : texte CJK, emoji. Par défaut : activé.
+    [word-separators] Caractères qui terminent un mot lors d'un double-clic.
+    [tab-position] Bord de la fenêtre où se trouve la barre d'onglets. Par défaut : en haut.
+    [theme-follow] Passe d'un thème clair à un thème sombre avec le système. Par défaut : désactivé.
+    [theme-name] Thème du terminal et de l'interface. Par défaut : Graphene Night.
+    [theme-light] Thème utilisé quand le système est en mode clair.
+    [theme-dark] Thème utilisé quand le système est en mode sombre.
+    [updates-check] Cherche une nouvelle version sur GitHub ; désactivé, aucun appel réseau. Par défaut : activé.
+    [updates-interval] Temps entre deux vérifications. Par défaut : automatique, toutes les 24 heures.
+    [notifications-program] Affiche les notifications envoyées par les programmes. Par défaut : activé.
+    [notifications-command-finished] Prévient quand une longue commande se termine. Par défaut : activé.
+    [notifications-command-threshold] Durée minimale d'une commande pour notifier, en secondes. Par défaut : { $default }.
+    [notifications-bell] Change la sonnerie du terminal en notification. Par défaut : désactivé.
+    [notifications-burst-count] Notifications qu'un panneau peut envoyer d'un coup. Par défaut : { $default }.
+    [notifications-per-second] Rythme des notifications au-delà de ce nombre. Par défaut : { $default }.
+    [quick-terminal-enabled] Autorise Graphene à lancer le quick terminal. Par défaut : désactivé.
+    [quick-terminal-hotkey] Affiche ou masque le quick terminal depuis n'importe quelle application. Par défaut : aucun.
+    [quick-terminal-edge] Bord de l'écran d'où il glisse. Par défaut : en haut.
+    [quick-terminal-size] Sa hauteur, ou sa largeur depuis un bord latéral. Par défaut : { $default }.
+    [quick-terminal-screen] Écran où il s'affiche. Par défaut : l'écran sous le pointeur de la souris.
+    [quick-terminal-animation] Durée du glissement ; 0 pour aucun. Par défaut : { $default }.
+    [quick-terminal-hide-on-focus-loss] Le masque quand une autre fenêtre prend le focus. Par défaut : activé.
+   *[quick-terminal-autostart] Le lance masqué à l'ouverture de la session. Par défaut : désactivé.
+}
 system-monospace = Monospace du système
 active-screen = Écran sous le pointeur de la souris
 primary-screen = Écran principal
@@ -255,6 +298,7 @@ help-forward = Suivant
 help-online = Ouvrir cette page en ligne
 help-search = Rechercher dans le guide
 help-no-results = Aucun résultat
+help-learn-more = En savoir plus
 
 ## Command palette
 

@@ -142,6 +142,49 @@ settings-field = { $field ->
     [quick-terminal-hide-on-focus-loss] Nascondi alla perdita del focus
    *[quick-terminal-autostart] Avvia con la sessione
 }
+# Riga sotto ogni campo della scheda impostazioni: il suo effetto e il suo valore predefinito.
+# $default: valore predefinito di un campo numerico, nel formato della lingua.
+settings-field-hint = { $field ->
+    [language] Lingua dei menu, della palette e delle impostazioni. Predefinito: quella del sistema.
+    [font-family] Carattere del testo del terminale. Predefinito: il carattere a spaziatura fissa del sistema.
+    [font-size] Dimensione del testo del terminale, in punti. Predefinito: { $default }.
+    [font-ligatures] Disegna -> o === come un solo simbolo, con i caratteri che hanno legature. Predefinito: attivo.
+    [font-features] Funzionalità OpenType del carattere, come zero o ss01. Predefinito: nessuna.
+    [startup-mode] Dimensione di una nuova finestra: quella sotto, massimizzata o quella dell'ultima. Predefinito: dimensione configurata.
+    [window-width] Larghezza di una nuova finestra, in pixel. Predefinito: { $default }.
+    [window-height] Altezza di una nuova finestra, in pixel. Predefinito: { $default }.
+    [padding] Spazio intorno al testo, in pixel. Predefinito: { $default }.
+    [background-opacity] Da 0 (trasparente) a 1 (opaco). Predefinito: { $default }.
+    [window-progress] Mostra l'avanzamento segnalato dai programmi nelle schede e nella barra delle applicazioni. Predefinito: attivo.
+    [restore-session] Riapre all'avvio le schede e i riquadri dell'ultima finestra. Predefinito: disattivo.
+    [on-close] Cosa fa la chiusura di una finestra ai programmi ancora in esecuzione. Predefinito: chiedi.
+    [scrollback-lines] Righe di cronologia tenute da ogni riquadro. Predefinito: { $default }.
+    [cursor-shape] Forma del cursore; i programmi possono cambiarla. Predefinito: blocco.
+    [cursor-blinking] Fa lampeggiare il cursore; i programmi possono cambiarlo. Predefinito: disattivo.
+    [keyboard-ime] Scrive tramite il metodo di input del sistema: testo CJK, emoji. Predefinito: attivo.
+    [word-separators] Caratteri che terminano una parola con un doppio clic.
+    [tab-position] Bordo della finestra dove si trova la barra delle schede. Predefinito: in alto.
+    [theme-follow] Passa da un tema chiaro a uno scuro insieme al sistema. Predefinito: disattivo.
+    [theme-name] Tema del terminale e dell'interfaccia. Predefinito: Graphene Night.
+    [theme-light] Tema usato quando il sistema è in modalità chiara.
+    [theme-dark] Tema usato quando il sistema è in modalità scura.
+    [updates-check] Cerca una nuova versione su GitHub; disattivo, nessuna chiamata di rete. Predefinito: attivo.
+    [updates-interval] Tempo tra due controlli. Predefinito: automatico, ogni 24 ore.
+    [notifications-program] Mostra le notifiche inviate dai programmi. Predefinito: attivo.
+    [notifications-command-finished] Avvisa quando termina un comando lungo. Predefinito: attivo.
+    [notifications-command-threshold] Durata minima di un comando per avvisare, in secondi. Predefinito: { $default }.
+    [notifications-bell] Trasforma il campanello del terminale in una notifica. Predefinito: disattivo.
+    [notifications-burst-count] Notifiche che un riquadro può inviare in una volta. Predefinito: { $default }.
+    [notifications-per-second] Ritmo delle notifiche oltre quel numero. Predefinito: { $default }.
+    [quick-terminal-enabled] Permette a Graphene di avviare il quick terminal. Predefinito: disattivo.
+    [quick-terminal-hotkey] Mostra o nasconde il quick terminal da qualsiasi applicazione. Predefinito: nessuna.
+    [quick-terminal-edge] Bordo dello schermo da cui scorre. Predefinito: in alto.
+    [quick-terminal-size] La sua altezza, o la sua larghezza da un bordo laterale. Predefinito: { $default }.
+    [quick-terminal-screen] Schermo su cui appare. Predefinito: lo schermo sotto il puntatore del mouse.
+    [quick-terminal-animation] Durata dello scorrimento; 0 per nessuno. Predefinito: { $default }.
+    [quick-terminal-hide-on-focus-loss] Lo nasconde quando un'altra finestra prende il focus. Predefinito: attivo.
+   *[quick-terminal-autostart] Lo avvia nascosto all'accesso. Predefinito: disattivo.
+}
 system-monospace = Monospazio di sistema
 active-screen = Schermo sotto il puntatore del mouse
 primary-screen = Schermo principale
@@ -256,6 +299,7 @@ help-forward = Avanti
 help-online = Apri questa pagina online
 help-search = Cerca nella guida
 help-no-results = Nessun risultato
+help-learn-more = Scopri di più
 
 ## Command palette
 

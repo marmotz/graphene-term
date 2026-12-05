@@ -27,8 +27,8 @@ use intl_memoizer::concurrent::IntlLangMemoizer;
 use unic_langid::LanguageIdentifier;
 
 use crate::config::{
-    CursorShape, Language, NotPrivateReason, OnClose, QuickTerminalEdge, StartupMode, TabPosition,
-    UpdateInterval,
+    Config, CursorShape, Language, NotPrivateReason, OnClose, QuickTerminalEdge, StartupMode,
+    TabPosition, UpdateInterval,
 };
 use crate::input::ActionGroup;
 use crate::theme::{ColorGroup, ColorKey, NameError};
@@ -498,10 +498,14 @@ pub enum Msg {
     HelpSearch,
     /// The search of the help panel found nothing.
     HelpNoResults,
+    /// Link opening the help panel on the topic of what it follows.
+    HelpLearnMore,
     /// Sidebar entry of the settings tab.
     Section(SettingsSection),
     /// Label of a settings field.
     Field(SettingsField),
+    /// Line under a settings field: what it does and its default.
+    FieldHint(SettingsField),
     /// Font family choice that leaves `font.family` empty.
     SystemMonospace,
     /// Screen choice under the mouse cursor (`quick_terminal.screen = "active"`).
@@ -1125,6 +1129,7 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::HelpOnline => "help-online",
         Msg::HelpSearch => "help-search",
         Msg::HelpNoResults => "help-no-results",
+        Msg::HelpLearnMore => "help-learn-more",
         Msg::Section(section) => {
             args.set("section", section_key(*section));
             "settings-section"
@@ -1132,6 +1137,13 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::Field(field) => {
             args.set("field", field_key(*field));
             "settings-field"
+        }
+        Msg::FieldHint(field) => {
+            args.set("field", field_key(*field));
+            if let Some(default) = field_default(*field) {
+                args.set("default", default);
+            }
+            "settings-field-hint"
         }
         Msg::SystemMonospace => "system-monospace",
         Msg::ActiveScreen => "active-screen",
@@ -1603,6 +1615,33 @@ fn section_key(section: SettingsSection) -> &'static str {
     }
 }
 
+/// The default of a number field, shown in its hint; `None` for the other fields,
+/// whose hint names their default itself.
+fn field_default(field: SettingsField) -> Option<f64> {
+    static DEFAULTS: LazyLock<Config> = LazyLock::new(Config::default);
+    let config = &*DEFAULTS;
+    Some(match field {
+        SettingsField::FontSize => f64::from(config.font.size),
+        SettingsField::WindowWidth => f64::from(config.window.width),
+        SettingsField::WindowHeight => f64::from(config.window.height),
+        SettingsField::Padding => f64::from(config.window.padding),
+        SettingsField::BackgroundOpacity => f64::from(config.window.background_opacity),
+        SettingsField::ScrollbackLines => config.scrollback_lines as f64,
+        SettingsField::NotificationsCommandThreshold => {
+            config.notifications.command_threshold as f64
+        }
+        SettingsField::NotificationsBurstCount => {
+            f64::from(config.notifications.rate_limit.burst_count)
+        }
+        SettingsField::NotificationsPerSecond => {
+            f64::from(config.notifications.rate_limit.per_second)
+        }
+        SettingsField::QuickTerminalSize => f64::from(config.quick_terminal.size),
+        SettingsField::QuickTerminalAnimation => f64::from(config.quick_terminal.animation_ms),
+        _ => return None,
+    })
+}
+
 /// Selector key of a settings field in the Fluent files.
 fn field_key(field: SettingsField) -> &'static str {
     match field {
@@ -1886,9 +1925,11 @@ mod tests {
             Msg::HelpOnline => 138,
             Msg::HelpSearch => 139,
             Msg::HelpNoResults => 140,
+            Msg::FieldHint(_) => 141,
+            Msg::HelpLearnMore => 142,
         }
     }
-    const VARIANT_COUNT: usize = 141;
+    const VARIANT_COUNT: usize = 143;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2106,6 +2147,7 @@ mod tests {
             Msg::HelpOnline,
             Msg::HelpSearch,
             Msg::HelpNoResults,
+            Msg::HelpLearnMore,
             Msg::PalettePlaceholder,
             Msg::SecretAnswer,
             Msg::SecretAuthor,
@@ -2213,6 +2255,7 @@ mod tests {
         messages.extend(TARGETS.map(Msg::ConfirmCloseTitle));
         messages.extend(SettingsSection::ALL.map(Msg::Section));
         messages.extend(SettingsField::ALL.map(Msg::Field));
+        messages.extend(SettingsField::ALL.map(Msg::FieldHint));
         messages.extend(ColorGroup::ALL.map(Msg::ThemeColorGroup));
         messages.extend(ActionGroup::ALL.map(Msg::ActionGroup));
         messages.extend(ActionGroup::ALL.map(|group| Msg::ActionGroupCount { group, count: 8 }));
@@ -2555,6 +2598,7 @@ mod tests {
             DIRECTIONS.map(Msg::ResizePane).to_vec(),
             TARGETS.map(Msg::ConfirmCloseTitle).to_vec(),
             SettingsField::ALL.map(Msg::Field).to_vec(),
+            SettingsField::ALL.map(Msg::FieldHint).to_vec(),
             ColorGroup::ALL.map(Msg::ThemeColorGroup).to_vec(),
             ActionGroup::ALL.map(Msg::ActionGroup).to_vec(),
             ActionGroup::ALL
@@ -2831,6 +2875,29 @@ mod tests {
             text(Lang::Fr, &Msg::UpdateAvailable("v0.2.0".into())),
             "Graphene v0.2.0 est disponible"
         );
+    }
+
+    #[test]
+    fn field_hints_give_the_default_of_number_fields_in_the_format_of_the_language() {
+        let hint = |lang| text(lang, &Msg::FieldHint(SettingsField::ScrollbackLines));
+        assert_eq!(
+            hint(Lang::EnUs),
+            "History lines kept by each pane. Default: 10,000."
+        );
+        assert!(
+            hint(Lang::Fr).ends_with(&format!("{}.", format_number(Lang::Fr, 10_000.0))),
+            "{}",
+            hint(Lang::Fr)
+        );
+        assert!(
+            text(Lang::De, &Msg::FieldHint(SettingsField::BackgroundOpacity)).ends_with(": 1."),
+        );
+        let config = Config::default();
+        assert_eq!(
+            field_default(SettingsField::QuickTerminalAnimation),
+            Some(f64::from(config.quick_terminal.animation_ms))
+        );
+        assert_eq!(field_default(SettingsField::CursorShape), None);
     }
 
     #[test]
