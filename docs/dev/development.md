@@ -392,15 +392,21 @@ scripts/package.sh
 
 ### AUR
 
-`scripts/package.sh` also renders `dist/aur/PKGBUILD` and `.SRCINFO` for the AUR
-package `graphene-term-bin`. The workflow step that pushes them to the AUR is
-commented out for now; once uncommented it runs only when the `AUR_SSH_PRIVATE_KEY`
-repository secret is set. One-time setup: create an AUR account, add the public half of a dedicated SSH key to
-it, and store the private half in that secret. Install with `paru -S graphene-term-bin`
-(or `yay`).
+The AUR package `graphene-term-bin` installs the binary of a published release. Its files
+are rendered by `scripts/build-arch-package.sh` alone, from `packaging/aur/PKGBUILD.in`
+and the `SHA256SUMS` of the published release. Along with the package, it writes the
+files to publish on the AUR in `dist/arch/aur/`: `PKGBUILD`, `.SRCINFO` (from
+`makepkg --printsrcinfo`) and `LICENSE` (0BSD, for the packaging files only; Graphene
+stays under `MIT OR Apache-2.0`). It passes `--nodeps` to `makepkg`: nothing is compiled,
+so the libraries the package depends on need not be installed to build it.
+
+The second argument is the package revision (`pkgrel`, an integer >= 1, default `1`).
+Raise it to fix the packaging without a new Graphene version: `0.5.1-2` replaces
+`0.5.1-1`. A new Graphene version starts again at revision `1`.
 
 To build that package locally from a published release (needs `curl`, `jq`, `makepkg`),
-pass a tag, or nothing for the most recent release (pre-releases included):
+pass a tag, or nothing for the most recent release (pre-releases included), then
+optionally a revision:
 
 ```bash
 scripts/build-arch-package.sh v0.1.0-dev.20261113205256

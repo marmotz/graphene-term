@@ -111,7 +111,6 @@ jobs:
             dist/*.deb
             dist/*.rpm
             dist/*.AppImage
-            dist/aur/
           if-no-files-found: error
           retention-days: 1
 
