@@ -136,8 +136,9 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 
 ## Install
 
-Download a package from the
-[releases page](https://github.com/marmotz/graphene-term/releases):
+On **Arch Linux**, install `graphene-term-bin` from the AUR
+(`paru -S graphene-term-bin` or `yay -S graphene-term-bin`). Otherwise, download a
+package from the [releases page](https://github.com/marmotz/graphene-term/releases):
 
 - **Debian, Ubuntu**: `.deb`
 - **Fedora, openSUSE, RHEL**: `.rpm`

@@ -148,8 +148,9 @@ machine de test et la façon de les reproduire sont dans
 
 ## Installation
 
-Téléchargez un paquet depuis la
-[page des releases](https://github.com/marmotz/graphene-term/releases) :
+Sous **Arch Linux**, installez `graphene-term-bin` depuis l'AUR
+(`paru -S graphene-term-bin` ou `yay -S graphene-term-bin`). Sinon, téléchargez un paquet
+depuis la [page des releases](https://github.com/marmotz/graphene-term/releases) :
 
 - **Debian, Ubuntu** : `.deb`
 - **Fedora, openSUSE, RHEL** : `.rpm`
