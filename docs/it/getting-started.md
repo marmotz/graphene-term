@@ -1,0 +1,152 @@
+[English](../en/getting-started.md) · [Français](../fr/getting-started.md) · [Español](../es/getting-started.md) · [Deutsch](../de/getting-started.md)
+
+> Tradotto da un'IA dalla versione inglese, non revisionato.
+
+# Primi passi
+
+## Primo avvio
+
+Avvia **Graphene Term** dal menu delle applicazioni, oppure esegui `graphene` da un
+altro terminale.
+
+Si apre una finestra con la tua shell abituale (quella di `$SHELL`). Al primo avvio,
+Graphene scrive anche il suo file di configurazione con tutte le impostazioni
+commentate (vedi [Configurazione](configuration.md)); non serve modificarlo per
+iniziare.
+
+Se la tua shell è zsh, bash o fish, Graphene imposta da solo la sua
+[integrazione con la shell](command-blocks.md#integrazione-con-la-shell): i tuoi
+dotfile non vengono modificati.
+
+## Cinque cose da provare
+
+1. **Blocchi di comando.** Esegui alcuni comandi, per esempio `ls` e poi `false`. Ogni
+   comando e il suo output formano un blocco con una barra colorata a sinistra: verde
+   in caso di successo, rossa in caso di errore, gialla mentre è in esecuzione. Fai
+   clic sulla barra per selezionare il blocco, poi premi `Ctrl+Shift+Alt+O` per
+   copiarne l'output, o `Ctrl+Shift+Z` per comprimerlo. Vedi
+   [Blocchi di comando](command-blocks.md).
+2. **La tavolozza dei comandi.** Premi `Ctrl+Shift+P`, digita qualche lettera
+   (`dividi`, `tema`, `scheda`...) e premi `Enter`. Ci sono tutte le azioni, con la loro
+   scorciatoia. Vedi [Schede e riquadri](tabs-and-panes.md#tavolozza-dei-comandi).
+3. **Dividere la finestra.** Premi `Ctrl+Shift+E` per dividere a destra,
+   `Ctrl+Shift+O` per dividere in basso. Fai clic su un riquadro o usa
+   `Ctrl+Shift+Freccia` per spostarti tra loro, e trascina la barra del titolo di un
+   riquadro per spostarlo. Vedi [Schede e riquadri](tabs-and-panes.md).
+4. **La scheda delle impostazioni.** Premi `Ctrl+,` per cambiare il carattere, il
+   cursore, le scorciatoie da tastiera e altro. Le modifiche si applicano subito. Vedi
+   [Configurazione](configuration.md#scheda-delle-impostazioni).
+5. **Un tema.** Fai clic destro nella finestra, apri **Temi** e scegline uno; oppure
+   impostalo nella scheda delle impostazioni. Vedi [Temi](themes.md).
+
+Al prompt puoi anche fare clic nella riga di comando per spostare il cursore, e
+selezionare il testo con `Shift+Freccia` come in un editor: vedi
+[Editor di input](input-editor.md).
+
+## Il pannello di aiuto
+
+Questa guida è integrata in Graphene. Premi `Ctrl+Shift+F1`, o esegui **Aiuto** dalla
+tavolozza dei comandi, per aprirla in un pannello a destra della finestra; premilo di
+nuovo per chiuderla. Il pannello si apre sull'ultima pagina letta, l'indice la prima
+volta.
+
+- La barra delle schede e i riquadri gli fanno posto alla sua sinistra, come per una
+  finestra più stretta. Trascina il suo bordo sinistro per cambiarne la larghezza: tra
+  280 punti e il 60 % della finestra, lasciando sempre 20 colonne al terminale. La
+  larghezza viene ricordata per la volta successiva.
+- Le frecce in alto vanno avanti e indietro tra le pagine lette; il menu accanto elenca
+  tutte le pagine. Il link in basso apre la pagina su GitHub.
+- Il campo sotto di esse cerca in tutte le pagine della guida mentre scrivi, senza
+  badare a maiuscole o accenti (`ecran` trova `écran`), codice compreso. Le sezioni
+  trovate sostituiscono la pagina, ciascuna sotto il titolo della sua pagina: fai clic
+  su una per aprirla al suo titolo, con le corrispondenze evidenziate. Fai di nuovo clic
+  nel campo per riavere l'elenco; svuotalo per vedere la pagina.
+- I link a un'altra pagina della guida si aprono nel pannello. I link a qualsiasi altra
+  cosa (la guida in un'altra lingua, la documentazione per chi contribuisce, un sito
+  web) si aprono nel browser.
+- Il pannello prende la tastiera solo quando ci fai clic: fino ad allora la tiene il
+  terminale. Dopo il clic, `Escape` lo chiude e restituisce la tastiera al riquadro; anche
+  un clic in un riquadro la restituisce. Le scorciatoie di Graphene continuano a
+  funzionare.
+- Si apre anche accanto alla scheda delle impostazioni, e nel
+  [quick terminal](quick-terminal.md).
+
+La guida segue la lingua dell'interfaccia: inglese, francese, spagnolo, tedesco o
+italiano (francese per `fr-CA`). Le guide in spagnolo, tedesco e italiano sono tradotte
+da un'IA e non ancora revisionate.
+
+## Opzioni della riga di comando
+
+| Comando                            | Cosa fa                                                              |
+|------------------------------------|----------------------------------------------------------------------|
+| `graphene`                         | Apre una finestra con la tua shell                                   |
+| `graphene -e <programma> [args...]` | Apre una finestra il cui primo riquadro esegue `<programma>` invece della shell |
+| `graphene -E <programma> [args...]` | Come `-e`, ma la finestra resta aperta quando `<programma>` termina, finché non si preme un tasto |
+| `graphene --columns <n> --lines <n>` | Apre la finestra delle dimensioni giuste per mostrare una griglia di `<n>` colonne e `<n>` righe |
+| `graphene --no-restore`            | Apre una nuova finestra senza ripristinare la sessione salvata, e la tiene fuori dalla sessione (vedi `window.restore_session` in [Configurazione](configuration.md#window)) |
+| `graphene --restore-session <file>` | Apre la finestra salvata in `<file>`. Graphene la usa da solo per riaprire ogni finestra di una sessione ripristinata, o per riavviarsi dopo un aggiornamento; non serve usarla a mano |
+| `graphene --quick-toggle`          | Mostra o nasconde il quick terminal, avviandolo se serve (vedi [Quick terminal](quick-terminal.md#mostrarlo-e-nasconderlo)) |
+| `graphene --quick-quit`            | Chiude il quick terminal se è in esecuzione (vedi [Quick terminal](quick-terminal.md#uscire-dal-quick-terminal)) |
+| `graphene --quick [--hidden]`      | Esegue il quick terminal, nascosto all'avvio con `--hidden` (vedi [Quick terminal](quick-terminal.md#avviare-con-la-sessione)) |
+| `graphene --version`               | Stampa la versione ed esce                                           |
+| `graphene --help`                  | Stampa le opzioni della riga di comando ed esce                      |
+| `graphene --prune-config [--yes]`  | Rimuove dal file di configurazione le impostazioni che questa versione non conosce (vedi [Configurazione](configuration.md#rimuovere-le-impostazioni-sconosciute)) |
+
+Un argomento prima di `-e` o `-E` che non sia una di queste opzioni è un errore: Graphene stampa un messaggio ed esce con il codice 2 invece di aprire una finestra.
+
+### Eseguire un programma con `-e`
+
+`-e` prende tutto ciò che segue come programma e suoi argomenti:
+
+```bash
+graphene -e htop
+graphene -e ssh my-server
+graphene -e vim --clean notes.txt
+```
+
+- Il programma viene eseguito direttamente, senza shell, quindi non ha blocchi di
+  comando.
+- Quando termina, il suo riquadro si chiude; se era l'ultimo riquadro, Graphene esce.
+- I riquadri e le schede aperti in seguito avviano la tua shell come al solito.
+- Le opzioni dopo `-e` appartengono al programma: `graphene -e less --version` esegue
+  `less --version`. `graphene -e` senza nulla dopo è un errore.
+
+### Tenere aperta la finestra con `-E`
+
+`-E` funziona come `-e`, tranne che la finestra non si chiude quando il programma
+termina, così il suo output resta leggibile:
+
+```bash
+graphene -E ls -la
+```
+
+- Quando il programma termina, il riquadro mostra `Programma terminato (codice 0).
+  Premi un tasto per chiudere.` sotto il suo output, con il codice di uscita (o il
+  segnale che lo ha terminato).
+- Qualsiasi tasto chiude il riquadro, scorciatoie comprese; un modificatore da solo
+  (`Shift`, `Ctrl`, `Alt`, `Super`) no. Lo scorrimento e la selezione con il mouse
+  continuano a funzionare.
+- Usa `-e` per i programmi interattivi e per gli strumenti che si aspettano che la
+  finestra si chiuda (lanciatori di applicazioni, `$TERMINAL -e`); usa `-E` per leggere
+  ciò che un comando ha stampato.
+- Come `-e`, `-E` va per ultimo. Se sono dati entrambi, vince il primo e l'altro viene
+  passato al programma.
+
+### Dimensione della finestra in celle
+
+`--columns` e `--lines` dimensionano la prima finestra perché contenga quella griglia,
+qualunque siano il carattere e le impostazioni di `window`:
+`graphene --columns 120 --lines 40 -e htop`.
+
+- Se ne può dare uno solo; l'altra dimensione mantiene la misura configurata.
+- La finestra si apre non massimizzata, e la sua dimensione non viene ricordata per
+  l'avvio successivo (`window.startup_mode = "remember"`).
+- Il gestore delle finestre può comunque rifiutare la dimensione, uno a tasselli per
+  esempio.
+
+## Prossimi passi
+
+- [Scorciatoie da tastiera](keybindings.md): l'elenco completo, e come cambiarle.
+- [Configurazione](configuration.md): ogni impostazione.
+- [Selezione e appunti](selection-and-clipboard.md) e
+  [Immagini e link](images-and-links.md).

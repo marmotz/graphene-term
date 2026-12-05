@@ -1,0 +1,87 @@
+[English](../en/selection-and-clipboard.md) · [Français](../fr/selection-and-clipboard.md) · [Español](../es/selection-and-clipboard.md) · [Italiano](../it/selection-and-clipboard.md)
+
+> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
+
+# Auswahl und Zwischenablage
+
+- [Mit der Maus auswählen](#mit-der-maus-auswählen)
+- [Kopieren](#kopieren)
+- [Was kopiert wird](#was-kopiert-wird)
+- [Einfügen](#einfügen)
+- [Wenn ein Programm die Maus verwendet](#wenn-ein-programm-die-maus-verwendet)
+
+## Mit der Maus auswählen
+
+| Aktion                           | Mit                                          |
+|----------------------------------|----------------------------------------------|
+| Text auswählen                   | Mit links ziehen                             |
+| Ein Wort auswählen               | Doppelklick                                  |
+| Eine ganze Zeile auswählen       | Dreifachklick                                |
+| Ein Rechteck (Spalten) auswählen | `Ctrl` + mit links ziehen                    |
+| Die Auswahl erweitern            | `Shift` + Linksklick                         |
+
+- Ziehen über den oberen oder unteren Rand eines Bereichs hinaus scrollt ihn.
+- Was bei einem Doppelklick als Wort gilt, legt `word_separators` in der
+  [Konfiguration](configuration.md#selection) fest. Standardmäßig ist eine URL oder ein
+  `host:port` ein Wort.
+- Um einen ganzen [Befehlsblock](command-blocks.md#einen-block-auswählen) auszuwählen,
+  klicken Sie auf seinen Statusbalken.
+- Die Auswahl bleibt, solange das Programm denselben Text neu zeichnet; sie wird
+  aufgehoben, wenn Sie tippen, wenn Sie einfügen oder wenn sich der ausgewählte Text
+  ändert.
+
+Am Prompt können Sie Ihre Befehlszeile auch mit der Tastatur auswählen: siehe
+[Eingabeeditor](input-editor.md).
+
+## Kopieren
+
+| Kopieren in                      | Wie                                          |
+|----------------------------------|----------------------------------------------|
+| Die Zwischenablage               | `Ctrl+Shift+C` (oder die Taste `Copy`) oder **Kopieren** im Kontextmenü |
+| Die primäre Auswahl (Linux)      | Automatisch: Das Loslassen der Maus nach einer Auswahl kopiert sie dorthin |
+
+`Ctrl+Shift+C` sendet nie `Ctrl+C` an das Programm, auch wenn nichts ausgewählt ist, und
+kann daher keinen Befehl versehentlich unterbrechen.
+
+Einige Wayland-Desktops unterstützen die primäre Auswahl nicht; die Zwischenablage
+funktioniert trotzdem.
+
+## Was kopiert wird
+
+Kopierter Text wird bereinigt, damit er sich gut einfügen lässt:
+
+- Leerzeichen am Ende jeder Zeile werden entfernt;
+- die allen Zeilen gemeinsame Einrückung wird entfernt;
+- am Ende steht kein Zeilenumbruch, sodass das Einfügen eines kopierten Befehls ihn nie
+  von selbst ausführt.
+
+Eine Auswahl, die ein Bild enthält (siehe [Bilder und Links](images-and-links.md)), legt
+das Bild ebenfalls in die Zwischenablage, neben den Text: Das Einfügen in ein
+Bildbearbeitungsprogramm oder einen Chat ergibt das Bild.
+
+## Einfügen
+
+| Einfügen                         | Mit                                          |
+|----------------------------------|----------------------------------------------|
+| Die Zwischenablage               | `Ctrl+Shift+V`, `Shift+Insert` (oder die Taste `Paste`) oder **Einfügen** im Kontextmenü |
+| Die primäre Auswahl (Linux)      | Mittlerer Mausklick                          |
+
+Wenn das Programm es verlangt (die meisten Shells und Editoren tun das), wird der
+eingefügte Text als Einfügung markiert ("bracketed paste"), damit das Programm
+eingefügte Zeilen nicht einzeln ausführt.
+
+## Wenn ein Programm die Maus verwendet
+
+Einige Programme (`vim`, `htop`, `tmux`, `mc`...) verwenden die Maus selbst. In ihrem
+Bildschirm gehen Klicks, Ziehen und das Mausrad an das Programm, nicht an Graphene.
+
+- Halten Sie `Shift` gedrückt, um trotzdem wie gewohnt auszuwählen, zu erweitern oder
+  mit rechts zu klicken.
+- Um dort einen [Link](images-and-links.md#anklickbare-links) zu öffnen, klicken Sie
+  ihn mit `Ctrl` + Klick an.
+- `Ctrl` + Mausrad ändert immer die Schriftgröße des Bereichs, es geht nie an das
+  Programm.
+- In einem Vollbildprogramm, das die Maus nicht verwendet (`less`, `man`...), scrollt
+  das Mausrad das Programm, indem es ihm Pfeiltasten sendet.
+- Klicks auf die Titelleiste eines Bereichs, auf den Statusbalken oder das Winkelsymbol
+  eines Blocks und auf frühere Befehlsblöcke gehören immer Graphene.

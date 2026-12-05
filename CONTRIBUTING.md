@@ -45,9 +45,12 @@ cargo test
   `#[cfg(test)] mod tests`, integration tests in `tests/`. See
   [Tests](docs/dev/development.md#tests).
 - When you add or change a configuration key, update `config.default.toml` and the
-  configuration pages ([en](docs/en/configuration.md), [fr](docs/fr/configuration.md)).
+  configuration pages ([en](docs/en/configuration.md), [fr](docs/fr/configuration.md),
+  [es](docs/es/configuration.md), [de](docs/de/configuration.md),
+  [it](docs/it/configuration.md)).
 - When you change a user-visible behaviour, update the
-  [user documentation](docs/en/README.md) in English and French.
+  [user documentation](docs/en/README.md) in English, French, Spanish, German and
+  Italian.
 
 ## Translations
 

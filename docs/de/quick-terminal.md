@@ -1,0 +1,199 @@
+[English](../en/quick-terminal.md) · [Français](../fr/quick-terminal.md) · [Español](../es/quick-terminal.md) · [Italiano](../it/quick-terminal.md)
+
+> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
+
+# Quick terminal
+
+Das Quick terminal ist ein Terminalfenster an einem Bildschirmrand, das Sie mit einem
+einzigen Befehl ein- und ausblenden. Es bleibt zwischen zwei Verwendungen resident:
+Seine Shell läuft weiter, während es ausgeblendet ist, und es kommt sofort zurück, so
+wie Sie es verlassen haben.
+
+## Das Quick terminal aktivieren
+
+Das Quick terminal ist standardmäßig deaktiviert. Schalten Sie es mit **Quick terminal
+aktivieren** ein, oben im Abschnitt **Quick terminal** des
+[Einstellungs-Tabs](configuration.md#einstellungs-tab), oder mit dem Schlüssel `enabled`
+des Abschnitts [`[quick_terminal]`](configuration.md#quick_terminal):
+
+```toml
+[quick_terminal]
+enabled = true
+```
+
+Solange es aus ist, sind die anderen Einstellungen dieses Abschnitts deaktiviert, mit
+einem Hinweis, der den Grund erklärt; sie können wieder geändert werden, sobald Sie es
+einschalten.
+
+Solange es deaktiviert ist, startet Graphene das Quick terminal nie: weder das erste
+Fenster, das Sie öffnen, noch das globale Tastenkürzel, noch der Anmeldeeintrag, und
+`graphene --quick-toggle` schlägt mit einer Meldung fehl, die erklärt, wie man es
+einschaltet. Die Änderung gilt beim nächsten Start von Graphene: Ein bereits laufendes
+Quick terminal bleibt, bis Sie [es beenden](#das-quick-terminal-beenden) oder bis zum
+Ende Ihrer Sitzung, aber `graphene --quick-toggle` verweigert sich, sobald die
+Einstellung aus ist.
+
+## Anzeigen und ausblenden
+
+```bash
+graphene --quick-toggle
+```
+
+Der Befehl zeigt das Quick terminal an, wenn es ausgeblendet ist, und blendet es aus,
+wenn es angezeigt wird. Er erfordert `enabled = true` (siehe
+[Das Quick terminal aktivieren](#das-quick-terminal-aktivieren)): Andernfalls gibt er aus, wie man es einschaltet, und beendet sich mit dem Code 1. Beim ersten Mal startet er den Prozess des Quick terminal, der dann
+bis zum Ende Ihrer grafischen Sitzung im Hintergrund bleibt, oder bis Sie
+[es beenden](#das-quick-terminal-beenden). Legen Sie den Befehl in Ihrem
+Fenstermanager oder in den Tastenkürzeln Ihres Systems auf eine Taste (zum Beispiel
+`F12`).
+
+Es gibt immer nur ein Quick terminal pro Benutzer: Den Befehl mehrmals gleichzeitig
+auszuführen öffnet nie ein zweites.
+
+## Globales Tastenkürzel
+
+Statt den Befehl in Ihrem System zu belegen, können Sie dem Quick terminal ein eigenes
+globales Tastenkürzel geben, mit dem Schlüssel `hotkey` des Abschnitts
+[`[quick_terminal]`](configuration.md#quick_terminal), geschrieben wie ein
+[Tastenkürzel](configuration.md#tastenkürzel):
+
+```toml
+[quick_terminal]
+hotkey = "Ctrl+`"
+```
+
+Das Tastenkürzel erfordert `enabled = true` (siehe
+[Das Quick terminal aktivieren](#das-quick-terminal-aktivieren)). Es funktioniert aus
+jeder Anwendung. Solange es gesetzt ist, startet das erste Graphene-Fenster, das Sie
+öffnen, auch das Quick terminal im Hintergrund, ausgeblendet, damit das Tastenkürzel
+sofort funktioniert, vor jedem `graphene --quick-toggle`. Das Setzen des Tastenkürzels
+in einem laufenden Graphene, über die Konfigurationsdatei oder den Einstellungs-Tab,
+startet es auf dieselbe Weise, ebenso das Einschalten von `enabled`, während das
+Tastenkürzel gesetzt ist.
+Eine Änderung ersetzt das vorherige ohne Neustart.
+
+Wenn das Tastenkürzel nicht registriert werden kann, weil eine andere Anwendung es schon
+verwendet oder weil die Taste auf Ihrem System keine Entsprechung hat, wird der Fehler
+protokolliert und beim nächsten Erscheinen des Quick terminal im Konfigurationshinweis
+angezeigt. Das Quick terminal funktioniert weiter mit `graphene --quick-toggle`.
+
+- **Linux unter X11**: Die Taste wird über das Zeichen erkannt, das sie in Ihrer
+  Tastaturbelegung tippt (`Alt` mit einer Ziffer über die physische Taste der
+  Ziffernreihe).
+- **macOS**: Die Taste wird über ihre Position auf einer US-Tastatur erkannt. `Super`
+  ist die Befehlstaste. `F21` bis `F24`, `PrintScreen`, `Pause`, `ScrollLock` und die
+  Tasten `Copy`, `Paste` und `Cut` haben keine Entsprechung.
+
+## Mit der Sitzung starten
+
+Mit `autostart = true` im Abschnitt [`[quick_terminal]`](configuration.md#quick_terminal)
+oder mit aktiviertem **Mit der Sitzung starten** im Einstellungs-Tab startet das Quick
+terminal bei der Anmeldung ausgeblendet, ohne ein Graphene-Fenster zu öffnen. Graphene
+legt den Eintrag sofort an und entfernt ihn, wenn die Einstellung ausgeschaltet wird,
+und stellt ihn bei jedem Start wieder her, falls er gelöscht wurde oder die
+ausführbare Datei von Graphene verschoben wurde. Der Eintrag existiert nur, solange das
+Quick terminal aktiviert ist (`enabled = true`): Es auszuschalten entfernt den Eintrag,
+ohne `autostart` zu ändern.
+
+- **Linux unter X11**: `graphene-quick-terminal.desktop` in
+  `$XDG_CONFIG_HOME/autostart/` (standardmäßig `~/.config/autostart/`). Bei einem
+  AppImage startet er die AppImage-Datei.
+- **macOS**: `dev.marmotz.graphene.quick-terminal.plist` in `~/Library/LaunchAgents/`.
+
+Das residente Quick terminal ist nur über ein Tastenkürzel erreichbar: Setzen Sie ein
+[globales Tastenkürzel](#globales-tastenkürzel) oder belegen Sie
+`graphene --quick-toggle` in Ihrem System. Unter Wayland, wo das Quick terminal nicht
+verfügbar ist, tut die Einstellung nichts.
+
+## Einblenden, Fokus und Schließen
+
+Das Quick terminal gleitet beim Anzeigen von seinem Rand herein und beim Ausblenden
+wieder hinaus, standardmäßig in 150 ms (`animation_ms`, `0`, um es auf einmal anzuzeigen
+und auszublenden). Es erneut umzuschalten, während es gleitet, kehrt es von seiner
+aktuellen Position aus um.
+
+Wenn es den Fokus an eine andere Anwendung verliert, blendet es sich nach einer kurzen
+Verzögerung aus (`hide_on_focus_loss`, standardmäßig an).
+
+Es zu schließen, durch seinen letzten Bereich, durch das Ende der Shell oder durch das
+Fenster-Tastenkürzel, beendet das Quick terminal nicht: Es blendet sich aus und kommt
+beim nächsten Mal mit einem einzigen neuen Tab zurück, mit seiner Shell in Ihrem
+Home-Verzeichnis. Die Bestätigung, wenn noch ein Programm läuft, ist dieselbe wie bei
+einem gewöhnlichen Fenster.
+
+## Das Quick terminal beenden
+
+Um den Prozess des Quick terminal selbst zu beenden, ohne auf das Ende Ihrer Sitzung zu
+warten:
+
+```bash
+graphene --quick-quit
+```
+
+Sie können auch **Quick terminal beenden** in der Befehlspalette oder im Kontextmenü des
+Quick terminal ausführen, oder die [Aktion](keybindings.md#aktionsnamen)
+`quit_quick_terminal` auf ein Tastenkürzel legen. **Graphene beenden** im selben Menü
+schließt es nur wie oben beschrieben.
+
+Seine Programme werden beendet. Läuft noch eines, zeigt sich das Quick terminal und
+fragt zuerst nach einer Bestätigung, wie beim Schließen
+([`window.on_close`](configuration.md#window) auf `"stop"` überspringt sie).
+
+Der Befehl tut nichts, wenn kein Quick terminal läuft, startet nie eines und
+funktioniert auch, während das Quick terminal deaktiviert ist. Das Quick terminal kommt
+mit dem nächsten `graphene --quick-toggle` zurück, bei Ihrer nächsten Anmeldung mit
+`autostart` oder mit dem nächsten Graphene-Fenster, solange ein globales Tastenkürzel
+gesetzt ist. Bis dahin tut das globale Tastenkürzel nichts.
+
+## Neustart nach einer Aktualisierung
+
+Das Quick terminal läuft bis zum Ende Ihrer Sitzung und führt daher nach einer
+Aktualisierung weiter die vorherige Version aus. Sein
+[Hinweis](configuration.md#neustart-nach-einer-aktualisierung) bietet dann an, es neu
+zu starten: Es kommt mit der neuen Version zurück, mit seinen Tabs und deren Programmen.
+Es tut das auch von selbst, ausgeblendet, falls es das war, sobald sich ein Fenster der
+neuen Version öffnet.
+
+## Wiederherstellung der Sitzung
+
+Mit eingeschaltetem [`window.restore_session`](configuration.md#window) speichert das
+Quick terminal seine Tabs wie ein gewöhnliches Fenster und öffnet sie beim nächsten
+Start seines Prozesses wieder, mit `graphene --quick-toggle`, dem globalen Tastenkürzel
+oder bei der Anmeldung. Jeder Bereich startet eine neue Shell in seinem gespeicherten
+Verzeichnis. Seine Position und Größe kommen weiterhin aus dem Abschnitt
+[`[quick_terminal]`](configuration.md#quick_terminal).
+
+Das Quick terminal und die gewöhnlichen Fenster werden getrennt wiederhergestellt: Das
+Starten des Quick terminal öffnet nie ein gewöhnliches Fenster wieder, und ein
+residentes Quick terminal hindert die gewöhnlichen Fenster nicht daran, beim nächsten
+Start wieder geöffnet zu werden. Nach dem Schließen wird der einzelne neue Tab, mit dem
+es neu beginnt, sofort gespeichert: Ein Neustart bringt die geschlossenen Tabs nicht
+zurück.
+
+## Wo es erscheint
+
+Das Quick terminal bedeckt einen Teil des Bildschirms an einem seiner Ränder, festgelegt
+im Abschnitt [`[quick_terminal]`](configuration.md#quick_terminal) der Konfiguration
+oder im Abschnitt **Quick terminal** des Einstellungs-Tabs:
+
+- `edge`: der Rand, an dem es sitzt, standardmäßig `top`;
+- `size`: der Anteil des Bildschirms, den es bedeckt, standardmäßig 40%;
+- `screen`: der Bildschirm, auf dem es erscheint, standardmäßig der unter dem
+  Mauszeiger. Der Einstellungs-Tab bietet den Bildschirm unter dem Zeiger, den
+  Hauptbildschirm und die beim Öffnen angeschlossenen Bildschirme an.
+
+Diese Einstellungen gelten beim nächsten Anzeigen. Es hat keine Titelleiste, bleibt über
+den anderen Fenstern und erscheint auf jedem Desktop. Es fehlt in der Taskleiste unter
+Linux, im Dock und im Anwendungsumschalter unter macOS.
+
+## Plattformen
+
+- **macOS**: Das Quick terminal erscheint im aktuellen Space, über
+  Vollbildanwendungen, unter der Menüleiste.
+- **Linux unter X11**: Das Quick terminal bedeckt den ganzen Bildschirmrand, über den
+  Desktop-Panels. Es ist ein Dock-Fenster: Der Fenstermanager spielt keinen
+  Öffnungseffekt darauf ab und lässt es von außerhalb des Bildschirms hereingleiten.
+- **Linux unter Wayland**: nicht verfügbar. `graphene --quick-toggle` gibt
+  `the quick terminal is not available under Wayland` aus und beendet sich mit dem
+  Code 1. Eine Wayland-Sitzung, die Graphene über X11 ausführt (mit leerem
+  `WAYLAND_DISPLAY`), verwendet das Quick terminal von X11.

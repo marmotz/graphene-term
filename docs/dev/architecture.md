@@ -309,8 +309,8 @@ src/
     mod.rs           HelpPanel: page shown, history, width wanted, header, search field and
                      sections found, Markdown body, grip;
                      HelpTopic; panel_width and beside_panel (pure)
-    guide.rs         the guide pages embedded with include_str! (docs/en, docs/fr), guide
-                     language of each interface language, heading anchors, link targets (pure)
+    guide.rs         the guide pages embedded with include_str! (docs/en, fr, es, de,
+                     it), guide language of each interface language, heading anchors, link targets (pure)
     search.rs        full-text search of a guide language: pages read into folded runs by
                      section, matches as bytes of the page for the view's highlight (pure)
   settings/
@@ -596,9 +596,11 @@ and HTTP code (`update::fetch_latest`) stay thin.
   `Ui` of their own rectangle. Header (back, forward, menu of the page titles, close,
   then the search field), body (`egui_commonmark`, `CommonMarkViewer::show_with_id` in a vertical `ScrollArea`,
   one viewer id per language and page), footer (the page on GitHub).
-- Pages (`help::guide`): `docs/en` and `docs/fr` embedded with `include_str!`, in the
-  order of their index; `fr` and `fr-CA` read the French guide, the other languages the
-  English one. Each page gets ` {#slug}` after each heading when first shown
+- Pages (`help::guide`): `docs/en`, `docs/fr`, `docs/es`, `docs/de` and `docs/it`
+  embedded with `include_str!`, in the order of their index; each interface language
+  reads the guide of its language (`fr-CA` the French one, `en-GB` the English one). A
+  test checks that every language has the files of the English guide and, per file, the
+  same sequence of heading levels and the same number of tables. Each page gets ` {#slug}` after each heading when first shown
   (`guide::with_anchors`, headings found by `pulldown-cmark`, slugs as GitHub writes
   them), so `page.md#anchor` links and `CommonMarkCache::scroll_to_heading` work.
 - Search (`help::search`): at the first search in a language, `GuideIndex` reads each

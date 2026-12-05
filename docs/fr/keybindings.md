@@ -1,4 +1,4 @@
-[English](../en/keybindings.md)
+[English](../en/keybindings.md) · [Español](../es/keybindings.md) · [Deutsch](../de/keybindings.md) · [Italiano](../it/keybindings.md)
 
 # Raccourcis clavier
 

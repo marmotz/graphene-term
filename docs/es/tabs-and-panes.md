@@ -1,0 +1,239 @@
+[English](../en/tabs-and-panes.md) · [Français](../fr/tabs-and-panes.md) · [Deutsch](../de/tabs-and-panes.md) · [Italiano](../it/tabs-and-panes.md)
+
+> Traducido por IA a partir de la versión en inglés, sin revisar.
+
+# Pestañas y paneles
+
+Una ventana contiene pestañas, y cada pestaña se puede dividir en paneles, cada uno con
+su propio shell.
+
+- [Pestañas](#pestañas)
+- [Paneles](#paneles)
+- [Barra de título del panel](#barra-de-título-del-panel)
+- [Mover paneles con el ratón](#mover-paneles-con-el-ratón)
+- [Zoom](#zoom)
+- [Paleta de comandos](#paleta-de-comandos)
+- [Cierre y confirmación](#cierre-y-confirmación)
+
+Todos los atajos de abajo son los de por defecto; consulte
+[Atajos de teclado](keybindings.md) para cambiarlos.
+
+## Pestañas
+
+| Hacer esto                             | Con                                              |
+|----------------------------------------|--------------------------------------------------|
+| Abrir una pestaña                      | `Ctrl+Shift+T`, o clic en `+` en la barra de pestañas |
+| Cerrar la pestaña                      | `Ctrl+Alt+W`, clic central en la pestaña, o su `×` |
+| Pestaña siguiente / anterior           | `Ctrl+PageDown` / `Ctrl+PageUp` |
+| Ir a la pestaña 1 a 9                  | `Alt+1` ... `Alt+9`                              |
+| Mostrar una pestaña                    | Hacer clic en ella                               |
+| Reordenar las pestañas                 | Arrastrar una pestaña a lo largo de la barra     |
+| Renombrar la pestaña                   | Doble clic en la pestaña, **Renombrar la pestaña** en su menú o en la paleta de comandos |
+| Menú de la pestaña (nueva pestaña, cerrar, renombrar, ajustes, temas) | Clic derecho en una pestaña |
+
+La barra de pestañas se muestra siempre. Su primer hueco, un icono de controles
+deslizantes, es la [pestaña de ajustes](configuration.md#pestaña-de-ajustes): nunca se
+cierra y los atajos de pestañas (`Alt+1` a `Alt+9`, siguiente, anterior) solo cuentan
+las demás pestañas. Su borde lo fija `position` en la sección `[tabs]` de la
+[configuración](configuration.md#tabs): `"top"` (por defecto), `"bottom"`, `"left"` o
+`"right"`. A la izquierda o a la derecha, las pestañas se apilan.
+
+Una pestaña muestra el título de su panel con el foco. Renombrarla abre un cuadro con
+ese título, todo seleccionado: escriba el nuevo y pulse `Enter`, o `Escape` para dejarlo
+igual. El nombre se queda con la pestaña cuando se mueve, y el título de la ventana lo
+sigue. Un nombre vacío vuelve al título automático. Las barras de título de los
+paneles conservan sus propios títulos, y un panel movido a una pestaña nueva empieza
+con el título automático.
+
+## Paneles
+
+| Hacer esto                             | Con                                              |
+|----------------------------------------|--------------------------------------------------|
+| Dividir, panel nuevo a la derecha      | `Ctrl+Shift+E`                                   |
+| Dividir, panel nuevo debajo            | `Ctrl+Shift+O`                                   |
+| Cerrar el panel                        | `Ctrl+Shift+W`, o `×` en su barra de título      |
+| Dar el foco a un panel                 | Clic dentro, o `Ctrl+Shift+Flecha`               |
+| Panel siguiente / anterior             | `Ctrl+Tab` / `Ctrl+Shift+Tab`                  |
+| Cambiar el tamaño del panel            | Arrastrar el separador entre dos paneles, o `Ctrl+Shift+Alt+Flecha` |
+| Dar a todos los paneles el mismo tamaño | **Igualar los paneles** en la paleta de comandos |
+| Mover el panel a una pestaña nueva     | **Mover el panel a una pestaña nueva** en la paleta de comandos, o arrastrarlo (ver abajo) |
+
+- Un panel nuevo empieza en el directorio actual del panel con el foco.
+- Un panel necesita al menos 10 columnas y 3 filas: una división que lo haría más
+  pequeño no hace nada.
+- Los paneles que no tienen el foco se oscurecen ligeramente.
+- En el prompt del shell, `Ctrl+Shift+Left` / `Right` seleccionan palabras en la línea
+  de comandos (consulte [Editor de entrada](input-editor.md)); con varios paneles en la
+  pestaña, mueven en cambio el foco.
+
+## Barra de título del panel
+
+Cada panel tiene arriba una barra de título que muestra su título (fijado por el shell o
+el programa en ejecución, si no el directorio actual) y un botón `×`. La barra del panel
+con el foco se dibuja en el color de acento. Los clics en la barra los gestiona Graphene
+y nunca llegan al programa del panel.
+
+| En la barra de título | Hace                                  |
+|-----------------------|---------------------------------------|
+| Clic                  | Dar el foco al panel                  |
+| Doble clic            | Ampliar el panel, o volver            |
+| `×`                   | Cerrar el panel                       |
+| Clic derecho          | Menú del panel                        |
+| Arrastrar             | Mover el panel (ver abajo)            |
+
+El menú del panel, que también abre un clic derecho dentro del panel, ofrece copiar y
+pegar, dividir, cerrar, zoom, nueva pestaña, cerrar la pestaña, ajustes, temas y salir
+(y, en el [quick terminal](quick-terminal.md#salir-del-quick-terminal), salir de él).
+Con clic derecho en un [bloque de comando](command-blocks.md) terminado, también ofrece
+copiar su comando o su salida y plegarlo. Donde un programa usa el ratón (consulte
+[Selección y portapapeles](selection-and-clipboard.md#cuando-un-programa-usa-el-ratón)),
+mantenga `Shift` al hacer clic derecho dentro del panel.
+
+## Mover paneles con el ratón
+
+Arrastre un panel por su barra de título y suéltelo:
+
+- cerca de un borde de otro panel: se coloca en ese lado;
+- en el centro de otro panel: los dos paneles intercambian su sitio;
+- sobre una pestaña: se mueve a esa pestaña (manténgalo un segundo sobre una pestaña
+  para mostrarla y soltarlo con precisión);
+- sobre `+` o la parte vacía de la barra de pestañas: se mueve a una pestaña nueva.
+
+Un resaltado translúcido muestra dónde quedará el panel. `Escape` cancela el arrastre.
+
+## Zoom
+
+`Ctrl+Shift+X`, o un doble clic en la barra de título, hace que el panel ocupe toda la
+pestaña; lo mismo otra vez restaura la disposición. Los demás paneles siguen
+ejecutándose mientras tanto.
+
+## Difusión
+
+`Ctrl+Shift+B` envía lo que escribe y pega a todos los paneles de la pestaña a la vez;
+el mismo atajo otra vez la detiene. Cada panel trata las teclas según su propio estado
+(prompt, programa en ejecución). Los atajos de Graphene nunca se difunden: solo actúan
+sobre el panel activo. La difusión continúa mientras un panel está ampliado.
+
+`Ctrl`+clic en un panel (o en su barra de título) lo añade al conjunto de difusión o lo
+quita, sin darle el foco. El primer `Ctrl`+clic también añade el panel activo, así que la
+difusión empieza entre los dos paneles; sobre un enlace, `Ctrl`+clic sigue abriendo el
+enlace. `Ctrl`+arrastrar sigue haciendo una selección rectangular, salvo donde la
+aplicación captura el ratón.
+
+La barra de título de un panel del conjunto se dibuja en el color de tema
+`ui.pane_broadcast` y empieza por `»` y el número de paneles del conjunto.
+
+## Progreso
+
+Los programas que comunican su progreso con la secuencia `OSC 9;4` (como hacen
+`winget`, `systemd`, algunas herramientas de compilación y gestores de paquetes, o
+cualquier script que imprima `\e]9;4;1;50\a`) obtienen una fina barra de progreso en el
+borde inferior de la barra de título del panel y de su pestaña (la pestaña sigue a su
+panel activo). La barra se dibuja en el color de acento, en rojo tras un error, en
+amarillo en pausa; un progreso desconocido muestra un segmento que se desliza por la
+barra. Desaparece cuando el programa la borra, cuando termina el comando, o tras 15
+segundos sin novedades. `[window] progress = false` (consulte
+[Configuración](configuration.md)) oculta todas las barras de progreso.
+
+En Linux, el progreso de la pestaña activa también aparece en el icono de Graphene de la
+barra de tareas o del dock, donde el escritorio lo admite (KDE Plasma, Ubuntu Dock, Dash
+to Dock, Plank, y Cinnamon en X11). Un error o una pausa muestran ahí su valor; un
+progreso desconocido no muestra barra.
+
+En macOS, aparece como una barra sobre el icono de Graphene en el Dock, con los mismos
+colores que en la ventana; un progreso desconocido llena toda la barra, atenuada. El
+contador de notificaciones no vistas sigue visible por encima.
+
+## Paleta de comandos
+
+`Ctrl+Shift+P` abre la paleta de comandos: todas las acciones con su atajo, y luego las
+pestañas y paneles abiertos, para saltar a uno.
+
+- Escriba para filtrar. La búsqueda es aproximada (`dder` encuentra «Dividir a la
+  derecha») e ignora las mayúsculas, salvo que escriba una letra mayúscula.
+- `Up` / `Down` para elegir, `Enter` para ejecutar, `Escape` para cerrar.
+- Las acciones ejecutadas recientemente aparecen primero. Se recuerdan entre inicios.
+
+Las acciones sin atajo por defecto, como **Igualar los paneles** y
+**Mover el panel a una pestaña nueva**, se ejecutan desde aquí (o se les asigna un
+atajo, consulte [Atajos de teclado](keybindings.md#cambiar-los-atajos)).
+
+## Cierre y confirmación
+
+Cerrar un panel, una pestaña o la ventana mientras en ella se ejecuta un programa
+distinto del shell (un editor, `ssh`, una compilación...) pide confirmación y nombra el
+programa. Cuando solo se ejecuta el shell, se cierra al instante. En macOS, el cierre
+solo pregunta en una ventana sin el aviso descrito abajo; en una ventana con él, el
+cierre nunca pregunta.
+
+Cuando el shell de un panel termina (`exit`, `Ctrl+D`), el panel se cierra; cuando se
+cierra el último panel de la ventana, Graphene se cierra.
+
+Los programas de los paneles se ejecutan en un proceso de Graphene en segundo plano,
+iniciado con la primera ventana, y no en la propia ventana. Cerrar la ventana mientras
+uno de ellos se ejecuta pregunta qué hacer con ellos:
+
+- **Mantener en segundo plano** (por defecto, `Enter`): la ventana se cierra, sus
+  programas continúan.
+- **Detener todo**: la ventana se cierra y sus programas se detienen.
+- **Cancelar** (`Escape`): la ventana sigue abierta.
+
+Marque **No volver a preguntar** (o pulse `Space`) para que la respuesta pase a ser el
+ajuste [`window.on_close`](configuration.md#window): las ventanas siguientes lo harán
+entonces sin preguntar. Vuelva a ponerlo en `"ask"` en la pestaña de ajustes para
+recuperar el diálogo. Cuando solo se ejecutan shells, la ventana se cierra y se
+detienen, sea cual sea el ajuste. Cerrar un panel o una pestaña siempre detiene sus
+programas. El quick terminal también los detiene siempre, ya que vuelve a empezar o se
+cierra.
+
+Si la ventana falla, o se cerró conservando sus programas, estos siguen ejecutándose. El
+siguiente inicio de Graphene la vuelve a abrir tal como estaba: su tamaño, pestañas, paneles, nombres de pestañas y bloques plegados, y en cada panel
+su pantalla, historial y bloques de comando, con su programa aún en ejecución. Los
+programas a pantalla completa (un editor, `htop`) vuelven a dibujar su pantalla. Las
+imágenes también vuelven, incluidas las mostradas desde un archivo temporal o memoria
+compartida (`icat`); una impresa mientras no había ninguna ventana abierta solo vuelve
+si su archivo sigue ahí. Cada ventana que falló se abre en una ventana propia, y un
+panel cuyo programa terminó entretanto se deja fuera. Los programas conservados viven
+tanto como su sesión de escritorio. La sesión
+guardada (`window.restore_session`) no se restaura entonces. Un inicio con `-e` siempre
+abre una ventana nueva.
+
+Actualizar Graphene también los conserva: la primera ventana de la nueva versión pasa el
+proceso en segundo plano a la nueva versión sin detener sus programas, y recupera las
+ventanas conservadas en segundo plano. Las ventanas de la versión anterior aún abiertas
+en ese momento se cierran y se vuelven a abrir con la nueva versión, con sus paneles y
+sus programas aún en ejecución; la ventana que acaba de iniciar puede ser una de ellas.
+Para moverlas sin iniciar otra ventana, haga clic en **Reiniciar** en el
+[aviso](configuration.md#reinicio-tras-una-actualización) que cada una muestra una vez
+instalada la nueva versión: las demás la siguen. Una ventana iniciada desde otro
+archivo distinto del actualizado (una AppImage descargada con otro nombre) se cierra en
+cambio, y vuelve en el siguiente inicio. Mientras el [quick terminal](quick-terminal.md) está en ejecución, las ventanas normales le dejan
+sus pestañas; si falló, la siguiente ventana las recupera.
+
+Mientras una ventana se conserva en segundo plano, un icono en el área de notificación
+(la barra de menús en macOS) lo indica.
+Haga clic en él, o elija **Reabrir** en su menú, para abrir Graphene, que recupera esas
+ventanas; **Detener todo** detiene sus programas. El icono desaparece con la última de
+ellas. En macOS, haga clic en él para abrir su menú. En Linux necesita un panel que
+muestre iconos de estado (KDE, Cinnamon, Xfce, o GNOME con la extensión AppIndicator);
+sin él, cada ventana conservada en segundo plano muestra en cambio una notificación con
+un botón **Reabrir**.
+
+Cuando
+ese proceso no se puede iniciar, la ventana ejecuta ella misma sus programas y un aviso
+arriba lo indica: *Los programas de esta ventana se detendrán al cerrarla*. Haga clic en
+**×** para ocultarlo.
+
+Cuando la causa es la carpeta que Graphene comparte con ese proceso, el aviso la nombra
+y dice por qué se rechaza: *Los programas se detendrán con esta ventana, enlace
+simbólico rechazado: /run/user/1000/graphene*. Esta carpeta debe ser una carpeta real
+que le pertenezca:
+
+- **enlace simbólico rechazado** o **no es una carpeta**: elimine el enlace o el archivo
+  de esa ruta;
+- **carpeta de otro usuario rechazada**: pida a ese usuario o a un administrador que la
+  elimine, o inicie Graphene con `TMPDIR` apuntando a una carpeta suya cuando la ruta
+  esté en la carpeta temporal.
+
+Luego cierre todas las ventanas de Graphene y vuelva a abrirlo: crea la carpeta él
+mismo.

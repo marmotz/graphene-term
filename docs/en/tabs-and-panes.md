@@ -1,4 +1,4 @@
-[Français](../fr/tabs-and-panes.md)
+[Français](../fr/tabs-and-panes.md) · [Español](../es/tabs-and-panes.md) · [Deutsch](../de/tabs-and-panes.md) · [Italiano](../it/tabs-and-panes.md)
 
 # Tabs and panes
 

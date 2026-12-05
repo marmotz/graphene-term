@@ -1,0 +1,237 @@
+[English](../en/keybindings.md) · [Français](../fr/keybindings.md) · [Español](../es/keybindings.md) · [Deutsch](../de/keybindings.md)
+
+> Tradotto da un'IA dalla versione inglese, non revisionato.
+
+# Scorciatoie da tastiera
+
+Ogni azione qui sotto ha una scorciatoia predefinita, e ogni scorciatoia si può
+cambiare. La [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi)
+(`Ctrl+Shift+P`) elenca tutte le azioni con la loro scorciatoia attuale. Le stesse
+scorciatoie valgono su Linux e su macOS (con `Ctrl`, non `Cmd`).
+
+- [Scorciatoie predefinite](#scorciatoie-predefinite)
+- [Cambiare le scorciatoie](#cambiare-le-scorciatoie)
+- [Protocolli di tastiera](#protocolli-di-tastiera)
+- [Nomi delle azioni](#nomi-delle-azioni)
+
+Le scorciatoie che funzionano solo durante la modifica della riga di comando sono nella
+pagina [Editor di input](input-editor.md); i gesti del mouse sono nelle pagine di ogni
+funzione.
+
+## Scorciatoie predefinite
+
+### Appunti
+
+| Tasti                                 | Azione                                     |
+|---------------------------------------|--------------------------------------------|
+| `Ctrl+Shift+C`, tasto `Copy`          | Copiare la selezione negli appunti         |
+| `Ctrl+Shift+V`, `Shift+Insert`, tasto `Paste` | Incollare                          |
+
+### Scorrimento e dimensione del carattere
+
+| Tasti                               | Azione                                                     |
+|-------------------------------------|------------------------------------------------------------|
+| `Shift+PageUp` / `Shift+PageDown`   | Scorrere su / giù di una pagina (il blocco selezionato, o la cronologia) |
+| `Shift+Home` / `Shift+End`          | Inizio / fine della cronologia                             |
+| `Ctrl+=` o `Ctrl++`                 | Carattere più grande nel riquadro attivo                   |
+| `Ctrl+-` o `Ctrl+_`                 | Carattere più piccolo nel riquadro attivo                  |
+| `Ctrl+0`                            | Il riquadro attivo torna alla dimensione del carattere configurata |
+| `Ctrl+Shift+0`                      | Tutti i riquadri tornano alla dimensione del carattere configurata |
+| `Ctrl` + rotella del mouse          | Carattere più grande / più piccolo nel riquadro sotto il mouse |
+
+Ogni riquadro ha la propria dimensione del carattere. Una divisione parte dalla
+dimensione del riquadro da cui proviene, una nuova scheda dalla dimensione configurata.
+
+Al prompt, `Shift+Home` e `Shift+End` selezionano invece nella riga di comando (vedi
+[Editor di input](input-editor.md)).
+
+### Blocchi di comando
+
+| Tasti                                     | Azione                                              |
+|-------------------------------------------|-----------------------------------------------------|
+| `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown` | Selezionare il blocco di comando precedente / successivo |
+| `Ctrl+Shift+Alt+C`                        | Copiare il comando del blocco selezionato (o dell'ultimo) |
+| `Ctrl+Shift+Alt+O`                        | Copiare l'output del blocco selezionato (o dell'ultimo) |
+| `Ctrl+Shift+Z`                            | Comprimere / espandere il blocco selezionato (o l'ultimo) |
+| `Ctrl+Shift+Alt+Z`                        | Comprimere tutti i blocchi terminati, o espanderli tutti |
+
+Vedi [Blocchi di comando](command-blocks.md).
+
+### Ricerca nella cronologia
+
+| Tasti                          | Azione                                                       |
+|--------------------------------|--------------------------------------------------------------|
+| `Ctrl+Shift+F`                 | Aprire la barra di ricerca del riquadro attivo, o ridarle la tastiera |
+| `Enter` / `Shift+Enter`        | Nella barra: andare alla corrispondenza più vecchia / più recente |
+| `Escape`                       | Nella barra: chiuderla                                       |
+
+Vedi [Cercare nella cronologia](command-blocks.md#cercare-nella-cronologia).
+
+### Riquadri
+
+| Tasti                                        | Azione                                     |
+|----------------------------------------------|--------------------------------------------|
+| `Ctrl+Shift+E`                               | Dividere il riquadro, nuovo riquadro a destra |
+| `Ctrl+Shift+O`                               | Dividere il riquadro, nuovo riquadro sotto |
+| `Ctrl+Shift+W`                               | Chiudere il riquadro                       |
+| `Ctrl+Shift+Left` / `Right` / `Up` / `Down`  | Dare il focus al riquadro in quella direzione |
+| `Ctrl+Shift+Alt+Left` / `Right`              | Ridimensionare il riquadro verso sinistra / destra |
+| `Ctrl+Shift+Alt+Up` / `Down`, o `Ctrl+Shift+Alt+PageUp` / `PageDown` | Ridimensionare il riquadro verso l'alto / il basso |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab`              | Riquadro successivo / precedente           |
+| `Ctrl+Shift+X`                               | Ingrandire il riquadro a tutta la scheda, o tornare indietro |
+| `Ctrl+Shift+B`                               | Trasmettere l'input a tutti i riquadri della scheda, o interrompere |
+
+Alcuni desktop (Cinnamon, per esempio) usano `Ctrl+Shift+Alt+Up` / `Down` per sé: le
+varianti con `PageUp` / `PageDown` fanno lo stesso.
+
+Vedi [Schede e riquadri](tabs-and-panes.md).
+
+### Schede
+
+| Tasti                                   | Azione                |
+|-----------------------------------------|-----------------------|
+| `Ctrl+Shift+T`                          | Nuova scheda          |
+| `Ctrl+Alt+W`                            | Chiudere la scheda    |
+| `Ctrl+PageDown`                         | Scheda successiva     |
+| `Ctrl+PageUp`                         | Scheda precedente     |
+| `Alt+1` ... `Alt+9`                     | Andare alla scheda da 1 a 9 |
+
+`Alt+1` a `Alt+9` usano la fila delle cifre della tastiera con qualsiasi layout (anche
+con AZERTY, senza `Shift`). Lo stesso vale per `Ctrl+0` e `Ctrl+Shift+0`; con
+`Ctrl+Shift`, le cifre del tastierino numerico sono le stesse scorciatoie della fila
+delle cifre.
+
+### Applicazione
+
+| Tasti           | Azione                     |
+|-----------------|----------------------------|
+| `Ctrl+Shift+P`  | Tavolozza dei comandi      |
+| `Ctrl+,`        | Scheda delle impostazioni  |
+| `Ctrl+Shift+F1` | [Pannello di aiuto](getting-started.md#il-pannello-di-aiuto) |
+| `Ctrl+Shift+Q`  | Uscire da Graphene         |
+
+## Cambiare le scorciatoie
+
+Usa la sezione **Scorciatoie da tastiera** della scheda delle impostazioni (`Ctrl+,`):
+fai clic su **+** dopo le scorciatoie di un'azione e premi la nuova per aggiungerla, o
+rimuovine una. Le azioni sono raggruppate (Schede, Riquadri, Appunti, Blocchi,
+Scorrimento e ricerca, Carattere, Applicazione), ogni gruppo compresso quando si apre
+la sezione: fai clic sulla sua intestazione per espanderlo o comprimerlo, o usa
+**Espandi tutto** e **Comprimi tutto** a destra della barra del filtro.
+Un'intestazione mostra quante azioni contiene il suo gruppo. Digita nel campo sopra
+l'elenco per tenere solo le azioni il cui nome contiene il testo, o fai clic su
+**Cerca una scorciatoia** e premi una scorciatoia per vedere le azioni che la usano: i
+gruppi con un risultato si espandono, gli altri restano compressi con il loro conteggio
+a (0), e svuotare il filtro restituisce i gruppi espansi prima. Oppure modifica
+`keybindings.toml`, che si trova accanto al
+[file di configurazione](configuration.md#posizione-dei-file):
+
+```toml
+[keybindings]
+"Ctrl+Alt+T" = "new_tab"        # adds a shortcut; Ctrl+Shift+T still works
+"Ctrl+Shift+W" = "none"         # removes a default shortcut
+"F11" = "toggle_zoom"
+```
+
+- Ogni riga associa **una scorciatoia** a **un'azione**. Le tue righe si aggiungono a
+  quelle predefinite: una scorciatoia predefinita resta a meno che tu non la associ a
+  qualcos'altro o a `"none"`.
+- `"none"` rimuove una scorciatoia: il tasto va al programma in esecuzione nel
+  terminale, come se Graphene non avesse una scorciatoia per esso. Usalo per restituire
+  un tasto alla tua shell o a un'applicazione.
+- Un'azione può avere più scorciatoie.
+- Una scorciatoia o un nome di azione non validi vengono segnalati nell'avviso degli
+  errori e ignorati.
+- Il file ha lo stesso formato di `config.toml`, con un'intestazione `[keybindings]`.
+  Graphene lo crea al primo avvio, con i valori predefiniti documentati nei commenti.
+- Le modifiche salvate si applicano alle finestre aperte senza riavvio.
+- Le scorciatoie che erano nella sezione `[keybindings]` di `config.toml` vengono
+  spostate automaticamente in `keybindings.toml` all'avvio. Le voci già presenti in
+  `keybindings.toml` prevalgono su quelle spostate.
+
+### Scrivere una scorciatoia
+
+Una scorciatoia è zero o più modificatori uniti da `+`, poi un tasto:
+
+- **Modificatori**: `Ctrl`, `Shift`, `Alt`, `Super`.
+- **Tasto**: un carattere (`T`, `5`, `,`, `+`), o un nome di tasto:
+  `Left`, `Right`, `Up`, `Down`, `PageUp`, `PageDown`, `Home`, `End`, `Insert`,
+  `Delete`, `Backspace`, `Tab`, `Enter`, `Escape`, `Space`, `F1` a `F24`, `Copy`,
+  `Paste`, `Cut`, `ContextMenu`, `PrintScreen`, `Pause`, `ScrollLock`.
+
+Regole:
+
+- I nomi non distinguono maiuscole e minuscole, e le lettere corrispondono in entrambi i
+  casi: `"Ctrl+Shift+t"` è `Ctrl+Shift+T`.
+- Per un carattere che non è una lettera, `Shift` viene ignorato, perché il tuo layout
+  di tastiera lo usa già per digitare il carattere: scrivi `"Ctrl++"`, non
+  `"Ctrl+Shift+="`.
+- `Alt` + una cifra corrisponde alla fila delle cifre con qualsiasi layout di tastiera.
+- Con un layout di tastiera senza lettere latine (cirillico, greco...), una scorciatoia
+  con una lettera corrisponde al tasto dove si trova quella lettera su una tastiera
+  statunitense.
+
+## Protocolli di tastiera
+
+Alcuni programmi chiedono al terminale una codifica della tastiera più ricca, che
+distingue tasti che la codifica classica confonde (`Tab` e `Ctrl+I`, `Enter` e
+`Ctrl+M`, `Escape` e `Ctrl+[`, `Ctrl+Shift` + una lettera) e può segnalare il rilascio
+dei tasti. Graphene supporta entrambi i protocolli in uso:
+
+- il **kitty keyboard protocol**, con tutte le sue opzioni, richiesto da Neovim, Helix,
+  Kakoune e fish 4;
+- **modifyOtherKeys** di xterm, livelli 1 e 2, richiesto da Vim ed Emacs.
+
+Non c'è nulla da impostare: un protocollo è attivo solo mentre è in esecuzione il
+programma che lo ha richiesto, e gli altri programmi ricevono la codifica classica.
+Quando un programma li attiva entrambi, vince il protocollo kitty. Con il
+[broadcast](tabs-and-panes.md#broadcast), ogni riquadro riceve il tasto nel protocollo
+richiesto dal proprio programma.
+
+Cosa Graphene tiene per sé:
+
+- **Le scorciatoie di Graphene** restano di Graphene, anche in un programma che ha
+  attivato un protocollo. Per dare un tasto al programma, rimuovi la scorciatoia con
+  `"none"` (vedi [Cambiare le scorciatoie](#cambiare-le-scorciatoie)).
+- **Al prompt**, l'[editor di input](input-editor.md) mantiene i suoi tasti anche quando
+  la shell (fish 4) ha attivato il protocollo kitty. Solo i tasti che passa alla shell
+  sono codificati nel protocollo.
+- **Il rilascio dei tasti** viene inviato solo a un programma che lo ha richiesto, e
+  solo per i tasti la cui pressione è andata a quel programma, al riquadro che ha
+  ricevuto la pressione. Un tasto preso da Graphene non invia alcun rilascio, né lo fa
+  un tasto ancora premuto quando la finestra perde la tastiera.
+
+Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
+
+## Nomi delle azioni
+
+| Azione                                   | Cosa fa                                           |
+|------------------------------------------|---------------------------------------------------|
+| `copy`                                   | Copiare la selezione negli appunti                |
+| `paste`                                  | Incollare dagli appunti                           |
+| `scroll_page_up`, `scroll_page_down`     | Scorrere di una pagina                            |
+| `scroll_to_top`, `scroll_to_bottom`      | Inizio / fine della cronologia                    |
+| `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Dimensione del carattere |
+| `previous_block`, `next_block`           | Selezionare il blocco di comando precedente / successivo |
+| `copy_command`, `copy_output`            | Copiare il comando / l'output di un blocco        |
+| `toggle_fold`, `toggle_fold_all`         | Comprimere un blocco / tutti i blocchi            |
+| `open_search`                            | Aprire la barra di ricerca nella cronologia       |
+| `split_right`, `split_down`              | Dividere il riquadro                              |
+| `close_pane`                             | Chiudere il riquadro                              |
+| `focus_pane_left`, `focus_pane_right`, `focus_pane_up`, `focus_pane_down` | Dare il focus a un riquadro vicino |
+| `resize_pane_left`, `resize_pane_right`, `resize_pane_up`, `resize_pane_down` | Ridimensionare il riquadro |
+| `next_pane`, `previous_pane`             | Scorrere i riquadri della scheda                  |
+| `toggle_zoom`                            | Ingrandire il riquadro, o tornare indietro        |
+| `toggle_broadcast_all`                   | Trasmettere l'input a tutti i riquadri della scheda, o interrompere |
+| `equalise_panes`                         | Dare a tutti i riquadri della scheda la stessa dimensione (nessuna scorciatoia predefinita) |
+| `detach_pane`                            | Spostare il riquadro in una nuova scheda (nessuna scorciatoia predefinita) |
+| `new_tab`, `close_tab`                   | Aprire / chiudere una scheda                      |
+| `rename_tab`                             | Rinominare la scheda (nessuna scorciatoia predefinita) |
+| `next_tab`, `previous_tab`               | Scorrere le schede                                |
+| `go_to_tab_1` ... `go_to_tab_255`        | Andare a una scheda tramite il suo numero         |
+| `command_palette`                        | Aprire la tavolozza dei comandi                   |
+| `open_settings`                          | Mostrare la scheda delle impostazioni             |
+| `toggle_help`                            | Aprire o chiudere il pannello di aiuto            |
+| `quit`                                   | Uscire da Graphene                                |
+| `quit_quick_terminal`                    | Uscire dal quick terminal, solo dalla sua finestra (nessuna scorciatoia predefinita) |
+| `none`                                   | Rimuovere la scorciatoia                          |

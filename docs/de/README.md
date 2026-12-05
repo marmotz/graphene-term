@@ -1,0 +1,43 @@
+[English](../en/README.md) · [Français](../fr/README.md) · [Español](../es/README.md) · [Italiano](../it/README.md)
+
+> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
+
+# Benutzerhandbuch von Graphene Term
+
+Graphene Term ist ein GPU-beschleunigter Terminalemulator für Linux und macOS. Das
+Programm heißt `graphene`.
+
+Die in diesem Handbuch genannten Beschriftungen der Oberfläche (Menüs, Befehlspalette,
+Einstellungen) sind die der deutschen Oberfläche: siehe die Einstellung `language` unter
+[Konfiguration](configuration.md#allgemein).
+
+## Erste Schritte
+
+1. [Installation](installation.md): Pakete für Linux und macOS oder Bauen aus dem
+   Quellcode.
+2. [Loslegen](getting-started.md): der erste Start und fünf Dinge zum Ausprobieren.
+
+## Graphene verwenden
+
+| Seite                                                      | Inhalt                                                                     |
+|------------------------------------------------------------|----------------------------------------------------------------------------|
+| [Befehlsblöcke](command-blocks.md)                         | Shell-Integration, Befehlsblöcke, Statusfarben, Kopieren, Einklappen, Suche im Verlauf |
+| [Eingabeeditor](input-editor.md)                           | Die Befehlszeile mit der Maus und mit Editor-Tastenkürzeln bearbeiten, Eingabemethoden (IME) |
+| [Tabs und Bereiche](tabs-and-panes.md)                     | Tabs, geteilte Bereiche, Zoom, Umordnen per Ziehen, Broadcast, Fortschritt, Befehlspalette |
+| [Auswahl und Zwischenablage](selection-and-clipboard.md)   | Auswahl mit der Maus, rechteckige Auswahl, Kopieren, Einfügen              |
+| [Bilder und Links](images-and-links.md)                    | Bilder im Terminal (kitty graphics, sixel), anklickbare Links              |
+| [Quick terminal](quick-terminal.md)                        | Ein residentes Terminal an einem Bildschirmrand, per Befehl eingeblendet   |
+
+## Graphene anpassen
+
+| Seite                                    | Inhalt                                                                     |
+|------------------------------------------|----------------------------------------------------------------------------|
+| [Konfiguration](configuration.md)        | Die Konfigurationsdatei, der Einstellungs-Tab, jede Einstellung            |
+| [Designs](themes.md)                     | Integrierte Designs, eigene Designs, Design-Editor, dem hellen/dunklen Modus des Systems folgen |
+| [Tastenkürzel](keybindings.md)           | Alle Standard-Tastenkürzel und wie man sie ändert                          |
+
+## Mehr
+
+- [Index der Dokumentation](../README.md), einschließlich der Dokumentation für
+  Mitwirkende (auf Englisch).
+- [Ein Problem melden](https://github.com/marmotz/graphene-term/issues).

@@ -56,7 +56,8 @@ décommenter la ligne ci-dessous.
 - **Palette de commandes** avec recherche approximative sur toutes les actions :
   [palette de commandes](docs/fr/tabs-and-panes.md#palette-de-commandes).
 - **Guide d'utilisation intégré** : cette documentation dans un panneau à droite de la
-  fenêtre, hors ligne et avec recherche, ouvert avec `Ctrl+Shift+F1` :
+  fenêtre, hors ligne et avec recherche, en anglais, français, espagnol, allemand ou
+  italien, ouvert avec `Ctrl+Shift+F1` :
   [panneau d'aide](docs/fr/getting-started.md#le-panneau-daide).
 - **Images dans le terminal** (protocole graphique de kitty avec animations, sixel) et **liens cliquables** (OSC 8 et
   URL détectées) :
@@ -194,9 +195,11 @@ Les rapports de bug et les pull requests sont les bienvenus : lisez
 
 ## Documentation
 
-- [Guide d'utilisation](docs/fr/README.md) ([in English](docs/en/README.md)) :
-  installation, configuration, thèmes, raccourcis, onglets et panneaux, blocs de
-  commande et plus encore.
+- [Guide d'utilisation](docs/fr/README.md), aussi [in English](docs/en/README.md),
+  [en español](docs/es/README.md), [auf Deutsch](docs/de/README.md) et
+  [in italiano](docs/it/README.md) : installation, configuration, thèmes, raccourcis,
+  onglets et panneaux, blocs de commande et plus encore. Les guides espagnol, allemand
+  et italien sont traduits par IA et pas encore relus.
 - [Documentation contributeur](docs/dev/README.md) (en anglais) : vision, architecture,
   décisions techniques, guide de développement.
 

@@ -1,0 +1,248 @@
+[English](../en/tabs-and-panes.md) · [Français](../fr/tabs-and-panes.md) · [Español](../es/tabs-and-panes.md) · [Italiano](../it/tabs-and-panes.md)
+
+> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
+
+# Tabs und Bereiche
+
+Ein Fenster enthält Tabs, und jeder Tab kann in Bereiche geteilt werden, jeder mit
+seiner eigenen Shell.
+
+- [Tabs](#tabs)
+- [Bereiche](#bereiche)
+- [Titelleiste des Bereichs](#titelleiste-des-bereichs)
+- [Bereiche mit der Maus verschieben](#bereiche-mit-der-maus-verschieben)
+- [Zoom](#zoom)
+- [Befehlspalette](#befehlspalette)
+- [Schließen und Bestätigung](#schließen-und-bestätigung)
+
+Alle Tastenkürzel unten sind die Standardwerte; siehe [Tastenkürzel](keybindings.md), um
+sie zu ändern.
+
+## Tabs
+
+| Aktion                                 | Mit                                              |
+|----------------------------------------|--------------------------------------------------|
+| Einen Tab öffnen                       | `Ctrl+Shift+T` oder Klick auf `+` in der Tableiste |
+| Den Tab schließen                      | `Ctrl+Alt+W`, mittlerer Mausklick auf den Tab oder sein `×` |
+| Nächster / vorheriger Tab              | `Ctrl+PageDown` / `Ctrl+PageUp` |
+| Zu Tab 1 bis 9 gehen                   | `Alt+1` ... `Alt+9`                              |
+| Einen Tab anzeigen                     | Darauf klicken                                   |
+| Die Tabs umordnen                      | Einen Tab entlang der Leiste ziehen              |
+| Den Tab umbenennen                     | Doppelklick auf den Tab, **Tab umbenennen** in seinem Menü oder in der Befehlspalette |
+| Tab-Menü (neuer Tab, schließen, umbenennen, Einstellungen, Designs) | Rechtsklick auf einen Tab |
+
+Die Tableiste wird immer angezeigt. Ihr erster Platz, ein Schieberegler-Symbol, ist der
+[Einstellungs-Tab](configuration.md#einstellungs-tab): Er wird nie geschlossen, und die
+Tab-Tastenkürzel (`Alt+1` bis `Alt+9`, nächster, vorheriger) zählen nur die anderen
+Tabs. Ihren Rand legt `position` im Abschnitt `[tabs]` der
+[Konfiguration](configuration.md#tabs) fest: `"top"` (Standard), `"bottom"`, `"left"`
+oder `"right"`. Links oder rechts werden die Tabs gestapelt.
+
+Ein Tab zeigt den Titel seines fokussierten Bereichs. Beim Umbenennen öffnet sich ein
+Feld mit diesem Titel, ganz ausgewählt: Tippen Sie den neuen ein und drücken Sie
+`Enter`, oder `Escape`, um ihn unverändert zu lassen. Der Name bleibt beim Tab, wenn er
+verschoben wird, und der Fenstertitel folgt ihm. Ein leerer Name kehrt zum
+automatischen Titel zurück. Die Titelleisten der Bereiche behalten ihre eigenen Titel,
+und ein in einen neuen Tab verschobener Bereich beginnt mit dem automatischen Titel.
+
+## Bereiche
+
+| Aktion                                 | Mit                                              |
+|----------------------------------------|--------------------------------------------------|
+| Teilen, neuer Bereich rechts           | `Ctrl+Shift+E`                                   |
+| Teilen, neuer Bereich unten            | `Ctrl+Shift+O`                                   |
+| Den Bereich schließen                  | `Ctrl+Shift+W` oder `×` auf seiner Titelleiste   |
+| Einen Bereich fokussieren              | Hineinklicken oder `Ctrl+Shift+Pfeil`            |
+| Nächster / vorheriger Bereich          | `Ctrl+Tab` / `Ctrl+Shift+Tab`                  |
+| Die Größe des Bereichs ändern          | Den Trenner zwischen zwei Bereichen ziehen oder `Ctrl+Shift+Alt+Pfeil` |
+| Allen Bereichen dieselbe Größe geben   | **Bereiche angleichen** in der Befehlspalette    |
+| Den Bereich in einen neuen Tab verschieben | **Bereich in einen neuen Tab verschieben** in der Befehlspalette, oder ihn ziehen (siehe unten) |
+
+- Ein neuer Bereich startet im aktuellen Verzeichnis des fokussierten Bereichs.
+- Ein Bereich braucht mindestens 10 Spalten und 3 Zeilen: Eine Teilung, die ihn kleiner
+  machen würde, tut nichts.
+- Die Bereiche ohne Fokus sind leicht abgedunkelt.
+- Am Prompt der Shell wählen `Ctrl+Shift+Left` / `Right` Wörter in der Befehlszeile aus
+  (siehe [Eingabeeditor](input-editor.md)); mit mehreren Bereichen im Tab bewegen sie
+  stattdessen den Fokus.
+
+## Titelleiste des Bereichs
+
+Jeder Bereich hat oben eine Titelleiste mit seinem Titel (von der Shell oder dem
+laufenden Programm gesetzt, sonst das aktuelle Verzeichnis) und einer Schaltfläche `×`.
+Die Leiste des fokussierten Bereichs wird in der Akzentfarbe gezeichnet. Klicks auf die
+Leiste verarbeitet Graphene, sie erreichen nie das Programm im Bereich.
+
+| Auf der Titelleiste | Bewirkt                               |
+|---------------------|---------------------------------------|
+| Klick               | Den Bereich fokussieren               |
+| Doppelklick         | Den Bereich maximieren, oder zurück   |
+| `×`                 | Den Bereich schließen                 |
+| Rechtsklick         | Bereichsmenü                          |
+| Ziehen              | Den Bereich verschieben (siehe unten) |
+
+Das Bereichsmenü, das sich auch mit einem Rechtsklick in den Bereich öffnet, bietet
+Kopieren und Einfügen, Teilen, Schließen, Zoom, neuer Tab, Tab schließen,
+Einstellungen, Designs und Beenden (und im
+[Quick terminal](quick-terminal.md#das-quick-terminal-beenden) dessen Beenden). Bei
+einem Rechtsklick auf einen beendeten [Befehlsblock](command-blocks.md) bietet es auch
+an, seinen Befehl oder seine Ausgabe zu kopieren und ihn einzuklappen. Wo ein Programm
+die Maus verwendet (siehe
+[Auswahl und Zwischenablage](selection-and-clipboard.md#wenn-ein-programm-die-maus-verwendet)),
+halten Sie beim Rechtsklick in den Bereich `Shift` gedrückt.
+
+## Bereiche mit der Maus verschieben
+
+Ziehen Sie einen Bereich an seiner Titelleiste und lassen Sie ihn los:
+
+- nahe einem Rand eines anderen Bereichs: Er wird auf dieser Seite platziert;
+- in der Mitte eines anderen Bereichs: Die beiden Bereiche tauschen die Plätze;
+- auf einem Tab: Er wandert in diesen Tab (halten Sie ihn eine Sekunde über einem Tab,
+  um diesen Tab anzuzeigen und ihn genau abzulegen);
+- auf `+` oder dem leeren Teil der Tableiste: Er wandert in einen neuen Tab.
+
+Eine durchscheinende Hervorhebung zeigt, wo der Bereich landen wird. `Escape` bricht das
+Ziehen ab.
+
+## Zoom
+
+`Ctrl+Shift+X` oder ein Doppelklick auf die Titelleiste lässt den Bereich den ganzen Tab
+füllen; dasselbe noch einmal stellt die Anordnung wieder her. Die anderen Bereiche
+laufen währenddessen weiter.
+
+## Broadcast
+
+`Ctrl+Shift+B` sendet, was Sie tippen und einfügen, gleichzeitig an jeden Bereich des
+Tabs; dasselbe Tastenkürzel beendet es wieder. Jeder Bereich verarbeitet die Tasten in
+seinem eigenen Zustand (Prompt, laufendes Programm). Tastenkürzel von Graphene werden
+nie gesendet: Sie wirken nur auf den aktiven Bereich. Der Broadcast läuft weiter,
+während ein Bereich maximiert ist.
+
+`Ctrl`+Klick auf einen Bereich (oder auf seine Titelleiste) fügt ihn der
+Broadcast-Gruppe hinzu oder entfernt ihn, ohne ihn zu fokussieren. Der erste
+`Ctrl`+Klick fügt auch den aktiven Bereich hinzu, sodass der Broadcast zwischen den
+beiden Bereichen beginnt; auf einem Link öffnet `Ctrl`+Klick weiterhin den Link.
+`Ctrl`+Ziehen macht weiterhin eine rechteckige Auswahl, außer wo die Anwendung die Maus
+abfängt.
+
+Die Titelleiste eines Bereichs in der Gruppe wird in der Designfarbe
+`ui.pane_broadcast` gezeichnet und beginnt mit `»` und der Zahl der Bereiche in der
+Gruppe.
+
+## Fortschritt
+
+Programme, die ihren Fortschritt mit der Sequenz `OSC 9;4` melden (wie `winget`,
+`systemd`, einige Build-Werkzeuge und Paketmanager oder jedes Skript, das
+`\e]9;4;1;50\a` ausgibt), bekommen einen schmalen Fortschrittsbalken am unteren Rand der
+Titelleiste des Bereichs und ihres Tabs (der Tab folgt seinem aktiven Bereich). Der
+Balken wird in der Akzentfarbe gezeichnet, rot nach einem Fehler, gelb bei einer Pause;
+ein unbekannter Fortschritt zeigt ein Segment, das den Balken entlanggleitet. Er
+verschwindet, wenn das Programm ihn löscht, wenn der Befehl endet oder nach 15 Sekunden
+ohne Neuigkeiten. `[window] progress = false` (siehe [Konfiguration](configuration.md))
+blendet jeden Fortschrittsbalken aus.
+
+Unter Linux erscheint der Fortschritt des aktiven Tabs auch auf dem Graphene-Symbol der
+Taskleiste oder des Docks, wo der Desktop es unterstützt (KDE Plasma, Ubuntu Dock, Dash
+to Dock, Plank und Cinnamon unter X11). Ein Fehler oder eine Pause zeigt dort seinen
+Wert; ein unbekannter Fortschritt zeigt keinen Balken.
+
+Unter macOS erscheint er als Balken über dem Graphene-Symbol im Dock, in denselben
+Farben wie im Fenster; ein unbekannter Fortschritt füllt den ganzen Balken, abgedunkelt.
+Der Zähler ungesehener Benachrichtigungen bleibt darüber sichtbar.
+
+## Befehlspalette
+
+`Ctrl+Shift+P` öffnet die Befehlspalette: jede Aktion mit ihrem Tastenkürzel, dann die
+offenen Tabs und Bereiche, um zu einem zu springen.
+
+- Tippen zum Filtern. Die Suche ist unscharf (`nrt` findet „Nach rechts teilen“) und
+  ignoriert Groß- und Kleinschreibung, außer Sie tippen einen Großbuchstaben.
+- `Up` / `Down` zum Auswählen, `Enter` zum Ausführen, `Escape` zum Schließen.
+- Kürzlich ausgeführte Aktionen kommen zuerst. Sie werden zwischen Starts gespeichert.
+
+Aktionen ohne Standard-Tastenkürzel, wie **Bereiche angleichen** und
+**Bereich in einen neuen Tab verschieben**, werden von hier ausgeführt (oder bekommen
+ein Tastenkürzel, siehe [Tastenkürzel](keybindings.md#tastenkürzel-ändern)).
+
+## Schließen und Bestätigung
+
+Das Schließen eines Bereichs, eines Tabs oder des Fensters, während darin ein anderes
+Programm als die Shell läuft (ein Editor, `ssh`, ein Build...), fragt nach Bestätigung
+und nennt das Programm. Läuft nur die Shell, schließt es sofort. Unter macOS fragt das
+Schließen nur in einem Fenster ohne den unten beschriebenen Hinweis; in einem Fenster
+mit ihm fragt das Schließen nie.
+
+Wenn die Shell eines Bereichs endet (`exit`, `Ctrl+D`), schließt sich der Bereich; wenn
+sich der letzte Bereich des Fensters schließt, beendet sich Graphene.
+
+Die Programme der Bereiche laufen in einem Graphene-Hintergrundprozess, der mit dem
+ersten Fenster gestartet wird, und nicht im Fenster selbst. Das Schließen des Fensters,
+während eines von ihnen läuft, fragt, was mit ihnen geschehen soll:
+
+- **Im Hintergrund behalten** (Standard, `Enter`): Das Fenster schließt sich, seine
+  Programme laufen weiter.
+- **Alle beenden**: Das Fenster schließt sich, und seine Programme werden beendet.
+- **Abbrechen** (`Escape`): Das Fenster bleibt offen.
+
+Setzen Sie **Nicht mehr fragen** (oder drücken Sie `Space`), um die Antwort zur
+Einstellung [`window.on_close`](configuration.md#window) zu machen: Die nächsten Fenster
+tun es dann ohne zu fragen. Setzen Sie sie im Einstellungs-Tab auf `"ask"` zurück, um
+den Dialog wieder zu bekommen. Laufen nur Shells, schließt sich das Fenster, und sie
+werden beendet, unabhängig von der Einstellung. Das Schließen eines Bereichs oder eines
+Tabs beendet immer seine Programme. Das Quick terminal beendet sie ebenfalls immer, da
+es neu beginnt oder sich beendet.
+
+Stürzt das Fenster ab, oder wurde es unter Beibehaltung seiner Programme geschlossen,
+laufen diese weiter. Der nächste Start von Graphene öffnet es wieder, wie es war: seine Größe, Tabs, Bereiche, Tab-Namen und eingeklappten Blöcke, und in jedem
+Bereich sein Bildschirm, sein Verlauf und seine Befehlsblöcke, mit seinem noch laufenden
+Programm. Vollbildprogramme (ein Editor, `htop`) zeichnen ihren Bildschirm neu. Bilder
+kommen ebenfalls zurück, auch die aus einer temporären Datei oder gemeinsamem Speicher
+(`icat`); eines, das ausgegeben wurde, während kein Fenster offen war, kommt nur zurück,
+wenn seine Datei noch da ist. Jedes abgestürzte Fenster öffnet sich in einem eigenen
+Fenster, und ein Bereich, dessen Programm inzwischen endete, wird weggelassen. Behaltene
+Programme leben so lange wie Ihre Desktop-Sitzung. Die gespeicherte
+Sitzung (`window.restore_session`) wird dann nicht wiederhergestellt. Ein Start mit `-e`
+öffnet immer ein neues Fenster.
+
+Eine Aktualisierung von Graphene behält sie ebenfalls: Das erste Fenster der neuen
+Version überführt den Hintergrundprozess in die neue Version, ohne seine Programme zu
+beenden, und übernimmt die im Hintergrund behaltenen Fenster. Fenster der vorherigen
+Version, die zu diesem Zeitpunkt noch offen sind, schließen sich und öffnen sich mit der
+neuen Version wieder, mit ihren Bereichen und ihren noch laufenden Programmen; das
+gerade gestartete Fenster kann eines davon sein. Um sie zu überführen, ohne ein weiteres
+Fenster zu starten, klicken Sie auf **Neu starten** im
+[Hinweis](configuration.md#neustart-nach-einer-aktualisierung), den jedes nach der
+Installation der neuen Version zeigt: Die anderen folgen. Ein Fenster, das aus einer
+anderen Datei als der aktualisierten gestartet wurde (ein unter anderem Namen
+heruntergeladenes AppImage), schließt sich stattdessen und kommt beim nächsten Start
+zurück. Während das [Quick terminal](quick-terminal.md) läuft, überlassen gewöhnliche Fenster ihm
+seine Tabs; ist es abgestürzt, übernimmt sie das nächste Fenster.
+
+Während ein Fenster im Hintergrund behalten wird, zeigt ein Symbol im
+Benachrichtigungsbereich (der Menüleiste unter macOS) das an.
+Klicken Sie darauf oder wählen Sie **Wieder öffnen** in seinem Menü, um Graphene zu
+öffnen, das diese Fenster übernimmt; **Alle beenden** beendet ihre Programme. Das Symbol
+verschwindet mit dem letzten von ihnen. Unter macOS klicken Sie darauf, um sein Menü zu
+öffnen. Unter Linux braucht es ein Panel, das Statussymbole anzeigt (KDE, Cinnamon,
+Xfce oder GNOME mit der Erweiterung AppIndicator); ohne eines löst jedes im Hintergrund
+behaltene Fenster stattdessen eine Benachrichtigung mit einer Schaltfläche
+**Wieder öffnen** aus.
+
+Wenn
+dieser Prozess nicht gestartet werden kann, führt das Fenster seine Programme selbst aus,
+und ein Hinweis oben sagt es: *Die Programme dieses Fensters werden beim Schließen
+beendet*. Klicken Sie auf **×**, um ihn auszublenden.
+
+Liegt die Ursache im Ordner, den Graphene mit diesem Prozess teilt, nennt der Hinweis
+ihn und sagt, warum er abgelehnt wird: *Programme enden mit diesem Fenster, symbolischer
+Link abgelehnt: /run/user/1000/graphene*. Dieser Ordner muss ein echter Ordner sein, der
+Ihnen gehört:
+
+- **symbolischer Link abgelehnt** oder **kein Ordner**: Löschen Sie den Link oder die
+  Datei an diesem Pfad;
+- **Ordner eines anderen Benutzers abgelehnt**: Bitten Sie diesen Benutzer oder einen
+  Administrator, ihn zu löschen, oder starten Sie Graphene mit `TMPDIR` auf einen
+  eigenen Ordner gesetzt, wenn der Pfad im temporären Ordner liegt.
+
+Schließen Sie dann jedes Graphene-Fenster und öffnen Sie es wieder: Es legt den Ordner
+selbst an.

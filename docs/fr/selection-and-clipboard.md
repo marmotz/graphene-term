@@ -1,4 +1,4 @@
-[English](../en/selection-and-clipboard.md)
+[English](../en/selection-and-clipboard.md) · [Español](../es/selection-and-clipboard.md) · [Deutsch](../de/selection-and-clipboard.md) · [Italiano](../it/selection-and-clipboard.md)
 
 # Sélection et presse-papiers
 

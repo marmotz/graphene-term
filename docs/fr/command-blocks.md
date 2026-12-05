@@ -1,4 +1,4 @@
-[English](../en/command-blocks.md)
+[English](../en/command-blocks.md) · [Español](../es/command-blocks.md) · [Deutsch](../de/command-blocks.md) · [Italiano](../it/command-blocks.md)
 
 # Blocs de commande
 

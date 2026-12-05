@@ -1,4 +1,4 @@
-[Français](../fr/installation.md)
+[Français](../fr/installation.md) · [Español](../es/installation.md) · [Deutsch](../de/installation.md) · [Italiano](../it/installation.md)
 
 # Installation
 

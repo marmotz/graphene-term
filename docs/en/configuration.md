@@ -1,4 +1,4 @@
-[Français](../fr/configuration.md)
+[Français](../fr/configuration.md) · [Español](../es/configuration.md) · [Deutsch](../de/configuration.md) · [Italiano](../it/configuration.md)
 
 # Configuration
 

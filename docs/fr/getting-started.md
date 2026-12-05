@@ -1,4 +1,4 @@
-[English](../en/getting-started.md)
+[English](../en/getting-started.md) · [Español](../es/getting-started.md) · [Deutsch](../de/getting-started.md) · [Italiano](../it/getting-started.md)
 
 # Premiers pas
 
@@ -68,8 +68,9 @@ première fois.
 - Il s'ouvre aussi à côté de l'onglet des paramètres, et dans le
   [quick terminal](quick-terminal.md).
 
-Le guide suit la langue de l'interface : français pour `fr` et `fr-CA`, anglais pour
-les autres langues tant qu'il n'est pas traduit.
+Le guide suit la langue de l'interface : anglais, français, espagnol, allemand ou
+italien (français pour `fr-CA`). Les guides espagnol, allemand et italien sont traduits
+par IA et pas encore relus.
 
 ## Options de la ligne de commande
 

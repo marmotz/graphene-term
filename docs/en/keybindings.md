@@ -1,4 +1,4 @@
-[Français](../fr/keybindings.md)
+[Français](../fr/keybindings.md) · [Español](../es/keybindings.md) · [Deutsch](../de/keybindings.md) · [Italiano](../it/keybindings.md)
 
 # Keyboard shortcuts
 

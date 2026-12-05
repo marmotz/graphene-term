@@ -1,4 +1,4 @@
-[English](../en/themes.md)
+[English](../en/themes.md) · [Español](../es/themes.md) · [Deutsch](../de/themes.md) · [Italiano](../it/themes.md)
 
 # Thèmes
 

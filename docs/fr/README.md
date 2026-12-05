@@ -1,4 +1,4 @@
-[English](../en/README.md)
+[English](../en/README.md) · [Español](../es/README.md) · [Deutsch](../de/README.md) · [Italiano](../it/README.md)
 
 # Guide d'utilisation de Graphene Term
 

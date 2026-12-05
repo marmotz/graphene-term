@@ -1,4 +1,4 @@
-[English](../en/images-and-links.md)
+[English](../en/images-and-links.md) · [Español](../es/images-and-links.md) · [Deutsch](../de/images-and-links.md) · [Italiano](../it/images-and-links.md)
 
 # Images et liens
 

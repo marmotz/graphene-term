@@ -1,4 +1,4 @@
-[Français](../fr/input-editor.md)
+[Français](../fr/input-editor.md) · [Español](../es/input-editor.md) · [Deutsch](../de/input-editor.md) · [Italiano](../it/input-editor.md)
 
 # Input editor
 

@@ -79,24 +79,38 @@ macro_rules! pages {
 
 const EN: [Page; 12] = pages!("en");
 const FR: [Page; 12] = pages!("fr");
+const ES: [Page; 12] = pages!("es");
+const DE: [Page; 12] = pages!("de");
+const IT: [Page; 12] = pages!("it");
 
 /// A language the guide is written in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum GuideLang {
     En,
     Fr,
+    Es,
+    De,
+    It,
 }
 
 impl GuideLang {
     /// Every language of the guide.
-    pub const ALL: [GuideLang; 2] = [GuideLang::En, GuideLang::Fr];
+    pub const ALL: [GuideLang; 5] = [
+        GuideLang::En,
+        GuideLang::Fr,
+        GuideLang::Es,
+        GuideLang::De,
+        GuideLang::It,
+    ];
 
-    /// The guide shown in the interface language `lang`: its own, or the English one
-    /// until it is translated.
+    /// The guide shown in the interface language `lang`: the one of its language.
     pub fn of(lang: Lang) -> GuideLang {
         match lang {
+            Lang::EnUs | Lang::EnGb => GuideLang::En,
             Lang::Fr | Lang::FrCa => GuideLang::Fr,
-            Lang::EnUs | Lang::EnGb | Lang::Es | Lang::De | Lang::It => GuideLang::En,
+            Lang::Es => GuideLang::Es,
+            Lang::De => GuideLang::De,
+            Lang::It => GuideLang::It,
         }
     }
 
@@ -105,6 +119,9 @@ impl GuideLang {
         match self {
             GuideLang::En => "en",
             GuideLang::Fr => "fr",
+            GuideLang::Es => "es",
+            GuideLang::De => "de",
+            GuideLang::It => "it",
         }
     }
 
@@ -113,6 +130,9 @@ impl GuideLang {
         match self {
             GuideLang::En => &EN,
             GuideLang::Fr => &FR,
+            GuideLang::Es => &ES,
+            GuideLang::De => &DE,
+            GuideLang::It => &IT,
         }
     }
 
@@ -319,13 +339,60 @@ mod tests {
     }
 
     #[test]
-    fn the_interface_languages_show_their_guide_or_the_english_one() {
+    fn each_interface_language_shows_the_guide_of_its_language() {
         assert_eq!(GuideLang::of(Lang::EnUs), GuideLang::En);
         assert_eq!(GuideLang::of(Lang::EnGb), GuideLang::En);
         assert_eq!(GuideLang::of(Lang::Fr), GuideLang::Fr);
         assert_eq!(GuideLang::of(Lang::FrCa), GuideLang::Fr);
-        for lang in [Lang::Es, Lang::De, Lang::It] {
-            assert_eq!(GuideLang::of(lang), GuideLang::En);
+        assert_eq!(GuideLang::of(Lang::Es), GuideLang::Es);
+        assert_eq!(GuideLang::of(Lang::De), GuideLang::De);
+        assert_eq!(GuideLang::of(Lang::It), GuideLang::It);
+    }
+
+    /// The shape of a page: the level of each heading, in order, and its number of
+    /// tables.
+    fn shape(markdown: &str) -> (Vec<u8>, usize) {
+        let levels = headings(markdown)
+            .into_iter()
+            .map(|heading| heading.level)
+            .collect();
+        let tables = Parser::new_ext(markdown, pulldown_cmark::Options::ENABLE_TABLES)
+            .filter(|event| matches!(event, Event::Start(Tag::Table(_))))
+            .count();
+        (levels, tables)
+    }
+
+    #[test]
+    fn every_language_has_the_pages_and_the_structure_of_the_english_guide() {
+        for lang in GuideLang::ALL {
+            let names: Vec<&str> = lang.pages().iter().map(|(name, _)| *name).collect();
+            let english: Vec<&str> = GuideLang::En
+                .pages()
+                .iter()
+                .map(|(name, _)| *name)
+                .collect();
+            assert_eq!(names, english, "{lang:?}");
+            for &(name, markdown) in lang.pages() {
+                let (_, english) = GuideLang::En.page(name).unwrap();
+                assert_eq!(shape(markdown), shape(english), "{lang:?} {name}");
+            }
+        }
+    }
+
+    #[test]
+    fn every_page_links_to_the_four_other_languages() {
+        for lang in GuideLang::ALL {
+            for &(name, markdown) in lang.pages() {
+                let first_line = markdown.lines().next().unwrap_or_default();
+                for other in GuideLang::ALL {
+                    let link = format!("(../{}/{name})", other.folder());
+                    assert_eq!(
+                        first_line.contains(&link),
+                        other != lang,
+                        "{lang:?} {name}: {other:?}"
+                    );
+                }
+            }
         }
     }
 

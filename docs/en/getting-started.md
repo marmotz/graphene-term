@@ -1,4 +1,4 @@
-[Français](../fr/getting-started.md)
+[Français](../fr/getting-started.md) · [Español](../es/getting-started.md) · [Deutsch](../de/getting-started.md) · [Italiano](../it/getting-started.md)
 
 # Getting started
 
@@ -61,8 +61,9 @@ close it. The panel opens on the page you read last, the index the first time.
 - It opens next to the settings tab too, and in the
   [quick terminal](quick-terminal.md).
 
-The guide follows the language of the interface: French for `fr` and `fr-CA`, English
-for the other languages until it is translated.
+The guide follows the language of the interface: English, French, Spanish, German or
+Italian (French for `fr-CA`). The Spanish, German and Italian guides are translated by AI
+and not reviewed yet.
 
 ## Command line options
 
