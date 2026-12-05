@@ -1,6 +1,6 @@
 # Raccourcis modaux et enchaînés
 
-**Statut** : en discussion
+**Statut** : tâches créées — voir [technical.md](technical.md)
 
 ## Contexte
 
@@ -15,7 +15,35 @@ L'état en cours (séquence entamée, mode actif) est visible à l'écran.
 
 ## Décisions actées
 
-<À remplir au fil de la discussion.>
+### Périmètre
+
+- La v1 livre les **raccourcis enchaînés et les modes** ensemble : une séquence peut aboutir à une action ou faire entrer dans un mode.
+- **Opt-in** : aucun préfixe ni séquence par défaut (aucune touche n'est retirée au shell).
+- **Modes intégrés**, prêts à l'emploi, que l'utilisateur lie à une touche ou une séquence de son choix :
+  - **Resize** : redimensionner le pane actif.
+  - **Panes** : déplacer le focus, découper, fermer, zoomer.
+  - **Onglets** : naviguer, créer, fermer, déplacer.
+  - **Défilement** : parcourir l'historique et les blocs.
+- **Modes libres** : l'utilisateur crée ses propres modes (un nom, des touches associées à des actions), et peut modifier les touches des modes intégrés.
+
+### Comportement
+
+- **Délai** : une séquence entamée est abandonnée après un délai réglable (0 = jamais). `Esc` annule toujours.
+- **Touche inconnue** : avalée, jamais transmise au programme. Dans une séquence, elle annule la séquence ; dans un mode, elle est ignorée et le mode reste actif.
+- **Sortie d'un mode** : par défaut le mode reste actif après une action (répéter un resize) ; une liaison peut être marquée « sortir après ». `Esc` sort toujours.
+- **Portée** : un mode est lié à la fenêtre, pas au pane ; il reste actif quand le focus change de pane.
+
+### Affichage
+
+- Un **badge** discret montre le mode actif ou les touches déjà tapées.
+- Après un court instant, une **aide des touches** liste les suites possibles et leur action.
+
+### Configuration et intégration
+
+- Séquences et modes se configurent dans `keybindings.toml` **et** dans la section **Raccourcis** de l'onglet paramètres (saisie d'une séquence, gestion des modes).
+- Une touche ne peut pas être à la fois un raccourci simple et le début d'une séquence : la séquence est refusée tant que le raccourci simple existe.
+- Une action `exit_mode` permet de lier une touche de sortie, en plus d'`Esc`.
+- La **palette de commandes** propose « Entrer dans le mode X » et affiche les séquences comme raccourci des actions.
 
 ## Liens
 

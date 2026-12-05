@@ -1,0 +1,311 @@
+# Pilotage externe : conception technique
+
+Décisions produit : [overview.md](overview.md).
+
+## Vue d'ensemble
+
+```
+graphene ctl <action>  --mux.sock-->  serveur mux  --relais-->  fenêtre attachée (app)
+                                      |                          exécute, répond
+                                      +-- répond seul : fenêtres détachées (journal rejoué)
+```
+
+- Un seul point d'entrée, le socket du serveur de multiplexage (`mux.sock`,
+  [src/mux/server/mod.rs:59](../../../src/mux/server/mod.rs)), déjà protégé par le dossier
+  `0700` et le contrôle d'uid de chaque connexion.
+- Le serveur connaît toutes les fenêtres (attachées ou non) mais pas leurs onglets ni leurs
+  blocs : ceux-ci vivent dans le processus de la fenêtre (`Workspace`,
+  [src/workspace/mod.rs:166](../../../src/workspace/mod.rs) ; `Timeline`). Il relaie donc les
+  actions aux fenêtres attachées et ne traite lui-même que les fenêtres détachées.
+- Le protocole de pilotage est interne (pas de contrat public) : seule la CLI est documentée.
+
+### Alternatives écartées
+
+- **Un socket par fenêtre** (`ctl-<pid>.sock`) : couvre les fenêtres en repli local, mais
+  pas les fenêtres détachées, et ajoute un thread d'écoute par fenêtre.
+- **Protocole public** (JSON documenté) : un contrat à maintenir, écarté au niveau produit.
+- **`clap` pour la CLI** : une dépendance de plus alors que [src/main.rs:174](../../../src/main.rs)
+  analyse déjà les options à la main ; `ctl` garde ce style avec une table par action.
+
+### Limite assumée
+
+Une fenêtre en repli local (`Host::Local` : serveur injoignable, plus récent, dossier
+d'exécution refusé) n'est ni listée ni pilotable. Sa bannière `Shown::Local` le dit déjà ;
+la documentation du pilotage le rappelle.
+
+## Modules
+
+Tout rejoint des familles existantes (`docs/dev/architecture.md`, **Modules**) :
+
+| Module                     | Rôle                                                                  |
+|----------------------------|-----------------------------------------------------------------------|
+| `mux::control::mod`        | Types du pilotage : `Request`, `Reply`, `Target`, `Event`, `Snapshot` (purs, serde) |
+| `mux::control::cli`        | Analyse des arguments de `graphene ctl`, sortie lisible ou `--json` (pur) |
+| `mux::control::client`     | Connexion, `Hello`, passation à un serveur plus ancien, requête, flux `watch` |
+| `mux::control::target`     | Résolution d'une cible (id, filtres, pane courant) sur un `Snapshot` (pur) |
+| `mux::control::headless`   | Rejeu d'un journal dans un `Term` + `Timeline` sans affichage (fenêtres détachées) |
+| `mux::server::control`     | Côté serveur : clients de pilotage, relais, attente des réponses, abonnés |
+| `app::control`             | Côté fenêtre : exécution d'une `Request`, description de l'état, événements |
+
+`platform::cli_output` reste le seul module qui imprime.
+
+## Identifiants
+
+Décision : **UUID v7** pour les fenêtres, onglets et panes. Fixes, uniques, triables par
+date de création. La crate `uuid` est déjà dans `Cargo.lock` (1.29.2, transitive) ; on
+l'ajoute en dépendance directe avec la feature `v7` (et `serde`).
+
+| Objet   | Attribué par | Gardé dans                                                       |
+|---------|--------------|------------------------------------------------------------------|
+| Fenêtre | serveur, à `CreateWindow` | `registry::Window` ([src/mux/server/registry.rs:15](../../../src/mux/server/registry.rs)) |
+| Pane    | serveur, à `Spawn`        | `server::Pane`, renvoyé dans `Spawned` à côté de `ServerPaneId` |
+| Onglet  | fenêtre, à la création    | `workspace::Tab` et `TabSnapshot` ([src/state/session.rs:80](../../../src/state/session.rs)) |
+
+- Les `ServerPaneId` / `WindowId` (`u64`) restent les ids internes du protocole ; l'UUID est
+  l'id montré à l'utilisateur. Les `PaneId` d'une fenêtre ne sortent jamais.
+- Durée de vie : un id survit au détachement, au rattachement et à la passation du serveur.
+  L'onglet garde le sien partout où va son `TabSnapshot` (blob de layout, session sauvée).
+  Une session restaurée relance de nouveaux processus : nouveaux ids de fenêtre et de pane.
+- **Passation** : l'en-tête de l'état ([src/mux/server/handoff.rs:20](../../../src/mux/server/handoff.rs))
+  gagne les UUID, donc `FORMAT` passe à 2. Le lecteur du format 1 attribue de nouveaux UUID ;
+  `tests/fixtures/handoff/` gagne la fixture du format 2.
+- `TabSnapshot.id` est `serde(default)` : un ancien blob ou une ancienne session donne un
+  nouvel UUID à la lecture. `SESSION_VERSION` et `LAYOUT_VERSION` inchangées.
+- Variable `GRAPHENE_PANE_ID` : posée par le serveur dans l'environnement du pane qu'il
+  lance (`Server::spawn`, [src/mux/server/mod.rs:945](../../../src/mux/server/mod.rs)), par-dessus
+  `Spawn.env`. C'est le « pane courant » de `ctl` quand aucune cible n'est donnée.
+
+## Protocole
+
+Ajouts à [src/mux/protocol.rs](../../../src/mux/protocol.rs). Messages JSON
+(`#[serde(default)]`, comme les autres messages de contrôle).
+
+### Client de pilotage → serveur
+
+- `Hello` inchangé (figé à vie). Puis `ClientMessage::Control(Request)` (type `0x10`) :
+  le premier `Control` fait de la connexion un client de pilotage, qui n'aura jamais de
+  fenêtre. Un serveur plus ancien ne connaît pas `0x10` et coupe la connexion : `ctl` fait
+  alors comme `Host::connect` ([src/mux/client.rs](../../../src/mux/client.rs)) : `Upgrade` si le
+  format de passation le permet, puis reconnexion ; sinon erreur « serveur trop ancien ».
+- `Request { request: u64, action: Action, target: Target }`, réponse
+  `ServerMessage::ControlReply { request, result: Result<Value, ControlError> }` (`0x0B`).
+- `Action::Watch` ne reçoit pas une réponse unique : `ServerMessage::ControlEvent(Event)`
+  (`0x0C`) jusqu'à la fermeture de la connexion.
+
+### Serveur → fenêtre
+
+- `ServerMessage::Command { request, action, target }` (`0x0D`) : action à exécuter par la
+  fenêtre, la cible déjà résolue en ids. Réponse `ClientMessage::CommandDone { request,
+  result }` (`0x11`). Le serveur attend 2 s au plus, puis répond `ControlError::Timeout`.
+- `ServerMessage::Watching { on: bool }` (`0x0E`) : envoyé à chaque fenêtre quand le premier
+  abonné arrive ou que le dernier part ; une fenêtre n'émet ses événements que si `on`.
+- `ClientMessage::Event(Event)` (`0x12`) : événement d'une fenêtre, diffusé aux abonnés.
+- `CreateWindow` gagne `token: Option<String>` (`serde(default)`) : voir [Nouvelle fenêtre](#nouvelle-fenêtre).
+
+### Versions
+
+- Le serveur garde la version de chaque fenêtre (son `Hello`). Une fenêtre antérieure au
+  pilotage n'est pas relayée : `list` la montre avec `"controllable": false`, une action sur
+  elle répond `ControlError::WindowTooOld`.
+- Le protocole n'est pas figé (hors `Hello` / `Upgrade`) : il change avec les versions,
+  comme le reste.
+
+## Accès
+
+- Réglage `window.remote_control` (`bool`, `true` par défaut), lu par le serveur à chaque
+  nouveau client de pilotage (le serveur relit déjà la configuration pour la langue de son
+  icône). `false` : `ControlReply` avec `ControlError::Disabled`, code de sortie 4.
+- Pas de jeton : le dossier `0700` et le contrôle d'uid du serveur suffisent (même
+  utilisateur, décision produit).
+
+## La CLI
+
+`graphene ctl <action> [options]`. Dans [src/main.rs:174](../../../src/main.rs), un premier
+argument `ctl` délègue le reste à `mux::control::cli::parse` (nouveau `Command::Ctl`), avant
+les règles des autres options. `--help` sur `ctl` et sur chaque action.
+
+| Action          | Options principales                                                        |
+|-----------------|-----------------------------------------------------------------------------|
+| `list`          | —                                                                           |
+| `new-window`    | `--cwd`, `--title`, `--profile`, `--layout`, `-- <commande> [args]`          |
+| `new-tab`       | cible fenêtre, `--cwd`, `--title`, `--profile`, `-- <commande>`              |
+| `split`         | cible pane, `--direction right\|down`, `--ratio`, `--cwd`, `--profile`, `-- <commande>` |
+| `close`         | cible (pane, onglet ou fenêtre)                                             |
+| `focus`         | cible                                                                       |
+| `send-text`     | cible pane, `<texte>` ou `--stdin`                                          |
+| `send-key`      | cible pane, `<touches>...` (`ctrl+c`, `enter`)                              |
+| `get-text`      | cible pane, `--screen` (défaut) \| `--history` \| `--block <n>`, `--ansi`    |
+| `watch`         | `--event <type>` (répétable)                                                |
+| `open-layout`   | cible fenêtre, `<nom>`                                                      |
+| `show` / `hide` | cible fenêtre : rouvre une fenêtre détachée ; montre ou masque le terminal rapide |
+
+- **Ciblage** : `--window <uuid>`, `--tab <uuid>`, `--pane <uuid>`, ou
+  `--match <filtre>` répétable (`title:`, `cwd:`, `cmd:`, `kind:quick` ; tous doivent
+  correspondre ; valeur en sous-chaîne, `~` développé pour `cwd`). Sans cible :
+  `GRAPHENE_PANE_ID`, sinon le pane actif de la dernière fenêtre qui a eu le focus. Une
+  cible ambiguë pour une action qui en veut une seule est une erreur qui liste les
+  candidats.
+- **Blocs** : `--block 1` est le dernier bloc terminé, `2` l'avant-dernier ; pas d'id de
+  bloc exposé (les `BlockId` ne sont pas les mêmes dans la fenêtre et dans un rejeu).
+- **Touches** : `Shortcut::parse` ([src/input/keybindings.rs:177](../../../src/input/keybindings.rs))
+  pour la syntaxe, déjà connue des raccourcis ; l'encodage se fait là où le mode du terminal
+  est connu (fenêtre, ou rejeu headless), par `keyboard_protocol::encode`
+  ([src/input/keyboard_protocol.rs:187](../../../src/input/keyboard_protocol.rs)).
+- **Sortie** : lisible par défaut (`list` en arbre fenêtre / onglet / pane, une ligne par
+  événement pour `watch`), `--json` pour un objet JSON (une ligne par événement pour
+  `watch`). Les erreurs vont sur stderr dans les deux cas.
+- **Codes de sortie** : 0 succès, 1 action refusée (cible introuvable, ambiguë, délai
+  dépassé), 2 erreur d'usage (comme `main` aujourd'hui), 3 aucun serveur joignable,
+  4 pilotage désactivé.
+
+## Côté serveur
+
+`mux::server::control` dans la boucle `poll` existante (un seul thread, rien de bloquant) :
+
+- `Client` ([src/mux/server/mod.rs:265](../../../src/mux/server/mod.rs)) gagne un `role`
+  (`Window` / `Control`) et, pour un client de pilotage, `watching: bool`.
+- **`list`** : le serveur envoie `Command { action: Describe }` à chaque fenêtre attachée
+  pilotable et attend toutes les réponses (2 s au plus, une fenêtre muette est listée sans
+  détail avec `"responding": false`). Les fenêtres détachées sont décrites depuis leur blob
+  de layout (`mux::layout::Layout`, [src/mux/layout.rs:33](../../../src/mux/layout.rs)) :
+  onglets, titres, et, par pane, répertoire et programme au premier plan déjà lus par
+  `pty.rs` pour `QueryCwd` / `QueryForeground`.
+- **Résolution de la cible** : sur ce même `Snapshot`, par `control::target` (pur, testé
+  seul). Une action sur une cible attachée devient un `Command` vers sa fenêtre ; sur une
+  cible détachée, le serveur l'exécute.
+- **Actions sur une fenêtre détachée** : `send-text` / `send-key` écrivent dans la file
+  d'entrée du pane ; `close` réutilise `Registry::close` ; `show` relance
+  `graphene --attach <window>` comme **Reopen** de l'icône
+  ([src/mux/server/mod.rs:245](../../../src/mux/server/mod.rs)) ; `get-text` passe par le rejeu.
+  `new-tab`, `split`, `focus`, `open-layout` : `ControlError::Detached`.
+- **Événements du serveur** : `window-opened` (`CreateWindow`, `Attach`), `window-detached`,
+  `window-closed`, `pane-exited` (`PaneExited`, avec le code de sortie). Ceux des fenêtres
+  arrivent par `ClientMessage::Event` et sont recopiés tels quels aux abonnés.
+
+### Rejeu headless (fenêtres détachées)
+
+`mux::control::headless::replay(journal, size) -> (Term<VoidListener>, Timeline)` : un
+`Term` de la taille du PTY (gardée par le serveur depuis `Resize`) et une `Timeline` de la
+taille d'historique configurée, nourris par le même `OutputReader`
+([src/terminal/pty.rs:251](../../../src/terminal/pty.rs)) que le thread `mux reader` utilise
+pour un `Replay`. Construits à la demande, jetés après la réponse : aucun état gardé.
+
+- Le jeton de session du pane (dans `PaneLayout`) est donné à la `Timeline`, sans quoi les
+  signaux de bloc seraient ignorés.
+- Le coût (jusqu'à 64 Mio de journal) bloque la boucle : le rejeu tourne dans un thread
+  `mux-control-replay`, qui reçoit une copie du journal et renvoie le texte par un canal
+  réveillant la boucle par le tube de `wake.rs`. Un seul rejeu à la fois ; les suivants
+  attendent.
+
+## Côté fenêtre
+
+`app::control` :
+
+- Le thread `mux reader` passe `Command` au thread UI par `UserEvent::Control { request,
+  action, target }` (nouveau variant à côté de `UserEvent::Quick`,
+  [src/terminal/mod.rs:46](../../../src/terminal/mod.rs)). La réponse repart par la `Connection`
+  en `CommandDone`.
+- **Exécution** : chaque action réutilise le chemin de l'interface, pour un résultat
+  identique à un raccourci : `run_action` ([src/app/keyboard.rs:27](../../../src/app/keyboard.rs))
+  avec `NewTab`, `SplitRight`, `SplitDown`, `ClosePane`, `CloseTab`, `Quit` après avoir donné
+  le focus à la cible ; les variantes avec profil ou layout passent par `Launch` et
+  `Session::open_layout` de [Layouts](../layouts/technical.md#accès-une-fois-lancé). `--cwd`,
+  `--title` et `-- <commande>` s'ajoutent comme surcharge du pane créé.
+- `close` d'une fenêtre suit `window.on_close` sans boîte de dialogue : `ask` vaut `stop`
+  (personne n'est là pour répondre ; le script a demandé la fermeture).
+- `focus` montre l'onglet, donne le focus au pane, puis `Window::focus_window` (sous
+  Wayland, le compositeur peut le refuser ; la réponse le signale par `"raised": false`
+  quand winit ne peut pas le garantir).
+- **`get-text`** : `--screen` lit la grille visible du `Term` ; `--history` tout le
+  défilement (blocs repliés compris, dépliés dans le texte) ; `--block <n>` réutilise
+  `block_actions::text` ([src/timeline/block_actions.rs:79](../../../src/timeline/block_actions.rs))
+  pour la commande et la sortie, et ajoute le `Status`. `--ansi` reconstruit les SGR depuis
+  les attributs des cellules.
+- **Événements** (si `Watching { on: true }`) :
+  - `command-finished` (commande, code, durée) depuis `PaneNotice::CommandFinished`, pris
+    là où les notices sont déjà relevées ([src/app/terminal_events.rs:38](../../../src/app/terminal_events.rs)) ;
+  - `tab-opened` / `tab-closed`, `pane-opened` / `pane-closed`, `focus-changed`, émis par
+    `app::control` à partir des changements du `Workspace` (comparaison avec l'état envoyé
+    au dernier événement, pour ne rien rater quelle que soit l'origine du changement).
+- Une fenêtre en repli local n'a pas de `Connection` : rien de tout cela ne s'y active.
+
+## Nouvelle fenêtre
+
+`new-window` (et `new-tab` sans fenêtre pilotable) : `ctl` lance
+`graphene --control-token <uuid> [options de la fenêtre]` détaché (`setsid`, comme
+`spawn_window`, [src/app/application.rs:1347](../../../src/app/application.rs)).
+
+- `--control-token` rejoint `HIDDEN_VALUED` ([src/main.rs:165](../../../src/main.rs)) : la
+  fenêtre ne restaure pas la session et ne reprend pas de fenêtre détachée (comme un
+  lancement avec `-e`), et envoie le jeton dans son `CreateWindow`.
+- Le serveur garde la requête de `ctl` jusqu'au `CreateWindow` qui porte son jeton, puis
+  répond avec les ids de la fenêtre, de son onglet et de son pane. Délai : 10 s (un premier
+  lancement démarre le serveur et le GPU).
+- Aucun serveur joignable : `ctl` le démarre par le même `Launcher` que les fenêtres, puis
+  continue. Les autres actions sans serveur échouent avec le code 3.
+
+## Terminal rapide
+
+Pilotable comme une fenêtre : son `Layout` est de `WindowKind::Quick`
+([src/state/session.rs:43](../../../src/state/session.rs)), `list` le montre avec
+`"kind": "quick"` (`--match kind:quick`). `show` / `hide` envoient `QuickCommand::Show` /
+`Hide` au thread UI ([src/quick_terminal/mod.rs:29](../../../src/quick_terminal/mod.rs)), par le
+relais (`UserEvent::Quick`). Terminal rapide non lancé : `show` lance
+`graphene --quick-toggle`, comme le raccourci.
+
+## Conséquences vérifiées
+
+- `ServerMessage` / `ClientMessage` : nouveaux types d'octet, sans toucher aux existants ;
+  les tests d'octets figés de `Hello` / `Upgrade` ne changent pas.
+- `handoff` : `FORMAT` 2, lecteur du format 1 conservé, nouvelle fixture ; le format 1
+  écrit par une ancienne version reste lisible.
+- `Spawned` gagne l'UUID du pane, `WindowCreated` celui de la fenêtre (`serde(default)`).
+- `workspace::Tab` gagne `id: Uuid` : `Tab::new` et `Workspace::restore` le reprennent du
+  snapshot ou en tirent un ; `DetachPane` (pane vers nouvel onglet) en tire un nouveau.
+- `config` : clé `window.remote_control`, `config.default.toml`, section Window des
+  réglages (`settings/model.rs`), pages de configuration en / fr.
+- `main.rs` : `ctl` doit être le premier argument ; `graphene --no-restore ctl` reste une
+  erreur d'argument inconnu.
+- Dépend de [Layouts](../layouts/overview.md) : `Launch`, `Session::open_layout` et les
+  profils doivent exister avant les actions `--profile`, `--layout` et `open-layout`.
+
+## Tests
+
+- `mux::control::cli` : analyse de chaque action, erreurs d'usage, sortie lisible et JSON
+  (purs).
+- `mux::control::target` : ids, filtres, pane courant, ambiguïté (purs, sur des `Snapshot`
+  construits à la main).
+- `mux::protocol` : aller-retour de chaque nouveau message.
+- `mux::server` : bout en bout avec `testing::RemoteShell` et un faux client de pilotage :
+  `list` avec une fenêtre attachée et une détachée, relais et délai, `send-text` sur une
+  détachée, `Watching`, désactivation, `--control-token`.
+- `headless` : rejeu d'un journal avec blocs, `--block 1` identique au texte d'une fenêtre.
+- `handoff` : fixture du format 2, lecture du format 1.
+- `app::control` : chaque action sur un `Workspace` de test, événements émis par différence.
+
+## Documentation
+
+- Nouvelle page `docs/en/remote-control.md` et `docs/fr/remote-control.md` (actions,
+  ciblage, sortie, codes de sortie, limites : repli local, fenêtres détachées, Wayland et le
+  focus), liée depuis les deux index.
+- `docs/en/configuration.md` / `docs/fr/configuration.md` : `window.remote_control`.
+- `README.md` / `README.fr.md` : **Features** et ligne **Comparison** (Kitty, WezTerm,
+  iTerm2, Ghostty : à vérifier avant de remplir).
+- `docs/dev/architecture.md` : modules, protocole, serveur, fenêtre ; `docs/dev/decisions.md` :
+  routage par le serveur, UUID v7.
+- `--help` de `graphene` mentionne `ctl`.
+- Changesets : `feature` (pilotage externe).
+
+## Découpage en tâches d'implémentation
+
+| # | Tâche | Dépend de |
+|---|-------|-----------|
+| [#416](https://github.com/marmotz/graphene-term/issues/416) | Pilotage : identifiants UUID des fenêtres, onglets et panes | — |
+| [#417](https://github.com/marmotz/graphene-term/issues/417) | Pilotage : graphene ctl, canal de pilotage du serveur, list et ciblage | #416 |
+| [#418](https://github.com/marmotz/graphene-term/issues/418) | Pilotage : ouvrir, fermer, focus et envoi de texte dans une fenêtre attachée | #417 |
+| [#419](https://github.com/marmotz/graphene-term/issues/419) | Pilotage : nouvelle fenêtre et démarrage du serveur par graphene ctl | #418 |
+| [#420](https://github.com/marmotz/graphene-term/issues/420) | Pilotage : lire l'écran, l'historique et les blocs d'un pane attaché | #417 |
+| [#421](https://github.com/marmotz/graphene-term/issues/421) | Pilotage : fenêtres détachées (rejeu headless, texte, fermeture, réouverture) | #418, #420 |
+| [#422](https://github.com/marmotz/graphene-term/issues/422) | Pilotage : flux d'événements graphene ctl watch | #417 |
+| [#423](https://github.com/marmotz/graphene-term/issues/423) | Pilotage : terminal rapide (list, show, hide) | #418 |
+| [#424](https://github.com/marmotz/graphene-term/issues/424) | Pilotage : layouts et profils (--profile, --layout, open-layout) | #418, #419, #382, #384 |
