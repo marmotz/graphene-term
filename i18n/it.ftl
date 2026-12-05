@@ -179,6 +179,8 @@ action-group = { $group ->
    *[application] Applicazione
 }
 action-group-count = { action-group } ({ $count })
+unfold-all = Espandi tutto
+fold-all = Comprimi tutto
 
 ## Theme editor
 

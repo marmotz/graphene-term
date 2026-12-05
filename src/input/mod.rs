@@ -254,10 +254,7 @@ pub enum ActionGroup {
 }
 
 impl ActionGroup {
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "read by the grouped shortcuts list (#415)")
-    )]
+    /// Every group, in display order.
     pub const ALL: [ActionGroup; 7] = [
         Self::Tabs,
         Self::Panes,
@@ -272,10 +269,6 @@ impl ActionGroup {
 impl Action {
     /// The group the action is listed under. No default arm: a new action does not
     /// compile until it has a group.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "read by the grouped shortcuts list (#415)")
-    )]
     pub fn group(self) -> ActionGroup {
         match self {
             Action::NewTab

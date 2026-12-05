@@ -114,10 +114,16 @@ disposition (en AZERTY aussi, sans `Shift`). `Ctrl+0` et `Ctrl+Shift+0` aussi ; 
 
 Utilisez la section **Raccourcis clavier** de l'onglet des paramètres (`Ctrl+,`) :
 cliquez sur **+** après les raccourcis d'une action puis appuyez sur le nouveau pour
-l'ajouter, ou supprimez-en un. Tapez dans le champ au-dessus de la liste pour ne garder
-que les actions dont le nom contient le texte, ou cliquez sur **Rechercher un
-raccourci** puis appuyez sur un raccourci pour voir les actions qui l'utilisent. Ou
-modifiez `keybindings.toml`, situé à côté du [fichier de
+l'ajouter, ou supprimez-en un. Les actions sont rangées par groupe (Onglets, Panneaux,
+Presse-papiers, Blocs, Défilement et recherche, Police, Application), chaque groupe
+replié à l'ouverture de la section : cliquez sur son en-tête pour le déplier ou le
+replier, ou utilisez **Tout déplier** et **Tout replier** à droite de la barre de filtre.
+Un en-tête indique le nombre d'actions de son groupe. Tapez dans le champ au-dessus de
+la liste pour ne garder que les actions dont le nom contient le texte, ou cliquez sur
+**Rechercher un raccourci** puis appuyez sur un raccourci pour voir les actions qui
+l'utilisent : les groupes qui ont un résultat se déplient, les autres restent repliés
+avec (0), et effacer le filtre rend les groupes dépliés avant. Ou modifiez
+`keybindings.toml`, situé à côté du [fichier de
 configuration](configuration.md#emplacement-des-fichiers) :
 
 ```toml

@@ -185,6 +185,8 @@ action-group = { $group ->
 }
 # $count: number of shortcuts in the group, or of matches while a filter is set.
 action-group-count = { action-group } ({ $count })
+unfold-all = Unfold all
+fold-all = Fold all
 
 ## Theme editor
 

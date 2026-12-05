@@ -560,20 +560,16 @@ pub enum Msg {
     /// No action is bound to the shortcut searched for.
     NoActionForShortcut,
     /// Name of a group of actions in the shortcuts list.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "read by the grouped shortcuts list (#415)")
-    )]
     ActionGroup(ActionGroup),
     /// Heading of a group of actions: its name and the count of its shortcuts.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "read by the grouped shortcuts list (#415)")
-    )]
     ActionGroupCount {
         group: ActionGroup,
         count: usize,
     },
+    /// Button unfolding every group of the shortcuts list.
+    UnfoldAll,
+    /// Button folding every group of the shortcuts list.
+    FoldAll,
     // Theme editor of the settings tab.
     /// Heading of the theme editor block.
     ThemeEditor,
@@ -1184,6 +1180,8 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             args.set("count", *count);
             "action-group-count"
         }
+        Msg::UnfoldAll => "unfold-all",
+        Msg::FoldAll => "fold-all",
         Msg::ThemeEditor => "theme-editor",
         Msg::ThemeEditorIntro => "theme-editor-intro",
         Msg::ThemeColorsHint => "theme-colors-hint",
@@ -1862,9 +1860,11 @@ mod tests {
             Msg::Restart => 130,
             Msg::ActionGroup(_) => 131,
             Msg::ActionGroupCount { .. } => 132,
+            Msg::UnfoldAll => 133,
+            Msg::FoldAll => 134,
         }
     }
-    const VARIANT_COUNT: usize = 133;
+    const VARIANT_COUNT: usize = 135;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2150,6 +2150,8 @@ mod tests {
             Msg::NoActionMatches,
             Msg::SearchShortcut,
             Msg::NoActionForShortcut,
+            Msg::UnfoldAll,
+            Msg::FoldAll,
             Msg::ThemeEditor,
             Msg::ThemeEditorIntro,
             Msg::ThemeColorsHint,

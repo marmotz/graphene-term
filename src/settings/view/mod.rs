@@ -5,7 +5,7 @@ mod shortcuts;
 mod text;
 mod theme_editor;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::Instant;
 
 use alacritty_terminal::vte::ansi::Rgb;
@@ -17,8 +17,8 @@ use egui::{
 use self::text::{Style, Texts};
 use super::model::{self, Change, Input, InputError, SettingsModel, ThemeOp, Widget};
 use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsSection, UiText};
-use crate::input::Action;
 use crate::input::keybindings::Shortcut;
+use crate::input::{Action, ActionGroup};
 use crate::theme::{ColorKey, NameError, parse_color};
 
 /// Width of the sections sidebar, in points.
@@ -62,6 +62,10 @@ pub struct View {
     filter: ShortcutFilter,
     /// Whether the shortcuts filter field takes the focus on the next frame.
     focus_filter: bool,
+    /// Groups of the shortcuts list shown unfolded.
+    unfolded: BTreeSet<ActionGroup>,
+    /// The groups unfolded before a filter was set, given back when it is cleared.
+    unfolded_before_filter: Option<BTreeSet<ActionGroup>>,
     /// The color picker open in the theme editor, until it closes and its color is
     /// written.
     picking: Option<Picking>,
@@ -256,7 +260,7 @@ impl View {
 
     /// Shows `section` and drops what was being edited in the previous one; returns
     /// the color of the open picker to write. Entering the shortcuts section gives the
-    /// focus to its filter field.
+    /// focus to its filter field and shows every group folded.
     fn select_section(&mut self, section: SettingsSection) -> Option<ThemeOp> {
         let op = self.finish_picking();
         self.section = section;
@@ -267,14 +271,63 @@ impl View {
         self.hex = None;
         self.filter = ShortcutFilter::None;
         self.focus_filter = section == SettingsSection::KeyboardShortcuts;
+        self.unfolded.clear();
+        self.unfolded_before_filter = None;
         op
     }
 
-    /// Narrows the shortcuts list to `filter` and cancels the shortcut being edited.
-    fn set_filter(&mut self, filter: ShortcutFilter) {
+    /// Narrows the shortcuts list to `filter`, which keeps the actions `kept`, and
+    /// cancels the shortcut being edited. A filter unfolds the groups where it keeps an
+    /// action, the others fold; clearing it gives back the groups unfolded before.
+    fn set_filter(&mut self, filter: ShortcutFilter, kept: impl IntoIterator<Item = Action>) {
+        if filter == ShortcutFilter::None {
+            if let Some(unfolded) = self.unfolded_before_filter.take() {
+                self.unfolded = unfolded;
+            }
+        } else {
+            let unfolded = kept.into_iter().map(Action::group).collect();
+            let before = std::mem::replace(&mut self.unfolded, unfolded);
+            self.unfolded_before_filter.get_or_insert(before);
+        }
         self.filter = filter;
         self.capturing = None;
         self.conflict = None;
+    }
+
+    /// Folds `group` when unfolded, unfolds it otherwise.
+    fn toggle_group(&mut self, group: ActionGroup) {
+        if self.unfolded.remove(&group) {
+            self.hidden(&BTreeSet::from([group]));
+        } else {
+            self.unfolded.insert(group);
+        }
+    }
+
+    /// Unfolds the groups `shown`: those with an action in the list.
+    fn unfold_all(&mut self, shown: impl IntoIterator<Item = ActionGroup>) {
+        self.unfolded = shown.into_iter().collect();
+    }
+
+    /// Folds every group.
+    fn fold_all(&mut self) {
+        let folded = std::mem::take(&mut self.unfolded);
+        self.hidden(&folded);
+    }
+
+    /// Cancels the capture of a shortcut and the conflict of an action of the groups
+    /// `folded`, which are no longer shown.
+    fn hidden(&mut self, folded: &BTreeSet<ActionGroup>) {
+        if let Some(Capture::Bind(action)) = self.capturing
+            && folded.contains(&action.group())
+        {
+            self.capturing = None;
+        }
+        if self
+            .conflict
+            .is_some_and(|conflict| folded.contains(&conflict.action.group()))
+        {
+            self.conflict = None;
+        }
     }
 
     /// A click on the version label at `now`: the 7th within 2 seconds unlocks the
@@ -886,7 +939,7 @@ mod tests {
             }),
             ..View::default()
         };
-        view.set_filter(ShortcutFilter::Text("tab".into()));
+        view.set_filter(ShortcutFilter::Text("tab".into()), [Action::NewTab]);
         assert_eq!(view.filter, ShortcutFilter::Text("tab".into()));
         assert!(!view.capturing());
         assert_eq!(view.conflict, None);
@@ -905,6 +958,128 @@ mod tests {
         view.select_section(SettingsSection::Theme);
         assert_eq!(view.filter, ShortcutFilter::None);
         assert!(!view.focus_filter);
+    }
+
+    #[test]
+    fn the_shortcuts_section_opens_with_every_group_folded() {
+        let mut view = View {
+            unfolded: BTreeSet::from([ActionGroup::Tabs]),
+            unfolded_before_filter: Some(BTreeSet::from([ActionGroup::Font])),
+            ..View::default()
+        };
+        view.select_section(SettingsSection::KeyboardShortcuts);
+        assert!(view.unfolded.is_empty());
+        assert_eq!(view.unfolded_before_filter, None);
+    }
+
+    #[test]
+    fn a_filter_unfolds_its_groups_and_clearing_it_gives_back_the_previous_ones() {
+        let mut view = View {
+            unfolded: BTreeSet::from([ActionGroup::Font]),
+            ..View::default()
+        };
+        view.set_filter(
+            ShortcutFilter::Text("ta".into()),
+            [Action::NewTab, Action::NextPane, Action::GoToTab(2)],
+        );
+        assert_eq!(
+            view.unfolded,
+            BTreeSet::from([ActionGroup::Tabs, ActionGroup::Panes])
+        );
+        // A narrower filter folds the groups it no longer finds anything in.
+        view.set_filter(ShortcutFilter::Text("tab".into()), [Action::NewTab]);
+        assert_eq!(view.unfolded, BTreeSet::from([ActionGroup::Tabs]));
+        // The groups stay foldable by hand under a filter.
+        view.toggle_group(ActionGroup::Tabs);
+        assert!(view.unfolded.is_empty());
+        // Clearing the filter gives back the groups unfolded before the first one.
+        view.set_filter(ShortcutFilter::None, []);
+        assert_eq!(view.unfolded, BTreeSet::from([ActionGroup::Font]));
+        assert_eq!(view.unfolded_before_filter, None);
+        // A searched shortcut unfolds the groups of its actions too.
+        view.set_filter(
+            ShortcutFilter::Shortcut {
+                shortcut: Shortcut::parse("Ctrl+C").unwrap(),
+                actions: vec![Action::Copy],
+            },
+            [Action::Copy],
+        );
+        assert_eq!(view.unfolded, BTreeSet::from([ActionGroup::Clipboard]));
+    }
+
+    #[test]
+    fn folding_the_group_of_an_edited_action_cancels_the_edit() {
+        let conflict = Conflict {
+            action: Action::NextTab,
+            shortcut: Shortcut::parse("Ctrl+Shift+T").unwrap(),
+            other: Action::NewTab,
+        };
+        let mut view = View {
+            capturing: Some(Capture::Bind(Action::NextTab)),
+            conflict: Some(conflict),
+            unfolded: BTreeSet::from([ActionGroup::Tabs, ActionGroup::Font]),
+            ..View::default()
+        };
+        // Another group folds without touching the edit.
+        view.toggle_group(ActionGroup::Font);
+        assert_eq!(view.capturing, Some(Capture::Bind(Action::NextTab)));
+        assert_eq!(view.conflict, Some(conflict));
+        view.toggle_group(ActionGroup::Tabs);
+        assert!(!view.capturing());
+        assert_eq!(view.conflict, None);
+        view.toggle_group(ActionGroup::Tabs);
+        assert_eq!(view.unfolded, BTreeSet::from([ActionGroup::Tabs]));
+    }
+
+    #[test]
+    fn unfold_all_and_fold_all_change_every_group() {
+        let mut view = View::default();
+        view.unfold_all([ActionGroup::Tabs, ActionGroup::Font]);
+        assert_eq!(
+            view.unfolded,
+            BTreeSet::from([ActionGroup::Tabs, ActionGroup::Font])
+        );
+        view.unfold_all(ActionGroup::ALL);
+        assert_eq!(view.unfolded, BTreeSet::from(ActionGroup::ALL));
+        // Folding everything cancels the shortcut being added, not a search.
+        view.capturing = Some(Capture::Bind(Action::Copy));
+        view.fold_all();
+        assert!(view.unfolded.is_empty());
+        assert!(!view.capturing());
+        view.unfold_all(ActionGroup::ALL);
+        view.capturing = Some(Capture::Search);
+        view.fold_all();
+        assert_eq!(view.capturing, Some(Capture::Search));
+    }
+
+    #[test]
+    fn grouped_rows_follow_the_groups_then_the_list_order() {
+        let model = model("");
+        let rows = model.shortcut_rows();
+        let groups = shortcuts::grouped(rows.clone());
+        assert_eq!(
+            groups.iter().map(|(group, _)| *group).collect::<Vec<_>>(),
+            ActionGroup::ALL
+        );
+        for (group, group_rows) in &groups {
+            let expected: Vec<_> = rows
+                .iter()
+                .filter(|(action, _)| action.group() == *group)
+                .cloned()
+                .collect();
+            assert!(!group_rows.is_empty(), "{group:?}");
+            assert_eq!(*group_rows, expected, "{group:?}");
+        }
+        // A group without row is still listed.
+        let font = rows
+            .into_iter()
+            .filter(|(action, _)| *action == Action::FontSizeIncrease)
+            .collect();
+        let groups = shortcuts::grouped(font);
+        assert_eq!(groups.len(), ActionGroup::ALL.len());
+        for (group, group_rows) in groups {
+            assert_eq!(group_rows.len(), usize::from(group == ActionGroup::Font));
+        }
     }
 
     /// Draws one frame of `view` with `events`; returns what it writes.
@@ -1111,7 +1286,7 @@ mod tests {
             capturing: Some(Capture::Search),
             ..View::default()
         };
-        view.set_filter(ShortcutFilter::Text("tab".into()));
+        view.set_filter(ShortcutFilter::Text("tab".into()), [Action::NewTab]);
         assert!(!view.capturing());
     }
 
@@ -1867,12 +2042,190 @@ mod tests {
             .unwrap_or_else(|| panic!("no {wanted:?} text in {texts:?}"))
     }
 
+    /// The texts of `texts` drawn right of the sections sidebar, whose names would
+    /// match the group names "Onglets" and "Police".
+    fn in_section(texts: &[(String, Rect)]) -> Vec<(String, Rect)> {
+        texts
+            .iter()
+            .filter(|(_, rect)| rect.left() > SIDEBAR_WIDTH)
+            .cloned()
+            .collect()
+    }
+
+    /// The heading of `group` with `count` actions, in French: its name, then its
+    /// counter.
+    fn heading(group: ActionGroup, count: usize) -> (String, String) {
+        let name = i18n::text(Lang::Fr, &Msg::ActionGroup(group)).into_string();
+        let full = i18n::text(Lang::Fr, &Msg::ActionGroupCount { group, count });
+        let counter = full.strip_prefix(name.as_str()).unwrap().to_owned();
+        (name, counter)
+    }
+
+    #[test]
+    fn folded_groups_show_their_heading_and_count_only() {
+        let texts = in_section(&shortcut_texts(View::default()).0);
+        let rows = shortcuts::grouped(model("").shortcut_rows());
+        let mut last = f32::MIN;
+        for (group, group_rows) in rows {
+            let (name, counter) = heading(group, group_rows.len());
+            assert_eq!(count(&texts, &name), 1, "{name} in {texts:?}");
+            let name = rect_of(&texts, &name);
+            assert!(name.top() > last, "the groups follow their order");
+            // The counter follows the name on its line.
+            assert!(
+                texts.iter().any(|(text, rect)| *text == counter
+                    && (rect.center().y - name.center().y).abs() <= 1.0
+                    && (rect.left() - name.right()).abs() <= 1.0),
+                "{counter} after {name:?} in {texts:?}"
+            );
+            last = name.top();
+        }
+        assert_eq!(heading(ActionGroup::Tabs, 14).1, " (14)");
+        // No action row is drawn.
+        assert_eq!(count(&texts, ADD_MARK), 0, "{texts:?}");
+        assert_eq!(count(&texts, "Nouvel onglet"), 0, "{texts:?}");
+    }
+
+    #[test]
+    fn an_unfolded_group_shows_its_rows_under_its_heading() {
+        let texts = in_section(
+            &shortcut_texts(View {
+                unfolded: BTreeSet::from([ActionGroup::Font]),
+                ..View::default()
+            })
+            .0,
+        );
+        assert_eq!(count(&texts, ADD_MARK), 4, "{texts:?}");
+        let font = rect_of(&texts, &heading(ActionGroup::Font, 4).0);
+        let application = rect_of(&texts, &heading(ActionGroup::Application, 4).0);
+        let row = rect_of(&texts, "Agrandir la police");
+        assert!(row.top() > font.bottom() && row.bottom() < application.top());
+        // The action lines up with the group name, past the arrow.
+        assert!(
+            (row.left() - font.left()).abs() <= 1.0,
+            "{row:?} vs {font:?}"
+        );
+    }
+
+    #[test]
+    fn a_filter_counts_its_results_and_keeps_the_empty_groups() {
+        let (texts, _) = shortcut_texts(View {
+            filter: ShortcutFilter::Text("Agrandir la police".into()),
+            unfolded: BTreeSet::from([ActionGroup::Font]),
+            ..View::default()
+        });
+        let (_, tabs) = heading(ActionGroup::Tabs, 0);
+        assert_eq!(tabs, " (0)");
+        assert_eq!(
+            count(&texts, &tabs),
+            ActionGroup::ALL.len() - 1,
+            "{texts:?}"
+        );
+        assert_eq!(count(&texts, &heading(ActionGroup::Font, 1).1), 1);
+        let no_match = i18n::text(Lang::Fr, &Msg::NoActionMatches);
+        assert_eq!(count(&texts, &no_match), 0, "{texts:?}");
+    }
+
+    #[test]
+    fn without_result_the_hint_comes_above_the_empty_groups() {
+        let texts = in_section(
+            &shortcut_texts(View {
+                filter: ShortcutFilter::Text("zzz".into()),
+                ..View::default()
+            })
+            .0,
+        );
+        let no_match = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::NoActionMatches));
+        let tabs = rect_of(&texts, &heading(ActionGroup::Tabs, 0).0);
+        assert!(no_match.bottom() <= tabs.top(), "{no_match:?} vs {tabs:?}");
+        assert_eq!(count(&texts, " (0)"), ActionGroup::ALL.len(), "{texts:?}");
+    }
+
+    #[test]
+    fn the_fold_buttons_sit_at_the_right_of_the_filter_bar() {
+        let (texts, screen) = shortcut_texts(View::default());
+        let search = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::SearchShortcut));
+        let unfold = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::UnfoldAll));
+        let fold = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::FoldAll));
+        for button in [unfold, fold] {
+            assert!((button.center().y - search.center().y).abs() <= 1.0);
+            assert!(button.left() > search.right(), "{button:?} vs {search:?}");
+        }
+        assert!(unfold.right() < fold.left(), "{unfold:?} vs {fold:?}");
+        assert!(fold.right() > screen - 40.0, "{fold:?} on {screen}");
+    }
+
+    #[test]
+    fn a_click_on_a_heading_folds_or_unfolds_its_group() {
+        let model = model("");
+        let mut view = View::default();
+        view.select_section(SettingsSection::KeyboardShortcuts);
+        let ctx = egui::Context::default();
+        let draw = |view: &mut View, events: Vec<egui::Event>| {
+            let input = egui::RawInput {
+                events,
+                ..egui::RawInput::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                view.show(ui, Lang::Fr, &model);
+            });
+            output.textures_delta.clear();
+            in_section(&drawn_texts(&output))
+        };
+        let click = |pos: Pos2| {
+            let button = |pressed| egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            };
+            [
+                vec![egui::Event::PointerMoved(pos)],
+                vec![button(true)],
+                vec![button(false)],
+            ]
+        };
+        let texts = draw(&mut view, vec![]);
+        let font = rect_of(&texts, &heading(ActionGroup::Font, 4).0).center();
+        for events in click(font) {
+            draw(&mut view, events);
+        }
+        assert_eq!(view.unfolded, BTreeSet::from([ActionGroup::Font]));
+        // A group without result does not unfold.
+        view.set_filter(ShortcutFilter::Text("zzz".into()), []);
+        let texts = draw(&mut view, vec![]);
+        let tabs = rect_of(&texts, &heading(ActionGroup::Tabs, 0).0).center();
+        for events in click(tabs) {
+            draw(&mut view, events);
+        }
+        assert!(view.unfolded.is_empty());
+        // The buttons unfold the groups with a result, then fold them all.
+        view.set_filter(
+            ShortcutFilter::Text("police".into()),
+            [Action::FontSizeReset],
+        );
+        view.unfolded.clear();
+        let texts = draw(&mut view, vec![]);
+        let unfold = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::UnfoldAll)).center();
+        for events in click(unfold) {
+            draw(&mut view, events);
+        }
+        assert_eq!(view.unfolded, BTreeSet::from([ActionGroup::Font]));
+        let texts = draw(&mut view, vec![]);
+        let fold = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::FoldAll)).center();
+        for events in click(fold) {
+            draw(&mut view, events);
+        }
+        assert!(view.unfolded.is_empty());
+    }
+
     #[test]
     fn the_add_button_follows_the_last_shortcut_of_its_row() {
         let (texts, _) = shortcut_texts(View::default());
         assert_eq!(count(&texts, "Ajouter"), 0, "{texts:?}");
         let (texts, screen) = shortcut_texts(View {
             filter: ShortcutFilter::Text("Agrandir la police".into()),
+            unfolded: BTreeSet::from([ActionGroup::Font]),
             ..View::default()
         });
         assert_eq!(count(&texts, ADD_MARK), 1, "{texts:?}");
@@ -1890,6 +2243,7 @@ mod tests {
     fn an_action_without_shortcut_shows_only_the_add_button() {
         let (texts, _) = shortcut_texts(View {
             filter: ShortcutFilter::Text("Déplacer le panneau dans un nouvel onglet".into()),
+            unfolded: BTreeSet::from([ActionGroup::Panes]),
             ..View::default()
         });
         assert_eq!(count(&texts, "Aucun raccourci"), 0, "{texts:?}");
@@ -1901,6 +2255,7 @@ mod tests {
     fn the_add_button_becomes_a_cancel_mark_while_capturing() {
         let (texts, _) = shortcut_texts(View {
             filter: ShortcutFilter::Text("Déplacer le panneau dans un nouvel onglet".into()),
+            unfolded: BTreeSet::from([ActionGroup::Panes]),
             capturing: Some(Capture::Bind(Action::DetachPane)),
             ..View::default()
         });

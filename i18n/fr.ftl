@@ -178,6 +178,8 @@ action-group = { $group ->
    *[application] Application
 }
 action-group-count = { action-group } ({ $count })
+unfold-all = Tout déplier
+fold-all = Tout replier
 
 ## Theme editor
 
