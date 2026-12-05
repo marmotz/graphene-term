@@ -4,12 +4,12 @@
 
 ## Publish the AUR package on every release ·  [overview](features/aur-release-publishing/overview.md)
 
-_tâches créées — voir [technical.md](features/aur-release-publishing/technical.md)_ — 1/3 tasks done
+_tâches créées — voir [technical.md](features/aur-release-publishing/technical.md)_ — 2/3 tasks done
 
 | Done | Issue                                                       | Title                                                                | Blocked by |
 |------|-------------------------------------------------------------|----------------------------------------------------------------------|------------|
 | [x]  | [#338](https://github.com/marmotz/graphene-term/issues/338) | refactor(packaging): render the AUR files from the published release | —          |
-| [ ]  | [#339](https://github.com/marmotz/graphene-term/issues/339) | feat(packaging): add a script that publishes the AUR package         | —          |
+| [x]  | [#339](https://github.com/marmotz/graphene-term/issues/339) | feat(packaging): add a script that publishes the AUR package         | —          |
 | [ ]  | [#340](https://github.com/marmotz/graphene-term/issues/340) | feat(release): publish the AUR package on every release              | #338, #339 |
 
 ## Raccourcis regroupés par catégorie ·  [overview](features/shortcut-groups/overview.md)

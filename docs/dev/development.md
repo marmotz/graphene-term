@@ -412,3 +412,34 @@ optionally a revision:
 scripts/build-arch-package.sh v0.1.0-dev.20261113205256
 sudo pacman -U dist/arch/graphene-term-bin-*.pkg.tar.zst
 ```
+
+`scripts/publish-aur.sh <directory>` publishes those files on the AUR
+(`ssh://aur@aur.archlinux.org/graphene-term-bin.git`). It clones the AUR repository,
+compares the version-revision (`pkgver-pkgrel`) of the two `.SRCINFO` files with
+`sort -V`, then:
+
+| On the AUR                                | Result                                         |
+|-------------------------------------------|------------------------------------------------|
+| Empty repository                          | publishes (the first push creates the package) |
+| Same files                                | succeeds, nothing to push                      |
+| Older version                             | publishes                                      |
+| Same version-revision, other files        | fails: raise the revision                      |
+| Newer version                             | fails: the AUR never goes back                 |
+
+Only `X.Y.Z-N` versions are accepted: development versions never reach the AUR. The
+AUR repository ends up holding exactly the files of the directory. The commit,
+`Update to X.Y.Z-N`, has `Marmotz <contact@marmotz.dev>` as author, like the PKGBUILD
+maintainer, and is pushed to `master`, the only branch the AUR accepts. The SSH key and
+host checking come from `GIT_SSH_COMMAND`; `GRAPHENE_AUR_URL` replaces the repository
+URL, which the tests use with a local bare repository.
+
+The AUR's SSH host key is versioned in `packaging/aur/known_hosts` (Ed25519,
+`SHA256:RFzBCUItH9LZS0cKB5UE6ceAYhBD5C8GeOBip8Z11+4`), to be used with
+`StrictHostKeyChecking=yes`. If the AUR changes its key, publishing fails: compare the
+new key with the fingerprints shown on <https://aur.archlinux.org/>, then replace the
+file:
+
+```bash
+ssh-keyscan -t ed25519 aur.archlinux.org | grep -v '^#' > packaging/aur/known_hosts
+ssh-keygen -lf packaging/aur/known_hosts
+```
