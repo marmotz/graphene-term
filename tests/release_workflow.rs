@@ -122,12 +122,17 @@ fn the_aur_ssh_key_stays_out_of_the_job_that_builds_and_runs_the_package() {
     let package = job_lines(&workflow, "package");
     assert!(!package.is_empty(), "aur.yml must have a package job");
     assert!(
-        package.iter().all(|line| !line.contains("AUR_SSH_PRIVATE_KEY")),
+        package
+            .iter()
+            .all(|line| !line.contains("AUR_SSH_PRIVATE_KEY")),
         "the package job runs the downloaded binary: it must not see the key"
     );
     let push = job_lines(&workflow, "push");
     assert!(push.contains(&"needs: package"));
-    assert!(push.iter().any(|line| line.contains("secrets.AUR_SSH_PRIVATE_KEY")));
+    assert!(
+        push.iter()
+            .any(|line| line.contains("secrets.AUR_SSH_PRIVATE_KEY"))
+    );
 }
 
 #[test]

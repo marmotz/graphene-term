@@ -74,7 +74,7 @@ impl Sandbox {
                  echo \"$*\" >> '{log}'\n\
                  if [[ $1 == --packagelist ]]; then echo \"$PKGDEST/pkg.tar.zst\"; exit; fi\n\
                  if [[ $1 == --printsrcinfo ]]; then\n\
-                   source PKGBUILD\n\
+                   source ./PKGBUILD\n\
                    printf 'pkgbase = %s\\n\\tpkgver = %s\\n\\tpkgrel = %s\\n' \"$pkgname\" \"$pkgver\" \"$pkgrel\"\n\
                    exit\n\
                  fi\n\
