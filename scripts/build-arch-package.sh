@@ -40,7 +40,6 @@ api=${GRAPHENE_RELEASES_API:-https://api.github.com/repos/${repo}/releases}
 download=${GRAPHENE_DOWNLOAD_URL:-https://github.com/${repo}/releases/download}
 makepkg=${MAKEPKG:-makepkg}
 dist=${DIST_DIR:-dist/arch}
-target=x86_64-unknown-linux-gnu
 
 if [[ $# -ge 1 ]]; then
   tag="v${1#v}"
@@ -64,25 +63,33 @@ else
   pkgver=$base_version
 fi
 
-dirname="graphene-${tag}-${target}"
-archive="${dirname}.tar.gz"
-
 sums=$(curl -sSfL "${download}/${tag}/SHA256SUMS") || {
   echo "cannot download SHA256SUMS of release $tag" >&2
   exit 1
 }
-sha256=$(awk -v f="$archive" '
-  {
-    name = $2
-    sub(/^.*\//, "", name)
-    if (name == f) {
-      print $1
-      exit
+
+# The Linux tarball of the release. Releases up to v0.5.1 named it after the Rust target
+# (`x86_64-unknown-linux-gnu`); they can still be packaged with a new revision.
+sha256=
+for target in x86_64-linux-gnu x86_64-unknown-linux-gnu; do
+  dirname="graphene-${tag}-${target}"
+  archive="${dirname}.tar.gz"
+  sha256=$(awk -v f="$archive" '
+    {
+      name = $2
+      sub(/^.*\//, "", name)
+      if (name == f) {
+        print $1
+        exit
+      }
     }
-  }
-' <<< "$sums")
+  ' <<< "$sums")
+  if [[ -n $sha256 ]]; then
+    break
+  fi
+done
 if [[ -z $sha256 ]]; then
-  echo "$archive is not listed in the SHA256SUMS of release $tag" >&2
+  echo "graphene-${tag}-x86_64-linux-gnu.tar.gz is not listed in the SHA256SUMS of release $tag" >&2
   exit 1
 fi
 

@@ -37,14 +37,19 @@ impl Sandbox {
 
     /// Publishes a fake release `tag` whose SHA256SUMS lists its tarball.
     fn release(&self, tag: &str) {
+        self.release_with_sums(
+            tag,
+            &format!("{ARCHIVE_SHA}  dist/graphene-{tag}-x86_64-linux-gnu.tar.gz\n"),
+        );
+    }
+
+    /// Publishes a fake release `tag` whose SHA256SUMS lists an AppImage and `lines`.
+    fn release_with_sums(&self, tag: &str, lines: &str) {
         let dir = self.dir.join("releases").join(tag);
         fs::create_dir_all(&dir).unwrap();
         fs::write(
             dir.join("SHA256SUMS"),
-            format!(
-                "ffff  dist/graphene-{tag}-x86_64.AppImage\n\
-                 {ARCHIVE_SHA}  dist/graphene-{tag}-x86_64-unknown-linux-gnu.tar.gz\n"
-            ),
+            format!("ffff  dist/graphene-{tag}-x86_64.AppImage\n{lines}"),
         )
         .unwrap();
     }
@@ -170,7 +175,7 @@ fn builds_the_most_recent_release_by_default() {
     assert!(
         pkgbuild.contains(
             "releases/download/v0.1.0-dev.20261113205256/\
-             graphene-v0.1.0-dev.20261113205256-x86_64-unknown-linux-gnu.tar.gz"
+             graphene-v0.1.0-dev.20261113205256-x86_64-linux-gnu.tar.gz"
         ),
         "{pkgbuild}"
     );
@@ -194,10 +199,53 @@ fn builds_the_requested_version_with_or_without_the_v_prefix() {
         let pkgbuild = sandbox.pkgbuild();
         assert!(pkgbuild.contains("pkgver=0.2.0\n"), "{arg}: {pkgbuild}");
         assert!(
-            pkgbuild.contains("cd \"graphene-v0.2.0-x86_64-unknown-linux-gnu\""),
+            pkgbuild.contains("cd \"graphene-v0.2.0-x86_64-linux-gnu\""),
             "{arg}: {pkgbuild}"
         );
     }
+}
+
+#[test]
+fn packages_a_release_whose_tarball_has_the_former_name() {
+    let sandbox = Sandbox::new();
+    sandbox.release_with_sums(
+        "v0.5.1",
+        &format!("{ARCHIVE_SHA}  dist/graphene-v0.5.1-x86_64-unknown-linux-gnu.tar.gz\n"),
+    );
+
+    let output = sandbox.run(&["v0.5.1", "2"]);
+    assert_success(&output);
+
+    let pkgbuild = sandbox.pkgbuild();
+    assert!(
+        pkgbuild
+            .contains("releases/download/v0.5.1/graphene-v0.5.1-x86_64-unknown-linux-gnu.tar.gz"),
+        "{pkgbuild}"
+    );
+    assert!(
+        pkgbuild.contains("cd \"graphene-v0.5.1-x86_64-unknown-linux-gnu\""),
+        "{pkgbuild}"
+    );
+    assert!(
+        pkgbuild.contains(&format!("sha256sums=('{ARCHIVE_SHA}')")),
+        "{pkgbuild}"
+    );
+}
+
+#[test]
+fn fails_when_the_release_has_no_linux_tarball() {
+    let sandbox = Sandbox::new();
+    sandbox.release_with_sums("v0.6.0", "");
+
+    let output = sandbox.run(&["v0.6.0"]);
+    assert!(!output.status.success());
+    assert!(
+        stderr(&output).contains(
+            "graphene-v0.6.0-x86_64-linux-gnu.tar.gz is not listed in the SHA256SUMS of release v0.6.0"
+        ),
+        "{}",
+        stderr(&output)
+    );
 }
 
 #[test]
