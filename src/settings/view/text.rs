@@ -3,7 +3,7 @@
 //! the [`Texts`] methods instead, which only take a [`Shown`], built from a
 //! [`UiText`]. A string literal is then refused by the compiler, not only by review.
 
-use egui::{Color32, Response, RichText, Ui, WidgetText};
+use egui::{Color32, CursorIcon, Response, RichText, Ui, WidgetText};
 
 use crate::i18n::UiText;
 
@@ -49,7 +49,15 @@ pub trait Style: Into<Shown> {
 impl Style for UiText {}
 impl Style for Shown {}
 
-/// The egui text widgets, taking a [`Shown`] only.
+/// Gives back `response` with the plain arrow over it. egui shows the text cursor over
+/// a selectable label; the texts of the view stay selectable, but only a text field
+/// takes the text cursor.
+pub fn with_arrow(response: Response) -> Response {
+    response.on_hover_cursor(CursorIcon::Default)
+}
+
+/// The egui text widgets, taking a [`Shown`] only. Labels and headings keep the
+/// arrow, see [`with_arrow`].
 pub trait Texts {
     fn show_label(&mut self, text: impl Into<Shown>) -> Response;
     fn show_button(&mut self, text: impl Into<Shown>) -> Response;
@@ -60,7 +68,7 @@ pub trait Texts {
 impl Texts for Ui {
     #[expect(clippy::disallowed_methods, reason = "the wrapper of `Ui::label`")]
     fn show_label(&mut self, text: impl Into<Shown>) -> Response {
-        self.label(text.into().0)
+        with_arrow(self.label(text.into().0))
     }
 
     #[expect(clippy::disallowed_methods, reason = "the wrapper of `Ui::button`")]
@@ -70,7 +78,7 @@ impl Texts for Ui {
 
     #[expect(clippy::disallowed_methods, reason = "the wrapper of `Ui::heading`")]
     fn show_heading(&mut self, text: impl Into<Shown>) -> Response {
-        self.heading(text.into().0)
+        with_arrow(self.heading(text.into().0))
     }
 
     #[expect(

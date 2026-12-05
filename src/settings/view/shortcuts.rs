@@ -7,7 +7,7 @@ use egui::{
 use nucleo_matcher::chars;
 use winit::keyboard::{Key, ModifiersState, NamedKey, PhysicalKey};
 
-use super::text::{Style, Texts};
+use super::text::{Style, Texts, with_arrow};
 use super::{
     ADD_MARK, CHIP_REMOVE, Capture, Conflict, FIELD_WIDTH, HIGHLIGHT, LABEL_SHARE, ROW_MARGIN,
     SHORTCUTS_GAP, ShortcutFilter, View, chip, chip_width, column, field_section, square_button,
@@ -279,8 +279,6 @@ impl View {
             .inner_margin(Margin::symmetric(6, ROW_MARGIN))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    // The whole heading is one button: its texts show no text cursor.
-                    ui.style_mut().interaction.selectable_labels = false;
                     ui.spacing_mut().item_spacing.x = ui.spacing().icon_spacing;
                     let side = Vec2::splat(ui.spacing().icon_width);
                     let (icon, _) = ui.allocate_exact_size(side, Sense::hover());
@@ -362,7 +360,7 @@ impl View {
                 let left = ui.max_rect().left() + columns.indent;
                 let mut bottom = column(ui, left, name_width, Layout::top_down(Align::Min), |ui| {
                     ui.add_space(text_offset);
-                    ui.add(Label::new(label(action.label())).wrap());
+                    with_arrow(ui.add(Label::new(label(action.label())).wrap()));
                 });
                 let slots = Layout::left_to_right(Align::Min).with_main_wrap(true);
                 bottom = bottom.max(column(
@@ -410,7 +408,11 @@ impl View {
                             .layout(Layout::top_down(Align::Min)),
                     );
                     hint_ui.set_width(slots_width);
-                    hint_ui.add(Label::new(RichText::new(label(Msg::PressShortcut)).weak()).wrap());
+                    with_arrow(
+                        hint_ui.add(
+                            Label::new(RichText::new(label(Msg::PressShortcut)).weak()).wrap(),
+                        ),
+                    );
                     bottom = bottom.max(hint_ui.min_rect().bottom());
                 }
                 ui.advance_cursor_after_rect(Rect::from_min_max(

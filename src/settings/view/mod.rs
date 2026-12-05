@@ -2220,7 +2220,7 @@ mod tests {
     }
 
     #[test]
-    fn a_heading_shows_the_hand_only_when_it_can_be_clicked() {
+    fn the_hand_shows_only_on_a_heading_that_can_be_clicked() {
         let model = model("");
         let mut view = View::default();
         view.select_section(SettingsSection::KeyboardShortcuts);
@@ -2247,6 +2247,14 @@ mod tests {
             let (_, cursor) = draw(&mut view, Some(pos));
             assert_eq!(cursor, egui::CursorIcon::PointingHand, "at {pos:?}");
         }
+        // The name of an action is only read: the plain arrow, not the text cursor.
+        view.unfolded.insert(ActionGroup::Tabs);
+        let (texts, _) = draw(&mut view, None);
+        let name = i18n::text(Lang::Fr, &Action::NewTab.label());
+        let name = rect_of(&texts, &name).center();
+        draw(&mut view, Some(name));
+        let (_, cursor) = draw(&mut view, Some(name));
+        assert_eq!(cursor, egui::CursorIcon::Default);
         // A group without result cannot be clicked: the plain arrow.
         view.set_filter(ShortcutFilter::Text("zzz".into()), []);
         let (texts, _) = draw(&mut view, None);
@@ -2254,6 +2262,37 @@ mod tests {
         draw(&mut view, Some(tabs));
         let (_, cursor) = draw(&mut view, Some(tabs));
         assert_eq!(cursor, egui::CursorIcon::Default);
+    }
+
+    #[test]
+    fn the_titles_and_labels_keep_the_arrow() {
+        let model = model("");
+        let mut view = View::default();
+        let ctx = egui::Context::default();
+        let mut draw = |pointer: Option<Pos2>| {
+            let input = egui::RawInput {
+                events: pointer.map(egui::Event::PointerMoved).into_iter().collect(),
+                ..egui::RawInput::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                view.show(ui, Lang::Fr, &model);
+            });
+            output.textures_delta.clear();
+            (drawn_texts(&output), output.platform_output.cursor_icon)
+        };
+        let (texts, _) = draw(None);
+        // The section title and the label of its field, both « Langue ».
+        let langue: Vec<Rect> = in_section(&texts)
+            .into_iter()
+            .filter(|(text, _)| text == "Langue")
+            .map(|(_, rect)| rect)
+            .collect();
+        assert_eq!(langue.len(), 2, "{texts:?}");
+        for rect in langue {
+            draw(Some(rect.center()));
+            let (_, cursor) = draw(Some(rect.center()));
+            assert_eq!(cursor, egui::CursorIcon::Default, "at {rect:?}");
+        }
     }
 
     #[test]
