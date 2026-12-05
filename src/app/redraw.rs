@@ -364,6 +364,10 @@ impl Session {
             }
             None => self.renderer.render(&panes, &ui),
         };
+        // The frame of the settings tab gave the pointer shape it wants.
+        if self.settings_shown() {
+            self.update_pointer();
+        }
         match rendered {
             Ok(true) if self.first_frame.frame_drawn() => {
                 perf::mark("first frame drawn after PTY output");

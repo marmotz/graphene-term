@@ -169,6 +169,18 @@ filter-actions = Filtra le azioni
 no-action-matches = Nessuna azione corrisponde
 search-shortcut = Cerca una scorciatoia
 no-action-for-shortcut = Nessuna azione usa questa scorciatoia
+action-group = { $group ->
+    [tabs] Schede
+    [panes] Riquadri
+    [clipboard] Appunti
+    [blocks] Blocchi
+    [scroll] Scorrimento e ricerca
+    [font] Carattere
+   *[application] Applicazione
+}
+action-group-count = { action-group } ({ $count })
+unfold-all = Espandi tutto
+fold-all = Comprimi tutto
 
 ## Theme editor
 

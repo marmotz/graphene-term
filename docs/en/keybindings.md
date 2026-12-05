@@ -108,9 +108,14 @@ are the same shortcuts as the digit row.
 ## Changing shortcuts
 
 Use the **Keyboard shortcuts** section of the settings tab (`Ctrl+,`): click **+** after
-an action's shortcuts and press the new one to add it, or remove one. Type in the field
-above the list to keep only the actions whose name contains the text, or click **Find a
-shortcut** and press a shortcut to see the actions that use it. Or edit
+an action's shortcuts and press the new one to add it, or remove one. The actions are
+grouped (Tabs, Panes, Clipboard, Blocks, Scrolling and search, Font, Application), each
+group folded when the section opens: click its heading to unfold or fold it, or use
+**Unfold all** and **Fold all** at the right of the filter bar. A heading shows how many
+actions its group holds. Type in the field above the list to keep only the actions whose
+name contains the text, or click **Find a shortcut** and press a shortcut to see the
+actions that use it: the groups with a result unfold, the others stay folded with their
+count at (0), and clearing the filter gives back the groups unfolded before. Or edit
 `keybindings.toml`, which sits next to the [configuration
 file](configuration.md#file-locations):
 

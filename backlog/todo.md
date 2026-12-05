@@ -14,12 +14,12 @@ _terminé — voir [technical.md](features/aur-release-publishing/technical.md)_
 
 ## Raccourcis regroupés par catégorie ·  [overview](features/shortcut-groups/overview.md)
 
-_tâches créées — voir [technical.md](features/shortcut-groups/technical.md)_ — 0/2 tasks done
+_terminé — voir [technical.md](features/shortcut-groups/technical.md)_ — 2/2 tasks done
 
 | Done | Issue                                                       | Title                                            | Blocked by |
 |------|-------------------------------------------------------------|--------------------------------------------------|------------|
-| [ ]  | [#414](https://github.com/marmotz/graphene-term/issues/414) | feat(input): group the actions by category       | —          |
-| [ ]  | [#415](https://github.com/marmotz/graphene-term/issues/415) | feat(settings): fold the shortcuts list by group | #414       |
+| [x]  | [#414](https://github.com/marmotz/graphene-term/issues/414) | feat(input): group the actions by category       | —          |
+| [x]  | [#415](https://github.com/marmotz/graphene-term/issues/415) | feat(settings): fold the shortcuts list by group | #414       |
 
 ## Aide et documentation dans l'application ·  [overview](features/in-app-help/overview.md)
 

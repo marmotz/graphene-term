@@ -169,6 +169,18 @@ filter-actions = Aktionen filtern
 no-action-matches = Keine Aktion passt
 search-shortcut = Tastenkürzel suchen
 no-action-for-shortcut = Keine Aktion verwendet dieses Tastenkürzel
+action-group = { $group ->
+    [tabs] Tabs
+    [panes] Bereiche
+    [clipboard] Zwischenablage
+    [blocks] Blöcke
+    [scroll] Scrollen und Suche
+    [font] Schrift
+   *[application] Anwendung
+}
+action-group-count = { action-group } ({ $count })
+unfold-all = Alle ausklappen
+fold-all = Alle einklappen
 
 ## Theme editor
 

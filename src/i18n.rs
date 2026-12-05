@@ -30,6 +30,7 @@ use crate::config::{
     CursorShape, Language, NotPrivateReason, OnClose, QuickTerminalEdge, StartupMode, TabPosition,
     UpdateInterval,
 };
+use crate::input::ActionGroup;
 use crate::theme::{ColorGroup, ColorKey, NameError};
 
 /// Language of the user interface. A regional variant only defines the texts that
@@ -558,6 +559,17 @@ pub enum Msg {
     SearchShortcut,
     /// No action is bound to the shortcut searched for.
     NoActionForShortcut,
+    /// Name of a group of actions in the shortcuts list.
+    ActionGroup(ActionGroup),
+    /// Heading of a group of actions: its name and the count of its shortcuts.
+    ActionGroupCount {
+        group: ActionGroup,
+        count: usize,
+    },
+    /// Button unfolding every group of the shortcuts list.
+    UnfoldAll,
+    /// Button folding every group of the shortcuts list.
+    FoldAll,
     // Theme editor of the settings tab.
     /// Heading of the theme editor block.
     ThemeEditor,
@@ -1159,6 +1171,17 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::NoActionMatches => "no-action-matches",
         Msg::SearchShortcut => "search-shortcut",
         Msg::NoActionForShortcut => "no-action-for-shortcut",
+        Msg::ActionGroup(group) => {
+            args.set("group", action_group_key(*group));
+            "action-group"
+        }
+        Msg::ActionGroupCount { group, count } => {
+            args.set("group", action_group_key(*group));
+            args.set("count", *count);
+            "action-group-count"
+        }
+        Msg::UnfoldAll => "unfold-all",
+        Msg::FoldAll => "fold-all",
         Msg::ThemeEditor => "theme-editor",
         Msg::ThemeEditorIntro => "theme-editor-intro",
         Msg::ThemeColorsHint => "theme-colors-hint",
@@ -1607,6 +1630,19 @@ fn field_key(field: SettingsField) -> &'static str {
     }
 }
 
+/// Selector key of a group of actions in the Fluent files.
+fn action_group_key(group: ActionGroup) -> &'static str {
+    match group {
+        ActionGroup::Tabs => "tabs",
+        ActionGroup::Panes => "panes",
+        ActionGroup::Clipboard => "clipboard",
+        ActionGroup::Blocks => "blocks",
+        ActionGroup::Scroll => "scroll",
+        ActionGroup::Font => "font",
+        ActionGroup::Application => "application",
+    }
+}
+
 /// Selector key of a group of theme colors in the Fluent files.
 fn color_group_key(group: ColorGroup) -> &'static str {
     match group {
@@ -1822,9 +1858,13 @@ mod tests {
             Msg::LocalProgramsRefused { .. } => 127,
             Msg::VersionInstalled(_) => 129,
             Msg::Restart => 130,
+            Msg::ActionGroup(_) => 131,
+            Msg::ActionGroupCount { .. } => 132,
+            Msg::UnfoldAll => 133,
+            Msg::FoldAll => 134,
         }
     }
-    const VARIANT_COUNT: usize = 131;
+    const VARIANT_COUNT: usize = 135;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2110,6 +2150,8 @@ mod tests {
             Msg::NoActionMatches,
             Msg::SearchShortcut,
             Msg::NoActionForShortcut,
+            Msg::UnfoldAll,
+            Msg::FoldAll,
             Msg::ThemeEditor,
             Msg::ThemeEditorIntro,
             Msg::ThemeColorsHint,
@@ -2142,6 +2184,8 @@ mod tests {
         messages.extend(SettingsSection::ALL.map(Msg::Section));
         messages.extend(SettingsField::ALL.map(Msg::Field));
         messages.extend(ColorGroup::ALL.map(Msg::ThemeColorGroup));
+        messages.extend(ActionGroup::ALL.map(Msg::ActionGroup));
+        messages.extend(ActionGroup::ALL.map(|group| Msg::ActionGroupCount { group, count: 8 }));
         messages.extend(ColorKey::ALL.map(Msg::ThemeColor));
         messages.extend(
             [NameError::Empty, NameError::Invalid, NameError::Taken].map(Msg::ThemeNameError),
@@ -2482,6 +2526,10 @@ mod tests {
             TARGETS.map(Msg::ConfirmCloseTitle).to_vec(),
             SettingsField::ALL.map(Msg::Field).to_vec(),
             ColorGroup::ALL.map(Msg::ThemeColorGroup).to_vec(),
+            ActionGroup::ALL.map(Msg::ActionGroup).to_vec(),
+            ActionGroup::ALL
+                .map(|group| Msg::ActionGroupCount { group, count: 1 })
+                .to_vec(),
             [NameError::Empty, NameError::Invalid, NameError::Taken]
                 .map(Msg::ThemeNameError)
                 .to_vec(),
@@ -2502,6 +2550,25 @@ mod tests {
                 assert_eq!(texts.len(), group.len(), "{lang:?} {group:?}");
             }
         }
+    }
+
+    #[test]
+    fn the_heading_of_an_action_group_shows_its_name_and_its_count() {
+        let heading = |lang, count| {
+            text(
+                lang,
+                &Msg::ActionGroupCount {
+                    group: ActionGroup::Tabs,
+                    count,
+                },
+            )
+        };
+        assert_eq!(heading(Lang::EnUs, 8), "Tabs (8)");
+        assert_eq!(heading(Lang::Fr, 0), "Onglets (0)");
+        assert_eq!(
+            text(Lang::Fr, &Msg::ActionGroup(ActionGroup::Scroll)),
+            "Défilement et recherche"
+        );
     }
 
     #[test]
@@ -2632,6 +2699,11 @@ mod tests {
             Msg::Section(SettingsSection::Notifications),
             Msg::Section(SettingsSection::QuickTerminal),
             Msg::Field(SettingsField::FontLigatures),
+            Msg::ActionGroup(ActionGroup::Application),
+            Msg::ActionGroupCount {
+                group: ActionGroup::Application,
+                count: 8,
+            },
             // Unit symbols, and numbers too small to be grouped.
             Msg::DurationSeconds(42),
             Msg::DurationMinutes {
