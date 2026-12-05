@@ -2,6 +2,9 @@
 //! content area, and given the events of the window while it is shown.
 
 use winit::event::{ElementState, WindowEvent};
+use winit::event_loop::ActiveEventLoop;
+
+use crate::input::Action;
 
 use crate::settings::{self, SettingsTab};
 use crate::terminal::layout::Rect;
@@ -64,6 +67,16 @@ pub(super) fn settings_route(kind: EventKind, overlay: bool, over_bar: bool) -> 
     SettingsRoute { settings, window }
 }
 
+/// The action of a shortcut pressed in the settings tab that the window runs rather
+/// than the tab: quitting, unless the tab is `capturing` a shortcut, which takes every
+/// key press.
+pub(super) fn window_shortcut(action: Option<Action>, capturing: bool) -> Option<Action> {
+    match action {
+        Some(action @ (Action::Quit | Action::QuitQuickTerminal)) if !capturing => Some(action),
+        _ => None,
+    }
+}
+
 impl Session {
     /// Whether the settings tab is the one shown.
     pub(super) fn settings_shown(&self) -> bool {
@@ -103,9 +116,17 @@ impl Session {
 
     /// Hands `event` to the settings tab when it is shown and takes it (see
     /// [`settings_route`]). Returns whether the window handles the event too.
-    pub(super) fn settings_window_event(&mut self, event: &WindowEvent) -> bool {
+    pub(super) fn settings_window_event(
+        &mut self,
+        event: &WindowEvent,
+        event_loop: &ActiveEventLoop,
+    ) -> bool {
         if self.settings.is_none() {
             return true;
+        }
+        if let Some(action) = self.settings_shortcut(event) {
+            self.run_action(action, event_loop);
+            return false;
         }
         let (x, y) = self.mouse_pixel();
         let over_bar = self.tab_bar().rect.contains(x, y);
@@ -122,6 +143,27 @@ impl Session {
             }
         }
         route.window
+    }
+
+    /// The shortcut of the window (see [`window_shortcut`]) that `event` presses while
+    /// the tab has the keyboard.
+    fn settings_shortcut(&self, event: &WindowEvent) -> Option<Action> {
+        let WindowEvent::KeyboardInput {
+            event: key,
+            is_synthetic: false,
+            ..
+        } = event
+        else {
+            return None;
+        };
+        if key.state != ElementState::Pressed || self.overlay.is_some() {
+            return None;
+        }
+        let action = self
+            .keybindings
+            .action(&key.logical_key, key.physical_key, self.modifiers);
+        let capturing = self.settings.as_ref().is_some_and(SettingsTab::capturing);
+        window_shortcut(action, capturing)
     }
 
     /// Where the settings tab is laid out: the area the panes take otherwise.
@@ -145,6 +187,17 @@ mod tests {
 
     fn route(settings: bool, window: bool) -> SettingsRoute {
         SettingsRoute { settings, window }
+    }
+
+    #[test]
+    fn quitting_shortcuts_reach_the_window_unless_a_shortcut_is_captured() {
+        for action in [Action::Quit, Action::QuitQuickTerminal] {
+            assert_eq!(window_shortcut(Some(action), false), Some(action));
+            assert_eq!(window_shortcut(Some(action), true), None);
+        }
+        assert_eq!(window_shortcut(Some(Action::NewTab), false), None);
+        assert_eq!(window_shortcut(Some(Action::OpenSettings), false), None);
+        assert_eq!(window_shortcut(None, false), None);
     }
 
     #[test]
