@@ -84,6 +84,7 @@ command-palette = Command palette
 open-settings = Settings
 quit = Quit Graphene
 quit-quick-terminal = Quit the quick terminal
+toggle-help = Help
 
 ## Settings tab
 
@@ -253,6 +254,12 @@ theme-name-error = { $error ->
     [invalid] A name cannot contain / or \ nor start with a dot
    *[taken] A theme with this name already exists
 }
+
+## Help panel
+
+help-back = Back
+help-forward = Forward
+help-online = Open this page online
 
 ## Command palette
 

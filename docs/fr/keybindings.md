@@ -108,6 +108,7 @@ disposition (en AZERTY aussi, sans `Shift`). `Ctrl+0` et `Ctrl+Shift+0` aussi ; 
 |-----------------|----------------------------|
 | `Ctrl+Shift+P`  | Palette de commandes       |
 | `Ctrl+,`        | Onglet des paramètres      |
+| `Ctrl+Shift+F1` | [Panneau d'aide](getting-started.md#le-panneau-daide) |
 | `Ctrl+Shift+Q`  | Quitter Graphene           |
 
 ## Modifier les raccourcis
@@ -236,6 +237,7 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `go_to_tab_1` ... `go_to_tab_255`        | Aller à un onglet par son numéro                  |
 | `command_palette`                        | Ouvrir la palette de commandes                    |
 | `open_settings`                          | Afficher l'onglet des paramètres                  |
+| `toggle_help`                            | Ouvrir ou fermer le panneau d'aide                |
 | `quit`                                   | Quitter Graphene                                  |
 | `quit_quick_terminal`                    | Quitter le quick terminal, depuis sa propre fenêtre seulement (pas de raccourci par défaut) |
 | `none`                                   | Supprimer le raccourci                            |

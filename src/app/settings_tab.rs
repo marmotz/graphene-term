@@ -12,11 +12,15 @@ use crate::terminal::layout::Rect;
 use super::Session;
 
 /// The action of a shortcut pressed in the settings tab that the window runs rather
-/// than the tab: quitting, unless the tab is `capturing` a shortcut, which takes every
-/// key press.
+/// than the tab: quitting and the help, unless the tab is `capturing` a shortcut, which
+/// takes every key press.
 pub(super) fn window_shortcut(action: Option<Action>, capturing: bool) -> Option<Action> {
     match action {
-        Some(action @ (Action::Quit | Action::QuitQuickTerminal)) if !capturing => Some(action),
+        Some(action @ (Action::Quit | Action::QuitQuickTerminal | Action::ToggleHelp))
+            if !capturing =>
+        {
+            Some(action)
+        }
         _ => None,
     }
 }
@@ -51,8 +55,11 @@ impl Session {
             return;
         };
         settings.leave();
-        // No other view of the layer is shown: it is dropped with its GPU resources.
-        self.egui = None;
+        // Unless the help panel is open, no other view of the layer is shown: it is
+        // dropped with its GPU resources.
+        if !self.help.is_open() {
+            self.egui = None;
+        }
         // The terminal takes the input method back from egui.
         self.window.set_ime_allowed(self.ime_allowed);
         self.ime_area = None;
@@ -97,7 +104,7 @@ mod tests {
 
     #[test]
     fn quitting_shortcuts_reach_the_window_unless_a_shortcut_is_captured() {
-        for action in [Action::Quit, Action::QuitQuickTerminal] {
+        for action in [Action::Quit, Action::QuitQuickTerminal, Action::ToggleHelp] {
             assert_eq!(window_shortcut(Some(action), false), Some(action));
             assert_eq!(window_shortcut(Some(action), true), None);
         }

@@ -154,6 +154,9 @@ const DEFAULTS: &[(&str, Action)] = &[
     ("Ctrl+Shift+P", Action::CommandPalette),
     // Not `Ctrl+Shift+,`: Shift is dropped for a symbol (see `Shortcut::character`).
     ("Ctrl+,", Action::OpenSettings),
+    // Not `F1` alone: a shortcut comes before the program, and htop or Midnight
+    // Commander use it.
+    ("Ctrl+Shift+F1", Action::ToggleHelp),
     ("Ctrl+Shift+Q", Action::Quit),
 ];
 
@@ -739,6 +742,12 @@ mod tests {
         assert_eq!(
             bindings.label(Action::OpenSettings).as_deref(),
             Some("Ctrl+,")
+        );
+        assert_eq!(get(&named(NamedKey::F1), cs()), Some(Action::ToggleHelp));
+        assert_eq!(get(&named(NamedKey::F1), NONE), None);
+        assert_eq!(
+            bindings.label(Action::ToggleHelp).as_deref(),
+            Some("Ctrl+Shift+F1")
         );
     }
 

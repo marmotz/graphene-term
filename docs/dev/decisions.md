@@ -50,6 +50,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Command palette: `nucleo-matcher` and a recent actions file](#command-palette-nucleo-matcher-and-a-recent-actions-file)
   - [Notifications: a burst then a rate, limited on the UI thread](#notifications-a-burst-then-a-rate-limited-on-the-ui-thread)
   - [One egui layer per window](#one-egui-layer-per-window)
+  - [Help panel: `egui_commonmark` and anchors added on load](#help-panel-egui_commonmark-and-anchors-added-on-load)
 - [Configuration](#configuration)
   - [Configuration parsed key by key](#configuration-parsed-key-by-key)
   - [Light/dark appearance from the XDG desktop portal](#lightdark-appearance-from-the-xdg-desktop-portal)
@@ -745,6 +746,28 @@ function (`app::egui::egui_route`): presses and the wheel go to egui over the ar
 draws, the keyboard when it has it, so an egui view that has not been clicked does not
 take the keyboard from the terminal. Another window (the export window of the block
 export) builds its own layer.
+
+### Help panel: `egui_commonmark` and anchors added on load
+
+The user guide is shown with `egui_commonmark` 0.26, built without its default features
+(`load-images` and `regex` would pull `egui_extras/image`; the guide has no image): it
+renders tables, lists and code blocks, and scrolls to a heading given an anchor
+(`CommonMarkCache::scroll_to_heading`). A renderer of our own on `pulldown-cmark` was
+rejected: more code for tables, lists, anchors and search. Cost: `egui_commonmark`
+follows egui's version (0.26 needs egui 0.37, 0.27 egui 0.38), so both are upgraded
+together.
+
+`egui_commonmark` only knows the anchors written `{#anchor}`, which GitHub would show.
+The files of the repository keep none: `help::guide::with_anchors` adds ` {#slug}` after
+each heading when a page is first shown, the slug computed as GitHub does (lowercase,
+punctuation dropped, spaces as `-`, `-1`, `-2` for repeats), so the links between pages
+(`configuration.md#font`) work in the panel as on GitHub. The headings are found by
+`pulldown-cmark`, already a dependency of `egui_commonmark`, so that a line of a code
+block that looks like a heading is left alone.
+
+The pages are embedded with `include_str!` from a list written by hand, like the Fluent
+files, rather than by a build script; a test checks that it covers exactly the files of
+each `docs/<lang>/`.
 
 ## Configuration
 

@@ -82,6 +82,7 @@ command-palette = Befehlspalette
 open-settings = Einstellungen
 quit = Graphene beenden
 quit-quick-terminal = Quick terminal beenden
+toggle-help = Hilfe
 
 ## Settings tab
 
@@ -247,6 +248,12 @@ theme-name-error = { $error ->
     [invalid] Ein Name darf weder / noch \ enthalten noch mit einem Punkt beginnen
    *[taken] Ein Design mit diesem Namen existiert bereits
 }
+
+## Help panel
+
+help-back = Zurück
+help-forward = Vorwärts
+help-online = Diese Seite online öffnen
 
 ## Command palette
 

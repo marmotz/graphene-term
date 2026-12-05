@@ -103,6 +103,7 @@ are the same shortcuts as the digit row.
 |-----------------|----------------------------|
 | `Ctrl+Shift+P`  | Command palette            |
 | `Ctrl+,`        | Settings tab               |
+| `Ctrl+Shift+F1` | [Help panel](getting-started.md#the-help-panel) |
 | `Ctrl+Shift+Q`  | Quit Graphene              |
 
 ## Changing shortcuts
@@ -221,6 +222,7 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `go_to_tab_1` ... `go_to_tab_255`        | Go to a tab by its number                         |
 | `command_palette`                        | Open the command palette                          |
 | `open_settings`                          | Show the settings tab                             |
+| `toggle_help`                            | Open or close the help panel                      |
 | `quit`                                   | Quit Graphene                                     |
 | `quit_quick_terminal`                    | Quit the quick terminal, from its own window only (no default shortcut) |
 | `none`                                   | Remove the shortcut                               |

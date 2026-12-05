@@ -16,6 +16,7 @@ use crate::config::{self, Config, ConfigError, FontConfig, StartupMode, WindowCo
 use crate::easter_eggs;
 use crate::easter_eggs::konami::KonamiDetector;
 use crate::easter_eggs::special_days;
+use crate::help::HelpPanel;
 use crate::i18n::Lang;
 use crate::input::ime::Composition;
 use crate::input::keybindings::Keybindings;
@@ -407,6 +408,7 @@ impl App {
             settings_requested: false,
             settings: None,
             egui: None,
+            help: HelpPanel::default(),
             sized_by_grid: self.grid.is_set(),
             konami: KonamiDetector::default(),
             honeycomb: None,

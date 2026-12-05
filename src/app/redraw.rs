@@ -10,6 +10,7 @@ use winit::dpi::PhysicalSize;
 use crate::i18n::Lang;
 use crate::input::ime::Preedit;
 use crate::perf;
+use crate::renderer::egui_layer::rect_in_points;
 use crate::renderer::frame::{Frame, FrameBanner, INACTIVE_PANE_DIM};
 use crate::renderer::scene::gpu_color;
 use crate::renderer::{PaneFrame, UiFont, chrome, graphics};
@@ -21,6 +22,7 @@ use crate::theme::palette::Palette;
 use crate::timeline::view::{RowSource, ViewRow};
 use crate::workspace::drop;
 
+use super::egui::egui_area;
 use super::{Drag, Session, keyboard, refresh};
 
 /// What the frame of a pane is captured from, besides its terminal: the frame drawn
@@ -348,14 +350,28 @@ impl Session {
         if let Some(tooltip) = &tooltip {
             chrome::scene::tooltip(tooltip, &self.palette.ui, self.renderer.is_srgb(), &mut ui);
         }
-        let area = self.settings_area();
+        let settings_area = self.settings_shown().then(|| self.settings_area());
+        let help_area = self.help_area();
+        let area = egui_area(settings_area, help_area);
+        let scale = self.window.scale_factor() as f32;
+        let lang = self.lang;
         let gpu = self.renderer.gpu().clone();
+        let mut links = Vec::new();
         let rendered = match self.egui.as_mut() {
             Some(layer) => {
                 let settings = &mut self.settings;
-                layer.prepare(&gpu, area, |ui| {
-                    if let Some(settings) = settings.as_mut() {
-                        settings.show(ui);
+                let help = &mut self.help;
+                links = layer.prepare(&gpu, area, |ui| {
+                    if let Some(settings) = settings.as_mut()
+                        && let Some(rect) = settings_area
+                    {
+                        let rect = rect_in_points(rect, scale);
+                        ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
+                            settings.show(ui);
+                        });
+                    }
+                    if let Some(rect) = help_area {
+                        help.show(ui, rect_in_points(rect, scale), lang);
                     }
                 });
                 if let Some(settings) = settings.as_mut() {
@@ -372,8 +388,10 @@ impl Session {
             }
             None => self.renderer.render(&panes, &ui),
         };
+        self.open_links(links);
+        self.after_help_frame();
         // The egui frame gave the pointer shape it wants.
-        if self.settings_shown() {
+        if self.settings_shown() || self.help.is_open() {
             self.update_pointer();
         }
         match rendered {

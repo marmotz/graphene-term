@@ -60,15 +60,15 @@ its family is its `mod.rs` (`terminal::Terminal` is in `src/terminal/mod.rs`).
 | `platform`  | System and desktop: files, CLI output, clipboard, notifications, hotkey       |
 | `renderer`  | Everything drawn: frame capture, interface (`chrome`), images, GPU            |
 | `search`    | History search and text selection                                             |
-| `state`     | State kept between two launches: saved session, window size                   |
+| `state`     | State kept between two launches: saved session, window size, help             |
 | `terminal`  | A shell and its pane: PTY, processes, progress, grid geometry, links          |
 | `theme`     | Theme files, palette, system appearance                                       |
 | `timeline`  | Command blocks: block signals, shell integration, view rows, block actions    |
 
 The other modules each stand for a whole part of the application: `app` (windows and
 events), `workspace` (tabs and splits), `mux` (multiplexing server and its client),
-`settings` (settings tab), `quick_terminal`, `update`, `easter_eggs`, `i18n`, `perf` and
-`build_version`.
+`settings` (settings tab), `help` (help panel and embedded user guide), `quick_terminal`,
+`update`, `easter_eggs`, `i18n`, `perf` and `build_version`.
 
 A new module joins one of these families, not the root of `src/`. Inside a family, a
 submodule used outside of it is `pub mod`, the others are `mod`. A `pub mod` is named by its
@@ -99,8 +99,12 @@ src/
                      reopened with --attach, the layout kept on the server
     copy_paste.rs    clipboard and primary selection, paste fan-out to the broadcast targets
     egui.rs          egui layer of the session: route of the window events between egui and
-                     the window (pure), events handed to the shown egui view
+                     the window (pure), events handed to the shown egui views, area of the
+                     egui frame (pure)
     geometry.rs      banner, tab bar, pane bars and what lies under the mouse
+    help_panel.rs    help panel: placed right of the window below the banner, opened and
+                     closed, egui layer created and dropped with it, keyboard focus and keys
+                     (pure), links clicked, width saved to help.json
     hotkey.rs        global hotkey of the quick terminal process, its hidden start and autostart
                      entry
     hover.rs         pointer shape, hovered links and tooltips
@@ -249,7 +253,7 @@ src/
     egui_layer/
       mod.rs           EguiLayer: the egui context, winit state and wgpu renderer of a window,
                        one frame laid out in a given area, painted over the window's frame,
-                       repaint deadline, pointer shape
+                       repaint deadline, pointer shape, links clicked taken from egui-winit
       fonts.rs         the palette's sans-serif font and sizes for egui
       text.rs          UiText wrappers of egui's text widgets (`Texts`, `Style`)
       visuals.rs       egui Visuals from the active theme's colors (pure)
@@ -301,6 +305,11 @@ src/
     selection.rs     click counting, mouse capture rule, selection updates, copied text cleanup
                      (image placeholders stripped), image placements inside a selection
     timeline_selection.rs  text selection across blocks, split into one Selection per grid
+  help/
+    mod.rs           HelpPanel: page shown, history, width wanted, header, Markdown body, grip;
+                     HelpTopic; panel_width and beside_panel (pure)
+    guide.rs         the guide pages embedded with include_str! (docs/en, docs/fr), guide
+                     language of each interface language, heading anchors, link targets (pure)
   settings/
     mod.rs           SettingsTab: model and view of the tab, drawn in the window's egui layer
                      over the content area, edits written to the files
@@ -318,6 +327,8 @@ src/
                      save, heartbeat), start (pick and adopt the snapshot to reopen, GRACE)
     window_state.rs  window.json state file: last window size and maximized state
                      (window.startup_mode)
+    help.rs          help.json state file: help panel width, welcome page and tips seen,
+                     merged with the file on each save (the quick terminal writes it too)
   terminal/
     mod.rs           Host (multiplexing server or this process), PTY spawn on it, live Term,
                      timeline and session token, event proxy to the UI thread
@@ -500,8 +511,8 @@ and HTTP code (`update::fetch_latest`) stay thin.
   egui says an event needs a repaint, or after the delay egui asks for
   (`repaint_delay`, folded into `about_to_wait`'s deadline).
 - One egui layer per window (`renderer::egui_layer::EguiLayer`, `Session.egui`): created
-  when the tab is shown, dropped when it is left, so no GPU resources are held for egui
-  otherwise. The tab keeps its model and view and draws in the `Ui` the layer gives it.
+  when the tab is shown, dropped when it is left unless the help panel is open, so no GPU
+  resources are held for egui otherwise. The tab keeps its model and view and draws in the `Ui` the layer gives it.
 - Events (`Session::egui_window_event`, `egui::egui_route`): the keyboard goes to egui
   when it has it (the settings tab is shown, or one of its widgets has the focus), to the
   window while an overlay is open; presses and the wheel over an area egui draws (the
@@ -560,6 +571,44 @@ and HTTP code (`update::fetch_latest`) stay thin.
   text from the foreground, accent from `ui.palette_match`, borders from
   `ui.pane_border`, controls from the tab bar colors). Rebuilt by `App::reload_config`,
   so on `UserEvent::ConfigChanged` and on a system appearance change.
+
+## Help panel
+
+- `Ctrl+Shift+F1` (`Action::ToggleHelp`, also in the palette) opens or closes
+  `Session.help` (`help::HelpPanel`), on the page seen last (the index the first time).
+  Not `F1` alone: a shortcut comes before the program, and htop or Midnight Commander use
+  it. It passes through the settings tab (`settings_tab::window_shortcut`) like quitting.
+- Place: right of the window, below the banner. `Session::chrome_area` is the window
+  below the banner minus the panel (`help::beside_panel`), so the tab bar, wherever it
+  is, and the panes move left of it, and `Session::relayout` resizes the PTYs as for a
+  window resize. The settings tab follows: its area derives from the same one.
+- Width: `help::panel_width`, the points wanted (at least 280) in pixels, at most 60 %
+  of the window and never over what leaves 20 columns (plus padding and a side tab
+  bar) to the terminal. A 4-point grip on the left edge (egui drag, `ResizeColumn`
+  pointer) changes it; the width shown is written to `help.json` (`state::help`) when
+  the grip is released and read again at each opening.
+- Drawn in the window's egui layer, created when the panel opens if the settings tab
+  did not already, dropped when the last of the two closes. The egui frame covers both
+  areas (`app::egui::egui_area`); the settings tab and the panel each draw in a child
+  `Ui` of their own rectangle. Header (back, forward, menu of the page titles, close),
+  body (`egui_commonmark`, `CommonMarkViewer::show_with_id` in a vertical `ScrollArea`,
+  one viewer id per language and page), footer (the page on GitHub).
+- Pages (`help::guide`): `docs/en` and `docs/fr` embedded with `include_str!`, in the
+  order of their index; `fr` and `fr-CA` read the French guide, the other languages the
+  English one. Each page gets ` {#slug}` after each heading when first shown
+  (`guide::with_anchors`, headings found by `pulldown-cmark`, slugs as GitHub writes
+  them), so `page.md#anchor` links and `CommonMarkCache::scroll_to_heading` work.
+- Links: `#anchor` is scrolled to by `egui_commonmark` itself. Others become
+  `OutputCommand::OpenUrl`, taken out of the platform output by `EguiLayer::prepare`
+  before egui-winit sees it and given back to the session (`Session::open_links`):
+  `guide::resolve` shows a page of the same guide in the panel, and opens any other file
+  of the repository on GitHub (`blob/develop`) and any address with
+  `platform::opener::open`.
+- Keyboard: the panel takes it once a press falls in it (`HelpPanel::focused`), and
+  gives it back on a press elsewhere. Focused, `Escape` alone closes it (unless egui
+  uses it for a menu) and a Graphene shortcut runs its action
+  (`help_panel::help_key`); the other keys go to egui. Presses and the wheel over the
+  panel go to egui (`EguiState::over_egui`), and so does the pointer shape.
 
 ## Threads
 

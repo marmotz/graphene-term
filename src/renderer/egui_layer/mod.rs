@@ -131,14 +131,21 @@ impl EguiLayer {
 
     /// Runs the egui frame laid out in `rect`, in physical pixels, its views drawn by
     /// `show` (once per egui pass: egui may run a frame twice), and uploads its textures
-    /// to `gpu`: [`Self::paint`] then draws it.
-    pub fn prepare(&mut self, gpu: &Gpu, rect: Rect, show: impl FnMut(&mut egui::Ui)) {
+    /// to `gpu`: [`Self::paint`] then draws it. Returns the addresses of the links
+    /// clicked in the frame, which the views decide how to open.
+    pub fn prepare(
+        &mut self,
+        gpu: &Gpu,
+        rect: Rect,
+        show: impl FnMut(&mut egui::Ui),
+    ) -> Vec<String> {
         let mut input = self.egui.take_egui_input(&self.window);
         let scale = self.window.scale_factor() as f32;
         input.screen_rect = Some(rect_in_points(rect, scale));
         let ctx = self.ctx().clone();
         let mut output = ctx.run_ui(input, show);
         self.pointer = output.platform_output.cursor_icon;
+        let links = take_links(&mut output.platform_output);
         self.egui
             .handle_platform_output(&self.window, output.platform_output);
         let delay = output
@@ -171,6 +178,7 @@ impl EguiLayer {
             pixels_per_point: output.pixels_per_point,
             free: textures.free.drain().collect(),
         });
+        links
     }
 
     /// Records the frame [`Self::prepare`] ran into `encoder`, over `view`, a texture of
@@ -233,11 +241,25 @@ impl EguiLayer {
 
 /// The area `rect`, in physical pixels, in the points of a window of `scale`: the
 /// rectangle egui lays the frame out in.
-fn rect_in_points(rect: Rect, scale: f32) -> egui::Rect {
+pub fn rect_in_points(rect: Rect, scale: f32) -> egui::Rect {
     egui::Rect::from_min_size(
         egui::pos2(rect.x / scale, rect.y / scale),
         egui::vec2(rect.width / scale, rect.height / scale),
     )
+}
+
+/// Takes the links opened in `output` out of it: egui-winit would open them in the
+/// browser, while a link of the help panel shows a page of the panel.
+fn take_links(output: &mut egui::PlatformOutput) -> Vec<String> {
+    let mut links = Vec::new();
+    output.commands.retain(|command| match command {
+        egui::OutputCommand::OpenUrl(open) => {
+            links.push(open.url.clone());
+            false
+        }
+        _ => true,
+    });
+    links
 }
 
 /// Draws the layer with the colors of `palette` from the next frame on.
@@ -311,6 +333,23 @@ mod tests {
             Some(Winit::EwResize)
         );
         assert_eq!(winit_cursor(egui::CursorIcon::None), None);
+    }
+
+    #[test]
+    fn opened_links_are_taken_and_the_other_commands_kept() {
+        let mut output = egui::PlatformOutput {
+            commands: vec![
+                egui::OutputCommand::CopyText("text".to_owned()),
+                egui::OutputCommand::OpenUrl(egui::OpenUrl::same_tab("themes.md")),
+                egui::OutputCommand::OpenUrl(egui::OpenUrl::new_tab("https://toml.io")),
+            ],
+            ..Default::default()
+        };
+        assert_eq!(take_links(&mut output), ["themes.md", "https://toml.io"]);
+        assert_eq!(
+            output.commands,
+            [egui::OutputCommand::CopyText("text".to_owned())]
+        );
     }
 
     #[test]

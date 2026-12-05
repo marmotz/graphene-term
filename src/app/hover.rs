@@ -18,8 +18,8 @@ impl Session {
     /// the mouse under the pointer, I-beam otherwise; the window is only updated when the shape changes.
     /// Over a divider, or while dragging one, the resize arrows of its axis. Arrow over
     /// a pane bar, hand over a close button of a tab or a pane bar or over the `+`
-    /// button, which is then drawn hovered. Over the settings tab, the shape its egui
-    /// frame asked for.
+    /// button, which is then drawn hovered. Over the settings tab and the help panel, or
+    /// while the panel's grip is moved, the shape their egui frame asked for.
     pub(super) fn update_pointer(&mut self) {
         let button = self.button_under_mouse();
         if button != self.hovered_button {
@@ -35,6 +35,12 @@ impl Session {
             return;
         }
         let (x, y) = self.mouse_pixel();
+        if self.overlay.is_none() && (self.over_help(x, y) || self.help.resizing()) {
+            if let Some(icon) = self.egui.as_ref().and_then(EguiLayer::pointer) {
+                self.set_pointer(icon);
+            }
+            return;
+        }
         if self.overlay.is_some()
             || matches!(self.drag, Some(Drag::Tab { .. }))
             || !self.geometry().area.contains(x, y)

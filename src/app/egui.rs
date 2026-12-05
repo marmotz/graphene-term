@@ -1,13 +1,15 @@
 //! The egui layer of a session (`renderer::egui_layer`): created while one of its views
-//! is shown (the settings tab), drawn over the window's frame, and given the events of
-//! the window that fall on it.
+//! is shown (the settings tab, the help panel), drawn over the window's frame, and given
+//! the events of the window that fall on it.
 
 use winit::event::{ElementState, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
 
 use crate::settings;
+use crate::terminal::layout::Rect;
 
 use super::Session;
+use super::help_panel::HelpKey;
 
 /// Who gets an event of the window while the egui layer exists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,10 +57,11 @@ pub(super) struct EguiState {
     /// An overlay (dialog, menu) of the window is open: it keeps the keyboard and the
     /// presses.
     pub overlay: bool,
-    /// The pointer is over an area egui draws (the settings tab's content area).
+    /// The pointer is over an area egui draws (the settings tab's content area, the
+    /// help panel).
     pub over_egui: bool,
-    /// egui has the keyboard: the settings tab is shown, or one of its widgets has the
-    /// focus.
+    /// egui has the keyboard: the settings tab is shown, the help panel was clicked, or
+    /// one of its widgets has the focus.
     pub keyboard: bool,
 }
 
@@ -81,6 +84,25 @@ pub(super) fn egui_route(kind: EventKind, state: EguiState) -> EguiRoute {
     EguiRoute { egui, window }
 }
 
+/// The area the egui frame is laid out in: the smallest rectangle holding the settings
+/// tab and the help panel, those shown. Each view is laid out in its own part of it.
+pub(super) fn egui_area(settings: Option<Rect>, help: Option<Rect>) -> Rect {
+    match (settings, help) {
+        (Some(a), Some(b)) => {
+            let x = a.x.min(b.x);
+            let y = a.y.min(b.y);
+            Rect {
+                x,
+                y,
+                width: (a.x + a.width).max(b.x + b.width) - x,
+                height: (a.y + a.height).max(b.y + b.height) - y,
+            }
+        }
+        (Some(area), None) | (None, Some(area)) => area,
+        (None, None) => Rect::default(),
+    }
+}
+
 impl Session {
     /// Hands `event` to the egui layer when it exists and takes it (see
     /// [`egui_route`]). Returns whether the window handles the event too.
@@ -89,18 +111,35 @@ impl Session {
         event: &WindowEvent,
         event_loop: &ActiveEventLoop,
     ) -> bool {
-        let Some(layer) = self.egui.as_ref() else {
+        if self.egui.is_none() {
             return true;
-        };
+        }
         if let Some(action) = self.settings_shortcut(event) {
             self.run_action(action, event_loop);
             return false;
         }
+        match self.help_key(event) {
+            Some(HelpKey::Close) => {
+                self.close_help();
+                return false;
+            }
+            // The settings tab keeps its keys while shown.
+            Some(HelpKey::Shortcut(action)) if !self.settings_shown() => {
+                self.run_action(action, event_loop);
+                return false;
+            }
+            _ => {}
+        }
+        self.help_press(event);
+        let Some(layer) = self.egui.as_ref() else {
+            return true;
+        };
         let (x, y) = self.mouse_pixel();
         let state = EguiState {
             overlay: self.overlay.is_some(),
-            over_egui: self.settings_shown() && self.settings_area().contains(x, y),
-            keyboard: self.settings_shown() || layer.has_focus(),
+            over_egui: (self.settings_shown() && self.settings_area().contains(x, y))
+                || self.over_help(x, y),
+            keyboard: self.settings_shown() || self.help.focused || layer.has_focus(),
         };
         let route = egui_route(EventKind::of(event), state);
         if route.egui {
@@ -234,6 +273,33 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn the_egui_frame_holds_the_settings_tab_and_the_help_panel() {
+        let settings = Rect {
+            x: 0.0,
+            y: 70.0,
+            width: 1200.0,
+            height: 830.0,
+        };
+        let help = Rect {
+            x: 1200.0,
+            y: 30.0,
+            width: 400.0,
+            height: 870.0,
+        };
+        assert_eq!(egui_area(Some(settings), None), settings);
+        assert_eq!(egui_area(None, Some(help)), help);
+        assert_eq!(
+            egui_area(Some(settings), Some(help)),
+            Rect {
+                x: 0.0,
+                y: 30.0,
+                width: 1600.0,
+                height: 870.0,
+            }
+        );
     }
 
     #[test]

@@ -332,8 +332,9 @@ and neither is an older version put back.
 ## Saved state
 
 Graphene keeps a few files between launches: the last window size (for
-`startup_mode = "remember"`), the result of the last update check, and the actions
-recently run from the command palette. With `window.restore_session = true`, the
+`startup_mode = "remember"`), the result of the last update check, the actions
+recently run from the command palette, and the width of the
+[help panel](getting-started.md#the-help-panel). With `window.restore_session = true`, the
 `sessions/` subfolder holds one file per open window, rewritten while it runs and kept
 after it closes for the next launch.
 

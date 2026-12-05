@@ -82,6 +82,7 @@ command-palette = Tavolozza dei comandi
 open-settings = Impostazioni
 quit = Esci da Graphene
 quit-quick-terminal = Esci dal quick terminal
+toggle-help = Aiuto
 
 ## Settings tab
 
@@ -247,6 +248,12 @@ theme-name-error = { $error ->
     [invalid] Un nome non può contenere / o \ né iniziare con un punto
    *[taken] Esiste già un tema con questo nome
 }
+
+## Help panel
+
+help-back = Indietro
+help-forward = Avanti
+help-online = Apri questa pagina online
 
 ## Command palette
 

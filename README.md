@@ -50,6 +50,8 @@ uncomment the line below.
 - **Font ligatures** and OpenType features: [font settings](docs/en/configuration.md#font).
 - **Command palette** with fuzzy search over every action:
   [command palette](docs/en/tabs-and-panes.md#command-palette).
+- **Built-in user guide**: this documentation in a panel on the right of the window,
+  offline, opened with `Ctrl+Shift+F1`: [help panel](docs/en/getting-started.md#the-help-panel).
 - **Inline images** (kitty graphics protocol with animations, sixel) and **clickable
   links** (OSC 8 and detected URLs): [images and links](docs/en/images-and-links.md).
 - **Mouse selection**, including rectangular selection, and mouse reporting to

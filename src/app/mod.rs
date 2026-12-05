@@ -14,6 +14,7 @@ pub use self::application::{GridSize, Program, run, run_quick};
 
 mod copy_paste;
 mod egui;
+mod help_panel;
 mod hover;
 mod keyboard;
 mod overlays;
@@ -35,6 +36,7 @@ use winit::window::Window;
 
 use crate::config::{NotPrivateDir, NotificationsConfig, OnClose, ThemeConfig};
 use crate::easter_eggs::{honeycomb::Honeycomb, konami::KonamiDetector, special_days::Decoration};
+use crate::help::HelpPanel;
 use crate::i18n::Lang;
 use crate::input::ime::{self, Composition};
 use crate::input::keybindings::Keybindings;
@@ -270,9 +272,11 @@ struct Session {
     /// The settings tab, while it is the one shown; the active tab of the workspace is
     /// the terminal tab shown again once it is left.
     settings: Option<SettingsTab>,
-    /// The egui layer the settings tab is drawn in, while it is shown: no GPU resources
-    /// are held for egui otherwise.
+    /// The egui layer the settings tab and the help panel are drawn in, while one of
+    /// them is shown: no GPU resources are held for egui otherwise.
     egui: Option<EguiLayer>,
+    /// The help panel, on the right of the window while it is open.
+    help: HelpPanel,
     /// Whether the window was sized by `--columns` or `--lines`: its size is then not
     /// saved to `window.json`.
     sized_by_grid: bool,

@@ -66,6 +66,8 @@ pub enum Action {
     CommandPalette,
     /// Shows the settings tab.
     OpenSettings,
+    /// Opens the help panel on the page seen last, or closes it.
+    ToggleHelp,
     /// Closes the window; the quick terminal hides and starts over.
     Quit,
     /// Ends the quick terminal process; no default key, nothing in an ordinary window.
@@ -75,7 +77,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 42] = [
+    pub const ALL: [Action; 43] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -116,6 +118,7 @@ impl Action {
         Action::FontSizeReset,
         Action::FontSizeResetAll,
         Action::OpenSettings,
+        Action::ToggleHelp,
         Action::Quit,
         Action::QuitQuickTerminal,
     ];
@@ -167,6 +170,7 @@ impl Action {
             Action::GoToTab(number) => return format!("go_to_tab_{number}"),
             Action::CommandPalette => "command_palette",
             Action::OpenSettings => "open_settings",
+            Action::ToggleHelp => "toggle_help",
             Action::Quit => "quit",
             Action::QuitQuickTerminal => "quit_quick_terminal",
         };
@@ -228,6 +232,7 @@ impl Action {
             Action::GoToTab(number) => Msg::GoToTab(usize::from(number)),
             Action::CommandPalette => Msg::CommandPalette,
             Action::OpenSettings => Msg::OpenSettings,
+            Action::ToggleHelp => Msg::ToggleHelp,
             Action::Quit => Msg::Quit,
             Action::QuitQuickTerminal => Msg::QuitQuickTerminal,
         }
@@ -249,7 +254,7 @@ pub enum ActionGroup {
     Scroll,
     /// Font size.
     Font,
-    /// The command palette, the settings and quitting.
+    /// The command palette, the settings, the help and quitting.
     Application,
 }
 
@@ -306,6 +311,7 @@ impl Action {
             | Action::FontSizeResetAll => ActionGroup::Font,
             Action::CommandPalette
             | Action::OpenSettings
+            | Action::ToggleHelp
             | Action::Quit
             | Action::QuitQuickTerminal => ActionGroup::Application,
         }
@@ -568,6 +574,9 @@ mod tests {
         assert_eq!(Action::FontSizeResetAll.id(), "font_size_reset_all");
         assert_eq!(Action::OpenSettings.id(), "open_settings");
         assert_eq!(Action::from_id("open_settings"), Some(Action::OpenSettings));
+        assert_eq!(Action::ToggleHelp.id(), "toggle_help");
+        assert_eq!(Action::from_id("toggle_help"), Some(Action::ToggleHelp));
+        assert!(Action::ALL.contains(&Action::ToggleHelp));
         assert_eq!(Action::CloseTab.id(), "close_tab");
         assert_eq!(Action::Quit.id(), "quit");
         assert_eq!(Action::QuitQuickTerminal.id(), "quit_quick_terminal");

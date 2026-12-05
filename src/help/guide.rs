@@ -1,0 +1,464 @@
+//! The user guide embedded in the binary: the pages of `docs/<lang>/`, the language
+//! shown for each interface language, the anchors added to their headings and the
+//! targets of their links.
+
+use std::collections::HashMap;
+
+use pulldown_cmark::{Event, Parser, Tag, TagEnd};
+
+use crate::i18n::Lang;
+
+/// Where the guide is read online: the development branch of the repository.
+pub const ONLINE: &str = "https://github.com/marmotz/graphene-term/blob/develop";
+
+/// The first page of the guide, its index.
+pub const INDEX: &str = "README.md";
+
+/// A page of the guide: its file name in `docs/<lang>/` and its Markdown.
+type Page = (&'static str, &'static str);
+
+/// Embeds the pages of `docs/$folder/`, in the order of its index.
+macro_rules! pages {
+    ($folder:literal) => {
+        [
+            (
+                "README.md",
+                include_str!(concat!("../../docs/", $folder, "/README.md")),
+            ),
+            (
+                "installation.md",
+                include_str!(concat!("../../docs/", $folder, "/installation.md")),
+            ),
+            (
+                "getting-started.md",
+                include_str!(concat!("../../docs/", $folder, "/getting-started.md")),
+            ),
+            (
+                "command-blocks.md",
+                include_str!(concat!("../../docs/", $folder, "/command-blocks.md")),
+            ),
+            (
+                "input-editor.md",
+                include_str!(concat!("../../docs/", $folder, "/input-editor.md")),
+            ),
+            (
+                "tabs-and-panes.md",
+                include_str!(concat!("../../docs/", $folder, "/tabs-and-panes.md")),
+            ),
+            (
+                "selection-and-clipboard.md",
+                include_str!(concat!(
+                    "../../docs/",
+                    $folder,
+                    "/selection-and-clipboard.md"
+                )),
+            ),
+            (
+                "images-and-links.md",
+                include_str!(concat!("../../docs/", $folder, "/images-and-links.md")),
+            ),
+            (
+                "quick-terminal.md",
+                include_str!(concat!("../../docs/", $folder, "/quick-terminal.md")),
+            ),
+            (
+                "configuration.md",
+                include_str!(concat!("../../docs/", $folder, "/configuration.md")),
+            ),
+            (
+                "themes.md",
+                include_str!(concat!("../../docs/", $folder, "/themes.md")),
+            ),
+            (
+                "keybindings.md",
+                include_str!(concat!("../../docs/", $folder, "/keybindings.md")),
+            ),
+        ]
+    };
+}
+
+const EN: [Page; 12] = pages!("en");
+const FR: [Page; 12] = pages!("fr");
+
+/// A language the guide is written in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum GuideLang {
+    En,
+    Fr,
+}
+
+impl GuideLang {
+    /// Every language of the guide.
+    pub const ALL: [GuideLang; 2] = [GuideLang::En, GuideLang::Fr];
+
+    /// The guide shown in the interface language `lang`: its own, or the English one
+    /// until it is translated.
+    pub fn of(lang: Lang) -> GuideLang {
+        match lang {
+            Lang::Fr | Lang::FrCa => GuideLang::Fr,
+            Lang::EnUs | Lang::EnGb | Lang::Es | Lang::De | Lang::It => GuideLang::En,
+        }
+    }
+
+    /// The folder of the guide in `docs/`.
+    pub fn folder(self) -> &'static str {
+        match self {
+            GuideLang::En => "en",
+            GuideLang::Fr => "fr",
+        }
+    }
+
+    /// The pages, in the order of the index.
+    pub fn pages(self) -> &'static [Page] {
+        match self {
+            GuideLang::En => &EN,
+            GuideLang::Fr => &FR,
+        }
+    }
+
+    /// The Markdown of the page `file`, and the name of the page as the guide holds it.
+    pub fn page(self, file: &str) -> Option<Page> {
+        self.pages().iter().copied().find(|(name, _)| *name == file)
+    }
+
+    /// The address of the page `file` online.
+    pub fn online(self, file: &str) -> String {
+        format!("{ONLINE}/docs/{}/{file}", self.folder())
+    }
+}
+
+/// The title of a page: the text of its first top-level heading.
+pub fn title(markdown: &str) -> Option<String> {
+    headings(markdown)
+        .into_iter()
+        .find(|heading| heading.level == 1)
+        .map(|heading| heading.text)
+}
+
+/// A heading of a page.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Heading {
+    level: u8,
+    /// Its text, without the Markdown marks.
+    text: String,
+    /// Byte offset of the end of its first line, where its anchor goes.
+    line_end: usize,
+}
+
+/// The headings of `markdown`, in order. Read by a Markdown parser: a line of a code
+/// block that looks like a heading is not one.
+fn headings(markdown: &str) -> Vec<Heading> {
+    let mut headings = Vec::new();
+    let mut current: Option<Heading> = None;
+    for (event, range) in Parser::new(markdown).into_offset_iter() {
+        match event {
+            Event::Start(Tag::Heading { level, .. }) => {
+                let start = range.start;
+                let line_end = markdown[start..]
+                    .find('\n')
+                    .map_or(markdown.len(), |end| start + end);
+                current = Some(Heading {
+                    level: level as u8,
+                    text: String::new(),
+                    line_end,
+                });
+            }
+            Event::Text(text) | Event::Code(text) => {
+                if let Some(heading) = current.as_mut() {
+                    heading.text.push_str(&text);
+                }
+            }
+            Event::End(TagEnd::Heading(_)) => headings.extend(current.take()),
+            _ => {}
+        }
+    }
+    headings
+}
+
+/// The anchor GitHub gives a heading of `text`: lowercase, the punctuation dropped but
+/// `-` and `_`, each space a `-`.
+pub fn slug(text: &str) -> String {
+    text.to_lowercase()
+        .chars()
+        .filter_map(|c| match c {
+            ' ' => Some('-'),
+            '-' | '_' => Some(c),
+            c if c.is_alphanumeric() => Some(c),
+            _ => None,
+        })
+        .collect()
+}
+
+/// `markdown` with the anchor GitHub gives each heading written after it (`{#slug}`),
+/// the second heading of the same slug suffixed `-1`, the third `-2`: the form the
+/// Markdown view scrolls to. The files of the repository have none, GitHub would show
+/// them.
+pub fn with_anchors(markdown: &str) -> String {
+    let mut seen: HashMap<String, usize> = HashMap::new();
+    let mut text = String::with_capacity(markdown.len() + 1024);
+    let mut copied = 0;
+    for heading in headings(markdown) {
+        let base = slug(&heading.text);
+        let count = seen.entry(base.clone()).or_default();
+        let anchor = match *count {
+            0 => base,
+            n => format!("{base}-{n}"),
+        };
+        *count += 1;
+        let line = markdown[copied..heading.line_end].trim_end();
+        text.push_str(line);
+        text.push_str(" {#");
+        text.push_str(&anchor);
+        text.push('}');
+        copied = heading.line_end;
+    }
+    text.push_str(&markdown[copied..]);
+    text
+}
+
+/// Where a link of the guide leads.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LinkTarget {
+    /// A page of the guide, at a heading.
+    Page {
+        page: &'static str,
+        anchor: Option<String>,
+    },
+    /// An address opened in the browser.
+    Browser(String),
+}
+
+/// Where the link `url` of the page `page` of the guide in `lang` leads: a page of the
+/// same guide opens in the panel; any other file of the repository (a page in another
+/// language, the contributor documentation) opens online; an address opens as is.
+pub fn resolve(lang: GuideLang, page: &'static str, url: &str) -> LinkTarget {
+    if url.contains("://") || url.starts_with("mailto:") {
+        return LinkTarget::Browser(url.to_owned());
+    }
+    let (path, anchor) = match url.split_once('#') {
+        Some((path, anchor)) => (path, Some(anchor.to_owned())),
+        None => (url, None),
+    };
+    if path.is_empty() {
+        return LinkTarget::Page { page, anchor };
+    }
+    let mut parts: Vec<&str> = vec!["docs", lang.folder()];
+    for part in path.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop();
+            }
+            part => parts.push(part),
+        }
+    }
+    let in_repository = parts.join("/");
+    let own = format!("docs/{}/", lang.folder());
+    if let Some(file) = in_repository.strip_prefix(&own)
+        && let Some((page, _)) = lang.page(file)
+    {
+        return LinkTarget::Page { page, anchor };
+    }
+    let mut online = format!("{ONLINE}/{in_repository}");
+    if path.ends_with('/') {
+        online.push('/');
+    }
+    if let Some(anchor) = anchor {
+        online.push('#');
+        online.push_str(&anchor);
+    }
+    LinkTarget::Browser(online)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use super::*;
+
+    #[test]
+    fn the_pages_are_exactly_the_files_of_each_folder() {
+        for lang in GuideLang::ALL {
+            let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("docs")
+                .join(lang.folder());
+            let files: BTreeSet<String> = std::fs::read_dir(&dir)
+                .unwrap()
+                .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+                .filter(|name| name.ends_with(".md"))
+                .collect();
+            let pages: BTreeSet<String> = lang
+                .pages()
+                .iter()
+                .map(|(name, _)| (*name).to_owned())
+                .collect();
+            assert_eq!(pages, files, "{lang:?}");
+        }
+    }
+
+    #[test]
+    fn each_page_is_the_file_of_its_name() {
+        for lang in GuideLang::ALL {
+            for (name, markdown) in lang.pages() {
+                let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("docs")
+                    .join(lang.folder())
+                    .join(name);
+                assert_eq!(*markdown, std::fs::read_to_string(path).unwrap());
+            }
+        }
+    }
+
+    #[test]
+    fn every_page_has_a_title() {
+        for lang in GuideLang::ALL {
+            for (name, markdown) in lang.pages() {
+                assert!(title(markdown).is_some(), "{lang:?} {name}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_interface_languages_show_their_guide_or_the_english_one() {
+        assert_eq!(GuideLang::of(Lang::EnUs), GuideLang::En);
+        assert_eq!(GuideLang::of(Lang::EnGb), GuideLang::En);
+        assert_eq!(GuideLang::of(Lang::Fr), GuideLang::Fr);
+        assert_eq!(GuideLang::of(Lang::FrCa), GuideLang::Fr);
+        for lang in [Lang::Es, Lang::De, Lang::It] {
+            assert_eq!(GuideLang::of(lang), GuideLang::En);
+        }
+    }
+
+    #[test]
+    fn slugs_are_those_of_github() {
+        assert_eq!(slug("Settings tab"), "settings-tab");
+        assert_eq!(slug("[font]"), "font");
+        assert_eq!(
+            slug("[notifications.rate_limit]"),
+            "notificationsrate_limit"
+        );
+        assert_eq!(slug("Onglet des paramètres"), "onglet-des-paramètres");
+        assert_eq!(slug("What's new?"), "whats-new");
+        assert_eq!(slug("A - B"), "a---b");
+    }
+
+    #[test]
+    fn every_heading_gets_its_anchor_and_duplicates_a_suffix() {
+        let markdown = "# Title\n\nText.\n\n## `[font]`\n\n## Usage\n\n### Usage\n\n## Usage\n";
+        assert_eq!(
+            with_anchors(markdown),
+            "# Title {#title}\n\nText.\n\n## `[font]` {#font}\n\n## Usage {#usage}\n\n\
+             ### Usage {#usage-1}\n\n## Usage {#usage-2}\n"
+        );
+    }
+
+    #[test]
+    fn lines_of_a_code_block_are_not_headings() {
+        let markdown = "# Configuration\n\n```toml\n# [font]\n## Size in points\n```\n";
+        assert_eq!(
+            with_anchors(markdown),
+            "# Configuration {#configuration}\n\n```toml\n# [font]\n## Size in points\n```\n"
+        );
+    }
+
+    #[test]
+    fn a_heading_at_the_end_of_the_file_gets_its_anchor() {
+        assert_eq!(with_anchors("Text.\n\n## End"), "Text.\n\n## End {#end}");
+    }
+
+    #[test]
+    fn the_anchors_used_by_the_guide_exist() {
+        for lang in GuideLang::ALL {
+            for &(page, markdown) in lang.pages() {
+                for (event, _) in Parser::new(markdown).into_offset_iter() {
+                    let Event::Start(Tag::Link { dest_url, .. }) = event else {
+                        continue;
+                    };
+                    let LinkTarget::Page {
+                        page: target,
+                        anchor: Some(anchor),
+                    } = resolve(lang, page, &dest_url)
+                    else {
+                        continue;
+                    };
+                    let (_, target_markdown) = lang.page(target).unwrap();
+                    let wanted = format!("{{#{anchor}}}");
+                    assert!(
+                        with_anchors(target_markdown).contains(&wanted),
+                        "{lang:?} {page}: {dest_url}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn links_to_the_guide_open_in_the_panel() {
+        let en = GuideLang::En;
+        assert_eq!(
+            resolve(en, "README.md", "installation.md"),
+            LinkTarget::Page {
+                page: "installation.md",
+                anchor: None
+            }
+        );
+        assert_eq!(
+            resolve(en, "README.md", "configuration.md#font"),
+            LinkTarget::Page {
+                page: "configuration.md",
+                anchor: Some("font".to_owned())
+            }
+        );
+        assert_eq!(
+            resolve(en, "configuration.md", "#settings-tab"),
+            LinkTarget::Page {
+                page: "configuration.md",
+                anchor: Some("settings-tab".to_owned())
+            }
+        );
+        assert_eq!(
+            resolve(en, "README.md", "./themes.md"),
+            LinkTarget::Page {
+                page: "themes.md",
+                anchor: None
+            }
+        );
+    }
+
+    #[test]
+    fn links_out_of_the_guide_open_online() {
+        let en = GuideLang::En;
+        assert_eq!(
+            resolve(en, "README.md", "../fr/README.md"),
+            LinkTarget::Browser(format!("{ONLINE}/docs/fr/README.md"))
+        );
+        assert_eq!(
+            resolve(en, "README.md", "../README.md"),
+            LinkTarget::Browser(format!("{ONLINE}/docs/README.md"))
+        );
+        assert_eq!(
+            resolve(en, "configuration.md", "../../i18n/CONTRIBUTING.md#review"),
+            LinkTarget::Browser(format!("{ONLINE}/i18n/CONTRIBUTING.md#review"))
+        );
+        assert_eq!(
+            resolve(en, "themes.md", "../../themes/"),
+            LinkTarget::Browser(format!("{ONLINE}/themes/"))
+        );
+        assert_eq!(
+            resolve(en, "README.md", "https://toml.io"),
+            LinkTarget::Browser("https://toml.io".to_owned())
+        );
+        assert_eq!(
+            resolve(GuideLang::Fr, "README.md", "unknown.md"),
+            LinkTarget::Browser(format!("{ONLINE}/docs/fr/unknown.md"))
+        );
+    }
+
+    #[test]
+    fn a_page_is_found_online_in_its_language() {
+        assert_eq!(
+            GuideLang::Fr.online("themes.md"),
+            format!("{ONLINE}/docs/fr/themes.md")
+        );
+    }
+}

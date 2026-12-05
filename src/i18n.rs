@@ -486,6 +486,14 @@ pub enum Msg {
     OpenSettings,
     Quit,
     QuitQuickTerminal,
+    /// The help action, opening or closing the help panel.
+    ToggleHelp,
+    /// Button of the help panel going back to the page seen before.
+    HelpBack,
+    /// Button of the help panel going forward again.
+    HelpForward,
+    /// Link of the help panel opening the page shown in the browser.
+    HelpOnline,
     /// Sidebar entry of the settings tab.
     Section(SettingsSection),
     /// Label of a settings field.
@@ -1107,6 +1115,10 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::OpenSettings => "open-settings",
         Msg::Quit => "quit",
         Msg::QuitQuickTerminal => "quit-quick-terminal",
+        Msg::ToggleHelp => "toggle-help",
+        Msg::HelpBack => "help-back",
+        Msg::HelpForward => "help-forward",
+        Msg::HelpOnline => "help-online",
         Msg::Section(section) => {
             args.set("section", section_key(*section));
             "settings-section"
@@ -1862,9 +1874,13 @@ mod tests {
             Msg::ActionGroupCount { .. } => 132,
             Msg::UnfoldAll => 133,
             Msg::FoldAll => 134,
+            Msg::ToggleHelp => 135,
+            Msg::HelpBack => 136,
+            Msg::HelpForward => 137,
+            Msg::HelpOnline => 138,
         }
     }
-    const VARIANT_COUNT: usize = 135;
+    const VARIANT_COUNT: usize = 139;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2076,6 +2092,10 @@ mod tests {
             Msg::OpenSettings,
             Msg::Quit,
             Msg::QuitQuickTerminal,
+            Msg::ToggleHelp,
+            Msg::HelpBack,
+            Msg::HelpForward,
+            Msg::HelpOnline,
             Msg::PalettePlaceholder,
             Msg::SecretAnswer,
             Msg::SecretAuthor,

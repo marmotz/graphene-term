@@ -354,7 +354,8 @@ pas remarquée, et une version plus ancienne remise en place non plus.
 
 Graphene conserve quelques fichiers d'un lancement à l'autre : la taille de la dernière
 fenêtre (pour `startup_mode = "remember"`), le résultat de la dernière recherche de mise
-à jour, et les actions récemment lancées depuis la palette de commandes. Avec
+à jour, les actions récemment lancées depuis la palette de commandes, et la largeur du
+[panneau d'aide](getting-started.md#le-panneau-daide). Avec
 `window.restore_session = true`, le sous-dossier `sessions/` contient un fichier par
 fenêtre ouverte, réécrit pendant qu'elle tourne et gardé après sa fermeture pour le
 lancement suivant.

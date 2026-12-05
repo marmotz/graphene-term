@@ -41,6 +41,31 @@ configuration du shell ne sont pas modifiés.
 déplacer le curseur, et sélectionner du texte avec `Shift+Flèche` comme dans un
 éditeur : voir [Éditeur de saisie](input-editor.md).
 
+## Le panneau d'aide
+
+Ce guide est intégré à Graphene. Appuyez sur `Ctrl+Shift+F1`, ou lancez **Aide** depuis
+la palette de commandes, pour l'ouvrir dans un panneau à droite de la fenêtre ; appuyez
+de nouveau pour le fermer. Le panneau s'ouvre sur la dernière page lue, l'index la
+première fois.
+
+- La barre d'onglets et les panneaux lui font de la place à sa gauche, comme pour une
+  fenêtre plus étroite. Faites glisser son bord gauche pour changer sa largeur : entre
+  280 points et 60 % de la fenêtre, en laissant toujours 20 colonnes au terminal. La
+  largeur est retenue pour la fois suivante.
+- Les flèches du haut reviennent en arrière et en avant dans les pages lues ; le menu à
+  côté liste toutes les pages. Le lien du bas ouvre la page sur GitHub.
+- Les liens vers une autre page du guide s'ouvrent dans le panneau. Les liens vers autre
+  chose (le guide dans une autre langue, la documentation des contributeurs, un site)
+  s'ouvrent dans votre navigateur.
+- Le panneau ne prend le clavier qu'une fois cliqué : le terminal le garde jusque-là.
+  Cliqué, `Échap` le ferme et rend le clavier au panneau du terminal ; un clic dans un
+  panneau du terminal le lui rend aussi. Les raccourcis de Graphene restent actifs.
+- Il s'ouvre aussi à côté de l'onglet des paramètres, et dans le
+  [quick terminal](quick-terminal.md).
+
+Le guide suit la langue de l'interface : français pour `fr` et `fr-CA`, anglais pour
+les autres langues tant qu'il n'est pas traduit.
+
 ## Options de la ligne de commande
 
 | Commande                           | Effet                                                                |

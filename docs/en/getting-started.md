@@ -37,6 +37,29 @@ not modified.
 At the prompt, you can also click in your command line to move the cursor, and select
 text with `Shift+Arrow` like in an editor: see [Input editor](input-editor.md).
 
+## The help panel
+
+This guide is built into Graphene. Press `Ctrl+Shift+F1`, or run **Help** from the
+command palette, to open it in a panel on the right of the window; press it again to
+close it. The panel opens on the page you read last, the index the first time.
+
+- The tab bar and the panes make room on its left, like for a narrower window. Drag its
+  left edge to change its width: between 280 points and 60 % of the window, always
+  leaving 20 columns to the terminal. The width is remembered for the next time.
+- The arrows at the top go back and forward through the pages you read; the menu next
+  to them lists every page. The link at the bottom opens the page on GitHub.
+- Links to another page of the guide open in the panel. Links to anything else (the
+  guide in another language, the contributor documentation, a website) open in your
+  browser.
+- The panel takes the keyboard only once you click in it: the terminal keeps it until
+  then. Clicked, `Escape` closes it and gives the keyboard back to the pane; a click in
+  a pane gives it back too. The shortcuts of Graphene keep working.
+- It opens next to the settings tab too, and in the
+  [quick terminal](quick-terminal.md).
+
+The guide follows the language of the interface: French for `fr` and `fr-CA`, English
+for the other languages until it is translated.
+
 ## Command line options
 
 | Command                            | What it does                                                         |
