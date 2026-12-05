@@ -43,7 +43,7 @@ fournit ces fichiers (`<version>` est le numéro de version, par exemple `0.1.3`
 | Debian, Ubuntu         | `graphene-term_<version>_amd64.deb`                   |
 | Fedora, openSUSE, RHEL | `graphene-term-<version>-1.x86_64.rpm`                |
 | Tout Linux             | `graphene-v<version>-x86_64.AppImage`                 |
-| Tout Linux             | `graphene-v<version>-x86_64-unknown-linux-gnu.tar.gz` |
+| Tout Linux             | `graphene-v<version>-x86_64-linux-gnu.tar.gz` |
 | macOS, Apple Silicon   | `graphene-v<version>-aarch64-apple-darwin.dmg`        |
 | macOS, Intel           | `graphene-v<version>-x86_64-apple-darwin.dmg`         |
 | macOS, ligne de commande | `graphene-v<version>-<arch>-apple-darwin.tar.gz`    |
@@ -87,8 +87,8 @@ L'archive contient le programme `graphene`, une entrée de menu (`graphene.deskt
 une icône (`graphene.svg`). Pour les installer pour votre utilisateur :
 
 ```bash
-tar -xzf graphene-v<version>-x86_64-unknown-linux-gnu.tar.gz
-cd graphene-v<version>-x86_64-unknown-linux-gnu
+tar -xzf graphene-v<version>-x86_64-linux-gnu.tar.gz
+cd graphene-v<version>-x86_64-linux-gnu
 install -Dm755 graphene ~/.local/bin/graphene
 install -Dm644 graphene.desktop ~/.local/share/applications/graphene.desktop
 install -Dm644 graphene.svg ~/.local/share/icons/hicolor/scalable/apps/graphene.svg

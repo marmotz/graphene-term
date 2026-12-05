@@ -25,7 +25,7 @@ cd "$root"
 
 binary=${GRAPHENE_BINARY:-target/release/graphene}
 dist=${DIST_DIR:-dist}
-target=x86_64-unknown-linux-gnu
+target=x86_64-linux-gnu
 
 if [[ ! -x $binary ]]; then
   echo "missing $binary: run 'cargo build --release --locked' first" >&2

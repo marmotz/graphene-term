@@ -361,7 +361,7 @@ Once the release is published, the `aur` job publishes the AUR package of that v
 Assets:
 
 - Linux:
-  - `graphene-<tag>-x86_64-unknown-linux-gnu.tar.gz`: binary, desktop entry, icon, licenses
+  - `graphene-<tag>-x86_64-linux-gnu.tar.gz`: binary, desktop entry, icon, licenses
   - `graphene-term_<version>_amd64.deb`
   - `graphene-term-<crate version>-0.dev.<timestamp>.x86_64.rpm`
   - `graphene-<tag>-x86_64.AppImage`
@@ -397,8 +397,11 @@ scripts/package.sh
 
 The AUR package `graphene-term-bin` installs the binary of a published release. Its files
 are rendered by `scripts/build-arch-package.sh` alone, from `packaging/aur/PKGBUILD.in`
-and the `SHA256SUMS` of the published release. Along with the package, it writes the
-files to publish on the AUR in `dist/arch/aur/`: `PKGBUILD`, `.SRCINFO` (from
+and the `SHA256SUMS` of the published release. It packages the Linux tarball
+`graphene-<tag>-x86_64-linux-gnu.tar.gz`, or
+`graphene-<tag>-x86_64-unknown-linux-gnu.tar.gz` for releases up to v0.5.1, which named
+it after the Rust target. Along with the package, it writes the files to publish on the
+AUR in `dist/arch/aur/`: `PKGBUILD`, `.SRCINFO` (from
 `makepkg --printsrcinfo`) and `LICENSE` (0BSD, for the packaging files only; Graphene
 stays under `MIT OR Apache-2.0`). It passes `--nodeps` to `makepkg`: nothing is compiled,
 so the libraries the package depends on need not be installed to build it.
