@@ -1,4 +1,5 @@
-//! Checks invariants of `.github/workflows/release.yml` that are easy to regress.
+//! Checks invariants of `.github/workflows/release.yml` and `aur.yml` that are easy to
+//! regress.
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -12,6 +13,14 @@ fn workflow() -> String {
     fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/.github/workflows/release.yml"
+    ))
+    .unwrap()
+}
+
+fn aur_workflow() -> String {
+    fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/.github/workflows/aur.yml"
     ))
     .unwrap()
 }
@@ -92,4 +101,61 @@ fn release_notes_come_from_the_changelog() {
     let create = position("--notes-file \"$RUNNER_TEMP/release-notes.md\"")
         .expect("publish must create the release with these notes");
     assert!(notes < create);
+}
+
+#[test]
+fn the_aur_package_is_published_after_the_release() {
+    let workflow = workflow();
+    let aur = job_lines(&workflow, "aur");
+    assert!(
+        aur.contains(&"needs: [guard, publish]"),
+        "the AUR package downloads the published release: {aur:?}"
+    );
+    assert!(aur.contains(&"uses: ./.github/workflows/aur.yml"));
+    assert!(aur.contains(&"tag: ${{ needs.guard.outputs.release_tag }}"));
+    assert!(aur.contains(&"AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}"));
+}
+
+#[test]
+fn the_aur_ssh_key_stays_out_of_the_job_that_builds_and_runs_the_package() {
+    let workflow = aur_workflow();
+    let package = job_lines(&workflow, "package");
+    assert!(!package.is_empty(), "aur.yml must have a package job");
+    assert!(
+        package
+            .iter()
+            .all(|line| !line.contains("AUR_SSH_PRIVATE_KEY")),
+        "the package job runs the downloaded binary: it must not see the key"
+    );
+    let push = job_lines(&workflow, "push");
+    assert!(push.contains(&"needs: package"));
+    assert!(
+        push.iter()
+            .any(|line| line.contains("secrets.AUR_SSH_PRIVATE_KEY"))
+    );
+}
+
+#[test]
+fn the_aur_artifact_keeps_the_srcinfo() {
+    let workflow = aur_workflow();
+    let package = job_lines(&workflow, "package");
+    let position = |expected: &str| package.iter().position(|line| *line == expected);
+    let name = position("name: aur-files").expect("package must upload the aur-files artifact");
+    let hidden = position("include-hidden-files: true")
+        .expect("upload-artifact leaves out hidden files such as .SRCINFO by default");
+    assert!(name < hidden);
+}
+
+#[test]
+fn the_aur_is_published_with_strict_host_key_checking() {
+    let workflow = aur_workflow();
+    let push = job_lines(&workflow, "push");
+    let ssh = push
+        .iter()
+        .find(|line| line.starts_with("export GIT_SSH_COMMAND="))
+        .expect("push must give publish-aur.sh its SSH command");
+    assert!(ssh.contains("-o StrictHostKeyChecking=yes"), "{ssh}");
+    assert!(ssh.contains("packaging/aur/known_hosts"), "{ssh}");
+    assert!(push.contains(&"group: aur"));
+    assert!(push.contains(&"cancel-in-progress: false"));
 }

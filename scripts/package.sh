@@ -44,11 +44,9 @@ tag="v${version}"
 if [[ -n $build ]]; then
   deb_version="${base_version}~dev.${build}"
   rpm_release="0.dev.${build}"
-  aur_pkgver="${base_version}.r${build}"
 else
   deb_version=$base_version
   rpm_release=1
-  aur_pkgver=$base_version
 fi
 
 rm -rf "$dist"
@@ -87,19 +85,5 @@ rm -rf "$appdir"
 
 # Checksums
 (cd "$dist" && sha256sum -- *.tar.gz *.deb *.rpm *.AppImage > SHA256SUMS)
-
-# AUR (rendered against the tarball published with this release)
-sha256=$(sha256sum "$dist/$archive" | cut -d' ' -f1)
-mkdir -p "$dist/aur"
-for template in PKGBUILD SRCINFO; do
-  out=$template
-  [[ $template == SRCINFO ]] && out=.SRCINFO
-  sed -e "s|@PKGVER@|${aur_pkgver}|g" \
-    -e "s|@TAG@|${tag}|g" \
-    -e "s|@ARCHIVE@|${archive}|g" \
-    -e "s|@DIRNAME@|${dirname}|g" \
-    -e "s|@SHA256@|${sha256}|g" \
-    "packaging/aur/${template}.in" > "$dist/aur/$out"
-done
 
 echo "tag=${tag}"

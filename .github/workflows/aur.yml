@@ -1,0 +1,124 @@
+name: AUR
+
+# Publishes the AUR package graphene-term-bin from a published GitHub release: called by
+# release.yml after each release, or launched by hand with a tag (and a revision to fix
+# the packaging without a new Graphene version).
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag (vX.Y.Z)
+        required: true
+        type: string
+    secrets:
+      # Optional here: the push job reports its absence, as for a manual launch.
+      AUR_SSH_PRIVATE_KEY:
+        required: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (vX.Y.Z)
+        required: true
+        type: string
+      revision:
+        description: Package revision (pkgrel), raised to fix the packaging
+        required: true
+        default: "1"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  # Builds, installs and runs the package in Arch Linux. No secret here.
+  package:
+    runs-on: ubuntu-latest
+    # Not pinned: the package is checked against the Arch Linux of the day.
+    container: archlinux:base-devel
+    steps:
+      - name: Validate the release tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Only vX.Y.Z releases go to the AUR (tag: $TAG)." >&2
+            exit 1
+          fi
+
+      - name: Install the build tools
+        run: pacman -Syu --noconfirm --needed curl git jq
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build the package
+        env:
+          TAG: ${{ inputs.tag }}
+          REVISION: ${{ inputs.revision || '1' }}
+        run: |
+          # makepkg refuses to run as root.
+          useradd --create-home builder
+          mkdir -p dist/arch
+          chown builder: dist/arch
+          package=$(runuser -u builder -- scripts/build-arch-package.sh "$TAG" "$REVISION")
+          echo "PACKAGE=$package" >> "$GITHUB_ENV"
+
+      - name: Install the package
+        # Also installs the declared dependencies, and fails if one does not exist.
+        run: pacman -U --noconfirm "$PACKAGE"
+
+      - name: Run the installed binary
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          actual=$(graphene --version)
+          if [[ "$actual" != "graphene ${TAG#v}" ]]; then
+            echo "graphene --version printed '$actual', expected 'graphene ${TAG#v}'." >&2
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aur-files
+          path: dist/arch/aur/
+          # Otherwise .SRCINFO is left out.
+          include-hidden-files: true
+          if-no-files-found: error
+          # Long enough to re-run the push job alone later.
+          retention-days: 30
+          # Re-running the whole workflow replaces the artifact.
+          overwrite: true
+
+  # Publishes the checked files on the AUR. The only job that sees the SSH key.
+  push:
+    needs: package
+    runs-on: ubuntu-latest
+    concurrency:
+      group: aur
+      cancel-in-progress: false
+    steps:
+      - name: Check the AUR SSH key
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+        run: |
+          if [[ -z "$AUR_SSH_PRIVATE_KEY" ]]; then
+            echo "The AUR_SSH_PRIVATE_KEY secret is missing: add the private SSH key of the AUR account to the repository secrets." >&2
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: aur-files
+          path: ${{ runner.temp }}/aur-files
+
+      - name: Publish on the AUR
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+        run: |
+          key="$RUNNER_TEMP/aur-key"
+          (umask 077 && printf '%s\n' "$AUR_SSH_PRIVATE_KEY" > "$key")
+          trap 'rm -f "$key"' EXIT
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$GITHUB_WORKSPACE/packaging/aur/known_hosts"
+          scripts/publish-aur.sh "$RUNNER_TEMP/aur-files"

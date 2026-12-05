@@ -2,11 +2,15 @@
 # Build an Arch Linux package (graphene-term-bin) from a GitHub release tarball,
 # using the AUR PKGBUILD template.
 #
-# Usage: scripts/build-arch-package.sh [version]
-#   version: a release tag (`v0.1.0`, `v0.1.0-dev.20261113205256`) or the same
-#            without the leading `v`. Default: the most recent release, pre-releases
-#            included.
-# Output: dist/arch/graphene-term-bin-<pkgver>-1-x86_64.pkg.tar.zst (or $DIST_DIR).
+# Usage: scripts/build-arch-package.sh [version] [revision]
+#   version:  a release tag (`v0.1.0`, `v0.1.0-dev.20261113205256`) or the same
+#             without the leading `v`. Default: the most recent release, pre-releases
+#             included.
+#   revision: the package revision (`pkgrel`), an integer >= 1. Default: 1. Raise it
+#             to fix the packaging without a new Graphene version.
+# Output, in dist/arch (or $DIST_DIR):
+#   graphene-term-bin-<pkgver>-<revision>-x86_64.pkg.tar.zst, the package;
+#   aur/PKGBUILD, aur/.SRCINFO and aur/LICENSE, the files published on the AUR.
 # Prints the package path on stdout, and the `pacman -U` command to install it on stderr.
 #
 # Requires: curl, jq, makepkg.
@@ -14,8 +18,17 @@
 # $GRAPHENE_DOWNLOAD_URL (base URL of the release assets), $MAKEPKG.
 set -euo pipefail
 
-if [[ $# -gt 1 ]]; then
-  echo "usage: $0 [version]" >&2
+if [[ $# -gt 2 ]]; then
+  echo "usage: $0 [version] [revision]" >&2
+  exit 1
+fi
+
+pkgrel=1
+if [[ $# -eq 2 ]]; then
+  pkgrel=$2
+fi
+if [[ ! $pkgrel =~ ^[1-9][0-9]*$ ]]; then
+  echo "invalid revision: $pkgrel (expected an integer >= 1)" >&2
   exit 1
 fi
 
@@ -29,7 +42,7 @@ makepkg=${MAKEPKG:-makepkg}
 dist=${DIST_DIR:-dist/arch}
 target=x86_64-unknown-linux-gnu
 
-if [[ $# -eq 1 ]]; then
+if [[ $# -ge 1 ]]; then
   tag="v${1#v}"
 else
   tag=$(curl -sSfL "${api}?per_page=1" | jq -r '.[0].tag_name // empty')
@@ -81,15 +94,26 @@ mkdir -p "$builddir"
 trap 'rm -rf "$builddir"' EXIT
 
 sed -e "s|@PKGVER@|${pkgver}|g" \
+  -e "s|@PKGREL@|${pkgrel}|g" \
   -e "s|@TAG@|${tag}|g" \
   -e "s|@ARCHIVE@|${archive}|g" \
   -e "s|@DIRNAME@|${dirname}|g" \
   -e "s|@SHA256@|${sha256}|g" \
   packaging/aur/PKGBUILD.in > "$builddir/PKGBUILD"
 
-echo "building graphene-term-bin ${pkgver} from release ${tag}" >&2
-(cd "$builddir" && PKGDEST="$dist" "$makepkg" --force --cleanbuild >&2)
+echo "building graphene-term-bin ${pkgver}-${pkgrel} from release ${tag}" >&2
+# --nodeps: nothing is compiled, so the libraries the package depends on need not be
+# installed to build it.
+(cd "$builddir" && PKGDEST="$dist" "$makepkg" --force --cleanbuild --nodeps >&2)
 package=$(cd "$builddir" && PKGDEST="$dist" "$makepkg" --packagelist)
+
+# The files published on the AUR.
+aurdir="$dist/aur"
+rm -rf "$aurdir"
+mkdir -p "$aurdir"
+cp "$builddir/PKGBUILD" "$aurdir/PKGBUILD"
+(cd "$builddir" && "$makepkg" --printsrcinfo) > "$aurdir/.SRCINFO"
+cp packaging/aur/LICENSE "$aurdir/LICENSE"
 
 echo "$package"
 # On stderr: stdout stays the package path, for callers.

@@ -1,5 +1,6 @@
 //! Runs `scripts/build-arch-package.sh` against a local fake release (file:// URLs)
-//! with a stubbed `makepkg`, and checks the resolved tag and the rendered PKGBUILD.
+//! with a stubbed `makepkg`, and checks the resolved tag, the rendered PKGBUILD and the
+//! files written for the AUR.
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -61,17 +62,25 @@ impl Sandbox {
         .unwrap();
     }
 
-    /// Runs the script; the `makepkg` stub copies the PKGBUILD it was given next to
-    /// the sandbox and prints a package path for `--packagelist`.
+    /// Runs the script; the `makepkg` stub logs its arguments, copies the PKGBUILD it
+    /// was given next to the sandbox, prints a package path for `--packagelist` and the
+    /// version for `--printsrcinfo`.
     fn run(&self, args: &[&str]) -> Output {
         let makepkg = self.dir.join("makepkg");
         fs::write(
             &makepkg,
             format!(
                 "#!/usr/bin/env bash\n\
+                 echo \"$*\" >> '{log}'\n\
                  if [[ $1 == --packagelist ]]; then echo \"$PKGDEST/pkg.tar.zst\"; exit; fi\n\
-                 cp PKGBUILD '{}'\n",
-                self.dir.join("PKGBUILD").display()
+                 if [[ $1 == --printsrcinfo ]]; then\n\
+                   source ./PKGBUILD\n\
+                   printf 'pkgbase = %s\\n\\tpkgver = %s\\n\\tpkgrel = %s\\n' \"$pkgname\" \"$pkgver\" \"$pkgrel\"\n\
+                   exit\n\
+                 fi\n\
+                 cp PKGBUILD '{pkgbuild}'\n",
+                log = self.dir.join("makepkg.log").display(),
+                pkgbuild = self.dir.join("PKGBUILD").display()
             ),
         )
         .unwrap();
@@ -96,6 +105,24 @@ impl Sandbox {
 
     fn pkgbuild(&self) -> String {
         fs::read_to_string(self.dir.join("PKGBUILD")).unwrap()
+    }
+
+    fn makepkg_log(&self) -> String {
+        fs::read_to_string(self.dir.join("makepkg.log")).unwrap_or_default()
+    }
+
+    fn aur_file(&self, name: &str) -> String {
+        fs::read_to_string(self.dir.join("dist/aur").join(name)).unwrap()
+    }
+
+    /// The names of the files in `dist/aur/`, sorted.
+    fn aur_files(&self) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(self.dir.join("dist/aur"))
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
     }
 }
 
@@ -207,5 +234,145 @@ fn fails_when_there_is_no_release() {
         stderr(&output).contains("no release found"),
         "{}",
         stderr(&output)
+    );
+}
+
+#[test]
+fn uses_revision_1_by_default() {
+    let sandbox = Sandbox::new();
+    sandbox.release("v0.2.0");
+
+    let output = sandbox.run(&["v0.2.0"]);
+    assert_success(&output);
+
+    let pkgbuild = sandbox.pkgbuild();
+    assert!(pkgbuild.contains("pkgrel=1\n"), "{pkgbuild}");
+    assert!(
+        !pkgbuild.contains("@PKG"),
+        "unrendered placeholder: {pkgbuild}"
+    );
+}
+
+#[test]
+fn uses_the_requested_revision() {
+    let sandbox = Sandbox::new();
+    sandbox.release("v0.2.0");
+
+    let output = sandbox.run(&["v0.2.0", "3"]);
+    assert_success(&output);
+
+    let pkgbuild = sandbox.pkgbuild();
+    assert!(pkgbuild.contains("pkgrel=3\n"), "{pkgbuild}");
+    assert!(
+        sandbox.aur_file(".SRCINFO").contains("\tpkgrel = 3\n"),
+        "{}",
+        sandbox.aur_file(".SRCINFO")
+    );
+    assert!(
+        stderr(&output).contains("building graphene-term-bin 0.2.0-3 from release v0.2.0"),
+        "{}",
+        stderr(&output)
+    );
+}
+
+#[test]
+fn rejects_an_invalid_revision() {
+    for revision in ["0", "-1", "1.5", "abc", "01", ""] {
+        let sandbox = Sandbox::new();
+        sandbox.release("v0.2.0");
+
+        let output = sandbox.run(&["v0.2.0", revision]);
+        assert!(!output.status.success(), "{revision:?} was accepted");
+        assert!(
+            stderr(&output).contains("invalid revision"),
+            "{revision:?}: {}",
+            stderr(&output)
+        );
+        assert!(sandbox.makepkg_log().is_empty(), "{revision:?}");
+    }
+}
+
+#[test]
+fn rejects_extra_arguments() {
+    let sandbox = Sandbox::new();
+    let output = sandbox.run(&["v0.2.0", "1", "extra"]);
+    assert!(!output.status.success());
+    assert!(stderr(&output).contains("usage:"), "{}", stderr(&output));
+}
+
+#[test]
+fn builds_without_checking_the_dependencies() {
+    let sandbox = Sandbox::new();
+    sandbox.release("v0.2.0");
+
+    let output = sandbox.run(&["v0.2.0"]);
+    assert_success(&output);
+
+    let log = sandbox.makepkg_log();
+    let build = log
+        .lines()
+        .find(|line| line.contains("--cleanbuild"))
+        .unwrap_or_else(|| panic!("no build in {log}"));
+    assert!(build.split(' ').any(|arg| arg == "--nodeps"), "{log}");
+}
+
+#[test]
+fn writes_the_files_to_publish_on_the_aur() {
+    let sandbox = Sandbox::new();
+    sandbox.release("v0.2.0");
+
+    let output = sandbox.run(&["v0.2.0", "2"]);
+    assert_success(&output);
+
+    assert_eq!(sandbox.aur_files(), [".SRCINFO", "LICENSE", "PKGBUILD"]);
+    assert_eq!(sandbox.aur_file("PKGBUILD"), sandbox.pkgbuild());
+    assert_eq!(
+        sandbox.aur_file(".SRCINFO"),
+        "pkgbase = graphene-term-bin\n\tpkgver = 0.2.0\n\tpkgrel = 2\n"
+    );
+    let license = sandbox.aur_file("LICENSE");
+    assert_eq!(
+        license,
+        fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("packaging/aur/LICENSE"))
+            .unwrap()
+    );
+    assert!(
+        license.contains("Permission to use, copy, modify, and/or distribute"),
+        "{license}"
+    );
+}
+
+#[test]
+fn replaces_the_aur_files_of_a_previous_run() {
+    let sandbox = Sandbox::new();
+    sandbox.release("v0.2.0");
+    let stale = sandbox.dir.join("dist/aur/stale");
+    fs::create_dir_all(stale.parent().unwrap()).unwrap();
+    fs::write(&stale, "").unwrap();
+
+    let output = sandbox.run(&["v0.2.0"]);
+    assert_success(&output);
+
+    assert_eq!(sandbox.aur_files(), [".SRCINFO", "LICENSE", "PKGBUILD"]);
+}
+
+#[test]
+fn declares_the_libraries_loaded_at_run_time() {
+    let sandbox = Sandbox::new();
+    sandbox.release("v0.2.0");
+
+    let output = sandbox.run(&["v0.2.0"]);
+    assert_success(&output);
+
+    let pkgbuild = sandbox.pkgbuild();
+    assert!(
+        pkgbuild.contains(
+            "depends=('glibc' 'libgcc' 'libglvnd' 'libx11' 'libxcursor' 'libxi' 'libxkbcommon'\n         'libxkbcommon-x11' 'wayland')\n"
+        ),
+        "{pkgbuild}"
+    );
+    assert!(
+        pkgbuild.contains("optdepends=('vulkan-icd-loader: Vulkan rendering backend')\n"),
+        "{pkgbuild}"
     );
 }

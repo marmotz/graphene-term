@@ -5,6 +5,7 @@
 Graphene Term fonctionne sous Linux (x86_64) et macOS (Apple Silicon et Intel).
 Installez un paquet publié avec une version, ou compilez-le depuis les sources.
 
+- [Arch Linux (AUR)](#arch-linux-aur)
 - [Paquets](#paquets)
   - [Debian, Ubuntu (.deb)](#debian-ubuntu-deb)
   - [Fedora, openSUSE, RHEL (.rpm)](#fedora-opensuse-rhel-rpm)
@@ -16,6 +17,21 @@ Installez un paquet publié avec une version, ou compilez-le depuis les sources.
 - [Compiler depuis les sources](#compiler-depuis-les-sources)
 - [Prérequis](#prérequis)
 - [Désinstaller](#désinstaller)
+
+## Arch Linux (AUR)
+
+Sur Arch Linux et ses dérivées, installez le paquet
+[`graphene-term-bin`](https://aur.archlinux.org/packages/graphene-term-bin) de l'AUR avec
+un assistant AUR :
+
+```bash
+paru -S graphene-term-bin   # ou : yay -S graphene-term-bin
+```
+
+Il installe le programme de la dernière version publiée, la commande `graphene` et une
+entrée de menu, avec les bibliothèques dont Graphene a besoin. Les nouvelles versions
+arrivent avec les mises à jour du système (`paru -Syu`). Pour le rendu Vulkan, installez
+aussi `vulkan-icd-loader`.
 
 ## Paquets
 
@@ -166,6 +182,7 @@ Pour travailler sur Graphene lui-même, voir le
 
 | Installé avec   | Supprimer avec                                                  |
 |-----------------|-----------------------------------------------------------------|
+| AUR             | `sudo pacman -R graphene-term-bin`                              |
 | `.deb`          | `sudo apt remove graphene-term`                                 |
 | `.rpm`          | `sudo dnf remove graphene-term` ou `sudo zypper remove graphene-term` |
 | AppImage        | supprimez le fichier                                            |

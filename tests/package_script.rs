@@ -121,7 +121,6 @@ fn dev_build_tag_and_file_names_come_from_the_binary_version() {
         sandbox.files(),
         [
             "SHA256SUMS",
-            "aur",
             "graphene-term-0.1.0-0.dev.20261112163249.x86_64.rpm",
             "graphene-term_0.1.0-dev.20261112163249_amd64.deb",
             "graphene-v0.1.0-dev.20261112163249-x86_64-unknown-linux-gnu.tar.gz",
@@ -135,12 +134,6 @@ fn dev_build_tag_and_file_names_come_from_the_binary_version() {
         "{log}"
     );
     assert!(log.contains("release = \"0.dev.20261112163249\""), "{log}");
-
-    let pkgbuild = fs::read_to_string(sandbox.dist().join("aur/PKGBUILD")).unwrap();
-    assert!(
-        pkgbuild.contains("pkgver=0.1.0.r20261112163249"),
-        "{pkgbuild}"
-    );
 }
 
 #[test]
@@ -155,7 +148,6 @@ fn stable_build_uses_the_plain_version() {
         sandbox.files(),
         [
             "SHA256SUMS",
-            "aur",
             "graphene-term-0.2.0-1.x86_64.rpm",
             "graphene-term_0.2.0_amd64.deb",
             "graphene-v0.2.0-x86_64-unknown-linux-gnu.tar.gz",

@@ -1,16 +1,14 @@
 # Maintainer: Marmotz <contact@marmotz.dev>
 pkgname=graphene-term-bin
 pkgver=@PKGVER@
-pkgrel=1
+pkgrel=@PKGREL@
 pkgdesc='A modern, GPU-accelerated terminal emulator for Linux'
 arch=('x86_64')
 url='https://github.com/marmotz/graphene-term'
 license=('MIT OR Apache-2.0')
-depends=('gcc-libs' 'glibc')
-optdepends=('vulkan-icd-loader: Vulkan rendering backend'
-            'libxkbcommon: keyboard handling'
-            'wayland: Wayland support'
-            'libx11: X11 support')
+depends=('glibc' 'libgcc' 'libglvnd' 'libx11' 'libxcursor' 'libxi' 'libxkbcommon'
+         'libxkbcommon-x11' 'wayland')
+optdepends=('vulkan-icd-loader: Vulkan rendering backend')
 provides=('graphene-term')
 conflicts=('graphene-term')
 options=('!debug' '!strip')

@@ -355,6 +355,9 @@ All release builds use the stable channel, so the app version matches the tag.
 The release description is the section of the version in `CHANGELOG.md`, printed by
 `node scripts/changeset.mjs notes X.Y.Z`.
 
+Once the release is published, the `aur` job publishes the AUR package of that version
+(see [AUR](#aur)).
+
 Assets:
 
 - Linux:
@@ -392,17 +395,91 @@ scripts/package.sh
 
 ### AUR
 
-`scripts/package.sh` also renders `dist/aur/PKGBUILD` and `.SRCINFO` for the AUR
-package `graphene-term-bin`. The workflow step that pushes them to the AUR is
-commented out for now; once uncommented it runs only when the `AUR_SSH_PRIVATE_KEY`
-repository secret is set. One-time setup: create an AUR account, add the public half of a dedicated SSH key to
-it, and store the private half in that secret. Install with `paru -S graphene-term-bin`
-(or `yay`).
+The AUR package `graphene-term-bin` installs the binary of a published release. Its files
+are rendered by `scripts/build-arch-package.sh` alone, from `packaging/aur/PKGBUILD.in`
+and the `SHA256SUMS` of the published release. Along with the package, it writes the
+files to publish on the AUR in `dist/arch/aur/`: `PKGBUILD`, `.SRCINFO` (from
+`makepkg --printsrcinfo`) and `LICENSE` (0BSD, for the packaging files only; Graphene
+stays under `MIT OR Apache-2.0`). It passes `--nodeps` to `makepkg`: nothing is compiled,
+so the libraries the package depends on need not be installed to build it.
+
+The second argument is the package revision (`pkgrel`, an integer >= 1, default `1`).
+Raise it to fix the packaging without a new Graphene version: `0.5.1-2` replaces
+`0.5.1-1`. A new Graphene version starts again at revision `1`.
 
 To build that package locally from a published release (needs `curl`, `jq`, `makepkg`),
-pass a tag, or nothing for the most recent release (pre-releases included):
+pass a tag, or nothing for the most recent release (pre-releases included), then
+optionally a revision:
 
 ```bash
 scripts/build-arch-package.sh v0.1.0-dev.20261113205256
 sudo pacman -U dist/arch/graphene-term-bin-*.pkg.tar.zst
 ```
+
+`scripts/publish-aur.sh <directory>` publishes those files on the AUR
+(`ssh://aur@aur.archlinux.org/graphene-term-bin.git`). It clones the AUR repository,
+compares the version-revision (`pkgver-pkgrel`) of the two `.SRCINFO` files with
+`sort -V`, then:
+
+| On the AUR                                | Result                                         |
+|-------------------------------------------|------------------------------------------------|
+| Empty repository                          | publishes (the first push creates the package) |
+| Same files                                | succeeds, nothing to push                      |
+| Older version                             | publishes                                      |
+| Same version-revision, other files        | fails: raise the revision                      |
+| Newer version                             | fails: the AUR never goes back                 |
+
+Only `X.Y.Z-N` versions are accepted: development versions never reach the AUR. The
+AUR repository ends up holding exactly the files of the directory. The commit,
+`Update to X.Y.Z-N`, has `Marmotz <contact@marmotz.dev>` as author, like the PKGBUILD
+maintainer, and is pushed to `master`, the only branch the AUR accepts. The SSH key and
+host checking come from `GIT_SSH_COMMAND`; `GRAPHENE_AUR_URL` replaces the repository
+URL, which the tests use with a local bare repository.
+
+The AUR's SSH host key is versioned in `packaging/aur/known_hosts` (Ed25519,
+`SHA256:RFzBCUItH9LZS0cKB5UE6ceAYhBD5C8GeOBip8Z11+4`), to be used with
+`StrictHostKeyChecking=yes`. If the AUR changes its key, publishing fails: compare the
+new key with the fingerprints shown on <https://aur.archlinux.org/>, then replace the
+file:
+
+```bash
+ssh-keyscan -t ed25519 aur.archlinux.org | grep -v '^#' > packaging/aur/known_hosts
+ssh-keygen -lf packaging/aur/known_hosts
+```
+
+#### Publishing workflow
+
+`.github/workflows/aur.yml` publishes the package from a published GitHub release, the
+same way whether `release.yml` calls it (job `aur`, after `publish`) or it is launched by
+hand. It is called from `release.yml` because a release created with `GITHUB_TOKEN`
+triggers no other workflow. Two jobs:
+
+1. `package`, without any secret, in the `archlinux:base-devel` container (not pinned:
+   the package is checked against the Arch Linux of the day). It rejects tags other than
+   `vX.Y.Z`, runs `scripts/build-arch-package.sh <tag> <revision>` as a `builder` user
+   (`makepkg` refuses root), installs the package with `pacman -U` (which also installs
+   its dependencies and fails if one does not exist), and checks that
+   `graphene --version` prints `graphene X.Y.Z`. It uploads `dist/arch/aur/` as the
+   `aur-files` artifact (hidden files included, for `.SRCINFO`; kept 30 days).
+2. `push`, the only job that sees the `AUR_SSH_PRIVATE_KEY` secret, fails with an explicit
+   message when the secret is missing, then runs `scripts/publish-aur.sh` on the artifact
+   with the key and `packaging/aur/known_hosts` in `GIT_SSH_COMMAND`. Runs never overlap
+   (`concurrency: aur`).
+
+A failure there leaves the GitHub release online and the Release workflow failed.
+**Re-run failed jobs** runs the AUR part again without rebuilding nor re-releasing; it uses
+the files of the original commit.
+
+To publish a release that is already out (to create the package, test the key, or catch
+up after a failure, including with fixed packaging files from `develop`), launch
+**Actions → AUR → Run workflow** on `develop` with its tag (`v0.5.1`) and a revision.
+The revision stays `1` unless the packaging changes without a new Graphene version: then
+`2`, `3`, and so on. An automatic publication always uses revision `1`.
+
+To set up the key, once:
+
+1. Create a dedicated key: `ssh-keygen -t ed25519 -N '' -C graphene-aur -f aur-key`.
+2. Add `aur-key.pub` to the SSH public keys of the AUR account
+   (<https://aur.archlinux.org/>, **My Account**).
+3. Store the content of `aur-key` in the `AUR_SSH_PRIVATE_KEY` repository secret
+   (**Settings → Secrets and variables → Actions**), then delete the local copy.
