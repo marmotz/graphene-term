@@ -54,10 +54,8 @@ impl Action {
 
 ### Liste des groupes
 
-**Provisoire.** La liste est fixée au début de l'implémentation d'après les actions
-présentes à ce moment-là, puis soumise à validation avant d'être codée (décision de
-l'overview). Proposition d'après les 42 actions de `Action::ALL` actuel
-([src/input/mod.rs:78](../../../src/input/mod.rs)) :
+**Validée** au début de l'implémentation (#414), d'après les 42 actions de `Action::ALL`
+([src/input/mod.rs](../../../src/input/mod.rs)) :
 
 | Groupe        | Actions                                                                                   |
 | ------------- | ----------------------------------------------------------------------------------------- |

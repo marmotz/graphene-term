@@ -168,6 +168,16 @@ filter-actions = Filtrer les actions
 no-action-matches = Aucune action ne correspond
 search-shortcut = Rechercher un raccourci
 no-action-for-shortcut = Aucune action n'utilise ce raccourci
+action-group = { $group ->
+    [tabs] Onglets
+    [panes] Panneaux
+    [clipboard] Presse-papiers
+    [blocks] Blocs
+    [scroll] Défilement et recherche
+    [font] Police
+   *[application] Application
+}
+action-group-count = { action-group } ({ $count })
 
 ## Theme editor
 

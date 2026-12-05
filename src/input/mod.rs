@@ -234,6 +234,91 @@ impl Action {
     }
 }
 
+/// A group of actions in the shortcuts list of the settings, in display order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ActionGroup {
+    /// Opening, closing, renaming and switching tabs.
+    Tabs,
+    /// Splitting, focusing, resizing and moving panes.
+    Panes,
+    /// Copying and pasting.
+    Clipboard,
+    /// Moving between and folding command blocks.
+    Blocks,
+    /// Scrolling and the search bar.
+    Scroll,
+    /// Font size.
+    Font,
+    /// The command palette, the settings and quitting.
+    Application,
+}
+
+impl ActionGroup {
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "read by the grouped shortcuts list (#415)")
+    )]
+    pub const ALL: [ActionGroup; 7] = [
+        Self::Tabs,
+        Self::Panes,
+        Self::Clipboard,
+        Self::Blocks,
+        Self::Scroll,
+        Self::Font,
+        Self::Application,
+    ];
+}
+
+impl Action {
+    /// The group the action is listed under. No default arm: a new action does not
+    /// compile until it has a group.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "read by the grouped shortcuts list (#415)")
+    )]
+    pub fn group(self) -> ActionGroup {
+        match self {
+            Action::NewTab
+            | Action::CloseTab
+            | Action::RenameTab
+            | Action::NextTab
+            | Action::PreviousTab
+            | Action::GoToTab(_) => ActionGroup::Tabs,
+            Action::SplitRight
+            | Action::SplitDown
+            | Action::ClosePane
+            | Action::NextPane
+            | Action::PreviousPane
+            | Action::FocusPane(_)
+            | Action::ResizePane(_)
+            | Action::ToggleZoom
+            | Action::ToggleBroadcastAll
+            | Action::EqualisePanes
+            | Action::DetachPane => ActionGroup::Panes,
+            Action::Copy | Action::Paste | Action::CopyCommand | Action::CopyOutput => {
+                ActionGroup::Clipboard
+            }
+            Action::PreviousBlock
+            | Action::NextBlock
+            | Action::ToggleFold
+            | Action::ToggleFoldAll => ActionGroup::Blocks,
+            Action::OpenSearch
+            | Action::ScrollPageUp
+            | Action::ScrollPageDown
+            | Action::ScrollToTop
+            | Action::ScrollToBottom => ActionGroup::Scroll,
+            Action::FontSizeIncrease
+            | Action::FontSizeDecrease
+            | Action::FontSizeReset
+            | Action::FontSizeResetAll => ActionGroup::Font,
+            Action::CommandPalette
+            | Action::OpenSettings
+            | Action::Quit
+            | Action::QuitQuickTerminal => ActionGroup::Application,
+        }
+    }
+}
+
 /// What a pane does with a key press, given its own state.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Delivery {
@@ -305,6 +390,39 @@ pub fn paste_bytes(text: &str, mode: TermMode) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn grouped_actions() -> Vec<Action> {
+        Action::ALL
+            .into_iter()
+            .chain([Action::CommandPalette])
+            .chain((1..=9).map(Action::GoToTab))
+            .collect()
+    }
+
+    #[test]
+    fn every_action_of_the_shortcuts_list_is_in_a_listed_group() {
+        for action in grouped_actions() {
+            assert!(ActionGroup::ALL.contains(&action.group()), "{action:?}");
+        }
+        assert_eq!(Action::GoToTab(3).group(), ActionGroup::Tabs);
+        assert_eq!(Action::CommandPalette.group(), ActionGroup::Application);
+        assert_eq!(Action::OpenSearch.group(), ActionGroup::Scroll);
+        assert_eq!(
+            Action::ResizePane(Direction::Up).group(),
+            ActionGroup::Panes
+        );
+    }
+
+    #[test]
+    fn no_action_group_is_empty() {
+        let actions = grouped_actions();
+        for group in ActionGroup::ALL {
+            assert!(
+                actions.iter().any(|action| action.group() == group),
+                "{group:?}"
+            );
+        }
+    }
     use winit::keyboard::{Key, ModifiersState, NamedKey};
 
     fn ch(s: &str) -> Key {

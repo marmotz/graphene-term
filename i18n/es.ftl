@@ -169,6 +169,16 @@ filter-actions = Filtrar las acciones
 no-action-matches = Ninguna acción coincide
 search-shortcut = Buscar un atajo
 no-action-for-shortcut = Ninguna acción usa este atajo
+action-group = { $group ->
+    [tabs] Pestañas
+    [panes] Paneles
+    [clipboard] Portapapeles
+    [blocks] Bloques
+    [scroll] Desplazamiento y búsqueda
+    [font] Fuente
+   *[application] Aplicación
+}
+action-group-count = { action-group } ({ $count })
 
 ## Theme editor
 

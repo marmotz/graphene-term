@@ -173,6 +173,18 @@ filter-actions = Filter actions
 no-action-matches = No action matches
 search-shortcut = Find a shortcut
 no-action-for-shortcut = No action uses this shortcut
+# $group: the group, one of the selector keys below.
+action-group = { $group ->
+    [tabs] Tabs
+    [panes] Panes
+    [clipboard] Clipboard
+    [blocks] Blocks
+    [scroll] Scrolling and search
+    [font] Font
+   *[application] Application
+}
+# $count: number of shortcuts in the group, or of matches while a filter is set.
+action-group-count = { action-group } ({ $count })
 
 ## Theme editor
 
