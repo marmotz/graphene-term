@@ -10,6 +10,7 @@ alle Aktionen mit ihrem aktuellen Tastenkürzel auf. Unter Linux und macOS gelte
 dieselben Tastenkürzel (mit `Ctrl`, nicht `Cmd`).
 
 - [Standard-Tastenkürzel](#standard-tastenkürzel)
+- [Spickzettel](#spickzettel)
 - [Tastenkürzel ändern](#tastenkürzel-ändern)
 - [Tastaturprotokolle](#tastaturprotokolle)
 - [Aktionsnamen](#aktionsnamen)
@@ -107,7 +108,31 @@ Ziffern des Ziffernblocks dieselben Tastenkürzel wie die Ziffernreihe.
 | `Ctrl+Shift+P`  | Befehlspalette             |
 | `Ctrl+,`        | Einstellungs-Tab           |
 | `Ctrl+Shift+F1` | [Hilfe-Panel](getting-started.md#das-hilfe-panel) |
+| `Ctrl+Shift+?`  | [Spickzettel der Tastenkürzel](#spickzettel) |
 | `Ctrl+Shift+Q`  | Graphene beenden           |
+
+## Spickzettel
+
+`Ctrl+Shift+?` öffnet das [Hilfe-Panel](getting-started.md#das-hilfe-panel) auf der Seite
+**Tastenkürzel**, dem ersten Eintrag seines Menüs, oder schließt es. Die Seite listet
+jede Aktion nach Gruppe mit ihren Tastenkürzeln, wie sie gerade eingestellt sind,
+einschließlich der Änderungen in `keybindings.toml`, danach die Tasten des
+[Eingabeeditors](input-editor.md) am Prompt und die der Befehlspalette, die sich nicht
+ändern lassen. Eine Aktion ohne Tastenkürzel zeigt das an: Starten Sie sie aus der
+Befehlspalette.
+
+- Die Gruppen sind beim Öffnen der Seite eingeklappt: Klicken Sie auf eine Überschrift,
+  um sie aus- oder einzuklappen, oder verwenden Sie **Alle ausklappen** und **Alle
+  einklappen**. Eine Überschrift zeigt, wie viele Zeilen ihre Gruppe enthält.
+- Tippen Sie in das Filterfeld, um nur die Zeilen zu behalten, deren Name oder
+  Tastenkürzel den Text enthält, ohne Rücksicht auf Groß- und Kleinschreibung oder
+  Akzente: Die Gruppen mit einem Treffer klappen aus, die anderen bleiben mit dem Zähler 0
+  eingeklappt.
+- **Bearbeiten** öffnet den Abschnitt **Tastenkürzel** des Einstellungs-Tabs, um sie zu
+  ändern.
+
+`Ctrl+Shift+?` wird in `keybindings.toml` und in der Befehlspalette `Ctrl+?` geschrieben:
+`Shift` gehört zum Tippen von `?` (`Shift+/` in QWERTY, `Shift+,` in AZERTY).
 
 ## Tastenkürzel ändern
 
@@ -234,6 +259,7 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `command_palette`                        | Die Befehlspalette öffnen                         |
 | `open_settings`                          | Den Einstellungs-Tab anzeigen                     |
 | `toggle_help`                            | Das Hilfe-Panel öffnen oder schließen             |
+| `show_shortcuts`                         | Den Spickzettel der Tastenkürzel öffnen oder schließen |
 | `quit`                                   | Graphene beenden                                  |
 | `quit_quick_terminal`                    | Das Quick terminal beenden, nur aus seinem eigenen Fenster (kein Standard-Tastenkürzel) |
 | `none`                                   | Das Tastenkürzel entfernen                        |

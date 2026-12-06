@@ -52,8 +52,9 @@ uncomment the line below.
   [command palette](docs/en/tabs-and-panes.md#command-palette).
 - **Built-in user guide**: this documentation in a panel on the right of the window,
   offline and searchable, light or dark, in English, French, Spanish, German or Italian, opened with
-  `Ctrl+Shift+F1`:
-  [help panel](docs/en/getting-started.md#the-help-panel).
+  `Ctrl+Shift+F1`, with a cheat sheet of the shortcuts in use (`Ctrl+Shift+?`):
+  [help panel](docs/en/getting-started.md#the-help-panel),
+  [cheat sheet](docs/en/keybindings.md#cheat-sheet).
 - **Inline images** (kitty graphics protocol with animations, sixel) and **clickable
   links** (OSC 8 and detected URLs): [images and links](docs/en/images-and-links.md).
 - **Mouse selection**, including rectangular selection, and mouse reporting to

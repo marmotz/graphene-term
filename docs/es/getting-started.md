@@ -53,7 +53,9 @@ primera vez.
   puntos y el 60 % de la ventana, dejando siempre 20 columnas al terminal. La anchura
   se recuerda para la próxima vez.
 - Las flechas de arriba van hacia atrás y hacia delante por las páginas leídas; el menú
-  junto a ellas lista todas las páginas. El enlace de abajo abre la página en GitHub.
+  junto a ellas lista todas las páginas, tras la
+  [hoja de referencia de los atajos](keybindings.md#hoja-de-referencia) (`Ctrl+Shift+?`).
+  El enlace de abajo abre la página en GitHub.
 - El botón de sol o de luna junto al menú cambia el panel entre un tema claro y uno
   oscuro, solo para el panel. Sigue el tema del terminal hasta que elija uno; su
   elección se recuerda.

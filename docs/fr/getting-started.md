@@ -53,7 +53,8 @@ première fois.
   280 points et 60 % de la fenêtre, en laissant toujours 20 colonnes au terminal. La
   largeur est retenue pour la fois suivante.
 - Les flèches du haut reviennent en arrière et en avant dans les pages lues ; le menu à
-  côté liste toutes les pages. Le lien du bas ouvre la page sur GitHub.
+  côté liste toutes les pages, après l'[aide-mémoire des raccourcis](keybindings.md#aide-mémoire)
+  (`Ctrl+Shift+?`). Le lien du bas ouvre la page sur GitHub.
 - Le bouton soleil ou lune à côté du menu fait passer le panneau d'un thème clair à
   un thème sombre, pour le panneau seulement. Il suit le thème du terminal tant que
   vous n'en avez pas choisi un ; votre choix est retenu.

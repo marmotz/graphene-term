@@ -363,6 +363,7 @@ impl Session {
             Some(layer) => {
                 let settings = &mut self.settings;
                 let help = &mut self.help;
+                let keys = &self.keybindings;
                 links = layer.prepare(&gpu, area, |ui| {
                     if let Some(settings) = settings.as_mut()
                         && let Some(rect) = settings_area
@@ -373,7 +374,7 @@ impl Session {
                         });
                     }
                     if let Some(rect) = help_area {
-                        help.show(ui, rect_in_points(rect, scale), lang);
+                        help.show(ui, rect_in_points(rect, scale), lang, keys);
                     }
                 });
                 if let Some(settings) = settings.as_mut() {

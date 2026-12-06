@@ -56,7 +56,8 @@ gelesenen Seite, beim ersten Mal auf dem Index.
   Punkten und 60 % des Fensters, wobei dem Terminal immer 20 Spalten bleiben. Die Breite
   wird für das nächste Mal gespeichert.
 - Die Pfeile oben gehen in den gelesenen Seiten zurück und vor; das Menü daneben listet
-  alle Seiten. Der Link unten öffnet die Seite auf GitHub.
+  alle Seiten, nach dem [Spickzettel der Tastenkürzel](keybindings.md#spickzettel)
+  (`Ctrl+Shift+?`). Der Link unten öffnet die Seite auf GitHub.
 - Die Sonnen- oder Mondschaltfläche neben dem Menü schaltet das Panel zwischen einem
   hellen und einem dunklen Design um, nur für das Panel. Es folgt dem Design des
   Terminals, bis Sie eines wählen; Ihre Wahl wird gespeichert.

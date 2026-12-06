@@ -68,6 +68,8 @@ pub enum Action {
     OpenSettings,
     /// Opens the help panel on the page seen last, or closes it.
     ToggleHelp,
+    /// Opens the help panel on the cheat sheet of the shortcuts, or closes it.
+    ShowShortcuts,
     /// Closes the window; the quick terminal hides and starts over.
     Quit,
     /// Ends the quick terminal process; no default key, nothing in an ordinary window.
@@ -77,7 +79,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 43] = [
+    pub const ALL: [Action; 44] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -119,6 +121,7 @@ impl Action {
         Action::FontSizeResetAll,
         Action::OpenSettings,
         Action::ToggleHelp,
+        Action::ShowShortcuts,
         Action::Quit,
         Action::QuitQuickTerminal,
     ];
@@ -171,6 +174,7 @@ impl Action {
             Action::CommandPalette => "command_palette",
             Action::OpenSettings => "open_settings",
             Action::ToggleHelp => "toggle_help",
+            Action::ShowShortcuts => "show_shortcuts",
             Action::Quit => "quit",
             Action::QuitQuickTerminal => "quit_quick_terminal",
         };
@@ -233,6 +237,7 @@ impl Action {
             Action::CommandPalette => Msg::CommandPalette,
             Action::OpenSettings => Msg::OpenSettings,
             Action::ToggleHelp => Msg::ToggleHelp,
+            Action::ShowShortcuts => Msg::ShowShortcuts,
             Action::Quit => Msg::Quit,
             Action::QuitQuickTerminal => Msg::QuitQuickTerminal,
         }
@@ -312,6 +317,7 @@ impl Action {
             Action::CommandPalette
             | Action::OpenSettings
             | Action::ToggleHelp
+            | Action::ShowShortcuts
             | Action::Quit
             | Action::QuitQuickTerminal => ActionGroup::Application,
         }

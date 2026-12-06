@@ -9,6 +9,7 @@
 pub mod guide;
 pub mod markdown;
 pub mod search;
+pub mod shortcuts;
 pub mod theme;
 pub mod view;
 
@@ -24,6 +25,7 @@ use egui::{
 };
 
 use crate::i18n::{self, Lang, Msg, SettingsField, UiText};
+use crate::input::keybindings::Keybindings;
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings;
 use crate::terminal::layout::Rect as Area;
@@ -31,6 +33,7 @@ use crate::terminal::layout::Rect as Area;
 use self::guide::{GuideLang, LinkTarget};
 use self::markdown::Document;
 use self::search::{GuideIndex, Hit};
+use self::shortcuts::ShortcutSheet;
 use self::theme::{Faces, MAX_LINE, PAGE_MARGIN, RADIUS, SMALL, Shade, Theme};
 use self::view::View;
 
@@ -59,6 +62,8 @@ pub enum HelpTopic {
     },
     /// The reference of a setting, in the configuration page.
     Setting(SettingsField),
+    /// The cheat sheet of the shortcuts.
+    Shortcuts,
 }
 
 impl HelpTopic {
@@ -81,12 +86,21 @@ impl HelpTopic {
                 page: CONFIGURATION,
                 anchor: Some(Anchor::Setting(*field)),
             },
+            HelpTopic::Shortcuts => Location {
+                page: SHORTCUTS,
+                anchor: None,
+            },
         }
     }
 }
 
 /// The page of the guide holding the reference of the settings.
 const CONFIGURATION: &str = "configuration.md";
+/// The page of the cheat sheet of the shortcuts, generated rather than read: no file
+/// of the guide has this name.
+const SHORTCUTS: &str = "shortcuts";
+/// The page of the guide on the shortcuts.
+const KEYBINDINGS: &str = "keybindings.md";
 
 /// A place in the guide: a page, and a heading of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -129,6 +143,8 @@ pub struct PanelRequests {
     pub resized: bool,
     /// The shade was switched: the one to remember.
     pub shade: Option<Shade>,
+    /// "Edit" of the cheat sheet: the shortcuts section of the settings.
+    pub edit_shortcuts: bool,
 }
 
 /// Where the page shown scrolls to in its next frame.
@@ -188,6 +204,8 @@ pub struct HelpPanel {
     hovered: Option<usize>,
     /// The shade chosen with the button of the header; `None` follows the terminal.
     shade: Option<Shade>,
+    /// The filter and the groups unfolded of the cheat sheet of the shortcuts.
+    sheet: ShortcutSheet,
     /// Where the controls of the header were drawn in the last frame.
     #[cfg(test)]
     controls: Vec<Rect>,
@@ -213,6 +231,7 @@ impl Default for HelpPanel {
             found: None,
             hovered: None,
             shade: None,
+            sheet: ShortcutSheet::default(),
             #[cfg(test)]
             controls: Vec::new(),
         }
@@ -286,9 +305,18 @@ impl HelpPanel {
         &self.history[self.shown]
     }
 
-    /// Scrolls the place just shown into view: its heading, or the top of its page.
+    /// Whether the panel is open on the cheat sheet of the shortcuts.
+    pub fn showing_shortcuts(&self) -> bool {
+        self.open && !self.show_hits && self.location().page == SHORTCUTS
+    }
+
+    /// Scrolls the place just shown into view: its heading, or the top of its page. The
+    /// cheat sheet opens with its groups folded and no filter.
     fn arrive(&mut self) {
         self.hovered = None;
+        if self.location().page == SHORTCUTS {
+            self.sheet.reset();
+        }
         self.scroll = if self.location().anchor.is_some() {
             Scroll::Heading
         } else {
@@ -396,8 +424,9 @@ impl HelpPanel {
             .clone()
     }
 
-    /// Lays the panel out in `rect`, in points, its texts in `lang`.
-    pub fn show(&mut self, ui: &mut Ui, rect: Rect, lang: Lang) {
+    /// Lays the panel out in `rect`, in points, its texts in `lang`; the cheat sheet
+    /// shows the shortcuts of `keys`.
+    pub fn show(&mut self, ui: &mut Ui, rect: Rect, lang: Lang, keys: &Keybindings) {
         let guide = GuideLang::of(lang);
         let dark_terminal = ui.visuals().dark_mode;
         let theme = self.shade(dark_terminal).theme();
@@ -431,6 +460,8 @@ impl HelpPanel {
                 .show(ui, |ui| {
                     if self.show_hits {
                         self.hits_list(ui, lang, guide, theme);
+                    } else if self.location().page == SHORTCUTS {
+                        self.cheat_sheet(ui, lang, keys, theme);
                     } else {
                         self.body(ui, lang, guide, theme);
                     }
@@ -487,7 +518,7 @@ impl HelpPanel {
                 if shade.clicked() {
                     self.switch_shade(dark_terminal);
                 }
-                let menu = self.pages_menu(ui, guide, theme);
+                let menu = self.pages_menu(ui, lang, guide, theme);
                 self.note_control(&menu);
             });
         });
@@ -506,62 +537,63 @@ impl HelpPanel {
         let _ = response;
     }
 
-    /// The search field, under the buttons: a magnifier on its left, a button clearing
-    /// it on its right. A search runs as it is typed, and shows its sections again
-    /// when the field is clicked.
+    /// The search field, under the buttons. A search runs as it is typed, and shows
+    /// its sections again when the field is clicked.
     fn search_field(&mut self, ui: &mut Ui, lang: Lang, guide: GuideLang, theme: &Theme) {
-        let output = TextEdit::singleline(&mut self.query)
-            .id_salt("help_search")
-            .hint_text(i18n::text(lang, &Msg::HelpSearch))
-            .margin(Margin {
-                left: 32,
-                right: 30,
-                top: 7,
-                bottom: 7,
-            })
-            .desired_width(f32::INFINITY)
-            .show(ui);
-        let response = output.response;
-        self.note_control(&response);
-        let rect = response.rect;
-        let painter = ui.painter();
-        for shape in icon_shapes(
-            Icon::Search,
-            pos2(rect.left() + 17.0, rect.center().y),
-            theme.muted,
-        ) {
-            painter.add(shape);
-        }
-        let mut cleared = false;
-        if !self.query.is_empty() {
-            let clear = Rect::from_center_size(
-                pos2(rect.right() - 16.0, rect.center().y),
-                vec2(22.0, 22.0),
-            );
-            let button = ui
-                .interact(clear, Id::unique("help_search_clear"), Sense::click())
-                .on_hover_cursor(CursorIcon::PointingHand)
-                .on_hover_text(i18n::text(lang, &Msg::HelpClearSearch));
-            let color = if button.hovered() {
-                ui.painter()
-                    .rect_filled(clear, CornerRadius::same(RADIUS), theme.hover);
-                theme.heading
-            } else {
-                theme.muted
-            };
-            for shape in icon_shapes(Icon::Close, clear.center(), color) {
-                ui.painter().add(shape);
-            }
-            if button.clicked() {
-                self.query.clear();
-                cleared = true;
-            }
-        }
-        if cleared || response.changed() || self.hits_lang.is_some_and(|searched| searched != guide)
+        let field = search_box(
+            ui,
+            &mut self.query,
+            "help_search",
+            lang,
+            Msg::HelpSearch,
+            theme,
+        );
+        self.note_control(&field.response);
+        if field.cleared
+            || field.response.changed()
+            || self.hits_lang.is_some_and(|searched| searched != guide)
         {
             self.run_search(guide);
-        } else if response.gained_focus() && !self.query.trim().is_empty() {
+        } else if field.response.gained_focus() && !self.query.trim().is_empty() {
             self.show_hits = true;
+        }
+    }
+
+    /// The cheat sheet of the shortcuts of `keys`, scrolled, in the column of a page.
+    fn cheat_sheet(&mut self, ui: &mut Ui, lang: Lang, keys: &Keybindings, theme: &Theme) {
+        let mut area = ScrollArea::vertical()
+            .id_salt(("help_page", SHORTCUTS))
+            .auto_shrink(false);
+        if self.scroll != Scroll::Stay {
+            area = area.vertical_scroll_offset(0.0);
+            self.scroll = Scroll::Stay;
+        }
+        let faces = Faces::of(ui.ctx());
+        let outcome = area
+            .show(ui, |ui| {
+                let (left, content) = page_columns(ui.available_width());
+                ui.add_space(18.0);
+                let column = Rect::from_min_size(
+                    ui.cursor().min + vec2(left, 0.0),
+                    vec2(content, f32::INFINITY),
+                );
+                let outcome = ui
+                    .scope_builder(UiBuilder::new().max_rect(column), |ui| {
+                        self.sheet.show(ui, lang, keys, theme, &faces)
+                    })
+                    .inner;
+                ui.add_space(40.0);
+                outcome
+            })
+            .inner;
+        if outcome.edit {
+            self.requests.edit_shortcuts = true;
+        }
+        if outcome.guide {
+            self.show_topic(&HelpTopic::Page {
+                page: KEYBINDINGS,
+                anchor: None,
+            });
         }
     }
 
@@ -607,15 +639,26 @@ impl HelpPanel {
 
     /// The menu of the pages of the guide, by title, showing the page shown, as wide
     /// as the room left in the header.
-    fn pages_menu(&mut self, ui: &mut Ui, guide: GuideLang, theme: &'static Theme) -> Response {
+    fn pages_menu(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        guide: GuideLang,
+        theme: &'static Theme,
+    ) -> Response {
         let shown = self.location().page;
         let title = |markdown: &str, page: &str| {
             UiText::user(guide::title(markdown).unwrap_or_else(|| page.to_owned()))
         };
-        let selected = guide.page(shown).map_or_else(
-            || UiText::user(shown),
-            |(page, markdown)| title(markdown, page),
-        );
+        let sheet_title = i18n::text(lang, &Msg::ShowShortcuts);
+        let selected = if shown == SHORTCUTS {
+            sheet_title.clone()
+        } else {
+            guide.page(shown).map_or_else(
+                || UiText::user(shown),
+                |(page, markdown)| title(markdown, page),
+            )
+        };
         let mut chosen = None;
         let response = ComboBox::from_id_salt("help_pages")
             .width(ui.available_width())
@@ -627,6 +670,14 @@ impl HelpPanel {
                 style.spacing.button_padding = vec2(10.0, 6.0);
             }))
             .show_ui(ui, |ui| {
+                if ui
+                    .show_selectable(shown == SHORTCUTS, sheet_title)
+                    .clicked()
+                    && shown != SHORTCUTS
+                {
+                    chosen = Some(SHORTCUTS);
+                }
+                ui.separator();
                 for &(page, markdown) in guide.pages() {
                     if ui
                         .show_selectable(page == shown, title(markdown, page))
@@ -750,7 +801,9 @@ impl HelpPanel {
             ui.painter().add(shape);
         }
         if response.clicked() {
-            ui.ctx().open_url(OpenUrl::new_tab(guide.online(page)));
+            // The cheat sheet is not online: the page of the guide on the shortcuts is.
+            let online = if page == SHORTCUTS { KEYBINDINGS } else { page };
+            ui.ctx().open_url(OpenUrl::new_tab(guide.online(online)));
         }
     }
 
@@ -790,6 +843,70 @@ fn page_columns(width: f32) -> (f32, f32) {
     let content = (width - 2.0 * PAGE_MARGIN).clamp(0.0, MAX_LINE);
     let left = ((width - content) / 2.0).max(PAGE_MARGIN.min(width / 2.0));
     (left, content)
+}
+
+/// What a search box did in a frame.
+struct SearchBox {
+    response: Response,
+    /// Its button emptied it.
+    cleared: bool,
+}
+
+/// A one-line field with a magnifier on its left, `hint` while it is empty, and a button
+/// emptying it on its right while it holds text; `id` tells it from the other fields.
+fn search_box(
+    ui: &mut Ui,
+    text: &mut String,
+    id: &str,
+    lang: Lang,
+    hint: Msg,
+    theme: &Theme,
+) -> SearchBox {
+    let output = TextEdit::singleline(text)
+        .id_salt(id)
+        .hint_text(i18n::text(lang, &hint))
+        .margin(Margin {
+            left: 32,
+            right: 30,
+            top: 7,
+            bottom: 7,
+        })
+        .desired_width(f32::INFINITY)
+        .show(ui);
+    let response = output.response.response;
+    let rect = response.rect;
+    let painter = ui.painter();
+    for shape in icon_shapes(
+        Icon::Search,
+        pos2(rect.left() + 17.0, rect.center().y),
+        theme.muted,
+    ) {
+        painter.add(shape);
+    }
+    let mut cleared = false;
+    if !text.is_empty() {
+        let clear =
+            Rect::from_center_size(pos2(rect.right() - 16.0, rect.center().y), vec2(22.0, 22.0));
+        let button = ui
+            .interact(clear, Id::unique((id, "clear")), Sense::click())
+            .on_hover_cursor(CursorIcon::PointingHand)
+            .on_hover_text(i18n::text(lang, &Msg::HelpClearSearch));
+        let color = if button.hovered() {
+            ui.painter()
+                .rect_filled(clear, CornerRadius::same(RADIUS), theme.hover);
+            theme.heading
+        } else {
+            theme.muted
+        };
+        for shape in icon_shapes(Icon::Close, clear.center(), color) {
+            ui.painter().add(shape);
+        }
+        if button.clicked() {
+            text.clear();
+            cleared = true;
+        }
+    }
+    SearchBox { response, cleared }
 }
 
 /// A section found by the search: its title, its page under it in small text; the
@@ -1239,7 +1356,7 @@ mod tests {
             ..Default::default()
         };
         let mut output = ctx.run_ui(input, |ui| {
-            panel.show(ui, rect, Lang::EnUs);
+            panel.show(ui, rect, Lang::EnUs, &Keybindings::default());
         });
         output.textures_delta.clear();
         output
@@ -1325,6 +1442,132 @@ mod tests {
             }
             assert!(panel.show_hits, "{query}");
         }
+    }
+
+    /// Most space between a name and the keys under it.
+    const ROW_GAP_TEST: f32 = 7.0;
+
+    /// `panel` open on the cheat sheet, every group unfolded.
+    fn on_the_sheet() -> HelpPanel {
+        use self::shortcuts::{FixedGroup, SheetGroup};
+        let mut panel = HelpPanel::default();
+        panel.open(DEFAULT_WIDTH);
+        panel.show_topic(&HelpTopic::Shortcuts);
+        let mut groups: Vec<SheetGroup> = crate::input::ActionGroup::ALL
+            .map(SheetGroup::Actions)
+            .into();
+        groups.extend(FixedGroup::ALL.map(SheetGroup::Fixed));
+        panel.sheet.unfold_all(groups);
+        panel
+    }
+
+    #[test]
+    fn the_cheat_sheet_opens_folded_and_is_shown_in_place_of_a_page() {
+        let mut panel = on_the_sheet();
+        assert!(panel.showing_shortcuts());
+        panel.sheet.filter = "tab".to_owned();
+        panel.show_topic(&page("themes.md"));
+        assert!(!panel.showing_shortcuts());
+        panel.back();
+        assert!(panel.showing_shortcuts());
+        assert!(panel.sheet.filter.is_empty());
+        assert!(!panel.sheet.is_unfolded(shortcuts::SheetGroup::Actions(
+            crate::input::ActionGroup::Tabs
+        )));
+        panel.close();
+        assert!(!panel.showing_shortcuts());
+    }
+
+    #[test]
+    fn the_cheat_sheet_lays_out_in_its_column_without_overlap_at_every_width() {
+        use self::shortcuts::Part;
+        for width in [MIN_WIDTH, DEFAULT_WIDTH, 760.0] {
+            let rect =
+                Rect::from_min_max(egui::pos2(1000.0 - width, 20.0), egui::pos2(1000.0, 700.0));
+            let mut panel = on_the_sheet();
+            lay_out(&mut panel, rect);
+            let drawn = panel.sheet.drawn.clone();
+            assert!(drawn.iter().filter(|(part, _)| *part == Part::Cap).count() > 60);
+            for (part, bounds) in &drawn {
+                assert!(
+                    bounds.left() >= rect.left() + theme::PAGE_MARGIN - 1.0
+                        && bounds.right() <= rect.right() - theme::PAGE_MARGIN + 1.0,
+                    "{width}: {part:?} {bounds:?}"
+                );
+            }
+            let text = |part: &Part| matches!(part, Part::Name | Part::Cap | Part::Join);
+            for (i, (a, ra)) in drawn.iter().enumerate() {
+                for (b, rb) in &drawn[i + 1..] {
+                    let both = (text(a) && text(b)) || (*a == Part::Control && *b == Part::Control);
+                    if both {
+                        assert!(
+                            !ra.shrink(0.5).intersects(rb.shrink(0.5)),
+                            "{width}: {a:?} {ra:?} over {b:?} {rb:?}"
+                        );
+                    }
+                }
+            }
+            // Wide enough, a name and its keys share a line; narrow, a long one does not.
+            let same_line = drawn.iter().any(|(a, ra)| {
+                *a == Part::Name
+                    && drawn
+                        .iter()
+                        .any(|(b, rb)| *b == Part::Cap && rb.y_range().contains(ra.center().y))
+            });
+            assert!(same_line, "{width}");
+            let stacked = drawn.iter().any(|(a, ra)| {
+                *a == Part::Name
+                    && drawn.iter().any(|(b, rb)| {
+                        *b == Part::Cap
+                            && rb.top() >= ra.bottom()
+                            && rb.top() - ra.bottom() < 2.0 * ROW_GAP_TEST
+                    })
+            });
+            if width != DEFAULT_WIDTH {
+                assert_eq!(stacked, width == MIN_WIDTH, "{width}");
+            }
+        }
+    }
+
+    #[test]
+    fn edit_on_the_cheat_sheet_asks_for_the_settings() {
+        use self::shortcuts::Part;
+        let rect = Rect::from_min_max(egui::pos2(500.0, 20.0), egui::pos2(1000.0, 700.0));
+        let mut panel = on_the_sheet();
+        let ctx = egui::Context::default();
+        let keys = Keybindings::default();
+        let frame = |panel: &mut HelpPanel, events: Vec<egui::Event>| {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(1000.0, 700.0),
+                )),
+                events,
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| panel.show(ui, rect, Lang::EnUs, &keys));
+            output.textures_delta.clear();
+        };
+        frame(&mut panel, Vec::new());
+        // The filter, "Unfold all", "Fold all", then "Edit".
+        let controls: Vec<Rect> = panel
+            .sheet
+            .drawn
+            .iter()
+            .filter(|(part, _)| *part == Part::Control)
+            .map(|(_, rect)| *rect)
+            .collect();
+        let edit = controls[3].center();
+        let press = |pressed| egui::Event::PointerButton {
+            pos: edit,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        frame(&mut panel, vec![egui::Event::PointerMoved(edit)]);
+        frame(&mut panel, vec![press(true)]);
+        frame(&mut panel, vec![press(false)]);
+        assert!(panel.take_requests().edit_shortcuts);
     }
 
     #[test]

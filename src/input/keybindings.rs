@@ -157,6 +157,9 @@ const DEFAULTS: &[(&str, Action)] = &[
     // Not `F1` alone: a shortcut comes before the program, and htop or Midnight
     // Commander use it.
     ("Ctrl+Shift+F1", Action::ToggleHelp),
+    // `Ctrl+Shift+?` as typed: Shift is dropped for a symbol, so the key typing `?`
+    // with `Ctrl` (`Shift+/` in QWERTY, `Shift+,` in AZERTY).
+    ("Ctrl+?", Action::ShowShortcuts),
     ("Ctrl+Shift+Q", Action::Quit),
 ];
 
@@ -458,6 +461,28 @@ impl Keybindings {
         shortcuts
     }
 
+    /// Every action a list of the shortcuts shows, with its shortcuts, in one order
+    /// for the settings and the help: the palette's actions, the palette, the first
+    /// nine tabs, then any other action a shortcut is bound to (`go_to_tab_12`).
+    pub fn rows(&self) -> Vec<(Action, Vec<Shortcut>)> {
+        let mut actions: Vec<Action> = Action::ALL
+            .into_iter()
+            .chain([Action::CommandPalette])
+            .chain((1..=9).map(Action::GoToTab))
+            .collect();
+        for shortcut in &self.order {
+            if let Some(&action) = self.actions.get(shortcut)
+                && !actions.contains(&action)
+            {
+                actions.push(action);
+            }
+        }
+        actions
+            .into_iter()
+            .map(|action| (action, self.shortcuts(action)))
+            .collect()
+    }
+
     /// The action bound to `shortcut`, if any.
     pub fn bound(&self, shortcut: Shortcut) -> Option<Action> {
         self.actions.get(&shortcut).copied()
@@ -697,6 +722,67 @@ mod tests {
                 .as_deref(),
             Some("Ctrl+Shift+Left")
         );
+    }
+
+    #[test]
+    fn ctrl_shift_question_mark_shows_the_shortcuts_in_qwerty_and_azerty() {
+        let bindings = defaults();
+        // QWERTY: `?` is `Shift+/`.
+        assert_eq!(
+            bindings.action(&ch("?"), PhysicalKey::Code(KeyCode::Slash), cs()),
+            Some(Action::ShowShortcuts)
+        );
+        // AZERTY: `?` is `Shift+,`, on the physical M key.
+        assert_eq!(
+            bindings.action(&ch("?"), PhysicalKey::Code(KeyCode::KeyM), cs()),
+            Some(Action::ShowShortcuts)
+        );
+        // Without Shift, the key types `/` or `,`: another shortcut.
+        assert_eq!(
+            bindings.action(&ch("/"), PhysicalKey::Code(KeyCode::Slash), CTRL),
+            None
+        );
+        assert_eq!(
+            bindings.label(Action::ShowShortcuts).as_deref(),
+            Some("Ctrl+?")
+        );
+        assert_eq!(
+            Shortcut::parse("Ctrl+Shift+?"),
+            Shortcut::parse("Ctrl+?"),
+            "Shift is dropped for a symbol"
+        );
+    }
+
+    #[test]
+    fn no_default_shortcut_is_bound_twice() {
+        let mut seen = HashMap::new();
+        for &(label, action) in DEFAULTS {
+            let shortcut = Shortcut::parse(label).expect(label);
+            if let Some(other) = seen.insert(shortcut, (label, action)) {
+                panic!("{label} ({action:?}) and {} ({:?})", other.0, other.1);
+            }
+        }
+    }
+
+    #[test]
+    fn the_rows_list_every_action_once_with_its_shortcuts() {
+        let rows = with(&[("Alt+0", "go_to_tab_12"), ("Ctrl+Alt+C", "copy")]).rows();
+        let actions: Vec<Action> = rows.iter().map(|(action, _)| *action).collect();
+        assert_eq!(&actions[..Action::ALL.len()], &Action::ALL);
+        assert_eq!(actions[Action::ALL.len()], Action::CommandPalette);
+        assert!(actions.contains(&Action::GoToTab(9)));
+        assert_eq!(actions.last(), Some(&Action::GoToTab(12)));
+        let mut unique = actions.clone();
+        unique.sort_by_key(|action| action.id());
+        unique.dedup();
+        assert_eq!(unique.len(), actions.len());
+        let copy = &rows
+            .iter()
+            .find(|(action, _)| *action == Action::Copy)
+            .unwrap()
+            .1;
+        let labels: Vec<String> = copy.iter().map(|shortcut| shortcut.label()).collect();
+        assert_eq!(labels, ["Ctrl+Shift+C", "Copy", "Ctrl+Alt+C"]);
     }
 
     #[test]

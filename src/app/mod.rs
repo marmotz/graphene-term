@@ -269,6 +269,9 @@ struct Session {
     /// settings tab of the bar: [`App`](application::App), which holds the configuration,
     /// opens the tab after the event.
     settings_requested: bool,
+    /// The section the settings tab shows once [`Self::settings_requested`] opened it:
+    /// "Edit" of the help's cheat sheet asks for the shortcuts.
+    settings_section: Option<crate::i18n::SettingsSection>,
     /// The settings tab, while it is the one shown; the active tab of the workspace is
     /// the terminal tab shown again once it is left.
     settings: Option<SettingsTab>,

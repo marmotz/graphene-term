@@ -319,6 +319,8 @@ src/
                      it), guide language of each interface language, heading anchors, link targets (pure)
     search.rs        full-text search of a guide language: pages read into folded runs by
                      section, matches as bytes of the page for the view's highlight (pure)
+    shortcuts.rs     cheat sheet of the shortcuts: rows by group from Keybindings::rows, the
+                     fixed keys of the prompt and the palette, filter, folded groups, key caps
   settings/
     mod.rs           SettingsTab: model and view of the tab, drawn in the window's egui layer
                      over the content area, edits written to the files
@@ -658,6 +660,19 @@ and HTTP code (`update::fetch_latest`) stay thin.
   (`guide::setting_anchor`): the heading of its table (`` `[font]` ``, the same
   everywhere), or for a key outside any table (`language`) the heading above its first
   row, which is translated.
+- Cheat sheet (`help::shortcuts`): `Ctrl+Shift+?` (`Action::ShowShortcuts`, written
+  `Ctrl+?` since Shift is dropped for a symbol) opens the panel on `HelpTopic::Shortcuts`,
+  or closes it when it shows it. The page is generated, not a file of the guide: its
+  place is the page `shortcuts`, first in the menu of the pages, drawn by
+  `ShortcutSheet` in the column of a page. Its rows come from `Keybindings::rows`, the
+  order the settings' shortcuts section reads too, grouped by `Action::group`, then the
+  keys of the input editor and of the palette (a test checks the prompt's list against
+  `editor_command`). Each shortcut is drawn in key caps, on the line of its name when
+  both fit, else under it, each line ending on the right. The groups open folded; the
+  filter (name or shortcut, folded like the search) unfolds those it finds. **Edit**
+  sets `PanelRequests::edit_shortcuts`: the session asks for the settings tab and
+  `App::open_requested_settings` shows its `KeyboardShortcuts` section
+  (`SettingsTab::show_section`).
 
 ## Threads
 

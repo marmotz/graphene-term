@@ -16,11 +16,12 @@ use super::Session;
 /// takes every key press.
 pub(super) fn window_shortcut(action: Option<Action>, capturing: bool) -> Option<Action> {
     match action {
-        Some(action @ (Action::Quit | Action::QuitQuickTerminal | Action::ToggleHelp))
-            if !capturing =>
-        {
-            Some(action)
-        }
+        Some(
+            action @ (Action::Quit
+            | Action::QuitQuickTerminal
+            | Action::ToggleHelp
+            | Action::ShowShortcuts),
+        ) if !capturing => Some(action),
         _ => None,
     }
 }
@@ -104,7 +105,12 @@ mod tests {
 
     #[test]
     fn quitting_shortcuts_reach_the_window_unless_a_shortcut_is_captured() {
-        for action in [Action::Quit, Action::QuitQuickTerminal, Action::ToggleHelp] {
+        for action in [
+            Action::Quit,
+            Action::QuitQuickTerminal,
+            Action::ToggleHelp,
+            Action::ShowShortcuts,
+        ] {
             assert_eq!(window_shortcut(Some(action), false), Some(action));
             assert_eq!(window_shortcut(Some(action), true), None);
         }

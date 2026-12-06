@@ -10,6 +10,7 @@ cambiare. La [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi)
 scorciatoie valgono su Linux e su macOS (con `Ctrl`, non `Cmd`).
 
 - [Scorciatoie predefinite](#scorciatoie-predefinite)
+- [Promemoria](#promemoria)
 - [Cambiare le scorciatoie](#cambiare-le-scorciatoie)
 - [Protocolli di tastiera](#protocolli-di-tastiera)
 - [Nomi delle azioni](#nomi-delle-azioni)
@@ -108,7 +109,29 @@ delle cifre.
 | `Ctrl+Shift+P`  | Tavolozza dei comandi      |
 | `Ctrl+,`        | Scheda delle impostazioni  |
 | `Ctrl+Shift+F1` | [Pannello di aiuto](getting-started.md#il-pannello-di-aiuto) |
+| `Ctrl+Shift+?`  | [Promemoria delle scorciatoie](#promemoria) |
 | `Ctrl+Shift+Q`  | Uscire da Graphene         |
+
+## Promemoria
+
+`Ctrl+Shift+?` apre il [pannello di aiuto](getting-started.md#il-pannello-di-aiuto) sulla
+pagina **Scorciatoie da tastiera**, prima voce del suo menu, o lo chiude. La pagina
+elenca ogni azione per gruppo con le sue scorciatoie come sono impostate ora, modifiche
+di `keybindings.toml` comprese, poi i tasti dell'[editor di input](input-editor.md) al
+prompt e quelli della tavolozza dei comandi, che non si possono cambiare. Un'azione senza
+scorciatoia lo indica: avviala dalla tavolozza dei comandi.
+
+- I gruppi sono compressi all'apertura della pagina: fai clic su un'intestazione per
+  espanderlo o comprimerlo, oppure usa **Espandi tutto** e **Comprimi tutto**.
+  Un'intestazione mostra quante righe contiene il suo gruppo.
+- Scrivi nel campo filtro per tenere solo le righe il cui nome o una scorciatoia contiene
+  il testo, senza badare a maiuscole e accenti: i gruppi con un risultato si espandono,
+  gli altri restano compressi con un conteggio di 0.
+- **Modifica** apre la sezione **Scorciatoie da tastiera** della scheda impostazioni, per
+  cambiarle.
+
+`Ctrl+Shift+?` si scrive `Ctrl+?` in `keybindings.toml` e nella tavolozza dei comandi:
+`Shift` serve a digitare `?` (`Shift+/` in QWERTY, `Shift+,` in AZERTY).
 
 ## Cambiare le scorciatoie
 
@@ -232,6 +255,7 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `command_palette`                        | Aprire la tavolozza dei comandi                   |
 | `open_settings`                          | Mostrare la scheda delle impostazioni             |
 | `toggle_help`                            | Aprire o chiudere il pannello di aiuto            |
+| `show_shortcuts`                         | Aprire o chiudere il promemoria delle scorciatoie |
 | `quit`                                   | Uscire da Graphene                                |
 | `quit_quick_terminal`                    | Uscire dal quick terminal, solo dalla sua finestra (nessuna scorciatoia predefinita) |
 | `none`                                   | Rimuovere la scorciatoia                          |

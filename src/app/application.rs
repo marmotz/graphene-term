@@ -406,6 +406,7 @@ impl App {
             frames: FrameCache::default(),
             restore_size: initial_size,
             settings_requested: false,
+            settings_section: None,
             settings: None,
             egui: None,
             help: HelpPanel::default(),
@@ -717,6 +718,12 @@ impl App {
             .is_some_and(|session| std::mem::take(&mut session.settings_requested));
         if requested {
             self.open_settings(event_loop);
+        }
+        if let Some(session) = self.session.as_mut()
+            && let Some(section) = session.settings_section.take()
+            && let Some(settings) = session.settings.as_mut()
+        {
+            settings.show_section(section);
         }
     }
 

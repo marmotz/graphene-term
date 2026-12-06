@@ -943,26 +943,10 @@ impl SettingsModel {
             .collect()
     }
 
-    /// One row per action of the keyboard shortcuts section, with its shortcuts: the
-    /// palette's actions, the palette, the first nine tabs, then any other action the
-    /// file binds (`go_to_tab_12`).
+    /// One row per action of the keyboard shortcuts section, with its shortcuts, in the
+    /// order the help's cheat sheet shows too (see [`Keybindings::rows`]).
     pub fn shortcut_rows(&self) -> Vec<(Action, Vec<Shortcut>)> {
-        let mut actions: Vec<Action> = Action::ALL
-            .into_iter()
-            .chain([Action::CommandPalette])
-            .chain((1..=9).map(Action::GoToTab))
-            .collect();
-        for action in self.config.keybindings.values() {
-            if let Some(action) = Action::from_id(action)
-                && !actions.contains(&action)
-            {
-                actions.push(action);
-            }
-        }
-        actions
-            .into_iter()
-            .map(|action| (action, self.keybindings.shortcuts(action)))
-            .collect()
+        self.keybindings.rows()
     }
 
     /// The action `shortcut` triggers now.

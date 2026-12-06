@@ -9,6 +9,7 @@ use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::{Key, NamedKey};
 
 use crate::help::{self, DEFAULT_WIDTH, HelpTopic, MIN_COLUMNS, PanelRequests};
+use crate::i18n::SettingsSection;
 use crate::input::Action;
 use crate::platform::opener;
 use crate::renderer::banner::{self, BannerLayout};
@@ -96,6 +97,18 @@ impl Session {
         } else {
             self.open_help(event_loop);
         }
+    }
+
+    /// Opens the help panel on the cheat sheet of the shortcuts, or closes it when it
+    /// shows it already.
+    pub(super) fn toggle_shortcuts(&mut self, event_loop: &ActiveEventLoop) {
+        if self.help.showing_shortcuts() {
+            self.close_help();
+            return;
+        }
+        self.open_help(event_loop);
+        self.help.show_topic(&HelpTopic::Shortcuts);
+        self.window.request_redraw();
     }
 
     /// Opens the help panel on the page seen last, at the width remembered in
@@ -224,7 +237,13 @@ impl Session {
             width,
             resized,
             shade,
+            edit_shortcuts,
         } = self.help.take_requests();
+        if edit_shortcuts {
+            // The window opens the settings tab once the event is handled.
+            self.settings_requested = true;
+            self.settings_section = Some(SettingsSection::KeyboardShortcuts);
+        }
         if let Some(shade) = shade
             && let Some(file) = help_state::path()
         {

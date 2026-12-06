@@ -10,6 +10,7 @@ todas las acciones con su atajo actual. Los mismos atajos se usan en Linux y en 
 (con `Ctrl`, no `Cmd`).
 
 - [Atajos por defecto](#atajos-por-defecto)
+- [Hoja de referencia](#hoja-de-referencia)
 - [Cambiar los atajos](#cambiar-los-atajos)
 - [Protocolos de teclado](#protocolos-de-teclado)
 - [Nombres de las acciones](#nombres-de-las-acciones)
@@ -107,7 +108,29 @@ cifras del teclado numérico son los mismos atajos que la fila de cifras.
 | `Ctrl+Shift+P`  | Paleta de comandos         |
 | `Ctrl+,`        | Pestaña de ajustes         |
 | `Ctrl+Shift+F1` | [Panel de ayuda](getting-started.md#el-panel-de-ayuda) |
+| `Ctrl+Shift+?`  | [Hoja de referencia de los atajos](#hoja-de-referencia) |
 | `Ctrl+Shift+Q`  | Salir de Graphene          |
+
+## Hoja de referencia
+
+`Ctrl+Shift+?` abre el [panel de ayuda](getting-started.md#el-panel-de-ayuda) en la página
+**Atajos de teclado**, primera entrada de su menú, o lo cierra. La página lista cada
+acción por grupo con sus atajos tal como están configurados, con los cambios de
+`keybindings.toml`, y luego las teclas del [editor de entrada](input-editor.md) en el
+prompt y las de la paleta de comandos, que no se pueden cambiar. Una acción sin atajo lo
+indica: ejecútala desde la paleta de comandos.
+
+- Los grupos están plegados al abrir la página: haz clic en un encabezado para
+  desplegarlo o plegarlo, o usa **Desplegar todo** y **Plegar todo**. Un encabezado
+  muestra cuántas filas tiene su grupo.
+- Escribe en el campo de filtro para conservar las filas cuyo nombre o atajo contiene el
+  texto, sin tener en cuenta mayúsculas ni acentos: los grupos con un resultado se
+  despliegan, los demás quedan plegados con un recuento de 0.
+- **Editar** abre la sección **Atajos de teclado** de la pestaña de ajustes, para
+  cambiarlos.
+
+`Ctrl+Shift+?` se escribe `Ctrl+?` en `keybindings.toml` y en la paleta de comandos:
+`Shift` sirve para escribir `?` (`Shift+/` en QWERTY, `Shift+,` en AZERTY).
 
 ## Cambiar los atajos
 
@@ -230,6 +253,7 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `command_palette`                        | Abrir la paleta de comandos                       |
 | `open_settings`                          | Mostrar la pestaña de ajustes                     |
 | `toggle_help`                            | Abrir o cerrar el panel de ayuda                  |
+| `show_shortcuts`                         | Abrir o cerrar la hoja de referencia de los atajos |
 | `quit`                                   | Salir de Graphene                                 |
 | `quit_quick_terminal`                    | Salir del quick terminal, solo desde su propia ventana (sin atajo por defecto) |
 | `none`                                   | Quitar el atajo                                   |

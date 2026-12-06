@@ -83,6 +83,7 @@ open-settings = Ajustes
 quit = Salir de Graphene
 quit-quick-terminal = Salir del quick terminal
 toggle-help = Ayuda
+show-shortcuts = Atajos de teclado
 
 ## Settings tab
 
@@ -307,6 +308,33 @@ help-clear-search = Borrar la búsqueda
 help-results = { $count ->
     [one] 1 resultado
    *[other] { $count } resultados
+}
+help-shortcuts-intro = Todos los atajos tal como están configurados, con tus cambios.
+help-filter-shortcuts = Filtrar por nombre o tecla
+help-edit-shortcuts = Editar
+help-no-shortcut = Sin atajo
+help-or = o
+help-shortcuts-guide = Los atajos en la guía
+# $group: a group of the cheat sheet whose keys cannot be changed.
+help-sheet-group = { $group ->
+    [prompt] En el prompt
+   *[palette] En la paleta de comandos
+}
+# $key: keys of the prompt or of the command palette, in the cheat sheet.
+help-sheet-key = { $key ->
+    [word] Inicio de la palabra anterior / siguiente
+    [delete-word] Borrar la palabra antes / después del cursor
+    [line] Inicio / final de la línea
+    [buffer] Inicio / final de un comando de varias líneas
+    [select-char] Ampliar la selección un carácter
+    [select-line] Ampliar la selección una línea
+    [select-to-line] Ampliar la selección hasta el inicio / final de la línea
+    [select-word] Ampliar la selección hasta el inicio / final de una palabra
+    [select-all] Seleccionar toda la línea de comandos
+    [new-line] Nueva línea, sin ejecutar el comando
+    [palette-choose] Elegir una entrada
+    [palette-run] Ejecutar la entrada
+   *[palette-close] Cerrar la paleta
 }
 
 ## Command palette

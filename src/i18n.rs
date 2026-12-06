@@ -30,6 +30,7 @@ use crate::config::{
     Config, CursorShape, Language, NotPrivateReason, OnClose, QuickTerminalEdge, StartupMode,
     TabPosition, UpdateInterval,
 };
+use crate::help::shortcuts::{FixedGroup, SheetKey};
 use crate::input::ActionGroup;
 use crate::theme::{ColorGroup, ColorKey, NameError};
 
@@ -508,6 +509,24 @@ pub enum Msg {
     HelpClearSearch,
     /// Count of the sections the search of the help panel found.
     HelpResults(usize),
+    /// The action showing the cheat sheet of the shortcuts, and its title.
+    ShowShortcuts,
+    /// What the cheat sheet of the shortcuts shows, under its title.
+    HelpShortcutsIntro,
+    /// Hint of the field filtering the cheat sheet of the shortcuts.
+    HelpFilterShortcuts,
+    /// Button of the cheat sheet opening the shortcuts section of the settings.
+    HelpEditShortcuts,
+    /// An action of the cheat sheet without shortcut.
+    HelpNoShortcut,
+    /// Between two shortcuts of one action in the cheat sheet.
+    HelpOr,
+    /// Link of the cheat sheet to the page of the guide on the shortcuts.
+    HelpShortcutsGuide,
+    /// Name of a group of the cheat sheet whose keys cannot be changed.
+    HelpSheetGroup(FixedGroup),
+    /// What keys of the prompt or of the palette do, in the cheat sheet.
+    HelpSheetKey(SheetKey),
     /// Sidebar entry of the settings tab.
     Section(SettingsSection),
     /// Label of a settings field.
@@ -1144,6 +1163,21 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::HelpResults(count) => {
             args.set("count", *count);
             "help-results"
+        }
+        Msg::ShowShortcuts => "show-shortcuts",
+        Msg::HelpShortcutsIntro => "help-shortcuts-intro",
+        Msg::HelpFilterShortcuts => "help-filter-shortcuts",
+        Msg::HelpEditShortcuts => "help-edit-shortcuts",
+        Msg::HelpNoShortcut => "help-no-shortcut",
+        Msg::HelpOr => "help-or",
+        Msg::HelpShortcutsGuide => "help-shortcuts-guide",
+        Msg::HelpSheetGroup(group) => {
+            args.set("group", group.key());
+            "help-sheet-group"
+        }
+        Msg::HelpSheetKey(key) => {
+            args.set("key", key.key());
+            "help-sheet-key"
         }
         Msg::Section(section) => {
             args.set("section", section_key(*section));
@@ -1946,9 +1980,18 @@ mod tests {
             Msg::HelpDarkTheme => 144,
             Msg::HelpClearSearch => 145,
             Msg::HelpResults(_) => 146,
+            Msg::ShowShortcuts => 147,
+            Msg::HelpShortcutsIntro => 148,
+            Msg::HelpFilterShortcuts => 149,
+            Msg::HelpEditShortcuts => 150,
+            Msg::HelpNoShortcut => 151,
+            Msg::HelpOr => 152,
+            Msg::HelpShortcutsGuide => 153,
+            Msg::HelpSheetGroup(_) => 154,
+            Msg::HelpSheetKey(_) => 155,
         }
     }
-    const VARIANT_COUNT: usize = 147;
+    const VARIANT_COUNT: usize = 156;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2172,6 +2215,13 @@ mod tests {
             Msg::HelpClearSearch,
             Msg::HelpResults(1),
             Msg::HelpResults(12),
+            Msg::ShowShortcuts,
+            Msg::HelpShortcutsIntro,
+            Msg::HelpFilterShortcuts,
+            Msg::HelpEditShortcuts,
+            Msg::HelpNoShortcut,
+            Msg::HelpOr,
+            Msg::HelpShortcutsGuide,
             Msg::PalettePlaceholder,
             Msg::SecretAnswer,
             Msg::SecretAuthor,
@@ -2283,6 +2333,8 @@ mod tests {
         messages.extend(ColorGroup::ALL.map(Msg::ThemeColorGroup));
         messages.extend(ActionGroup::ALL.map(Msg::ActionGroup));
         messages.extend(ActionGroup::ALL.map(|group| Msg::ActionGroupCount { group, count: 8 }));
+        messages.extend(FixedGroup::ALL.map(Msg::HelpSheetGroup));
+        messages.extend(SheetKey::ALL.map(Msg::HelpSheetKey));
         messages.extend(ColorKey::ALL.map(Msg::ThemeColor));
         messages.extend(
             [NameError::Empty, NameError::Invalid, NameError::Taken].map(Msg::ThemeNameError),
@@ -2628,6 +2680,8 @@ mod tests {
             ActionGroup::ALL
                 .map(|group| Msg::ActionGroupCount { group, count: 1 })
                 .to_vec(),
+            FixedGroup::ALL.map(Msg::HelpSheetGroup).to_vec(),
+            SheetKey::ALL.map(Msg::HelpSheetKey).to_vec(),
             [NameError::Empty, NameError::Invalid, NameError::Taken]
                 .map(Msg::ThemeNameError)
                 .to_vec(),

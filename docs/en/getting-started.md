@@ -47,7 +47,8 @@ close it. The panel opens on the page you read last, the index the first time.
   left edge to change its width: between 280 points and 60 % of the window, always
   leaving 20 columns to the terminal. The width is remembered for the next time.
 - The arrows at the top go back and forward through the pages you read; the menu next
-  to them lists every page. The link at the bottom opens the page on GitHub.
+  to them lists every page, after the [cheat sheet of the shortcuts](keybindings.md#cheat-sheet)
+  (`Ctrl+Shift+?`). The link at the bottom opens the page on GitHub.
 - The sun or moon button next to the menu switches the panel between a light and a
   dark theme, for the panel only. It follows the terminal's theme until you pick one;
   your choice is remembered.

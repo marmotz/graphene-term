@@ -264,6 +264,15 @@ impl View {
         edits
     }
 
+    /// Shows `section`, unless shown already, as a click in the sidebar does; returns
+    /// the color of the open picker to write.
+    pub fn show_section(&mut self, section: SettingsSection) -> Option<ThemeOp> {
+        if self.section == section {
+            return None;
+        }
+        self.select_section(section)
+    }
+
     /// Shows `section` and drops what was being edited in the previous one; returns
     /// the color of the open picker to write. Entering the shortcuts section gives the
     /// focus to its filter field and shows every group folded.
@@ -987,6 +996,17 @@ mod tests {
         view.select_section(SettingsSection::Theme);
         assert_eq!(view.filter, ShortcutFilter::None);
         assert!(!view.focus_filter);
+    }
+
+    #[test]
+    fn the_help_shows_the_shortcuts_section_but_keeps_it_when_shown_already() {
+        let mut view = View::default();
+        assert_eq!(view.show_section(SettingsSection::KeyboardShortcuts), None);
+        assert_eq!(view.section, SettingsSection::KeyboardShortcuts);
+        assert!(view.focus_filter);
+        view.filter = ShortcutFilter::Text("tab".into());
+        view.show_section(SettingsSection::KeyboardShortcuts);
+        assert_eq!(view.filter, ShortcutFilter::Text("tab".into()));
     }
 
     #[test]

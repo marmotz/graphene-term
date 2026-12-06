@@ -8,6 +8,7 @@ with their current shortcut. The same shortcuts are used on Linux and macOS (wit
 `Ctrl`, not `Cmd`).
 
 - [Default shortcuts](#default-shortcuts)
+- [Cheat sheet](#cheat-sheet)
 - [Changing shortcuts](#changing-shortcuts)
 - [Keyboard protocols](#keyboard-protocols)
 - [Action names](#action-names)
@@ -104,7 +105,27 @@ are the same shortcuts as the digit row.
 | `Ctrl+Shift+P`  | Command palette            |
 | `Ctrl+,`        | Settings tab               |
 | `Ctrl+Shift+F1` | [Help panel](getting-started.md#the-help-panel) |
+| `Ctrl+Shift+?`  | [Cheat sheet of the shortcuts](#cheat-sheet) |
 | `Ctrl+Shift+Q`  | Quit Graphene              |
+
+## Cheat sheet
+
+`Ctrl+Shift+?` opens the [help panel](getting-started.md#the-help-panel) on the
+**Keyboard shortcuts** page, the first entry of its menu, or closes it. The page lists
+every action by group with its shortcuts as set now, the changes of `keybindings.toml`
+included, then the keys of the [input editor](input-editor.md) at the prompt and those of
+the command palette, which cannot be changed. An action without a shortcut says so: run
+it from the command palette.
+
+- The groups are folded when the page opens: click a heading to unfold or fold it, or
+  use **Unfold all** and **Fold all**. A heading shows how many rows its group holds.
+- Type in the filter field to keep the rows whose name or shortcut contains the text,
+  case and accents aside: the groups with a result unfold, the others stay folded with
+  a count of 0.
+- **Edit** opens the **Keyboard shortcuts** section of the settings tab, to change them.
+
+`Ctrl+Shift+?` is written `Ctrl+?` in `keybindings.toml` and in the command palette:
+`Shift` is part of typing `?` (`Shift+/` in QWERTY, `Shift+,` in AZERTY).
 
 ## Changing shortcuts
 
@@ -223,6 +244,7 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `command_palette`                        | Open the command palette                          |
 | `open_settings`                          | Show the settings tab                             |
 | `toggle_help`                            | Open or close the help panel                      |
+| `show_shortcuts`                         | Open or close the cheat sheet of the shortcuts    |
 | `quit`                                   | Quit Graphene                                     |
 | `quit_quick_terminal`                    | Quit the quick terminal, from its own window only (no default shortcut) |
 | `none`                                   | Remove the shortcut                               |

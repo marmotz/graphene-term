@@ -179,6 +179,7 @@ pub fn available<P>(
         | Action::CloseTab
         | Action::OpenSettings
         | Action::ToggleHelp
+        | Action::ShowShortcuts
         | Action::CommandPalette
         | Action::Quit => true,
         Action::QuitQuickTerminal => context.quick,
@@ -1126,6 +1127,7 @@ mod tests {
                 Action::FontSizeDecrease,
                 Action::OpenSettings,
                 Action::ToggleHelp,
+                Action::ShowShortcuts,
                 Action::Quit,
             ]
         );

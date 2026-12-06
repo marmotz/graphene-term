@@ -55,7 +55,8 @@ volta.
   280 punti e il 60 % della finestra, lasciando sempre 20 colonne al terminale. La
   larghezza viene ricordata per la volta successiva.
 - Le frecce in alto vanno avanti e indietro tra le pagine lette; il menu accanto elenca
-  tutte le pagine. Il link in basso apre la pagina su GitHub.
+  tutte le pagine, dopo il [promemoria delle scorciatoie](keybindings.md#promemoria)
+  (`Ctrl+Shift+?`). Il link in basso apre la pagina su GitHub.
 - Il pulsante sole o luna accanto al menu passa il pannello da un tema chiaro a uno
   scuro, solo per il pannello. Segue il tema del terminale finché non ne scegli uno; la
   tua scelta viene ricordata.

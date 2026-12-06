@@ -17,7 +17,7 @@ use winit::window::Window;
 
 use crate::config::edit::ConfigEdit;
 use crate::config::{self, Config, ConfigError};
-use crate::i18n::{Lang, SettingsField};
+use crate::i18n::{Lang, SettingsField, SettingsSection};
 use crate::platform::opener;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::theme;
@@ -209,6 +209,16 @@ impl SettingsTab {
                 Ok(dir) => opener::open(&dir.to_string_lossy()),
                 Err(error) => log::warn!("cannot create {}: {error}", theme::THEMES_DIR),
             }
+        }
+        self.window.request_redraw();
+    }
+
+    /// Shows `section`, as a click in the sidebar does.
+    pub fn show_section(&mut self, section: SettingsSection) {
+        if let Some(op) = self.view.show_section(section) {
+            let mut edits = Edits::default();
+            edits.push_theme_op(&self.model, op);
+            self.write(&edits);
         }
         self.window.request_redraw();
     }

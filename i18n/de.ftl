@@ -83,6 +83,7 @@ open-settings = Einstellungen
 quit = Graphene beenden
 quit-quick-terminal = Quick terminal beenden
 toggle-help = Hilfe
+show-shortcuts = Tastenkürzel
 
 ## Settings tab
 
@@ -307,6 +308,33 @@ help-clear-search = Suche löschen
 help-results = { $count ->
     [one] 1 Ergebnis
    *[other] { $count } Ergebnisse
+}
+help-shortcuts-intro = Alle Tastenkürzel, wie sie gerade eingestellt sind, mit Ihren Änderungen.
+help-filter-shortcuts = Nach Name oder Taste filtern
+help-edit-shortcuts = Bearbeiten
+help-no-shortcut = Kein Tastenkürzel
+help-or = oder
+help-shortcuts-guide = Tastenkürzel im Handbuch
+# $group: a group of the cheat sheet whose keys cannot be changed.
+help-sheet-group = { $group ->
+    [prompt] Am Prompt
+   *[palette] In der Befehlspalette
+}
+# $key: keys of the prompt or of the command palette, in the cheat sheet.
+help-sheet-key = { $key ->
+    [word] Anfang des vorherigen / nächsten Worts
+    [delete-word] Das Wort vor / nach dem Cursor löschen
+    [line] Anfang / Ende der Zeile
+    [buffer] Anfang / Ende eines mehrzeiligen Befehls
+    [select-char] Die Auswahl um ein Zeichen erweitern
+    [select-line] Die Auswahl um eine Zeile erweitern
+    [select-to-line] Die Auswahl bis zum Anfang / Ende der Zeile erweitern
+    [select-word] Die Auswahl bis zum Anfang / Ende eines Worts erweitern
+    [select-all] Die ganze Befehlszeile auswählen
+    [new-line] Neue Zeile, ohne den Befehl auszuführen
+    [palette-choose] Einen Eintrag auswählen
+    [palette-run] Den Eintrag ausführen
+   *[palette-close] Die Palette schließen
 }
 
 ## Command palette
