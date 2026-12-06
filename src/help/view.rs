@@ -252,6 +252,8 @@ impl View<'_> {
                 job.append("\u{a0}", 0.0, self.padding(look));
             }
             let start = job.text.len();
+            // The room between code and the narrow spaces around it, on its background.
+            let mut leading = if inline_code { CODE_INSET.x } else { 0.0 };
             for (part, state) in self.parts(span) {
                 let mut format = format.clone();
                 match state {
@@ -259,10 +261,11 @@ impl View<'_> {
                     Found::Yes => format.background = self.theme.highlight,
                     Found::Active => format.background = self.theme.highlight_active,
                 }
-                job.append(part, 0.0, format);
+                job.append(part, leading, format);
+                leading = 0.0;
             }
             if inline_code {
-                job.append("\u{a0}", 0.0, self.padding(look));
+                job.append("\u{a0}", CODE_INSET.x, self.padding(look));
             }
             code.resize(job.text.chars().count(), inline_code);
             if let Some(link) = span.link {
@@ -480,7 +483,7 @@ impl View<'_> {
         for span in &text.spans {
             let format = self.format(span, look);
             let padding = if span.style.code {
-                0.6 * look.size.size
+                0.6 * look.size.size + 2.0 * CODE_INSET.x
             } else {
                 0.0
             };
@@ -754,6 +757,10 @@ pub fn fit_columns(natural: &[f32], minimum: &[f32], width: f32) -> Vec<f32> {
         .collect()
 }
 
+/// The room added around code inside a sentence, between its letters and the edge of
+/// its background.
+const CODE_INSET: Vec2 = vec2(1.0, 1.0);
+
 /// The rounded backgrounds of the code of a galley whose characters are code where
 /// `code` says so: one box per run of code on a row, as tall as its letters.
 fn code_boxes(galley: &Galley, code: &[bool]) -> Vec<Rect> {
@@ -781,8 +788,8 @@ fn code_boxes(galley: &Galley, code: &[bool]) -> Vec<Rect> {
                 let baseline = placed.pos.y + glyph.pos.y;
                 let size = glyph.font_height;
                 Some(Rect::from_min_max(
-                    pos2(left, baseline - size * 0.78),
-                    pos2(right, baseline + size * 0.26),
+                    pos2(left, baseline - size * 0.78 - CODE_INSET.y),
+                    pos2(right, baseline + size * 0.26 + CODE_INSET.y),
                 ))
             };
             let pending_left = (glyph.chr == '\u{a0}' && current.is_none()).then_some(left);
@@ -1111,6 +1118,78 @@ mod tests {
             link_at(&galley, &built, vec2(on_link.center().x, 500.0)),
             None
         );
+    }
+
+    #[test]
+    fn inline_code_has_room_around_its_letters_inside_its_background() {
+        let document = doc("Press `Ctrl+F` now");
+        let Block::Paragraph(inline) = &document.blocks[0] else {
+            panic!();
+        };
+        let faces = Faces {
+            bold: egui::FontFamily::Proportional,
+            italic: egui::FontFamily::Proportional,
+        };
+        let view = View {
+            doc: &document,
+            theme: &LIGHT,
+            faces: &faces,
+            found: &[],
+            active: None,
+            hovered: None,
+            copy: "Copy",
+        };
+        let look = Look {
+            size: BODY,
+            color: LIGHT.text,
+            bold: false,
+            block_code: false,
+        };
+        let built = view.build(inline, look, 1000.0);
+        let ctx = egui::Context::default();
+        let mut galley = None;
+        ctx.run_ui(egui::RawInput::default(), |ui| {
+            galley = Some(ui.fonts_mut(|fonts| fonts.layout_job(built.job.clone())));
+        })
+        .textures_delta
+        .clear();
+        let galley = galley.unwrap();
+        let boxes = code_boxes(&galley, &built.code);
+        assert_eq!(boxes.len(), 1, "{boxes:?}");
+        let background = boxes[0];
+        let row = &galley.rows[0];
+        let letters: Vec<Rect> = row
+            .row
+            .glyphs
+            .iter()
+            .filter(|glyph| glyph.chr != '\u{a0}')
+            .enumerate()
+            .filter(|(index, _)| (6..12).contains(index))
+            .map(|(_, glyph)| {
+                let baseline = row.pos.y + glyph.pos.y;
+                Rect::from_min_max(
+                    pos2(row.pos.x + glyph.pos.x, baseline - glyph.font_height * 0.78),
+                    pos2(
+                        row.pos.x + glyph.pos.x + glyph.advance_width,
+                        baseline + glyph.font_height * 0.26,
+                    ),
+                )
+            })
+            .collect();
+        let code = letters
+            .iter()
+            .fold(letters[0], |all, letter| all.union(*letter));
+        // The narrow space and the inset on each side, the inset above and below.
+        assert!(
+            background.left() <= code.left() - CODE_INSET.x - 0.5,
+            "{background:?} {code:?}"
+        );
+        assert!(
+            background.right() >= code.right() + CODE_INSET.x + 0.5,
+            "{background:?} {code:?}"
+        );
+        assert!((code.top() - background.top() - CODE_INSET.y).abs() < 0.01);
+        assert!((background.bottom() - code.bottom() - CODE_INSET.y).abs() < 0.01);
     }
 
     #[test]
