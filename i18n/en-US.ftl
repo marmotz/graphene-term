@@ -409,6 +409,26 @@ action-description = { $action ->
 }
 # Foot of the palette, after the F1 key.
 palette-help = Help
+# Contextual tips: the label above the title, the title and the text of each tip.
+tip-badge = Tip
+tip-title = { $tip ->
+    [create-split] Two programs side by side
+    [split] Arrange your panes
+    [long] Every command is a block
+    [tabs] Go straight to a tab
+    [search] Search instead of scrolling
+   *[palette] Every action in one place
+}
+tip-text = { $tip ->
+    [create-split] Split the pane to run another shell next to this one. Drag the divider between them to share the space.
+    [split] Drag a pane by its title bar to move it elsewhere in the window or onto a tab. Zoom one to the whole tab for a moment, or type into all of them at once.
+    [long] Its output is kept apart: jump from block to block, fold a long output out of the way, or copy just what the command printed.
+    [tabs] Each of the first nine tabs has its own shortcut. The command palette also finds a tab or a pane by its name.
+    [search] The search finds any text in the history of the pane, highlights every match and takes you from one to the next.
+   *[palette] The command palette lists every action with its shortcut: type a few letters to find one and run it.
+}
+# Before the keys of the command palette, for an action without a shortcut of its own.
+tip-via-palette = Palette
 
 ## Close confirmation dialog
 

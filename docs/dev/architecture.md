@@ -122,6 +122,8 @@ src/
     settings_tab.rs  settings tab: shown and left, egui layer created and dropped with it,
                      quit shortcuts while it has the keyboard
     terminal_events.rs  events sent by the terminals
+    tips.rs          contextual tips of the session: triggers, bubble shown, laid out, clicked,
+                     tips seen written to help.json
   config/
     mod.rs           Config: the model of config.toml, key-by-key parsing and validation
     error.rs         errors found in the files, with their place and key path
@@ -276,6 +278,8 @@ src/
                        (pure)
       tab_bar.rs       tab bar layout, hit-testing, dragged tab slots (pure)
       text_field.rs    single-line text editing shared by the palette and the rename box (pure)
+      tip.rs           bubble of a contextual tip: card in the bottom right corner of the panes,
+                       label, title, wrapped text, rows of key caps, link, hit-testing (pure)
       tooltip.rs       link tooltip layout: box near the mouse, inside the window, URI truncated
                        (pure)
     graphics/
@@ -324,6 +328,8 @@ src/
                      section, matches as bytes of the page for the view's highlight (pure)
     shortcuts.rs     cheat sheet of the shortcuts: rows by group from Keybindings::rows, the
                      fixed keys of the prompt and the palette, filter, folded groups, key caps
+    tips.rs          Tip and Tips: the contextual tips, what triggers them, the one shown, one
+                     at a time and each once (pure, time passed in)
     welcome.rs       WelcomeGate: whether a window opens the welcome page at its first
                      appearance (pure)
   settings/
@@ -696,6 +702,22 @@ and HTTP code (`update::fetch_latest`) stay thin.
   (`Session::show_welcome`, also `Action::ShowWelcome` from the palette) and
   `welcome_seen` is written, merged with what the other process wrote. The first window
   and the quick terminal share the file, so the page shows once for both.
+- Tips (`help::tips`, `app::tips`, `renderer::chrome::tip`): `Session.tips` follows what
+  the user does: a split (`Session::split`, which also cancels the tip on splits), a third
+  tab (`Session::new_tab`), a command ended after `notifications.command_threshold` (the
+  `CommandFinished` notices of `handle_terminal_event`), more than three pages scrolled
+  up in a row (the wheel, whose `Pane::mouse_wheel` returns the rows scrolled, and
+  `ScrollPageUp`), ten shortcuts without the palette (`key_press`; `open_palette`
+  cancels it), and five minutes with a single pane in each tab, from the first
+  appearance (`Tips::appear` in `Session::appear`, the deadline in `about_to_wait`).
+  `Session::tips_tick` shows the first tip waiting unless an overlay, the settings tab,
+  the welcome page or a hidden window is in the way; it reads `tips_seen` from
+  `help.json` then (another process may have shown it) and writes it back merged. The
+  bubble (`TipLayout`) is laid out at each redraw in `geometry().area`, so it follows the
+  help panel, and drawn in the overlay layer (`chrome::scene::tip`) unless an overlay or
+  the settings tab is shown; the last one drawn (`Session.tip_drawn`) answers the mouse:
+  hover state, a press on × or **Learn more** (`Session::tip_press`), the card taking
+  every other press.
 
 ## Threads
 

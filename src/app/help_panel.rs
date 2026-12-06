@@ -122,6 +122,9 @@ impl Session {
     /// the first time: once for every window, unless `tips` are off (see
     /// [`help::welcome::WelcomeGate`]). Notes it seen in `help.json`.
     pub(super) fn appear(&mut self, event_loop: &ActiveEventLoop, visible: bool, tips: bool) {
+        if visible {
+            self.tips.appear(std::time::Instant::now());
+        }
         let file = help_state::path();
         let seen = || {
             file.as_deref()

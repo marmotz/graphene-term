@@ -398,6 +398,26 @@ action-description = { $action ->
    *[quit-quick-terminal] Beendet das Quick terminal, statt es auszublenden.
 }
 palette-help = Hilfe
+# Kontextbezogene Tipps: die Marke über dem Titel, Titel und Text jedes Tipps.
+tip-badge = Tipp
+tip-title = { $tip ->
+    [create-split] Zwei Programme nebeneinander
+    [split] Bereiche anordnen
+    [long] Jeder Befehl ist ein Block
+    [tabs] Direkt zu einem Tab
+    [search] Suchen statt scrollen
+   *[palette] Alle Aktionen an einem Ort
+}
+tip-text = { $tip ->
+    [create-split] Teile den Bereich, um neben dieser Shell eine weitere zu starten. Ziehe die Trennlinie zwischen ihnen, um den Platz aufzuteilen.
+    [split] Ziehe einen Bereich an seiner Titelleiste an eine andere Stelle im Fenster oder auf einen Tab. Maximiere einen kurz auf den ganzen Tab oder tippe in alle zugleich.
+    [long] Seine Ausgabe bleibt für sich: springe von Block zu Block, klappe eine lange Ausgabe weg oder kopiere nur, was der Befehl ausgegeben hat.
+    [tabs] Die ersten neun Tabs haben jeweils ein eigenes Tastenkürzel. Die Befehlspalette findet einen Tab oder Bereich auch über seinen Namen.
+    [search] Die Suche findet jeden Text im Verlauf des Bereichs, hebt jeden Treffer hervor und führt dich von einem zum nächsten.
+   *[palette] Die Befehlspalette listet jede Aktion mit ihrem Tastenkürzel: Tippe ein paar Buchstaben, um eine zu finden und auszuführen.
+}
+# Vor den Tasten der Befehlspalette, für eine Aktion ohne eigenes Tastenkürzel.
+tip-via-palette = Palette
 
 ## Close confirmation dialog
 

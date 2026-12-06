@@ -96,6 +96,7 @@ impl Session {
         let spawn = self.pane_spawner(cwd, layout, font_offset);
         if self.workspace.split(axis, self.geometry(), spawn).is_some() {
             self.focus_changed(old);
+            self.tips_split();
         }
     }
 
@@ -110,6 +111,7 @@ impl Session {
         if let Some(pane) = self.pane_spawner(cwd, layout, font_offset)(id) {
             self.workspace.new_tab(id, pane);
             self.focus_changed(old);
+            self.tips.tab_opened(self.workspace.tabs().len());
         }
     }
 

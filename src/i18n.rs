@@ -31,6 +31,7 @@ use crate::config::{
     TabPosition, UpdateInterval,
 };
 use crate::help::shortcuts::{FixedGroup, SheetKey};
+use crate::help::tips::Tip;
 use crate::input::{Action, ActionGroup};
 use crate::theme::{ColorGroup, ColorKey, NameError};
 
@@ -537,6 +538,15 @@ pub enum Msg {
     ActionDescription(Action),
     /// Foot of the command palette, after the `F1` key: it opens the help.
     PaletteHelp,
+    /// The small label above the title of a contextual tip.
+    TipBadge,
+    /// Title of a contextual tip.
+    TipTitle(Tip),
+    /// Text of a contextual tip, under its title.
+    TipText(Tip),
+    /// Before the keys of the command palette, in a tip, for an action without a
+    /// shortcut of its own: the palette finds it.
+    TipViaPalette,
     /// Sidebar entry of the settings tab.
     Section(SettingsSection),
     /// Label of a settings field.
@@ -1195,6 +1205,16 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             "action-description"
         }
         Msg::PaletteHelp => "palette-help",
+        Msg::TipBadge => "tip-badge",
+        Msg::TipTitle(tip) => {
+            args.set("tip", tip.id().replace('_', "-"));
+            "tip-title"
+        }
+        Msg::TipText(tip) => {
+            args.set("tip", tip.id().replace('_', "-"));
+            "tip-text"
+        }
+        Msg::TipViaPalette => "tip-via-palette",
         Msg::Section(section) => {
             args.set("section", section_key(*section));
             "settings-section"
@@ -2010,9 +2030,13 @@ mod tests {
             Msg::ActionDescription(_) => 156,
             Msg::PaletteHelp => 157,
             Msg::ShowWelcome => 158,
+            Msg::TipBadge => 159,
+            Msg::TipTitle(_) => 160,
+            Msg::TipText(_) => 161,
+            Msg::TipViaPalette => 162,
         }
     }
-    const VARIANT_COUNT: usize = 159;
+    const VARIANT_COUNT: usize = 163;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2359,6 +2383,10 @@ mod tests {
         messages.extend(SheetKey::ALL.map(Msg::HelpSheetKey));
         messages.extend(Action::ALL.map(Msg::ActionDescription));
         messages.push(Msg::PaletteHelp);
+        messages.push(Msg::TipBadge);
+        messages.extend(Tip::ALL.map(Msg::TipTitle));
+        messages.extend(Tip::ALL.map(Msg::TipText));
+        messages.push(Msg::TipViaPalette);
         messages.extend(ColorKey::ALL.map(Msg::ThemeColor));
         messages.extend(
             [NameError::Empty, NameError::Invalid, NameError::Taken].map(Msg::ThemeNameError),
@@ -2707,6 +2735,8 @@ mod tests {
             FixedGroup::ALL.map(Msg::HelpSheetGroup).to_vec(),
             SheetKey::ALL.map(Msg::HelpSheetKey).to_vec(),
             Action::ALL.map(Msg::ActionDescription).to_vec(),
+            Tip::ALL.map(Msg::TipTitle).to_vec(),
+            Tip::ALL.map(Msg::TipText).to_vec(),
             [NameError::Empty, NameError::Invalid, NameError::Taken]
                 .map(Msg::ThemeNameError)
                 .to_vec(),
@@ -2877,6 +2907,7 @@ mod tests {
             Msg::Section(SettingsSection::QuickTerminal),
             Msg::Field(SettingsField::FontLigatures),
             Msg::ActionGroup(ActionGroup::Application),
+            Msg::TipViaPalette,
             Msg::ActionGroupCount {
                 group: ActionGroup::Application,
                 count: 8,

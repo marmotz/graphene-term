@@ -93,6 +93,7 @@ impl Session {
     /// Opens the command palette over the window, its recent actions read from the
     /// recent file.
     pub(super) fn open_palette(&mut self) {
+        self.tips.palette_opened();
         let recent = command_palette::recent_path()
             .map(|path| command_palette::load_recent(&path))
             .unwrap_or_default();

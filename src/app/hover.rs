@@ -5,6 +5,7 @@ use alacritty_terminal::term::TermMode;
 use crate::input::mouse;
 use crate::platform::opener;
 use crate::renderer::chrome::search_bar::SearchBarHit;
+use crate::renderer::chrome::tip::TipHit;
 use crate::renderer::chrome::tooltip::TooltipLayout;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::{UiFont, chrome};
@@ -21,6 +22,25 @@ impl Session {
     /// button, which is then drawn hovered. Over the settings tab and the help panel, or
     /// while the panel's grip is moved, the shape their egui frame asked for.
     pub(super) fn update_pointer(&mut self) {
+        let tip = if self.drag.is_none() {
+            self.tip_under_mouse()
+        } else {
+            None
+        };
+        if tip != self.tip_hovered {
+            self.tip_hovered = tip;
+            self.window.request_redraw();
+        }
+        if let Some(hit) = tip {
+            self.set_pointer(match hit {
+                TipHit::Close | TipHit::LearnMore => winit::window::CursorIcon::Pointer,
+                TipHit::Body => winit::window::CursorIcon::Default,
+            });
+            if self.hovered_button.take().is_some() {
+                self.window.request_redraw();
+            }
+            return;
+        }
         let button = self.button_under_mouse();
         if button != self.hovered_button {
             self.hovered_button = button;

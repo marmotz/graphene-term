@@ -25,6 +25,14 @@ use super::{Overlay, Session};
 
 impl Session {
     pub(super) fn run_action(&mut self, action: Action, event_loop: &ActiveEventLoop) {
+        if let Some(pane) = self.workspace.active_pane() {
+            let page = pane.page_lines();
+            match action {
+                Action::ScrollPageUp => self.tips.scrolled(page as isize, page),
+                Action::ScrollPageDown | Action::ScrollToBottom => self.tips.scrolled(-1, page),
+                _ => {}
+            }
+        }
         match action {
             Action::NewTab => self.new_tab(),
             Action::CloseTab => {
@@ -218,6 +226,7 @@ impl Session {
                 .active_tab()
                 .is_some_and(|tab| !tab.is_single())
         {
+            self.tips.shortcut_used(action);
             self.run_action(action, event_loop);
             return;
         }
@@ -231,6 +240,7 @@ impl Session {
                 && Some(id) == active
                 && let Some(action) = action
             {
+                self.tips.shortcut_used(action);
                 self.run_action(action, event_loop);
                 return;
             }

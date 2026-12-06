@@ -61,7 +61,9 @@ décommenter la ligne ci-dessous.
   italien, ouvert avec `Ctrl+Shift+F1`, avec un aide-mémoire des raccourcis en usage
   (`Ctrl+Shift+?`) : [panneau d'aide](docs/fr/getting-started.md#le-panneau-daide),
   [aide-mémoire](docs/fr/keybindings.md#aide-mémoire). Au premier lancement, il s'ouvre
-  sur une courte [page d'accueil](docs/fr/welcome.md) des fonctions clés.
+  sur une courte [page d'accueil](docs/fr/welcome.md) des fonctions clés, et une
+  [astuce](docs/fr/getting-started.md#astuces) s'affiche une fois quand une fonction
+  devient utile.
 - **Images dans le terminal** (protocole graphique de kitty avec animations, sixel) et **liens cliquables** (OSC 8 et
   URL détectées) :
   [images et liens](docs/fr/images-and-links.md).

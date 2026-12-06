@@ -95,6 +95,28 @@ tavolozza dei comandi. Disattivala con `help.tips = false`, o con **Pagina di be
 suggerimenti** nella sezione **Aiuto** delle impostazioni (vedi
 [Configurazione](configuration.md#help)).
 
+## Suggerimenti
+
+Ogni tanto, un breve suggerimento appare in basso a destra dei riquadri quando una
+funzione diventa utile: cosa fa, le sue scorciatoie come sono impostate ora, e
+**Scopri di più ›**, che apre la sua pagina nel pannello di aiuto. Ogni suggerimento
+appare una sola volta, per tutte le finestre e il quick terminal; resta finché non lo
+chiudi con **×** o ne segui il link.
+
+| Suggerimento                     | Appare quando                                                                       |
+|----------------------------------|-------------------------------------------------------------------------------------|
+| Due programmi fianco a fianco    | ogni scheda ha ancora un solo riquadro cinque minuti dopo l'apertura della finestra |
+| Organizza i riquadri             | dividi un riquadro per la prima volta                                               |
+| Ogni comando è un blocco         | un comando dura più di `notifications.command_threshold`                            |
+| Vai direttamente a una scheda    | apri una terza scheda                                                               |
+| Cerca invece di scorrere         | scorri verso l'alto per più di tre pagine di fila                                   |
+| Tutte le azioni in un solo posto | usi dieci scorciatoie senza aprire la tavolozza dei comandi                         |
+
+Un suggerimento attende finché la tavolozza dei comandi, una finestra di dialogo, la
+scheda delle impostazioni o la pagina di benvenuto è aperta, e appare quando viene
+chiusa. Disattiva i suggerimenti con `help.tips = false` (vedi
+[Configurazione](configuration.md#help)), che disattiva anche la pagina di benvenuto.
+
 ## Opzioni della riga di comando
 
 | Comando                            | Cosa fa                                                              |

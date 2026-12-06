@@ -322,7 +322,7 @@ terminal.
 
 | Paramètre | Défaut | Valeurs                                                                                        |
 |-----------|--------|------------------------------------------------------------------------------------------------|
-| `tips`    | `true` | `true` ou `false`. Ouvrir la [page d'accueil](welcome.md) de l'aide une fois, au premier lancement, et afficher une astuce de temps en temps. `false` coupe les deux. |
+| `tips`    | `true` | `true` ou `false`. Ouvrir la [page d'accueil](welcome.md) de l'aide une fois, au premier lancement, et afficher chaque [astuce](getting-started.md#astuces) une fois, quand sa fonction devient utile. `false` coupe les deux. |
 
 ## Recherche de mises à jour
 

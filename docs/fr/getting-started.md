@@ -91,6 +91,28 @@ Rouvrez-la depuis le menu des pages du panneau d'aide, ou avec **Page d'accueil*
 palette de commandes. Désactivez-la avec `help.tips = false`, ou **Page d'accueil et
 astuces** dans la section **Aide** des paramètres (voir [Configuration](configuration.md#help)).
 
+## Astuces
+
+De temps en temps, une courte astuce s'affiche en bas à droite des panneaux quand une
+fonction devient utile : ce qu'elle fait, ses raccourcis tels qu'ils sont réglés, et
+**En savoir plus ›**, qui ouvre sa page dans le panneau d'aide. Chaque astuce s'affiche
+une seule fois, pour toutes les fenêtres et le quick terminal ; elle reste jusqu'à ce que
+vous la fermiez avec **×** ou suiviez son lien.
+
+| Astuce                             | S'affiche quand                                                                       |
+|------------------------------------|---------------------------------------------------------------------------------------|
+| Deux programmes côte à côte        | chaque onglet n'a toujours qu'un panneau cinq minutes après l'ouverture de la fenêtre |
+| Organisez vos panneaux             | vous divisez un panneau pour la première fois                                         |
+| Chaque commande est un bloc        | une commande dure plus que `notifications.command_threshold`                          |
+| Allez directement à un onglet      | vous ouvrez un troisième onglet                                                       |
+| Cherchez plutôt que défiler        | vous remontez de plus de trois pages d'affilée                                        |
+| Toutes les actions au même endroit | vous utilisez dix raccourcis sans ouvrir la palette de commandes                      |
+
+Une astuce attend tant que la palette de commandes, un dialogue, l'onglet des paramètres
+ou la page d'accueil est ouvert, et s'affiche une fois fermé. Désactivez les astuces avec
+`help.tips = false` (voir [Configuration](configuration.md#help)), ce qui désactive aussi
+la page d'accueil.
+
 ## Options de la ligne de commande
 
 | Commande                           | Effet                                                                |

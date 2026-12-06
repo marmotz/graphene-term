@@ -22,6 +22,7 @@ mod pane_drag;
 mod pointer;
 mod redraw;
 mod settings_tab;
+mod tips;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -37,6 +38,7 @@ use winit::window::Window;
 use crate::config::{NotPrivateDir, NotificationsConfig, OnClose, ThemeConfig};
 use crate::easter_eggs::{honeycomb::Honeycomb, konami::KonamiDetector, special_days::Decoration};
 use crate::help::HelpPanel;
+use crate::help::tips::Tips;
 use crate::help::welcome::WelcomeGate;
 use crate::i18n::Lang;
 use crate::input::ime::{self, Composition};
@@ -53,6 +55,7 @@ use crate::renderer::chrome::command_palette::CommandPalette;
 use crate::renderer::chrome::context_menu::ContextMenu;
 use crate::renderer::chrome::dialog::ConfirmClose;
 use crate::renderer::chrome::rename_tab::RenameTab;
+use crate::renderer::chrome::tip::{TipHit, TipLayout};
 use crate::renderer::cursor_blink::CursorBlink;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::frame_cache::FrameCache;
@@ -283,6 +286,12 @@ struct Session {
     help: HelpPanel,
     /// Whether the window opened the welcome page at its first appearance.
     welcome: WelcomeGate,
+    /// The contextual tips: what triggers them, the one shown.
+    tips: Tips,
+    /// The bubble of the tip as drawn last, for the mouse.
+    tip_drawn: Option<TipLayout>,
+    /// What of the bubble is under the mouse, drawn hovered.
+    tip_hovered: Option<TipHit>,
     /// Whether the window was sized by `--columns` or `--lines`: its size is then not
     /// saved to `window.json`.
     sized_by_grid: bool,

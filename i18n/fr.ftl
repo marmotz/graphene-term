@@ -397,6 +397,26 @@ action-description = { $action ->
    *[quit-quick-terminal] Arrête le quick terminal au lieu de le cacher.
 }
 palette-help = Aide
+# Astuces contextuelles : l'étiquette au-dessus du titre, le titre et le texte de chaque astuce.
+tip-badge = Astuce
+tip-title = { $tip ->
+    [create-split] Deux programmes côte à côte
+    [split] Organisez vos panneaux
+    [long] Chaque commande est un bloc
+    [tabs] Allez directement à un onglet
+    [search] Cherchez plutôt que défiler
+   *[palette] Toutes les actions au même endroit
+}
+tip-text = { $tip ->
+    [create-split] Divisez le panneau pour lancer un autre shell à côté de celui-ci. Faites glisser le séparateur entre eux pour partager la place.
+    [split] Faites glisser un panneau par sa barre de titre pour le déplacer ailleurs dans la fenêtre ou sur un onglet. Agrandissez-en un à tout l'onglet un moment, ou tapez dans tous à la fois.
+    [long] Sa sortie est mise à part : passez d'un bloc à l'autre, repliez une longue sortie qui gêne, ou copiez seulement ce que la commande a affiché.
+    [tabs] Les neuf premiers onglets ont chacun leur raccourci. La palette de commandes trouve aussi un onglet ou un panneau par son nom.
+    [search] La recherche trouve n'importe quel texte dans l'historique du panneau, surligne chaque résultat et vous mène de l'un à l'autre.
+   *[palette] La palette de commandes liste toutes les actions avec leur raccourci : tapez quelques lettres pour en trouver une et la lancer.
+}
+# Avant les touches de la palette de commandes, pour une action sans raccourci à elle.
+tip-via-palette = Palette
 
 ## Close confirmation dialog
 

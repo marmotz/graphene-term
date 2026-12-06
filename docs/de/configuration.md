@@ -322,7 +322,7 @@ terminal.
 
 | Einstellung | Standard | Werte                                                                                    |
 |-------------|----------|------------------------------------------------------------------------------------------|
-| `tips`      | `true`   | `true` oder `false`. Die [Willkommensseite](welcome.md) der Hilfe einmal beim ersten Start öffnen und ab und zu einen Tipp zeigen. `false` schaltet beides aus. |
+| `tips`      | `true`   | `true` oder `false`. Die [Willkommensseite](welcome.md) der Hilfe einmal beim ersten Start öffnen und jeden [Tipp](getting-started.md#tipps) einmal zeigen, wenn seine Funktion nützlich wird. `false` schaltet beides aus. |
 
 ## Suche nach Aktualisierungen
 

@@ -319,7 +319,7 @@ quick terminal viene mostrato.
 
 | Impostazione | Predefinito | Valori                                                                               |
 |--------------|-------------|--------------------------------------------------------------------------------------|
-| `tips`       | `true`      | `true` o `false`. Aprire la [pagina di benvenuto](welcome.md) dell'aiuto una volta, al primo avvio, e mostrare un suggerimento di tanto in tanto. `false` li disattiva entrambi. |
+| `tips`       | `true`      | `true` o `false`. Aprire la [pagina di benvenuto](welcome.md) dell'aiuto una volta, al primo avvio, e mostrare ogni [suggerimento](getting-started.md#suggerimenti) una volta, quando la sua funzione diventa utile. `false` li disattiva entrambi. |
 
 ## Controllo degli aggiornamenti
 

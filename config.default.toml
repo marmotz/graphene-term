@@ -106,5 +106,5 @@
 # autostart = false
 
 # [help]
-## Show the welcome page of the help once, at the first launch, and a tip now and then (true or false).
+## Show the welcome page of the help once, at the first launch, and each tip once, when its feature becomes useful (true or false).
 # tips = true

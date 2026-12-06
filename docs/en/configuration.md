@@ -305,7 +305,7 @@ shown.
 
 | Setting | Default | Values                                                                                          |
 |---------|---------|-------------------------------------------------------------------------------------------------|
-| `tips`  | `true`  | `true` or `false`. Open the [welcome page](welcome.md) of the help once, at the first launch, and show a tip now and then. `false` turns both off. |
+| `tips`  | `true`  | `true` or `false`. Open the [welcome page](welcome.md) of the help once, at the first launch, and show each [tip](getting-started.md#tips) once, when its feature becomes useful. `false` turns both off. |
 
 ## Update check
 

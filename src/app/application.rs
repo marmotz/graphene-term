@@ -17,6 +17,7 @@ use crate::easter_eggs;
 use crate::easter_eggs::konami::KonamiDetector;
 use crate::easter_eggs::special_days;
 use crate::help::HelpPanel;
+use crate::help::tips::Tips;
 use crate::help::welcome::WelcomeGate;
 use crate::i18n::Lang;
 use crate::input::ime::Composition;
@@ -35,6 +36,7 @@ use crate::renderer::frame_cache::FrameCache;
 use crate::renderer::{FontOptions, Glyphs, Gpu, Renderer, UiFont};
 use crate::search::selection::ClickTracker;
 use crate::settings::{LoadErrors, SettingsTab};
+use crate::state::help::{self as help_state, HelpState};
 use crate::state::session::{SessionSaver, WindowKind, WindowSnapshot};
 use crate::state::window_state::{self, WindowState};
 use crate::terminal::layout::{CellSize, GridLayout, Rect};
@@ -412,6 +414,14 @@ impl App {
             egui: None,
             help: HelpPanel::default(),
             welcome: WelcomeGate::default(),
+            tips: Tips::new(
+                self.config.help.tips,
+                &help_state::path()
+                    .map(|file| HelpState::load(&file).tips_seen)
+                    .unwrap_or_default(),
+            ),
+            tip_drawn: None,
+            tip_hovered: None,
             sized_by_grid: self.grid.is_set(),
             konami: KonamiDetector::default(),
             honeycomb: None,
@@ -824,6 +834,7 @@ impl ApplicationHandler<UserEvent> for App {
             let deadline = earliest(deadline, session.renderer.finish_presentation(now));
             let deadline = earliest(deadline, session.deferred_redraw(now));
             let deadline = earliest(deadline, session.sync_layout(now));
+            let deadline = earliest(deadline, session.tips_tick(now));
             session.flush_panes();
             deadline
         });

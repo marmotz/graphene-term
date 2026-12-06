@@ -12,6 +12,7 @@ pub mod markdown;
 pub mod search;
 pub mod shortcuts;
 pub mod theme;
+pub mod tips;
 pub mod view;
 pub mod welcome;
 
@@ -336,6 +337,11 @@ impl HelpPanel {
     /// Whether the panel is open on the cheat sheet of the shortcuts.
     pub fn showing_shortcuts(&self) -> bool {
         self.open && !self.show_hits && self.location().page == SHORTCUTS
+    }
+
+    /// Whether the panel is open on the welcome page: no tip shows over it.
+    pub fn showing_welcome(&self) -> bool {
+        self.open && self.location().page == guide::WELCOME
     }
 
     /// Scrolls the place just shown into view: its heading, or the top of its page. The
@@ -1261,6 +1267,28 @@ mod tests {
                 assert!(
                     guide::with_anchors(markdown).contains(&format!("{{#{anchor}}}")),
                     "{action:?} {lang:?}: {anchor}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn every_tip_learns_more_on_a_page_or_a_heading_in_every_language() {
+        for tip in tips::Tip::ALL {
+            let location = tip.topic().location();
+            for lang in GuideLang::ALL {
+                let (_, markdown) = lang
+                    .page(location.page)
+                    .unwrap_or_else(|| panic!("{tip:?} {lang:?}: no page {}", location.page));
+                if location.anchor.is_none() {
+                    continue;
+                }
+                let anchor = location
+                    .anchor(lang)
+                    .unwrap_or_else(|| panic!("{tip:?} {lang:?}: no heading"));
+                assert!(
+                    guide::with_anchors(markdown).contains(&format!("{{#{anchor}}}")),
+                    "{tip:?} {lang:?}: {anchor}"
                 );
             }
         }

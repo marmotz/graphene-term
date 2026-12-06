@@ -398,6 +398,26 @@ action-description = { $action ->
    *[quit-quick-terminal] Termina il quick terminal invece di nasconderlo.
 }
 palette-help = Aiuto
+# Suggerimenti contestuali: l'etichetta sopra il titolo, il titolo e il testo di ogni suggerimento.
+tip-badge = Suggerimento
+tip-title = { $tip ->
+    [create-split] Due programmi fianco a fianco
+    [split] Organizza i riquadri
+    [long] Ogni comando è un blocco
+    [tabs] Vai direttamente a una scheda
+    [search] Cerca invece di scorrere
+   *[palette] Tutte le azioni in un solo posto
+}
+tip-text = { $tip ->
+    [create-split] Dividi il riquadro per avviare un'altra shell accanto a questa. Trascina il divisore tra i due per ripartire lo spazio.
+    [split] Trascina un riquadro dalla barra del titolo per spostarlo altrove nella finestra o su una scheda. Ingrandiscine uno a tutta la scheda per un momento, o scrivi in tutti insieme.
+    [long] Il suo output resta a parte: passa da un blocco all'altro, comprimi un output lungo che ingombra, o copia solo ciò che il comando ha stampato.
+    [tabs] Le prime nove schede hanno ciascuna la propria scorciatoia. La tavolozza dei comandi trova anche una scheda o un riquadro dal nome.
+    [search] La ricerca trova qualsiasi testo nella cronologia del riquadro, evidenzia ogni corrispondenza e ti porta dall'una all'altra.
+   *[palette] La tavolozza dei comandi elenca ogni azione con la sua scorciatoia: digita qualche lettera per trovarne una ed eseguirla.
+}
+# Prima dei tasti della tavolozza dei comandi, per un'azione senza scorciatoia propria.
+tip-via-palette = Tavolozza
 
 ## Close confirmation dialog
 

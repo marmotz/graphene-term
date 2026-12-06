@@ -150,6 +150,12 @@ impl Session {
         let menu = self.menu_layout();
         let art = self.art_layout();
         let tooltip = self.tooltip_layout();
+        // The bubble steps aside for a box over the window and the settings tab.
+        let tip = if self.overlay.is_none() && !self.settings_shown() {
+            self.tip_layout()
+        } else {
+            None
+        };
         let overlay = match (&dialog, &palette, &rename, &menu, &art) {
             (Some(dialog), ..) => Some(chrome::scene::Overlay::Dialog(dialog)),
             (_, Some(palette), ..) => Some(chrome::scene::Overlay::Palette(palette)),
@@ -348,6 +354,10 @@ impl Session {
                 &mut ui,
             );
         }
+        if let Some(tip) = &tip {
+            chrome::scene::tip(tip, &self.palette.ui, self.renderer.is_srgb(), &mut ui);
+        }
+        self.tip_drawn = tip;
         if let Some(tooltip) = &tooltip {
             chrome::scene::tooltip(tooltip, &self.palette.ui, self.renderer.is_srgb(), &mut ui);
         }

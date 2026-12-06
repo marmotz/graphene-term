@@ -93,6 +93,28 @@ bienvenida** en la paleta de comandos. Desactívela con `help.tips = false`, o c
 **Página de bienvenida y consejos** en la sección **Ayuda** de los ajustes (consulte
 [Configuración](configuration.md#help)).
 
+## Consejos
+
+De vez en cuando, un breve consejo aparece en la esquina inferior derecha de los paneles
+cuando una función se vuelve útil: lo que hace, sus atajos tal como están configurados, y
+**Más información ›**, que abre su página en el panel de ayuda. Cada consejo aparece una
+sola vez, para todas las ventanas y el quick terminal; se queda hasta que lo cierre con
+**×** o siga su enlace.
+
+| Consejo                             | Aparece cuando                                                                 |
+|-------------------------------------|--------------------------------------------------------------------------------|
+| Dos programas lado a lado           | cada pestaña sigue con un solo panel cinco minutos después de abrir la ventana |
+| Organiza tus paneles                | divide un panel por primera vez                                                |
+| Cada comando es un bloque           | un comando dura más que `notifications.command_threshold`                      |
+| Ve directamente a una pestaña       | abre una tercera pestaña                                                       |
+| Busca en lugar de desplazarte       | se desplaza hacia arriba más de tres páginas seguidas                          |
+| Todas las acciones en un solo lugar | usa diez atajos sin abrir la paleta de comandos                                |
+
+Un consejo espera mientras la paleta de comandos, un diálogo, la pestaña de ajustes o la
+página de bienvenida está abierta, y aparece al cerrarla. Desactive los consejos con
+`help.tips = false` (consulte [Configuración](configuration.md#help)), lo que también
+desactiva la página de bienvenida.
+
 ## Opciones de la línea de comandos
 
 | Comando                            | Qué hace                                                             |

@@ -83,6 +83,26 @@ Open it again from the page menu of the help panel, or with **Welcome page** in 
 command palette. Turn it off with `help.tips = false`, or **Welcome page and tips** in
 the **Help** section of the settings (see [Configuration](configuration.md#help)).
 
+## Tips
+
+Now and then, a short tip shows in the bottom right corner of the panes when a feature
+becomes useful: what it does, its shortcuts as they are set now, and **Learn more ›**,
+which opens its page in the help panel. Each tip shows once, for every window and the
+quick terminal; it stays until you close it with **×** or follow its link.
+
+| Tip                         | Shows when                                                            |
+|-----------------------------|-----------------------------------------------------------------------|
+| Two programs side by side   | each tab still has a single pane five minutes after the window opened |
+| Arrange your panes          | you split a pane for the first time                                   |
+| Every command is a block    | a command runs longer than `notifications.command_threshold`          |
+| Go straight to a tab        | you open a third tab                                                  |
+| Search instead of scrolling | you scroll up more than three pages in a row                          |
+| Every action in one place   | you use ten shortcuts without opening the command palette             |
+
+A tip waits while the command palette, a dialog, the settings tab or the welcome page is
+open, and shows once it is closed. Turn the tips off with `help.tips = false` (see
+[Configuration](configuration.md#help)), which turns the welcome page off too.
+
 ## Command line options
 
 | Command                            | What it does                                                         |

@@ -23,7 +23,7 @@ _terminé — voir [technical.md](features/shortcut-groups/technical.md)_ — 2/
 
 ## Aide et documentation dans l'application ·  [overview](features/in-app-help/overview.md)
 
-_tâches créées — voir [technical.md](features/in-app-help/technical.md)_ — 8/9 tasks done
+_terminé — voir [technical.md](features/in-app-help/technical.md)_ — 9/9 tasks done
 
 | Done | Issue                                                       | Title                                                           | Blocked by |
 |------|-------------------------------------------------------------|-----------------------------------------------------------------|------------|
@@ -35,7 +35,7 @@ _tâches créées — voir [technical.md](features/in-app-help/technical.md)_ �
 | [x]  | [#405](https://github.com/marmotz/graphene-term/issues/405) | feat(help): add a shortcut cheat sheet                          | #401       |
 | [x]  | [#406](https://github.com/marmotz/graphene-term/issues/406) | feat(palette): describe each action and open its help with F1   | #401       |
 | [x]  | [#407](https://github.com/marmotz/graphene-term/issues/407) | feat(help): welcome page on first launch and help settings      | #401, #403 |
-| [ ]  | [#408](https://github.com/marmotz/graphene-term/issues/408) | feat(help): contextual tips                                     | #407       |
+| [x]  | [#408](https://github.com/marmotz/graphene-term/issues/408) | feat(help): contextual tips                                     | #407       |
 
 ## Nouveautés après une mise à jour ·  [overview](features/whats-new/overview.md)
 

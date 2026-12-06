@@ -56,7 +56,8 @@ uncomment the line below.
   `Ctrl+Shift+F1`, with a cheat sheet of the shortcuts in use (`Ctrl+Shift+?`):
   [help panel](docs/en/getting-started.md#the-help-panel),
   [cheat sheet](docs/en/keybindings.md#cheat-sheet). At the first launch it opens on a
-  short [welcome page](docs/en/welcome.md) of the key features.
+  short [welcome page](docs/en/welcome.md) of the key features, and a
+  [tip](docs/en/getting-started.md#tips) shows once when a feature becomes useful.
 - **Inline images** (kitty graphics protocol with animations, sixel) and **clickable
   links** (OSC 8 and detected URLs): [images and links](docs/en/images-and-links.md).
 - **Mouse selection**, including rectangular selection, and mouse reporting to

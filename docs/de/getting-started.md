@@ -96,6 +96,28 @@ in der Befehlspalette. Schalten Sie sie mit `help.tips = false` aus, oder mit
 **Willkommensseite und Tipps** im Abschnitt **Hilfe** der Einstellungen (siehe
 [Konfiguration](configuration.md#help)).
 
+## Tipps
+
+Ab und zu erscheint unten rechts über den Bereichen ein kurzer Tipp, wenn eine Funktion
+nützlich wird: was sie tut, ihre Tastenkürzel, wie sie gerade eingestellt sind, und
+**Mehr erfahren ›**, das ihre Seite im Hilfe-Panel öffnet. Jeder Tipp erscheint nur
+einmal, für alle Fenster und das Quick terminal; er bleibt, bis Sie ihn mit **×**
+schließen oder seinem Link folgen.
+
+| Tipp                         | Erscheint, wenn                                                                     |
+|------------------------------|-------------------------------------------------------------------------------------|
+| Zwei Programme nebeneinander | jeder Tab fünf Minuten nach dem Öffnen des Fensters noch einen einzigen Bereich hat |
+| Bereiche anordnen            | Sie zum ersten Mal einen Bereich teilen                                             |
+| Jeder Befehl ist ein Block   | ein Befehl länger läuft als `notifications.command_threshold`                       |
+| Direkt zu einem Tab          | Sie einen dritten Tab öffnen                                                        |
+| Suchen statt scrollen        | Sie mehr als drei Seiten am Stück nach oben scrollen                                |
+| Alle Aktionen an einem Ort   | Sie zehn Tastenkürzel benutzen, ohne die Befehlspalette zu öffnen                   |
+
+Ein Tipp wartet, solange die Befehlspalette, ein Dialog, der Einstellungs-Tab oder die
+Willkommensseite offen ist, und erscheint, sobald sie geschlossen sind. Schalten Sie die
+Tipps mit `help.tips = false` aus (siehe [Konfiguration](configuration.md#help)); das
+schaltet auch die Willkommensseite aus.
+
 ## Befehlszeilenoptionen
 
 | Befehl                             | Was er tut                                                           |

@@ -159,6 +159,7 @@ impl Session {
         }
         self.workspace.set_progress_shown(new.window.progress);
         self.on_close = new.window.on_close;
+        self.tips.set_enabled(new.help.tips);
         self.config_banner = banner;
         // A changed cursor style shows at once, visible.
         self.reset_blink();

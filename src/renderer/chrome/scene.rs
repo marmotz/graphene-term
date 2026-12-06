@@ -12,6 +12,7 @@ use super::pane_bar::PaneBarLayout;
 use super::rename_tab::RenameTabLayout;
 use super::search_bar::SearchBarLayout;
 use super::tab_bar::TabBarLayout;
+use super::tip::{CAP_RADIUS as TIP_CAP_RADIUS, RADIUS as TIP_RADIUS, TextLine, TipHit, TipLayout};
 use super::tooltip::TooltipLayout;
 use crate::easter_eggs::art::ArtLayout;
 use crate::i18n::UiText;
@@ -597,6 +598,149 @@ pub fn tooltip(tooltip: &TooltipLayout, colors: &UiColors, srgb_target: bool, ui
     });
 }
 
+/// Layers of the soft shadow under the bubble of a tip, each one logical pixel wider.
+const TIP_SHADOW_LAYERS: usize = 6;
+/// Opacity of each layer of that shadow.
+const TIP_SHADOW_OPACITY: f32 = 0.045;
+/// How far down the shadow falls, in logical pixels.
+const TIP_SHADOW_DROP: f32 = 3.0;
+/// Opacity of the accent in the pill of the "Tip" label.
+const TIP_BADGE_FILL: f32 = 0.16;
+/// Share of the dimmed text color in the text of a tip, the rest being the palette text:
+/// softer than the title, still well readable.
+const TIP_TEXT_SOFTEN: f32 = 0.25;
+
+/// The bubble of a contextual tip, in the overlay: a soft shadow, the card and its
+/// border, both rounded, the "Tip" label in an accent pill, the close button, the title,
+/// the text, the line over the shortcuts, each shortcut's name and key caps, then the
+/// "Learn more" link, underlined while hovered.
+pub fn tip(tip: &TipLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLayer) {
+    let color = |c| gpu_color(c, srgb_target);
+    let with_alpha = |c, alpha: f32| {
+        let mut c = color(c);
+        c[3] = alpha;
+        c
+    };
+    let scale = tip.scale;
+    let px = |logical: f32| (logical * scale).round();
+    let radius = px(TIP_RADIUS);
+    let card = tip.rect;
+    for layer in (1..=TIP_SHADOW_LAYERS).rev() {
+        let spread = px(layer as f32);
+        let shadow = Rect {
+            x: card.x - spread,
+            y: card.y - spread + px(TIP_SHADOW_DROP),
+            width: card.width + 2.0 * spread,
+            height: card.height + 2.0 * spread,
+        };
+        ui.overlay_rects
+            .push(rect(shadow, [0.0, 0.0, 0.0, TIP_SHADOW_OPACITY]).with_radius(radius + spread));
+    }
+    let border_width = px(1.0).max(1.0);
+    ui.overlay_rects
+        .push(rect(card, color(colors.pane_border)).with_radius(radius));
+    ui.overlay_rects.push(
+        rect(inset(card, border_width), color(colors.palette_background))
+            .with_radius((radius - border_width).max(0.0)),
+    );
+
+    let accent = colors.palette_match;
+    ui.overlay_rects.push(
+        rect(tip.badge, with_alpha(accent, TIP_BADGE_FILL)).with_radius(tip.badge.height / 2.0),
+    );
+    let text = color(colors.palette_text);
+    let dim = color(colors.tab_inactive_text);
+    let close_hovered = tip.hovered == Some(TipHit::Close);
+    if close_hovered {
+        let [r, g, b, _] = text;
+        ui.overlay_rects
+            .push(rect(tip.close, [r, g, b, BUTTON_HOVER]).with_radius(tip.close.height / 2.0));
+    }
+    let mut line = |line: &TextLine, color: [f32; 4], font: UiFont| {
+        ui.overlay_texts.push(UiTextItem {
+            text: line.text.clone(),
+            x: line.x,
+            y: line.y,
+            color,
+            max_width: line.width,
+            font,
+        });
+    };
+    line(&tip.badge_text, color(accent), UiFont::Chrome);
+    line(
+        &tip.close_text,
+        if close_hovered { text } else { dim },
+        UiFont::Palette,
+    );
+    for title in &tip.title {
+        line(title, text, UiFont::Palette);
+    }
+    let body = color(blend(
+        colors.palette_text,
+        colors.tab_inactive_text,
+        TIP_TEXT_SOFTEN,
+    ));
+    for body_line in &tip.text {
+        line(body_line, body, UiFont::Chrome);
+    }
+    for row in &tip.rows {
+        for label in &row.label {
+            line(label, text, UiFont::Chrome);
+        }
+        if let Some(note) = &row.note {
+            line(note, dim, UiFont::Chrome);
+        }
+        for cap in &row.caps {
+            line(&cap.text, text, UiFont::Chrome);
+        }
+    }
+    let link_hovered = tip.hovered == Some(TipHit::LearnMore);
+    line(&tip.link_text, color(accent), UiFont::Chrome);
+
+    if let Some(separator) = tip.separator {
+        ui.overlay_rects
+            .push(rect(separator, color(colors.pane_border)));
+    }
+    // A key cap: its border, a little thicker at the bottom, then its face.
+    let cap_radius = px(TIP_CAP_RADIUS);
+    for cap in tip.rows.iter().flat_map(|row| &row.caps) {
+        ui.overlay_rects
+            .push(rect(cap.rect, color(colors.pane_border)).with_radius(cap_radius));
+        let face = Rect {
+            x: cap.rect.x + border_width,
+            y: cap.rect.y + border_width,
+            width: cap.rect.width - 2.0 * border_width,
+            height: cap.rect.height - 3.0 * border_width,
+        };
+        ui.overlay_rects.push(
+            rect(face, color(colors.tab_bar_background))
+                .with_radius((cap_radius - border_width).max(0.0)),
+        );
+    }
+    if link_hovered {
+        let underline = Rect {
+            x: tip.link_text.x,
+            y: tip.link.y + tip.link.height - px(TIP_UNDERLINE_LIFT),
+            width: tip.link_text.width,
+            height: border_width,
+        };
+        ui.overlay_rects.push(rect(underline, color(accent)));
+    }
+}
+
+/// How far above the bottom of the link's area its underline is, in logical pixels.
+const TIP_UNDERLINE_LIFT: f32 = 5.0;
+
+/// `r` shrunk by `by` on every side.
+fn inset(r: Rect, by: f32) -> Rect {
+    Rect {
+        x: r.x + by,
+        y: r.y + by,
+        width: (r.width - 2.0 * by).max(0.0),
+        height: (r.height - 2.0 * by).max(0.0),
+    }
+}
+
 /// The tab bar: its background, the settings tab, the shown tab's background, each
 /// title and close button, then the `+` button.
 fn tabs(bar: &TabBarLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLayer) {
@@ -849,6 +993,7 @@ mod tests {
 
     use super::*;
     use crate::renderer::chrome::tab_bar::UiMetrics;
+    use crate::renderer::chrome::tip::CLOSE_GLYPH;
     use crate::terminal::progress::{ProgressState, ProgressView};
     use crate::workspace::TabBarPosition;
     use crate::workspace::tree::{Axis, Branch, Divider};
@@ -2166,6 +2311,109 @@ mod tests {
                 font: UiFont::Chrome,
             }]
         );
+    }
+
+    fn tip_layout() -> TipLayout {
+        use crate::renderer::chrome::tip::{TipContent, TipRow};
+        let content = TipContent {
+            badge: "Tip".to_owned(),
+            title: "Split the pane".to_owned(),
+            text: "Run two programs side by side.".to_owned(),
+            rows: vec![TipRow {
+                label: "Split right".to_owned(),
+                note: None,
+                keys: vec!["Ctrl".to_owned(), "E".to_owned()],
+            }],
+            learn_more: "Learn more".to_owned(),
+        };
+        let metrics = UiMetrics {
+            line_height: 18.0,
+            scale: 1.0,
+        };
+        TipLayout::new(
+            &content,
+            area(0.0, 0.0, 1000.0, 600.0),
+            metrics,
+            metrics,
+            |_, t| t.chars().count() as f32 * 8.0,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn a_tip_is_a_rounded_card_over_a_soft_shadow_in_the_overlay() {
+        let colors = UiColors {
+            palette_background: DIALOG_BACKGROUND,
+            palette_text: DIALOG_TEXT,
+            ..colors()
+        };
+        let layout = tip_layout();
+        let mut ui = UiLayer::default();
+        tip(&layout, &colors, false, &mut ui);
+        assert!(ui.rects.is_empty() && ui.texts.is_empty());
+        let shadows = &ui.overlay_rects[..TIP_SHADOW_LAYERS];
+        assert!(
+            shadows
+                .iter()
+                .all(|r| r.color[..3] == [0.0; 3] && r.color[3] < 0.1 && r.radius > 0.0)
+        );
+        // Each layer of the shadow is wider than the card and falls below it.
+        let card = layout.rect;
+        assert!(shadows.iter().all(|r| r.size[0] > card.width
+            && r.position[1] + r.size[1] > card.y + card.height));
+        let (border, face) = (
+            &ui.overlay_rects[TIP_SHADOW_LAYERS],
+            &ui.overlay_rects[TIP_SHADOW_LAYERS + 1],
+        );
+        assert_eq!(border.position, [card.x, card.y]);
+        assert_eq!(border.color, gpu_color(BORDER, false));
+        assert_eq!(face.color, gpu_color(DIALOG_BACKGROUND, false));
+        assert_eq!(border.radius, TIP_RADIUS);
+        // The badge and the link in the accent, the title in the palette font.
+        let text = |s: &str| ui.overlay_texts.iter().find(|t| t.text == s).unwrap();
+        assert_eq!(text("Tip").color, gpu_color(ACCENT, false));
+        assert_eq!(text("Learn more").color, gpu_color(ACCENT, false));
+        assert_eq!(text("Split the pane").font, UiFont::Palette);
+        assert_eq!(text("Split the pane").color, gpu_color(DIALOG_TEXT, false));
+        assert_eq!(text("Ctrl").color, gpu_color(DIALOG_TEXT, false));
+        assert_eq!(text(CLOSE_GLYPH).color, gpu_color(MUTED, false));
+        // Each key cap is a rounded border and a face.
+        let caps = ui
+            .overlay_rects
+            .iter()
+            .filter(|r| r.radius == TIP_CAP_RADIUS && r.color == gpu_color(BORDER, false))
+            .count();
+        assert_eq!(caps, 2);
+    }
+
+    #[test]
+    fn a_hovered_tip_control_is_highlighted() {
+        let colors = UiColors {
+            palette_text: DIALOG_TEXT,
+            ..colors()
+        };
+        let mut layout = tip_layout();
+        let mut plain = UiLayer::default();
+        tip(&layout, &colors, false, &mut plain);
+
+        layout.hovered = Some(TipHit::LearnMore);
+        let mut link = UiLayer::default();
+        tip(&layout, &colors, false, &mut link);
+        let underline = link.overlay_rects.last().unwrap();
+        assert_eq!(link.overlay_rects.len(), plain.overlay_rects.len() + 1);
+        assert_eq!(underline.color, gpu_color(ACCENT, false));
+        assert_eq!(underline.position[0], layout.link_text.x);
+
+        layout.hovered = Some(TipHit::Close);
+        let mut close = UiLayer::default();
+        tip(&layout, &colors, false, &mut close);
+        assert_eq!(close.overlay_rects.len(), plain.overlay_rects.len() + 1);
+        let glyph = close
+            .overlay_texts
+            .iter()
+            .find(|t| t.text == CLOSE_GLYPH)
+            .unwrap();
+        assert_eq!(glyph.color, gpu_color(DIALOG_TEXT, false));
     }
 
     #[test]

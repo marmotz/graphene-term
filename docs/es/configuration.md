@@ -318,7 +318,7 @@ quick terminal.
 
 | Ajuste | Por defecto | Valores                                                                                   |
 |--------|-------------|-------------------------------------------------------------------------------------------|
-| `tips` | `true`      | `true` o `false`. Abrir la [página de bienvenida](welcome.md) de la ayuda una vez, en el primer inicio, y mostrar un consejo de vez en cuando. `false` desactiva ambos. |
+| `tips` | `true`      | `true` o `false`. Abrir la [página de bienvenida](welcome.md) de la ayuda una vez, en el primer inicio, y mostrar cada [consejo](getting-started.md#consejos) una vez, cuando su función se vuelve útil. `false` desactiva ambos. |
 
 ## Comprobación de actualizaciones
 
