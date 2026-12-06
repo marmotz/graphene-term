@@ -336,6 +336,10 @@ oben im Fenster an:
   neueren Version;
 - **×**: blendet ihn bis zum nächsten Start aus.
 
+Ein in der Zukunft datierter letzter Prüfzeitpunkt, den eine falsche Systemuhr
+hinterlässt, schiebt die nächste Prüfung nicht mehr auf: Graphene behandelt ihn, als wäre
+nie geprüft worden, und prüft beim nächsten Start erneut.
+
 ## Neustart nach einer Aktualisierung
 
 Wenn eine neuere Version von Graphene installiert wird, während ein Fenster oder das

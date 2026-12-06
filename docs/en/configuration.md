@@ -317,6 +317,10 @@ Graphene makes. When a newer release exists, a banner at the top of the window o
 - **Ignore this version**: hides the banner for good, until an even newer release;
 - **×**: hides it until the next launch.
 
+A last check dated in the future, which a wrong system clock leaves behind, no longer
+postpones the next check: Graphene treats it as if no check had happened and checks again
+at the next launch.
+
 ## Restart after an update
 
 When a newer version of Graphene is installed while a window or the

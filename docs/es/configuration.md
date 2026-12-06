@@ -332,6 +332,10 @@ arriba de la ventana ofrece:
   reciente;
 - **×**: lo oculta hasta el siguiente inicio.
 
+Una última comprobación fechada en el futuro, resto de un reloj del sistema equivocado, ya
+no aplaza la siguiente: Graphene la trata como si no hubiera ocurrido y vuelve a comprobar
+en el próximo inicio.
+
 ## Reinicio tras una actualización
 
 Cuando se instala una versión más reciente de Graphene mientras se ejecuta una ventana o

@@ -336,6 +336,10 @@ haut de la fenêtre propose :
   encore plus récente ;
 - **×** : le masque jusqu'au prochain lancement.
 
+Un dernier contrôle daté dans le futur, vestige d'une horloge système fausse, ne repousse
+plus le suivant : Graphene le traite comme si aucun contrôle n'avait eu lieu et revérifie
+au prochain lancement.
+
 ## Redémarrer après une mise à jour
 
 Quand une version plus récente de Graphene est installée pendant qu'une fenêtre ou le

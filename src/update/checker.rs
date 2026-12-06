@@ -28,7 +28,9 @@ pub struct Tick {
 
 /// One wake-up at `now`: checks GitHub with `fetch` when the last check is older than
 /// `interval`, otherwise reuses `latest` from `state` (the cache lasts one interval and
-/// is shared by every window). A failed check is retried after [`RETRY_DELAY`].
+/// is shared by every window). A last check dated in the future (a wrong system clock)
+/// is caught up at once, as never checked, its cached release dropped. A failed check is
+/// retried after [`RETRY_DELAY`].
 pub fn tick(
     state: &mut State,
     now: u64,
@@ -36,6 +38,12 @@ pub fn tick(
     current: &Version,
     fetch: impl FnOnce() -> anyhow::Result<Option<Release>>,
 ) -> Tick {
+    // A check recorded in the future comes from a wrong system clock: no clock ever
+    // catches up with it, so it counts as never checked and its release is dropped.
+    if state.last_check > now {
+        state.last_check = 0;
+        state.latest = None;
+    }
     let state_changed =
         now >= super::due(state.last_check, interval) && super::refresh(state, now, fetch);
     let due = super::due(state.last_check, interval);
@@ -179,6 +187,18 @@ mod tests {
     /// A realistic Unix time: a state never checked (`last_check = 0`) is long overdue.
     const NOW: u64 = 1_800_000_000;
     const SIX_HOURS: Duration = Duration::from_secs(6 * HOUR);
+    /// The Unix time the incident was reported (2026-12-06), before the poisoned check.
+    const REPORTED: u64 = 1_796_546_271;
+
+    /// The state of the real incident: a check recorded while the system clock
+    /// displayed 2027-01-01, its cached release frozen on the one current back then.
+    fn poisoned() -> State {
+        State {
+            last_check: 1_798_842_609,
+            latest: Some(release("v0.2.1")),
+            ignored: None,
+        }
+    }
 
     fn release(tag: &str) -> Release {
         Release {
@@ -210,6 +230,63 @@ mod tests {
             }
         );
         assert_eq!(state.last_check, NOW);
+    }
+
+    #[test]
+    fn a_check_in_the_future_is_caught_up_at_once() {
+        let mut state = poisoned();
+        let tick = tick(
+            &mut state,
+            REPORTED,
+            SIX_HOURS,
+            &Version::parse("0.5.1").unwrap(),
+            || Ok(Some(release("v0.6.0"))),
+        );
+        assert_eq!(
+            tick,
+            Tick {
+                state_changed: true,
+                notice: Some(release("v0.6.0")),
+                wake_at: REPORTED + 6 * HOUR,
+            }
+        );
+        assert_eq!(state.last_check, REPORTED);
+        assert_eq!(state.latest, Some(release("v0.6.0")));
+    }
+
+    #[test]
+    fn a_check_in_the_future_keeps_the_ignored_tag() {
+        let mut state = State {
+            ignored: Some("v0.2.0".to_owned()),
+            ..poisoned()
+        };
+        let tick = tick(
+            &mut state,
+            REPORTED,
+            SIX_HOURS,
+            &Version::parse("0.5.1").unwrap(),
+            || Ok(Some(release("v0.6.0"))),
+        );
+        assert_eq!(tick.notice, Some(release("v0.6.0")));
+        assert_eq!(state.ignored, Some("v0.2.0".to_owned()));
+    }
+
+    #[test]
+    fn a_check_in_the_future_drops_the_cache_offline() {
+        let mut state = poisoned();
+        let tick = tick(&mut state, REPORTED, SIX_HOURS, &current(), || {
+            anyhow::bail!("offline")
+        });
+        assert_eq!(
+            tick,
+            Tick {
+                state_changed: false,
+                notice: None,
+                wake_at: REPORTED + HOUR,
+            }
+        );
+        assert_eq!(state.last_check, 0);
+        assert_eq!(state.latest, None);
     }
 
     #[test]
