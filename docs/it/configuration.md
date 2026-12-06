@@ -333,6 +333,10 @@ finestra offre:
   più recente;
 - **×**: lo nasconde fino all'avvio successivo.
 
+Un ultimo controllo datato nel futuro, lasciatosi dietro da un orologio di sistema
+sbagliato, non rimanda più il successivo: Graphene lo tratta come se non fosse mai avvenuto
+e ricontrolla al prossimo avvio.
+
 ## Riavvio dopo un aggiornamento
 
 Quando viene installata una versione più recente di Graphene mentre è in esecuzione una

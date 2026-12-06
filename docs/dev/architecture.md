@@ -801,7 +801,9 @@ Renderer::render(pane frames, interface rects)
   (`ESC c`) sets the level back to 0. The `Term` lock is leased before reading and held for at most 64 KiB of parsing.
 - The `update-check` thread (started in `App::resumed` when `updates.check` is true)
   wakes up when a check is due, reloads `update.json`, calls GitHub only when the last
-  check is one interval old (otherwise reuses the cached release), saves the state and
+  check is one interval old or dated in the future (a wrong system clock: caught up at
+  once as never checked, its cached release dropped; otherwise reuses the cached
+  release), saves the state and
   sends `UserEvent::Update(Option<Release>)` when the release to show changes. The
   session stores it and requests a redraw. `Checker::apply` forwards new `[updates]`
   settings through an `mpsc` channel (`recv_timeout` is the sleep); `check = false` ends

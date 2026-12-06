@@ -1,41 +1,6 @@
-<!-- backlog-sync 2026-12-05T16:35Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
+<!-- backlog-sync 2026-12-06T08:53Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
 
 # Backlog
-
-## Publish the AUR package on every release ·  [overview](features/aur-release-publishing/overview.md)
-
-_terminé — voir [technical.md](features/aur-release-publishing/technical.md)_ — 3/3 tasks done
-
-| Done | Issue                                                       | Title                                                                | Blocked by |
-|------|-------------------------------------------------------------|----------------------------------------------------------------------|------------|
-| [x]  | [#338](https://github.com/marmotz/graphene-term/issues/338) | refactor(packaging): render the AUR files from the published release | —          |
-| [x]  | [#339](https://github.com/marmotz/graphene-term/issues/339) | feat(packaging): add a script that publishes the AUR package         | —          |
-| [x]  | [#340](https://github.com/marmotz/graphene-term/issues/340) | feat(release): publish the AUR package on every release              | #338, #339 |
-
-## Raccourcis regroupés par catégorie ·  [overview](features/shortcut-groups/overview.md)
-
-_terminé — voir [technical.md](features/shortcut-groups/technical.md)_ — 2/2 tasks done
-
-| Done | Issue                                                       | Title                                            | Blocked by |
-|------|-------------------------------------------------------------|--------------------------------------------------|------------|
-| [x]  | [#414](https://github.com/marmotz/graphene-term/issues/414) | feat(input): group the actions by category       | —          |
-| [x]  | [#415](https://github.com/marmotz/graphene-term/issues/415) | feat(settings): fold the shortcuts list by group | #414       |
-
-## Aide et documentation dans l'application ·  [overview](features/in-app-help/overview.md)
-
-_terminé — voir [technical.md](features/in-app-help/technical.md)_ — 9/9 tasks done
-
-| Done | Issue                                                       | Title                                                           | Blocked by |
-|------|-------------------------------------------------------------|-----------------------------------------------------------------|------------|
-| [x]  | [#399](https://github.com/marmotz/graphene-term/issues/399) | refactor(settings): share one egui layer per window             | —          |
-| [x]  | [#401](https://github.com/marmotz/graphene-term/issues/401) | feat(help): show the user guide in a side panel                 | #399       |
-| [x]  | [#402](https://github.com/marmotz/graphene-term/issues/402) | feat(help): search the user guide                               | #401       |
-| [x]  | [#403](https://github.com/marmotz/graphene-term/issues/403) | docs: translate the user guide into Spanish, German and Italian | #401       |
-| [x]  | [#404](https://github.com/marmotz/graphene-term/issues/404) | feat(settings): explain each setting and link to its help       | #401       |
-| [x]  | [#405](https://github.com/marmotz/graphene-term/issues/405) | feat(help): add a shortcut cheat sheet                          | #401       |
-| [x]  | [#406](https://github.com/marmotz/graphene-term/issues/406) | feat(palette): describe each action and open its help with F1   | #401       |
-| [x]  | [#407](https://github.com/marmotz/graphene-term/issues/407) | feat(help): welcome page on first launch and help settings      | #401, #403 |
-| [x]  | [#408](https://github.com/marmotz/graphene-term/issues/408) | feat(help): contextual tips                                     | #407       |
 
 ## Nouveautés après une mise à jour ·  [overview](features/whats-new/overview.md)
 
@@ -81,7 +46,7 @@ _tâches créées — voir [technical.md](features/layouts/technical.md)_ — 0/
 | Done | Issue                                                       | Title                                                          | Blocked by             |
 |------|-------------------------------------------------------------|----------------------------------------------------------------|------------------------|
 | [ ]  | [#379](https://github.com/marmotz/graphene-term/issues/379) | Profils : fichiers, profil par défaut et lancement d'un pane   | —                      |
-| [ ]  | [#380](https://github.com/marmotz/graphene-term/issues/380) | Profils : thème et couleurs par pane                           | #379                   |
+| [ ]  | [#380](https://github.com/marmotz/graphene-term/issues/380) | Profils : thème et couleurs par pane                          | #379                   |
 | [ ]  | [#381](https://github.com/marmotz/graphene-term/issues/381) | Profils : police par pane                                      | #380                   |
 | [ ]  | [#382](https://github.com/marmotz/graphene-term/issues/382) | Layouts : fichiers, ouverture à chaud et capture de la session | #379                   |
 | [ ]  | [#383](https://github.com/marmotz/graphene-term/issues/383) | Layouts : démarrage, option --layout et sélecteur              | #382                   |
@@ -232,3 +197,13 @@ _tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ �
 | [ ]  | [#351](https://github.com/marmotz/graphene-term/issues/351) | feat(assistant): explain and fix a command from its block   | #349, #341                   |
 | [ ]  | [#352](https://github.com/marmotz/graphene-term/issues/352) | feat(settings): configure the assistant                     | #343, #344, #346, #347, #399 |
 | [x]  | [#348](https://github.com/marmotz/graphene-term/issues/348) | refactor(settings): share the egui drawing with other views | —                            |
+
+## Bugs
+
+### Le bandeau de mise à jour reste muet après un contrôle daté dans le futur ·  [overview](bugs/update-check-future-last-check/overview.md)
+
+_terminé — voir [technical.md](bugs/update-check-future-last-check/technical.md)_ — 1/1 tasks done
+
+| Done | Issue                                                       | Title                                                                | Blocked by |
+|------|-------------------------------------------------------------|----------------------------------------------------------------------|------------|
+| [x]  | [#455](https://github.com/marmotz/graphene-term/issues/455) | Contrôle de mise à jour : rattraper un dernier contrôle daté dans le futur | —          |
