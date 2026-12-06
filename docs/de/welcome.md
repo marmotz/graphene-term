@@ -17,16 +17,6 @@ wichtigsten Funktionen, in zwei Minuten gelesen: Ein Klick auf einen Namen zeigt
 - [**Spickzettel der Tastenkürzel**](keybindings.md#spickzettel) `Ctrl+Shift+?`: alle
   Tastenkürzel, so wie Sie sie eingestellt haben.
 
-## Mit Befehlen arbeiten
-
-- [**Befehlsblöcke**](command-blocks.md): Jeder Befehl bildet mit seiner Ausgabe einen
-  Block, grün bei Erfolg, rot bei Fehlschlag. Klappen Sie ihn mit `Ctrl+Shift+Z` ein,
-  kopieren Sie seine Ausgabe mit `Ctrl+Shift+Alt+O`.
-- [**Suche im Verlauf**](command-blocks.md#im-verlauf-suchen) `Ctrl+Shift+F`: Finden Sie
-  ein Wort in allem, was der Bereich angezeigt hat.
-- [**Eingabeeditor**](input-editor.md): Klicken Sie in Ihre Befehlszeile, um den Cursor
-  zu bewegen, und markieren Sie mit `Shift+Pfeil` wie in einem Editor.
-
 ## Das Fenster ordnen
 
 - [**Tabs**](tabs-and-panes.md#tabs) `Ctrl+Shift+T`: Wechseln Sie mit `Alt+1` bis
@@ -36,6 +26,16 @@ wichtigsten Funktionen, in zwei Minuten gelesen: Ein Klick auf einen Namen zeigt
   vergrößert ihn.
 - [**Quick terminal**](quick-terminal.md): ein Terminal, das mit einem globalen
   Tastenkürzel von einem Bildschirmrand hereingleitet.
+
+## Mit Befehlen arbeiten
+
+- [**Befehlsblöcke**](command-blocks.md): Jeder Befehl bildet mit seiner Ausgabe einen
+  Block, grün bei Erfolg, rot bei Fehlschlag. Klappen Sie ihn mit `Ctrl+Shift+Z` ein,
+  kopieren Sie seine Ausgabe mit `Ctrl+Shift+Alt+O`.
+- [**Suche im Verlauf**](command-blocks.md#im-verlauf-suchen) `Ctrl+Shift+F`: Finden Sie
+  ein Wort in allem, was der Bereich angezeigt hat.
+- [**Eingabeeditor**](input-editor.md): Klicken Sie in Ihre Befehlszeile, um den Cursor
+  zu bewegen, und markieren Sie mit `Shift+Pfeil` wie in einem Editor.
 
 ## Nach Ihrem Geschmack
 

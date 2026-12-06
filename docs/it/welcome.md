@@ -17,16 +17,6 @@ principali, in due minuti di lettura: fai clic su un nome per saperne di più.
 - [**Promemoria delle scorciatoie**](keybindings.md#promemoria) `Ctrl+Shift+?`: tutte le
   scorciatoie, come le hai impostate.
 
-## Lavorare con i comandi
-
-- [**Blocchi di comando**](command-blocks.md): ogni comando e il suo output formano un
-  blocco, verde quando riesce, rosso quando fallisce. Piegalo con `Ctrl+Shift+Z`, copia
-  il suo output con `Ctrl+Shift+Alt+O`.
-- [**Ricerca nella cronologia**](command-blocks.md#cercare-nella-cronologia)
-  `Ctrl+Shift+F`: trova una parola in tutto ciò che il riquadro ha mostrato.
-- [**Editor di input**](input-editor.md): fai clic nella riga di comando per spostare il
-  cursore, seleziona con `Shift+Freccia` come in un editor.
-
 ## Organizzare la finestra
 
 - [**Schede**](tabs-and-panes.md#schede) `Ctrl+Shift+T`: vai a una con `Alt+1` fino ad
@@ -36,6 +26,16 @@ principali, in due minuti di lettura: fai clic su un nome per saperne di più.
   ingrandirlo.
 - [**Quick terminal**](quick-terminal.md): un terminale che scorre da un bordo dello
   schermo con una scorciatoia globale.
+
+## Lavorare con i comandi
+
+- [**Blocchi di comando**](command-blocks.md): ogni comando e il suo output formano un
+  blocco, verde quando riesce, rosso quando fallisce. Piegalo con `Ctrl+Shift+Z`, copia
+  il suo output con `Ctrl+Shift+Alt+O`.
+- [**Ricerca nella cronologia**](command-blocks.md#cercare-nella-cronologia)
+  `Ctrl+Shift+F`: trova una parola in tutto ciò che il riquadro ha mostrato.
+- [**Editor di input**](input-editor.md): fai clic nella riga di comando per spostare il
+  cursore, seleziona con `Shift+Freccia` come in un editor.
 
 ## Su misura per te
 

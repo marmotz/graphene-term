@@ -15,16 +15,6 @@ clés, en deux minutes de lecture : cliquez sur un nom pour en savoir plus.
 - [**Aide-mémoire des raccourcis**](keybindings.md#aide-mémoire) `Ctrl+Shift+?` : tous
   les raccourcis, tels que vous les avez réglés.
 
-## Travailler avec ses commandes
-
-- [**Blocs de commande**](command-blocks.md) : chaque commande et sa sortie forment un
-  bloc, vert quand elle réussit, rouge quand elle échoue. Repliez-le avec
-  `Ctrl+Shift+Z`, copiez sa sortie avec `Ctrl+Shift+Alt+O`.
-- [**Recherche dans l'historique**](command-blocks.md#rechercher-dans-lhistorique)
-  `Ctrl+Shift+F` : retrouvez un mot dans tout ce que le panneau a affiché.
-- [**Éditeur de saisie**](input-editor.md) : cliquez dans votre ligne de commande pour
-  déplacer le curseur, sélectionnez avec `Shift+Flèche` comme dans un éditeur.
-
 ## Organiser la fenêtre
 
 - [**Onglets**](tabs-and-panes.md#onglets) `Ctrl+Shift+T` : allez à l'un d'eux avec
@@ -34,6 +24,16 @@ clés, en deux minutes de lecture : cliquez sur un nom pour en savoir plus.
   l'agrandir.
 - [**Quick terminal**](quick-terminal.md) : un terminal qui glisse depuis un bord de
   l'écran avec un raccourci global.
+
+## Travailler avec ses commandes
+
+- [**Blocs de commande**](command-blocks.md) : chaque commande et sa sortie forment un
+  bloc, vert quand elle réussit, rouge quand elle échoue. Repliez-le avec
+  `Ctrl+Shift+Z`, copiez sa sortie avec `Ctrl+Shift+Alt+O`.
+- [**Recherche dans l'historique**](command-blocks.md#rechercher-dans-lhistorique)
+  `Ctrl+Shift+F` : retrouvez un mot dans tout ce que le panneau a affiché.
+- [**Éditeur de saisie**](input-editor.md) : cliquez dans votre ligne de commande pour
+  déplacer le curseur, sélectionnez avec `Shift+Flèche` comme dans un éditeur.
 
 ## L'adapter à vos goûts
 

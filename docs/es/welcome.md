@@ -16,16 +16,6 @@ funciones clave, en dos minutos de lectura: haga clic en un nombre para saber m�
 - [**Hoja de referencia de atajos**](keybindings.md#hoja-de-referencia) `Ctrl+Shift+?`:
   todos los atajos, tal como los definió.
 
-## Trabajar con sus comandos
-
-- [**Bloques de comando**](command-blocks.md): cada comando y su salida forman un
-  bloque, verde cuando tiene éxito, rojo cuando falla. Pliéguelo con `Ctrl+Shift+Z`,
-  copie su salida con `Ctrl+Shift+Alt+O`.
-- [**Búsqueda en el historial**](command-blocks.md#buscar-en-el-historial)
-  `Ctrl+Shift+F`: encuentre una palabra en todo lo que el panel mostró.
-- [**Editor de entrada**](input-editor.md): haga clic en su línea de comandos para mover
-  el cursor, seleccione con `Shift+Flecha` como en un editor.
-
 ## Organizar la ventana
 
 - [**Pestañas**](tabs-and-panes.md#pestañas) `Ctrl+Shift+T`: vaya a una con `Alt+1` a
@@ -35,6 +25,16 @@ funciones clave, en dos minutos de lectura: haga clic en un nombre para saber m�
   ampliarlo.
 - [**Quick terminal**](quick-terminal.md): un terminal que se desliza desde un borde de
   la pantalla con un atajo global.
+
+## Trabajar con sus comandos
+
+- [**Bloques de comando**](command-blocks.md): cada comando y su salida forman un
+  bloque, verde cuando tiene éxito, rojo cuando falla. Pliéguelo con `Ctrl+Shift+Z`,
+  copie su salida con `Ctrl+Shift+Alt+O`.
+- [**Búsqueda en el historial**](command-blocks.md#buscar-en-el-historial)
+  `Ctrl+Shift+F`: encuentre una palabra en todo lo que el panel mostró.
+- [**Editor de entrada**](input-editor.md): haga clic en su línea de comandos para mover
+  el cursor, seleccione con `Shift+Flecha` como en un editor.
 
 ## Hacerlo suyo
 

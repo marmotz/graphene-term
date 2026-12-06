@@ -14,6 +14,14 @@ in two minutes of reading: click a name to read more.
 - [**Shortcut cheat sheet**](keybindings.md#cheat-sheet) `Ctrl+Shift+?`: every shortcut,
   as you set them.
 
+## Organize the window
+
+- [**Tabs**](tabs-and-panes.md#tabs) `Ctrl+Shift+T`: go to one with `Alt+1` to `Alt+9`.
+- [**Panes**](tabs-and-panes.md#panes) `Ctrl+Shift+E` (right) and `Ctrl+Shift+O` (down):
+  drag a title bar to move one, `Ctrl+Shift+X` to zoom it.
+- [**Quick terminal**](quick-terminal.md): a terminal that slides from a screen edge
+  with a global shortcut.
+
 ## Work with your commands
 
 - [**Command blocks**](command-blocks.md): each command and its output form a block,
@@ -23,14 +31,6 @@ in two minutes of reading: click a name to read more.
   word in everything the pane printed.
 - [**Input editor**](input-editor.md): click in your command line to move the cursor,
   select with `Shift+Arrow` like in an editor.
-
-## Organize the window
-
-- [**Tabs**](tabs-and-panes.md#tabs) `Ctrl+Shift+T`: go to one with `Alt+1` to `Alt+9`.
-- [**Panes**](tabs-and-panes.md#panes) `Ctrl+Shift+E` (right) and `Ctrl+Shift+O` (down):
-  drag a title bar to move one, `Ctrl+Shift+X` to zoom it.
-- [**Quick terminal**](quick-terminal.md): a terminal that slides from a screen edge
-  with a global shortcut.
 
 ## Make it yours
 
