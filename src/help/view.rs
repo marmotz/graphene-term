@@ -759,7 +759,7 @@ pub fn fit_columns(natural: &[f32], minimum: &[f32], width: f32) -> Vec<f32> {
 
 /// The room added around code inside a sentence, between its letters and the edge of
 /// its background.
-const CODE_INSET: Vec2 = vec2(1.0, 1.0);
+const CODE_INSET: Vec2 = vec2(2.0, 2.0);
 
 /// The rounded backgrounds of the code of a galley whose characters are code where
 /// `code` says so: one box per run of code on a row, as tall as its letters.
