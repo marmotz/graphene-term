@@ -500,6 +500,14 @@ pub enum Msg {
     HelpNoResults,
     /// Link opening the help panel on the topic of what it follows.
     HelpLearnMore,
+    /// Tooltip of the button of the help panel switching it to its light shade.
+    HelpLightTheme,
+    /// Tooltip of the button of the help panel switching it to its dark shade.
+    HelpDarkTheme,
+    /// Tooltip of the button emptying the search field of the help panel.
+    HelpClearSearch,
+    /// Count of the sections the search of the help panel found.
+    HelpResults(usize),
     /// Sidebar entry of the settings tab.
     Section(SettingsSection),
     /// Label of a settings field.
@@ -1130,6 +1138,13 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::HelpSearch => "help-search",
         Msg::HelpNoResults => "help-no-results",
         Msg::HelpLearnMore => "help-learn-more",
+        Msg::HelpLightTheme => "help-light-theme",
+        Msg::HelpDarkTheme => "help-dark-theme",
+        Msg::HelpClearSearch => "help-clear-search",
+        Msg::HelpResults(count) => {
+            args.set("count", *count);
+            "help-results"
+        }
         Msg::Section(section) => {
             args.set("section", section_key(*section));
             "settings-section"
@@ -1927,9 +1942,13 @@ mod tests {
             Msg::HelpNoResults => 140,
             Msg::FieldHint(_) => 141,
             Msg::HelpLearnMore => 142,
+            Msg::HelpLightTheme => 143,
+            Msg::HelpDarkTheme => 144,
+            Msg::HelpClearSearch => 145,
+            Msg::HelpResults(_) => 146,
         }
     }
-    const VARIANT_COUNT: usize = 143;
+    const VARIANT_COUNT: usize = 147;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2148,6 +2167,11 @@ mod tests {
             Msg::HelpSearch,
             Msg::HelpNoResults,
             Msg::HelpLearnMore,
+            Msg::HelpLightTheme,
+            Msg::HelpDarkTheme,
+            Msg::HelpClearSearch,
+            Msg::HelpResults(1),
+            Msg::HelpResults(12),
             Msg::PalettePlaceholder,
             Msg::SecretAnswer,
             Msg::SecretAuthor,

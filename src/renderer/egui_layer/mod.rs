@@ -64,9 +64,7 @@ impl EguiLayer {
             Some(max_texture_side),
         );
         let ctx = egui.egui_ctx();
-        if let Some(font) = fonts::sans_serif(fonts) {
-            fonts::install(ctx, font);
-        }
+        ctx.set_fonts(fonts::definitions(fonts::Faces::of(fonts)));
         ctx.all_styles_mut(|style| style.text_styles = fonts::text_styles());
         let layer = Self {
             window,

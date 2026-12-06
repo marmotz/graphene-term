@@ -95,6 +95,10 @@ pub enum GuideLang {
 
 impl GuideLang {
     /// Every language of the guide.
+    #[cfg_attr(
+        not(test),
+        allow(dead_code, reason = "only the tests go through every language")
+    )]
     pub const ALL: [GuideLang; 5] = [
         GuideLang::En,
         GuideLang::Fr,

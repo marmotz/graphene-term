@@ -57,12 +57,15 @@ gelesenen Seite, beim ersten Mal auf dem Index.
   wird für das nächste Mal gespeichert.
 - Die Pfeile oben gehen in den gelesenen Seiten zurück und vor; das Menü daneben listet
   alle Seiten. Der Link unten öffnet die Seite auf GitHub.
+- Die Sonnen- oder Mondschaltfläche neben dem Menü schaltet das Panel zwischen einem
+  hellen und einem dunklen Design um, nur für das Panel. Es folgt dem Design des
+  Terminals, bis Sie eines wählen; Ihre Wahl wird gespeichert.
 - Das Feld darunter durchsucht während der Eingabe alle Seiten des Handbuchs, ohne auf
   Groß- und Kleinschreibung oder Akzente zu achten (`ecran` findet `écran`), Code
   eingeschlossen. Die gefundenen Abschnitte ersetzen die Seite, jeder unter dem Titel
   seiner Seite: Klicken Sie auf einen, um ihn an seiner Überschrift zu öffnen, mit
   hervorgehobenen Treffern. Klicken Sie erneut ins Feld, um die Liste zurückzubekommen;
-  leeren Sie es, um die Seite zu sehen.
+  leeren Sie es, um die Seite zu sehen. Das Kreuz am Ende des Feldes leert es.
 - Links auf eine andere Seite des Handbuchs öffnen sich im Panel. Links auf alles
   andere (das Handbuch in einer anderen Sprache, die Dokumentation für Mitwirkende, eine
   Website) öffnen sich in Ihrem Browser.

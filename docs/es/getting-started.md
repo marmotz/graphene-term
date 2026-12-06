@@ -54,11 +54,15 @@ primera vez.
   se recuerda para la próxima vez.
 - Las flechas de arriba van hacia atrás y hacia delante por las páginas leídas; el menú
   junto a ellas lista todas las páginas. El enlace de abajo abre la página en GitHub.
+- El botón de sol o de luna junto al menú cambia el panel entre un tema claro y uno
+  oscuro, solo para el panel. Sigue el tema del terminal hasta que elija uno; su
+  elección se recuerda.
 - El campo de debajo busca en todas las páginas de la guía mientras escribe, sin
   distinguir mayúsculas ni acentos (`ecran` encuentra `écran`), código incluido. Las
   secciones encontradas sustituyen a la página, cada una bajo el título de su página:
   haga clic en una para abrirla en su título, con las coincidencias resaltadas. Haga
   clic de nuevo en el campo para recuperar la lista; vacíelo para ver la página.
+  La cruz al final del campo lo vacía.
 - Los enlaces a otra página de la guía se abren en el panel. Los enlaces a cualquier
   otra cosa (la guía en otro idioma, la documentación para colaboradores, un sitio web)
   se abren en su navegador.

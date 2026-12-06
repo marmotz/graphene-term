@@ -306,6 +306,14 @@ help-online = Open this page online
 help-search = Search the guide
 help-no-results = No results
 help-learn-more = Learn more
+help-light-theme = Switch to the light theme
+help-dark-theme = Switch to the dark theme
+help-clear-search = Clear the search
+# $count: sections the search found, at least 1.
+help-results = { $count ->
+    [one] 1 result
+   *[other] { $count } results
+}
 
 ## Command palette
 

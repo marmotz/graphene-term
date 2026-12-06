@@ -7,16 +7,21 @@
 //! searches them.
 
 pub mod guide;
+pub mod markdown;
 pub mod search;
+pub mod theme;
+pub mod view;
 
 use std::collections::HashMap;
+use std::ops::Range;
 use std::sync::Arc;
 
+use egui::style::StyleModifier;
 use egui::{
-    Align, Button, CentralPanel, ComboBox, CursorIcon, Id, Layout, Panel, Rect, ScrollArea, Sense,
-    TextEdit, Ui, UiBuilder,
+    Align, CentralPanel, Color32, ComboBox, CornerRadius, CursorIcon, FontId, Frame, Id, Layout,
+    Margin, OpenUrl, Panel, Pos2, Rect, Response, ScrollArea, Sense, Shape, Stroke, TextEdit, Ui,
+    UiBuilder, pos2, vec2,
 };
-use egui_commonmark::{CommonMarkCache, CommonMarkViewer};
 
 use crate::i18n::{self, Lang, Msg, SettingsField, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
@@ -24,7 +29,10 @@ use crate::settings;
 use crate::terminal::layout::Rect as Area;
 
 use self::guide::{GuideLang, LinkTarget};
+use self::markdown::Document;
 use self::search::{GuideIndex, Hit};
+use self::theme::{Faces, MAX_LINE, PAGE_MARGIN, RADIUS, SMALL, Shade, Theme};
+use self::view::View;
 
 /// Width of the panel when it was never resized, in logical points.
 pub const DEFAULT_WIDTH: f32 = 420.0;
@@ -36,6 +44,10 @@ pub const MAX_SHARE: f32 = 0.6;
 pub const MIN_COLUMNS: u16 = 20;
 /// Width of the grip on the left edge of the panel, in logical points.
 const GRIP_WIDTH: f32 = 4.0;
+/// Side of the square buttons of the header, in points.
+const BUTTON: f32 = 28.0;
+/// Space between the controls of the header, in points.
+const CONTROL_GAP: f32 = 6.0;
 
 /// Something the help panel can be opened on.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -115,6 +127,31 @@ pub struct PanelRequests {
     pub width: Option<f32>,
     /// The grip was released: the width is the one to remember.
     pub resized: bool,
+    /// The shade was switched: the one to remember.
+    pub shade: Option<Shade>,
+}
+
+/// Where the page shown scrolls to in its next frame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Scroll {
+    /// Where it was.
+    Stay,
+    Top,
+    /// The heading of the place shown.
+    Heading,
+    /// The match of the search gone to.
+    Match,
+}
+
+/// What the search found in a page, shown highlighted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Found {
+    lang: GuideLang,
+    page: &'static str,
+    /// The bytes found, as bytes of the page with its anchors.
+    ranges: Vec<Range<usize>>,
+    /// The index in `ranges` of the match gone to.
+    active: Option<usize>,
 }
 
 /// The help panel of a window.
@@ -128,11 +165,10 @@ pub struct HelpPanel {
     shown: usize,
     /// The width wanted, in logical points; the window may show it narrower.
     width: f32,
-    /// The pages with their anchors, prepared once.
-    pages: HashMap<(GuideLang, &'static str), Arc<str>>,
-    cache: CommonMarkCache,
-    /// The page shown scrolls back to its top in the next frame.
-    to_top: bool,
+    /// The pages read, once each.
+    documents: HashMap<(GuideLang, &'static str), Arc<Document>>,
+    /// Where the page scrolls to in the next frame.
+    scroll: Scroll,
     /// What the frames since the last [`Self::take_requests`] asked.
     requests: PanelRequests,
     /// The grip is being moved.
@@ -146,8 +182,15 @@ pub struct HelpPanel {
     show_hits: bool,
     /// The pages of each language read for the search, at its first search.
     indexes: HashMap<GuideLang, GuideIndex>,
-    /// The view of the page whose matches are highlighted.
-    highlighted: Option<Id>,
+    /// The matches of the hit opened, highlighted in its page.
+    found: Option<Found>,
+    /// The link under the mouse in the last frame, by its index in the page.
+    hovered: Option<usize>,
+    /// The shade chosen with the button of the header; `None` follows the terminal.
+    shade: Option<Shade>,
+    /// Where the controls of the header were drawn in the last frame.
+    #[cfg(test)]
+    controls: Vec<Rect>,
 }
 
 impl Default for HelpPanel {
@@ -158,9 +201,8 @@ impl Default for HelpPanel {
             history: vec![HelpTopic::index().location()],
             shown: 0,
             width: DEFAULT_WIDTH,
-            pages: HashMap::new(),
-            cache: CommonMarkCache::default(),
-            to_top: true,
+            documents: HashMap::new(),
+            scroll: Scroll::Top,
             requests: PanelRequests::default(),
             resizing: false,
             query: String::new(),
@@ -168,7 +210,11 @@ impl Default for HelpPanel {
             hits_lang: None,
             show_hits: false,
             indexes: HashMap::new(),
-            highlighted: None,
+            found: None,
+            hovered: None,
+            shade: None,
+            #[cfg(test)]
+            controls: Vec::new(),
         }
     }
 }
@@ -242,14 +288,32 @@ impl HelpPanel {
 
     /// Scrolls the place just shown into view: its heading, or the top of its page.
     fn arrive(&mut self) {
-        let location = self.location().clone();
-        self.to_top = location.anchor.is_none();
-        if location.anchor.is_some() {
-            for lang in GuideLang::ALL {
-                self.cache
-                    .scroll_to_heading(&viewer_id(lang, location.page), location.anchor(lang));
-            }
-        }
+        self.hovered = None;
+        self.scroll = if self.location().anchor.is_some() {
+            Scroll::Heading
+        } else {
+            Scroll::Top
+        };
+    }
+
+    /// The shade the panel is drawn in, the terminal's theme being dark or not.
+    pub fn shade(&self, dark_terminal: bool) -> Shade {
+        self.shade
+            .unwrap_or_else(|| Shade::of_dark_mode(dark_terminal))
+    }
+
+    /// Takes `shade`, remembered, as the shade of the panel; `None` follows the
+    /// terminal's theme.
+    pub fn set_shade(&mut self, shade: Option<Shade>) {
+        self.shade = shade;
+    }
+
+    /// Switches to the other shade than the one shown, the terminal's theme being dark
+    /// or not; the window remembers it.
+    fn switch_shade(&mut self, dark_terminal: bool) {
+        let shade = self.shade(dark_terminal).toggled();
+        self.shade = Some(shade);
+        self.requests.shade = Some(shade);
     }
 
     /// Follows the link `url` clicked in the page shown in `lang`: a page of the guide
@@ -282,7 +346,7 @@ impl HelpPanel {
     }
 
     /// Shows the section of the hit `index` in `lang`, the matches of its page
-    /// highlighted, its own first match as the active one.
+    /// highlighted, its own first match as the one gone to.
     fn open_hit(&mut self, lang: GuideLang, index: usize) {
         let Some(hit) = self.hits.get(index).cloned() else {
             return;
@@ -298,27 +362,22 @@ impl HelpPanel {
             .first()
             .and_then(|first| ranges.iter().position(|range| range == first));
         self.show_hits = false;
-        self.clear_highlight();
         self.show_topic(&HelpTopic::Page {
             page: hit.page,
             anchor: hit.anchor,
         });
-        let id = viewer_id(lang, hit.page);
-        let search = self.cache.search_cache_mut(&id);
-        search.set_search_ranges(ranges);
-        search.active_match = active;
-        search.sync_active_search_range();
-        self.highlighted = Some(id);
+        self.found = Some(Found {
+            lang,
+            page: hit.page,
+            ranges,
+            active,
+        });
+        self.scroll = Scroll::Match;
     }
 
     /// Removes the highlight of the matches of the last search.
     fn clear_highlight(&mut self) {
-        if let Some(id) = self.highlighted.take() {
-            let search = self.cache.search_cache_mut(&id);
-            search.set_search_ranges(Vec::new());
-            search.active_match = None;
-            search.sync_active_search_range();
-        }
+        self.found = None;
     }
 
     /// Takes what the frames since the last call asked of the window.
@@ -326,13 +385,13 @@ impl HelpPanel {
         std::mem::take(&mut self.requests)
     }
 
-    /// The Markdown shown for `page` in `lang`, with the anchors of its headings.
-    fn markdown(&mut self, lang: GuideLang, page: &'static str) -> Arc<str> {
-        self.pages
+    /// `page` in `lang`, read.
+    fn document(&mut self, lang: GuideLang, page: &'static str) -> Arc<Document> {
+        self.documents
             .entry((lang, page))
             .or_insert_with(|| {
                 let markdown = lang.page(page).map_or("", |(_, markdown)| markdown);
-                guide::with_anchors(markdown).into()
+                Arc::new(Document::parse(&guide::with_anchors(markdown)))
             })
             .clone()
     }
@@ -340,108 +399,215 @@ impl HelpPanel {
     /// Lays the panel out in `rect`, in points, its texts in `lang`.
     pub fn show(&mut self, ui: &mut Ui, rect: Rect, lang: Lang) {
         let guide = GuideLang::of(lang);
+        let dark_terminal = ui.visuals().dark_mode;
+        let theme = self.shade(dark_terminal).theme();
+        #[cfg(test)]
+        self.controls.clear();
         ui.scope_builder(UiBuilder::new().max_rect(rect), |ui| {
             ui.set_clip_rect(rect);
+            *ui.visuals_mut() = theme::visuals(theme);
+            ui.painter()
+                .rect_filled(rect, CornerRadius::ZERO, theme.background);
             Panel::top("help_header")
                 .resizable(false)
-                .show(ui, |ui| self.header(ui, lang, guide));
+                .frame(Frame::new().fill(theme.background).inner_margin(Margin {
+                    left: 14,
+                    right: 12,
+                    top: 10,
+                    bottom: 12,
+                }))
+                .show(ui, |ui| self.header(ui, lang, guide, theme, dark_terminal));
             Panel::bottom("help_footer")
                 .resizable(false)
+                .frame(Frame::new().fill(theme.background).inner_margin(Margin {
+                    left: 14,
+                    right: 12,
+                    top: 8,
+                    bottom: 8,
+                }))
+                .show(ui, |ui| self.footer(ui, lang, guide, theme));
+            CentralPanel::default()
+                .frame(Frame::new().fill(theme.background))
                 .show(ui, |ui| {
-                    ui.add_space(2.0);
-                    let page = self.location().page;
-                    ui.hyperlink_to(i18n::text(lang, &Msg::HelpOnline), guide.online(page));
+                    if self.show_hits {
+                        self.hits_list(ui, lang, guide, theme);
+                    } else {
+                        self.body(ui, lang, guide, theme);
+                    }
                 });
-            CentralPanel::default().show(ui, |ui| {
-                if self.show_hits {
-                    self.hits_list(ui, lang, guide);
-                } else {
-                    self.body(ui, guide);
-                }
-            });
-            self.grip(ui, rect);
+            self.grip(ui, rect, theme);
         });
     }
 
-    /// The buttons back and forward, the menu of the pages and the close button.
-    fn header(&mut self, ui: &mut Ui, lang: Lang, guide: GuideLang) {
-        ui.add_space(4.0);
+    /// The buttons back and forward, the menu of the pages, the shade and close
+    /// buttons; under them, the search field.
+    fn header(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        guide: GuideLang,
+        theme: &'static Theme,
+        dark_terminal: bool,
+    ) {
+        ui.spacing_mut().item_spacing = vec2(CONTROL_GAP, 10.0);
+        ui.spacing_mut().interact_size.y = BUTTON;
+        ui.spacing_mut().button_padding = vec2(10.0, 5.0);
         ui.horizontal(|ui| {
-            let back = arrow_button(ui, self.shown > 0, Side::Left)
+            let back = icon_button(ui, theme, self.shown > 0, Icon::Back)
                 .on_hover_text(i18n::text(lang, &Msg::HelpBack));
+            self.note_control(&back);
             if back.clicked() {
                 self.back();
             }
-            let forward = arrow_button(ui, self.shown + 1 < self.history.len(), Side::Right)
-                .on_hover_text(i18n::text(lang, &Msg::HelpForward));
+            let forward = icon_button(
+                ui,
+                theme,
+                self.shown + 1 < self.history.len(),
+                Icon::Forward,
+            )
+            .on_hover_text(i18n::text(lang, &Msg::HelpForward));
+            self.note_control(&forward);
             if forward.clicked() {
                 self.forward();
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let close = ui
-                    .add(Button::new(UiText::symbol("×")))
+                let close = icon_button(ui, theme, true, Icon::Close)
                     .on_hover_text(i18n::text(lang, &Msg::Close));
+                self.note_control(&close);
                 if close.clicked() {
                     self.requests.close = true;
                 }
-                self.pages_menu(ui, guide);
+                let (icon, tip) = match self.shade(dark_terminal) {
+                    Shade::Dark => (Icon::Sun, Msg::HelpLightTheme),
+                    Shade::Light => (Icon::Moon, Msg::HelpDarkTheme),
+                };
+                let shade =
+                    icon_button(ui, theme, true, icon).on_hover_text(i18n::text(lang, &tip));
+                self.note_control(&shade);
+                if shade.clicked() {
+                    self.switch_shade(dark_terminal);
+                }
+                let menu = self.pages_menu(ui, guide, theme);
+                self.note_control(&menu);
             });
         });
-        ui.add_space(4.0);
-        self.search_field(ui, lang, guide);
-        ui.add_space(2.0);
+        self.search_field(ui, lang, guide, theme);
     }
 
-    /// The search field, under the buttons: a search runs as it is typed, and shows
-    /// its sections again when the field is clicked.
-    fn search_field(&mut self, ui: &mut Ui, lang: Lang, guide: GuideLang) {
-        let response = ui.add(
-            TextEdit::singleline(&mut self.query)
-                .id_salt("help_search")
-                .hint_text(i18n::text(lang, &Msg::HelpSearch))
-                .desired_width(f32::INFINITY),
-        );
-        if response.changed() || self.hits_lang.is_some_and(|searched| searched != guide) {
+    /// Notes where a control of the header was drawn, for the tests.
+    #[cfg_attr(
+        not(test),
+        expect(clippy::unused_self, reason = "notes only in the tests")
+    )]
+    fn note_control(&mut self, response: &Response) {
+        #[cfg(test)]
+        self.controls.push(response.rect);
+        #[cfg(not(test))]
+        let _ = response;
+    }
+
+    /// The search field, under the buttons: a magnifier on its left, a button clearing
+    /// it on its right. A search runs as it is typed, and shows its sections again
+    /// when the field is clicked.
+    fn search_field(&mut self, ui: &mut Ui, lang: Lang, guide: GuideLang, theme: &Theme) {
+        let output = TextEdit::singleline(&mut self.query)
+            .id_salt("help_search")
+            .hint_text(i18n::text(lang, &Msg::HelpSearch))
+            .margin(Margin {
+                left: 32,
+                right: 30,
+                top: 7,
+                bottom: 7,
+            })
+            .desired_width(f32::INFINITY)
+            .show(ui);
+        let response = output.response;
+        self.note_control(&response);
+        let rect = response.rect;
+        let painter = ui.painter();
+        for shape in icon_shapes(
+            Icon::Search,
+            pos2(rect.left() + 17.0, rect.center().y),
+            theme.muted,
+        ) {
+            painter.add(shape);
+        }
+        let mut cleared = false;
+        if !self.query.is_empty() {
+            let clear = Rect::from_center_size(
+                pos2(rect.right() - 16.0, rect.center().y),
+                vec2(22.0, 22.0),
+            );
+            let button = ui
+                .interact(clear, Id::unique("help_search_clear"), Sense::click())
+                .on_hover_cursor(CursorIcon::PointingHand)
+                .on_hover_text(i18n::text(lang, &Msg::HelpClearSearch));
+            let color = if button.hovered() {
+                ui.painter()
+                    .rect_filled(clear, CornerRadius::same(RADIUS), theme.hover);
+                theme.heading
+            } else {
+                theme.muted
+            };
+            for shape in icon_shapes(Icon::Close, clear.center(), color) {
+                ui.painter().add(shape);
+            }
+            if button.clicked() {
+                self.query.clear();
+                cleared = true;
+            }
+        }
+        if cleared || response.changed() || self.hits_lang.is_some_and(|searched| searched != guide)
+        {
             self.run_search(guide);
         } else if response.gained_focus() && !self.query.trim().is_empty() {
             self.show_hits = true;
         }
     }
 
-    /// The sections found by the search, each with its page; a click shows it.
-    fn hits_list(&mut self, ui: &mut Ui, lang: Lang, guide: GuideLang) {
+    /// The sections found by the search, each a row with its page under it; a click
+    /// shows it.
+    fn hits_list(&mut self, ui: &mut Ui, lang: Lang, guide: GuideLang, theme: &Theme) {
         let mut chosen = None;
+        let faces = Faces::of(ui.ctx());
         ScrollArea::vertical()
             .id_salt("help_hits")
             .auto_shrink(false)
             .show(ui, |ui| {
-                ui.add_space(4.0);
-                if self.hits.is_empty() {
-                    ui.show_label(i18n::text(lang, &Msg::HelpNoResults).weak());
-                    return;
-                }
-                for (index, hit) in self.hits.iter().enumerate() {
-                    let section = hit_title(hit);
-                    if ui
-                        .show_selectable(false, UiText::user(section))
-                        .on_hover_cursor(CursorIcon::PointingHand)
-                        .clicked()
-                    {
-                        chosen = Some(index);
-                    }
-                    if section != hit.page_title {
-                        ui.show_label(UiText::user(hit.page_title.as_str()).weak().small());
-                    }
-                    ui.add_space(4.0);
-                }
+                Frame::new()
+                    .inner_margin(Margin {
+                        left: 10,
+                        right: 10,
+                        top: 12,
+                        bottom: 16,
+                    })
+                    .show(ui, |ui| {
+                        ui.spacing_mut().item_spacing = vec2(0.0, 2.0);
+                        let count = if self.hits.is_empty() {
+                            Msg::HelpNoResults
+                        } else {
+                            Msg::HelpResults(self.hits.len())
+                        };
+                        ui.horizontal(|ui| {
+                            ui.add_space(10.0);
+                            ui.show_label(i18n::text(lang, &count).small().color(theme.muted));
+                        });
+                        ui.add_space(6.0);
+                        for (index, hit) in self.hits.iter().enumerate() {
+                            if hit_row(ui, hit, theme, &faces).clicked() {
+                                chosen = Some(index);
+                            }
+                        }
+                    });
             });
         if let Some(index) = chosen {
             self.open_hit(guide, index);
         }
     }
 
-    /// The menu of the pages of the guide, by title, showing the page shown.
-    fn pages_menu(&mut self, ui: &mut Ui, guide: GuideLang) {
+    /// The menu of the pages of the guide, by title, showing the page shown, as wide
+    /// as the room left in the header.
+    fn pages_menu(&mut self, ui: &mut Ui, guide: GuideLang, theme: &'static Theme) -> Response {
         let shown = self.location().page;
         let title = |markdown: &str, page: &str| {
             UiText::user(guide::title(markdown).unwrap_or_else(|| page.to_owned()))
@@ -451,9 +617,15 @@ impl HelpPanel {
             |(page, markdown)| title(markdown, page),
         );
         let mut chosen = None;
-        ComboBox::from_id_salt("help_pages")
+        let response = ComboBox::from_id_salt("help_pages")
             .width(ui.available_width())
+            .height(480.0)
             .selected_text(selected)
+            .truncate()
+            .popup_style(StyleModifier::from(move |style: &mut egui::Style| {
+                style.visuals = theme::visuals(theme);
+                style.spacing.button_padding = vec2(10.0, 6.0);
+            }))
             .show_ui(ui, |ui| {
                 for &(page, markdown) in guide.pages() {
                     if ui
@@ -464,44 +636,138 @@ impl HelpPanel {
                         chosen = Some(page);
                     }
                 }
-            });
+            })
+            .response;
         if let Some(page) = chosen {
             self.show_topic(&HelpTopic::Page { page, anchor: None });
         }
+        response
     }
 
-    /// The page shown, scrolled.
-    fn body(&mut self, ui: &mut Ui, guide: GuideLang) {
+    /// The page shown, scrolled, at a reading width.
+    fn body(&mut self, ui: &mut Ui, lang: Lang, guide: GuideLang, theme: &Theme) {
         let page = self.location().page;
         let mut area = ScrollArea::vertical()
             .id_salt(("help_page", page))
             .auto_shrink(false);
-        if std::mem::take(&mut self.to_top) {
+        if self.scroll == Scroll::Top {
             area = area.vertical_scroll_offset(0.0);
+            self.scroll = Scroll::Stay;
         }
         let id = viewer_id(guide, page);
-        // Shared, not borrowed from `self`: the view borrows the cache.
-        let markdown = self.markdown(guide, page);
-        area.show(ui, |ui| {
-            CommonMarkViewer::new()
-                .enable_scroll_to_heading(true)
-                .show_with_id(id, ui, &mut self.cache, &markdown);
-        });
+        let document = self.document(guide, page);
+        let faces = Faces::of(ui.ctx());
+        let copy = i18n::text(lang, &Msg::Copy);
+        let found = self
+            .found
+            .as_ref()
+            .filter(|found| found.lang == guide && found.page == page);
+        let view = View {
+            doc: &document,
+            theme,
+            faces: &faces,
+            found: found.map_or(&[], |found| found.ranges.as_slice()),
+            active: found.and_then(|found| found.active),
+            hovered: self.hovered,
+            copy: copy.as_str(),
+        };
+        let heading = (self.scroll == Scroll::Heading)
+            .then(|| self.location().anchor(guide))
+            .flatten();
+        let scroll = self.scroll;
+        let outcome = area
+            .show(ui, |ui| {
+                let width = ui.available_width();
+                let (left, content) = page_columns(width);
+                ui.add_space(18.0);
+                let column = Rect::from_min_size(
+                    ui.cursor().min + vec2(left, 0.0),
+                    vec2(content, f32::INFINITY),
+                );
+                let outcome = ui
+                    .scope_builder(UiBuilder::new().max_rect(column), |ui| view.show(ui, id))
+                    .inner;
+                ui.add_space(40.0);
+                match scroll {
+                    Scroll::Heading => {
+                        let target = outcome
+                            .headings
+                            .iter()
+                            .find(|(anchor, _)| Some(anchor) == heading.as_ref());
+                        if let Some((_, rect)) = target {
+                            ui.scroll_to_rect(rect.expand2(vec2(0.0, 14.0)), Some(Align::TOP));
+                        }
+                    }
+                    Scroll::Match => {
+                        if let Some(rect) = outcome.active {
+                            ui.scroll_to_rect(rect, Some(Align::Center));
+                        }
+                    }
+                    Scroll::Stay | Scroll::Top => {}
+                }
+                outcome
+            })
+            .inner;
+        if matches!(self.scroll, Scroll::Heading | Scroll::Match) {
+            self.scroll = Scroll::Stay;
+        }
+        self.hovered = outcome.hovered;
+        if let Some(url) = outcome.clicked {
+            ui.ctx().open_url(OpenUrl::same_tab(url));
+        }
     }
 
-    /// The grip on the left edge of `rect`, moved to resize the panel.
-    fn grip(&mut self, ui: &mut Ui, rect: Rect) {
+    /// The link opening the page shown on GitHub, small, with an arrow out.
+    fn footer(&mut self, ui: &mut Ui, lang: Lang, guide: GuideLang, theme: &Theme) {
+        let page = self.location().page;
+        let text: String = i18n::text(lang, &Msg::HelpOnline).into();
+        let font = FontId::proportional(SMALL.size);
+        let galley = ui.painter().layout_no_wrap(text, font, theme.muted);
+        let size = vec2(galley.size().x + 16.0, SMALL.line + 4.0);
+        let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+        let response = response.on_hover_cursor(CursorIcon::PointingHand);
+        let color = if response.hovered() {
+            theme.accent_hover
+        } else {
+            theme.muted
+        };
+        let text_pos = pos2(rect.left(), rect.center().y - galley.size().y / 2.0);
+        let text_right = text_pos.x + galley.size().x;
+        if response.hovered() {
+            ui.painter().hline(
+                rect.left()..=text_right,
+                text_pos.y + galley.size().y,
+                Stroke::new(1.0, color),
+            );
+        }
+        ui.painter()
+            .galley_with_override_text_color(text_pos, galley, color);
+        for shape in icon_shapes(
+            Icon::External,
+            pos2(text_right + 9.0, rect.center().y),
+            color,
+        ) {
+            ui.painter().add(shape);
+        }
+        if response.clicked() {
+            ui.ctx().open_url(OpenUrl::new_tab(guide.online(page)));
+        }
+    }
+
+    /// The grip on the left edge of `rect`, moved to resize the panel: a line, stronger
+    /// under the mouse.
+    fn grip(&mut self, ui: &mut Ui, rect: Rect, theme: &Theme) {
         let grip = grip_rect(rect);
         let response = ui
             .interact(grip, Id::unique("help_grip"), Sense::drag())
             .on_hover_and_drag_cursor(CursorIcon::ResizeColumn);
-        let visuals = ui.visuals();
         let stroke = if response.hovered() || response.dragged() {
-            visuals.widgets.hovered.fg_stroke
+            Stroke::new(2.0, theme.accent)
         } else {
-            visuals.widgets.noninteractive.bg_stroke
+            Stroke::new(1.0, theme.border)
         };
-        ui.painter().vline(rect.left(), rect.y_range(), stroke);
+        ui.painter()
+            .vline(rect.left() + stroke.width / 2.0, rect.y_range(), stroke);
         self.resizing = response.dragged();
         if response.dragged()
             && let Some(pointer) = response.interact_pointer_pos()
@@ -518,6 +784,54 @@ impl HelpPanel {
     }
 }
 
+/// The left margin and the width of the column of the page in a body `width` points
+/// wide: at least [`PAGE_MARGIN`] on each side, at most [`MAX_LINE`] wide, centered.
+fn page_columns(width: f32) -> (f32, f32) {
+    let content = (width - 2.0 * PAGE_MARGIN).clamp(0.0, MAX_LINE);
+    let left = ((width - content) / 2.0).max(PAGE_MARGIN.min(width / 2.0));
+    (left, content)
+}
+
+/// A section found by the search: its title, its page under it in small text; the
+/// row is tinted under the mouse.
+fn hit_row(ui: &mut Ui, hit: &Hit, theme: &Theme, faces: &Faces) -> Response {
+    let width = ui.available_width();
+    let padding = vec2(10.0, 8.0);
+    let wrap = (width - 2.0 * padding.x).max(0.0);
+    let section = hit_title(hit);
+    let title = ui.painter().layout(
+        section.to_owned(),
+        faces.font(theme::BODY.size, true, false),
+        theme.heading,
+        wrap,
+    );
+    let page = (section != hit.page_title).then(|| {
+        ui.painter().layout(
+            hit.page_title.clone(),
+            FontId::proportional(SMALL.size),
+            theme.muted,
+            wrap,
+        )
+    });
+    let gap = 2.0;
+    let height =
+        2.0 * padding.y + title.size().y + page.as_ref().map_or(0.0, |page| gap + page.size().y);
+    let (rect, response) = ui.allocate_exact_size(vec2(width, height), Sense::click());
+    let response = response.on_hover_cursor(CursorIcon::PointingHand);
+    if response.hovered() {
+        ui.painter()
+            .rect_filled(rect, CornerRadius::same(RADIUS), theme.hover);
+    }
+    let title_pos = rect.min + padding;
+    let title_height = title.size().y;
+    ui.painter().galley(title_pos, title, theme.heading);
+    if let Some(page) = page {
+        ui.painter()
+            .galley(title_pos + vec2(0.0, title_height + gap), page, theme.muted);
+    }
+    response
+}
+
 /// The title a hit is listed under: its section, or its page before the first heading.
 fn hit_title(hit: &Hit) -> &str {
     if hit.section.is_empty() {
@@ -527,48 +841,151 @@ fn hit_title(hit: &Hit) -> &str {
     }
 }
 
-/// Which way an arrow points.
+/// An icon of the panel, drawn rather than written: the interface font may lack the
+/// symbols.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Icon {
+    Back,
+    Forward,
+    Close,
+    /// Switches to the light shade.
+    Sun,
+    /// Switches to the dark shade.
+    Moon,
+    Search,
+    /// Opens outside the application.
+    External,
+}
+
+/// A square button of the header showing `icon`: tinted under the mouse, its icon
+/// faded while it is disabled.
+fn icon_button(ui: &mut Ui, theme: &Theme, enabled: bool, icon: Icon) -> Response {
+    let sense = if enabled {
+        Sense::click()
+    } else {
+        Sense::hover()
+    };
+    let (rect, response) = ui.allocate_exact_size(vec2(BUTTON, BUTTON), sense);
+    let hovered = enabled && response.hovered();
+    if hovered {
+        ui.painter()
+            .rect_filled(rect, CornerRadius::same(RADIUS), theme.hover);
+    }
+    let color = if !enabled {
+        mix(theme.background, theme.muted, 0.4)
+    } else if hovered {
+        theme.heading
+    } else {
+        theme.muted
+    };
+    let painter = ui.painter();
+    for shape in icon_shapes(icon, rect.center(), color) {
+        painter.add(shape);
+    }
+    if icon == Icon::Moon {
+        // The bite of the crescent, in the color behind the button.
+        let behind = if hovered {
+            theme.hover
+        } else {
+            theme.background
+        };
+        painter.circle_filled(rect.center() + vec2(3.2, -2.6), 5.0, behind);
+    }
+    if enabled {
+        response.on_hover_cursor(CursorIcon::PointingHand)
+    } else {
+        response
+    }
+}
+
+/// The shapes of `icon` centered on `center`, about 14 points wide.
+fn icon_shapes(icon: Icon, center: Pos2, color: Color32) -> Vec<Shape> {
+    let stroke = Stroke::new(1.6, color);
+    match icon {
+        Icon::Back => vec![Shape::line(chevron(center, 4.5, Side::Left), stroke)],
+        Icon::Forward => vec![Shape::line(chevron(center, 4.5, Side::Right), stroke)],
+        Icon::Close => {
+            let half = 4.5;
+            vec![
+                Shape::line_segment(
+                    [center + vec2(-half, -half), center + vec2(half, half)],
+                    stroke,
+                ),
+                Shape::line_segment(
+                    [center + vec2(half, -half), center + vec2(-half, half)],
+                    stroke,
+                ),
+            ]
+        }
+        Icon::Sun => {
+            let mut shapes = vec![Shape::circle_stroke(center, 3.4, stroke)];
+            for ray in 0..8 {
+                let angle = ray as f32 * std::f32::consts::FRAC_PI_4;
+                let direction = vec2(angle.cos(), angle.sin());
+                shapes.push(Shape::line_segment(
+                    [center + direction * 5.6, center + direction * 7.4],
+                    Stroke::new(1.4, color),
+                ));
+            }
+            shapes
+        }
+        Icon::Moon => vec![Shape::circle_filled(center, 6.0, color)],
+        Icon::Search => {
+            let lens = center + vec2(-1.5, -1.5);
+            vec![
+                Shape::circle_stroke(lens, 4.6, stroke),
+                Shape::line_segment(
+                    [lens + vec2(3.4, 3.4), lens + vec2(7.0, 7.0)],
+                    Stroke::new(1.8, color),
+                ),
+            ]
+        }
+        Icon::External => {
+            let stroke = Stroke::new(1.2, color);
+            let tip = center + vec2(3.5, -3.5);
+            vec![
+                Shape::line_segment([center + vec2(-2.5, 2.5), tip], stroke),
+                Shape::line(
+                    vec![tip + vec2(-4.0, 0.0), tip, tip + vec2(0.0, 4.0)],
+                    stroke,
+                ),
+            ]
+        }
+    }
+}
+
+/// `a` moved `t` of the way toward `b`.
+fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
+    let channel = |a: u8, b: u8| (f32::from(a) + (f32::from(b) - f32::from(a)) * t).round() as u8;
+    Color32::from_rgb(
+        channel(a.r(), b.r()),
+        channel(a.g(), b.g()),
+        channel(a.b(), b.b()),
+    )
+}
+
+/// Which way a chevron points.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Side {
     Left,
     Right,
 }
 
-/// A square button with a chevron pointing to `side`, drawn rather than written: the
-/// interface font may lack the arrows.
-fn arrow_button(ui: &mut Ui, enabled: bool, side: Side) -> egui::Response {
-    let size = ui.spacing().interact_size.y;
-    let response = ui.add_enabled(
-        enabled,
-        Button::new(UiText::symbol("")).min_size(egui::vec2(size, size)),
-    );
-    let color = if enabled {
-        ui.style().interact(&response).fg_stroke.color
-    } else {
-        ui.visuals().weak_text_color()
-    };
-    ui.painter().add(egui::Shape::line(
-        chevron(response.rect.center(), size / 6.0, side),
-        egui::Stroke::new(1.5, color),
-    ));
-    response
-}
-
 /// The three points of a chevron centered on `center`, `half` points from its tip to
 /// its middle, pointing to `side`.
-fn chevron(center: egui::Pos2, half: f32, side: Side) -> Vec<egui::Pos2> {
+fn chevron(center: Pos2, half: f32, side: Side) -> Vec<Pos2> {
     let tip = match side {
         Side::Left => -half,
         Side::Right => half,
     };
     vec![
-        egui::pos2(center.x - tip / 2.0, center.y - half),
-        egui::pos2(center.x + tip / 2.0, center.y),
-        egui::pos2(center.x - tip / 2.0, center.y + half),
+        pos2(center.x - tip / 2.0, center.y - half),
+        pos2(center.x + tip / 2.0, center.y),
+        pos2(center.x - tip / 2.0, center.y + half),
     ]
 }
 
-/// The identifier of the Markdown view of `page` in `lang`: each keeps its own place.
+/// The identifier of the view of `page` in `lang`.
 fn viewer_id(lang: GuideLang, page: &str) -> Id {
     Id::unique(("help_viewer", lang, page))
 }
@@ -884,15 +1301,15 @@ mod tests {
                 anchor: hit.anchor.clone().map(Anchor::Heading)
             }
         );
-        let id = viewer_id(GuideLang::En, hit.page);
-        assert_eq!(panel.cache.search_ranges(&id).len(), on_page);
-        let active = panel.cache.active_match(&id).unwrap();
-        assert_eq!(panel.cache.search_ranges(&id)[active], hit.ranges[0]);
+        let found = panel.found.clone().unwrap();
+        assert_eq!((found.lang, found.page), (GuideLang::En, hit.page));
+        assert_eq!(found.ranges.len(), on_page);
+        assert_eq!(found.ranges[found.active.unwrap()], hit.ranges[0]);
+        assert_eq!(panel.scroll, Scroll::Match);
         // A new search removes the highlight.
         panel.query.clear();
         panel.run_search(GuideLang::En);
-        assert!(panel.cache.search_ranges(&id).is_empty());
-        assert_eq!(panel.highlighted, None);
+        assert_eq!(panel.found, None);
     }
 
     #[test]

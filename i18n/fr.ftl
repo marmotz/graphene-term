@@ -299,6 +299,14 @@ help-online = Ouvrir cette page en ligne
 help-search = Rechercher dans le guide
 help-no-results = Aucun résultat
 help-learn-more = En savoir plus
+help-light-theme = Passer au thème clair
+help-dark-theme = Passer au thème sombre
+help-clear-search = Effacer la recherche
+# $count: sections the search found, at least 1.
+help-results = { $count ->
+    [one] 1 résultat
+   *[other] { $count } résultats
+}
 
 ## Command palette
 

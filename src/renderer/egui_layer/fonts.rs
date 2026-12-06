@@ -1,40 +1,101 @@
 //! Text of the egui layer: the command palette's sans-serif font, at the palette's
-//! size, so both read alike.
+//! size, so both read alike. Its bold and italic faces are installed as families of
+//! their own ([`BOLD`], [`ITALIC`]), for the help panel.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use cosmic_text::fontdb;
-use egui::{FontData, FontFamily, FontId, FontInsert, FontPriority, InsertFontFamily, TextStyle};
+use egui::{FontData, FontDefinitions, FontFamily, FontId, TextStyle};
 
 use crate::renderer::UiFont;
 
 /// Name the palette's font is installed under in egui.
 const FONT_NAME: &str = "graphene-sans";
+/// Name of the bold face of the font, and of its egui family.
+pub const BOLD: &str = "graphene-sans-bold";
+/// Name of the italic face of the font, and of its egui family.
+pub const ITALIC: &str = "graphene-sans-italic";
 
 /// The sans-serif face `db` resolves (the one the palette is shaped with), regular
 /// weight; `None` when the family is not installed, egui then keeps its own font.
 pub fn sans_serif(db: &fontdb::Database) -> Option<FontData> {
+    face(db, fontdb::Weight::NORMAL, fontdb::Style::Normal)
+}
+
+/// The face of the sans-serif family of `db` at `weight` and in `style`; `None` when
+/// the family has no such face: `db` would give the nearest one, the regular face for
+/// a bold one.
+fn face(db: &fontdb::Database, weight: fontdb::Weight, style: fontdb::Style) -> Option<FontData> {
     let id = db.query(&fontdb::Query {
         families: &[fontdb::Family::SansSerif],
+        weight,
+        style,
         ..fontdb::Query::default()
     })?;
+    let info = db.face(id)?;
+    let bold_enough = weight < fontdb::Weight::SEMIBOLD || info.weight >= fontdb::Weight::SEMIBOLD;
+    let slanted = style == fontdb::Style::Normal || info.style != fontdb::Style::Normal;
+    if !bold_enough || !slanted {
+        return None;
+    }
     db.with_face_data(id, |data, index| {
         FontData::from_blob(Arc::new(data.to_vec()), index)
     })
 }
 
-/// Installs `font` in front of egui's proportional fonts, egui's fonts staying as
-/// fallback for the glyphs it lacks.
-pub fn install(ctx: &egui::Context, font: FontData) {
-    ctx.add_font(FontInsert::new(
-        FONT_NAME,
-        font,
-        vec![InsertFontFamily {
-            family: FontFamily::Proportional,
-            priority: FontPriority::Highest,
-        }],
-    ));
+/// The faces of the sans-serif family of a font database.
+#[derive(Default)]
+pub struct Faces {
+    pub regular: Option<FontData>,
+    pub bold: Option<FontData>,
+    pub italic: Option<FontData>,
+}
+
+impl Faces {
+    /// The faces of the sans-serif family of `db`.
+    pub fn of(db: &fontdb::Database) -> Self {
+        Self {
+            regular: sans_serif(db),
+            bold: face(db, fontdb::Weight::BOLD, fontdb::Style::Normal),
+            italic: face(db, fontdb::Weight::NORMAL, fontdb::Style::Italic),
+        }
+    }
+}
+
+/// egui's fonts with `faces`: the regular face in front of the proportional fonts,
+/// egui's fonts staying as fallback for the glyphs it lacks; the bold and italic faces
+/// each in a family of its own ([`BOLD`], [`ITALIC`]), in front of the same fonts. A
+/// missing face leaves its family to the regular one.
+pub fn definitions(faces: Faces) -> FontDefinitions {
+    let mut definitions = FontDefinitions::default();
+    let mut proportional = definitions
+        .families
+        .get(&FontFamily::Proportional)
+        .cloned()
+        .unwrap_or_default();
+    if let Some(regular) = faces.regular {
+        definitions
+            .font_data
+            .insert(FONT_NAME.to_owned(), Arc::new(regular));
+        proportional.insert(0, FONT_NAME.to_owned());
+    }
+    for (name, face) in [(BOLD, faces.bold), (ITALIC, faces.italic)] {
+        let mut family = proportional.clone();
+        if let Some(face) = face {
+            definitions
+                .font_data
+                .insert(name.to_owned(), Arc::new(face));
+            family.insert(0, name.to_owned());
+        }
+        definitions
+            .families
+            .insert(FontFamily::Name(name.into()), family);
+    }
+    definitions
+        .families
+        .insert(FontFamily::Proportional, proportional);
+    definitions
 }
 
 /// Text sizes of the window: body and buttons at the palette's size, the others
@@ -72,11 +133,37 @@ mod tests {
         assert!(styles[&TextStyle::Small].size < palette);
     }
 
+    fn font(bytes: u8) -> FontData {
+        FontData::from_owned(vec![bytes; 4])
+    }
+
+    #[test]
+    fn each_face_heads_its_family_before_the_fonts_of_egui() {
+        let definitions = definitions(Faces {
+            regular: Some(font(1)),
+            bold: Some(font(2)),
+            italic: None,
+        });
+        let family = |name: FontFamily| definitions.families[&name].clone();
+        let proportional = family(FontFamily::Proportional);
+        assert_eq!(proportional[0], FONT_NAME);
+        assert!(proportional.len() > 1, "egui's fonts stay as fallback");
+        let bold = family(FontFamily::Name(BOLD.into()));
+        assert_eq!(bold[0], BOLD);
+        assert_eq!(bold[1..], proportional[..]);
+        // No italic face: the family writes with the regular one.
+        assert_eq!(family(FontFamily::Name(ITALIC.into())), proportional);
+        assert!(definitions.font_data.contains_key(BOLD));
+        assert!(!definitions.font_data.contains_key(ITALIC));
+    }
+
     #[test]
     fn missing_sans_serif_family_keeps_the_egui_font() {
         let mut db = fontdb::Database::new();
         db.set_sans_serif_family("No Such Family");
         assert!(sans_serif(&db).is_none());
+        let faces = Faces::of(&db);
+        assert!(faces.bold.is_none() && faces.italic.is_none());
     }
 
     #[test]

@@ -1,5 +1,5 @@
 //! What the help remembers between launches: `help.json` in the state directory, with
-//! the width of the help panel, whether the welcome page was shown and the tips already
+//! the width and the shade of the help panel, whether the welcome page was shown and the tips already
 //! seen. A missing or unreadable file means nothing remembered: the unreadable one is
 //! logged.
 //!
@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::config;
+use crate::help::theme::Shade;
 use crate::platform::atomic_file;
 
 /// Name of the file inside the state directory.
@@ -26,6 +27,10 @@ pub struct HelpState {
     /// Width of the help panel, in logical points; `None` until it is resized.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub panel_width: Option<f32>,
+    /// Shade of the help panel chosen with its button; `None` follows the terminal's
+    /// theme.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub panel_shade: Option<Shade>,
     /// Whether the welcome page was shown once.
     pub welcome_seen: bool,
     /// Identifiers of the tips already shown.
@@ -44,11 +49,14 @@ impl HelpState {
         atomic_file::read_json(file).unwrap_or_default()
     }
 
-    /// Adds `newer` to this state: its width when it has one, the welcome page seen in
-    /// either, the tips seen in either.
+    /// Adds `newer` to this state: its width and its shade when it has them, the
+    /// welcome page seen in either, the tips seen in either.
     pub fn merge(&mut self, newer: &HelpState) {
         if newer.panel_width.is_some() {
             self.panel_width = newer.panel_width;
+        }
+        if newer.panel_shade.is_some() {
+            self.panel_shade = newer.panel_shade;
         }
         self.welcome_seen |= newer.welcome_seen;
         self.tips_seen.extend(newer.tips_seen.iter().cloned());
@@ -132,6 +140,7 @@ mod tests {
         let dir = TempDir::new("round-trip");
         let state = HelpState {
             panel_width: Some(420.0),
+            panel_shade: Some(Shade::Light),
             welcome_seen: true,
             tips_seen: tips(&["split", "palette"]),
         };
@@ -142,10 +151,12 @@ mod tests {
     #[test]
     fn saving_keeps_what_the_other_process_noted() {
         let dir = TempDir::new("merge");
-        let file =
-            dir.write(r#"{ "panel_width": 300.0, "welcome_seen": true, "tips_seen": ["split"] }"#);
+        let file = dir.write(
+            r#"{ "panel_width": 300.0, "panel_shade": "dark", "welcome_seen": true, "tips_seen": ["split"] }"#,
+        );
         let ours = HelpState {
             panel_width: Some(500.0),
+            panel_shade: None,
             welcome_seen: false,
             tips_seen: tips(&["palette"]),
         };
@@ -154,6 +165,7 @@ mod tests {
             written,
             HelpState {
                 panel_width: Some(500.0),
+                panel_shade: Some(Shade::Dark),
                 welcome_seen: true,
                 tips_seen: tips(&["palette", "split"]),
             }
@@ -169,5 +181,29 @@ mod tests {
         };
         state.merge(&HelpState::default());
         assert_eq!(state.panel_width, Some(300.0));
+    }
+
+    #[test]
+    fn the_shade_chosen_last_wins_and_is_written_in_lowercase() {
+        let dir = TempDir::new("shade");
+        let mut state = HelpState {
+            panel_shade: Some(Shade::Dark),
+            ..HelpState::default()
+        };
+        state.merge(&HelpState {
+            panel_shade: Some(Shade::Light),
+            ..HelpState::default()
+        });
+        assert_eq!(state.panel_shade, Some(Shade::Light));
+        state.merge(&HelpState::default());
+        assert_eq!(state.panel_shade, Some(Shade::Light));
+        state.save(&dir.file()).unwrap();
+        let text = std::fs::read_to_string(dir.file()).unwrap();
+        assert!(text.contains(r#""panel_shade": "light""#), "{text}");
+        // Never chosen, the key is not written.
+        let none = TempDir::new("no-shade");
+        HelpState::default().save(&none.file()).unwrap();
+        let text = std::fs::read_to_string(none.file()).unwrap();
+        assert!(!text.contains("panel_shade"), "{text}");
     }
 }

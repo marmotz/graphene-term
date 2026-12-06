@@ -51,7 +51,7 @@ uncomment the line below.
 - **Command palette** with fuzzy search over every action:
   [command palette](docs/en/tabs-and-panes.md#command-palette).
 - **Built-in user guide**: this documentation in a panel on the right of the window,
-  offline and searchable, in English, French, Spanish, German or Italian, opened with
+  offline and searchable, light or dark, in English, French, Spanish, German or Italian, opened with
   `Ctrl+Shift+F1`:
   [help panel](docs/en/getting-started.md#the-help-panel).
 - **Inline images** (kitty graphics protocol with animations, sixel) and **clickable

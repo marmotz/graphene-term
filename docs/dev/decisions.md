@@ -50,7 +50,8 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Command palette: `nucleo-matcher` and a recent actions file](#command-palette-nucleo-matcher-and-a-recent-actions-file)
   - [Notifications: a burst then a rate, limited on the UI thread](#notifications-a-burst-then-a-rate-limited-on-the-ui-thread)
   - [One egui layer per window](#one-egui-layer-per-window)
-  - [Help panel: `egui_commonmark` and anchors added on load](#help-panel-egui_commonmark-and-anchors-added-on-load)
+  - [Help panel: a Markdown view of our own on `pulldown-cmark`](#help-panel-a-markdown-view-of-our-own-on-pulldown-cmark)
+  - [Help panel: a light and a dark palette of its own](#help-panel-a-light-and-a-dark-palette-of-its-own)
 - [Configuration](#configuration)
   - [Configuration parsed key by key](#configuration-parsed-key-by-key)
   - [Light/dark appearance from the XDG desktop portal](#lightdark-appearance-from-the-xdg-desktop-portal)
@@ -747,30 +748,32 @@ draws, the keyboard when it has it, so an egui view that has not been clicked do
 take the keyboard from the terminal. Another window (the export window of the block
 export) builds its own layer.
 
-### Help panel: `egui_commonmark` and anchors added on load
+### Help panel: a Markdown view of our own on `pulldown-cmark`
 
-The user guide is shown with `egui_commonmark` 0.26, built without its default features
-but `regex` (`load-images` would pull `egui_extras/image`; the guide has no image): it
-renders tables, lists and code blocks, and scrolls to a heading given an anchor
-(`CommonMarkCache::scroll_to_heading`). A renderer of our own on `pulldown-cmark` was
-rejected: more code for tables, lists, anchors and search. Cost: `egui_commonmark`
-follows egui's version (0.26 needs egui 0.37, 0.27 egui 0.38), so both are upgraded
-together.
+The user guide is drawn by a view of our own (`help::markdown`, `help::view`) on
+`pulldown-cmark`, rather than by `egui_commonmark`, which the first version used.
+`egui_commonmark` lays its tables out with no space between cells
+(`item_spacing.x = 0`) and cannot wrap their text, so a table of the configuration
+reference ran past the panel or cut its words; its copy button is a glyph the interface
+font may lack; and its highlight of the search needed its `regex` feature, which pulls
+`fancy-regex`. Our view shares the width of a table between its columns by what each
+needs (a word is never cut, a code word only after its punctuation), draws its icons,
+and highlights byte ranges given by the search. Cost: the code of the blocks the guide
+uses (headings, paragraphs, lists, code, quotes, tables, rules), and no images, which
+the guide does not have. It also frees the panel from following `egui_commonmark`'s
+egui version.
 
-`egui_commonmark` only knows the anchors written `{#anchor}`, which GitHub would show.
-The files of the repository keep none: `help::guide::with_anchors` adds ` {#slug}` after
-each heading when a page is first shown, the slug computed as GitHub does (lowercase,
-punctuation dropped, spaces as `-`, `-1`, `-2` for repeats), so the links between pages
-(`configuration.md#font`) work in the panel as on GitHub. The headings are found by
-`pulldown-cmark`, already a dependency of `egui_commonmark`, so that a line of a code
-block that looks like a heading is left alone.
+The files of the repository keep no `{#anchor}`, which GitHub would show:
+`help::guide::with_anchors` adds ` {#slug}` after each heading when a page is first
+parsed, the slug computed as GitHub does (lowercase, punctuation dropped, spaces as
+`-`, `-1`, `-2` for repeats), so the links between pages (`configuration.md#font`) work
+in the panel as on GitHub. The headings are found by `pulldown-cmark`, so that a line
+of a code block that looks like a heading is left alone.
 
-The search of the guide finds its matches itself and only gives them to
-`egui_commonmark` to highlight (`set_search_ranges`, behind its `regex` feature, which
-adds `fancy-regex`). Its own search is a regular expression, case-insensitive but not
-accent-insensitive, over one page: the guide is searched over every page, `ecran`
-finding `écran`. The characters are folded by `unicode-normalization` (canonical
-decomposition, combining marks dropped) rather than a table of accented letters, which
+The search of the guide finds its matches itself, over every page, accents ignored
+(`ecran` finds `écran`), and gives the view the bytes to highlight. The characters
+are folded by `unicode-normalization` (canonical decomposition, combining marks
+dropped) rather than a table of accented letters, which
 would miss those of the languages to come. A match is placed in the bytes of the page
 the way the view places its own, from the start of each text event, so its highlight
 falls on the text shown, inline code included.
@@ -778,6 +781,21 @@ falls on the text shown, inline code included.
 The pages are embedded with `include_str!` from a list written by hand, like the Fluent
 files, rather than by a build script; a test checks that it covers exactly the files of
 each `docs/<lang>/`.
+
+### Help panel: a light and a dark palette of its own
+
+The help panel is read for long stretches, so it gets the colors of a document rather
+than those of the terminal: two palettes of its own (`help::theme::LIGHT` and `DARK`),
+warm off-white and blue-gray, set on the panel's `Ui` only. Taking the terminal's egui
+visuals would tie the reading comfort to a color scheme chosen for a shell; letting the
+panel change the whole window would change the settings tab and the dialogs too. By
+default the panel follows the terminal's appearance; a button of its header switches
+it, and the choice is kept in `help.json` (`panel_shade`) rather than `config.toml`:
+it is a state of the panel, like its width, not a setting to write by hand. A test
+holds every text color of both palettes to WCAG AA against the backgrounds it is drawn
+on (AAA for the body text). Cost: egui's popups and tooltips take the style of the
+context, not of the `Ui`, so the menu of pages gets the panel's colors through its
+`popup_style` and the tooltips keep the terminal's.
 
 ## Configuration
 

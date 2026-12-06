@@ -55,10 +55,9 @@ struct PageIndex {
     runs: Vec<(usize, Run)>,
 }
 
-/// The options the Markdown view parses a page with (`egui_commonmark`'s
-/// `parser_options`, the anchors of the headings read): the search sees the blocks it
-/// shows.
-fn parser_options() -> Options {
+/// The options the Markdown view parses a page with (`markdown::Document::parse`, the
+/// anchors of the headings read): the search sees the blocks it shows.
+pub(super) fn parser_options() -> Options {
     Options::ENABLE_TABLES
         | Options::ENABLE_TASKLISTS
         | Options::ENABLE_STRIKETHROUGH

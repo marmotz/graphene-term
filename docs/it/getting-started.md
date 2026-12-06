@@ -56,11 +56,15 @@ volta.
   larghezza viene ricordata per la volta successiva.
 - Le frecce in alto vanno avanti e indietro tra le pagine lette; il menu accanto elenca
   tutte le pagine. Il link in basso apre la pagina su GitHub.
+- Il pulsante sole o luna accanto al menu passa il pannello da un tema chiaro a uno
+  scuro, solo per il pannello. Segue il tema del terminale finché non ne scegli uno; la
+  tua scelta viene ricordata.
 - Il campo sotto di esse cerca in tutte le pagine della guida mentre scrivi, senza
   badare a maiuscole o accenti (`ecran` trova `écran`), codice compreso. Le sezioni
   trovate sostituiscono la pagina, ciascuna sotto il titolo della sua pagina: fai clic
   su una per aprirla al suo titolo, con le corrispondenze evidenziate. Fai di nuovo clic
   nel campo per riavere l'elenco; svuotalo per vedere la pagina.
+  La croce in fondo al campo lo svuota.
 - I link a un'altra pagina della guida si aprono nel pannello. I link a qualsiasi altra
   cosa (la guida in un'altra lingua, la documentazione per chi contribuisce, un sito
   web) si aprono nel browser.

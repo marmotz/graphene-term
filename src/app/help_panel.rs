@@ -122,11 +122,11 @@ impl Session {
     /// Opens the help panel at the width remembered in `help.json`, in the egui layer
     /// of the window, already there.
     fn open_help_panel(&mut self) {
-        let width = help_state::path()
+        let state = help_state::path()
             .map(|file| HelpState::load(&file))
-            .and_then(|state| state.panel_width)
-            .unwrap_or(DEFAULT_WIDTH);
-        self.help.open(width);
+            .unwrap_or_default();
+        self.help.set_shade(state.panel_shade);
+        self.help.open(state.panel_width.unwrap_or(DEFAULT_WIDTH));
         self.relayout();
         self.update_pointer();
     }
@@ -216,13 +216,26 @@ impl Session {
     }
 
     /// Carries out what the help panel asked in the last egui frame: closing, or a new
-    /// width, remembered in `help.json` once the grip is released.
+    /// width, remembered in `help.json` once the grip is released, or a new shade,
+    /// remembered.
     pub(super) fn after_help_frame(&mut self) {
         let PanelRequests {
             close,
             width,
             resized,
+            shade,
         } = self.help.take_requests();
+        if let Some(shade) = shade
+            && let Some(file) = help_state::path()
+        {
+            save(
+                &file,
+                &HelpState {
+                    panel_shade: Some(shade),
+                    ..HelpState::default()
+                },
+            );
+        }
         if close {
             self.close_help();
             return;
@@ -236,18 +249,20 @@ impl Session {
             let shown = self.help_width() / scale;
             self.help.set_width(shown);
             if let Some(file) = help_state::path() {
-                save_width(&file, shown);
+                save(
+                    &file,
+                    &HelpState {
+                        panel_width: Some(shown),
+                        ..HelpState::default()
+                    },
+                );
             }
         }
     }
 }
 
-/// Remembers `width`, in points, in the help state `file`.
-fn save_width(file: &Path, width: f32) {
-    let state = HelpState {
-        panel_width: Some(width),
-        ..HelpState::default()
-    };
+/// Remembers what `state` holds in the help state `file`, the rest of it kept.
+fn save(file: &Path, state: &HelpState) {
     if let Err(error) = state.save(file) {
         log::warn!("cannot save {}: {error}", file.display());
     }

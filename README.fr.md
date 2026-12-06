@@ -56,7 +56,7 @@ décommenter la ligne ci-dessous.
 - **Palette de commandes** avec recherche approximative sur toutes les actions :
   [palette de commandes](docs/fr/tabs-and-panes.md#palette-de-commandes).
 - **Guide d'utilisation intégré** : cette documentation dans un panneau à droite de la
-  fenêtre, hors ligne et avec recherche, en anglais, français, espagnol, allemand ou
+  fenêtre, hors ligne et avec recherche, clair ou sombre, en anglais, français, espagnol, allemand ou
   italien, ouvert avec `Ctrl+Shift+F1` :
   [panneau d'aide](docs/fr/getting-started.md#le-panneau-daide).
 - **Images dans le terminal** (protocole graphique de kitty avec animations, sixel) et **liens cliquables** (OSC 8 et

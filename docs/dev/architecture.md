@@ -104,7 +104,7 @@ src/
     geometry.rs      banner, tab bar, pane bars and what lies under the mouse
     help_panel.rs    help panel: placed right of the window below the banner, opened and
                      closed, egui layer created and dropped with it, keyboard focus and keys
-                     (pure), links clicked, width saved to help.json
+                     (pure), links clicked, width and shade saved to help.json
     hotkey.rs        global hotkey of the quick terminal process, its hidden start and autostart
                      entry
     hover.rs         pointer shape, hovered links and tooltips
@@ -306,9 +306,15 @@ src/
                      (image placeholders stripped), image placements inside a selection
     timeline_selection.rs  text selection across blocks, split into one Selection per grid
   help/
-    mod.rs           HelpPanel: page shown, history, width wanted, header, search field and
-                     sections found, Markdown body, grip;
+    mod.rs           HelpPanel: page shown, history, width wanted, shade chosen, header
+                     with drawn icons, search field and sections found, body, grip;
                      HelpTopic; panel_width and beside_panel (pure)
+    markdown.rs      a guide page read by pulldown-cmark into blocks of styled spans, each
+                     character placed at its byte in the page (pure)
+    theme.rs         the panel's light and dark palettes, text sizes, spacing, bold and
+                     italic faces, egui visuals of a shade
+    view.rs          draws a parsed page: paragraphs, headings, lists, code blocks with a
+                     copy button, quotes, tables fitted to the width, search highlights
     guide.rs         the guide pages embedded with include_str! (docs/en, fr, es, de,
                      it), guide language of each interface language, heading anchors, link targets (pure)
     search.rs        full-text search of a guide language: pages read into folded runs by
@@ -330,7 +336,7 @@ src/
                      save, heartbeat), start (pick and adopt the snapshot to reopen, GRACE)
     window_state.rs  window.json state file: last window size and maximized state
                      (window.startup_mode)
-    help.rs          help.json state file: help panel width, welcome page and tips seen,
+    help.rs          help.json state file: help panel width and shade, welcome page and tips seen,
                      merged with the file on each save (the quick terminal writes it too)
   terminal/
     mod.rs           Host (multiplexing server or this process), PTY spawn on it, live Term,
@@ -593,16 +599,37 @@ and HTTP code (`update::fetch_latest`) stay thin.
 - Drawn in the window's egui layer, created when the panel opens if the settings tab
   did not already, dropped when the last of the two closes. The egui frame covers both
   areas (`app::egui::egui_area`); the settings tab and the panel each draw in a child
-  `Ui` of their own rectangle. Header (back, forward, menu of the page titles, close,
-  then the search field), body (`egui_commonmark`, `CommonMarkViewer::show_with_id` in a vertical `ScrollArea`,
-  one viewer id per language and page), footer (the page on GitHub).
+  `Ui` of their own rectangle. Header (back and forward, then menu of the page titles,
+  shade switch and close, icons drawn rather than written since the interface font may
+  lack the symbols; then the search field), body (the page in a vertical `ScrollArea`,
+  its text column centered and at most 680 points wide), footer (the page on GitHub).
+- Look (`help::theme`): the panel has a palette of its own, `LIGHT` or `DARK`
+  (`Shade`), applied to its `Ui` only (`theme::visuals`), so the terminal keeps its
+  colors. It follows the terminal's appearance (`Visuals::dark_mode`) until the sun or
+  moon button of the header picks one, written to `help.json` (`panel_shade`) and read
+  again at each opening. A test checks that every pair of text and background reaches
+  WCAG AA (AAA for the body text). The text sizes and spacings (body 15 points on 24,
+  headings 26 / 20 / 17, code 13.5) live there too, and the bold and italic faces
+  (`Faces`), families of their own installed by `renderer::egui_layer::fonts` with the
+  faces of the system font that really are bold and italic, the regular one otherwise.
+- Rendering (`help::markdown`, `help::view`): `markdown::Document::parse` reads a page
+  with `pulldown-cmark` into blocks (headings with their anchor, paragraphs, lists,
+  code, quotes, tables, rules) of styled spans, each character keeping its byte in the
+  page. `view::View` draws them: one `LayoutJob` per paragraph or cell (inline code in
+  rounded boxes painted behind its glyphs, links underlined under the mouse), code
+  blocks in a frame that scrolls sideways with a copy button, tables whose columns
+  share the width by what each needs (no word cut, a code word broken after its
+  punctuation, sideways scrolling when even that does not fit). The text is selectable
+  (`LabelSelectionState`). The language line at the top of each page is not drawn: the
+  panel already shows the guide of the interface language.
 - Pages (`help::guide`): `docs/en`, `docs/fr`, `docs/es`, `docs/de` and `docs/it`
   embedded with `include_str!`, in the order of their index; each interface language
   reads the guide of its language (`fr-CA` the French one, `en-GB` the English one). A
   test checks that every language has the files of the English guide and, per file, the
-  same sequence of heading levels and the same number of tables. Each page gets ` {#slug}` after each heading when first shown
+  same sequence of heading levels and the same number of tables. Each page gets ` {#slug}` after each heading when first parsed
   (`guide::with_anchors`, headings found by `pulldown-cmark`, slugs as GitHub writes
-  them), so `page.md#anchor` links and `CommonMarkCache::scroll_to_heading` work.
+  them), so `page.md#anchor` links reach their heading: the view gives the place of
+  each heading drawn, and the body scrolls to the one asked.
 - Search (`help::search`): at the first search in a language, `GuideIndex` reads each
   page with its anchors as the view parses it (same `pulldown-cmark` options): the runs
   of text of each block (a style, a link, a line break do not end a run), each
@@ -610,9 +637,9 @@ and HTTP code (`update::fetch_latest`) stay thin.
   at its bytes in the page, by section (heading text and anchor). A search folds the
   query the same way and gives a `Hit` per section found. The list replaces the body;
   a click shows the section (`show_topic` with its anchor) and gives the matches of its
-  page to the view (`CommonMarkCache::search_cache_mut`, `set_search_ranges`, the
-  section's first match active), which highlights them; a new search removes them.
-- Links: `#anchor` is scrolled to by `egui_commonmark` itself. Others become
+  page to the view (`View::found`, the section's first match active), which highlights
+  them and scrolls to the active one; a new search removes them.
+- Links: every link clicked, `#anchor` included (so it joins the history), becomes
   `OutputCommand::OpenUrl`, taken out of the platform output by `EguiLayer::prepare`
   before egui-winit sees it and given back to the session (`Session::open_links`):
   `guide::resolve` shows a page of the same guide in the panel, and opens any other file
