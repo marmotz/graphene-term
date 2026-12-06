@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.6.0 - 2026-12-06
+
+### Features
+
+- Quit the quick terminal with `graphene --quick-quit`, or with **Quit the quick terminal** in its command palette and right-click menu. It asks for a confirmation when a program still runs. ([#337](https://github.com/marmotz/graphene-term/pull/337))
+- Restart Graphene from the window once a newer version is installed: a banner offers it in every window and in the quick terminal, and the tabs come back on the new version with their programs still running. ([#337](https://github.com/marmotz/graphene-term/pull/337))
+- Arch Linux users can install Graphene from the AUR with `paru -S graphene-term-bin` (or `yay`), and get new versions with their system updates. ([#450](https://github.com/marmotz/graphene-term/pull/450))
+- The shortcuts list of the settings is grouped by category (tabs, panes, clipboard, blocks, scrolling and search, font, application): each group folds or unfolds from its heading, which shows its count, "Unfold all" and "Fold all" sit next to the filter, and a filter unfolds the groups where it finds actions. ([#452](https://github.com/marmotz/graphene-term/pull/452))
+- At the first launch, the help panel opens on a short welcome page of the key features, with their shortcuts. Open it again with Welcome page in the command palette, or turn it off with the new Help section of the settings (help.tips). ([#454](https://github.com/marmotz/graphene-term/pull/454))
+- Each setting of the settings tab now says what it does and gives its default, with a Learn more link that opens the help panel on that setting. ([#454](https://github.com/marmotz/graphene-term/pull/454))
+- Now and then, a short tip shows in the bottom right corner of the window when a feature becomes useful, such as after your first split, a long command or a long scroll up: what it does, its shortcuts and a link to its help. Each tip shows once; turn them off with help.tips = false. ([#454](https://github.com/marmotz/graphene-term/pull/454))
+- Press Ctrl+Shift+? to open a cheat sheet of every keyboard shortcut in the help panel, with your own changes, grouped and filterable, and an Edit button that opens the shortcuts settings. ([#454](https://github.com/marmotz/graphene-term/pull/454))
+- Read the user guide without leaving Graphene: Ctrl+Shift+F1, or Help in the command palette, opens it in a resizable panel on the right of the window, on the page you read last. ([#454](https://github.com/marmotz/graphene-term/pull/454))
+- Search the help panel: the field under its buttons finds a text in every page of the guide, whatever its case or accents, and opens the section you pick with the matches highlighted. ([#454](https://github.com/marmotz/graphene-term/pull/454))
+- The command palette now says what the selected action does under its name, and F1 opens its section of the user guide in the help panel. ([#454](https://github.com/marmotz/graphene-term/pull/454))
+- The help panel is easier to read, with clearer headings, code, tables and links, and a button in its header switches it between a light and a dark theme. ([#454](https://github.com/marmotz/graphene-term/pull/454))
+- The user guide is now available in Spanish, German and Italian, in the help panel and online, translated by AI and not reviewed yet. ([#454](https://github.com/marmotz/graphene-term/pull/454))
+
+### Changes
+
+- After an update, every open window and the quick terminal come back on the new version with their tabs and running programs, as soon as one of them restarts or a window of the new version opens. They no longer lose their panes. ([#337](https://github.com/marmotz/graphene-term/pull/337))
+- The Linux archive of a release is now named `graphene-v<version>-x86_64-linux-gnu.tar.gz`, without `unknown`. ([#453](https://github.com/marmotz/graphene-term/pull/453))
+
+### Fixes
+
+- On Linux, a Graphene that was running when an update replaced its executable can open new windows and start the quick terminal again. ([#337](https://github.com/marmotz/graphene-term/pull/337))
+- Opening a window no longer takes the tabs of a running quick terminal, and a window kept in the background that was already taken back no longer opens an empty window in its place. ([#337](https://github.com/marmotz/graphene-term/pull/337))
+- Over the settings tab, the pointer takes the shape of what is under it (arrow, hand, text cursor in a field) right away, instead of keeping the text cursor of the terminal hidden behind it until the window loses the focus. ([#452](https://github.com/marmotz/graphene-term/pull/452))
+- The settings tab shows the arrow pointer over its titles and labels, instead of the text cursor; their text can still be selected. ([#452](https://github.com/marmotz/graphene-term/pull/452))
+- Ctrl+Shift+Q (Quit) now works while the settings tab is shown. ([#451](https://github.com/marmotz/graphene-term/pull/451))
+- Interface texts no longer lose letters joined by the font, such as the i of "fi" in a tab title or a menu. ([#454](https://github.com/marmotz/graphene-term/pull/454))
+- The buttons of the banner work while the settings tab is shown. ([#454](https://github.com/marmotz/graphene-term/pull/454))
+
 ## 0.5.1 - 2026-12-04
 
 ### Changes
