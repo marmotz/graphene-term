@@ -1,0 +1,86 @@
+[English](../en/selection-and-clipboard.md) · [Français](../fr/selection-and-clipboard.md) · [Español](../es/selection-and-clipboard.md) · [Deutsch](../de/selection-and-clipboard.md)
+
+> Tradotto da un'IA dalla versione inglese, non revisionato.
+
+# Selezione e appunti
+
+- [Selezionare con il mouse](#selezionare-con-il-mouse)
+- [Copiare](#copiare)
+- [Cosa viene copiato](#cosa-viene-copiato)
+- [Incollare](#incollare)
+- [Quando un programma usa il mouse](#quando-un-programma-usa-il-mouse)
+
+## Selezionare con il mouse
+
+| Per fare questo                  | Con                                          |
+|----------------------------------|----------------------------------------------|
+| Selezionare del testo            | Trascinare con il tasto sinistro             |
+| Selezionare una parola           | Doppio clic                                  |
+| Selezionare una riga intera      | Triplo clic                                  |
+| Selezionare un rettangolo (colonne) | `Ctrl` + trascinare con il tasto sinistro |
+| Estendere la selezione           | `Shift` + clic sinistro                      |
+
+- Trascinare oltre il bordo superiore o inferiore di un riquadro lo fa scorrere.
+- Cosa conta come parola per un doppio clic è fissato da `word_separators` nella
+  [configurazione](configuration.md#selection). Per impostazione predefinita un URL o
+  un `host:port` è una sola parola.
+- Per selezionare un [blocco di comando](command-blocks.md#selezionare-un-blocco)
+  intero, fai clic sulla sua barra di stato.
+- La selezione resta mentre il programma ridisegna lo stesso testo; viene annullata
+  quando digiti, quando incolli, o quando il testo selezionato cambia.
+
+Al prompt, puoi anche selezionare la riga di comando con la tastiera: vedi
+[Editor di input](input-editor.md).
+
+## Copiare
+
+| Copiare in                       | Come                                         |
+|----------------------------------|----------------------------------------------|
+| Gli appunti                      | `Ctrl+Shift+C` (o il tasto `Copy`), o **Copia** nel menu del clic destro |
+| La selezione primaria (Linux)    | Automatico: rilasciare il mouse dopo una selezione la copia lì |
+
+`Ctrl+Shift+C` non invia mai `Ctrl+C` al programma, neanche senza nulla di selezionato,
+quindi non può interrompere un comando per errore.
+
+Alcuni desktop Wayland non supportano la selezione primaria; gli appunti funzionano
+comunque.
+
+## Cosa viene copiato
+
+Il testo copiato viene ripulito perché si incolli bene:
+
+- gli spazi alla fine di ogni riga vengono rimossi;
+- il rientro comune a tutte le righe viene rimosso;
+- non c'è un a capo alla fine, quindi incollare un comando copiato non lo esegue mai da
+  solo.
+
+Una selezione che contiene un'immagine (vedi [Immagini e link](images-and-links.md))
+mette anche l'immagine negli appunti, accanto al testo: incollare in un editor di
+immagini o in una chat dà l'immagine.
+
+## Incollare
+
+| Incollare                        | Con                                          |
+|----------------------------------|----------------------------------------------|
+| Gli appunti                      | `Ctrl+Shift+V`, `Shift+Insert` (o il tasto `Paste`), o **Incolla** nel menu del clic destro |
+| La selezione primaria (Linux)    | Clic centrale                                |
+
+Quando il programma lo richiede (la maggior parte delle shell e degli editor lo fa), il
+testo incollato viene marcato come incollato ("bracketed paste"), così il programma non
+esegue le righe incollate una per una.
+
+## Quando un programma usa il mouse
+
+Alcuni programmi (`vim`, `htop`, `tmux`, `mc`...) usano il mouse da soli. Nel loro
+schermo, i clic, i trascinamenti e la rotella vanno al programma, non a Graphene.
+
+- Tieni premuto `Shift` per selezionare, estendere o fare clic destro comunque come al
+  solito.
+- Per aprire lì un [link](images-and-links.md#link-cliccabili), fai `Ctrl` + clic su di
+  esso.
+- `Ctrl` + rotella cambia sempre la dimensione del carattere del riquadro, non va mai
+  al programma.
+- In un programma a schermo intero che non usa il mouse (`less`, `man`...), la rotella
+  fa scorrere il programma inviandogli tasti freccia.
+- I clic sulla barra del titolo di un riquadro, sulla barra di stato o sulla freccia di
+  un blocco, e sui blocchi di comando precedenti sono sempre di Graphene.

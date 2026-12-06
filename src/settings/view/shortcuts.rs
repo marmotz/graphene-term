@@ -7,7 +7,6 @@ use egui::{
 use nucleo_matcher::chars;
 use winit::keyboard::{Key, ModifiersState, NamedKey, PhysicalKey};
 
-use super::text::{Style, Texts, with_arrow};
 use super::{
     ADD_MARK, CHIP_REMOVE, Capture, Conflict, FIELD_WIDTH, HIGHLIGHT, LABEL_SHARE, ROW_MARGIN,
     SHORTCUTS_GAP, ShortcutFilter, View, chip, chip_width, column, field_section, square_button,
@@ -16,6 +15,7 @@ use super::{
 use crate::i18n::{self, Lang, Msg, SettingsSection, UiText};
 use crate::input::keybindings::Shortcut;
 use crate::input::{Action, ActionGroup};
+use crate::renderer::egui_layer::text::{Style, Texts, with_arrow};
 use crate::settings::model::{Change, Input, SettingsModel};
 
 /// An action of the shortcuts list and its shortcuts.

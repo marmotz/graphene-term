@@ -51,6 +51,13 @@ impl Session {
         if button == mouse::Button::Left && self.banner_press(event_loop) {
             return;
         }
+        // The bubble of a tip is over the panes: it takes every press on it.
+        if self.tip_under_mouse().is_some() {
+            if button == mouse::Button::Left {
+                self.tip_press(event_loop);
+            }
+            return;
+        }
         let (x, y) = self.mouse_pixel();
         let bar = self.tab_bar();
         if bar.rect.contains(x, y) {
@@ -558,7 +565,10 @@ impl Session {
         if let Some(id) = self.pane_under_mouse()
             && let Some(pane) = self.workspace.pane_mut(id)
         {
-            pane.mouse_wheel(delta, position, modifiers);
+            let rows = pane.mouse_wheel(delta, position, modifiers);
+            if rows != 0 {
+                self.tips.scrolled(rows, pane.page_lines());
+            }
         }
         // Scrolling moves another cell under the mouse, and hides the link tooltip.
         if !self.tooltip_hidden && self.tooltip_uri().is_some() {

@@ -84,6 +84,9 @@ command-palette = Command palette
 open-settings = Settings
 quit = Quit Graphene
 quit-quick-terminal = Quit the quick terminal
+toggle-help = Help
+show-shortcuts = Keyboard shortcuts
+show-welcome = Welcome page
 
 ## Settings tab
 
@@ -100,6 +103,7 @@ settings-section = { $section ->
     [keyboard-shortcuts] Keyboard shortcuts
     [notifications] Notifications
     [quick-terminal] Quick terminal
+    [help] Help
    *[updates] Updates
 }
 settings-field = { $field ->
@@ -141,7 +145,52 @@ settings-field = { $field ->
     [quick-terminal-screen] Screen
     [quick-terminal-animation] Slide duration (ms)
     [quick-terminal-hide-on-focus-loss] Hide when the focus is lost
+    [help-tips] Welcome page and tips
    *[quick-terminal-autostart] Start with the session
+}
+# Line under each field of the settings tab: what it does and its default.
+# $default: the default of a number field, formatted for the language.
+settings-field-hint = { $field ->
+    [language] Language of the menus, the palette and the settings. Default: the system's.
+    [font-family] Font of the terminal text. Default: the system monospace font.
+    [font-size] Size of the terminal text, in points. Default: { $default }.
+    [font-ligatures] Draws -> or === as one symbol, with the fonts that have ligatures. Default: on.
+    [font-features] OpenType features of the font, such as zero or ss01. Default: none.
+    [startup-mode] Size of a new window: the one below, maximized, or the last one's. Default: configured size.
+    [window-width] Width of a new window, in pixels. Default: { $default }.
+    [window-height] Height of a new window, in pixels. Default: { $default }.
+    [padding] Space around the text, in pixels. Default: { $default }.
+    [background-opacity] From 0 (transparent) to 1 (opaque). Default: { $default }.
+    [window-progress] Shows the progress programs report in the tabs and the taskbar. Default: on.
+    [restore-session] Reopens the tabs and panes of the last window at launch. Default: off.
+    [on-close] What closing a window does to the programs still running. Default: ask.
+    [scrollback-lines] History lines kept by each pane. Default: { $default }.
+    [cursor-shape] Shape of the cursor; programs can change it. Default: block.
+    [cursor-blinking] Makes the cursor blink; programs can change it. Default: off.
+    [keyboard-ime] Types through the system input method: CJK text, emoji. Default: on.
+    [word-separators] Characters that end a word when you double-click.
+    [tab-position] Edge of the window the tab bar is on. Default: top.
+    [theme-follow] Switches between a light and a dark theme with the system. Default: off.
+    [theme-name] Theme of the terminal and the interface. Default: Graphene Night.
+    [theme-light] Theme used while the system is in light mode.
+    [theme-dark] Theme used while the system is in dark mode.
+    [updates-check] Checks GitHub for a newer version; off makes no network call. Default: on.
+    [updates-interval] Time between two checks. Default: automatic, every 24 hours.
+    [notifications-program] Shows the notifications that programs send. Default: on.
+    [notifications-command-finished] Notifies when a long command finishes. Default: on.
+    [notifications-command-threshold] Shortest run of a command that notifies, in seconds. Default: { $default }.
+    [notifications-bell] Turns the terminal bell into a notification. Default: off.
+    [notifications-burst-count] Notifications a pane can send at once. Default: { $default }.
+    [notifications-per-second] Pace of the notifications past that number. Default: { $default }.
+    [quick-terminal-enabled] Lets Graphene start the quick terminal. Default: off.
+    [quick-terminal-hotkey] Shows or hides the quick terminal from any application. Default: none.
+    [quick-terminal-edge] Edge of the screen it slides from. Default: top.
+    [quick-terminal-size] Its height, or its width from a side edge. Default: { $default }.
+    [quick-terminal-screen] Screen it shows on. Default: the screen under the mouse cursor.
+    [quick-terminal-animation] Duration of the slide; 0 for none. Default: { $default }.
+    [quick-terminal-hide-on-focus-loss] Hides it when another window takes the focus. Default: on.
+    [help-tips] Shows the welcome page once, then a tip now and then as you discover Graphene. Default: on.
+   *[quick-terminal-autostart] Starts it hidden when you log in. Default: off.
 }
 system-monospace = System monospace
 active-screen = Screen under the mouse cursor
@@ -254,6 +303,51 @@ theme-name-error = { $error ->
    *[taken] A theme with this name already exists
 }
 
+## Help panel
+
+help-back = Back
+help-forward = Forward
+help-online = Open this page online
+help-search = Search the guide
+help-no-results = No results
+help-learn-more = Learn more
+help-light-theme = Switch to the light theme
+help-dark-theme = Switch to the dark theme
+help-clear-search = Clear the search
+# $count: sections the search found, at least 1.
+help-results = { $count ->
+    [one] 1 result
+   *[other] { $count } results
+}
+help-shortcuts-intro = Every shortcut as it is set now, your changes included.
+help-filter-shortcuts = Filter by name or key
+help-edit-shortcuts = Edit
+help-no-shortcut = No shortcut
+help-or = or
+help-shortcuts-guide = About shortcuts in the guide
+# $group: a group of the cheat sheet whose keys cannot be changed.
+help-sheet-group = { $group ->
+    [prompt] At the prompt
+   *[palette] In the command palette
+}
+# $key: keys of the prompt or of the command palette, in the cheat sheet.
+help-sheet-key = { $key ->
+    [word] Start of the previous / next word
+    [delete-word] Erase the word before / after the cursor
+    [line] Start / end of the line
+    [buffer] Start / end of a multi-line command
+    [select-char] Extend the selection by a character
+    [select-line] Extend the selection by a line
+    [select-to-line] Extend the selection to the start / end of the line
+    [select-word] Extend the selection to the start / end of a word
+    [select-all] Select the whole command line
+    [new-line] New line, without running the command
+    [palette-choose] Choose an entry
+    [palette-run] Run the entry
+    [palette-help] Open the help of the entry
+   *[palette-close] Close the palette
+}
+
 ## Command palette
 
 palette-placeholder = Type a command, a tab or a pane
@@ -264,6 +358,77 @@ secret-graphene = Graphene
 tab-entry = Tab { $tab }: { $title }
 # $tab, $pane: 1-based numbers, $title: the pane title.
 pane-entry = Tab { $tab } > pane { $pane }: { $title }
+# Line under the selected action of the palette: what it does. $action: the id of the
+# action, its `_` written `-`.
+action-description = { $action ->
+    [new-tab] Opens a tab after the last one, with a new shell.
+    [close-tab] Closes the tab and its panes, asking first if a program runs.
+    [rename-tab] Gives the tab a name of your own instead of its title.
+    [close-pane] Closes the pane, asking first if a program runs.
+    [split-right] Splits the pane in two, the new one on the right.
+    [split-down] Splits the pane in two, the new one below.
+    [next-tab] Shows the next tab of the tab bar.
+    [previous-tab] Shows the previous tab of the tab bar.
+    [next-pane] Gives the keyboard to the next pane of the tab.
+    [previous-pane] Gives the keyboard to the previous pane of the tab.
+    [focus-pane-left] Gives the keyboard to the pane on the left.
+    [focus-pane-right] Gives the keyboard to the pane on the right.
+    [focus-pane-up] Gives the keyboard to the pane above.
+    [focus-pane-down] Gives the keyboard to the pane below.
+    [resize-pane-left] Moves the edge of the pane toward the left.
+    [resize-pane-right] Moves the edge of the pane toward the right.
+    [resize-pane-up] Moves the edge of the pane upward.
+    [resize-pane-down] Moves the edge of the pane downward.
+    [toggle-zoom] Shows the pane over the whole tab, or puts it back.
+    [toggle-broadcast-all] Sends what you type to every pane of the tab, or stops.
+    [equalise-panes] Gives every pane of the tab the same size.
+    [detach-pane] Moves the pane to a new tab of its own.
+    [copy] Copies the selection, or the selected block, to the clipboard.
+    [paste] Pastes the text of the clipboard into the pane.
+    [copy-command] Copies the command of the selected block, or of the last one.
+    [copy-output] Copies the output of the selected block, or of the last one.
+    [previous-block] Selects the command block above.
+    [next-block] Selects the command block below.
+    [toggle-fold] Folds the output of the selected (or last) block, or unfolds it.
+    [toggle-fold-all] Folds every finished block, or unfolds them all.
+    [open-search] Searches the history of the pane for a text.
+    [scroll-page-up] Scrolls up a page, in the selected block or the history.
+    [scroll-page-down] Scrolls down a page, in the selected block or the history.
+    [scroll-to-top] Goes to the top of the history.
+    [scroll-to-bottom] Goes back to the bottom of the history, at the prompt.
+    [font-size-increase] Makes the text of the pane bigger.
+    [font-size-decrease] Makes the text of the pane smaller.
+    [font-size-reset] Puts the pane back to the configured font size.
+    [font-size-reset-all] Puts every pane back to the configured font size.
+    [open-settings] Changes Graphene in a tab, without editing a file.
+    [toggle-help] Opens the user guide beside the terminal, or closes it.
+    [show-shortcuts] Lists every shortcut by group, as they are set now.
+    [show-welcome] Opens the help on the welcome page: the key features at a glance.
+    [quit] Closes the window, asking first if a program runs.
+   *[quit-quick-terminal] Ends the quick terminal instead of hiding it.
+}
+# Foot of the palette, after the F1 key.
+palette-help = Help
+# Contextual tips: the label above the title, the title and the text of each tip.
+tip-badge = Tip
+tip-title = { $tip ->
+    [create-split] Two programs side by side
+    [split] Arrange your panes
+    [long] Every command is a block
+    [tabs] Go straight to a tab
+    [search] Search instead of scrolling
+   *[palette] Every action in one place
+}
+tip-text = { $tip ->
+    [create-split] Split the pane to run another shell next to this one. Drag the divider between them to share the space.
+    [split] Drag a pane by its title bar to move it elsewhere in the window or onto a tab. Zoom one to the whole tab for a moment, or type into all of them at once.
+    [long] Its output is kept apart: jump from block to block, fold a long output out of the way, or copy just what the command printed.
+    [tabs] Each of the first nine tabs has its own shortcut. The command palette also finds a tab or a pane by its name.
+    [search] The search finds any text in the history of the pane, highlights every match and takes you from one to the next.
+   *[palette] The command palette lists every action with its shortcut: type a few letters to find one and run it.
+}
+# Before the keys of the command palette, for an action without a shortcut of its own.
+tip-via-palette = Palette
 
 ## Close confirmation dialog
 

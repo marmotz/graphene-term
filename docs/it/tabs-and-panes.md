@@ -1,0 +1,246 @@
+[English](../en/tabs-and-panes.md) · [Français](../fr/tabs-and-panes.md) · [Español](../es/tabs-and-panes.md) · [Deutsch](../de/tabs-and-panes.md)
+
+> Tradotto da un'IA dalla versione inglese, non revisionato.
+
+# Schede e riquadri
+
+Una finestra contiene schede, e ogni scheda può essere divisa in riquadri, ciascuno con
+la propria shell.
+
+- [Schede](#schede)
+- [Riquadri](#riquadri)
+- [Barra del titolo del riquadro](#barra-del-titolo-del-riquadro)
+- [Spostare i riquadri con il mouse](#spostare-i-riquadri-con-il-mouse)
+- [Zoom](#zoom)
+- [Tavolozza dei comandi](#tavolozza-dei-comandi)
+- [Chiusura e conferma](#chiusura-e-conferma)
+
+Tutte le scorciatoie qui sotto sono quelle predefinite; vedi
+[Scorciatoie da tastiera](keybindings.md) per cambiarle.
+
+## Schede
+
+| Per fare questo                        | Con                                              |
+|----------------------------------------|--------------------------------------------------|
+| Aprire una scheda                      | `Ctrl+Shift+T`, o clic su `+` nella barra delle schede |
+| Chiudere la scheda                     | `Ctrl+Alt+W`, clic centrale sulla scheda, o la sua `×` |
+| Scheda successiva / precedente         | `Ctrl+PageDown` / `Ctrl+PageUp` |
+| Andare alla scheda da 1 a 9            | `Alt+1` ... `Alt+9`                              |
+| Mostrare una scheda                    | Farci clic                                       |
+| Riordinare le schede                   | Trascinare una scheda lungo la barra             |
+| Rinominare la scheda                   | Doppio clic sulla scheda, **Rinomina la scheda** nel suo menu o nella tavolozza dei comandi |
+| Menu della scheda (nuova scheda, chiudi, rinomina, impostazioni, temi) | Clic destro su una scheda |
+
+La barra delle schede è sempre visibile. Il suo primo posto, un'icona a cursori, è la
+[scheda delle impostazioni](configuration.md#scheda-delle-impostazioni): non viene mai
+chiusa e le scorciatoie delle schede (`Alt+1` a `Alt+9`, successiva, precedente)
+contano solo le altre schede. Il suo bordo è fissato da `position` nella sezione
+`[tabs]` della [configurazione](configuration.md#tabs): `"top"` (predefinito),
+`"bottom"`, `"left"` o `"right"`. A sinistra o a destra, le schede sono impilate.
+
+Una scheda mostra il titolo del suo riquadro con il focus. Rinominarla apre una casella
+con quel titolo, tutto selezionato: digita il nuovo e premi `Enter`, o `Escape` per
+lasciarlo invariato. Il nome resta con la scheda quando viene spostata, e il titolo
+della finestra lo segue. Un nome vuoto torna al titolo automatico. Le barre del titolo
+dei riquadri mantengono i propri titoli, e un riquadro spostato in una nuova scheda
+parte con il titolo automatico.
+
+## Riquadri
+
+| Per fare questo                        | Con                                              |
+|----------------------------------------|--------------------------------------------------|
+| Dividere, nuovo riquadro a destra      | `Ctrl+Shift+E`                                   |
+| Dividere, nuovo riquadro sotto         | `Ctrl+Shift+O`                                   |
+| Chiudere il riquadro                   | `Ctrl+Shift+W`, o `×` sulla sua barra del titolo |
+| Dare il focus a un riquadro            | Clic al suo interno, o `Ctrl+Shift+Freccia`      |
+| Riquadro successivo / precedente       | `Ctrl+Tab` / `Ctrl+Shift+Tab`                  |
+| Ridimensionare il riquadro             | Trascinare il divisore tra due riquadri, o `Ctrl+Shift+Alt+Freccia` |
+| Dare a tutti i riquadri la stessa dimensione | **Uniforma i riquadri** nella tavolozza dei comandi |
+| Spostare il riquadro in una nuova scheda | **Sposta il riquadro in una nuova scheda** nella tavolozza dei comandi, o trascinarlo (vedi sotto) |
+
+- Un nuovo riquadro parte nella directory corrente del riquadro con il focus.
+- Un riquadro richiede almeno 10 colonne e 3 righe: una divisione che lo renderebbe più
+  piccolo non fa nulla.
+- I riquadri che non hanno il focus sono leggermente oscurati.
+- Al prompt della shell, `Ctrl+Shift+Left` / `Right` selezionano parole nella riga di
+  comando (vedi [Editor di input](input-editor.md)); con più riquadri nella scheda,
+  spostano invece il focus.
+
+## Barra del titolo del riquadro
+
+Ogni riquadro ha in alto una barra del titolo che mostra il suo titolo (impostato dalla
+shell o dal programma in esecuzione, altrimenti la directory corrente) e un pulsante
+`×`. La barra del riquadro con il focus è disegnata nel colore di accento. I clic sulla
+barra sono gestiti da Graphene e non raggiungono mai il programma nel riquadro.
+
+| Sulla barra del titolo | Fa                                    |
+|------------------------|---------------------------------------|
+| Clic                   | Dare il focus al riquadro             |
+| Doppio clic            | Ingrandire il riquadro, o tornare indietro |
+| `×`                    | Chiudere il riquadro                  |
+| Clic destro            | Menu del riquadro                     |
+| Trascinare             | Spostare il riquadro (vedi sotto)     |
+
+Il menu del riquadro, aperto anche da un clic destro dentro il riquadro, offre copia e
+incolla, dividi, chiudi, zoom, nuova scheda, chiudi la scheda, impostazioni, temi ed
+esci (e, nel [quick terminal](quick-terminal.md#uscire-dal-quick-terminal), l'uscita da
+esso). Con il clic destro su un [blocco di comando](command-blocks.md) terminato, offre
+anche di copiarne il comando o l'output e di comprimerlo. Dove un programma usa il mouse
+(vedi
+[Selezione e appunti](selection-and-clipboard.md#quando-un-programma-usa-il-mouse)),
+tieni premuto `Shift` facendo clic destro dentro il riquadro.
+
+## Spostare i riquadri con il mouse
+
+Trascina un riquadro dalla sua barra del titolo e rilascialo:
+
+- vicino a un bordo di un altro riquadro: viene posto su quel lato;
+- al centro di un altro riquadro: i due riquadri si scambiano di posto;
+- su una scheda: si sposta in quella scheda (tienilo un secondo sopra una scheda per
+  mostrarla e rilasciarlo con precisione);
+- su `+` o sulla parte vuota della barra delle schede: si sposta in una nuova scheda.
+
+Un'evidenziazione traslucida mostra dove finirà il riquadro. `Escape` annulla il
+trascinamento.
+
+## Zoom
+
+`Ctrl+Shift+X`, o un doppio clic sulla barra del titolo, fa riempire al riquadro tutta
+la scheda; la stessa azione ripristina la disposizione. Gli altri riquadri continuano a
+funzionare nel frattempo.
+
+## Broadcast
+
+`Ctrl+Shift+B` invia ciò che digiti e incolli a tutti i riquadri della scheda insieme;
+la stessa scorciatoia lo interrompe. Ogni riquadro gestisce i tasti nel proprio stato
+(prompt, programma in esecuzione). Le scorciatoie di Graphene non vengono mai
+trasmesse: agiscono solo sul riquadro attivo. Il broadcast continua mentre un riquadro
+è ingrandito.
+
+`Ctrl`+clic su un riquadro (o sulla sua barra del titolo) lo aggiunge al gruppo di
+broadcast o lo rimuove, senza dargli il focus. Il primo `Ctrl`+clic aggiunge anche il
+riquadro attivo, così il broadcast inizia tra i due riquadri; su un link, `Ctrl`+clic
+apre comunque il link. `Ctrl`+trascinamento fa comunque una selezione rettangolare,
+tranne dove l'applicazione cattura il mouse.
+
+La barra del titolo di un riquadro del gruppo è disegnata nel colore del tema
+`ui.pane_broadcast` e inizia con `»` e il numero di riquadri del gruppo.
+
+## Avanzamento
+
+I programmi che comunicano il loro avanzamento con la sequenza `OSC 9;4` (come fanno
+`winget`, `systemd`, alcuni strumenti di compilazione e gestori di pacchetti, o
+qualsiasi script che stampi `\e]9;4;1;50\a`) ottengono una sottile barra di
+avanzamento sul bordo inferiore della barra del titolo del riquadro e della loro scheda
+(la scheda segue il suo riquadro attivo). La barra è disegnata nel colore di accento,
+rossa dopo un errore, gialla in pausa; un avanzamento sconosciuto mostra un segmento
+che scorre lungo la barra. Scompare quando il programma la cancella, quando il comando
+termina, o dopo 15 secondi senza novità. `[window] progress = false` (vedi
+[Configurazione](configuration.md)) nasconde tutte le barre di avanzamento.
+
+Su Linux, l'avanzamento della scheda attiva compare anche sull'icona di Graphene nella
+barra delle applicazioni o nel dock, dove il desktop lo supporta (KDE Plasma, Ubuntu
+Dock, Dash to Dock, Plank, e Cinnamon su X11). Un errore o una pausa vi mostrano il loro
+valore; un avanzamento sconosciuto non mostra alcuna barra.
+
+Su macOS, appare come una barra sopra l'icona di Graphene nel Dock, con gli stessi
+colori della finestra; un avanzamento sconosciuto riempie tutta la barra, attenuata. Il
+contatore delle notifiche non viste resta visibile sopra di essa.
+
+## Tavolozza dei comandi
+
+`Ctrl+Shift+P` apre la tavolozza dei comandi: tutte le azioni con la loro scorciatoia,
+poi le schede e i riquadri aperti, per saltare a uno di essi.
+
+- Digita per filtrare. La ricerca è approssimativa (`dvd` trova «Dividi a destra») e
+  ignora maiuscole e minuscole, a meno che tu non digiti una lettera maiuscola.
+- `Up` / `Down` per scegliere, `Enter` per eseguire, `Escape` per chiudere.
+- L'azione selezionata mostra cosa fa sotto il suo nome. `F1`, o un clic su `F1` in
+  fondo alla tavolozza, apre la sua sezione di questa guida nel
+  [pannello di aiuto](getting-started.md#il-pannello-di-aiuto); su una scheda o un
+  riquadro, questa sezione.
+- Le azioni eseguite di recente vengono per prime. Sono ricordate tra un avvio e
+  l'altro.
+
+Le azioni senza scorciatoia predefinita, come **Uniforma i riquadri** e
+**Sposta il riquadro in una nuova scheda**, si eseguono da qui (o si assegna loro una
+scorciatoia, vedi [Scorciatoie da tastiera](keybindings.md#cambiare-le-scorciatoie)).
+
+## Chiusura e conferma
+
+Chiudere un riquadro, una scheda o la finestra mentre vi è in esecuzione un programma
+diverso dalla shell (un editor, `ssh`, una compilazione...) chiede conferma e nomina il
+programma. Quando è in esecuzione solo la shell, si chiude subito. Su macOS, la
+chiusura chiede solo in una finestra senza l'avviso descritto sotto; in una finestra con
+esso, la chiusura non chiede mai.
+
+Quando la shell di un riquadro termina (`exit`, `Ctrl+D`), il riquadro si chiude; quando
+si chiude l'ultimo riquadro della finestra, Graphene esce.
+
+I programmi dei riquadri vengono eseguiti in un processo di Graphene in background,
+avviato con la prima finestra, invece che nella finestra stessa. Chiudere la finestra
+mentre uno di essi è in esecuzione chiede cosa farne:
+
+- **Mantieni in background** (predefinito, `Enter`): la finestra si chiude, i suoi
+  programmi continuano.
+- **Arresta tutto**: la finestra si chiude e i suoi programmi si fermano.
+- **Annulla** (`Escape`): la finestra resta aperta.
+
+Spunta **Non chiedere più** (o premi `Space`) per rendere la risposta l'impostazione
+[`window.on_close`](configuration.md#window): le finestre successive lo faranno allora
+senza chiedere. Riportala a `"ask"` nella scheda delle impostazioni per riavere la
+finestra di dialogo. Quando sono in esecuzione solo shell, la finestra si chiude e si
+fermano, qualunque sia l'impostazione. Chiudere un riquadro o una scheda ferma sempre i
+suoi programmi. Anche il quick terminal li ferma sempre, perché ricomincia da capo o
+esce.
+
+Se la finestra va in crash, o è stata chiusa conservando i suoi programmi, questi
+continuano a funzionare. L'avvio successivo di Graphene la riapre com'era: dimensione, schede, riquadri, nomi delle schede e blocchi compressi, e in ogni
+riquadro il suo schermo, la cronologia e i blocchi di comando, con il suo programma
+ancora in esecuzione. I programmi a schermo intero (un editor, `htop`) ridisegnano il
+loro schermo. Tornano anche le immagini, comprese quelle mostrate da un file temporaneo
+o dalla memoria condivisa (`icat`); una stampata mentre nessuna finestra era aperta
+torna solo se il suo file è ancora lì. Ogni finestra andata in crash si apre in una
+finestra propria, e un riquadro il cui programma è terminato nel frattempo viene
+escluso. I programmi conservati vivono quanto la tua sessione desktop. La sessione
+salvata (`window.restore_session`) non viene allora ripristinata. Un avvio con `-e`
+apre sempre una nuova finestra.
+
+Anche l'aggiornamento di Graphene li conserva: la prima finestra della nuova versione
+passa il processo in background alla nuova versione senza fermarne i programmi, e
+riprende le finestre conservate in background. Le finestre della versione precedente
+ancora aperte in quel momento si chiudono e si riaprono con la nuova versione, con i
+loro riquadri e i loro programmi ancora in esecuzione; la finestra appena avviata può
+essere una di esse. Per spostarle senza avviare un'altra finestra, fai clic su
+**Riavvia** nell'[avviso](configuration.md#riavvio-dopo-un-aggiornamento) che ciascuna
+mostra una volta installata la nuova versione: le altre seguono. Una finestra avviata da
+un file diverso da quello aggiornato (un'AppImage scaricata con un altro nome) si chiude
+invece, e torna all'avvio successivo. Mentre il [quick terminal](quick-terminal.md) è in esecuzione, le finestre normali gli lasciano
+le sue schede; se è andato in crash, la finestra successiva le riprende.
+
+Mentre una finestra è conservata in background, un'icona nell'area di notifica (la
+barra dei menu su macOS) lo indica.
+Fai clic su di essa, o scegli **Riapri** nel suo menu, per aprire Graphene, che riprende
+quelle finestre; **Arresta tutto** ferma i loro programmi. L'icona scompare con l'ultima
+di esse. Su macOS, fai clic su di essa per aprirne il menu. Su Linux serve un pannello
+che mostri le icone di stato (KDE, Cinnamon, Xfce, o GNOME con l'estensione
+AppIndicator); senza, ogni finestra conservata in background mostra invece una notifica
+con un pulsante **Riapri**.
+
+Quando
+quel processo non può essere avviato, la finestra esegue da sola i suoi programmi e un
+avviso in alto lo dice: *I programmi di questa finestra si fermeranno alla sua
+chiusura*. Fai clic su **×** per nasconderlo.
+
+Quando la causa è la cartella che Graphene condivide con quel processo, l'avviso la
+nomina e dice perché è rifiutata: *I programmi si fermeranno con questa finestra,
+collegamento simbolico rifiutato: /run/user/1000/graphene*. Questa cartella deve essere
+una vera cartella che ti appartiene:
+
+- **collegamento simbolico rifiutato** o **non è una cartella**: elimina il collegamento
+  o il file in quel percorso;
+- **cartella di un altro utente rifiutata**: chiedi a quell'utente o a un
+  amministratore di eliminarla, o avvia Graphene con `TMPDIR` impostato su una tua
+  cartella quando il percorso è nella cartella temporanea.
+
+Poi chiudi tutte le finestre di Graphene e riaprilo: crea la cartella da solo.

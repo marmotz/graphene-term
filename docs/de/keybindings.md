@@ -1,0 +1,266 @@
+[English](../en/keybindings.md) · [Français](../fr/keybindings.md) · [Español](../es/keybindings.md) · [Italiano](../it/keybindings.md)
+
+> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
+
+# Tastenkürzel
+
+Jede Aktion unten hat ein Standard-Tastenkürzel, und jedes Tastenkürzel kann geändert
+werden. Die [Befehlspalette](tabs-and-panes.md#befehlspalette) (`Ctrl+Shift+P`) listet
+alle Aktionen mit ihrem aktuellen Tastenkürzel auf. Unter Linux und macOS gelten
+dieselben Tastenkürzel (mit `Ctrl`, nicht `Cmd`).
+
+- [Standard-Tastenkürzel](#standard-tastenkürzel)
+- [Spickzettel](#spickzettel)
+- [Tastenkürzel ändern](#tastenkürzel-ändern)
+- [Tastaturprotokolle](#tastaturprotokolle)
+- [Aktionsnamen](#aktionsnamen)
+
+Tastenkürzel, die nur beim Bearbeiten der Befehlszeile funktionieren, stehen auf der
+Seite [Eingabeeditor](input-editor.md); Mausgesten stehen auf den Seiten der jeweiligen
+Funktion.
+
+## Standard-Tastenkürzel
+
+### Zwischenablage
+
+| Tasten                                | Aktion                                     |
+|---------------------------------------|--------------------------------------------|
+| `Ctrl+Shift+C`, Taste `Copy`          | Die Auswahl in die Zwischenablage kopieren |
+| `Ctrl+Shift+V`, `Shift+Insert`, Taste `Paste` | Einfügen                           |
+
+### Blättern und Schriftgröße
+
+| Tasten                              | Aktion                                                     |
+|-------------------------------------|------------------------------------------------------------|
+| `Shift+PageUp` / `Shift+PageDown`   | Eine Seite nach oben / unten blättern (der ausgewählte Block oder der Verlauf) |
+| `Shift+Home` / `Shift+End`          | Anfang / Ende des Verlaufs                                 |
+| `Ctrl+=` oder `Ctrl++`              | Größere Schrift im aktiven Bereich                         |
+| `Ctrl+-` oder `Ctrl+_`              | Kleinere Schrift im aktiven Bereich                        |
+| `Ctrl+0`                            | Aktiver Bereich zurück auf die konfigurierte Schriftgröße  |
+| `Ctrl+Shift+0`                      | Jeder Bereich zurück auf die konfigurierte Schriftgröße    |
+| `Ctrl` + Mausrad                    | Größere / kleinere Schrift im Bereich unter der Maus       |
+
+Jeder Bereich hat seine eigene Schriftgröße. Eine Teilung beginnt mit der Größe des
+Bereichs, aus dem sie hervorgeht, ein neuer Tab mit der konfigurierten Größe.
+
+Am Prompt wählen `Shift+Home` und `Shift+End` stattdessen in der Befehlszeile aus
+(siehe [Eingabeeditor](input-editor.md)).
+
+### Befehlsblöcke
+
+| Tasten                                    | Aktion                                              |
+|-------------------------------------------|-----------------------------------------------------|
+| `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown` | Den vorherigen / nächsten Befehlsblock auswählen  |
+| `Ctrl+Shift+Alt+C`                        | Den Befehl des ausgewählten (oder letzten) Blocks kopieren |
+| `Ctrl+Shift+Alt+O`                        | Die Ausgabe des ausgewählten (oder letzten) Blocks kopieren |
+| `Ctrl+Shift+Z`                            | Den ausgewählten (oder letzten) Block ein- / ausklappen |
+| `Ctrl+Shift+Alt+Z`                        | Alle beendeten Blöcke einklappen oder alle ausklappen |
+
+Siehe [Befehlsblöcke](command-blocks.md).
+
+### Suche im Verlauf
+
+| Tasten                         | Aktion                                                       |
+|--------------------------------|--------------------------------------------------------------|
+| `Ctrl+Shift+F`                 | Die Suchleiste des aktiven Bereichs öffnen oder ihr die Tastatur zurückgeben |
+| `Enter` / `Shift+Enter`        | In der Leiste: zum älteren / neueren Treffer gehen           |
+| `Escape`                       | In der Leiste: sie schließen                                 |
+
+Siehe [Im Verlauf suchen](command-blocks.md#im-verlauf-suchen).
+
+### Bereiche
+
+| Tasten                                       | Aktion                                     |
+|----------------------------------------------|--------------------------------------------|
+| `Ctrl+Shift+E`                               | Den Bereich teilen, neuer Bereich rechts   |
+| `Ctrl+Shift+O`                               | Den Bereich teilen, neuer Bereich unten    |
+| `Ctrl+Shift+W`                               | Den Bereich schließen                      |
+| `Ctrl+Shift+Left` / `Right` / `Up` / `Down`  | Den Bereich in dieser Richtung fokussieren |
+| `Ctrl+Shift+Alt+Left` / `Right`              | Die Größe des Bereichs nach links / rechts ändern |
+| `Ctrl+Shift+Alt+Up` / `Down` oder `Ctrl+Shift+Alt+PageUp` / `PageDown` | Die Größe des Bereichs nach oben / unten ändern |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab`              | Nächster / vorheriger Bereich              |
+| `Ctrl+Shift+X`                               | Den Bereich auf den ganzen Tab maximieren, oder zurück |
+| `Ctrl+Shift+B`                               | Eingabe an jeden Bereich des Tabs senden, oder beenden |
+
+Einige Desktops (Cinnamon zum Beispiel) verwenden `Ctrl+Shift+Alt+Up` / `Down` selbst:
+Die Varianten mit `PageUp` / `PageDown` tun dasselbe.
+
+Siehe [Tabs und Bereiche](tabs-and-panes.md).
+
+### Tabs
+
+| Tasten                                  | Aktion                |
+|-----------------------------------------|-----------------------|
+| `Ctrl+Shift+T`                          | Neuer Tab             |
+| `Ctrl+Alt+W`                            | Tab schließen         |
+| `Ctrl+PageDown`                         | Nächster Tab          |
+| `Ctrl+PageUp`                         | Vorheriger Tab        |
+| `Alt+1` ... `Alt+9`                     | Zu Tab 1 bis 9 gehen  |
+
+`Alt+1` bis `Alt+9` verwenden auf jeder Tastaturbelegung die Ziffernreihe (auch auf
+AZERTY, ohne `Shift`). Ebenso `Ctrl+0` und `Ctrl+Shift+0`; mit `Ctrl+Shift` sind die
+Ziffern des Ziffernblocks dieselben Tastenkürzel wie die Ziffernreihe.
+
+### Anwendung
+
+| Tasten          | Aktion                     |
+|-----------------|----------------------------|
+| `Ctrl+Shift+P`  | Befehlspalette             |
+| `Ctrl+,`        | Einstellungs-Tab           |
+| `Ctrl+Shift+F1` | [Hilfe-Panel](getting-started.md#das-hilfe-panel) |
+| `Ctrl+Shift+?`  | [Spickzettel der Tastenkürzel](#spickzettel) |
+| `Ctrl+Shift+Q`  | Graphene beenden           |
+
+## Spickzettel
+
+`Ctrl+Shift+?` öffnet das [Hilfe-Panel](getting-started.md#das-hilfe-panel) auf der Seite
+**Tastenkürzel**, dem ersten Eintrag seines Menüs, oder schließt es. Die Seite listet
+jede Aktion nach Gruppe mit ihren Tastenkürzeln, wie sie gerade eingestellt sind,
+einschließlich der Änderungen in `keybindings.toml`, danach die Tasten des
+[Eingabeeditors](input-editor.md) am Prompt und die der Befehlspalette, die sich nicht
+ändern lassen. Eine Aktion ohne Tastenkürzel zeigt das an: Starten Sie sie aus der
+Befehlspalette.
+
+- Die Gruppen sind beim Öffnen der Seite eingeklappt: Klicken Sie auf eine Überschrift,
+  um sie aus- oder einzuklappen, oder verwenden Sie **Alle ausklappen** und **Alle
+  einklappen**. Eine Überschrift zeigt, wie viele Zeilen ihre Gruppe enthält.
+- Tippen Sie in das Filterfeld, um nur die Zeilen zu behalten, deren Name oder
+  Tastenkürzel den Text enthält, ohne Rücksicht auf Groß- und Kleinschreibung oder
+  Akzente: Die Gruppen mit einem Treffer klappen aus, die anderen bleiben mit dem Zähler 0
+  eingeklappt.
+- **Bearbeiten** öffnet den Abschnitt **Tastenkürzel** des Einstellungs-Tabs, um sie zu
+  ändern.
+
+`Ctrl+Shift+?` wird in `keybindings.toml` und in der Befehlspalette `Ctrl+?` geschrieben:
+`Shift` gehört zum Tippen von `?` (`Shift+/` in QWERTY, `Shift+,` in AZERTY).
+
+## Tastenkürzel ändern
+
+Verwenden Sie den Abschnitt **Tastenkürzel** des Einstellungs-Tabs (`Ctrl+,`): Klicken
+Sie auf **+** nach den Tastenkürzeln einer Aktion und drücken Sie das neue, um es
+hinzuzufügen, oder entfernen Sie eines. Die Aktionen sind gruppiert (Tabs, Bereiche,
+Zwischenablage, Blöcke, Scrollen und Suche, Schrift, Anwendung), jede Gruppe beim
+Öffnen des Abschnitts eingeklappt: Klicken Sie auf ihre Überschrift, um sie aus- oder
+einzuklappen, oder verwenden Sie **Alle ausklappen** und **Alle einklappen** rechts in
+der Filterleiste. Eine Überschrift zeigt, wie viele Aktionen ihre Gruppe enthält.
+Tippen Sie in das Feld über der Liste, um nur die Aktionen zu behalten, deren Name den
+Text enthält, oder klicken Sie auf **Tastenkürzel suchen** und drücken Sie ein
+Tastenkürzel, um die Aktionen zu sehen, die es verwenden: Die Gruppen mit einem Treffer
+klappen aus, die anderen bleiben mit ihrer Zahl bei (0) eingeklappt, und das Leeren des
+Filters stellt die vorher ausgeklappten Gruppen wieder her. Oder bearbeiten Sie
+`keybindings.toml`, das neben der
+[Konfigurationsdatei](configuration.md#speicherorte-der-dateien) liegt:
+
+```toml
+[keybindings]
+"Ctrl+Alt+T" = "new_tab"        # adds a shortcut; Ctrl+Shift+T still works
+"Ctrl+Shift+W" = "none"         # removes a default shortcut
+"F11" = "toggle_zoom"
+```
+
+- Jede Zeile ordnet **ein Tastenkürzel** **einer Aktion** zu. Ihre Zeilen kommen zu den
+  Standardwerten hinzu: Ein Standard-Tastenkürzel bleibt, außer Sie ordnen es etwas
+  anderem oder `"none"` zu.
+- `"none"` entfernt ein Tastenkürzel: Die Taste geht an das im Terminal laufende
+  Programm, als hätte Graphene kein Tastenkürzel dafür. Verwenden Sie es, um eine Taste
+  Ihrer Shell oder einer Anwendung zurückzugeben.
+- Eine Aktion kann mehrere Tastenkürzel haben.
+- Ein ungültiges Tastenkürzel oder ein ungültiger Aktionsname wird im Fehlerhinweis
+  gemeldet und ignoriert.
+- Die Datei hat dasselbe Format wie `config.toml`, mit einer Überschrift
+  `[keybindings]`. Graphene legt sie beim ersten Start an, mit den Standardwerten in
+  Kommentaren dokumentiert.
+- Gespeicherte Änderungen gelten ohne Neustart für die offenen Fenster.
+- Tastenkürzel aus dem Abschnitt `[keybindings]` von `config.toml` werden beim Start
+  automatisch nach `keybindings.toml` verschoben. Einträge, die schon in
+  `keybindings.toml` stehen, haben Vorrang vor den verschobenen.
+
+### Ein Tastenkürzel schreiben
+
+Ein Tastenkürzel besteht aus null oder mehr mit `+` verbundenen Modifikatoren, dann
+einer Taste:
+
+- **Modifikatoren**: `Ctrl`, `Shift`, `Alt`, `Super`.
+- **Taste**: ein Zeichen (`T`, `5`, `,`, `+`) oder ein Tastenname:
+  `Left`, `Right`, `Up`, `Down`, `PageUp`, `PageDown`, `Home`, `End`, `Insert`,
+  `Delete`, `Backspace`, `Tab`, `Enter`, `Escape`, `Space`, `F1` bis `F24`, `Copy`,
+  `Paste`, `Cut`, `ContextMenu`, `PrintScreen`, `Pause`, `ScrollLock`.
+
+Regeln:
+
+- Namen unterscheiden nicht zwischen Groß- und Kleinschreibung, und Buchstaben passen
+  in beiden Schreibweisen: `"Ctrl+Shift+t"` ist `Ctrl+Shift+T`.
+- Bei einem Zeichen, das kein Buchstabe ist, wird `Shift` ignoriert, weil Ihre
+  Tastaturbelegung es schon zum Tippen des Zeichens verwendet: Schreiben Sie
+  `"Ctrl++"`, nicht `"Ctrl+Shift+="`.
+- `Alt` + eine Ziffer entspricht auf jeder Tastaturbelegung der Ziffernreihe.
+- Auf einer Tastaturbelegung ohne lateinische Buchstaben (Kyrillisch, Griechisch...)
+  entspricht ein Buchstaben-Tastenkürzel der Taste, auf der dieser Buchstabe auf einer
+  US-Tastatur liegt.
+
+## Tastaturprotokolle
+
+Manche Programme fordern vom Terminal eine reichere Tastaturkodierung an, die Tasten
+unterscheidet, die die klassische Kodierung verwechselt (`Tab` und `Ctrl+I`, `Enter`
+und `Ctrl+M`, `Escape` und `Ctrl+[`, `Ctrl+Shift` + ein Buchstabe), und das Loslassen
+von Tasten melden kann. Graphene unterstützt beide gebräuchlichen Protokolle:
+
+- das **kitty keyboard protocol**, mit allen seinen Optionen, angefordert von Neovim,
+  Helix, Kakoune und fish 4;
+- **modifyOtherKeys** von xterm, Stufen 1 und 2, angefordert von Vim und Emacs.
+
+Es gibt nichts einzustellen: Ein Protokoll ist nur aktiv, solange das Programm läuft,
+das es angefordert hat, und die anderen Programme bekommen die klassische Kodierung.
+Schaltet ein Programm beide ein, gewinnt das kitty-Protokoll. Beim
+[Broadcast](tabs-and-panes.md#broadcast) bekommt jeder Bereich die Taste in dem
+Protokoll, das sein eigenes Programm angefordert hat.
+
+Was Graphene für sich behält:
+
+- **Tastenkürzel von Graphene** bleiben bei Graphene, auch in einem Programm, das ein
+  Protokoll eingeschaltet hat. Um einem Programm eine Taste zu geben, entfernen Sie das
+  Tastenkürzel mit `"none"` (siehe [Tastenkürzel ändern](#tastenkürzel-ändern)).
+- **Am Prompt** behält der [Eingabeeditor](input-editor.md) seine Tasten, auch wenn die
+  Shell (fish 4) das kitty-Protokoll eingeschaltet hat. Nur die Tasten, die er an die
+  Shell weitergibt, werden im Protokoll kodiert.
+- **Das Loslassen von Tasten** wird nur an ein Programm gesendet, das es angefordert
+  hat, und nur für Tasten, deren Drücken an dieses Programm ging, an den Bereich, der
+  das Drücken bekam. Eine von Graphene genommene Taste sendet kein Loslassen, ebenso
+  wenig eine Taste, die noch gedrückt ist, wenn das Fenster die Tastatur verliert.
+
+Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
+
+## Aktionsnamen
+
+| Aktion                                   | Was sie tut                                       |
+|------------------------------------------|---------------------------------------------------|
+| `copy`                                   | Die Auswahl in die Zwischenablage kopieren        |
+| `paste`                                  | Aus der Zwischenablage einfügen                   |
+| `scroll_page_up`, `scroll_page_down`     | Eine Seite blättern                               |
+| `scroll_to_top`, `scroll_to_bottom`      | Anfang / Ende des Verlaufs                        |
+| `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Schriftgröße |
+| `previous_block`, `next_block`           | Den vorherigen / nächsten Befehlsblock auswählen  |
+| `copy_command`, `copy_output`            | Befehl / Ausgabe eines Blocks kopieren            |
+| `toggle_fold`, `toggle_fold_all`         | Einen Block / alle Blöcke einklappen              |
+| `open_search`                            | Die Suchleiste des Verlaufs öffnen                |
+| `split_right`, `split_down`              | Den Bereich teilen                                |
+| `close_pane`                             | Den Bereich schließen                             |
+| `focus_pane_left`, `focus_pane_right`, `focus_pane_up`, `focus_pane_down` | Einen benachbarten Bereich fokussieren |
+| `resize_pane_left`, `resize_pane_right`, `resize_pane_up`, `resize_pane_down` | Die Größe des Bereichs ändern |
+| `next_pane`, `previous_pane`             | Durch die Bereiche des Tabs wechseln              |
+| `toggle_zoom`                            | Den Bereich maximieren, oder zurück               |
+| `toggle_broadcast_all`                   | Eingabe an jeden Bereich des Tabs senden, oder beenden |
+| `equalise_panes`                         | Allen Bereichen des Tabs dieselbe Größe geben (kein Standard-Tastenkürzel) |
+| `detach_pane`                            | Den Bereich in einen neuen Tab verschieben (kein Standard-Tastenkürzel) |
+| `new_tab`, `close_tab`                   | Einen Tab öffnen / schließen                      |
+| `rename_tab`                             | Den Tab umbenennen (kein Standard-Tastenkürzel)   |
+| `next_tab`, `previous_tab`               | Durch die Tabs wechseln                           |
+| `go_to_tab_1` ... `go_to_tab_255`        | Über seine Nummer zu einem Tab gehen              |
+| `command_palette`                        | Die Befehlspalette öffnen                         |
+| `open_settings`                          | Den Einstellungs-Tab anzeigen                     |
+| `toggle_help`                            | Das Hilfe-Panel öffnen oder schließen             |
+| `show_shortcuts`                         | Den Spickzettel der Tastenkürzel öffnen oder schließen |
+| `show_welcome`                           | Das Hilfe-Panel auf der Willkommensseite öffnen |
+| `quit`                                   | Graphene beenden                                  |
+| `quit_quick_terminal`                    | Das Quick terminal beenden, nur aus seinem eigenen Fenster (kein Standard-Tastenkürzel) |
+| `none`                                   | Das Tastenkürzel entfernen                        |

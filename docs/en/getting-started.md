@@ -1,4 +1,4 @@
-[Français](../fr/getting-started.md)
+[Français](../fr/getting-started.md) · [Español](../es/getting-started.md) · [Deutsch](../de/getting-started.md) · [Italiano](../it/getting-started.md)
 
 # Getting started
 
@@ -36,6 +36,72 @@ not modified.
 
 At the prompt, you can also click in your command line to move the cursor, and select
 text with `Shift+Arrow` like in an editor: see [Input editor](input-editor.md).
+
+## The help panel
+
+This guide is built into Graphene. Press `Ctrl+Shift+F1`, or run **Help** from the
+command palette, to open it in a panel on the right of the window; press it again to
+close it. The panel opens on the page you read last, the index the first time.
+
+- The tab bar and the panes make room on its left, like for a narrower window. Drag its
+  left edge to change its width: between 280 points and 60 % of the window, always
+  leaving 20 columns to the terminal. The width is remembered for the next time.
+- The arrows at the top go back and forward through the pages you read; the menu next
+  to them lists every page, after the [cheat sheet of the shortcuts](keybindings.md#cheat-sheet)
+  (`Ctrl+Shift+?`). The link at the bottom opens the page on GitHub.
+- The sun or moon button next to the menu switches the panel between a light and a
+  dark theme, for the panel only. It follows the terminal's theme until you pick one;
+  your choice is remembered.
+- The field below them searches every page of the guide as you type, without regard to
+  case or accents (`ecran` finds `écran`), code included. The sections found replace
+  the page, each under its page title: click one to open it at its heading, the matches
+  highlighted. Click the field again to get the list back; empty it to see the page.
+  The cross at the end of the field empties it.
+- Links to another page of the guide open in the panel. Links to anything else (the
+  guide in another language, the contributor documentation, a website) open in your
+  browser.
+- The panel takes the keyboard only once you click in it: the terminal keeps it until
+  then. Clicked, `Escape` closes it and gives the keyboard back to the pane; a click in
+  a pane gives it back too. The shortcuts of Graphene keep working.
+- It opens next to the settings tab too, and in the
+  [quick terminal](quick-terminal.md).
+- In the [command palette](tabs-and-panes.md#command-palette), `F1` opens it at the
+  section on the selected action.
+
+The guide follows the language of the interface: English, French, Spanish, German or
+Italian (French for `fr-CA`). The Spanish, German and Italian guides are translated by AI
+and not reviewed yet.
+
+## The welcome page
+
+At the first launch, the help panel opens by itself on the [welcome page](welcome.md):
+the key features of Graphene in a few lines, each with its shortcut and its page. It
+opens once, in the first window or the first time the
+[quick terminal](quick-terminal.md) shows, not when the quick terminal starts hidden.
+
+Open it again from the page menu of the help panel, or with **Welcome page** in the
+command palette. Turn it off with `help.tips = false`, or **Welcome page and tips** in
+the **Help** section of the settings (see [Configuration](configuration.md#help)).
+
+## Tips
+
+Now and then, a short tip shows in the bottom right corner of the panes when a feature
+becomes useful: what it does, its shortcuts as they are set now, and **Learn more ›**,
+which opens its page in the help panel. Each tip shows once, for every window and the
+quick terminal; it stays until you close it with **×** or follow its link.
+
+| Tip                         | Shows when                                                            |
+|-----------------------------|-----------------------------------------------------------------------|
+| Two programs side by side   | each tab still has a single pane five minutes after the window opened |
+| Arrange your panes          | you split a pane for the first time                                   |
+| Every command is a block    | a command runs longer than `notifications.command_threshold`          |
+| Go straight to a tab        | you open a third tab                                                  |
+| Search instead of scrolling | you scroll up more than three pages in a row                          |
+| Every action in one place   | you use ten shortcuts without opening the command palette             |
+
+A tip waits while the command palette, a dialog, the settings tab or the welcome page is
+open, and shows once it is closed. Turn the tips off with `help.tips = false` (see
+[Configuration](configuration.md#help)), which turns the welcome page off too.
 
 ## Command line options
 

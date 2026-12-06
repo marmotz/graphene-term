@@ -49,6 +49,9 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Numbers and dates of the language: ICU4X](#numbers-and-dates-of-the-language-icu4x)
   - [Command palette: `nucleo-matcher` and a recent actions file](#command-palette-nucleo-matcher-and-a-recent-actions-file)
   - [Notifications: a burst then a rate, limited on the UI thread](#notifications-a-burst-then-a-rate-limited-on-the-ui-thread)
+  - [One egui layer per window](#one-egui-layer-per-window)
+  - [Help panel: a Markdown view of our own on `pulldown-cmark`](#help-panel-a-markdown-view-of-our-own-on-pulldown-cmark)
+  - [Help panel: a light and a dark palette of its own](#help-panel-a-light-and-a-dark-palette-of-its-own)
 - [Configuration](#configuration)
   - [Configuration parsed key by key](#configuration-parsed-key-by-key)
   - [Light/dark appearance from the XDG desktop portal](#lightdark-appearance-from-the-xdg-desktop-portal)
@@ -671,8 +674,8 @@ or font name, command, path) and `UiText::symbol` from a symbol (`×`); it reads
 `str` and turns into a `String`, but no `String` turns into it, so a literal does not
 compile there. egui's `Ui::label`, `button`, `heading`, `selectable_label` and `strong`
 take any `&str`: `clippy.toml` lists them in `disallowed-methods` (CI runs
-`cargo clippy -- -D warnings`), and the Settings view calls the wrappers of
-`settings/view/text.rs` (`Texts::show_label`...), which take a `UiText` styled through
+`cargo clippy -- -D warnings`), and the egui views call the wrappers of
+`renderer/egui_layer/text.rs` (`Texts::show_label`...), which take a `UiText` styled through
 `Style` (`weak`, `strong`, `small`...). A test scanning the code for literals was
 rejected: false positives, and easy to get around. Key names of shortcuts (`Ctrl+T`)
 stay English, as written in the `keybindings` file.
@@ -727,6 +730,72 @@ written once for Linux and macOS, also covers the attention requests, and keeps 
 unbounded queue of the Linux thread short, so a `Close` does not wait behind late
 notifications. A crate such as `governor` would replace a few lines of arithmetic without
 the rule that keeps the latest.
+
+### One egui layer per window
+
+The egui views of a window (the settings tab, and the help panel shown next to it) share
+one egui context: `renderer::egui_layer::EguiLayer` holds the `egui_winit::State`, the
+`egui_wgpu::Renderer` and the frame, and runs one frame over the area the shown views
+cover, each view drawing in the `Ui` it is given. Two contexts on the same window were
+rejected: each would want the keyboard, the input method and the clipboard, and
+`take_egui_input` drains the events of a single `State`. With one frame, egui moves the
+focus between the views itself.
+
+The layer exists only while one of its views is shown (`Session.egui`), so a window
+without one holds no egui GPU resources. The route of the window events stays a pure
+function (`app::egui::egui_route`): presses and the wheel go to egui over the areas it
+draws, the keyboard when it has it, so an egui view that has not been clicked does not
+take the keyboard from the terminal. Another window (the export window of the block
+export) builds its own layer.
+
+### Help panel: a Markdown view of our own on `pulldown-cmark`
+
+The user guide is drawn by a view of our own (`help::markdown`, `help::view`) on
+`pulldown-cmark`, rather than by `egui_commonmark`, which the first version used.
+`egui_commonmark` lays its tables out with no space between cells
+(`item_spacing.x = 0`) and cannot wrap their text, so a table of the configuration
+reference ran past the panel or cut its words; its copy button is a glyph the interface
+font may lack; and its highlight of the search needed its `regex` feature, which pulls
+`fancy-regex`. Our view shares the width of a table between its columns by what each
+needs (a word is never cut, a code word only after its punctuation), draws its icons,
+and highlights byte ranges given by the search. Cost: the code of the blocks the guide
+uses (headings, paragraphs, lists, code, quotes, tables, rules), and no images, which
+the guide does not have. It also frees the panel from following `egui_commonmark`'s
+egui version.
+
+The files of the repository keep no `{#anchor}`, which GitHub would show:
+`help::guide::with_anchors` adds ` {#slug}` after each heading when a page is first
+parsed, the slug computed as GitHub does (lowercase, punctuation dropped, spaces as
+`-`, `-1`, `-2` for repeats), so the links between pages (`configuration.md#font`) work
+in the panel as on GitHub. The headings are found by `pulldown-cmark`, so that a line
+of a code block that looks like a heading is left alone.
+
+The search of the guide finds its matches itself, over every page, accents ignored
+(`ecran` finds `écran`), and gives the view the bytes to highlight. The characters
+are folded by `unicode-normalization` (canonical decomposition, combining marks
+dropped) rather than a table of accented letters, which
+would miss those of the languages to come. A match is placed in the bytes of the page
+the way the view places its own, from the start of each text event, so its highlight
+falls on the text shown, inline code included.
+
+The pages are embedded with `include_str!` from a list written by hand, like the Fluent
+files, rather than by a build script; a test checks that it covers exactly the files of
+each `docs/<lang>/`.
+
+### Help panel: a light and a dark palette of its own
+
+The help panel is read for long stretches, so it gets the colors of a document rather
+than those of the terminal: two palettes of its own (`help::theme::LIGHT` and `DARK`),
+warm off-white and blue-gray, set on the panel's `Ui` only. Taking the terminal's egui
+visuals would tie the reading comfort to a color scheme chosen for a shell; letting the
+panel change the whole window would change the settings tab and the dialogs too. By
+default the panel follows the terminal's appearance; a button of its header switches
+it, and the choice is kept in `help.json` (`panel_shade`) rather than `config.toml`:
+it is a state of the panel, like its width, not a setting to write by hand. A test
+holds every text color of both palettes to WCAG AA against the backgrounds it is drawn
+on (AAA for the body text). Cost: egui's popups and tooltips take the style of the
+context, not of the `Ui`, so the menu of pages gets the panel's colors through its
+`popup_style` and the tooltips keep the terminal's.
 
 ## Configuration
 

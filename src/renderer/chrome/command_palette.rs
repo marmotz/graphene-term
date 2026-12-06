@@ -1,6 +1,9 @@
 //! Command palette (pure, no GPU access): its entries (every action, then the open tabs
-//! and panes), the fuzzy search over them, the keys it reacts to, where its box and rows
-//! sit, and the file of recently run actions.
+//! and panes), the fuzzy search over them, the keys it reacts to, where its box, rows and
+//! foot sit, and the file of recently run actions.
+//!
+//! The selected action shows what it does under its label; `F1` opens its section of
+//! the user guide in the help panel.
 //!
 //! Entries are ordered by match score, then by how recently their action was run, then
 //! in their default order; with an empty query, the recent actions come first.
@@ -21,9 +24,11 @@ use super::tab_bar::UiMetrics;
 use super::text_field::TextField;
 use crate::config::{MAX_FONT_SIZE, MIN_FONT_SIZE};
 use crate::easter_eggs::secrets::{self, Secret};
+use crate::help::HelpTopic;
 use crate::i18n::{self, Lang, Msg, UiText};
 use crate::input::Action;
 use crate::input::keybindings::Keybindings;
+use crate::renderer::UiFont;
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use crate::timeline::block_actions::{self, Direction as BlockDirection, Part};
@@ -56,6 +61,16 @@ const SHORTCUT_GAP: f32 = 16.0;
 /// Width of the accent bar on the left edge of the selected row, in logical pixels: the
 /// width of the active pane border.
 const MARKER_WIDTH: f32 = 2.0;
+/// Space above and below the text of the foot, in logical pixels.
+pub(super) const FOOTER_PADDING: f32 = 6.0;
+/// Space left and right of the text of a key cap, in logical pixels.
+const KEY_PADDING: f32 = 5.0;
+/// How far a key cap reaches above and below its text, in logical pixels.
+const KEY_INSET: f32 = 2.0;
+/// Space between a key cap and what the key does, in logical pixels.
+const KEY_GAP: f32 = 6.0;
+/// The key opening the help of the selected entry.
+const HELP_KEY: &str = "F1";
 
 /// What an entry does when it is run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -75,6 +90,10 @@ pub struct Entry {
     pub command: Command,
     pub label: UiText,
     pub shortcut: Option<String>,
+    /// What the entry does, shown under its label while it is selected.
+    pub description: Option<UiText>,
+    /// What `F1` opens the help panel on while the entry is selected.
+    pub topic: Option<HelpTopic>,
 }
 
 /// What the active pane allows, read when the palette opens.
@@ -178,6 +197,9 @@ pub fn available<P>(
         Action::NewTab
         | Action::CloseTab
         | Action::OpenSettings
+        | Action::ToggleHelp
+        | Action::ShowShortcuts
+        | Action::ShowWelcome
         | Action::CommandPalette
         | Action::Quit => true,
         Action::QuitQuickTerminal => context.quick,
@@ -239,6 +261,8 @@ pub fn entries<P: TitleSource>(
             command: Command::Action(action),
             label: i18n::text(lang, &action.label()),
             shortcut: keybindings.label(action),
+            description: Some(i18n::text(lang, &Msg::ActionDescription(action))),
+            topic: Some(HelpTopic::Action(action)),
         })
         .collect();
     for (index, tab) in workspace.tabs().iter().enumerate() {
@@ -256,6 +280,8 @@ pub fn entries<P: TitleSource>(
                 },
             ),
             shortcut,
+            description: None,
+            topic: None,
         });
         if tab.is_single() {
             continue;
@@ -273,6 +299,8 @@ pub fn entries<P: TitleSource>(
                     },
                 ),
                 shortcut: None,
+                description: None,
+                topic: None,
             });
         }
     }
@@ -292,10 +320,12 @@ pub struct Match {
 }
 
 /// What a key or a click asks of the open palette.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
     /// Close the palette and run this command.
     Run(Command),
+    /// Close the palette and open the help panel on this topic.
+    Help(HelpTopic),
     /// Close the palette.
     Close,
 }
@@ -368,12 +398,13 @@ impl CommandPalette {
     }
 
     /// Handles a key: `Up` / `Down` move the selection, `Enter` runs the selected entry,
-    /// `Escape` closes, and the other keys edit the query (see [`TextField::key`]).
-    /// `None` while the palette stays open.
+    /// `F1` opens its help, `Escape` closes, and the other keys edit the query (see
+    /// [`TextField::key`]). `None` while the palette stays open.
     pub fn key(&mut self, key: &Key, text: Option<&str>) -> Option<Outcome> {
         match key {
             Key::Named(NamedKey::Escape) => return Some(Outcome::Close),
             Key::Named(NamedKey::Enter) => return self.choose(self.selected),
+            Key::Named(NamedKey::F1) => return Some(self.help()),
             Key::Named(NamedKey::ArrowUp) => self.move_selection(-1),
             Key::Named(NamedKey::ArrowDown) => self.move_selection(1),
             _ => {
@@ -391,6 +422,16 @@ impl CommandPalette {
         if self.query.insert(text) {
             self.refilter();
         }
+    }
+
+    /// Opens the help of the selected entry; for a tab, a pane, or without a match, the
+    /// help of the palette itself.
+    pub fn help(&self) -> Outcome {
+        let topic = self
+            .matches
+            .get(self.selected)
+            .and_then(|found| self.entry(found).topic.clone());
+        Outcome::Help(topic.unwrap_or(HelpTopic::Action(Action::CommandPalette)))
     }
 
     /// Runs the match `index`; `None` when there is no such match.
@@ -471,6 +512,8 @@ impl CommandPalette {
             command: Command::Secret(secret),
             label: i18n::text(self.lang, &secret.label()),
             shortcut: None,
+            description: None,
+            topic: None,
         });
         let secret = self.secret.as_ref().map(|_| Match {
             entry: SECRET_ENTRY,
@@ -572,6 +615,42 @@ pub struct Row {
     pub runs: Vec<Run>,
     /// The shortcut and the left edge of its text.
     pub shortcut: Option<(String, f32)>,
+    /// The line under the label of the selected row: what its entry does.
+    pub description: Option<RowDescription>,
+}
+
+/// What the entry of the selected row does, on a line under its label, in the smaller
+/// font of the interface ([`UiFont::Chrome`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct RowDescription {
+    pub text: String,
+    /// Top-left corner of the text.
+    pub x: f32,
+    pub y: f32,
+    /// Width the text is truncated to: the width of the row.
+    pub max_width: f32,
+}
+
+/// The foot of the palette, under a line across the box: the `F1` key in its cap and
+/// what it does, at the right edge, in the smaller font of the interface
+/// ([`UiFont::Chrome`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct PaletteFooter {
+    /// The line between the rows and the foot.
+    pub separator: Rect,
+    /// The cap of the key.
+    pub key: Rect,
+    pub key_text: &'static str,
+    /// Left edge of the key text.
+    pub key_x: f32,
+    /// What the key does.
+    pub label: String,
+    /// Left edge of the label.
+    pub label_x: f32,
+    /// Top of the key text and of the label.
+    pub text_y: f32,
+    /// The key and its label: a click there opens the help.
+    pub hit: Rect,
 }
 
 /// The palette placed in a window, in physical pixels.
@@ -596,6 +675,7 @@ pub struct PaletteLayout {
     pub rows: Vec<Row>,
     /// The accent bar on the left edge of the selected row, when it is shown.
     pub marker: Option<Rect>,
+    pub footer: PaletteFooter,
 }
 
 /// What the mouse is over in the palette.
@@ -603,21 +683,25 @@ pub struct PaletteLayout {
 pub enum PaletteHit {
     /// The row of the match of this index.
     Row(usize),
+    /// The `F1` key of the foot and its label.
+    Help,
     Box,
 }
 
 impl PaletteLayout {
     /// Lays `palette` out in a `window`: centered, at most [`MAX_WIDTH`] wide, its top
-    /// at [`TOP`] of the height, at most [`VISIBLE_ROWS`] rows; texts are measured by
-    /// `measure` in pixels. `composition`, the text being composed by the input method,
-    /// is shown after the query without filtering it.
+    /// at [`TOP`] of the height, at most [`VISIBLE_ROWS`] rows, the selected one a line
+    /// of `hint_line` pixels taller when it has a description, then the foot; texts are
+    /// measured by `measure` in pixels, in their font. `composition`, the text being
+    /// composed by the input method, is shown after the query without filtering it.
     pub fn new(
         palette: &CommandPalette,
         composition: Option<&str>,
         lang: Lang,
         window: Rect,
         metrics: UiMetrics,
-        mut measure: impl FnMut(&str) -> f32,
+        hint_line: f32,
+        mut measure: impl FnMut(UiFont, &str) -> f32,
     ) -> Self {
         let scale = metrics.scale;
         let line = metrics.line_height;
@@ -644,11 +728,11 @@ impl PaletteLayout {
         let composition = composition.filter(|text| !text.is_empty());
         let typed = format!("{}{}", palette.query(), composition.unwrap_or_default());
         let placeholder = typed.is_empty();
-        let typed_width = |measure: &mut dyn FnMut(&str) -> f32, text: &str| {
+        let typed_width = |measure: &mut dyn FnMut(UiFont, &str) -> f32, text: &str| {
             if text.is_empty() {
                 0.0
             } else {
-                measure(text).min(text_width)
+                measure(UiFont::Palette, text).min(text_width)
             }
         };
         let query_end = typed_width(&mut measure, palette.query());
@@ -681,35 +765,55 @@ impl PaletteLayout {
             .saturating_sub(palette.scroll())
             .min(VISIBLE_ROWS);
         let rows_top = input.y + input.height + padding;
-        let rows: Vec<Row> = (0..shown)
-            .map(|offset| {
-                let index = palette.scroll() + offset;
-                let rect = Rect {
-                    x: input.x,
-                    y: rows_top + offset as f32 * row_height,
-                    width: inner_width,
-                    height: row_height,
-                };
-                Self::row(
-                    palette,
-                    index,
-                    rect,
-                    (row_padding, text_padding, SHORTCUT_GAP * scale),
-                    &mut measure,
-                )
-            })
-            .collect();
+        let description_height = hint_line.round();
+        let mut rows: Vec<Row> = Vec::with_capacity(shown);
+        let mut rows_bottom = rows_top;
+        for offset in 0..shown {
+            let index = palette.scroll() + offset;
+            let described = index == palette.selected()
+                && palette
+                    .entry(&palette.matches()[index])
+                    .description
+                    .is_some();
+            let rect = Rect {
+                x: input.x,
+                y: rows_bottom,
+                width: inner_width,
+                height: row_height + if described { description_height } else { 0.0 },
+            };
+            rows_bottom += rect.height;
+            rows.push(Self::row(
+                palette,
+                index,
+                rect,
+                (line, row_padding, text_padding, SHORTCUT_GAP * scale),
+                &mut measure,
+            ));
+        }
         let marker = rows.iter().find(|row| row.selected).map(|row| Rect {
             x: row.rect.x,
             y: row.rect.y,
             width: (MARKER_WIDTH * scale).round().max(1.0),
             height: row.rect.height,
         });
-        let height = if shown == 0 {
+        let top_height = if shown == 0 {
             input.height + 2.0 * padding
         } else {
-            input.height + 3.0 * padding + shown as f32 * row_height
+            input.height + 3.0 * padding + (rows_bottom - rows_top)
         };
+        let footer = Self::footer(
+            Rect {
+                x,
+                y: y + top_height,
+                width,
+                height: 0.0,
+            },
+            input.x + inner_width - text_padding,
+            (scale, thickness, hint_line),
+            i18n::text(lang, &Msg::PaletteHelp).into(),
+            &mut measure,
+        );
+        let height = footer.hit.y + footer.hit.height - y;
 
         Self {
             rect: Rect {
@@ -728,24 +832,69 @@ impl PaletteLayout {
             composition,
             rows,
             marker,
+            footer,
+        }
+    }
+
+    /// The foot under `top`, a line across the box at its top edge: the `F1` key and
+    /// `label`, ending at `right`.
+    fn footer(
+        top: Rect,
+        right: f32,
+        (scale, thickness, hint_line): (f32, f32, f32),
+        label: String,
+        measure: &mut impl FnMut(UiFont, &str) -> f32,
+    ) -> PaletteFooter {
+        let separator = Rect {
+            height: thickness,
+            ..top
+        };
+        let footer_top = separator.y + thickness;
+        let footer_height = (hint_line + 2.0 * FOOTER_PADDING * scale).round();
+        let text_y = footer_top + ((footer_height - hint_line) / 2.0).round();
+        let label_x = (right - measure(UiFont::Chrome, &label)).round();
+        let key_padding = (KEY_PADDING * scale).round();
+        let inset = (KEY_INSET * scale).round();
+        let key_width = (measure(UiFont::Chrome, HELP_KEY) + 2.0 * key_padding).round();
+        let key = Rect {
+            x: label_x - (KEY_GAP * scale).round() - key_width,
+            y: text_y - inset,
+            width: key_width,
+            height: hint_line.round() + 2.0 * inset,
+        };
+        PaletteFooter {
+            separator,
+            key,
+            key_text: HELP_KEY,
+            key_x: key.x + key_padding,
+            label,
+            label_x,
+            text_y,
+            hit: Rect {
+                x: key.x,
+                y: footer_top,
+                width: right - key.x,
+                height: footer_height,
+            },
         }
     }
 
     /// The row of match `index` in `rect`: its label split in matching and other
-    /// pieces, its shortcut at the right edge.
+    /// pieces, its shortcut at the right edge, and when it is selected the description of
+    /// its entry on a line under them.
     fn row(
         palette: &CommandPalette,
         index: usize,
         rect: Rect,
-        (row_padding, text_padding, gap): (f32, f32, f32),
-        measure: &mut impl FnMut(&str) -> f32,
+        (line, row_padding, text_padding, gap): (f32, f32, f32, f32),
+        measure: &mut impl FnMut(UiFont, &str) -> f32,
     ) -> Row {
         let found = &palette.matches()[index];
         let entry = palette.entry(found);
         let text_x = rect.x + text_padding;
         let right = rect.x + rect.width - text_padding;
         let shortcut = entry.shortcut.as_ref().map(|shortcut| {
-            let x = (right - measure(shortcut)).round();
+            let x = (right - measure(UiFont::Palette, shortcut)).round();
             (shortcut.clone(), x)
         });
         let label_right = shortcut.as_ref().map_or(right, |(_, x)| x - gap);
@@ -762,7 +911,7 @@ impl PaletteLayout {
             .into_iter()
             .filter_map(|(start, text, highlighted)| {
                 let prefix: String = entry.label.chars().take(start).collect();
-                let x = (text_x + measure(&prefix)).round();
+                let x = (text_x + measure(UiFont::Palette, &prefix)).round();
                 let max_width = label_right - x;
                 (max_width > 0.0).then_some(Run {
                     text,
@@ -772,13 +921,26 @@ impl PaletteLayout {
                 })
             })
             .collect();
+        let selected = index == palette.selected();
+        let text_y = rect.y + row_padding;
+        let description = entry
+            .description
+            .as_ref()
+            .filter(|_| selected)
+            .map(|description| RowDescription {
+                text: description.as_str().to_owned(),
+                x: text_x,
+                y: text_y + line,
+                max_width: right - text_x,
+            });
         Row {
             rect,
             index,
-            selected: index == palette.selected(),
-            text_y: rect.y + row_padding,
+            selected,
+            text_y,
             runs,
             shortcut,
+            description,
         }
     }
 
@@ -795,11 +957,14 @@ impl PaletteLayout {
         }
     }
 
-    /// What is under the pixel (`x`, `y`): a row, the rest of the box, or `None`
-    /// outside of it.
+    /// What is under the pixel (`x`, `y`): a row, the help key of the foot, the rest
+    /// of the box, or `None` outside of it.
     pub fn hit(&self, x: f32, y: f32) -> Option<PaletteHit> {
         if !self.rect.contains(x, y) {
             return None;
+        }
+        if self.footer.hit.contains(x, y) {
+            return Some(PaletteHit::Help);
         }
         let row = self.rows.iter().find(|row| row.rect.contains(x, y));
         Some(row.map_or(PaletteHit::Box, |row| PaletteHit::Row(row.index)))
@@ -819,6 +984,8 @@ mod tests {
             command: Command::Action(action),
             label: UiText::user(label),
             shortcut: None,
+            description: None,
+            topic: None,
         }
     }
 
@@ -1054,6 +1221,21 @@ mod tests {
         assert_eq!(entries.len(), actions + 4);
         assert_eq!(entries[0].label, "New tab");
         assert_eq!(entries[0].shortcut.as_deref(), Some("Ctrl+Shift+T"));
+        assert_eq!(
+            entries[0].description.as_deref(),
+            Some("Opens a tab after the last one, with a new shell.")
+        );
+        assert_eq!(
+            entries[0].topic,
+            Some(HelpTopic::Action(Action::NewTab)),
+            "an action opens its own help"
+        );
+        assert!(
+            entries[actions..]
+                .iter()
+                .all(|e| e.description.is_none() && e.topic.is_none()),
+            "tabs and panes have neither"
+        );
         let rest: Vec<(&str, Command, Option<&str>)> = entries[actions..]
             .iter()
             .map(|e| (e.label.as_str(), e.command, e.shortcut.as_deref()))
@@ -1124,6 +1306,9 @@ mod tests {
                 Action::FontSizeIncrease,
                 Action::FontSizeDecrease,
                 Action::OpenSettings,
+                Action::ToggleHelp,
+                Action::ShowShortcuts,
+                Action::ShowWelcome,
                 Action::Quit,
             ]
         );
@@ -1483,8 +1668,13 @@ mod tests {
         scale: 1.0,
     };
 
-    fn measure(text: &str) -> f32 {
-        text.chars().count() as f32 * 10.0
+    /// Line height of the smaller font of the description and the foot.
+    const HINT_LINE: f32 = 16.0;
+
+    /// Each char 10 pixels wide in the palette font, 8 in the smaller one.
+    fn measure(font: UiFont, text: &str) -> f32 {
+        let width = if font == UiFont::Palette { 10.0 } else { 8.0 };
+        text.chars().count() as f32 * width
     }
 
     #[test]
@@ -1522,6 +1712,7 @@ mod tests {
                 Lang::EnUs,
                 Rect::from_size(1000, 1000),
                 METRICS,
+                HINT_LINE,
                 measure,
             )
         };
@@ -1565,6 +1756,7 @@ mod tests {
             Lang::EnUs,
             Rect::from_size(1000, 1000),
             METRICS,
+            HINT_LINE,
             measure,
         );
         assert!(!only.placeholder, "no hint under a composition");
@@ -1576,6 +1768,7 @@ mod tests {
             Lang::EnUs,
             Rect::from_size(1000, 1000),
             METRICS,
+            HINT_LINE,
             measure,
         );
         assert!(hint.placeholder, "an empty composition is none");
@@ -1592,6 +1785,7 @@ mod tests {
             Lang::EnUs,
             Rect::from_size(1000, 1000),
             METRICS,
+            HINT_LINE,
             measure,
         );
         let end = layout.text_x + layout.text_width;
@@ -1610,6 +1804,7 @@ mod tests {
             Lang::EnUs,
             Rect::from_size(2000, 1000),
             METRICS,
+            HINT_LINE,
             measure,
         );
         assert_eq!(wide.rect.width, MAX_WIDTH);
@@ -1623,6 +1818,7 @@ mod tests {
             Lang::EnUs,
             Rect::from_size(300, 1000),
             METRICS,
+            HINT_LINE,
             measure,
         );
         assert_eq!(narrow.rect.width, 300.0 - 2.0 * MARGIN);
@@ -1643,6 +1839,7 @@ mod tests {
             Lang::EnUs,
             Rect::from_size(1000, 1000),
             METRICS,
+            HINT_LINE,
             measure,
         );
         assert_eq!(layout.rows.len(), VISIBLE_ROWS);
@@ -1681,6 +1878,7 @@ mod tests {
             Lang::EnUs,
             Rect::from_size(1000, 1000),
             METRICS,
+            HINT_LINE,
             measure,
         );
         assert!(!layout.placeholder);
@@ -1719,6 +1917,7 @@ mod tests {
                 Lang::EnUs,
                 Rect::from_size(1000, 1000),
                 UiMetrics { scale, ..METRICS },
+                HINT_LINE,
                 measure,
             )
         };
@@ -1769,10 +1968,252 @@ mod tests {
             Lang::EnUs,
             Rect::from_size(1000, 1000),
             METRICS,
+            HINT_LINE,
             measure,
         );
         assert!(layout.rows.is_empty());
         assert_eq!(layout.marker, None);
+    }
+
+    fn described(label: &str, action: Action, description: &str) -> Entry {
+        Entry {
+            description: Some(UiText::user(description)),
+            topic: Some(HelpTopic::Action(action)),
+            ..entry(label, action)
+        }
+    }
+
+    #[test]
+    fn f1_opens_the_help_of_the_selected_entry_or_of_the_palette() {
+        let tab = Entry {
+            command: Command::Tab(0),
+            ..entry("Tab 1: ~", Action::Copy)
+        };
+        let mut palette = CommandPalette::new(
+            Lang::EnUs,
+            vec![described("Split right", Action::SplitRight, "Splits"), tab],
+            Vec::new(),
+        );
+        assert_eq!(
+            named(&mut palette, NamedKey::F1),
+            Some(Outcome::Help(HelpTopic::Action(Action::SplitRight)))
+        );
+        assert_eq!(named(&mut palette, NamedKey::ArrowDown), None);
+        assert_eq!(
+            named(&mut palette, NamedKey::F1),
+            Some(Outcome::Help(HelpTopic::Action(Action::CommandPalette))),
+            "a tab has no help of its own"
+        );
+        typed(&mut palette, "zzz");
+        assert_eq!(
+            palette.help(),
+            Outcome::Help(HelpTopic::Action(Action::CommandPalette)),
+            "nor has no match"
+        );
+        assert_eq!(palette.query(), "zzz", "F1 does not edit the query");
+    }
+
+    #[test]
+    fn only_the_selected_row_shows_its_description_on_a_line_under_its_label() {
+        let mut palette = CommandPalette::new(
+            Lang::EnUs,
+            vec![
+                Entry {
+                    shortcut: Some("Ctrl+Shift+E".to_owned()),
+                    ..described("Split right", Action::SplitRight, "Splits the pane")
+                },
+                described("Split down", Action::SplitDown, "Splits it below"),
+                entry("Copy", Action::Copy),
+            ],
+            Vec::new(),
+        );
+        let lay = |palette: &CommandPalette| {
+            PaletteLayout::new(
+                palette,
+                None,
+                Lang::EnUs,
+                Rect::from_size(1000, 1000),
+                METRICS,
+                HINT_LINE,
+                measure,
+            )
+        };
+        let plain = METRICS.line_height + 2.0 * ROW_PADDING;
+        let layout = lay(&palette);
+        let [first, second, third] = &layout.rows[..] else {
+            panic!("three rows");
+        };
+        assert_eq!(first.rect.height, plain + HINT_LINE, "a line taller");
+        let description = first.description.clone().expect("description");
+        assert_eq!(description.text, "Splits the pane");
+        assert_eq!(description.x, first.runs[0].x, "under the label");
+        assert_eq!(description.y, first.text_y + METRICS.line_height);
+        assert_eq!(
+            description.y + HINT_LINE + ROW_PADDING,
+            first.rect.y + first.rect.height,
+            "the padding of the row under it"
+        );
+        assert_eq!(
+            description.x + description.max_width,
+            first.rect.x + first.rect.width - TEXT_PADDING,
+            "it may run under the shortcut, up to the edge of the text"
+        );
+        assert_eq!(second.description, None, "not selected");
+        assert_eq!(second.rect.height, plain);
+        assert_eq!(second.rect.y, first.rect.y + first.rect.height);
+        assert_eq!(third.rect.y, second.rect.y + plain);
+        assert_eq!(layout.marker.expect("marker").height, first.rect.height);
+        assert_eq!(
+            layout.hit(second.rect.x + 1.0, second.rect.y + 1.0),
+            Some(PaletteHit::Row(1)),
+            "the mouse finds the rows under the taller one"
+        );
+        assert_eq!(
+            layout.hit(first.rect.x + 1.0, description.y + 1.0),
+            Some(PaletteHit::Row(0)),
+            "the description belongs to its row"
+        );
+
+        assert_eq!(named(&mut palette, NamedKey::ArrowDown), None);
+        let moved = lay(&palette);
+        assert_eq!(moved.rows[0].description, None);
+        assert_eq!(moved.rows[1].rect.height, plain + HINT_LINE);
+        assert_eq!(
+            moved.rect.height, layout.rect.height,
+            "the box keeps its height"
+        );
+
+        assert_eq!(named(&mut palette, NamedKey::ArrowDown), None);
+        let copy = lay(&palette);
+        assert!(copy.rows.iter().all(|row| row.rect.height == plain));
+        assert_eq!(
+            copy.rect.height,
+            layout.rect.height - HINT_LINE,
+            "an entry without description keeps one line"
+        );
+    }
+
+    #[test]
+    fn a_scrolled_palette_keeps_its_rows_inside_the_box_above_the_foot() {
+        let entries: Vec<Entry> = Action::ALL
+            .into_iter()
+            .map(|action| described(&action.id(), action, "What it does"))
+            .collect();
+        let mut palette = CommandPalette::new(Lang::EnUs, entries, Vec::new());
+        for _ in 0..VISIBLE_ROWS + 3 {
+            assert_eq!(named(&mut palette, NamedKey::ArrowDown), None);
+        }
+        let layout = PaletteLayout::new(
+            &palette,
+            None,
+            Lang::EnUs,
+            Rect::from_size(1000, 1000),
+            METRICS,
+            HINT_LINE,
+            measure,
+        );
+        assert_eq!(layout.rows.len(), VISIBLE_ROWS);
+        let selected = layout.rows.iter().find(|row| row.selected).expect("shown");
+        assert_eq!(selected.index, VISIBLE_ROWS + 3);
+        assert!(selected.description.is_some());
+        let last = layout.rows.last().expect("row").rect;
+        assert!(last.y + last.height <= layout.footer.separator.y);
+        assert!(
+            layout
+                .rows
+                .windows(2)
+                .all(|w| { w[0].rect.y + w[0].rect.height == w[1].rect.y })
+        );
+    }
+
+    #[test]
+    fn the_foot_shows_the_help_key_at_the_right_edge_of_the_text() {
+        let palette = CommandPalette::new(
+            Lang::EnUs,
+            vec![described("Split right", Action::SplitRight, "Splits")],
+            Vec::new(),
+        );
+        for (scale, window) in [(1.0, 1000), (2.0, 2000), (1.0, 300)] {
+            let metrics = UiMetrics {
+                scale,
+                line_height: METRICS.line_height * scale,
+            };
+            let hint_line = HINT_LINE * scale;
+            let layout = PaletteLayout::new(
+                &palette,
+                None,
+                Lang::EnUs,
+                Rect::from_size(window, 1000),
+                metrics,
+                hint_line,
+                measure,
+            );
+            let footer = &layout.footer;
+            let row = &layout.rows[0];
+            let bottom = layout.rect.y + layout.rect.height;
+            let separator = footer.separator;
+            assert_eq!(
+                (separator.x, separator.width),
+                (layout.rect.x, layout.rect.width),
+                "the line goes across the box"
+            );
+            assert_eq!(separator.y, row.rect.y + row.rect.height + PADDING * scale);
+            assert_eq!(footer.hit.y, separator.y + separator.height);
+            assert_eq!(
+                footer.hit.y + footer.hit.height,
+                bottom,
+                "the foot ends the box"
+            );
+            assert_eq!(
+                footer.hit.height,
+                (hint_line + 2.0 * FOOTER_PADDING * scale).round()
+            );
+            assert_eq!(footer.label, "Help");
+            assert_eq!(
+                footer.label_x + 4.0 * 8.0,
+                row.rect.x + row.rect.width - TEXT_PADDING * scale,
+                "the label ends where the shortcuts end"
+            );
+            let key = footer.key;
+            assert_eq!(footer.key_text, "F1");
+            assert_eq!(footer.key_x, key.x + KEY_PADDING * scale);
+            assert_eq!(key.width, 2.0 * 8.0 + 2.0 * KEY_PADDING * scale);
+            assert_eq!(key.x + key.width + KEY_GAP * scale, footer.label_x);
+            assert!(key.y > separator.y + separator.height, "under the line");
+            assert!(key.y + key.height < bottom, "inside the box");
+            assert_eq!(
+                (key.y + key.height / 2.0).round(),
+                (footer.text_y + hint_line / 2.0).round(),
+                "centered on the text"
+            );
+            assert!(key.x > layout.rect.x, "inside the box");
+            assert_eq!(layout.hit(key.x + 1.0, key.y + 1.0), Some(PaletteHit::Help));
+            assert_eq!(
+                layout.hit(footer.label_x + 1.0, footer.text_y + 1.0),
+                Some(PaletteHit::Help)
+            );
+            assert_eq!(
+                layout.hit(layout.rect.x + 1.0, footer.text_y + 1.0),
+                Some(PaletteHit::Box),
+                "left of the key is the box"
+            );
+        }
+        let empty = CommandPalette::new(Lang::Fr, Vec::new(), Vec::new());
+        let layout = PaletteLayout::new(
+            &empty,
+            None,
+            Lang::Fr,
+            Rect::from_size(1000, 1000),
+            METRICS,
+            HINT_LINE,
+            measure,
+        );
+        assert_eq!(layout.footer.label, "Aide", "in the language of the window");
+        assert_eq!(
+            layout.footer.separator.y,
+            layout.input.y + layout.input.height + PADDING,
+            "without rows, under the field"
+        );
     }
 
     #[test]

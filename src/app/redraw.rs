@@ -7,9 +7,11 @@ use alacritty_terminal::index::Point;
 use alacritty_terminal::term::Term;
 use winit::dpi::PhysicalSize;
 
+use crate::help::HelpTopic;
 use crate::i18n::Lang;
 use crate::input::ime::Preedit;
 use crate::perf;
+use crate::renderer::egui_layer::rect_in_points;
 use crate::renderer::frame::{Frame, FrameBanner, INACTIVE_PANE_DIM};
 use crate::renderer::scene::gpu_color;
 use crate::renderer::{PaneFrame, UiFont, chrome, graphics};
@@ -21,6 +23,7 @@ use crate::theme::palette::Palette;
 use crate::timeline::view::{RowSource, ViewRow};
 use crate::workspace::drop;
 
+use super::egui::egui_area;
 use super::{Drag, Session, keyboard, refresh};
 
 /// What the frame of a pane is captured from, besides its terminal: the frame drawn
@@ -147,6 +150,12 @@ impl Session {
         let menu = self.menu_layout();
         let art = self.art_layout();
         let tooltip = self.tooltip_layout();
+        // The bubble steps aside for a box over the window and the settings tab.
+        let tip = if self.overlay.is_none() && !self.settings_shown() {
+            self.tip_layout()
+        } else {
+            None
+        };
         let overlay = match (&dialog, &palette, &rename, &menu, &art) {
             (Some(dialog), ..) => Some(chrome::scene::Overlay::Dialog(dialog)),
             (_, Some(palette), ..) => Some(chrome::scene::Overlay::Palette(palette)),
@@ -345,27 +354,60 @@ impl Session {
                 &mut ui,
             );
         }
+        if let Some(tip) = &tip {
+            chrome::scene::tip(tip, &self.palette.ui, self.renderer.is_srgb(), &mut ui);
+        }
+        self.tip_drawn = tip;
         if let Some(tooltip) = &tooltip {
             chrome::scene::tooltip(tooltip, &self.palette.ui, self.renderer.is_srgb(), &mut ui);
         }
-        let area = self.settings_area();
+        let settings_area = self.settings_shown().then(|| self.settings_area());
+        let help_area = self.help_area();
+        let area = egui_area(settings_area, help_area);
+        let scale = self.window.scale_factor() as f32;
+        let lang = self.lang;
         let gpu = self.renderer.gpu().clone();
-        let rendered = match self.settings.as_mut() {
-            Some(settings) => {
-                settings.prepare(&gpu, area);
+        let mut links = Vec::new();
+        let mut setting_help = None;
+        let rendered = match self.egui.as_mut() {
+            Some(layer) => {
+                let settings = &mut self.settings;
+                let help = &mut self.help;
+                let keys = &self.keybindings;
+                links = layer.prepare(&gpu, area, |ui| {
+                    if let Some(settings) = settings.as_mut()
+                        && let Some(rect) = settings_area
+                    {
+                        let rect = rect_in_points(rect, scale);
+                        ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
+                            settings.show(ui);
+                        });
+                    }
+                    if let Some(rect) = help_area {
+                        help.show(ui, rect_in_points(rect, scale), lang, keys);
+                    }
+                });
+                if let Some(settings) = settings.as_mut() {
+                    setting_help = settings.write_shown();
+                }
                 // The size of the drawn texture, not of the window: right after a resize
                 // the window is already at its new size while the surface is not yet.
                 let mut paint = |encoder: &mut wgpu::CommandEncoder,
                                  view: &wgpu::TextureView,
                                  size: (u32, u32)| {
-                    settings.paint(&gpu, encoder, view, size);
+                    layer.paint(&gpu, encoder, view, size);
                 };
                 self.renderer.render_with(&panes, &ui, Some(&mut paint))
             }
             None => self.renderer.render(&panes, &ui),
         };
-        // The frame of the settings tab gave the pointer shape it wants.
-        if self.settings_shown() {
+        self.open_links(links);
+        self.after_help_frame();
+        if let Some(field) = setting_help {
+            self.show_help_topic(&HelpTopic::Setting(field));
+        }
+        // The egui frame gave the pointer shape it wants.
+        if self.settings_shown() || self.help.is_open() {
             self.update_pointer();
         }
         match rendered {

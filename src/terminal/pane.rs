@@ -1033,12 +1033,14 @@ impl Pane {
 
     /// Mouse wheel over the pane at `position`: reported to the application when it
     /// captures the mouse there, otherwise scrolls the block or the timeline under it.
+    /// Returns the rows scrolled, positive toward older rows: 0 when the application
+    /// got the wheel or it moved less than a row.
     pub fn mouse_wheel(
         &mut self,
         delta: MouseScrollDelta,
         position: PhysicalPosition<f64>,
         modifiers: ModifiersState,
-    ) {
+    ) -> isize {
         let lines = match delta {
             MouseScrollDelta::LineDelta(_, y) => y as f64 * 3.0,
             MouseScrollDelta::PixelDelta(pos) => pos.y / self.layout.cell.height as f64,
@@ -1046,7 +1048,7 @@ impl Pane {
         self.scroll_accumulator += lines;
         let whole = self.scroll_accumulator.trunc() as i32;
         if whole == 0 {
-            return;
+            return 0;
         }
         self.scroll_accumulator -= whole as f64;
 
@@ -1056,7 +1058,7 @@ impl Pane {
             let (column, line) = self.mouse_cell(position);
             if let Some(bytes) = mouse::wheel_bytes(whole, column, line, modifiers, mode) {
                 self.terminal.write(bytes);
-                return;
+                return 0;
             }
         }
         let target = {
@@ -1066,6 +1068,12 @@ impl Pane {
             mouse::wheel_target(&hit, |id| view::can_scroll(&timeline, &*term, id, lines))
         };
         self.scroll(target, whole as isize);
+        whole as isize
+    }
+
+    /// Rows of a page of the view, for the tips counting how far it is scrolled.
+    pub fn page_lines(&self) -> usize {
+        self.layout.lines
     }
 }
 

@@ -5,8 +5,9 @@
 Every change that adds, removes or changes a user-visible feature, shortcut, setting or
 command-line option MUST update, in the same change:
 
-- `docs/en/` and `docs/fr/`: the page that covers it, in both languages, and the index
-  (`docs/en/README.md`, `docs/fr/README.md`) when a page or a topic is added.
+- `docs/en/`, `docs/fr/`, `docs/es/`, `docs/de/` and `docs/it/`: the page that covers
+  it, in the five languages, and the index (`docs/<lang>/README.md`) when a page or a
+  topic is added. A new page is also added to the `pages!` list of `src/help/guide.rs`.
 - `README.md` and `README.fr.md`: the **Features** list, and the **Comparison** table
   when the feature belongs there (verify the other terminals' support before filling
   their columns, never guess).
@@ -14,7 +15,9 @@ command-line option MUST update, in the same change:
   flow or a technical choice.
 - `config.default.toml` and the configuration pages when a configuration key changes.
 
-English and French stay in sync: same content, same structure. Before considering a
+The five languages stay in sync: same content, same structure (a test checks the files,
+the heading levels and the number of tables). The Spanish, German and Italian pages are
+translated by AI and keep their "not reviewed" note. Before considering a
 change done, check that no page still describes the old behaviour (old shortcut, old
 default, old option name).
 

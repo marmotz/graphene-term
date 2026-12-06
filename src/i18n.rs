@@ -27,10 +27,12 @@ use intl_memoizer::concurrent::IntlLangMemoizer;
 use unic_langid::LanguageIdentifier;
 
 use crate::config::{
-    CursorShape, Language, NotPrivateReason, OnClose, QuickTerminalEdge, StartupMode, TabPosition,
-    UpdateInterval,
+    Config, CursorShape, Language, NotPrivateReason, OnClose, QuickTerminalEdge, StartupMode,
+    TabPosition, UpdateInterval,
 };
-use crate::input::ActionGroup;
+use crate::help::shortcuts::{FixedGroup, SheetKey};
+use crate::help::tips::Tip;
+use crate::input::{Action, ActionGroup};
 use crate::theme::{ColorGroup, ColorKey, NameError};
 
 /// Language of the user interface. A regional variant only defines the texts that
@@ -189,11 +191,12 @@ pub enum SettingsSection {
     Notifications,
     QuickTerminal,
     Updates,
+    Help,
 }
 
 impl SettingsSection {
     /// Every section, in sidebar order.
-    pub const ALL: [SettingsSection; 13] = [
+    pub const ALL: [SettingsSection; 14] = [
         SettingsSection::Language,
         SettingsSection::Font,
         SettingsSection::Window,
@@ -207,6 +210,7 @@ impl SettingsSection {
         SettingsSection::Notifications,
         SettingsSection::QuickTerminal,
         SettingsSection::Updates,
+        SettingsSection::Help,
     ];
 }
 
@@ -254,11 +258,12 @@ pub enum SettingsField {
     QuickTerminalAnimation,
     QuickTerminalHideOnFocusLoss,
     QuickTerminalAutostart,
+    HelpTips,
 }
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 39] = [
+    pub const ALL: [SettingsField; 40] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -298,6 +303,7 @@ impl SettingsField {
         SettingsField::QuickTerminalAnimation,
         SettingsField::QuickTerminalHideOnFocusLoss,
         SettingsField::QuickTerminalAutostart,
+        SettingsField::HelpTips,
     ];
 }
 
@@ -486,10 +492,67 @@ pub enum Msg {
     OpenSettings,
     Quit,
     QuitQuickTerminal,
+    /// The help action, opening or closing the help panel.
+    ToggleHelp,
+    /// Button of the help panel going back to the page seen before.
+    HelpBack,
+    /// Button of the help panel going forward again.
+    HelpForward,
+    /// Link of the help panel opening the page shown in the browser.
+    HelpOnline,
+    /// Hint of the search field of the help panel.
+    HelpSearch,
+    /// The search of the help panel found nothing.
+    HelpNoResults,
+    /// Link opening the help panel on the topic of what it follows.
+    HelpLearnMore,
+    /// Tooltip of the button of the help panel switching it to its light shade.
+    HelpLightTheme,
+    /// Tooltip of the button of the help panel switching it to its dark shade.
+    HelpDarkTheme,
+    /// Tooltip of the button emptying the search field of the help panel.
+    HelpClearSearch,
+    /// Count of the sections the search of the help panel found.
+    HelpResults(usize),
+    /// The action showing the cheat sheet of the shortcuts, and its title.
+    ShowShortcuts,
+    /// The action opening the help panel on the welcome page.
+    ShowWelcome,
+    /// What the cheat sheet of the shortcuts shows, under its title.
+    HelpShortcutsIntro,
+    /// Hint of the field filtering the cheat sheet of the shortcuts.
+    HelpFilterShortcuts,
+    /// Button of the cheat sheet opening the shortcuts section of the settings.
+    HelpEditShortcuts,
+    /// An action of the cheat sheet without shortcut.
+    HelpNoShortcut,
+    /// Between two shortcuts of one action in the cheat sheet.
+    HelpOr,
+    /// Link of the cheat sheet to the page of the guide on the shortcuts.
+    HelpShortcutsGuide,
+    /// Name of a group of the cheat sheet whose keys cannot be changed.
+    HelpSheetGroup(FixedGroup),
+    /// What keys of the prompt or of the palette do, in the cheat sheet.
+    HelpSheetKey(SheetKey),
+    /// What an action does, under its name in the command palette.
+    ActionDescription(Action),
+    /// Foot of the command palette, after the `F1` key: it opens the help.
+    PaletteHelp,
+    /// The small label above the title of a contextual tip.
+    TipBadge,
+    /// Title of a contextual tip.
+    TipTitle(Tip),
+    /// Text of a contextual tip, under its title.
+    TipText(Tip),
+    /// Before the keys of the command palette, in a tip, for an action without a
+    /// shortcut of its own: the palette finds it.
+    TipViaPalette,
     /// Sidebar entry of the settings tab.
     Section(SettingsSection),
     /// Label of a settings field.
     Field(SettingsField),
+    /// Line under a settings field: what it does and its default.
+    FieldHint(SettingsField),
     /// Font family choice that leaves `font.family` empty.
     SystemMonospace,
     /// Screen choice under the mouse cursor (`quick_terminal.screen = "active"`).
@@ -1107,6 +1170,51 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::OpenSettings => "open-settings",
         Msg::Quit => "quit",
         Msg::QuitQuickTerminal => "quit-quick-terminal",
+        Msg::ToggleHelp => "toggle-help",
+        Msg::HelpBack => "help-back",
+        Msg::HelpForward => "help-forward",
+        Msg::HelpOnline => "help-online",
+        Msg::HelpSearch => "help-search",
+        Msg::HelpNoResults => "help-no-results",
+        Msg::HelpLearnMore => "help-learn-more",
+        Msg::HelpLightTheme => "help-light-theme",
+        Msg::HelpDarkTheme => "help-dark-theme",
+        Msg::HelpClearSearch => "help-clear-search",
+        Msg::HelpResults(count) => {
+            args.set("count", *count);
+            "help-results"
+        }
+        Msg::ShowShortcuts => "show-shortcuts",
+        Msg::ShowWelcome => "show-welcome",
+        Msg::HelpShortcutsIntro => "help-shortcuts-intro",
+        Msg::HelpFilterShortcuts => "help-filter-shortcuts",
+        Msg::HelpEditShortcuts => "help-edit-shortcuts",
+        Msg::HelpNoShortcut => "help-no-shortcut",
+        Msg::HelpOr => "help-or",
+        Msg::HelpShortcutsGuide => "help-shortcuts-guide",
+        Msg::HelpSheetGroup(group) => {
+            args.set("group", group.key());
+            "help-sheet-group"
+        }
+        Msg::HelpSheetKey(key) => {
+            args.set("key", key.key());
+            "help-sheet-key"
+        }
+        Msg::ActionDescription(action) => {
+            args.set("action", action.id().replace('_', "-"));
+            "action-description"
+        }
+        Msg::PaletteHelp => "palette-help",
+        Msg::TipBadge => "tip-badge",
+        Msg::TipTitle(tip) => {
+            args.set("tip", tip.id().replace('_', "-"));
+            "tip-title"
+        }
+        Msg::TipText(tip) => {
+            args.set("tip", tip.id().replace('_', "-"));
+            "tip-text"
+        }
+        Msg::TipViaPalette => "tip-via-palette",
         Msg::Section(section) => {
             args.set("section", section_key(*section));
             "settings-section"
@@ -1114,6 +1222,13 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::Field(field) => {
             args.set("field", field_key(*field));
             "settings-field"
+        }
+        Msg::FieldHint(field) => {
+            args.set("field", field_key(*field));
+            if let Some(default) = field_default(*field) {
+                args.set("default", default);
+            }
+            "settings-field-hint"
         }
         Msg::SystemMonospace => "system-monospace",
         Msg::ActiveScreen => "active-screen",
@@ -1582,7 +1697,35 @@ fn section_key(section: SettingsSection) -> &'static str {
         SettingsSection::Notifications => "notifications",
         SettingsSection::QuickTerminal => "quick-terminal",
         SettingsSection::Updates => "updates",
+        SettingsSection::Help => "help",
     }
+}
+
+/// The default of a number field, shown in its hint; `None` for the other fields,
+/// whose hint names their default itself.
+fn field_default(field: SettingsField) -> Option<f64> {
+    static DEFAULTS: LazyLock<Config> = LazyLock::new(Config::default);
+    let config = &*DEFAULTS;
+    Some(match field {
+        SettingsField::FontSize => f64::from(config.font.size),
+        SettingsField::WindowWidth => f64::from(config.window.width),
+        SettingsField::WindowHeight => f64::from(config.window.height),
+        SettingsField::Padding => f64::from(config.window.padding),
+        SettingsField::BackgroundOpacity => f64::from(config.window.background_opacity),
+        SettingsField::ScrollbackLines => config.scrollback_lines as f64,
+        SettingsField::NotificationsCommandThreshold => {
+            config.notifications.command_threshold as f64
+        }
+        SettingsField::NotificationsBurstCount => {
+            f64::from(config.notifications.rate_limit.burst_count)
+        }
+        SettingsField::NotificationsPerSecond => {
+            f64::from(config.notifications.rate_limit.per_second)
+        }
+        SettingsField::QuickTerminalSize => f64::from(config.quick_terminal.size),
+        SettingsField::QuickTerminalAnimation => f64::from(config.quick_terminal.animation_ms),
+        _ => return None,
+    })
 }
 
 /// Selector key of a settings field in the Fluent files.
@@ -1627,6 +1770,7 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::QuickTerminalAnimation => "quick-terminal-animation",
         SettingsField::QuickTerminalHideOnFocusLoss => "quick-terminal-hide-on-focus-loss",
         SettingsField::QuickTerminalAutostart => "quick-terminal-autostart",
+        SettingsField::HelpTips => "help-tips",
     }
 }
 
@@ -1862,9 +2006,37 @@ mod tests {
             Msg::ActionGroupCount { .. } => 132,
             Msg::UnfoldAll => 133,
             Msg::FoldAll => 134,
+            Msg::ToggleHelp => 135,
+            Msg::HelpBack => 136,
+            Msg::HelpForward => 137,
+            Msg::HelpOnline => 138,
+            Msg::HelpSearch => 139,
+            Msg::HelpNoResults => 140,
+            Msg::FieldHint(_) => 141,
+            Msg::HelpLearnMore => 142,
+            Msg::HelpLightTheme => 143,
+            Msg::HelpDarkTheme => 144,
+            Msg::HelpClearSearch => 145,
+            Msg::HelpResults(_) => 146,
+            Msg::ShowShortcuts => 147,
+            Msg::HelpShortcutsIntro => 148,
+            Msg::HelpFilterShortcuts => 149,
+            Msg::HelpEditShortcuts => 150,
+            Msg::HelpNoShortcut => 151,
+            Msg::HelpOr => 152,
+            Msg::HelpShortcutsGuide => 153,
+            Msg::HelpSheetGroup(_) => 154,
+            Msg::HelpSheetKey(_) => 155,
+            Msg::ActionDescription(_) => 156,
+            Msg::PaletteHelp => 157,
+            Msg::ShowWelcome => 158,
+            Msg::TipBadge => 159,
+            Msg::TipTitle(_) => 160,
+            Msg::TipText(_) => 161,
+            Msg::TipViaPalette => 162,
         }
     }
-    const VARIANT_COUNT: usize = 135;
+    const VARIANT_COUNT: usize = 163;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2076,6 +2248,26 @@ mod tests {
             Msg::OpenSettings,
             Msg::Quit,
             Msg::QuitQuickTerminal,
+            Msg::ToggleHelp,
+            Msg::HelpBack,
+            Msg::HelpForward,
+            Msg::HelpOnline,
+            Msg::HelpSearch,
+            Msg::HelpNoResults,
+            Msg::HelpLearnMore,
+            Msg::HelpLightTheme,
+            Msg::HelpDarkTheme,
+            Msg::HelpClearSearch,
+            Msg::HelpResults(1),
+            Msg::HelpResults(12),
+            Msg::ShowShortcuts,
+            Msg::ShowWelcome,
+            Msg::HelpShortcutsIntro,
+            Msg::HelpFilterShortcuts,
+            Msg::HelpEditShortcuts,
+            Msg::HelpNoShortcut,
+            Msg::HelpOr,
+            Msg::HelpShortcutsGuide,
             Msg::PalettePlaceholder,
             Msg::SecretAnswer,
             Msg::SecretAuthor,
@@ -2183,9 +2375,18 @@ mod tests {
         messages.extend(TARGETS.map(Msg::ConfirmCloseTitle));
         messages.extend(SettingsSection::ALL.map(Msg::Section));
         messages.extend(SettingsField::ALL.map(Msg::Field));
+        messages.extend(SettingsField::ALL.map(Msg::FieldHint));
         messages.extend(ColorGroup::ALL.map(Msg::ThemeColorGroup));
         messages.extend(ActionGroup::ALL.map(Msg::ActionGroup));
         messages.extend(ActionGroup::ALL.map(|group| Msg::ActionGroupCount { group, count: 8 }));
+        messages.extend(FixedGroup::ALL.map(Msg::HelpSheetGroup));
+        messages.extend(SheetKey::ALL.map(Msg::HelpSheetKey));
+        messages.extend(Action::ALL.map(Msg::ActionDescription));
+        messages.push(Msg::PaletteHelp);
+        messages.push(Msg::TipBadge);
+        messages.extend(Tip::ALL.map(Msg::TipTitle));
+        messages.extend(Tip::ALL.map(Msg::TipText));
+        messages.push(Msg::TipViaPalette);
         messages.extend(ColorKey::ALL.map(Msg::ThemeColor));
         messages.extend(
             [NameError::Empty, NameError::Invalid, NameError::Taken].map(Msg::ThemeNameError),
@@ -2525,11 +2726,17 @@ mod tests {
             DIRECTIONS.map(Msg::ResizePane).to_vec(),
             TARGETS.map(Msg::ConfirmCloseTitle).to_vec(),
             SettingsField::ALL.map(Msg::Field).to_vec(),
+            SettingsField::ALL.map(Msg::FieldHint).to_vec(),
             ColorGroup::ALL.map(Msg::ThemeColorGroup).to_vec(),
             ActionGroup::ALL.map(Msg::ActionGroup).to_vec(),
             ActionGroup::ALL
                 .map(|group| Msg::ActionGroupCount { group, count: 1 })
                 .to_vec(),
+            FixedGroup::ALL.map(Msg::HelpSheetGroup).to_vec(),
+            SheetKey::ALL.map(Msg::HelpSheetKey).to_vec(),
+            Action::ALL.map(Msg::ActionDescription).to_vec(),
+            Tip::ALL.map(Msg::TipTitle).to_vec(),
+            Tip::ALL.map(Msg::TipText).to_vec(),
             [NameError::Empty, NameError::Invalid, NameError::Taken]
                 .map(Msg::ThemeNameError)
                 .to_vec(),
@@ -2700,6 +2907,7 @@ mod tests {
             Msg::Section(SettingsSection::QuickTerminal),
             Msg::Field(SettingsField::FontLigatures),
             Msg::ActionGroup(ActionGroup::Application),
+            Msg::TipViaPalette,
             Msg::ActionGroupCount {
                 group: ActionGroup::Application,
                 count: 8,
@@ -2801,6 +3009,29 @@ mod tests {
             text(Lang::Fr, &Msg::UpdateAvailable("v0.2.0".into())),
             "Graphene v0.2.0 est disponible"
         );
+    }
+
+    #[test]
+    fn field_hints_give_the_default_of_number_fields_in_the_format_of_the_language() {
+        let hint = |lang| text(lang, &Msg::FieldHint(SettingsField::ScrollbackLines));
+        assert_eq!(
+            hint(Lang::EnUs),
+            "History lines kept by each pane. Default: 10,000."
+        );
+        assert!(
+            hint(Lang::Fr).ends_with(&format!("{}.", format_number(Lang::Fr, 10_000.0))),
+            "{}",
+            hint(Lang::Fr)
+        );
+        assert!(
+            text(Lang::De, &Msg::FieldHint(SettingsField::BackgroundOpacity)).ends_with(": 1."),
+        );
+        let config = Config::default();
+        assert_eq!(
+            field_default(SettingsField::QuickTerminalAnimation),
+            Some(f64::from(config.quick_terminal.animation_ms))
+        );
+        assert_eq!(field_default(SettingsField::CursorShape), None);
     }
 
     #[test]

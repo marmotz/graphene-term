@@ -16,6 +16,9 @@ use crate::config::{self, Config, ConfigError, FontConfig, StartupMode, WindowCo
 use crate::easter_eggs;
 use crate::easter_eggs::konami::KonamiDetector;
 use crate::easter_eggs::special_days;
+use crate::help::HelpPanel;
+use crate::help::tips::Tips;
+use crate::help::welcome::WelcomeGate;
 use crate::i18n::Lang;
 use crate::input::ime::Composition;
 use crate::input::keybindings::Keybindings;
@@ -28,10 +31,12 @@ use crate::renderer::chrome::dialog::Target;
 use crate::renderer::chrome::pane_bar;
 use crate::renderer::chrome::tab_bar::UiMetrics;
 use crate::renderer::cursor_blink::CursorBlink;
+use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::frame_cache::FrameCache;
 use crate::renderer::{FontOptions, Glyphs, Gpu, Renderer, UiFont};
 use crate::search::selection::ClickTracker;
 use crate::settings::{LoadErrors, SettingsTab};
+use crate::state::help::{self as help_state, HelpState};
 use crate::state::session::{SessionSaver, WindowKind, WindowSnapshot};
 use crate::state::window_state::{self, WindowState};
 use crate::terminal::layout::{CellSize, GridLayout, Rect};
@@ -404,7 +409,19 @@ impl App {
             frames: FrameCache::default(),
             restore_size: initial_size,
             settings_requested: false,
+            settings_section: None,
             settings: None,
+            egui: None,
+            help: HelpPanel::default(),
+            welcome: WelcomeGate::default(),
+            tips: Tips::new(
+                self.config.help.tips,
+                &help_state::path()
+                    .map(|file| HelpState::load(&file).tips_seen)
+                    .unwrap_or_default(),
+            ),
+            tip_drawn: None,
+            tip_hovered: None,
             sized_by_grid: self.grid.is_set(),
             konami: KonamiDetector::default(),
             honeycomb: None,
@@ -605,7 +622,6 @@ impl App {
         self.config_banner = banner.clone();
         if let Some(settings) = self.session.as_mut().and_then(|s| s.settings.as_mut()) {
             settings.apply(
-                &self.palette,
                 self.config.language.resolve(Lang::detect),
                 &self.config,
                 &self.load_errors,
@@ -679,19 +695,31 @@ impl App {
             return;
         };
         let lang = self.config.language.resolve(Lang::detect);
+        // The database cosmic-text builds: the egui text is in its sans-serif family, the
+        // font field lists its monospaced ones.
+        let system = cosmic_text::FontSystem::new();
+        let fonts = system.db();
+        let layer = session.egui.is_none().then(|| {
+            EguiLayer::new(
+                event_loop,
+                session.renderer.gpu(),
+                session.renderer.format(),
+                session.window.clone(),
+                fonts,
+                &self.palette,
+            )
+        });
         let settings = SettingsTab::open(
             event_loop,
-            session.renderer.gpu(),
-            session.renderer.format(),
             session.window.clone(),
-            &self.palette,
+            fonts,
             lang,
             &self.config,
             &self.load_errors,
             self.appearance,
             dir,
         );
-        session.show_settings(settings);
+        session.show_settings(settings, layer);
     }
 
     /// Shows the settings tab when the last event asked for it.
@@ -702,6 +730,12 @@ impl App {
             .is_some_and(|session| std::mem::take(&mut session.settings_requested));
         if requested {
             self.open_settings(event_loop);
+        }
+        if let Some(session) = self.session.as_mut()
+            && let Some(section) = session.settings_section.take()
+            && let Some(settings) = session.settings.as_mut()
+        {
+            settings.show_section(section);
         }
     }
 
@@ -724,6 +758,9 @@ impl ApplicationHandler<UserEvent> for App {
         match self.create_session(event_loop) {
             Ok(mut session) => {
                 session.update_pointer();
+                // The quick terminal appears when it is shown, hidden or not at launch.
+                let visible = !session.quick;
+                session.appear(event_loop, visible, self.config.help.tips);
                 self.session = Some(session);
             }
             Err(error) if error.is::<WindowGone>() => {
@@ -797,6 +834,7 @@ impl ApplicationHandler<UserEvent> for App {
             let deadline = earliest(deadline, session.renderer.finish_presentation(now));
             let deadline = earliest(deadline, session.deferred_redraw(now));
             let deadline = earliest(deadline, session.sync_layout(now));
+            let deadline = earliest(deadline, session.tips_tick(now));
             session.flush_panes();
             deadline
         });
@@ -816,10 +854,10 @@ impl ApplicationHandler<UserEvent> for App {
             deadline,
             self.session
                 .as_mut()
-                .and_then(|session| session.settings.as_mut())
-                .and_then(|settings| {
-                    settings.wake(now);
-                    settings.deadline()
+                .and_then(|session| session.egui.as_mut())
+                .and_then(|layer| {
+                    layer.wake(now);
+                    layer.deadline()
                 }),
         );
         event_loop.set_control_flow(deadline.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
@@ -947,7 +985,7 @@ impl App {
         let Some(session) = self.session.as_mut() else {
             return;
         };
-        if !session.settings_window_event(&event, event_loop) {
+        if !session.egui_window_event(&event, event_loop) {
             session.flush_panes();
             return;
         }

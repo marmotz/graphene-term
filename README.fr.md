@@ -53,8 +53,17 @@ décommenter la ligne ci-dessous.
   [raccourcis clavier](docs/fr/keybindings.md#défilement-et-taille-de-police).
 - **Ligatures** et fonctionnalités OpenType des polices :
   [paramètres de police](docs/fr/configuration.md#font).
-- **Palette de commandes** avec recherche approximative sur toutes les actions :
+- **Palette de commandes** avec recherche approximative sur toutes les actions, ce que
+  fait celle sélectionnée, et `F1` pour ouvrir son aide :
   [palette de commandes](docs/fr/tabs-and-panes.md#palette-de-commandes).
+- **Guide d'utilisation intégré** : cette documentation dans un panneau à droite de la
+  fenêtre, hors ligne et avec recherche, clair ou sombre, en anglais, français, espagnol, allemand ou
+  italien, ouvert avec `Ctrl+Shift+F1`, avec un aide-mémoire des raccourcis en usage
+  (`Ctrl+Shift+?`) : [panneau d'aide](docs/fr/getting-started.md#le-panneau-daide),
+  [aide-mémoire](docs/fr/keybindings.md#aide-mémoire). Au premier lancement, il s'ouvre
+  sur une courte [page d'accueil](docs/fr/welcome.md) des fonctions clés, et une
+  [astuce](docs/fr/getting-started.md#astuces) s'affiche une fois quand une fonction
+  devient utile.
 - **Images dans le terminal** (protocole graphique de kitty avec animations, sixel) et **liens cliquables** (OSC 8 et
   URL détectées) :
   [images et liens](docs/fr/images-and-links.md).
@@ -72,9 +81,10 @@ décommenter la ligne ci-dessous.
   masqué par `graphene --quick-toggle` (macOS et X11), démarré et restauré avec la session,
   quitté par `graphene --quick-quit` :
   [quick terminal](docs/fr/quick-terminal.md).
-- **Fenêtre des paramètres**, rechargement à chaud de la configuration, taille de
-  fenêtre mémorisée, notification de mise à jour, redémarrage sur la version qui vient
-  d'être installée en gardant onglets et programmes :
+- **Fenêtre des paramètres**, chaque paramètre expliqué avec un lien vers son aide,
+  rechargement à chaud de la configuration, taille de fenêtre mémorisée, notification de
+  mise à jour, redémarrage sur la version qui vient d'être installée en gardant onglets
+  et programmes :
   [configuration](docs/fr/configuration.md).
 - **Huit thèmes intégrés**, vos propres fichiers de thème, un éditeur de thème, et des
   thèmes qui suivent le mode clair/sombre du système : [thèmes](docs/fr/themes.md).
@@ -191,9 +201,11 @@ Les rapports de bug et les pull requests sont les bienvenus : lisez
 
 ## Documentation
 
-- [Guide d'utilisation](docs/fr/README.md) ([in English](docs/en/README.md)) :
-  installation, configuration, thèmes, raccourcis, onglets et panneaux, blocs de
-  commande et plus encore.
+- [Guide d'utilisation](docs/fr/README.md), aussi [in English](docs/en/README.md),
+  [en español](docs/es/README.md), [auf Deutsch](docs/de/README.md) et
+  [in italiano](docs/it/README.md) : installation, configuration, thèmes, raccourcis,
+  onglets et panneaux, blocs de commande et plus encore. Les guides espagnol, allemand
+  et italien sont traduits par IA et pas encore relus.
 - [Documentation contributeur](docs/dev/README.md) (en anglais) : vision, architecture,
   décisions techniques, guide de développement.
 

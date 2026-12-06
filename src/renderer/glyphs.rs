@@ -16,8 +16,8 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use cosmic_text::{
-    Attrs, AttrsOwned, Buffer, CacheKey, Family, FontFeatures, FontSystem, Metrics, Shaping, Style,
-    SwashCache, SwashContent, Weight, fontdb,
+    Attrs, AttrsOwned, Buffer, CacheKey, Family, FeatureTag, FontFeatures, FontSystem, Metrics,
+    Shaping, Style, SwashCache, SwashContent, Weight, fontdb,
 };
 
 use super::atlas::{Atlas, Page, Region};
@@ -471,9 +471,17 @@ impl Glyphs {
     pub fn shape_ui(&mut self, font: UiFont, text: &str) -> UiLine {
         let metrics = self.ui_metrics(font);
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
+        // Each glyph is drawn as the character it starts with: a ligature would lose the
+        // others ("fi" drawn "f").
+        let mut features = FontFeatures::new();
+        features
+            .disable(FeatureTag::STANDARD_LIGATURES)
+            .disable(FeatureTag::CONTEXTUAL_LIGATURES);
         buffer.set_text(
             text,
-            &Attrs::new().family(ui_family(font, &self.family)),
+            &Attrs::new()
+                .family(ui_family(font, &self.family))
+                .font_features(features),
             Shaping::Advanced,
             None,
         );
@@ -1130,6 +1138,18 @@ mod tests {
         assert!(line.glyphs.windows(2).all(|pair| pair[0].0 < pair[1].0));
         assert!(line.width > line.glyphs[3].0);
         assert_eq!(glyphs.shape_ui(UiFont::Chrome, ""), UiLine::default());
+    }
+
+    #[test]
+    fn interface_text_keeps_every_character_of_a_ligature() {
+        // The sans-serif fonts join "fi" and "fl" into one glyph by default.
+        let mut glyphs = Glyphs::new(&FontOptions::default(), FONT_SIZE);
+        for font in [UiFont::Chrome, UiFont::Palette] {
+            let text = "first flag, office";
+            let line = glyphs.shape_ui(font, text);
+            let chars: String = line.glyphs.iter().map(|&(_, c)| c).collect();
+            assert_eq!(chars, text, "{font:?}");
+        }
     }
 
     fn test_font() -> Glyphs {

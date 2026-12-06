@@ -82,6 +82,9 @@ command-palette = Befehlspalette
 open-settings = Einstellungen
 quit = Graphene beenden
 quit-quick-terminal = Quick terminal beenden
+toggle-help = Hilfe
+show-shortcuts = Tastenkürzel
+show-welcome = Willkommensseite
 
 ## Settings tab
 
@@ -98,6 +101,7 @@ settings-section = { $section ->
     [keyboard-shortcuts] Tastenkürzel
     [notifications] Benachrichtigungen
     [quick-terminal] Quick terminal
+    [help] Hilfe
    *[updates] Aktualisierungen
 }
 settings-field = { $field ->
@@ -139,7 +143,52 @@ settings-field = { $field ->
     [quick-terminal-screen] Bildschirm
     [quick-terminal-animation] Dauer des Einblendens (ms)
     [quick-terminal-hide-on-focus-loss] Bei Fokusverlust ausblenden
+    [help-tips] Willkommensseite und Tipps
    *[quick-terminal-autostart] Mit der Sitzung starten
+}
+# Zeile unter jedem Feld des Einstellungs-Tabs: seine Wirkung und sein Standardwert.
+# $default: Standardwert eines Zahlenfelds, im Format der Sprache.
+settings-field-hint = { $field ->
+    [language] Sprache der Menüs, der Palette und der Einstellungen. Standard: die des Systems.
+    [font-family] Schrift des Terminaltexts. Standard: die Monospace-Schrift des Systems.
+    [font-size] Größe des Terminaltexts, in Punkt. Standard: { $default }.
+    [font-ligatures] Zeichnet -> oder === als ein Symbol, bei Schriften mit Ligaturen. Standard: an.
+    [font-features] OpenType-Features der Schrift, etwa zero oder ss01. Standard: keine.
+    [startup-mode] Größe eines neuen Fensters: die unten, maximiert oder die des letzten. Standard: konfigurierte Größe.
+    [window-width] Breite eines neuen Fensters, in Pixeln. Standard: { $default }.
+    [window-height] Höhe eines neuen Fensters, in Pixeln. Standard: { $default }.
+    [padding] Abstand um den Text, in Pixeln. Standard: { $default }.
+    [background-opacity] Von 0 (durchsichtig) bis 1 (deckend). Standard: { $default }.
+    [window-progress] Zeigt den von Programmen gemeldeten Fortschritt in den Tabs und der Taskleiste. Standard: an.
+    [restore-session] Öffnet beim Start die Tabs und Bereiche des letzten Fensters wieder. Standard: aus.
+    [on-close] Was das Schließen eines Fensters mit noch laufenden Programmen macht. Standard: fragen.
+    [scrollback-lines] Verlaufszeilen, die jeder Bereich behält. Standard: { $default }.
+    [cursor-shape] Form des Cursors; Programme können sie ändern. Standard: Block.
+    [cursor-blinking] Lässt den Cursor blinken; Programme können das ändern. Standard: aus.
+    [keyboard-ime] Tippt über die Eingabemethode des Systems: CJK-Text, Emoji. Standard: an.
+    [word-separators] Zeichen, die bei einem Doppelklick ein Wort beenden.
+    [tab-position] Fensterrand, an dem die Tableiste liegt. Standard: oben.
+    [theme-follow] Wechselt mit dem System zwischen einem hellen und einem dunklen Theme. Standard: aus.
+    [theme-name] Theme des Terminals und der Oberfläche. Standard: Graphene Night.
+    [theme-light] Theme, wenn das System im hellen Modus ist.
+    [theme-dark] Theme, wenn das System im dunklen Modus ist.
+    [updates-check] Sucht auf GitHub nach einer neuen Version; aus, kein Netzwerkzugriff. Standard: an.
+    [updates-interval] Zeit zwischen zwei Prüfungen. Standard: automatisch, alle 24 Stunden.
+    [notifications-program] Zeigt die Benachrichtigungen, die Programme senden. Standard: an.
+    [notifications-command-finished] Meldet, wenn ein langer Befehl endet. Standard: an.
+    [notifications-command-threshold] Mindestdauer eines Befehls für eine Meldung, in Sekunden. Standard: { $default }.
+    [notifications-bell] Macht aus der Terminalglocke eine Benachrichtigung. Standard: aus.
+    [notifications-burst-count] Benachrichtigungen, die ein Bereich auf einmal senden kann. Standard: { $default }.
+    [notifications-per-second] Takt der Benachrichtigungen über diese Zahl hinaus. Standard: { $default }.
+    [quick-terminal-enabled] Erlaubt Graphene, das Quick terminal zu starten. Standard: aus.
+    [quick-terminal-hotkey] Zeigt oder verbirgt das Quick terminal aus jeder Anwendung. Standard: keines.
+    [quick-terminal-edge] Bildschirmrand, von dem es hereingleitet. Standard: oben.
+    [quick-terminal-size] Seine Höhe, oder seine Breite von einem Seitenrand. Standard: { $default }.
+    [quick-terminal-screen] Bildschirm, auf dem es erscheint. Standard: der Bildschirm unter dem Mauszeiger.
+    [quick-terminal-animation] Dauer des Gleitens; 0 für keines. Standard: { $default }.
+    [quick-terminal-hide-on-focus-loss] Verbirgt es, wenn ein anderes Fenster den Fokus nimmt. Standard: an.
+    [help-tips] Zeigt die Willkommensseite einmal, danach ab und zu einen Tipp, während Sie Graphene entdecken. Standard: an.
+   *[quick-terminal-autostart] Startet es verborgen bei der Anmeldung. Standard: aus.
 }
 system-monospace = Monospace-Schrift des Systems
 active-screen = Bildschirm unter dem Mauszeiger
@@ -248,6 +297,51 @@ theme-name-error = { $error ->
    *[taken] Ein Design mit diesem Namen existiert bereits
 }
 
+## Help panel
+
+help-back = Zurück
+help-forward = Vorwärts
+help-online = Diese Seite online öffnen
+help-search = Im Handbuch suchen
+help-no-results = Keine Ergebnisse
+help-learn-more = Mehr erfahren
+help-light-theme = Zum hellen Design wechseln
+help-dark-theme = Zum dunklen Design wechseln
+help-clear-search = Suche löschen
+# $count: sections the search found, at least 1.
+help-results = { $count ->
+    [one] 1 Ergebnis
+   *[other] { $count } Ergebnisse
+}
+help-shortcuts-intro = Alle Tastenkürzel, wie sie gerade eingestellt sind, mit Ihren Änderungen.
+help-filter-shortcuts = Nach Name oder Taste filtern
+help-edit-shortcuts = Bearbeiten
+help-no-shortcut = Kein Tastenkürzel
+help-or = oder
+help-shortcuts-guide = Tastenkürzel im Handbuch
+# $group: a group of the cheat sheet whose keys cannot be changed.
+help-sheet-group = { $group ->
+    [prompt] Am Prompt
+   *[palette] In der Befehlspalette
+}
+# $key: keys of the prompt or of the command palette, in the cheat sheet.
+help-sheet-key = { $key ->
+    [word] Anfang des vorherigen / nächsten Worts
+    [delete-word] Das Wort vor / nach dem Cursor löschen
+    [line] Anfang / Ende der Zeile
+    [buffer] Anfang / Ende eines mehrzeiligen Befehls
+    [select-char] Die Auswahl um ein Zeichen erweitern
+    [select-line] Die Auswahl um eine Zeile erweitern
+    [select-to-line] Die Auswahl bis zum Anfang / Ende der Zeile erweitern
+    [select-word] Die Auswahl bis zum Anfang / Ende eines Worts erweitern
+    [select-all] Die ganze Befehlszeile auswählen
+    [new-line] Neue Zeile, ohne den Befehl auszuführen
+    [palette-choose] Einen Eintrag auswählen
+    [palette-run] Den Eintrag ausführen
+    [palette-help] Die Hilfe des Eintrags öffnen
+   *[palette-close] Die Palette schließen
+}
+
 ## Command palette
 
 palette-placeholder = Befehl, Tab oder Bereich eingeben
@@ -256,6 +350,74 @@ secret-author = marmotz auf GitHub
 secret-graphene = Graphene
 tab-entry = Tab { $tab }: { $title }
 pane-entry = Tab { $tab } > Bereich { $pane }: { $title }
+action-description = { $action ->
+    [new-tab] Öffnet einen Tab nach dem letzten, mit einer neuen Shell.
+    [close-tab] Schließt den Tab und seine Bereiche, mit Rückfrage, wenn ein Programm läuft.
+    [rename-tab] Gibt dem Tab einen eigenen Namen statt seines Titels.
+    [close-pane] Schließt den Bereich, mit Rückfrage, wenn ein Programm läuft.
+    [split-right] Teilt den Bereich in zwei, der neue rechts.
+    [split-down] Teilt den Bereich in zwei, der neue darunter.
+    [next-tab] Zeigt den nächsten Tab der Tableiste.
+    [previous-tab] Zeigt den vorherigen Tab der Tableiste.
+    [next-pane] Gibt die Tastatur an den nächsten Bereich des Tabs.
+    [previous-pane] Gibt die Tastatur an den vorherigen Bereich des Tabs.
+    [focus-pane-left] Gibt die Tastatur an den linken Bereich.
+    [focus-pane-right] Gibt die Tastatur an den rechten Bereich.
+    [focus-pane-up] Gibt die Tastatur an den oberen Bereich.
+    [focus-pane-down] Gibt die Tastatur an den unteren Bereich.
+    [resize-pane-left] Verschiebt den Rand des Bereichs nach links.
+    [resize-pane-right] Verschiebt den Rand des Bereichs nach rechts.
+    [resize-pane-up] Verschiebt den Rand des Bereichs nach oben.
+    [resize-pane-down] Verschiebt den Rand des Bereichs nach unten.
+    [toggle-zoom] Zeigt den Bereich über den ganzen Tab, oder stellt ihn wieder her.
+    [toggle-broadcast-all] Sendet Ihre Eingabe an alle Bereiche des Tabs, oder hört damit auf.
+    [equalise-panes] Gibt allen Bereichen des Tabs dieselbe Größe.
+    [detach-pane] Verschiebt den Bereich in einen eigenen Tab.
+    [copy] Kopiert die Auswahl, oder den ausgewählten Block, in die Zwischenablage.
+    [paste] Fügt den Text der Zwischenablage in den Bereich ein.
+    [copy-command] Kopiert den Befehl des ausgewählten Blocks, oder des letzten.
+    [copy-output] Kopiert die Ausgabe des ausgewählten Blocks, oder des letzten.
+    [previous-block] Wählt den Befehlsblock darüber aus.
+    [next-block] Wählt den Befehlsblock darunter aus.
+    [toggle-fold] Klappt die Ausgabe des ausgewählten (oder letzten) Blocks ein oder aus.
+    [toggle-fold-all] Klappt alle beendeten Blöcke ein, oder alle aus.
+    [open-search] Sucht einen Text im Verlauf des Bereichs.
+    [scroll-page-up] Blättert eine Seite nach oben, im ausgewählten Block oder im Verlauf.
+    [scroll-page-down] Blättert eine Seite nach unten, im ausgewählten Block oder im Verlauf.
+    [scroll-to-top] Springt an den Anfang des Verlaufs.
+    [scroll-to-bottom] Springt zurück ans Ende des Verlaufs, zur Eingabeaufforderung.
+    [font-size-increase] Vergrößert den Text des Bereichs.
+    [font-size-decrease] Verkleinert den Text des Bereichs.
+    [font-size-reset] Setzt den Bereich auf die eingestellte Schriftgröße zurück.
+    [font-size-reset-all] Setzt alle Bereiche auf die eingestellte Schriftgröße zurück.
+    [open-settings] Stellt Graphene in einem Tab ein, ohne eine Datei zu bearbeiten.
+    [toggle-help] Öffnet das Handbuch neben dem Terminal, oder schließt es.
+    [show-shortcuts] Listet alle Tastenkürzel nach Gruppen, wie sie eingestellt sind.
+    [show-welcome] Öffnet die Hilfe auf der Willkommensseite: die wichtigsten Funktionen auf einen Blick.
+    [quit] Schließt das Fenster, mit Rückfrage, wenn ein Programm läuft.
+   *[quit-quick-terminal] Beendet das Quick terminal, statt es auszublenden.
+}
+palette-help = Hilfe
+# Kontextbezogene Tipps: die Marke über dem Titel, Titel und Text jedes Tipps.
+tip-badge = Tipp
+tip-title = { $tip ->
+    [create-split] Zwei Programme nebeneinander
+    [split] Bereiche anordnen
+    [long] Jeder Befehl ist ein Block
+    [tabs] Direkt zu einem Tab
+    [search] Suchen statt scrollen
+   *[palette] Alle Aktionen an einem Ort
+}
+tip-text = { $tip ->
+    [create-split] Teile den Bereich, um neben dieser Shell eine weitere zu starten. Ziehe die Trennlinie zwischen ihnen, um den Platz aufzuteilen.
+    [split] Ziehe einen Bereich an seiner Titelleiste an eine andere Stelle im Fenster oder auf einen Tab. Maximiere einen kurz auf den ganzen Tab oder tippe in alle zugleich.
+    [long] Seine Ausgabe bleibt für sich: springe von Block zu Block, klappe eine lange Ausgabe weg oder kopiere nur, was der Befehl ausgegeben hat.
+    [tabs] Die ersten neun Tabs haben jeweils ein eigenes Tastenkürzel. Die Befehlspalette findet einen Tab oder Bereich auch über seinen Namen.
+    [search] Die Suche findet jeden Text im Verlauf des Bereichs, hebt jeden Treffer hervor und führt dich von einem zum nächsten.
+   *[palette] Die Befehlspalette listet jede Aktion mit ihrem Tastenkürzel: Tippe ein paar Buchstaben, um eine zu finden und auszuführen.
+}
+# Vor den Tasten der Befehlspalette, für eine Aktion ohne eigenes Tastenkürzel.
+tip-via-palette = Palette
 
 ## Close confirmation dialog
 

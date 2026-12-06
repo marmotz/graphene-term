@@ -48,8 +48,16 @@ uncomment the line below.
 - **Per-pane font size**, zoomed with `Ctrl+=` / `Ctrl+-` or `Ctrl` + mouse wheel:
   [keyboard shortcuts](docs/en/keybindings.md#scrolling-and-font-size).
 - **Font ligatures** and OpenType features: [font settings](docs/en/configuration.md#font).
-- **Command palette** with fuzzy search over every action:
+- **Command palette** with fuzzy search over every action, what the selected one does,
+  and `F1` to open its help:
   [command palette](docs/en/tabs-and-panes.md#command-palette).
+- **Built-in user guide**: this documentation in a panel on the right of the window,
+  offline and searchable, light or dark, in English, French, Spanish, German or Italian, opened with
+  `Ctrl+Shift+F1`, with a cheat sheet of the shortcuts in use (`Ctrl+Shift+?`):
+  [help panel](docs/en/getting-started.md#the-help-panel),
+  [cheat sheet](docs/en/keybindings.md#cheat-sheet). At the first launch it opens on a
+  short [welcome page](docs/en/welcome.md) of the key features, and a
+  [tip](docs/en/getting-started.md#tips) shows once when a feature becomes useful.
 - **Inline images** (kitty graphics protocol with animations, sixel) and **clickable
   links** (OSC 8 and detected URLs): [images and links](docs/en/images-and-links.md).
 - **Mouse selection**, including rectangular selection, and mouse reporting to
@@ -65,8 +73,9 @@ uncomment the line below.
   `graphene --quick-toggle` (macOS and X11), started and restored with the session,
   ended by `graphene --quick-quit`:
   [quick terminal](docs/en/quick-terminal.md).
-- **Settings window**, live config reload, remembered window size, update
-  notification, restart on the version just installed with the tabs and programs kept:
+- **Settings window**, each setting explained with a link to its help, live config
+  reload, remembered window size, update notification, restart on the version just
+  installed with the tabs and programs kept:
   [configuration](docs/en/configuration.md).
 - **Eight built-in themes**, your own theme files, a theme editor, and themes that follow
   the system light/dark mode: [themes](docs/en/themes.md).
@@ -177,8 +186,11 @@ Bug reports and pull requests are welcome: read [CONTRIBUTING.md](CONTRIBUTING.m
 
 ## Documentation
 
-- [User guide](docs/en/README.md) ([en français](docs/fr/README.md)): installation,
-  configuration, themes, shortcuts, tabs and panes, command blocks and more.
+- [User guide](docs/en/README.md), also [en français](docs/fr/README.md),
+  [en español](docs/es/README.md), [auf Deutsch](docs/de/README.md) and
+  [in italiano](docs/it/README.md): installation, configuration, themes, shortcuts, tabs
+  and panes, command blocks and more. The Spanish, German and Italian guides are
+  translated by AI and not reviewed yet.
 - [Contributor documentation](docs/dev/README.md): vision, architecture, technical
   decisions, development guide.
 

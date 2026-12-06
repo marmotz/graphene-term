@@ -5,6 +5,7 @@ pub mod banner;
 mod cells;
 pub mod chrome;
 pub mod cursor_blink;
+pub mod egui_layer;
 pub mod frame;
 pub mod frame_cache;
 mod glyphs;

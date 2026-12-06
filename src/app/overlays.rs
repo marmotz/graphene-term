@@ -93,6 +93,7 @@ impl Session {
     /// Opens the command palette over the window, its recent actions read from the
     /// recent file.
     pub(super) fn open_palette(&mut self) {
+        self.tips.palette_opened();
         let recent = command_palette::recent_path()
             .map(|path| command_palette::load_recent(&path))
             .unwrap_or_default();
@@ -134,6 +135,7 @@ impl Session {
         };
         let size = self.window.inner_size();
         let metrics = self.ui_metrics(UiFont::Palette);
+        let hint_line = self.ui_metrics(UiFont::Chrome).line_height;
         let composition = self.ime.preedit().map(|preedit| preedit.text.as_str());
         let renderer = &mut self.renderer;
         Some(PaletteLayout::new(
@@ -142,7 +144,8 @@ impl Session {
             self.lang,
             Rect::from_size(size.width, size.height),
             metrics,
-            |text| renderer.ui_text_width(UiFont::Palette, text),
+            hint_line,
+            |font, text| renderer.ui_text_width(font, text),
         ))
     }
 
@@ -444,15 +447,22 @@ impl Session {
     }
 
     /// Applies what a key or a click on the open palette asks: closes it, then runs the
-    /// chosen entry. An action run is remembered in the recent file.
+    /// chosen entry or opens the help panel on the topic asked. An action run is
+    /// remembered in the recent file.
     pub(super) fn palette_outcome(&mut self, outcome: Outcome, event_loop: &ActiveEventLoop) {
         let Some(Overlay::Palette(palette)) = self.overlay.take() else {
             return;
         };
         self.window.request_redraw();
         self.update_pointer();
-        let Outcome::Run(command) = outcome else {
-            return;
+        let command = match outcome {
+            Outcome::Run(command) => command,
+            Outcome::Help(topic) => {
+                self.open_help(event_loop);
+                self.help.show_topic(&topic);
+                return;
+            }
+            Outcome::Close => return,
         };
         match command {
             Command::Action(action) => {
@@ -521,6 +531,10 @@ impl Session {
             None => Some(Outcome::Close),
             Some(PaletteHit::Row(index)) if button == mouse::Button::Left => match &self.overlay {
                 Some(Overlay::Palette(palette)) => palette.choose(index),
+                _ => None,
+            },
+            Some(PaletteHit::Help) if button == mouse::Button::Left => match &self.overlay {
+                Some(Overlay::Palette(palette)) => Some(palette.help()),
                 _ => None,
             },
             Some(_) => None,

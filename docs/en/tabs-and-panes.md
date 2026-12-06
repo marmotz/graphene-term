@@ -1,4 +1,4 @@
-[Français](../fr/tabs-and-panes.md)
+[Français](../fr/tabs-and-panes.md) · [Español](../es/tabs-and-panes.md) · [Deutsch](../de/tabs-and-panes.md) · [Italiano](../it/tabs-and-panes.md)
 
 # Tabs and panes
 
@@ -144,6 +144,9 @@ tabs and panes, to jump to one.
 - Type to filter. The search is fuzzy (`spr` finds "Split right") and ignores case,
   unless you type an uppercase letter.
 - `Up` / `Down` to choose, `Enter` to run, `Escape` to close.
+- The selected action shows what it does under its name. `F1`, or a click on `F1` at
+  the bottom of the palette, opens its section of this guide in the
+  [help panel](getting-started.md#the-help-panel); on a tab or a pane, this section.
 - Actions you ran recently come first. They are remembered between launches.
 
 Actions without a default shortcut, such as **Equalise panes** and

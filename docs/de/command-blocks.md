@@ -1,0 +1,173 @@
+[English](../en/command-blocks.md) · [Français](../fr/command-blocks.md) · [Español](../es/command-blocks.md) · [Italiano](../it/command-blocks.md)
+
+> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
+
+# Befehlsblöcke
+
+Mit zsh, bash oder fish fasst Graphene jeden Befehl und seine Ausgabe zu einem
+**Block** zusammen: einer Karte mit einem farbigen Balken, der zeigt, ob der Befehl
+erfolgreich war, und die Sie auswählen, kopieren und einklappen können.
+
+- [Shell-Integration](#shell-integration)
+- [Blöcke](#blöcke)
+- [Einen Block auswählen](#einen-block-auswählen)
+- [Einen Befehl oder seine Ausgabe kopieren](#einen-befehl-oder-seine-ausgabe-kopieren)
+- [Einklappen](#einklappen)
+- [Blättern](#blättern)
+- [Im Verlauf suchen](#im-verlauf-suchen)
+
+## Shell-Integration
+
+Blöcke müssen wissen, wo jeder Befehl beginnt und endet. Graphene erfährt das aus einem
+kleinen Integrationsskript, das es beim Start in Ihre Shell lädt.
+
+- **Unterstützte Shells**: zsh, bash und fish, gelesen aus der Umgebungsvariable
+  `SHELL`.
+- **Nichts zu installieren**: Ihre Dotfiles (`.zshrc`, `.bashrc`, `config.fish`...)
+  werden nicht verändert und wie gewohnt geladen. Prompt-Themes wie powerlevel10k
+  funktionieren weiter.
+- **Nur die Shell, die Graphene startet**, ist integriert. Eine Shell, die Sie in
+  Graphene von Hand starten (durch Eingabe von `bash`, `ssh` auf einen anderen
+  Rechner), läuft wie in jedem Terminal: Ihre Befehle werden nicht in Blöcke geteilt.
+- **macOS**: Die Shell startet als Login-Shell, wie in Terminal.app. Die Bash des
+  Systems (3.2) bekommt Blöcke, aber nicht den [Eingabeeditor](input-editor.md); zsh,
+  der Standard von macOS, wird voll unterstützt.
+- Andere Shells (nushell, xonsh...) laufen normal, ohne Blöcke.
+
+Um die Shell ohne die Integration zu starten, setzen Sie
+`GRAPHENE_SHELL_INTEGRATION=0` in der Umgebung von Graphene:
+
+```bash
+GRAPHENE_SHELL_INTEGRATION=0 graphene
+```
+
+## Blöcke
+
+Jeder Block ist eine Karte mit dem Prompt und dem eingegebenen Befehl, dann seiner
+Ausgabe. Der Balken am linken Rand zeigt seinen Status:
+
+| Balkenfarbe | Bedeutung                            |
+|-------------|--------------------------------------|
+| Gelb        | Der Befehl läuft                     |
+| Grün        | Er endete erfolgreich (Exit-Status 0) |
+| Rot         | Er schlug fehl (jeder andere Exit-Status) |
+
+Während der Befehl läuft, wird ein von ihm gemeldeter Fortschritt (siehe
+[Tabs und Bereiche](tabs-and-panes.md#fortschritt)) auch am unteren Rand seiner Karte
+gezeichnet.
+
+Vollbildprogramme (`vim`, `htop`, `less`...) laufen wie gewohnt; ihr Bildschirm wird
+nicht in Blöcke geteilt.
+
+## Einen Block auswählen
+
+| Aktion                                 | Mit                                                 |
+|----------------------------------------|-----------------------------------------------------|
+| Einen Block auswählen                  | Klick auf seinen Statusbalken                       |
+| Den vorherigen / nächsten Block auswählen | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`      |
+
+Der aktuelle Block, der letzte des Bereichs (der laufende Befehl oder der Prompt, der auf
+eine Eingabe wartet), kann ebenfalls ausgewählt werden: `Ctrl+Shift+PageDown` springt
+vom letzten beendeten Block zu ihm und wählt ihn direkt aus, wenn kein Block ausgewählt
+ist. Auf dem aktuellen Block tut `Ctrl+Shift+PageDown` nichts weiter. Während sein Befehl
+läuft, kann der Befehl kopiert werden, seine Ausgabe aber erst, wenn der Befehl beendet
+ist. Am Prompt gibt es nichts zu kopieren.
+
+Der ausgewählte Block ist der, auf den die Tastenkürzel zum Kopieren und Einklappen
+wirken. Ohne ausgewählten Block wirken sie auf den letzten beendeten Block.
+
+## Einen Befehl oder seine Ausgabe kopieren
+
+| Kopieren                               | Mit                                                 |
+|----------------------------------------|-----------------------------------------------------|
+| Den Befehl des Blocks                  | `Ctrl+Shift+Alt+C` oder **Befehl des Blocks kopieren** im Kontextmenü |
+| Die Ausgabe des Blocks                 | `Ctrl+Shift+Alt+O` oder **Ausgabe des Blocks kopieren** im Kontextmenü |
+
+Der Text geht in die Zwischenablage, bereinigt wie jede Kopie (siehe
+[Auswahl und Zwischenablage](selection-and-clipboard.md#was-kopiert-wird)).
+
+## Einklappen
+
+Ein eingeklappter Block verbirgt seine Ausgabe hinter einer einzigen Zeile
+"n Zeilen ausgeblendet".
+
+| Aktion                                 | Mit                                                 |
+|----------------------------------------|-----------------------------------------------------|
+| Einen Block ein- / ausklappen          | Klick auf das Winkelsymbol oben rechts auf seiner Karte, `Ctrl+Shift+Z` oder **Block einklappen** / **Block ausklappen** im Kontextmenü |
+| Einen eingeklappten Block ausklappen   | Klick auf seine Zeile "n Zeilen ausgeblendet"       |
+| Alle beendeten Blöcke einklappen oder alle ausklappen | `Ctrl+Shift+Alt+Z`                   |
+
+Eine Ausgabe, die höher als das Fenster ist, wird beim Ende ihres Befehls automatisch
+eingeklappt. Klappen Sie sie aus, um sie zu lesen.
+
+## Blättern
+
+Ein Block zeigt höchstens eine Fensterhöhe; eine längere Ausgabe scrollt innerhalb
+seiner Karte.
+
+| Aktion                                          | Mit                                      |
+|-------------------------------------------------|------------------------------------------|
+| Den Block unter dem Zeiger oder den Verlauf scrollen | Mausrad                             |
+| Den ausgewählten Block oder den Verlauf scrollen | `Shift+PageUp` / `Shift+PageDown`       |
+| Anfang / Ende des Verlaufs                      | `Shift+Home` / `Shift+End` (nicht am Prompt) |
+
+## Im Verlauf suchen
+
+`Ctrl+Shift+F` öffnet oben rechts im aktiven Bereich eine Suchleiste. Sie durchsucht
+während der Eingabe den ganzen Verlauf des Bereichs und hebt jeden Treffer hervor; der
+aktuelle Treffer sticht in einer anderen Farbe hervor (zwei [Designfarben](themes.md),
+**Suchtreffer** und **Aktueller Suchtreffer**).
+
+| Aktion                                 | Mit                                                 |
+|----------------------------------------|-----------------------------------------------------|
+| Die Suchleiste öffnen oder ihr die Tastatur zurückgeben | `Ctrl+Shift+F` oder **Im Verlauf suchen** in der Befehlspalette |
+| Zum älteren / neueren Treffer gehen    | `Enter` / `Shift+Enter` oder die Schaltflächen `↑` / `↓` |
+| Die Leiste schließen                   | `Escape` oder die Schaltfläche `×`                  |
+| Die Tastatur der Shell zurückgeben, Leiste bleibt offen | Klick in den Inhalt des Bereichs    |
+| Die Tastatur der Leiste zurückgeben    | Klick auf die Leiste oder `Ctrl+Shift+F`            |
+
+**Treffer.** Die Suche ignoriert standardmäßig Groß- und Kleinschreibung. Drei Schalter
+neben dem Feld ändern das:
+
+| Schalter | Wenn aktiv                                                     |
+|----------|----------------------------------------------------------------|
+| `Aa`     | Groß- und Kleinschreibung werden unterschieden                 |
+| `.*`     | Der Text ist ein regulärer Ausdruck (`Ungültiger regulärer Ausdruck` wird angezeigt, solange er nicht gelesen werden kann) |
+| `ab`     | Nur ganze Wörter passen                                        |
+
+Ein Treffer kann über eine vom Terminal umgebrochene Zeile reichen.
+
+**Filter.** Zwei Auswahlfelder behalten einen Teil des Verlaufs; klicken Sie auf eines,
+um zu seinem nächsten Wert zu gehen:
+
+| Auswahl  | Werte                                                         |
+|----------|---------------------------------------------------------------|
+| Bereich  | **Alles**, **Befehle** (der Befehlstext, ohne den Prompt), **Ausgaben** |
+| Status   | **Alle**, **Erfolge**, **Fehlschläge** (noch laufende Blöcke fehlen in den letzten beiden) |
+
+Ohne [Shell-Integration](#shell-integration) sind sie ausgegraut: Die Suche umfasst dann
+den ganzen Verlauf, der nicht in Blöcke geteilt ist.
+
+**Zähler.** Die Leiste zeigt den aktuellen Treffer und die Zahl der Treffer, zum
+Beispiel `2/7`. Treffer werden von unten gezählt: `1` ist der neueste. `Enter` geht nach
+oben, zu älteren Treffern, und beginnt nach dem ältesten wieder von vorn. Ab 10.000
+Treffern zeigt der Zähler `10000+`.
+
+**Zu einem Treffer gehen.** Beim Öffnen der Leiste ist der aktuelle Treffer der neueste
+oberhalb des unteren Rands der Ansicht. Das Gehen zu einem Treffer scrollt den Verlauf
+oder die Ausgabe seines Blocks, um ihn zu zeigen; ein eingeklappter Block klappt aus,
+wenn ein Treffer in seiner Ausgabe zum aktuellen wird. Ausgabe, die bei offener Leiste
+hinzukommt, schließt sich den Treffern an, ohne die Ansicht zu bewegen. `Escape` lässt
+die Ansicht auf dem zuletzt gezeigten Treffer.
+
+**Das Feld.** `Left` / `Right`, `Home` / `End`, `Backspace`, `Delete` und
+`Ctrl+Backspace` (ein Wort löschen) bearbeiten den Text; `Ctrl+Shift+V` fügt ein, wobei
+Zeilenumbrüche zu Leerzeichen werden. Solange die Leiste die Tastatur hat, geht nichts
+von Ihrer Eingabe an die Shell, aber die anderen Tastenkürzel von Graphene funktionieren
+weiter. Ein schmaler Bereich blendet zuerst die Auswahlfelder aus, dann die Schalter.
+
+**Nicht durchsucht:** die Befehlszeile, die Sie gerade eingeben, und der Bildschirm
+eines Vollbildprogramms (`vim`, `less`, `htop`...). Solange ein solches Programm läuft,
+tut `Ctrl+Shift+F` nichts, und eine offene Leiste schließt sich.
+
+Tastenkürzel können geändert werden: siehe [Tastenkürzel](keybindings.md).

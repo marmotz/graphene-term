@@ -1,4 +1,6 @@
-//! State kept between two launches: the saved session and the window geometry.
+//! State kept between two launches: the saved session, the window geometry and what the
+//! help remembers.
 
+pub mod help;
 pub mod session;
 pub mod window_state;

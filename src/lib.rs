@@ -8,6 +8,7 @@ mod app;
 mod build_version;
 mod config;
 mod easter_eggs;
+mod help;
 mod i18n;
 mod input;
 mod mux;

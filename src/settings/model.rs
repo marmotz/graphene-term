@@ -136,7 +136,7 @@ impl InputError {
 }
 
 /// Section of the file holding the keys of each settings section.
-const SECTION_KEYS: [(&str, Section); 13] = [
+const SECTION_KEYS: [(&str, Section); 14] = [
     ("language", Section::Language),
     ("font", Section::Font),
     ("window", Section::Window),
@@ -150,6 +150,7 @@ const SECTION_KEYS: [(&str, Section); 13] = [
     ("notifications", Section::Notifications),
     ("quick_terminal", Section::QuickTerminal),
     ("updates", Section::Updates),
+    ("help", Section::Help),
 ];
 
 /// Fields of `section`, in display order.
@@ -203,6 +204,7 @@ pub fn section_fields(section: Section) -> &'static [Field] {
             Field::QuickTerminalAutostart,
         ],
         Section::Updates => &[Field::UpdatesCheck, Field::UpdatesInterval],
+        Section::Help => &[Field::HelpTips],
     }
 }
 
@@ -248,7 +250,19 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
         Field::QuickTerminalAnimation => &["quick_terminal", "animation_ms"],
         Field::QuickTerminalHideOnFocusLoss => &["quick_terminal", "hide_on_focus_loss"],
         Field::QuickTerminalAutostart => &["quick_terminal", "autostart"],
+        Field::HelpTips => &["help", "tips"],
     })
+}
+
+/// Where the configuration reference documents `field`: its table, empty for a key at
+/// the top of the file, and its key. The appearance toggle is documented with the
+/// `theme.light` and `theme.dark` it writes.
+pub fn reference(field: Field) -> (&'static [&'static str], &'static str) {
+    let path = path(field).unwrap_or(&["theme", "light"]);
+    match path.split_last() {
+        Some((key, table)) => (table, key),
+        None => (&[], ""),
+    }
 }
 
 fn owned(path: &[&str]) -> Vec<String> {
@@ -325,7 +339,8 @@ pub fn widget(field: Field) -> Widget {
         | Field::NotificationsBell
         | Field::QuickTerminalEnabled
         | Field::QuickTerminalHideOnFocusLoss
-        | Field::QuickTerminalAutostart => Widget::Toggle,
+        | Field::QuickTerminalAutostart
+        | Field::HelpTips => Widget::Toggle,
         Field::WordSeparators | Field::FontFeatures => Widget::Text,
         Field::QuickTerminalHotkey => Widget::Shortcut,
     }
@@ -744,6 +759,7 @@ impl SettingsModel {
             }
             Field::QuickTerminalHideOnFocusLoss => Value::Bool(c.quick_terminal.hide_on_focus_loss),
             Field::QuickTerminalAutostart => Value::Bool(c.quick_terminal.autostart),
+            Field::HelpTips => Value::Bool(c.help.tips),
         }
     }
 
@@ -932,26 +948,10 @@ impl SettingsModel {
             .collect()
     }
 
-    /// One row per action of the keyboard shortcuts section, with its shortcuts: the
-    /// palette's actions, the palette, the first nine tabs, then any other action the
-    /// file binds (`go_to_tab_12`).
+    /// One row per action of the keyboard shortcuts section, with its shortcuts, in the
+    /// order the help's cheat sheet shows too (see [`Keybindings::rows`]).
     pub fn shortcut_rows(&self) -> Vec<(Action, Vec<Shortcut>)> {
-        let mut actions: Vec<Action> = Action::ALL
-            .into_iter()
-            .chain([Action::CommandPalette])
-            .chain((1..=9).map(Action::GoToTab))
-            .collect();
-        for action in self.config.keybindings.values() {
-            if let Some(action) = Action::from_id(action)
-                && !actions.contains(&action)
-            {
-                actions.push(action);
-            }
-        }
-        actions
-            .into_iter()
-            .map(|action| (action, self.keybindings.shortcuts(action)))
-            .collect()
+        self.keybindings.rows()
     }
 
     /// The action `shortcut` triggers now.
@@ -1255,6 +1255,20 @@ per_second = 0.2
         assert_eq!(section_fields(Section::Keyboard), &[Field::KeyboardIme]);
         assert_eq!(widget(Field::KeyboardIme), Widget::Toggle);
         assert_eq!(path(Field::KeyboardIme), Some(&["keyboard", "ime"][..]));
+    }
+
+    #[test]
+    fn help_section_has_the_tips_toggle() {
+        assert_eq!(section_fields(Section::Help), &[Field::HelpTips]);
+        assert_eq!(widget(Field::HelpTips), Widget::Toggle);
+        assert_eq!(path(Field::HelpTips), Some(&["help", "tips"][..]));
+        assert!(model("").on(Field::HelpTips));
+        let m = model("[help]\ntips = false\n");
+        assert!(!m.on(Field::HelpTips));
+        assert_eq!(
+            m.edit(Field::HelpTips, Input::Toggle(true)),
+            Ok(set(&["help", "tips"], Value::Bool(true)))
+        );
     }
 
     #[test]

@@ -1,0 +1,386 @@
+[English](../en/configuration.md) · [Français](../fr/configuration.md) · [Español](../es/configuration.md) · [Deutsch](../de/configuration.md)
+
+> Tradotto da un'IA dalla versione inglese, non revisionato.
+
+# Configurazione
+
+Graphene funziona senza alcuna configurazione. Per cambiarla, usa la
+[scheda delle impostazioni](#scheda-delle-impostazioni) (`Ctrl+,`) o modifica a mano il
+file di configurazione: entrambi scrivono lo stesso file, e ogni modifica si applica
+subito alla finestra aperta.
+
+- [Posizione dei file](#posizione-dei-file)
+- [Il file di configurazione](#il-file-di-configurazione)
+- [Ricaricamento dal vivo ed errori](#ricaricamento-dal-vivo-ed-errori)
+- [Scheda delle impostazioni](#scheda-delle-impostazioni)
+- [Rimuovere le impostazioni sconosciute](#rimuovere-le-impostazioni-sconosciute)
+- [Riferimento delle impostazioni](#riferimento-delle-impostazioni)
+- [Controllo degli aggiornamenti](#controllo-degli-aggiornamenti)
+- [Riavvio dopo un aggiornamento](#riavvio-dopo-un-aggiornamento)
+- [Stato salvato](#stato-salvato)
+- [Log](#log)
+
+## Posizione dei file
+
+| Sistema | File di configurazione                                     | File delle scorciatoie da tastiera                            |
+|---------|------------------------------------------------------------|---------------------------------------------------------------|
+| Linux   | `~/.config/graphene/config.toml`                           | `~/.config/graphene/keybindings.toml`                         |
+| macOS   | `~/Library/Application Support/graphene/config.toml`       | `~/Library/Application Support/graphene/keybindings.toml`     |
+
+Quando `XDG_CONFIG_HOME` è impostata, vengono usati invece
+`$XDG_CONFIG_HOME/graphene/config.toml` e `$XDG_CONFIG_HOME/graphene/keybindings.toml`,
+su entrambi i sistemi. I tuoi [temi](themes.md#temi-personalizzati) vanno in una
+cartella `themes` accanto a `config.toml`.
+
+## Il file di configurazione
+
+Il file usa il formato [TOML](https://toml.io). Graphene lo crea al primo avvio, con
+tutte le impostazioni commentate e al loro valore predefinito, ciascuna con una breve
+spiegazione (in inglese):
+
+```toml
+# [font]
+## Size in points, from 6 to 72.
+# size = 14.0
+```
+
+Per cambiare un'impostazione, togli il `#` davanti a essa e alla sua intestazione di
+sezione, poi cambia il valore:
+
+```toml
+[font]
+size = 12.0
+```
+
+Quando una nuova versione di Graphene aggiunge impostazioni, le aggiunge, commentate, al
+tuo file esistente all'avvio. I tuoi valori, i tuoi commenti e le impostazioni che non
+conosce restano invariati.
+
+## Ricaricamento dal vivo ed errori
+
+Le modifiche salvate a `config.toml`, `keybindings.toml` e ai tuoi file di tema si
+applicano alle finestre aperte senza riavvio, con alcune eccezioni:
+
+- un riquadro il cui carattere è stato ingrandito con `Ctrl+=` / `Ctrl+-` mantiene la
+  sua differenza rispetto al nuovo `font.size`;
+- `window.width`, `window.height` e `window.startup_mode` riguardano solo le finestre
+  aperte in seguito.
+
+Un errore nel file non ferma Graphene. Un avviso in cima alla finestra descrive ogni
+problema (fai clic su di esso per nasconderlo):
+
+- un'impostazione con un valore non valido mantiene il suo valore predefinito, o il suo
+  valore precedente quando il file viene ricaricato;
+- un numero fuori intervallo viene riportato nell'intervallo;
+- un'impostazione sconosciuta viene ignorata;
+- un errore di sintassi TOML fa ignorare tutto il file finché non viene corretto.
+
+L'avviso e la scheda delle impostazioni scrivono questi errori nella lingua
+dell'interfaccia (`language`). Il dettaglio di un errore di sintassi TOML e il testo di
+un errore di sistema (un file che non si può leggere o scrivere) restano in inglese,
+dopo un prefisso tradotto.
+
+## Scheda delle impostazioni
+
+Le impostazioni sono la prima scheda della finestra, l'icona a cursori all'inizio della
+barra delle schede. Mostrala con un clic sull'icona, `Ctrl+,`, **Impostazioni** nella
+[tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), o il menu del clic
+destro; lasciala con un clic su un'altra scheda o con `Escape`. Non viene mai chiusa. Mostra le stesse sezioni del file (lingua, carattere,
+finestra, cronologia, cursore, selezione, schede, tema, tastiera, scorciatoie da
+tastiera, notifiche, quick terminal, aggiornamenti, aiuto), e ogni modifica viene scritta
+subito in `config.toml`, o in `keybindings.toml` per le scorciatoie da tastiera,
+conservando i commenti dei file, poi applicata come una modifica a mano.
+
+- Sotto ogni impostazione, una riga breve dice cosa fa e ne dà il valore predefinito.
+  **Scopri di più** apre il [pannello di aiuto](getting-started.md#il-pannello-di-aiuto)
+  accanto alla scheda, sull'impostazione nel [riferimento](#riferimento-delle-impostazioni)
+  più in basso.
+- **Scorciatoie da tastiera**: elenca tutte le azioni con le loro scorciatoie. Fai clic
+  su **+** dopo le scorciatoie di un'azione e premi la nuova per aggiungerla (`Escape`
+  annulla), o rimuovine una.
+- I numeri sono mostrati nel formato della lingua dell'interfaccia (`1,280` in inglese,
+  `1 280` in francese). Digitali con il suo separatore decimale o con un punto; i
+  separatori delle migliaia vengono ignorati, e il file mantiene sempre il punto.
+- Gli elenchi mostrano i loro valori per nome nella lingua dell'interfaccia (**Barra**
+  per `beam`, **Ogni 2 giorni** per `2d`); il file mantiene il valore. Le lingue sono
+  nominate nella propria lingua (**Français (Canada)**), qualunque sia la lingua
+  dell'interfaccia.
+- I problemi del file sono mostrati sotto l'impostazione interessata; le impostazioni
+  sconosciute sono elencate in alto.
+- Finché un file ha un errore di sintassi, la scheda lo mostra e blocca ciò che dipende
+  da quel file (le scorciatoie da tastiera per `keybindings.toml`, le altre sezioni per
+  `config.toml`) finché non correggi il file a mano.
+
+## Rimuovere le impostazioni sconosciute
+
+Le impostazioni che Graphene non conosce (un errore di battitura, o un'impostazione di
+una versione precedente) vengono ignorate e conservate nel file. Questo riguarda
+`config.toml` e `keybindings.toml`. Per elencarle e rimuoverle:
+
+```bash
+graphene --prune-config
+```
+
+Elenca le impostazioni sconosciute di entrambi i file e chiede conferma. Fuori da un
+terminale interattivo non cambia nulla a meno che tu non aggiunga `--yes`:
+
+```bash
+graphene --prune-config --yes
+```
+
+Le impostazioni conosciute vengono sempre conservate, anche con un valore non valido, e
+un file con un errore di sintassi TOML non viene mai modificato. Un `keybindings.toml`
+mancante viene creato dal suo modello.
+
+## Riferimento delle impostazioni
+
+Questo è l'elenco completo. I valori mostrati sono quelli predefiniti.
+
+### Generale
+
+| Impostazione | Predefinito | Valori                                                              |
+|--------------|-------------|---------------------------------------------------------------------|
+| `language` | `"auto"` | `"auto"`, `"en-US"`, `"en-GB"`, `"fr"`, `"fr-CA"`, `"es"`, `"de"`, `"it"`: lingua dell'interfaccia (menu, tavolozza, impostazioni, avvisi). `"en"` è ancora accettato per `"en-US"`, e maiuscole e minuscole sono ignorate. `"auto"` segue la lingua e la regione del sistema: `fr_CA` dà francese (Canada), `fr_BE` francese, `en_GB` inglese (Regno Unito), `es_*`, `de_*` e `it_*` spagnolo, tedesco e italiano qualunque sia la regione (`es_MX` dà spagnolo), qualsiasi altra lingua inglese (Stati Uniti). I testi in spagnolo, tedesco e italiano sono tradotti da un'IA e non ancora revisionati: vedi [Tradurre Graphene](../../i18n/CONTRIBUTING.md) (in inglese) per correggerne uno. Una variante regionale mostra il testo della sua lingua di base dove non ne ha uno proprio. Anche i numeri e le durate seguono la lingua (`1,280` in inglese, `1 280` in francese), così come gli errori di configurazione. |
+
+`language` è in cima al file, prima di qualsiasi sezione.
+
+### `[font]`
+
+| Impostazione | Predefinito | Valori                                                                              |
+|--------------|-------------|-------------------------------------------------------------------------------------|
+| `family` | `""`    | Nome della famiglia di caratteri. Vuoto usa il carattere a spaziatura fissa del sistema. Su Linux, `fc-list : family` elenca i caratteri installati. |
+| `size`   | `14.0`  | Dimensione in punti, da 6 a 72.                                                         |
+| `ligatures` | `true` | Mostra le legature dei caratteri che ne hanno (Fira Code, JetBrains Mono...): `->`, `===` e simili sono disegnati come un unico simbolo. |
+| `features` | `""`   | Funzionalità OpenType del testo del terminale, separate da spazi o virgole: `"ss01"` o `"+ss01"` attiva una funzionalità, `"-calt"` la disattiva, `"cv05=2"` imposta un valore. Un tag ha 4 caratteri; quando un tag è ripetuto, vince l'ultimo. Esempio: `"zero ss01"`. |
+
+### `[window]`
+
+| Impostazione         | Predefinito | Valori                                                                              |
+|----------------------|-------------|-------------------------------------------------------------------------------------|
+| `startup_mode`       | `"default"` | `"default"`: aprire a `width` × `height`. `"maximized"`: aprire massimizzata. `"remember"`: aprire con la dimensione e lo stato di massimizzazione dell'ultima finestra chiusa. |
+| `width`              | `960`       | Larghezza di una nuova finestra, in pixel logici (maggiore di zero).                    |
+| `height`             | `600`       | Altezza di una nuova finestra, in pixel logici (maggiore di zero).                      |
+| `padding`            | `8`         | Spazio minimo intorno al testo, in pixel logici (zero o più).                           |
+| `background_opacity` | `1.0`       | Da `0.0` (trasparente) a `1.0` (opaco). Vedi [Temi](themes.md#sfondo-traslucido).       |
+| `progress`           | `true`      | Mostra l'avanzamento comunicato dai programmi (OSC 9;4) nelle schede, nelle barre dei riquadri, nei blocchi e nella barra delle applicazioni. `false` lo nasconde ovunque. |
+| `restore_session`    | `false`     | `true`: salva la finestra aperta mentre è in esecuzione (le sue schede, i loro nomi, la disposizione dei riquadri, la directory di ogni shell e la dimensione del carattere di ogni riquadro) e la riapre all'avvio successivo, con la sua dimensione e, sullo stesso schermo, la sua posizione. Le finestre chiuse insieme, nei 15 secondi precedenti l'ultima (disconnessione, spegnimento, crash), tornano tutte, ciascuna nella propria finestra; una finestra chiusa molto prima delle altre no. Un avvio mentre è aperta un'altra finestra apre una nuova finestra. Ogni riquadro avvia una nuova shell, nella sua directory salvata o, se non esiste più, nella directory superiore più vicina ancora presente. Letta solo all'avvio. Le finestre avviate con `-e`, `--columns`, `--lines` o `--no-restore` sono escluse. Il [quick terminal](quick-terminal.md#ripristino-della-sessione) è ripristinato a parte. Le finestre i cui programmi sono sopravvissuti a un crash o sono stati conservati in background tornano invece, con quei programmi (vedi [Chiusura](tabs-and-panes.md#chiusura-e-conferma)). |
+| `on_close`           | `"ask"`     | Cosa fa la chiusura di una finestra ai programmi ancora in esecuzione in essa: `"ask"` mostra una finestra di dialogo, `"keep"` li conserva in background perché l'avvio successivo li riprenda, `"stop"` li ferma. Spuntare **Non chiedere più** nella finestra di dialogo scrive qui la risposta. Quando sono in esecuzione solo shell, la finestra si chiude e si fermano, qualunque sia il valore. Una finestra che esegue da sola i suoi programmi (vedi l'avviso in [Chiusura](tabs-and-panes.md#chiusura-e-conferma)) e il quick terminal non possono conservarli: `"keep"` lì chiede. |
+
+### `[scrollback]`
+
+| Impostazione | Predefinito | Valori                                          |
+|--------------|-------------|-------------------------------------------------|
+| `lines` | `10000` | Numero di righe di cronologia da conservare, fino a 100000. |
+
+### `[cursor]`
+
+| Impostazione | Predefinito | Valori                                                                            |
+|--------------|-------------|-----------------------------------------------------------------------------------|
+| `shape`    | `"block"` | `"block"`, `"beam"` o `"underline"`.                                                  |
+| `blinking` | `false`   | `true` o `false`. I programmi possono comunque cambiare da soli la forma e il lampeggio del cursore. |
+
+### `[keyboard]`
+
+| Impostazione | Predefinito | Valori                                                                                                     |
+|--------------|-------------|------------------------------------------------------------------------------------------------------------|
+| `ime`   | `true`  | `true` o `false`. Digita il testo attraverso il metodo di input del sistema (IME) nella finestra del terminale: testo CJK, emoji, caratteri composti. |
+
+Su macOS, `ime = false` impedisce anche ai tasti morti di combinarsi (`^` poi `e` non
+dà più `ê`).
+
+### `[selection]`
+
+| Impostazione      | Predefinito  | Valori                                            |
+|-------------------|--------------|---------------------------------------------------|
+| `word_separators` | (vedi sotto) | Caratteri che terminano una parola con il doppio clic. |
+
+Il valore predefinito è:
+
+```toml
+word_separators = ",│`|\"' ()[]{}<>\t"
+```
+
+`:` non è nell'elenco, quindi un URL o un `host:port` viene selezionato per intero con
+un doppio clic.
+
+### `[tabs]`
+
+| Impostazione | Predefinito | Valori                                                                |
+|--------------|-------------|-----------------------------------------------------------------------|
+| `position` | `"top"` | Bordo della barra delle schede: `"top"`, `"bottom"`, `"left"` o `"right"`. Vedi [Schede e riquadri](tabs-and-panes.md#schede). |
+
+### `[theme]`
+
+| Impostazione | Predefinito        | Valori                                                                  |
+|--------------|--------------------|-------------------------------------------------------------------------|
+| `name`  | `"graphene-night"` | Nome del tema: un tema integrato o uno dei tuoi file di tema.                  |
+| `light` | non impostato      | Tema usato quando il sistema è in modalità chiara. Richiede anche `dark`.      |
+| `dark`  | non impostato      | Tema usato quando il sistema è in modalità scura. Richiede anche `light`.      |
+
+Con `light` e `dark` impostati entrambi, Graphene segue l'aspetto del sistema e `name`
+non viene usato. Vedi [Temi](themes.md).
+
+### Scorciatoie da tastiera
+
+Le scorciatoie non si impostano in `config.toml`: hanno un file proprio,
+`keybindings.toml` (una sezione `[keybindings]`, stesso formato). Vedi la pagina
+[Scorciatoie da tastiera](keybindings.md#cambiare-le-scorciatoie) per la sintassi, i
+nomi delle azioni e le scorciatoie predefinite. Una sezione `[keybindings]` trovata in
+`config.toml` viene spostata in `keybindings.toml` all'avvio.
+
+### `[updates]`
+
+| Impostazione | Predefinito | Valori                                                                                     |
+|--------------|-------------|--------------------------------------------------------------------------------------------|
+| `check`    | `true`   | `true` o `false`. Controllare su GitHub se esiste una versione più recente; `false` non fa alcuna chiamata di rete. |
+| `interval` | `"auto"` | `"auto"`, `"6h"`, `"12h"`, `"24h"`, `"2d"`, `"3d"` o `"1w"`. `"auto"` è 24 ore per una versione pubblicata, 6 ore per una build di sviluppo. |
+
+### `[notifications]`
+
+| Impostazione        | Predefinito | Valori                                                                              |
+|---------------------|-------------|-------------------------------------------------------------------------------------|
+| `program`           | `true`  | `true` o `false`. Mostrare le notifiche richieste dai programmi (OSC 9, OSC 777).           |
+| `command_finished`  | `true`  | `true` o `false`. Notificare quando termina un comando durato almeno `command_threshold` secondi. |
+| `command_threshold` | `10`    | Numero intero di secondi, almeno 1. Un valore sotto 1 viene rifiutato e si conserva il precedente. |
+| `bell`              | `false` | `true` o `false`. Trasformare il campanello del terminale in una notifica.                  |
+
+Una modifica si applica alla notifica successiva.
+
+#### `[notifications.rate_limit]`
+
+Impedisce a un programma in loop di inondare il desktop: alcune notifiche di fila
+vengono tutte mostrate, poi vengono distanziate.
+
+| Impostazione  | Predefinito | Valori                                                                              |
+|---------------|-------------|-------------------------------------------------------------------------------------|
+| `burst_count` | `5`     | Numero intero, almeno 1. Notifiche che un riquadro può inviare in una volta prima di essere limitato. |
+| `per_second`  | `1.0`   | Numero, zero o maggiore. Notifiche al secondo una volta esaurita la raffica: `0.2` è una ogni 5 secondi. `0` disattiva il limite. |
+
+Entrambe sono anche nella sezione **Notifiche** della
+[scheda delle impostazioni](#scheda-delle-impostazioni). Un valore non valido viene
+rifiutato e si conserva il precedente. Per esempio, per consentire 3 notifiche di fila,
+poi una ogni 5 secondi:
+
+```toml
+[notifications.rate_limit]
+burst_count = 3
+per_second = 0.2
+```
+
+- Ogni riquadro ha il proprio limite, condiviso dai suoi programmi, dai suoi comandi e
+  dal suo campanello.
+- Oltre il limite, viene conservata solo l'ultima notifica del riquadro. Viene mostrata
+  appena il limite lo consente, a meno che tu non guardi il riquadro o lo chiuda prima.
+- I contatori sulle schede e sulle barre dei riquadri contano ogni notifica subito,
+  mostrata o no.
+- Il conteggio delle non viste sull'icona della finestra e le richieste di attenzione
+  della finestra (il campanello) seguono le stesse impostazioni, ciascuno per conto
+  proprio. Il conteggio raggiunge il totale esatto, e scende subito; le richieste in
+  eccesso vengono ignorate.
+
+#### Supporto del desktop
+
+Su Linux, le notifiche vanno al server di notifica del desktop tramite D-Bus: ogni
+riquadro ne mostra al massimo una, farci clic riporta al riquadro, e il conteggio delle
+non viste della finestra è mostrato sull'icona della barra delle applicazioni dai dock
+che lo supportano (KDE Plasma, il dock di Ubuntu, Dash to Dock). Senza server di
+notifica, vengono mostrati solo i contatori sulle schede e sulle barre dei riquadri. Su
+Wayland, se un clic su una notifica porti in primo piano la finestra dipende dal
+compositor.
+
+Su macOS, le notifiche vanno al Centro notifiche, che chiede il permesso alla prima:
+ogni riquadro ne mostra al massimo una, farci clic riporta al riquadro, e il conteggio
+delle non viste della finestra è mostrato sull'icona del Dock. Le notifiche richiedono
+che Graphene sia eseguito da `Graphene.app`; eseguito in altro modo, vengono mostrati
+solo il badge del Dock e i contatori sulle schede e sulle barre dei riquadri.
+
+### `[quick_terminal]`
+
+Un terminale che scorre da un bordo dello schermo e resta residente tra un uso e
+l'altro. Disponibile su macOS e su Linux con X11; con Wayland non si avvia e la sua
+sezione di impostazioni è disattivata. Vedi [Quick terminal](quick-terminal.md) per il
+comando che lo mostra.
+
+| Impostazione         | Predefinito | Valori                                                                              |
+|----------------------|-------------|-------------------------------------------------------------------------------------|
+| `enabled`            | `false`    | `true` o `false`. Consentire a Graphene di avviare il quick terminal. Finché è `false`, non viene mai avviato e `graphene --quick-toggle` fallisce. Si applica al prossimo avvio di Graphene. |
+| `hotkey`             | `""`       | Scorciatoia globale nativa che mostra o nasconde il quick terminal, scritta come una [scorciatoia da tastiera](#scorciatoie-da-tastiera) (`"Ctrl+F12"`). Vuoto: nessuna. |
+| `edge`               | `"top"`    | Bordo dello schermo da cui scorre: `"top"`, `"bottom"`, `"left"` o `"right"`.           |
+| `size`               | `40`       | Percentuale dello schermo, da 10 a 100: l'altezza per `top` e `bottom`, la larghezza per `left` e `right`. L'altra dimensione occupa tutto lo schermo. |
+| `screen`             | `"active"` | `"active"` (lo schermo sotto il cursore del mouse), `"primary"`, o il nome di uno schermo. Un nome che non corrisponde ad alcuno schermo ripiega su `"active"`. |
+| `animation_ms`       | `150`      | Durata dello scorrimento in millisecondi, `0` per nessuno, al massimo 1000.             |
+| `hide_on_focus_loss` | `true`     | `true` o `false`. Nascondere il quick terminal quando perde il focus.                   |
+| `autostart`          | `false`    | `true` o `false`. Avviare il quick terminal nascosto all'accesso. Vedi [Avviare con la sessione](quick-terminal.md#avviare-con-la-sessione). |
+
+`edge`, `size`, `screen` e `animation_ms` si applicano alla volta successiva in cui il
+quick terminal viene mostrato.
+
+### `[help]`
+
+| Impostazione | Predefinito | Valori                                                                               |
+|--------------|-------------|--------------------------------------------------------------------------------------|
+| `tips`       | `true`      | `true` o `false`. Aprire la [pagina di benvenuto](welcome.md) dell'aiuto una volta, al primo avvio, e mostrare ogni [suggerimento](getting-started.md#suggerimenti) una volta, quando la sua funzione diventa utile. `false` li disattiva entrambi. |
+
+## Controllo degli aggiornamenti
+
+Finché `updates.check` è `true`, Graphene chiede a GitHub in background se esiste una
+versione più recente, al massimo una volta per `updates.interval`. È l'unica richiesta
+di rete che Graphene fa. Quando esiste una versione più recente, un avviso in cima alla
+finestra offre:
+
+- **Vedi la versione**: apre la pagina della versione nel browser;
+- **Ignora questa versione**: nasconde l'avviso per sempre, fino a una versione ancora
+  più recente;
+- **×**: lo nasconde fino all'avvio successivo.
+
+## Riavvio dopo un aggiornamento
+
+Quando viene installata una versione più recente di Graphene mentre è in esecuzione una
+finestra o il [quick terminal](quick-terminal.md), un avviso in alto lo indica entro un
+minuto, o appena ci torni: *Graphene 0.6.0 è installato*. Offre:
+
+- **Riavvia**: riapre questa finestra con la nuova versione, con la sua dimensione, le
+  sue schede e i suoi riquadri; le altre finestre e il quick terminal seguono;
+- **×**: nasconde l'avviso finché non viene installata una versione ancora più recente.
+
+I programmi continuano a funzionare durante il riavvio, perché sono eseguiti nel
+[processo in background](tabs-and-panes.md#chiusura-e-conferma). In una finestra che
+indica *I programmi di questa finestra si fermeranno alla sua chiusura* (l'avviso
+compare una volta chiuso quello), si fermano invece, e la finestra si riavvia solo dal suo avviso: viene chiesta una conferma quando uno è ancora in esecuzione, come quando si
+chiude la finestra ([`window.on_close`](#window) impostato a `"stop"` la salta), poi le
+schede si riaprono con nuove shell nelle loro directory, anche con
+`window.restore_session` spento.
+
+Questo non fa alcuna richiesta di rete e non dipende da `updates.check`. Graphene guarda
+l'eseguibile da cui è stato avviato: un'AppImage scaricata con un altro nome non viene
+notata, né una versione più vecchia rimessa al suo posto.
+
+## Stato salvato
+
+Graphene conserva alcuni file tra un avvio e l'altro: l'ultima dimensione della
+finestra (per `startup_mode = "remember"`), il risultato dell'ultimo controllo degli
+aggiornamenti, le azioni eseguite di recente dalla tavolozza dei comandi, la larghezza
+del [pannello di aiuto](getting-started.md#il-pannello-di-aiuto) e se la sua pagina di
+benvenuto è già stata mostrata. Con
+`window.restore_session = true`, la sottocartella `sessions/` contiene un file per
+finestra aperta, riscritto mentre è in esecuzione e conservato dopo la chiusura per
+l'avvio successivo.
+
+| Sistema | Cartella di stato                           |
+|---------|---------------------------------------------|
+| Linux   | `~/.local/state/graphene/`                  |
+| macOS   | `~/Library/Application Support/graphene/`   |
+
+Quando `XDG_STATE_HOME` è impostata, viene usata invece `$XDG_STATE_HOME/graphene/`.
+Eliminare la cartella non ha conseguenze.
+
+## Log
+
+Graphene scrive gli avvisi e gli errori nel suo standard error. La variabile d'ambiente
+`RUST_LOG` imposta il livello (predefinito `warn`), per esempio:
+
+```bash
+RUST_LOG=info graphene
+```
+
+Avvia Graphene da un altro terminale per vederli.

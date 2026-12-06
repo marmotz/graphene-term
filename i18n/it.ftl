@@ -82,6 +82,9 @@ command-palette = Tavolozza dei comandi
 open-settings = Impostazioni
 quit = Esci da Graphene
 quit-quick-terminal = Esci dal quick terminal
+toggle-help = Aiuto
+show-shortcuts = Scorciatoie da tastiera
+show-welcome = Pagina di benvenuto
 
 ## Settings tab
 
@@ -98,6 +101,7 @@ settings-section = { $section ->
     [keyboard-shortcuts] Scorciatoie da tastiera
     [notifications] Notifiche
     [quick-terminal] Quick terminal
+    [help] Aiuto
    *[updates] Aggiornamenti
 }
 settings-field = { $field ->
@@ -139,7 +143,52 @@ settings-field = { $field ->
     [quick-terminal-screen] Schermo
     [quick-terminal-animation] Durata dello scorrimento (ms)
     [quick-terminal-hide-on-focus-loss] Nascondi alla perdita del focus
+    [help-tips] Pagina di benvenuto e suggerimenti
    *[quick-terminal-autostart] Avvia con la sessione
+}
+# Riga sotto ogni campo della scheda impostazioni: il suo effetto e il suo valore predefinito.
+# $default: valore predefinito di un campo numerico, nel formato della lingua.
+settings-field-hint = { $field ->
+    [language] Lingua dei menu, della palette e delle impostazioni. Predefinito: quella del sistema.
+    [font-family] Carattere del testo del terminale. Predefinito: il carattere a spaziatura fissa del sistema.
+    [font-size] Dimensione del testo del terminale, in punti. Predefinito: { $default }.
+    [font-ligatures] Disegna -> o === come un solo simbolo, con i caratteri che hanno legature. Predefinito: attivo.
+    [font-features] Funzionalità OpenType del carattere, come zero o ss01. Predefinito: nessuna.
+    [startup-mode] Dimensione di una nuova finestra: quella sotto, massimizzata o quella dell'ultima. Predefinito: dimensione configurata.
+    [window-width] Larghezza di una nuova finestra, in pixel. Predefinito: { $default }.
+    [window-height] Altezza di una nuova finestra, in pixel. Predefinito: { $default }.
+    [padding] Spazio intorno al testo, in pixel. Predefinito: { $default }.
+    [background-opacity] Da 0 (trasparente) a 1 (opaco). Predefinito: { $default }.
+    [window-progress] Mostra l'avanzamento segnalato dai programmi nelle schede e nella barra delle applicazioni. Predefinito: attivo.
+    [restore-session] Riapre all'avvio le schede e i riquadri dell'ultima finestra. Predefinito: disattivo.
+    [on-close] Cosa fa la chiusura di una finestra ai programmi ancora in esecuzione. Predefinito: chiedi.
+    [scrollback-lines] Righe di cronologia tenute da ogni riquadro. Predefinito: { $default }.
+    [cursor-shape] Forma del cursore; i programmi possono cambiarla. Predefinito: blocco.
+    [cursor-blinking] Fa lampeggiare il cursore; i programmi possono cambiarlo. Predefinito: disattivo.
+    [keyboard-ime] Scrive tramite il metodo di input del sistema: testo CJK, emoji. Predefinito: attivo.
+    [word-separators] Caratteri che terminano una parola con un doppio clic.
+    [tab-position] Bordo della finestra dove si trova la barra delle schede. Predefinito: in alto.
+    [theme-follow] Passa da un tema chiaro a uno scuro insieme al sistema. Predefinito: disattivo.
+    [theme-name] Tema del terminale e dell'interfaccia. Predefinito: Graphene Night.
+    [theme-light] Tema usato quando il sistema è in modalità chiara.
+    [theme-dark] Tema usato quando il sistema è in modalità scura.
+    [updates-check] Cerca una nuova versione su GitHub; disattivo, nessuna chiamata di rete. Predefinito: attivo.
+    [updates-interval] Tempo tra due controlli. Predefinito: automatico, ogni 24 ore.
+    [notifications-program] Mostra le notifiche inviate dai programmi. Predefinito: attivo.
+    [notifications-command-finished] Avvisa quando termina un comando lungo. Predefinito: attivo.
+    [notifications-command-threshold] Durata minima di un comando per avvisare, in secondi. Predefinito: { $default }.
+    [notifications-bell] Trasforma il campanello del terminale in una notifica. Predefinito: disattivo.
+    [notifications-burst-count] Notifiche che un riquadro può inviare in una volta. Predefinito: { $default }.
+    [notifications-per-second] Ritmo delle notifiche oltre quel numero. Predefinito: { $default }.
+    [quick-terminal-enabled] Permette a Graphene di avviare il quick terminal. Predefinito: disattivo.
+    [quick-terminal-hotkey] Mostra o nasconde il quick terminal da qualsiasi applicazione. Predefinito: nessuna.
+    [quick-terminal-edge] Bordo dello schermo da cui scorre. Predefinito: in alto.
+    [quick-terminal-size] La sua altezza, o la sua larghezza da un bordo laterale. Predefinito: { $default }.
+    [quick-terminal-screen] Schermo su cui appare. Predefinito: lo schermo sotto il puntatore del mouse.
+    [quick-terminal-animation] Durata dello scorrimento; 0 per nessuno. Predefinito: { $default }.
+    [quick-terminal-hide-on-focus-loss] Lo nasconde quando un'altra finestra prende il focus. Predefinito: attivo.
+    [help-tips] Mostra la pagina di benvenuto una volta, poi di tanto in tanto un suggerimento mentre scopri Graphene. Predefinito: attivo.
+   *[quick-terminal-autostart] Lo avvia nascosto all'accesso. Predefinito: disattivo.
 }
 system-monospace = Monospazio di sistema
 active-screen = Schermo sotto il puntatore del mouse
@@ -248,6 +297,51 @@ theme-name-error = { $error ->
    *[taken] Esiste già un tema con questo nome
 }
 
+## Help panel
+
+help-back = Indietro
+help-forward = Avanti
+help-online = Apri questa pagina online
+help-search = Cerca nella guida
+help-no-results = Nessun risultato
+help-learn-more = Scopri di più
+help-light-theme = Passa al tema chiaro
+help-dark-theme = Passa al tema scuro
+help-clear-search = Cancella la ricerca
+# $count: sections the search found, at least 1.
+help-results = { $count ->
+    [one] 1 risultato
+   *[other] { $count } risultati
+}
+help-shortcuts-intro = Tutte le scorciatoie come sono impostate ora, modifiche comprese.
+help-filter-shortcuts = Filtra per nome o tasto
+help-edit-shortcuts = Modifica
+help-no-shortcut = Nessuna scorciatoia
+help-or = o
+help-shortcuts-guide = Le scorciatoie nella guida
+# $group: a group of the cheat sheet whose keys cannot be changed.
+help-sheet-group = { $group ->
+    [prompt] Al prompt
+   *[palette] Nella tavolozza dei comandi
+}
+# $key: keys of the prompt or of the command palette, in the cheat sheet.
+help-sheet-key = { $key ->
+    [word] Inizio della parola precedente / successiva
+    [delete-word] Cancellare la parola prima / dopo il cursore
+    [line] Inizio / fine della riga
+    [buffer] Inizio / fine di un comando su più righe
+    [select-char] Estendere la selezione di un carattere
+    [select-line] Estendere la selezione di una riga
+    [select-to-line] Estendere la selezione fino all'inizio / alla fine della riga
+    [select-word] Estendere la selezione fino all'inizio / alla fine di una parola
+    [select-all] Selezionare tutta la riga di comando
+    [new-line] Nuova riga, senza eseguire il comando
+    [palette-choose] Scegliere una voce
+    [palette-run] Eseguire la voce
+    [palette-help] Aprire l'aiuto della voce
+   *[palette-close] Chiudere la tavolozza
+}
+
 ## Command palette
 
 palette-placeholder = Digita un comando, una scheda o un riquadro
@@ -256,6 +350,74 @@ secret-author = marmotz su GitHub
 secret-graphene = Graphene
 tab-entry = Scheda { $tab }: { $title }
 pane-entry = Scheda { $tab } > riquadro { $pane }: { $title }
+action-description = { $action ->
+    [new-tab] Apre una scheda dopo l'ultima, con una nuova shell.
+    [close-tab] Chiude la scheda e i suoi riquadri, chiedendo conferma se un programma è in esecuzione.
+    [rename-tab] Dà alla scheda un nome tuo al posto del suo titolo.
+    [close-pane] Chiude il riquadro, chiedendo conferma se un programma è in esecuzione.
+    [split-right] Divide il riquadro in due, il nuovo a destra.
+    [split-down] Divide il riquadro in due, il nuovo sotto.
+    [next-tab] Mostra la scheda successiva della barra delle schede.
+    [previous-tab] Mostra la scheda precedente della barra delle schede.
+    [next-pane] Dà la tastiera al riquadro successivo della scheda.
+    [previous-pane] Dà la tastiera al riquadro precedente della scheda.
+    [focus-pane-left] Dà la tastiera al riquadro a sinistra.
+    [focus-pane-right] Dà la tastiera al riquadro a destra.
+    [focus-pane-up] Dà la tastiera al riquadro in alto.
+    [focus-pane-down] Dà la tastiera al riquadro in basso.
+    [resize-pane-left] Sposta il bordo del riquadro verso sinistra.
+    [resize-pane-right] Sposta il bordo del riquadro verso destra.
+    [resize-pane-up] Sposta il bordo del riquadro verso l'alto.
+    [resize-pane-down] Sposta il bordo del riquadro verso il basso.
+    [toggle-zoom] Mostra il riquadro su tutta la scheda, o lo rimette al suo posto.
+    [toggle-broadcast-all] Invia ciò che scrivi a tutti i riquadri della scheda, o smette.
+    [equalise-panes] Dà la stessa dimensione a tutti i riquadri della scheda.
+    [detach-pane] Sposta il riquadro in una scheda tutta sua.
+    [copy] Copia la selezione, o il blocco selezionato, negli appunti.
+    [paste] Incolla il testo degli appunti nel riquadro.
+    [copy-command] Copia il comando del blocco selezionato, o dell'ultimo.
+    [copy-output] Copia l'output del blocco selezionato, o dell'ultimo.
+    [previous-block] Seleziona il blocco di comando sopra.
+    [next-block] Seleziona il blocco di comando sotto.
+    [toggle-fold] Piega l'output del blocco selezionato (o dell'ultimo), o lo dispiega.
+    [toggle-fold-all] Piega tutti i blocchi terminati, o li dispiega tutti.
+    [open-search] Cerca un testo nella cronologia del riquadro.
+    [scroll-page-up] Scorre su di una pagina, nel blocco selezionato o nella cronologia.
+    [scroll-page-down] Scorre giù di una pagina, nel blocco selezionato o nella cronologia.
+    [scroll-to-top] Va all'inizio della cronologia.
+    [scroll-to-bottom] Torna alla fine della cronologia, al prompt.
+    [font-size-increase] Ingrandisce il testo del riquadro.
+    [font-size-decrease] Riduce il testo del riquadro.
+    [font-size-reset] Riporta il riquadro alla dimensione del carattere configurata.
+    [font-size-reset-all] Riporta tutti i riquadri alla dimensione del carattere configurata.
+    [open-settings] Regola Graphene in una scheda, senza modificare alcun file.
+    [toggle-help] Apre la guida accanto al terminale, o la chiude.
+    [show-shortcuts] Elenca tutte le scorciatoie per gruppo, come sono impostate ora.
+    [show-welcome] Apre l'aiuto sulla pagina di benvenuto: le funzioni principali a colpo d'occhio.
+    [quit] Chiude la finestra, chiedendo conferma se un programma è in esecuzione.
+   *[quit-quick-terminal] Termina il quick terminal invece di nasconderlo.
+}
+palette-help = Aiuto
+# Suggerimenti contestuali: l'etichetta sopra il titolo, il titolo e il testo di ogni suggerimento.
+tip-badge = Suggerimento
+tip-title = { $tip ->
+    [create-split] Due programmi fianco a fianco
+    [split] Organizza i riquadri
+    [long] Ogni comando è un blocco
+    [tabs] Vai direttamente a una scheda
+    [search] Cerca invece di scorrere
+   *[palette] Tutte le azioni in un solo posto
+}
+tip-text = { $tip ->
+    [create-split] Dividi il riquadro per avviare un'altra shell accanto a questa. Trascina il divisore tra i due per ripartire lo spazio.
+    [split] Trascina un riquadro dalla barra del titolo per spostarlo altrove nella finestra o su una scheda. Ingrandiscine uno a tutta la scheda per un momento, o scrivi in tutti insieme.
+    [long] Il suo output resta a parte: passa da un blocco all'altro, comprimi un output lungo che ingombra, o copia solo ciò che il comando ha stampato.
+    [tabs] Le prime nove schede hanno ciascuna la propria scorciatoia. La tavolozza dei comandi trova anche una scheda o un riquadro dal nome.
+    [search] La ricerca trova qualsiasi testo nella cronologia del riquadro, evidenzia ogni corrispondenza e ti porta dall'una all'altra.
+   *[palette] La tavolozza dei comandi elenca ogni azione con la sua scorciatoia: digita qualche lettera per trovarne una ed eseguirla.
+}
+# Prima dei tasti della tavolozza dei comandi, per un'azione senza scorciatoia propria.
+tip-via-palette = Tavolozza
 
 ## Close confirmation dialog
 

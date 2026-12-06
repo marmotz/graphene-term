@@ -8,7 +8,7 @@ use winit::event_loop::ActiveEventLoop;
 use crate::easter_eggs::special_days;
 use crate::platform::opener;
 use crate::renderer::UiFont;
-use crate::renderer::banner::{self, BannerHit, BannerLayout, Shown, UpdateEffect};
+use crate::renderer::banner::{BannerHit, BannerLayout, Shown, UpdateEffect};
 use crate::renderer::chrome::pane_bar::{self, PaneBarHit, PaneBarLayout};
 use crate::renderer::chrome::search_bar::{SearchBarHit, SearchBarLayout};
 use crate::renderer::chrome::tab_bar::{self, TabBarLayout, UiMetrics};
@@ -43,14 +43,10 @@ impl Session {
         BannerLayout::new(shown.banner(), self.renderer.cell_size(), width)
     }
 
-    /// The window below the banner strip: where the tab bar and the panes are laid out.
+    /// The window below the banner strip and left of the help panel: where the tab bar
+    /// and the panes are laid out.
     pub(super) fn chrome_area(&self) -> Rect {
-        let size = self.window.inner_size();
-        let height = match self.shown_banner() {
-            Some(_) => BannerLayout::height(self.renderer.cell_size()),
-            None => 0.0,
-        };
-        banner::below_banner(Rect::from_size(size.width, size.height), height)
+        self.help_split().0
     }
 
     /// Handles a left press on the banner, before any selection. Returns whether the

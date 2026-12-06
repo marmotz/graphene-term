@@ -1,0 +1,198 @@
+[English](../en/installation.md) · [Français](../fr/installation.md) · [Deutsch](../de/installation.md) · [Italiano](../it/installation.md)
+
+> Traducido por IA a partir de la versión en inglés, sin revisar.
+
+# Instalación
+
+Graphene Term funciona en Linux (x86_64) y macOS (Apple Silicon e Intel). Instale un
+paquete de una versión publicada, o compílelo desde el código fuente.
+
+- [Arch Linux (AUR)](#arch-linux-aur)
+- [Paquetes](#paquetes)
+  - [Debian, Ubuntu (.deb)](#debian-ubuntu-deb)
+  - [Fedora, openSUSE, RHEL (.rpm)](#fedora-opensuse-rhel-rpm)
+  - [AppImage](#appimage)
+  - [Archivo para Linux (.tar.gz)](#archivo-para-linux-targz)
+  - [macOS (.dmg)](#macos-dmg)
+  - [Archivo para macOS (.tar.gz)](#archivo-para-macos-targz)
+  - [Verificar una descarga](#verificar-una-descarga)
+- [Compilar desde el código fuente](#compilar-desde-el-código-fuente)
+- [Requisitos](#requisitos)
+- [Desinstalar](#desinstalar)
+
+## Arch Linux (AUR)
+
+En Arch Linux y sus derivadas, instale el paquete
+[`graphene-term-bin`](https://aur.archlinux.org/packages/graphene-term-bin) del AUR con
+un asistente de AUR:
+
+```bash
+paru -S graphene-term-bin   # or: yay -S graphene-term-bin
+```
+
+Instala el binario de la última versión, el comando `graphene` y una entrada de menú,
+junto con las bibliotecas que Graphene necesita. Las nuevas versiones llegan con las
+actualizaciones de su sistema (`paru -Syu`). Para el renderizado con Vulkan, instale
+también `vulkan-icd-loader`.
+
+## Paquetes
+
+Cada versión de la [página de versiones](https://github.com/marmotz/graphene-term/releases)
+incluye estos archivos (`<version>` es el número de versión, como `0.1.3`):
+
+| Sistema                | Archivo                                               |
+|------------------------|-------------------------------------------------------|
+| Debian, Ubuntu         | `graphene-term_<version>_amd64.deb`                   |
+| Fedora, openSUSE, RHEL | `graphene-term-<version>-1.x86_64.rpm`                |
+| Cualquier Linux        | `graphene-v<version>-x86_64.AppImage`                 |
+| Cualquier Linux        | `graphene-v<version>-x86_64-linux-gnu.tar.gz` |
+| macOS, Apple Silicon   | `graphene-v<version>-aarch64-apple-darwin.dmg`        |
+| macOS, Intel           | `graphene-v<version>-x86_64-apple-darwin.dmg`         |
+| macOS, línea de comandos | `graphene-v<version>-<arch>-apple-darwin.tar.gz`    |
+
+Los paquetes para Linux se compilan en Ubuntu 24.04. Una distribución con una biblioteca
+C (glibc) más antigua puede no ejecutarlos: en ese caso
+[compile desde el código fuente](#compilar-desde-el-código-fuente).
+
+### Debian, Ubuntu (.deb)
+
+```bash
+sudo apt install ./graphene-term_<version>_amd64.deb
+```
+
+Esto instala el comando `graphene` y una entrada "Graphene Term" en el menú de
+aplicaciones.
+
+### Fedora, openSUSE, RHEL (.rpm)
+
+```bash
+sudo dnf install ./graphene-term-<version>-1.x86_64.rpm      # Fedora, RHEL
+sudo zypper install ./graphene-term-<version>-1.x86_64.rpm   # openSUSE
+```
+
+Como el `.deb`, instala el comando `graphene` y una entrada de menú.
+
+### AppImage
+
+La AppImage es un único archivo que se ejecuta sin instalación:
+
+```bash
+chmod +x graphene-v<version>-x86_64.AppImage
+./graphene-v<version>-x86_64.AppImage
+```
+
+Muévala donde quiera, por ejemplo a `~/.local/bin/graphene`.
+
+### Archivo para Linux (.tar.gz)
+
+El archivo contiene el programa `graphene`, una entrada de menú (`graphene.desktop`) y
+un icono (`graphene.svg`). Para instalarlos para su usuario:
+
+```bash
+tar -xzf graphene-v<version>-x86_64-linux-gnu.tar.gz
+cd graphene-v<version>-x86_64-linux-gnu
+install -Dm755 graphene ~/.local/bin/graphene
+install -Dm644 graphene.desktop ~/.local/share/applications/graphene.desktop
+install -Dm644 graphene.svg ~/.local/share/icons/hicolor/scalable/apps/graphene.svg
+```
+
+`~/.local/bin` debe estar en su `PATH` para que la entrada de menú encuentre
+`graphene`.
+
+### macOS (.dmg)
+
+1. Descargue el `.dmg` para su Mac: `aarch64` para Apple Silicon (M1 y posteriores),
+   `x86_64` para Intel.
+2. Ábralo y arrastre **Graphene.app** a **Aplicaciones**.
+3. Inicie Graphene desde Aplicaciones.
+
+La aplicación está firmada pero no notarizada por Apple, así que macOS bloquea su primer
+inicio. Para permitirlo, puede:
+
+- abrir **Ajustes del Sistema → Privacidad y seguridad** y hacer clic en
+  **Abrir igualmente** junto al mensaje sobre Graphene, y luego confirmar; o
+- ejecutar en un terminal:
+
+  ```bash
+  xattr -dr com.apple.quarantine /Applications/Graphene.app
+  ```
+
+Solo tiene que hacerlo una vez por versión instalada.
+
+### Archivo para macOS (.tar.gz)
+
+Para ejecutar `graphene` desde otro terminal o un script, el archivo contiene el
+programa solo:
+
+```bash
+tar -xzf graphene-v<version>-aarch64-apple-darwin.tar.gz
+install -m755 graphene-v<version>-aarch64-apple-darwin/graphene /usr/local/bin/graphene
+```
+
+Use el archivo `x86_64` en un Mac con Intel. Si macOS se niega a ejecutar el programa
+descargado, quítele la marca de cuarentena con `xattr -d com.apple.quarantine`.
+
+### Verificar una descarga
+
+Cada versión tiene también un archivo `SHA256SUMS`. En la carpeta que contiene su
+descarga:
+
+```bash
+sha256sum --ignore-missing -c SHA256SUMS     # Linux
+shasum -a 256 --ignore-missing -c SHA256SUMS # macOS
+```
+
+## Compilar desde el código fuente
+
+Necesita:
+
+- **Rust** (estable), instalado con [rustup](https://rustup.rs). El repositorio fija la
+  toolchain estable, así que rustup la elige automáticamente.
+- **Git** y un **compilador de C**: `build-essential` en Debian y Ubuntu, `gcc` en
+  Fedora, las Xcode Command Line Tools en macOS (`xcode-select --install`).
+
+Después:
+
+```bash
+git clone https://github.com/marmotz/graphene-term.git
+cd graphene-term
+cargo build --release
+```
+
+El programa es `target/release/graphene`. Cópielo en su `PATH`, por ejemplo:
+
+```bash
+install -Dm755 target/release/graphene ~/.local/bin/graphene
+```
+
+En Linux, la entrada de menú y el icono están en `packaging/` (`graphene.desktop`,
+`graphene.svg`); instálelos como se muestra para el
+[archivo para Linux](#archivo-para-linux-targz).
+
+Una versión compilada así se ejecuta junto a una versión instalada: cada una tiene su
+propio proceso en segundo plano, y solo recupera sus propias ventanas.
+
+Para trabajar en el propio Graphene, consulte la
+[guía de desarrollo](../dev/development.md) (en inglés).
+
+## Requisitos
+
+- Una tarjeta gráfica con controladores Vulkan u OpenGL en Linux (Metal en macOS).
+- En Linux, un escritorio Wayland o X11. Graphene carga las bibliotecas de Wayland, X11
+  y teclado (`libxkbcommon`) que su escritorio ya proporciona.
+- Un fondo translúcido (`background_opacity`) necesita un compositor en Linux.
+
+## Desinstalar
+
+| Instalado con   | Eliminar con                                                    |
+|-----------------|-----------------------------------------------------------------|
+| AUR             | `sudo pacman -R graphene-term-bin`                              |
+| `.deb`          | `sudo apt remove graphene-term`                                 |
+| `.rpm`          | `sudo dnf remove graphene-term` o `sudo zypper remove graphene-term` |
+| AppImage        | borrar el archivo                                               |
+| `.tar.gz`       | borrar los archivos que copió                                   |
+| `.dmg`          | mover **Graphene.app** a la Papelera                            |
+
+Sus ajustes se quedan en la carpeta de configuración (consulte
+[Configuración](configuration.md#ubicación-de-los-archivos)); bórrela para eliminarlos
+también.

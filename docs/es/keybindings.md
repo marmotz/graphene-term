@@ -1,0 +1,260 @@
+[English](../en/keybindings.md) · [Français](../fr/keybindings.md) · [Deutsch](../de/keybindings.md) · [Italiano](../it/keybindings.md)
+
+> Traducido por IA a partir de la versión en inglés, sin revisar.
+
+# Atajos de teclado
+
+Cada acción de abajo tiene un atajo por defecto, y todos los atajos se pueden cambiar.
+La [paleta de comandos](tabs-and-panes.md#paleta-de-comandos) (`Ctrl+Shift+P`) lista
+todas las acciones con su atajo actual. Los mismos atajos se usan en Linux y en macOS
+(con `Ctrl`, no `Cmd`).
+
+- [Atajos por defecto](#atajos-por-defecto)
+- [Hoja de referencia](#hoja-de-referencia)
+- [Cambiar los atajos](#cambiar-los-atajos)
+- [Protocolos de teclado](#protocolos-de-teclado)
+- [Nombres de las acciones](#nombres-de-las-acciones)
+
+Los atajos que solo funcionan al editar la línea de comandos están en la página
+[Editor de entrada](input-editor.md); los gestos del ratón están en las páginas de cada
+función.
+
+## Atajos por defecto
+
+### Portapapeles
+
+| Teclas                                | Acción                                     |
+|---------------------------------------|--------------------------------------------|
+| `Ctrl+Shift+C`, tecla `Copy`          | Copiar la selección al portapapeles        |
+| `Ctrl+Shift+V`, `Shift+Insert`, tecla `Paste` | Pegar                              |
+
+### Desplazamiento y tamaño de fuente
+
+| Teclas                              | Acción                                                     |
+|-------------------------------------|------------------------------------------------------------|
+| `Shift+PageUp` / `Shift+PageDown`   | Subir / bajar una página (el bloque seleccionado, o el historial) |
+| `Shift+Home` / `Shift+End`          | Inicio / final del historial                               |
+| `Ctrl+=` o `Ctrl++`                 | Fuente más grande en el panel activo                       |
+| `Ctrl+-` o `Ctrl+_`                 | Fuente más pequeña en el panel activo                      |
+| `Ctrl+0`                            | El panel activo vuelve al tamaño de fuente configurado     |
+| `Ctrl+Shift+0`                      | Todos los paneles vuelven al tamaño de fuente configurado  |
+| `Ctrl` + rueda del ratón            | Fuente más grande / más pequeña en el panel bajo el ratón  |
+
+Cada panel tiene su propio tamaño de fuente. Una división empieza con el tamaño del panel
+del que procede, una pestaña nueva con el tamaño configurado.
+
+En el prompt, `Shift+Home` y `Shift+End` seleccionan en cambio en la línea de comandos
+(consulte [Editor de entrada](input-editor.md)).
+
+### Bloques de comando
+
+| Teclas                                    | Acción                                              |
+|-------------------------------------------|-----------------------------------------------------|
+| `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown` | Seleccionar el bloque de comando anterior / siguiente |
+| `Ctrl+Shift+Alt+C`                        | Copiar el comando del bloque seleccionado (o del último) |
+| `Ctrl+Shift+Alt+O`                        | Copiar la salida del bloque seleccionado (o del último) |
+| `Ctrl+Shift+Z`                            | Plegar / desplegar el bloque seleccionado (o el último) |
+| `Ctrl+Shift+Alt+Z`                        | Plegar todos los bloques terminados, o desplegarlos todos |
+
+Consulte [Bloques de comando](command-blocks.md).
+
+### Búsqueda en el historial
+
+| Teclas                         | Acción                                                       |
+|--------------------------------|--------------------------------------------------------------|
+| `Ctrl+Shift+F`                 | Abrir la barra de búsqueda del panel activo, o devolverle el teclado |
+| `Enter` / `Shift+Enter`        | En la barra: ir a la coincidencia más antigua / más reciente |
+| `Escape`                       | En la barra: cerrarla                                        |
+
+Consulte [Buscar en el historial](command-blocks.md#buscar-en-el-historial).
+
+### Paneles
+
+| Teclas                                       | Acción                                     |
+|----------------------------------------------|--------------------------------------------|
+| `Ctrl+Shift+E`                               | Dividir el panel, panel nuevo a la derecha |
+| `Ctrl+Shift+O`                               | Dividir el panel, panel nuevo debajo       |
+| `Ctrl+Shift+W`                               | Cerrar el panel                            |
+| `Ctrl+Shift+Left` / `Right` / `Up` / `Down`  | Dar el foco al panel en esa dirección      |
+| `Ctrl+Shift+Alt+Left` / `Right`              | Cambiar el tamaño del panel hacia la izquierda / derecha |
+| `Ctrl+Shift+Alt+Up` / `Down`, o `Ctrl+Shift+Alt+PageUp` / `PageDown` | Cambiar el tamaño del panel hacia arriba / abajo |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab`              | Panel siguiente / anterior                 |
+| `Ctrl+Shift+X`                               | Ampliar el panel a toda la pestaña, o volver |
+| `Ctrl+Shift+B`                               | Difundir la entrada a todos los paneles de la pestaña, o detener |
+
+Algunos escritorios (Cinnamon, por ejemplo) usan `Ctrl+Shift+Alt+Up` / `Down` para sí
+mismos: las variantes con `PageUp` / `PageDown` hacen lo mismo.
+
+Consulte [Pestañas y paneles](tabs-and-panes.md).
+
+### Pestañas
+
+| Teclas                                  | Acción                |
+|-----------------------------------------|-----------------------|
+| `Ctrl+Shift+T`                          | Nueva pestaña         |
+| `Ctrl+Alt+W`                            | Cerrar la pestaña     |
+| `Ctrl+PageDown`                         | Pestaña siguiente     |
+| `Ctrl+PageUp`                         | Pestaña anterior      |
+| `Alt+1` ... `Alt+9`                     | Ir a la pestaña 1 a 9 |
+
+`Alt+1` a `Alt+9` usan la fila de cifras del teclado en cualquier distribución (también
+en AZERTY, sin `Shift`). Lo mismo `Ctrl+0` y `Ctrl+Shift+0`; con `Ctrl+Shift`, las
+cifras del teclado numérico son los mismos atajos que la fila de cifras.
+
+### Aplicación
+
+| Teclas          | Acción                     |
+|-----------------|----------------------------|
+| `Ctrl+Shift+P`  | Paleta de comandos         |
+| `Ctrl+,`        | Pestaña de ajustes         |
+| `Ctrl+Shift+F1` | [Panel de ayuda](getting-started.md#el-panel-de-ayuda) |
+| `Ctrl+Shift+?`  | [Hoja de referencia de los atajos](#hoja-de-referencia) |
+| `Ctrl+Shift+Q`  | Salir de Graphene          |
+
+## Hoja de referencia
+
+`Ctrl+Shift+?` abre el [panel de ayuda](getting-started.md#el-panel-de-ayuda) en la página
+**Atajos de teclado**, primera entrada de su menú, o lo cierra. La página lista cada
+acción por grupo con sus atajos tal como están configurados, con los cambios de
+`keybindings.toml`, y luego las teclas del [editor de entrada](input-editor.md) en el
+prompt y las de la paleta de comandos, que no se pueden cambiar. Una acción sin atajo lo
+indica: ejecútala desde la paleta de comandos.
+
+- Los grupos están plegados al abrir la página: haz clic en un encabezado para
+  desplegarlo o plegarlo, o usa **Desplegar todo** y **Plegar todo**. Un encabezado
+  muestra cuántas filas tiene su grupo.
+- Escribe en el campo de filtro para conservar las filas cuyo nombre o atajo contiene el
+  texto, sin tener en cuenta mayúsculas ni acentos: los grupos con un resultado se
+  despliegan, los demás quedan plegados con un recuento de 0.
+- **Editar** abre la sección **Atajos de teclado** de la pestaña de ajustes, para
+  cambiarlos.
+
+`Ctrl+Shift+?` se escribe `Ctrl+?` en `keybindings.toml` y en la paleta de comandos:
+`Shift` sirve para escribir `?` (`Shift+/` en QWERTY, `Shift+,` en AZERTY).
+
+## Cambiar los atajos
+
+Use la sección **Atajos de teclado** de la pestaña de ajustes (`Ctrl+,`): haga clic en
+**+** tras los atajos de una acción y pulse el nuevo para añadirlo, o quite uno. Las
+acciones están agrupadas (Pestañas, Paneles, Portapapeles, Bloques, Desplazamiento y
+búsqueda, Fuente, Aplicación), cada grupo plegado al abrir la sección: haga clic en su
+encabezado para desplegarlo o plegarlo, o use **Desplegar todo** y **Plegar todo** a la
+derecha de la barra de filtro. Un encabezado muestra cuántas acciones contiene su grupo.
+Escriba en el campo sobre la lista para conservar solo las acciones cuyo nombre contiene
+el texto, o haga clic en **Buscar un atajo** y pulse un atajo para ver las acciones que
+lo usan: los grupos con un resultado se despliegan, los demás se quedan plegados con su
+recuento en (0), y borrar el filtro devuelve los grupos desplegados antes. O edite
+`keybindings.toml`, que está junto al
+[archivo de configuración](configuration.md#ubicación-de-los-archivos):
+
+```toml
+[keybindings]
+"Ctrl+Alt+T" = "new_tab"        # adds a shortcut; Ctrl+Shift+T still works
+"Ctrl+Shift+W" = "none"         # removes a default shortcut
+"F11" = "toggle_zoom"
+```
+
+- Cada línea asocia **un atajo** a **una acción**. Sus líneas se suman a los atajos por
+  defecto: un atajo por defecto se mantiene salvo que lo asocie a otra cosa o a
+  `"none"`.
+- `"none"` quita un atajo: la tecla va al programa que se ejecuta en el terminal, como
+  si Graphene no tuviera atajo para ella. Úselo para devolver una tecla a su shell o a
+  una aplicación.
+- Una acción puede tener varios atajos.
+- Un atajo o un nombre de acción no válido se indica en el aviso de errores y se ignora.
+- El archivo tiene el mismo formato que `config.toml`, con un encabezado
+  `[keybindings]`. Graphene lo crea en el primer inicio, con los valores por defecto
+  documentados en comentarios.
+- Los cambios guardados se aplican a las ventanas abiertas sin reiniciar.
+- Los atajos que estaban en la sección `[keybindings]` de `config.toml` se mueven
+  automáticamente a `keybindings.toml` al iniciar. Las entradas que ya están en
+  `keybindings.toml` prevalecen sobre las movidas.
+
+### Escribir un atajo
+
+Un atajo es cero o más modificadores unidos con `+`, y luego una tecla:
+
+- **Modificadores**: `Ctrl`, `Shift`, `Alt`, `Super`.
+- **Tecla**: un carácter (`T`, `5`, `,`, `+`), o un nombre de tecla:
+  `Left`, `Right`, `Up`, `Down`, `PageUp`, `PageDown`, `Home`, `End`, `Insert`,
+  `Delete`, `Backspace`, `Tab`, `Enter`, `Escape`, `Space`, `F1` a `F24`, `Copy`,
+  `Paste`, `Cut`, `ContextMenu`, `PrintScreen`, `Pause`, `ScrollLock`.
+
+Reglas:
+
+- Los nombres no distinguen mayúsculas, y las letras coinciden en ambos casos:
+  `"Ctrl+Shift+t"` es `Ctrl+Shift+T`.
+- Para un carácter que no es una letra, `Shift` se ignora, porque su distribución de
+  teclado ya lo usa para escribir el carácter: escriba `"Ctrl++"`, no
+  `"Ctrl+Shift+="`.
+- `Alt` + una cifra corresponde a la fila de cifras en cualquier distribución de
+  teclado.
+- En una distribución de teclado sin letras latinas (cirílico, griego...), un atajo con
+  letra corresponde a la tecla donde está esa letra en un teclado estadounidense.
+
+## Protocolos de teclado
+
+Algunos programas piden al terminal una codificación de teclado más rica, que distingue
+teclas que la codificación clásica confunde (`Tab` y `Ctrl+I`, `Enter` y `Ctrl+M`,
+`Escape` y `Ctrl+[`, `Ctrl+Shift` + una letra) y puede comunicar cuándo se sueltan las
+teclas. Graphene admite los dos protocolos en uso:
+
+- el **kitty keyboard protocol**, con todas sus opciones, que piden Neovim, Helix,
+  Kakoune y fish 4;
+- **modifyOtherKeys** de xterm, niveles 1 y 2, que piden Vim y Emacs.
+
+No hay nada que configurar: un protocolo solo está activo mientras se ejecuta el
+programa que lo pidió, y los demás programas reciben la codificación clásica. Cuando un
+programa activa los dos, gana el protocolo kitty. Con la
+[difusión](tabs-and-panes.md#difusión), cada panel recibe la tecla en el protocolo que
+pidió su propio programa.
+
+Lo que Graphene se reserva:
+
+- **Los atajos de Graphene** siguen siendo de Graphene, incluso en un programa que
+  activó un protocolo. Para dar una tecla al programa, quite el atajo con `"none"`
+  (consulte [Cambiar los atajos](#cambiar-los-atajos)).
+- **En el prompt**, el [editor de entrada](input-editor.md) conserva sus teclas incluso
+  cuando el shell (fish 4) activó el protocolo kitty. Solo las teclas que pasa al shell
+  se codifican en el protocolo.
+- **La liberación de teclas** solo se envía a un programa que la pidió, y solo para
+  teclas cuya pulsación fue a ese programa, al panel que recibió la pulsación. Una tecla
+  tomada por Graphene no envía liberación, ni tampoco una tecla aún pulsada cuando la
+  ventana pierde el teclado.
+
+El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
+
+## Nombres de las acciones
+
+| Acción                                   | Qué hace                                          |
+|------------------------------------------|---------------------------------------------------|
+| `copy`                                   | Copiar la selección al portapapeles               |
+| `paste`                                  | Pegar desde el portapapeles                       |
+| `scroll_page_up`, `scroll_page_down`     | Desplazar una página                              |
+| `scroll_to_top`, `scroll_to_bottom`      | Inicio / final del historial                      |
+| `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Tamaño de fuente |
+| `previous_block`, `next_block`           | Seleccionar el bloque de comando anterior / siguiente |
+| `copy_command`, `copy_output`            | Copiar el comando / la salida de un bloque        |
+| `toggle_fold`, `toggle_fold_all`         | Plegar un bloque / todos los bloques              |
+| `open_search`                            | Abrir la barra de búsqueda en el historial        |
+| `split_right`, `split_down`              | Dividir el panel                                  |
+| `close_pane`                             | Cerrar el panel                                   |
+| `focus_pane_left`, `focus_pane_right`, `focus_pane_up`, `focus_pane_down` | Dar el foco a un panel vecino |
+| `resize_pane_left`, `resize_pane_right`, `resize_pane_up`, `resize_pane_down` | Cambiar el tamaño del panel |
+| `next_pane`, `previous_pane`             | Recorrer los paneles de la pestaña                |
+| `toggle_zoom`                            | Ampliar el panel, o volver                        |
+| `toggle_broadcast_all`                   | Difundir la entrada a todos los paneles de la pestaña, o detener |
+| `equalise_panes`                         | Dar a todos los paneles de la pestaña el mismo tamaño (sin atajo por defecto) |
+| `detach_pane`                            | Mover el panel a una pestaña nueva (sin atajo por defecto) |
+| `new_tab`, `close_tab`                   | Abrir / cerrar una pestaña                        |
+| `rename_tab`                             | Renombrar la pestaña (sin atajo por defecto)      |
+| `next_tab`, `previous_tab`               | Recorrer las pestañas                             |
+| `go_to_tab_1` ... `go_to_tab_255`        | Ir a una pestaña por su número                    |
+| `command_palette`                        | Abrir la paleta de comandos                       |
+| `open_settings`                          | Mostrar la pestaña de ajustes                     |
+| `toggle_help`                            | Abrir o cerrar el panel de ayuda                  |
+| `show_shortcuts`                         | Abrir o cerrar la hoja de referencia de los atajos |
+| `show_welcome`                           | Abrir el panel de ayuda en la página de bienvenida |
+| `quit`                                   | Salir de Graphene                                 |
+| `quit_quick_terminal`                    | Salir del quick terminal, solo desde su propia ventana (sin atajo por defecto) |
+| `none`                                   | Quitar el atajo                                   |

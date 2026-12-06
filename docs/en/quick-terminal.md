@@ -1,4 +1,4 @@
-[Français](../fr/quick-terminal.md)
+[Français](../fr/quick-terminal.md) · [Español](../es/quick-terminal.md) · [Deutsch](../de/quick-terminal.md) · [Italiano](../it/quick-terminal.md)
 
 # Quick terminal
 

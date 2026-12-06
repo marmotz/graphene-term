@@ -81,6 +81,9 @@ command-palette = Palette de commandes
 open-settings = Paramètres
 quit = Quitter Graphene
 quit-quick-terminal = Quitter le quick terminal
+toggle-help = Aide
+show-shortcuts = Raccourcis clavier
+show-welcome = Page d'accueil
 
 ## Settings tab
 
@@ -97,6 +100,7 @@ settings-section = { $section ->
     [keyboard-shortcuts] Raccourcis clavier
     [notifications] Notifications
     [quick-terminal] Quick terminal
+    [help] Aide
    *[updates] Mises à jour
 }
 settings-field = { $field ->
@@ -138,7 +142,52 @@ settings-field = { $field ->
     [quick-terminal-screen] Écran
     [quick-terminal-animation] Durée du glissement (ms)
     [quick-terminal-hide-on-focus-loss] Masquer à la perte du focus
+    [help-tips] Page d'accueil et astuces
    *[quick-terminal-autostart] Démarrer avec la session
+}
+# Ligne sous chaque champ de l'onglet réglages : son effet et sa valeur par défaut.
+# $default : valeur par défaut d'un champ numérique, formatée pour la langue.
+settings-field-hint = { $field ->
+    [language] Langue des menus, de la palette et des réglages. Par défaut : celle du système.
+    [font-family] Police du texte du terminal. Par défaut : la police monospace du système.
+    [font-size] Taille du texte du terminal, en points. Par défaut : { $default }.
+    [font-ligatures] Dessine -> ou === en un seul symbole, avec les polices qui ont des ligatures. Par défaut : activé.
+    [font-features] Fonctionnalités OpenType de la police, comme zero ou ss01. Par défaut : aucune.
+    [startup-mode] Taille d'une nouvelle fenêtre : celle ci-dessous, maximisée ou celle de la dernière. Par défaut : taille configurée.
+    [window-width] Largeur d'une nouvelle fenêtre, en pixels. Par défaut : { $default }.
+    [window-height] Hauteur d'une nouvelle fenêtre, en pixels. Par défaut : { $default }.
+    [padding] Espace autour du texte, en pixels. Par défaut : { $default }.
+    [background-opacity] De 0 (transparent) à 1 (opaque). Par défaut : { $default }.
+    [window-progress] Affiche la progression signalée par les programmes dans les onglets et la barre des tâches. Par défaut : activé.
+    [restore-session] Rouvre au lancement les onglets et les panneaux de la dernière fenêtre. Par défaut : désactivé.
+    [on-close] Ce que la fermeture d'une fenêtre fait des programmes encore lancés. Par défaut : demander.
+    [scrollback-lines] Lignes d'historique gardées par chaque panneau. Par défaut : { $default }.
+    [cursor-shape] Forme du curseur ; les programmes peuvent la changer. Par défaut : bloc.
+    [cursor-blinking] Fait clignoter le curseur ; les programmes peuvent le changer. Par défaut : désactivé.
+    [keyboard-ime] Saisit par la méthode d'entrée du système : texte CJK, emoji. Par défaut : activé.
+    [word-separators] Caractères qui terminent un mot lors d'un double-clic.
+    [tab-position] Bord de la fenêtre où se trouve la barre d'onglets. Par défaut : en haut.
+    [theme-follow] Passe d'un thème clair à un thème sombre avec le système. Par défaut : désactivé.
+    [theme-name] Thème du terminal et de l'interface. Par défaut : Graphene Night.
+    [theme-light] Thème utilisé quand le système est en mode clair.
+    [theme-dark] Thème utilisé quand le système est en mode sombre.
+    [updates-check] Cherche une nouvelle version sur GitHub ; désactivé, aucun appel réseau. Par défaut : activé.
+    [updates-interval] Temps entre deux vérifications. Par défaut : automatique, toutes les 24 heures.
+    [notifications-program] Affiche les notifications envoyées par les programmes. Par défaut : activé.
+    [notifications-command-finished] Prévient quand une longue commande se termine. Par défaut : activé.
+    [notifications-command-threshold] Durée minimale d'une commande pour notifier, en secondes. Par défaut : { $default }.
+    [notifications-bell] Change la sonnerie du terminal en notification. Par défaut : désactivé.
+    [notifications-burst-count] Notifications qu'un panneau peut envoyer d'un coup. Par défaut : { $default }.
+    [notifications-per-second] Rythme des notifications au-delà de ce nombre. Par défaut : { $default }.
+    [quick-terminal-enabled] Autorise Graphene à lancer le quick terminal. Par défaut : désactivé.
+    [quick-terminal-hotkey] Affiche ou masque le quick terminal depuis n'importe quelle application. Par défaut : aucun.
+    [quick-terminal-edge] Bord de l'écran d'où il glisse. Par défaut : en haut.
+    [quick-terminal-size] Sa hauteur, ou sa largeur depuis un bord latéral. Par défaut : { $default }.
+    [quick-terminal-screen] Écran où il s'affiche. Par défaut : l'écran sous le pointeur de la souris.
+    [quick-terminal-animation] Durée du glissement ; 0 pour aucun. Par défaut : { $default }.
+    [quick-terminal-hide-on-focus-loss] Le masque quand une autre fenêtre prend le focus. Par défaut : activé.
+    [help-tips] Affiche la page d'accueil une fois, puis une astuce de temps en temps pendant que vous découvrez Graphene. Par défaut : activé.
+   *[quick-terminal-autostart] Le lance masqué à l'ouverture de la session. Par défaut : désactivé.
 }
 system-monospace = Monospace du système
 active-screen = Écran sous le pointeur de la souris
@@ -247,6 +296,51 @@ theme-name-error = { $error ->
    *[taken] Un thème porte déjà ce nom
 }
 
+## Help panel
+
+help-back = Précédent
+help-forward = Suivant
+help-online = Ouvrir cette page en ligne
+help-search = Rechercher dans le guide
+help-no-results = Aucun résultat
+help-learn-more = En savoir plus
+help-light-theme = Passer au thème clair
+help-dark-theme = Passer au thème sombre
+help-clear-search = Effacer la recherche
+# $count: sections the search found, at least 1.
+help-results = { $count ->
+    [one] 1 résultat
+   *[other] { $count } résultats
+}
+help-shortcuts-intro = Tous les raccourcis tels qu'ils sont réglés, vos changements compris.
+help-filter-shortcuts = Filtrer par nom ou par touche
+help-edit-shortcuts = Modifier
+help-no-shortcut = Aucun raccourci
+help-or = ou
+help-shortcuts-guide = Les raccourcis dans le guide
+# $group: a group of the cheat sheet whose keys cannot be changed.
+help-sheet-group = { $group ->
+    [prompt] À l'invite
+   *[palette] Dans la palette de commandes
+}
+# $key: keys of the prompt or of the command palette, in the cheat sheet.
+help-sheet-key = { $key ->
+    [word] Début du mot précédent / suivant
+    [delete-word] Effacer le mot avant / après le curseur
+    [line] Début / fin de la ligne
+    [buffer] Début / fin d'une commande sur plusieurs lignes
+    [select-char] Étendre la sélection d'un caractère
+    [select-line] Étendre la sélection d'une ligne
+    [select-to-line] Étendre la sélection jusqu'au début / à la fin de la ligne
+    [select-word] Étendre la sélection jusqu'au début / à la fin d'un mot
+    [select-all] Sélectionner toute la ligne de commande
+    [new-line] Nouvelle ligne, sans lancer la commande
+    [palette-choose] Choisir une entrée
+    [palette-run] Lancer l'entrée
+    [palette-help] Ouvrir l'aide de l'entrée
+   *[palette-close] Fermer la palette
+}
+
 ## Command palette
 
 palette-placeholder = Tapez une commande, un onglet ou un panneau
@@ -255,6 +349,74 @@ secret-author = marmotz sur GitHub
 secret-graphene = Graphene
 tab-entry = Onglet { $tab } : { $title }
 pane-entry = Onglet { $tab } > panneau { $pane } : { $title }
+action-description = { $action ->
+    [new-tab] Ouvre un onglet après le dernier, avec un nouveau shell.
+    [close-tab] Ferme l'onglet et ses panneaux, après confirmation si un programme tourne.
+    [rename-tab] Donne à l'onglet un nom à vous à la place de son titre.
+    [close-pane] Ferme le panneau, après confirmation si un programme tourne.
+    [split-right] Divise le panneau en deux, le nouveau à droite.
+    [split-down] Divise le panneau en deux, le nouveau en dessous.
+    [next-tab] Affiche l'onglet suivant de la barre d'onglets.
+    [previous-tab] Affiche l'onglet précédent de la barre d'onglets.
+    [next-pane] Donne le clavier au panneau suivant de l'onglet.
+    [previous-pane] Donne le clavier au panneau précédent de l'onglet.
+    [focus-pane-left] Donne le clavier au panneau de gauche.
+    [focus-pane-right] Donne le clavier au panneau de droite.
+    [focus-pane-up] Donne le clavier au panneau du haut.
+    [focus-pane-down] Donne le clavier au panneau du bas.
+    [resize-pane-left] Déplace le bord du panneau vers la gauche.
+    [resize-pane-right] Déplace le bord du panneau vers la droite.
+    [resize-pane-up] Déplace le bord du panneau vers le haut.
+    [resize-pane-down] Déplace le bord du panneau vers le bas.
+    [toggle-zoom] Affiche le panneau sur tout l'onglet, ou le remet en place.
+    [toggle-broadcast-all] Envoie ce que vous tapez à tous les panneaux de l'onglet, ou arrête.
+    [equalise-panes] Donne la même taille à tous les panneaux de l'onglet.
+    [detach-pane] Déplace le panneau dans un onglet à lui.
+    [copy] Copie la sélection, ou le bloc sélectionné, dans le presse-papiers.
+    [paste] Colle le texte du presse-papiers dans le panneau.
+    [copy-command] Copie la commande du bloc sélectionné, ou du dernier.
+    [copy-output] Copie la sortie du bloc sélectionné, ou du dernier.
+    [previous-block] Sélectionne le bloc de commande au-dessus.
+    [next-block] Sélectionne le bloc de commande en dessous.
+    [toggle-fold] Replie la sortie du bloc sélectionné (ou du dernier), ou la déplie.
+    [toggle-fold-all] Replie tous les blocs terminés, ou les déplie tous.
+    [open-search] Cherche un texte dans l'historique du panneau.
+    [scroll-page-up] Remonte d'une page, dans le bloc sélectionné ou l'historique.
+    [scroll-page-down] Descend d'une page, dans le bloc sélectionné ou l'historique.
+    [scroll-to-top] Va tout en haut de l'historique.
+    [scroll-to-bottom] Revient en bas de l'historique, à l'invite.
+    [font-size-increase] Agrandit le texte du panneau.
+    [font-size-decrease] Réduit le texte du panneau.
+    [font-size-reset] Remet le panneau à la taille de police configurée.
+    [font-size-reset-all] Remet tous les panneaux à la taille de police configurée.
+    [open-settings] Règle Graphene dans un onglet, sans éditer de fichier.
+    [toggle-help] Ouvre le guide à côté du terminal, ou le ferme.
+    [show-shortcuts] Liste tous les raccourcis par groupe, tels qu'ils sont réglés.
+    [show-welcome] Ouvre l'aide sur la page d'accueil : les fonctions clés en un coup d'œil.
+    [quit] Ferme la fenêtre, après confirmation si un programme tourne.
+   *[quit-quick-terminal] Arrête le quick terminal au lieu de le cacher.
+}
+palette-help = Aide
+# Astuces contextuelles : l'étiquette au-dessus du titre, le titre et le texte de chaque astuce.
+tip-badge = Astuce
+tip-title = { $tip ->
+    [create-split] Deux programmes côte à côte
+    [split] Organisez vos panneaux
+    [long] Chaque commande est un bloc
+    [tabs] Allez directement à un onglet
+    [search] Cherchez plutôt que défiler
+   *[palette] Toutes les actions au même endroit
+}
+tip-text = { $tip ->
+    [create-split] Divisez le panneau pour lancer un autre shell à côté de celui-ci. Faites glisser le séparateur entre eux pour partager la place.
+    [split] Faites glisser un panneau par sa barre de titre pour le déplacer ailleurs dans la fenêtre ou sur un onglet. Agrandissez-en un à tout l'onglet un moment, ou tapez dans tous à la fois.
+    [long] Sa sortie est mise à part : passez d'un bloc à l'autre, repliez une longue sortie qui gêne, ou copiez seulement ce que la commande a affiché.
+    [tabs] Les neuf premiers onglets ont chacun leur raccourci. La palette de commandes trouve aussi un onglet ou un panneau par son nom.
+    [search] La recherche trouve n'importe quel texte dans l'historique du panneau, surligne chaque résultat et vous mène de l'un à l'autre.
+   *[palette] La palette de commandes liste toutes les actions avec leur raccourci : tapez quelques lettres pour en trouver une et la lancer.
+}
+# Avant les touches de la palette de commandes, pour une action sans raccourci à elle.
+tip-via-palette = Palette
 
 ## Close confirmation dialog
 

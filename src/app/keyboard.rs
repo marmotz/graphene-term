@@ -25,6 +25,14 @@ use super::{Overlay, Session};
 
 impl Session {
     pub(super) fn run_action(&mut self, action: Action, event_loop: &ActiveEventLoop) {
+        if let Some(pane) = self.workspace.active_pane() {
+            let page = pane.page_lines();
+            match action {
+                Action::ScrollPageUp => self.tips.scrolled(page as isize, page),
+                Action::ScrollPageDown | Action::ScrollToBottom => self.tips.scrolled(-1, page),
+                _ => {}
+            }
+        }
         match action {
             Action::NewTab => self.new_tab(),
             Action::CloseTab => {
@@ -40,6 +48,9 @@ impl Session {
             }
             Action::CommandPalette => self.open_palette(),
             Action::OpenSettings => self.settings_requested = true,
+            Action::ToggleHelp => self.toggle_help(event_loop),
+            Action::ShowShortcuts => self.toggle_shortcuts(event_loop),
+            Action::ShowWelcome => self.show_welcome(event_loop),
             Action::NextTab => self.change_tab(|workspace| {
                 workspace.next();
                 true
@@ -215,6 +226,7 @@ impl Session {
                 .active_tab()
                 .is_some_and(|tab| !tab.is_single())
         {
+            self.tips.shortcut_used(action);
             self.run_action(action, event_loop);
             return;
         }
@@ -228,6 +240,7 @@ impl Session {
                 && Some(id) == active
                 && let Some(action) = action
             {
+                self.tips.shortcut_used(action);
                 self.run_action(action, event_loop);
                 return;
             }
@@ -636,6 +649,9 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::GoToTab(_)
         | Action::CommandPalette
         | Action::OpenSettings
+        | Action::ToggleHelp
+        | Action::ShowShortcuts
+        | Action::ShowWelcome
         | Action::Quit
         | Action::QuitQuickTerminal => {}
     }

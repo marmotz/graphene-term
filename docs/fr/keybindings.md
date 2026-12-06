@@ -1,4 +1,4 @@
-[English](../en/keybindings.md)
+[English](../en/keybindings.md) · [Español](../es/keybindings.md) · [Deutsch](../de/keybindings.md) · [Italiano](../it/keybindings.md)
 
 # Raccourcis clavier
 
@@ -8,6 +8,7 @@ modifié. La [palette de commandes](tabs-and-panes.md#palette-de-commandes)
 sont les mêmes sous Linux et macOS (avec `Ctrl`, pas `Cmd`).
 
 - [Raccourcis par défaut](#raccourcis-par-défaut)
+- [Aide-mémoire](#aide-mémoire)
 - [Modifier les raccourcis](#modifier-les-raccourcis)
 - [Protocoles clavier](#protocoles-clavier)
 - [Noms des actions](#noms-des-actions)
@@ -108,7 +109,30 @@ disposition (en AZERTY aussi, sans `Shift`). `Ctrl+0` et `Ctrl+Shift+0` aussi ; 
 |-----------------|----------------------------|
 | `Ctrl+Shift+P`  | Palette de commandes       |
 | `Ctrl+,`        | Onglet des paramètres      |
+| `Ctrl+Shift+F1` | [Panneau d'aide](getting-started.md#le-panneau-daide) |
+| `Ctrl+Shift+?`  | [Aide-mémoire des raccourcis](#aide-mémoire) |
 | `Ctrl+Shift+Q`  | Quitter Graphene           |
+
+## Aide-mémoire
+
+`Ctrl+Shift+?` ouvre le [panneau d'aide](getting-started.md#le-panneau-daide) sur la page
+**Raccourcis clavier**, première entrée de son menu, ou le ferme. La page liste chaque
+action par groupe avec ses raccourcis tels qu'ils sont réglés, changements de
+`keybindings.toml` compris, puis les touches de l'[éditeur de saisie](input-editor.md) à
+l'invite et celles de la palette de commandes, qui ne se modifient pas. Une action sans
+raccourci l'indique : lancez-la depuis la palette de commandes.
+
+- Les groupes sont repliés à l'ouverture de la page : cliquez sur un en-tête pour le
+  déplier ou le replier, ou utilisez **Tout déplier** et **Tout replier**. Un en-tête
+  indique le nombre de lignes de son groupe.
+- Tapez dans le champ de filtre pour ne garder que les lignes dont le nom ou un raccourci
+  contient le texte, sans tenir compte de la casse ni des accents : les groupes qui ont un
+  résultat se déplient, les autres restent repliés avec un compte à 0.
+- **Modifier** ouvre la section **Raccourcis clavier** de l'onglet paramètres, pour les
+  changer.
+
+`Ctrl+Shift+?` s'écrit `Ctrl+?` dans `keybindings.toml` et dans la palette de commandes :
+`Shift` sert à taper `?` (`Shift+/` en QWERTY, `Shift+,` en AZERTY).
 
 ## Modifier les raccourcis
 
@@ -236,6 +260,9 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `go_to_tab_1` ... `go_to_tab_255`        | Aller à un onglet par son numéro                  |
 | `command_palette`                        | Ouvrir la palette de commandes                    |
 | `open_settings`                          | Afficher l'onglet des paramètres                  |
+| `toggle_help`                            | Ouvrir ou fermer le panneau d'aide                |
+| `show_shortcuts`                         | Ouvrir ou fermer l'aide-mémoire des raccourcis    |
+| `show_welcome`                           | Ouvrir le panneau d'aide sur la page d'accueil |
 | `quit`                                   | Quitter Graphene                                  |
 | `quit_quick_terminal`                    | Quitter le quick terminal, depuis sa propre fenêtre seulement (pas de raccourci par défaut) |
 | `none`                                   | Supprimer le raccourci                            |

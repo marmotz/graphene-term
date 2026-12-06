@@ -1,4 +1,4 @@
-[Français](../fr/configuration.md)
+[Français](../fr/configuration.md) · [Español](../es/configuration.md) · [Deutsch](../de/configuration.md) · [Italiano](../it/configuration.md)
 
 # Configuration
 
@@ -82,10 +82,13 @@ bar. Show it with a click on the icon, `Ctrl+,`, **Settings** in the
 [command palette](tabs-and-panes.md#command-palette), or the right-click menu; leave it
 with a click on another tab or with `Escape`. It is never closed. It shows the same sections as the file (language, font,
 window, scrollback, cursor, selection, tabs, theme, keyboard, keyboard shortcuts, notifications,
-quick terminal, updates), and each change is written at once to `config.toml`, or to
+quick terminal, updates, help), and each change is written at once to `config.toml`, or to
 `keybindings.toml` for keyboard shortcuts, keeping the files' comments, then applied like
 a hand edit.
 
+- Under each setting, a short line says what it does and gives its default. **Learn
+  more** opens the [help panel](getting-started.md#the-help-panel) beside the tab, on
+  the setting in the [reference](#settings-reference) below.
 - **Keyboard shortcuts**: lists every action with its shortcuts. Click **+** after an
   action's shortcuts and press the new one to add it (`Escape` cancels), or remove one.
 - Numbers are shown in the format of the interface language (`1,280` in English,
@@ -298,6 +301,12 @@ it.
 `edge`, `size`, `screen` and `animation_ms` apply the next time the quick terminal is
 shown.
 
+### `[help]`
+
+| Setting | Default | Values                                                                                          |
+|---------|---------|-------------------------------------------------------------------------------------------------|
+| `tips`  | `true`  | `true` or `false`. Open the [welcome page](welcome.md) of the help once, at the first launch, and show each [tip](getting-started.md#tips) once, when its feature becomes useful. `false` turns both off. |
+
 ## Update check
 
 While `updates.check` is `true`, Graphene asks GitHub in the background whether a newer
@@ -332,8 +341,9 @@ and neither is an older version put back.
 ## Saved state
 
 Graphene keeps a few files between launches: the last window size (for
-`startup_mode = "remember"`), the result of the last update check, and the actions
-recently run from the command palette. With `window.restore_session = true`, the
+`startup_mode = "remember"`), the result of the last update check, the actions
+recently run from the command palette, the width of the
+[help panel](getting-started.md#the-help-panel) and whether its welcome page was shown. With `window.restore_session = true`, the
 `sessions/` subfolder holds one file per open window, rewritten while it runs and kept
 after it closes for the next launch.
 

@@ -103,6 +103,9 @@ impl Session {
     /// edited in the settings tab.
     pub(super) fn preview_palette(&mut self, palette: &Palette) {
         palette.clone_into(&mut self.palette);
+        if let Some(layer) = &self.egui {
+            layer.recolor(palette);
+        }
         self.window.request_redraw();
     }
 
@@ -141,6 +144,9 @@ impl Session {
         self.window
             .set_transparent(window_transparent(new.window.background_opacity, true));
         self.palette = palette.clone();
+        if let Some(layer) = &self.egui {
+            layer.recolor(palette);
+        }
         // A menu still pointing at a theme previews it again over the new colors.
         self.menu_theme = None;
         self.theme = new.theme.clone();
@@ -153,6 +159,7 @@ impl Session {
         }
         self.workspace.set_progress_shown(new.window.progress);
         self.on_close = new.window.on_close;
+        self.tips.set_enabled(new.help.tips);
         self.config_banner = banner;
         // A changed cursor style shows at once, visible.
         self.reset_blink();

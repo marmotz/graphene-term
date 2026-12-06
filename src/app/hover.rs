@@ -5,7 +5,9 @@ use alacritty_terminal::term::TermMode;
 use crate::input::mouse;
 use crate::platform::opener;
 use crate::renderer::chrome::search_bar::SearchBarHit;
+use crate::renderer::chrome::tip::TipHit;
 use crate::renderer::chrome::tooltip::TooltipLayout;
+use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::{UiFont, chrome};
 use crate::terminal::layout::Rect;
 use crate::terminal::links;
@@ -17,9 +19,28 @@ impl Session {
     /// the mouse under the pointer, I-beam otherwise; the window is only updated when the shape changes.
     /// Over a divider, or while dragging one, the resize arrows of its axis. Arrow over
     /// a pane bar, hand over a close button of a tab or a pane bar or over the `+`
-    /// button, which is then drawn hovered. Over the settings tab, the shape its egui
-    /// frame asked for.
+    /// button, which is then drawn hovered. Over the settings tab and the help panel, or
+    /// while the panel's grip is moved, the shape their egui frame asked for.
     pub(super) fn update_pointer(&mut self) {
+        let tip = if self.drag.is_none() {
+            self.tip_under_mouse()
+        } else {
+            None
+        };
+        if tip != self.tip_hovered {
+            self.tip_hovered = tip;
+            self.window.request_redraw();
+        }
+        if let Some(hit) = tip {
+            self.set_pointer(match hit {
+                TipHit::Close | TipHit::LearnMore => winit::window::CursorIcon::Pointer,
+                TipHit::Body => winit::window::CursorIcon::Default,
+            });
+            if self.hovered_button.take().is_some() {
+                self.window.request_redraw();
+            }
+            return;
+        }
         let button = self.button_under_mouse();
         if button != self.hovered_button {
             self.hovered_button = button;
@@ -34,6 +55,12 @@ impl Session {
             return;
         }
         let (x, y) = self.mouse_pixel();
+        if self.overlay.is_none() && (self.over_help(x, y) || self.help.resizing()) {
+            if let Some(icon) = self.egui.as_ref().and_then(EguiLayer::pointer) {
+                self.set_pointer(icon);
+            }
+            return;
+        }
         if self.overlay.is_some()
             || matches!(self.drag, Some(Drag::Tab { .. }))
             || !self.geometry().area.contains(x, y)
@@ -42,8 +69,8 @@ impl Session {
             return;
         }
         // The settings tab covers the panes: the shape egui asked for, not theirs.
-        if let Some(settings) = &self.settings {
-            if let Some(icon) = settings.pointer() {
+        if self.settings_shown() {
+            if let Some(icon) = self.egui.as_ref().and_then(EguiLayer::pointer) {
                 self.set_pointer(icon);
             }
             return;

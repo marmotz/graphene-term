@@ -1,0 +1,51 @@
+//! Where the user guide explains each action: the help the command palette opens with
+//! `F1` on the selected action.
+
+use crate::input::Action;
+
+/// The page of the guide explaining `action` and the anchor of its section, as the
+/// English guide has it: the help panel finds the same heading in the other languages.
+pub fn section(action: Action) -> (&'static str, &'static str) {
+    match action {
+        Action::NewTab
+        | Action::CloseTab
+        | Action::RenameTab
+        | Action::NextTab
+        | Action::PreviousTab
+        | Action::GoToTab(_) => ("tabs-and-panes.md", "tabs"),
+        Action::SplitRight
+        | Action::SplitDown
+        | Action::ClosePane
+        | Action::FocusPane(_)
+        | Action::ResizePane(_)
+        | Action::NextPane
+        | Action::PreviousPane
+        | Action::EqualisePanes
+        | Action::DetachPane => ("tabs-and-panes.md", "panes"),
+        Action::ToggleZoom => ("tabs-and-panes.md", "zoom"),
+        Action::ToggleBroadcastAll => ("tabs-and-panes.md", "broadcast"),
+        Action::CommandPalette => ("tabs-and-panes.md", "command-palette"),
+        Action::Quit => ("tabs-and-panes.md", "closing-and-confirmation"),
+        Action::Copy => ("selection-and-clipboard.md", "copying"),
+        Action::Paste => ("selection-and-clipboard.md", "pasting"),
+        Action::PreviousBlock | Action::NextBlock => ("command-blocks.md", "selecting-a-block"),
+        Action::CopyCommand | Action::CopyOutput => {
+            ("command-blocks.md", "copying-a-command-or-its-output")
+        }
+        Action::ToggleFold | Action::ToggleFoldAll => ("command-blocks.md", "folding"),
+        Action::ScrollPageUp
+        | Action::ScrollPageDown
+        | Action::ScrollToTop
+        | Action::ScrollToBottom => ("command-blocks.md", "scrolling"),
+        Action::OpenSearch => ("command-blocks.md", "searching-the-history"),
+        Action::FontSizeIncrease
+        | Action::FontSizeDecrease
+        | Action::FontSizeReset
+        | Action::FontSizeResetAll => ("keybindings.md", "scrolling-and-font-size"),
+        Action::ShowShortcuts => ("keybindings.md", "cheat-sheet"),
+        Action::OpenSettings => ("configuration.md", "settings-tab"),
+        Action::ToggleHelp => ("getting-started.md", "the-help-panel"),
+        Action::ShowWelcome => ("getting-started.md", "the-welcome-page"),
+        Action::QuitQuickTerminal => ("quick-terminal.md", "quit-the-quick-terminal"),
+    }
+}

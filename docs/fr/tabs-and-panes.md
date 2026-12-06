@@ -1,4 +1,4 @@
-[English](../en/tabs-and-panes.md)
+[English](../en/tabs-and-panes.md) · [Español](../es/tabs-and-panes.md) · [Deutsch](../de/tabs-and-panes.md) · [Italiano](../it/tabs-and-panes.md)
 
 # Onglets et panneaux
 
@@ -152,6 +152,10 @@ puis les onglets et panneaux ouverts, pour aller directement à l'un d'eux.
   droite ») et ignore la casse et les accents, sauf si vous tapez une majuscule ou une
   lettre accentuée.
 - `Up` / `Down` pour choisir, `Entrée` pour lancer, `Échap` pour fermer.
+- L'action sélectionnée affiche ce qu'elle fait sous son nom. `F1`, ou un clic sur `F1`
+  en bas de la palette, ouvre sa section de ce guide dans le
+  [panneau d'aide](getting-started.md#le-panneau-daide) ; sur un onglet ou un panneau,
+  cette section.
 - Les actions lancées récemment viennent en premier. Elles sont mémorisées d'un
   lancement à l'autre.
 

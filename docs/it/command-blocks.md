@@ -1,0 +1,171 @@
+[English](../en/command-blocks.md) · [Français](../fr/command-blocks.md) · [Español](../es/command-blocks.md) · [Deutsch](../de/command-blocks.md)
+
+> Tradotto da un'IA dalla versione inglese, non revisionato.
+
+# Blocchi di comando
+
+Con zsh, bash o fish, Graphene raggruppa ogni comando e il suo output in un **blocco**:
+una card con una barra colorata che mostra se il comando è riuscito, e che puoi
+selezionare, copiare e comprimere.
+
+- [Integrazione con la shell](#integrazione-con-la-shell)
+- [Blocchi](#blocchi)
+- [Selezionare un blocco](#selezionare-un-blocco)
+- [Copiare un comando o il suo output](#copiare-un-comando-o-il-suo-output)
+- [Compressione](#compressione)
+- [Scorrimento](#scorrimento)
+- [Cercare nella cronologia](#cercare-nella-cronologia)
+
+## Integrazione con la shell
+
+I blocchi devono sapere dove inizia e finisce ogni comando. Graphene lo ricava da un
+piccolo script di integrazione che carica nella tua shell quando la avvia.
+
+- **Shell supportate**: zsh, bash e fish, lette dalla variabile d'ambiente `SHELL`.
+- **Niente da installare**: i tuoi dotfile (`.zshrc`, `.bashrc`, `config.fish`...) non
+  vengono modificati, e vengono caricati come al solito. I temi del prompt come
+  powerlevel10k continuano a funzionare.
+- **Solo la shell avviata da Graphene** è integrata. Una shell che avvii a mano dentro
+  Graphene (digitando `bash`, `ssh` verso un'altra macchina) funziona come in qualsiasi
+  terminale: i suoi comandi non sono divisi in blocchi.
+- **macOS**: la shell parte come shell di login, come in Terminal.app. La Bash di
+  sistema (3.2) ha i blocchi ma non l'[editor di input](input-editor.md); zsh, la shell
+  predefinita di macOS, è pienamente supportata.
+- Le altre shell (nushell, xonsh...) funzionano normalmente, senza blocchi.
+
+Per avviare la shell senza l'integrazione, imposta `GRAPHENE_SHELL_INTEGRATION=0`
+nell'ambiente di Graphene:
+
+```bash
+GRAPHENE_SHELL_INTEGRATION=0 graphene
+```
+
+## Blocchi
+
+Ogni blocco è una card che contiene il prompt e il comando digitato, poi il suo
+output. La barra nel suo margine sinistro ne mostra lo stato:
+
+| Colore della barra | Significato                          |
+|--------------------|--------------------------------------|
+| Giallo             | Il comando è in esecuzione           |
+| Verde              | È terminato con successo (codice di uscita 0) |
+| Rosso              | È fallito (qualsiasi altro codice di uscita) |
+
+Mentre il comando è in esecuzione, l'avanzamento che comunica (vedi
+[Schede e riquadri](tabs-and-panes.md#avanzamento)) viene disegnato anche sul bordo
+inferiore della sua card.
+
+I programmi a schermo intero (`vim`, `htop`, `less`...) funzionano come al solito; il
+loro schermo non è diviso in blocchi.
+
+## Selezionare un blocco
+
+| Per fare questo                        | Con                                                 |
+|----------------------------------------|-----------------------------------------------------|
+| Selezionare un blocco                  | Clic sulla sua barra di stato                       |
+| Selezionare il blocco precedente / successivo | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`  |
+
+Anche il blocco corrente, l'ultimo del riquadro (il comando in esecuzione o il prompt
+in attesa di input), può essere selezionato: `Ctrl+Shift+PageDown` ci arriva
+dall'ultimo blocco terminato, e lo seleziona direttamente quando nessun blocco è
+selezionato. Sul blocco corrente, `Ctrl+Shift+PageDown` non fa altro. Mentre il suo
+comando è in esecuzione, il comando può essere copiato, ma il suo output solo quando il
+comando è terminato. Al prompt, non c'è nulla da copiare.
+
+Il blocco selezionato è quello su cui agiscono le scorciatoie di copia e compressione.
+Senza un blocco selezionato, agiscono sull'ultimo blocco terminato.
+
+## Copiare un comando o il suo output
+
+| Copiare                                | Con                                                 |
+|----------------------------------------|-----------------------------------------------------|
+| Il comando del blocco                  | `Ctrl+Shift+Alt+C`, o **Copia il comando del blocco** nel menu del clic destro |
+| L'output del blocco                    | `Ctrl+Shift+Alt+O`, o **Copia l'output del blocco** nel menu del clic destro |
+
+Il testo va negli appunti, ripulito come qualsiasi copia (vedi
+[Selezione e appunti](selection-and-clipboard.md#cosa-viene-copiato)).
+
+## Compressione
+
+Un blocco compresso nasconde il suo output dietro un'unica riga "n righe nascoste".
+
+| Per fare questo                        | Con                                                 |
+|----------------------------------------|-----------------------------------------------------|
+| Comprimere / espandere un blocco       | Clic sulla freccia in alto a destra della sua card, `Ctrl+Shift+Z`, o **Comprimi il blocco** / **Espandi il blocco** nel menu del clic destro |
+| Espandere un blocco compresso          | Clic sulla sua riga "n righe nascoste"              |
+| Comprimere tutti i blocchi terminati, o espanderli tutti | `Ctrl+Shift+Alt+Z`                |
+
+Un output più alto della finestra viene compresso automaticamente quando il suo comando
+termina. Espandilo per leggerlo.
+
+## Scorrimento
+
+Un blocco mostra al massimo l'altezza di una finestra; un output più lungo scorre
+all'interno della sua card.
+
+| Per fare questo                                 | Con                                      |
+|-------------------------------------------------|------------------------------------------|
+| Scorrere il blocco sotto il puntatore, o la cronologia | Rotella del mouse                 |
+| Scorrere il blocco selezionato, o la cronologia | `Shift+PageUp` / `Shift+PageDown`        |
+| Inizio / fine della cronologia                  | `Shift+Home` / `Shift+End` (non al prompt) |
+
+## Cercare nella cronologia
+
+`Ctrl+Shift+F` apre una barra di ricerca in alto a destra del riquadro attivo. Cerca in
+tutta la cronologia del riquadro mentre scrivi, ed evidenzia ogni corrispondenza; la
+corrispondenza corrente risalta in un altro colore (due [colori del tema](themes.md),
+**Corrispondenze della ricerca** e **Corrispondenza corrente della ricerca**).
+
+| Per fare questo                        | Con                                                 |
+|----------------------------------------|-----------------------------------------------------|
+| Aprire la barra di ricerca, o ridarle la tastiera | `Ctrl+Shift+F`, o **Cerca nella cronologia** nella tavolozza dei comandi |
+| Andare alla corrispondenza più vecchia / più recente | `Enter` / `Shift+Enter`, o i pulsanti `↑` / `↓` |
+| Chiudere la barra                      | `Escape`, o il pulsante `×`                         |
+| Ridare la tastiera alla shell, barra aperta | Clic nel contenuto del riquadro                |
+| Ridare la tastiera alla barra          | Clic sulla barra, o `Ctrl+Shift+F`                  |
+
+**Corrispondenza.** La ricerca ignora maiuscole e minuscole per impostazione
+predefinita. Tre interruttori accanto al campo lo cambiano:
+
+| Interruttore | Quando è attivo                                           |
+|--------------|-----------------------------------------------------------|
+| `Aa`         | Maiuscole e minuscole sono distinte                       |
+| `.*`         | Il testo è un'espressione regolare (`Espressione regolare non valida` viene mostrato finché non è valida) |
+| `ab`         | Corrispondono solo parole intere                          |
+
+Una corrispondenza può estendersi su una riga che il terminale ha mandato a capo.
+
+**Filtri.** Due selettori tengono una parte della cronologia; fai clic su uno per
+passare al suo valore successivo:
+
+| Selettore | Valori                                                       |
+|-----------|--------------------------------------------------------------|
+| Zona      | **Tutto**, **Comandi** (il testo del comando, senza il prompt), **Output** |
+| Stato     | **Tutti**, **Riusciti**, **Falliti** (i blocchi ancora in esecuzione sono esclusi dagli ultimi due) |
+
+Sono in grigio senza [integrazione con la shell](#integrazione-con-la-shell): la ricerca
+copre allora tutta la cronologia, che non è divisa in blocchi.
+
+**Contatore.** La barra mostra la corrispondenza corrente e il numero di
+corrispondenze, per esempio `2/7`. Le corrispondenze si contano dal basso: `1` è la più
+recente. `Enter` sale, verso le corrispondenze più vecchie, e ricomincia dopo la più
+vecchia. Oltre 10.000 corrispondenze il contatore mostra `10000+`.
+
+**Andare a una corrispondenza.** Quando la barra si apre, la corrispondenza corrente è
+la più recente sopra il fondo della vista. Andare a una corrispondenza fa scorrere la
+cronologia, o l'output del suo blocco, per mostrarla; un blocco compresso si espande
+quando una corrispondenza nel suo output diventa quella corrente. L'output aggiunto
+mentre la barra è aperta si unisce alle corrispondenze senza spostare la vista.
+`Escape` lascia la vista sull'ultima corrispondenza mostrata.
+
+**Il campo.** `Left` / `Right`, `Home` / `End`, `Backspace`, `Delete` e
+`Ctrl+Backspace` (cancella una parola) modificano il testo; `Ctrl+Shift+V` incolla, con
+gli a capo trasformati in spazi. Finché la barra ha la tastiera, nulla di ciò che
+digiti va alla shell, ma le altre scorciatoie di Graphene continuano a funzionare. Un
+riquadro stretto nasconde prima i selettori, poi gli interruttori.
+
+**Non cercati:** la riga di comando che stai digitando, e lo schermo di un programma a
+schermo intero (`vim`, `less`, `htop`...). Mentre è in esecuzione un tale programma,
+`Ctrl+Shift+F` non fa nulla, e una barra aperta si chiude.
+
+Le scorciatoie si possono cambiare: vedi [Scorciatoie da tastiera](keybindings.md).

@@ -1,6 +1,6 @@
 //! Events sent by the terminals of a session.
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use alacritty_terminal::event::Event as TermEvent;
 use winit::event_loop::ActiveEventLoop;
@@ -11,6 +11,7 @@ use crate::platform::clipboard;
 use crate::platform::notifications::Notice;
 use crate::terminal::PaneId;
 use crate::terminal::pane::{self, HoldStep};
+use crate::timeline::PaneNotice;
 
 use super::Session;
 
@@ -119,6 +120,10 @@ impl Session {
             TermEvent::Exit => self.program_ended(id, None, event_loop),
         }
         for notice in notices {
+            if let Notice::Pane(PaneNotice::CommandFinished { duration, .. }) = &notice {
+                let threshold = Duration::from_secs(self.notifications.command_threshold);
+                self.tips.command_finished(*duration, threshold);
+            }
             self.notify(id, notice);
         }
     }

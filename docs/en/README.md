@@ -1,4 +1,4 @@
-[Français](../fr/README.md)
+[Français](../fr/README.md) · [Español](../es/README.md) · [Deutsch](../de/README.md) · [Italiano](../it/README.md)
 
 # Graphene Term user guide
 
@@ -7,8 +7,9 @@ is called `graphene`.
 
 ## Start here
 
-1. [Installation](installation.md): packages for Linux and macOS, or build from source.
-2. [Getting started](getting-started.md): the first launch and five things to try.
+1. [Welcome](welcome.md): the key features of Graphene, in two minutes.
+2. [Installation](installation.md): packages for Linux and macOS, or build from source.
+3. [Getting started](getting-started.md): the first launch and five things to try.
 
 ## Using Graphene
 

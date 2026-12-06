@@ -56,6 +56,8 @@ icu_locale = "2.4.0"
 intl-memoizer = "0.5.3"
 icu_calendar = "2.4.0"
 icu_provider = { version = "2.4.0", features = ["sync"] }
+pulldown-cmark = { version = "0.13", default-features = false }
+unicode-normalization = "0.1.26"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 sys-locale = "0.3.2"

@@ -1,4 +1,4 @@
-[English](../en/getting-started.md)
+[English](../en/getting-started.md) · [Español](../es/getting-started.md) · [Deutsch](../de/getting-started.md) · [Italiano](../it/getting-started.md)
 
 # Premiers pas
 
@@ -40,6 +40,78 @@ configuration du shell ne sont pas modifiés.
 À l'invite du shell, vous pouvez aussi cliquer dans votre ligne de commande pour y
 déplacer le curseur, et sélectionner du texte avec `Shift+Flèche` comme dans un
 éditeur : voir [Éditeur de saisie](input-editor.md).
+
+## Le panneau d'aide
+
+Ce guide est intégré à Graphene. Appuyez sur `Ctrl+Shift+F1`, ou lancez **Aide** depuis
+la palette de commandes, pour l'ouvrir dans un panneau à droite de la fenêtre ; appuyez
+de nouveau pour le fermer. Le panneau s'ouvre sur la dernière page lue, l'index la
+première fois.
+
+- La barre d'onglets et les panneaux lui font de la place à sa gauche, comme pour une
+  fenêtre plus étroite. Faites glisser son bord gauche pour changer sa largeur : entre
+  280 points et 60 % de la fenêtre, en laissant toujours 20 colonnes au terminal. La
+  largeur est retenue pour la fois suivante.
+- Les flèches du haut reviennent en arrière et en avant dans les pages lues ; le menu à
+  côté liste toutes les pages, après l'[aide-mémoire des raccourcis](keybindings.md#aide-mémoire)
+  (`Ctrl+Shift+?`). Le lien du bas ouvre la page sur GitHub.
+- Le bouton soleil ou lune à côté du menu fait passer le panneau d'un thème clair à
+  un thème sombre, pour le panneau seulement. Il suit le thème du terminal tant que
+  vous n'en avez pas choisi un ; votre choix est retenu.
+- Le champ en dessous cherche dans toutes les pages du guide pendant la frappe, sans
+  tenir compte de la casse ni des accents (`ecran` trouve `écran`), code compris. Les
+  sections trouvées remplacent la page, chacune sous le titre de sa page : cliquez-en
+  une pour l'ouvrir à son titre, les correspondances surlignées. Cliquez de nouveau
+  dans le champ pour retrouver la liste ; videz-le pour revoir la page.
+  La croix au bout du champ le vide.
+- Les liens vers une autre page du guide s'ouvrent dans le panneau. Les liens vers autre
+  chose (le guide dans une autre langue, la documentation des contributeurs, un site)
+  s'ouvrent dans votre navigateur.
+- Le panneau ne prend le clavier qu'une fois cliqué : le terminal le garde jusque-là.
+  Cliqué, `Échap` le ferme et rend le clavier au panneau du terminal ; un clic dans un
+  panneau du terminal le lui rend aussi. Les raccourcis de Graphene restent actifs.
+- Il s'ouvre aussi à côté de l'onglet des paramètres, et dans le
+  [quick terminal](quick-terminal.md).
+- Dans la [palette de commandes](tabs-and-panes.md#palette-de-commandes), `F1` l'ouvre
+  à la section de l'action sélectionnée.
+
+Le guide suit la langue de l'interface : anglais, français, espagnol, allemand ou
+italien (français pour `fr-CA`). Les guides espagnol, allemand et italien sont traduits
+par IA et pas encore relus.
+
+## La page d'accueil
+
+Au premier lancement, le panneau d'aide s'ouvre de lui-même sur la
+[page d'accueil](welcome.md) : les fonctions clés de Graphene en quelques lignes, chacune
+avec son raccourci et sa page. Elle s'ouvre une seule fois, dans la première fenêtre ou
+la première fois que le [quick terminal](quick-terminal.md) s'affiche, pas quand il
+démarre masqué.
+
+Rouvrez-la depuis le menu des pages du panneau d'aide, ou avec **Page d'accueil** dans la
+palette de commandes. Désactivez-la avec `help.tips = false`, ou **Page d'accueil et
+astuces** dans la section **Aide** des paramètres (voir [Configuration](configuration.md#help)).
+
+## Astuces
+
+De temps en temps, une courte astuce s'affiche en bas à droite des panneaux quand une
+fonction devient utile : ce qu'elle fait, ses raccourcis tels qu'ils sont réglés, et
+**En savoir plus ›**, qui ouvre sa page dans le panneau d'aide. Chaque astuce s'affiche
+une seule fois, pour toutes les fenêtres et le quick terminal ; elle reste jusqu'à ce que
+vous la fermiez avec **×** ou suiviez son lien.
+
+| Astuce                             | S'affiche quand                                                                       |
+|------------------------------------|---------------------------------------------------------------------------------------|
+| Deux programmes côte à côte        | chaque onglet n'a toujours qu'un panneau cinq minutes après l'ouverture de la fenêtre |
+| Organisez vos panneaux             | vous divisez un panneau pour la première fois                                         |
+| Chaque commande est un bloc        | une commande dure plus que `notifications.command_threshold`                          |
+| Allez directement à un onglet      | vous ouvrez un troisième onglet                                                       |
+| Cherchez plutôt que défiler        | vous remontez de plus de trois pages d'affilée                                        |
+| Toutes les actions au même endroit | vous utilisez dix raccourcis sans ouvrir la palette de commandes                      |
+
+Une astuce attend tant que la palette de commandes, un dialogue, l'onglet des paramètres
+ou la page d'accueil est ouvert, et s'affiche une fois fermé. Désactivez les astuces avec
+`help.tips = false` (voir [Configuration](configuration.md#help)), ce qui désactive aussi
+la page d'accueil.
 
 ## Options de la ligne de commande
 

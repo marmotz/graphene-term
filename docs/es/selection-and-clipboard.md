@@ -1,0 +1,85 @@
+[English](../en/selection-and-clipboard.md) · [Français](../fr/selection-and-clipboard.md) · [Deutsch](../de/selection-and-clipboard.md) · [Italiano](../it/selection-and-clipboard.md)
+
+> Traducido por IA a partir de la versión en inglés, sin revisar.
+
+# Selección y portapapeles
+
+- [Seleccionar con el ratón](#seleccionar-con-el-ratón)
+- [Copiar](#copiar)
+- [Qué se copia](#qué-se-copia)
+- [Pegar](#pegar)
+- [Cuando un programa usa el ratón](#cuando-un-programa-usa-el-ratón)
+
+## Seleccionar con el ratón
+
+| Hacer esto                       | Con                                          |
+|----------------------------------|----------------------------------------------|
+| Seleccionar texto                | Arrastrar con el botón izquierdo             |
+| Seleccionar una palabra          | Doble clic                                   |
+| Seleccionar una línea entera     | Triple clic                                  |
+| Seleccionar un rectángulo (columnas) | `Ctrl` + arrastrar con el botón izquierdo |
+| Ampliar la selección             | `Shift` + clic izquierdo                     |
+
+- Arrastrar más allá del borde superior o inferior de un panel lo desplaza.
+- Lo que cuenta como palabra para un doble clic lo fija `word_separators` en la
+  [configuración](configuration.md#selection). Por defecto una URL o un `host:port` es
+  una sola palabra.
+- Para seleccionar un [bloque de comando](command-blocks.md#seleccionar-un-bloque)
+  entero, haga clic en su barra de estado.
+- La selección se mantiene mientras el programa vuelve a dibujar el mismo texto; se
+  borra cuando escribe, cuando pega, o cuando cambia el texto seleccionado.
+
+En el prompt, también puede seleccionar su línea de comandos con el teclado: consulte
+[Editor de entrada](input-editor.md).
+
+## Copiar
+
+| Copiar en                        | Cómo                                         |
+|----------------------------------|----------------------------------------------|
+| El portapapeles                  | `Ctrl+Shift+C` (o la tecla `Copy`), o **Copiar** en el menú del clic derecho |
+| La selección primaria (Linux)    | Automático: soltar el ratón tras una selección la copia ahí |
+
+`Ctrl+Shift+C` nunca envía `Ctrl+C` al programa, ni siquiera sin nada seleccionado, así
+que no puede interrumpir un comando por error.
+
+Algunos escritorios Wayland no admiten la selección primaria; el portapapeles sigue
+funcionando.
+
+## Qué se copia
+
+El texto copiado se limpia para que se pegue bien:
+
+- se eliminan los espacios al final de cada línea;
+- se elimina la sangría común a todas las líneas;
+- no hay salto de línea al final, así que pegar un comando copiado nunca lo ejecuta por
+  sí solo.
+
+Una selección que contiene una imagen (consulte [Imágenes y enlaces](images-and-links.md))
+también pone la imagen en el portapapeles, junto al texto: pegar en un editor de
+imágenes o en un chat da la imagen.
+
+## Pegar
+
+| Pegar                            | Con                                          |
+|----------------------------------|----------------------------------------------|
+| El portapapeles                  | `Ctrl+Shift+V`, `Shift+Insert` (o la tecla `Paste`), o **Pegar** en el menú del clic derecho |
+| La selección primaria (Linux)    | Clic central                                 |
+
+Cuando el programa lo pide (la mayoría de shells y editores lo hacen), el texto pegado
+se marca como pegado ("bracketed paste"), para que el programa no ejecute las líneas
+pegadas una por una.
+
+## Cuando un programa usa el ratón
+
+Algunos programas (`vim`, `htop`, `tmux`, `mc`...) usan el ratón ellos mismos. En su
+pantalla, los clics, los arrastres y la rueda van al programa, no a Graphene.
+
+- Mantenga `Shift` para seleccionar, ampliar o hacer clic derecho como de costumbre de
+  todos modos.
+- Para abrir ahí un [enlace](images-and-links.md#enlaces-clicables), haga `Ctrl` + clic
+  en él.
+- `Ctrl` + rueda siempre cambia el tamaño de fuente del panel, nunca va al programa.
+- En un programa a pantalla completa que no usa el ratón (`less`, `man`...), la rueda
+  desplaza el programa enviándole teclas de flecha.
+- Los clics en la barra de título de un panel, en la barra de estado o el chevron de un
+  bloque, y en los bloques de comando anteriores son siempre de Graphene.

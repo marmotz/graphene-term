@@ -13,6 +13,8 @@ mod terminal_events;
 pub use self::application::{GridSize, Program, run, run_quick};
 
 mod copy_paste;
+mod egui;
+mod help_panel;
 mod hover;
 mod keyboard;
 mod overlays;
@@ -20,6 +22,7 @@ mod pane_drag;
 mod pointer;
 mod redraw;
 mod settings_tab;
+mod tips;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -34,6 +37,9 @@ use winit::window::Window;
 
 use crate::config::{NotPrivateDir, NotificationsConfig, OnClose, ThemeConfig};
 use crate::easter_eggs::{honeycomb::Honeycomb, konami::KonamiDetector, special_days::Decoration};
+use crate::help::HelpPanel;
+use crate::help::tips::Tips;
+use crate::help::welcome::WelcomeGate;
 use crate::i18n::Lang;
 use crate::input::ime::{self, Composition};
 use crate::input::keybindings::Keybindings;
@@ -49,7 +55,9 @@ use crate::renderer::chrome::command_palette::CommandPalette;
 use crate::renderer::chrome::context_menu::ContextMenu;
 use crate::renderer::chrome::dialog::ConfirmClose;
 use crate::renderer::chrome::rename_tab::RenameTab;
+use crate::renderer::chrome::tip::{TipHit, TipLayout};
 use crate::renderer::cursor_blink::CursorBlink;
+use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::frame_cache::FrameCache;
 use crate::search::selection::ClickTracker;
 use crate::settings::SettingsTab;
@@ -265,9 +273,25 @@ struct Session {
     /// settings tab of the bar: [`App`](application::App), which holds the configuration,
     /// opens the tab after the event.
     settings_requested: bool,
+    /// The section the settings tab shows once [`Self::settings_requested`] opened it:
+    /// "Edit" of the help's cheat sheet asks for the shortcuts.
+    settings_section: Option<crate::i18n::SettingsSection>,
     /// The settings tab, while it is the one shown; the active tab of the workspace is
     /// the terminal tab shown again once it is left.
     settings: Option<SettingsTab>,
+    /// The egui layer the settings tab and the help panel are drawn in, while one of
+    /// them is shown: no GPU resources are held for egui otherwise.
+    egui: Option<EguiLayer>,
+    /// The help panel, on the right of the window while it is open.
+    help: HelpPanel,
+    /// Whether the window opened the welcome page at its first appearance.
+    welcome: WelcomeGate,
+    /// The contextual tips: what triggers them, the one shown.
+    tips: Tips,
+    /// The bubble of the tip as drawn last, for the mouse.
+    tip_drawn: Option<TipLayout>,
+    /// What of the bubble is under the mouse, drawn hovered.
+    tip_hovered: Option<TipHit>,
     /// Whether the window was sized by `--columns` or `--lines`: its size is then not
     /// saved to `window.json`.
     sized_by_grid: bool,
