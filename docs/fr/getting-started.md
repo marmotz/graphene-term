@@ -79,6 +79,18 @@ Le guide suit la langue de l'interface : anglais, français, espagnol, allemand 
 italien (français pour `fr-CA`). Les guides espagnol, allemand et italien sont traduits
 par IA et pas encore relus.
 
+## La page d'accueil
+
+Au premier lancement, le panneau d'aide s'ouvre de lui-même sur la
+[page d'accueil](welcome.md) : les fonctions clés de Graphene en quelques lignes, chacune
+avec son raccourci et sa page. Elle s'ouvre une seule fois, dans la première fenêtre ou
+la première fois que le [quick terminal](quick-terminal.md) s'affiche, pas quand il
+démarre masqué.
+
+Rouvrez-la depuis le menu des pages du panneau d'aide, ou avec **Page d'accueil** dans la
+palette de commandes. Désactivez-la avec `help.tips = false`, ou **Page d'accueil et
+astuces** dans la section **Aide** des paramètres (voir [Configuration](configuration.md#help)).
+
 ## Options de la ligne de commande
 
 | Commande                           | Effet                                                                |

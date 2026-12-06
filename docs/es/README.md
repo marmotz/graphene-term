@@ -13,9 +13,10 @@ son las de la interfaz en español: consulte el ajuste `language` en
 
 ## Para empezar
 
-1. [Instalación](installation.md): paquetes para Linux y macOS, o compilación desde el
+1. [Bienvenida](welcome.md): las funciones clave de Graphene, en dos minutos.
+2. [Instalación](installation.md): paquetes para Linux y macOS, o compilación desde el
    código fuente.
-2. [Primeros pasos](getting-started.md): el primer inicio y cinco cosas que probar.
+3. [Primeros pasos](getting-started.md): el primer inicio y cinco cosas que probar.
 
 ## Usar Graphene
 

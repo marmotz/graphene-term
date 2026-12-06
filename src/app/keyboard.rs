@@ -42,6 +42,7 @@ impl Session {
             Action::OpenSettings => self.settings_requested = true,
             Action::ToggleHelp => self.toggle_help(event_loop),
             Action::ShowShortcuts => self.toggle_shortcuts(event_loop),
+            Action::ShowWelcome => self.show_welcome(event_loop),
             Action::NextTab => self.change_tab(|workspace| {
                 workspace.next();
                 true
@@ -640,6 +641,7 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::OpenSettings
         | Action::ToggleHelp
         | Action::ShowShortcuts
+        | Action::ShowWelcome
         | Action::Quit
         | Action::QuitQuickTerminal => {}
     }

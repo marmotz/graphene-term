@@ -699,6 +699,7 @@ mod tests {
                         Action::EqualisePanes
                             | Action::DetachPane
                             | Action::RenameTab
+                            | Action::ShowWelcome
                             | Action::QuitQuickTerminal
                     ),
                     "{action:?} has no label"

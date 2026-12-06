@@ -83,6 +83,7 @@ quit = Quitter Graphene
 quit-quick-terminal = Quitter le quick terminal
 toggle-help = Aide
 show-shortcuts = Raccourcis clavier
+show-welcome = Page d'accueil
 
 ## Settings tab
 
@@ -99,6 +100,7 @@ settings-section = { $section ->
     [keyboard-shortcuts] Raccourcis clavier
     [notifications] Notifications
     [quick-terminal] Quick terminal
+    [help] Aide
    *[updates] Mises à jour
 }
 settings-field = { $field ->
@@ -140,6 +142,7 @@ settings-field = { $field ->
     [quick-terminal-screen] Écran
     [quick-terminal-animation] Durée du glissement (ms)
     [quick-terminal-hide-on-focus-loss] Masquer à la perte du focus
+    [help-tips] Page d'accueil et astuces
    *[quick-terminal-autostart] Démarrer avec la session
 }
 # Ligne sous chaque champ de l'onglet réglages : son effet et sa valeur par défaut.
@@ -183,6 +186,7 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Écran où il s'affiche. Par défaut : l'écran sous le pointeur de la souris.
     [quick-terminal-animation] Durée du glissement ; 0 pour aucun. Par défaut : { $default }.
     [quick-terminal-hide-on-focus-loss] Le masque quand une autre fenêtre prend le focus. Par défaut : activé.
+    [help-tips] Affiche la page d'accueil une fois, puis une astuce de temps en temps pendant que vous découvrez Graphene. Par défaut : activé.
    *[quick-terminal-autostart] Le lance masqué à l'ouverture de la session. Par défaut : désactivé.
 }
 system-monospace = Monospace du système
@@ -388,6 +392,7 @@ action-description = { $action ->
     [open-settings] Règle Graphene dans un onglet, sans éditer de fichier.
     [toggle-help] Ouvre le guide à côté du terminal, ou le ferme.
     [show-shortcuts] Liste tous les raccourcis par groupe, tels qu'ils sont réglés.
+    [show-welcome] Ouvre l'aide sur la page d'accueil : les fonctions clés en un coup d'œil.
     [quit] Ferme la fenêtre, après confirmation si un programme tourne.
    *[quit-quick-terminal] Arrête le quick terminal au lieu de le cacher.
 }

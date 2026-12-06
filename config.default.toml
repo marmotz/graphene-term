@@ -104,3 +104,7 @@
 # hide_on_focus_loss = true
 ## Start the hidden quick terminal when your graphical session opens, so the global shortcut works at once.
 # autostart = false
+
+# [help]
+## Show the welcome page of the help once, at the first launch, and a tip now and then (true or false).
+# tips = true

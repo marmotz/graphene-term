@@ -29,7 +29,7 @@ pub(crate) use self::reader::UnknownConfigKey;
 use self::reader::{Checked, Reader};
 use self::values::{CursorConfig, KeyboardConfig};
 pub use self::values::{
-    CursorShape, FontConfig, FontFeatureList, Language, NotificationsConfig, OnClose,
+    CursorShape, FontConfig, FontFeatureList, HelpConfig, Language, NotificationsConfig, OnClose,
     QuickTerminalConfig, QuickTerminalEdge, QuickTerminalScreen, RateLimit, StartupMode,
     TabPosition, ThemeConfig, UpdateInterval, UpdatesConfig, WindowConfig,
 };
@@ -82,6 +82,7 @@ pub struct Config {
     pub updates: UpdatesConfig,
     pub notifications: NotificationsConfig,
     pub quick_terminal: QuickTerminalConfig,
+    pub help: HelpConfig,
 }
 
 impl Default for Config {
@@ -143,6 +144,7 @@ impl Default for Config {
                 hide_on_focus_loss: true,
                 autostart: false,
             },
+            help: HelpConfig { tips: true },
         }
     }
 }
@@ -201,7 +203,7 @@ impl Config {
                     ConfigMsg::KeybindingsMoved(KEYBINDINGS_FILE.to_owned()),
                 ),
                 "font" | "window" | "scrollback" | "cursor" | "keyboard" | "selection" | "tabs"
-                | "theme" | "updates" | "notifications" | "quick_terminal" => {
+                | "theme" | "updates" | "notifications" | "quick_terminal" | "help" => {
                     let DeValue::Table(table) = value.get_ref() else {
                         reader.error(
                             Some(value.span()),
@@ -572,6 +574,9 @@ screen = "HDMI-1"
 animation_ms = 0
 hide_on_focus_loss = false
 autostart = true
+
+[help]
+tips = false
 "#;
         let (config, errors) = parse(text);
         assert_eq!(errors, Vec::new());
@@ -638,6 +643,7 @@ autostart = true
                     hide_on_focus_loss: false,
                     autostart: true,
                 },
+                help: HelpConfig { tips: false },
             }
         );
     }
@@ -1186,6 +1192,35 @@ autostart = true
             errors[0]
                 .message(Lang::EnUs)
                 .starts_with("invalid value for `keyboard.ime`")
+        );
+    }
+
+    #[test]
+    fn help_tips_are_on_by_default() {
+        assert!(Config::default().help.tips);
+        let (config, errors) = parse("[help]\n");
+        assert_eq!(errors, Vec::new());
+        assert!(config.help.tips);
+    }
+
+    #[test]
+    fn help_tips_are_read() {
+        let (config, errors) = parse("[help]\ntips = false\n");
+        assert_eq!(errors, Vec::new());
+        assert!(!config.help.tips);
+    }
+
+    #[test]
+    fn help_tips_that_are_not_a_bool_keep_the_previous_value() {
+        let mut previous = Config::default();
+        previous.help.tips = false;
+        let (config, errors) = Config::parse("[help]\ntips = \"no\"\n", &previous, &file());
+        assert!(!config.help.tips);
+        assert_eq!(errors.len(), 1);
+        assert!(
+            errors[0]
+                .message(Lang::EnUs)
+                .starts_with("invalid value for `help.tips`")
         );
     }
 

@@ -11,9 +11,10 @@ paramètres) sont ceux de l'interface en français : voir le paramètre `languag
 
 ## Pour commencer
 
-1. [Installation](installation.md) : paquets pour Linux et macOS, ou compilation depuis
+1. [Bienvenue](welcome.md) : les fonctions clés de Graphene, en deux minutes.
+2. [Installation](installation.md) : paquets pour Linux et macOS, ou compilation depuis
    les sources.
-2. [Premiers pas](getting-started.md) : le premier lancement et cinq choses à essayer.
+3. [Premiers pas](getting-started.md) : le premier lancement et cinq choses à essayer.
 
 ## Utiliser Graphene
 

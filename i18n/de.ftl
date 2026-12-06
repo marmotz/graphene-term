@@ -84,6 +84,7 @@ quit = Graphene beenden
 quit-quick-terminal = Quick terminal beenden
 toggle-help = Hilfe
 show-shortcuts = Tastenkürzel
+show-welcome = Willkommensseite
 
 ## Settings tab
 
@@ -100,6 +101,7 @@ settings-section = { $section ->
     [keyboard-shortcuts] Tastenkürzel
     [notifications] Benachrichtigungen
     [quick-terminal] Quick terminal
+    [help] Hilfe
    *[updates] Aktualisierungen
 }
 settings-field = { $field ->
@@ -141,6 +143,7 @@ settings-field = { $field ->
     [quick-terminal-screen] Bildschirm
     [quick-terminal-animation] Dauer des Einblendens (ms)
     [quick-terminal-hide-on-focus-loss] Bei Fokusverlust ausblenden
+    [help-tips] Willkommensseite und Tipps
    *[quick-terminal-autostart] Mit der Sitzung starten
 }
 # Zeile unter jedem Feld des Einstellungs-Tabs: seine Wirkung und sein Standardwert.
@@ -184,6 +187,7 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Bildschirm, auf dem es erscheint. Standard: der Bildschirm unter dem Mauszeiger.
     [quick-terminal-animation] Dauer des Gleitens; 0 für keines. Standard: { $default }.
     [quick-terminal-hide-on-focus-loss] Verbirgt es, wenn ein anderes Fenster den Fokus nimmt. Standard: an.
+    [help-tips] Zeigt die Willkommensseite einmal, danach ab und zu einen Tipp, während Sie Graphene entdecken. Standard: an.
    *[quick-terminal-autostart] Startet es verborgen bei der Anmeldung. Standard: aus.
 }
 system-monospace = Monospace-Schrift des Systems
@@ -389,6 +393,7 @@ action-description = { $action ->
     [open-settings] Stellt Graphene in einem Tab ein, ohne eine Datei zu bearbeiten.
     [toggle-help] Öffnet das Handbuch neben dem Terminal, oder schließt es.
     [show-shortcuts] Listet alle Tastenkürzel nach Gruppen, wie sie eingestellt sind.
+    [show-welcome] Öffnet die Hilfe auf der Willkommensseite: die wichtigsten Funktionen auf einen Blick.
     [quit] Schließt das Fenster, mit Rückfrage, wenn ein Programm läuft.
    *[quit-quick-terminal] Beendet das Quick terminal, statt es auszublenden.
 }

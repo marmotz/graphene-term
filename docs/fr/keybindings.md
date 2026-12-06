@@ -262,6 +262,7 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `open_settings`                          | Afficher l'onglet des paramètres                  |
 | `toggle_help`                            | Ouvrir ou fermer le panneau d'aide                |
 | `show_shortcuts`                         | Ouvrir ou fermer l'aide-mémoire des raccourcis    |
+| `show_welcome`                           | Ouvrir le panneau d'aide sur la page d'accueil |
 | `quit`                                   | Quitter Graphene                                  |
 | `quit_quick_terminal`                    | Quitter le quick terminal, depuis sa propre fenêtre seulement (pas de raccourci par défaut) |
 | `none`                                   | Supprimer le raccourci                            |

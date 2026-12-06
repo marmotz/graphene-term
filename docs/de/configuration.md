@@ -87,7 +87,7 @@ Tableiste. Zeigen Sie ihn mit einem Klick auf das Symbol, `Ctrl+,`, **Einstellun
 in der [Befehlspalette](tabs-and-panes.md#befehlspalette) oder dem Kontextmenü an;
 verlassen Sie ihn mit einem Klick auf einen anderen Tab oder mit `Escape`. Er wird nie geschlossen. Er zeigt dieselben Abschnitte wie die Datei
 (Sprache, Schrift, Fenster, Verlauf, Cursor, Auswahl, Tabs, Design, Tastatur,
-Tastenkürzel, Benachrichtigungen, Quick terminal, Aktualisierungen), und jede Änderung
+Tastenkürzel, Benachrichtigungen, Quick terminal, Aktualisierungen, Hilfe), und jede Änderung
 wird sofort in `config.toml` geschrieben, oder in `keybindings.toml` für die
 Tastenkürzel, unter Beibehaltung der Kommentare der Dateien, und dann wie eine
 Bearbeitung von Hand angewendet.
@@ -318,6 +318,12 @@ nicht, und sein Einstellungsabschnitt ist deaktiviert. Siehe
 `edge`, `size`, `screen` und `animation_ms` gelten beim nächsten Anzeigen des Quick
 terminal.
 
+### `[help]`
+
+| Einstellung | Standard | Werte                                                                                    |
+|-------------|----------|------------------------------------------------------------------------------------------|
+| `tips`      | `true`   | `true` oder `false`. Die [Willkommensseite](welcome.md) der Hilfe einmal beim ersten Start öffnen und ab und zu einen Tipp zeigen. `false` schaltet beides aus. |
+
 ## Suche nach Aktualisierungen
 
 Solange `updates.check` `true` ist, fragt Graphene im Hintergrund bei GitHub nach, ob es
@@ -358,8 +364,9 @@ Version.
 
 Graphene behält einige Dateien zwischen Starts: die letzte Fenstergröße (für
 `startup_mode = "remember"`), das Ergebnis der letzten Suche nach Aktualisierungen, die
-zuletzt aus der Befehlspalette ausgeführten Aktionen und die Breite des
-[Hilfe-Panels](getting-started.md#das-hilfe-panel). Mit
+zuletzt aus der Befehlspalette ausgeführten Aktionen, die Breite des
+[Hilfe-Panels](getting-started.md#das-hilfe-panel) und ob seine Willkommensseite schon
+gezeigt wurde. Mit
 `window.restore_session = true` enthält der Unterordner `sessions/` eine Datei pro
 offenem Fenster, die während seiner Laufzeit neu geschrieben und nach dem Schließen für
 den nächsten Start behalten wird.

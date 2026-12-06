@@ -37,6 +37,7 @@ use winit::window::Window;
 use crate::config::{NotPrivateDir, NotificationsConfig, OnClose, ThemeConfig};
 use crate::easter_eggs::{honeycomb::Honeycomb, konami::KonamiDetector, special_days::Decoration};
 use crate::help::HelpPanel;
+use crate::help::welcome::WelcomeGate;
 use crate::i18n::Lang;
 use crate::input::ime::{self, Composition};
 use crate::input::keybindings::Keybindings;
@@ -280,6 +281,8 @@ struct Session {
     egui: Option<EguiLayer>,
     /// The help panel, on the right of the window while it is open.
     help: HelpPanel,
+    /// Whether the window opened the welcome page at its first appearance.
+    welcome: WelcomeGate,
     /// Whether the window was sized by `--columns` or `--lines`: its size is then not
     /// saved to `window.json`.
     sized_by_grid: bool,

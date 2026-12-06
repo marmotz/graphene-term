@@ -245,6 +245,7 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `open_settings`                          | Show the settings tab                             |
 | `toggle_help`                            | Open or close the help panel                      |
 | `show_shortcuts`                         | Open or close the cheat sheet of the shortcuts    |
+| `show_welcome`                           | Open the help panel on the welcome page |
 | `quit`                                   | Quit Graphene                                     |
 | `quit_quick_terminal`                    | Quit the quick terminal, from its own window only (no default shortcut) |
 | `none`                                   | Remove the shortcut                               |

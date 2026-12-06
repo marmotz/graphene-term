@@ -87,7 +87,7 @@ dans la [palette de commandes](tabs-and-panes.md#palette-de-commandes), ou depui
 menu du clic droit ; quittez-le d'un clic sur un autre onglet ou avec `Échap`. Il ne se
 ferme jamais. Il présente les mêmes sections que le fichier (**Langue**, **Police**,
 **Fenêtre**, **Historique**, **Curseur**, **Sélection**, **Onglets**, **Thème**,
-**Clavier**, **Raccourcis clavier**, **Notifications**, **Quick terminal**, **Mises à jour**), et
+**Clavier**, **Raccourcis clavier**, **Notifications**, **Quick terminal**, **Mises à jour**, **Aide**), et
 chaque changement est écrit aussitôt dans `config.toml`, ou dans `keybindings.toml` pour
 les raccourcis clavier, en conservant les commentaires des fichiers, puis appliqué comme
 une modification à la main.
@@ -318,6 +318,12 @@ pour la commande qui l'affiche.
 `edge`, `size`, `screen` et `animation_ms` s'appliquent au prochain affichage du quick
 terminal.
 
+### `[help]`
+
+| Paramètre | Défaut | Valeurs                                                                                        |
+|-----------|--------|------------------------------------------------------------------------------------------------|
+| `tips`    | `true` | `true` ou `false`. Ouvrir la [page d'accueil](welcome.md) de l'aide une fois, au premier lancement, et afficher une astuce de temps en temps. `false` coupe les deux. |
+
 ## Recherche de mises à jour
 
 Tant que `updates.check` vaut `true`, Graphene demande en arrière-plan à GitHub si une
@@ -357,8 +363,8 @@ pas remarquée, et une version plus ancienne remise en place non plus.
 
 Graphene conserve quelques fichiers d'un lancement à l'autre : la taille de la dernière
 fenêtre (pour `startup_mode = "remember"`), le résultat de la dernière recherche de mise
-à jour, les actions récemment lancées depuis la palette de commandes, et la largeur du
-[panneau d'aide](getting-started.md#le-panneau-daide). Avec
+à jour, les actions récemment lancées depuis la palette de commandes, la largeur du
+[panneau d'aide](getting-started.md#le-panneau-daide) et si sa page d'accueil a été vue. Avec
 `window.restore_session = true`, le sous-dossier `sessions/` contient un fichier par
 fenêtre ouverte, réécrit pendant qu'elle tourne et gardé après sa fermeture pour le
 lancement suivant.

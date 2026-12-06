@@ -82,7 +82,7 @@ bar. Show it with a click on the icon, `Ctrl+,`, **Settings** in the
 [command palette](tabs-and-panes.md#command-palette), or the right-click menu; leave it
 with a click on another tab or with `Escape`. It is never closed. It shows the same sections as the file (language, font,
 window, scrollback, cursor, selection, tabs, theme, keyboard, keyboard shortcuts, notifications,
-quick terminal, updates), and each change is written at once to `config.toml`, or to
+quick terminal, updates, help), and each change is written at once to `config.toml`, or to
 `keybindings.toml` for keyboard shortcuts, keeping the files' comments, then applied like
 a hand edit.
 
@@ -301,6 +301,12 @@ it.
 `edge`, `size`, `screen` and `animation_ms` apply the next time the quick terminal is
 shown.
 
+### `[help]`
+
+| Setting | Default | Values                                                                                          |
+|---------|---------|-------------------------------------------------------------------------------------------------|
+| `tips`  | `true`  | `true` or `false`. Open the [welcome page](welcome.md) of the help once, at the first launch, and show a tip now and then. `false` turns both off. |
+
 ## Update check
 
 While `updates.check` is `true`, Graphene asks GitHub in the background whether a newer
@@ -336,8 +342,8 @@ and neither is an older version put back.
 
 Graphene keeps a few files between launches: the last window size (for
 `startup_mode = "remember"`), the result of the last update check, the actions
-recently run from the command palette, and the width of the
-[help panel](getting-started.md#the-help-panel). With `window.restore_session = true`, the
+recently run from the command palette, the width of the
+[help panel](getting-started.md#the-help-panel) and whether its welcome page was shown. With `window.restore_session = true`, the
 `sessions/` subfolder holds one file per open window, rewritten while it runs and kept
 after it closes for the next launch.
 

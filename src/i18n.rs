@@ -190,11 +190,12 @@ pub enum SettingsSection {
     Notifications,
     QuickTerminal,
     Updates,
+    Help,
 }
 
 impl SettingsSection {
     /// Every section, in sidebar order.
-    pub const ALL: [SettingsSection; 13] = [
+    pub const ALL: [SettingsSection; 14] = [
         SettingsSection::Language,
         SettingsSection::Font,
         SettingsSection::Window,
@@ -208,6 +209,7 @@ impl SettingsSection {
         SettingsSection::Notifications,
         SettingsSection::QuickTerminal,
         SettingsSection::Updates,
+        SettingsSection::Help,
     ];
 }
 
@@ -255,11 +257,12 @@ pub enum SettingsField {
     QuickTerminalAnimation,
     QuickTerminalHideOnFocusLoss,
     QuickTerminalAutostart,
+    HelpTips,
 }
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 39] = [
+    pub const ALL: [SettingsField; 40] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -299,6 +302,7 @@ impl SettingsField {
         SettingsField::QuickTerminalAnimation,
         SettingsField::QuickTerminalHideOnFocusLoss,
         SettingsField::QuickTerminalAutostart,
+        SettingsField::HelpTips,
     ];
 }
 
@@ -511,6 +515,8 @@ pub enum Msg {
     HelpResults(usize),
     /// The action showing the cheat sheet of the shortcuts, and its title.
     ShowShortcuts,
+    /// The action opening the help panel on the welcome page.
+    ShowWelcome,
     /// What the cheat sheet of the shortcuts shows, under its title.
     HelpShortcutsIntro,
     /// Hint of the field filtering the cheat sheet of the shortcuts.
@@ -1169,6 +1175,7 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             "help-results"
         }
         Msg::ShowShortcuts => "show-shortcuts",
+        Msg::ShowWelcome => "show-welcome",
         Msg::HelpShortcutsIntro => "help-shortcuts-intro",
         Msg::HelpFilterShortcuts => "help-filter-shortcuts",
         Msg::HelpEditShortcuts => "help-edit-shortcuts",
@@ -1670,6 +1677,7 @@ fn section_key(section: SettingsSection) -> &'static str {
         SettingsSection::Notifications => "notifications",
         SettingsSection::QuickTerminal => "quick-terminal",
         SettingsSection::Updates => "updates",
+        SettingsSection::Help => "help",
     }
 }
 
@@ -1742,6 +1750,7 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::QuickTerminalAnimation => "quick-terminal-animation",
         SettingsField::QuickTerminalHideOnFocusLoss => "quick-terminal-hide-on-focus-loss",
         SettingsField::QuickTerminalAutostart => "quick-terminal-autostart",
+        SettingsField::HelpTips => "help-tips",
     }
 }
 
@@ -2000,9 +2009,10 @@ mod tests {
             Msg::HelpSheetKey(_) => 155,
             Msg::ActionDescription(_) => 156,
             Msg::PaletteHelp => 157,
+            Msg::ShowWelcome => 158,
         }
     }
-    const VARIANT_COUNT: usize = 158;
+    const VARIANT_COUNT: usize = 159;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2227,6 +2237,7 @@ mod tests {
             Msg::HelpResults(1),
             Msg::HelpResults(12),
             Msg::ShowShortcuts,
+            Msg::ShowWelcome,
             Msg::HelpShortcutsIntro,
             Msg::HelpFilterShortcuts,
             Msg::HelpEditShortcuts,

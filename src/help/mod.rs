@@ -13,6 +13,7 @@ pub mod search;
 pub mod shortcuts;
 pub mod theme;
 pub mod view;
+pub mod welcome;
 
 use std::collections::HashMap;
 use std::ops::Range;
@@ -75,6 +76,14 @@ impl HelpTopic {
     pub fn index() -> Self {
         HelpTopic::Page {
             page: guide::INDEX,
+            anchor: None,
+        }
+    }
+
+    /// The welcome page.
+    pub fn welcome() -> Self {
+        HelpTopic::Page {
+            page: guide::WELCOME,
             anchor: None,
         }
     }

@@ -84,6 +84,7 @@ quit = Esci da Graphene
 quit-quick-terminal = Esci dal quick terminal
 toggle-help = Aiuto
 show-shortcuts = Scorciatoie da tastiera
+show-welcome = Pagina di benvenuto
 
 ## Settings tab
 
@@ -100,6 +101,7 @@ settings-section = { $section ->
     [keyboard-shortcuts] Scorciatoie da tastiera
     [notifications] Notifiche
     [quick-terminal] Quick terminal
+    [help] Aiuto
    *[updates] Aggiornamenti
 }
 settings-field = { $field ->
@@ -141,6 +143,7 @@ settings-field = { $field ->
     [quick-terminal-screen] Schermo
     [quick-terminal-animation] Durata dello scorrimento (ms)
     [quick-terminal-hide-on-focus-loss] Nascondi alla perdita del focus
+    [help-tips] Pagina di benvenuto e suggerimenti
    *[quick-terminal-autostart] Avvia con la sessione
 }
 # Riga sotto ogni campo della scheda impostazioni: il suo effetto e il suo valore predefinito.
@@ -184,6 +187,7 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Schermo su cui appare. Predefinito: lo schermo sotto il puntatore del mouse.
     [quick-terminal-animation] Durata dello scorrimento; 0 per nessuno. Predefinito: { $default }.
     [quick-terminal-hide-on-focus-loss] Lo nasconde quando un'altra finestra prende il focus. Predefinito: attivo.
+    [help-tips] Mostra la pagina di benvenuto una volta, poi di tanto in tanto un suggerimento mentre scopri Graphene. Predefinito: attivo.
    *[quick-terminal-autostart] Lo avvia nascosto all'accesso. Predefinito: disattivo.
 }
 system-monospace = Monospazio di sistema
@@ -389,6 +393,7 @@ action-description = { $action ->
     [open-settings] Regola Graphene in una scheda, senza modificare alcun file.
     [toggle-help] Apre la guida accanto al terminale, o la chiude.
     [show-shortcuts] Elenca tutte le scorciatoie per gruppo, come sono impostate ora.
+    [show-welcome] Apre l'aiuto sulla pagina di benvenuto: le funzioni principali a colpo d'occhio.
     [quit] Chiude la finestra, chiedendo conferma se un programma è in esecuzione.
    *[quit-quick-terminal] Termina il quick terminal invece di nasconderlo.
 }

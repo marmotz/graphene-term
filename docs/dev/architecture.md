@@ -324,6 +324,8 @@ src/
                      section, matches as bytes of the page for the view's highlight (pure)
     shortcuts.rs     cheat sheet of the shortcuts: rows by group from Keybindings::rows, the
                      fixed keys of the prompt and the palette, filter, folded groups, key caps
+    welcome.rs       WelcomeGate: whether a window opens the welcome page at its first
+                     appearance (pure)
   settings/
     mod.rs           SettingsTab: model and view of the tab, drawn in the window's egui layer
                      over the content area, edits written to the files
@@ -686,6 +688,14 @@ and HTTP code (`update::fetch_latest`) stay thin.
   sets `PanelRequests::edit_shortcuts`: the session asks for the settings tab and
   `App::open_requested_settings` shows its `KeyboardShortcuts` section
   (`SettingsTab::show_section`).
+- Welcome page (`help::welcome`): `docs/<lang>/welcome.md`, a page of the guide like the
+  others. When a window first appears (`App::resumed` after creating the session; the
+  quick terminal in `App::show_quick` only, so a hidden launch does not count),
+  `Session::appear` asks its `WelcomeGate`: once per window, with `help.tips` on and
+  `welcome_seen` false in `help.json` (read only then), the panel opens on it
+  (`Session::show_welcome`, also `Action::ShowWelcome` from the palette) and
+  `welcome_seen` is written, merged with what the other process wrote. The first window
+  and the quick terminal share the file, so the page shows once for both.
 
 ## Threads
 

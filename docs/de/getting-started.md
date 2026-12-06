@@ -83,6 +83,19 @@ Das Handbuch folgt der Sprache der Oberfläche: Englisch, Französisch, Spanisch
 oder Italienisch (Französisch für `fr-CA`). Das spanische, deutsche und italienische
 Handbuch sind von einer KI übersetzt und noch nicht geprüft.
 
+## Die Willkommensseite
+
+Beim ersten Start öffnet sich das Hilfe-Panel von selbst auf der
+[Willkommensseite](welcome.md): die wichtigsten Funktionen von Graphene in wenigen
+Zeilen, jede mit ihrem Tastenkürzel und ihrer Seite. Sie öffnet sich nur einmal, im
+ersten Fenster oder wenn das [Quick terminal](quick-terminal.md) zum ersten Mal
+erscheint, nicht wenn es verborgen startet.
+
+Öffnen Sie sie erneut über das Seitenmenü des Hilfe-Panels oder mit **Willkommensseite**
+in der Befehlspalette. Schalten Sie sie mit `help.tips = false` aus, oder mit
+**Willkommensseite und Tipps** im Abschnitt **Hilfe** der Einstellungen (siehe
+[Konfiguration](configuration.md#help)).
+
 ## Befehlszeilenoptionen
 
 | Befehl                             | Was er tut                                                           |

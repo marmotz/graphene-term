@@ -356,6 +356,13 @@ pub struct QuickTerminalConfig {
     pub autostart: bool,
 }
 
+/// The `[help]` section.
+#[derive(Debug, Clone, PartialEq)]
+pub struct HelpConfig {
+    /// Shows the welcome page once, and the tips: `false` turns both off.
+    pub tips: bool,
+}
+
 /// The `[keyboard]` section.
 #[derive(Debug, Clone, PartialEq)]
 pub struct KeyboardConfig {

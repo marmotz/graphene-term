@@ -72,6 +72,17 @@ The guide follows the language of the interface: English, French, Spanish, Germa
 Italian (French for `fr-CA`). The Spanish, German and Italian guides are translated by AI
 and not reviewed yet.
 
+## The welcome page
+
+At the first launch, the help panel opens by itself on the [welcome page](welcome.md):
+the key features of Graphene in a few lines, each with its shortcut and its page. It
+opens once, in the first window or the first time the
+[quick terminal](quick-terminal.md) shows, not when the quick terminal starts hidden.
+
+Open it again from the page menu of the help panel, or with **Welcome page** in the
+command palette. Turn it off with `help.tips = false`, or **Welcome page and tips** in
+the **Help** section of the settings (see [Configuration](configuration.md#help)).
+
 ## Command line options
 
 | Command                            | What it does                                                         |

@@ -13,9 +13,10 @@ Einstellungen) sind die der deutschen Oberfläche: siehe die Einstellung `langua
 
 ## Erste Schritte
 
-1. [Installation](installation.md): Pakete für Linux und macOS oder Bauen aus dem
+1. [Willkommen](welcome.md): die wichtigsten Funktionen von Graphene, in zwei Minuten.
+2. [Installation](installation.md): Pakete für Linux und macOS oder Bauen aus dem
    Quellcode.
-2. [Loslegen](getting-started.md): der erste Start und fünf Dinge zum Ausprobieren.
+3. [Loslegen](getting-started.md): der erste Start und fünf Dinge zum Ausprobieren.
 
 ## Graphene verwenden
 

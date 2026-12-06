@@ -81,6 +81,18 @@ La guía sigue el idioma de la interfaz: inglés, francés, español, alemán o 
 (francés para `fr-CA`). Las guías en español, alemán e italiano están traducidas por IA
 y aún no se han revisado.
 
+## La página de bienvenida
+
+En el primer inicio, el panel de ayuda se abre solo en la
+[página de bienvenida](welcome.md): las funciones clave de Graphene en unas líneas, cada
+una con su atajo y su página. Se abre una sola vez, en la primera ventana o la primera
+vez que se muestra el [quick terminal](quick-terminal.md), no cuando este arranca oculto.
+
+Vuelva a abrirla desde el menú de páginas del panel de ayuda, o con **Página de
+bienvenida** en la paleta de comandos. Desactívela con `help.tips = false`, o con
+**Página de bienvenida y consejos** en la sección **Ayuda** de los ajustes (consulte
+[Configuración](configuration.md#help)).
+
 ## Opciones de la línea de comandos
 
 | Comando                            | Qué hace                                                             |

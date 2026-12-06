@@ -14,6 +14,9 @@ pub const ONLINE: &str = "https://github.com/marmotz/graphene-term/blob/develop"
 /// The first page of the guide, its index.
 pub const INDEX: &str = "README.md";
 
+/// The welcome page, opened once at the first launch.
+pub const WELCOME: &str = "welcome.md";
+
 /// A page of the guide: its file name in `docs/<lang>/` and its Markdown.
 type Page = (&'static str, &'static str);
 
@@ -24,6 +27,10 @@ macro_rules! pages {
             (
                 "README.md",
                 include_str!(concat!("../../docs/", $folder, "/README.md")),
+            ),
+            (
+                "welcome.md",
+                include_str!(concat!("../../docs/", $folder, "/welcome.md")),
             ),
             (
                 "installation.md",
@@ -77,11 +84,11 @@ macro_rules! pages {
     };
 }
 
-const EN: [Page; 12] = pages!("en");
-const FR: [Page; 12] = pages!("fr");
-const ES: [Page; 12] = pages!("es");
-const DE: [Page; 12] = pages!("de");
-const IT: [Page; 12] = pages!("it");
+const EN: [Page; 13] = pages!("en");
+const FR: [Page; 13] = pages!("fr");
+const ES: [Page; 13] = pages!("es");
+const DE: [Page; 13] = pages!("de");
+const IT: [Page; 13] = pages!("it");
 
 /// A language the guide is written in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

@@ -84,6 +84,7 @@ quit = Salir de Graphene
 quit-quick-terminal = Salir del quick terminal
 toggle-help = Ayuda
 show-shortcuts = Atajos de teclado
+show-welcome = Página de bienvenida
 
 ## Settings tab
 
@@ -100,6 +101,7 @@ settings-section = { $section ->
     [keyboard-shortcuts] Atajos de teclado
     [notifications] Notificaciones
     [quick-terminal] Quick terminal
+    [help] Ayuda
    *[updates] Actualizaciones
 }
 settings-field = { $field ->
@@ -141,6 +143,7 @@ settings-field = { $field ->
     [quick-terminal-screen] Pantalla
     [quick-terminal-animation] Duración del deslizamiento (ms)
     [quick-terminal-hide-on-focus-loss] Ocultar al perder el foco
+    [help-tips] Página de bienvenida y consejos
    *[quick-terminal-autostart] Iniciar con la sesión
 }
 # Línea bajo cada campo de la pestaña de ajustes: su efecto y su valor predeterminado.
@@ -184,6 +187,7 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Pantalla en la que aparece. Predeterminado: la pantalla bajo el puntero del ratón.
     [quick-terminal-animation] Duración del deslizamiento; 0 para ninguno. Predeterminado: { $default }.
     [quick-terminal-hide-on-focus-loss] Lo oculta cuando otra ventana toma el foco. Predeterminado: activado.
+    [help-tips] Muestra la página de bienvenida una vez y luego, de vez en cuando, un consejo mientras descubre Graphene. Predeterminado: activado.
    *[quick-terminal-autostart] Lo inicia oculto al abrir la sesión. Predeterminado: desactivado.
 }
 system-monospace = Monoespaciada del sistema
@@ -389,6 +393,7 @@ action-description = { $action ->
     [open-settings] Ajusta Graphene en una pestaña, sin editar ningún archivo.
     [toggle-help] Abre la guía junto al terminal, o la cierra.
     [show-shortcuts] Lista todos los atajos por grupo, tal como están definidos.
+    [show-welcome] Abre la ayuda en la página de bienvenida: las funciones clave de un vistazo.
     [quit] Cierra la ventana, pidiendo confirmación si un programa se ejecuta.
    *[quit-quick-terminal] Termina el quick terminal en lugar de ocultarlo.
 }

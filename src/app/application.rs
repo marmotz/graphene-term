@@ -17,6 +17,7 @@ use crate::easter_eggs;
 use crate::easter_eggs::konami::KonamiDetector;
 use crate::easter_eggs::special_days;
 use crate::help::HelpPanel;
+use crate::help::welcome::WelcomeGate;
 use crate::i18n::Lang;
 use crate::input::ime::Composition;
 use crate::input::keybindings::Keybindings;
@@ -410,6 +411,7 @@ impl App {
             settings: None,
             egui: None,
             help: HelpPanel::default(),
+            welcome: WelcomeGate::default(),
             sized_by_grid: self.grid.is_set(),
             konami: KonamiDetector::default(),
             honeycomb: None,
@@ -746,6 +748,9 @@ impl ApplicationHandler<UserEvent> for App {
         match self.create_session(event_loop) {
             Ok(mut session) => {
                 session.update_pointer();
+                // The quick terminal appears when it is shown, hidden or not at launch.
+                let visible = !session.quick;
+                session.appear(event_loop, visible, self.config.help.tips);
                 self.session = Some(session);
             }
             Err(error) if error.is::<WindowGone>() => {

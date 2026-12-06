@@ -199,6 +199,7 @@ pub fn available<P>(
         | Action::OpenSettings
         | Action::ToggleHelp
         | Action::ShowShortcuts
+        | Action::ShowWelcome
         | Action::CommandPalette
         | Action::Quit => true,
         Action::QuitQuickTerminal => context.quick,
@@ -1307,6 +1308,7 @@ mod tests {
                 Action::OpenSettings,
                 Action::ToggleHelp,
                 Action::ShowShortcuts,
+                Action::ShowWelcome,
                 Action::Quit,
             ]
         );

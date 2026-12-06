@@ -256,6 +256,7 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `open_settings`                          | Mostrare la scheda delle impostazioni             |
 | `toggle_help`                            | Aprire o chiudere il pannello di aiuto            |
 | `show_shortcuts`                         | Aprire o chiudere il promemoria delle scorciatoie |
+| `show_welcome`                           | Aprire il pannello di aiuto sulla pagina di benvenuto |
 | `quit`                                   | Uscire da Graphene                                |
 | `quit_quick_terminal`                    | Uscire dal quick terminal, solo dalla sua finestra (nessuna scorciatoia predefinita) |
 | `none`                                   | Rimuovere la scorciatoia                          |

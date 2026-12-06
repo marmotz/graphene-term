@@ -60,7 +60,8 @@ décommenter la ligne ci-dessous.
   fenêtre, hors ligne et avec recherche, clair ou sombre, en anglais, français, espagnol, allemand ou
   italien, ouvert avec `Ctrl+Shift+F1`, avec un aide-mémoire des raccourcis en usage
   (`Ctrl+Shift+?`) : [panneau d'aide](docs/fr/getting-started.md#le-panneau-daide),
-  [aide-mémoire](docs/fr/keybindings.md#aide-mémoire).
+  [aide-mémoire](docs/fr/keybindings.md#aide-mémoire). Au premier lancement, il s'ouvre
+  sur une courte [page d'accueil](docs/fr/welcome.md) des fonctions clés.
 - **Images dans le terminal** (protocole graphique de kitty avec animations, sixel) et **liens cliquables** (OSC 8 et
   URL détectées) :
   [images et liens](docs/fr/images-and-links.md).

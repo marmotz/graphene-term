@@ -260,6 +260,7 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `open_settings`                          | Den Einstellungs-Tab anzeigen                     |
 | `toggle_help`                            | Das Hilfe-Panel öffnen oder schließen             |
 | `show_shortcuts`                         | Den Spickzettel der Tastenkürzel öffnen oder schließen |
+| `show_welcome`                           | Das Hilfe-Panel auf der Willkommensseite öffnen |
 | `quit`                                   | Graphene beenden                                  |
 | `quit_quick_terminal`                    | Das Quick terminal beenden, nur aus seinem eigenen Fenster (kein Standard-Tastenkürzel) |
 | `none`                                   | Das Tastenkürzel entfernen                        |

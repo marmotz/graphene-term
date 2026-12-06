@@ -13,9 +13,10 @@ in [Configurazione](configuration.md#generale).
 
 ## Per iniziare
 
-1. [Installazione](installation.md): pacchetti per Linux e macOS, o compilazione dai
+1. [Benvenuto](welcome.md): le funzioni principali di Graphene, in due minuti.
+2. [Installazione](installation.md): pacchetti per Linux e macOS, o compilazione dai
    sorgenti.
-2. [Primi passi](getting-started.md): il primo avvio e cinque cose da provare.
+3. [Primi passi](getting-started.md): il primo avvio e cinque cose da provare.
 
 ## Usare Graphene
 

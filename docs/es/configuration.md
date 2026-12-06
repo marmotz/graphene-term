@@ -87,7 +87,7 @@ principio de la barra de pestañas. Muéstrela con un clic en el icono, `Ctrl+,`
 **Ajustes** en la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos), o el menú
 del clic derecho; salga con un clic en otra pestaña o con `Escape`. Nunca se cierra. Muestra las mismas secciones que el archivo (idioma, fuente,
 ventana, historial, cursor, selección, pestañas, tema, teclado, atajos de teclado,
-notificaciones, quick terminal, actualizaciones), y cada cambio se escribe al instante
+notificaciones, quick terminal, actualizaciones, ayuda), y cada cambio se escribe al instante
 en `config.toml`, o en `keybindings.toml` para los atajos de teclado, conservando los
 comentarios de los archivos, y luego se aplica como una edición a mano.
 
@@ -314,6 +314,12 @@ que lo muestra.
 `edge`, `size`, `screen` y `animation_ms` se aplican la próxima vez que se muestra el
 quick terminal.
 
+### `[help]`
+
+| Ajuste | Por defecto | Valores                                                                                   |
+|--------|-------------|-------------------------------------------------------------------------------------------|
+| `tips` | `true`      | `true` o `false`. Abrir la [página de bienvenida](welcome.md) de la ayuda una vez, en el primer inicio, y mostrar un consejo de vez en cuando. `false` desactiva ambos. |
+
 ## Comprobación de actualizaciones
 
 Mientras `updates.check` es `true`, Graphene pregunta a GitHub en segundo plano si
@@ -352,8 +358,9 @@ ni tampoco una versión más antigua que se vuelva a poner.
 
 Graphene conserva algunos archivos entre inicios: el último tamaño de ventana (para
 `startup_mode = "remember"`), el resultado de la última comprobación de
-actualizaciones, las acciones ejecutadas recientemente desde la paleta de comandos, y la
-anchura del [panel de ayuda](getting-started.md#el-panel-de-ayuda). Con
+actualizaciones, las acciones ejecutadas recientemente desde la paleta de comandos, la
+anchura del [panel de ayuda](getting-started.md#el-panel-de-ayuda) y si su página de
+bienvenida ya se mostró. Con
 `window.restore_session = true`, la subcarpeta `sessions/` contiene un archivo por
 ventana abierta, reescrito mientras se ejecuta y conservado tras cerrarse para el
 siguiente inicio.

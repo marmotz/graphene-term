@@ -87,7 +87,7 @@ barra delle schede. Mostrala con un clic sull'icona, `Ctrl+,`, **Impostazioni** 
 [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), o il menu del clic
 destro; lasciala con un clic su un'altra scheda o con `Escape`. Non viene mai chiusa. Mostra le stesse sezioni del file (lingua, carattere,
 finestra, cronologia, cursore, selezione, schede, tema, tastiera, scorciatoie da
-tastiera, notifiche, quick terminal, aggiornamenti), e ogni modifica viene scritta
+tastiera, notifiche, quick terminal, aggiornamenti, aiuto), e ogni modifica viene scritta
 subito in `config.toml`, o in `keybindings.toml` per le scorciatoie da tastiera,
 conservando i commenti dei file, poi applicata come una modifica a mano.
 
@@ -315,6 +315,12 @@ comando che lo mostra.
 `edge`, `size`, `screen` e `animation_ms` si applicano alla volta successiva in cui il
 quick terminal viene mostrato.
 
+### `[help]`
+
+| Impostazione | Predefinito | Valori                                                                               |
+|--------------|-------------|--------------------------------------------------------------------------------------|
+| `tips`       | `true`      | `true` o `false`. Aprire la [pagina di benvenuto](welcome.md) dell'aiuto una volta, al primo avvio, e mostrare un suggerimento di tanto in tanto. `false` li disattiva entrambi. |
+
 ## Controllo degli aggiornamenti
 
 Finché `updates.check` è `true`, Graphene chiede a GitHub in background se esiste una
@@ -353,8 +359,9 @@ notata, né una versione più vecchia rimessa al suo posto.
 
 Graphene conserva alcuni file tra un avvio e l'altro: l'ultima dimensione della
 finestra (per `startup_mode = "remember"`), il risultato dell'ultimo controllo degli
-aggiornamenti, le azioni eseguite di recente dalla tavolozza dei comandi, e la larghezza
-del [pannello di aiuto](getting-started.md#il-pannello-di-aiuto). Con
+aggiornamenti, le azioni eseguite di recente dalla tavolozza dei comandi, la larghezza
+del [pannello di aiuto](getting-started.md#il-pannello-di-aiuto) e se la sua pagina di
+benvenuto è già stata mostrata. Con
 `window.restore_session = true`, la sottocartella `sessions/` contiene un file per
 finestra aperta, riscritto mentre è in esecuzione e conservato dopo la chiusura per
 l'avvio successivo.

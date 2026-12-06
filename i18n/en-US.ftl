@@ -86,6 +86,7 @@ quit = Quit Graphene
 quit-quick-terminal = Quit the quick terminal
 toggle-help = Help
 show-shortcuts = Keyboard shortcuts
+show-welcome = Welcome page
 
 ## Settings tab
 
@@ -102,6 +103,7 @@ settings-section = { $section ->
     [keyboard-shortcuts] Keyboard shortcuts
     [notifications] Notifications
     [quick-terminal] Quick terminal
+    [help] Help
    *[updates] Updates
 }
 settings-field = { $field ->
@@ -143,6 +145,7 @@ settings-field = { $field ->
     [quick-terminal-screen] Screen
     [quick-terminal-animation] Slide duration (ms)
     [quick-terminal-hide-on-focus-loss] Hide when the focus is lost
+    [help-tips] Welcome page and tips
    *[quick-terminal-autostart] Start with the session
 }
 # Line under each field of the settings tab: what it does and its default.
@@ -186,6 +189,7 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Screen it shows on. Default: the screen under the mouse cursor.
     [quick-terminal-animation] Duration of the slide; 0 for none. Default: { $default }.
     [quick-terminal-hide-on-focus-loss] Hides it when another window takes the focus. Default: on.
+    [help-tips] Shows the welcome page once, then a tip now and then as you discover Graphene. Default: on.
    *[quick-terminal-autostart] Starts it hidden when you log in. Default: off.
 }
 system-monospace = System monospace
@@ -399,6 +403,7 @@ action-description = { $action ->
     [open-settings] Changes Graphene in a tab, without editing a file.
     [toggle-help] Opens the user guide beside the terminal, or closes it.
     [show-shortcuts] Lists every shortcut by group, as they are set now.
+    [show-welcome] Opens the help on the welcome page: the key features at a glance.
     [quit] Closes the window, asking first if a program runs.
    *[quit-quick-terminal] Ends the quick terminal instead of hiding it.
 }
