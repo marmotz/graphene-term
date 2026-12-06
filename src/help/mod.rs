@@ -1033,15 +1033,6 @@ fn icon_button(ui: &mut Ui, theme: &Theme, enabled: bool, icon: Icon) -> Respons
     for shape in icon_shapes(icon, rect.center(), color) {
         painter.add(shape);
     }
-    if icon == Icon::Moon {
-        // The bite of the crescent, in the color behind the button.
-        let behind = if hovered {
-            theme.hover
-        } else {
-            theme.background
-        };
-        painter.circle_filled(rect.center() + vec2(3.2, -2.6), 5.0, behind);
-    }
     if enabled {
         response.on_hover_cursor(CursorIcon::PointingHand)
     } else {
@@ -1080,7 +1071,7 @@ fn icon_shapes(icon: Icon, center: Pos2, color: Color32) -> Vec<Shape> {
             }
             shapes
         }
-        Icon::Moon => vec![Shape::circle_filled(center, 6.0, color)],
+        Icon::Moon => crescent(center, color),
         Icon::Search => {
             let lens = center + vec2(-1.5, -1.5);
             vec![
@@ -1103,6 +1094,70 @@ fn icon_shapes(icon: Icon, center: Pos2, color: Color32) -> Vec<Shape> {
             ]
         }
     }
+}
+
+/// The radius of the moon icon's disc.
+const MOON_RADIUS: f32 = 6.0;
+/// The disc cut out of the moon to leave a crescent: its offset from the moon's
+/// center and its radius.
+const MOON_BITE: (egui::Vec2, f32) = (vec2(3.2, -2.6), 5.0);
+/// How many steps each arc of the crescent is drawn with.
+const MOON_STEPS: usize = 24;
+
+/// A crescent centered on `center`: the moon's disc without the bite, filled as a
+/// single shape so no edge of the bite shows over the button.
+fn crescent(center: Pos2, color: Color32) -> Vec<Shape> {
+    let (offset, bite_radius) = MOON_BITE;
+    let bite = center + offset;
+    let distance = offset.length();
+    let toward_bite = offset.y.atan2(offset.x);
+    // Half the angle each circle spans between the two points where they cross.
+    let outer_half = ((distance * distance + MOON_RADIUS * MOON_RADIUS
+        - bite_radius * bite_radius)
+        / (2.0 * distance * MOON_RADIUS))
+        .acos();
+    let bite_half = ((distance * distance + bite_radius * bite_radius - MOON_RADIUS * MOON_RADIUS)
+        / (2.0 * distance * bite_radius))
+        .acos();
+    let at =
+        |origin: Pos2, radius: f32, angle: f32| origin + vec2(angle.cos(), angle.sin()) * radius;
+    // Both arcs run from one crossing point to the other: the outer one the long way
+    // round, away from the bite, the inner one along the bite, inside the disc.
+    let outer: Vec<Pos2> = (0..=MOON_STEPS)
+        .map(|step| {
+            let t = step as f32 / MOON_STEPS as f32;
+            let angle = toward_bite + outer_half + t * (std::f32::consts::TAU - 2.0 * outer_half);
+            at(center, MOON_RADIUS, angle)
+        })
+        .collect();
+    let inner: Vec<Pos2> = (0..=MOON_STEPS)
+        .map(|step| {
+            let t = step as f32 / MOON_STEPS as f32;
+            let angle = toward_bite + std::f32::consts::PI - bite_half + t * 2.0 * bite_half;
+            at(bite, bite_radius, angle)
+        })
+        .collect();
+    let mut mesh = egui::Mesh::default();
+    for (outer, inner) in outer.iter().zip(&inner) {
+        mesh.colored_vertex(*outer, color);
+        mesh.colored_vertex(*inner, color);
+    }
+    for step in 0..MOON_STEPS as u32 {
+        let first = step * 2;
+        mesh.add_triangle(first, first + 1, first + 2);
+        mesh.add_triangle(first + 1, first + 3, first + 2);
+    }
+    // A thin outline over the mesh's hard edge, so the crescent is smoothed like the
+    // other icons.
+    let outline: Vec<Pos2> = outer
+        .iter()
+        .copied()
+        .chain(inner.iter().rev().skip(1).take(MOON_STEPS - 1).copied())
+        .collect();
+    vec![
+        Shape::mesh(mesh),
+        Shape::closed_line(outline, Stroke::new(0.8, color)),
+    ]
 }
 
 /// `a` moved `t` of the way toward `b`.
@@ -1185,6 +1240,39 @@ pub fn beside_panel(area: Area, width: f32) -> (Area, Area) {
 mod tests {
     use super::*;
     use crate::workspace::TabBarPosition;
+
+    #[test]
+    fn the_moon_is_one_crescent_in_its_own_color_with_nothing_painted_over_its_bite() {
+        let center = pos2(50.0, 50.0);
+        let color = Color32::from_rgb(10, 20, 30);
+        let (offset, bite_radius) = MOON_BITE;
+        let bite = center + offset;
+        let mut points = Vec::new();
+        for shape in icon_shapes(Icon::Moon, center, color) {
+            match shape {
+                Shape::Mesh(mesh) => {
+                    assert!(mesh.vertices.iter().all(|vertex| vertex.color == color));
+                    points.extend(mesh.vertices.iter().map(|vertex| vertex.pos));
+                }
+                Shape::Path(path) => {
+                    assert!(path.closed);
+                    points.extend(path.points.iter().copied());
+                }
+                other => panic!("unexpected shape in the moon: {other:?}"),
+            }
+        }
+        assert!(!points.is_empty());
+        for point in points {
+            assert!(
+                point.distance(center) <= MOON_RADIUS + 0.01,
+                "{point:?} outside the disc"
+            );
+            assert!(
+                point.distance(bite) >= bite_radius - 0.01,
+                "{point:?} inside the bite"
+            );
+        }
+    }
 
     fn overlap(a: Area, b: Area) -> bool {
         a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
