@@ -99,14 +99,15 @@ pub fn definitions(faces: Faces) -> FontDefinitions {
 }
 
 /// Text sizes of the window: body and buttons at the palette's size, the others
-/// scaled from egui's defaults by the same ratio.
+/// scaled from egui's defaults by the same ratio, the small text a little larger so
+/// the explanations under the controls read easily.
 pub fn text_styles() -> BTreeMap<TextStyle, FontId> {
     let body = UiFont::Palette.size();
     let ratio = body / 13.0;
     [
         (
             TextStyle::Small,
-            FontId::proportional((9.0 * ratio).round()),
+            FontId::proportional((9.75 * ratio).round()),
         ),
         (TextStyle::Body, FontId::proportional(body)),
         (TextStyle::Button, FontId::proportional(body)),
@@ -131,6 +132,15 @@ mod tests {
         assert_eq!(styles[&TextStyle::Button], FontId::proportional(palette));
         assert!(styles[&TextStyle::Heading].size > palette);
         assert!(styles[&TextStyle::Small].size < palette);
+    }
+
+    #[test]
+    fn small_text_is_four_points_under_the_body() {
+        let styles = text_styles();
+        assert_eq!(
+            styles[&TextStyle::Small].size,
+            styles[&TextStyle::Body].size - 4.0
+        );
     }
 
     fn font(bytes: u8) -> FontData {
