@@ -265,8 +265,11 @@ fn blend(background: Rgb, highlight: Rgb, opacity: f32) -> Rgb {
 }
 
 /// The command palette, in the overlay: its box and border, the search field, its
-/// text cursor and the line under the composition of the input method, the selected row and its accent bar, then the texts: the query or its hint, and each row's
-/// label (matching characters in the accent color) and shortcut.
+/// text cursor and the line under the composition of the input method, the selected row
+/// and its accent bar, the line above the foot and the cap of its key, then the texts:
+/// the query or its hint, each row's label (matching characters in the accent color),
+/// shortcut and, for the selected one, description, then the key of the foot and what
+/// it does.
 fn palette(palette: &PaletteLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLayer) {
     let color = |c| gpu_color(c, srgb_target);
     let text = color(colors.palette_text);
@@ -321,7 +324,42 @@ fn palette(palette: &PaletteLayout, colors: &UiColors, srgb_target: bool, ui: &m
                 font: UiFont::Palette,
             });
         }
+        if let Some(description) = &row.description {
+            ui.overlay_texts.push(UiTextItem {
+                text: description.text.clone(),
+                x: description.x,
+                y: description.y,
+                color: dim,
+                max_width: description.max_width,
+                font: UiFont::Chrome,
+            });
+        }
     }
+    let footer = &palette.footer;
+    let line = color(colors.pane_border);
+    ui.overlay_rects.push(rect(footer.separator, line));
+    ui.overlay_rects
+        .push(rect(footer.key, color(colors.tab_bar_background)));
+    ui.overlay_rects
+        .extend(border(footer.key, DIALOG_BORDER, line));
+    ui.overlay_texts.push(UiTextItem {
+        text: footer.key_text.to_owned(),
+        x: footer.key_x,
+        y: footer.text_y,
+        color: text,
+        max_width: footer.key.x + footer.key.width - footer.key_x,
+        font: UiFont::Chrome,
+    });
+    ui.overlay_texts.push(UiTextItem {
+        text: footer.label.clone(),
+        x: footer.label_x,
+        y: footer.text_y,
+        color: dim,
+        // Up to the edge of the box: the label ends at the edge of the rows' text,
+        // rounded.
+        max_width: palette.rect.x + palette.rect.width - footer.label_x,
+        font: UiFont::Chrome,
+    });
 }
 
 /// The tab rename box, in the overlay, drawn like the palette's search field: its box
@@ -1812,12 +1850,20 @@ mod tests {
             command: Command::Action(action),
             label: UiText::user(label),
             shortcut: shortcut.map(str::to_owned),
+            description: None,
+            topic: None,
         };
         let mut palette = CommandPalette::new(
             Lang::EnUs,
             vec![
-                entry("Split right", Action::SplitRight, Some("Ctrl+Shift+E")),
-                entry("Split down", Action::SplitDown, None),
+                Entry {
+                    description: Some(UiText::user("Splits the pane in two")),
+                    ..entry("Split right", Action::SplitRight, Some("Ctrl+Shift+E"))
+                },
+                Entry {
+                    description: Some(UiText::user("Not selected: not shown")),
+                    ..entry("Split down", Action::SplitDown, None)
+                },
             ],
             Vec::new(),
         );
@@ -1832,7 +1878,8 @@ mod tests {
             Lang::EnUs,
             area(0.0, 0.0, 1000.0, 600.0),
             metrics,
-            |t| t.chars().count() as f32 * 8.0,
+            16.0,
+            |_, t| t.chars().count() as f32 * 8.0,
         );
         let ui = build(
             &two_columns(),
@@ -1845,8 +1892,8 @@ mod tests {
         );
         let color = |c| gpu_color(c, false);
         // Box, its 4 border sides, the search field, the text cursor, the selected row
-        // and its accent bar.
-        assert_eq!(ui.overlay_rects.len(), 9);
+        // and its accent bar, then the line above the foot, the key cap and its 4 sides.
+        assert_eq!(ui.overlay_rects.len(), 15);
         assert_eq!(ui.overlay_rects[0].color, color(DIALOG_BACKGROUND));
         assert_eq!(ui.overlay_rects[5].color, color(BAR));
         assert_eq!(ui.overlay_rects[6].color, color(DIALOG_TEXT));
@@ -1867,6 +1914,19 @@ mod tests {
             [layout.rows[0].rect.x, layout.rows[0].rect.y]
         );
         assert_eq!(ui.overlay_rects[8].size, [marker.width, marker.height]);
+        let footer = &layout.footer;
+        assert_eq!(
+            ui.overlay_rects[9].position,
+            [footer.separator.x, footer.separator.y]
+        );
+        assert_eq!(ui.overlay_rects[9].color, color(BORDER));
+        assert_eq!(ui.overlay_rects[10].position, [footer.key.x, footer.key.y]);
+        assert_eq!(ui.overlay_rects[10].color, color(BAR));
+        assert!(
+            ui.overlay_rects[11..]
+                .iter()
+                .all(|r| r.color == color(BORDER))
+        );
         let texts: Vec<(&str, [f32; 4])> = ui
             .overlay_texts
             .iter()
@@ -1879,10 +1939,17 @@ mod tests {
                 ("S", color(ACCENT)),
                 ("plit right", color(DIALOG_TEXT)),
                 ("Ctrl+Shift+E", color(INACTIVE_TEXT)),
+                ("Splits the pane in two", color(INACTIVE_TEXT)),
                 ("S", color(ACCENT)),
                 ("plit down", color(DIALOG_TEXT)),
+                ("F1", color(DIALOG_TEXT)),
+                ("Help", color(INACTIVE_TEXT)),
             ]
         );
+        let fonts: Vec<UiFont> = ui.overlay_texts.iter().map(|t| t.font).collect();
+        assert_eq!(fonts[4], UiFont::Chrome, "the description is smaller");
+        assert_eq!(fonts[7..], [UiFont::Chrome, UiFont::Chrome]);
+        assert!(fonts[..4].iter().all(|font| *font == UiFont::Palette));
     }
 
     #[test]
@@ -1899,7 +1966,8 @@ mod tests {
                 line_height: 18.0,
                 scale: 1.0,
             },
-            |t| t.chars().count() as f32 * 8.0,
+            16.0,
+            |_, t| t.chars().count() as f32 * 8.0,
         );
         let ui = build(
             &two_columns(),
@@ -1910,11 +1978,15 @@ mod tests {
             &tab_colors(),
             false,
         );
-        assert_eq!(ui.overlay_texts.len(), 1);
+        // The hint, then the key of the foot and what it does.
+        assert_eq!(ui.overlay_texts.len(), 3);
         assert_eq!(ui.overlay_texts[0].text, "Type a command, a tab or a pane");
         assert_eq!(ui.overlay_texts[0].color, gpu_color(INACTIVE_TEXT, false));
-        // No row, so no selected row: box, border, field and cursor.
-        assert_eq!(ui.overlay_rects.len(), 7);
+        assert_eq!(ui.overlay_texts[1].text, "F1");
+        assert_eq!(ui.overlay_texts[2].text, "Help");
+        // No row, so no selected row: box, border, field and cursor, then the line
+        // above the foot, the key cap and its border.
+        assert_eq!(ui.overlay_rects.len(), 13);
     }
 
     #[test]
@@ -1932,7 +2004,8 @@ mod tests {
                 line_height: 18.0,
                 scale: 1.0,
             },
-            |t| t.chars().count() as f32 * 8.0,
+            16.0,
+            |_, t| t.chars().count() as f32 * 8.0,
         );
         let ui = build(
             &two_columns(),
@@ -1943,8 +2016,8 @@ mod tests {
             &tab_colors(),
             false,
         );
-        // Box, border, field, cursor, then the line under the composition.
-        assert_eq!(ui.overlay_rects.len(), 8);
+        // Box, border, field, cursor, the line under the composition, then the foot.
+        assert_eq!(ui.overlay_rects.len(), 14);
         let line = layout.composition.expect("composition line");
         let drawn = &ui.overlay_rects[7];
         assert_eq!(drawn.position, [line.x, line.y]);

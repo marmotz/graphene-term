@@ -53,7 +53,8 @@ décommenter la ligne ci-dessous.
   [raccourcis clavier](docs/fr/keybindings.md#défilement-et-taille-de-police).
 - **Ligatures** et fonctionnalités OpenType des polices :
   [paramètres de police](docs/fr/configuration.md#font).
-- **Palette de commandes** avec recherche approximative sur toutes les actions :
+- **Palette de commandes** avec recherche approximative sur toutes les actions, ce que
+  fait celle sélectionnée, et `F1` pour ouvrir son aide :
   [palette de commandes](docs/fr/tabs-and-panes.md#palette-de-commandes).
 - **Guide d'utilisation intégré** : cette documentation dans un panneau à droite de la
   fenêtre, hors ligne et avec recherche, clair ou sombre, en anglais, français, espagnol, allemand ou

@@ -74,6 +74,8 @@ primera vez.
   Graphene siguen funcionando.
 - También se abre junto a la pestaña de ajustes, y en el
   [quick terminal](quick-terminal.md).
+- En la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos), `F1` lo abre en la
+  sección de la acción seleccionada.
 
 La guía sigue el idioma de la interfaz: inglés, francés, español, alemán o italiano
 (francés para `fr-CA`). Las guías en español, alemán e italiano están traducidas por IA

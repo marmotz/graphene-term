@@ -152,6 +152,10 @@ pestañas y paneles abiertos, para saltar a uno.
 - Escriba para filtrar. La búsqueda es aproximada (`dder` encuentra «Dividir a la
   derecha») e ignora las mayúsculas, salvo que escriba una letra mayúscula.
 - `Up` / `Down` para elegir, `Enter` para ejecutar, `Escape` para cerrar.
+- La acción seleccionada muestra lo que hace bajo su nombre. `F1`, o un clic en `F1` al
+  pie de la paleta, abre su sección de esta guía en el
+  [panel de ayuda](getting-started.md#el-panel-de-ayuda); en una pestaña o un panel,
+  esta sección.
 - Las acciones ejecutadas recientemente aparecen primero. Se recuerdan entre inicios.
 
 Las acciones sin atajo por defecto, como **Igualar los paneles** y

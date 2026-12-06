@@ -6,6 +6,7 @@
 //! events of the window that fall on it. [`guide`] holds the embedded pages, [`search`]
 //! searches them.
 
+pub mod actions;
 pub mod guide;
 pub mod markdown;
 pub mod search;
@@ -25,6 +26,7 @@ use egui::{
 };
 
 use crate::i18n::{self, Lang, Msg, SettingsField, UiText};
+use crate::input::Action;
 use crate::input::keybindings::Keybindings;
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings;
@@ -64,6 +66,8 @@ pub enum HelpTopic {
     Setting(SettingsField),
     /// The cheat sheet of the shortcuts.
     Shortcuts,
+    /// The section of the guide on an action (see [`actions::section`]).
+    Action(Action),
 }
 
 impl HelpTopic {
@@ -90,6 +94,13 @@ impl HelpTopic {
                 page: SHORTCUTS,
                 anchor: None,
             },
+            HelpTopic::Action(action) => {
+                let (page, anchor) = actions::section(*action);
+                Location {
+                    page,
+                    anchor: Some(Anchor::Translated(anchor)),
+                }
+            }
         }
     }
 }
@@ -119,6 +130,11 @@ impl Location {
                 let (table, key) = settings::reference(*field);
                 guide::setting_anchor(markdown, table, key)
             }
+            Anchor::Translated(anchor) => {
+                let (_, english) = GuideLang::En.page(self.page)?;
+                let (_, markdown) = lang.page(self.page)?;
+                guide::translated_anchor(english, markdown, anchor)
+            }
         }
     }
 }
@@ -130,6 +146,9 @@ enum Anchor {
     Heading(String),
     /// The reference of a setting, whose heading may be translated.
     Setting(SettingsField),
+    /// By its anchor in the English guide: in another language, the heading at the
+    /// same place of the page, whose text is translated.
+    Translated(&'static str),
 }
 
 /// What the panel asks of the window after a frame.
@@ -1214,6 +1233,45 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn every_action_opens_on_a_heading_of_its_page_in_every_language() {
+        let actions = Action::ALL
+            .into_iter()
+            .chain([Action::GoToTab(1), Action::CommandPalette]);
+        for action in actions {
+            let location = HelpTopic::Action(action).location();
+            for lang in GuideLang::ALL {
+                let (_, markdown) = lang
+                    .page(location.page)
+                    .unwrap_or_else(|| panic!("{action:?} {lang:?}: no page {}", location.page));
+                let anchor = location
+                    .anchor(lang)
+                    .unwrap_or_else(|| panic!("{action:?} {lang:?}: no heading"));
+                assert!(
+                    guide::with_anchors(markdown).contains(&format!("{{#{anchor}}}")),
+                    "{action:?} {lang:?}: {anchor}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn an_action_opens_on_the_translated_heading_of_its_section() {
+        let zoom = HelpTopic::Action(Action::ToggleZoom).location();
+        assert_eq!(zoom.page, "tabs-and-panes.md");
+        assert_eq!(zoom.anchor(GuideLang::En).as_deref(), Some("zoom"));
+        let panes = HelpTopic::Action(Action::SplitRight).location();
+        assert_eq!(panes.anchor(GuideLang::Fr).as_deref(), Some("panneaux"));
+        let search = HelpTopic::Action(Action::OpenSearch).location();
+        assert_eq!(
+            search.anchor(GuideLang::De).as_deref(),
+            Some("im-verlauf-suchen")
+        );
+        let mut panel = HelpPanel::default();
+        panel.show_topic(&HelpTopic::Action(Action::ToggleZoom));
+        assert_eq!(panel.location(), &zoom);
     }
 
     #[test]

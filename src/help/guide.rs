@@ -279,6 +279,21 @@ pub fn setting_anchor(markdown: &str, table: &[&str], key: &str) -> Option<Strin
         .map(|(_, anchor)| anchor)
 }
 
+/// The anchor, in `markdown`, of the heading at the place `anchor` has in `english`:
+/// the same page in two languages has the same headings, at the same levels and in the
+/// same order. `None` when `english` has no such heading, or `markdown` none at its
+/// place and level.
+pub fn translated_anchor(english: &str, markdown: &str, anchor: &str) -> Option<String> {
+    let english = anchored(english);
+    let index = english.iter().position(|(_, found)| found == anchor)?;
+    let level = english[index].0.level;
+    anchored(markdown)
+        .into_iter()
+        .nth(index)
+        .filter(|(heading, _)| heading.level == level)
+        .map(|(_, anchor)| anchor)
+}
+
 /// Where a link of the guide leads.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LinkTarget {
@@ -363,6 +378,28 @@ mod tests {
 
 ### `[font]`
 ";
+
+    #[test]
+    fn a_translated_heading_is_found_at_the_place_of_the_english_one() {
+        let english = "# Tabs\n\n## Panes\n\n```\n## Not a heading\n```\n\n## Zoom\n";
+        let german = "# Tabs\n\n## Bereiche\n\n## Zoomen\n";
+        assert_eq!(
+            translated_anchor(english, german, "zoom").as_deref(),
+            Some("zoomen")
+        );
+        assert_eq!(
+            translated_anchor(english, german, "panes").as_deref(),
+            Some("bereiche")
+        );
+        assert_eq!(translated_anchor(english, german, "broadcast"), None);
+        let shifted = "# Tabs\n\n### Bereiche\n\n## Zoomen\n";
+        assert_eq!(
+            translated_anchor(english, shifted, "panes"),
+            None,
+            "a heading of another level is not the same heading"
+        );
+        assert_eq!(translated_anchor(english, "# Tabs\n", "zoom"), None);
+    }
 
     #[test]
     fn a_setting_of_a_table_is_at_the_heading_of_its_table() {

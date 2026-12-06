@@ -334,6 +334,7 @@ help-sheet-key = { $key ->
     [new-line] Neue Zeile, ohne den Befehl auszuführen
     [palette-choose] Einen Eintrag auswählen
     [palette-run] Den Eintrag ausführen
+    [palette-help] Die Hilfe des Eintrags öffnen
    *[palette-close] Die Palette schließen
 }
 
@@ -345,6 +346,53 @@ secret-author = marmotz auf GitHub
 secret-graphene = Graphene
 tab-entry = Tab { $tab }: { $title }
 pane-entry = Tab { $tab } > Bereich { $pane }: { $title }
+action-description = { $action ->
+    [new-tab] Öffnet einen Tab nach dem letzten, mit einer neuen Shell.
+    [close-tab] Schließt den Tab und seine Bereiche, mit Rückfrage, wenn ein Programm läuft.
+    [rename-tab] Gibt dem Tab einen eigenen Namen statt seines Titels.
+    [close-pane] Schließt den Bereich, mit Rückfrage, wenn ein Programm läuft.
+    [split-right] Teilt den Bereich in zwei, der neue rechts.
+    [split-down] Teilt den Bereich in zwei, der neue darunter.
+    [next-tab] Zeigt den nächsten Tab der Tableiste.
+    [previous-tab] Zeigt den vorherigen Tab der Tableiste.
+    [next-pane] Gibt die Tastatur an den nächsten Bereich des Tabs.
+    [previous-pane] Gibt die Tastatur an den vorherigen Bereich des Tabs.
+    [focus-pane-left] Gibt die Tastatur an den linken Bereich.
+    [focus-pane-right] Gibt die Tastatur an den rechten Bereich.
+    [focus-pane-up] Gibt die Tastatur an den oberen Bereich.
+    [focus-pane-down] Gibt die Tastatur an den unteren Bereich.
+    [resize-pane-left] Verschiebt den Rand des Bereichs nach links.
+    [resize-pane-right] Verschiebt den Rand des Bereichs nach rechts.
+    [resize-pane-up] Verschiebt den Rand des Bereichs nach oben.
+    [resize-pane-down] Verschiebt den Rand des Bereichs nach unten.
+    [toggle-zoom] Zeigt den Bereich über den ganzen Tab, oder stellt ihn wieder her.
+    [toggle-broadcast-all] Sendet Ihre Eingabe an alle Bereiche des Tabs, oder hört damit auf.
+    [equalise-panes] Gibt allen Bereichen des Tabs dieselbe Größe.
+    [detach-pane] Verschiebt den Bereich in einen eigenen Tab.
+    [copy] Kopiert die Auswahl, oder den ausgewählten Block, in die Zwischenablage.
+    [paste] Fügt den Text der Zwischenablage in den Bereich ein.
+    [copy-command] Kopiert den Befehl des ausgewählten Blocks, oder des letzten.
+    [copy-output] Kopiert die Ausgabe des ausgewählten Blocks, oder des letzten.
+    [previous-block] Wählt den Befehlsblock darüber aus.
+    [next-block] Wählt den Befehlsblock darunter aus.
+    [toggle-fold] Klappt die Ausgabe des ausgewählten (oder letzten) Blocks ein oder aus.
+    [toggle-fold-all] Klappt alle beendeten Blöcke ein, oder alle aus.
+    [open-search] Sucht einen Text im Verlauf des Bereichs.
+    [scroll-page-up] Blättert eine Seite nach oben, im ausgewählten Block oder im Verlauf.
+    [scroll-page-down] Blättert eine Seite nach unten, im ausgewählten Block oder im Verlauf.
+    [scroll-to-top] Springt an den Anfang des Verlaufs.
+    [scroll-to-bottom] Springt zurück ans Ende des Verlaufs, zur Eingabeaufforderung.
+    [font-size-increase] Vergrößert den Text des Bereichs.
+    [font-size-decrease] Verkleinert den Text des Bereichs.
+    [font-size-reset] Setzt den Bereich auf die eingestellte Schriftgröße zurück.
+    [font-size-reset-all] Setzt alle Bereiche auf die eingestellte Schriftgröße zurück.
+    [open-settings] Stellt Graphene in einem Tab ein, ohne eine Datei zu bearbeiten.
+    [toggle-help] Öffnet das Handbuch neben dem Terminal, oder schließt es.
+    [show-shortcuts] Listet alle Tastenkürzel nach Gruppen, wie sie eingestellt sind.
+    [quit] Schließt das Fenster, mit Rückfrage, wenn ein Programm läuft.
+   *[quit-quick-terminal] Beendet das Quick terminal, statt es auszublenden.
+}
+palette-help = Hilfe
 
 ## Close confirmation dialog
 

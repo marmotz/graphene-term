@@ -76,6 +76,8 @@ gelesenen Seite, beim ersten Mal auf dem Index.
   Graphene funktionieren weiter.
 - Es öffnet sich auch neben dem Einstellungs-Tab und im
   [Quick terminal](quick-terminal.md).
+- In der [Befehlspalette](tabs-and-panes.md#befehlspalette) öffnet `F1` es beim
+  Abschnitt der ausgewählten Aktion.
 
 Das Handbuch folgt der Sprache der Oberfläche: Englisch, Französisch, Spanisch, Deutsch
 oder Italienisch (Französisch für `fr-CA`). Das spanische, deutsche und italienische

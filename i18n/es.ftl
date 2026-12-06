@@ -334,6 +334,7 @@ help-sheet-key = { $key ->
     [new-line] Nueva línea, sin ejecutar el comando
     [palette-choose] Elegir una entrada
     [palette-run] Ejecutar la entrada
+    [palette-help] Abrir la ayuda de la entrada
    *[palette-close] Cerrar la paleta
 }
 
@@ -345,6 +346,53 @@ secret-author = marmotz en GitHub
 secret-graphene = Graphene
 tab-entry = Pestaña { $tab }: { $title }
 pane-entry = Pestaña { $tab } > panel { $pane }: { $title }
+action-description = { $action ->
+    [new-tab] Abre una pestaña después de la última, con un shell nuevo.
+    [close-tab] Cierra la pestaña y sus paneles, pidiendo confirmación si un programa se ejecuta.
+    [rename-tab] Da a la pestaña un nombre propio en lugar de su título.
+    [close-pane] Cierra el panel, pidiendo confirmación si un programa se ejecuta.
+    [split-right] Divide el panel en dos, el nuevo a la derecha.
+    [split-down] Divide el panel en dos, el nuevo debajo.
+    [next-tab] Muestra la pestaña siguiente de la barra de pestañas.
+    [previous-tab] Muestra la pestaña anterior de la barra de pestañas.
+    [next-pane] Da el teclado al panel siguiente de la pestaña.
+    [previous-pane] Da el teclado al panel anterior de la pestaña.
+    [focus-pane-left] Da el teclado al panel de la izquierda.
+    [focus-pane-right] Da el teclado al panel de la derecha.
+    [focus-pane-up] Da el teclado al panel de arriba.
+    [focus-pane-down] Da el teclado al panel de abajo.
+    [resize-pane-left] Mueve el borde del panel hacia la izquierda.
+    [resize-pane-right] Mueve el borde del panel hacia la derecha.
+    [resize-pane-up] Mueve el borde del panel hacia arriba.
+    [resize-pane-down] Mueve el borde del panel hacia abajo.
+    [toggle-zoom] Muestra el panel en toda la pestaña, o lo devuelve a su sitio.
+    [toggle-broadcast-all] Envía lo que escribe a todos los paneles de la pestaña, o se detiene.
+    [equalise-panes] Da el mismo tamaño a todos los paneles de la pestaña.
+    [detach-pane] Mueve el panel a una pestaña propia.
+    [copy] Copia la selección, o el bloque seleccionado, al portapapeles.
+    [paste] Pega el texto del portapapeles en el panel.
+    [copy-command] Copia el comando del bloque seleccionado, o del último.
+    [copy-output] Copia la salida del bloque seleccionado, o del último.
+    [previous-block] Selecciona el bloque de comando de arriba.
+    [next-block] Selecciona el bloque de comando de abajo.
+    [toggle-fold] Pliega la salida del bloque seleccionado (o del último), o la despliega.
+    [toggle-fold-all] Pliega todos los bloques terminados, o los despliega todos.
+    [open-search] Busca un texto en el historial del panel.
+    [scroll-page-up] Sube una página, en el bloque seleccionado o el historial.
+    [scroll-page-down] Baja una página, en el bloque seleccionado o el historial.
+    [scroll-to-top] Va al principio del historial.
+    [scroll-to-bottom] Vuelve al final del historial, en el prompt.
+    [font-size-increase] Agranda el texto del panel.
+    [font-size-decrease] Reduce el texto del panel.
+    [font-size-reset] Devuelve el panel al tamaño de fuente configurado.
+    [font-size-reset-all] Devuelve todos los paneles al tamaño de fuente configurado.
+    [open-settings] Ajusta Graphene en una pestaña, sin editar ningún archivo.
+    [toggle-help] Abre la guía junto al terminal, o la cierra.
+    [show-shortcuts] Lista todos los atajos por grupo, tal como están definidos.
+    [quit] Cierra la ventana, pidiendo confirmación si un programa se ejecuta.
+   *[quit-quick-terminal] Termina el quick terminal en lugar de ocultarlo.
+}
+palette-help = Ayuda
 
 ## Close confirmation dialog
 

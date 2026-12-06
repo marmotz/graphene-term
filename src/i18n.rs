@@ -31,7 +31,7 @@ use crate::config::{
     TabPosition, UpdateInterval,
 };
 use crate::help::shortcuts::{FixedGroup, SheetKey};
-use crate::input::ActionGroup;
+use crate::input::{Action, ActionGroup};
 use crate::theme::{ColorGroup, ColorKey, NameError};
 
 /// Language of the user interface. A regional variant only defines the texts that
@@ -527,6 +527,10 @@ pub enum Msg {
     HelpSheetGroup(FixedGroup),
     /// What keys of the prompt or of the palette do, in the cheat sheet.
     HelpSheetKey(SheetKey),
+    /// What an action does, under its name in the command palette.
+    ActionDescription(Action),
+    /// Foot of the command palette, after the `F1` key: it opens the help.
+    PaletteHelp,
     /// Sidebar entry of the settings tab.
     Section(SettingsSection),
     /// Label of a settings field.
@@ -1179,6 +1183,11 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             args.set("key", key.key());
             "help-sheet-key"
         }
+        Msg::ActionDescription(action) => {
+            args.set("action", action.id().replace('_', "-"));
+            "action-description"
+        }
+        Msg::PaletteHelp => "palette-help",
         Msg::Section(section) => {
             args.set("section", section_key(*section));
             "settings-section"
@@ -1989,9 +1998,11 @@ mod tests {
             Msg::HelpShortcutsGuide => 153,
             Msg::HelpSheetGroup(_) => 154,
             Msg::HelpSheetKey(_) => 155,
+            Msg::ActionDescription(_) => 156,
+            Msg::PaletteHelp => 157,
         }
     }
-    const VARIANT_COUNT: usize = 156;
+    const VARIANT_COUNT: usize = 158;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2335,6 +2346,8 @@ mod tests {
         messages.extend(ActionGroup::ALL.map(|group| Msg::ActionGroupCount { group, count: 8 }));
         messages.extend(FixedGroup::ALL.map(Msg::HelpSheetGroup));
         messages.extend(SheetKey::ALL.map(Msg::HelpSheetKey));
+        messages.extend(Action::ALL.map(Msg::ActionDescription));
+        messages.push(Msg::PaletteHelp);
         messages.extend(ColorKey::ALL.map(Msg::ThemeColor));
         messages.extend(
             [NameError::Empty, NameError::Invalid, NameError::Taken].map(Msg::ThemeNameError),
@@ -2682,6 +2695,7 @@ mod tests {
                 .to_vec(),
             FixedGroup::ALL.map(Msg::HelpSheetGroup).to_vec(),
             SheetKey::ALL.map(Msg::HelpSheetKey).to_vec(),
+            Action::ALL.map(Msg::ActionDescription).to_vec(),
             [NameError::Empty, NameError::Invalid, NameError::Taken]
                 .map(Msg::ThemeNameError)
                 .to_vec(),

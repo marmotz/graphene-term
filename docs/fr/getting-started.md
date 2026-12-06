@@ -72,6 +72,8 @@ première fois.
   panneau du terminal le lui rend aussi. Les raccourcis de Graphene restent actifs.
 - Il s'ouvre aussi à côté de l'onglet des paramètres, et dans le
   [quick terminal](quick-terminal.md).
+- Dans la [palette de commandes](tabs-and-panes.md#palette-de-commandes), `F1` l'ouvre
+  à la section de l'action sélectionnée.
 
 Le guide suit la langue de l'interface : anglais, français, espagnol, allemand ou
 italien (français pour `fr-CA`). Les guides espagnol, allemand et italien sont traduits

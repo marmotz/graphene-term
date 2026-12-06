@@ -333,6 +333,7 @@ help-sheet-key = { $key ->
     [new-line] Nouvelle ligne, sans lancer la commande
     [palette-choose] Choisir une entrée
     [palette-run] Lancer l'entrée
+    [palette-help] Ouvrir l'aide de l'entrée
    *[palette-close] Fermer la palette
 }
 
@@ -344,6 +345,53 @@ secret-author = marmotz sur GitHub
 secret-graphene = Graphene
 tab-entry = Onglet { $tab } : { $title }
 pane-entry = Onglet { $tab } > panneau { $pane } : { $title }
+action-description = { $action ->
+    [new-tab] Ouvre un onglet après le dernier, avec un nouveau shell.
+    [close-tab] Ferme l'onglet et ses panneaux, après confirmation si un programme tourne.
+    [rename-tab] Donne à l'onglet un nom à vous à la place de son titre.
+    [close-pane] Ferme le panneau, après confirmation si un programme tourne.
+    [split-right] Divise le panneau en deux, le nouveau à droite.
+    [split-down] Divise le panneau en deux, le nouveau en dessous.
+    [next-tab] Affiche l'onglet suivant de la barre d'onglets.
+    [previous-tab] Affiche l'onglet précédent de la barre d'onglets.
+    [next-pane] Donne le clavier au panneau suivant de l'onglet.
+    [previous-pane] Donne le clavier au panneau précédent de l'onglet.
+    [focus-pane-left] Donne le clavier au panneau de gauche.
+    [focus-pane-right] Donne le clavier au panneau de droite.
+    [focus-pane-up] Donne le clavier au panneau du haut.
+    [focus-pane-down] Donne le clavier au panneau du bas.
+    [resize-pane-left] Déplace le bord du panneau vers la gauche.
+    [resize-pane-right] Déplace le bord du panneau vers la droite.
+    [resize-pane-up] Déplace le bord du panneau vers le haut.
+    [resize-pane-down] Déplace le bord du panneau vers le bas.
+    [toggle-zoom] Affiche le panneau sur tout l'onglet, ou le remet en place.
+    [toggle-broadcast-all] Envoie ce que vous tapez à tous les panneaux de l'onglet, ou arrête.
+    [equalise-panes] Donne la même taille à tous les panneaux de l'onglet.
+    [detach-pane] Déplace le panneau dans un onglet à lui.
+    [copy] Copie la sélection, ou le bloc sélectionné, dans le presse-papiers.
+    [paste] Colle le texte du presse-papiers dans le panneau.
+    [copy-command] Copie la commande du bloc sélectionné, ou du dernier.
+    [copy-output] Copie la sortie du bloc sélectionné, ou du dernier.
+    [previous-block] Sélectionne le bloc de commande au-dessus.
+    [next-block] Sélectionne le bloc de commande en dessous.
+    [toggle-fold] Replie la sortie du bloc sélectionné (ou du dernier), ou la déplie.
+    [toggle-fold-all] Replie tous les blocs terminés, ou les déplie tous.
+    [open-search] Cherche un texte dans l'historique du panneau.
+    [scroll-page-up] Remonte d'une page, dans le bloc sélectionné ou l'historique.
+    [scroll-page-down] Descend d'une page, dans le bloc sélectionné ou l'historique.
+    [scroll-to-top] Va tout en haut de l'historique.
+    [scroll-to-bottom] Revient en bas de l'historique, à l'invite.
+    [font-size-increase] Agrandit le texte du panneau.
+    [font-size-decrease] Réduit le texte du panneau.
+    [font-size-reset] Remet le panneau à la taille de police configurée.
+    [font-size-reset-all] Remet tous les panneaux à la taille de police configurée.
+    [open-settings] Règle Graphene dans un onglet, sans éditer de fichier.
+    [toggle-help] Ouvre le guide à côté du terminal, ou le ferme.
+    [show-shortcuts] Liste tous les raccourcis par groupe, tels qu'ils sont réglés.
+    [quit] Ferme la fenêtre, après confirmation si un programme tourne.
+   *[quit-quick-terminal] Arrête le quick terminal au lieu de le cacher.
+}
+palette-help = Aide
 
 ## Close confirmation dialog
 

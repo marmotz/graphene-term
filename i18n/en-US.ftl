@@ -340,6 +340,7 @@ help-sheet-key = { $key ->
     [new-line] New line, without running the command
     [palette-choose] Choose an entry
     [palette-run] Run the entry
+    [palette-help] Open the help of the entry
    *[palette-close] Close the palette
 }
 
@@ -353,6 +354,56 @@ secret-graphene = Graphene
 tab-entry = Tab { $tab }: { $title }
 # $tab, $pane: 1-based numbers, $title: the pane title.
 pane-entry = Tab { $tab } > pane { $pane }: { $title }
+# Line under the selected action of the palette: what it does. $action: the id of the
+# action, its `_` written `-`.
+action-description = { $action ->
+    [new-tab] Opens a tab after the last one, with a new shell.
+    [close-tab] Closes the tab and its panes, asking first if a program runs.
+    [rename-tab] Gives the tab a name of your own instead of its title.
+    [close-pane] Closes the pane, asking first if a program runs.
+    [split-right] Splits the pane in two, the new one on the right.
+    [split-down] Splits the pane in two, the new one below.
+    [next-tab] Shows the next tab of the tab bar.
+    [previous-tab] Shows the previous tab of the tab bar.
+    [next-pane] Gives the keyboard to the next pane of the tab.
+    [previous-pane] Gives the keyboard to the previous pane of the tab.
+    [focus-pane-left] Gives the keyboard to the pane on the left.
+    [focus-pane-right] Gives the keyboard to the pane on the right.
+    [focus-pane-up] Gives the keyboard to the pane above.
+    [focus-pane-down] Gives the keyboard to the pane below.
+    [resize-pane-left] Moves the edge of the pane toward the left.
+    [resize-pane-right] Moves the edge of the pane toward the right.
+    [resize-pane-up] Moves the edge of the pane upward.
+    [resize-pane-down] Moves the edge of the pane downward.
+    [toggle-zoom] Shows the pane over the whole tab, or puts it back.
+    [toggle-broadcast-all] Sends what you type to every pane of the tab, or stops.
+    [equalise-panes] Gives every pane of the tab the same size.
+    [detach-pane] Moves the pane to a new tab of its own.
+    [copy] Copies the selection, or the selected block, to the clipboard.
+    [paste] Pastes the text of the clipboard into the pane.
+    [copy-command] Copies the command of the selected block, or of the last one.
+    [copy-output] Copies the output of the selected block, or of the last one.
+    [previous-block] Selects the command block above.
+    [next-block] Selects the command block below.
+    [toggle-fold] Folds the output of the selected (or last) block, or unfolds it.
+    [toggle-fold-all] Folds every finished block, or unfolds them all.
+    [open-search] Searches the history of the pane for a text.
+    [scroll-page-up] Scrolls up a page, in the selected block or the history.
+    [scroll-page-down] Scrolls down a page, in the selected block or the history.
+    [scroll-to-top] Goes to the top of the history.
+    [scroll-to-bottom] Goes back to the bottom of the history, at the prompt.
+    [font-size-increase] Makes the text of the pane bigger.
+    [font-size-decrease] Makes the text of the pane smaller.
+    [font-size-reset] Puts the pane back to the configured font size.
+    [font-size-reset-all] Puts every pane back to the configured font size.
+    [open-settings] Changes Graphene in a tab, without editing a file.
+    [toggle-help] Opens the user guide beside the terminal, or closes it.
+    [show-shortcuts] Lists every shortcut by group, as they are set now.
+    [quit] Closes the window, asking first if a program runs.
+   *[quit-quick-terminal] Ends the quick terminal instead of hiding it.
+}
+# Foot of the palette, after the F1 key.
+palette-help = Help
 
 ## Close confirmation dialog
 

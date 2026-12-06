@@ -158,6 +158,10 @@ offenen Tabs und Bereiche, um zu einem zu springen.
 - Tippen zum Filtern. Die Suche ist unscharf (`nrt` findet „Nach rechts teilen“) und
   ignoriert Groß- und Kleinschreibung, außer Sie tippen einen Großbuchstaben.
 - `Up` / `Down` zum Auswählen, `Enter` zum Ausführen, `Escape` zum Schließen.
+- Die ausgewählte Aktion zeigt unter ihrem Namen, was sie tut. `F1`, oder ein Klick auf
+  `F1` am Fuß der Palette, öffnet ihren Abschnitt dieses Handbuchs im
+  [Hilfe-Panel](getting-started.md#das-hilfe-panel); bei einem Tab oder Bereich diesen
+  Abschnitt.
 - Kürzlich ausgeführte Aktionen kommen zuerst. Sie werden zwischen Starts gespeichert.
 
 Aktionen ohne Standard-Tastenkürzel, wie **Bereiche angleichen** und

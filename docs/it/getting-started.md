@@ -75,6 +75,8 @@ volta.
   funzionare.
 - Si apre anche accanto alla scheda delle impostazioni, e nel
   [quick terminal](quick-terminal.md).
+- Nella [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), `F1` lo apre
+  alla sezione dell'azione selezionata.
 
 La guida segue la lingua dell'interfaccia: inglese, francese, spagnolo, tedesco o
 italiano (francese per `fr-CA`). Le guide in spagnolo, tedesco e italiano sono tradotte

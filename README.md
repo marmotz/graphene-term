@@ -48,7 +48,8 @@ uncomment the line below.
 - **Per-pane font size**, zoomed with `Ctrl+=` / `Ctrl+-` or `Ctrl` + mouse wheel:
   [keyboard shortcuts](docs/en/keybindings.md#scrolling-and-font-size).
 - **Font ligatures** and OpenType features: [font settings](docs/en/configuration.md#font).
-- **Command palette** with fuzzy search over every action:
+- **Command palette** with fuzzy search over every action, what the selected one does,
+  and `F1` to open its help:
   [command palette](docs/en/tabs-and-panes.md#command-palette).
 - **Built-in user guide**: this documentation in a panel on the right of the window,
   offline and searchable, light or dark, in English, French, Spanish, German or Italian, opened with

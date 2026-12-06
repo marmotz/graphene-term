@@ -155,6 +155,10 @@ poi le schede e i riquadri aperti, per saltare a uno di essi.
 - Digita per filtrare. La ricerca è approssimativa (`dvd` trova «Dividi a destra») e
   ignora maiuscole e minuscole, a meno che tu non digiti una lettera maiuscola.
 - `Up` / `Down` per scegliere, `Enter` per eseguire, `Escape` per chiudere.
+- L'azione selezionata mostra cosa fa sotto il suo nome. `F1`, o un clic su `F1` in
+  fondo alla tavolozza, apre la sua sezione di questa guida nel
+  [pannello di aiuto](getting-started.md#il-pannello-di-aiuto); su una scheda o un
+  riquadro, questa sezione.
 - Le azioni eseguite di recente vengono per prime. Sono ricordate tra un avvio e
   l'altro.
 

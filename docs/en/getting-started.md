@@ -65,6 +65,8 @@ close it. The panel opens on the page you read last, the index the first time.
   a pane gives it back too. The shortcuts of Graphene keep working.
 - It opens next to the settings tab too, and in the
   [quick terminal](quick-terminal.md).
+- In the [command palette](tabs-and-panes.md#command-palette), `F1` opens it at the
+  section on the selected action.
 
 The guide follows the language of the interface: English, French, Spanish, German or
 Italian (French for `fr-CA`). The Spanish, German and Italian guides are translated by AI

@@ -334,6 +334,7 @@ help-sheet-key = { $key ->
     [new-line] Nuova riga, senza eseguire il comando
     [palette-choose] Scegliere una voce
     [palette-run] Eseguire la voce
+    [palette-help] Aprire l'aiuto della voce
    *[palette-close] Chiudere la tavolozza
 }
 
@@ -345,6 +346,53 @@ secret-author = marmotz su GitHub
 secret-graphene = Graphene
 tab-entry = Scheda { $tab }: { $title }
 pane-entry = Scheda { $tab } > riquadro { $pane }: { $title }
+action-description = { $action ->
+    [new-tab] Apre una scheda dopo l'ultima, con una nuova shell.
+    [close-tab] Chiude la scheda e i suoi riquadri, chiedendo conferma se un programma è in esecuzione.
+    [rename-tab] Dà alla scheda un nome tuo al posto del suo titolo.
+    [close-pane] Chiude il riquadro, chiedendo conferma se un programma è in esecuzione.
+    [split-right] Divide il riquadro in due, il nuovo a destra.
+    [split-down] Divide il riquadro in due, il nuovo sotto.
+    [next-tab] Mostra la scheda successiva della barra delle schede.
+    [previous-tab] Mostra la scheda precedente della barra delle schede.
+    [next-pane] Dà la tastiera al riquadro successivo della scheda.
+    [previous-pane] Dà la tastiera al riquadro precedente della scheda.
+    [focus-pane-left] Dà la tastiera al riquadro a sinistra.
+    [focus-pane-right] Dà la tastiera al riquadro a destra.
+    [focus-pane-up] Dà la tastiera al riquadro in alto.
+    [focus-pane-down] Dà la tastiera al riquadro in basso.
+    [resize-pane-left] Sposta il bordo del riquadro verso sinistra.
+    [resize-pane-right] Sposta il bordo del riquadro verso destra.
+    [resize-pane-up] Sposta il bordo del riquadro verso l'alto.
+    [resize-pane-down] Sposta il bordo del riquadro verso il basso.
+    [toggle-zoom] Mostra il riquadro su tutta la scheda, o lo rimette al suo posto.
+    [toggle-broadcast-all] Invia ciò che scrivi a tutti i riquadri della scheda, o smette.
+    [equalise-panes] Dà la stessa dimensione a tutti i riquadri della scheda.
+    [detach-pane] Sposta il riquadro in una scheda tutta sua.
+    [copy] Copia la selezione, o il blocco selezionato, negli appunti.
+    [paste] Incolla il testo degli appunti nel riquadro.
+    [copy-command] Copia il comando del blocco selezionato, o dell'ultimo.
+    [copy-output] Copia l'output del blocco selezionato, o dell'ultimo.
+    [previous-block] Seleziona il blocco di comando sopra.
+    [next-block] Seleziona il blocco di comando sotto.
+    [toggle-fold] Piega l'output del blocco selezionato (o dell'ultimo), o lo dispiega.
+    [toggle-fold-all] Piega tutti i blocchi terminati, o li dispiega tutti.
+    [open-search] Cerca un testo nella cronologia del riquadro.
+    [scroll-page-up] Scorre su di una pagina, nel blocco selezionato o nella cronologia.
+    [scroll-page-down] Scorre giù di una pagina, nel blocco selezionato o nella cronologia.
+    [scroll-to-top] Va all'inizio della cronologia.
+    [scroll-to-bottom] Torna alla fine della cronologia, al prompt.
+    [font-size-increase] Ingrandisce il testo del riquadro.
+    [font-size-decrease] Riduce il testo del riquadro.
+    [font-size-reset] Riporta il riquadro alla dimensione del carattere configurata.
+    [font-size-reset-all] Riporta tutti i riquadri alla dimensione del carattere configurata.
+    [open-settings] Regola Graphene in una scheda, senza modificare alcun file.
+    [toggle-help] Apre la guida accanto al terminale, o la chiude.
+    [show-shortcuts] Elenca tutte le scorciatoie per gruppo, come sono impostate ora.
+    [quit] Chiude la finestra, chiedendo conferma se un programma è in esecuzione.
+   *[quit-quick-terminal] Termina il quick terminal invece di nasconderlo.
+}
+palette-help = Aiuto
 
 ## Close confirmation dialog
 

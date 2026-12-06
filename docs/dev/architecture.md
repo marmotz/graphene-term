@@ -260,7 +260,8 @@ src/
     chrome/
       mod.rs           declarations only
       badge.rs         counter badge of the unseen notifications (pure)
-      command_palette.rs  palette entries, fuzzy matching, keys, layout, recent actions file (pure)
+      command_palette.rs  palette entries and their descriptions, fuzzy matching, keys, layout
+                          with the foot, recent actions file (pure)
       context_menu.rs  pane and tab context menus: entries, submenus, keys, layout (pure)
       dialog.rs        close confirmation: targeted panes, messages, box layout, hit-testing, keys
                        (pure)
@@ -309,6 +310,8 @@ src/
     mod.rs           HelpPanel: page shown, history, width wanted, shade chosen, header
                      with drawn icons, search field and sections found, body, grip;
                      HelpTopic; panel_width and beside_panel (pure)
+    actions.rs       the page and the English anchor of the section on each action, the
+                     help F1 opens from the command palette (pure)
     markdown.rs      a guide page read by pulldown-cmark into blocks of styled spans, each
                      character placed at its byte in the page (pure)
     theme.rs         the panel's light and dark palettes, text sizes, spacing, bold and
@@ -475,6 +478,16 @@ and HTTP code (`update::fetch_latest`) stay thin.
   `Backspace`, `Up` / `Down` (wrapping), `Enter` runs the selected entry, `Escape` or a
   press outside the box closes it; a click on a row runs it, the wheel scrolls the rows.
   At most 12 rows are shown.
+- An action entry carries its description (`action-description`, selector on the action
+  id with `-` for `_`) and its help (`HelpTopic::Action`). Only the selected row shows
+  the description, on a line in the smaller `UiFont::Chrome` under its label: that row
+  is one such line taller, and the rows under it, the mouse hits and the box follow.
+  The foot, under a line across the box, shows the `F1` key in a cap and **Help**.
+  `F1`, or a click on the foot's key or label, gives `Outcome::Help`: the palette closes
+  and the help panel opens (`Session::open_help`) on the section of the action
+  (`help::actions::section`, the English anchor; `guide::translated_anchor` takes the
+  heading at the same place in the other languages, whose pages have the same
+  headings), or for a tab, a pane or no match on the palette's own section.
 - Running an action goes through `Session::run_action`, so closing a pane still asks
   for confirmation. The action's id (`Action::id`, snake_case) is then written first in
   `$XDG_STATE_HOME/graphene/palette-recent` (default `~/.local/state/graphene/`), one id
