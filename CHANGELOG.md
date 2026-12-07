@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.1 - 2026-12-07
+
+### Fixes
+
+- After a wrong system clock, Graphene checks for updates again at the next launch instead of staying silent until the recorded date passes. ([#456](https://github.com/marmotz/graphene-term/pull/456))
+- Security: a program sharing the user account can no longer crash Graphene with a crafted JSON message on the multiplexing socket, which used to bypass the parser's nesting limit until the stack overflowed. The JSON parser is updated to serde_json 1.0.157, closing the advisories RUSTSEC-2026-0649 and RUSTSEC-2026-0650. ([#458](https://github.com/marmotz/graphene-term/pull/458))
+
 ## 0.6.0 - 2026-12-06
 
 ### Features
