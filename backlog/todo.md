@@ -1,4 +1,4 @@
-<!-- backlog-sync 2026-12-06T08:53Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
+<!-- backlog-sync 2026-12-08T13:44Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
 
 # Backlog
 
@@ -200,10 +200,13 @@ _tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ �
 
 ## Bugs
 
-### Le bandeau de mise à jour reste muet après un contrôle daté dans le futur ·  [overview](bugs/update-check-future-last-check/overview.md)
+### Affichage incorrect du terminal après redémarrage ·  [overview](bugs/affichage-terminal-apres-redemarrage/overview.md)
 
-_terminé — voir [technical.md](bugs/update-check-future-last-check/technical.md)_ — 1/1 tasks done
+_tâches créées — voir [technical.md](bugs/affichage-terminal-apres-redemarrage/technical.md)_ — 1/4 tasks done
 
-| Done | Issue                                                       | Title                                                                | Blocked by |
-|------|-------------------------------------------------------------|----------------------------------------------------------------------|------------|
-| [x]  | [#455](https://github.com/marmotz/graphene-term/issues/455) | Contrôle de mise à jour : rattraper un dernier contrôle daté dans le futur | —          |
+| Done | Issue                                                       | Title                                                                        | Blocked by |
+|------|-------------------------------------------------------------|------------------------------------------------------------------------------|------------|
+| [x]  | [#459](https://github.com/marmotz/graphene-term/issues/459) | Protocole mux : la réponse d'attachement porte la taille enregistrée de chaque pane | —          |
+| [ ]  | [#460](https://github.com/marmotz/graphene-term/issues/460) | Serveur mux : répondre à l'attachement avec la taille du PTY de chaque pane   | #459       |
+| [ ]  | [#461](https://github.com/marmotz/graphene-term/issues/461) | Client mux : rejouer le journal à la taille enregistrée du pane, puis redimensionner | #459       |
+| [ ]  | [#462](https://github.com/marmotz/graphene-term/issues/462) | Reprise d'une fenêtre : tests de bout en bout et changeset                  | #460, #461 |

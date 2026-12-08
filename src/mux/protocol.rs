@@ -20,6 +20,7 @@
 
 use std::fmt;
 use std::io::{self, Read, Write};
+use std::iter::repeat;
 use std::path::PathBuf;
 
 use serde::de::DeserializeOwned;
@@ -190,9 +191,11 @@ pub enum ServerMessage {
     },
     /// The answer to [`ClientMessage::Attach`]: the panes of `window`, whose
     /// [`ServerMessage::Replay`] follow, or why the window cannot be attached.
+    /// Each pane carries the size its output was recorded at,
+    /// [`PtySize::default`] when the server does not know it.
     Attached {
         window: WindowId,
-        result: Result<Vec<ServerPaneId>, String>,
+        result: Result<Vec<(ServerPaneId, PtySize)>, String>,
     },
     /// The pane started by the [`Spawn`] numbered `request`, or why it failed.
     Spawned {
@@ -493,6 +496,9 @@ mod json {
     pub struct Attached {
         pub window: WindowId,
         pub panes: Vec<ServerPaneId>,
+        /// Size each pane's output was recorded at, aligned with `panes`. A server
+        /// older than the field sends none, and the missing sizes read as unknown.
+        pub sizes: Vec<PtySize>,
         pub error: Option<String>,
     }
 
@@ -697,15 +703,20 @@ impl ServerMessage {
                 json_frame(t::WINDOW_CREATED, &json::Window { window: *window })
             }
             Self::Attached { window, result } => {
-                let (panes, error) = match result {
-                    Ok(panes) => (panes.clone(), None),
-                    Err(error) => (Vec::new(), Some(error.clone())),
+                let (panes, sizes, error) = match result {
+                    Ok(panes) => (
+                        panes.iter().map(|(pane, _)| *pane).collect(),
+                        panes.iter().map(|(_, size)| *size).collect(),
+                        None,
+                    ),
+                    Err(error) => (Vec::new(), Vec::new(), Some(error.clone())),
                 };
                 json_frame(
                     t::ATTACHED,
                     &json::Attached {
                         window: *window,
                         panes,
+                        sizes,
                         error,
                     },
                 )
@@ -774,7 +785,13 @@ impl ServerMessage {
                 let attached: json::Attached = from_json(payload)?;
                 let result = match attached.error {
                     Some(error) => Err(error),
-                    None => Ok(attached.panes),
+                    // A server older than `sizes` sends none: the missing sizes read
+                    // as the default, which the window treats as unknown.
+                    None => Ok(attached
+                        .panes
+                        .into_iter()
+                        .zip(attached.sizes.into_iter().chain(repeat(PtySize::default())))
+                        .collect()),
                 };
                 Self::Attached {
                     window: attached.window,
@@ -921,7 +938,19 @@ mod tests {
             },
             ServerMessage::Attached {
                 window: WindowId(4),
-                result: Ok(vec![pane, ServerPaneId(8)]),
+                result: Ok(vec![
+                    (
+                        pane,
+                        PtySize {
+                            cols: 80,
+                            rows: 24,
+                            cell_width: 9,
+                            cell_height: 18,
+                        },
+                    ),
+                    // A pane whose size the server does not know.
+                    (ServerPaneId(8), PtySize::default()),
+                ]),
             },
             ServerMessage::Attached {
                 window: WindowId(4),
@@ -1203,6 +1232,50 @@ mod tests {
                 version: "9.0.0".into(),
                 handoff_format: 0
             })
+        );
+    }
+
+    #[test]
+    fn an_attached_answer_without_sizes_decodes_the_default_size_per_pane() {
+        // A server older than the field answers without `sizes`.
+        let frame = Frame {
+            kind: server_type::ATTACHED,
+            payload: br#"{"window":4,"panes":[7,8]}"#.to_vec(),
+        };
+        assert_eq!(
+            ServerMessage::from_frame(&frame).unwrap(),
+            ServerMessage::Attached {
+                window: WindowId(4),
+                result: Ok(vec![
+                    (ServerPaneId(7), PtySize::default()),
+                    (ServerPaneId(8), PtySize::default()),
+                ]),
+            }
+        );
+    }
+
+    #[test]
+    fn an_attached_answer_with_an_unknown_field_is_still_decoded() {
+        // A window older than `sizes` ignores the field as any other unknown one.
+        let frame = Frame {
+            kind: server_type::ATTACHED,
+            payload: br#"{"window":4,"panes":[7],"sizes":[{"cols":80,"rows":24,"cell_width":9,"cell_height":18}],"answer_format":2}"#
+                .to_vec(),
+        };
+        assert_eq!(
+            ServerMessage::from_frame(&frame).unwrap(),
+            ServerMessage::Attached {
+                window: WindowId(4),
+                result: Ok(vec![(
+                    ServerPaneId(7),
+                    PtySize {
+                        cols: 80,
+                        rows: 24,
+                        cell_width: 9,
+                        cell_height: 18,
+                    },
+                )]),
+            }
         );
     }
 

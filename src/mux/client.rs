@@ -617,6 +617,14 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
             Ok(other) => Err(format!("unexpected answer {other:?}")),
             Err(error) => Err(error),
         };
+        // Each pane answers with the size its output was recorded at, which the
+        // replay at that size will use (issue #461); only the panes are kept here.
+        let result = result.map(|panes| {
+            panes
+                .into_iter()
+                .map(|(pane, _size)| pane)
+                .collect::<Vec<_>>()
+        });
         let mut panes = lock(&self.inner.panes);
         match &result {
             Ok(running) => {

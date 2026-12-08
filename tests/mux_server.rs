@@ -252,7 +252,9 @@ impl Client {
     fn attach(&mut self, window: WindowId, pane: ServerPaneId) -> Vec<u8> {
         self.send(ClientMessage::Attach { window });
         match self.recv_control() {
-            ServerMessage::Attached { result, .. } => assert_eq!(result, Ok(vec![pane])),
+            ServerMessage::Attached { result, .. } => {
+                assert_eq!(result, Ok(vec![(pane, PtySize::default())]))
+            }
             other => panic!("expected Attached, got {other:?}"),
         }
         match self.recv_control() {
@@ -357,7 +359,7 @@ fn a_detached_window_replays_its_output_to_the_next_client() {
             result,
         } => {
             assert_eq!(attached, window);
-            assert_eq!(result, Ok(vec![pane]));
+            assert_eq!(result, Ok(vec![(pane, PtySize::default())]));
         }
         other => panic!("expected Attached, got {other:?}"),
     }

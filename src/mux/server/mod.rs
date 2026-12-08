@@ -36,7 +36,7 @@ use self::wake::Wake;
 use super::client::close_on_exec_from;
 use super::journal::Journal;
 use super::protocol::{
-    ClientMessage, FrameDecoder, Hello, ServerMessage, ServerPaneId, Spawn, WindowId,
+    ClientMessage, FrameDecoder, Hello, PtySize, ServerMessage, ServerPaneId, Spawn, WindowId,
 };
 
 /// Newest handover state format this server writes and reads (see [`handoff`]); a
@@ -736,6 +736,12 @@ impl Server {
                         .get(window)
                         .map(|window| window.panes.clone())
                         .unwrap_or_default();
+                    // The size of each pane is not read from its PTY yet (issue #460):
+                    // every pane answers with the default, an unknown size.
+                    let panes = panes
+                        .into_iter()
+                        .map(|pane| (pane, PtySize::default()))
+                        .collect::<Vec<_>>();
                     self.send(
                         id,
                         &ServerMessage::Attached {
