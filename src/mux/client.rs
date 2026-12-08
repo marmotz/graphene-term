@@ -30,6 +30,7 @@ use std::time::{Duration, Instant};
 use alacritty_terminal::event::{Event, EventListener, WindowSize};
 use alacritty_terminal::sync::FairMutex;
 use alacritty_terminal::term::Term;
+use alacritty_terminal::term::test::TermSize;
 use semver::Version;
 
 use super::protocol::{
@@ -364,6 +365,11 @@ pub struct PaneOutput<L: EventListener> {
     pub gate: ReplayGate,
     /// Size of the pane, sent again once a replay is parsed.
     pub size: WindowSize,
+    /// Size the server recorded the journal at, `None` when it does not know
+    /// it: a replay parses the journal in a grid of that size first, then
+    /// resizes the term to `size`, so that what programs redraw in place stays
+    /// faithful (issue #461).
+    pub recorded: Option<WindowSize>,
     /// Offsets of the blocks to fold once the journal is replayed.
     pub folds: Vec<u64>,
 }
@@ -394,18 +400,34 @@ impl<L: EventListener> PaneOutput<L> {
 
     /// Parses the journal `bytes`, which starts at the absolute offset `from_offset`,
     /// into the fresh terminal of the pane: from a full reset when the start of the
-    /// journal was cut (`truncated`). The events whose effects already happened are
-    /// dropped (see [`ReplayGate`]), and so are the answers to the program and the
-    /// notices (the commands replayed ended long ago). The saved folds are applied.
-    /// An image sent by file while no window was attached is rewritten in line if its
-    /// source is still there. Returns what to send back: no replies, the program does
-    /// not wait for them any more.
+    /// journal was cut (`truncated`). The journal is parsed at the recorded size of
+    /// the pane when the server told it ([`PaneOutput::recorded`]), and the term
+    /// resized to its current size once the content is in: one reflow of a faithful
+    /// screen, whatever the shape of the window at that moment. The events whose
+    /// effects already happened are dropped (see [`ReplayGate`]), and so are the
+    /// answers to the program and the notices (the commands replayed ended long
+    /// ago). The saved folds are applied. An image sent by file while no window
+    /// was attached is rewritten in line if its source is still there. Returns what
+    /// to send back: no replies, the program does not wait for them any more.
     fn replay(&mut self, from_offset: u64, truncated: bool, bytes: &[u8]) -> Parsed {
         self.gate.begin();
         let now = Instant::now();
+        let recorded = self.recorded;
         {
             let mut term = self.term.lock();
             let mut timeline = lock(&self.timeline);
+            if let Some(recorded) = recorded {
+                // The journal was written at that size: parsing it into the
+                // grid of the pane, of any other size, piles up what programs
+                // redraw in place. The kitty placements are sized for the cells
+                // of that grid too.
+                term.resize(TermSize::new(
+                    recorded.num_cols as usize,
+                    recorded.num_lines as usize,
+                ));
+                self.reader
+                    .set_cell_size(recorded.cell_width, recorded.cell_height);
+            }
             if truncated {
                 let _ = self.reader.parse(&mut term, &mut timeline, FULL_RESET, now);
             }
@@ -420,6 +442,12 @@ impl<L: EventListener> PaneOutput<L> {
             parsed.trim = timeline.take_trim().or(parsed.trim);
         }
         parsed.patches = self.reader.take_patches();
+        if recorded.is_some() {
+            // The content is faithful now: one reflow to the current size of
+            // the pane, as a window that resized while the program ran.
+            let dims = TermSize::new(self.size.num_cols as usize, self.size.num_lines as usize);
+            self.term.lock().resize(dims);
+        }
         {
             let _term = self.term.lock();
             let mut timeline = lock(&self.timeline);
@@ -617,8 +645,9 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
             Ok(other) => Err(format!("unexpected answer {other:?}")),
             Err(error) => Err(error),
         };
-        // Each pane answers with the size its output was recorded at, which the
-        // replay at that size will use (issue #461); only the panes are kept here.
+        // Each pane answers with the size its output was recorded at: the reader
+        // thread keeps it in the pane output while the answer passes by, since the
+        // replays follow on that thread (issue #461); only the panes are kept here.
         let result = result.map(|panes| {
             panes
                 .into_iter()
@@ -943,9 +972,26 @@ impl<L: EventListener + Clone> Inner<L> {
                 self.send(&ClientMessage::Resize { pane, size });
                 self.send_parsed(pane, parsed);
             }
-            message @ (ServerMessage::Windows { .. }
-            | ServerMessage::WindowCreated { .. }
-            | ServerMessage::Attached { .. }) => self.control_answered(message),
+            message @ (ServerMessage::Windows { .. } | ServerMessage::WindowCreated { .. }) => {
+                self.control_answered(message);
+            }
+            ServerMessage::Attached { window, result } => {
+                // The size each pane's journal was recorded at, kept before the
+                // answer wakes the thread that asked for it: the replays follow
+                // on this same reader thread and would race it otherwise. A
+                // size the server does not know (`cols = 0`, or an old server
+                // that sends none) reads as no recorded size, and the replay
+                // runs in the grid of the pane as before (issue #461).
+                if let Ok(panes) = &result {
+                    let outputs = lock(&self.panes);
+                    for (pane, size) in panes {
+                        if let Some(output) = outputs.get(pane) {
+                            lock(output).recorded = (size.cols != 0).then(|| window_size(*size));
+                        }
+                    }
+                }
+                self.control_answered(ServerMessage::Attached { window, result });
+            }
             ServerMessage::PaneExited { pane, status } => {
                 let output = lock(&self.panes).remove(&pane);
                 if let Some(output) = output {
@@ -1057,6 +1103,17 @@ fn pty_size(size: WindowSize) -> PtySize {
     PtySize {
         cols: size.num_cols,
         rows: size.num_lines,
+        cell_width: size.cell_width,
+        cell_height: size.cell_height,
+    }
+}
+
+/// The [`WindowSize`] of the size a pane's PTY had when its output was recorded,
+/// the inverse of [`pty_size`].
+fn window_size(size: PtySize) -> WindowSize {
+    WindowSize {
+        num_cols: size.cols,
+        num_lines: size.rows,
         cell_width: size.cell_width,
         cell_height: size.cell_height,
     }
@@ -1267,17 +1324,35 @@ mod tests {
         cell_height: 16,
     };
 
+    /// A size wider than [`SIZE`]: the grid a journal was recorded in, wider
+    /// than the pane that replays it.
+    const WIDE: WindowSize = WindowSize {
+        num_lines: 5,
+        num_cols: 30,
+        cell_width: 8,
+        cell_height: 16,
+    };
+
     type Images = Arc<Mutex<ImageStore>>;
 
     /// A fresh pane output keeping `scrollback` rows, with its events.
     fn pane(scrollback: usize) -> (PaneOutput<Recorder>, Arc<Mutex<Vec<String>>>) {
-        let (output, events, _) = pane_with_images(scrollback);
+        let (output, events, _) = pane_of_size(scrollback, SIZE);
         (output, events)
     }
 
     /// [`pane`], with its images.
     fn pane_with_images(
         scrollback: usize,
+    ) -> (PaneOutput<Recorder>, Arc<Mutex<Vec<String>>>, Images) {
+        pane_of_size(scrollback, SIZE)
+    }
+
+    /// A fresh pane output of `size`, keeping `scrollback` rows, with its events
+    /// and images.
+    fn pane_of_size(
+        scrollback: usize,
+        size: WindowSize,
     ) -> (PaneOutput<Recorder>, Arc<Mutex<Vec<String>>>, Images) {
         let images = Arc::new(Mutex::new(ImageStore::new()));
         let events = Arc::new(Mutex::new(Vec::new()));
@@ -1290,14 +1365,16 @@ mod tests {
             scrolling_history: scrollback,
             ..Config::default()
         };
-        let term = Term::new(config, &TermSize::new(20, 5), listener.clone());
+        let dims = TermSize::new(size.num_cols as usize, size.num_lines as usize);
+        let term = Term::new(config, &dims, listener.clone());
         let output = PaneOutput {
             term: Arc::new(FairMutex::new(term)),
             timeline: Arc::new(Mutex::new(Timeline::new(scrollback))),
-            reader: OutputReader::new(TOKEN, images.clone(), SIZE),
+            reader: OutputReader::new(TOKEN, images.clone(), size),
             listener,
             gate,
-            size: SIZE,
+            size,
+            recorded: None,
             folds: Vec::new(),
         };
         (output, events, images)
@@ -1334,6 +1411,16 @@ mod tests {
         )
     }
 
+    /// A stream that redraws one line in place, as a progress bar does: three
+    /// frames of 30 columns, each written over the previous one.
+    fn frames() -> String {
+        let mut stream = String::from("$ run\r\n");
+        for (fill, percent) in [(8, "33"), (16, "66"), (24, "99")] {
+            stream += &format!("\r[{:<25}] {percent}", "#".repeat(fill));
+        }
+        stream
+    }
+
     #[test]
     fn a_replayed_journal_shows_the_same_without_answering_the_program_again() {
         let stream = session();
@@ -1363,6 +1450,56 @@ mod tests {
         // After the replay, events go through again.
         replayed.parse(b"\x07");
         assert!(lock(&recorded).iter().any(|e| e.starts_with("Bell")));
+    }
+
+    #[test]
+    fn a_journal_replayed_at_its_recorded_size_is_the_one_parsed_live_then_resized() {
+        let stream = frames();
+        // The same stream parsed live at the recorded size, then resized to the
+        // narrower pane, as a window that shrank while the program ran.
+        let (mut live, _, _) = pane_of_size(100, WIDE);
+        live.parse(stream.as_bytes());
+        let dims = TermSize::new(SIZE.num_cols as usize, SIZE.num_lines as usize);
+        live.term.lock().resize(dims);
+
+        // Replayed into the narrower pane, at the recorded size: no frame piles
+        // up, one reflow of the faithful content.
+        let (mut replayed, _) = pane(100);
+        replayed.recorded = Some(WIDE);
+        replayed.replay(0, false, stream.as_bytes());
+        assert_eq!(shown(&replayed), shown(&live));
+        let shown = shown(&replayed);
+        assert_eq!(shown.iter().filter(|line| line.starts_with('[')).count(), 1);
+        // Only the last frame is left: the intermediate ones did not pile up.
+        assert!(shown.iter().any(|line| line.contains("99")));
+        assert!(!shown.iter().any(|line| line.contains("33")));
+        assert!(!shown.iter().any(|line| line.contains("66")));
+    }
+
+    #[test]
+    fn without_a_recorded_size_a_replay_stacks_the_redrawn_frames_as_before() {
+        let stream = frames();
+        // The guard of the fix: an old server answers with no size, and the
+        // replay runs in the grid of the pane, as it always did. The three
+        // frames pile up, one under the other.
+        let (mut replayed, _) = pane(100);
+        replayed.replay(0, false, stream.as_bytes());
+        let shown = shown(&replayed);
+        let heads = shown.iter().filter(|line| line.starts_with('[')).count();
+        assert_eq!(heads, 3, "{shown:?}");
+    }
+
+    #[test]
+    fn a_replay_at_the_recorded_size_of_an_unchanged_pane_stays_faithful() {
+        let stream = session();
+        let (mut live, _) = pane(100);
+        live.parse(stream.as_bytes());
+        // The recorded size is the size of the pane: the resize around the
+        // replay changes nothing.
+        let (mut replayed, _) = pane(100);
+        replayed.recorded = Some(SIZE);
+        replayed.replay(0, false, stream.as_bytes());
+        assert_eq!(shown(&replayed), shown(&live));
     }
 
     #[test]
@@ -1620,6 +1757,7 @@ pub mod testing {
             listener,
             gate,
             size: SIZE,
+            recorded: None,
             folds: Vec::new(),
         };
         (output, term, timeline, events, images)
