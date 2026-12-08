@@ -202,11 +202,11 @@ _tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ �
 
 ### Affichage incorrect du terminal après redémarrage ·  [overview](bugs/affichage-terminal-apres-redemarrage/overview.md)
 
-_tâches créées — voir [technical.md](bugs/affichage-terminal-apres-redemarrage/technical.md)_ — 1/4 tasks done
+_tâches créées — voir [technical.md](bugs/affichage-terminal-apres-redemarrage/technical.md)_ — 2/4 tasks done
 
 | Done | Issue                                                       | Title                                                                        | Blocked by |
 |------|-------------------------------------------------------------|------------------------------------------------------------------------------|------------|
 | [x]  | [#459](https://github.com/marmotz/graphene-term/issues/459) | Protocole mux : la réponse d'attachement porte la taille enregistrée de chaque pane | —          |
-| [ ]  | [#460](https://github.com/marmotz/graphene-term/issues/460) | Serveur mux : répondre à l'attachement avec la taille du PTY de chaque pane   | #459       |
+| [x]  | [#460](https://github.com/marmotz/graphene-term/issues/460) | Serveur mux : répondre à l'attachement avec la taille du PTY de chaque pane   | #459       |
 | [ ]  | [#461](https://github.com/marmotz/graphene-term/issues/461) | Client mux : rejouer le journal à la taille enregistrée du pane, puis redimensionner | #459       |
 | [ ]  | [#462](https://github.com/marmotz/graphene-term/issues/462) | Reprise d'une fenêtre : tests de bout en bout et changeset                  | #460, #461 |

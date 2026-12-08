@@ -125,8 +125,8 @@ impl PanePty {
         Ok(())
     }
 
-    /// The size of the PTY.
-    fn size(&self) -> io::Result<libc::winsize> {
+    /// The current size of the PTY, as the kernel reports it (`TIOCGWINSZ`).
+    pub(crate) fn size(&self) -> io::Result<libc::winsize> {
         // SAFETY: `winsize` is plain data, valid when zeroed.
         let mut winsize: libc::winsize = unsafe { std::mem::zeroed() };
         // SAFETY: `winsize` is a valid out pointer and the descriptor is open.
@@ -192,6 +192,19 @@ fn winsize(size: PtySize) -> libc::winsize {
         ws_col: size.cols,
         ws_xpixel: size.cols.saturating_mul(size.cell_width),
         ws_ypixel: size.rows.saturating_mul(size.cell_height),
+    }
+}
+
+/// The inverse of [`winsize`]: its pixels carry the cell dimensions multiplied by
+/// the number of cells, so the division recovers them. Without cells to divide by,
+/// or without pixels, they are unknown and read as `0`: the window that takes the
+/// pane back falls back on its own cell dimensions.
+pub(crate) fn pty_size(winsize: libc::winsize) -> PtySize {
+    PtySize {
+        cols: winsize.ws_col,
+        rows: winsize.ws_row,
+        cell_width: winsize.ws_xpixel.checked_div(winsize.ws_col).unwrap_or(0),
+        cell_height: winsize.ws_ypixel.checked_div(winsize.ws_row).unwrap_or(0),
     }
 }
 
@@ -378,6 +391,59 @@ mod tests {
         pty.write(b"\n").unwrap();
         assert!(read_all(&pty).contains("30 100"));
         reap(pty.pid());
+    }
+
+    #[test]
+    fn the_size_of_the_pty_reads_back_with_its_cell_dimensions() {
+        // `spawn` opens the PTY at 80x24 cells of 8x16 pixels.
+        let pty = spawn("sleep", &["30"]);
+        assert_eq!(
+            pty_size(pty.size().unwrap()),
+            PtySize {
+                cols: 80,
+                rows: 24,
+                cell_width: 8,
+                cell_height: 16,
+            }
+        );
+        let resized = PtySize {
+            cols: 100,
+            rows: 30,
+            cell_width: 9,
+            cell_height: 18,
+        };
+        pty.resize(resized).unwrap();
+        assert_eq!(pty_size(pty.size().unwrap()), resized);
+        pty.hang_up();
+        reap(pty.pid());
+    }
+
+    #[test]
+    fn a_winsize_without_cells_or_pixels_reads_an_unknown_cell_size() {
+        // A grid resized without cell dimensions, as `stty` does: the cell size is
+        // unknown, not guessed.
+        assert_eq!(
+            pty_size(winsize(PtySize {
+                cols: 100,
+                rows: 30,
+                ..PtySize::default()
+            })),
+            PtySize {
+                cols: 100,
+                rows: 30,
+                ..PtySize::default()
+            }
+        );
+        // A grid without cells: the pixels cannot be divided back.
+        assert_eq!(
+            pty_size(libc::winsize {
+                ws_row: 0,
+                ws_col: 0,
+                ws_xpixel: 640,
+                ws_ypixel: 384,
+            }),
+            PtySize::default()
+        );
     }
 
     #[test]

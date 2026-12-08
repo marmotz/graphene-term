@@ -29,7 +29,7 @@ use std::process::Command;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use self::handoff::{Header, PaneState, WindowState};
-use self::pty::PanePty;
+use self::pty::{PanePty, pty_size};
 use self::registry::{ClientId, Registry, Window};
 use self::tray::Tray;
 use self::wake::Wake;
@@ -736,11 +736,22 @@ impl Server {
                         .get(window)
                         .map(|window| window.panes.clone())
                         .unwrap_or_default();
-                    // The size of each pane is not read from its PTY yet (issue #460):
-                    // every pane answers with the default, an unknown size.
+                    // Each pane answers with the size its PTY holds, the size its
+                    // recorded output belongs to. A pane gone from the map, or whose
+                    // size cannot be read, answers with the default: an unknown size.
                     let panes = panes
                         .into_iter()
-                        .map(|pane| (pane, PtySize::default()))
+                        .map(|pane| {
+                            let size = match self.panes.get(&pane).map(|pane| pane.pty.size()) {
+                                Some(Ok(winsize)) => pty_size(winsize),
+                                Some(Err(error)) => {
+                                    log::debug!("cannot read the size of pane {}: {error}", pane.0);
+                                    PtySize::default()
+                                }
+                                None => PtySize::default(),
+                            };
+                            (pane, size)
+                        })
                         .collect::<Vec<_>>();
                     self.send(
                         id,
