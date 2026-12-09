@@ -193,7 +193,8 @@ fn depth(path: &Path) -> usize {
         .count()
 }
 
-fn expand_home(path: &Path, home: Option<&Path>) -> PathBuf {
+/// `path` with a leading `~` replaced by `home`, when there is one.
+pub fn expand_home(path: &Path, home: Option<&Path>) -> PathBuf {
     match (path.strip_prefix("~"), home) {
         (Ok(rest), Some(home)) => home.join(rest),
         _ => path.to_path_buf(),

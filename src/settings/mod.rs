@@ -4,6 +4,7 @@
 //! tab.
 
 mod model;
+mod snippets;
 mod view;
 
 use std::path::{Path, PathBuf};
@@ -26,6 +27,7 @@ use crate::theme::palette::Palette;
 
 use model::{Change, SettingsModel, ThemeOp};
 pub use model::{LoadErrors, reference};
+use snippets::SnippetOp;
 use view::{Edits, View};
 
 /// What the window does after an event of the settings tab.
@@ -50,6 +52,8 @@ pub struct SettingsTab {
     preview: LivePreview,
     /// The edits of the last pass of the egui frame, written once the frame has run.
     shown: Edits,
+    /// Whether the snippets section was shown at the last frame.
+    snippets_shown: bool,
 }
 
 impl SettingsTab {
@@ -70,6 +74,11 @@ impl SettingsTab {
         let mut model = SettingsModel::new(config, errors, Some(dir.clone()), appearance);
         model.set_font_families(model::monospace_families(fonts));
         model.set_wayland(is_wayland(event_loop));
+        model.set_snippet_env(snippets::Env {
+            global: Some(dir.join(crate::snippets::discovery::GLOBAL_DIR)),
+            home: std::env::var_os("HOME").map(PathBuf::from),
+            ..snippets::Env::default()
+        });
         model.set_screens(
             event_loop
                 .available_monitors()
@@ -86,6 +95,7 @@ impl SettingsTab {
             modifiers: ModifiersState::empty(),
             preview: LivePreview::default(),
             shown: Edits::default(),
+            snippets_shown: false,
         };
         settings.apply(lang, config, errors, appearance);
         settings
@@ -201,6 +211,7 @@ impl SettingsTab {
                 self.model.write_failed(&error);
             }
         }
+        self.write_snippet_ops(&edits.snippet_ops);
         if let Some(name) = &edits.edit_theme {
             self.model.edit_theme(name);
         }
@@ -211,6 +222,53 @@ impl SettingsTab {
             }
         }
         self.window.request_redraw();
+    }
+
+    /// Writes the changes of the snippets section, in order, up to the first that fails,
+    /// then reads the snippet tree again.
+    fn write_snippet_ops(&mut self, ops: &[SnippetOp]) {
+        if ops.is_empty() {
+            return;
+        }
+        for op in ops {
+            if let Err(error) = op.write() {
+                log::warn!("{}", error.text(Lang::EnUs));
+                self.model.write_failed(&error);
+                break;
+            }
+        }
+        self.model.read_snippet_roots();
+    }
+
+    /// Whether the section shown needs the directories of the panes, which the window
+    /// gives with [`Self::set_snippet_dirs`]. The snippet tree is read again when the
+    /// section opens, to show the files changed by hand since.
+    pub fn wants_snippet_dirs(&mut self) -> bool {
+        let wanted = self.view.section == SettingsSection::Snippets;
+        if wanted && !self.snippets_shown {
+            self.model.read_snippet_roots();
+        }
+        self.snippets_shown = wanted;
+        wanted
+    }
+
+    /// Gives the current directory of each pane of the window and of the active one, the
+    /// projects of the snippets section are found from. The tree is read again when they
+    /// changed.
+    pub fn set_snippet_dirs(&mut self, mut pane_dirs: Vec<PathBuf>, active_dir: Option<PathBuf>) {
+        // The panes come in no particular order.
+        pane_dirs.sort();
+        pane_dirs.dedup();
+        let env = self.model.snippet_env();
+        if env.pane_dirs == pane_dirs && env.active_dir == active_dir {
+            return;
+        }
+        let env = snippets::Env {
+            pane_dirs,
+            active_dir,
+            ..env.clone()
+        };
+        self.model.set_snippet_env(env);
     }
 
     /// Shows `section`, as a click in the sidebar does.

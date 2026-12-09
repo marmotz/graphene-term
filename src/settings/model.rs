@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use alacritty_terminal::vte::ansi::Rgb;
 use cosmic_text::fontdb;
 
+use super::snippets;
 use crate::config::{
     self, Config, ConfigError, ConfigErrorKind, CursorShape, Language, MAX_FONT_SIZE,
     MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES, MIN_FONT_SIZE,
@@ -136,7 +137,7 @@ impl InputError {
 }
 
 /// Section of the file holding the keys of each settings section.
-const SECTION_KEYS: [(&str, Section); 14] = [
+const SECTION_KEYS: [(&str, Section); 15] = [
     ("language", Section::Language),
     ("font", Section::Font),
     ("window", Section::Window),
@@ -149,6 +150,7 @@ const SECTION_KEYS: [(&str, Section); 14] = [
     ("keybindings", Section::KeyboardShortcuts),
     ("notifications", Section::Notifications),
     ("quick_terminal", Section::QuickTerminal),
+    ("snippets", Section::Snippets),
     ("updates", Section::Updates),
     ("help", Section::Help),
 ];
@@ -208,6 +210,7 @@ pub fn section_fields(section: Section) -> &'static [Field] {
             Field::UpdatesInterval,
             Field::UpdatesWhatsNew,
         ],
+        Section::Snippets => &[Field::SnippetsProject],
         Section::Help => &[Field::HelpTips],
     }
 }
@@ -255,6 +258,7 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
         Field::QuickTerminalAnimation => &["quick_terminal", "animation_ms"],
         Field::QuickTerminalHideOnFocusLoss => &["quick_terminal", "hide_on_focus_loss"],
         Field::QuickTerminalAutostart => &["quick_terminal", "autostart"],
+        Field::SnippetsProject => &["snippets", "project"],
         Field::HelpTips => &["help", "tips"],
     })
 }
@@ -346,6 +350,7 @@ pub fn widget(field: Field) -> Widget {
         | Field::QuickTerminalEnabled
         | Field::QuickTerminalHideOnFocusLoss
         | Field::QuickTerminalAutostart
+        | Field::SnippetsProject
         | Field::HelpTips => Widget::Toggle,
         Field::WordSeparators | Field::FontFeatures => Widget::Text,
         Field::QuickTerminalHotkey => Widget::Shortcut,
@@ -443,6 +448,10 @@ pub struct SettingsModel {
     wayland: bool,
     /// Language the number fields are written and typed in.
     lang: Lang,
+    /// Where the roots of the snippet tree come from besides the configuration.
+    snippet_env: snippets::Env,
+    /// The roots of the snippet tree, read from the disk again after each change.
+    snippet_roots: Vec<snippets::Root>,
 }
 
 impl SettingsModel {
@@ -471,9 +480,52 @@ impl SettingsModel {
             edited_is_built_in: true,
             wayland: false,
             lang: Lang::default(),
+            snippet_env: snippets::Env::default(),
+            snippet_roots: Vec::new(),
         };
         model.reload_edited_theme();
+        model.read_snippet_roots();
         model
+    }
+
+    /// Takes where the snippet roots come from, and reads the tree again.
+    pub fn set_snippet_env(&mut self, env: snippets::Env) {
+        self.snippet_env = env;
+        self.read_snippet_roots();
+    }
+
+    /// Reads the snippet tree again: after a change of the folders, the files or the panes.
+    pub fn read_snippet_roots(&mut self) {
+        self.snippet_roots = snippets::roots(&self.snippet_env, &self.config.snippets.folders);
+    }
+
+    /// The roots of the snippet tree.
+    pub fn snippet_roots(&self) -> &[snippets::Root] {
+        &self.snippet_roots
+    }
+
+    /// The folder where `.graphene/snippets/` can be created, if any.
+    pub fn creatable_project(&self) -> Option<PathBuf> {
+        snippets::creatable_project(&self.snippet_env, &self.snippet_roots)
+    }
+
+    /// The directories the snippet roots are found from.
+    pub fn snippet_env(&self) -> &snippets::Env {
+        &self.snippet_env
+    }
+
+    /// The change adding `typed` to `snippets.folders`.
+    pub fn add_snippet_folder(&self, typed: &str) -> Result<Option<Change>, snippets::FolderError> {
+        snippets::add_folder(
+            &self.config.snippets.folders,
+            typed,
+            self.snippet_env.home.as_deref(),
+        )
+    }
+
+    /// The change removing `entry` from `snippets.folders`.
+    pub fn remove_snippet_folder(&self, entry: &std::path::Path) -> Change {
+        snippets::remove_folder(&self.config.snippets.folders, entry)
     }
 
     /// Takes a reloaded configuration, its errors and the system appearance.
@@ -484,6 +536,7 @@ impl SettingsModel {
         self.write_error = None;
         self.keybindings = Keybindings::new(&self.config.keybindings);
         self.reload_edited_theme();
+        self.read_snippet_roots();
     }
 
     /// Takes the configuration parsed from the file just written, before the reload
@@ -494,6 +547,7 @@ impl SettingsModel {
         self.write_error = None;
         self.keybindings = Keybindings::new(&self.config.keybindings);
         self.reload_edited_theme();
+        self.read_snippet_roots();
     }
 
     /// The theme the configuration loads under the current appearance.
@@ -755,6 +809,7 @@ impl SettingsModel {
                 Value::Float(f64::from(c.notifications.rate_limit.per_second))
             }
             Field::QuickTerminalEnabled => Value::Bool(c.quick_terminal.enabled),
+            Field::SnippetsProject => Value::Bool(c.snippets.project),
             Field::QuickTerminalHotkey => text(&c.quick_terminal.hotkey),
             Field::QuickTerminalEdge => {
                 text(name_of(&QuickTerminalEdge::VALUES, c.quick_terminal.edge))
@@ -2550,6 +2605,64 @@ per_second = 0.2
         m.edit_theme("mine");
         assert_eq!(m.live_preview(Some((ColorKey::Cursor, GREEN))), None);
         assert_eq!(m.active_palette(), theme::load("other", Some(&dir)).0);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn the_snippets_section_has_the_project_switch_and_reads_the_added_folders() {
+        assert_eq!(section_fields(Section::Snippets), &[Field::SnippetsProject]);
+        assert_eq!(widget(Field::SnippetsProject), Widget::Toggle);
+        assert_eq!(
+            reference(Field::SnippetsProject),
+            (&["snippets"][..], "project")
+        );
+        let mut m = model("");
+        assert!(m.on(Field::SnippetsProject));
+        assert_eq!(
+            m.edit(Field::SnippetsProject, Input::Toggle(false))
+                .unwrap(),
+            vec![Change::Set(
+                vec!["snippets".into(), "project".into()],
+                Value::Bool(false)
+            )]
+        );
+
+        let dir =
+            std::env::temp_dir().join(format!("graphene-model-snippets-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("extra")).unwrap();
+        std::fs::write(dir.join("extra/a.toml"), "command = \"a\"\n").unwrap();
+        m.set_snippet_env(snippets::Env {
+            global: Some(dir.join("global")),
+            home: Some(dir.clone()),
+            pane_dirs: Vec::new(),
+            active_dir: Some(dir.join("extra")),
+        });
+        // Only the global root while nothing is added; it is not there yet.
+        assert_eq!(m.snippet_roots().len(), 1);
+        assert_eq!(m.creatable_project(), Some(dir.join("extra")));
+
+        // The change adds the folder as typed; after the reload the root is read.
+        let Ok(Some(change)) = m.add_snippet_folder("~/extra") else {
+            panic!("the folder exists");
+        };
+        let (text, _) = apply("", &[change]);
+        let (config, _) = parse_both(&text, &Config::default());
+        m.written(config, Vec::new());
+        assert_eq!(m.snippet_roots().len(), 2);
+        assert_eq!(
+            m.snippet_roots()[1].configured,
+            Some(PathBuf::from("~/extra"))
+        );
+        assert_eq!(m.snippet_roots()[1].tree.files.len(), 1);
+        // A folder of snippets is not offered another one inside.
+        assert_eq!(m.creatable_project(), None);
+        assert_eq!(
+            m.remove_snippet_folder(std::path::Path::new("~/extra")),
+            Change::Set(
+                vec!["snippets".into(), "folders".into()],
+                Value::List(Vec::new())
+            )
+        );
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

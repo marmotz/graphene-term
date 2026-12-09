@@ -369,6 +369,20 @@ impl Session {
         let scale = self.window.scale_factor() as f32;
         let lang = self.lang;
         let gpu = self.renderer.gpu().clone();
+        if let Some(settings) = self.settings.as_mut()
+            && settings.wants_snippet_dirs()
+        {
+            let dirs = self
+                .workspace
+                .panes()
+                .filter_map(|(_, pane)| pane.terminal.title_dir())
+                .collect();
+            let active = self
+                .workspace
+                .active_pane()
+                .and_then(|pane| pane.terminal.title_dir());
+            settings.set_snippet_dirs(dirs, active);
+        }
         let mut links = Vec::new();
         let mut asked = crate::settings::HelpRequest::default();
         let rendered = match self.egui.as_mut() {

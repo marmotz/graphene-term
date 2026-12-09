@@ -21,20 +21,12 @@ use crate::platform::clock::{self, LocalDate};
 /// The extension of a snippet file.
 const EXTENSION: &str = "toml";
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the settings tab, a later task")
-)]
 /// Whether `name` can name a folder or a file (without its extension): not empty, not
 /// `.` nor `..`, and no path separator.
 pub fn is_valid_name(name: &str) -> bool {
     !name.trim().is_empty() && name != "." && name != ".." && !name.contains(['/', '\\', '\0'])
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the settings tab, a later task")
-)]
 /// Creates the folder `name` in `parent` (and `parent` itself when it is missing).
 pub fn create_folder(parent: &Path, name: &str) -> Result<PathBuf, ConfigError> {
     let folder = parent.join(checked_name(parent, name)?);
@@ -43,10 +35,6 @@ pub fn create_folder(parent: &Path, name: &str) -> Result<PathBuf, ConfigError> 
     Ok(folder)
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the settings tab, a later task")
-)]
 /// Renames the folder `folder` to `name`, in the same parent.
 pub fn rename_folder(folder: &Path, name: &str) -> Result<PathBuf, ConfigError> {
     let target = sibling(folder, checked_name(folder, name)?);
@@ -55,19 +43,11 @@ pub fn rename_folder(folder: &Path, name: &str) -> Result<PathBuf, ConfigError> 
     Ok(target)
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the settings tab, a later task")
-)]
 /// Deletes the folder `folder` with everything it holds.
 pub fn delete_folder(folder: &Path) -> Result<(), ConfigError> {
     fs::remove_dir_all(folder).map_err(|error| write_error(folder, &error))
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the settings tab, a later task")
-)]
 /// Creates the file `<name>.toml` in `folder`, holding one snippet with an empty command,
 /// named like the file.
 pub fn create_file(folder: &Path, name: &str) -> Result<PathBuf, ConfigError> {
@@ -78,10 +58,6 @@ pub fn create_file(folder: &Path, name: &str) -> Result<PathBuf, ConfigError> {
     Ok(file)
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the settings tab, a later task")
-)]
 /// Renames the file `file` to `<name>.toml`, in the same folder. The snippet of a file in
 /// the root form is named like its file unless it has a `name`, so it follows the rename.
 pub fn rename_file(file: &Path, name: &str) -> Result<PathBuf, ConfigError> {
@@ -91,19 +67,11 @@ pub fn rename_file(file: &Path, name: &str) -> Result<PathBuf, ConfigError> {
     Ok(target)
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the settings tab, a later task")
-)]
 /// Deletes the file `file`.
 pub fn delete_file(file: &Path) -> Result<(), ConfigError> {
     fs::remove_file(file).map_err(|error| write_error(file, &error))
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the settings tab, a later task")
-)]
 /// Adds `snippet` to `file`. A file in the root form becomes a `[[snippets]]` file: its
 /// snippet is the first one and gets `name` = the name of the file when it had none.
 /// `updated` is set to the local date.
@@ -111,10 +79,6 @@ pub fn add_snippet(file: &Path, snippet: &Snippet) -> Result<(), ConfigError> {
     save(file, None, snippet, clock::local_date())
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the settings tab, a later task")
-)]
 /// Replaces the fields of the snippet `name` of `file` with those of `snippet`. Only the
 /// values that change are written, so the comments and the layout stay. `updated` is set
 /// to the local date.
@@ -122,10 +86,6 @@ pub fn update_snippet(file: &Path, name: &str, snippet: &Snippet) -> Result<(), 
     save(file, Some(name), snippet, clock::local_date())
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the settings tab, a later task")
-)]
 /// Deletes the snippet `name` from `file`. A file left without snippet is deleted too: a
 /// file in the root form holds only one, and an empty `[[snippets]]` file is not valid.
 pub fn delete_snippet(file: &Path, name: &str) -> Result<(), ConfigError> {

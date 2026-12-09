@@ -4,12 +4,15 @@
 //! - [`file`] reads one file, in its single-snippet or `[[snippets]]` form;
 //! - [`template`] finds the parameters of a command and fills them;
 //! - [`edit`] writes the folders, the files and the snippets for the settings tab;
+//! - [`tree`] lists the folders, files and snippets of a root for the editor, with the
+//!   problems of each file;
 //! - [`discovery`] lists the folders to load for a directory and resolves the names.
 
 pub mod discovery;
 pub mod edit;
 pub mod file;
 pub mod template;
+pub mod tree;
 
 use std::path::PathBuf;
 

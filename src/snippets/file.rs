@@ -38,10 +38,6 @@ pub enum Problem {
 }
 
 impl Problem {
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by the settings tab, a later task")
-    )]
     /// Whether the problem drops a snippet or the file, instead of a single key.
     pub fn is_error(&self) -> bool {
         !matches!(self, Self::InvalidValue { .. } | Self::UnknownKey { .. })

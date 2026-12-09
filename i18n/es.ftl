@@ -82,6 +82,38 @@ command-palette = Paleta de comandos
 snippets = Insertar un snippet
 snippets-placeholder = Escribe un snippet
 snippet-global = global
+add = Añadir
+remove = Quitar
+snippets-project-root = Proyecto
+snippets-folder-root = Carpeta
+snippets-add-folder = Añadir una carpeta
+snippets-add-folder-hint = Una carpeta de snippets, o un proyecto con una carpeta .graphene/snippets. ~ es la carpeta personal.
+snippets-folder-missing = Esta carpeta no existe
+snippets-create-project-dir = Crear .graphene/snippets en la carpeta actual
+snippets-new-folder = Nueva carpeta
+snippets-new-file = Nuevo archivo
+snippets-new-snippet = Nuevo snippet
+snippets-name-invalid = Escribe un nombre sin barra
+snippets-name-taken = Este nombre ya está en uso
+snippets-confirm-delete = ¿Eliminar { $name }? No se puede deshacer.
+snippets-empty = Todavía no hay nada
+snippet-save = Guardar
+edit = Editar
+snippet-params-hint = Los parámetros son los nombres entre llaves dobles en el comando.
+snippet-notice-duplicate = { $name } ya está definido por un archivo anterior: este se ignora.
+snippet-notice-unused = El parámetro { $param } de { $snippet } no se usa en el comando.
+snippet-label = { $label ->
+    [name] Nombre
+    [command] Comando
+    [description] Descripción
+    [tags] Etiquetas (separadas por comas)
+    [author] Autor
+    [url] URL
+    [mail] Correo
+    [params] Parámetros
+    [param-default] Valor por defecto
+   *[param-help] Ayuda
+}
 open-settings = Ajustes
 quit = Salir de Graphene
 quit-quick-terminal = Salir del quick terminal
@@ -106,6 +138,7 @@ settings-section = { $section ->
     [notifications] Notificaciones
     [quick-terminal] Quick terminal
     [help] Ayuda
+    [snippets] Snippets
    *[updates] Actualizaciones
 }
 settings-field = { $field ->
@@ -149,6 +182,7 @@ settings-field = { $field ->
     [quick-terminal-animation] Duración del deslizamiento (ms)
     [quick-terminal-hide-on-focus-loss] Ocultar al perder el foco
     [help-tips] Página de bienvenida y consejos
+    [snippets-project] Cargar los snippets de los proyectos
    *[quick-terminal-autostart] Iniciar con la sesión
 }
 # Línea bajo cada campo de la pestaña de ajustes: su efecto y su valor predeterminado.
@@ -194,6 +228,7 @@ settings-field-hint = { $field ->
     [quick-terminal-animation] Duración del deslizamiento; 0 para ninguno. Predeterminado: { $default }.
     [quick-terminal-hide-on-focus-loss] Lo oculta cuando otra ventana toma el foco. Predeterminado: activado.
     [help-tips] Muestra la página de bienvenida una vez y luego, de vez en cuando, un consejo mientras descubre Graphene. Predeterminado: activado.
+    [snippets-project] Busca las carpetas .graphene/snippets de la carpeta actual y de sus padres. Por defecto: activado.
    *[quick-terminal-autostart] Lo inicia oculto al abrir la sesión. Predeterminado: desactivado.
 }
 system-monospace = Monoespaciada del sistema

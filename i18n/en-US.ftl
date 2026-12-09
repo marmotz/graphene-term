@@ -84,6 +84,43 @@ command-palette = Command palette
 snippets = Insert a snippet
 snippets-placeholder = Type a snippet
 snippet-global = global
+# Settings tab, snippets section.
+add = Add
+remove = Remove
+snippets-project-root = Project
+snippets-folder-root = Folder
+snippets-add-folder = Add a folder
+snippets-add-folder-hint = A folder of snippets, or a project with a .graphene/snippets folder. ~ stands for the home folder.
+snippets-folder-missing = This folder does not exist
+snippets-create-project-dir = Create .graphene/snippets in the current folder
+snippets-new-folder = New folder
+snippets-new-file = New file
+snippets-new-snippet = New snippet
+snippets-name-invalid = Enter a name without a slash
+snippets-name-taken = This name is already used
+# $name: the folder, the file or the snippet to delete.
+snippets-confirm-delete = Delete { $name }? This cannot be undone.
+snippets-empty = Nothing here yet
+snippet-save = Save
+edit = Edit
+snippet-params-hint = Parameters are the names between double braces in the command.
+# $name: the snippet that is ignored.
+snippet-notice-duplicate = { $name } is also defined by an earlier file: this one is ignored.
+# $param: the parameter, $snippet: the snippet that declares it.
+snippet-notice-unused = Parameter { $param } of { $snippet } is not used in the command.
+# Label of a field of the snippet form.
+snippet-label = { $label ->
+    [name] Name
+    [command] Command
+    [description] Description
+    [tags] Tags (comma-separated)
+    [author] Author
+    [url] URL
+    [mail] E-mail
+    [params] Parameters
+    [param-default] Default
+   *[param-help] Help
+}
 open-settings = Settings
 quit = Quit Graphene
 quit-quick-terminal = Quit the quick terminal
@@ -108,6 +145,7 @@ settings-section = { $section ->
     [notifications] Notifications
     [quick-terminal] Quick terminal
     [help] Help
+    [snippets] Snippets
    *[updates] Updates
 }
 settings-field = { $field ->
@@ -151,6 +189,7 @@ settings-field = { $field ->
     [quick-terminal-animation] Slide duration (ms)
     [quick-terminal-hide-on-focus-loss] Hide when the focus is lost
     [help-tips] Welcome page and tips
+    [snippets-project] Load the snippets of projects
    *[quick-terminal-autostart] Start with the session
 }
 # Line under each field of the settings tab: what it does and its default.
@@ -196,6 +235,7 @@ settings-field-hint = { $field ->
     [quick-terminal-animation] Duration of the slide; 0 for none. Default: { $default }.
     [quick-terminal-hide-on-focus-loss] Hides it when another window takes the focus. Default: on.
     [help-tips] Shows the welcome page once, then a tip now and then as you discover Graphene. Default: on.
+    [snippets-project] Finds the .graphene/snippets folders of the current folder and its parents. Default: on.
    *[quick-terminal-autostart] Starts it hidden when you log in. Default: off.
 }
 system-monospace = System monospace

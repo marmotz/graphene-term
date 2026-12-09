@@ -191,13 +191,14 @@ pub enum SettingsSection {
     KeyboardShortcuts,
     Notifications,
     QuickTerminal,
+    Snippets,
     Updates,
     Help,
 }
 
 impl SettingsSection {
     /// Every section, in sidebar order.
-    pub const ALL: [SettingsSection; 14] = [
+    pub const ALL: [SettingsSection; 15] = [
         SettingsSection::Language,
         SettingsSection::Font,
         SettingsSection::Window,
@@ -210,6 +211,7 @@ impl SettingsSection {
         SettingsSection::KeyboardShortcuts,
         SettingsSection::Notifications,
         SettingsSection::QuickTerminal,
+        SettingsSection::Snippets,
         SettingsSection::Updates,
         SettingsSection::Help,
     ];
@@ -260,12 +262,13 @@ pub enum SettingsField {
     QuickTerminalAnimation,
     QuickTerminalHideOnFocusLoss,
     QuickTerminalAutostart,
+    SnippetsProject,
     HelpTips,
 }
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 41] = [
+    pub const ALL: [SettingsField; 42] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -306,6 +309,7 @@ impl SettingsField {
         SettingsField::QuickTerminalAnimation,
         SettingsField::QuickTerminalHideOnFocusLoss,
         SettingsField::QuickTerminalAutostart,
+        SettingsField::SnippetsProject,
         SettingsField::HelpTips,
     ];
 }
@@ -422,6 +426,53 @@ pub enum ValueError {
     NotAColor(String),
 }
 
+/// A label of the snippet form of the settings tab.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SnippetLabel {
+    Name,
+    Command,
+    Description,
+    Tags,
+    Author,
+    Url,
+    Mail,
+    Params,
+    ParamDefault,
+    ParamHelp,
+}
+
+impl SnippetLabel {
+    /// Every label.
+    #[cfg(test)]
+    pub const ALL: [SnippetLabel; 10] = [
+        SnippetLabel::Name,
+        SnippetLabel::Command,
+        SnippetLabel::Description,
+        SnippetLabel::Tags,
+        SnippetLabel::Author,
+        SnippetLabel::Url,
+        SnippetLabel::Mail,
+        SnippetLabel::Params,
+        SnippetLabel::ParamDefault,
+        SnippetLabel::ParamHelp,
+    ];
+
+    fn key(self) -> &'static str {
+        match self {
+            SnippetLabel::Name => "name",
+            SnippetLabel::Command => "command",
+            SnippetLabel::Description => "description",
+            SnippetLabel::Tags => "tags",
+            SnippetLabel::Author => "author",
+            SnippetLabel::Url => "url",
+            SnippetLabel::Mail => "mail",
+            SnippetLabel::Params => "params",
+            SnippetLabel::ParamDefault => "param-default",
+            SnippetLabel::ParamHelp => "param-help",
+        }
+    }
+}
+
 /// A translatable label. Messages carrying a value have fields.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Msg {
@@ -493,6 +544,51 @@ pub enum Msg {
     SnippetsPlaceholder,
     /// Right of a snippet of the palette: it comes from the global folder.
     SnippetGlobal,
+    /// Button adding a folder of snippets to the list.
+    Add,
+    /// Button removing a folder of snippets from the list.
+    Remove,
+    /// Root of the snippet tree: the snippets of a project.
+    SnippetsProjectRoot,
+    /// Root of the snippet tree: a folder added by the user.
+    SnippetsFolderRoot,
+    /// Label of the field adding a folder of snippets.
+    SnippetsAddFolder,
+    /// What the field adding a folder accepts.
+    SnippetsAddFolderHint,
+    /// The typed folder does not exist.
+    SnippetsFolderMissing,
+    /// Button creating `.graphene/snippets` in the current folder.
+    SnippetsCreateProjectDir,
+    /// Button creating a folder in the snippet tree.
+    SnippetsNewFolder,
+    /// Button creating a snippet file.
+    SnippetsNewFile,
+    /// Button adding a snippet to a file.
+    SnippetsNewSnippet,
+    /// A folder or file name is empty or has a slash.
+    SnippetsNameInvalid,
+    /// A folder or file name is already used.
+    SnippetsNameTaken,
+    /// Confirmation of the deletion of a folder, a file or a snippet.
+    SnippetsConfirmDelete(String),
+    /// Shown under a root that holds nothing.
+    SnippetsEmpty,
+    /// Label of the snippet form.
+    SnippetLabel(SnippetLabel),
+    /// Button saving the snippet form.
+    SnippetSave,
+    /// Button opening a snippet in the form.
+    Edit,
+    /// Under the parameters of the snippet form: where they come from.
+    SnippetParamsHint,
+    /// A snippet is ignored: an earlier file defines the name.
+    SnippetNoticeDuplicate(String),
+    /// A declared parameter the command does not use.
+    SnippetNoticeUnused {
+        snippet: String,
+        param: String,
+    },
     EqualisePanes,
     DetachPane,
     /// The rename action, the tab menu entry and the heading of the rename box.
@@ -1221,6 +1317,40 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::Snippets => "snippets",
         Msg::SnippetsPlaceholder => "snippets-placeholder",
         Msg::SnippetGlobal => "snippet-global",
+        Msg::Add => "add",
+        Msg::Remove => "remove",
+        Msg::SnippetsProjectRoot => "snippets-project-root",
+        Msg::SnippetsFolderRoot => "snippets-folder-root",
+        Msg::SnippetsAddFolder => "snippets-add-folder",
+        Msg::SnippetsAddFolderHint => "snippets-add-folder-hint",
+        Msg::SnippetsFolderMissing => "snippets-folder-missing",
+        Msg::SnippetsCreateProjectDir => "snippets-create-project-dir",
+        Msg::SnippetsNewFolder => "snippets-new-folder",
+        Msg::SnippetsNewFile => "snippets-new-file",
+        Msg::SnippetsNewSnippet => "snippets-new-snippet",
+        Msg::SnippetsNameInvalid => "snippets-name-invalid",
+        Msg::SnippetsNameTaken => "snippets-name-taken",
+        Msg::SnippetsConfirmDelete(name) => {
+            args.set("name", name.as_str());
+            "snippets-confirm-delete"
+        }
+        Msg::SnippetsEmpty => "snippets-empty",
+        Msg::SnippetLabel(label) => {
+            args.set("label", label.key());
+            "snippet-label"
+        }
+        Msg::SnippetSave => "snippet-save",
+        Msg::Edit => "edit",
+        Msg::SnippetParamsHint => "snippet-params-hint",
+        Msg::SnippetNoticeDuplicate(name) => {
+            args.set("name", name.as_str());
+            "snippet-notice-duplicate"
+        }
+        Msg::SnippetNoticeUnused { snippet, param } => {
+            args.set("snippet", snippet.as_str());
+            args.set("param", param.as_str());
+            "snippet-notice-unused"
+        }
         Msg::EqualisePanes => "equalise-panes",
         Msg::DetachPane => "detach-pane",
         Msg::RenameTab => "rename-tab",
@@ -1782,6 +1912,7 @@ fn section_key(section: SettingsSection) -> &'static str {
         SettingsSection::KeyboardShortcuts => "keyboard-shortcuts",
         SettingsSection::Notifications => "notifications",
         SettingsSection::QuickTerminal => "quick-terminal",
+        SettingsSection::Snippets => "snippets",
         SettingsSection::Updates => "updates",
         SettingsSection::Help => "help",
     }
@@ -1857,6 +1988,7 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::QuickTerminalAnimation => "quick-terminal-animation",
         SettingsField::QuickTerminalHideOnFocusLoss => "quick-terminal-hide-on-focus-loss",
         SettingsField::QuickTerminalAutostart => "quick-terminal-autostart",
+        SettingsField::SnippetsProject => "snippets-project",
         SettingsField::HelpTips => "help-tips",
     }
 }
@@ -2130,9 +2262,30 @@ mod tests {
             Msg::Snippets => 169,
             Msg::SnippetGlobal => 170,
             Msg::SnippetsPlaceholder => 171,
+            Msg::Add => 172,
+            Msg::Remove => 173,
+            Msg::SnippetsProjectRoot => 174,
+            Msg::SnippetsFolderRoot => 175,
+            Msg::SnippetsAddFolder => 176,
+            Msg::SnippetsAddFolderHint => 177,
+            Msg::SnippetsFolderMissing => 178,
+            Msg::SnippetsCreateProjectDir => 179,
+            Msg::SnippetsNewFolder => 180,
+            Msg::SnippetsNewFile => 181,
+            Msg::SnippetsNewSnippet => 182,
+            Msg::SnippetsNameInvalid => 183,
+            Msg::SnippetsNameTaken => 184,
+            Msg::SnippetsConfirmDelete(_) => 185,
+            Msg::SnippetsEmpty => 186,
+            Msg::SnippetLabel(_) => 187,
+            Msg::SnippetSave => 188,
+            Msg::Edit => 189,
+            Msg::SnippetParamsHint => 190,
+            Msg::SnippetNoticeDuplicate(_) => 191,
+            Msg::SnippetNoticeUnused { .. } => 192,
         }
     }
-    const VARIANT_COUNT: usize = 172;
+    const VARIANT_COUNT: usize = 193;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2341,6 +2494,29 @@ mod tests {
             Msg::Snippets,
             Msg::SnippetsPlaceholder,
             Msg::SnippetGlobal,
+            Msg::Add,
+            Msg::Remove,
+            Msg::SnippetsProjectRoot,
+            Msg::SnippetsFolderRoot,
+            Msg::SnippetsAddFolder,
+            Msg::SnippetsAddFolderHint,
+            Msg::SnippetsFolderMissing,
+            Msg::SnippetsCreateProjectDir,
+            Msg::SnippetsNewFolder,
+            Msg::SnippetsNewFile,
+            Msg::SnippetsNewSnippet,
+            Msg::SnippetsNameInvalid,
+            Msg::SnippetsNameTaken,
+            Msg::SnippetsConfirmDelete("my-snippet".into()),
+            Msg::SnippetsEmpty,
+            Msg::SnippetSave,
+            Msg::Edit,
+            Msg::SnippetParamsHint,
+            Msg::SnippetNoticeDuplicate("my-snippet".into()),
+            Msg::SnippetNoticeUnused {
+                snippet: "my-snippet".into(),
+                param: "branch".into(),
+            },
             Msg::EqualisePanes,
             Msg::DetachPane,
             Msg::RenameTab,
@@ -2494,6 +2670,7 @@ mod tests {
         messages.push(Msg::FixesCount(1));
         messages.push(Msg::FixesCount(12));
         messages.extend(ColorKey::ALL.map(Msg::ThemeColor));
+        messages.extend(SnippetLabel::ALL.map(Msg::SnippetLabel));
         messages.extend(
             [NameError::Empty, NameError::Invalid, NameError::Taken].map(Msg::ThemeNameError),
         );
@@ -2844,6 +3021,7 @@ mod tests {
             Tip::ALL.map(Msg::TipTitle).to_vec(),
             Tip::ALL.map(Msg::TipText).to_vec(),
             ChangeType::ALL.map(Msg::ChangeGroup).to_vec(),
+            SnippetLabel::ALL.map(Msg::SnippetLabel).to_vec(),
             [NameError::Empty, NameError::Invalid, NameError::Taken]
                 .map(Msg::ThemeNameError)
                 .to_vec(),
@@ -3027,6 +3205,10 @@ mod tests {
             Msg::SecretGraphene,
             Msg::Section(SettingsSection::Notifications),
             Msg::Section(SettingsSection::QuickTerminal),
+            Msg::Section(SettingsSection::Snippets),
+            Msg::SnippetLabel(SnippetLabel::Description),
+            Msg::SnippetLabel(SnippetLabel::Url),
+            Msg::SnippetLabel(SnippetLabel::Mail),
             Msg::Field(SettingsField::FontLigatures),
             Msg::ActionGroup(ActionGroup::Application),
             Msg::TipViaPalette,
