@@ -294,6 +294,7 @@ impl SettingsTab {
         let request = HelpRequest {
             setting: edits.help.take(),
             changelog: std::mem::take(&mut edits.open_changelog),
+            section: edits.guide.take(),
         };
         if !edits.is_empty() {
             self.write(&edits);
@@ -309,6 +310,8 @@ pub struct HelpRequest {
     pub setting: Option<SettingsField>,
     /// Whether to show the version log, the whole history.
     pub changelog: bool,
+    /// The section of the guide to show: its page and its anchor.
+    pub section: Option<(&'static str, &'static str)>,
 }
 
 /// The colors last sent to the terminal window as a preview.

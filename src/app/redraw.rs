@@ -422,6 +422,9 @@ impl Session {
         if let Some(field) = asked.setting {
             self.show_help_topic(&HelpTopic::Setting(field));
         }
+        if let Some((page, anchor)) = asked.section {
+            self.show_help_topic(&HelpTopic::Section { page, anchor });
+        }
         if asked.changelog {
             self.show_help_topic(&HelpTopic::WhatsNew(None));
         }

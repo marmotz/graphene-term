@@ -113,29 +113,6 @@ default = "3"
 ## Editar los snippets
 
 La sección **Snippets** de la [pestaña de ajustes](configuration.md#pestaña-de-ajustes)
-(`Ctrl+,`) crea y edita los archivos de snippets, sin escribir TOML a mano. El árbol se
-lee al abrir la sección y después de cada cambio que haga.
-
-- **Cargar los snippets de los proyectos**, arriba, es el ajuste `snippets.project`.
-- **Añadir una carpeta** toma la ruta de una carpeta (`~` es su carpeta personal), que debe
-  existir. Una carpeta que contiene `.graphene/snippets/` se añade como proyecto, cualquier
-  otra como carpeta de snippets; se escribe en `snippets.folders`. El botón **Quitar** de
-  su recuadro la saca de la lista y no toca los archivos.
-- **Crear .graphene/snippets en la carpeta actual** aparece cuando el directorio actual del
-  panel activo aún no tiene carpeta de proyecto.
-- Hay un recuadro por raíz: la carpeta global, los proyectos encontrados desde el
-  directorio actual de cada panel de la ventana y, por último, las carpetas añadidas. Un
-  recuadro muestra sus carpetas, sus archivos y sus snippets.
-- En una carpeta o un archivo, unos botones crean una carpeta, un archivo o un snippet, y lo
-  renombran o lo eliminan. Una eliminación pide confirmación; eliminar una carpeta elimina
-  todo su contenido, y eliminar el último snippet de un archivo elimina el archivo.
-- El formulario de un snippet contiene el nombre, el comando (en varias líneas), la
-  descripción, las etiquetas (separadas por comas), el autor, la URL y el correo, y después
-  los parámetros encontrados en el comando, cada uno con un valor por defecto y un texto de
-  ayuda. **Guardar** escribe el archivo conservando sus comentarios y su formato, y pone
-  `updated` en la fecha de hoy. Añadir un segundo snippet a un archivo que contiene uno lo
-  reescribe como `[[snippets]]`, y el primer snippet conserva su nombre. `Escape` cierra el
-  formulario.
-- Bajo un archivo, una línea señala lo que falla: un error de sintaxis, un snippet sin
-  `name`, un nombre que un archivo anterior de la raíz ya define (el snippet se ignora), un
-  parámetro declarado y no usado en el comando.
+(`Ctrl+,`) crea y edita los archivos de snippets, sin escribir TOML a mano. La página
+[editor de snippets](snippet-editor.md) describe el árbol, el formulario, los parámetros y
+los avisos.

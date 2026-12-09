@@ -105,6 +105,8 @@ pub struct Edits {
     pub help: Option<Field>,
     /// Whether to open the version log in the help panel.
     pub open_changelog: bool,
+    /// The section of the guide to show in the help panel: its page and its anchor.
+    pub guide: Option<(&'static str, &'static str)>,
 }
 
 impl Edits {
@@ -879,7 +881,7 @@ mod tests {
 
     use super::model::{LoadErrors, Value};
     use crate::config::Config;
-    use crate::i18n::SnippetLabel;
+    use crate::i18n::{SnippetHint, SnippetLabel};
     use crate::theme::appearance::Appearance;
 
     fn model(text: &str) -> SettingsModel {
@@ -1536,10 +1538,13 @@ mod tests {
                 let (texts, _) = section_texts(View::default(), section, toml);
                 let texts = in_section(&texts);
                 let links = count(&texts, &more);
-                let switch = usize::from(matches!(
-                    section,
-                    SettingsSection::QuickTerminal | SettingsSection::Snippets
-                ));
+                // The switch of the quick terminal, the switch of the snippets and the
+                // link of the snippets to their editor page.
+                let switch = match section {
+                    SettingsSection::QuickTerminal => 1,
+                    SettingsSection::Snippets => 2,
+                    _ => 0,
+                };
                 assert_eq!(links, fields.len() + switch, "{section:?}");
                 for (index, &field) in fields.iter().enumerate() {
                     // The last text of the name: the heading of a one-field section
@@ -3086,5 +3091,128 @@ mod tests {
         view.show_section(SettingsSection::Font);
         assert!(view.snippets.draft.is_none());
         assert!(!view.escape());
+    }
+
+    const SHIP_FILE: &str =
+        "[[snippets]]\nname = \"Ship\"\ncommand = \"deploy {{env}}\"\ndescription = \"Ships it\"\n";
+
+    #[test]
+    fn a_file_and_its_snippets_have_their_buttons_on_the_right_of_their_own_row() {
+        let dir = SnippetDir::new("rows");
+        dir.write("global/deploy.toml", SHIP_FILE);
+        let model = snippets_model("", &dir, Some(dir.0.join("global")));
+        let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
+        let delete = fr(Msg::Delete);
+        let title = rect_of(&texts, "deploy");
+        let ext = rect_of(&texts, ".toml");
+        let name = rect_of(&texts, "Ship");
+        let description = rect_of(&texts, "Ships it");
+        let new = rect_of(&texts, &fr(Msg::SnippetsNewSnippet));
+        let edit = rect_of(&texts, &fr(Msg::Edit));
+        // The file title: its extension follows it, its buttons are on its row.
+        assert!(title.right() <= ext.left(), "{title:?} vs {ext:?}");
+        assert!(ext.right() < new.left(), "{ext:?} vs {new:?}");
+        assert!((title.center().y - new.center().y).abs() < 4.0);
+        // The snippet is under the file title; its description under its name.
+        assert!(title.bottom() <= name.top(), "{title:?} vs {name:?}");
+        assert!(name.bottom() <= description.top() + 1.0);
+        assert!(name.right() < edit.left(), "{name:?} vs {edit:?}");
+        // The buttons of the file and of the snippet end in the same column.
+        let deletes: Vec<Rect> = texts
+            .iter()
+            .filter(|(text, _)| *text == delete)
+            .map(|(_, rect)| *rect)
+            .collect();
+        let [file, snippet] = deletes[deletes.len() - 2..] else {
+            panic!("{deletes:?}");
+        };
+        assert!(snippet.top() > file.top());
+        assert!(
+            (file.right() - snippet.right()).abs() < 1.0,
+            "{file:?} vs {snippet:?}"
+        );
+    }
+
+    #[test]
+    fn each_field_of_the_snippet_form_is_explained_under_its_control() {
+        let dir = SnippetDir::new("hints");
+        let file = dir.write("global/deploy.toml", SHIP_FILE);
+        for lang in i18n::LANGS {
+            let model = snippets_model("", &dir, Some(dir.0.join("global")));
+            let snippet = model.snippet_roots()[0].tree.files[0].snippets[0].clone();
+            let mut view = View::default();
+            view.snippets.draft = Some(super::super::snippets::Draft::of(file.clone(), &snippet));
+            let (texts, _) = snippets_texts(&mut view, &model, lang);
+            let text = |msg: Msg| i18n::text(lang, &msg).into_string();
+            let mut above = f32::MIN;
+            for (label, hint) in [
+                (SnippetLabel::Name, SnippetHint::Name),
+                (SnippetLabel::Command, SnippetHint::Command),
+                (SnippetLabel::Description, SnippetHint::Description),
+                (SnippetLabel::Tags, SnippetHint::Tags),
+                (SnippetLabel::Mail, SnippetHint::Credits),
+                (SnippetLabel::Params, SnippetHint::Params),
+            ] {
+                let label_rect = rect_of(&texts, &text(Msg::SnippetLabel(label)));
+                let hint_rect = rect_of(&texts, &text(Msg::SnippetHint(hint)));
+                assert!(
+                    label_rect.top() <= hint_rect.top(),
+                    "{lang:?} {hint:?}: {label_rect:?} vs {hint_rect:?}"
+                );
+                assert!(hint_rect.top() > above, "{lang:?} {hint:?} out of order");
+                above = hint_rect.top();
+            }
+        }
+    }
+
+    /// Clicks a `Learn more` link of the snippets section, the last one when `last`,
+    /// else the second, and gives back what it asks of the help panel.
+    fn snippets_guide_click(view: &mut View, model: &SettingsModel, last: bool) -> Edits {
+        view.section = SettingsSection::Snippets;
+        let ctx = egui::Context::default();
+        frame(&ctx, view, model, vec![]);
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(ui, Lang::Fr, model);
+        });
+        output.textures_delta.clear();
+        let more = i18n::text(Lang::Fr, &Msg::HelpLearnMore);
+        let mut links: Vec<Rect> = drawn_texts(&output)
+            .into_iter()
+            .filter(|(text, _)| more == *text)
+            .map(|(_, rect)| rect)
+            .collect();
+        links.sort_by(|a, b| a.top().total_cmp(&b.top()));
+        let link = if last {
+            links[links.len() - 1]
+        } else {
+            links[1]
+        };
+        let pos = Pos2::new(link.right() - 8.0, link.center().y);
+        let button = |pressed| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        frame(&ctx, view, model, vec![egui::Event::PointerMoved(pos)]);
+        frame(&ctx, view, model, vec![button(true)]);
+        frame(&ctx, view, model, vec![button(false)])
+    }
+
+    #[test]
+    fn the_links_of_the_snippets_section_open_the_snippet_editor_page() {
+        let dir = SnippetDir::new("guide");
+        let file = dir.write("global/deploy.toml", SHIP_FILE);
+        let model = snippets_model("", &dir, Some(dir.0.join("global")));
+        // The link under the field adding a folder: the page.
+        let edits = snippets_guide_click(&mut View::default(), &model, false);
+        assert_eq!(edits.guide, Some(("snippet-editor.md", "snippet-editor")));
+        assert_eq!(edits.help, None);
+        // The link of the form: the section on the form.
+        let snippet = model.snippet_roots()[0].tree.files[0].snippets[0].clone();
+        let mut view = View::default();
+        view.snippets.draft = Some(super::super::snippets::Draft::of(file, &snippet));
+        let edits = snippets_guide_click(&mut view, &model, true);
+        assert_eq!(edits.guide, Some(("snippet-editor.md", "the-snippet-form")));
     }
 }

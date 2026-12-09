@@ -26,6 +26,7 @@ paramètres) sont ceux de l'interface en français : voir le paramètre `languag
 | [Sélection et presse-papiers](selection-and-clipboard.md)  | Sélection à la souris, sélection rectangulaire, copier, coller            |
 | [Images et liens](images-and-links.md)                     | Images dans le terminal (kitty graphics, sixel), liens cliquables         |
 | [Snippets](snippets.md)                                     | Commandes enregistrées dans des fichiers, insérées depuis la palette de commandes |
+| [Éditeur de snippets](snippet-editor.md)                    | Créer et modifier les snippets dans l'onglet des paramètres |
 | [Quick terminal](quick-terminal.md)                        | Un terminal résident attaché à un bord de l'écran, affiché par une commande |
 
 ## Personnaliser Graphene

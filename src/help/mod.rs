@@ -67,6 +67,12 @@ pub enum HelpTopic {
         page: &'static str,
         anchor: Option<String>,
     },
+    /// A section of a page of the guide, by its anchor in the English guide: the panel
+    /// finds the same heading in the other languages.
+    Section {
+        page: &'static str,
+        anchor: &'static str,
+    },
     /// The reference of a setting, in the configuration page.
     Setting(SettingsField),
     /// The cheat sheet of the shortcuts.
@@ -101,6 +107,10 @@ impl HelpTopic {
             HelpTopic::Page { page, anchor } => Location {
                 page,
                 anchor: anchor.clone().map(Anchor::Heading),
+            },
+            HelpTopic::Section { page, anchor } => Location {
+                page,
+                anchor: Some(Anchor::Translated(anchor)),
             },
             HelpTopic::Setting(field) => Location {
                 page: CONFIGURATION,
@@ -1479,6 +1489,36 @@ mod tests {
         let mut panel = HelpPanel::default();
         panel.show_topic(&HelpTopic::Action(Action::ToggleZoom));
         assert_eq!(panel.location(), &zoom);
+    }
+
+    #[test]
+    fn the_snippet_editor_sections_open_on_a_heading_in_every_language() {
+        for anchor in ["snippet-editor", "the-snippet-form"] {
+            let topic = HelpTopic::Section {
+                page: "snippet-editor.md",
+                anchor,
+            };
+            let location = topic.location();
+            for lang in GuideLang::ALL {
+                let (_, markdown) = lang
+                    .page(location.page)
+                    .unwrap_or_else(|| panic!("{lang:?}: no page {}", location.page));
+                let found = location
+                    .anchor(lang)
+                    .unwrap_or_else(|| panic!("{lang:?} {anchor}: no heading"));
+                assert!(
+                    guide::with_anchors(markdown).contains(&format!("{{#{found}}}")),
+                    "{lang:?} {anchor}: {found}"
+                );
+            }
+        }
+        let mut panel = HelpPanel::default();
+        let topic = HelpTopic::Section {
+            page: "snippet-editor.md",
+            anchor: "the-snippet-form",
+        };
+        panel.show_topic(&topic);
+        assert_eq!(panel.location(), &topic.location());
     }
 
     #[test]

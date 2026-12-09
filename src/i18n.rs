@@ -473,6 +473,43 @@ impl SnippetLabel {
     }
 }
 
+/// A short help of the snippet form, shown under the field it explains.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SnippetHint {
+    Name,
+    Command,
+    Description,
+    Tags,
+    /// Author, URL and e-mail: optional, they credit a shared snippet.
+    Credits,
+    /// The parameters found in the command.
+    Params,
+}
+
+impl SnippetHint {
+    /// Every hint.
+    #[cfg(test)]
+    pub const ALL: [SnippetHint; 6] = [
+        SnippetHint::Name,
+        SnippetHint::Command,
+        SnippetHint::Description,
+        SnippetHint::Tags,
+        SnippetHint::Credits,
+        SnippetHint::Params,
+    ];
+
+    fn key(self) -> &'static str {
+        match self {
+            SnippetHint::Name => "name",
+            SnippetHint::Command => "command",
+            SnippetHint::Description => "description",
+            SnippetHint::Tags => "tags",
+            SnippetHint::Credits => "credits",
+            SnippetHint::Params => "params",
+        }
+    }
+}
+
 /// A translatable label. Messages carrying a value have fields.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Msg {
@@ -576,6 +613,8 @@ pub enum Msg {
     SnippetsEmpty,
     /// Label of the snippet form.
     SnippetLabel(SnippetLabel),
+    /// Short help under a field of the snippet form.
+    SnippetHint(SnippetHint),
     /// Button saving the snippet form.
     SnippetSave,
     /// Button opening a snippet in the form.
@@ -1338,6 +1377,10 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::SnippetLabel(label) => {
             args.set("label", label.key());
             "snippet-label"
+        }
+        Msg::SnippetHint(hint) => {
+            args.set("hint", hint.key());
+            "snippet-hint"
         }
         Msg::SnippetSave => "snippet-save",
         Msg::Edit => "edit",
@@ -2283,9 +2326,10 @@ mod tests {
             Msg::SnippetParamsHint => 190,
             Msg::SnippetNoticeDuplicate(_) => 191,
             Msg::SnippetNoticeUnused { .. } => 192,
+            Msg::SnippetHint(_) => 193,
         }
     }
-    const VARIANT_COUNT: usize = 193;
+    const VARIANT_COUNT: usize = 194;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2671,6 +2715,7 @@ mod tests {
         messages.push(Msg::FixesCount(12));
         messages.extend(ColorKey::ALL.map(Msg::ThemeColor));
         messages.extend(SnippetLabel::ALL.map(Msg::SnippetLabel));
+        messages.extend(SnippetHint::ALL.map(Msg::SnippetHint));
         messages.extend(
             [NameError::Empty, NameError::Invalid, NameError::Taken].map(Msg::ThemeNameError),
         );
@@ -3022,6 +3067,7 @@ mod tests {
             Tip::ALL.map(Msg::TipText).to_vec(),
             ChangeType::ALL.map(Msg::ChangeGroup).to_vec(),
             SnippetLabel::ALL.map(Msg::SnippetLabel).to_vec(),
+            SnippetHint::ALL.map(Msg::SnippetHint).to_vec(),
             [NameError::Empty, NameError::Invalid, NameError::Taken]
                 .map(Msg::ThemeNameError)
                 .to_vec(),

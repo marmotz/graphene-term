@@ -99,6 +99,15 @@ snippets-confirm-delete = { $name } löschen? Das kann nicht rückgängig gemach
 snippets-empty = Noch nichts vorhanden
 snippet-save = Speichern
 edit = Bearbeiten
+# Short help under a field of the snippet form.
+snippet-hint = { $hint ->
+    [name] Wird in der Befehlspalette angezeigt. Eindeutig in seiner Datei.
+    [command] Enter beginnt eine neue Zeile. Schreiben Sie {"{{"}name{"}}"}, wo ein Wert abgefragt werden soll.
+    [description] Wird neben dem Namen angezeigt und mit ihm durchsucht.
+    [tags] Wörter, um das Snippet nach Thema zu finden.
+    [credits] Autor, URL und E-Mail sind optional: sie nennen den Urheber eines geteilten Snippets.
+   *[params] Im Befehl gefunden. Der Standardwert ist bei der Abfrage vorausgewählt, die Hilfe steht unter dem Feld.
+}
 snippet-params-hint = Parameter sind die Namen in doppelten geschweiften Klammern im Befehl.
 snippet-notice-duplicate = { $name } ist bereits in einer früheren Datei definiert: dieses wird ignoriert.
 snippet-notice-unused = Der Parameter { $param } von { $snippet } wird im Befehl nicht verwendet.

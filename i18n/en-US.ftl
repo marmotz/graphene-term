@@ -103,6 +103,15 @@ snippets-confirm-delete = Delete { $name }? This cannot be undone.
 snippets-empty = Nothing here yet
 snippet-save = Save
 edit = Edit
+# Short help under a field of the snippet form.
+snippet-hint = { $hint ->
+    [name] Shown in the command palette. Unique in its file.
+    [command] Press Enter for a new line. Write {"{{"}name{"}}"} where a value is asked for.
+    [description] Shown next to the name and searched with it.
+    [tags] Words to find the snippet by topic.
+    [credits] Author, URL and e-mail are optional: they credit a shared snippet.
+   *[params] Found in the command. The default is preselected when the value is asked, and the help is shown under the field.
+}
 snippet-params-hint = Parameters are the names between double braces in the command.
 # $name: the snippet that is ignored.
 snippet-notice-duplicate = { $name } is also defined by an earlier file: this one is ignored.

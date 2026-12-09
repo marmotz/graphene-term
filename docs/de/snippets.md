@@ -116,31 +116,5 @@ default = "3"
 
 Der Abschnitt **Snippets** des [Einstellungs-Tabs](configuration.md#einstellungs-tab)
 (`Ctrl+,`) legt die Snippet-Dateien an und bearbeitet sie, ohne dass Sie TOML von Hand
-schreiben müssen. Der Baum wird beim Öffnen des Abschnitts und nach jeder Ihrer Änderungen
-neu gelesen.
-
-- **Snippets der Projekte laden**, ganz oben, ist die Einstellung `snippets.project`.
-- **Ordner hinzufügen** nimmt den Pfad eines Ordners (`~` steht für Ihren Home-Ordner), der
-  existieren muss. Ein Ordner, der `.graphene/snippets/` enthält, wird als Projekt
-  hinzugefügt, jeder andere als Snippet-Ordner; er wird in `snippets.folders`
-  geschrieben. Die Schaltfläche **Entfernen** seines Rahmens nimmt ihn aus der Liste und
-  lässt die Dateien unberührt.
-- **.graphene/snippets im aktuellen Ordner anlegen** erscheint, wenn das aktuelle
-  Verzeichnis des aktiven Bereichs noch keinen Projektordner hat.
-- Es gibt einen Rahmen pro Wurzel: den globalen Ordner, die Projekte, die vom aktuellen
-  Verzeichnis jedes Bereichs des Fensters aus gefunden werden, dann die hinzugefügten
-  Ordner. Ein Rahmen zeigt seine Ordner, seine Dateien und deren Snippets.
-- An einem Ordner oder einer Datei legen Schaltflächen einen Ordner, eine Datei oder ein
-  Snippet an und benennen sie um oder löschen sie. Löschen verlangt eine Bestätigung; ein
-  Ordner wird mit seinem gesamten Inhalt gelöscht, und mit dem letzten Snippet einer Datei
-  wird die Datei gelöscht.
-- Das Snippet-Formular enthält den Namen, den Befehl (mehrzeilig), die Beschreibung, die
-  Tags (durch Kommas getrennt), den Autor, die URL und die E-Mail-Adresse, dann die im
-  Befehl gefundenen Parameter, jeweils mit Standardwert und Hilfetext. **Speichern**
-  schreibt die Datei und behält ihre Kommentare und ihr Layout bei; `updated` erhält das
-  heutige Datum. Wird einer Datei mit einem Snippet ein zweites hinzugefügt, wird sie als
-  `[[snippets]]` neu geschrieben, und das erste Snippet behält seinen Namen. `Escape`
-  schließt das Formular.
-- Unter einer Datei weist eine Zeile auf Fehler hin: einen Syntaxfehler, ein Snippet ohne
-  `name`, einen Namen, den eine frühere Datei der Wurzel schon definiert (das Snippet wird
-  ignoriert), einen Parameter, der deklariert, aber im Befehl nicht verwendet wird.
+schreiben müssen. Die Seite [Snippet-Editor](snippet-editor.md) beschreibt den Baum, das
+Formular, die Parameter und die Warnungen.

@@ -663,7 +663,11 @@ and HTTP code (`update::fetch_latest`) stay thin.
   `Edits`; `SettingsTab::write` runs them with `snippets::edit` (in order, up to the first
   failure, which is shown like any failed write) and reads the tree again. The deletion of
   a folder asks to confirm; the file watcher is not involved, the section reads the disk
-  itself.
+  itself. Each file is a framed row (title, `.toml`, buttons on the right) holding its
+  snippet rows; the form shows a short help (`Msg::SnippetHint`) under its fields. The
+  `En savoir plus` links of the section set `Edits.guide` (page and English anchor), which
+  `HelpRequest.section` carries to the app: it opens `HelpTopic::Section` on the
+  `snippet-editor.md` page, the heading being found in the language of the guide.
 - Errors (`App.load_errors`: the configuration's and the theme's, kept apart): a value
   error under its field (by `ConfigError.key`), a key of a section with no field
   (`font = 3`, a keybinding) at the top of its section, theme errors in the Theme

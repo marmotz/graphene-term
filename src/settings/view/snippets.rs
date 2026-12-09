@@ -4,10 +4,12 @@
 
 use std::path::{Path, PathBuf};
 
-use egui::{Button, CollapsingHeader, Frame, Grid, Margin, RichText, TextEdit, TextStyle, Ui};
+use egui::{
+    Align, Button, CollapsingHeader, Frame, Grid, Layout, Margin, RichText, TextEdit, TextStyle, Ui,
+};
 
 use super::{BOX_MARGIN, Edits, FIELD_WIDTH, View, error_label, field_hint, warn_label};
-use crate::i18n::{self, Lang, Msg, SettingsField as Field, SnippetLabel, UiText};
+use crate::i18n::{self, Lang, Msg, SettingsField as Field, SnippetHint, SnippetLabel, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::{Input, SettingsModel};
 use crate::settings::snippets::{
@@ -239,7 +241,13 @@ impl SnippetsUi {
                 }
             }
         });
-        ui.show_label(label(Msg::SnippetsAddFolderHint).weak().small());
+        ui.horizontal_wrapped(|ui| {
+            ui.show_label(label(Msg::SnippetsAddFolderHint).weak().small());
+            let more = label(Msg::HelpLearnMore).small();
+            if ui.show_link(more).clicked() {
+                edits.guide = Some((EDITOR_PAGE, "snippet-editor"));
+            }
+        });
         if self.folder_error == Some(FolderError::Missing) {
             error_label(ui, label(Msg::SnippetsFolderMissing));
         }
@@ -367,21 +375,33 @@ impl SnippetsUi {
 
     /// A file: its buttons, what is wrong in it, and its snippets.
     fn file_body(&mut self, ui: &mut Ui, lang: Lang, file: &FileNode, edits: &mut Edits) {
-        let label = |msg: Msg| i18n::text(lang, &msg);
         ui.add_space(4.0);
-        ui.horizontal_wrapped(|ui| {
+        Frame::group(ui.style())
+            .inner_margin(Margin::same(6))
+            .show(ui, |ui| self.file_frame(ui, lang, file, edits));
+    }
+
+    /// The content of the frame of a file: its title with its buttons on the right,
+    /// what is wrong in it, then its snippets, indented under the title.
+    fn file_frame(&mut self, ui: &mut Ui, lang: Lang, file: &FileNode, edits: &mut Edits) {
+        let label = |msg: Msg| i18n::text(lang, &msg);
+        ui.set_width(ui.available_width());
+        ui.horizontal(|ui| {
             ui.show_label(UiText::user(&file.stem).strong());
-            if small_button(ui, label(Msg::SnippetsNewSnippet)) {
-                self.escape();
-                self.draft = Some(Draft::new(file.path.clone()));
-            }
-            if small_button(ui, label(Msg::Rename)) {
-                self.start_naming(NameTarget::RenameFile(file.path.clone()), file.stem.clone());
-            }
-            if small_button(ui, label(Msg::Delete)) {
-                self.escape();
-                self.confirm = Some(Confirm::File(file.path.clone()));
-            }
+            ui.show_label(UiText::user(".toml").weak().small());
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if small_button(ui, label(Msg::Delete)) {
+                    self.escape();
+                    self.confirm = Some(Confirm::File(file.path.clone()));
+                }
+                if small_button(ui, label(Msg::Rename)) {
+                    self.start_naming(NameTarget::RenameFile(file.path.clone()), file.stem.clone());
+                }
+                if small_button(ui, label(Msg::SnippetsNewSnippet)) {
+                    self.escape();
+                    self.draft = Some(Draft::new(file.path.clone()));
+                }
+            });
         });
         let path = &file.path;
         self.naming_row(
@@ -406,6 +426,9 @@ impl SnippetsUi {
             }
         }
         let taken: Vec<String> = file.snippets.iter().map(|s| s.name.clone()).collect();
+        if file.snippets.is_empty() {
+            ui.show_label(label(Msg::SnippetsEmpty).weak().small());
+        }
         for snippet in &file.snippets {
             let editing = self.draft.as_ref().is_some_and(|draft| {
                 draft.file == file.path && draft.current.as_deref() == Some(&snippet.name)
@@ -414,23 +437,27 @@ impl SnippetsUi {
                 self.form(ui, lang, &taken, edits);
                 continue;
             }
-            ui.horizontal_wrapped(|ui| {
-                ui.add_space(12.0);
-                ui.show_label(UiText::user(&snippet.name));
-                if !snippet.description.is_empty() {
-                    ui.show_label(UiText::user(&snippet.description).weak().small());
-                }
-                if small_button(ui, label(Msg::Edit)) {
-                    self.escape();
-                    self.draft = Some(Draft::of(file.path.clone(), snippet));
-                }
-                if small_button(ui, label(Msg::Delete)) {
-                    self.escape();
-                    self.confirm = Some(Confirm::Snippet {
-                        file: file.path.clone(),
-                        name: snippet.name.clone(),
-                    });
-                }
+            ui.separator();
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    ui.show_label(UiText::user(&snippet.name));
+                    if !snippet.description.is_empty() {
+                        ui.show_label(UiText::user(&snippet.description).weak().small());
+                    }
+                });
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if small_button(ui, label(Msg::Delete)) {
+                        self.escape();
+                        self.confirm = Some(Confirm::Snippet {
+                            file: file.path.clone(),
+                            name: snippet.name.clone(),
+                        });
+                    }
+                    if small_button(ui, label(Msg::Edit)) {
+                        self.escape();
+                        self.draft = Some(Draft::of(file.path.clone(), snippet));
+                    }
+                });
             });
             let wanted = Confirm::Snippet {
                 file: file.path.clone(),
@@ -465,28 +492,56 @@ impl SnippetsUi {
                     .spacing([16.0, 6.0])
                     .show(ui, |ui| {
                         ui.show_label(field(SnippetLabel::Name));
-                        ui.add(TextEdit::singleline(&mut draft.name).desired_width(FIELD_WIDTH));
+                        ui.vertical(|ui| {
+                            ui.add(
+                                TextEdit::singleline(&mut draft.name).desired_width(FIELD_WIDTH),
+                            );
+                            hint(ui, lang, SnippetHint::Name);
+                        });
                         ui.end_row();
                         ui.show_label(field(SnippetLabel::Command));
-                        let command = ui.add(
-                            TextEdit::multiline(&mut draft.command)
-                                .font(TextStyle::Monospace)
-                                .desired_rows(COMMAND_ROWS)
-                                .desired_width(COMMAND_WIDTH),
-                        );
-                        if command.changed() {
-                            draft.sync_params();
-                        }
+                        ui.vertical(|ui| {
+                            let command = ui.add(
+                                TextEdit::multiline(&mut draft.command)
+                                    .font(TextStyle::Monospace)
+                                    .desired_rows(COMMAND_ROWS)
+                                    .desired_width(COMMAND_WIDTH),
+                            );
+                            if command.changed() {
+                                draft.sync_params();
+                            }
+                            hint(ui, lang, SnippetHint::Command);
+                        });
+                        ui.end_row();
+                        ui.show_label(field(SnippetLabel::Description));
+                        ui.vertical(|ui| {
+                            ui.add(
+                                TextEdit::singleline(&mut draft.description)
+                                    .desired_width(FIELD_WIDTH),
+                            );
+                            hint(ui, lang, SnippetHint::Description);
+                        });
+                        ui.end_row();
+                        ui.show_label(field(SnippetLabel::Tags));
+                        ui.vertical(|ui| {
+                            ui.add(
+                                TextEdit::singleline(&mut draft.tags).desired_width(FIELD_WIDTH),
+                            );
+                            hint(ui, lang, SnippetHint::Tags);
+                        });
                         ui.end_row();
                         for (kind, text) in [
-                            (SnippetLabel::Description, &mut draft.description),
-                            (SnippetLabel::Tags, &mut draft.tags),
                             (SnippetLabel::Author, &mut draft.author),
                             (SnippetLabel::Url, &mut draft.url),
                             (SnippetLabel::Mail, &mut draft.mail),
                         ] {
                             ui.show_label(field(kind));
-                            ui.add(TextEdit::singleline(text).desired_width(FIELD_WIDTH));
+                            ui.vertical(|ui| {
+                                ui.add(TextEdit::singleline(text).desired_width(FIELD_WIDTH));
+                                if kind == SnippetLabel::Mail {
+                                    hint(ui, lang, SnippetHint::Credits);
+                                }
+                            });
                             ui.end_row();
                         }
                     });
@@ -495,6 +550,7 @@ impl SnippetsUi {
                 if draft.params.is_empty() {
                     ui.show_label(label(Msg::SnippetParamsHint).weak().small());
                 } else {
+                    hint(ui, lang, SnippetHint::Params);
                     params_grid(ui, lang, &mut draft.params);
                 }
                 if let Some(problem) = error {
@@ -505,6 +561,10 @@ impl SnippetsUi {
                 ui.horizontal(|ui| {
                     save = ui.show_button(label(Msg::SnippetSave)).clicked();
                     cancel = ui.show_button(label(Msg::Cancel)).clicked();
+                    let more = label(Msg::HelpLearnMore).small();
+                    if ui.show_link(more).clicked() {
+                        edits.guide = Some((EDITOR_PAGE, "the-snippet-form"));
+                    }
                 });
             });
         if cancel {
@@ -523,6 +583,14 @@ impl SnippetsUi {
         }
         self.draft = Some(draft);
     }
+}
+
+/// The page of the guide on the snippet editor.
+const EDITOR_PAGE: &str = "snippet-editor.md";
+
+/// A short help under a field of the form.
+fn hint(ui: &mut Ui, lang: Lang, hint: SnippetHint) {
+    ui.show_label(i18n::text(lang, &Msg::SnippetHint(hint)).weak().small());
 }
 
 /// The parameters of the form: each with its default and its help.

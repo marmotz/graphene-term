@@ -98,6 +98,15 @@ snippets-confirm-delete = Supprimer { $name } ? Cette action est irréversible.
 snippets-empty = Rien ici pour l'instant
 snippet-save = Enregistrer
 edit = Modifier
+# Short help under a field of the snippet form.
+snippet-hint = { $hint ->
+    [name] Affiché dans la palette de commandes. Unique dans son fichier.
+    [command] Entrée passe à la ligne. Écrivez {"{{"}nom{"}}"} là où une valeur est demandée.
+    [description] Affichée à côté du nom et cherchée avec lui.
+    [tags] Des mots pour retrouver le snippet par sujet.
+    [credits] Auteur, URL et e-mail sont facultatifs : ils créditent un snippet partagé.
+   *[params] Trouvés dans la commande. La valeur par défaut est présélectionnée quand la valeur est demandée, et l'aide s'affiche sous le champ.
+}
 snippet-params-hint = Les paramètres sont les noms entre doubles accolades dans la commande.
 snippet-notice-duplicate = { $name } est déjà défini par un fichier précédent : celui-ci est ignoré.
 snippet-notice-unused = Le paramètre { $param } de { $snippet } n'est pas utilisé dans la commande.
