@@ -828,7 +828,7 @@ fn unit_width(unit: &[Item]) -> f32 {
 
 /// The three points of a chevron pointing down, centered on `center`, `half` points
 /// from its middle to its ends.
-fn chevron_down(center: Pos2, half: f32) -> Vec<Pos2> {
+pub fn chevron_down(center: Pos2, half: f32) -> Vec<Pos2> {
     vec![
         pos2(center.x - half, center.y - half / 2.0),
         pos2(center.x, center.y + half / 2.0),

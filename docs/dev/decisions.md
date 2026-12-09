@@ -52,6 +52,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [One egui layer per window](#one-egui-layer-per-window)
   - [Help panel: a Markdown view of our own on `pulldown-cmark`](#help-panel-a-markdown-view-of-our-own-on-pulldown-cmark)
   - [Help panel: a light and a dark palette of its own](#help-panel-a-light-and-a-dark-palette-of-its-own)
+  - [Version log: icons drawn from egui shapes, entries drawn by the guide's engine](#version-log-icons-drawn-from-egui-shapes-entries-drawn-by-the-guides-engine)
 - [Configuration](#configuration)
   - [Configuration parsed key by key](#configuration-parsed-key-by-key)
   - [Light/dark appearance from the XDG desktop portal](#lightdark-appearance-from-the-xdg-desktop-portal)
@@ -813,6 +814,30 @@ holds every text color of both palettes to WCAG AA against the backgrounds it is
 on (AAA for the body text). Cost: egui's popups and tooltips take the style of the
 context, not of the `Ui`, so the menu of pages gets the panel's colors through its
 `popup_style` and the tooltips keep the terminal's.
+
+### Version log: icons drawn from egui shapes, entries drawn by the guide's engine
+
+The version log marks each kind of change with an icon on a colored badge. The icons are
+`egui::Shape`s computed by a pure function (`help::whats_new::icon_shapes`, from the kind,
+a rectangle and a color), not glyphs or image files. A glyph depends on what the
+interface font holds (the help header already draws its icons for that reason), an image
+would be a second asset to scale and to recolor for both shades, while shapes follow the
+badge size and the palette for free, and a test can check what they draw (the number
+and kind of shapes, their bounds inside the badge, a single color). Cost: eight small
+hand-made drawings, kept simple (two crossed diamonds for the star, a zigzag line for the
+bolt) because egui fills convex polygons only. The colors are the `hues` of the panel
+palettes, each held to 3:1 against the background by a test (the icon is the background
+color on the badge, so the one ratio covers both).
+
+The entries are inline Markdown (the `check` of `scripts/changeset.mjs` limits them to
+that), and the page draws them with the guide's own engine (`markdown::Document::parse`,
+`View::paragraph`) rather than a second, lighter renderer: links, code and emphasis look
+and behave exactly as in the guide, and a link goes through the same `HelpPanel::follow`.
+A test reads every entry of the embedded journal and requires a single paragraph.
+
+The date of a version is written by a new `i18n::format_date` (date only, medium length)
+rather than `format_datetime`: a version has a day, not a time, and the latter would show
+`12:00 AM`.
 
 ## Configuration
 

@@ -15,6 +15,7 @@ pub mod theme;
 pub mod tips;
 pub mod view;
 pub mod welcome;
+pub mod whats_new;
 
 use std::collections::HashMap;
 use std::ops::Range;
@@ -33,6 +34,7 @@ use crate::input::keybindings::Keybindings;
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings;
 use crate::terminal::layout::Rect as Area;
+use crate::update::{self, changelog};
 
 use self::guide::{GuideLang, LinkTarget};
 use self::markdown::Document;
@@ -40,6 +42,7 @@ use self::search::{GuideIndex, Hit};
 use self::shortcuts::ShortcutSheet;
 use self::theme::{Faces, MAX_LINE, PAGE_MARGIN, RADIUS, SMALL, Shade, Theme};
 use self::view::View;
+use self::whats_new::WhatsNewPage;
 
 /// Width of the panel when it was never resized, in logical points.
 pub const DEFAULT_WIDTH: f32 = 420.0;
@@ -70,6 +73,9 @@ pub enum HelpTopic {
     Shortcuts,
     /// The section of the guide on an action (see [`actions::section`]).
     Action(Action),
+    /// The version log: the changes after an update (`Some`), or the whole history. The
+    /// range is boxed: the topic of a palette entry stays small.
+    WhatsNew(Option<Box<update::Range>>),
 }
 
 impl HelpTopic {
@@ -111,6 +117,10 @@ impl HelpTopic {
                     anchor: Some(Anchor::Translated(anchor)),
                 }
             }
+            HelpTopic::WhatsNew(_) => Location {
+                page: WHATS_NEW,
+                anchor: None,
+            },
         }
     }
 }
@@ -120,6 +130,9 @@ const CONFIGURATION: &str = "configuration.md";
 /// The page of the cheat sheet of the shortcuts, generated rather than read: no file
 /// of the guide has this name.
 const SHORTCUTS: &str = "shortcuts";
+/// The page of the version log, drawn by code ([`whats_new`]) like the cheat sheet: no
+/// file of the guide has this name.
+const WHATS_NEW: &str = "whats_new";
 /// The page of the guide on the shortcuts.
 const KEYBINDINGS: &str = "keybindings.md";
 
@@ -235,6 +248,8 @@ pub struct HelpPanel {
     shade: Option<Shade>,
     /// The filter and the groups unfolded of the cheat sheet of the shortcuts.
     sheet: ShortcutSheet,
+    /// The versions unfolded of the version log.
+    whats_new: WhatsNewPage,
     /// Where the controls of the header were drawn in the last frame.
     #[cfg(test)]
     controls: Vec<Rect>,
@@ -261,6 +276,7 @@ impl Default for HelpPanel {
             hovered: None,
             shade: None,
             sheet: ShortcutSheet::default(),
+            whats_new: WhatsNewPage::default(),
             #[cfg(test)]
             controls: Vec::new(),
         }
@@ -306,6 +322,13 @@ impl HelpPanel {
 
     /// Shows `topic`, after the page shown in the history.
     pub fn show_topic(&mut self, topic: &HelpTopic) {
+        if let HelpTopic::WhatsNew(since) = topic {
+            self.whats_new.open(
+                changelog::versions(),
+                since.as_deref().cloned(),
+                &update::current_version(),
+            );
+        }
         let location = topic.location();
         self.history.truncate(self.shown + 1);
         self.history.push(location);
@@ -496,6 +519,8 @@ impl HelpPanel {
                         self.hits_list(ui, lang, guide, theme);
                     } else if self.location().page == SHORTCUTS {
                         self.cheat_sheet(ui, lang, keys, theme);
+                    } else if self.location().page == WHATS_NEW {
+                        self.version_log(ui, lang, theme);
                     } else {
                         self.body(ui, lang, guide, theme);
                     }
@@ -631,6 +656,49 @@ impl HelpPanel {
         }
     }
 
+    /// The version log, scrolled, in the column of a page. A link of an entry is
+    /// followed like one of a page of the guide.
+    fn version_log(&mut self, ui: &mut Ui, lang: Lang, theme: &Theme) {
+        let mut area = ScrollArea::vertical()
+            .id_salt(("help_page", WHATS_NEW))
+            .auto_shrink(false);
+        if self.scroll != Scroll::Stay {
+            area = area.vertical_scroll_offset(0.0);
+            self.scroll = Scroll::Stay;
+        }
+        let faces = Faces::of(ui.ctx());
+        let current = update::current_version();
+        let outcome = area
+            .show(ui, |ui| {
+                let (left, content) = page_columns(ui.available_width());
+                ui.add_space(18.0);
+                let column = Rect::from_min_size(
+                    ui.cursor().min + vec2(left, 0.0),
+                    vec2(content, f32::INFINITY),
+                );
+                let outcome = ui
+                    .scope_builder(UiBuilder::new().max_rect(column), |ui| {
+                        self.whats_new.show(
+                            ui,
+                            changelog::versions(),
+                            &current,
+                            lang,
+                            theme,
+                            &faces,
+                        )
+                    })
+                    .inner;
+                ui.add_space(40.0);
+                outcome
+            })
+            .inner;
+        if let Some(link) = outcome.link
+            && let Some(url) = self.follow(lang, &link)
+        {
+            ui.ctx().open_url(OpenUrl::new_tab(url));
+        }
+    }
+
     /// The sections found by the search, each a row with its page under it; a click
     /// shows it.
     fn hits_list(&mut self, ui: &mut Ui, lang: Lang, guide: GuideLang, theme: &Theme) {
@@ -685,8 +753,11 @@ impl HelpPanel {
             UiText::user(guide::title(markdown).unwrap_or_else(|| page.to_owned()))
         };
         let sheet_title = i18n::text(lang, &Msg::ShowShortcuts);
+        let log_title = i18n::text(lang, &Msg::WhatsNewTitle);
         let selected = if shown == SHORTCUTS {
             sheet_title.clone()
+        } else if shown == WHATS_NEW {
+            log_title.clone()
         } else {
             guide.page(shown).map_or_else(
                 || UiText::user(shown),
@@ -709,7 +780,11 @@ impl HelpPanel {
                     .clicked()
                     && shown != SHORTCUTS
                 {
-                    chosen = Some(SHORTCUTS);
+                    chosen = Some(HelpTopic::Shortcuts);
+                }
+                if ui.show_selectable(shown == WHATS_NEW, log_title).clicked() && shown != WHATS_NEW
+                {
+                    chosen = Some(HelpTopic::WhatsNew(None));
                 }
                 ui.separator();
                 for &(page, markdown) in guide.pages() {
@@ -718,13 +793,13 @@ impl HelpPanel {
                         .clicked()
                         && page != shown
                     {
-                        chosen = Some(page);
+                        chosen = Some(HelpTopic::Page { page, anchor: None });
                     }
                 }
             })
             .response;
-        if let Some(page) = chosen {
-            self.show_topic(&HelpTopic::Page { page, anchor: None });
+        if let Some(topic) = chosen {
+            self.show_topic(&topic);
         }
         response
     }
@@ -836,8 +911,13 @@ impl HelpPanel {
         }
         if response.clicked() {
             // The cheat sheet is not online: the page of the guide on the shortcuts is.
-            let online = if page == SHORTCUTS { KEYBINDINGS } else { page };
-            ui.ctx().open_url(OpenUrl::new_tab(guide.online(online)));
+            // The version log is the journal of the repository.
+            let address = match page {
+                SHORTCUTS => guide.online(KEYBINDINGS),
+                WHATS_NEW => guide.changelog_online(),
+                page => guide.online(page),
+            };
+            ui.ctx().open_url(OpenUrl::new_tab(address));
         }
     }
 
@@ -1486,6 +1566,95 @@ mod tests {
             panel.follow(Lang::Fr, "../en/configuration.md"),
             Some(format!("{}/docs/en/configuration.md", guide::ONLINE))
         );
+    }
+
+    /// Every text the panel draws in a frame, in `lang`.
+    fn drawn_texts(panel: &mut HelpPanel, lang: Lang) -> Vec<String> {
+        fn collect(shapes: &[Shape], found: &mut Vec<String>) {
+            for shape in shapes {
+                match shape {
+                    Shape::Text(text) => found.push(text.galley.text().to_owned()),
+                    Shape::Vec(inner) => collect(inner, found),
+                    _ => {}
+                }
+            }
+        }
+        let ctx = egui::Context::default();
+        let rect = Rect::from_min_max(egui::pos2(500.0, 20.0), egui::pos2(1000.0, 700.0));
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(1000.0, 700.0),
+            )),
+            ..Default::default()
+        };
+        let mut output = ctx.run_ui(input, |ui| {
+            panel.show(ui, rect, lang, &Keybindings::default());
+        });
+        output.textures_delta.clear();
+        let shapes: Vec<Shape> = output
+            .shapes
+            .into_iter()
+            .map(|clipped| clipped.shape)
+            .collect();
+        let mut found = Vec::new();
+        collect(&shapes, &mut found);
+        found
+    }
+
+    #[test]
+    fn the_version_log_is_a_page_of_the_history_like_the_others() {
+        let mut panel = HelpPanel::default();
+        panel.open(DEFAULT_WIDTH);
+        panel.show_topic(&page("installation.md"));
+        panel.show_topic(&HelpTopic::WhatsNew(None));
+        assert_eq!(panel.location().page, WHATS_NEW);
+        assert!(panel.location().anchor.is_none());
+        assert!(drawn_texts(&mut panel, Lang::EnUs).contains(&"Version log".to_owned()));
+        panel.back();
+        assert_eq!(panel.location().page, "installation.md");
+        panel.forward();
+        assert_eq!(panel.location().page, WHATS_NEW);
+    }
+
+    #[test]
+    fn the_version_log_shows_the_changes_after_an_update_or_the_whole_history() {
+        let mut panel = HelpPanel::default();
+        panel.open(DEFAULT_WIDTH);
+        let first = changelog::versions().last().unwrap();
+        let range = update::Range {
+            seen: semver::Version::parse(&first.version).unwrap(),
+            current: update::current_version(),
+        };
+        panel.show_topic(&HelpTopic::WhatsNew(Some(Box::new(range))));
+        let texts = drawn_texts(&mut panel, Lang::EnUs);
+        assert!(
+            texts
+                .iter()
+                .any(|text| text == &format!("What's new since version {}", first.version)),
+            "{texts:?}"
+        );
+        // The menu of the pages (the Version log entry is in the closed combo box).
+        panel.show_topic(&HelpTopic::WhatsNew(None));
+        let texts = drawn_texts(&mut panel, Lang::Fr);
+        assert!(
+            texts.contains(&"Journal des versions".to_owned()),
+            "{texts:?}"
+        );
+    }
+
+    #[test]
+    fn a_link_of_the_version_log_follows_a_page_of_the_guide_whatever_the_page_shown() {
+        let mut panel = HelpPanel::default();
+        panel.show_topic(&HelpTopic::WhatsNew(None));
+        assert_eq!(panel.follow(Lang::Fr, "keybindings.md#cheat-sheet"), None);
+        assert_eq!(panel.location().page, KEYBINDINGS);
+        panel.show_topic(&HelpTopic::WhatsNew(None));
+        assert_eq!(
+            panel.follow(Lang::EnUs, "https://example.com").as_deref(),
+            Some("https://example.com")
+        );
+        assert_eq!(panel.location().page, WHATS_NEW);
     }
 
     #[test]

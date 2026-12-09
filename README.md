@@ -58,6 +58,10 @@ uncomment the line below.
   [cheat sheet](docs/en/keybindings.md#cheat-sheet). At the first launch it opens on a
   short [welcome page](docs/en/welcome.md) of the key features, and a
   [tip](docs/en/getting-started.md#tips) shows once when a feature becomes useful.
+- **Version log**: after an update, the changes since the version you last ran open in
+  the help panel, grouped by kind with an icon and a color, the breaking changes on a
+  banner, in the language of the interface; the whole history is one click away:
+  [version log](docs/en/getting-started.md#the-version-log).
 - **Inline images** (kitty graphics protocol with animations, sixel) and **clickable
   links** (OSC 8 and detected URLs): [images and links](docs/en/images-and-links.md).
 - **Mouse selection**, including rectangular selection, and mouse reporting to

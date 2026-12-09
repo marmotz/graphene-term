@@ -423,6 +423,25 @@ tip-text = { $tip ->
 # Vor den Tasten der Befehlspalette, für eine Aktion ohne eigenes Tastenkürzel.
 tip-via-palette = Palette
 
+## Version log page of the help panel
+whats-new-title = Versionsprotokoll
+whats-new-since = Neuigkeiten seit Version { $version }
+whats-new-all = Gesamten Verlauf anzeigen
+change-group = { $kind ->
+    [feature] Neuerungen
+    [breaking] Inkompatible Änderungen
+    [removed] Entfernt
+    [deprecated] Veraltet
+    [change] Änderungen
+    [performance] Leistung
+    [security] Sicherheit
+   *[fix] Fehlerbehebungen
+}
+fixes-count = { $count ->
+    [one] 1 Fehlerbehebung
+   *[other] { $count } Fehlerbehebungen
+}
+
 ## Close confirmation dialog
 
 confirm-close-title = { $target ->

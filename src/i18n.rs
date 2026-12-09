@@ -18,7 +18,7 @@ use fluent_bundle::{FluentArgs, FluentError, FluentResource, FluentValue};
 use icu_calendar::Gregorian;
 use icu_datetime::FixedCalendarDateTimeFormatter;
 use icu_datetime::fieldsets::{YMD, YMDT};
-use icu_datetime::input::DateTime;
+use icu_datetime::input::{Date, DateTime};
 use icu_decimal::DecimalFormatter;
 use icu_decimal::input::Decimal;
 use icu_locale::Locale;
@@ -34,6 +34,7 @@ use crate::help::shortcuts::{FixedGroup, SheetKey};
 use crate::help::tips::Tip;
 use crate::input::{Action, ActionGroup};
 use crate::theme::{ColorGroup, ColorKey, NameError};
+use crate::update::changelog::ChangeType;
 
 /// Language of the user interface. A regional variant only defines the texts that
 /// differ from its [`Lang::parent`].
@@ -551,6 +552,16 @@ pub enum Msg {
     /// Before the keys of the command palette, in a tip, for an action without a
     /// shortcut of its own: the palette finds it.
     TipViaPalette,
+    /// Title of the version log page of the help panel, and the entry of its menu.
+    WhatsNewTitle,
+    /// Title of the version log page after an update: the version seen last.
+    WhatsNewSince(String),
+    /// Link of the version log page to the whole history.
+    WhatsNewAll,
+    /// Title of a group of changes of the version log.
+    ChangeGroup(ChangeType),
+    /// A folded group of fixes of the version log: how many it holds.
+    FixesCount(usize),
     /// Sidebar entry of the settings tab.
     Section(SettingsSection),
     /// Label of a settings field.
@@ -993,6 +1004,39 @@ pub fn format_datetime(lang: Lang, datetime: &DateTime<Gregorian>) -> String {
         .to_string()
 }
 
+/// Date formatter of each language, in [`Lang`] order, built on first use.
+#[expect(
+    clippy::expect_used,
+    reason = "the ICU data is embedded, and the tests format dates in every language"
+)]
+static DATE_FORMATTERS: LazyLock<[FixedCalendarDateTimeFormatter<Gregorian, YMD>; LANGS.len()]> =
+    LazyLock::new(|| {
+        LANGS.map(|lang| {
+            FixedCalendarDateTimeFormatter::try_new(lang.locale().into(), YMD::medium())
+                .expect("date data of every language")
+        })
+    });
+
+/// `date`, written `YYYY-MM-DD`, as `lang` writes it, in medium length: `Jan 15, 2025`
+/// in English, `15 janv. 2025` in French. A text that is not a date is given back as
+/// it is.
+pub fn format_date(lang: Lang, date: &str) -> String {
+    let mut parts = date.split('-');
+    let parsed = (|| {
+        let year = parts.next()?.parse().ok()?;
+        let month = parts.next()?.parse().ok()?;
+        let day = parts.next()?.parse().ok()?;
+        if parts.next().is_some() {
+            return None;
+        }
+        Date::try_new_gregorian(year, month, day).ok()
+    })();
+    match parsed {
+        Some(date) => DATE_FORMATTERS[lang as usize].format(&date).to_string(),
+        None => date.to_owned(),
+    }
+}
+
 /// Text of the message `id` with `args` in `bundle`, and the formatting errors.
 /// `None` when the bundle has no such message.
 fn format(bundle: &Bundle, id: &str, args: &FluentArgs) -> Option<(String, Vec<FluentError>)> {
@@ -1220,6 +1264,20 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             "tip-text"
         }
         Msg::TipViaPalette => "tip-via-palette",
+        Msg::WhatsNewTitle => "whats-new-title",
+        Msg::WhatsNewSince(version) => {
+            args.set("version", version.as_str());
+            "whats-new-since"
+        }
+        Msg::WhatsNewAll => "whats-new-all",
+        Msg::ChangeGroup(kind) => {
+            args.set("kind", change_key(*kind));
+            "change-group"
+        }
+        Msg::FixesCount(count) => {
+            args.set("count", *count);
+            "fixes-count"
+        }
         Msg::Section(section) => {
             args.set("section", section_key(*section));
             "settings-section"
@@ -1686,6 +1744,20 @@ fn not_private_key(reason: NotPrivateReason) -> &'static str {
     }
 }
 
+/// Selector key of a kind of change of the version log in the Fluent files.
+fn change_key(kind: ChangeType) -> &'static str {
+    match kind {
+        ChangeType::Feature => "feature",
+        ChangeType::Breaking => "breaking",
+        ChangeType::Removed => "removed",
+        ChangeType::Deprecated => "deprecated",
+        ChangeType::Change => "change",
+        ChangeType::Performance => "performance",
+        ChangeType::Security => "security",
+        ChangeType::Fix => "fix",
+    }
+}
+
 /// Selector key of a settings section in the Fluent files.
 fn section_key(section: SettingsSection) -> &'static str {
     match section {
@@ -2041,9 +2113,14 @@ mod tests {
             Msg::TipTitle(_) => 160,
             Msg::TipText(_) => 161,
             Msg::TipViaPalette => 162,
+            Msg::WhatsNewTitle => 164,
+            Msg::WhatsNewSince(_) => 165,
+            Msg::WhatsNewAll => 166,
+            Msg::ChangeGroup(_) => 167,
+            Msg::FixesCount(_) => 168,
         }
     }
-    const VARIANT_COUNT: usize = 164;
+    const VARIANT_COUNT: usize = 169;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2395,6 +2472,12 @@ mod tests {
         messages.extend(Tip::ALL.map(Msg::TipTitle));
         messages.extend(Tip::ALL.map(Msg::TipText));
         messages.push(Msg::TipViaPalette);
+        messages.push(Msg::WhatsNewTitle);
+        messages.push(Msg::WhatsNewSince("0.6.1".into()));
+        messages.push(Msg::WhatsNewAll);
+        messages.extend(ChangeType::ALL.map(Msg::ChangeGroup));
+        messages.push(Msg::FixesCount(1));
+        messages.push(Msg::FixesCount(12));
         messages.extend(ColorKey::ALL.map(Msg::ThemeColor));
         messages.extend(
             [NameError::Empty, NameError::Invalid, NameError::Taken].map(Msg::ThemeNameError),
@@ -2745,6 +2828,7 @@ mod tests {
             Action::ALL.map(Msg::ActionDescription).to_vec(),
             Tip::ALL.map(Msg::TipTitle).to_vec(),
             Tip::ALL.map(Msg::TipText).to_vec(),
+            ChangeType::ALL.map(Msg::ChangeGroup).to_vec(),
             [NameError::Empty, NameError::Invalid, NameError::Taken]
                 .map(Msg::ThemeNameError)
                 .to_vec(),
@@ -2800,6 +2884,9 @@ mod tests {
             text(Lang::Fr, &Msg::LinesHidden(1234)),
             "1\u{202f}234 lignes masquées"
         );
+        assert_eq!(text(Lang::EnUs, &Msg::FixesCount(1)), "1 fix");
+        assert_eq!(text(Lang::EnUs, &Msg::FixesCount(12)), "12 fixes");
+        assert_eq!(text(Lang::Fr, &Msg::FixesCount(12)), "12 correctifs");
         // Spanish, German and Italian take the plural for 0, like English.
         assert_eq!(text(Lang::Es, &Msg::LinesHidden(1)), "1 línea oculta");
         assert_eq!(text(Lang::Es, &Msg::LinesHidden(0)), "0 líneas ocultas");
@@ -2888,7 +2975,7 @@ mod tests {
 
     #[test]
     fn dates_are_written_in_the_format_of_the_language() {
-        use icu_datetime::input::{Date, Time};
+        use icu_datetime::input::Time;
         let datetime = DateTime {
             date: Date::try_new_gregorian(2025, 1, 15).unwrap(),
             time: Time::try_new(16, 9, 35, 0).unwrap(),
@@ -2903,6 +2990,18 @@ mod tests {
                 format_datetime(lang, &datetime).contains("2025"),
                 "{lang:?}"
             );
+        }
+    }
+
+    #[test]
+    fn a_date_is_written_in_the_format_of_the_language_without_a_time() {
+        assert_eq!(format_date(Lang::EnUs, "2025-01-15"), "Jan 15, 2025");
+        assert_eq!(format_date(Lang::Fr, "2025-01-15"), "15 janv. 2025");
+        for lang in LANGS {
+            assert!(format_date(lang, "2025-01-15").contains("2025"), "{lang:?}");
+        }
+        for not_a_date in ["", "soon", "2025-13-01", "2025-01-15-3", "2025-01"] {
+            assert_eq!(format_date(Lang::EnUs, not_a_date), not_a_date);
         }
     }
 

@@ -207,6 +207,9 @@ pub struct App {
     pub(super) attaching: Option<Attaching>,
     /// The process to start once this one is done, to restart Graphene.
     restart: Option<Plan>,
+    /// The changes since the last version run, to show in the first window that
+    /// appears (see [`update::whats_new_due`]); taken when it does.
+    whats_new: Option<update::Range>,
 }
 
 /// Whether the window is created transparent for a background `opacity`. Elsewhere
@@ -763,6 +766,9 @@ impl ApplicationHandler<UserEvent> for App {
                 let visible = !session.quick;
                 session.appear(event_loop, visible, self.config.help.tips);
                 self.session = Some(session);
+                if visible {
+                    self.show_pending_whats_new(event_loop);
+                }
             }
             Err(error) if error.is::<WindowGone>() => {
                 log::info!("no window to open: {error}");
@@ -1194,6 +1200,20 @@ pub fn run_quick(
 }
 
 impl App {
+    /// Opens the version log on the changes after an update in the window, once: the
+    /// first window that appears shows them.
+    pub(super) fn show_pending_whats_new(&mut self, event_loop: &ActiveEventLoop) {
+        if self.session.is_none() {
+            return;
+        }
+        let Some(since) = self.whats_new.take() else {
+            return;
+        };
+        if let Some(session) = self.session.as_mut() {
+            session.show_changelog(event_loop, Some(since));
+        }
+    }
+
     /// Listens on the quick terminal socket, once the process knows it can run: a
     /// `--quick-toggle` that reaches the socket takes the window for started.
     fn listen_quick(&mut self) -> anyhow::Result<()> {
@@ -1221,9 +1241,10 @@ fn run_app(
     let (config, palette, config_banner, load_errors) = load_config();
     // Recorded before anything opens: a window closed without reading the changes
     // must not bring them back at the next launch.
-    if let Some(range) = update::state::path().and_then(|file| {
+    let whats_new = update::state::path().and_then(|file| {
         update::start_whats_new(&file, &update::current_version(), config.updates.whats_new)
-    }) {
+    });
+    if let Some(range) = &whats_new {
         log::debug!(
             "changes to show: {} versions after {}, up to {}",
             range.versions().len(),
@@ -1342,6 +1363,7 @@ fn run_app(
         host,
         attaching,
         restart: None,
+        whats_new,
     };
     if let Some(first) = app.watch_appearance()
         && let Ok(appearance) = first.recv_timeout(APPEARANCE_STARTUP_WAIT)

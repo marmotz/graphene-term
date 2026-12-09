@@ -423,6 +423,25 @@ tip-text = { $tip ->
 # Prima dei tasti della tavolozza dei comandi, per un'azione senza scorciatoia propria.
 tip-via-palette = Tavolozza
 
+## Version log page of the help panel
+whats-new-title = Registro delle versioni
+whats-new-since = Novità dalla versione { $version }
+whats-new-all = Mostra tutta la cronologia
+change-group = { $kind ->
+    [feature] Novità
+    [breaking] Modifiche incompatibili
+    [removed] Rimosso
+    [deprecated] Deprecato
+    [change] Modifiche
+    [performance] Prestazioni
+    [security] Sicurezza
+   *[fix] Correzioni
+}
+fixes-count = { $count ->
+    [one] 1 correzione
+   *[other] { $count } correzioni
+}
+
 ## Close confirmation dialog
 
 confirm-close-title = { $target ->

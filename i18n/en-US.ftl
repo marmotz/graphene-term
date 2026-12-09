@@ -434,6 +434,29 @@ tip-text = { $tip ->
 # Before the keys of the command palette, for an action without a shortcut of its own.
 tip-via-palette = Palette
 
+## Version log page of the help panel
+# Title of the page, and its entry in the menu of the pages.
+whats-new-title = Version log
+# $version: the version the user ran last.
+whats-new-since = What's new since version { $version }
+whats-new-all = See the full history
+# $kind: the kind of the changes of a version.
+change-group = { $kind ->
+    [feature] Features
+    [breaking] Breaking changes
+    [removed] Removed
+    [deprecated] Deprecated
+    [change] Changes
+    [performance] Performance
+    [security] Security
+   *[fix] Fixes
+}
+# $count: fixes of a version, at least 1.
+fixes-count = { $count ->
+    [one] 1 fix
+   *[other] { $count } fixes
+}
+
 ## Close confirmation dialog
 
 confirm-close-title = { $target ->

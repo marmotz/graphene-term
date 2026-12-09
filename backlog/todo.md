@@ -16,14 +16,14 @@ _terminé — voir [technical.md](features/restart-command/technical.md)_ — 5/
 
 ## Nouveautés après une mise à jour ·  [overview](features/whats-new/overview.md)
 
-_tâches créées — voir [technical.md](features/whats-new/technical.md)_ — 3/5 tasks done
+_tâches créées — voir [technical.md](features/whats-new/technical.md)_ — 4/5 tasks done
 
 | Done | Issue                                                       | Title                                                                            | Blocked by |
 |------|-------------------------------------------------------------|----------------------------------------------------------------------------------|------------|
 | [x]  | [#409](https://github.com/marmotz/graphene-term/issues/409) | Changesets : format TOML en 5 langues, 8 types et journal changelog.toml         | —          |
 | [x]  | [#410](https://github.com/marmotz/graphene-term/issues/410) | Journal : migrer CHANGELOG.md vers changelog.toml et le traduire en 4 langues    | #409       |
 | [x]  | [#411](https://github.com/marmotz/graphene-term/issues/411) | Nouveautés : journal embarqué, version vue et réglage updates.whats_new          | #409, #410 |
-| [ ]  | [#412](https://github.com/marmotz/graphene-term/issues/412) | Nouveautés : vue Journal des versions avec icônes et ouverture après mise à jour | #411       |
+| [x]  | [#412](https://github.com/marmotz/graphene-term/issues/412) | Nouveautés : vue Journal des versions avec icônes et ouverture après mise à jour | #411       |
 | [ ]  | [#413](https://github.com/marmotz/graphene-term/issues/413) | Nouveautés : accès au journal depuis la palette, l'aide et les réglages          | #412       |
 
 ## Snippets paramétrés ·  [overview](features/parameterized-snippets/overview.md)

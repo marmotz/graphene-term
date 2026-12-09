@@ -29,10 +29,6 @@ pub enum ChangeType {
 
 impl ChangeType {
     /// Every type, in the order the groups are shown.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by the journal view, which comes next")
-    )]
     pub const ALL: [ChangeType; 8] = [
         ChangeType::Feature,
         ChangeType::Breaking,
@@ -63,10 +59,6 @@ pub struct Entry {
 impl Entry {
     /// The text of the change in `lang`: in its base language for a regional variant
     /// (`fr-CA` reads French). Markdown, without surrounding blank lines.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by the journal view, which comes next")
-    )]
     pub fn text(&self, lang: Lang) -> &str {
         match lang.parent().unwrap_or(lang) {
             Lang::Fr => &self.fr,
@@ -96,10 +88,6 @@ impl Version {
     }
 
     /// The entries of one type, in the order of the journal.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by the journal view, which comes next")
-    )]
     pub fn of_type(&self, kind: ChangeType) -> impl Iterator<Item = &Entry> {
         self.entries.iter().filter(move |entry| entry.kind == kind)
     }

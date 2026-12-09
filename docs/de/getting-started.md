@@ -57,7 +57,7 @@ gelesenen Seite, beim ersten Mal auf dem Index.
   wird für das nächste Mal gespeichert.
 - Die Pfeile oben gehen in den gelesenen Seiten zurück und vor; das Menü daneben listet
   alle Seiten, nach dem [Spickzettel der Tastenkürzel](keybindings.md#spickzettel)
-  (`Ctrl+Shift+?`). Der Link unten öffnet die Seite auf GitHub.
+  (`Ctrl+Shift+?`) und dem [Versionsprotokoll](#das-versionsprotokoll). Der Link unten öffnet die Seite auf GitHub.
 - Die Sonnen- oder Mondschaltfläche neben dem Menü schaltet das Panel zwischen einem
   hellen und einem dunklen Design um, nur für das Panel. Es folgt dem Design des
   Terminals, bis Sie eines wählen; Ihre Wahl wird gespeichert.
@@ -95,6 +95,30 @@ erscheint, nicht wenn es verborgen startet.
 in der Befehlspalette. Schalten Sie sie mit `help.tips = false` aus, oder mit
 **Willkommensseite und Tipps** im Abschnitt **Hilfe** der Einstellungen (siehe
 [Konfiguration](configuration.md#help)).
+
+## Das Versionsprotokoll
+
+Nach einem Update öffnet sich das Hilfe-Panel von selbst im **Versionsprotokoll** mit dem
+Titel „Neuigkeiten seit Version X“: was die neue Version gegenüber der zuletzt
+gestarteten bringt. Es öffnet sich einmal pro Update, im ersten Fenster (oder wenn das
+[Quick-Terminal](quick-terminal.md) zum ersten Mal erscheint), und nicht beim ersten
+Start, wenn es keine frühere Version zum Vergleichen gibt. Es braucht kein Netzwerk.
+Schalten Sie es mit `updates.whats_new = false` aus, oder mit **Neuerungen nach einem
+Update anzeigen** im Abschnitt **Aktualisierungen** der Einstellungen (siehe
+[Konfiguration](configuration.md#updates)).
+
+Die Änderungen sind nach Art gruppiert, die Neuerungen zuerst, jede Gruppe mit eigenem
+Symbol und eigener Farbe: Neuerungen, inkompatible Änderungen, Entfernungen, veraltete
+Funktionen, Änderungen, Leistung, Sicherheit und Fehlerbehebungen. Inkompatible
+Änderungen stehen auf einem getönten Banner mit rotem Rand, damit Sie sie lesen, bevor
+Sie weitermachen. Mehr als fünf Fehlerbehebungen werden auf ihre Anzahl zugeklappt:
+Klicken Sie auf die Zeile, um sie aufzuklappen. **Mehr erfahren ›** unter einem Eintrag
+öffnet die Seite der Anleitung, die ihn erklärt.
+
+**Gesamten Verlauf anzeigen**, unter den Änderungen, zeigt alle Versionen: die aktuelle
+aufgeklappt, die übrigen zu einer Zeile mit Datum und Anzahl der Änderungen jeder Art
+zugeklappt; ein Klick auf eine Zeile klappt sie auf. Das Versionsprotokoll steht auch im
+Seitenmenü des Hilfe-Panels. Sein Link unten öffnet das Protokoll auf GitHub.
 
 ## Tipps
 

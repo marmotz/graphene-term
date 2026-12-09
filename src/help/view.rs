@@ -94,6 +94,31 @@ impl View<'_> {
         out
     }
 
+    /// Draws the text of a sentence of the document, its first paragraph, at `size` in
+    /// `color`, wrapped at the width of `ui`; the rectangle it takes, or `None` when the
+    /// document has no paragraph. The text of an entry of the version log, which is
+    /// inline Markdown rather than a page.
+    pub fn paragraph(
+        &self,
+        ui: &mut Ui,
+        size: TextSize,
+        color: Color32,
+        out: &mut Outcome,
+    ) -> Option<Rect> {
+        ui.spacing_mut().item_spacing = Vec2::ZERO;
+        let text = self.doc.blocks.iter().find_map(|block| match block {
+            Block::Paragraph(text) => Some(text),
+            _ => None,
+        })?;
+        let look = Look {
+            size,
+            color,
+            bold: false,
+            block_code: false,
+        };
+        Some(self.text(ui, text, look, out))
+    }
+
     /// Draws `blocks` one below the other, `gap` apart, a heading with its own spaces;
     /// `depth` lists hold them.
     fn blocks(

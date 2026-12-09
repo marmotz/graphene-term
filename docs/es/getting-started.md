@@ -54,8 +54,9 @@ primera vez.
   se recuerda para la próxima vez.
 - Las flechas de arriba van hacia atrás y hacia delante por las páginas leídas; el menú
   junto a ellas lista todas las páginas, tras la
-  [hoja de referencia de los atajos](keybindings.md#hoja-de-referencia) (`Ctrl+Shift+?`).
-  El enlace de abajo abre la página en GitHub.
+  [hoja de referencia de los atajos](keybindings.md#hoja-de-referencia) (`Ctrl+Shift+?`)
+  y el [registro de versiones](#el-registro-de-versiones). El enlace de abajo abre la
+  página en GitHub.
 - El botón de sol o de luna junto al menú cambia el panel entre un tema claro y uno
   oscuro, solo para el panel. Sigue el tema del terminal hasta que elija uno; su
   elección se recuerda.
@@ -92,6 +93,29 @@ Vuelva a abrirla desde el menú de páginas del panel de ayuda, o con **Página 
 bienvenida** en la paleta de comandos. Desactívela con `help.tips = false`, o con
 **Página de bienvenida y consejos** en la sección **Ayuda** de los ajustes (consulte
 [Configuración](configuration.md#help)).
+
+## El registro de versiones
+
+Tras una actualización, el panel de ayuda se abre solo en el **Registro de versiones**,
+titulado «Novedades desde la versión X»: lo que trae la nueva versión desde la última
+que ejecutó. Se abre una vez por actualización, en la primera ventana (o la primera vez
+que se muestra el [quick terminal](quick-terminal.md)), y no en el primer inicio, cuando
+no hay una versión anterior con la que comparar. No usa la red. Desactívelo con
+`updates.whats_new = false`, o con **Mostrar las novedades tras una actualización** en la
+sección **Actualizaciones** de los ajustes (consulte
+[Configuración](configuration.md#updates)).
+
+Los cambios se agrupan por tipo, las novedades primero, cada grupo con su icono y su
+color: novedades, cambios incompatibles, eliminaciones, obsolescencias, cambios,
+rendimiento, seguridad y correcciones. Los cambios incompatibles van en una franja
+teñida con un borde rojo, para que los lea antes de seguir. Más de cinco correcciones se
+pliegan a su número: haga clic en la línea para desplegarlas. **Más información ›** bajo
+una entrada abre la página de la guía que la explica.
+
+**Ver todo el historial**, bajo los cambios, muestra todas las versiones: la actual
+desplegada, las demás plegadas en una línea con su fecha y el número de cambios de cada
+tipo; haga clic en una línea para desplegarla. El registro de versiones también está en
+el menú de páginas del panel de ayuda. Su enlace de abajo abre el registro en GitHub.
 
 ## Consejos
 

@@ -469,6 +469,7 @@ impl App {
         if let Some(session) = self.session.as_mut() {
             session.appear(event_loop, true, tips);
         }
+        self.show_pending_whats_new(event_loop);
     }
 
     /// Slides the quick terminal out to its edge, from where it is, then hides it.

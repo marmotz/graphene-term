@@ -422,6 +422,25 @@ tip-text = { $tip ->
 # Avant les touches de la palette de commandes, pour une action sans raccourci à elle.
 tip-via-palette = Palette
 
+## Version log page of the help panel
+whats-new-title = Journal des versions
+whats-new-since = Nouveautés depuis la version { $version }
+whats-new-all = Voir tout l'historique
+change-group = { $kind ->
+    [feature] Nouveautés
+    [breaking] Changements incompatibles
+    [removed] Suppressions
+    [deprecated] Obsolescences
+    [change] Changements
+    [performance] Performances
+    [security] Sécurité
+   *[fix] Correctifs
+}
+fixes-count = { $count ->
+    [one] 1 correctif
+   *[other] { $count } correctifs
+}
+
 ## Close confirmation dialog
 
 confirm-close-title = { $target ->

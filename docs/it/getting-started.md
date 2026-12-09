@@ -56,7 +56,7 @@ volta.
   larghezza viene ricordata per la volta successiva.
 - Le frecce in alto vanno avanti e indietro tra le pagine lette; il menu accanto elenca
   tutte le pagine, dopo il [promemoria delle scorciatoie](keybindings.md#promemoria)
-  (`Ctrl+Shift+?`). Il link in basso apre la pagina su GitHub.
+  (`Ctrl+Shift+?`) e il [registro delle versioni](#il-registro-delle-versioni). Il link in basso apre la pagina su GitHub.
 - Il pulsante sole o luna accanto al menu passa il pannello da un tema chiaro a uno
   scuro, solo per il pannello. Segue il tema del terminale finché non ne scegli uno; la
   tua scelta viene ricordata.
@@ -94,6 +94,29 @@ Riaprila dal menu delle pagine del pannello di aiuto, o con **Pagina di benvenut
 tavolozza dei comandi. Disattivala con `help.tips = false`, o con **Pagina di benvenuto e
 suggerimenti** nella sezione **Aiuto** delle impostazioni (vedi
 [Configurazione](configuration.md#help)).
+
+## Il registro delle versioni
+
+Dopo un aggiornamento, il pannello di aiuto si apre da solo sul **Registro delle
+versioni**, intitolato «Novità dalla versione X»: ciò che la nuova versione porta
+rispetto all'ultima che hai avviato. Si apre una volta per aggiornamento, nella prima
+finestra (o la prima volta che il [quick terminal](quick-terminal.md) compare), e non al
+primo avvio, quando non c'è una versione precedente con cui confrontare. Non usa la rete.
+Disattivalo con `updates.whats_new = false`, o con **Mostra le novità dopo un
+aggiornamento** nella sezione **Aggiornamenti** delle impostazioni (vedi
+[Configurazione](configuration.md#updates)).
+
+Le modifiche sono raggruppate per tipo, le novità per prime, ogni gruppo con la sua icona
+e il suo colore: novità, modifiche incompatibili, rimozioni, funzioni obsolete,
+modifiche, prestazioni, sicurezza e correzioni. Le modifiche incompatibili stanno su un
+banner colorato con un bordo rosso, perché le legga prima di proseguire. Più di cinque
+correzioni sono ripiegate sul loro numero: fai clic sulla riga per aprirle. **Scopri di
+più ›** sotto una voce apre la pagina della guida che la spiega.
+
+**Mostra tutta la cronologia**, sotto le modifiche, mostra tutte le versioni: quella
+corrente aperta, le altre ripiegate su una riga con la data e il numero di modifiche di
+ogni tipo; fai clic su una riga per aprirla. Il registro delle versioni è anche nel menu
+delle pagine del pannello di aiuto. Il suo link in basso apre il registro su GitHub.
 
 ## Suggerimenti
 

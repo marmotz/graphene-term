@@ -16,6 +16,7 @@ use crate::renderer::banner::{self, BannerLayout};
 use crate::renderer::egui_layer::EguiLayer;
 use crate::state::help::{self as help_state, HelpState};
 use crate::terminal::layout::Rect;
+use crate::update;
 
 use super::Session;
 
@@ -115,6 +116,19 @@ impl Session {
     pub(super) fn show_welcome(&mut self, event_loop: &ActiveEventLoop) {
         self.open_help(event_loop);
         self.help.show_topic(&HelpTopic::welcome());
+        self.window.request_redraw();
+    }
+
+    /// Opens the help panel on the version log: the changes after an update (`Some`), or
+    /// the whole history.
+    pub(super) fn show_changelog(
+        &mut self,
+        event_loop: &ActiveEventLoop,
+        since: Option<update::Range>,
+    ) {
+        self.open_help(event_loop);
+        self.help
+            .show_topic(&HelpTopic::WhatsNew(since.map(Box::new)));
         self.window.request_redraw();
     }
 

@@ -39,6 +39,21 @@ impl Shade {
     }
 }
 
+/// The colors of the kinds of changes of the version log, each readable as a shape on
+/// the background of its shade (3:1, the minimum for graphics), with the background
+/// itself drawn on it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Hues {
+    pub feature: Color32,
+    pub breaking: Color32,
+    pub removed: Color32,
+    pub deprecated: Color32,
+    pub change: Color32,
+    pub performance: Color32,
+    pub security: Color32,
+    pub fix: Color32,
+}
+
 /// The colors of the panel in one shade.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Theme {
@@ -80,6 +95,8 @@ pub struct Theme {
     pub highlight_active: Color32,
     /// Behind selected text.
     pub selection: Color32,
+    /// The kinds of changes of the version log.
+    pub hues: Hues,
 }
 
 /// Light: a warm paper white, ink text, a deep blue for the links.
@@ -104,6 +121,16 @@ pub const LIGHT: Theme = Theme {
     highlight: Color32::from_rgb(0xff, 0xe8, 0x99),
     highlight_active: Color32::from_rgb(0xff, 0xc2, 0x4d),
     selection: Color32::from_rgb(0xcc, 0xde, 0xf8),
+    hues: Hues {
+        feature: Color32::from_rgb(0x1f, 0x8a, 0x4c),
+        breaking: Color32::from_rgb(0xc6, 0x2d, 0x2d),
+        removed: Color32::from_rgb(0xa8, 0x54, 0x5c),
+        deprecated: Color32::from_rgb(0xb7, 0x79, 0x1f),
+        change: Color32::from_rgb(0x1d, 0x5b, 0xbf),
+        performance: Color32::from_rgb(0x0e, 0x7c, 0x8f),
+        security: Color32::from_rgb(0xa7, 0x3f, 0x9b),
+        fix: Color32::from_rgb(0x5b, 0x8a, 0x6b),
+    },
 };
 
 /// Dark: a deep blue-grey, soft light text, a clear blue for the links.
@@ -128,6 +155,16 @@ pub const DARK: Theme = Theme {
     highlight: Color32::from_rgb(0x4f, 0x44, 0x18),
     highlight_active: Color32::from_rgb(0x7a, 0x53, 0x00),
     selection: Color32::from_rgb(0x2e, 0x4a, 0x78),
+    hues: Hues {
+        feature: Color32::from_rgb(0x4c, 0xc2, 0x7a),
+        breaking: Color32::from_rgb(0xff, 0x6b, 0x6b),
+        removed: Color32::from_rgb(0xc9, 0x77, 0x7d),
+        deprecated: Color32::from_rgb(0xf2, 0xc1, 0x4e),
+        change: Color32::from_rgb(0x7c, 0xb2, 0xff),
+        performance: Color32::from_rgb(0x4c, 0xc9, 0xd9),
+        security: Color32::from_rgb(0xd9, 0x8a, 0xdf),
+        fix: Color32::from_rgb(0x7f, 0xb0, 0x8f),
+    },
 };
 
 /// Rounding of the buttons, fields, code blocks and tables.
@@ -382,6 +419,32 @@ mod tests {
             }
             // The body text reads at AAA.
             assert!(contrast(theme.text, theme.background) >= 7.0);
+        }
+    }
+
+    #[test]
+    fn every_hue_of_the_version_log_shows_on_the_background_and_carries_it() {
+        for theme in [&LIGHT, &DARK] {
+            let hues = &theme.hues;
+            let all = [
+                ("feature", hues.feature),
+                ("breaking", hues.breaking),
+                ("removed", hues.removed),
+                ("deprecated", hues.deprecated),
+                ("change", hues.change),
+                ("performance", hues.performance),
+                ("security", hues.security),
+                ("fix", hues.fix),
+            ];
+            for (what, hue) in all {
+                // A badge on the page, and the icon (the background) on the badge.
+                let ratio = contrast(hue, theme.background);
+                assert!(ratio >= 3.0, "{} {what}: {ratio:.2}", theme.dark);
+            }
+            // The hues of the kinds are told apart.
+            for (index, (_, hue)) in all.iter().enumerate() {
+                assert!(all[index + 1..].iter().all(|(_, other)| other != hue));
+            }
         }
     }
 

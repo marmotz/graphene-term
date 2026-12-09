@@ -225,7 +225,7 @@ moved to `keybindings.toml` at startup.
 |------------|----------|-------------------------------------------------------------------------------------------------|
 | `check`    | `true`   | `true` or `false`. Check GitHub for a newer release; `false` makes no network call at all.      |
 | `interval` | `"auto"` | `"auto"`, `"6h"`, `"12h"`, `"24h"`, `"2d"`, `"3d"` or `"1w"`. `"auto"` is 24 hours for a release, 6 hours for a development build. |
-| `whats_new` | `true`   | `true` or `false`. Open the list of changes the first time a newer version starts. Makes no network request, so it works with `check = false`. |
+| `whats_new` | `true`   | `true` or `false`. Open the [version log](getting-started.md#the-version-log) on the changes the first time a newer version starts. Makes no network request, so it works with `check = false`. |
 
 ### `[notifications]`
 

@@ -156,6 +156,14 @@ impl GuideLang {
     pub fn online(self, file: &str) -> String {
         format!("{ONLINE}/docs/{}/{file}", self.folder())
     }
+
+    /// The address online of the journal of the versions in this language.
+    pub fn changelog_online(self) -> String {
+        match self {
+            GuideLang::En => format!("{ONLINE}/CHANGELOG.md"),
+            other => format!("{ONLINE}/CHANGELOG.{}.md", other.folder()),
+        }
+    }
 }
 
 /// The title of a page: the text of its first top-level heading.
@@ -360,6 +368,24 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
+
+    #[test]
+    fn the_journal_of_each_language_is_a_file_of_the_repository() {
+        assert_eq!(
+            GuideLang::En.changelog_online(),
+            format!("{ONLINE}/CHANGELOG.md")
+        );
+        for lang in GuideLang::ALL
+            .into_iter()
+            .filter(|lang| *lang != GuideLang::En)
+        {
+            let address = lang.changelog_online();
+            let file = address.rsplit('/').next().unwrap();
+            assert_eq!(file, format!("CHANGELOG.{}.md", lang.folder()));
+            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(file);
+            assert!(path.exists(), "{file}");
+        }
+    }
 
     const REFERENCE: &str = "# Configuration
 

@@ -234,7 +234,7 @@ nomi delle azioni e le scorciatoie predefinite. Una sezione `[keybindings]` trov
 |--------------|-------------|--------------------------------------------------------------------------------------------|
 | `check`    | `true`   | `true` o `false`. Controllare su GitHub se esiste una versione più recente; `false` non fa alcuna chiamata di rete. |
 | `interval` | `"auto"` | `"auto"`, `"6h"`, `"12h"`, `"24h"`, `"2d"`, `"3d"` o `"1w"`. `"auto"` è 24 ore per una versione pubblicata, 6 ore per una build di sviluppo. |
-| `whats_new` | `true`   | `true` o `false`. Aprire l'elenco delle modifiche al primo avvio di una versione più recente. Non fa alcuna chiamata di rete, quindi funziona anche con `check = false`. |
+| `whats_new` | `true`   | `true` o `false`. Aprire il [registro delle versioni](getting-started.md#il-registro-delle-versioni) con le modifiche al primo avvio di una versione più recente. Non fa alcuna chiamata di rete, quindi funziona anche con `check = false`. |
 
 ### `[notifications]`
 

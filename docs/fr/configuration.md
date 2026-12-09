@@ -235,7 +235,7 @@ démarrage.
 |------------|----------|-------------------------------------------------------------------------------------------------|
 | `check`    | `true`   | `true` ou `false`. Rechercher une version plus récente sur GitHub ; `false` ne fait plus aucun appel réseau. |
 | `interval` | `"auto"` | `"auto"`, `"6h"`, `"12h"`, `"24h"`, `"2d"`, `"3d"` ou `"1w"`. `"auto"` vaut 24 heures pour une version publiée, 6 heures pour une version de développement. |
-| `whats_new` | `true`   | `true` ou `false`. Ouvrir la liste des changements au premier lancement d'une version plus récente. Ne fait aucun appel réseau : fonctionne aussi avec `check = false`. |
+| `whats_new` | `true`   | `true` ou `false`. Ouvrir le [journal des versions](getting-started.md#le-journal-des-versions) sur les changements au premier lancement d'une version plus récente. Ne fait aucun appel réseau : fonctionne aussi avec `check = false`. |
 
 ### `[notifications]`
 

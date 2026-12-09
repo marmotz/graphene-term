@@ -321,8 +321,9 @@ src/
                      help F1 opens from the command palette (pure)
     markdown.rs      a guide page read by pulldown-cmark into blocks of styled spans, each
                      character placed at its byte in the page (pure)
-    theme.rs         the panel's light and dark palettes, text sizes, spacing, bold and
-                     italic faces, egui visuals of a shade
+    theme.rs         the panel's light and dark palettes (with the hues of the kinds of
+                     change), text sizes, spacing, bold and italic faces, egui visuals
+                     of a shade
     view.rs          draws a parsed page: paragraphs, headings, lists, code blocks with a
                      copy button, quotes, tables fitted to the width, search highlights
     guide.rs         the guide pages embedded with include_str! (docs/en, fr, es, de,
@@ -335,6 +336,8 @@ src/
                      at a time and each once (pure, time passed in)
     welcome.rs       WelcomeGate: whether a window opens the welcome page at its first
                      appearance (pure)
+    whats_new.rs     the version log page: WhatsNewPage (mode, versions and fixes
+                     unfolded), badges and their egui-shape icons (icon_shapes, pure)
   settings/
     mod.rs           SettingsTab: model and view of the tab, drawn in the window's egui layer
                      over the content area, edits written to the files
@@ -700,6 +703,21 @@ and HTTP code (`update::fetch_latest`) stay thin.
   sets `PanelRequests::edit_shortcuts`: the session asks for the settings tab and
   `App::open_requested_settings` shows its `KeyboardShortcuts` section
   (`SettingsTab::show_section`).
+- Version log (`help::whats_new`): `HelpTopic::WhatsNew(Option<update::Range>)`, a page
+  drawn by code like the cheat sheet (the page `whats_new`, in the menu of the pages after
+  the cheat sheet, its footer link going to `CHANGELOG.<lang>.md`). `Some(range)` is the
+  mode after an update (the versions of `]seen, current]` unfolded, a link to the whole
+  history), `None` the whole history (the current version unfolded, the others folded
+  to a line with their date and a small badge with the number of changes of each kind).
+  `WhatsNewPage` holds the mode and what is unfolded; `show_topic` opens it. In a version
+  the groups follow `ChangeType::ALL`; a group is a round badge in the color of its kind
+  (`Theme::hues`, each at least 3:1 on the background, checked by a test) holding the
+  shapes of `icon_shapes`, a title and its entries. The text of an entry is read once with
+  `markdown::Document::parse` and drawn by `View::paragraph`, the same engine as the
+  pages (links and code included); its `guide` link and the links of its text go through
+  `HelpPanel::follow`, like the links of a page. Breaking changes sit on a banner tinted
+  with their hue with a solid left edge; more than five fixes are folded to their count.
+  The date is written by `i18n::format_date`.
 - Welcome page (`help::welcome`): `docs/<lang>/welcome.md`, a page of the guide like the
   others. When a window first appears (`App::resumed` after creating the session; the
   quick terminal in `App::show_quick` only, so a hidden launch does not count),
@@ -821,6 +839,10 @@ Renderer::render(pane frames, interface rects)
   in `]seen, current]` when `updates.whats_new` is on; same or newer: nothing; compared on
   `major.minor.patch`, so a dev build counts as its release) and writes `seen` before
   anything opens. It makes no network request and does not depend on `updates.check`.
+  The changes to show (`Option<update::Range>`) are kept in `App.whats_new`; the first
+  window that appears (`App::resumed`, or `App::show_quick` for a quick terminal started
+  hidden) takes them (`App::show_pending_whats_new`) and opens the help panel on the
+  version log (`Session::show_changelog`).
 - The update banner shows once the configuration error banner is gone. Its click
   targets are hit-tested in `left_press` before any selection: "Open release" runs
   `opener::open`, "×" hides the banner until a newer release, "Ignore this version"
