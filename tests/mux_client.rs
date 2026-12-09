@@ -12,7 +12,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
-use graphene::mux_client::{Launcher, RemoteShell};
+use alacritty_terminal::event::WindowSize;
+use graphene::mux_client::{Launcher, RemoteShell, SIZE};
 
 const TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -244,6 +245,57 @@ fn a_window_taken_back_shows_what_its_program_printed_and_goes_on() {
     taken.close_window();
 }
 
+/// A pane narrower than the grid the programs run on: a window taken back with
+/// a shape of its own, narrower than the journal it replays.
+const NARROW: WindowSize = WindowSize {
+    num_lines: 5,
+    num_cols: 20,
+    cell_width: 8,
+    cell_height: 16,
+};
+
+#[test]
+fn a_window_taken_back_narrower_shows_a_line_redrawn_in_place_cleanly() {
+    let root = Root::new();
+    // A line redrawn in place, as a progress bar does: three frames 31 columns
+    // wide, each written over the previous one.
+    let script = "echo run; \
+                  printf '\\r[%-25s] 33%%\\r[%-25s] 66%%\\r[%-25s] 99%%\\n' \
+                      '' '#############' '#########################'; \
+                  exec sleep 30";
+    let shell = root.start(&["sh", "-c", script]);
+    assert!(
+        eventually(|| {
+            let screen = shell.screen();
+            screen.contains("run")
+                && screen.contains("99%")
+                && !screen.contains("33%")
+                && !screen.contains("66%")
+        }),
+        "{}",
+        shell.screen()
+    );
+    // The window closes, its program left running in the server.
+    shell.detach();
+
+    // Taken back into a pane narrower than the one the program ran at: the
+    // journal the attach response carries the size of replays at that size
+    // first, then flows to the narrow grid. The redrawn line comes back clean,
+    // not as the frames a replay into the narrow grid alone would pile up. The
+    // `run` line above the bar flowed into the scrollback when the fold pushed
+    // it up, exactly as it does in a live window narrowed the same way.
+    let taken = reattach_sized(&root, NARROW);
+    assert!(
+        eventually(|| {
+            let screen = taken.screen();
+            screen.contains("99%") && !screen.contains("33%") && !screen.contains("66%")
+        }),
+        "{}",
+        taken.screen()
+    );
+    taken.close_window();
+}
+
 #[test]
 fn a_window_left_for_a_restart_is_taken_back_with_its_last_layout() {
     let root = Root::new();
@@ -340,16 +392,22 @@ fn temp_image(root: &Root, id: u32) -> (PathBuf, String) {
     (path, command)
 }
 
-/// Takes back the most recently detached window of `root`.
-fn reattach(root: &Root) -> RemoteShell {
+/// Takes back the most recently detached window of `root`, into a pane of `size`.
+fn reattach_sized(root: &Root, size: WindowSize) -> RemoteShell {
     let dir = root.dir();
     let launcher = root.launcher();
     let mut taken = None;
     assert!(eventually(|| {
-        taken = RemoteShell::reattach(&dir, &launcher).ok();
+        taken = RemoteShell::reattach_sized(&dir, &launcher, size).ok();
         taken.is_some()
     }));
     taken.unwrap()
+}
+
+/// Takes back the most recently detached window of `root`, at the size its
+/// programs run at.
+fn reattach(root: &Root) -> RemoteShell {
+    reattach_sized(root, SIZE)
 }
 
 #[test]

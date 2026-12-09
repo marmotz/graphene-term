@@ -252,7 +252,9 @@ impl Client {
     fn attach(&mut self, window: WindowId, pane: ServerPaneId) -> Vec<u8> {
         self.send(ClientMessage::Attach { window });
         match self.recv_control() {
-            ServerMessage::Attached { result, .. } => assert_eq!(result, Ok(vec![pane])),
+            ServerMessage::Attached { result, .. } => {
+                assert_eq!(result, Ok(vec![(pane, SIZE)]))
+            }
             other => panic!("expected Attached, got {other:?}"),
         }
         match self.recv_control() {
@@ -357,7 +359,7 @@ fn a_detached_window_replays_its_output_to_the_next_client() {
             result,
         } => {
             assert_eq!(attached, window);
-            assert_eq!(result, Ok(vec![pane]));
+            assert_eq!(result, Ok(vec![(pane, SIZE)]));
         }
         other => panic!("expected Attached, got {other:?}"),
     }
@@ -378,6 +380,37 @@ fn a_detached_window_replays_its_output_to_the_next_client() {
     // The output goes on after the replay.
     second.type_text(pane, "echo again-$((1 + 1))\n");
     second.wait_output("again-2");
+}
+
+#[test]
+fn the_attach_answer_carries_the_pty_size_of_each_pane() {
+    let server = Server::start();
+    let mut client = server.connect();
+    let window = client.create_window();
+    let first = client.spawn(window, "sh", &[]);
+    let second = client.spawn(window, "sh", &[]);
+    let resized = PtySize {
+        cols: 100,
+        rows: 30,
+        cell_width: 9,
+        cell_height: 18,
+    };
+    client.send(ClientMessage::Resize {
+        pane: first,
+        size: resized,
+    });
+    client.send(ClientMessage::Detach);
+
+    let mut next = server.connect();
+    next.send(ClientMessage::Attach { window });
+    match next.recv_control() {
+        ServerMessage::Attached { result, .. } => {
+            // Each pane answers with the size its PTY holds, not the one it was
+            // spawned at.
+            assert_eq!(result, Ok(vec![(first, resized), (second, SIZE)]));
+        }
+        other => panic!("expected Attached, got {other:?}"),
+    }
 }
 
 #[test]

@@ -447,6 +447,7 @@ impl Terminal {
                     listener: proxy.clone(),
                     gate: proxy.replay.clone(),
                     size,
+                    recorded: None,
                     folds: Vec::new(),
                 };
                 let current_dir = std::env::current_dir()
@@ -510,6 +511,7 @@ impl Terminal {
                 listener: proxy.clone(),
                 gate: proxy.replay.clone(),
                 size,
+                recorded: None,
                 folds: saved.folded.clone(),
             },
         );

@@ -127,7 +127,7 @@ pub mod mux_protocol {
 #[doc(hidden)]
 pub mod mux_client {
     pub use crate::mux::client::Launcher;
-    pub use crate::mux::client::testing::RemoteShell;
+    pub use crate::mux::client::testing::{RemoteShell, SIZE};
 }
 
 /// The command-line output, for the binary. Not a stable API.
