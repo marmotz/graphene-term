@@ -1420,9 +1420,11 @@ mod tests {
 
     #[test]
     fn every_action_opens_on_a_heading_of_its_page_in_every_language() {
-        let actions = Action::ALL
-            .into_iter()
-            .chain([Action::GoToTab(1), Action::CommandPalette]);
+        let actions = Action::ALL.into_iter().chain([
+            Action::GoToTab(1),
+            Action::CommandPalette,
+            Action::Snippets,
+        ]);
         for action in actions {
             let location = HelpTopic::Action(action).location();
             for lang in GuideLang::ALL {

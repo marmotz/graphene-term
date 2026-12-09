@@ -10,7 +10,7 @@ use crate::config::{self, ConfigError, OnClose};
 use crate::easter_eggs;
 use crate::easter_eggs::art::ArtLayout;
 use crate::easter_eggs::secrets::{self, Secret};
-use crate::i18n::{ConfigMsg, Lang};
+use crate::i18n::{ConfigMsg, Lang, Msg};
 use crate::input::mouse;
 use crate::platform::clipboard;
 use crate::platform::opener;
@@ -25,6 +25,7 @@ use crate::renderer::chrome::context_menu::{
 use crate::renderer::chrome::dialog::{Answer, DialogHit, DialogLayout, Target};
 use crate::renderer::chrome::rename_tab::{RenameOutcome, RenameTab, RenameTabLayout};
 use crate::renderer::chrome::tab_bar::{self, TabBarHit, TabBarLayout};
+use crate::snippets::{self, Snippet};
 use crate::terminal::PaneId;
 use crate::terminal::layout::{Hit, Rect};
 use crate::terminal::pane::{self, Pane};
@@ -90,6 +91,42 @@ impl Session {
         }
     }
 
+    /// The snippets of the directory of the active pane.
+    fn snippets_here(&self) -> Vec<Snippet> {
+        let cwd = self
+            .workspace
+            .active_pane()
+            .and_then(|pane| pane.terminal.current_dir());
+        let home = std::env::var_os("HOME").map(PathBuf::from);
+        let global = snippets::discovery::global_dir();
+        let found = snippets::discovery::discover(
+            cwd.as_deref(),
+            &self.snippets,
+            global.as_deref(),
+            home.as_deref(),
+        );
+        for problem in &found.problems {
+            log::warn!("{}: {:?}", problem.file.display(), problem.problem);
+        }
+        found.snippets
+    }
+
+    /// Opens the command palette on the snippets only, resolved from the directory of
+    /// the active pane.
+    pub(super) fn open_snippets(&mut self) {
+        let snippets = self.snippets_here();
+        let home = std::env::var_os("HOME").map(PathBuf::from);
+        let entries = command_palette::snippet_entries(&snippets, self.lang, home.as_deref());
+        let palette = CommandPalette::new(self.lang, entries, Vec::new())
+            .with_placeholder(Msg::SnippetsPlaceholder);
+        self.overlay = Some(Overlay::Palette {
+            palette: Box::new(palette),
+            snippets,
+        });
+        self.window.request_redraw();
+        self.update_pointer();
+    }
+
     /// Opens the command palette over the window, its recent actions read from the
     /// recent file.
     pub(super) fn open_palette(&mut self) {
@@ -114,23 +151,28 @@ impl Session {
                 .any(|(_, pane)| pane.font_offset != 0.0),
             quick: self.quick,
         };
+        let snippets = self.snippets_here();
+        let home = std::env::var_os("HOME").map(PathBuf::from);
         let entries = command_palette::entries(
             &self.workspace,
             self.geometry(),
             &context,
             self.lang,
             &self.keybindings,
+            &snippets,
+            home.as_deref(),
         );
-        self.overlay = Some(Overlay::Palette(CommandPalette::new(
-            self.lang, entries, recent,
-        )));
+        self.overlay = Some(Overlay::Palette {
+            palette: Box::new(CommandPalette::new(self.lang, entries, recent)),
+            snippets,
+        });
         self.window.request_redraw();
         self.update_pointer();
     }
 
     /// The open command palette laid out in the window.
     pub(super) fn palette_layout(&mut self) -> Option<PaletteLayout> {
-        let Some(Overlay::Palette(palette)) = &self.overlay else {
+        let Some(Overlay::Palette { palette, .. }) = &self.overlay else {
             return None;
         };
         let size = self.window.inner_size();
@@ -450,7 +492,7 @@ impl Session {
     /// chosen entry or opens the help panel on the topic asked. An action run is
     /// remembered in the recent file.
     pub(super) fn palette_outcome(&mut self, outcome: Outcome, event_loop: &ActiveEventLoop) {
-        let Some(Overlay::Palette(palette)) = self.overlay.take() else {
+        let Some(Overlay::Palette { palette, snippets }) = self.overlay.take() else {
             return;
         };
         self.window.request_redraw();
@@ -476,9 +518,22 @@ impl Session {
             }
             Command::Tab(index) => self.change_tab(|workspace| workspace.select(index)),
             Command::Pane(id) => self.focus_pane(id),
+            Command::Snippet(index) => {
+                if let Some(snippet) = snippets.get(index) {
+                    self.insert_snippet(snippet);
+                }
+            }
             Command::Secret(Secret::Answer) => opener::open(secrets::answer_url(self.lang)),
             Command::Secret(Secret::Author) => opener::open(secrets::AUTHOR_URL),
             Command::Secret(Secret::Graphene) => self.open_art(),
+        }
+    }
+
+    /// Inserts `snippet` at the cursor of the prompt, as a paste. A snippet with
+    /// parameters is not inserted yet: the form that fills them comes with the next task.
+    fn insert_snippet(&mut self, snippet: &Snippet) {
+        if let Some(command) = snippet.insertion() {
+            self.paste_text(&command);
         }
     }
 
@@ -517,7 +572,7 @@ impl Session {
             }
             return;
         }
-        if !matches!(self.overlay, Some(Overlay::Palette(_))) {
+        if !matches!(self.overlay, Some(Overlay::Palette { .. })) {
             if button == mouse::Button::Left {
                 match self.dialog_layout().and_then(|layout| layout.hit(x, y)) {
                     Some(DialogHit::Button(answer)) => self.answer_dialog(answer, event_loop),
@@ -530,11 +585,11 @@ impl Session {
         let outcome = match self.palette_layout().and_then(|layout| layout.hit(x, y)) {
             None => Some(Outcome::Close),
             Some(PaletteHit::Row(index)) if button == mouse::Button::Left => match &self.overlay {
-                Some(Overlay::Palette(palette)) => palette.choose(index),
+                Some(Overlay::Palette { palette, .. }) => palette.choose(index),
                 _ => None,
             },
             Some(PaletteHit::Help) if button == mouse::Button::Left => match &self.overlay {
-                Some(Overlay::Palette(palette)) => Some(palette.help()),
+                Some(Overlay::Palette { palette, .. }) => Some(palette.help()),
                 _ => None,
             },
             Some(_) => None,

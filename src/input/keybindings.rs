@@ -152,6 +152,7 @@ const DEFAULTS: &[(&str, Action)] = &[
     ("Alt+8", Action::GoToTab(8)),
     ("Alt+9", Action::GoToTab(9)),
     ("Ctrl+Shift+P", Action::CommandPalette),
+    ("Ctrl+Shift+S", Action::Snippets),
     // Not `Ctrl+Shift+,`: Shift is dropped for a symbol (see `Shortcut::character`).
     ("Ctrl+,", Action::OpenSettings),
     // Not `F1` alone: a shortcut comes before the program, and htop or Midnight
@@ -462,12 +463,12 @@ impl Keybindings {
     }
 
     /// Every action a list of the shortcuts shows, with its shortcuts, in one order
-    /// for the settings and the help: the palette's actions, the palette, the first
-    /// nine tabs, then any other action a shortcut is bound to (`go_to_tab_12`).
+    /// for the settings and the help: the palette's actions, the palette, its
+    /// snippets, the first nine tabs, then any other action a shortcut is bound to (`go_to_tab_12`).
     pub fn rows(&self) -> Vec<(Action, Vec<Shortcut>)> {
         let mut actions: Vec<Action> = Action::ALL
             .into_iter()
-            .chain([Action::CommandPalette])
+            .chain([Action::CommandPalette, Action::Snippets])
             .chain((1..=9).map(Action::GoToTab))
             .collect();
         for shortcut in &self.order {
@@ -689,7 +690,7 @@ mod tests {
         let bindings = defaults();
         let actions = Action::ALL
             .into_iter()
-            .chain([Action::CommandPalette])
+            .chain([Action::CommandPalette, Action::Snippets])
             .chain((1..=9).map(Action::GoToTab));
         for action in actions {
             let Some(label) = bindings.label(action) else {
@@ -773,6 +774,7 @@ mod tests {
         let actions: Vec<Action> = rows.iter().map(|(action, _)| *action).collect();
         assert_eq!(&actions[..Action::ALL.len()], &Action::ALL);
         assert_eq!(actions[Action::ALL.len()], Action::CommandPalette);
+        assert_eq!(actions[Action::ALL.len() + 1], Action::Snippets);
         assert!(actions.contains(&Action::GoToTab(9)));
         assert_eq!(actions.last(), Some(&Action::GoToTab(12)));
         let mut unique = actions.clone();
@@ -827,6 +829,8 @@ mod tests {
         assert_eq!(get(&named(NamedKey::Copy), NONE), Some(Action::Copy));
         assert_eq!(get(&ch("P"), cs()), Some(Action::CommandPalette));
         assert_eq!(get(&ch("p"), cs()), Some(Action::CommandPalette));
+        assert_eq!(get(&ch("S"), cs()), Some(Action::Snippets));
+        assert_eq!(get(&ch("s"), cs()), Some(Action::Snippets));
         assert_eq!(get(&ch(","), CTRL), Some(Action::OpenSettings));
         assert_eq!(
             bindings.label(Action::OpenSettings).as_deref(),

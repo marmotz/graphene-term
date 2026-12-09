@@ -532,7 +532,7 @@ impl Session {
         if matches!(&self.overlay, Some(Overlay::Menu(_))) {
             return;
         }
-        if let Some(Overlay::Palette(palette)) = &mut self.overlay {
+        if let Some(Overlay::Palette { palette, .. }) = &mut self.overlay {
             let rows = match delta {
                 MouseScrollDelta::LineDelta(_, y) => y,
                 MouseScrollDelta::PixelDelta(position) => {

@@ -13,10 +13,6 @@ use toml::value::Datetime;
 
 use super::{Origin, Param, Snippet, template};
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 /// A problem found in a file. Errors drop the snippet (or the whole file), warnings
 /// leave it readable.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,7 +40,7 @@ pub enum Problem {
 impl Problem {
     #[cfg_attr(
         not(test),
-        expect(dead_code, reason = "used by the palette, the next task")
+        expect(dead_code, reason = "used by the settings tab, a later task")
     )]
     /// Whether the problem drops a snippet or the file, instead of a single key.
     pub fn is_error(&self) -> bool {
@@ -79,10 +75,6 @@ impl fmt::Display for Problem {
     }
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 /// What a file holds.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Parsed {
@@ -90,10 +82,6 @@ pub struct Parsed {
     pub problems: Vec<Problem>,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 const SNIPPET_KEYS: [&str; 9] = [
     "name",
     "command",
@@ -106,10 +94,6 @@ const SNIPPET_KEYS: [&str; 9] = [
     "params",
 ];
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 /// Reads a snippet file. `stem` is the name of the file without its extension, the
 /// default name of a root-form snippet.
 pub fn parse(text: &str, stem: &str, origin: &Origin) -> Parsed {
@@ -142,10 +126,6 @@ pub fn parse(text: &str, stem: &str, origin: &Origin) -> Parsed {
     parsed
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 /// Reads one snippet table. `default_name` is the file name for the root form.
 fn read_snippet(
     table: &Table,
@@ -235,10 +215,6 @@ fn read_snippet(
     });
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 fn invalid(problems: &mut Vec<Problem>, snippet: &str, key: &str, expected: &'static str) {
     problems.push(Problem::InvalidValue {
         snippet: snippet.to_owned(),
@@ -247,10 +223,6 @@ fn invalid(problems: &mut Vec<Problem>, snippet: &str, key: &str, expected: &'st
     });
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 fn read_params(table: &Table, snippet: &str, problems: &mut Vec<Problem>) -> Vec<Param> {
     let Some(value) = table.get("params") else {
         return Vec::new();

@@ -6,10 +6,6 @@
 
 use std::collections::BTreeMap;
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 /// A piece of a command.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Segment<'a> {
@@ -17,10 +13,6 @@ enum Segment<'a> {
     Param(&'a str),
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 /// Reads the parameter starting at the `{{` that opens `text`: its name and the length
 /// of the whole `{{ name }}`.
 fn parameter_at(text: &str) -> Option<(&str, usize)> {
@@ -40,10 +32,6 @@ fn parameter_at(text: &str) -> Option<(&str, usize)> {
     Some((name, text.len() - after.len()))
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 fn segments(command: &str) -> Vec<Segment<'_>> {
     let mut out = Vec::new();
     let mut text_start = 0;
@@ -68,10 +56,6 @@ fn segments(command: &str) -> Vec<Segment<'_>> {
     out
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 /// Whether `name` is a valid parameter name.
 pub fn is_name(name: &str) -> bool {
     let mut chars = name.chars();
@@ -81,10 +65,6 @@ pub fn is_name(name: &str) -> bool {
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 /// The names of the parameters, in order of first appearance, each once.
 pub fn names(command: &str) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
@@ -98,10 +78,6 @@ pub fn names(command: &str) -> Vec<String> {
     names
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 /// The command with each parameter replaced by its value; a parameter without a value
 /// becomes empty.
 pub fn fill(command: &str, values: &BTreeMap<String, String>) -> String {

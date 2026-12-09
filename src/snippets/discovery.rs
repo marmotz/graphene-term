@@ -21,23 +21,11 @@ use super::file::{self, Problem};
 use super::{Origin, Snippet};
 use crate::config::SnippetsConfig;
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 /// Folder of a project holding its snippets, relative to the project.
 pub const PROJECT_DIR: &str = ".graphene/snippets";
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 /// Folder of the global snippets, relative to the config directory.
 pub const GLOBAL_DIR: &str = "snippets";
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 /// A problem of a file, with the file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileProblem {
@@ -45,10 +33,6 @@ pub struct FileProblem {
     pub problem: Problem,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 /// The snippets found in one folder tree.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Level {
@@ -58,10 +42,6 @@ pub struct Level {
     pub duplicates: Vec<String>,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 /// What [`discover`] found, deepest level first, one snippet per name.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Discovery {
@@ -69,19 +49,11 @@ pub struct Discovery {
     pub problems: Vec<FileProblem>,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 /// The global folder of snippets, when a config directory can be resolved.
 pub fn global_dir() -> Option<PathBuf> {
     crate::config::config_dir().map(|dir| dir.join(GLOBAL_DIR))
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 /// Resolves the snippets for `cwd`. Without a directory, only the global level is loaded.
 /// `home` expands a leading `~` of `config.folders`.
 pub fn discover(
@@ -145,10 +117,6 @@ pub fn discover(
     discovery
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 /// Loads every `*.toml` file under `dir`, subfolders included, in the order of the
 /// sorted paths. A file that cannot be read or parsed is skipped and logged.
 pub fn load_dir(dir: &Path, origin: &Origin) -> Level {
@@ -189,10 +157,6 @@ pub fn load_dir(dir: &Path, origin: &Origin) -> Level {
     level
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 /// Lists the `*.toml` files under `dir`, following symbolic links once per real folder.
 fn collect(dir: &Path, visited: &mut HashSet<PathBuf>, files: &mut Vec<PathBuf>) {
     let Ok(real) = dir.canonicalize() else {
@@ -223,20 +187,12 @@ fn collect(dir: &Path, visited: &mut HashSet<PathBuf>, files: &mut Vec<PathBuf>)
     }
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 fn depth(path: &Path) -> usize {
     path.components()
         .filter(|component| matches!(component, Component::Normal(_)))
         .count()
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 fn expand_home(path: &Path, home: Option<&Path>) -> PathBuf {
     match (path.strip_prefix("~"), home) {
         (Ok(rest), Some(home)) => home.join(rest),

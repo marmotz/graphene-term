@@ -35,7 +35,7 @@ use winit::event_loop::EventLoopProxy;
 use winit::keyboard::ModifiersState;
 use winit::window::Window;
 
-use crate::config::{NotPrivateDir, NotificationsConfig, OnClose, ThemeConfig};
+use crate::config::{NotPrivateDir, NotificationsConfig, OnClose, SnippetsConfig, ThemeConfig};
 use crate::easter_eggs::{honeycomb::Honeycomb, konami::KonamiDetector, special_days::Decoration};
 use crate::help::HelpPanel;
 use crate::help::tips::Tips;
@@ -61,6 +61,7 @@ use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::frame_cache::FrameCache;
 use crate::search::selection::ClickTracker;
 use crate::settings::SettingsTab;
+use crate::snippets::Snippet;
 use crate::terminal::links::{self, Link};
 use crate::terminal::pane::Pane;
 use crate::terminal::{Host, PaneId, UserEvent};
@@ -143,8 +144,11 @@ struct LinkPress {
 enum Overlay {
     /// A close waiting for confirmation.
     Confirm(ConfirmClose),
-    /// The command palette.
-    Palette(CommandPalette),
+    /// The command palette, with the snippets its `Command::Snippet` entries index.
+    Palette {
+        palette: Box<CommandPalette>,
+        snippets: Vec<Snippet>,
+    },
     /// The box renaming a tab.
     RenameTab(RenameTab),
     /// A context menu.
@@ -257,6 +261,8 @@ struct Session {
     tab_position: TabBarPosition,
     /// Shortcuts of the application actions.
     keybindings: Keybindings,
+    /// Where the snippets are looked for.
+    snippets: SnippetsConfig,
     /// Logs the first frame drawn after the shell's first output (`graphene::perf`).
     first_frame: perf::FirstFrame,
     redraw_stats: perf::RedrawStats,

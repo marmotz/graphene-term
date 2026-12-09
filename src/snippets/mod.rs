@@ -13,10 +13,6 @@ use std::path::PathBuf;
 
 use toml::value::Datetime;
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 /// A parameter declared in the `[params]` table of a snippet.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Param {
@@ -26,10 +22,6 @@ pub struct Param {
     pub description: String,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 /// Where a snippet comes from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Origin {
@@ -39,10 +31,6 @@ pub enum Origin {
     Dir(PathBuf),
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the palette, the next task")
-)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct Snippet {
     pub name: String,
@@ -61,10 +49,6 @@ pub struct Snippet {
 }
 
 impl Snippet {
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by the palette, the next task")
-    )]
     /// The parameters of the command, in order of first appearance, each with its
     /// declaration or, when it has none, an empty default and no help.
     pub fn fields(&self) -> Vec<Param> {
@@ -82,5 +66,50 @@ impl Snippet {
                     })
             })
             .collect()
+    }
+
+    /// The text to insert when the snippet is chosen, `None` while it has parameters to
+    /// fill first.
+    pub fn insertion(&self) -> Option<String> {
+        self.fields()
+            .is_empty()
+            .then(|| template::fill(&self.command, &Default::default()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn snippet(command: &str) -> Snippet {
+        Snippet {
+            name: "s".into(),
+            command: command.into(),
+            description: String::new(),
+            tags: Vec::new(),
+            author: None,
+            url: None,
+            mail: None,
+            updated: None,
+            params: Vec::new(),
+            origin: Origin::Global,
+        }
+    }
+
+    #[test]
+    fn a_snippet_without_parameter_is_inserted_as_written() {
+        assert_eq!(
+            snippet("ls -la\ndf").insertion().as_deref(),
+            Some("ls -la\ndf")
+        );
+        assert_eq!(
+            snippet("echo {{ }}").insertion().as_deref(),
+            Some("echo {{ }}")
+        );
+    }
+
+    #[test]
+    fn a_snippet_with_parameters_waits_for_the_form() {
+        assert_eq!(snippet("git checkout {{branch}}").insertion(), None);
     }
 }

@@ -487,6 +487,12 @@ pub enum Msg {
     FoldBlock,
     UnfoldBlock,
     CommandPalette,
+    /// The snippets action.
+    Snippets,
+    /// Hint of the search field of the palette showing only the snippets.
+    SnippetsPlaceholder,
+    /// Right of a snippet of the palette: it comes from the global folder.
+    SnippetGlobal,
     EqualisePanes,
     DetachPane,
     /// The rename action, the tab menu entry and the heading of the rename box.
@@ -1212,6 +1218,9 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::FoldBlock => "fold-block",
         Msg::UnfoldBlock => "unfold-block",
         Msg::CommandPalette => "command-palette",
+        Msg::Snippets => "snippets",
+        Msg::SnippetsPlaceholder => "snippets-placeholder",
+        Msg::SnippetGlobal => "snippet-global",
         Msg::EqualisePanes => "equalise-panes",
         Msg::DetachPane => "detach-pane",
         Msg::RenameTab => "rename-tab",
@@ -2118,9 +2127,12 @@ mod tests {
             Msg::WhatsNewAll => 166,
             Msg::ChangeGroup(_) => 167,
             Msg::FixesCount(_) => 168,
+            Msg::Snippets => 169,
+            Msg::SnippetGlobal => 170,
+            Msg::SnippetsPlaceholder => 171,
         }
     }
-    const VARIANT_COUNT: usize = 169;
+    const VARIANT_COUNT: usize = 172;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2326,6 +2338,9 @@ mod tests {
             Msg::FoldBlock,
             Msg::UnfoldBlock,
             Msg::CommandPalette,
+            Msg::Snippets,
+            Msg::SnippetsPlaceholder,
+            Msg::SnippetGlobal,
             Msg::EqualisePanes,
             Msg::DetachPane,
             Msg::RenameTab,
@@ -3015,6 +3030,7 @@ mod tests {
             Msg::Field(SettingsField::FontLigatures),
             Msg::ActionGroup(ActionGroup::Application),
             Msg::TipViaPalette,
+            Msg::SnippetGlobal,
             Msg::ActionGroupCount {
                 group: ActionGroup::Application,
                 count: 8,

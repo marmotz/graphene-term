@@ -1995,6 +1995,7 @@ mod tests {
             command: Command::Action(action),
             label: UiText::user(label),
             shortcut: shortcut.map(str::to_owned),
+            keywords: String::new(),
             description: None,
             topic: None,
         };
