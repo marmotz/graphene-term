@@ -865,6 +865,17 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
         ServerIdentity::same(self.inner.server, ServerIdentity::read(dir))
     }
 
+    /// Asks the server to hand over to the binary `exe`, on the connection of this
+    /// window, and does not wait for an answer: the server closes the connection either
+    /// way, `exec` when it hands over, and the connection of the asker only when it
+    /// gives up. The panes then end with the connection (see [`Connection::interrupted`]),
+    /// and the window follows the server. Returns whether the request was written.
+    pub fn upgrade(&self, exe: &Path) -> bool {
+        self.inner.send(&ClientMessage::Upgrade {
+            exe: exe.to_owned(),
+        })
+    }
+
     /// The server window of this connection, once created or attached.
     pub fn window(&self) -> Option<WindowId> {
         *lock(&self.inner.window)
@@ -1439,6 +1450,36 @@ mod tests {
             ]
         );
         drop(connection);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_window_asks_the_server_to_hand_over_on_its_own_connection() {
+        #[derive(Clone)]
+        struct Quiet;
+        impl EventListener for Quiet {
+            fn send_event(&self, _: Event) {}
+        }
+        let dir = fake_dir("window-upgrade");
+        let listener = std::os::unix::net::UnixListener::bind(socket_path(&dir)).unwrap();
+        let server = std::thread::spawn(move || {
+            let mut stream = accept_greeting(&listener, crate::VERSION);
+            // The window greets once to read the version, then again for good.
+            read_frame(&mut stream).unwrap().unwrap();
+            let upgrade = read_frame(&mut stream).unwrap().unwrap();
+            ClientMessage::from_frame(&upgrade).unwrap()
+        });
+        let connection = Connection::<Quiet>::open(&dir, &launcher()).unwrap();
+        assert!(connection.upgrade(Path::new("/opt/graphene/new")));
+        assert_eq!(
+            server.join().unwrap(),
+            ClientMessage::Upgrade {
+                exe: PathBuf::from("/opt/graphene/new"),
+            }
+        );
+        // No answer is waited for, and a closed connection reports that nothing was sent.
+        connection.inner.closed.store(true, Ordering::Release);
+        assert!(!connection.upgrade(Path::new("/opt/graphene/new")));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -2235,6 +2276,12 @@ pub mod testing {
         /// ([`restart_server`]).
         pub fn restart(dir: &Path, launcher: &Launcher) -> Result<RestartOutcome, String> {
             restart_server(dir, launcher)
+        }
+
+        /// Asks the server to hand over to the binary `exe` on the connection of this
+        /// window, as the palette does ([`Connection::upgrade`]).
+        pub fn request_upgrade(&self, exe: &Path) -> bool {
+            self.connection.upgrade(exe)
         }
 
         /// Whether a server listens in `dir`.

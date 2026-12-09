@@ -442,6 +442,58 @@ fn a_server_that_cannot_hand_over_keeps_its_connections_open() {
 }
 
 #[test]
+fn a_window_restarts_the_server_on_its_own_connection_and_keeps_its_programs() {
+    let root = Root::new();
+    let file = root.0.join("pid");
+    let shell = root.start(&["sh", "-c", &format!("echo kept; {}", waiting(&file))]);
+    let other = root.start(&["sh", "-c", "echo other; exec sleep 30"]);
+    assert!(eventually(|| shell.screen().contains("kept")));
+    let (dir, launcher) = (root.dir(), root.launcher());
+    let id = shell.window().unwrap();
+    let program = pid(&file);
+
+    assert!(shell.request_upgrade(&launcher.program));
+    // Every window loses its connection and the same server listens again.
+    assert_eq!(shell.wait_exit(TIMEOUT), Ok(None));
+    assert_eq!(other.wait_exit(TIMEOUT), Ok(None));
+    assert!(shell.interrupted() && other.interrupted());
+    assert!(eventually(|| RemoteShell::server_listens(&dir)));
+    assert!(shell.same_server(&dir) && other.same_server(&dir));
+    // SAFETY: signal 0 only checks that the process exists.
+    assert_eq!(unsafe { libc::kill(program, 0) }, 0);
+    let taken = RemoteShell::attach(&dir, &launcher, id).unwrap();
+    assert!(
+        eventually(|| taken.screen().contains("kept")),
+        "{}",
+        taken.screen()
+    );
+    taken.close_window();
+}
+
+#[test]
+fn a_refused_restart_of_a_window_closes_only_its_own_connection() {
+    let root = Root::new();
+    let asker = root.start(&["sh", "-c", "echo asker; exec sleep 30"]);
+    let other = root.start(&["sh", "-c", "echo other; exec sleep 30"]);
+    assert!(eventually(|| asker.screen().contains("asker")));
+    assert!(eventually(|| other.screen().contains("other")));
+    let dir = root.dir();
+    // The binary to run does not exist: the server cannot `exec` and goes on.
+    assert!(asker.request_upgrade(Path::new("/nonexistent/graphene")));
+    assert_eq!(asker.wait_exit(TIMEOUT), Ok(None));
+    assert!(asker.interrupted());
+    // The server listens and is the same: the window starts again on it. The others are
+    // left alone.
+    assert!(RemoteShell::server_listens(&dir));
+    assert!(asker.same_server(&dir) && other.same_server(&dir));
+    assert!(!other.interrupted());
+    let again = RemoteShell::attach(&dir, &root.launcher(), asker.window().unwrap()).unwrap();
+    assert!(eventually(|| again.screen().contains("asker")));
+    again.close_window();
+    other.close_window();
+}
+
+#[test]
 fn a_window_sees_another_server_once_the_socket_is_bound_again() {
     let root = Root::new();
     let shell = root.start(&["sh", "-c", "exec sleep 30"]);
