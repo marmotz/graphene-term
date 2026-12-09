@@ -26,7 +26,6 @@ const USAGE = `usage: node scripts/changeset.mjs <command>
   release [--as <X.Y.Z>] [--dry-run]       turn the changesets into a version and its changelog
   render                                   regenerate the Markdown changelogs from changelog.toml
   notes <X.Y.Z>                            print the changelog of a version
-  import                                   one-off: convert CHANGELOG.md to changelog.toml
 
 types: breaking, removed, feature, deprecated, change, performance, security, fix, none`;
 
@@ -937,100 +936,7 @@ function notes(args) {
   console.log(text);
 }
 
-/** Section titles of the English changelog, by type. */
-const IMPORT_SECTIONS = Object.fromEntries(
-  SECTIONS.map(([type, titles]) => [titles.en, type]),
-);
-const LINK_PULL_REQUEST = /(?:^| )\(\[#(\d+)\]\([^)]*\/pull\/\1\)\)$/;
-const LINK_COMMIT = /(?:^| )\(\[[0-9a-f]{7,40}\]\([^)]*\/commit\/([0-9a-f]{40})\)\)$/;
-
-/** An item of the Markdown changelog: its text and the pull request or commit of its link. */
-function importItem(lines) {
-  const item = [...lines];
-  let link = {};
-  const index = item.findIndex(({ line, code }) => {
-    const pr = code ? null : line.match(LINK_PULL_REQUEST);
-    const commit = code ? null : line.match(LINK_COMMIT);
-    link = pr ? { pr: Number(pr[1]) } : commit ? { commit: commit[1] } : {};
-    return Boolean(pr || commit);
-  });
-  if (index !== -1) {
-    const stripped = item[index].line.replace(LINK_PULL_REQUEST, "").replace(LINK_COMMIT, "");
-    if (stripped.trim()) {
-      item[index] = { ...item[index], line: stripped };
-    } else {
-      // The link was alone on its line: wrapped after the text, or after a blank line.
-      const blank = index > 0 && !item[index - 1].line.trim();
-      item.splice(blank ? index - 1 : index, blank ? 2 : 1);
-    }
-  }
-  return { ...link, en: item.map(({ line }) => line).join("\n").trim() };
-}
-
-/** Reads `CHANGELOG.md` as a journal that has the English texts only. */
-function importMarkdown(markdown) {
-  const versions = [];
-  let type;
-  let item;
-  const finish = () => {
-    if (item) {
-      versions.at(-1).entries.push({ type, ...importItem(item) });
-      item = undefined;
-    }
-  };
-  for (const { line, code } of markCode(markdown).lines) {
-    if (!code) {
-      const title = line.match(/^## (\S+) - (\S+)\s*$/);
-      if (line.startsWith("## ") && !title) {
-        throw new Error(`CHANGELOG.md: unexpected title "${line}"`);
-      }
-      if (title || line.startsWith("### ")) {
-        finish();
-      }
-      if (title) {
-        versions.push({ version: title[1], date: title[2], entries: [] });
-        type = undefined;
-        continue;
-      }
-      if (line.startsWith("### ")) {
-        type = IMPORT_SECTIONS[line.slice(4).trim()];
-        if (!type) {
-          throw new Error(`CHANGELOG.md: unknown section "${line}"`);
-        }
-        continue;
-      }
-      if (versions.length === 0) {
-        continue;
-      }
-      if (line.startsWith("- ")) {
-        finish();
-        item = [{ line: line.slice(2), code: false }];
-        continue;
-      }
-    }
-    if (item) {
-      item.push({ line: line.replace(/^ {1,2}/, ""), code });
-    } else if (line.trim() && versions.length > 0) {
-      throw new Error(`CHANGELOG.md: unexpected line "${line}"`);
-    }
-  }
-  finish();
-  return { versions };
-}
-
-/** One-off: converts the Markdown changelog of the repository to `changelog.toml`. */
-function importChangelog(args) {
-  parseArgs({ args });
-  const root = repositoryRoot();
-  if (existsSync(join(root, JOURNAL))) {
-    throw new Error(`${JOURNAL} already exists`);
-  }
-  const journal = importMarkdown(readFileSync(join(root, MARKDOWN.en), "utf8"));
-  writeFileSync(join(root, JOURNAL), serializeJournal(journal));
-  console.log(`Wrote ${JOURNAL}: ${journal.versions.length} versions, with the English texts only`);
-}
-
-const COMMANDS = { add, check, release, render, notes, import: importChangelog };
+const COMMANDS = { add, check, release, render, notes };
 
 async function main([command, ...args]) {
   if (command === "--help" || command === "help") {

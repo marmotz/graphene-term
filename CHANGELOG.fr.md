@@ -1,0 +1,184 @@
+# Changelog
+
+_Ce fichier est généré depuis `changelog.toml` : ne le modifiez pas à la main._
+
+## 0.6.1 - 2026-12-07
+
+### Correctifs
+
+- Après une horloge système erronée, Graphene vérifie de nouveau les mises à jour au prochain lancement, au lieu de rester muet jusqu'à ce que la date enregistrée soit passée. ([#456](https://github.com/marmotz/graphene-term/pull/456))
+- Sécurité : un programme qui partage le compte utilisateur ne peut plus faire planter Graphene avec un message JSON forgé sur la socket du multiplexage, qui contournait la limite d'imbrication de l'analyseur jusqu'au débordement de la pile. L'analyseur JSON passe à serde_json 1.0.157, ce qui clôt les avis RUSTSEC-2026-0649 et RUSTSEC-2026-0650. ([#458](https://github.com/marmotz/graphene-term/pull/458))
+
+## 0.6.0 - 2026-12-06
+
+### Nouveautés
+
+- Quittez le terminal rapide avec `graphene --quick-quit`, ou avec **Quit the quick terminal** dans sa palette de commandes et son menu contextuel. Une confirmation est demandée lorsqu'un programme tourne encore. ([#337](https://github.com/marmotz/graphene-term/pull/337))
+- Redémarrez Graphene depuis la fenêtre dès qu'une version plus récente est installée : un bandeau le propose dans chaque fenêtre et dans le terminal rapide, et les onglets reviennent sur la nouvelle version avec leurs programmes toujours en cours. ([#337](https://github.com/marmotz/graphene-term/pull/337))
+- Les utilisateurs d'Arch Linux peuvent installer Graphene depuis l'AUR avec `paru -S graphene-term-bin` (ou `yay`), et recevoir les nouvelles versions avec les mises à jour de leur système. ([#450](https://github.com/marmotz/graphene-term/pull/450))
+- La liste des raccourcis des réglages est groupée par catégorie (onglets, panneaux, presse-papiers, blocs, défilement et recherche, police, application) : chaque groupe se replie ou se déplie depuis son titre, qui affiche son nombre d'actions, « Tout déplier » et « Tout replier » se trouvent à côté du filtre, et un filtre déplie les groupes où il trouve des actions. ([#452](https://github.com/marmotz/graphene-term/pull/452))
+- Au premier lancement, le panneau d'aide s'ouvre sur une courte page d'accueil des fonctions clés, avec leurs raccourcis. Rouvrez-la avec Page d'accueil dans la palette de commandes, ou désactivez-la avec la nouvelle section Aide des réglages (help.tips). ([#454](https://github.com/marmotz/graphene-term/pull/454))
+- Chaque réglage de l'onglet des réglages dit désormais ce qu'il fait et donne sa valeur par défaut, avec un lien En savoir plus qui ouvre le panneau d'aide sur ce réglage. ([#454](https://github.com/marmotz/graphene-term/pull/454))
+- De temps en temps, une courte astuce s'affiche en bas à droite de la fenêtre lorsqu'une fonction devient utile, par exemple après votre première division, une longue commande ou un long défilement vers le haut : ce qu'elle fait, ses raccourcis et un lien vers son aide. Chaque astuce ne s'affiche qu'une fois ; désactivez-les avec help.tips = false. ([#454](https://github.com/marmotz/graphene-term/pull/454))
+- Appuyez sur Ctrl+Maj+? pour ouvrir dans le panneau d'aide un aide-mémoire de tous les raccourcis clavier, avec vos propres changements, groupés et filtrables, et un bouton Modifier qui ouvre les réglages des raccourcis. ([#454](https://github.com/marmotz/graphene-term/pull/454))
+- Lisez le guide de l'utilisateur sans quitter Graphene : Ctrl+Maj+F1, ou Aide dans la palette de commandes, l'ouvre dans un panneau redimensionnable à droite de la fenêtre, sur la dernière page lue. ([#454](https://github.com/marmotz/graphene-term/pull/454))
+- Recherchez dans le panneau d'aide : le champ sous ses boutons trouve un texte dans toutes les pages du guide, quelles que soient la casse et les accents, et ouvre la section choisie avec les occurrences surlignées. ([#454](https://github.com/marmotz/graphene-term/pull/454))
+- La palette de commandes indique désormais ce que fait l'action sélectionnée sous son nom, et F1 ouvre sa section du guide de l'utilisateur dans le panneau d'aide. ([#454](https://github.com/marmotz/graphene-term/pull/454))
+- Le panneau d'aide se lit plus facilement, avec des titres, du code, des tableaux et des liens plus clairs, et un bouton dans son en-tête le fait passer d'un thème clair à un thème sombre. ([#454](https://github.com/marmotz/graphene-term/pull/454))
+- Le guide de l'utilisateur est désormais disponible en espagnol, en allemand et en italien, dans le panneau d'aide et en ligne, traduit par une IA et pas encore relu. ([#454](https://github.com/marmotz/graphene-term/pull/454))
+
+### Changements
+
+- Après une mise à jour, chaque fenêtre ouverte et le terminal rapide reviennent sur la nouvelle version avec leurs onglets et leurs programmes en cours, dès que l'un d'eux redémarre ou qu'une fenêtre de la nouvelle version s'ouvre. Ils ne perdent plus leurs panneaux. ([#337](https://github.com/marmotz/graphene-term/pull/337))
+- L'archive Linux d'une version s'appelle désormais `graphene-v<version>-x86_64-linux-gnu.tar.gz`, sans `unknown`. ([#453](https://github.com/marmotz/graphene-term/pull/453))
+
+### Correctifs
+
+- Sous Linux, un Graphene qui tournait quand une mise à jour a remplacé son exécutable peut de nouveau ouvrir de nouvelles fenêtres et démarrer le terminal rapide. ([#337](https://github.com/marmotz/graphene-term/pull/337))
+- L'ouverture d'une fenêtre ne prend plus les onglets d'un terminal rapide en cours, et une fenêtre gardée en arrière-plan qui a déjà été reprise n'ouvre plus une fenêtre vide à sa place. ([#337](https://github.com/marmotz/graphene-term/pull/337))
+- Au-dessus de l'onglet des réglages, le pointeur prend tout de suite la forme de ce qui se trouve dessous (flèche, main, curseur de texte dans un champ), au lieu de garder le curseur de texte du terminal caché derrière jusqu'à ce que la fenêtre perde le focus. ([#452](https://github.com/marmotz/graphene-term/pull/452))
+- L'onglet des réglages affiche le pointeur en flèche sur ses titres et ses libellés, au lieu du curseur de texte ; leur texte reste sélectionnable. ([#452](https://github.com/marmotz/graphene-term/pull/452))
+- Ctrl+Maj+Q (Quitter) fonctionne désormais pendant que l'onglet des réglages est affiché. ([#451](https://github.com/marmotz/graphene-term/pull/451))
+- Les textes de l'interface ne perdent plus les lettres liées par la police, comme le i de « fi » dans un titre d'onglet ou un menu. ([#454](https://github.com/marmotz/graphene-term/pull/454))
+- Les boutons du bandeau fonctionnent pendant que l'onglet des réglages est affiché. ([#454](https://github.com/marmotz/graphene-term/pull/454))
+
+## 0.5.1 - 2026-12-04
+
+### Changements
+
+- Lorsque Graphene refuse son dossier d'exécution (un lien symbolique, un non-dossier ou un dossier d'un autre utilisateur), le bandeau des fenêtres qui exécutent elles-mêmes leurs programmes nomme le dossier et la raison. Un bandeau trop long pour la fenêtre est désormais coupé par une ellipse, afin que ses boutons restent accessibles. ([#323](https://github.com/marmotz/graphene-term/pull/323))
+
+### Correctifs
+
+- Images Kitty : lorsque le fichier ou la mémoire partagée d'une image est inutilisable, les programmes reçoivent toujours la même erreur, comme l'exige le protocole, qui ne décrit donc plus les fichiers locaux. Un chemin remplacé par un lien symbolique pendant le chargement de l'image est refusé. ([#319](https://github.com/marmotz/graphene-term/pull/319))
+- Le dossier des sockets et des scripts d'intégration du shell est désormais refusé s'il est un lien symbolique ou appartient à un autre utilisateur, et un dossier à vous trop ouvert est fermé aux autres utilisateurs au lieu de désactiver l'intégration du shell. ([#323](https://github.com/marmotz/graphene-term/pull/323))
+- Une fenêtre qui envoie beaucoup de données d'un coup, comme un gros collage, ne retient plus les autres fenêtres et leurs programmes. ([#324](https://github.com/marmotz/graphene-term/pull/324))
+- La reprise d'une fenêtre détachée avec une longue sortie ne laisse plus Graphene garder la mémoire utilisée pour la transférer. ([#324](https://github.com/marmotz/graphene-term/pull/324))
+- Limitation des notifications envoyées au bureau : un programme qui boucle sur des notifications ou sur la sonnerie ne le submerge plus. Chaque panneau peut envoyer 5 notifications d'affilée, puis une par seconde, et la dernière n'est jamais perdue tant que le panneau reste ouvert et non vu. Le compteur sur l'icône de la fenêtre et les demandes d'attention suivent la même limite. Modifiez-la dans la section Notifications de l'onglet des réglages, ou avec `burst_count` et `per_second` dans `[notifications.rate_limit]` ; `per_second = 0` la désactive. ([#325](https://github.com/marmotz/graphene-term/pull/325))
+- Les échecs qui ne laissaient aucune trace sont désormais écrits dans le journal : un changement de thème refusé ou un terminal qui ne peut pas être réveillé en avertissements, et les échecs secondaires (un dossier de thèmes illisible, un fichier temporaire impossible à supprimer, le serveur d'arrière-plan qui ne répond pas) au niveau debug. ([#329](https://github.com/marmotz/graphene-term/pull/329))
+- Lorsqu'un programme ne peut pas écrire dans le presse-papiers (OSC 52), ou que le presse-papiers ne peut pas être lu pour un collage, Graphene écrit désormais un avertissement dans son journal au lieu d'échouer en silence. ([#329](https://github.com/marmotz/graphene-term/pull/329))
+- Une version compilée depuis les sources ne partage plus son processus d'arrière-plan avec une version installée : ses programmes continuent de tourner quand sa fenêtre se ferme, au lieu que le bandeau annonce leur arrêt. ([#330](https://github.com/marmotz/graphene-term/pull/330))
+
+## 0.5.0 - 2026-11-28
+
+### Nouveautés
+
+- **mux:** serveur de multiplexage, fenêtres détachées et rattachement ([#286](https://github.com/marmotz/graphene-term/pull/286))
+- **keyboard:** protocole clavier kitty et modifyOtherKeys ([#285](https://github.com/marmotz/graphene-term/pull/285))
+- **input:** prise en charge des méthodes de saisie (IME) ([#284](https://github.com/marmotz/graphene-term/pull/284))
+- **i18n:** fichiers Fluent, variantes régionales et formats, espagnol, allemand et italien ([#283](https://github.com/marmotz/graphene-term/pull/283))
+- **quick-terminal:** ajout d'un interrupteur pour activer le terminal rapide ([#282](https://github.com/marmotz/graphene-term/pull/282))
+- **search:** recherche dans l'historique du panneau ([#278](https://github.com/marmotz/graphene-term/pull/278))
+- **settings:** bouton « + » en ligne pour ajouter un raccourci ([#274](https://github.com/marmotz/graphene-term/pull/274))
+- **cli:** garde la fenêtre ouverte après le programme avec -E ([#272](https://github.com/marmotz/graphene-term/pull/272))
+- **pane-font-size:** taille de police par panneau ([#271](https://github.com/marmotz/graphene-term/pull/271))
+- **quick-terminal:** restauration du terminal rapide avec la session ([#270](https://github.com/marmotz/graphene-term/pull/270))
+
+### Changements
+
+- **input:** lien vers la recherche dans l'historique depuis la section des méthodes de saisie ([#287](https://github.com/marmotz/graphene-term/pull/287))
+- **agents:** exiger la mise à jour des docs et des README à chaque changement ([3246bcd](https://github.com/marmotz/graphene-term/commit/3246bcdad6d477e96fcfdfb16980de2c7a68abdc))
+
+### Correctifs
+
+- **blocks:** la navigation entre blocs sélectionne le bloc courant ([#281](https://github.com/marmotz/graphene-term/pull/281))
+- **quick-terminal:** ne plante plus après un changement de taille dans les réglages ([#269](https://github.com/marmotz/graphene-term/pull/269))
+
+## 0.4.0 - 2026-11-26
+
+### Nouveautés
+
+- **blocks:** cartes de blocs translucides ([#253](https://github.com/marmotz/graphene-term/pull/253))
+- **quick-terminal-autostart:** démarrage du terminal rapide avec la session ([#254](https://github.com/marmotz/graphene-term/pull/254))
+- **session-restore:** restauration de la session au lancement ([#241](https://github.com/marmotz/graphene-term/pull/241))
+- **settings:** affichage des réglages dans un onglet de la fenêtre ([#264](https://github.com/marmotz/graphene-term/pull/264))
+
+### Correctifs
+
+- **cli:** affichage de l'aide avec --help et rejet des arguments inconnus ([#265](https://github.com/marmotz/graphene-term/pull/265))
+- **quick-terminal:** garde le terminal rapide pleine hauteur à côté des panneaux du bureau ([#262](https://github.com/marmotz/graphene-term/pull/262))
+- **settings:** choix de l'écran du terminal rapide dans une liste ([#242](https://github.com/marmotz/graphene-term/pull/242))
+
+## 0.3.0 - 2026-11-22
+
+### Nouveautés
+
+- **quick-terminal:** terminal rapide déroulant ([#240](https://github.com/marmotz/graphene-term/pull/240))
+- **progress:** indicateur de progression OSC 9;4 ([#239](https://github.com/marmotz/graphene-term/pull/239))
+- **font:** ligatures et fonctions OpenType ([#238](https://github.com/marmotz/graphene-term/pull/238))
+- **notifications:** notifications de bureau et compteurs de non-vus ([#237](https://github.com/marmotz/graphene-term/pull/237))
+- **settings:** recherche dans la liste des raccourcis par nom ou par raccourci ([#235](https://github.com/marmotz/graphene-term/pull/235))
+
+## 0.2.1 - 2026-11-21
+
+### Changements
+
+- rendu et démarrage plus rapides, découpage des gros modules ([#168](https://github.com/marmotz/graphene-term/pull/168))
+
+## 0.2.0 - 2026-11-20
+
+### Nouveautés
+
+- éditeur de thème personnalisé ([#167](https://github.com/marmotz/graphene-term/pull/167))
+- diffusion aux panneaux (Ctrl+Maj+B) ([#158](https://github.com/marmotz/graphene-term/pull/158))
+- fichier keybindings.toml dédié ([#157](https://github.com/marmotz/graphene-term/pull/157))
+
+### Changements
+
+- documentation publique et comparaison des terminaux ([#151](https://github.com/marmotz/graphene-term/pull/151))
+
+### Correctifs
+
+- **update:** ne plus notifier les builds de développement de leur propre version publiée ([bb8bdaa](https://github.com/marmotz/graphene-term/commit/bb8bdaa7fb61ebc45f67923af69358876255a211))
+
+## 0.1.3 - 2026-11-18
+
+### Nouveautés
+
+- réorganisation des panneaux à la souris ([#138](https://github.com/marmotz/graphene-term/pull/138))
+
+## 0.1.2 - 2026-11-18
+
+### Nouveautés
+
+- chevron de repli animé dans la carte ([#131](https://github.com/marmotz/graphene-term/pull/131))
+
+### Changements
+
+- tests d'injection du shell indépendants de la plateforme ([#123](https://github.com/marmotz/graphene-term/pull/123))
+
+### Correctifs
+
+- les lignes de commande abandonnées et vides ont leur propre bloc ([#132](https://github.com/marmotz/graphene-term/pull/132))
+- redimensionnement des panneaux de bord depuis le séparateur opposé ([#122](https://github.com/marmotz/graphene-term/pull/122))
+- **macos:** amélioration du paquetage de l'application et du démarrage du shell ([706d569](https://github.com/marmotz/graphene-term/commit/706d569da57474b3c09c9ffcd303d39c450c6a1e))
+
+## 0.1.1 - 2026-11-16
+
+### Correctifs
+
+- **release:** compilation des paquets Linux sur ubuntu-24.04 ([#121](https://github.com/marmotz/graphene-term/pull/121))
+- **arch:** acceptation des sommes de contrôle de version avec chemins ([#120](https://github.com/marmotz/graphene-term/pull/120))
+
+## 0.1.0 - 2026-11-15
+
+### Nouveautés
+
+- **release:** ajout des builds macOS et des notes de version par catégorie ([1eadb44](https://github.com/marmotz/graphene-term/commit/1eadb44782498233919d775dac61af8d2f1966e9))
+- ajout de menus contextuels pour les panneaux et les onglets ([#111](https://github.com/marmotz/graphene-term/pull/111))
+- **settings:** fermeture de la fenêtre des réglages avec Échap ([#110](https://github.com/marmotz/graphene-term/pull/110))
+- **palette:** ne liste que les commandes autorisées par le contexte courant ([#108](https://github.com/marmotz/graphene-term/pull/108))
+- **settings:** ajout d'une fenêtre de réglages modifiable ([#106](https://github.com/marmotz/graphene-term/pull/106))
+- réglages de configuration, rechargement à chaud et apparence du système ([#91](https://github.com/marmotz/graphene-term/pull/91))
+- images en ligne et liens cliquables ([#84](https://github.com/marmotz/graphene-term/pull/84))
+- onglets, panneaux divisés et palette de commandes ([#83](https://github.com/marmotz/graphene-term/pull/83))
+- éditeur de saisie riche à l'invite ([#82](https://github.com/marmotz/graphene-term/pull/82))
+- **blocks:** blocs de commande, un terminal par bloc ([#81](https://github.com/marmotz/graphene-term/pull/81))
+- rapport des événements souris ([#61](https://github.com/marmotz/graphene-term/pull/61))
+- bandeau de notification de mise à jour ([#60](https://github.com/marmotz/graphene-term/pull/60))
+- **selection:** n'efface la sélection que lorsque son texte change vraiment ([4f78a86](https://github.com/marmotz/graphene-term/commit/4f78a8638043f0c839bd13cac6559a01733e46b9))
+- **selection:** défilement automatique pendant le glissement au-delà des bords de la grille ([2797e76](https://github.com/marmotz/graphene-term/commit/2797e76c84b9121f81f99909db54f62f75cc3b67))
+- **selection:** ajout de la sélection à la souris, de la copie et du collage de la sélection primaire ([c8b4b83](https://github.com/marmotz/graphene-term/commit/c8b4b8397b0a2bd7d3275bdf37e1c0b76a9cdee2))
+- **selection:** surlignage des cellules sélectionnées dans l'image ([56bed15](https://github.com/marmotz/graphene-term/commit/56bed1553f8df1037ae2a52c12825575af56dc5c))
+- **selection:** ajout des aides de sélection et de la géométrie pixel vers cellule ([99296e1](https://github.com/marmotz/graphene-term/commit/99296e10106250b6ac5143e2d115c018b2aeae1a))
+- émulateur de terminal GPU initial ([20b0585](https://github.com/marmotz/graphene-term/commit/20b0585f3ad1c4b6ca0bd9ab25827d9654a43d94))

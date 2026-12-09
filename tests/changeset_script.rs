@@ -1355,133 +1355,9 @@ Starts with a blank line
     assert_eq!(versions[1..], previous["versions"].as_array().unwrap()[..]);
 }
 
-/// A Markdown changelog of the previous format, with the shapes the import has to read.
-const OLD_CHANGELOG: &str = "# Changelog
-
-## 0.6.0 - 2026-12-06
-
-### Breaking changes
-
-- A change. ([#5](https://github.com/marmotz/graphene-term/pull/5))
-
-### Features
-
-- A feature over
-  two lines: ([#6](https://github.com/marmotz/graphene-term/pull/6))
-  - one
-
-  More.
-
-  ```markdown
-  ## 0.4.9 in code
-  ```
-
-### Changes
-
-- - only
-  - a list
-
-  ([#7](https://github.com/marmotz/graphene-term/pull/7))
-
-### Fixes
-
-- Wrapped
-  ([#8](https://github.com/marmotz/graphene-term/pull/8))
-- Direct. ([abcdef0](https://github.com/marmotz/graphene-term/commit/abcdef0123456789abcdef0123456789abcdef01))
-- No link.
-
-## 0.5.0 - 2026-11-28
-";
-
-#[test]
-fn import_converts_the_markdown_changelog_to_a_journal_of_english_texts() {
-    let Some(sandbox) = Sandbox::new() else {
-        return;
-    };
-    fs::remove_file(sandbox.0.join("changelog.toml")).unwrap();
-    sandbox.write("CHANGELOG.md", OLD_CHANGELOG);
-    let output = sandbox.succeed(&["import"]);
-    assert!(output.contains("2 versions"), "{output}");
-    let hash = "abcdef0123456789abcdef0123456789abcdef01";
-    let english = |kind: &str, link: &str, text: &str| {
-        let mut entry = format!("[[versions.entries]]\ntype = \"{kind}\"\n");
-        if !link.is_empty() {
-            entry.push_str(&format!("{link}\n"));
-        }
-        entry.push_str(&format!("en = {}\n", toml_string(text)));
-        entry
-    };
-    let expected = [
-        "[[versions]]\nversion = \"0.6.0\"\ndate = \"2026-12-06\"\n".to_string(),
-        english("breaking", "pr = 5", "A change."),
-        english(
-            "feature",
-            "pr = 6",
-            "A feature over\ntwo lines:\n- one\n\nMore.\n\n```markdown\n## 0.4.9 in code\n```",
-        ),
-        english("change", "pr = 7", "- only\n- a list"),
-        english("fix", "pr = 8", "Wrapped"),
-        english("fix", &format!("commit = \"{hash}\""), "Direct."),
-        english("fix", "", "No link."),
-        "[[versions]]\nversion = \"0.5.0\"\ndate = \"2026-11-28\"\n".to_string(),
-    ]
-    .join("\n");
-    assert_eq!(sandbox.read("changelog.toml"), expected);
-
-    // The journal is read back by the toml crate, and notes work on the English texts.
-    let table: toml::Table = toml::from_str(&sandbox.read("changelog.toml")).unwrap();
-    assert_eq!(table["versions"].as_array().unwrap().len(), 2);
-    let notes = sandbox.succeed(&["notes", "0.6.0"]);
-    assert!(
-        notes.contains("## Changes\n\n- - only\n  - a list\n\n  ([#7]("),
-        "{notes}"
-    );
-
-    // The translations are still to write: the Markdown files cannot be generated yet.
-    assert!(
-        sandbox
-            .fail(&["render"])
-            .contains("the fr text of \"A change.\" is missing")
-    );
-
-    let error = sandbox.fail(&["import"]);
-    assert!(error.contains("changelog.toml already exists"), "{error}");
-}
-
-#[test]
-fn import_rejects_a_changelog_it_does_not_understand() {
-    let Some(sandbox) = Sandbox::new() else {
-        return;
-    };
-    fs::remove_file(sandbox.0.join("changelog.toml")).unwrap();
-    for (changelog, expected) in [
-        (
-            "## 0.1.0 - 2026-01-01\n\n### Other\n\n- x\n",
-            "unknown section",
-        ),
-        ("## Unreleased\n", "unexpected title"),
-        (
-            "## 0.1.0 - 2026-01-01\n\nA paragraph.\n",
-            "unexpected line \"A paragraph.\"",
-        ),
-    ] {
-        sandbox.write("CHANGELOG.md", changelog);
-        let error = sandbox.fail(&["import"]);
-        assert!(error.contains(expected), "{changelog}: {error}");
-        assert!(!sandbox.0.join("changelog.toml").exists());
-    }
-}
-
 #[test]
 fn the_journal_of_this_repository_has_the_current_version() {
     if Sandbox::new().is_none() {
-        return;
-    }
-    // The journal comes with the migration of the previous changelog.
-    if !Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("changelog.toml")
-        .exists()
-    {
         return;
     }
     let output = Command::new("node")
@@ -1496,4 +1372,51 @@ fn the_journal_of_this_repository_has_the_current_version() {
     );
     let notes = String::from_utf8(output.stdout).unwrap();
     assert!(notes.starts_with("## "), "{notes}");
+}
+
+#[test]
+fn the_markdown_changelogs_of_this_repository_are_generated_from_the_journal() {
+    let Some(sandbox) = Sandbox::new() else {
+        return;
+    };
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    // The sandbox renders the journal of the repository with its own manifest, which
+    // names the same repository: the five files must come out as they are committed.
+    sandbox.write(
+        "changelog.toml",
+        &fs::read_to_string(root.join("changelog.toml")).unwrap(),
+    );
+    sandbox.succeed(&["render"]);
+    for file in MARKDOWN_FILES {
+        assert_eq!(
+            sandbox.read(file),
+            fs::read_to_string(root.join(file)).unwrap(),
+            "{file} is not generated from changelog.toml: run `node scripts/changeset.mjs render`"
+        );
+    }
+}
+
+#[test]
+fn the_journal_of_this_repository_has_five_texts_for_every_entry() {
+    let Some(_sandbox) = Sandbox::new() else {
+        return;
+    };
+    let source =
+        fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("changelog.toml")).unwrap();
+    let table: toml::Table = toml::from_str(&source).unwrap();
+    let mut entries = 0;
+    for version in table["versions"].as_array().unwrap() {
+        for entry in version["entries"].as_array().into_iter().flatten() {
+            entries += 1;
+            for language in LANGUAGES {
+                let text = entry[language].as_str().unwrap_or_default();
+                assert!(
+                    !text.trim().is_empty(),
+                    "version {}: empty {language} text in {entry}",
+                    version["version"]
+                );
+            }
+        }
+    }
+    assert!(entries > 0);
 }
