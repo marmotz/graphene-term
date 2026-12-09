@@ -11,21 +11,3 @@ bug by the `bug:<slug>` label.
 `backlog-sync` writes the feature sections of `todo.md` in this order, not alphabetically.
 A feature that others depend on comes before them; otherwise the most useful comes first.
 A feature missing from this list goes after it, in alphabetical order.
-
-1. `aur-release-publishing`
-2. `shortcut-groups`
-3. `in-app-help`
-4. `whats-new`
-5. `parameterized-snippets`
-6. `ssh-shell-integration`
-7. `layouts`
-8. `clickable-file-paths`
-9. `hints-quick-select`
-10. `block-bookmarks`
-11. `block-export-share`
-12. `structured-output`
-13. `regex-triggers`
-14. `modal-keybindings`
-15. `remote-control`
-16. `tmux-control-mode`
-17. `ai-assistant`

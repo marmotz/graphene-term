@@ -2,6 +2,18 @@
 
 # Backlog
 
+## Commande de redémarrage `--restart` ·  [overview](features/restart-command/overview.md)
+
+_tâches créées — voir [technical.md](features/restart-command/technical.md)_ — 0/5 tasks done
+
+| Done | Issue                                                       | Title                                                       | Blocked by |
+|------|-------------------------------------------------------------|-------------------------------------------------------------|------------|
+| [ ]  | [#463](https://github.com/marmotz/graphene-term/issues/463) | Fenêtres : suivre un handoff du serveur à version identique | —          |
+| [ ]  | [#464](https://github.com/marmotz/graphene-term/issues/464) | Client mux : contrôleur de redémarrage du serveur           | #463       |
+| [ ]  | [#465](https://github.com/marmotz/graphene-term/issues/465) | Palette de commandes : action Redémarrer                    | #463       |
+| [ ]  | [#466](https://github.com/marmotz/graphene-term/issues/466) | CLI : commande graphene --restart                           | #464       |
+| [ ]  | [#467](https://github.com/marmotz/graphene-term/issues/467) | Documentation et changeset de la commande de redémarrage    | #466, #465 |
+
 ## Nouveautés après une mise à jour ·  [overview](features/whats-new/overview.md)
 
 _tâches créées — voir [technical.md](features/whats-new/technical.md)_ — 0/5 tasks done
@@ -152,6 +164,20 @@ _tâches créées — voir [technical.md](features/modal-keybindings/technical.m
 | [ ]  | [#393](https://github.com/marmotz/graphene-term/issues/393) | feat(settings): capture shortcut sequences                                | #389       |
 | [ ]  | [#394](https://github.com/marmotz/graphene-term/issues/394) | feat(settings): manage the modes                                          | #393       |
 
+## Effets visuels (curseur animé, shaders) ·  [overview](features/visual-effects/overview.md)
+
+_tâches créées — voir [technical.md](features/visual-effects/technical.md)_ — 0/7 tasks done
+
+| Done | Issue                                                       | Title                                     | Blocked by |
+|------|-------------------------------------------------------------|-------------------------------------------|------------|
+| [ ]  | [#468](https://github.com/marmotz/graphene-term/issues/468) | Configuration [effects]                   | —          |
+| [ ]  | [#469](https://github.com/marmotz/graphene-term/issues/469) | Moteur d'effets de curseur et effet trail | #468       |
+| [ ]  | [#470](https://github.com/marmotz/graphene-term/issues/470) | Effets de curseur glide et fade           | #469       |
+| [ ]  | [#471](https://github.com/marmotz/graphene-term/issues/471) | Réglages des effets                       | #468       |
+| [ ]  | [#472](https://github.com/marmotz/graphene-term/issues/472) | Shaders utilisateur pour le curseur       | #469       |
+| [ ]  | [#473](https://github.com/marmotz/graphene-term/issues/473) | Effets à la frappe laser et lightning     | #469       |
+| [ ]  | [#474](https://github.com/marmotz/graphene-term/issues/474) | Effet de fenêtre crt et thème CRT vert    | #468, #469 |
+
 ## Pilotage externe ·  [overview](features/remote-control/overview.md)
 
 _tâches créées — voir [technical.md](features/remote-control/technical.md)_ — 0/9 tasks done
@@ -197,42 +223,3 @@ _tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ �
 | [ ]  | [#351](https://github.com/marmotz/graphene-term/issues/351) | feat(assistant): explain and fix a command from its block   | #349, #341                   |
 | [ ]  | [#352](https://github.com/marmotz/graphene-term/issues/352) | feat(settings): configure the assistant                     | #343, #344, #346, #347, #399 |
 | [x]  | [#348](https://github.com/marmotz/graphene-term/issues/348) | refactor(settings): share the egui drawing with other views | —                            |
-
-## Commande de redémarrage `--restart` ·  [overview](features/restart-command/overview.md)
-
-_tâches créées — voir [technical.md](features/restart-command/technical.md)_ — 0/5 tasks done
-
-| Done | Issue                                                       | Title                                                       | Blocked by |
-|------|-------------------------------------------------------------|-------------------------------------------------------------|------------|
-| [ ]  | [#463](https://github.com/marmotz/graphene-term/issues/463) | Fenêtres : suivre un handoff du serveur à version identique | —          |
-| [ ]  | [#464](https://github.com/marmotz/graphene-term/issues/464) | Client mux : contrôleur de redémarrage du serveur           | #463       |
-| [ ]  | [#465](https://github.com/marmotz/graphene-term/issues/465) | Palette de commandes : action Redémarrer                    | #463       |
-| [ ]  | [#466](https://github.com/marmotz/graphene-term/issues/466) | CLI : commande graphene --restart                           | #464       |
-| [ ]  | [#467](https://github.com/marmotz/graphene-term/issues/467) | Documentation et changeset de la commande de redémarrage    | #466, #465 |
-
-## Effets visuels (curseur animé, shaders) ·  [overview](features/visual-effects/overview.md)
-
-_tâches créées — voir [technical.md](features/visual-effects/technical.md)_ — 0/7 tasks done
-
-| Done | Issue                                                       | Title                                     | Blocked by |
-|------|-------------------------------------------------------------|-------------------------------------------|------------|
-| [ ]  | [#468](https://github.com/marmotz/graphene-term/issues/468) | Configuration [effects]                   | —          |
-| [ ]  | [#469](https://github.com/marmotz/graphene-term/issues/469) | Moteur d'effets de curseur et effet trail | #468       |
-| [ ]  | [#470](https://github.com/marmotz/graphene-term/issues/470) | Effets de curseur glide et fade           | #469       |
-| [ ]  | [#471](https://github.com/marmotz/graphene-term/issues/471) | Réglages des effets                       | #468       |
-| [ ]  | [#472](https://github.com/marmotz/graphene-term/issues/472) | Shaders utilisateur pour le curseur       | #469       |
-| [ ]  | [#473](https://github.com/marmotz/graphene-term/issues/473) | Effets à la frappe laser et lightning     | #469       |
-| [ ]  | [#474](https://github.com/marmotz/graphene-term/issues/474) | Effet de fenêtre crt et thème CRT vert    | #468, #469 |
-
-## Bugs
-
-### Affichage incorrect du terminal après redémarrage ·  [overview](bugs/affichage-terminal-apres-redemarrage/overview.md)
-
-_terminé — voir [technical.md](bugs/affichage-terminal-apres-redemarrage/technical.md)_ — 0/4 tasks done
-
-| Done | Issue                                                       | Title                                                                                | Blocked by |
-|------|-------------------------------------------------------------|--------------------------------------------------------------------------------------|------------|
-| [ ]  | [#459](https://github.com/marmotz/graphene-term/issues/459) | Protocole mux : la réponse d'attachement porte la taille enregistrée de chaque pane  | —          |
-| [ ]  | [#460](https://github.com/marmotz/graphene-term/issues/460) | Serveur mux : répondre à l'attachement avec la taille du PTY de chaque pane          | #459       |
-| [ ]  | [#461](https://github.com/marmotz/graphene-term/issues/461) | Client mux : rejouer le journal à la taille enregistrée du pane, puis redimensionner | #459       |
-| [ ]  | [#462](https://github.com/marmotz/graphene-term/issues/462) | Reprise d'une fenêtre : tests de bout en bout et changeset                           | #460, #461 |
