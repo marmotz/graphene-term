@@ -195,6 +195,7 @@ src/
     mod.rs           declarations only
     atomic_file.rs   files replaced atomically: written next to their target, then renamed over it
     cli_output.rs    output of the command-line options, the only module that prints
+    clock.rs         local date (`LocalDate`) and time left until midnight, from `localtime_r`
     opener.rs        opens a URI with xdg-open (open on macOS) from a detached thread
     x11_window.rs    X11 _NET_WM_STATE (maximized, quick terminal) written on the hidden window
                      before it is mapped, cursor position (QueryPointer), keyboard focus of the
