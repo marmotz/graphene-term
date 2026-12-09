@@ -217,6 +217,8 @@ nom) se ferme, et revient au lancement suivant. Tant que le
 [quick terminal](quick-terminal.md) tourne, les fenêtres ordinaires lui laissent ses
 onglets ; s'il a planté, la fenêtre suivante les reprend.
 
+Pour redémarrer Graphene à la demande en gardant vos programmes, lancez `graphene --restart` ou **Redémarrer Graphene** dans la palette de commandes : chaque fenêtre attachée au processus d'arrière-plan se rouvre avec ses panneaux et ses programmes toujours en cours, et les fenêtres gardées en arrière-plan restent telles quelles (voir [Redémarrer après une mise à jour](configuration.md#redémarrer-après-une-mise-à-jour)).
+
 Tant qu'une fenêtre est gardée en arrière-plan, une icône dans la zone de notification
 (la barre des menus sous macOS) l'indique. Cliquez dessus, ou choisissez **Rouvrir** dans son menu, pour ouvrir
 Graphene, qui reprend ces fenêtres ; **Tout arrêter** arrête leurs programmes. L'icône

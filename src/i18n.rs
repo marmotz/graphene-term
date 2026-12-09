@@ -492,6 +492,8 @@ pub enum Msg {
     OpenSettings,
     Quit,
     QuitQuickTerminal,
+    /// The restart action of the palette.
+    RestartGraphene,
     /// The help action, opening or closing the help panel.
     ToggleHelp,
     /// Button of the help panel going back to the page seen before.
@@ -1170,6 +1172,7 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::OpenSettings => "open-settings",
         Msg::Quit => "quit",
         Msg::QuitQuickTerminal => "quit-quick-terminal",
+        Msg::RestartGraphene => "restart-graphene",
         Msg::ToggleHelp => "toggle-help",
         Msg::HelpBack => "help-back",
         Msg::HelpForward => "help-forward",
@@ -1926,6 +1929,7 @@ mod tests {
             Msg::CloseTab => 59,
             Msg::Quit => 60,
             Msg::QuitQuickTerminal => 128,
+            Msg::RestartGraphene => 163,
             Msg::Section(_) => 42,
             Msg::Field(_) => 43,
             Msg::SystemMonospace => 44,
@@ -2036,7 +2040,7 @@ mod tests {
             Msg::TipViaPalette => 162,
         }
     }
-    const VARIANT_COUNT: usize = 163;
+    const VARIANT_COUNT: usize = 164;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2248,6 +2252,7 @@ mod tests {
             Msg::OpenSettings,
             Msg::Quit,
             Msg::QuitQuickTerminal,
+            Msg::RestartGraphene,
             Msg::ToggleHelp,
             Msg::HelpBack,
             Msg::HelpForward,
@@ -3103,6 +3108,8 @@ mod tests {
         assert_eq!(text(Lang::Fr, &Msg::CloseTab), "Fermer l'onglet");
         assert_eq!(text(Lang::EnUs, &Msg::Quit), "Quit Graphene");
         assert_eq!(text(Lang::Fr, &Msg::Quit), "Quitter Graphene");
+        assert_eq!(text(Lang::EnUs, &Msg::RestartGraphene), "Restart Graphene");
+        assert_eq!(text(Lang::Fr, &Msg::RestartGraphene), "Redémarrer Graphene");
         assert_eq!(
             text(Lang::Fr, &Msg::QuitQuickTerminal),
             "Quitter le quick terminal"

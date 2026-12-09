@@ -18,6 +18,7 @@ use std::collections::HashMap;
 use std::fmt;
 use std::io::{self, Read};
 use std::net::Shutdown;
+use std::os::unix::fs::MetadataExt;
 use std::os::unix::net::UnixStream;
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
@@ -48,6 +49,9 @@ const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(1);
 /// How long a server handing over to the binary of this window may take to close the
 /// connection, and the new binary to greet the window: it reads back every journal.
 const UPGRADE_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long the observation connection of [`restart_server`] may take to show that the
+/// server ran its new binary, once the command connection closed.
+const RESTART_GRACE: Duration = Duration::from_millis(500);
 /// The full reset that starts the replay of a journal cut by its size cap.
 const FULL_RESET: &[u8] = b"\x1bc";
 /// How long a window waits for a pane to start.
@@ -212,6 +216,39 @@ pub fn listens(dir: &Path) -> bool {
     UnixStream::connect(socket_path(dir)).is_ok()
 }
 
+/// Which server process lineage listens in a runtime folder: the socket file of the
+/// server. A handover passes the listener on, so the file stays the same, where a server
+/// that crashed and a new one that bound again leave another file (another inode, or
+/// the same inode reused at another time).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ServerIdentity {
+    dev: u64,
+    ino: u64,
+    mtime_s: i64,
+    mtime_ns: i64,
+}
+
+impl ServerIdentity {
+    /// The identity of the server of `dir`. `None` when the socket is absent or cannot
+    /// be read: the identity is unknown, so it differs from every other.
+    pub fn read(dir: &Path) -> Option<Self> {
+        let meta = std::fs::metadata(socket_path(dir))
+            .inspect_err(|error| log::debug!("cannot read the server socket: {error}"))
+            .ok()?;
+        Some(Self {
+            dev: meta.dev(),
+            ino: meta.ino(),
+            mtime_s: meta.mtime(),
+            mtime_ns: meta.mtime_nsec(),
+        })
+    }
+
+    /// Whether `then` and `now` are known and the same.
+    fn same(then: Option<Self>, now: Option<Self>) -> bool {
+        then.is_some() && then == now
+    }
+}
+
 /// Connects to the server of `dir` (see [`connect`]) and reads its `Hello` within
 /// `timeout`. A server newer than this window is left alone.
 fn greet(
@@ -219,7 +256,17 @@ fn greet(
     launcher: &Launcher,
     timeout: Duration,
 ) -> Result<(UnixStream, Hello), ConnectError> {
-    let mut stream = connect(dir, launcher).map_err(ConnectError::Unreachable)?;
+    let stream = connect(dir, launcher).map_err(ConnectError::Unreachable)?;
+    greet_on(stream, timeout)
+}
+
+/// Reads the `Hello` of the server on `stream`, an open connection, within `timeout`
+/// (the part of [`greet`] after the connection: it never starts a server). A server
+/// newer than this window is left alone.
+fn greet_on(
+    mut stream: UnixStream,
+    timeout: Duration,
+) -> Result<(UnixStream, Hello), ConnectError> {
     stream
         .set_read_timeout(Some(timeout))
         .map_err(ConnectError::Unreachable)?;
@@ -247,6 +294,11 @@ fn say_hello(stream: &mut UnixStream) -> Result<(), ConnectError> {
 /// Asks the server of `stream` to hand over to the binary `exe`, then waits for the
 /// connection to close: it does once the server runs `exe`, or gave up and goes on.
 fn hand_over(mut stream: UnixStream, exe: &Path) -> Result<(), ConnectError> {
+    // Set before the server can close its end: macOS refuses the option on a socket
+    // whose peer is gone.
+    stream
+        .set_read_timeout(Some(UPGRADE_TIMEOUT))
+        .map_err(ConnectError::Unreachable)?;
     say_hello(&mut stream)?;
     send(
         &mut stream,
@@ -254,9 +306,6 @@ fn hand_over(mut stream: UnixStream, exe: &Path) -> Result<(), ConnectError> {
             exe: exe.to_owned(),
         },
     )?;
-    stream
-        .set_read_timeout(Some(UPGRADE_TIMEOUT))
-        .map_err(ConnectError::Unreachable)?;
     let mut buf = [0u8; 1024];
     loop {
         match stream.read(&mut buf) {
@@ -266,6 +315,120 @@ fn hand_over(mut stream: UnixStream, exe: &Path) -> Result<(), ConnectError> {
             // A reset connection is closed too.
             Err(error) if error.kind() == io::ErrorKind::ConnectionReset => return Ok(()),
             Err(error) => return Err(ConnectError::Unreachable(error)),
+        }
+    }
+}
+
+/// What [`restart_server`] did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RestartOutcome {
+    /// No server listens in the runtime folder: nothing was started nor changed.
+    NoServer,
+    /// The server handed over to this binary, and listens again.
+    Done,
+}
+
+/// Connects to the server of `dir` only if one listens: `None` when the socket is
+/// absent or nobody listens on it any more.
+fn connect_existing(dir: &Path) -> io::Result<Option<UnixStream>> {
+    match UnixStream::connect(socket_path(dir)) {
+        Ok(stream) => Ok(Some(stream)),
+        Err(error)
+            if matches!(
+                error.kind(),
+                io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused
+            ) =>
+        {
+            Ok(None)
+        }
+        Err(error) => Err(error),
+    }
+}
+
+/// Hands the server of `dir` over to the binary of `launcher`, whatever its version,
+/// and checks that the same server listens again. Never starts a server.
+///
+/// Two connections tell the outcome apart: the command connection sends `Upgrade`, and
+/// closes in both cases (the server then runs the new binary, or gave up and goes on);
+/// the observation connection, accepted and greeted before it, closes only when the
+/// server ran the new binary, since `exec` closes every connection. Once it did, the
+/// restart waits for the server to greet again and compares its [`ServerIdentity`] with
+/// the one read at the start.
+pub fn restart_server(dir: &Path, launcher: &Launcher) -> Result<RestartOutcome, String> {
+    let Some(observer) =
+        connect_existing(dir).map_err(|error| format!("server unreachable: {error}"))?
+    else {
+        return Ok(RestartOutcome::NoServer);
+    };
+    let before = ServerIdentity::read(dir);
+    // The `Hello` of the server proves that it accepted this connection.
+    let (mut observer, hello) =
+        greet_on(observer, HANDSHAKE_TIMEOUT).map_err(|error| error.to_string())?;
+    if !(1..=HANDOFF_FORMAT).contains(&hello.handoff_format) {
+        return Err("the server writes a handover state this binary cannot read".to_owned());
+    }
+    say_hello(&mut observer).map_err(|error| error.to_string())?;
+    // Set while the server holds its end open: macOS refuses the option once it closed.
+    observer
+        .set_read_timeout(Some(RESTART_GRACE))
+        .map_err(|error| error.to_string())?;
+
+    let command = connect_existing(dir)
+        .map_err(|error| format!("server unreachable: {error}"))?
+        .ok_or("the server stopped listening")?;
+    if let Err(error) = hand_over(command, &launcher.program) {
+        log::debug!("restart: the command connection failed: {error}");
+        return Err(NOT_HANDED_OVER.to_owned());
+    }
+    if !closed_within(&mut observer, RESTART_GRACE) {
+        return Err(NOT_HANDED_OVER.to_owned());
+    }
+
+    // The new binary reads the state back, then greets: it keeps the same socket file.
+    let deadline = Instant::now() + UPGRADE_TIMEOUT;
+    let came_back = || "the server did not come back after the handover".to_owned();
+    let stream = loop {
+        match connect_existing(dir) {
+            Ok(Some(stream)) => break stream,
+            Ok(None) | Err(_) if Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            Ok(None) | Err(_) => return Err(came_back()),
+        }
+    };
+    let remaining = deadline
+        .saturating_duration_since(Instant::now())
+        .max(Duration::from_millis(1));
+    if let Err(error) = greet_on(stream, remaining) {
+        log::debug!("restart: the new server did not greet: {error}");
+        return Err(came_back());
+    }
+    if !ServerIdentity::same(before, ServerIdentity::read(dir)) {
+        return Err(came_back());
+    }
+    Ok(RestartOutcome::Done)
+}
+
+/// The error of a restart whose server went on with its old binary.
+const NOT_HANDED_OVER: &str = "the server did not hand over";
+
+/// Whether the peer of `stream` closed it within `grace`. Whatever it sends meanwhile
+/// is dropped. The read timeout of `stream` is set by the caller, to at most `grace`
+/// (the option cannot be set once the peer has closed on macOS).
+fn closed_within(stream: &mut UnixStream, grace: Duration) -> bool {
+    let deadline = Instant::now() + grace;
+    let mut buf = [0u8; 1024];
+    loop {
+        if Instant::now() >= deadline {
+            return false;
+        }
+        match stream.read(&mut buf) {
+            Ok(0) => return true,
+            Ok(_) => {}
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+            // A reset connection is closed too.
+            Err(error) if error.kind() == io::ErrorKind::ConnectionReset => return true,
+            Err(_) => return false,
         }
     }
 }
@@ -530,6 +693,8 @@ struct Inner<L: EventListener> {
     closed: AtomicBool,
     /// It ended while programs of the window ran.
     interrupted: AtomicBool,
+    /// The server the connection was opened to, read when it greeted.
+    server: Option<ServerIdentity>,
 }
 
 /// A window's connection to the server. Dropping it closes the socket.
@@ -570,6 +735,7 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
     ) -> Result<Self, ConnectError> {
         let own = crate::update::current_version();
         let (mut stream, hello) = greet(dir, launcher, timeout)?;
+        let server = ServerIdentity::read(dir);
         if upgradable(&hello, &own) {
             log::info!(
                 "handing the multiplexing server {} over to this binary",
@@ -600,6 +766,7 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
             pending: Mutex::new(HashMap::new()),
             closed: AtomicBool::new(false),
             interrupted: AtomicBool::new(false),
+            server,
         });
         let thread = inner.clone();
         alacritty_terminal::thread::spawn_named("mux reader", move || thread.run(reader));
@@ -695,6 +862,24 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
     /// for this reason.
     pub fn interrupted(&self) -> bool {
         self.inner.interrupted.load(Ordering::Acquire)
+    }
+
+    /// Whether the server of `dir` is the one this connection was opened to, which a
+    /// handover to another binary leaves in place. `false` when it is another one (it
+    /// crashed and a new one started) or when either identity is unknown.
+    pub fn same_server(&self, dir: &Path) -> bool {
+        ServerIdentity::same(self.inner.server, ServerIdentity::read(dir))
+    }
+
+    /// Asks the server to hand over to the binary `exe`, on the connection of this
+    /// window, and does not wait for an answer: the server closes the connection either
+    /// way, `exec` when it hands over, and the connection of the asker only when it
+    /// gives up. The panes then end with the connection (see [`Connection::interrupted`]),
+    /// and the window follows the server. Returns whether the request was written.
+    pub fn upgrade(&self, exe: &Path) -> bool {
+        self.inner.send(&ClientMessage::Upgrade {
+            exe: exe.to_owned(),
+        })
     }
 
     /// The server window of this connection, once created or attached.
@@ -1146,6 +1331,34 @@ fn unexpected(message: &ServerMessage) -> ConnectError {
 mod tests {
     use super::*;
 
+    fn identity(ino: u64, mtime_ns: i64) -> Option<ServerIdentity> {
+        Some(ServerIdentity {
+            dev: 1,
+            ino,
+            mtime_s: 10,
+            mtime_ns,
+        })
+    }
+
+    #[test]
+    fn a_server_identity_needs_both_sides_known_and_equal() {
+        assert!(ServerIdentity::same(identity(5, 1), identity(5, 1)));
+        // A reused inode, bound again at another time.
+        assert!(!ServerIdentity::same(identity(5, 1), identity(5, 2)));
+        assert!(!ServerIdentity::same(identity(5, 1), identity(6, 1)));
+        assert!(!ServerIdentity::same(None, identity(5, 1)));
+        assert!(!ServerIdentity::same(identity(5, 1), None));
+        assert!(!ServerIdentity::same(None, None));
+    }
+
+    #[test]
+    fn no_socket_means_an_unknown_server_identity() {
+        let dir = std::env::temp_dir().join(format!("graphene-identity-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(ServerIdentity::read(&dir), None);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     #[test]
     fn only_a_newer_server_is_left_alone() {
         let own = Version::parse("0.12.0-dev.20261128120000").unwrap();
@@ -1243,6 +1456,217 @@ mod tests {
             ]
         );
         drop(connection);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_window_asks_the_server_to_hand_over_on_its_own_connection() {
+        #[derive(Clone)]
+        struct Quiet;
+        impl EventListener for Quiet {
+            fn send_event(&self, _: Event) {}
+        }
+        let dir = fake_dir("window-upgrade");
+        let listener = std::os::unix::net::UnixListener::bind(socket_path(&dir)).unwrap();
+        let server = std::thread::spawn(move || {
+            let mut stream = accept_greeting(&listener, crate::VERSION);
+            // The window greets once to read the version, then again for good.
+            read_frame(&mut stream).unwrap().unwrap();
+            let upgrade = read_frame(&mut stream).unwrap().unwrap();
+            ClientMessage::from_frame(&upgrade).unwrap()
+        });
+        let connection = Connection::<Quiet>::open(&dir, &launcher()).unwrap();
+        assert!(connection.upgrade(Path::new("/opt/graphene/new")));
+        assert_eq!(
+            server.join().unwrap(),
+            ClientMessage::Upgrade {
+                exe: PathBuf::from("/opt/graphene/new"),
+            }
+        );
+        // No answer is waited for, and a closed connection reports that nothing was sent.
+        connection.inner.closed.store(true, Ordering::Release);
+        assert!(!connection.upgrade(Path::new("/opt/graphene/new")));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// A fresh runtime folder for a fake server.
+    fn fake_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("gmux-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn launcher() -> Launcher {
+        Launcher {
+            program: PathBuf::from("/opt/graphene/new"),
+            env: Vec::new(),
+        }
+    }
+
+    /// Accepts a connection of the fake server, greets as `version` and reads the
+    /// `Hello` of the window.
+    fn accept_greeting(listener: &std::os::unix::net::UnixListener, version: &str) -> UnixStream {
+        let (mut stream, _) = listener.accept().unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
+        write_frame(
+            &mut stream,
+            &ServerMessage::Hello(Hello {
+                version: version.into(),
+                handoff_format: HANDOFF_FORMAT,
+            })
+            .to_frame(),
+        )
+        .unwrap();
+        stream
+    }
+
+    fn read_message(stream: &mut UnixStream) -> ClientMessage {
+        let frame = read_frame(stream).unwrap().unwrap();
+        ClientMessage::from_frame(&frame).unwrap()
+    }
+
+    #[test]
+    fn a_restart_without_server_starts_nothing() {
+        let dir = fake_dir("restart-none");
+        // Neither a socket, nor a server: nothing is started.
+        assert_eq!(
+            restart_server(&dir, &launcher()),
+            Ok(RestartOutcome::NoServer)
+        );
+        // A socket file nobody listens on is no server either.
+        drop(std::os::unix::net::UnixListener::bind(socket_path(&dir)).unwrap());
+        assert_eq!(
+            restart_server(&dir, &launcher()),
+            Ok(RestartOutcome::NoServer)
+        );
+        let names: Vec<_> = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        assert_eq!(names, [std::ffi::OsString::from("mux.sock")]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_server_that_runs_the_new_binary_closes_both_connections() {
+        let dir = fake_dir("restart-done");
+        let listener = std::os::unix::net::UnixListener::bind(socket_path(&dir)).unwrap();
+        let server = std::thread::spawn(move || {
+            let mut observer = accept_greeting(&listener, crate::VERSION);
+            let hello = read_message(&mut observer);
+            let mut command = accept_greeting(&listener, crate::VERSION);
+            let received = vec![
+                hello,
+                read_message(&mut command),
+                read_message(&mut command),
+            ];
+            // `exec` closes every connection, and the listener goes on.
+            drop((observer, command));
+            let _again = accept_greeting(&listener, crate::VERSION);
+            received
+        });
+        assert_eq!(restart_server(&dir, &launcher()), Ok(RestartOutcome::Done));
+        let hello = ClientMessage::Hello(Hello {
+            version: crate::VERSION.to_owned(),
+            handoff_format: HANDOFF_FORMAT,
+        });
+        assert_eq!(
+            server.join().unwrap(),
+            vec![
+                hello.clone(),
+                hello,
+                ClientMessage::Upgrade {
+                    exe: PathBuf::from("/opt/graphene/new"),
+                },
+            ]
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_server_that_refuses_the_handover_leaves_the_observation_open() {
+        let dir = fake_dir("restart-refused");
+        let listener = std::os::unix::net::UnixListener::bind(socket_path(&dir)).unwrap();
+        let server = std::thread::spawn(move || {
+            let mut observer = accept_greeting(&listener, crate::VERSION);
+            read_message(&mut observer);
+            let mut command = accept_greeting(&listener, crate::VERSION);
+            read_message(&mut command);
+            read_message(&mut command);
+            // The server closes the connection of the requester and goes on.
+            drop(command);
+            // The observation stays open until the window gives up.
+            let mut buf = [0u8; 8];
+            observer.read(&mut buf).unwrap()
+        });
+        assert_eq!(
+            restart_server(&dir, &launcher()),
+            Err("the server did not hand over".to_owned())
+        );
+        // The window closed its side, nobody else did before.
+        assert_eq!(server.join().unwrap(), 0);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn an_observation_that_never_greeted_is_not_a_success() {
+        let dir = fake_dir("restart-silent");
+        let listener = std::os::unix::net::UnixListener::bind(socket_path(&dir)).unwrap();
+        let server = std::thread::spawn(move || {
+            // A connection closed without a `Hello` could be mistaken for an `exec`.
+            drop(listener.accept().unwrap());
+            // Nothing else must connect: no command connection was opened.
+            listener.set_nonblocking(true).unwrap();
+            std::thread::sleep(Duration::from_millis(100));
+            listener.accept().is_err()
+        });
+        assert!(restart_server(&dir, &launcher()).is_err());
+        assert!(server.join().unwrap());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_server_newer_than_the_binary_is_not_restarted() {
+        let dir = fake_dir("restart-newer");
+        let listener = std::os::unix::net::UnixListener::bind(socket_path(&dir)).unwrap();
+        let server = std::thread::spawn(move || {
+            let mut observer = accept_greeting(&listener, "999.0.0");
+            // The window leaves without saying `Hello`, nor connecting again.
+            let mut buf = [0u8; 8];
+            let closed = observer.read(&mut buf).unwrap() == 0;
+            listener.set_nonblocking(true).unwrap();
+            closed && listener.accept().is_err()
+        });
+        let error = restart_server(&dir, &launcher()).unwrap_err();
+        assert!(error.contains("newer"), "{error}");
+        assert!(server.join().unwrap());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_server_that_writes_an_unreadable_handover_state_is_not_restarted() {
+        let dir = fake_dir("restart-format");
+        let listener = std::os::unix::net::UnixListener::bind(socket_path(&dir)).unwrap();
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            write_frame(
+                &mut stream,
+                &ServerMessage::Hello(Hello {
+                    version: crate::VERSION.into(),
+                    handoff_format: HANDOFF_FORMAT + 1,
+                })
+                .to_frame(),
+            )
+            .unwrap();
+            let mut buf = [0u8; 8];
+            stream.read(&mut buf).unwrap()
+        });
+        let error = restart_server(&dir, &launcher()).unwrap_err();
+        assert!(error.contains("cannot read"), "{error}");
+        assert_eq!(server.join().unwrap(), 0);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -1705,7 +2129,8 @@ pub mod testing {
     use alacritty_terminal::term::{Config, Term};
 
     use super::{
-        Connection, HANDSHAKE_TIMEOUT, Launcher, PaneOutput, ReplayGate, greet, hand_over, lock,
+        Connection, HANDSHAKE_TIMEOUT, Launcher, PaneOutput, ReplayGate, RestartOutcome, greet,
+        hand_over, lock, restart_server,
     };
     use crate::mux::protocol::{ServerPaneId, WindowId};
     use crate::renderer::graphics::ImageStore;
@@ -1853,9 +2278,26 @@ pub mod testing {
             hand_over(stream, &launcher.program).map_err(|error| error.to_string())
         }
 
+        /// Restarts the server of `dir` on the binary of `launcher`
+        /// ([`restart_server`]).
+        pub fn restart(dir: &Path, launcher: &Launcher) -> Result<RestartOutcome, String> {
+            restart_server(dir, launcher)
+        }
+
+        /// Asks the server to hand over to the binary `exe` on the connection of this
+        /// window, as the palette does ([`Connection::upgrade`]).
+        pub fn request_upgrade(&self, exe: &Path) -> bool {
+            self.connection.upgrade(exe)
+        }
+
         /// Whether a server listens in `dir`.
         pub fn server_listens(dir: &Path) -> bool {
             super::listens(dir)
+        }
+
+        /// Whether the server of `dir` is the one this window connected to.
+        pub fn same_server(&self, dir: &Path) -> bool {
+            self.connection.same_server(dir)
         }
 
         /// Whether the server closed the connection while the program ran.

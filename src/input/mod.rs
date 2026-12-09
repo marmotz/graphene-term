@@ -76,12 +76,15 @@ pub enum Action {
     Quit,
     /// Ends the quick terminal process; no default key, nothing in an ordinary window.
     QuitQuickTerminal,
+    /// Restarts Graphene on the installed binary, keeping the programs of a window that
+    /// runs on the multiplexing server; no default key.
+    Restart,
 }
 
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 45] = [
+    pub const ALL: [Action; 46] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -125,6 +128,7 @@ impl Action {
         Action::ToggleHelp,
         Action::ShowShortcuts,
         Action::ShowWelcome,
+        Action::Restart,
         Action::Quit,
         Action::QuitQuickTerminal,
     ];
@@ -181,6 +185,7 @@ impl Action {
             Action::ShowWelcome => "show_welcome",
             Action::Quit => "quit",
             Action::QuitQuickTerminal => "quit_quick_terminal",
+            Action::Restart => "restart",
         };
         name.to_owned()
     }
@@ -245,6 +250,7 @@ impl Action {
             Action::ShowWelcome => Msg::ShowWelcome,
             Action::Quit => Msg::Quit,
             Action::QuitQuickTerminal => Msg::QuitQuickTerminal,
+            Action::Restart => Msg::RestartGraphene,
         }
     }
 }
@@ -325,7 +331,8 @@ impl Action {
             | Action::ShowShortcuts
             | Action::ShowWelcome
             | Action::Quit
-            | Action::QuitQuickTerminal => ActionGroup::Application,
+            | Action::QuitQuickTerminal
+            | Action::Restart => ActionGroup::Application,
         }
     }
 }
@@ -592,6 +599,8 @@ mod tests {
         assert_eq!(Action::CloseTab.id(), "close_tab");
         assert_eq!(Action::Quit.id(), "quit");
         assert_eq!(Action::QuitQuickTerminal.id(), "quit_quick_terminal");
+        assert_eq!(Action::Restart.id(), "restart");
+        assert_eq!(Action::from_id("restart"), Some(Action::Restart));
         assert_eq!(Action::from_id("close_tab"), Some(Action::CloseTab));
         assert_eq!(Action::from_id("quit"), Some(Action::Quit));
         assert!(Action::ALL.contains(&Action::OpenSettings));

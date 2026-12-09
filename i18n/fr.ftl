@@ -81,6 +81,7 @@ command-palette = Palette de commandes
 open-settings = Paramètres
 quit = Quitter Graphene
 quit-quick-terminal = Quitter le quick terminal
+restart-graphene = Redémarrer Graphene
 toggle-help = Aide
 show-shortcuts = Raccourcis clavier
 show-welcome = Page d'accueil
@@ -394,6 +395,7 @@ action-description = { $action ->
     [show-shortcuts] Liste tous les raccourcis par groupe, tels qu'ils sont réglés.
     [show-welcome] Ouvre l'aide sur la page d'accueil : les fonctions clés en un coup d'œil.
     [quit] Ferme la fenêtre, après confirmation si un programme tourne.
+    [restart] Redémarre Graphene sur la version installée, en gardant les programmes des fenêtres.
    *[quit-quick-terminal] Arrête le quick terminal au lieu de le cacher.
 }
 palette-help = Aide

@@ -167,6 +167,22 @@ an older version does not prevent the start. When the folder cannot be opened, i
 read only to tell the reason, since the error code is not enough: with these two flags
 Linux gives `ENOTDIR` for a link, and a closed folder of another user gives `EACCES`.
 
+### Restart on demand: server identity by socket file, controller on two connections
+
+An explicit handover to the same version cannot be told from a crash by the version, so
+`Session::follow_server` compares a `ServerIdentity` (device, inode and modification time
+of the mux socket file, read with `std::fs::metadata`, no `unsafe`). The listener crosses
+the `exec`, so the file stays the same, while `bind` removes and recreates it after a
+crash. The date is part of the identity because a recreated socket can reuse the inode. An
+unreadable or missing socket is an unknown, hence different, identity.
+
+`Upgrade` does not answer whether the `exec` worked: a failure closes only the asker's
+connection, a success closes all of them. `restart_server` therefore opens two
+connections: an observer `O`, whose `Hello` from the server proves it was accepted, and a
+command connection `C` sending `Upgrade`. Once `C` is closed, `O` closed means the `exec`
+happened, `O` still open after a short grace means the server refused or failed. A
+controller never starts a server, and a newer server than the binary is refused.
+
 ### Lint policy in `Cargo.toml`
 
 The `[lints]` section applies to every target, locally as in CI:

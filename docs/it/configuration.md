@@ -355,6 +355,8 @@ chiude la finestra ([`window.on_close`](#window) impostato a `"stop"` la salta),
 schede si riaprono con nuove shell nelle loro directory, anche con
 `window.restore_session` spento.
 
+Puoi anche riavviare a richiesta, senza aspettare una versione più recente: esegui `graphene --restart` da un terminale qualsiasi, oppure l'azione **Riavvia Graphene** della palette dei comandi (nessuna scorciatoia predefinita; assegnane una all'azione `restart` nelle scorciatoie). Il processo in background passa all'eseguibile corrente, e ogni finestra collegata si riapre con le sue schede, i suoi riquadri e i suoi programmi ancora in esecuzione; le finestre tenute in background restano come sono. `graphene --restart` non apre alcuna finestra e non accetta altre opzioni, tranne `--help`: con un'altra stampa un errore ed esce con il codice 2. Senza processo in background apre una finestra, come `graphene` da solo; se il passaggio fallisce, stampa il motivo ed esce con il codice 1. Dalla palette, una finestra il cui passaggio fallisce si riapre da sola sul processo esistente e le altre restano aperte. Una finestra i cui programmi girano nel suo processo si riavvia da sola, con la conferma descritta sopra, e `graphene --restart` non la tocca.
+
 Questo non fa alcuna richiesta di rete e non dipende da `updates.check`. Graphene guarda
 l'eseguibile da cui è stato avviato: un'AppImage scaricata con un altro nome non viene
 notata, né una versione più vecchia rimessa al suo posto.

@@ -201,7 +201,8 @@ pub fn available<P>(
         | Action::ShowShortcuts
         | Action::ShowWelcome
         | Action::CommandPalette
-        | Action::Quit => true,
+        | Action::Quit
+        | Action::Restart => true,
         Action::QuitQuickTerminal => context.quick,
         Action::RenameTab => workspace.active_tab().is_some(),
         Action::GoToTab(number) => usize::from(number) <= workspace.tabs().len(),
@@ -1309,6 +1310,7 @@ mod tests {
                 Action::ToggleHelp,
                 Action::ShowShortcuts,
                 Action::ShowWelcome,
+                Action::Restart,
                 Action::Quit,
             ]
         );
@@ -1324,6 +1326,42 @@ mod tests {
         // Next to the action that only hides it.
         assert!(offered.ends_with(&[Action::Quit, Action::QuitQuickTerminal]));
         assert!(!actions(&single_pane(), &context()).contains(&Action::QuitQuickTerminal));
+    }
+
+    #[test]
+    fn the_restart_action_is_filterable_without_a_shortcut_and_remembered() {
+        let all = entries(
+            &single_pane(),
+            geometry(),
+            &context(),
+            Lang::EnUs,
+            &Keybindings::default(),
+        );
+        let restart = all
+            .iter()
+            .find(|e| matches!(e.command, Command::Action(Action::Restart)))
+            .expect("offered");
+        assert_eq!(restart.label, "Restart Graphene");
+        assert_eq!(restart.shortcut, None);
+        assert!(restart.description.is_some());
+        let mut palette = CommandPalette::new(Lang::EnUs, all.clone(), Vec::new());
+        typed(&mut palette, "restart");
+        assert_eq!(labels(&palette), ["Restart Graphene"]);
+        assert_eq!(
+            named(&mut palette, NamedKey::Enter),
+            Some(Outcome::Run(Command::Action(Action::Restart)))
+        );
+        assert_eq!(remember(&[], Action::Restart), ["restart"]);
+        let palette = CommandPalette::new(Lang::EnUs, all, vec!["restart".to_owned()]);
+        assert_eq!(labels(&palette)[0], "Restart Graphene");
+    }
+
+    #[test]
+    fn restarting_is_offered_in_every_window() {
+        for quick in [false, true] {
+            let context = Context { quick, ..context() };
+            assert!(actions(&single_pane(), &context).contains(&Action::Restart));
+        }
     }
 
     #[test]

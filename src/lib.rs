@@ -26,6 +26,7 @@ mod update;
 mod workspace;
 
 pub use app::{GridSize, Program};
+pub use mux::client::RestartOutcome;
 
 /// Version of this build, computed by `build.rs`.
 pub const VERSION: &str = env!("GRAPHENE_VERSION");
@@ -89,6 +90,17 @@ pub fn quick_quit() -> Result<(), String> {
         .map_err(|error| format!("cannot quit the quick terminal: {error}"))
 }
 
+/// `graphene --restart`: asks the multiplexing server to hand over to the installed
+/// binary, every window following it. It starts nothing: [`RestartOutcome::NoServer`]
+/// tells the caller that none runs, so that it launches Graphene as usual. The error is
+/// the message to print.
+pub fn restart() -> Result<RestartOutcome, String> {
+    let dir = config::runtime_dir().map_err(|error| format!("no runtime folder: {error}"))?;
+    let launcher = mux::client::Launcher::current()
+        .map_err(|error| format!("cannot find the installed binary: {error}"))?;
+    mux::client::restart_server(&dir, &launcher)
+}
+
 /// Whether `--quick-toggle` may go on for `quick`: the error message when the quick
 /// terminal is disabled.
 fn toggle_gate(quick: &config::QuickTerminalConfig) -> Result<(), String> {
@@ -126,8 +138,8 @@ pub mod mux_protocol {
 /// The window side of the multiplexing, for its integration tests. Not a stable API.
 #[doc(hidden)]
 pub mod mux_client {
-    pub use crate::mux::client::Launcher;
     pub use crate::mux::client::testing::{RemoteShell, SIZE};
+    pub use crate::mux::client::{Launcher, RestartOutcome};
 }
 
 /// The command-line output, for the binary. Not a stable API.

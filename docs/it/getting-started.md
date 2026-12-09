@@ -130,6 +130,7 @@ chiusa. Disattiva i suggerimenti con `help.tips = false` (vedi
 | `graphene --quick-toggle`          | Mostra o nasconde il quick terminal, avviandolo se serve (vedi [Quick terminal](quick-terminal.md#mostrarlo-e-nasconderlo)) |
 | `graphene --quick-quit`            | Chiude il quick terminal se è in esecuzione (vedi [Quick terminal](quick-terminal.md#uscire-dal-quick-terminal)) |
 | `graphene --quick [--hidden]`      | Esegue il quick terminal, nascosto all'avvio con `--hidden` (vedi [Quick terminal](quick-terminal.md#avviare-con-la-sessione)) |
+| `graphene --restart`               | Riavvia Graphene senza fermare i tuoi programmi: il processo in background passa all'eseguibile corrente e le finestre collegate si riaprono. Non accetta altre opzioni (vedi [Riavvio dopo un aggiornamento](configuration.md#riavvio-dopo-un-aggiornamento)) |
 | `graphene --version`               | Stampa la versione ed esce                                           |
 | `graphene --help`                  | Stampa le opzioni della riga di comando ed esce                      |
 | `graphene --prune-config [--yes]`  | Rimuove dal file di configurazione le impostazioni che questa versione non conosce (vedi [Configurazione](configuration.md#rimuovere-le-impostazioni-sconosciute)) |

@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use graphene::{GridSize, Program, cli_output};
+use graphene::{GridSize, Program, RestartOutcome, cli_output};
 
 fn main() -> anyhow::Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
@@ -11,6 +11,11 @@ fn main() -> anyhow::Result<()> {
             std::process::exit(2);
         }
     };
+    dispatch(command)
+}
+
+/// Runs `command`.
+fn dispatch(command: Command) -> anyhow::Result<()> {
     match command {
         Command::Help => {
             cli_output::print(format_args!("{HELP}"));
@@ -27,6 +32,11 @@ fn main() -> anyhow::Result<()> {
         }
         Command::QuickToggle => client_result(graphene::quick_toggle()),
         Command::QuickQuit => client_result(graphene::quick_quit()),
+        Command::Restart => match restart_next(graphene::restart()) {
+            Ok(Some(next)) => dispatch(next),
+            Ok(None) => Ok(()),
+            Err(message) => client_result(Err(message)),
+        },
         Command::Quick {
             hidden,
             restore_session,
@@ -65,6 +75,22 @@ fn main() -> anyhow::Result<()> {
     }
 }
 
+/// What follows `--restart` once the server answered: nothing when it handed over (the
+/// windows follow it by themselves), an ordinary launch when no server runs, or the
+/// error to print.
+fn restart_next(result: Result<RestartOutcome, String>) -> Result<Option<Command>, String> {
+    match result? {
+        RestartOutcome::Done => Ok(None),
+        RestartOutcome::NoServer => Ok(Some(Command::Run {
+            program: None,
+            grid: GridSize::default(),
+            no_restore: false,
+            restore_session: None,
+            attach: None,
+        })),
+    }
+}
+
 /// Prints the error of a command sent to the quick terminal, and exits with `1`.
 fn client_result(result: Result<(), String>) -> anyhow::Result<()> {
     if let Err(message) = result {
@@ -82,6 +108,9 @@ enum Command {
     PruneConfig {
         yes: bool,
     },
+    /// Restarts the multiplexing server on the installed binary (`--restart`), every
+    /// window following it; an ordinary launch when no server runs.
+    Restart,
     /// Shows or hides the quick terminal, starting it when it does not run.
     QuickToggle,
     /// Quits the quick terminal when it runs.
@@ -129,6 +158,8 @@ Options:
   --restore-session <file>  Reopen the window saved in <file>
   --quick-toggle            Show or hide the quick terminal, starting it if needed
   --quick-quit              Quit the quick terminal if it runs
+  --restart                 Restart the server on the installed version, keeping
+                            programs and windows (cannot be combined with options)
   --quick                   Run the quick terminal
   --hidden                  With --quick, start with the window hidden
   --prune-config            Remove unknown settings from the configuration file
@@ -147,12 +178,13 @@ Running a program:
 ";
 
 /// Options without a value.
-const FLAGS: [&str; 8] = [
+const FLAGS: [&str; 9] = [
     "--version",
     "--prune-config",
     "--yes",
     "--quick-toggle",
     "--quick-quit",
+    "--restart",
     "--quick",
     "--hidden",
     "--no-restore",
@@ -199,6 +231,13 @@ fn command(args: &[String]) -> Result<Command, String> {
                 "unknown argument '{arg}'; run 'graphene --help' for the options"
             ));
         }
+    }
+    if options.iter().any(|arg| arg == "--restart") {
+        return if options.len() == 1 && program.is_none() {
+            Ok(Command::Restart)
+        } else {
+            Err("--restart cannot be combined with other options".to_owned())
+        };
     }
     Ok(if options.iter().any(|arg| arg == "--version") {
         Command::Version
@@ -730,6 +769,87 @@ mod tests {
                 restore_session: None,
                 attach: None
             })
+        );
+    }
+
+    #[test]
+    fn restart_is_a_command_of_its_own_listed_in_the_help() {
+        assert_eq!(command(&args(&["--restart"])), Ok(Command::Restart));
+        assert!(FLAGS.contains(&"--restart"));
+        assert_eq!(FLAGS.len(), 9);
+        assert!(HELP.contains("--restart"));
+    }
+
+    #[test]
+    fn help_wins_over_restart() {
+        assert_eq!(command(&args(&["--restart", "--help"])), Ok(Command::Help));
+        assert_eq!(command(&args(&["-h", "--restart"])), Ok(Command::Help));
+    }
+
+    #[test]
+    fn restart_cannot_be_combined_with_other_options() {
+        let error = Err("--restart cannot be combined with other options".to_owned());
+        for list in [
+            &["--restart", "--no-restore"][..],
+            &["--no-restore", "--restart"],
+            &["--restart", "--yes"],
+            &["--restart", "--version"],
+            &["--restart", "--prune-config"],
+            &["--restart", "--quick-toggle"],
+            &["--restart", "--quick"],
+            &["--restart", "--restart"],
+            &["--restart", "--columns", "80"],
+            &["--restart", "--lines", "20"],
+            &["--restart", "--restore-session", "file"],
+            &["--restart", "--attach", "3"],
+            &["--restart", "--mux"],
+            &["--restart", "-e", "true"],
+            &["--restart", "-E", "true"],
+        ] {
+            assert_eq!(command(&args(list)), error, "{list:?}");
+        }
+    }
+
+    #[test]
+    fn unknown_arguments_keep_their_message_with_restart() {
+        assert_eq!(
+            command(&args(&["--restart", "--foo"])),
+            Err("unknown argument '--foo'; run 'graphene --help' for the options".to_owned())
+        );
+    }
+
+    #[test]
+    fn restart_after_execute_belongs_to_the_program() {
+        assert_eq!(
+            command(&args(&["-e", "tool", "--restart"])),
+            Ok(run(execute(&["tool", "--restart"])))
+        );
+    }
+
+    #[test]
+    fn restart_launches_normally_when_no_server_runs() {
+        assert_eq!(
+            restart_next(Ok(RestartOutcome::NoServer)),
+            Ok(Some(Command::Run {
+                program: None,
+                grid: GridSize::default(),
+                no_restore: false,
+                restore_session: None,
+                attach: None
+            }))
+        );
+    }
+
+    #[test]
+    fn restart_creates_no_window_when_the_server_handed_over() {
+        assert_eq!(restart_next(Ok(RestartOutcome::Done)), Ok(None));
+    }
+
+    #[test]
+    fn restart_failure_reports_its_message() {
+        assert_eq!(
+            restart_next(Err("the server did not hand over".to_owned())),
+            Err("the server did not hand over".to_owned())
         );
     }
 }

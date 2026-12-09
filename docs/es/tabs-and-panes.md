@@ -214,6 +214,8 @@ archivo distinto del actualizado (una AppImage descargada con otro nombre) se ci
 cambio, y vuelve en el siguiente inicio. Mientras el [quick terminal](quick-terminal.md) está en ejecución, las ventanas normales le dejan
 sus pestañas; si falló, la siguiente ventana las recupera.
 
+Para reiniciar Graphene a petición conservando sus programas, ejecute `graphene --restart` o **Reiniciar Graphene** en la paleta de comandos: cada ventana conectada al proceso en segundo plano se reabre con sus paneles y programas todavía en ejecución, y las ventanas mantenidas en segundo plano quedan como están (consulte [Reinicio tras una actualización](configuration.md#reinicio-tras-una-actualización)).
+
 Mientras una ventana se conserva en segundo plano, un icono en el área de notificación
 (la barra de menús en macOS) lo indica.
 Haga clic en él, o elija **Reabrir** en su menú, para abrir Graphene, que recupera esas

@@ -218,6 +218,8 @@ un file diverso da quello aggiornato (un'AppImage scaricata con un altro nome) s
 invece, e torna all'avvio successivo. Mentre il [quick terminal](quick-terminal.md) è in esecuzione, le finestre normali gli lasciano
 le sue schede; se è andato in crash, la finestra successiva le riprende.
 
+Per riavviare Graphene a richiesta tenendo i tuoi programmi, esegui `graphene --restart` o **Riavvia Graphene** nella palette dei comandi: ogni finestra collegata al processo in background si riapre con i suoi riquadri e i suoi programmi ancora in esecuzione, e le finestre tenute in background restano come sono (vedi [Riavvio dopo un aggiornamento](configuration.md#riavvio-dopo-un-aggiornamento)).
+
 Mentre una finestra è conservata in background, un'icona nell'area di notifica (la
 barra dei menu su macOS) lo indica.
 Fai clic su di essa, o scegli **Riapri** nel suo menu, per aprire Graphene, che riprende

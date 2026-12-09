@@ -200,6 +200,8 @@ file than the one updated (an AppImage downloaded under another name) closes ins
 comes back at the next launch. While the [quick terminal](quick-terminal.md) runs, ordinary windows leave its
 tabs to it; if it crashed, the next window takes them back.
 
+To restart Graphene on demand, keeping your programs, run `graphene --restart` or **Restart Graphene** in the command palette: every window attached to the background process reopens with its panes and programs still running, and the windows kept in the background stay as they are (see [Restart after an update](configuration.md#restart-after-an-update)).
+
 While a window is kept in the background, an icon in the notification area (the menu
 bar on macOS) says so.
 Click it, or choose **Reopen** in its menu, to open Graphene, which takes those windows

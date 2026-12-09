@@ -280,6 +280,13 @@ impl Host {
         }
     }
 
+    /// Whether the server of `dir` is the one this window is connected to (see
+    /// [`Connection::same_server`]). `false` for [`Host::Local`].
+    pub fn same_server(&self, dir: &Path) -> bool {
+        self.connection()
+            .is_some_and(|connection| connection.same_server(dir))
+    }
+
     /// Whether the programs of the window stop when it closes, which the window says in
     /// a banner.
     pub fn is_local(&self) -> bool {
