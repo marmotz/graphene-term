@@ -3215,4 +3215,24 @@ mod tests {
         let edits = snippets_guide_click(&mut view, &model, true);
         assert_eq!(edits.guide, Some(("snippet-editor.md", "the-snippet-form")));
     }
+
+    #[test]
+    fn the_snippets_are_indented_under_their_file_and_the_root_buttons_leave_its_title() {
+        let dir = SnippetDir::new("indent");
+        dir.write("global/deploy.toml", SHIP_FILE);
+        let model = snippets_model("", &dir, Some(dir.0.join("global")));
+        let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
+        let title = rect_of(&texts, "deploy");
+        let name = rect_of(&texts, "Ship");
+        let description = rect_of(&texts, "Ships it");
+        assert!(name.left() >= title.left() + 8.0, "{title:?} vs {name:?}");
+        assert!(description.left() >= title.left() + 8.0);
+        // A gap between the title of the root and its first buttons.
+        let root = rect_of(&texts, &fr(Msg::SnippetGlobal));
+        let buttons = rect_of(&texts, &fr(Msg::SnippetsNewFolder));
+        assert!(
+            buttons.top() - root.bottom() >= 8.0,
+            "{root:?} vs {buttons:?}"
+        );
+    }
 }

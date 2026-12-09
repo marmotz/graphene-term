@@ -282,6 +282,7 @@ impl SnippetsUi {
                         edits.changes.push(model.remove_snippet_folder(entry));
                     }
                 });
+                ui.add_space(6.0);
                 if root.dir.is_dir() {
                     self.folder_body(ui, lang, &root.tree, true, edits);
                 } else if root.kind == RootKind::Folder {
@@ -426,52 +427,55 @@ impl SnippetsUi {
             }
         }
         let taken: Vec<String> = file.snippets.iter().map(|s| s.name.clone()).collect();
-        if file.snippets.is_empty() {
-            ui.show_label(label(Msg::SnippetsEmpty).weak().small());
-        }
-        for snippet in &file.snippets {
-            let editing = self.draft.as_ref().is_some_and(|draft| {
-                draft.file == file.path && draft.current.as_deref() == Some(&snippet.name)
-            });
-            if editing {
-                self.form(ui, lang, &taken, edits);
-                continue;
+        // Indented under the title of the file, to tell its snippets from it.
+        ui.indent(("snippets", &file.path), |ui| {
+            if file.snippets.is_empty() {
+                ui.show_label(label(Msg::SnippetsEmpty).weak().small());
             }
-            ui.separator();
-            ui.horizontal(|ui| {
-                ui.vertical(|ui| {
-                    ui.show_label(UiText::user(&snippet.name));
-                    if !snippet.description.is_empty() {
-                        ui.show_label(UiText::user(&snippet.description).weak().small());
-                    }
+            for snippet in &file.snippets {
+                let editing = self.draft.as_ref().is_some_and(|draft| {
+                    draft.file == file.path && draft.current.as_deref() == Some(&snippet.name)
                 });
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if small_button(ui, label(Msg::Delete)) {
-                        self.escape();
-                        self.confirm = Some(Confirm::Snippet {
-                            file: file.path.clone(),
-                            name: snippet.name.clone(),
-                        });
-                    }
-                    if small_button(ui, label(Msg::Edit)) {
-                        self.escape();
-                        self.draft = Some(Draft::of(file.path.clone(), snippet));
-                    }
+                if editing {
+                    self.form(ui, lang, &taken, edits);
+                    continue;
+                }
+                ui.separator();
+                ui.horizontal(|ui| {
+                    ui.vertical(|ui| {
+                        ui.show_label(UiText::user(&snippet.name));
+                        if !snippet.description.is_empty() {
+                            ui.show_label(UiText::user(&snippet.description).weak().small());
+                        }
+                    });
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if small_button(ui, label(Msg::Delete)) {
+                            self.escape();
+                            self.confirm = Some(Confirm::Snippet {
+                                file: file.path.clone(),
+                                name: snippet.name.clone(),
+                            });
+                        }
+                        if small_button(ui, label(Msg::Edit)) {
+                            self.escape();
+                            self.draft = Some(Draft::of(file.path.clone(), snippet));
+                        }
+                    });
                 });
-            });
-            let wanted = Confirm::Snippet {
-                file: file.path.clone(),
-                name: snippet.name.clone(),
-            };
-            self.confirm_row(ui, lang, |c| *c == wanted, &snippet.name, edits);
-        }
-        if self
-            .draft
-            .as_ref()
-            .is_some_and(|draft| draft.file == file.path && draft.current.is_none())
-        {
-            self.form(ui, lang, &taken, edits);
-        }
+                let wanted = Confirm::Snippet {
+                    file: file.path.clone(),
+                    name: snippet.name.clone(),
+                };
+                self.confirm_row(ui, lang, |c| *c == wanted, &snippet.name, edits);
+            }
+            if self
+                .draft
+                .as_ref()
+                .is_some_and(|draft| draft.file == file.path && draft.current.is_none())
+            {
+                self.form(ui, lang, &taken, edits);
+            }
+        });
     }
 
     /// The form of the snippet being edited, `taken` being the names of the file.
