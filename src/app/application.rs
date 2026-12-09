@@ -45,6 +45,7 @@ use crate::terminal::{EventProxy, Host, Terminal, UserEvent};
 use crate::theme;
 use crate::theme::appearance::{self, Appearance};
 use crate::theme::palette::Palette;
+use crate::update;
 use crate::update::checker::Checker;
 use crate::update::installed;
 use crate::workspace::Workspace;
@@ -1218,6 +1219,18 @@ fn run_app(
 ) -> anyhow::Result<Ended> {
     let update_proxy = event_loop.create_proxy();
     let (config, palette, config_banner, load_errors) = load_config();
+    // Recorded before anything opens: a window closed without reading the changes
+    // must not bring them back at the next launch.
+    if let Some(range) = update::state::path().and_then(|file| {
+        update::start_whats_new(&file, &update::current_version(), config.updates.whats_new)
+    }) {
+        log::debug!(
+            "changes to show: {} versions after {}, up to {}",
+            range.versions().len(),
+            range.seen,
+            range.current
+        );
+    }
     let kind = match mode {
         WindowMode::Normal => WindowKind::Normal,
         WindowMode::Quick(_) => WindowKind::Quick,

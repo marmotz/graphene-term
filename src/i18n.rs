@@ -244,6 +244,7 @@ pub enum SettingsField {
     ThemeDark,
     UpdatesCheck,
     UpdatesInterval,
+    UpdatesWhatsNew,
     NotificationsProgram,
     NotificationsCommandFinished,
     NotificationsCommandThreshold,
@@ -263,7 +264,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 40] = [
+    pub const ALL: [SettingsField; 41] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -289,6 +290,7 @@ impl SettingsField {
         SettingsField::ThemeDark,
         SettingsField::UpdatesCheck,
         SettingsField::UpdatesInterval,
+        SettingsField::UpdatesWhatsNew,
         SettingsField::NotificationsProgram,
         SettingsField::NotificationsCommandFinished,
         SettingsField::NotificationsCommandThreshold,
@@ -1759,6 +1761,7 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::ThemeDark => "theme-dark",
         SettingsField::UpdatesCheck => "updates-check",
         SettingsField::UpdatesInterval => "updates-interval",
+        SettingsField::UpdatesWhatsNew => "updates-whats-new",
         SettingsField::NotificationsProgram => "notifications-program",
         SettingsField::NotificationsCommandFinished => "notifications-command-finished",
         SettingsField::NotificationsCommandThreshold => "notifications-command-threshold",

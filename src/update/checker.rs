@@ -197,6 +197,7 @@ mod tests {
             last_check: 1_798_842_609,
             latest: Some(release("v0.2.1")),
             ignored: None,
+            seen: None,
         }
     }
 
@@ -295,6 +296,7 @@ mod tests {
             last_check: 10_000,
             latest: Some(release("v0.2.0")),
             ignored: None,
+            seen: None,
         };
         let tick = tick(
             &mut state,
@@ -319,6 +321,7 @@ mod tests {
             last_check: 10_000,
             latest: Some(release("v0.2.0")),
             ignored: None,
+            seen: None,
         };
         let now = 10_000 + 6 * HOUR;
         let tick = tick(&mut state, now, SIX_HOURS, &current(), || {
@@ -335,6 +338,7 @@ mod tests {
             last_check: 10_000,
             latest: Some(release("v0.2.0")),
             ignored: None,
+            seen: None,
         };
         let now = 10_000 + 7 * HOUR;
         let tick = tick(&mut state, now, SIX_HOURS, &current(), || {
@@ -366,6 +370,7 @@ mod tests {
             last_check: 10_000,
             latest: Some(release("v0.2.0")),
             ignored: Some("v0.2.0".to_owned()),
+            seen: None,
         };
         let tick_ignored = tick(&mut state, 10_000, SIX_HOURS, &current(), unreachable_fetch);
         assert_eq!(tick_ignored.notice, None);
@@ -374,6 +379,7 @@ mod tests {
             last_check: 10_000,
             latest: Some(release("v0.0.9")),
             ignored: None,
+            seen: None,
         };
         let tick_older = tick(&mut state, 10_000, SIX_HOURS, &current(), unreachable_fetch);
         assert_eq!(tick_older.notice, None);
@@ -385,6 +391,7 @@ mod tests {
             last_check: 10_000,
             latest: None,
             ignored: None,
+            seen: None,
         };
         let week = Duration::from_secs(7 * 24 * HOUR);
         let tick = tick(
@@ -406,6 +413,7 @@ mod tests {
         checker.apply(&UpdatesConfig {
             check: false,
             interval: crate::config::UpdateInterval::Auto,
+            whats_new: true,
         });
         assert!(checker.sender.is_none());
         // Nothing was running: no notice to clear.

@@ -203,7 +203,11 @@ pub fn section_fields(section: Section) -> &'static [Field] {
             Field::QuickTerminalHideOnFocusLoss,
             Field::QuickTerminalAutostart,
         ],
-        Section::Updates => &[Field::UpdatesCheck, Field::UpdatesInterval],
+        Section::Updates => &[
+            Field::UpdatesCheck,
+            Field::UpdatesInterval,
+            Field::UpdatesWhatsNew,
+        ],
         Section::Help => &[Field::HelpTips],
     }
 }
@@ -236,6 +240,7 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
         Field::ThemeDark => &["theme", "dark"],
         Field::UpdatesCheck => &["updates", "check"],
         Field::UpdatesInterval => &["updates", "interval"],
+        Field::UpdatesWhatsNew => &["updates", "whats_new"],
         Field::NotificationsProgram => &["notifications", "program"],
         Field::NotificationsCommandFinished => &["notifications", "command_finished"],
         Field::NotificationsCommandThreshold => &["notifications", "command_threshold"],
@@ -331,6 +336,7 @@ pub fn widget(field: Field) -> Widget {
         | Field::CursorBlinking
         | Field::KeyboardIme
         | Field::UpdatesCheck
+        | Field::UpdatesWhatsNew
         | Field::WindowProgress
         | Field::RestoreSession
         | Field::ThemeFollow
@@ -735,6 +741,7 @@ impl SettingsModel {
             Field::ThemeDark => text(c.theme.dark.as_deref().unwrap_or(&c.theme.name)),
             Field::UpdatesCheck => Value::Bool(c.updates.check),
             Field::UpdatesInterval => text(name_of(&UpdateInterval::VALUES, c.updates.interval)),
+            Field::UpdatesWhatsNew => Value::Bool(c.updates.whats_new),
             Field::NotificationsProgram => Value::Bool(c.notifications.program),
             Field::NotificationsCommandFinished => Value::Bool(c.notifications.command_finished),
             Field::NotificationsCommandThreshold => {
@@ -1186,6 +1193,7 @@ name = "gruvbox-dark"
 [updates]
 check = false
 interval = "1w"
+whats_new = false
 [notifications]
 program = false
 command_finished = false
@@ -1222,6 +1230,7 @@ per_second = 0.2
         assert!(m.on(Field::CursorBlinking));
         assert!(!m.on(Field::KeyboardIme));
         assert!(!m.on(Field::UpdatesCheck));
+        assert!(!m.on(Field::UpdatesWhatsNew));
         assert!(!m.on(Field::WindowProgress));
         assert!(!m.on(Field::ThemeFollow));
         assert!(!m.on(Field::NotificationsProgram));
@@ -1238,6 +1247,7 @@ per_second = 0.2
         assert_eq!(m.text(Field::Language), "auto");
         assert_eq!(m.text(Field::UpdatesInterval), "auto");
         assert!(m.on(Field::UpdatesCheck));
+        assert!(m.on(Field::UpdatesWhatsNew));
         assert!(m.on(Field::WindowProgress));
         assert!(!m.on(Field::RestoreSession));
         assert_eq!(m.text(Field::OnClose), "ask");
@@ -1686,6 +1696,10 @@ per_second = 0.2
         assert_eq!(
             m.edit(Field::UpdatesCheck, Input::Toggle(false)),
             Ok(set(&["updates", "check"], Value::Bool(false)))
+        );
+        assert_eq!(
+            m.edit(Field::UpdatesWhatsNew, Input::Toggle(false)),
+            Ok(set(&["updates", "whats_new"], Value::Bool(false)))
         );
         assert_eq!(
             m.edit(Field::WindowProgress, Input::Toggle(false)),

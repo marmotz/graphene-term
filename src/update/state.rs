@@ -24,6 +24,11 @@ pub struct State {
     /// Tag the user chose to ignore.
     #[serde(default)]
     pub ignored: Option<String>,
+    /// Highest version (`major.minor.patch`) a Graphene instance has started, so that
+    /// the first launch of a newer one can show what changed. `None` before the first
+    /// launch of a version that records it.
+    #[serde(default)]
+    pub seen: Option<String>,
 }
 
 /// `update.json` in the state directory ([`config::state_dir`]).
@@ -88,6 +93,7 @@ mod tests {
                 url: "https://github.com/marmotz/graphene-term/releases/tag/v0.2.0".to_owned(),
             }),
             ignored: Some("v0.1.1".to_owned()),
+            seen: None,
         };
         state.save(&file).unwrap();
         assert_eq!(State::load(&file), state);
@@ -135,6 +141,7 @@ mod tests {
             last_check: 1_794_501_169,
             latest: latest.clone(),
             ignored: Some("v0.1.1".to_owned()),
+            seen: None,
         }
         .save(&file)
         .unwrap();
@@ -146,6 +153,7 @@ mod tests {
                 last_check: 1_794_501_169,
                 latest,
                 ignored: Some("v0.2.0".to_owned()),
+                seen: None,
             }
         );
     }
@@ -162,6 +170,34 @@ mod tests {
                 ..State::default()
             }
         );
+    }
+
+    #[test]
+    fn a_file_without_seen_is_still_read() {
+        let dir = TempDir::new("without-seen");
+        std::fs::create_dir_all(&dir.0).unwrap();
+        let file = dir.0.join(STATE_FILE);
+        std::fs::write(
+            &file,
+            "{ \"last_check\": 1794501169, \"ignored\": \"v0.3.0\" }",
+        )
+        .unwrap();
+        let state = State::load(&file);
+        assert_eq!(state.last_check, 1_794_501_169);
+        assert_eq!(state.ignored.as_deref(), Some("v0.3.0"));
+        assert_eq!(state.seen, None);
+    }
+
+    #[test]
+    fn seen_round_trips() {
+        let dir = TempDir::new("seen");
+        let file = dir.0.join("graphene").join(STATE_FILE);
+        let state = State {
+            seen: Some("0.6.1".to_owned()),
+            ..State::default()
+        };
+        state.save(&file).unwrap();
+        assert_eq!(State::load(&file), state);
     }
 
     #[test]

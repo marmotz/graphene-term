@@ -133,6 +133,7 @@ settings-field = { $field ->
     [theme-dark] Dark theme
     [updates-check] Check for updates
     [updates-interval] Check interval
+    [updates-whats-new] Show what's new after an update
     [notifications-program] Notifications from programs
     [notifications-command-finished] Notify when a long command finishes
     [notifications-command-threshold] Long command threshold (seconds)
@@ -177,6 +178,7 @@ settings-field-hint = { $field ->
     [theme-dark] Theme used while the system is in dark mode.
     [updates-check] Checks GitHub for a newer version; off makes no network call. Default: on.
     [updates-interval] Time between two checks. Default: automatic, every 24 hours.
+    [updates-whats-new] Opens the list of changes the first time you start a newer version. Needs no network. Default: on.
     [notifications-program] Shows the notifications that programs send. Default: on.
     [notifications-command-finished] Notifies when a long command finishes. Default: on.
     [notifications-command-threshold] Shortest run of a command that notifies, in seconds. Default: { $default }.

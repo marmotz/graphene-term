@@ -2,10 +2,12 @@
 //! decides whether to notify the user. The HTTP call is a thin adapter; the decisions
 //! (`notice`, release selection, scheduling) are pure functions.
 
+pub mod changelog;
 pub mod checker;
 pub mod installed;
 pub mod state;
 
+use std::path::Path;
 use std::time::Duration;
 
 use anyhow::Context;
@@ -118,7 +120,78 @@ pub fn notice(
 /// `current` without its pre-release and build metadata: a dev build of `X.Y.Z` is
 /// made from code at or after the published `X.Y.Z`.
 fn release_floor(current: &Version) -> Version {
-    Version::new(current.major, current.minor, current.patch)
+    changelog::release_part(current)
+}
+
+/// The versions whose changes the user has not seen: `]seen, current]`, compared on
+/// `major.minor.patch`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Range {
+    pub seen: Version,
+    pub current: Version,
+}
+
+impl Range {
+    /// The journal's versions in the range, newest first.
+    pub fn versions(&self) -> Vec<&'static changelog::Version> {
+        changelog::between(changelog::versions(), &self.seen, &self.current)
+    }
+}
+
+/// What the start of a version must do about the changes it brings.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct WhatsNew {
+    /// The version to record as seen (`major.minor.patch`), `None` to leave it as is.
+    pub record: Option<String>,
+    /// The changes to show, `None` to show nothing.
+    pub open: Option<Range>,
+}
+
+/// Decides, at the start of a window process running `current`, whether to show what
+/// changed since `state.seen`:
+///
+/// - no version seen (first launch, or an `update.json` from before this record): it is
+///   recorded and nothing opens, as no earlier version is known;
+/// - an older one seen: it is recorded, and the changes open when `whats_new` is on;
+/// - the same or a newer one seen (a downgrade): nothing changes.
+///
+/// Versions compare on `major.minor.patch`, so a dev build of `X.Y.Z` counts as `X.Y.Z`.
+pub fn whats_new_due(state: &State, current: &Version, whats_new: bool) -> WhatsNew {
+    let current = release_floor(current);
+    let seen = state
+        .seen
+        .as_deref()
+        .and_then(|seen| Version::parse(seen).ok())
+        .map(|seen| release_floor(&seen));
+    match seen {
+        Some(seen) if seen >= current => WhatsNew::default(),
+        Some(seen) => WhatsNew {
+            record: Some(current.to_string()),
+            open: whats_new.then(|| Range { seen, current }),
+        },
+        None => WhatsNew {
+            record: Some(current.to_string()),
+            open: None,
+        },
+    }
+}
+
+/// Applies [`whats_new_due`] to the state file `file`: records the version before the
+/// caller opens anything, so that a window closed without reading does not bring the
+/// changes back. Returns the changes to show.
+pub fn start_whats_new(file: &Path, current: &Version, whats_new: bool) -> Option<Range> {
+    let mut state = State::load(file);
+    let due = whats_new_due(&state, current, whats_new);
+    if let Some(record) = due.record {
+        state.seen = Some(record);
+        if let Err(error) = state.save(file) {
+            log::warn!(
+                "cannot record the version seen in {}: {error}",
+                file.display()
+            );
+        }
+    }
+    due.open
 }
 
 /// The highest version among `releases`, drafts and tags that are not a version
@@ -232,6 +305,151 @@ mod tests {
     use super::*;
 
     const FIXTURE: &str = include_str!("releases.fixture.json");
+
+    fn seen(version: Option<&str>) -> State {
+        State {
+            seen: version.map(str::to_owned),
+            ..State::default()
+        }
+    }
+
+    fn range(seen: &str, current: &str) -> Range {
+        Range {
+            seen: Version::parse(seen).unwrap(),
+            current: Version::parse(current).unwrap(),
+        }
+    }
+
+    #[test]
+    fn a_first_launch_records_the_version_and_opens_nothing() {
+        let current = Version::parse("0.6.1").unwrap();
+        for whats_new in [true, false] {
+            assert_eq!(
+                whats_new_due(&seen(None), &current, whats_new),
+                WhatsNew {
+                    record: Some("0.6.1".to_owned()),
+                    open: None,
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn an_older_seen_version_opens_the_changes_after_it() {
+        let current = Version::parse("0.6.1").unwrap();
+        assert_eq!(
+            whats_new_due(&seen(Some("0.5.0")), &current, true),
+            WhatsNew {
+                record: Some("0.6.1".to_owned()),
+                open: Some(range("0.5.0", "0.6.1")),
+            }
+        );
+    }
+
+    #[test]
+    fn an_older_seen_version_with_the_setting_off_only_records() {
+        let current = Version::parse("0.6.1").unwrap();
+        assert_eq!(
+            whats_new_due(&seen(Some("0.5.0")), &current, false),
+            WhatsNew {
+                record: Some("0.6.1".to_owned()),
+                open: None,
+            }
+        );
+    }
+
+    #[test]
+    fn the_same_or_a_newer_seen_version_changes_nothing() {
+        let current = Version::parse("0.6.1").unwrap();
+        for seen_version in ["0.6.1", "0.7.0", "1.0.0"] {
+            assert_eq!(
+                whats_new_due(&seen(Some(seen_version)), &current, true),
+                WhatsNew::default(),
+                "{seen_version}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_dev_build_counts_as_its_release() {
+        let dev = Version::parse("0.6.1-dev.20261209120000").unwrap();
+        assert_eq!(
+            whats_new_due(&seen(Some("0.6.1")), &dev, true),
+            WhatsNew::default()
+        );
+        assert_eq!(
+            whats_new_due(&seen(Some("0.6.0")), &dev, true),
+            WhatsNew {
+                record: Some("0.6.1".to_owned()),
+                open: Some(range("0.6.0", "0.6.1")),
+            }
+        );
+        assert_eq!(
+            whats_new_due(&seen(None), &dev, true).record.as_deref(),
+            Some("0.6.1"),
+            "the record has no pre-release part"
+        );
+    }
+
+    #[test]
+    fn a_seen_value_that_is_not_a_version_is_a_first_launch() {
+        let current = Version::parse("0.6.1").unwrap();
+        assert_eq!(
+            whats_new_due(&seen(Some("soon")), &current, true),
+            WhatsNew {
+                record: Some("0.6.1".to_owned()),
+                open: None,
+            }
+        );
+    }
+
+    #[test]
+    fn the_range_lists_the_journal_versions_after_seen() {
+        let numbers: Vec<_> = range("0.5.0", "0.6.1")
+            .versions()
+            .iter()
+            .map(|version| version.version.clone())
+            .collect();
+        assert!(numbers.contains(&"0.6.1".to_owned()));
+        assert!(!numbers.contains(&"0.5.0".to_owned()));
+    }
+
+    #[test]
+    fn start_records_the_version_before_returning_the_changes() {
+        let dir = std::env::temp_dir().join(format!("graphene-whats-new-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let file = dir.join("graphene").join("update.json");
+        let current = Version::parse("0.6.1").unwrap();
+
+        // First launch: recorded, nothing to show; the other fields are kept.
+        State {
+            last_check: 42,
+            ..State::default()
+        }
+        .save(&file)
+        .unwrap();
+        assert_eq!(start_whats_new(&file, &current, true), None);
+        let state = State::load(&file);
+        assert_eq!(state.seen.as_deref(), Some("0.6.1"));
+        assert_eq!(state.last_check, 42);
+
+        // Same version again: nothing.
+        assert_eq!(start_whats_new(&file, &current, true), None);
+
+        // A newer version: the changes since the recorded one, recorded at once.
+        let newer = Version::parse("0.7.0").unwrap();
+        assert_eq!(
+            start_whats_new(&file, &newer, true),
+            Some(range("0.6.1", "0.7.0"))
+        );
+        assert_eq!(State::load(&file).seen.as_deref(), Some("0.7.0"));
+        assert_eq!(start_whats_new(&file, &newer, true), None);
+
+        // A downgrade leaves the highest version seen.
+        assert_eq!(start_whats_new(&file, &current, true), None);
+        assert_eq!(State::load(&file).seen.as_deref(), Some("0.7.0"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     fn release(tag: &str) -> Release {
         Release {
@@ -466,6 +684,7 @@ mod tests {
                 last_check: 5_000,
                 latest: Some(release("v0.3.0")),
                 ignored: Some("v0.2.0".to_owned()),
+                seen: None,
             }
         );
         assert!(refresh(&mut state, 6_000, || Ok(None)));
@@ -479,6 +698,7 @@ mod tests {
             last_check: 1_000,
             latest: Some(release("v0.2.0")),
             ignored: None,
+            seen: None,
         };
         let before = state.clone();
         assert!(!refresh(&mut state, 5_000, || anyhow::bail!("offline")));

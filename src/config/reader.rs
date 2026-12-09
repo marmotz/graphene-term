@@ -208,6 +208,7 @@ impl Reader<'_> {
                 Checked::Valid(names.into_iter().filter(|name| crate::theme::is_hidden(name)).collect())
             }),
             ("updates", "check") => self.set(value, key_segments, path, &mut config.updates.check, &previous.updates.check, Checked::Valid),
+            ("updates", "whats_new") => self.set(value, key_segments, path, &mut config.updates.whats_new, &previous.updates.whats_new, Checked::Valid),
             ("updates", "interval") => self.set(value, key_segments, path, &mut config.updates.interval, &previous.updates.interval, |interval: String| {
                 match UpdateInterval::parse(&interval) {
                     Some(interval) => Checked::Valid(interval),

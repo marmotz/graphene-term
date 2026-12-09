@@ -380,12 +380,15 @@ src/
     view.rs          view rows over the timeline: source grid and line of each row, caps, block and
                      timeline scrolls, mouse point mapping (pure)
   update/
-    mod.rs           GitHub release check, release selection, notice and scheduling decisions
+    mod.rs           GitHub release check, release selection, notice and scheduling decisions,
+                     `whats_new_due` (pure) and `start_whats_new` (version seen, at startup)
+    changelog.rs     `changelog.toml` embedded in the binary (`include_str!`), parsed once: versions,
+                     entries in five languages, `between(seen, current)` (pure)
     checker.rs       update-check thread, pure tick (check or reuse the cache, next wake-up)
     installed.rs     path of the installed executable, remembered at startup, and detection of a newer
                      version installed at this path
     releases.fixture.json  GitHub API response used by the tests
-    state.rs         update.json state file (last check, latest release, ignored tag)
+    state.rs         update.json state file (last check, latest release, ignored tag, version seen)
   workspace/
     mod.rs           Workspace: tabs, panes by PaneId, active tab and pane, zoom, per-tab broadcast
                      set, title fallback, pane moves (pure)
@@ -811,6 +814,13 @@ Renderer::render(pane frames, interface rects)
   session stores it and requests a redraw. `Checker::apply` forwards new `[updates]`
   settings through an `mpsc` channel (`recv_timeout` is the sleep); `check = false` ends
   the thread, `true` again restarts it. A failed check is retried after one hour.
+- What's new: `changelog.toml` (written by `scripts/changeset.mjs release` from the
+  changesets, never by hand) is embedded in the binary by `update::changelog`. At startup
+  `run_app` calls `update::start_whats_new`, which reads `update.json`, decides with the
+  pure `whats_new_due` (no `seen`: record only; older `seen`: record, and open the changes
+  in `]seen, current]` when `updates.whats_new` is on; same or newer: nothing; compared on
+  `major.minor.patch`, so a dev build counts as its release) and writes `seen` before
+  anything opens. It makes no network request and does not depend on `updates.check`.
 - The update banner shows once the configuration error banner is gone. Its click
   targets are hit-tested in `left_press` before any selection: "Open release" runs
   `opener::open`, "×" hides the banner until a newer release, "Ignore this version"
