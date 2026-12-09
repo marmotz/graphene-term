@@ -75,7 +75,8 @@ uncomment the line below.
   [quick terminal](docs/en/quick-terminal.md).
 - **Settings window**, each setting explained with a link to its help, live config
   reload, remembered window size, update notification, restart on the version just
-  installed with the tabs and programs kept:
+  installed with the tabs and programs kept, or on demand with
+  `graphene --restart` or the command palette:
   [configuration](docs/en/configuration.md).
 - **Eight built-in themes**, your own theme files, a theme editor, and themes that follow
   the system light/dark mode: [themes](docs/en/themes.md).

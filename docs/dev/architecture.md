@@ -80,7 +80,8 @@ The text of these pages shortens paths to the last modules, as the code does aft
 ```
 src/
   main.rs          binary entry point: --help, --version, --prune-config, --quick-toggle,
-                   --quick-quit, --quick [--hidden] [--restore-session <file>],
+                   --quick-quit, --quick [--hidden] [--restore-session <file>], --restart (controller
+                   without a window, alone),
                    -e <program>, internal --mux [--resume <fd>] and --attach <window> (also with
                    --quick),
                    logger setup, calls lib::run
@@ -118,7 +119,8 @@ src/
                      its socket
     redraw.rs        drawing the window
     refresh.rs       configuration, font size, animations, cursor blink and title kept up to date
-    restart.rs       restart on a newer version installed: what the next process reopens, its arguments
+    restart.rs       restart on a newer version installed or on demand (palette action): what the
+                     next process reopens, its arguments, same-server check of `follow_server`
     settings_tab.rs  settings tab: shown and left, egui layer created and dropped with it,
                      quit shortcuts while it has the keyboard
     terminal_events.rs  events sent by the terminals
@@ -162,7 +164,8 @@ src/
     mod.rs           multiplexing: programs kept alive by a per-user server
     client.rs        window connection to the server: connect or start it (double fork + setsid),
                      Hello, CreateWindow / ListDetached / Attach, reader thread parsing each pane's
-                     output and replaying the journals (ReplayGate), Trim, requests and answers
+                     output and replaying the journals (ReplayGate), Trim, requests and answers;
+                     `ServerIdentity` (socket file), `restart_server` (two-connection controller)
     journal.rs       per-pane journal of the server: raw output ring in absolute offsets, trim, 64
                      MiB cap cut at a newline, patch (pure)
     layout.rs        layout blob of a window kept by the server: saved window and, per pane, its

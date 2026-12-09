@@ -222,6 +222,8 @@ heruntergeladenes AppImage), schließt sich stattdessen und kommt beim nächsten
 zurück. Während das [Quick terminal](quick-terminal.md) läuft, überlassen gewöhnliche Fenster ihm
 seine Tabs; ist es abgestürzt, übernimmt sie das nächste Fenster.
 
+Um Graphene auf Abruf neu zu starten und Ihre Programme zu behalten, führen Sie `graphene --restart` oder **Graphene neu starten** in der Befehlspalette aus: Jedes an den Hintergrundprozess angebundene Fenster öffnet sich mit seinen Bereichen und weiterlaufenden Programmen wieder, und die im Hintergrund gehaltenen Fenster bleiben unverändert (siehe [Neustart nach einer Aktualisierung](configuration.md#neustart-nach-einer-aktualisierung)).
+
 Während ein Fenster im Hintergrund behalten wird, zeigt ein Symbol im
 Benachrichtigungsbereich (der Menüleiste unter macOS) das an.
 Klicken Sie darauf oder wählen Sie **Wieder öffnen** in seinem Menü, um Graphene zu

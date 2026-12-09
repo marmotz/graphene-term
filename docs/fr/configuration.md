@@ -359,6 +359,8 @@ encore, comme à la fermeture de la fenêtre ([`window.on_close`](#window) à `"
 supprime), puis les onglets se rouvrent avec des shells neufs dans leurs répertoires, même si
 `window.restore_session` est désactivé.
 
+Vous pouvez aussi redémarrer à la demande, sans attendre une version plus récente : lancez `graphene --restart` depuis n'importe quel terminal, ou l'action **Redémarrer Graphene** de la palette de commandes (pas de raccourci par défaut ; donnez-en un à l'action `restart` dans les raccourcis). Le processus d'arrière-plan passe au binaire courant, et chaque fenêtre qui lui est attachée se rouvre avec ses onglets, ses panneaux et ses programmes toujours en cours ; les fenêtres gardées en arrière-plan restent telles quelles. `graphene --restart` n'ouvre aucune fenêtre et n'accepte aucune autre option, hormis `--help` : avec une autre, il affiche une erreur et quitte avec le code 2. Sans processus d'arrière-plan, il ouvre une fenêtre, comme `graphene` seul ; si la passation échoue, il en affiche la raison et quitte avec le code 1. Depuis la palette, une fenêtre dont la passation échoue se rouvre seule sur le processus existant et les autres restent ouvertes. Une fenêtre dont les programmes tournent dans son propre processus se redémarre elle-même, avec la confirmation décrite plus haut, et `graphene --restart` n'y touche pas.
+
 Cela ne fait aucune requête réseau et ne dépend pas de `updates.check`. Graphene regarde
 l'exécutable depuis lequel il a été lancé : une AppImage téléchargée sous un autre nom n'est
 pas remarquée, et une version plus ancienne remise en place non plus.

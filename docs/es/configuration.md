@@ -354,6 +354,8 @@ ventana ([`window.on_close`](#window) en `"stop"` la omite), y luego las pestañ
 vuelven a abrir con shells nuevos en sus directorios, incluso con
 `window.restore_session` desactivado.
 
+También puede reiniciar a petición, sin esperar una versión más reciente: ejecute `graphene --restart` desde cualquier terminal, o la acción **Reiniciar Graphene** de la paleta de comandos (sin atajo por defecto; asigne uno a la acción `restart` en los atajos). El proceso en segundo plano pasa al ejecutable actual, y cada ventana conectada a él se reabre con sus pestañas, paneles y programas todavía en ejecución; las ventanas mantenidas en segundo plano quedan como están. `graphene --restart` no abre ninguna ventana y no admite otra opción, salvo `--help`: con otra, muestra un error y sale con el código 2. Sin proceso en segundo plano, abre una ventana, como `graphene` solo; si el traspaso falla, muestra el motivo y sale con el código 1. Desde la paleta, una ventana cuyo traspaso falla se reabre sola sobre el proceso existente y las demás siguen abiertas. Una ventana cuyos programas se ejecutan en su propio proceso se reinicia sola, con la confirmación descrita arriba, y `graphene --restart` no la toca.
+
 Esto no hace ninguna petición de red y no depende de `updates.check`. Graphene mira el
 ejecutable desde el que se inició: una AppImage descargada con otro nombre no se detecta,
 ni tampoco una versión más antigua que se vuelva a poner.

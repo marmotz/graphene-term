@@ -116,6 +116,7 @@ open, and shows once it is closed. Turn the tips off with `help.tips = false` (s
 | `graphene --quick-toggle`          | Shows or hides the quick terminal, starting it if needed (see [Quick terminal](quick-terminal.md#show-and-hide-it)) |
 | `graphene --quick-quit`            | Quits the quick terminal if it runs (see [Quick terminal](quick-terminal.md#quit-the-quick-terminal)) |
 | `graphene --quick [--hidden]`      | Runs the quick terminal, hidden at start with `--hidden` (see [Quick terminal](quick-terminal.md#start-with-the-session)) |
+| `graphene --restart`               | Restarts Graphene without stopping your programs: the background process is handed over to this executable and the attached windows reopen. Takes no other option (see [Restart after an update](configuration.md#restart-after-an-update)) |
 | `graphene --version`               | Prints the version and exits                                         |
 | `graphene --help`                  | Prints the command line options and exits                            |
 | `graphene --prune-config [--yes]`  | Removes the settings this version does not know from the configuration file (see [Configuration](configuration.md#removing-unknown-settings)) |

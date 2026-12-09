@@ -131,6 +131,7 @@ schaltet auch die Willkommensseite aus.
 | `graphene --quick-toggle`          | Blendet das Quick terminal ein oder aus und startet es bei Bedarf (siehe [Quick terminal](quick-terminal.md#anzeigen-und-ausblenden)) |
 | `graphene --quick-quit`            | Beendet das Quick terminal, falls es läuft (siehe [Quick terminal](quick-terminal.md#das-quick-terminal-beenden)) |
 | `graphene --quick [--hidden]`      | Führt das Quick terminal aus, beim Start mit `--hidden` ausgeblendet (siehe [Quick terminal](quick-terminal.md#mit-der-sitzung-starten)) |
+| `graphene --restart`               | Startet Graphene neu, ohne Ihre Programme zu beenden: der Hintergrundprozess geht an diese ausführbare Datei über und die angebundenen Fenster öffnen sich wieder. Nimmt keine weitere Option an (siehe [Neustart nach einer Aktualisierung](configuration.md#neustart-nach-einer-aktualisierung)) |
 | `graphene --version`               | Gibt die Version aus und beendet sich                                |
 | `graphene --help`                  | Gibt die Befehlszeilenoptionen aus und beendet sich                  |
 | `graphene --prune-config [--yes]`  | Entfernt aus der Konfigurationsdatei die Einstellungen, die diese Version nicht kennt (siehe [Konfiguration](configuration.md#unbekannte-einstellungen-entfernen)) |

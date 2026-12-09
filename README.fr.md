@@ -84,7 +84,7 @@ décommenter la ligne ci-dessous.
 - **Fenêtre des paramètres**, chaque paramètre expliqué avec un lien vers son aide,
   rechargement à chaud de la configuration, taille de fenêtre mémorisée, notification de
   mise à jour, redémarrage sur la version qui vient d'être installée en gardant onglets
-  et programmes :
+  et programmes, ou à la demande avec `graphene --restart` ou la palette de commandes :
   [configuration](docs/fr/configuration.md).
 - **Huit thèmes intégrés**, vos propres fichiers de thème, un éditeur de thème, et des
   thèmes qui suivent le mode clair/sombre du système : [thèmes](docs/fr/themes.md).

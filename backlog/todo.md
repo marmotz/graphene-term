@@ -4,7 +4,7 @@
 
 ## Commande de redémarrage `--restart` ·  [overview](features/restart-command/overview.md)
 
-_tâches créées — voir [technical.md](features/restart-command/technical.md)_ — 4/5 tasks done
+_terminé — voir [technical.md](features/restart-command/technical.md)_ — 5/5 tasks done
 
 | Done | Issue                                                       | Title                                                       | Blocked by |
 |------|-------------------------------------------------------------|-------------------------------------------------------------|------------|
@@ -12,7 +12,7 @@ _tâches créées — voir [technical.md](features/restart-command/technical.md)
 | [x]  | [#464](https://github.com/marmotz/graphene-term/issues/464) | Client mux : contrôleur de redémarrage du serveur           | #463       |
 | [x]  | [#465](https://github.com/marmotz/graphene-term/issues/465) | Palette de commandes : action Redémarrer                    | #463       |
 | [x]  | [#466](https://github.com/marmotz/graphene-term/issues/466) | CLI : commande graphene --restart                           | #464       |
-| [ ]  | [#467](https://github.com/marmotz/graphene-term/issues/467) | Documentation et changeset de la commande de redémarrage    | #466, #465 |
+| [x]  | [#467](https://github.com/marmotz/graphene-term/issues/467) | Documentation et changeset de la commande de redémarrage    | #466, #465 |
 
 ## Nouveautés après une mise à jour ·  [overview](features/whats-new/overview.md)
 

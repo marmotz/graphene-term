@@ -359,6 +359,8 @@ Schließen des Fensters ([`window.on_close`](#window) auf `"stop"` überspringt 
 öffnen sich die Tabs mit neuen Shells in ihren Verzeichnissen wieder, auch bei
 ausgeschaltetem `window.restore_session`.
 
+Sie können auch auf Abruf neu starten, ohne auf eine neuere Version zu warten: Führen Sie `graphene --restart` in einem beliebigen Terminal aus oder die Aktion **Graphene neu starten** der Befehlspalette (kein Standard-Tastenkürzel; weisen Sie der Aktion `restart` in den Tastenkürzeln eines zu). Der Hintergrundprozess geht an die aktuelle ausführbare Datei über, und jedes daran angebundene Fenster öffnet sich mit seinen Tabs, Bereichen und weiterlaufenden Programmen wieder; im Hintergrund gehaltene Fenster bleiben unverändert. `graphene --restart` öffnet kein Fenster und nimmt keine weitere Option an, außer `--help`: bei einer anderen gibt es einen Fehler aus und endet mit dem Code 2. Ohne Hintergrundprozess öffnet es ein Fenster, wie `graphene` allein; schlägt die Übergabe fehl, gibt es den Grund aus und endet mit dem Code 1. Aus der Palette öffnet sich ein Fenster, dessen Übergabe fehlschlägt, allein auf dem bestehenden Prozess wieder, die anderen bleiben offen. Ein Fenster, dessen Programme in seinem eigenen Prozess laufen, startet sich selbst neu, mit der oben beschriebenen Bestätigung, und `graphene --restart` rührt es nicht an.
+
 Das stellt keine Netzwerkanfrage und hängt nicht von `updates.check` ab. Graphene sieht
 sich die ausführbare Datei an, aus der es gestartet wurde: Ein unter anderem Namen
 heruntergeladenes AppImage wird nicht bemerkt, ebenso wenig eine zurückgespielte ältere

@@ -338,6 +338,8 @@ one), they stop instead, and the window only restarts from its own banner: a con
 window ([`window.on_close`](#window) set to `"stop"` skips it), then the tabs reopen with
 new shells in their directories, even with `window.restore_session` off.
 
+You can also restart on demand, without waiting for a newer version: run `graphene --restart` from any terminal, or the **Restart Graphene** action of the command palette (no default shortcut; give one to the action `restart` in the keybindings). The background process is handed over to the current executable, and every window attached to it reopens with its tabs, panes and programs still running; windows kept in the background stay as they are. `graphene --restart` opens no window and takes no other option, apart from `--help`: with another one it prints an error and exits with code 2. Without a background process it opens a window, like `graphene` alone; if the handover fails it prints the reason and exits with code 1. From the palette, a window whose handover fails reopens alone on the existing process and the others stay open. A window whose programs run in its own process restarts itself, with the confirmation described above, and `graphene --restart` does not touch it.
+
 This makes no network request and does not depend on `updates.check`. Graphene looks at the
 executable it was started from: an AppImage downloaded under another name is not noticed,
 and neither is an older version put back.
