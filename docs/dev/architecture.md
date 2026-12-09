@@ -1542,7 +1542,8 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
 - **Windows** (`registry.rs`): `CreateWindow` creates a window attached to the client,
   after detaching the one it had. A client has one window at most, a window one client at
   most: `Attach` takes a detached window only (else `Attached` carries why), answered by
-  `Attached` with its panes, then the server queues a `Replay` of each
+  `Attached` with its panes, each with the size its PTY holds (`PtySize`, default when
+  unknown), then the server queues a `Replay` of each
   pane's journal, the next `Output` following it in the same queue, so nothing is lost or
   repeated. `Detach`, or the connection ending (a crash), detaches the window; a window
   without panes is dropped instead. `Spawn` only starts a pane in the client's own
@@ -1727,8 +1728,13 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
   `Timeline` and `ImageStore` whose `PaneOutput` is registered with `Connection::adopt`
   (no `Spawn`); a leaf whose pane ended is left out. Once the window is laid out (so
   the terminals have their final size), `Session::finish_attach` sends `Attach`: the
-  server answers `Attached` with the panes still running, then queues a `Replay` for
-  each. A pane that ended meanwhile leaves the tree; a refused attach, or no pane left,
+  server answers `Attached` with the panes still running and the size each one's PTY
+  holds (the size its journal was recorded at), then queues a `Replay` for
+  each. The reader thread keeps that size in the `PaneOutput` (`recorded`); the replay
+  resizes the `Term` to it, parses the journal, then resizes once to the real size of
+  the pane, so what programs redraw in place stays faithful whatever the shape of the
+  window at that moment (an old server sends no size: the replay runs in the grid of
+  the pane, as before). A pane that ended meanwhile leaves the tree; a refused attach, or no pane left,
   opens a fresh shell in a new server window.
 - **Given window gone** (`--attach`): when the window is not in `ListDetached`, when its
   attach is refused (another process took it back in between: the server attaches one

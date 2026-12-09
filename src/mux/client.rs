@@ -447,6 +447,10 @@ impl<L: EventListener> PaneOutput<L> {
             // the pane, as a window that resized while the program ran.
             let dims = TermSize::new(self.size.num_cols as usize, self.size.num_lines as usize);
             self.term.lock().resize(dims);
+            // The cells of the window are the ones the images that follow are
+            // sized for, not those the journal was recorded at.
+            self.reader
+                .set_cell_size(self.size.cell_width, self.size.cell_height);
         }
         {
             let _term = self.term.lock();
@@ -1487,6 +1491,30 @@ mod tests {
         let shown = shown(&replayed);
         let heads = shown.iter().filter(|line| line.starts_with('[')).count();
         assert_eq!(heads, 3, "{shown:?}");
+    }
+
+    #[test]
+    fn the_cells_of_the_pane_size_the_images_that_follow_a_replay() {
+        use base64::Engine as _;
+        use base64::engine::general_purpose::STANDARD;
+
+        // Recorded with cells twice as big as those of the pane (8x16).
+        let big_cells = WindowSize {
+            cell_width: 16,
+            cell_height: 32,
+            ..WIDE
+        };
+        let (mut output, _, images) = pane_with_images(100);
+        output.reader.set_inline_images(true);
+        output.recorded = Some(big_cells);
+        output.replay(0, false, b"$ ");
+        // A live image of 16x32 pixels: 2x2 cells at the cells of the pane, 1x1
+        // at the recorded ones.
+        let data = STANDARD.encode(vec![7u8; 16 * 32 * 4]);
+        output.parse(format!("\x1b_Ga=T,f=32,s=16,v=32,i=9;{data}\x1b\\").as_bytes());
+        let images = lock(&images);
+        let (_, placement) = images.placements_of(9).next().unwrap();
+        assert_eq!((placement.cols, placement.rows), (2, 2));
     }
 
     #[test]
