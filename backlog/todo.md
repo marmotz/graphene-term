@@ -28,11 +28,11 @@ _terminé — voir [technical.md](features/whats-new/technical.md)_ — 5/5 task
 
 ## Snippets paramétrés ·  [overview](features/parameterized-snippets/overview.md)
 
-_tâches créées — voir [technical.md](features/parameterized-snippets/technical.md)_ — 0/5 tasks done
+_tâches créées — voir [technical.md](features/parameterized-snippets/technical.md)_ — 1/5 tasks done
 
 | Done | Issue                                                       | Title                                                                  | Blocked by |
 |------|-------------------------------------------------------------|------------------------------------------------------------------------|------------|
-| [ ]  | [#395](https://github.com/marmotz/graphene-term/issues/395) | feat(snippets): read snippet files, their parameters and their folders | —          |
+| [x]  | [#395](https://github.com/marmotz/graphene-term/issues/395) | feat(snippets): read snippet files, their parameters and their folders | —          |
 | [ ]  | [#396](https://github.com/marmotz/graphene-term/issues/396) | feat(snippets): list and insert snippets from the command palette      | #395       |
 | [ ]  | [#397](https://github.com/marmotz/graphene-term/issues/397) | feat(snippets): fill the parameters in a form before inserting         | #396       |
 | [ ]  | [#398](https://github.com/marmotz/graphene-term/issues/398) | feat(snippets): write snippet files keeping their text                 | #395       |

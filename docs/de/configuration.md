@@ -327,6 +327,15 @@ terminal.
 |-------------|----------|------------------------------------------------------------------------------------------|
 | `tips`      | `true`   | `true` oder `false`. Die [Willkommensseite](welcome.md) der Hilfe einmal beim ersten Start öffnen und jeden [Tipp](getting-started.md#tipps) einmal zeigen, wenn seine Funktion nützlich wird. `false` schaltet beides aus. |
 
+### `[snippets]`
+
+| Einstellung | Standard | Werte |
+|-------------|----------|-------|
+| `project`   | `true`   | `true` oder `false`. Den Ordner `.graphene/snippets/` des aktuellen Verzeichnisses und jedes seiner übergeordneten Ordner laden. |
+| `folders`   | `[]`     | Liste von Pfaden. Zusätzliche Snippet-Ordner oder Projektordner, deren Snippets verfügbar sind, wenn das aktuelle Verzeichnis darin liegt. `~` steht für den Home-Ordner. Von den Einstellungen geschrieben. |
+
+Die globalen Snippets sind die `*.toml`-Dateien im Ordner `snippets` des Konfigurationsverzeichnisses.
+
 ## Suche nach Aktualisierungen
 
 Solange `updates.check` `true` ist, fragt Graphene im Hintergrund bei GitHub nach, ob es

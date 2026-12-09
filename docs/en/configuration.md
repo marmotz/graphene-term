@@ -310,6 +310,15 @@ shown.
 |---------|---------|-------------------------------------------------------------------------------------------------|
 | `tips`  | `true`  | `true` or `false`. Open the [welcome page](welcome.md) of the help once, at the first launch, and show each [tip](getting-started.md#tips) once, when its feature becomes useful. `false` turns both off. |
 
+### `[snippets]`
+
+| Setting   | Default | Values |
+|-----------|---------|--------|
+| `project` | `true`  | `true` or `false`. Load the `.graphene/snippets/` folder of the current directory and of each of its parent folders. |
+| `folders` | `[]`    | List of paths. Extra folders of snippets, or of projects, whose snippets are available when the current directory is inside them. `~` stands for your home folder. Written by the settings. |
+
+The global snippets are the `*.toml` files of the `snippets` folder of the configuration directory.
+
 ## Update check
 
 While `updates.check` is `true`, Graphene asks GitHub in the background whether a newer

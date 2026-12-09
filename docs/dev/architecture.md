@@ -60,6 +60,7 @@ its family is its `mod.rs` (`terminal::Terminal` is in `src/terminal/mod.rs`).
 | `platform`  | System and desktop: files, CLI output, clipboard, notifications, hotkey       |
 | `renderer`  | Everything drawn: frame capture, interface (`chrome`), images, GPU            |
 | `search`    | History search and text selection                                             |
+| `snippets`  | Snippet files: format, `{{name}}` parameters, discovery from a directory      |
 | `state`     | State kept between two launches: saved session, window size, help             |
 | `terminal`  | A shell and its pane: PTY, processes, progress, grid geometry, links          |
 | `theme`     | Theme files, palette, system appearance                                       |
@@ -368,6 +369,12 @@ src/
     progress.rs      OSC 9;4 progress: parsing, state, transitions and expiry (pure, time passed in)
     pty.rs           PTY thread: poller, write queue, read; OutputReader: split (`process`) and
                      parse (`feed`) into Term, whatever the source of the bytes
+  snippets/
+    mod.rs           Snippet, Param, Origin: a command with its metadata and parameters (pure)
+    file.rs          one file, root form or [[snippets]]: snippets, errors and warnings (pure)
+    template.rs      {{name}} parameters: names in order of first appearance, filling (pure)
+    discovery.rs     levels to load for a directory (project ancestry, snippets.folders, global),
+                     recursive walk with symbolic links, deepest level wins by name
   theme/
     mod.rs           theme files: key-by-key parsing, built-in themes, name resolution
     appearance.rs    appearance thread: system light/dark from the XDG desktop portal (zbus)

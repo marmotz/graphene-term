@@ -323,6 +323,15 @@ quick terminal.
 |--------|-------------|-------------------------------------------------------------------------------------------|
 | `tips` | `true`      | `true` o `false`. Abrir la [página de bienvenida](welcome.md) de la ayuda una vez, en el primer inicio, y mostrar cada [consejo](getting-started.md#consejos) una vez, cuando su función se vuelve útil. `false` desactiva ambos. |
 
+### `[snippets]`
+
+| Ajuste    | Por defecto | Valores |
+|-----------|-------------|---------|
+| `project` | `true`      | `true` o `false`. Cargar la carpeta `.graphene/snippets/` del directorio actual y de cada una de sus carpetas padre. |
+| `folders` | `[]`        | Lista de rutas. Carpetas de snippets adicionales, o de proyectos, cuyos snippets están disponibles cuando el directorio actual está dentro. `~` es tu carpeta personal. Escrito por los ajustes. |
+
+Los snippets globales son los archivos `*.toml` de la carpeta `snippets` del directorio de configuración.
+
 ## Comprobación de actualizaciones
 
 Mientras `updates.check` es `true`, Graphene pregunta a GitHub en segundo plano si

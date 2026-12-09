@@ -327,6 +327,15 @@ terminal.
 |-----------|--------|------------------------------------------------------------------------------------------------|
 | `tips`    | `true` | `true` ou `false`. Ouvrir la [page d'accueil](welcome.md) de l'aide une fois, au premier lancement, et afficher chaque [astuce](getting-started.md#astuces) une fois, quand sa fonction devient utile. `false` coupe les deux. |
 
+### `[snippets]`
+
+| Paramètre | Défaut | Valeurs |
+|-----------|--------|---------|
+| `project` | `true` | `true` ou `false`. Charger le dossier `.graphene/snippets/` du dossier courant et de chacun de ses dossiers parents. |
+| `folders` | `[]`   | Liste de chemins. Dossiers de snippets supplémentaires, ou de projets, dont les snippets sont disponibles quand le dossier courant est à l'intérieur. `~` désigne votre dossier personnel. Écrit par les réglages. |
+
+Les snippets globaux sont les fichiers `*.toml` du dossier `snippets` du dossier de configuration.
+
 ## Recherche de mises à jour
 
 Tant que `updates.check` vaut `true`, Graphene demande en arrière-plan à GitHub si une
