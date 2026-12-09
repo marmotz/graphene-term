@@ -72,6 +72,8 @@ pub enum Action {
     ShowShortcuts,
     /// Opens the help panel on the welcome page.
     ShowWelcome,
+    /// Opens the help panel on the version log, the whole history; no default key.
+    Changelog,
     /// Closes the window; the quick terminal hides and starts over.
     Quit,
     /// Ends the quick terminal process; no default key, nothing in an ordinary window.
@@ -84,7 +86,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 46] = [
+    pub const ALL: [Action; 47] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -128,6 +130,7 @@ impl Action {
         Action::ToggleHelp,
         Action::ShowShortcuts,
         Action::ShowWelcome,
+        Action::Changelog,
         Action::Restart,
         Action::Quit,
         Action::QuitQuickTerminal,
@@ -183,6 +186,7 @@ impl Action {
             Action::ToggleHelp => "toggle_help",
             Action::ShowShortcuts => "show_shortcuts",
             Action::ShowWelcome => "show_welcome",
+            Action::Changelog => "changelog",
             Action::Quit => "quit",
             Action::QuitQuickTerminal => "quit_quick_terminal",
             Action::Restart => "restart",
@@ -248,6 +252,7 @@ impl Action {
             Action::ToggleHelp => Msg::ToggleHelp,
             Action::ShowShortcuts => Msg::ShowShortcuts,
             Action::ShowWelcome => Msg::ShowWelcome,
+            Action::Changelog => Msg::WhatsNewTitle,
             Action::Quit => Msg::Quit,
             Action::QuitQuickTerminal => Msg::QuitQuickTerminal,
             Action::Restart => Msg::RestartGraphene,
@@ -330,6 +335,7 @@ impl Action {
             | Action::ToggleHelp
             | Action::ShowShortcuts
             | Action::ShowWelcome
+            | Action::Changelog
             | Action::Quit
             | Action::QuitQuickTerminal
             | Action::Restart => ActionGroup::Application,

@@ -200,6 +200,7 @@ pub fn available<P>(
         | Action::ToggleHelp
         | Action::ShowShortcuts
         | Action::ShowWelcome
+        | Action::Changelog
         | Action::CommandPalette
         | Action::Quit
         | Action::Restart => true,
@@ -1310,6 +1311,7 @@ mod tests {
                 Action::ToggleHelp,
                 Action::ShowShortcuts,
                 Action::ShowWelcome,
+                Action::Changelog,
                 Action::Restart,
                 Action::Quit,
             ]
@@ -1354,6 +1356,14 @@ mod tests {
         assert_eq!(remember(&[], Action::Restart), ["restart"]);
         let palette = CommandPalette::new(Lang::EnUs, all, vec!["restart".to_owned()]);
         assert_eq!(labels(&palette)[0], "Restart Graphene");
+    }
+
+    #[test]
+    fn the_version_log_is_offered_in_every_window() {
+        for quick in [false, true] {
+            let context = Context { quick, ..context() };
+            assert!(actions(&single_pane(), &context).contains(&Action::Changelog));
+        }
     }
 
     #[test]

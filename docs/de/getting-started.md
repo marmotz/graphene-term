@@ -117,8 +117,11 @@ Klicken Sie auf die Zeile, um sie aufzuklappen. **Mehr erfahren ›** unter eine
 
 **Gesamten Verlauf anzeigen**, unter den Änderungen, zeigt alle Versionen: die aktuelle
 aufgeklappt, die übrigen zu einer Zeile mit Datum und Anzahl der Änderungen jeder Art
-zugeklappt; ein Klick auf eine Zeile klappt sie auf. Das Versionsprotokoll steht auch im
-Seitenmenü des Hilfe-Panels. Sein Link unten öffnet das Protokoll auf GitHub.
+zugeklappt; ein Klick auf eine Zeile klappt sie auf. Öffnen Sie das Versionsprotokoll
+erneut, vollständig, über das Seitenmenü des Hilfe-Panels, mit **Versionsprotokoll** in der
+Befehlspalette (die Aktion `changelog`, ohne Standardkürzel) oder mit der Schaltfläche
+**Versionsprotokoll** unter den Einstellungen **Aktualisierungen**. Sein Link unten öffnet das
+Protokoll auf GitHub.
 
 ## Tipps
 

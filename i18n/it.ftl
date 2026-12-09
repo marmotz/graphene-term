@@ -397,6 +397,7 @@ action-description = { $action ->
     [toggle-help] Apre la guida accanto al terminale, o la chiude.
     [show-shortcuts] Elenca tutte le scorciatoie per gruppo, come sono impostate ora.
     [show-welcome] Apre l'aiuto sulla pagina di benvenuto: le funzioni principali a colpo d'occhio.
+    [changelog] Apre l'aiuto sul registro delle versioni: cosa ha cambiato ogni versione, dalla più recente alla prima.
     [quit] Chiude la finestra, chiedendo conferma se un programma è in esecuzione.
     [restart] Riavvia Graphene con la versione installata, mantenendo i programmi delle finestre.
    *[quit-quick-terminal] Termina il quick terminal invece di nasconderlo.

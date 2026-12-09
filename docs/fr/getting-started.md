@@ -111,9 +111,11 @@ cinq, les correctifs sont repliés en leur nombre : cliquez la ligne pour les d�
 
 **Voir tout l'historique**, sous les changements, montre toutes les versions : la
 courante dépliée, les autres repliées sur une ligne avec leur date et le nombre de
-changements de chaque type ; cliquez une ligne pour la déplier. Le journal des versions
-est aussi dans le menu des pages du panneau d'aide. Son lien du bas ouvre le journal sur
-GitHub.
+changements de chaque type ; cliquez une ligne pour la déplier. Rouvrez le journal des
+versions, en entier, depuis le menu des pages du panneau d'aide, avec **Journal des
+versions** dans la palette de commandes (l'action `changelog`, sans raccourci par défaut),
+ou avec le bouton **Journal des versions** sous les paramètres **Mises à jour**. Son lien
+du bas ouvre le journal sur GitHub.
 
 ## Astuces
 

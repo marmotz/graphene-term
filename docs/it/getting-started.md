@@ -115,8 +115,11 @@ più ›** sotto una voce apre la pagina della guida che la spiega.
 
 **Mostra tutta la cronologia**, sotto le modifiche, mostra tutte le versioni: quella
 corrente aperta, le altre ripiegate su una riga con la data e il numero di modifiche di
-ogni tipo; fai clic su una riga per aprirla. Il registro delle versioni è anche nel menu
-delle pagine del pannello di aiuto. Il suo link in basso apre il registro su GitHub.
+ogni tipo; fai clic su una riga per aprirla. Riapri il registro delle versioni, completo,
+dal menu delle pagine del pannello di aiuto, con **Registro delle versioni** nella
+tavolozza dei comandi (l'azione `changelog`, senza scorciatoia predefinita), o con il
+pulsante **Registro delle versioni** sotto le impostazioni **Aggiornamenti**. Il suo link
+in basso apre il registro su GitHub.
 
 ## Suggerimenti
 

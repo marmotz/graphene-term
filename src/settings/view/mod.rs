@@ -97,6 +97,8 @@ pub struct Edits {
     pub open_themes_dir: bool,
     /// The field whose help to show in the help panel.
     pub help: Option<Field>,
+    /// Whether to open the version log in the help panel.
+    pub open_changelog: bool,
 }
 
 impl Edits {
@@ -404,6 +406,16 @@ impl View {
             });
         if self.section == SettingsSection::Theme {
             self.theme_editor(ui, lang, model, edits);
+        }
+        if self.section == SettingsSection::Updates {
+            // Under the grid: it opens a page, it is not a setting.
+            ui.add_space(4.0);
+            if ui
+                .show_button(i18n::text(lang, &Msg::WhatsNewTitle))
+                .clicked()
+            {
+                edits.open_changelog = true;
+            }
         }
     }
 
@@ -1571,6 +1583,78 @@ mod tests {
         frame(&ctx, &mut view, &model, vec![button(true)]);
         let edits = frame(&ctx, &mut view, &model, vec![button(false)]);
         assert_eq!(edits.help, Some(Field::FontSize));
+        assert!(edits.is_empty());
+    }
+
+    #[test]
+    fn the_updates_section_ends_with_the_version_log_button_under_its_last_hint() {
+        let button = i18n::text(Lang::Fr, &Msg::WhatsNewTitle);
+        let (texts, _) = section_texts(View::default(), SettingsSection::Updates, "");
+        let texts = in_section(&texts);
+        assert_eq!(count(&texts, &button), 1);
+        let last = *model::section_fields(SettingsSection::Updates)
+            .last()
+            .expect("the section has fields");
+        let hint = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::FieldHint(last)));
+        let button = rect_of(&texts, &button);
+        // Apart from the grid, under every row, on the left edge of the content.
+        assert!(hint.bottom() < button.top(), "{hint:?} vs {button:?}");
+        let labels = rect_of(
+            &texts,
+            &i18n::text(Lang::Fr, &Msg::Field(Field::UpdatesCheck)),
+        );
+        assert!(
+            button.left() - labels.left() < 20.0,
+            "{labels:?} {button:?}"
+        );
+    }
+
+    #[test]
+    fn the_version_log_button_is_only_in_the_updates_section() {
+        let button = i18n::text(Lang::Fr, &Msg::WhatsNewTitle);
+        for section in SettingsSection::ALL {
+            if section == SettingsSection::Updates {
+                continue;
+            }
+            let (texts, _) = section_texts(View::default(), section, "");
+            assert_eq!(count(&in_section(&texts), &button), 0, "{section:?}");
+        }
+    }
+
+    #[test]
+    fn a_click_on_the_version_log_button_asks_for_the_whole_log() {
+        let model = model("");
+        let mut view = View {
+            section: SettingsSection::Updates,
+            ..View::default()
+        };
+        let ctx = egui::Context::default();
+        frame(&ctx, &mut view, &model, vec![]);
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(ui, Lang::Fr, &model);
+        });
+        output.textures_delta.clear();
+        let rect = rect_of(
+            &in_section(&drawn_texts(&output)),
+            &i18n::text(Lang::Fr, &Msg::WhatsNewTitle),
+        );
+        let pos = rect.center();
+        let button = |pressed| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        frame(
+            &ctx,
+            &mut view,
+            &model,
+            vec![egui::Event::PointerMoved(pos)],
+        );
+        frame(&ctx, &mut view, &model, vec![button(true)]);
+        let edits = frame(&ctx, &mut view, &model, vec![button(false)]);
+        assert!(edits.open_changelog);
+        assert_eq!(edits.help, None);
         assert!(edits.is_empty());
     }
 

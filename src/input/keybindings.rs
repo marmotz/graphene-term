@@ -700,6 +700,7 @@ mod tests {
                             | Action::DetachPane
                             | Action::RenameTab
                             | Action::ShowWelcome
+                            | Action::Changelog
                             | Action::QuitQuickTerminal
                             | Action::Restart
                     ),

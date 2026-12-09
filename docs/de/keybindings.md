@@ -261,6 +261,7 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `toggle_help`                            | Das Hilfe-Panel öffnen oder schließen             |
 | `show_shortcuts`                         | Den Spickzettel der Tastenkürzel öffnen oder schließen |
 | `show_welcome`                           | Das Hilfe-Panel auf der Willkommensseite öffnen |
+| `changelog`                              | Das Hilfe-Panel auf dem Versionsprotokoll öffnen, die ganze Historie (kein Standardkürzel) |
 | `restart`                                | Graphene neu starten und die Programme behalten (kein Standard-Tastenkürzel) |
 | `quit`                                   | Graphene beenden                                  |
 | `quit_quick_terminal`                    | Das Quick terminal beenden, nur aus seinem eigenen Fenster (kein Standard-Tastenkürzel) |

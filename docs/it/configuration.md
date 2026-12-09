@@ -236,6 +236,8 @@ nomi delle azioni e le scorciatoie predefinite. Una sezione `[keybindings]` trov
 | `interval` | `"auto"` | `"auto"`, `"6h"`, `"12h"`, `"24h"`, `"2d"`, `"3d"` o `"1w"`. `"auto"` è 24 ore per una versione pubblicata, 6 ore per una build di sviluppo. |
 | `whats_new` | `true`   | `true` o `false`. Aprire il [registro delle versioni](getting-started.md#il-registro-delle-versioni) con le modifiche al primo avvio di una versione più recente. Non fa alcuna chiamata di rete, quindi funziona anche con `check = false`. |
 
+Il pulsante **Registro delle versioni** sotto queste impostazioni apre il registro delle versioni, tutta la cronologia.
+
 ### `[notifications]`
 
 | Impostazione        | Predefinito | Valori                                                                              |

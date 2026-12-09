@@ -505,6 +505,9 @@ and HTTP code (`update::fetch_latest`) stay thin.
   (`help::actions::section`, the English anchor; `guide::translated_anchor` takes the
   heading at the same place in the other languages, whose pages have the same
   headings), or for a tab, a pane or no match on the palette's own section.
+- `Action::Changelog` (no default key, always available; label `whats-new-title`) calls
+  `Session::show_changelog(event_loop, None)`: the help panel on the whole version log.
+  Pressed in the settings tab it reaches the window (`settings_tab::window_shortcut`).
 - Running an action goes through `Session::run_action`, so closing a pane still asks
   for confirmation. The action's id (`Action::id`, snake_case) is then written first in
   `$XDG_STATE_HOME/graphene/palette-recent` (default `~/.local/state/graphene/`), one id

@@ -114,8 +114,11 @@ una entrada abre la página de la guía que la explica.
 
 **Ver todo el historial**, bajo los cambios, muestra todas las versiones: la actual
 desplegada, las demás plegadas en una línea con su fecha y el número de cambios de cada
-tipo; haga clic en una línea para desplegarla. El registro de versiones también está en
-el menú de páginas del panel de ayuda. Su enlace de abajo abre el registro en GitHub.
+tipo; haga clic en una línea para desplegarla. Vuelva a abrir el registro de versiones,
+completo, desde el menú de páginas del panel de ayuda, con **Registro de versiones** en la
+paleta de comandos (la acción `changelog`, sin atajo por defecto), o con el botón
+**Registro de versiones** bajo los ajustes de **Actualizaciones**. Su enlace de abajo abre
+el registro en GitHub.
 
 ## Consejos
 

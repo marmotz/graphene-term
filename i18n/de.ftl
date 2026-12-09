@@ -397,6 +397,7 @@ action-description = { $action ->
     [toggle-help] Öffnet das Handbuch neben dem Terminal, oder schließt es.
     [show-shortcuts] Listet alle Tastenkürzel nach Gruppen, wie sie eingestellt sind.
     [show-welcome] Öffnet die Hilfe auf der Willkommensseite: die wichtigsten Funktionen auf einen Blick.
+    [changelog] Öffnet die Hilfe auf dem Versionsprotokoll: was jede Version geändert hat, von der neuesten bis zur ersten.
     [quit] Schließt das Fenster, mit Rückfrage, wenn ein Programm läuft.
     [restart] Startet Graphene mit der installierten Version neu und behält die Programme der Fenster.
    *[quit-quick-terminal] Beendet das Quick terminal, statt es auszublenden.

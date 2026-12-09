@@ -235,6 +235,8 @@ las acciones y los atajos por defecto. Una sección `[keybindings]` encontrada e
 | `interval` | `"auto"` | `"auto"`, `"6h"`, `"12h"`, `"24h"`, `"2d"`, `"3d"` o `"1w"`. `"auto"` es 24 horas para una versión publicada, 6 horas para una compilación de desarrollo. |
 | `whats_new` | `true`   | `true` o `false`. Abrir el [registro de versiones](getting-started.md#el-registro-de-versiones) con los cambios al iniciar por primera vez una versión más reciente. No hace ninguna llamada de red, así que funciona con `check = false`. |
 
+El botón **Registro de versiones** bajo estos ajustes abre el registro de versiones, todo el historial.
+
 ### `[notifications]`
 
 | Ajuste              | Por defecto | Valores                                                                                 |

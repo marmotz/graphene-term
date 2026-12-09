@@ -21,7 +21,8 @@ pub(super) fn window_shortcut(action: Option<Action>, capturing: bool) -> Option
             | Action::QuitQuickTerminal
             | Action::ToggleHelp
             | Action::ShowShortcuts
-            | Action::ShowWelcome),
+            | Action::ShowWelcome
+            | Action::Changelog),
         ) if !capturing => Some(action),
         _ => None,
     }
@@ -112,6 +113,7 @@ mod tests {
             Action::ToggleHelp,
             Action::ShowShortcuts,
             Action::ShowWelcome,
+            Action::Changelog,
         ] {
             assert_eq!(window_shortcut(Some(action), false), Some(action));
             assert_eq!(window_shortcut(Some(action), true), None);

@@ -237,6 +237,8 @@ wird beim Start nach `keybindings.toml` verschoben.
 | `interval` | `"auto"` | `"auto"`, `"6h"`, `"12h"`, `"24h"`, `"2d"`, `"3d"` oder `"1w"`. `"auto"` ist 24 Stunden für eine Veröffentlichung, 6 Stunden für einen Entwicklungs-Build. |
 | `whats_new` | `true`   | `true` oder `false`. Das [Versionsprotokoll](getting-started.md#das-versionsprotokoll) mit den Änderungen beim ersten Start einer neueren Version öffnen. Macht keinen Netzwerkaufruf, funktioniert also auch mit `check = false`. |
 
+Die Schaltfläche **Versionsprotokoll** unter diesen Einstellungen öffnet das Versionsprotokoll, die ganze Historie.
+
 ### `[notifications]`
 
 | Einstellung         | Standard | Werte                                                                                   |

@@ -102,8 +102,10 @@ that explains it.
 
 **See the full history**, under the changes, shows every version: the current one
 unfolded, the others folded to a line with their date and the number of changes of each
-kind; click a line to unfold it. The version log is also in the page menu of the help
-panel. Its link at the bottom opens the journal on GitHub.
+kind; click a line to unfold it. Open the version log again, whole, from the page menu of
+the help panel, with **Version log** in the command palette (the `changelog` action, with
+no default shortcut), or with the **Version log** button under the **Updates** settings.
+Its link at the bottom opens the journal on GitHub.
 
 ## Tips
 
