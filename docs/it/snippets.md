@@ -12,6 +12,7 @@ sono semplici file TOML, globali o conservati insieme a un progetto.
 - [Compilare i parametri](#compilare-i-parametri)
 - [Dove si trovano gli snippet](#dove-si-trovano-gli-snippet)
 - [File degli snippet](#file-degli-snippet)
+- [Modificare gli snippet](#modificare-gli-snippet)
 
 ## Inserire uno snippet
 
@@ -106,3 +107,33 @@ default = "3"
   `[params.name]` dà al parametro un valore predefinito e un testo di aiuto.
 - Un file non può mescolare un `command` alla radice con `[[snippets]]`. In un file
   `[[snippets]]`, uno snippet senza `name` viene ignorato.
+
+## Modificare gli snippet
+
+La sezione **Snippet** della [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni)
+(`Ctrl+,`) crea e modifica i file degli snippet, senza scrivere TOML a mano. L'albero viene
+letto all'apertura della sezione e dopo ogni tua modifica.
+
+- **Carica gli snippet dei progetti**, in alto, è l'impostazione `snippets.project`.
+- **Aggiungi una cartella** prende il percorso di una cartella (`~` indica la tua cartella
+  personale), che deve esistere. Una cartella che contiene `.graphene/snippets/` viene
+  aggiunta come progetto, ogni altra come cartella di snippet; viene scritta in
+  `snippets.folders`. Il pulsante **Rimuovi** del suo riquadro la toglie dall'elenco senza
+  toccare i file.
+- **Crea .graphene/snippets nella cartella corrente** compare quando la directory corrente
+  del riquadro attivo non ha ancora una cartella di progetto.
+- C'è un riquadro per radice: la cartella globale, i progetti trovati dalla directory
+  corrente di ogni riquadro della finestra, poi le cartelle aggiunte. Un riquadro mostra le
+  sue cartelle, i suoi file e i loro snippet.
+- Su una cartella o un file, dei pulsanti creano una cartella, un file o uno snippet, e lo
+  rinominano o lo eliminano. Un'eliminazione chiede conferma; eliminare una cartella ne
+  elimina tutto il contenuto, ed eliminare l'ultimo snippet di un file elimina il file.
+- Il modulo di uno snippet contiene il nome, il comando (su più righe), la descrizione, i
+  tag (separati da virgole), l'autore, l'URL e l'e-mail, poi i parametri trovati nel
+  comando, ciascuno con un valore predefinito e un testo di aiuto. **Salva** scrive il file
+  conservandone i commenti e il layout, e imposta `updated` alla data di oggi. Aggiungere un
+  secondo snippet a un file che ne contiene uno lo riscrive come `[[snippets]]`, e il primo
+  snippet conserva il suo nome. `Escape` chiude il modulo.
+- Sotto un file, una riga segnala cosa non va: un errore di sintassi, uno snippet senza
+  `name`, un nome che un file precedente della radice definisce già (lo snippet viene
+  ignorato), un parametro dichiarato e non usato nel comando.

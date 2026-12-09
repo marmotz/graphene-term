@@ -347,9 +347,15 @@ src/
                      over the content area, edits written to the files
     model.rs         SettingsModel: field values from Config, errors by key, locked state, edits ->
                      changes to write (pure)
+    snippets.rs      model of the snippets section (pure): roots of the tree (global folder, projects
+                     found from the panes, `snippets.folders`), the changes of `snippets.folders`,
+                     name checks, `SnippetOp` (the writes of `snippets::edit`) and the `Draft` of the
+                     snippet form
     view/
       mod.rs           egui drawing: sections sidebar, file problems, section fields (thin)
       shortcuts.rs     shortcuts section: capture of a key press, conflicts, list of bindings
+      snippets.rs      snippets section: switch, field adding a folder, one box per root with its
+                       tree, names, deletions and the snippet form
       text.rs          egui text methods taking only UiText (Texts)
       theme_editor.rs  theme section: color pickers, user themes
   state/
@@ -380,6 +386,8 @@ src/
                      recursive walk with symbolic links, deepest level wins by name
     edit.rs          writes of the editor: folders, files, snippets of a file, with `toml_edit`
                      (comments and layout kept), `write_atomic` and `updated` set to the local date
+    tree.rs          one root as the editor shows it: folders (empty ones too), files, snippets and
+                     the notices of each file (read problems, duplicates, unused parameters)
   theme/
     mod.rs           theme files: key-by-key parsing, built-in themes, name resolution
     appearance.rs    appearance thread: system light/dark from the XDG desktop portal (zbus)
@@ -642,6 +650,20 @@ and HTTP code (`update::fetch_latest`) stay thin.
   when it restores a default). `Escape` alone cancels, a modifier alone keeps waiting. A
   shortcut bound to another action shows "Already used by <action>" with "Replace"
   (writes the new binding over it) and "Cancel".
+- Snippets section (`SettingsSection::Snippets`, `settings/snippets.rs`,
+  `settings/view/snippets.rs`): the `snippets.project` switch (`Field::SnippetsProject`)
+  above a field adding a folder to `snippets.folders` (a `Change`, the text kept as typed),
+  then one box per root of the tree (`snippets::roots`): the global folder
+  (`<config dir>/snippets`), the projects found from the current directory of the panes
+  (`Terminal::title_dir`, given each frame by `Session::redraw` through
+  `SettingsTab::set_snippet_dirs` while the section is shown), then the added folders. The
+  tree (`snippets::tree::scan`) is held by `SettingsModel` and read again after each write,
+  each reload and when the section opens. The view only draws: folders, files, snippet
+  rows, naming rows, deletion confirmations and the form (`Draft`) become `SnippetOp`s in
+  `Edits`; `SettingsTab::write` runs them with `snippets::edit` (in order, up to the first
+  failure, which is shown like any failed write) and reads the tree again. The deletion of
+  a folder asks to confirm; the file watcher is not involved, the section reads the disk
+  itself.
 - Errors (`App.load_errors`: the configuration's and the theme's, kept apart): a value
   error under its field (by `ConfigError.key`), a key of a section with no field
   (`font = 3`, a keybinding) at the top of its section, theme errors in the Theme

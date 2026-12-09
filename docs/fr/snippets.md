@@ -10,6 +10,7 @@ Les snippets sont de simples fichiers TOML, globaux ou rangés avec un projet.
 - [Remplir les paramètres](#remplir-les-paramètres)
 - [Où se trouvent les snippets](#où-se-trouvent-les-snippets)
 - [Fichiers de snippets](#fichiers-de-snippets)
+- [Modifier les snippets](#modifier-les-snippets)
 
 ## Insérer un snippet
 
@@ -106,3 +107,35 @@ default = "3"
   et un texte d'aide.
 - Un fichier ne peut pas mêler un `command` à la racine et des `[[snippets]]`. Dans un
   fichier `[[snippets]]`, un snippet sans `name` est ignoré.
+
+## Modifier les snippets
+
+La section **Snippets** de l'[onglet des paramètres](configuration.md#onglet-des-paramètres)
+(`Ctrl+,`) crée et modifie les fichiers de snippets, sans écrire de TOML à la main.
+L'arbre est lu à l'ouverture de la section et après chacun de vos changements.
+
+- **Charger les snippets des projets**, en haut, est le réglage `snippets.project`.
+- **Ajouter un dossier** prend le chemin d'un dossier (`~` désigne votre dossier
+  personnel), qui doit exister. Un dossier qui contient `.graphene/snippets/` est ajouté
+  comme projet, tout autre comme dossier de snippets ; il est écrit dans
+  `snippets.folders`. Le bouton **Retirer** de son cadre le sort de la liste sans toucher
+  aux fichiers.
+- **Créer .graphene/snippets dans le dossier courant** apparaît quand le dossier courant
+  du pane actif n'a pas encore de dossier de projet.
+- Il y a un cadre par racine : le dossier global, les projets trouvés depuis le dossier
+  courant de chaque pane de la fenêtre, puis les dossiers ajoutés. Un cadre montre ses
+  dossiers, ses fichiers et leurs snippets.
+- Sur un dossier ou un fichier, des boutons créent un dossier, un fichier ou un snippet, et
+  le renomment ou le suppriment. Une suppression demande confirmation ; supprimer un
+  dossier supprime tout son contenu, et supprimer le dernier snippet d'un fichier supprime
+  le fichier.
+- Le formulaire d'un snippet contient le nom, la commande (sur plusieurs lignes), la
+  description, les tags (séparés par des virgules), l'auteur, l'URL et l'e-mail, puis les
+  paramètres trouvés dans la commande, chacun avec une valeur par défaut et un texte
+  d'aide. **Enregistrer** écrit le fichier en gardant ses commentaires et sa mise en page,
+  et met `updated` à la date du jour. Ajouter un second snippet à un fichier qui n'en
+  contient qu'un le réécrit en `[[snippets]]`, le premier snippet gardant son nom.
+  `Échap` ferme le formulaire.
+- Sous un fichier, une ligne signale ce qui ne va pas : une erreur de syntaxe, un snippet
+  sans `name`, un nom qu'un fichier précédent de la racine définit déjà (le snippet est
+  ignoré), un paramètre déclaré mais absent de la commande.

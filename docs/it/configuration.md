@@ -87,7 +87,7 @@ barra delle schede. Mostrala con un clic sull'icona, `Ctrl+,`, **Impostazioni** 
 [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), o il menu del clic
 destro; lasciala con un clic su un'altra scheda o con `Escape`. Non viene mai chiusa. Mostra le stesse sezioni del file (lingua, carattere,
 finestra, cronologia, cursore, selezione, schede, tema, tastiera, scorciatoie da
-tastiera, notifiche, quick terminal, aggiornamenti, aiuto), e ogni modifica viene scritta
+tastiera, notifiche, quick terminal, snippet, aggiornamenti, aiuto), e ogni modifica viene scritta
 subito in `config.toml`, o in `keybindings.toml` per le scorciatoie da tastiera,
 conservando i commenti dei file, poi applicata come una modifica a mano.
 
@@ -98,6 +98,8 @@ conservando i commenti dei file, poi applicata come una modifica a mano.
 - **Scorciatoie da tastiera**: elenca tutte le azioni con le loro scorciatoie. Fai clic
   su **+** dopo le scorciatoie di un'azione e premi la nuova per aggiungerla (`Escape`
   annulla), o rimuovine una.
+- **Snippet**: l'interruttore delle cartelle di progetto, le cartelle che aggiungi e un
+  editor dei file degli snippet. Vedi [Modificare gli snippet](snippets.md#modificare-gli-snippet).
 - I numeri sono mostrati nel formato della lingua dell'interfaccia (`1,280` in inglese,
   `1 280` in francese). Digitali con il suo separatore decimale o con un punto; i
   separatori delle migliaia vengono ignorati, e il file mantiene sempre il punto.

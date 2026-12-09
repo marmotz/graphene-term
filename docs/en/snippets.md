@@ -10,6 +10,7 @@ global or kept with a project.
 - [Filling the parameters](#filling-the-parameters)
 - [Where snippets live](#where-snippets-live)
 - [Snippet files](#snippet-files)
+- [Editing snippets](#editing-snippets)
 
 ## Inserting a snippet
 
@@ -104,3 +105,32 @@ default = "3"
   as text. `[params.name]` gives the parameter a default value and a help text.
 - A file cannot mix a `command` at the root with `[[snippets]]`. In a `[[snippets]]`
   file, a snippet without a `name` is ignored.
+
+## Editing snippets
+
+The **Snippets** section of the [settings tab](configuration.md#settings-tab) (`Ctrl+,`)
+creates and edits the snippet files, so you never have to write TOML by hand. The tree is
+read when the section opens and after each change you make.
+
+- **Load the snippets of projects**, at the top, is the `snippets.project` setting.
+- **Add a folder** takes the path of a folder (`~` stands for your home folder), which
+  must exist. A folder that contains `.graphene/snippets/` is added as a project, any
+  other as a folder of snippets; it is written to `snippets.folders`. The **Remove**
+  button of its box takes it out of the list and leaves the files alone.
+- **Create .graphene/snippets in the current folder** shows when the current directory
+  of the active pane has no project folder yet.
+- There is one box per root: the global folder, the projects found from the current
+  directory of every pane of the window, then the added folders. A box shows its folders,
+  its files and their snippets.
+- On a folder or a file, buttons create a folder, a file or a snippet, and rename or delete
+  it. A deletion asks to confirm; deleting a folder deletes everything in it, and deleting
+  the last snippet of a file deletes the file.
+- The snippet form has the name, the command (on several lines), the description, the tags
+  (separated by commas), the author, the URL and the e-mail, then the parameters found in
+  the command, each with a default value and a help text. **Save** writes the file, keeping
+  its comments and layout, and sets `updated` to today's date. Adding a second snippet to a
+  file that holds one rewrites it as `[[snippets]]`, the first snippet keeping its name.
+  `Escape` closes the form.
+- Under a file, a line points out what is wrong: a syntax error, a snippet without a
+  `name`, a name that an earlier file of the root already defines (the snippet is ignored),
+  a parameter that is declared and not used in the command.

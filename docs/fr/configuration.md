@@ -87,7 +87,7 @@ dans la [palette de commandes](tabs-and-panes.md#palette-de-commandes), ou depui
 menu du clic droit ; quittez-le d'un clic sur un autre onglet ou avec `Échap`. Il ne se
 ferme jamais. Il présente les mêmes sections que le fichier (**Langue**, **Police**,
 **Fenêtre**, **Historique**, **Curseur**, **Sélection**, **Onglets**, **Thème**,
-**Clavier**, **Raccourcis clavier**, **Notifications**, **Quick terminal**, **Mises à jour**, **Aide**), et
+**Clavier**, **Raccourcis clavier**, **Notifications**, **Quick terminal**, **Snippets**, **Mises à jour**, **Aide**), et
 chaque changement est écrit aussitôt dans `config.toml`, ou dans `keybindings.toml` pour
 les raccourcis clavier, en conservant les commentaires des fichiers, puis appliqué comme
 une modification à la main.
@@ -98,6 +98,8 @@ une modification à la main.
 - **Raccourcis clavier** : liste chaque action avec ses raccourcis. Cliquez sur **+**
   après les raccourcis d'une action puis appuyez sur le nouveau pour l'ajouter (`Échap`
   annule), ou supprimez-en un.
+- **Snippets** : l'interrupteur des dossiers de projet, les dossiers que vous ajoutez et un
+  éditeur des fichiers de snippets. Voir [Modifier les snippets](snippets.md#modifier-les-snippets).
 - Les nombres s'affichent au format de la langue de l'interface (`1,280` en anglais,
   `1 280` en français). Saisissez-les avec son séparateur décimal ou un point ; les
   séparateurs de milliers sont ignorés, et le fichier garde toujours le point.
