@@ -378,6 +378,8 @@ src/
     template.rs      {{name}} parameters: names in order of first appearance, filling (pure)
     discovery.rs     levels to load for a directory (project ancestry, snippets.folders, global),
                      recursive walk with symbolic links, deepest level wins by name
+    edit.rs          writes of the editor: folders, files, snippets of a file, with `toml_edit`
+                     (comments and layout kept), `write_atomic` and `updated` set to the local date
   theme/
     mod.rs           theme files: key-by-key parsing, built-in themes, name resolution
     appearance.rs    appearance thread: system light/dark from the XDG desktop portal (zbus)

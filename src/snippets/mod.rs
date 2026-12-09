@@ -3,9 +3,11 @@
 //!
 //! - [`file`] reads one file, in its single-snippet or `[[snippets]]` form;
 //! - [`template`] finds the parameters of a command and fills them;
+//! - [`edit`] writes the folders, the files and the snippets for the settings tab;
 //! - [`discovery`] lists the folders to load for a directory and resolves the names.
 
 pub mod discovery;
+pub mod edit;
 pub mod file;
 pub mod template;
 
