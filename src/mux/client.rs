@@ -294,6 +294,11 @@ fn say_hello(stream: &mut UnixStream) -> Result<(), ConnectError> {
 /// Asks the server of `stream` to hand over to the binary `exe`, then waits for the
 /// connection to close: it does once the server runs `exe`, or gave up and goes on.
 fn hand_over(mut stream: UnixStream, exe: &Path) -> Result<(), ConnectError> {
+    // Set before the server can close its end: macOS refuses the option on a socket
+    // whose peer is gone.
+    stream
+        .set_read_timeout(Some(UPGRADE_TIMEOUT))
+        .map_err(ConnectError::Unreachable)?;
     say_hello(&mut stream)?;
     send(
         &mut stream,
@@ -301,9 +306,6 @@ fn hand_over(mut stream: UnixStream, exe: &Path) -> Result<(), ConnectError> {
             exe: exe.to_owned(),
         },
     )?;
-    stream
-        .set_read_timeout(Some(UPGRADE_TIMEOUT))
-        .map_err(ConnectError::Unreachable)?;
     let mut buf = [0u8; 1024];
     loop {
         match stream.read(&mut buf) {
@@ -366,6 +368,10 @@ pub fn restart_server(dir: &Path, launcher: &Launcher) -> Result<RestartOutcome,
         return Err("the server writes a handover state this binary cannot read".to_owned());
     }
     say_hello(&mut observer).map_err(|error| error.to_string())?;
+    // Set while the server holds its end open: macOS refuses the option once it closed.
+    observer
+        .set_read_timeout(Some(RESTART_GRACE))
+        .map_err(|error| error.to_string())?;
 
     let command = connect_existing(dir)
         .map_err(|error| format!("server unreachable: {error}"))?
@@ -407,13 +413,13 @@ pub fn restart_server(dir: &Path, launcher: &Launcher) -> Result<RestartOutcome,
 const NOT_HANDED_OVER: &str = "the server did not hand over";
 
 /// Whether the peer of `stream` closed it within `grace`. Whatever it sends meanwhile
-/// is dropped.
+/// is dropped. The read timeout of `stream` is set by the caller, to at most `grace`
+/// (the option cannot be set once the peer has closed on macOS).
 fn closed_within(stream: &mut UnixStream, grace: Duration) -> bool {
     let deadline = Instant::now() + grace;
     let mut buf = [0u8; 1024];
     loop {
-        let left = deadline.saturating_duration_since(Instant::now());
-        if left.is_zero() || stream.set_read_timeout(Some(left)).is_err() {
+        if Instant::now() >= deadline {
             return false;
         }
         match stream.read(&mut buf) {
