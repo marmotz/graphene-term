@@ -51,6 +51,10 @@ uncomment the line below.
 - **Command palette** with fuzzy search over every action, what the selected one does,
   and `F1` to open its help:
   [command palette](docs/en/tabs-and-panes.md#command-palette).
+- **Snippets**: commands saved in TOML files, global or kept in a project, listed in the
+  command palette and inserted at the prompt with `Ctrl+Shift+S`, with a form to fill
+  their `{{name}}` parameters, and created or edited in the settings tab:
+  [snippets](docs/en/snippets.md).
 - **Built-in user guide**: this documentation in a panel on the right of the window,
   offline and searchable, light or dark, in English, French, Spanish, German or Italian, opened with
   `Ctrl+Shift+F1`, with a cheat sheet of the shortcuts in use (`Ctrl+Shift+?`):

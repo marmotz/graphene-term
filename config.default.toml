@@ -110,3 +110,9 @@
 # [help]
 ## Show the welcome page of the help once, at the first launch, and each tip once, when its feature becomes useful (true or false).
 # tips = true
+
+# [snippets]
+## Load the snippets of the projects: the .graphene/snippets/ folder of the current directory and of each of its parents (true or false).
+# project = true
+## Extra folders of snippets, or of projects, available when the current directory is inside them. Written by the settings; "~" stands for your home folder.
+# folders = []

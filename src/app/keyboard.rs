@@ -48,6 +48,7 @@ impl Session {
             }
             Action::Restart => self.restart_from_action(event_loop),
             Action::CommandPalette => self.open_palette(),
+            Action::Snippets => self.open_snippets(),
             Action::OpenSettings => self.settings_requested = true,
             Action::ToggleHelp => self.toggle_help(event_loop),
             Action::ShowShortcuts => self.toggle_shortcuts(event_loop),
@@ -160,7 +161,7 @@ impl Session {
                 }
                 return;
             }
-            Some(Overlay::Palette(palette)) => {
+            Some(Overlay::Palette { palette, .. }) => {
                 match palette.key(&event.logical_key, event.text.as_deref()) {
                     Some(outcome) => self.palette_outcome(outcome, event_loop),
                     None => self.window.request_redraw(),
@@ -170,6 +171,14 @@ impl Session {
             Some(Overlay::RenameTab(rename)) => {
                 match rename.key(&event.logical_key, event.text.as_deref()) {
                     Some(outcome) => self.rename_tab_outcome(outcome),
+                    None => self.window.request_redraw(),
+                }
+                return;
+            }
+            Some(Overlay::SnippetForm(form)) => {
+                let shift = self.modifiers.shift_key();
+                match form.key(&event.logical_key, event.text.as_deref(), shift) {
+                    Some(outcome) => self.snippet_form_outcome(outcome),
                     None => self.window.request_redraw(),
                 }
                 return;
@@ -252,7 +261,8 @@ impl Session {
     /// What has the keyboard now, which a composition of the input method belongs to.
     pub(super) fn ime_target(&self) -> ImeTarget {
         match &self.overlay {
-            Some(Overlay::Palette(_)) => return ImeTarget::Palette,
+            Some(Overlay::Palette { .. }) => return ImeTarget::Palette,
+            Some(Overlay::SnippetForm(_)) => return ImeTarget::Form,
             Some(_) => return ImeTarget::Other,
             None => {}
         }
@@ -304,6 +314,9 @@ impl Session {
             ImeTarget::Palette => self
                 .palette_layout()
                 .map(|layout| ime::CursorArea::of_rect(layout.ime_area())),
+            ImeTarget::Form => self
+                .snippet_form_layout()
+                .map(|layout| ime::CursorArea::of_rect(layout.ime_area())),
             ImeTarget::Search(_) | ImeTarget::Other => None,
         };
         if let Some(area) = area
@@ -350,8 +363,13 @@ impl Session {
     /// (see [`ime::commit_to_panes`]). It runs no shortcut. The overlays take no text
     /// from the input method.
     pub(super) fn commit_text(&mut self, text: &str) {
-        if let Some(Overlay::Palette(palette)) = &mut self.overlay {
+        if let Some(Overlay::Palette { palette, .. }) = &mut self.overlay {
             palette.insert(text);
+            self.window.request_redraw();
+            return;
+        }
+        if let Some(Overlay::SnippetForm(form)) = &mut self.overlay {
+            form.insert(text);
             self.window.request_redraw();
             return;
         }
@@ -572,6 +590,8 @@ pub(super) enum ImeTarget {
     Search(PaneId),
     /// The command palette.
     Palette,
+    /// The snippet form, its active field.
+    Form,
     /// Something that takes no text: a dialog, a menu, the settings tab, no pane.
     Other,
 }
@@ -650,6 +670,7 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::PreviousTab
         | Action::GoToTab(_)
         | Action::CommandPalette
+        | Action::Snippets
         | Action::OpenSettings
         | Action::ToggleHelp
         | Action::ShowShortcuts

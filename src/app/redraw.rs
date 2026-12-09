@@ -147,6 +147,7 @@ impl Session {
         let dialog = self.dialog_layout();
         let palette = self.palette_layout();
         let rename = self.rename_tab_layout();
+        let form = self.snippet_form_layout();
         let menu = self.menu_layout();
         let art = self.art_layout();
         let tooltip = self.tooltip_layout();
@@ -156,11 +157,12 @@ impl Session {
         } else {
             None
         };
-        let overlay = match (&dialog, &palette, &rename, &menu, &art) {
+        let overlay = match (&dialog, &palette, &rename, &form, &menu, &art) {
             (Some(dialog), ..) => Some(chrome::scene::Overlay::Dialog(dialog)),
             (_, Some(palette), ..) => Some(chrome::scene::Overlay::Palette(palette)),
             (_, _, Some(rename), ..) => Some(chrome::scene::Overlay::RenameTab(rename)),
-            (_, _, _, Some(menu), _) => Some(chrome::scene::Overlay::Menu(menu)),
+            (_, _, _, Some(form), ..) => Some(chrome::scene::Overlay::SnippetForm(form)),
+            (_, _, _, _, Some(menu), _) => Some(chrome::scene::Overlay::Menu(menu)),
             (.., Some(art)) => Some(chrome::scene::Overlay::Art(art)),
             _ => None,
         };
@@ -367,6 +369,20 @@ impl Session {
         let scale = self.window.scale_factor() as f32;
         let lang = self.lang;
         let gpu = self.renderer.gpu().clone();
+        if let Some(settings) = self.settings.as_mut()
+            && settings.wants_snippet_dirs()
+        {
+            let dirs = self
+                .workspace
+                .panes()
+                .filter_map(|(_, pane)| pane.terminal.title_dir())
+                .collect();
+            let active = self
+                .workspace
+                .active_pane()
+                .and_then(|pane| pane.terminal.title_dir());
+            settings.set_snippet_dirs(dirs, active);
+        }
         let mut links = Vec::new();
         let mut asked = crate::settings::HelpRequest::default();
         let rendered = match self.egui.as_mut() {
@@ -405,6 +421,9 @@ impl Session {
         self.after_help_frame();
         if let Some(field) = asked.setting {
             self.show_help_topic(&HelpTopic::Setting(field));
+        }
+        if let Some((page, anchor)) = asked.section {
+            self.show_help_topic(&HelpTopic::Section { page, anchor });
         }
         if asked.changelog {
             self.show_help_topic(&HelpTopic::WhatsNew(None));

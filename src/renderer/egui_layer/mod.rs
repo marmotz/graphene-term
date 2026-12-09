@@ -66,6 +66,10 @@ impl EguiLayer {
         let ctx = egui.egui_ctx();
         ctx.set_fonts(fonts::definitions(fonts::Faces::of(fonts)));
         ctx.all_styles_mut(|style| style.text_styles = fonts::text_styles());
+        let mut egui = egui;
+        // winit sent the focus of the window long before this layer existed, and egui
+        // starts unfocused: with no `Focused` event it draws no text caret.
+        egui.egui_input_mut().focused = window.has_focus();
         let layer = Self {
             window,
             egui,

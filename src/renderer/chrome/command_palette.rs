@@ -1,9 +1,12 @@
-//! Command palette (pure, no GPU access): its entries (every action, then the open tabs
-//! and panes), the fuzzy search over them, the keys it reacts to, where its box, rows and
+//! Command palette (pure, no GPU access): its entries (every action, the snippets, then
+//! the open tabs and panes), the fuzzy search over them, the keys it reacts to, where its box, rows and
 //! foot sit, and the file of recently run actions.
 //!
 //! The selected action shows what it does under its label; `F1` opens its section of
 //! the user guide in the help panel.
+//!
+//! An entry is searched on its label and on its keywords (the description and the tags of
+//! a snippet); only the label is highlighted.
 //!
 //! Entries are ordered by match score, then by how recently their action was run, then
 //! in their default order; with an empty query, the recent actions come first.
@@ -29,6 +32,7 @@ use crate::i18n::{self, Lang, Msg, UiText};
 use crate::input::Action;
 use crate::input::keybindings::Keybindings;
 use crate::renderer::UiFont;
+use crate::snippets::{Origin, Snippet};
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use crate::timeline::block_actions::{self, Direction as BlockDirection, Part};
@@ -80,6 +84,8 @@ pub enum Command {
     Tab(usize),
     /// Shows the tab of this pane and focuses it.
     Pane(PaneId),
+    /// Inserts the snippet of this index in the snippets the palette was opened with.
+    Snippet(usize),
     /// A hidden entry, shown only when the query is its keyword.
     Secret(Secret),
 }
@@ -89,7 +95,11 @@ pub enum Command {
 pub struct Entry {
     pub command: Command,
     pub label: UiText,
+    /// What is shown at the right edge: the shortcut of an action, the origin of a
+    /// snippet.
     pub shortcut: Option<String>,
+    /// Words the search matches besides the label, without highlighting them.
+    pub keywords: String,
     /// What the entry does, shown under its label while it is selected.
     pub description: Option<UiText>,
     /// What `F1` opens the help panel on while the entry is selected.
@@ -202,6 +212,7 @@ pub fn available<P>(
         | Action::ShowWelcome
         | Action::Changelog
         | Action::CommandPalette
+        | Action::Snippets
         | Action::Quit
         | Action::Restart => true,
         Action::QuitQuickTerminal => context.quick,
@@ -247,14 +258,17 @@ pub fn available<P>(
 }
 
 /// The entries of the palette in their default order: every [`Action::ALL`] that is
-/// [`available`], then each tab of `workspace`, followed by its panes when it holds
-/// several. Shortcuts are read from `keybindings`.
+/// [`available`], then the `snippets` (see [`snippet_entries`]), then each tab of
+/// `workspace`, followed by its panes when it holds several. Shortcuts are read from
+/// `keybindings`.
 pub fn entries<P: TitleSource>(
     workspace: &Workspace<P>,
     geometry: Geometry,
     context: &Context,
     lang: Lang,
     keybindings: &Keybindings,
+    snippets: &[Snippet],
+    home: Option<&Path>,
 ) -> Vec<Entry> {
     let mut entries: Vec<Entry> = Action::ALL
         .into_iter()
@@ -263,10 +277,12 @@ pub fn entries<P: TitleSource>(
             command: Command::Action(action),
             label: i18n::text(lang, &action.label()),
             shortcut: keybindings.label(action),
+            keywords: String::new(),
             description: Some(i18n::text(lang, &Msg::ActionDescription(action))),
             topic: Some(HelpTopic::Action(action)),
         })
         .collect();
+    entries.extend(snippet_entries(snippets, lang, home));
     for (index, tab) in workspace.tabs().iter().enumerate() {
         let title = workspace.tab_title(index).unwrap_or_default();
         let shortcut = u8::try_from(index + 1)
@@ -282,6 +298,7 @@ pub fn entries<P: TitleSource>(
                 },
             ),
             shortcut,
+            keywords: String::new(),
             description: None,
             topic: None,
         });
@@ -301,6 +318,7 @@ pub fn entries<P: TitleSource>(
                     },
                 ),
                 shortcut: None,
+                keywords: String::new(),
                 description: None,
                 topic: None,
             });
@@ -308,6 +326,50 @@ pub fn entries<P: TitleSource>(
     }
     entries
 }
+
+/// The entry of each of `snippets`, in their order: the name as label, the description
+/// and the tags as keywords, the origin at the right edge (`global`, or the folder of its
+/// level with `home` shortened to `~`). `Command::Snippet` holds the index in `snippets`.
+pub fn snippet_entries(snippets: &[Snippet], lang: Lang, home: Option<&Path>) -> Vec<Entry> {
+    snippets
+        .iter()
+        .enumerate()
+        .map(|(index, snippet)| {
+            let origin = match &snippet.origin {
+                Origin::Global => i18n::text(lang, &Msg::SnippetGlobal),
+                Origin::Dir(dir) => UiText::user(abbreviate(dir, home)),
+            };
+            let mut keywords = snippet.description.clone();
+            for tag in &snippet.tags {
+                if !keywords.is_empty() {
+                    keywords.push(' ');
+                }
+                keywords.push_str(tag);
+            }
+            Entry {
+                command: Command::Snippet(index),
+                label: UiText::user(snippet.name.clone()),
+                shortcut: Some(origin.into_string()),
+                keywords,
+                description: (!snippet.description.is_empty())
+                    .then(|| UiText::user(snippet.description.clone())),
+                topic: Some(HelpTopic::Action(Action::Snippets)),
+            }
+        })
+        .collect()
+}
+
+/// `dir` with the `home` directory at its start written `~`.
+fn abbreviate(dir: &Path, home: Option<&Path>) -> String {
+    match home.and_then(|home| dir.strip_prefix(home).ok()) {
+        Some(rest) if rest.as_os_str().is_empty() => "~".to_owned(),
+        Some(rest) => format!("~/{}", rest.display()),
+        None => dir.display().to_string(),
+    }
+}
+
+/// Between the label of an entry and its keywords in the text the query is matched on.
+const KEYWORDS_SEPARATOR: char = '\u{1f}';
 
 /// [`Match::entry`] of the secret entry, which is not in the palette's entries.
 const SECRET_ENTRY: usize = usize::MAX;
@@ -339,6 +401,8 @@ pub struct CommandPalette {
     entries: Vec<Entry>,
     /// The secret entry revealed by the query, listed first.
     secret: Option<Entry>,
+    /// Hint of the search field while it is empty.
+    placeholder: Msg,
     /// Ids of the recently run actions, most recent first.
     recent: Vec<String>,
     query: TextField,
@@ -358,6 +422,7 @@ impl CommandPalette {
             lang,
             entries,
             secret: None,
+            placeholder: Msg::PalettePlaceholder,
             recent,
             query: TextField::default(),
             matches: Vec::new(),
@@ -367,6 +432,17 @@ impl CommandPalette {
         };
         palette.refilter();
         palette
+    }
+
+    /// This palette with `placeholder` as the hint of its search field.
+    pub fn with_placeholder(mut self, placeholder: Msg) -> Self {
+        self.placeholder = placeholder;
+        self
+    }
+
+    /// Hint of the search field while it is empty.
+    pub fn placeholder(&self) -> &Msg {
+        &self.placeholder
     }
 
     pub fn query(&self) -> &str {
@@ -487,21 +563,32 @@ impl CommandPalette {
         );
         let mut scored = Vec::new();
         let mut chars = Vec::new();
+        let mut text = String::new();
         for (index, entry) in self.entries.iter().enumerate() {
-            // Built from the chars so the indices are char indices.
-            let haystack = if entry.label.is_ascii() {
+            // The label, then the keywords after a separator no query holds. Built from
+            // the chars so the indices are char indices.
+            let haystack = if entry.keywords.is_empty() && entry.label.is_ascii() {
                 Utf32Str::Ascii(entry.label.as_bytes())
             } else {
+                text.clear();
+                text.push_str(&entry.label);
+                if !entry.keywords.is_empty() {
+                    text.push(KEYWORDS_SEPARATOR);
+                    text.push_str(&entry.keywords);
+                }
                 chars.clear();
-                chars.extend(entry.label.chars());
+                chars.extend(text.chars());
                 Utf32Str::Unicode(&chars)
             };
+            let label_chars = entry.label.chars().count();
             let mut indices = Vec::new();
             let Some(score) = pattern.indices(haystack, &mut self.matcher, &mut indices) else {
                 continue;
             };
             indices.sort_unstable();
             indices.dedup();
+            // Only the label is highlighted.
+            indices.retain(|&i| (i as usize) < label_chars);
             let rank = self.recent_rank(entry).unwrap_or(usize::MAX);
             let found = Match {
                 entry: index,
@@ -514,6 +601,7 @@ impl CommandPalette {
             command: Command::Secret(secret),
             label: i18n::text(self.lang, &secret.label()),
             shortcut: None,
+            keywords: String::new(),
             description: None,
             topic: None,
         });
@@ -756,7 +844,7 @@ impl PaletteLayout {
             }
         });
         let input_text = if placeholder {
-            i18n::text(lang, &Msg::PalettePlaceholder).into()
+            i18n::text(lang, palette.placeholder()).into()
         } else {
             typed
         };
@@ -986,6 +1074,7 @@ mod tests {
             command: Command::Action(action),
             label: UiText::user(label),
             shortcut: None,
+            keywords: String::new(),
             description: None,
             topic: None,
         }
@@ -1196,6 +1285,188 @@ mod tests {
         }
     }
 
+    fn snippet(name: &str, description: &str, tags: &[&str], origin: Origin) -> Snippet {
+        Snippet {
+            name: name.into(),
+            command: format!("run {name}"),
+            description: description.into(),
+            tags: tags.iter().map(|tag| (*tag).to_owned()).collect(),
+            author: None,
+            url: None,
+            mail: None,
+            updated: None,
+            params: Vec::new(),
+            origin,
+        }
+    }
+
+    fn sample_snippets() -> Vec<Snippet> {
+        vec![
+            snippet(
+                "Deploy",
+                "Ship the build to production",
+                &["release", "ops"],
+                Origin::Dir(PathBuf::from("/home/me/dev/api")),
+            ),
+            snippet("Disk usage", "", &[], Origin::Global),
+        ]
+    }
+
+    #[test]
+    fn snippet_entries_show_their_origin_and_search_their_description_and_tags() {
+        let home = PathBuf::from("/home/me");
+        let found = snippet_entries(&sample_snippets(), Lang::EnUs, Some(&home));
+        assert_eq!(found.len(), 2);
+        assert_eq!(found[0].command, Command::Snippet(0));
+        assert_eq!(found[0].label, "Deploy");
+        assert_eq!(found[0].shortcut.as_deref(), Some("~/dev/api"));
+        assert_eq!(
+            found[0].keywords,
+            "Ship the build to production release ops"
+        );
+        assert_eq!(
+            found[0].description.as_deref(),
+            Some("Ship the build to production")
+        );
+        assert_eq!(found[1].shortcut.as_deref(), Some("global"));
+        assert_eq!(found[1].description, None);
+        assert_eq!(
+            found[1].topic,
+            Some(HelpTopic::Action(Action::Snippets)),
+            "F1 opens the help of the snippets"
+        );
+        let outside = snippet_entries(&sample_snippets(), Lang::EnUs, None);
+        assert_eq!(outside[0].shortcut.as_deref(), Some("/home/me/dev/api"));
+    }
+
+    #[test]
+    fn the_home_directory_alone_is_written_as_a_tilde() {
+        let home = Path::new("/home/me");
+        assert_eq!(abbreviate(home, Some(home)), "~");
+        assert_eq!(
+            abbreviate(Path::new("/home/meow"), Some(home)),
+            "/home/meow"
+        );
+    }
+
+    #[test]
+    fn the_search_reaches_the_description_and_the_tags_but_highlights_the_label_only() {
+        let home = PathBuf::from("/home/me");
+        let entries = snippet_entries(&sample_snippets(), Lang::EnUs, Some(&home));
+        let mut palette = CommandPalette::new(Lang::EnUs, entries, Vec::new());
+        assert_eq!(labels(&palette), ["Deploy", "Disk usage"]);
+
+        typed(&mut palette, "production");
+        assert_eq!(labels(&palette), ["Deploy"]);
+        assert!(palette.matches()[0].indices.is_empty(), "no label char");
+
+        let mut palette = CommandPalette::new(
+            Lang::EnUs,
+            snippet_entries(&sample_snippets(), Lang::EnUs, Some(&home)),
+            Vec::new(),
+        );
+        typed(&mut palette, "ops");
+        assert_eq!(labels(&palette), ["Deploy"]);
+
+        let mut palette = CommandPalette::new(
+            Lang::EnUs,
+            snippet_entries(&sample_snippets(), Lang::EnUs, Some(&home)),
+            Vec::new(),
+        );
+        typed(&mut palette, "dep");
+        assert_eq!(labels(&palette)[0], "Deploy");
+        assert_eq!(palette.matches()[0].indices, [0, 1, 2]);
+    }
+
+    #[test]
+    fn highlighting_stays_on_the_label_with_non_ascii_text() {
+        let mut snippets = sample_snippets();
+        snippets[0].name = "Déployer".into();
+        let entries = snippet_entries(&snippets, Lang::EnUs, None);
+        let mut palette = CommandPalette::new(Lang::EnUs, entries, Vec::new());
+        typed(&mut palette, "ops");
+        assert_eq!(labels(&palette), ["Déployer"]);
+        assert!(palette.matches()[0].indices.is_empty());
+        typed(&mut palette, "x");
+        assert!(palette.matches().is_empty());
+        let entries = snippet_entries(&snippets, Lang::EnUs, None);
+        let mut palette = CommandPalette::new(Lang::EnUs, entries, Vec::new());
+        typed(&mut palette, "dép");
+        assert_eq!(palette.matches()[0].indices, [0, 1, 2]);
+    }
+
+    #[test]
+    fn a_snippet_is_chosen_by_its_index_and_never_remembered() {
+        let entries = snippet_entries(&sample_snippets(), Lang::EnUs, None);
+        let mut palette = CommandPalette::new(Lang::EnUs, entries, vec!["snippets".into()]);
+        assert_eq!(
+            named(&mut palette, NamedKey::Enter),
+            Some(Outcome::Run(Command::Snippet(0)))
+        );
+        typed(&mut palette, "disk");
+        assert_eq!(palette.choose(0), Some(Outcome::Run(Command::Snippet(1))));
+        assert_eq!(
+            palette.recent_rank(palette.entry(&palette.matches()[0])),
+            None
+        );
+    }
+
+    #[test]
+    fn the_snippets_come_after_the_actions_and_before_the_tabs() {
+        let mut ws = Workspace::new();
+        let first = ws.allocate_id();
+        ws.new_tab(first, Fake(Some("~/dev".into())));
+        let found = entries(
+            &ws,
+            geometry(),
+            &context(),
+            Lang::EnUs,
+            &Keybindings::default(),
+            &sample_snippets(),
+            None,
+        );
+        let kinds: Vec<&str> = found
+            .iter()
+            .map(|e| match e.command {
+                Command::Action(_) => "action",
+                Command::Snippet(_) => "snippet",
+                Command::Tab(_) | Command::Pane(_) => "tab",
+                Command::Secret(_) => "secret",
+            })
+            .collect();
+        let first_snippet = kinds.iter().position(|k| *k == "snippet").expect("listed");
+        assert!(kinds[..first_snippet].iter().all(|k| *k == "action"));
+        assert_eq!(&kinds[first_snippet..], ["snippet", "snippet", "tab"]);
+        assert!(
+            !found
+                .iter()
+                .any(|e| e.command == Command::Action(Action::Snippets)),
+            "the snippets are listed themselves, not an entry opening them"
+        );
+    }
+
+    #[test]
+    fn the_snippets_palette_lists_only_them_with_its_own_hint() {
+        let entries = snippet_entries(&sample_snippets(), Lang::EnUs, None);
+        let palette = CommandPalette::new(Lang::EnUs, entries, Vec::new())
+            .with_placeholder(Msg::SnippetsPlaceholder);
+        assert_eq!(labels(&palette), ["Deploy", "Disk usage"]);
+        assert_eq!(palette.placeholder(), &Msg::SnippetsPlaceholder);
+        let layout = PaletteLayout::new(
+            &palette,
+            None,
+            Lang::EnUs,
+            Rect::from_size(1000, 800),
+            METRICS,
+            HINT_LINE,
+            measure,
+        );
+        assert!(layout.placeholder);
+        assert_eq!(layout.input_text, "Type a snippet");
+        let all = CommandPalette::new(Lang::EnUs, Vec::new(), Vec::new());
+        assert_eq!(all.placeholder(), &Msg::PalettePlaceholder);
+    }
+
     #[test]
     fn entries_list_actions_then_tabs_and_their_panes() {
         let mut ws = Workspace::new();
@@ -1215,6 +1486,8 @@ mod tests {
             &context(),
             Lang::EnUs,
             &Keybindings::default(),
+            &[],
+            None,
         );
         let actions = entries
             .iter()
@@ -1278,6 +1551,8 @@ mod tests {
             context,
             Lang::EnUs,
             &Keybindings::default(),
+            &[],
+            None,
         )
         .into_iter()
         .filter_map(|e| match e.command {
@@ -1338,6 +1613,8 @@ mod tests {
             &context(),
             Lang::EnUs,
             &Keybindings::default(),
+            &[],
+            None,
         );
         let restart = all
             .iter()

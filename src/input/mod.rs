@@ -64,6 +64,8 @@ pub enum Action {
     GoToTab(u8),
     /// Opens the command palette.
     CommandPalette,
+    /// Opens the command palette on the snippets only.
+    Snippets,
     /// Shows the settings tab.
     OpenSettings,
     /// Opens the help panel on the page seen last, or closes it.
@@ -182,6 +184,7 @@ impl Action {
             Action::PreviousTab => "previous_tab",
             Action::GoToTab(number) => return format!("go_to_tab_{number}"),
             Action::CommandPalette => "command_palette",
+            Action::Snippets => "snippets",
             Action::OpenSettings => "open_settings",
             Action::ToggleHelp => "toggle_help",
             Action::ShowShortcuts => "show_shortcuts",
@@ -194,8 +197,8 @@ impl Action {
         name.to_owned()
     }
 
-    /// The action of an [`Action::id`]: the palette's actions, the palette itself and
-    /// `go_to_tab_N` for any tab number from 1.
+    /// The action of an [`Action::id`]: the palette's actions, the palette itself, its
+    /// snippets and `go_to_tab_N` for any tab number from 1.
     pub fn from_id(id: &str) -> Option<Action> {
         if let Some(number) = id.strip_prefix("go_to_tab_") {
             // `u8::from_str` accepts a leading `+`.
@@ -206,7 +209,7 @@ impl Action {
         }
         Action::ALL
             .into_iter()
-            .chain([Action::CommandPalette])
+            .chain([Action::CommandPalette, Action::Snippets])
             .find(|action| action.id() == id)
     }
 
@@ -248,6 +251,7 @@ impl Action {
             Action::PreviousTab => Msg::PreviousTab,
             Action::GoToTab(number) => Msg::GoToTab(usize::from(number)),
             Action::CommandPalette => Msg::CommandPalette,
+            Action::Snippets => Msg::Snippets,
             Action::OpenSettings => Msg::OpenSettings,
             Action::ToggleHelp => Msg::ToggleHelp,
             Action::ShowShortcuts => Msg::ShowShortcuts,
@@ -331,6 +335,7 @@ impl Action {
             | Action::FontSizeReset
             | Action::FontSizeResetAll => ActionGroup::Font,
             Action::CommandPalette
+            | Action::Snippets
             | Action::OpenSettings
             | Action::ToggleHelp
             | Action::ShowShortcuts
@@ -418,7 +423,7 @@ mod tests {
     fn grouped_actions() -> Vec<Action> {
         Action::ALL
             .into_iter()
-            .chain([Action::CommandPalette])
+            .chain([Action::CommandPalette, Action::Snippets])
             .chain((1..=9).map(Action::GoToTab))
             .collect()
     }
@@ -430,6 +435,7 @@ mod tests {
         }
         assert_eq!(Action::GoToTab(3).group(), ActionGroup::Tabs);
         assert_eq!(Action::CommandPalette.group(), ActionGroup::Application);
+        assert_eq!(Action::Snippets.group(), ActionGroup::Application);
         assert_eq!(Action::OpenSearch.group(), ActionGroup::Scroll);
         assert_eq!(
             Action::ResizePane(Direction::Up).group(),
@@ -579,7 +585,7 @@ mod tests {
     fn action_ids_are_unique_snake_case() {
         let mut ids: Vec<String> = Action::ALL
             .into_iter()
-            .chain([Action::CommandPalette])
+            .chain([Action::CommandPalette, Action::Snippets])
             .chain((1..=9).map(Action::GoToTab))
             .map(Action::id)
             .collect();
@@ -618,7 +624,7 @@ mod tests {
     fn from_id_is_the_inverse_of_id() {
         let actions = Action::ALL
             .into_iter()
-            .chain([Action::CommandPalette])
+            .chain([Action::CommandPalette, Action::Snippets])
             .chain((1..=12).map(Action::GoToTab));
         for action in actions {
             assert_eq!(Action::from_id(&action.id()), Some(action), "{action:?}");
@@ -639,6 +645,7 @@ mod tests {
     #[test]
     fn the_palette_lists_every_action_but_itself_and_the_tab_numbers() {
         assert!(!Action::ALL.contains(&Action::CommandPalette));
+        assert!(!Action::ALL.contains(&Action::Snippets));
         assert!(!Action::ALL.iter().any(|a| matches!(a, Action::GoToTab(_))));
         for (index, action) in Action::ALL.iter().enumerate() {
             assert!(!Action::ALL[..index].contains(action), "{action:?} twice");

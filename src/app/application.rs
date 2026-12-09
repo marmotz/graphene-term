@@ -406,6 +406,7 @@ impl App {
             lang,
             tab_position: self.config.tab_position.into(),
             keybindings: Keybindings::new(&self.config.keybindings),
+            snippets: self.config.snippets.clone(),
             first_frame: perf::FirstFrame::default(),
             redraw_stats: perf::RedrawStats::default(),
             redraw_at: None,

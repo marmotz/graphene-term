@@ -150,7 +150,8 @@ contatore delle notifiche non viste resta visibile sopra di essa.
 ## Tavolozza dei comandi
 
 `Ctrl+Shift+P` apre la tavolozza dei comandi: tutte le azioni con la loro scorciatoia,
-poi le schede e i riquadri aperti, per saltare a uno di essi.
+poi i tuoi [snippet](snippets.md), poi le schede e i riquadri aperti, per saltare a uno
+di essi.
 
 - Digita per filtrare. La ricerca è approssimativa (`dvd` trova «Dividi a destra») e
   ignora maiuscole e minuscole, a meno che tu non digiti una lettera maiuscola.
@@ -161,6 +162,7 @@ poi le schede e i riquadri aperti, per saltare a uno di essi.
   riquadro, questa sezione.
 - Le azioni eseguite di recente vengono per prime. Sono ricordate tra un avvio e
   l'altro.
+- `Ctrl+Shift+S` apre la tavolozza solo con gli [snippet](snippets.md).
 
 Le azioni senza scorciatoia predefinita, come **Uniforma i riquadri** e
 **Sposta il riquadro in una nuova scheda**, si eseguono da qui (o si assegna loro una

@@ -230,6 +230,12 @@ impl ConfigEdit {
         Ok(())
     }
 
+    /// The document itself, for the edits that [`ConfigEdit::set`] cannot express (the
+    /// snippet files, with their arrays of tables).
+    pub(crate) fn document_mut(&mut self) -> &mut DocumentMut {
+        &mut self.document
+    }
+
     /// The value of the key at `path`, `None` when it is missing or holds a table.
     pub(crate) fn value(&self, path: &[&str]) -> Option<&toml_edit::Value> {
         let (key, parents) = path.split_last()?;

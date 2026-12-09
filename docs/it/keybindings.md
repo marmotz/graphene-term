@@ -107,6 +107,7 @@ delle cifre.
 | Tasti           | Azione                     |
 |-----------------|----------------------------|
 | `Ctrl+Shift+P`  | Tavolozza dei comandi      |
+| `Ctrl+Shift+S`  | [Snippet](snippets.md)     |
 | `Ctrl+,`        | Scheda delle impostazioni  |
 | `Ctrl+Shift+F1` | [Pannello di aiuto](getting-started.md#il-pannello-di-aiuto) |
 | `Ctrl+Shift+?`  | [Promemoria delle scorciatoie](#promemoria) |

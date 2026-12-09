@@ -79,6 +79,50 @@ rename-tab = Tab umbenennen
 themes = Designs
 more-themes = Mehr...
 command-palette = Befehlspalette
+snippets = Snippet einfügen
+snippets-placeholder = Snippet eingeben
+snippet-global = global
+add = Hinzufügen
+remove = Entfernen
+snippets-project-root = Projekt
+snippets-folder-root = Ordner
+snippets-add-folder = Ordner hinzufügen
+snippets-add-folder-hint = Ein Ordner mit Snippets oder ein Projekt mit einem Ordner .graphene/snippets. ~ steht für den Home-Ordner.
+snippets-folder-missing = Dieser Ordner existiert nicht
+snippets-create-project-dir = .graphene/snippets im aktuellen Ordner anlegen
+snippets-new-folder = Neuer Ordner
+snippets-new-file = Neue Datei
+snippets-new-snippet = Neues Snippet
+snippets-name-invalid = Gib einen Namen ohne Schrägstrich ein
+snippets-name-taken = Dieser Name wird bereits verwendet
+snippets-confirm-delete = { $name } löschen? Das kann nicht rückgängig gemacht werden.
+snippets-empty = Noch nichts vorhanden
+snippet-save = Speichern
+edit = Bearbeiten
+# Short help under a field of the snippet form.
+snippet-hint = { $hint ->
+    [name] Wird in der Befehlspalette angezeigt. Eindeutig in seiner Datei.
+    [command] Enter beginnt eine neue Zeile. Schreiben Sie {"{{"}name{"}}"}, wo ein Wert abgefragt werden soll.
+    [description] Wird neben dem Namen angezeigt und mit ihm durchsucht.
+    [tags] Wörter, um das Snippet nach Thema zu finden.
+    [credits] Autor, URL und E-Mail sind optional: sie nennen den Urheber eines geteilten Snippets.
+   *[params] Im Befehl gefunden. Der Standardwert ist bei der Abfrage vorausgewählt, die Hilfe steht unter dem Feld.
+}
+snippet-params-hint = Parameter sind die Namen in doppelten geschweiften Klammern im Befehl.
+snippet-notice-duplicate = { $name } ist bereits in einer früheren Datei definiert: dieses wird ignoriert.
+snippet-notice-unused = Der Parameter { $param } von { $snippet } wird im Befehl nicht verwendet.
+snippet-label = { $label ->
+    [name] Name
+    [command] Befehl
+    [description] Beschreibung
+    [tags] Tags (durch Kommas getrennt)
+    [author] Autor
+    [url] URL
+    [mail] E-Mail
+    [params] Parameter
+    [param-default] Standardwert
+   *[param-help] Hilfe
+}
 open-settings = Einstellungen
 quit = Graphene beenden
 quit-quick-terminal = Quick terminal beenden
@@ -103,6 +147,7 @@ settings-section = { $section ->
     [notifications] Benachrichtigungen
     [quick-terminal] Quick terminal
     [help] Hilfe
+    [snippets] Snippets
    *[updates] Aktualisierungen
 }
 settings-field = { $field ->
@@ -146,6 +191,7 @@ settings-field = { $field ->
     [quick-terminal-animation] Dauer des Einblendens (ms)
     [quick-terminal-hide-on-focus-loss] Bei Fokusverlust ausblenden
     [help-tips] Willkommensseite und Tipps
+    [snippets-project] Snippets der Projekte laden
    *[quick-terminal-autostart] Mit der Sitzung starten
 }
 # Zeile unter jedem Feld des Einstellungs-Tabs: seine Wirkung und sein Standardwert.
@@ -191,6 +237,7 @@ settings-field-hint = { $field ->
     [quick-terminal-animation] Dauer des Gleitens; 0 für keines. Standard: { $default }.
     [quick-terminal-hide-on-focus-loss] Verbirgt es, wenn ein anderes Fenster den Fokus nimmt. Standard: an.
     [help-tips] Zeigt die Willkommensseite einmal, danach ab und zu einen Tipp, während Sie Graphene entdecken. Standard: an.
+    [snippets-project] Findet die Ordner .graphene/snippets des aktuellen Ordners und seiner übergeordneten Ordner. Standard: an.
    *[quick-terminal-autostart] Startet es verborgen bei der Anmeldung. Standard: aus.
 }
 system-monospace = Monospace-Schrift des Systems

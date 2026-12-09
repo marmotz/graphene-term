@@ -1,0 +1,763 @@
+//! The model of the snippets section: the roots of the tree the editor shows, the
+//! folders added to `snippets.folders`, the checks of a typed name, the operations the
+//! editor asks for and the draft of the snippet form.
+
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+
+use toml::value::Datetime;
+
+use super::model::{Change, Value};
+use crate::config::ConfigError;
+use crate::snippets::discovery::{PROJECT_DIR, expand_home};
+use crate::snippets::tree::{self, Tree};
+use crate::snippets::{Origin, Param, Snippet, edit, template};
+
+/// What a root of the tree is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RootKind {
+    /// The `snippets/` folder of the config directory.
+    Global,
+    /// The `.graphene/snippets/` folder of a project.
+    Project,
+    /// A folder of snippets added by the user.
+    Folder,
+}
+
+/// A root of the tree: a folder of snippet files.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Root {
+    pub kind: RootKind,
+    /// The project or the folder the root belongs to; the root itself for the global one.
+    pub base: PathBuf,
+    /// The folder holding the snippet files: `base` or its `.graphene/snippets/`.
+    pub dir: PathBuf,
+    /// The entry of `snippets.folders` the root comes from, as written; it can be removed.
+    pub configured: Option<PathBuf>,
+    pub tree: Tree,
+}
+
+/// Where the roots come from besides the configuration.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Env {
+    /// The global folder of snippets.
+    pub global: Option<PathBuf>,
+    /// Expands a leading `~` of `snippets.folders`.
+    pub home: Option<PathBuf>,
+    /// The current directory of each pane of the window.
+    pub pane_dirs: Vec<PathBuf>,
+    /// The current directory of the active pane.
+    pub active_dir: Option<PathBuf>,
+}
+
+/// The roots of the tree: the global folder, the projects found from the panes of the
+/// window, then the folders of `folders`, each root only once.
+pub fn roots(env: &Env, folders: &[PathBuf]) -> Vec<Root> {
+    let mut roots: Vec<Root> = Vec::new();
+    let mut seen: HashSet<PathBuf> = HashSet::new();
+    let mut add = |kind, base: PathBuf, dir: PathBuf, configured: Option<PathBuf>| {
+        let key = dir.canonicalize().unwrap_or_else(|_| dir.clone());
+        if seen.insert(key) {
+            let tree = tree::scan(&dir, &Origin::Dir(base.clone()));
+            roots.push(Root {
+                kind,
+                base,
+                dir,
+                configured,
+                tree,
+            });
+        }
+    };
+    if let Some(global) = &env.global {
+        add(RootKind::Global, global.clone(), global.clone(), None);
+    }
+    for pane in &env.pane_dirs {
+        if let Some(project) = pane
+            .ancestors()
+            .find(|ancestor| ancestor.join(PROJECT_DIR).is_dir())
+        {
+            add(
+                RootKind::Project,
+                project.to_path_buf(),
+                project.join(PROJECT_DIR),
+                None,
+            );
+        }
+    }
+    for folder in folders {
+        let base = expand_home(folder, env.home.as_deref());
+        if base.join(PROJECT_DIR).is_dir() {
+            let dir = base.join(PROJECT_DIR);
+            add(RootKind::Project, base, dir, Some(folder.clone()));
+        } else {
+            add(RootKind::Folder, base.clone(), base, Some(folder.clone()));
+        }
+    }
+    roots
+}
+
+/// The folder where `.graphene/snippets/` can be created: the current directory of the
+/// active pane, unless a root of the tree is there already.
+pub fn creatable_project(env: &Env, roots: &[Root]) -> Option<PathBuf> {
+    let dir = env.active_dir.as_ref()?;
+    if !dir.is_dir() || dir.join(PROJECT_DIR).is_dir() {
+        return None;
+    }
+    let real = dir.canonicalize().unwrap_or_else(|_| dir.clone());
+    let covered = roots
+        .iter()
+        .any(|root| root.dir.canonicalize().is_ok_and(|dir| dir == real));
+    (!covered).then(|| dir.clone())
+}
+
+/// Why a typed folder is not added.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FolderError {
+    /// Nothing was typed.
+    Empty,
+    /// The folder does not exist.
+    Missing,
+}
+
+/// The change adding the folder `typed` to `folders`, `None` when it is listed already.
+/// The text is written as typed, so a leading `~` stays.
+pub fn add_folder(
+    folders: &[PathBuf],
+    typed: &str,
+    home: Option<&Path>,
+) -> Result<Option<Change>, FolderError> {
+    let typed = typed.trim();
+    if typed.is_empty() {
+        return Err(FolderError::Empty);
+    }
+    let entry = PathBuf::from(typed);
+    if !expand_home(&entry, home).is_dir() {
+        return Err(FolderError::Missing);
+    }
+    if folders.contains(&entry) {
+        return Ok(None);
+    }
+    let mut next = folders.to_vec();
+    next.push(entry);
+    Ok(Some(folders_change(&next)))
+}
+
+/// The change removing `entry` from `folders`.
+pub fn remove_folder(folders: &[PathBuf], entry: &Path) -> Change {
+    let next: Vec<PathBuf> = folders
+        .iter()
+        .filter(|folder| folder.as_path() != entry)
+        .cloned()
+        .collect();
+    folders_change(&next)
+}
+
+fn folders_change(folders: &[PathBuf]) -> Change {
+    Change::Set(
+        vec!["snippets".to_owned(), "folders".to_owned()],
+        Value::List(
+            folders
+                .iter()
+                .map(|folder| folder.to_string_lossy().into_owned())
+                .collect(),
+        ),
+    )
+}
+
+/// Why a typed name is refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NameProblem {
+    /// Empty, `.`, `..` or with a path separator.
+    Invalid,
+    /// An entry of that name exists.
+    Taken,
+}
+
+/// The name `typed`, trimmed, when `parent` can take a folder (`extension` empty) or a
+/// file (`extension` given, `.toml`) of that name. `keep` is the entry being renamed,
+/// which may keep its own name.
+pub fn check_name(
+    parent: &Path,
+    typed: &str,
+    extension: Option<&str>,
+    keep: Option<&Path>,
+) -> Result<String, NameProblem> {
+    let name = typed.trim();
+    if !edit::is_valid_name(name) {
+        return Err(NameProblem::Invalid);
+    }
+    let file_name = match extension {
+        Some(extension) => format!("{name}.{extension}"),
+        None => name.to_owned(),
+    };
+    let path = parent.join(file_name);
+    if path.exists() && Some(path.as_path()) != keep {
+        return Err(NameProblem::Taken);
+    }
+    Ok(name.to_owned())
+}
+
+/// A change to the folders and files of the snippets, or to the snippets of a file.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SnippetOp {
+    /// Creates `.graphene/snippets/` in this folder.
+    CreateProjectDir(PathBuf),
+    CreateFolder {
+        parent: PathBuf,
+        name: String,
+    },
+    RenameFolder {
+        folder: PathBuf,
+        name: String,
+    },
+    DeleteFolder(PathBuf),
+    CreateFile {
+        folder: PathBuf,
+        name: String,
+    },
+    RenameFile {
+        file: PathBuf,
+        name: String,
+    },
+    DeleteFile(PathBuf),
+    AddSnippet {
+        file: PathBuf,
+        snippet: Box<Snippet>,
+    },
+    UpdateSnippet {
+        file: PathBuf,
+        name: String,
+        snippet: Box<Snippet>,
+    },
+    DeleteSnippet {
+        file: PathBuf,
+        name: String,
+    },
+}
+
+impl SnippetOp {
+    /// Writes the change.
+    pub fn write(&self) -> Result<(), ConfigError> {
+        match self {
+            Self::CreateProjectDir(dir) => {
+                let (parent, name) = PROJECT_DIR
+                    .split_once('/')
+                    .unwrap_or((".graphene", "snippets"));
+                edit::create_folder(&dir.join(parent), name).map(drop)
+            }
+            Self::CreateFolder { parent, name } => edit::create_folder(parent, name).map(drop),
+            Self::RenameFolder { folder, name } => edit::rename_folder(folder, name).map(drop),
+            Self::DeleteFolder(folder) => edit::delete_folder(folder),
+            Self::CreateFile { folder, name } => edit::create_file(folder, name).map(drop),
+            Self::RenameFile { file, name } => edit::rename_file(file, name).map(drop),
+            Self::DeleteFile(file) => edit::delete_file(file),
+            Self::AddSnippet { file, snippet } => edit::add_snippet(file, snippet),
+            Self::UpdateSnippet {
+                file,
+                name,
+                snippet,
+            } => edit::update_snippet(file, name, snippet),
+            Self::DeleteSnippet { file, name } => edit::delete_snippet(file, name),
+        }
+    }
+}
+
+/// A parameter of the form, with what is typed for it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ParamDraft {
+    pub name: String,
+    pub default: String,
+    pub help: String,
+}
+
+/// The snippet of the form, as typed.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Draft {
+    /// The file the snippet is in.
+    pub file: PathBuf,
+    /// The name the snippet has in the file; `None` for a new one.
+    pub current: Option<String>,
+    pub name: String,
+    pub command: String,
+    pub description: String,
+    /// The tags, separated by commas.
+    pub tags: String,
+    pub author: String,
+    pub url: String,
+    pub mail: String,
+    /// The parameters of the command, in order of first appearance.
+    pub params: Vec<ParamDraft>,
+    /// The `updated` date of the snippet, kept for display; the writer sets it.
+    pub updated: Option<Datetime>,
+}
+
+impl Draft {
+    /// An empty form for a new snippet of `file`.
+    pub fn new(file: PathBuf) -> Self {
+        Self {
+            file,
+            ..Self::default()
+        }
+    }
+
+    /// The form of the snippet `snippet` of `file`.
+    pub fn of(file: PathBuf, snippet: &Snippet) -> Self {
+        Self {
+            file,
+            current: Some(snippet.name.clone()),
+            name: snippet.name.clone(),
+            command: snippet.command.clone(),
+            description: snippet.description.clone(),
+            tags: snippet.tags.join(", "),
+            author: snippet.author.clone().unwrap_or_default(),
+            url: snippet.url.clone().unwrap_or_default(),
+            mail: snippet.mail.clone().unwrap_or_default(),
+            params: snippet
+                .fields()
+                .into_iter()
+                .map(|param| ParamDraft {
+                    name: param.name,
+                    default: param.default,
+                    help: param.description,
+                })
+                .collect(),
+            updated: snippet.updated,
+        }
+    }
+
+    /// Lists the parameters of the command again, after it changed: a parameter still
+    /// used keeps what was typed for it.
+    pub fn sync_params(&mut self) {
+        let names = template::names(&self.command);
+        let mut previous = std::mem::take(&mut self.params);
+        self.params = names
+            .into_iter()
+            .map(|name| {
+                previous
+                    .iter()
+                    .position(|param| param.name == name)
+                    .map(|index| previous.swap_remove(index))
+                    .unwrap_or(ParamDraft {
+                        name,
+                        ..ParamDraft::default()
+                    })
+            })
+            .collect();
+    }
+
+    /// The snippet to write. A parameter with neither default nor help is not written.
+    pub fn snippet(&self) -> Snippet {
+        let optional = |text: &str| {
+            let text = text.trim();
+            (!text.is_empty()).then(|| text.to_owned())
+        };
+        Snippet {
+            name: self.name.trim().to_owned(),
+            command: self.command.clone(),
+            description: self.description.trim().to_owned(),
+            tags: self
+                .tags
+                .split(',')
+                .map(str::trim)
+                .filter(|tag| !tag.is_empty())
+                .map(str::to_owned)
+                .collect(),
+            author: optional(&self.author),
+            url: optional(&self.url),
+            mail: optional(&self.mail),
+            updated: self.updated,
+            params: self
+                .params
+                .iter()
+                .filter(|param| !param.default.is_empty() || !param.help.trim().is_empty())
+                .map(|param| Param {
+                    name: param.name.clone(),
+                    default: param.default.clone(),
+                    description: param.help.trim().to_owned(),
+                })
+                .collect(),
+            origin: Origin::Global,
+        }
+    }
+
+    /// The operation saving the form: the snippet is added to its file when new,
+    /// replaced otherwise. A name other snippets of the file have is refused.
+    pub fn op(&self, taken: &[String]) -> Result<SnippetOp, NameProblem> {
+        let snippet = self.snippet();
+        if snippet.name.is_empty() {
+            return Err(NameProblem::Invalid);
+        }
+        let renamed = self.current.as_deref() != Some(snippet.name.as_str());
+        if renamed && taken.contains(&snippet.name) {
+            return Err(NameProblem::Taken);
+        }
+        Ok(match &self.current {
+            Some(name) => SnippetOp::UpdateSnippet {
+                file: self.file.clone(),
+                name: name.clone(),
+                snippet: Box::new(snippet),
+            },
+            None => SnippetOp::AddSnippet {
+                file: self.file.clone(),
+                snippet: Box::new(snippet),
+            },
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use super::*;
+
+    struct Temp(PathBuf);
+
+    impl Temp {
+        fn new(name: &str) -> Self {
+            let dir = std::env::temp_dir().join(format!(
+                "graphene-settings-snippets-{name}-{}",
+                std::process::id()
+            ));
+            let _ = fs::remove_dir_all(&dir);
+            fs::create_dir_all(&dir).unwrap();
+            Self(dir.canonicalize().unwrap())
+        }
+
+        fn write(&self, relative: &str, text: &str) -> PathBuf {
+            let path = self.0.join(relative);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(&path, text).unwrap();
+            path
+        }
+    }
+
+    impl Drop for Temp {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn kinds(roots: &[Root]) -> Vec<RootKind> {
+        roots.iter().map(|root| root.kind).collect()
+    }
+
+    #[test]
+    fn the_roots_are_the_global_folder_the_projects_then_the_added_folders() {
+        let temp = Temp::new("roots");
+        let global = temp.0.join("config/snippets");
+        temp.write("config/snippets/g.toml", "command = \"g\"\n");
+        temp.write("work/app/.graphene/snippets/p.toml", "command = \"p\"\n");
+        temp.write("shared/s.toml", "command = \"s\"\n");
+        temp.write("proj/.graphene/snippets/q.toml", "command = \"q\"\n");
+        let env = Env {
+            global: Some(global.clone()),
+            home: Some(temp.0.clone()),
+            pane_dirs: vec![
+                temp.0.join("work/app/src"),
+                temp.0.join("work/app"),
+                temp.0.join("elsewhere"),
+            ],
+            active_dir: None,
+        };
+        let folders = [PathBuf::from("~/shared"), PathBuf::from("~/proj")];
+
+        let roots = roots(&env, &folders);
+        assert_eq!(
+            kinds(&roots),
+            [
+                RootKind::Global,
+                RootKind::Project,
+                RootKind::Folder,
+                RootKind::Project
+            ]
+        );
+        assert_eq!(roots[0].dir, global);
+        // A project found from two panes is listed once, at its snippets folder.
+        assert_eq!(roots[1].base, temp.0.join("work/app"));
+        assert_eq!(roots[1].dir, temp.0.join("work/app/.graphene/snippets"));
+        assert_eq!(roots[1].configured, None);
+        // An added folder keeps its entry as written, and a project is told apart.
+        assert_eq!(roots[2].configured, Some(PathBuf::from("~/shared")));
+        assert_eq!(roots[2].dir, temp.0.join("shared"));
+        assert_eq!(roots[3].dir, temp.0.join("proj/.graphene/snippets"));
+        assert_eq!(roots[3].tree.files.len(), 1);
+    }
+
+    #[test]
+    fn a_folder_added_twice_or_found_by_a_pane_is_listed_once() {
+        let temp = Temp::new("dedupe");
+        temp.write("app/.graphene/snippets/a.toml", "command = \"a\"\n");
+        let env = Env {
+            pane_dirs: vec![temp.0.join("app")],
+            ..Env::default()
+        };
+        let app = temp.0.join("app").to_string_lossy().into_owned();
+        let folders = [PathBuf::from(&app), PathBuf::from(&app)];
+        assert_eq!(roots(&env, &folders).len(), 1);
+    }
+
+    #[test]
+    fn the_project_folder_is_offered_where_the_active_pane_has_none() {
+        let temp = Temp::new("creatable");
+        temp.write("plain/x", "");
+        temp.write("with/.graphene/snippets/a.toml", "command = \"a\"\n");
+        let at = |dir: &str| Env {
+            active_dir: Some(temp.0.join(dir)),
+            ..Env::default()
+        };
+        assert_eq!(
+            creatable_project(&at("plain"), &[]),
+            Some(temp.0.join("plain"))
+        );
+        assert_eq!(creatable_project(&at("with"), &[]), None);
+        assert_eq!(creatable_project(&at("missing"), &[]), None);
+        assert_eq!(creatable_project(&Env::default(), &[]), None);
+        // A folder of snippets added by the user is not offered another folder inside.
+        let folder = roots(&Env::default(), &[temp.0.join("plain")]);
+        assert_eq!(creatable_project(&at("plain"), &folder), None);
+    }
+
+    #[test]
+    fn a_typed_folder_must_exist_and_is_written_as_typed() {
+        let temp = Temp::new("add-folder");
+        temp.write("snips/a.toml", "command = \"a\"\n");
+        let home = Some(temp.0.as_path());
+        assert_eq!(add_folder(&[], "  ", home), Err(FolderError::Empty));
+        assert_eq!(add_folder(&[], "~/nope", home), Err(FolderError::Missing));
+
+        let change = add_folder(&[PathBuf::from("/a")], " ~/snips ", home)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            change,
+            Change::Set(
+                vec!["snippets".into(), "folders".into()],
+                Value::List(vec!["/a".into(), "~/snips".into()])
+            )
+        );
+        // Already listed: nothing to write.
+        assert_eq!(
+            add_folder(&[PathBuf::from("~/snips")], "~/snips", home),
+            Ok(None)
+        );
+    }
+
+    #[test]
+    fn a_folder_is_removed_by_its_entry() {
+        let folders = [PathBuf::from("~/a"), PathBuf::from("/b")];
+        assert_eq!(
+            remove_folder(&folders, Path::new("~/a")),
+            Change::Set(
+                vec!["snippets".into(), "folders".into()],
+                Value::List(vec!["/b".into()])
+            )
+        );
+    }
+
+    #[test]
+    fn a_name_is_checked_against_the_folder() {
+        let temp = Temp::new("names");
+        temp.write("taken.toml", "command = \"a\"\n");
+        temp.write("dir/x", "");
+        let check = |name: &str, ext: Option<&str>, keep: Option<&Path>| {
+            check_name(&temp.0, name, ext, keep)
+        };
+        assert_eq!(check("  ", None, None), Err(NameProblem::Invalid));
+        assert_eq!(check("a/b", None, None), Err(NameProblem::Invalid));
+        assert_eq!(check("..", Some("toml"), None), Err(NameProblem::Invalid));
+        assert_eq!(check("taken", Some("toml"), None), Err(NameProblem::Taken));
+        assert_eq!(check("dir", None, None), Err(NameProblem::Taken));
+        assert_eq!(check(" fresh ", Some("toml"), None), Ok("fresh".to_owned()));
+        // The entry being renamed may keep its name.
+        let own = temp.0.join("taken.toml");
+        assert_eq!(
+            check("taken", Some("toml"), Some(&own)),
+            Ok("taken".to_owned())
+        );
+    }
+
+    #[test]
+    fn operations_write_the_folders_files_and_snippets() {
+        let temp = Temp::new("ops");
+        let root = temp.0.join("snips");
+        let write = |op: SnippetOp| op.write().unwrap();
+
+        write(SnippetOp::CreateFolder {
+            parent: temp.0.clone(),
+            name: "snips".into(),
+        });
+        write(SnippetOp::CreateFile {
+            folder: root.clone(),
+            name: "git".into(),
+        });
+        let file = root.join("git.toml");
+        let draft = Draft {
+            command: "git checkout {{branch}}".into(),
+            params: vec![ParamDraft {
+                name: "branch".into(),
+                default: "main".into(),
+                help: String::new(),
+            }],
+            ..Draft::of(file.clone(), &sample("git"))
+        };
+        write(draft.op(&[]).unwrap());
+        let text = fs::read_to_string(&file).unwrap();
+        assert!(text.contains("git checkout {{branch}}"), "{text}");
+        assert!(text.contains("main"), "{text}");
+
+        write(
+            Draft {
+                current: None,
+                name: "status".into(),
+                command: "git status".into(),
+                ..Draft::new(file.clone())
+            }
+            .op(&[])
+            .unwrap(),
+        );
+        write(SnippetOp::DeleteSnippet {
+            file: file.clone(),
+            name: "git".into(),
+        });
+        let tree = tree::scan(&root, &Origin::Global);
+        let names: Vec<_> = tree.files[0]
+            .snippets
+            .iter()
+            .map(|s| s.name.as_str())
+            .collect();
+        assert_eq!(names, ["status"]);
+
+        write(SnippetOp::RenameFile {
+            file: file.clone(),
+            name: "vcs".into(),
+        });
+        write(SnippetOp::RenameFolder {
+            folder: root.clone(),
+            name: "renamed".into(),
+        });
+        assert!(temp.0.join("renamed/vcs.toml").is_file());
+        write(SnippetOp::DeleteFile(temp.0.join("renamed/vcs.toml")));
+        write(SnippetOp::DeleteFolder(temp.0.join("renamed")));
+        assert!(!temp.0.join("renamed").exists());
+    }
+
+    #[test]
+    fn the_project_folder_is_created_in_a_dot_graphene_folder() {
+        let temp = Temp::new("project-dir");
+        SnippetOp::CreateProjectDir(temp.0.clone()).write().unwrap();
+        assert!(temp.0.join(".graphene/snippets").is_dir());
+        // Created again, it is refused and left alone.
+        assert!(SnippetOp::CreateProjectDir(temp.0.clone()).write().is_err());
+    }
+
+    fn sample(name: &str) -> Snippet {
+        Snippet {
+            name: name.into(),
+            command: String::new(),
+            description: String::new(),
+            tags: Vec::new(),
+            author: None,
+            url: None,
+            mail: None,
+            updated: None,
+            params: Vec::new(),
+            origin: Origin::Global,
+        }
+    }
+
+    #[test]
+    fn the_form_lists_the_parameters_of_the_command_and_keeps_what_was_typed() {
+        let mut draft = Draft::new(PathBuf::from("a.toml"));
+        draft.command = "ssh {{host}} -p {{port}} {{host}}".into();
+        draft.sync_params();
+        let names: Vec<_> = draft.params.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["host", "port"]);
+
+        draft.params[1].default = "22".into();
+        draft.command = "ssh -p {{port}} {{user}}".into();
+        draft.sync_params();
+        assert_eq!(
+            draft.params,
+            [
+                ParamDraft {
+                    name: "port".into(),
+                    default: "22".into(),
+                    help: String::new()
+                },
+                ParamDraft {
+                    name: "user".into(),
+                    ..ParamDraft::default()
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn the_form_gives_back_the_snippet_it_was_made_from() {
+        let mut snippet = sample("deploy");
+        snippet.command = "deploy {{env}}".into();
+        snippet.description = "Ships it".into();
+        snippet.tags = vec!["ops".into(), "prod".into()];
+        snippet.author = Some("me".into());
+        snippet.params = vec![Param {
+            name: "env".into(),
+            default: "staging".into(),
+            description: "Target".into(),
+        }];
+        let draft = Draft::of(PathBuf::from("d.toml"), &snippet);
+        assert_eq!(draft.tags, "ops, prod");
+        assert_eq!(draft.snippet(), snippet);
+    }
+
+    #[test]
+    fn the_form_drops_empty_optional_values_and_untouched_parameters() {
+        let draft = Draft {
+            name: " s ".into(),
+            command: "echo {{a}} {{b}}".into(),
+            tags: " , x ,, ".into(),
+            author: "  ".into(),
+            params: vec![
+                ParamDraft {
+                    name: "a".into(),
+                    ..ParamDraft::default()
+                },
+                ParamDraft {
+                    name: "b".into(),
+                    default: String::new(),
+                    help: "Second".into(),
+                },
+            ],
+            ..Draft::new(PathBuf::from("s.toml"))
+        };
+        let snippet = draft.snippet();
+        assert_eq!(snippet.name, "s");
+        assert_eq!(snippet.tags, ["x"]);
+        assert_eq!(snippet.author, None);
+        assert_eq!(snippet.params.len(), 1);
+        assert_eq!(snippet.params[0].name, "b");
+    }
+
+    #[test]
+    fn saving_the_form_adds_or_replaces_and_refuses_a_name_in_use() {
+        let new = Draft {
+            name: "up".into(),
+            command: "docker compose up".into(),
+            ..Draft::new(PathBuf::from("d.toml"))
+        };
+        assert!(matches!(new.op(&[]), Ok(SnippetOp::AddSnippet { .. })));
+        assert_eq!(new.op(&["up".into()]), Err(NameProblem::Taken));
+
+        let mut existing = Draft::of(PathBuf::from("d.toml"), &sample("up"));
+        // Keeping its own name is fine, even though the file lists it.
+        assert!(matches!(
+            existing.op(&["up".into()]),
+            Ok(SnippetOp::UpdateSnippet { ref name, .. }) if name == "up"
+        ));
+        existing.name = "down".into();
+        assert!(existing.op(&[]).is_ok());
+        assert_eq!(existing.op(&["down".into()]), Err(NameProblem::Taken));
+        existing.name = "  ".into();
+        assert_eq!(existing.op(&[]), Err(NameProblem::Invalid));
+    }
+}

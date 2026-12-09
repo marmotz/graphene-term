@@ -60,6 +60,7 @@ its family is its `mod.rs` (`terminal::Terminal` is in `src/terminal/mod.rs`).
 | `platform`  | System and desktop: files, CLI output, clipboard, notifications, hotkey       |
 | `renderer`  | Everything drawn: frame capture, interface (`chrome`), images, GPU            |
 | `search`    | History search and text selection                                             |
+| `snippets`  | Snippet files: format, `{{name}}` parameters, discovery from a directory      |
 | `state`     | State kept between two launches: saved session, window size, help             |
 | `terminal`  | A shell and its pane: PTY, processes, progress, grid geometry, links          |
 | `theme`     | Theme files, palette, system appearance                                       |
@@ -194,6 +195,7 @@ src/
     mod.rs           declarations only
     atomic_file.rs   files replaced atomically: written next to their target, then renamed over it
     cli_output.rs    output of the command-line options, the only module that prints
+    clock.rs         local date (`LocalDate`) and time left until midnight, from `localtime_r`
     opener.rs        opens a URI with xdg-open (open on macOS) from a detached thread
     x11_window.rs    X11 _NET_WM_STATE (maximized, quick terminal) written on the hidden window
                      before it is mapped, cursor position (QueryPointer), keyboard focus of the
@@ -279,6 +281,8 @@ src/
                        dropping the selectors then the toggles, hit-testing (pure)
       search_field.rs  search field: single-line editor with a caret, word erase, one-line paste
                        (pure)
+      snippet_form.rs  snippet form: a text field per parameter, keys, preview of the filled
+                       command, layout centered like the palette, hit-testing (pure)
       tab_bar.rs       tab bar layout, hit-testing, dragged tab slots (pure)
       text_field.rs    single-line text editing shared by the palette and the rename box (pure)
       tip.rs           bubble of a contextual tip: card in the bottom right corner of the panes,
@@ -343,9 +347,15 @@ src/
                      over the content area, edits written to the files
     model.rs         SettingsModel: field values from Config, errors by key, locked state, edits ->
                      changes to write (pure)
+    snippets.rs      model of the snippets section (pure): roots of the tree (global folder, projects
+                     found from the panes, `snippets.folders`), the changes of `snippets.folders`,
+                     name checks, `SnippetOp` (the writes of `snippets::edit`) and the `Draft` of the
+                     snippet form
     view/
       mod.rs           egui drawing: sections sidebar, file problems, section fields (thin)
       shortcuts.rs     shortcuts section: capture of a key press, conflicts, list of bindings
+      snippets.rs      snippets section: switch, field adding a folder, one box per root with its
+                       tree, names, deletions and the snippet form
       text.rs          egui text methods taking only UiText (Texts)
       theme_editor.rs  theme section: color pickers, user themes
   state/
@@ -368,6 +378,16 @@ src/
     progress.rs      OSC 9;4 progress: parsing, state, transitions and expiry (pure, time passed in)
     pty.rs           PTY thread: poller, write queue, read; OutputReader: split (`process`) and
                      parse (`feed`) into Term, whatever the source of the bytes
+  snippets/
+    mod.rs           Snippet, Param, Origin: a command with its metadata and parameters (pure)
+    file.rs          one file, root form or [[snippets]]: snippets, errors and warnings (pure)
+    template.rs      {{name}} parameters: names in order of first appearance, filling (pure)
+    discovery.rs     levels to load for a directory (project ancestry, snippets.folders, global),
+                     recursive walk with symbolic links, deepest level wins by name
+    edit.rs          writes of the editor: folders, files, snippets of a file, with `toml_edit`
+                     (comments and layout kept), `write_atomic` and `updated` set to the local date
+    tree.rs          one root as the editor shows it: folders (empty ones too), files, snippets and
+                     the notices of each file (read problems, duplicates, unused parameters)
   theme/
     mod.rs           theme files: key-by-key parsing, built-in themes, name resolution
     appearance.rs    appearance thread: system light/dark from the XDG desktop portal (zbus)
@@ -484,9 +504,35 @@ and HTTP code (`update::fetch_latest`) stay thin.
 ## Command palette
 
 - `Ctrl+Shift+P` (`Action::CommandPalette`) opens `chrome::command_palette::
-  CommandPalette` as the session overlay. Its entries are every `Action::ALL` (label
-  from `i18n`, shortcut from `input::shortcut_label`), then each tab and, for a tab
-  holding several panes, each of its panes.
+  CommandPalette` as the session overlay (`Overlay::Palette { palette, snippets }`). Its
+  entries are every `Action::ALL` (label from `i18n`, shortcut from
+  `input::shortcut_label`), then the snippets, then each tab and, for a tab holding
+  several panes, each of its panes.
+- The snippets are resolved when the palette opens (`Session::snippets_here`, from the
+  current directory of the active pane, `snippets::discovery::discover`) and kept by
+  the overlay: `Command::Snippet(i)` indexes them. Their entry shows the name as label,
+  `global` or the shortened folder of the level where the shortcut goes, and
+  `Entry.keywords` (description and tags), which the search matches after the label
+  without highlighting them. They are not in the recent actions file. `Ctrl+Shift+S`
+  (`Action::Snippets`, outside `Action::ALL` like the palette) opens a palette reduced
+  to the snippets, with its own search hint. Choosing a snippet without parameter pastes
+  it (`Session::paste_text`, so at the cursor of the prompt and to the broadcast).
+- Choosing a snippet with parameters (`Snippet::insertion` gives `None`) replaces the
+  palette by `Overlay::SnippetForm(chrome::snippet_form::SnippetForm)`. The form holds
+  one `TextField` per parameter (`Snippet::fields`: declaration order of first
+  appearance), each prefilled with the default and all selected, and the index of the
+  active one. `Tab` / `Down` and `Shift+Tab` / `Up` wrap around the fields, `Enter`
+  gives `FormOutcome::Insert(filled)` (`template::fill` of the field texts), `Escape`
+  or a press outside the box `Cancel`; a click on a field focuses it (`FormHit`).
+  `Session::snippet_form_outcome` closes the overlay and pastes with
+  `Session::paste_text`, as for a snippet without parameter. `SnippetFormLayout` is
+  laid out like the palette (`MAX_WIDTH`, `TOP`, `PADDING`): title and one-line
+  description, a name column, fields (at most `MAX_FIELDS`, scrolled to keep the active
+  one shown) with their help in the chrome font under them, then the preview of the
+  filled command in the fixed-width font, cut after `PREVIEW_LINES` lines.
+  `chrome::scene` draws it. The input method types in the active field
+  (`ImeTarget::Form`, `SnippetFormLayout::ime_area`), its composition shown after the
+  field text.
 - The query is matched with `nucleo-matcher` (fuzzy, smart case, Unicode
   normalization); the matches are sorted by score, then by rank in the recent actions,
   then in the default order, so an empty query lists the recent actions first. The
@@ -604,6 +650,24 @@ and HTTP code (`update::fetch_latest`) stay thin.
   when it restores a default). `Escape` alone cancels, a modifier alone keeps waiting. A
   shortcut bound to another action shows "Already used by <action>" with "Replace"
   (writes the new binding over it) and "Cancel".
+- Snippets section (`SettingsSection::Snippets`, `settings/snippets.rs`,
+  `settings/view/snippets.rs`): the `snippets.project` switch (`Field::SnippetsProject`)
+  above a field adding a folder to `snippets.folders` (a `Change`, the text kept as typed),
+  then one box per root of the tree (`snippets::roots`): the global folder
+  (`<config dir>/snippets`), the projects found from the current directory of the panes
+  (`Terminal::title_dir`, given each frame by `Session::redraw` through
+  `SettingsTab::set_snippet_dirs` while the section is shown), then the added folders. The
+  tree (`snippets::tree::scan`) is held by `SettingsModel` and read again after each write,
+  each reload and when the section opens. The view only draws: folders, files, snippet
+  rows, naming rows, deletion confirmations and the form (`Draft`) become `SnippetOp`s in
+  `Edits`; `SettingsTab::write` runs them with `snippets::edit` (in order, up to the first
+  failure, which is shown like any failed write) and reads the tree again. The deletion of
+  a folder asks to confirm; the file watcher is not involved, the section reads the disk
+  itself. Each file is a framed row (title, `.toml`, buttons on the right) holding its
+  snippet rows; the form shows a short help (`Msg::SnippetHint`) under its fields. The
+  `En savoir plus` links of the section set `Edits.guide` (page and English anchor), which
+  `HelpRequest.section` carries to the app: it opens `HelpTopic::Section` on the
+  `snippet-editor.md` page, the heading being found in the language of the guide.
 - Errors (`App.load_errors`: the configuration's and the theme's, kept apart): a value
   error under its field (by `ConfigError.key`), a key of a section with no field
   (`font = 3`, a keybinding) at the top of its section, theme errors in the Theme

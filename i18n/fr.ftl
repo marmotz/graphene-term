@@ -78,6 +78,50 @@ rename-tab = Renommer l'onglet
 themes = Thèmes
 more-themes = Plus...
 command-palette = Palette de commandes
+snippets = Insérer un snippet
+snippets-placeholder = Saisir un snippet
+snippet-global = global
+add = Ajouter
+remove = Retirer
+snippets-project-root = Projet
+snippets-folder-root = Dossier
+snippets-add-folder = Ajouter un dossier
+snippets-add-folder-hint = Un dossier de snippets, ou un projet qui a un dossier .graphene/snippets. ~ désigne le dossier personnel.
+snippets-folder-missing = Ce dossier n'existe pas
+snippets-create-project-dir = Créer .graphene/snippets dans le dossier courant
+snippets-new-folder = Nouveau dossier
+snippets-new-file = Nouveau fichier
+snippets-new-snippet = Nouveau snippet
+snippets-name-invalid = Saisissez un nom sans barre oblique
+snippets-name-taken = Ce nom est déjà utilisé
+snippets-confirm-delete = Supprimer { $name } ? Cette action est irréversible.
+snippets-empty = Rien ici pour l'instant
+snippet-save = Enregistrer
+edit = Modifier
+# Short help under a field of the snippet form.
+snippet-hint = { $hint ->
+    [name] Affiché dans la palette de commandes. Unique dans son fichier.
+    [command] Entrée passe à la ligne. Écrivez {"{{"}nom{"}}"} là où une valeur est demandée.
+    [description] Affichée à côté du nom et cherchée avec lui.
+    [tags] Des mots pour retrouver le snippet par sujet.
+    [credits] Auteur, URL et e-mail sont facultatifs : ils créditent un snippet partagé.
+   *[params] Trouvés dans la commande. La valeur par défaut est présélectionnée quand la valeur est demandée, et l'aide s'affiche sous le champ.
+}
+snippet-params-hint = Les paramètres sont les noms entre doubles accolades dans la commande.
+snippet-notice-duplicate = { $name } est déjà défini par un fichier précédent : celui-ci est ignoré.
+snippet-notice-unused = Le paramètre { $param } de { $snippet } n'est pas utilisé dans la commande.
+snippet-label = { $label ->
+    [name] Nom
+    [command] Commande
+    [description] Description
+    [tags] Étiquettes (séparées par des virgules)
+    [author] Auteur
+    [url] URL
+    [mail] E-mail
+    [params] Paramètres
+    [param-default] Valeur par défaut
+   *[param-help] Aide
+}
 open-settings = Paramètres
 quit = Quitter Graphene
 quit-quick-terminal = Quitter le quick terminal
@@ -102,6 +146,7 @@ settings-section = { $section ->
     [notifications] Notifications
     [quick-terminal] Quick terminal
     [help] Aide
+    [snippets] Snippets
    *[updates] Mises à jour
 }
 settings-field = { $field ->
@@ -145,6 +190,7 @@ settings-field = { $field ->
     [quick-terminal-animation] Durée du glissement (ms)
     [quick-terminal-hide-on-focus-loss] Masquer à la perte du focus
     [help-tips] Page d'accueil et astuces
+    [snippets-project] Charger les snippets des projets
    *[quick-terminal-autostart] Démarrer avec la session
 }
 # Ligne sous chaque champ de l'onglet réglages : son effet et sa valeur par défaut.
@@ -190,6 +236,7 @@ settings-field-hint = { $field ->
     [quick-terminal-animation] Durée du glissement ; 0 pour aucun. Par défaut : { $default }.
     [quick-terminal-hide-on-focus-loss] Le masque quand une autre fenêtre prend le focus. Par défaut : activé.
     [help-tips] Affiche la page d'accueil une fois, puis une astuce de temps en temps pendant que vous découvrez Graphene. Par défaut : activé.
+    [snippets-project] Trouve les dossiers .graphene/snippets du dossier courant et de ses parents. Par défaut : activé.
    *[quick-terminal-autostart] Le lance masqué à l'ouverture de la session. Par défaut : désactivé.
 }
 system-monospace = Monospace du système

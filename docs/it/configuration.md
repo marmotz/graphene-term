@@ -87,7 +87,7 @@ barra delle schede. Mostrala con un clic sull'icona, `Ctrl+,`, **Impostazioni** 
 [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), o il menu del clic
 destro; lasciala con un clic su un'altra scheda o con `Escape`. Non viene mai chiusa. Mostra le stesse sezioni del file (lingua, carattere,
 finestra, cronologia, cursore, selezione, schede, tema, tastiera, scorciatoie da
-tastiera, notifiche, quick terminal, aggiornamenti, aiuto), e ogni modifica viene scritta
+tastiera, notifiche, quick terminal, snippet, aggiornamenti, aiuto), e ogni modifica viene scritta
 subito in `config.toml`, o in `keybindings.toml` per le scorciatoie da tastiera,
 conservando i commenti dei file, poi applicata come una modifica a mano.
 
@@ -98,6 +98,8 @@ conservando i commenti dei file, poi applicata come una modifica a mano.
 - **Scorciatoie da tastiera**: elenca tutte le azioni con le loro scorciatoie. Fai clic
   su **+** dopo le scorciatoie di un'azione e premi la nuova per aggiungerla (`Escape`
   annulla), o rimuovine una.
+- **Snippet**: l'interruttore delle cartelle di progetto, le cartelle che aggiungi e un
+  editor dei file degli snippet. Vedi [Modificare gli snippet](snippets.md#modificare-gli-snippet).
 - I numeri sono mostrati nel formato della lingua dell'interfaccia (`1,280` in inglese,
   `1 280` in francese). Digitali con il suo separatore decimale o con un punto; i
   separatori delle migliaia vengono ignorati, e il file mantiene sempre il punto.
@@ -323,6 +325,15 @@ quick terminal viene mostrato.
 | Impostazione | Predefinito | Valori                                                                               |
 |--------------|-------------|--------------------------------------------------------------------------------------|
 | `tips`       | `true`      | `true` o `false`. Aprire la [pagina di benvenuto](welcome.md) dell'aiuto una volta, al primo avvio, e mostrare ogni [suggerimento](getting-started.md#suggerimenti) una volta, quando la sua funzione diventa utile. `false` li disattiva entrambi. |
+
+### `[snippets]`
+
+| Impostazione | Predefinito | Valori |
+|--------------|-------------|--------|
+| `project`    | `true`      | `true` o `false`. Caricare la cartella `.graphene/snippets/` della directory corrente e di ciascuna delle sue cartelle superiori. |
+| `folders`    | `[]`        | Elenco di percorsi. Cartelle di snippet aggiuntive, o di progetti, i cui snippet sono disponibili quando la directory corrente è al loro interno. `~` indica la cartella home. Scritto dalle impostazioni. |
+
+Gli snippet globali sono i file `*.toml` della cartella `snippets` della directory di configurazione.
 
 ## Controllo degli aggiornamenti
 

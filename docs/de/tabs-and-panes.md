@@ -152,8 +152,8 @@ Der Zähler ungesehener Benachrichtigungen bleibt darüber sichtbar.
 
 ## Befehlspalette
 
-`Ctrl+Shift+P` öffnet die Befehlspalette: jede Aktion mit ihrem Tastenkürzel, dann die
-offenen Tabs und Bereiche, um zu einem zu springen.
+`Ctrl+Shift+P` öffnet die Befehlspalette: jede Aktion mit ihrem Tastenkürzel, dann Ihre
+[Snippets](snippets.md), dann die offenen Tabs und Bereiche, um zu einem zu springen.
 
 - Tippen zum Filtern. Die Suche ist unscharf (`nrt` findet „Nach rechts teilen“) und
   ignoriert Groß- und Kleinschreibung, außer Sie tippen einen Großbuchstaben.
@@ -163,6 +163,7 @@ offenen Tabs und Bereiche, um zu einem zu springen.
   [Hilfe-Panel](getting-started.md#das-hilfe-panel); bei einem Tab oder Bereich diesen
   Abschnitt.
 - Kürzlich ausgeführte Aktionen kommen zuerst. Sie werden zwischen Starts gespeichert.
+- `Ctrl+Shift+S` öffnet die Palette nur mit den [Snippets](snippets.md).
 
 Aktionen ohne Standard-Tastenkürzel, wie **Bereiche angleichen** und
 **Bereich in einen neuen Tab verschieben**, werden von hier ausgeführt (oder bekommen

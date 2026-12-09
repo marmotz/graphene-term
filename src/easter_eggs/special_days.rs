@@ -2,46 +2,17 @@
 
 use std::time::Duration;
 
-/// The local time now, from `libc::localtime_r`; `None` if it fails.
-fn local_now() -> Option<(libc::time_t, libc::tm)> {
-    // SAFETY: `time` accepts a null pointer, and `localtime_r` only writes to the `tm`
-    // it is given, which lives on this stack frame.
-    unsafe {
-        let now = libc::time(std::ptr::null_mut());
-        let mut tm: libc::tm = std::mem::zeroed();
-        if libc::localtime_r(&now, &mut tm).is_null() {
-            return None;
-        }
-        Some((now, tm))
-    }
-}
+use crate::platform::clock;
 
-/// Local (month, day) now, from `libc::localtime_r`; `None` if it fails.
+/// Local (month, day) now; `None` if the system cannot tell.
 pub fn local_today() -> Option<(u32, u32)> {
-    let (_, tm) = local_now()?;
-    Some((
-        u32::try_from(tm.tm_mon + 1).ok()?,
-        u32::try_from(tm.tm_mday).ok()?,
-    ))
+    let date = clock::local_date()?;
+    Some((date.month, date.day))
 }
 
 /// Time left until the next local midnight, daylight saving changes included.
 pub fn until_midnight() -> Option<Duration> {
-    let (now, mut tm) = local_now()?;
-    tm.tm_mday += 1;
-    tm.tm_hour = 0;
-    tm.tm_min = 0;
-    tm.tm_sec = 0;
-    // Let `mktime` tell whether daylight saving time is in effect at midnight.
-    tm.tm_isdst = -1;
-    // SAFETY: `mktime` only reads and normalizes the `tm` it is given.
-    let midnight = unsafe { libc::mktime(&mut tm) };
-    if midnight == -1 {
-        return None;
-    }
-    Some(Duration::from_secs(
-        u64::try_from(midnight - now).ok()?.max(1),
-    ))
+    clock::until_midnight()
 }
 
 /// The decoration of the special day today, `None` on an ordinary day or when the local

@@ -151,6 +151,7 @@ impl Session {
         self.menu_theme = None;
         self.theme = new.theme.clone();
         self.keybindings = Keybindings::new(&new.keybindings);
+        self.snippets = new.snippets.clone();
         self.lang = new.language.resolve(Lang::detect);
         self.notifications = new.notifications.clone();
         self.tab_position = new.tab_position.into();

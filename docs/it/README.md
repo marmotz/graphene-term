@@ -27,6 +27,8 @@ in [Configurazione](configuration.md#generale).
 | [Schede e riquadri](tabs-and-panes.md)                     | Schede, riquadri divisi, zoom, riordino trascinando, broadcast, avanzamento, tavolozza dei comandi |
 | [Selezione e appunti](selection-and-clipboard.md)          | Selezione con il mouse, selezione rettangolare, copia, incolla             |
 | [Immagini e link](images-and-links.md)                     | Immagini nel terminale (kitty graphics, sixel), link cliccabili            |
+| [Snippet](snippets.md)                                     | Comandi salvati in file, inseriti dalla tavolozza dei comandi              |
+| [Editor degli snippet](snippet-editor.md)                  | Creare e modificare gli snippet nella scheda delle impostazioni |
 | [Quick terminal](quick-terminal.md)                        | Un terminale residente agganciato a un bordo dello schermo, mostrato da un comando |
 
 ## Personalizzare Graphene

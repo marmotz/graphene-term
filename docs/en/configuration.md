@@ -82,7 +82,7 @@ bar. Show it with a click on the icon, `Ctrl+,`, **Settings** in the
 [command palette](tabs-and-panes.md#command-palette), or the right-click menu; leave it
 with a click on another tab or with `Escape`. It is never closed. It shows the same sections as the file (language, font,
 window, scrollback, cursor, selection, tabs, theme, keyboard, keyboard shortcuts, notifications,
-quick terminal, updates, help), and each change is written at once to `config.toml`, or to
+quick terminal, snippets, updates, help), and each change is written at once to `config.toml`, or to
 `keybindings.toml` for keyboard shortcuts, keeping the files' comments, then applied like
 a hand edit.
 
@@ -91,6 +91,8 @@ a hand edit.
   the setting in the [reference](#settings-reference) below.
 - **Keyboard shortcuts**: lists every action with its shortcuts. Click **+** after an
   action's shortcuts and press the new one to add it (`Escape` cancels), or remove one.
+- **Snippets**: the switch for the project folders, the folders you add, and an editor
+  for the snippet files. See [Editing snippets](snippets.md#editing-snippets).
 - Numbers are shown in the format of the interface language (`1,280` in English,
   `1 280` in French). Type them with its decimal separator or a point; group separators
   are ignored, and the file always keeps the point.
@@ -309,6 +311,15 @@ shown.
 | Setting | Default | Values                                                                                          |
 |---------|---------|-------------------------------------------------------------------------------------------------|
 | `tips`  | `true`  | `true` or `false`. Open the [welcome page](welcome.md) of the help once, at the first launch, and show each [tip](getting-started.md#tips) once, when its feature becomes useful. `false` turns both off. |
+
+### `[snippets]`
+
+| Setting   | Default | Values |
+|-----------|---------|--------|
+| `project` | `true`  | `true` or `false`. Load the `.graphene/snippets/` folder of the current directory and of each of its parent folders. |
+| `folders` | `[]`    | List of paths. Extra folders of snippets, or of projects, whose snippets are available when the current directory is inside them. `~` stands for your home folder. Written by the settings. |
+
+The global snippets are the `*.toml` files of the `snippets` folder of the configuration directory.
 
 ## Update check
 

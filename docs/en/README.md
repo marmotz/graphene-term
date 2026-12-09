@@ -20,6 +20,8 @@ is called `graphene`.
 | [Tabs and panes](tabs-and-panes.md)                   | Tabs, split panes, zoom, drag to rearrange, broadcast, progress, command palette |
 | [Selection and clipboard](selection-and-clipboard.md) | Mouse selection, rectangular selection, copy, paste                |
 | [Images and links](images-and-links.md)               | Inline images (kitty graphics, sixel), clickable links             |
+| [Snippets](snippets.md)                               | Commands saved in files, inserted from the command palette         |
+| [Snippet editor](snippet-editor.md)                   | Create and edit snippets in the settings tab                       |
 | [Quick terminal](quick-terminal.md)                   | A resident terminal attached to a screen edge, shown by a command  |
 
 ## Customizing Graphene

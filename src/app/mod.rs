@@ -35,7 +35,7 @@ use winit::event_loop::EventLoopProxy;
 use winit::keyboard::ModifiersState;
 use winit::window::Window;
 
-use crate::config::{NotPrivateDir, NotificationsConfig, OnClose, ThemeConfig};
+use crate::config::{NotPrivateDir, NotificationsConfig, OnClose, SnippetsConfig, ThemeConfig};
 use crate::easter_eggs::{honeycomb::Honeycomb, konami::KonamiDetector, special_days::Decoration};
 use crate::help::HelpPanel;
 use crate::help::tips::Tips;
@@ -55,12 +55,14 @@ use crate::renderer::chrome::command_palette::CommandPalette;
 use crate::renderer::chrome::context_menu::ContextMenu;
 use crate::renderer::chrome::dialog::ConfirmClose;
 use crate::renderer::chrome::rename_tab::RenameTab;
+use crate::renderer::chrome::snippet_form::SnippetForm;
 use crate::renderer::chrome::tip::{TipHit, TipLayout};
 use crate::renderer::cursor_blink::CursorBlink;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::frame_cache::FrameCache;
 use crate::search::selection::ClickTracker;
 use crate::settings::SettingsTab;
+use crate::snippets::Snippet;
 use crate::terminal::links::{self, Link};
 use crate::terminal::pane::Pane;
 use crate::terminal::{Host, PaneId, UserEvent};
@@ -143,10 +145,15 @@ struct LinkPress {
 enum Overlay {
     /// A close waiting for confirmation.
     Confirm(ConfirmClose),
-    /// The command palette.
-    Palette(CommandPalette),
+    /// The command palette, with the snippets its `Command::Snippet` entries index.
+    Palette {
+        palette: Box<CommandPalette>,
+        snippets: Vec<Snippet>,
+    },
     /// The box renaming a tab.
     RenameTab(RenameTab),
+    /// The form filling the parameters of a snippet.
+    SnippetForm(SnippetForm),
     /// A context menu.
     Menu(ContextMenu),
     /// The ASCII drawing of graphene.
@@ -257,6 +264,8 @@ struct Session {
     tab_position: TabBarPosition,
     /// Shortcuts of the application actions.
     keybindings: Keybindings,
+    /// Where the snippets are looked for.
+    snippets: SnippetsConfig,
     /// Logs the first frame drawn after the shell's first output (`graphene::perf`).
     first_frame: perf::FirstFrame,
     redraw_stats: perf::RedrawStats,

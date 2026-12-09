@@ -108,6 +108,7 @@ disposition (en AZERTY aussi, sans `Shift`). `Ctrl+0` et `Ctrl+Shift+0` aussi ; 
 | Touches         | Action                     |
 |-----------------|----------------------------|
 | `Ctrl+Shift+P`  | Palette de commandes       |
+| `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
 | `Ctrl+,`        | Onglet des paramètres      |
 | `Ctrl+Shift+F1` | [Panneau d'aide](getting-started.md#le-panneau-daide) |
 | `Ctrl+Shift+?`  | [Aide-mémoire des raccourcis](#aide-mémoire) |
