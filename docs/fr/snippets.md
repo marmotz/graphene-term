@@ -7,6 +7,7 @@ en a besoin, depuis la [palette de commandes](tabs-and-panes.md#palette-de-comma
 Les snippets sont de simples fichiers TOML, globaux ou rangés avec un projet.
 
 - [Insérer un snippet](#insérer-un-snippet)
+- [Remplir les paramètres](#remplir-les-paramètres)
 - [Où se trouvent les snippets](#où-se-trouvent-les-snippets)
 - [Fichiers de snippets](#fichiers-de-snippets)
 
@@ -24,12 +25,30 @@ listés dans la palette complète (`Ctrl+Shift+P`), après les actions et avant 
   avant un nouvel appui sur `Entrée`, et une commande de plusieurs lignes est insérée
   telle qu'elle est écrite. Avec une [diffusion](tabs-and-panes.md#diffusion) active, il
   va dans chaque panneau qui reçoit votre saisie.
-- Un snippet avec des paramètres n'est pas encore inséré : le formulaire qui les remplit
-  ne fait pas partie de cette version.
+- Un snippet avec des paramètres ouvre d'abord un [formulaire](#remplir-les-paramètres).
 - Les snippets ne s'ajoutent pas aux actions récentes de la palette.
 
 Les snippets proposés sont ceux du dossier courant du panneau actif. Ils sont relus à
 chaque ouverture de la palette.
+
+## Remplir les paramètres
+
+Choisir un snippet dont la commande contient des paramètres `{{nom}}` ouvre un formulaire
+sur la fenêtre au lieu de l'insérer.
+
+- Le nom du snippet et sa description viennent d'abord, puis un champ par paramètre,
+  chacun commençant par sa valeur par défaut, entièrement sélectionnée : taper la remplace.
+  L'aide d'un paramètre est écrite en petit sous son champ.
+- Un aperçu en bas montre la commande telle qu'elle sera insérée, remplie avec ce que
+  contiennent les champs à cet instant. Une longue commande est coupée après quatre lignes.
+- `Tab` et `Bas` passent au champ suivant, `Maj+Tab` et `Haut` au précédent, en bouclant ;
+  un clic sur un champ le rend actif. Au-delà de six paramètres, le formulaire défile pour
+  garder le champ actif visible.
+- `Entrée` insère la commande remplie, comme un snippet sans paramètre (voir
+  [plus haut](#insérer-un-snippet)). `Échap`, ou un clic en dehors du formulaire, le ferme
+  sans rien insérer.
+- Une méthode de saisie (chinois, japonais, coréen...) écrit dans le champ actif, sa
+  composition étant affichée après le texte.
 
 ## Où se trouvent les snippets
 

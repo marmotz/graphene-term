@@ -9,6 +9,7 @@ falta, desde la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos). Los 
 son simples archivos TOML, globales o guardados junto a un proyecto.
 
 - [Insertar un snippet](#insertar-un-snippet)
+- [Rellenar los parámetros](#rellenar-los-parámetros)
 - [Dónde viven los snippets](#dónde-viven-los-snippets)
 - [Archivos de snippets](#archivos-de-snippets)
 
@@ -26,12 +27,30 @@ paleta completa (`Ctrl+Shift+P`), después de las acciones y antes de las pesta�
   hasta que vuelva a pulsar `Intro`, y un comando de varias líneas se inserta tal como
   está escrito. Con una [difusión](tabs-and-panes.md#difusión) activa, va a cada panel que
   recibe lo que usted escribe.
-- Un snippet con parámetros todavía no se inserta: el formulario que los rellena no forma
-  parte de esta versión.
+- Un snippet con parámetros abre primero un [formulario](#rellenar-los-parámetros).
 - Los snippets no se añaden a las acciones recientes de la paleta.
 
 Los snippets ofrecidos son los del directorio actual del panel activo. Se vuelven a leer
 cada vez que se abre la paleta.
+
+## Rellenar los parámetros
+
+Elegir un snippet cuyo comando tiene parámetros `{{nombre}}` abre un formulario sobre la
+ventana en lugar de insertarlo.
+
+- Primero van el nombre del snippet y su descripción, luego un campo por parámetro, cada
+  uno con su valor por defecto, todo seleccionado: escribir lo reemplaza. La ayuda de un
+  parámetro se escribe en letra pequeña bajo su campo.
+- Una vista previa al final muestra el comando tal como se insertará, rellenado con lo que
+  contienen los campos en ese momento. Un comando largo se corta tras cuatro líneas.
+- `Tab` y `Abajo` pasan al campo siguiente, `Mayús+Tab` y `Arriba` al anterior, dando la
+  vuelta; un clic en un campo lo activa. Con más de seis parámetros, el formulario se
+  desplaza para mantener visible el campo activo.
+- `Intro` inserta el comando rellenado, como un snippet sin parámetros (véase
+  [más arriba](#insertar-un-snippet)). `Esc`, o un clic fuera del formulario, lo cierra sin
+  insertar nada.
+- Un método de entrada (chino, japonés, coreano...) escribe en el campo activo, y su
+  composición se muestra tras el texto.
 
 ## Dónde viven los snippets
 

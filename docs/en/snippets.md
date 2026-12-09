@@ -7,6 +7,7 @@ the [command palette](tabs-and-panes.md#command-palette). Snippets are plain TOM
 global or kept with a project.
 
 - [Inserting a snippet](#inserting-a-snippet)
+- [Filling the parameters](#filling-the-parameters)
 - [Where snippets live](#where-snippets-live)
 - [Snippet files](#snippet-files)
 
@@ -24,12 +25,30 @@ listed in the full palette (`Ctrl+Shift+P`), after the actions and before the ta
   you press `Enter` again, and a command of several lines is inserted as it is written.
   With a [broadcast](tabs-and-panes.md#broadcast) on, it goes to every pane that gets
   your typing.
-- A snippet with parameters is not inserted yet: the form that fills them is not part of
-  this version.
+- A snippet with parameters opens a [form](#filling-the-parameters) first.
 - Snippets are not added to the recent actions of the palette.
 
 The snippets offered are the ones of the current directory of the active pane. They are
 read again each time the palette opens.
+
+## Filling the parameters
+
+Choosing a snippet whose command has `{{name}}` parameters opens a form over the window
+instead of inserting it.
+
+- The name of the snippet and its description come first, then one field per parameter,
+  each starting with its default value, all selected: type to replace it. The help of a
+  parameter is written in small text under its field.
+- A preview at the bottom shows the command as it will be inserted, filled with what the
+  fields hold now. A long command is cut after four lines.
+- `Tab` and `Down` go to the next field, `Shift+Tab` and `Up` to the previous one, both
+  wrapping around; a click on a field makes it the active one. With more than six
+  parameters the form scrolls to keep the active field shown.
+- `Enter` inserts the filled command, like a snippet without parameters (see
+  [above](#inserting-a-snippet)). `Escape`, or a click outside the form, closes it and
+  inserts nothing.
+- An input method (Chinese, Japanese, Korean...) types in the active field, its
+  composition shown after the text.
 
 ## Where snippets live
 

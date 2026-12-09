@@ -280,6 +280,8 @@ src/
                        dropping the selectors then the toggles, hit-testing (pure)
       search_field.rs  search field: single-line editor with a caret, word erase, one-line paste
                        (pure)
+      snippet_form.rs  snippet form: a text field per parameter, keys, preview of the filled
+                       command, layout centered like the palette, hit-testing (pure)
       tab_bar.rs       tab bar layout, hit-testing, dragged tab slots (pure)
       text_field.rs    single-line text editing shared by the palette and the rename box (pure)
       tip.rs           bubble of a contextual tip: card in the bottom right corner of the panes,
@@ -504,6 +506,22 @@ and HTTP code (`update::fetch_latest`) stay thin.
   (`Action::Snippets`, outside `Action::ALL` like the palette) opens a palette reduced
   to the snippets, with its own search hint. Choosing a snippet without parameter pastes
   it (`Session::paste_text`, so at the cursor of the prompt and to the broadcast).
+- Choosing a snippet with parameters (`Snippet::insertion` gives `None`) replaces the
+  palette by `Overlay::SnippetForm(chrome::snippet_form::SnippetForm)`. The form holds
+  one `TextField` per parameter (`Snippet::fields`: declaration order of first
+  appearance), each prefilled with the default and all selected, and the index of the
+  active one. `Tab` / `Down` and `Shift+Tab` / `Up` wrap around the fields, `Enter`
+  gives `FormOutcome::Insert(filled)` (`template::fill` of the field texts), `Escape`
+  or a press outside the box `Cancel`; a click on a field focuses it (`FormHit`).
+  `Session::snippet_form_outcome` closes the overlay and pastes with
+  `Session::paste_text`, as for a snippet without parameter. `SnippetFormLayout` is
+  laid out like the palette (`MAX_WIDTH`, `TOP`, `PADDING`): title and one-line
+  description, a name column, fields (at most `MAX_FIELDS`, scrolled to keep the active
+  one shown) with their help in the chrome font under them, then the preview of the
+  filled command in the fixed-width font, cut after `PREVIEW_LINES` lines.
+  `chrome::scene` draws it. The input method types in the active field
+  (`ImeTarget::Form`, `SnippetFormLayout::ime_area`), its composition shown after the
+  field text.
 - The query is matched with `nucleo-matcher` (fuzzy, smart case, Unicode
   normalization); the matches are sorted by score, then by rank in the recent actions,
   then in the default order, so an empty query lists the recent actions first. The

@@ -9,6 +9,7 @@ serve, dalla [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi). G
 sono semplici file TOML, globali o conservati insieme a un progetto.
 
 - [Inserire uno snippet](#inserire-uno-snippet)
+- [Compilare i parametri](#compilare-i-parametri)
 - [Dove si trovano gli snippet](#dove-si-trovano-gli-snippet)
 - [File degli snippet](#file-degli-snippet)
 
@@ -26,12 +27,30 @@ tavolozza completa (`Ctrl+Shift+P`), dopo le azioni e prima delle schede.
   eseguito finché non premi di nuovo `Invio`, e un comando di più righe viene inserito
   così com'è scritto. Con un [broadcast](tabs-and-panes.md#broadcast) attivo, va in ogni
   pannello che riceve ciò che digiti.
-- Uno snippet con parametri non viene ancora inserito: il modulo che li compila non fa
-  parte di questa versione.
+- Uno snippet con parametri apre prima un [modulo](#compilare-i-parametri).
 - Gli snippet non vengono aggiunti alle azioni recenti della tavolozza.
 
 Gli snippet proposti sono quelli della cartella corrente del pannello attivo. Vengono
 riletti a ogni apertura della tavolozza.
+
+## Compilare i parametri
+
+Scegliere uno snippet il cui comando contiene parametri `{{nome}}` apre un modulo sopra la
+finestra invece di inserirlo.
+
+- Prima vengono il nome dello snippet e la sua descrizione, poi un campo per parametro,
+  ciascuno con il proprio valore predefinito, tutto selezionato: digitare lo sostituisce.
+  L'aiuto di un parametro è scritto in piccolo sotto il suo campo.
+- Un'anteprima in fondo mostra il comando come verrà inserito, compilato con ciò che i
+  campi contengono in quel momento. Un comando lungo viene tagliato dopo quattro righe.
+- `Tab` e `Giù` passano al campo successivo, `Maiusc+Tab` e `Su` a quello precedente, con
+  ritorno al capo opposto; un clic su un campo lo rende attivo. Con più di sei parametri il
+  modulo scorre per mantenere visibile il campo attivo.
+- `Invio` inserisce il comando compilato, come uno snippet senza parametri (vedi
+  [sopra](#inserire-uno-snippet)). `Esc`, o un clic fuori dal modulo, lo chiude senza
+  inserire nulla.
+- Un metodo di input (cinese, giapponese, coreano...) scrive nel campo attivo, con la sua
+  composizione mostrata dopo il testo.
 
 ## Dove si trovano gli snippet
 
