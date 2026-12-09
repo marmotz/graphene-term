@@ -1,4 +1,4 @@
-<!-- backlog-sync 2026-12-08T13:44Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
+<!-- backlog-sync 2026-12-09T14:43Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
 
 # Backlog
 
@@ -46,7 +46,7 @@ _tâches créées — voir [technical.md](features/layouts/technical.md)_ — 0/
 | Done | Issue                                                       | Title                                                          | Blocked by             |
 |------|-------------------------------------------------------------|----------------------------------------------------------------|------------------------|
 | [ ]  | [#379](https://github.com/marmotz/graphene-term/issues/379) | Profils : fichiers, profil par défaut et lancement d'un pane   | —                      |
-| [ ]  | [#380](https://github.com/marmotz/graphene-term/issues/380) | Profils : thème et couleurs par pane                          | #379                   |
+| [ ]  | [#380](https://github.com/marmotz/graphene-term/issues/380) | Profils : thème et couleurs par pane                           | #379                   |
 | [ ]  | [#381](https://github.com/marmotz/graphene-term/issues/381) | Profils : police par pane                                      | #380                   |
 | [ ]  | [#382](https://github.com/marmotz/graphene-term/issues/382) | Layouts : fichiers, ouverture à chaud et capture de la session | #379                   |
 | [ ]  | [#383](https://github.com/marmotz/graphene-term/issues/383) | Layouts : démarrage, option --layout et sélecteur              | #382                   |
@@ -198,15 +198,41 @@ _tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ �
 | [ ]  | [#352](https://github.com/marmotz/graphene-term/issues/352) | feat(settings): configure the assistant                     | #343, #344, #346, #347, #399 |
 | [x]  | [#348](https://github.com/marmotz/graphene-term/issues/348) | refactor(settings): share the egui drawing with other views | —                            |
 
+## Commande de redémarrage `--restart` ·  [overview](features/restart-command/overview.md)
+
+_tâches créées — voir [technical.md](features/restart-command/technical.md)_ — 0/5 tasks done
+
+| Done | Issue                                                       | Title                                                       | Blocked by |
+|------|-------------------------------------------------------------|-------------------------------------------------------------|------------|
+| [ ]  | [#463](https://github.com/marmotz/graphene-term/issues/463) | Fenêtres : suivre un handoff du serveur à version identique | —          |
+| [ ]  | [#464](https://github.com/marmotz/graphene-term/issues/464) | Client mux : contrôleur de redémarrage du serveur           | #463       |
+| [ ]  | [#465](https://github.com/marmotz/graphene-term/issues/465) | Palette de commandes : action Redémarrer                    | #463       |
+| [ ]  | [#466](https://github.com/marmotz/graphene-term/issues/466) | CLI : commande graphene --restart                           | #464       |
+| [ ]  | [#467](https://github.com/marmotz/graphene-term/issues/467) | Documentation et changeset de la commande de redémarrage    | #466, #465 |
+
+## Effets visuels (curseur animé, shaders) ·  [overview](features/visual-effects/overview.md)
+
+_tâches créées — voir [technical.md](features/visual-effects/technical.md)_ — 0/7 tasks done
+
+| Done | Issue                                                       | Title                                     | Blocked by |
+|------|-------------------------------------------------------------|-------------------------------------------|------------|
+| [ ]  | [#468](https://github.com/marmotz/graphene-term/issues/468) | Configuration [effects]                   | —          |
+| [ ]  | [#469](https://github.com/marmotz/graphene-term/issues/469) | Moteur d'effets de curseur et effet trail | #468       |
+| [ ]  | [#470](https://github.com/marmotz/graphene-term/issues/470) | Effets de curseur glide et fade           | #469       |
+| [ ]  | [#471](https://github.com/marmotz/graphene-term/issues/471) | Réglages des effets                       | #468       |
+| [ ]  | [#472](https://github.com/marmotz/graphene-term/issues/472) | Shaders utilisateur pour le curseur       | #469       |
+| [ ]  | [#473](https://github.com/marmotz/graphene-term/issues/473) | Effets à la frappe laser et lightning     | #469       |
+| [ ]  | [#474](https://github.com/marmotz/graphene-term/issues/474) | Effet de fenêtre crt et thème CRT vert    | #468, #469 |
+
 ## Bugs
 
 ### Affichage incorrect du terminal après redémarrage ·  [overview](bugs/affichage-terminal-apres-redemarrage/overview.md)
 
-_terminé — voir [technical.md](bugs/affichage-terminal-apres-redemarrage/technical.md)_ — 4/4 tasks done
+_terminé — voir [technical.md](bugs/affichage-terminal-apres-redemarrage/technical.md)_ — 0/4 tasks done
 
-| Done | Issue                                                       | Title                                                                        | Blocked by |
-|------|-------------------------------------------------------------|------------------------------------------------------------------------------|------------|
-| [x]  | [#459](https://github.com/marmotz/graphene-term/issues/459) | Protocole mux : la réponse d'attachement porte la taille enregistrée de chaque pane | —          |
-| [x]  | [#460](https://github.com/marmotz/graphene-term/issues/460) | Serveur mux : répondre à l'attachement avec la taille du PTY de chaque pane   | #459       |
-| [x]  | [#461](https://github.com/marmotz/graphene-term/issues/461) | Client mux : rejouer le journal à la taille enregistrée du pane, puis redimensionner | #459       |
-| [x]  | [#462](https://github.com/marmotz/graphene-term/issues/462) | Reprise d'une fenêtre : tests de bout en bout et changeset                  | #460, #461 |
+| Done | Issue                                                       | Title                                                                                | Blocked by |
+|------|-------------------------------------------------------------|--------------------------------------------------------------------------------------|------------|
+| [ ]  | [#459](https://github.com/marmotz/graphene-term/issues/459) | Protocole mux : la réponse d'attachement porte la taille enregistrée de chaque pane  | —          |
+| [ ]  | [#460](https://github.com/marmotz/graphene-term/issues/460) | Serveur mux : répondre à l'attachement avec la taille du PTY de chaque pane          | #459       |
+| [ ]  | [#461](https://github.com/marmotz/graphene-term/issues/461) | Client mux : rejouer le journal à la taille enregistrée du pane, puis redimensionner | #459       |
+| [ ]  | [#462](https://github.com/marmotz/graphene-term/issues/462) | Reprise d'une fenêtre : tests de bout en bout et changeset                           | #460, #461 |
