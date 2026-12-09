@@ -57,6 +57,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Light/dark appearance from the XDG desktop portal](#lightdark-appearance-from-the-xdg-desktop-portal)
 - [Project tooling](#project-tooling)
   - [Changesets: own Node.js script](#changesets-own-nodejs-script)
+  - [Changelog: TOML source, generated Markdown, TOML changesets](#changelog-toml-source-generated-markdown-toml-changesets)
   - [Dependency audit: `cargo-deny`](#dependency-audit-cargo-deny)
 
 ## Stack
@@ -839,10 +840,10 @@ no portal or no preference, `dark` is used.
 ### Changesets: own Node.js script
 
 Each change is described for the users in its own file (`.changeset/`), since commit
-subjects are written for developers and give one line per pull request. The author only
-gives the nature of the change (`breaking`, `feature`, `change`, `fix`, `none`), which
-decides both its section and the version: in 0.x, a minor version for `breaking` and
-`feature`, a patch for `change` and `fix`.
+subjects are written for developers and give one line per pull request. The author gives
+the nature of the change (`breaking`, `removed`, `feature`, `deprecated`, `change`,
+`performance`, `security`, `fix`, `none`), which decides both its section and the version:
+in 0.x, a minor version for `breaking`, `removed` and `feature`, a patch for the others.
 
 No existing tool does this for a single crate: changesets (npm) has fixed Major / Minor /
 Patch sections and only knows `package.json`, Knope gives a patch version to a feature in
@@ -853,6 +854,30 @@ has no `package.json`, lockfile or `node_modules`.
 The version of `Cargo.lock` is replaced in the text rather than with `cargo update
 --workspace`: it is a single line, and `--locked` in CI already rejects a lockfile that
 does not match `Cargo.toml`.
+
+### Changelog: TOML source, generated Markdown, TOML changesets
+
+The application shows what changed after an update, in the language of its interface, so
+the changelog is data before it is a document. `changelog.toml` (at the root, so that
+`include_str!` finds it without build configuration) is the source: each entry has its
+type, the pull request or commit that added it, an optional page of the user guide, and
+its text in the five languages. `CHANGELOG.md` and its four translations are generated
+from it by `changeset.mjs release` (and `render`), and say so in their first line.
+
+Alternatives that were not kept:
+
+- **A Markdown file per language read by the application**: the type of an entry would be
+  found by recognising the translated title of its section, and the pull request links
+  removed by pattern. TOML gives them as fields.
+- **A Markdown changeset split by language** (a `[fr]` marker in the body): one more
+  hand-written parser. The TOML changeset has the five texts as keys, and a mistyped key
+  (`fr_`) is an error.
+
+The script reads and writes a fixed subset of TOML (strings, integers, `[[versions]]` and
+`[[versions.entries]]`) instead of depending on a parser, to stay without `package.json`.
+A test has the `toml` crate, which the application uses, read what the script wrote, so
+the two readers cannot drift apart. The texts are written on their own lines inside `"""`,
+which adds an end of line that the readers trim.
 
 ### Dependency audit: `cargo-deny`
 
