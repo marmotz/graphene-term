@@ -103,6 +103,7 @@ are the same shortcuts as the digit row.
 | Keys            | Action                     |
 |-----------------|----------------------------|
 | `Ctrl+Shift+P`  | Command palette            |
+| `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
 | `Ctrl+,`        | Settings tab               |
 | `Ctrl+Shift+F1` | [Help panel](getting-started.md#the-help-panel) |
 | `Ctrl+Shift+?`  | [Cheat sheet of the shortcuts](#cheat-sheet) |

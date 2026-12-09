@@ -491,9 +491,19 @@ and HTTP code (`update::fetch_latest`) stay thin.
 ## Command palette
 
 - `Ctrl+Shift+P` (`Action::CommandPalette`) opens `chrome::command_palette::
-  CommandPalette` as the session overlay. Its entries are every `Action::ALL` (label
-  from `i18n`, shortcut from `input::shortcut_label`), then each tab and, for a tab
-  holding several panes, each of its panes.
+  CommandPalette` as the session overlay (`Overlay::Palette { palette, snippets }`). Its
+  entries are every `Action::ALL` (label from `i18n`, shortcut from
+  `input::shortcut_label`), then the snippets, then each tab and, for a tab holding
+  several panes, each of its panes.
+- The snippets are resolved when the palette opens (`Session::snippets_here`, from the
+  current directory of the active pane, `snippets::discovery::discover`) and kept by
+  the overlay: `Command::Snippet(i)` indexes them. Their entry shows the name as label,
+  `global` or the shortened folder of the level where the shortcut goes, and
+  `Entry.keywords` (description and tags), which the search matches after the label
+  without highlighting them. They are not in the recent actions file. `Ctrl+Shift+S`
+  (`Action::Snippets`, outside `Action::ALL` like the palette) opens a palette reduced
+  to the snippets, with its own search hint. Choosing a snippet without parameter pastes
+  it (`Session::paste_text`, so at the cursor of the prompt and to the broadcast).
 - The query is matched with `nucleo-matcher` (fuzzy, smart case, Unicode
   normalization); the matches are sorted by score, then by rank in the recent actions,
   then in the default order, so an empty query lists the recent actions first. The

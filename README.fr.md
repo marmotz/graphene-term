@@ -56,6 +56,9 @@ décommenter la ligne ci-dessous.
 - **Palette de commandes** avec recherche approximative sur toutes les actions, ce que
   fait celle sélectionnée, et `F1` pour ouvrir son aide :
   [palette de commandes](docs/fr/tabs-and-panes.md#palette-de-commandes).
+- **Snippets** : des commandes enregistrées dans des fichiers TOML, globaux ou rangés
+  dans un projet, listées dans la palette de commandes et insérées au prompt avec
+  `Ctrl+Shift+S` : [snippets](docs/fr/snippets.md).
 - **Guide d'utilisation intégré** : cette documentation dans un panneau à droite de la
   fenêtre, hors ligne et avec recherche, clair ou sombre, en anglais, français, espagnol, allemand ou
   italien, ouvert avec `Ctrl+Shift+F1`, avec un aide-mémoire des raccourcis en usage

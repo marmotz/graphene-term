@@ -106,6 +106,7 @@ Ziffern des Ziffernblocks dieselben Tastenkürzel wie die Ziffernreihe.
 | Tasten          | Aktion                     |
 |-----------------|----------------------------|
 | `Ctrl+Shift+P`  | Befehlspalette             |
+| `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
 | `Ctrl+,`        | Einstellungs-Tab           |
 | `Ctrl+Shift+F1` | [Hilfe-Panel](getting-started.md#das-hilfe-panel) |
 | `Ctrl+Shift+?`  | [Spickzettel der Tastenkürzel](#spickzettel) |

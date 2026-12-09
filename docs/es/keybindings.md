@@ -106,6 +106,7 @@ cifras del teclado numérico son los mismos atajos que la fila de cifras.
 | Teclas          | Acción                     |
 |-----------------|----------------------------|
 | `Ctrl+Shift+P`  | Paleta de comandos         |
+| `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
 | `Ctrl+,`        | Pestaña de ajustes         |
 | `Ctrl+Shift+F1` | [Panel de ayuda](getting-started.md#el-panel-de-ayuda) |
 | `Ctrl+Shift+?`  | [Hoja de referencia de los atajos](#hoja-de-referencia) |

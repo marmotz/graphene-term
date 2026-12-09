@@ -1,0 +1,89 @@
+[English](../en/snippets.md) · [Español](../es/snippets.md) · [Deutsch](../de/snippets.md) · [Italiano](../it/snippets.md)
+
+# Snippets
+
+Un snippet est une commande enregistrée une fois et insérée au prompt chaque fois qu'on
+en a besoin, depuis la [palette de commandes](tabs-and-panes.md#palette-de-commandes).
+Les snippets sont de simples fichiers TOML, globaux ou rangés avec un projet.
+
+- [Insérer un snippet](#insérer-un-snippet)
+- [Où se trouvent les snippets](#où-se-trouvent-les-snippets)
+- [Fichiers de snippets](#fichiers-de-snippets)
+
+## Insérer un snippet
+
+`Ctrl+Shift+S` ouvre la palette de commandes sur les seuls snippets. Ils sont aussi
+listés dans la palette complète (`Ctrl+Shift+P`), après les actions et avant les onglets.
+
+- Tapez pour filtrer. La recherche porte sur le nom, la description et les étiquettes
+  d'un snippet ; seul le nom est surligné.
+- Le bord droit d'une ligne indique d'où vient le snippet : `global`, ou le dossier de
+  son projet, votre dossier personnel étant écrit `~`. Le snippet sélectionné affiche sa
+  description sous son nom.
+- `Entrée` insère le snippet au curseur du prompt, comme un collage : rien ne s'exécute
+  avant un nouvel appui sur `Entrée`, et une commande de plusieurs lignes est insérée
+  telle qu'elle est écrite. Avec une [diffusion](tabs-and-panes.md#diffusion) active, il
+  va dans chaque panneau qui reçoit votre saisie.
+- Un snippet avec des paramètres n'est pas encore inséré : le formulaire qui les remplit
+  ne fait pas partie de cette version.
+- Les snippets ne s'ajoutent pas aux actions récentes de la palette.
+
+Les snippets proposés sont ceux du dossier courant du panneau actif. Ils sont relus à
+chaque ouverture de la palette.
+
+## Où se trouvent les snippets
+
+Pour le dossier courant du panneau, Graphene cherche des snippets dans ces dossiers, du
+plus profond au moins profond :
+
+| Dossier                                             | Snippets de                                            |
+|-----------------------------------------------------|--------------------------------------------------------|
+| `.graphene/snippets/` dans le dossier et chacun de ses parents | Le projet (désactivable avec `snippets.project`) |
+| Chaque dossier de `snippets.folders` qui contient le dossier  | Un dossier de snippets partagé, ajouté dans les paramètres |
+| `snippets/` dans le [dossier de configuration](configuration.md#emplacement-des-fichiers) | Snippets globaux, partout |
+
+Quand deux snippets portent le même nom, le dossier le plus profond l'emporte, puis le
+global. Dans un dossier, chaque fichier `*.toml` est lu, sous-dossiers compris, dans
+l'ordre de leurs chemins. Un fichier illisible est ignoré et la raison est écrite dans le
+[journal](configuration.md#journaux). Voir [`[snippets]`](configuration.md#snippets) pour
+les deux paramètres.
+
+## Fichiers de snippets
+
+Un fichier contient un snippet, ses clés à la racine. Son nom est celui du fichier, sans
+`.toml`, sauf si `name` est donné.
+
+```toml
+# snippets/docker/exec.toml
+description = "Shell in a running container"
+tags = ["docker"]
+command = "docker exec -it {{container}} {{shell}}"
+author = "Jane"            # optional
+url = "https://example.com" # optional
+mail = "jane@example.com"  # optional
+
+[params.shell]
+default = "sh"
+description = "Shell to start"
+```
+
+Un fichier peut contenir plusieurs snippets sous forme de tables `[[snippets]]`, chacune
+avec un `name` :
+
+```toml
+[[snippets]]
+name = "rebase-last"
+command = "git rebase -i HEAD~{{n}}"
+
+[snippets.params.n]
+default = "3"
+```
+
+- `command` est obligatoire. Une chaîne TOML multiligne (`"""..."""`) donne un snippet
+  de plusieurs lignes.
+- `{{name}}` marque un paramètre, avec des espaces tolérés autour du nom (`{{ n }}`) ; le
+  nom utilise des lettres, des chiffres, `_` et `-`, et ne commence pas par un chiffre.
+  Tout autre `{{` reste du texte. `[params.name]` donne au paramètre une valeur par défaut
+  et un texte d'aide.
+- Un fichier ne peut pas mêler un `command` à la racine et des `[[snippets]]`. Dans un
+  fichier `[[snippets]]`, un snippet sans `name` est ignoré.

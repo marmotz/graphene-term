@@ -1,0 +1,22 @@
+type = "feature"
+guide = "snippets.md#inserting-a-snippet"
+
+en = """
+Insert saved commands, called snippets, from the command palette: Ctrl+Shift+S lists the snippets of the current directory, and Enter puts one at the prompt.
+"""
+
+fr = """
+Insérez des commandes enregistrées, les snippets, depuis la palette de commandes : Ctrl+Shift+S liste les snippets du dossier courant, et Entrée en place un au prompt.
+"""
+
+es = """
+Inserte comandos guardados, los snippets, desde la paleta de comandos: Ctrl+Shift+S lista los snippets del directorio actual, e Intro coloca uno en el prompt.
+"""
+
+de = """
+Fügen Sie gespeicherte Befehle, die Snippets, über die Befehlspalette ein: Ctrl+Shift+S listet die Snippets des aktuellen Verzeichnisses, und Enter setzt eines an den Prompt.
+"""
+
+it = """
+Inserisci comandi salvati, gli snippet, dalla tavolozza dei comandi: Ctrl+Shift+S elenca gli snippet della cartella corrente e Invio ne mette uno al prompt.
+"""
