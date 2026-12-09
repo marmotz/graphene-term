@@ -701,6 +701,7 @@ mod tests {
                             | Action::RenameTab
                             | Action::ShowWelcome
                             | Action::QuitQuickTerminal
+                            | Action::Restart
                     ),
                     "{action:?} has no label"
                 );

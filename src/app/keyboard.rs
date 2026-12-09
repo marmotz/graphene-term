@@ -46,6 +46,7 @@ impl Session {
                     self.request_close(Target::QuickTerminal, event_loop);
                 }
             }
+            Action::Restart => self.restart_from_action(event_loop),
             Action::CommandPalette => self.open_palette(),
             Action::OpenSettings => self.settings_requested = true,
             Action::ToggleHelp => self.toggle_help(event_loop),
@@ -653,7 +654,8 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::ShowShortcuts
         | Action::ShowWelcome
         | Action::Quit
-        | Action::QuitQuickTerminal => {}
+        | Action::QuitQuickTerminal
+        | Action::Restart => {}
     }
 }
 

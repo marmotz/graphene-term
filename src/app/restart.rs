@@ -109,6 +109,26 @@ impl Session {
         }
     }
 
+    /// Restarts Graphene from the palette. A window on the multiplexing server asks the
+    /// server to hand over to this binary on its own connection, and plans nothing: the
+    /// server closes the connection whether it hands over or not, and the window then
+    /// follows the server like every other one ([`Session::follow_server`]). When the
+    /// server refuses, only this window starts again, on the server that goes on. A
+    /// window that runs its programs itself restarts as from its banner.
+    pub(super) fn restart_from_action(&mut self, event_loop: &ActiveEventLoop) {
+        let Some(connection) = self.host.connection() else {
+            return self.restart(event_loop);
+        };
+        match client::Launcher::current() {
+            Ok(launcher) => {
+                if !connection.upgrade(&launcher.program) {
+                    log::warn!("cannot restart: the multiplexing server is gone");
+                }
+            }
+            Err(error) => log::warn!("cannot restart: the binary of Graphene is unknown: {error}"),
+        }
+    }
+
     /// The end of the pane `id` was reported. When it only ended because the server
     /// handed over to another binary, a newer version that `newer` says is installed or
     /// the same one (same socket file as when the window connected), the window restarts

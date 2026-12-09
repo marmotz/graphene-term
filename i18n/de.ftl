@@ -82,6 +82,7 @@ command-palette = Befehlspalette
 open-settings = Einstellungen
 quit = Graphene beenden
 quit-quick-terminal = Quick terminal beenden
+restart-graphene = Graphene neu starten
 toggle-help = Hilfe
 show-shortcuts = Tastenkürzel
 show-welcome = Willkommensseite
@@ -395,6 +396,7 @@ action-description = { $action ->
     [show-shortcuts] Listet alle Tastenkürzel nach Gruppen, wie sie eingestellt sind.
     [show-welcome] Öffnet die Hilfe auf der Willkommensseite: die wichtigsten Funktionen auf einen Blick.
     [quit] Schließt das Fenster, mit Rückfrage, wenn ein Programm läuft.
+    [restart] Startet Graphene mit der installierten Version neu und behält die Programme der Fenster.
    *[quit-quick-terminal] Beendet das Quick terminal, statt es auszublenden.
 }
 palette-help = Hilfe

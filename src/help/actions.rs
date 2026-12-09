@@ -46,6 +46,7 @@ pub fn section(action: Action) -> (&'static str, &'static str) {
         Action::OpenSettings => ("configuration.md", "settings-tab"),
         Action::ToggleHelp => ("getting-started.md", "the-help-panel"),
         Action::ShowWelcome => ("getting-started.md", "the-welcome-page"),
+        Action::Restart => ("configuration.md", "restart-after-an-update"),
         Action::QuitQuickTerminal => ("quick-terminal.md", "quit-the-quick-terminal"),
     }
 }
