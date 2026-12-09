@@ -55,6 +55,7 @@ use crate::renderer::chrome::command_palette::CommandPalette;
 use crate::renderer::chrome::context_menu::ContextMenu;
 use crate::renderer::chrome::dialog::ConfirmClose;
 use crate::renderer::chrome::rename_tab::RenameTab;
+use crate::renderer::chrome::snippet_form::SnippetForm;
 use crate::renderer::chrome::tip::{TipHit, TipLayout};
 use crate::renderer::cursor_blink::CursorBlink;
 use crate::renderer::egui_layer::EguiLayer;
@@ -151,6 +152,8 @@ enum Overlay {
     },
     /// The box renaming a tab.
     RenameTab(RenameTab),
+    /// The form filling the parameters of a snippet.
+    SnippetForm(SnippetForm),
     /// A context menu.
     Menu(ContextMenu),
     /// The ASCII drawing of graphene.

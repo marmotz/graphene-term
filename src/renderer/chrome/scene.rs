@@ -11,6 +11,7 @@ use super::dialog::DialogLayout;
 use super::pane_bar::PaneBarLayout;
 use super::rename_tab::RenameTabLayout;
 use super::search_bar::SearchBarLayout;
+use super::snippet_form::{Line, SnippetFormLayout};
 use super::tab_bar::TabBarLayout;
 use super::tip::{CAP_RADIUS as TIP_CAP_RADIUS, RADIUS as TIP_RADIUS, TextLine, TipHit, TipLayout};
 use super::tooltip::TooltipLayout;
@@ -69,6 +70,7 @@ pub enum Overlay<'a> {
     Dialog(&'a DialogLayout),
     Palette(&'a PaletteLayout),
     RenameTab(&'a RenameTabLayout),
+    SnippetForm(&'a SnippetFormLayout),
     Menu(&'a MenuLayout),
     Art(&'a ArtLayout),
 }
@@ -93,6 +95,7 @@ pub fn build(
         Some(Overlay::Dialog(layout)) => dialog(layout, colors, srgb_target, &mut ui),
         Some(Overlay::Palette(layout)) => palette(layout, colors, srgb_target, &mut ui),
         Some(Overlay::RenameTab(layout)) => rename_tab(layout, colors, srgb_target, &mut ui),
+        Some(Overlay::SnippetForm(layout)) => snippet_form(layout, colors, srgb_target, &mut ui),
         Some(Overlay::Menu(layout)) => menu(layout, colors, srgb_target, &mut ui),
         Some(Overlay::Art(layout)) => art(layout, colors, srgb_target, &mut ui),
         None => {}
@@ -399,6 +402,64 @@ fn rename_tab(rename: &RenameTabLayout, colors: &UiColors, srgb_target: bool, ui
         max_width: rename.text_width,
         font: UiFont::Palette,
     });
+}
+
+/// The snippet form, in the overlay: its box and border, the name and description of
+/// the snippet, a row per parameter (name, field, help), the selection, caret and
+/// composition line of the active field, and the preview of the filled command.
+fn snippet_form(form: &SnippetFormLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLayer) {
+    let color = |c| gpu_color(c, srgb_target);
+    let text = color(colors.palette_text);
+    let dim = color(colors.tab_inactive_text);
+    let line = |line: &Line, color, font| UiTextItem {
+        text: line.text.clone(),
+        x: line.x,
+        y: line.y,
+        color,
+        max_width: line.max_width,
+        font,
+    };
+    ui.overlay_rects
+        .push(rect(form.rect, color(colors.palette_background)));
+    ui.overlay_rects
+        .extend(border(form.rect, DIALOG_BORDER, color(colors.pane_border)));
+    ui.overlay_texts
+        .push(line(&form.title, text, UiFont::Palette));
+    if let Some(description) = &form.description {
+        ui.overlay_texts
+            .push(line(description, dim, UiFont::Chrome));
+    }
+    for row in &form.rows {
+        ui.overlay_rects
+            .push(rect(row.input, color(colors.tab_bar_background)));
+        if row.active {
+            ui.overlay_rects.extend(border(
+                row.input,
+                DIALOG_BORDER,
+                color(colors.palette_match),
+            ));
+        }
+        ui.overlay_texts
+            .push(line(&row.label, dim, UiFont::Palette));
+        ui.overlay_texts
+            .push(line(&row.text, text, UiFont::Palette));
+        if let Some(help) = &row.help {
+            ui.overlay_texts.push(line(help, dim, UiFont::Chrome));
+        }
+    }
+    if let Some(selection) = form.selection {
+        ui.overlay_rects
+            .push(rect(selection, color(colors.palette_selection_background)));
+    }
+    ui.overlay_rects.push(rect(form.caret, text));
+    if let Some(composition) = form.composition {
+        ui.overlay_rects.push(rect(composition, text));
+    }
+    ui.overlay_rects
+        .push(rect(form.preview, color(colors.tab_bar_background)));
+    for preview in &form.preview_lines {
+        ui.overlay_texts.push(line(preview, text, UiFont::Mono));
+    }
 }
 
 /// The search bar of a pane, over its rows and under the overlay: its box and border
@@ -1974,6 +2035,84 @@ mod tests {
         // Once edited, the selection is gone.
         rename.key(&winit::keyboard::Key::Character("x".into()), Some("x"));
         assert_eq!(draw(&rename).overlay_rects.len(), 7);
+    }
+
+    #[test]
+    fn snippet_form_is_drawn_in_the_overlay() {
+        use crate::renderer::chrome::snippet_form::{SnippetForm, SnippetFormLayout};
+        use crate::snippets::{Origin, Param, Snippet};
+        const SELECTION: Rgb = Rgb { r: 70, g: 0, b: 0 };
+        let colors = UiColors {
+            palette_background: DIALOG_BACKGROUND,
+            palette_text: DIALOG_TEXT,
+            palette_selection_background: SELECTION,
+            ..tab_colors()
+        };
+        let metrics = UiMetrics {
+            line_height: 18.0,
+            scale: 1.0,
+        };
+        let snippet = Snippet {
+            name: "Checkout".into(),
+            command: "git checkout {{branch}} {{remote}}".into(),
+            description: "Switch".into(),
+            tags: Vec::new(),
+            author: None,
+            url: None,
+            mail: None,
+            updated: None,
+            params: vec![Param {
+                name: "branch".into(),
+                default: "main".into(),
+                description: "Where to".into(),
+            }],
+            origin: Origin::Global,
+        };
+        let form = SnippetForm::new(&snippet);
+        let layout = SnippetFormLayout::new(
+            &form,
+            None,
+            area(0.0, 0.0, 1000.0, 600.0),
+            metrics,
+            14.0,
+            |_, t| t.chars().count() as f32 * 8.0,
+        );
+        let ui = build(
+            &two_columns(),
+            Some(PaneId(1)),
+            &[],
+            None,
+            Some(Overlay::SnippetForm(&layout)),
+            &colors,
+            false,
+        );
+        let color = |c| gpu_color(c, false);
+        // Box, its 4 border sides, 2 fields, the border of the active one (4), the
+        // selection, the text cursor and the preview.
+        assert_eq!(ui.overlay_rects.len(), 14);
+        assert_eq!(ui.overlay_rects[0].color, color(DIALOG_BACKGROUND));
+        assert_eq!(ui.overlay_rects[5].color, color(BAR));
+        assert_eq!(ui.overlay_rects[11].color, color(SELECTION));
+        assert_eq!(ui.overlay_rects[12].color, color(DIALOG_TEXT));
+        let texts: Vec<&str> = ui.overlay_texts.iter().map(|t| t.text.as_str()).collect();
+        assert_eq!(
+            texts,
+            [
+                "Checkout",
+                "Switch",
+                "branch",
+                "main",
+                "Where to",
+                "remote",
+                "",
+                "git checkout main "
+            ]
+        );
+        let preview = ui.overlay_texts.last().unwrap();
+        assert_eq!(preview.font, UiFont::Mono);
+        // Every text starts inside the box.
+        let inside = |x: f32, y: f32| layout.rect.contains(x, y);
+        assert!(ui.overlay_texts.iter().all(|t| inside(t.x, t.y)));
     }
 
     #[test]

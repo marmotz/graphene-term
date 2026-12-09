@@ -24,6 +24,7 @@ use crate::renderer::chrome::context_menu::{
 };
 use crate::renderer::chrome::dialog::{Answer, DialogHit, DialogLayout, Target};
 use crate::renderer::chrome::rename_tab::{RenameOutcome, RenameTab, RenameTabLayout};
+use crate::renderer::chrome::snippet_form::{FormHit, FormOutcome, SnippetForm, SnippetFormLayout};
 use crate::renderer::chrome::tab_bar::{self, TabBarHit, TabBarLayout};
 use crate::snippets::{self, Snippet};
 use crate::terminal::PaneId;
@@ -529,10 +530,47 @@ impl Session {
         }
     }
 
-    /// Inserts `snippet` at the cursor of the prompt, as a paste. A snippet with
-    /// parameters is not inserted yet: the form that fills them comes with the next task.
+    /// Inserts `snippet` at the cursor of the prompt, as a paste; a snippet with
+    /// parameters opens the form that fills them first.
     fn insert_snippet(&mut self, snippet: &Snippet) {
         if let Some(command) = snippet.insertion() {
+            self.paste_text(&command);
+            return;
+        }
+        self.overlay = Some(Overlay::SnippetForm(SnippetForm::new(snippet)));
+        self.window.request_redraw();
+        self.update_pointer();
+    }
+
+    /// The open snippet form laid out in the window.
+    pub(super) fn snippet_form_layout(&mut self) -> Option<SnippetFormLayout> {
+        let Some(Overlay::SnippetForm(form)) = &self.overlay else {
+            return None;
+        };
+        let size = self.window.inner_size();
+        let metrics = self.ui_metrics(UiFont::Palette);
+        let hint_line = self.ui_metrics(UiFont::Chrome).line_height;
+        let composition = self.ime.preedit().map(|preedit| preedit.text.as_str());
+        let renderer = &mut self.renderer;
+        Some(SnippetFormLayout::new(
+            form,
+            composition,
+            Rect::from_size(size.width, size.height),
+            metrics,
+            hint_line,
+            |font, text| renderer.ui_text_width(font, text),
+        ))
+    }
+
+    /// Closes the snippet form, then inserts the filled command, if asked.
+    pub(super) fn snippet_form_outcome(&mut self, outcome: FormOutcome) {
+        if !matches!(self.overlay, Some(Overlay::SnippetForm(_))) {
+            return;
+        }
+        self.overlay = None;
+        self.window.request_redraw();
+        self.update_pointer();
+        if let FormOutcome::Insert(command) = outcome {
             self.paste_text(&command);
         }
     }
@@ -552,6 +590,23 @@ impl Session {
                 .is_some_and(|layout| !layout.contains(x, y))
             {
                 self.rename_tab_outcome(RenameOutcome::Cancel);
+            }
+            return;
+        }
+        if matches!(self.overlay, Some(Overlay::SnippetForm(_))) {
+            match self
+                .snippet_form_layout()
+                .and_then(|layout| layout.hit(x, y))
+            {
+                None => self.snippet_form_outcome(FormOutcome::Cancel),
+                Some(FormHit::Field(index)) if button == mouse::Button::Left => {
+                    if let Some(Overlay::SnippetForm(form)) = &mut self.overlay
+                        && form.focus(index)
+                    {
+                        self.window.request_redraw();
+                    }
+                }
+                Some(_) => {}
             }
             return;
         }
