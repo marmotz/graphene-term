@@ -1687,7 +1687,9 @@ pub mod testing {
     /// The session token of the panes started by [`RemoteShell::start`].
     pub const TOKEN: &str = "0123456789abcdef0123456789abcdef";
 
-    const SIZE: WindowSize = WindowSize {
+    /// The grid the programs of [`RemoteShell::start`] run on, and the size
+    /// [`RemoteShell::reattach`] takes windows back at.
+    pub const SIZE: WindowSize = WindowSize {
         num_lines: 5,
         num_cols: 40,
         cell_width: 8,
@@ -1713,7 +1715,7 @@ pub mod testing {
         }
     }
 
-    /// `argv` running on the server of `dir`, on a 40×5 grid.
+    /// `argv` running on the server of `dir`, on the grid of its pane.
     pub struct RemoteShell {
         connection: Connection<Events>,
         pane: ServerPaneId,
@@ -1721,6 +1723,8 @@ pub mod testing {
         timeline: Arc<Mutex<Timeline>>,
         events: Receiver<Event>,
         images: Arc<Mutex<ImageStore>>,
+        /// The size of the pane, the grid [`RemoteShell::screen`] reads.
+        size: WindowSize,
     }
 
     /// A pane output for the test, with its terminal, timeline, events and images.
@@ -1732,15 +1736,15 @@ pub mod testing {
         Arc<Mutex<ImageStore>>,
     );
 
-    /// A fresh pane output for the test, with its terminal and events.
-    fn output() -> Output {
+    /// A fresh pane output of `size` for the test, with its terminal and events.
+    fn output(size: WindowSize) -> Output {
         let (sender, events) = mpsc::channel();
         let gate = ReplayGate::default();
         let listener = Events {
             sender,
             gate: gate.clone(),
         };
-        let dims = TermSize::new(SIZE.num_cols as usize, SIZE.num_lines as usize);
+        let dims = TermSize::new(size.num_cols as usize, size.num_lines as usize);
         let config = Config {
             scrolling_history: 100,
             ..Config::default()
@@ -1748,7 +1752,7 @@ pub mod testing {
         let term = Arc::new(FairMutex::new(Term::new(config, &dims, listener.clone())));
         let timeline = Arc::new(Mutex::new(Timeline::new(100)));
         let images = Arc::new(Mutex::new(ImageStore::new()));
-        let mut reader = OutputReader::new(TOKEN, images.clone(), SIZE);
+        let mut reader = OutputReader::new(TOKEN, images.clone(), size);
         reader.set_inline_images(true);
         let output = PaneOutput {
             term: term.clone(),
@@ -1756,7 +1760,7 @@ pub mod testing {
             reader,
             listener,
             gate,
-            size: SIZE,
+            size,
             recorded: None,
             folds: Vec::new(),
         };
@@ -1767,7 +1771,7 @@ pub mod testing {
         pub fn start(dir: &Path, launcher: &Launcher, argv: &[&str]) -> Result<Self, String> {
             let connection =
                 Connection::open_window(dir, launcher).map_err(|error| error.to_string())?;
-            let (output, term, timeline, events, images) = output();
+            let (output, term, timeline, events, images) = output(SIZE);
             let pane = connection.spawn(
                 argv[0].to_owned(),
                 argv[1..].iter().map(|arg| (*arg).to_owned()).collect(),
@@ -1783,6 +1787,7 @@ pub mod testing {
                 timeline,
                 events,
                 images,
+                size: SIZE,
             })
         }
 
@@ -1790,13 +1795,26 @@ pub mod testing {
         /// first pane runs `argv` as [`RemoteShell::start`] started it: its journal is
         /// replayed into a fresh terminal.
         pub fn reattach(dir: &Path, launcher: &Launcher) -> Result<Self, String> {
-            Self::take_back(dir, launcher, None)
+            Self::take_back(dir, launcher, None, SIZE)
+        }
+
+        /// Takes back the most recently detached window of the server of `dir`, as
+        /// [`RemoteShell::reattach`] does, into a pane of `size`: a window whose
+        /// shape differs from the one its program ran at, as one taken back before
+        /// its maximizing arrived. The journal the server recorded at another size
+        /// replays at that size first, then flows to the pane.
+        pub fn reattach_sized(
+            dir: &Path,
+            launcher: &Launcher,
+            size: WindowSize,
+        ) -> Result<Self, String> {
+            Self::take_back(dir, launcher, None, size)
         }
 
         /// Takes back the detached window `window`, as [`RemoteShell::reattach`] does
         /// the most recent one (`--attach`).
         pub fn attach(dir: &Path, launcher: &Launcher, window: u64) -> Result<Self, String> {
-            Self::take_back(dir, launcher, Some(window))
+            Self::take_back(dir, launcher, Some(window), SIZE)
         }
 
         /// Hands the server of `dir` over to the binary of `launcher`, as the first
@@ -1822,7 +1840,12 @@ pub mod testing {
             self.connection.window().map(|WindowId(id)| id)
         }
 
-        fn take_back(dir: &Path, launcher: &Launcher, wanted: Option<u64>) -> Result<Self, String> {
+        fn take_back(
+            dir: &Path,
+            launcher: &Launcher,
+            wanted: Option<u64>,
+            size: WindowSize,
+        ) -> Result<Self, String> {
             let connection = Connection::open(dir, launcher).map_err(|error| error.to_string())?;
             let window = connection
                 .list_detached()
@@ -1831,7 +1854,7 @@ pub mod testing {
                 .find(|window| wanted.is_none_or(|wanted| window.id.0 == wanted))
                 .ok_or("no detached window")?;
             let pane = *window.panes.first().ok_or("no pane")?;
-            let (output, term, timeline, events, images) = output();
+            let (output, term, timeline, events, images) = output(size);
             connection.adopt(pane, output);
             let running = connection.attach(window.id)?;
             if !running.contains(&pane) {
@@ -1844,6 +1867,7 @@ pub mod testing {
                 timeline,
                 events,
                 images,
+                size,
             })
         }
 
@@ -1855,8 +1879,8 @@ pub mod testing {
         pub fn screen(&self) -> String {
             let term = self.term.lock();
             let mut text = String::new();
-            for line in 0..SIZE.num_lines as i32 {
-                for column in 0..SIZE.num_cols as usize {
+            for line in 0..self.size.num_lines as i32 {
+                for column in 0..self.size.num_cols as usize {
                     text.push(term.grid()[Point::new(Line(line), Column(column))].c);
                 }
                 text.push('\n');
