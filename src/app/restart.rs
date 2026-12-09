@@ -110,8 +110,9 @@ impl Session {
     }
 
     /// The end of the pane `id` was reported. When it only ended because the server
-    /// moved to a newer version, which `newer` says is installed, the window restarts on
-    /// it with its panes, whose programs go on. Returns whether the end is to be ignored:
+    /// handed over to another binary, a newer version that `newer` says is installed or
+    /// the same one (same socket file as when the window connected), the window restarts
+    /// on it with its panes, whose programs go on. Returns whether the end is to be ignored:
     /// the window restarts, and takes its panes as they are.
     pub(super) fn follow_server(
         &mut self,
@@ -136,8 +137,9 @@ impl Session {
         if moved(
             || config::runtime_dir().is_ok_and(|dir| client::listens(&dir)),
             newer,
+            || config::runtime_dir().is_ok_and(|dir| self.host.same_server(&dir)),
         ) {
-            log::info!("the multiplexing server moved to a newer version: the window follows");
+            log::info!("the multiplexing server handed over: the window follows");
             self.restart(event_loop);
         }
         // Every pane reports its end: the answer holds for all of them.
@@ -175,10 +177,17 @@ impl Session {
     }
 }
 
-/// Whether a server that closed the connection moved to a newer version: it still
-/// `listens`, where one that crashed does not, and a `newer` version is installed.
-fn moved(listens: impl FnOnce() -> bool, newer: impl FnOnce() -> bool) -> bool {
-    listens() && newer()
+/// Whether a server that closed the connection handed over to another binary: it still
+/// `listens`, where one that crashed does not, and either a `newer` version is installed
+/// or it is the `same_server` as at the opening of the connection (a handover asked for
+/// at the same version, by `graphene --restart` or the palette). A server that crashed
+/// and was started again listens too, but has another socket file.
+fn moved(
+    listens: impl FnOnce() -> bool,
+    newer: impl FnOnce() -> bool,
+    same_server: impl FnOnce() -> bool,
+) -> bool {
+    listens() && (newer() || same_server())
 }
 
 #[cfg(test)]
@@ -231,12 +240,20 @@ mod tests {
     }
 
     #[test]
-    fn a_window_only_follows_a_server_that_goes_on_in_a_newer_version() {
-        assert!(moved(|| true, || true));
-        // Closed for another reason: no newer version is installed.
-        assert!(!moved(|| true, || false));
-        // Crashed: the installed version is not even looked at.
-        assert!(!moved(|| false, || unreachable!()));
+    fn a_window_follows_a_server_that_goes_on_in_a_newer_version() {
+        assert!(moved(|| true, || true, || unreachable!()));
+        // Closed for another reason: no newer version is installed, another server.
+        assert!(!moved(|| true, || false, || false));
+        // Crashed: neither the installed version nor the socket is looked at.
+        assert!(!moved(|| false, || unreachable!(), || unreachable!()));
+    }
+
+    #[test]
+    fn a_window_follows_a_server_that_handed_over_at_the_same_version() {
+        assert!(moved(|| true, || false, || true));
+        // A server started again after a crash listens, but is not the same.
+        assert!(!moved(|| true, || false, || false));
+        assert!(!moved(|| false, || false, || unreachable!()));
     }
 
     #[test]

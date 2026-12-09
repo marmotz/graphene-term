@@ -358,6 +358,36 @@ fn a_given_window_is_taken_back_once_after_the_server_is_upgraded() {
 }
 
 #[test]
+fn a_window_keeps_the_identity_of_the_server_through_a_same_version_handover() {
+    let root = Root::new();
+    let shell = root.start(&["sh", "-c", "echo hi; exec sleep 30"]);
+    let (dir, launcher) = (root.dir(), root.launcher());
+    assert!(shell.same_server(&dir));
+    // The handover is explicit: this binary replaces a server of its own version.
+    RemoteShell::upgrade(&dir, &launcher).unwrap();
+    assert_eq!(shell.wait_exit(TIMEOUT), Ok(None));
+    assert!(shell.interrupted());
+    assert!(RemoteShell::server_listens(&dir));
+    assert!(shell.same_server(&dir));
+}
+
+#[test]
+fn a_window_sees_another_server_once_the_socket_is_bound_again() {
+    let root = Root::new();
+    let shell = root.start(&["sh", "-c", "exec sleep 30"]);
+    let dir = root.dir();
+    assert!(shell.same_server(&dir));
+    // The inode may be reused: the date of the file tells them apart.
+    std::thread::sleep(Duration::from_millis(20));
+    let path = socket(&dir);
+    std::fs::remove_file(&path).unwrap();
+    // Without socket, the identity is unknown, so it differs.
+    assert!(!shell.same_server(&dir));
+    let _listener = std::os::unix::net::UnixListener::bind(&path).unwrap();
+    assert!(!shell.same_server(&dir));
+}
+
+#[test]
 fn a_program_that_ends_does_not_interrupt_the_connection() {
     let root = Root::new();
     let shell = root.start(&["sh", "-c", "kill -9 $$"]);

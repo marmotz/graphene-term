@@ -18,6 +18,7 @@ use std::collections::HashMap;
 use std::fmt;
 use std::io::{self, Read};
 use std::net::Shutdown;
+use std::os::unix::fs::MetadataExt;
 use std::os::unix::net::UnixStream;
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
@@ -210,6 +211,39 @@ pub fn connect(dir: &Path, launcher: &Launcher) -> io::Result<UnixStream> {
 /// hands over to another binary.
 pub fn listens(dir: &Path) -> bool {
     UnixStream::connect(socket_path(dir)).is_ok()
+}
+
+/// Which server process lineage listens in a runtime folder: the socket file of the
+/// server. A handover passes the listener on, so the file stays the same, where a server
+/// that crashed and a new one that bound again leave another file (another inode, or
+/// the same inode reused at another time).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ServerIdentity {
+    dev: u64,
+    ino: u64,
+    mtime_s: i64,
+    mtime_ns: i64,
+}
+
+impl ServerIdentity {
+    /// The identity of the server of `dir`. `None` when the socket is absent or cannot
+    /// be read: the identity is unknown, so it differs from every other.
+    pub fn read(dir: &Path) -> Option<Self> {
+        let meta = std::fs::metadata(socket_path(dir))
+            .inspect_err(|error| log::debug!("cannot read the server socket: {error}"))
+            .ok()?;
+        Some(Self {
+            dev: meta.dev(),
+            ino: meta.ino(),
+            mtime_s: meta.mtime(),
+            mtime_ns: meta.mtime_nsec(),
+        })
+    }
+
+    /// Whether `then` and `now` are known and the same.
+    fn same(then: Option<Self>, now: Option<Self>) -> bool {
+        then.is_some() && then == now
+    }
 }
 
 /// Connects to the server of `dir` (see [`connect`]) and reads its `Hello` within
@@ -530,6 +564,8 @@ struct Inner<L: EventListener> {
     closed: AtomicBool,
     /// It ended while programs of the window ran.
     interrupted: AtomicBool,
+    /// The server the connection was opened to, read when it greeted.
+    server: Option<ServerIdentity>,
 }
 
 /// A window's connection to the server. Dropping it closes the socket.
@@ -570,6 +606,7 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
     ) -> Result<Self, ConnectError> {
         let own = crate::update::current_version();
         let (mut stream, hello) = greet(dir, launcher, timeout)?;
+        let server = ServerIdentity::read(dir);
         if upgradable(&hello, &own) {
             log::info!(
                 "handing the multiplexing server {} over to this binary",
@@ -600,6 +637,7 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
             pending: Mutex::new(HashMap::new()),
             closed: AtomicBool::new(false),
             interrupted: AtomicBool::new(false),
+            server,
         });
         let thread = inner.clone();
         alacritty_terminal::thread::spawn_named("mux reader", move || thread.run(reader));
@@ -695,6 +733,13 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
     /// for this reason.
     pub fn interrupted(&self) -> bool {
         self.inner.interrupted.load(Ordering::Acquire)
+    }
+
+    /// Whether the server of `dir` is the one this connection was opened to, which a
+    /// handover to another binary leaves in place. `false` when it is another one (it
+    /// crashed and a new one started) or when either identity is unknown.
+    pub fn same_server(&self, dir: &Path) -> bool {
+        ServerIdentity::same(self.inner.server, ServerIdentity::read(dir))
     }
 
     /// The server window of this connection, once created or attached.
@@ -1145,6 +1190,34 @@ fn unexpected(message: &ServerMessage) -> ConnectError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn identity(ino: u64, mtime_ns: i64) -> Option<ServerIdentity> {
+        Some(ServerIdentity {
+            dev: 1,
+            ino,
+            mtime_s: 10,
+            mtime_ns,
+        })
+    }
+
+    #[test]
+    fn a_server_identity_needs_both_sides_known_and_equal() {
+        assert!(ServerIdentity::same(identity(5, 1), identity(5, 1)));
+        // A reused inode, bound again at another time.
+        assert!(!ServerIdentity::same(identity(5, 1), identity(5, 2)));
+        assert!(!ServerIdentity::same(identity(5, 1), identity(6, 1)));
+        assert!(!ServerIdentity::same(None, identity(5, 1)));
+        assert!(!ServerIdentity::same(identity(5, 1), None));
+        assert!(!ServerIdentity::same(None, None));
+    }
+
+    #[test]
+    fn no_socket_means_an_unknown_server_identity() {
+        let dir = std::env::temp_dir().join(format!("graphene-identity-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(ServerIdentity::read(&dir), None);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn only_a_newer_server_is_left_alone() {
@@ -1856,6 +1929,11 @@ pub mod testing {
         /// Whether a server listens in `dir`.
         pub fn server_listens(dir: &Path) -> bool {
             super::listens(dir)
+        }
+
+        /// Whether the server of `dir` is the one this window connected to.
+        pub fn same_server(&self, dir: &Path) -> bool {
+            self.connection.same_server(dir)
         }
 
         /// Whether the server closed the connection while the program ran.
