@@ -131,6 +131,7 @@ settings-field = { $field ->
     [theme-dark] Tema scuro
     [updates-check] Cerca aggiornamenti
     [updates-interval] Intervallo di ricerca
+    [updates-whats-new] Mostra le novità dopo un aggiornamento
     [notifications-program] Notifiche dei programmi
     [notifications-command-finished] Avvisa quando termina un comando lungo
     [notifications-command-threshold] Soglia di un comando lungo (secondi)
@@ -175,6 +176,7 @@ settings-field-hint = { $field ->
     [theme-dark] Tema usato quando il sistema è in modalità scura.
     [updates-check] Cerca una nuova versione su GitHub; disattivo, nessuna chiamata di rete. Predefinito: attivo.
     [updates-interval] Tempo tra due controlli. Predefinito: automatico, ogni 24 ore.
+    [updates-whats-new] Apre l'elenco delle modifiche al primo avvio di una versione più recente. Non usa la rete. Predefinito: attivo.
     [notifications-program] Mostra le notifiche inviate dai programmi. Predefinito: attivo.
     [notifications-command-finished] Avvisa quando termina un comando lungo. Predefinito: attivo.
     [notifications-command-threshold] Durata minima di un comando per avvisare, in secondi. Predefinito: { $default }.
@@ -395,6 +397,7 @@ action-description = { $action ->
     [toggle-help] Apre la guida accanto al terminale, o la chiude.
     [show-shortcuts] Elenca tutte le scorciatoie per gruppo, come sono impostate ora.
     [show-welcome] Apre l'aiuto sulla pagina di benvenuto: le funzioni principali a colpo d'occhio.
+    [changelog] Apre l'aiuto sul registro delle versioni: cosa ha cambiato ogni versione, dalla più recente alla prima.
     [quit] Chiude la finestra, chiedendo conferma se un programma è in esecuzione.
     [restart] Riavvia Graphene con la versione installata, mantenendo i programmi delle finestre.
    *[quit-quick-terminal] Termina il quick terminal invece di nasconderlo.
@@ -420,6 +423,25 @@ tip-text = { $tip ->
 }
 # Prima dei tasti della tavolozza dei comandi, per un'azione senza scorciatoia propria.
 tip-via-palette = Tavolozza
+
+## Version log page of the help panel
+whats-new-title = Registro delle versioni
+whats-new-since = Novità dalla versione { $version }
+whats-new-all = Mostra tutta la cronologia
+change-group = { $kind ->
+    [feature] Novità
+    [breaking] Modifiche incompatibili
+    [removed] Rimosso
+    [deprecated] Deprecato
+    [change] Modifiche
+    [performance] Prestazioni
+    [security] Sicurezza
+   *[fix] Correzioni
+}
+fixes-count = { $count ->
+    [one] 1 correzione
+   *[other] { $count } correzioni
+}
 
 ## Close confirmation dialog
 

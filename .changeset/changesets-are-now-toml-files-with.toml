@@ -1,0 +1,5 @@
+type = "none"
+
+en = """
+Changesets are now TOML files with the text in five languages, and the release writes changelog.toml and one Markdown changelog per language.
+"""

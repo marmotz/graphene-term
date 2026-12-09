@@ -65,9 +65,11 @@ language, fix a translation or mark a language as reviewed, see
 - Write commit messages in the [Conventional Commits](https://www.conventionalcommits.org)
   format: `feat: ...`, `fix: ...`, `docs: ...`, `refactor: ...`, `test: ...`.
 - Add a changeset to every pull request: run `node scripts/changeset.mjs add`, or write
-  the file by hand (see [Changesets](.changeset/README.md)). It describes the change in
-  English, for the users, and becomes a line of the release notes. When the change has no
-  effect for them (internal documentation, CI, refactoring), add an empty one with
+  the TOML file by hand (see [Changesets](.changeset/README.md)). It describes the change
+  for the users, in English, French, Spanish, German and Italian (the last three can be
+  machine translated and are reviewed by the maintainers), and becomes a line of the
+  release notes and of the "What's new" of the application. When the change has no effect
+  for them (internal documentation, CI, refactoring), add an empty one with
   `--type none`. CI fails without a changeset.
 - Keep a pull request to one subject, and describe what it changes and how you tested
   it.

@@ -1,5 +1,7 @@
 # Changelog
 
+_This file is generated from `changelog.toml`: do not edit it by hand._
+
 ## 0.6.1 - 2026-12-07
 
 ### Fixes
@@ -61,50 +63,40 @@
 
 ### Features
 
-- **mux:** multiplexing server, detached windows and reattachment
-  ([#286](https://github.com/marmotz/graphene-term/pull/286))
+- **mux:** multiplexing server, detached windows and reattachment ([#286](https://github.com/marmotz/graphene-term/pull/286))
 - **keyboard:** kitty keyboard protocol and modifyOtherKeys ([#285](https://github.com/marmotz/graphene-term/pull/285))
 - **input:** input method (IME) support ([#284](https://github.com/marmotz/graphene-term/pull/284))
-- **i18n:** Fluent files, regional variants and formats, Spanish, German and Italian
-  ([#283](https://github.com/marmotz/graphene-term/pull/283))
-- **quick-terminal:** add a switch to enable the quick terminal
-  ([#282](https://github.com/marmotz/graphene-term/pull/282))
+- **i18n:** Fluent files, regional variants and formats, Spanish, German and Italian ([#283](https://github.com/marmotz/graphene-term/pull/283))
+- **quick-terminal:** add a switch to enable the quick terminal ([#282](https://github.com/marmotz/graphene-term/pull/282))
 - **search:** search the pane history ([#278](https://github.com/marmotz/graphene-term/pull/278))
 - **settings:** inline "+" button to add a keybinding ([#274](https://github.com/marmotz/graphene-term/pull/274))
 - **cli:** keep the window open after the program with -E ([#272](https://github.com/marmotz/graphene-term/pull/272))
 - **pane-font-size:** per-pane font size ([#271](https://github.com/marmotz/graphene-term/pull/271))
-- **quick-terminal:** restore the quick terminal with the session
-  ([#270](https://github.com/marmotz/graphene-term/pull/270))
+- **quick-terminal:** restore the quick terminal with the session ([#270](https://github.com/marmotz/graphene-term/pull/270))
 
 ### Changes
 
-- **input:** link the history search from the input methods section
-  ([#287](https://github.com/marmotz/graphene-term/pull/287))
-- **agents:** require updating the docs and READMEs with each change
-  ([3246bcd](https://github.com/marmotz/graphene-term/commit/3246bcdad6d477e96fcfdfb16980de2c7a68abdc))
+- **input:** link the history search from the input methods section ([#287](https://github.com/marmotz/graphene-term/pull/287))
+- **agents:** require updating the docs and READMEs with each change ([3246bcd](https://github.com/marmotz/graphene-term/commit/3246bcdad6d477e96fcfdfb16980de2c7a68abdc))
 
 ### Fixes
 
 - **blocks:** let block navigation select the current block ([#281](https://github.com/marmotz/graphene-term/pull/281))
-- **quick-terminal:** stop crashing after a size change in the settings
-  ([#269](https://github.com/marmotz/graphene-term/pull/269))
+- **quick-terminal:** stop crashing after a size change in the settings ([#269](https://github.com/marmotz/graphene-term/pull/269))
 
 ## 0.4.0 - 2026-11-26
 
 ### Features
 
 - **blocks:** translucent block cards ([#253](https://github.com/marmotz/graphene-term/pull/253))
-- **quick-terminal-autostart:** start the quick terminal with the session
-  ([#254](https://github.com/marmotz/graphene-term/pull/254))
+- **quick-terminal-autostart:** start the quick terminal with the session ([#254](https://github.com/marmotz/graphene-term/pull/254))
 - **session-restore:** restore the session at launch ([#241](https://github.com/marmotz/graphene-term/pull/241))
 - **settings:** show the settings in a tab of the window ([#264](https://github.com/marmotz/graphene-term/pull/264))
 
 ### Fixes
 
-- **cli:** show the help with --help and reject unknown arguments
-  ([#265](https://github.com/marmotz/graphene-term/pull/265))
-- **quick-terminal:** keep the full-height quick terminal beside the desktop panels
-  ([#262](https://github.com/marmotz/graphene-term/pull/262))
+- **cli:** show the help with --help and reject unknown arguments ([#265](https://github.com/marmotz/graphene-term/pull/265))
+- **quick-terminal:** keep the full-height quick terminal beside the desktop panels ([#262](https://github.com/marmotz/graphene-term/pull/262))
 - **settings:** pick the quick terminal screen from a list ([#242](https://github.com/marmotz/graphene-term/pull/242))
 
 ## 0.3.0 - 2026-11-22
@@ -114,10 +106,8 @@
 - **quick-terminal:** drop-down quick terminal ([#240](https://github.com/marmotz/graphene-term/pull/240))
 - **progress:** OSC 9;4 progress indicator ([#239](https://github.com/marmotz/graphene-term/pull/239))
 - **font:** ligatures and OpenType features ([#238](https://github.com/marmotz/graphene-term/pull/238))
-- **notifications:** desktop notifications and unseen counters
-  ([#237](https://github.com/marmotz/graphene-term/pull/237))
-- **settings:** search the shortcuts list by name or shortcut
-  ([#235](https://github.com/marmotz/graphene-term/pull/235))
+- **notifications:** desktop notifications and unseen counters ([#237](https://github.com/marmotz/graphene-term/pull/237))
+- **settings:** search the shortcuts list by name or shortcut ([#235](https://github.com/marmotz/graphene-term/pull/235))
 
 ## 0.2.1 - 2026-11-21
 
@@ -139,8 +129,7 @@
 
 ### Fixes
 
-- **update:** stop notifying dev builds of their own published version
-  ([bb8bdaa](https://github.com/marmotz/graphene-term/commit/bb8bdaa7fb61ebc45f67923af69358876255a211))
+- **update:** stop notifying dev builds of their own published version ([bb8bdaa](https://github.com/marmotz/graphene-term/commit/bb8bdaa7fb61ebc45f67923af69358876255a211))
 
 ## 0.1.3 - 2026-11-18
 
@@ -162,8 +151,7 @@
 
 - give abandoned and empty command lines their own block ([#132](https://github.com/marmotz/graphene-term/pull/132))
 - resize edge panes from opposite divider ([#122](https://github.com/marmotz/graphene-term/pull/122))
-- **macos:** improve app packaging and shell startup
-  ([706d569](https://github.com/marmotz/graphene-term/commit/706d569da57474b3c09c9ffcd303d39c450c6a1e))
+- **macos:** improve app packaging and shell startup ([706d569](https://github.com/marmotz/graphene-term/commit/706d569da57474b3c09c9ffcd303d39c450c6a1e))
 
 ## 0.1.1 - 2026-11-16
 
@@ -176,12 +164,10 @@
 
 ### Features
 
-- **release:** add macOS builds and categorized release notes
-  ([1eadb44](https://github.com/marmotz/graphene-term/commit/1eadb44782498233919d775dac61af8d2f1966e9))
+- **release:** add macOS builds and categorized release notes ([1eadb44](https://github.com/marmotz/graphene-term/commit/1eadb44782498233919d775dac61af8d2f1966e9))
 - add context menus for panes and tabs ([#111](https://github.com/marmotz/graphene-term/pull/111))
 - **settings:** close the settings window on Escape ([#110](https://github.com/marmotz/graphene-term/pull/110))
-- **palette:** only list the commands the current context allows
-  ([#108](https://github.com/marmotz/graphene-term/pull/108))
+- **palette:** only list the commands the current context allows ([#108](https://github.com/marmotz/graphene-term/pull/108))
 - **settings:** add editable settings window ([#106](https://github.com/marmotz/graphene-term/pull/106))
 - configuration settings, hot reload and system appearance ([#91](https://github.com/marmotz/graphene-term/pull/91))
 - inline images and clickable links ([#84](https://github.com/marmotz/graphene-term/pull/84))
@@ -190,15 +176,9 @@
 - **blocks:** command blocks as one terminal per block ([#81](https://github.com/marmotz/graphene-term/pull/81))
 - mouse reporting ([#61](https://github.com/marmotz/graphene-term/pull/61))
 - update notification banner ([#60](https://github.com/marmotz/graphene-term/pull/60))
-- **selection:** clear the selection only when its text really changes
-  ([4f78a86](https://github.com/marmotz/graphene-term/commit/4f78a8638043f0c839bd13cac6559a01733e46b9))
-- **selection:** auto-scroll while dragging past the grid edges
-  ([2797e76](https://github.com/marmotz/graphene-term/commit/2797e76c84b9121f81f99909db54f62f75cc3b67))
-- **selection:** add mouse selection, copy and primary selection paste
-  ([c8b4b83](https://github.com/marmotz/graphene-term/commit/c8b4b8397b0a2bd7d3275bdf37e1c0b76a9cdee2))
-- **selection:** highlight selected cells in the frame
-  ([56bed15](https://github.com/marmotz/graphene-term/commit/56bed1553f8df1037ae2a52c12825575af56dc5c))
-- **selection:** add selection helpers and pixel-to-cell geometry
-  ([99296e1](https://github.com/marmotz/graphene-term/commit/99296e10106250b6ac5143e2d115c018b2aeae1a))
-- initial GPU terminal emulator
-  ([20b0585](https://github.com/marmotz/graphene-term/commit/20b0585f3ad1c4b6ca0bd9ab25827d9654a43d94))
+- **selection:** clear the selection only when its text really changes ([4f78a86](https://github.com/marmotz/graphene-term/commit/4f78a8638043f0c839bd13cac6559a01733e46b9))
+- **selection:** auto-scroll while dragging past the grid edges ([2797e76](https://github.com/marmotz/graphene-term/commit/2797e76c84b9121f81f99909db54f62f75cc3b67))
+- **selection:** add mouse selection, copy and primary selection paste ([c8b4b83](https://github.com/marmotz/graphene-term/commit/c8b4b8397b0a2bd7d3275bdf37e1c0b76a9cdee2))
+- **selection:** highlight selected cells in the frame ([56bed15](https://github.com/marmotz/graphene-term/commit/56bed1553f8df1037ae2a52c12825575af56dc5c))
+- **selection:** add selection helpers and pixel-to-cell geometry ([99296e1](https://github.com/marmotz/graphene-term/commit/99296e10106250b6ac5143e2d115c018b2aeae1a))
+- initial GPU terminal emulator ([20b0585](https://github.com/marmotz/graphene-term/commit/20b0585f3ad1c4b6ca0bd9ab25827d9654a43d94))

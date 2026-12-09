@@ -52,11 +52,13 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [One egui layer per window](#one-egui-layer-per-window)
   - [Help panel: a Markdown view of our own on `pulldown-cmark`](#help-panel-a-markdown-view-of-our-own-on-pulldown-cmark)
   - [Help panel: a light and a dark palette of its own](#help-panel-a-light-and-a-dark-palette-of-its-own)
+  - [Version log: icons drawn from egui shapes, entries drawn by the guide's engine](#version-log-icons-drawn-from-egui-shapes-entries-drawn-by-the-guides-engine)
 - [Configuration](#configuration)
   - [Configuration parsed key by key](#configuration-parsed-key-by-key)
   - [Light/dark appearance from the XDG desktop portal](#lightdark-appearance-from-the-xdg-desktop-portal)
 - [Project tooling](#project-tooling)
   - [Changesets: own Node.js script](#changesets-own-nodejs-script)
+  - [Changelog: TOML source, generated Markdown, TOML changesets](#changelog-toml-source-generated-markdown-toml-changesets)
   - [Dependency audit: `cargo-deny`](#dependency-audit-cargo-deny)
 
 ## Stack
@@ -813,6 +815,30 @@ on (AAA for the body text). Cost: egui's popups and tooltips take the style of t
 context, not of the `Ui`, so the menu of pages gets the panel's colors through its
 `popup_style` and the tooltips keep the terminal's.
 
+### Version log: icons drawn from egui shapes, entries drawn by the guide's engine
+
+The version log marks each kind of change with an icon on a colored badge. The icons are
+`egui::Shape`s computed by a pure function (`help::whats_new::icon_shapes`, from the kind,
+a rectangle and a color), not glyphs or image files. A glyph depends on what the
+interface font holds (the help header already draws its icons for that reason), an image
+would be a second asset to scale and to recolor for both shades, while shapes follow the
+badge size and the palette for free, and a test can check what they draw (the number
+and kind of shapes, their bounds inside the badge, a single color). Cost: eight small
+hand-made drawings, kept simple (two crossed diamonds for the star, a zigzag line for the
+bolt) because egui fills convex polygons only. The colors are the `hues` of the panel
+palettes, each held to 3:1 against the background by a test (the icon is the background
+color on the badge, so the one ratio covers both).
+
+The entries are inline Markdown (the `check` of `scripts/changeset.mjs` limits them to
+that), and the page draws them with the guide's own engine (`markdown::Document::parse`,
+`View::paragraph`) rather than a second, lighter renderer: links, code and emphasis look
+and behave exactly as in the guide, and a link goes through the same `HelpPanel::follow`.
+A test reads every entry of the embedded journal and requires a single paragraph.
+
+The date of a version is written by a new `i18n::format_date` (date only, medium length)
+rather than `format_datetime`: a version has a day, not a time, and the latter would show
+`12:00 AM`.
+
 ## Configuration
 
 ### Configuration parsed key by key
@@ -839,10 +865,10 @@ no portal or no preference, `dark` is used.
 ### Changesets: own Node.js script
 
 Each change is described for the users in its own file (`.changeset/`), since commit
-subjects are written for developers and give one line per pull request. The author only
-gives the nature of the change (`breaking`, `feature`, `change`, `fix`, `none`), which
-decides both its section and the version: in 0.x, a minor version for `breaking` and
-`feature`, a patch for `change` and `fix`.
+subjects are written for developers and give one line per pull request. The author gives
+the nature of the change (`breaking`, `removed`, `feature`, `deprecated`, `change`,
+`performance`, `security`, `fix`, `none`), which decides both its section and the version:
+in 0.x, a minor version for `breaking`, `removed` and `feature`, a patch for the others.
 
 No existing tool does this for a single crate: changesets (npm) has fixed Major / Minor /
 Patch sections and only knows `package.json`, Knope gives a patch version to a feature in
@@ -853,6 +879,30 @@ has no `package.json`, lockfile or `node_modules`.
 The version of `Cargo.lock` is replaced in the text rather than with `cargo update
 --workspace`: it is a single line, and `--locked` in CI already rejects a lockfile that
 does not match `Cargo.toml`.
+
+### Changelog: TOML source, generated Markdown, TOML changesets
+
+The application shows what changed after an update, in the language of its interface, so
+the changelog is data before it is a document. `changelog.toml` (at the root, so that
+`include_str!` finds it without build configuration) is the source: each entry has its
+type, the pull request or commit that added it, an optional page of the user guide, and
+its text in the five languages. `CHANGELOG.md` and its four translations are generated
+from it by `changeset.mjs release` (and `render`), and say so in their first line.
+
+Alternatives that were not kept:
+
+- **A Markdown file per language read by the application**: the type of an entry would be
+  found by recognising the translated title of its section, and the pull request links
+  removed by pattern. TOML gives them as fields.
+- **A Markdown changeset split by language** (a `[fr]` marker in the body): one more
+  hand-written parser. The TOML changeset has the five texts as keys, and a mistyped key
+  (`fr_`) is an error.
+
+The script reads and writes a fixed subset of TOML (strings, integers, `[[versions]]` and
+`[[versions.entries]]`) instead of depending on a parser, to stay without `package.json`.
+A test has the `toml` crate, which the application uses, read what the script wrote, so
+the two readers cannot drift apart. The texts are written on their own lines inside `"""`,
+which adds an end of line that the readers trim.
 
 ### Dependency audit: `cargo-deny`
 

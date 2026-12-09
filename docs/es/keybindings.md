@@ -255,6 +255,7 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `toggle_help`                            | Abrir o cerrar el panel de ayuda                  |
 | `show_shortcuts`                         | Abrir o cerrar la hoja de referencia de los atajos |
 | `show_welcome`                           | Abrir el panel de ayuda en la página de bienvenida |
+| `changelog`                              | Abrir el panel de ayuda en el registro de versiones, todo el historial (sin atajo por defecto) |
 | `restart`                                | Reiniciar Graphene conservando los programas (sin atajo por defecto) |
 | `quit`                                   | Salir de Graphene                                 |
 | `quit_quick_terminal`                    | Salir del quick terminal, solo desde su propia ventana (sin atajo por defecto) |

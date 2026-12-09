@@ -133,6 +133,7 @@ settings-field = { $field ->
     [theme-dark] Dark theme
     [updates-check] Check for updates
     [updates-interval] Check interval
+    [updates-whats-new] Show what's new after an update
     [notifications-program] Notifications from programs
     [notifications-command-finished] Notify when a long command finishes
     [notifications-command-threshold] Long command threshold (seconds)
@@ -177,6 +178,7 @@ settings-field-hint = { $field ->
     [theme-dark] Theme used while the system is in dark mode.
     [updates-check] Checks GitHub for a newer version; off makes no network call. Default: on.
     [updates-interval] Time between two checks. Default: automatic, every 24 hours.
+    [updates-whats-new] Opens the list of changes the first time you start a newer version. Needs no network. Default: on.
     [notifications-program] Shows the notifications that programs send. Default: on.
     [notifications-command-finished] Notifies when a long command finishes. Default: on.
     [notifications-command-threshold] Shortest run of a command that notifies, in seconds. Default: { $default }.
@@ -405,6 +407,7 @@ action-description = { $action ->
     [toggle-help] Opens the user guide beside the terminal, or closes it.
     [show-shortcuts] Lists every shortcut by group, as they are set now.
     [show-welcome] Opens the help on the welcome page: the key features at a glance.
+    [changelog] Opens the help on the version log: what each version changed, from the latest to the first.
     [quit] Closes the window, asking first if a program runs.
     [restart] Restarts Graphene on the installed version, keeping the programs of the windows.
    *[quit-quick-terminal] Ends the quick terminal instead of hiding it.
@@ -431,6 +434,29 @@ tip-text = { $tip ->
 }
 # Before the keys of the command palette, for an action without a shortcut of its own.
 tip-via-palette = Palette
+
+## Version log page of the help panel
+# Title of the page, and its entry in the menu of the pages.
+whats-new-title = Version log
+# $version: the version the user ran last.
+whats-new-since = What's new since version { $version }
+whats-new-all = See the full history
+# $kind: the kind of the changes of a version.
+change-group = { $kind ->
+    [feature] Features
+    [breaking] Breaking changes
+    [removed] Removed
+    [deprecated] Deprecated
+    [change] Changes
+    [performance] Performance
+    [security] Security
+   *[fix] Fixes
+}
+# $count: fixes of a version, at least 1.
+fixes-count = { $count ->
+    [one] 1 fix
+   *[other] { $count } fixes
+}
 
 ## Close confirmation dialog
 

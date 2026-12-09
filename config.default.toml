@@ -70,6 +70,8 @@
 # check = true
 ## Check interval: "auto", "6h", "12h", "24h", "2d", "3d" or "1w"; "auto" is 6h for dev builds, 24h for stable builds.
 # interval = "auto"
+## Open the list of changes after an update to a newer version (true or false); makes no network call.
+# whats_new = true
 
 # [notifications]
 ## Notifications requested by programs (OSC 9, OSC 777).

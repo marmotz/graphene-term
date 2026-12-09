@@ -48,7 +48,7 @@ close it. The panel opens on the page you read last, the index the first time.
   leaving 20 columns to the terminal. The width is remembered for the next time.
 - The arrows at the top go back and forward through the pages you read; the menu next
   to them lists every page, after the [cheat sheet of the shortcuts](keybindings.md#cheat-sheet)
-  (`Ctrl+Shift+?`). The link at the bottom opens the page on GitHub.
+  (`Ctrl+Shift+?`) and the [version log](#the-version-log). The link at the bottom opens the page on GitHub.
 - The sun or moon button next to the menu switches the panel between a light and a
   dark theme, for the panel only. It follows the terminal's theme until you pick one;
   your choice is remembered.
@@ -82,6 +82,30 @@ opens once, in the first window or the first time the
 Open it again from the page menu of the help panel, or with **Welcome page** in the
 command palette. Turn it off with `help.tips = false`, or **Welcome page and tips** in
 the **Help** section of the settings (see [Configuration](configuration.md#help)).
+
+## The version log
+
+After an update, the help panel opens by itself on the **Version log**, titled "What's
+new since version X": what the new version brings since the last one you ran. It opens
+once per update, in the first window (or the first time the
+[quick terminal](quick-terminal.md) shows), and not at the first launch, when there is
+no earlier version to compare with. It needs no network. Turn it off with
+`updates.whats_new = false`, or **Show what's new after an update** in the **Updates**
+section of the settings (see [Configuration](configuration.md#updates)).
+
+The changes are grouped by kind, the new features first, each group with its own icon
+and color: features, breaking changes, removals, deprecations, changes, performance,
+security and fixes. Breaking changes sit on a tinted banner with a red edge, so that
+you read them before going on. More than five fixes are folded to their count: click
+the line to unfold them. **Learn more ›** under an entry opens the page of the guide
+that explains it.
+
+**See the full history**, under the changes, shows every version: the current one
+unfolded, the others folded to a line with their date and the number of changes of each
+kind; click a line to unfold it. Open the version log again, whole, from the page menu of
+the help panel, with **Version log** in the command palette (the `changelog` action, with
+no default shortcut), or with the **Version log** button under the **Updates** settings.
+Its link at the bottom opens the journal on GitHub.
 
 ## Tips
 

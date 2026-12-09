@@ -320,18 +320,22 @@ sources on macOS. With a Chinese (pinyin) or Japanese engine:
 
 ## Changesets
 
-A changeset is a file of `.changeset/` that describes one change for the users. The format
-and the types are in [`.changeset/README.md`](../../.changeset/README.md).
+A changeset is a TOML file of `.changeset/` that describes one change for the users, with
+its text in five languages. The format and the types are in
+[`.changeset/README.md`](../../.changeset/README.md).
 
 ```bash
 node scripts/changeset.mjs add                            # create one, with questions
 node scripts/changeset.mjs check --base origin/develop    # require one on this branch
 node scripts/changeset.mjs release                        # next version and its changelog
+node scripts/changeset.mjs render                         # regenerate the Markdown changelogs
 node scripts/changeset.mjs notes 0.6.0                    # changelog of one version
 ```
 
-`release` turns them into a section of [`CHANGELOG.md`](../../CHANGELOG.md), which is also
-the text of the GitHub release (see [Releases](#releases)).
+`release` adds the changesets to [`changelog.toml`](../../changelog.toml), the source of the
+changelog, and regenerates from it `CHANGELOG.md` and its four translations
+(`CHANGELOG.fr.md`, `CHANGELOG.es.md`, `CHANGELOG.de.md`, `CHANGELOG.it.md`). The text of
+the GitHub release is the English section of the version (see [Releases](#releases)).
 
 ## Releases
 
@@ -339,20 +343,22 @@ Pull requests run the test suite and release build on Linux, Apple Silicon macOS
 Intel macOS. To release:
 
 1. On `develop`, run `node scripts/changeset.mjs release`. It computes the version from the
-   changesets and updates `CHANGELOG.md`, `Cargo.toml` and `Cargo.lock`.
-2. Review the diff, reword the changelog if needed, and commit it as `Bump to vX.Y.Z`.
+   changesets and updates `changelog.toml`, the Markdown changelogs, `Cargo.toml` and
+   `Cargo.lock`.
+2. Review the diff, reword `changelog.toml` if needed (then run
+   `node scripts/changeset.mjs render`), and commit it as `Bump to vX.Y.Z`.
 3. Merge `develop` into `main`, then create and push a `vX.Y.Z` tag on that commit.
 4. Launch **Actions → Release → Run workflow** with the tag selected.
 
 The workflow rejects branch refs, tags not on `main`, tags that do not match the
-`Cargo.toml` version, and versions without a section in `CHANGELOG.md`. It builds from the
+`Cargo.toml` version, and versions without a section in `changelog.toml`. It builds from the
 tagged commit in the stable channel, then creates the GitHub release using that same tag.
 
 The version is computed at build time by `build.rs`: `<crate version>-dev.<UTC
 YYYYMMDDHHMMSS>` by default, `<crate version>` when built with `GRAPHENE_CHANNEL=stable`.
 All release builds use the stable channel, so the app version matches the tag.
 
-The release description is the section of the version in `CHANGELOG.md`, printed by
+The release description is the English section of the version in `changelog.toml`, printed by
 `node scripts/changeset.mjs notes X.Y.Z`.
 
 Once the release is published, the `aur` job publishes the AUR package of that version

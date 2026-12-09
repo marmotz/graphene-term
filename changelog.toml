@@ -1,0 +1,866 @@
+[[versions]]
+version = "0.6.1"
+date = "2026-12-07"
+
+[[versions.entries]]
+type = "fix"
+pr = 456
+en = "After a wrong system clock, Graphene checks for updates again at the next launch instead of staying silent until the recorded date passes."
+fr = "Après une horloge système erronée, Graphene vérifie de nouveau les mises à jour au prochain lancement, au lieu de rester muet jusqu'à ce que la date enregistrée soit passée."
+es = "Tras un reloj del sistema erróneo, Graphene vuelve a buscar actualizaciones en el siguiente inicio, en lugar de quedarse en silencio hasta que pase la fecha registrada."
+de = "Nach einer falschen Systemuhr sucht Graphene beim nächsten Start wieder nach Updates, statt zu schweigen, bis das gespeicherte Datum verstrichen ist."
+it = "Dopo un orologio di sistema errato, Graphene controlla di nuovo gli aggiornamenti al prossimo avvio, invece di restare muto finché la data registrata non è passata."
+
+[[versions.entries]]
+type = "fix"
+pr = 458
+en = "Security: a program sharing the user account can no longer crash Graphene with a crafted JSON message on the multiplexing socket, which used to bypass the parser's nesting limit until the stack overflowed. The JSON parser is updated to serde_json 1.0.157, closing the advisories RUSTSEC-2026-0649 and RUSTSEC-2026-0650."
+fr = "Sécurité : un programme qui partage le compte utilisateur ne peut plus faire planter Graphene avec un message JSON forgé sur la socket du multiplexage, qui contournait la limite d'imbrication de l'analyseur jusqu'au débordement de la pile. L'analyseur JSON passe à serde_json 1.0.157, ce qui clôt les avis RUSTSEC-2026-0649 et RUSTSEC-2026-0650."
+es = "Seguridad: un programa que comparte la cuenta de usuario ya no puede hacer fallar Graphene con un mensaje JSON manipulado en el socket de multiplexación, que eludía el límite de anidamiento del analizador hasta desbordar la pila. El analizador JSON pasa a serde_json 1.0.157, lo que cierra los avisos RUSTSEC-2026-0649 y RUSTSEC-2026-0650."
+de = "Sicherheit: Ein Programm, das das Benutzerkonto teilt, kann Graphene nicht mehr mit einer manipulierten JSON-Nachricht auf dem Multiplexing-Socket zum Absturz bringen, die bisher die Verschachtelungsgrenze des Parsers umging, bis der Stack überlief. Der JSON-Parser wird auf serde_json 1.0.157 aktualisiert, womit die Advisories RUSTSEC-2026-0649 und RUSTSEC-2026-0650 behoben sind."
+it = "Sicurezza: un programma che condivide l'account utente non può più far andare in crash Graphene con un messaggio JSON costruito ad arte sul socket di multiplexing, che aggirava il limite di annidamento del parser fino a far traboccare lo stack. Il parser JSON passa a serde_json 1.0.157, chiudendo gli avvisi RUSTSEC-2026-0649 e RUSTSEC-2026-0650."
+
+[[versions]]
+version = "0.6.0"
+date = "2026-12-06"
+
+[[versions.entries]]
+type = "feature"
+pr = 337
+en = "Quit the quick terminal with `graphene --quick-quit`, or with **Quit the quick terminal** in its command palette and right-click menu. It asks for a confirmation when a program still runs."
+fr = "Quittez le terminal rapide avec `graphene --quick-quit`, ou avec **Quit the quick terminal** dans sa palette de commandes et son menu contextuel. Une confirmation est demandée lorsqu'un programme tourne encore."
+es = "Cierre el terminal rápido con `graphene --quick-quit`, o con **Quit the quick terminal** en su paleta de comandos y su menú contextual. Pide confirmación cuando aún se ejecuta un programa."
+de = "Beenden Sie das Schnellterminal mit `graphene --quick-quit` oder mit **Quit the quick terminal** in seiner Befehlspalette und seinem Kontextmenü. Es fragt nach einer Bestätigung, wenn noch ein Programm läuft."
+it = "Chiudete il terminale rapido con `graphene --quick-quit`, oppure con **Quit the quick terminal** nella sua palette dei comandi e nel suo menu contestuale. Chiede una conferma quando un programma è ancora in esecuzione."
+
+[[versions.entries]]
+type = "feature"
+pr = 337
+en = "Restart Graphene from the window once a newer version is installed: a banner offers it in every window and in the quick terminal, and the tabs come back on the new version with their programs still running."
+fr = "Redémarrez Graphene depuis la fenêtre dès qu'une version plus récente est installée : un bandeau le propose dans chaque fenêtre et dans le terminal rapide, et les onglets reviennent sur la nouvelle version avec leurs programmes toujours en cours."
+es = "Reinicie Graphene desde la ventana cuando haya una versión más reciente instalada: un aviso lo ofrece en cada ventana y en el terminal rápido, y las pestañas vuelven en la nueva versión con sus programas aún en ejecución."
+de = "Starten Sie Graphene aus dem Fenster neu, sobald eine neuere Version installiert ist: Ein Banner bietet das in jedem Fenster und im Schnellterminal an, und die Tabs kehren mit ihren weiterlaufenden Programmen in der neuen Version zurück."
+it = "Riavviate Graphene dalla finestra quando è installata una versione più recente: un banner lo propone in ogni finestra e nel terminale rapido, e le schede tornano nella nuova versione con i loro programmi ancora in esecuzione."
+
+[[versions.entries]]
+type = "feature"
+pr = 450
+en = "Arch Linux users can install Graphene from the AUR with `paru -S graphene-term-bin` (or `yay`), and get new versions with their system updates."
+fr = "Les utilisateurs d'Arch Linux peuvent installer Graphene depuis l'AUR avec `paru -S graphene-term-bin` (ou `yay`), et recevoir les nouvelles versions avec les mises à jour de leur système."
+es = "Los usuarios de Arch Linux pueden instalar Graphene desde el AUR con `paru -S graphene-term-bin` (o `yay`), y recibir las nuevas versiones con las actualizaciones del sistema."
+de = "Arch-Linux-Nutzer können Graphene mit `paru -S graphene-term-bin` (oder `yay`) aus dem AUR installieren und neue Versionen mit ihren Systemupdates erhalten."
+it = "Gli utenti di Arch Linux possono installare Graphene dall'AUR con `paru -S graphene-term-bin` (o `yay`) e ricevere le nuove versioni con gli aggiornamenti di sistema."
+
+[[versions.entries]]
+type = "feature"
+pr = 452
+en = "The shortcuts list of the settings is grouped by category (tabs, panes, clipboard, blocks, scrolling and search, font, application): each group folds or unfolds from its heading, which shows its count, \"Unfold all\" and \"Fold all\" sit next to the filter, and a filter unfolds the groups where it finds actions."
+fr = "La liste des raccourcis des réglages est groupée par catégorie (onglets, panneaux, presse-papiers, blocs, défilement et recherche, police, application) : chaque groupe se replie ou se déplie depuis son titre, qui affiche son nombre d'actions, « Tout déplier » et « Tout replier » se trouvent à côté du filtre, et un filtre déplie les groupes où il trouve des actions."
+es = "La lista de atajos de los ajustes está agrupada por categoría (pestañas, paneles, portapapeles, bloques, desplazamiento y búsqueda, fuente, aplicación): cada grupo se pliega o se despliega desde su encabezado, que muestra su recuento, \"Desplegar todo\" y \"Plegar todo\" están junto al filtro, y un filtro despliega los grupos donde encuentra acciones."
+de = "Die Tastenkürzelliste der Einstellungen ist nach Kategorien gruppiert (Tabs, Bereiche, Zwischenablage, Blöcke, Scrollen und Suche, Schrift, Anwendung): Jede Gruppe lässt sich über ihre Überschrift, die ihre Anzahl zeigt, auf- und zuklappen, „Alle aufklappen“ und „Alle zuklappen“ stehen neben dem Filter, und ein Filter klappt die Gruppen auf, in denen er Aktionen findet."
+it = "L'elenco delle scorciatoie delle impostazioni è raggruppato per categoria (schede, pannelli, appunti, blocchi, scorrimento e ricerca, carattere, applicazione): ogni gruppo si comprime o si espande dalla sua intestazione, che mostra il numero di azioni, \"Espandi tutto\" e \"Comprimi tutto\" sono accanto al filtro, e un filtro espande i gruppi in cui trova azioni."
+
+[[versions.entries]]
+type = "feature"
+pr = 454
+en = "At the first launch, the help panel opens on a short welcome page of the key features, with their shortcuts. Open it again with Welcome page in the command palette, or turn it off with the new Help section of the settings (help.tips)."
+fr = "Au premier lancement, le panneau d'aide s'ouvre sur une courte page d'accueil des fonctions clés, avec leurs raccourcis. Rouvrez-la avec Page d'accueil dans la palette de commandes, ou désactivez-la avec la nouvelle section Aide des réglages (help.tips)."
+es = "En el primer inicio, el panel de ayuda se abre en una breve página de bienvenida con las funciones clave y sus atajos. Vuelva a abrirla con Página de bienvenida en la paleta de comandos, o desactívela con la nueva sección Ayuda de los ajustes (help.tips)."
+de = "Beim ersten Start öffnet sich das Hilfefenster mit einer kurzen Willkommensseite zu den wichtigsten Funktionen und ihren Tastenkürzeln. Öffnen Sie sie erneut mit Willkommensseite in der Befehlspalette oder schalten Sie sie mit dem neuen Hilfe-Abschnitt der Einstellungen (help.tips) ab."
+it = "Al primo avvio, il pannello della guida si apre su una breve pagina di benvenuto con le funzioni principali e le relative scorciatoie. Riapritela con Pagina di benvenuto nella palette dei comandi, oppure disattivatela con la nuova sezione Guida delle impostazioni (help.tips)."
+
+[[versions.entries]]
+type = "feature"
+pr = 454
+en = "Each setting of the settings tab now says what it does and gives its default, with a Learn more link that opens the help panel on that setting."
+fr = "Chaque réglage de l'onglet des réglages dit désormais ce qu'il fait et donne sa valeur par défaut, avec un lien En savoir plus qui ouvre le panneau d'aide sur ce réglage."
+es = "Cada ajuste de la pestaña de ajustes indica ahora qué hace y su valor por defecto, con un enlace Más información que abre el panel de ayuda en ese ajuste."
+de = "Jede Einstellung im Einstellungs-Tab sagt jetzt, was sie bewirkt, und nennt ihren Standardwert, mit einem Link Mehr erfahren, der das Hilfefenster bei dieser Einstellung öffnet."
+it = "Ogni impostazione della scheda delle impostazioni ora dice cosa fa e indica il suo valore predefinito, con un link Scopri di più che apre il pannello della guida su quell'impostazione."
+
+[[versions.entries]]
+type = "feature"
+pr = 454
+en = "Now and then, a short tip shows in the bottom right corner of the window when a feature becomes useful, such as after your first split, a long command or a long scroll up: what it does, its shortcuts and a link to its help. Each tip shows once; turn them off with help.tips = false."
+fr = "De temps en temps, une courte astuce s'affiche en bas à droite de la fenêtre lorsqu'une fonction devient utile, par exemple après votre première division, une longue commande ou un long défilement vers le haut : ce qu'elle fait, ses raccourcis et un lien vers son aide. Chaque astuce ne s'affiche qu'une fois ; désactivez-les avec help.tips = false."
+es = "De vez en cuando, un breve consejo aparece abajo a la derecha de la ventana cuando una función se vuelve útil, por ejemplo tras su primera división, un comando largo o un desplazamiento largo hacia arriba: qué hace, sus atajos y un enlace a su ayuda. Cada consejo se muestra una sola vez; desactívelos con help.tips = false."
+de = "Hin und wieder erscheint unten rechts im Fenster ein kurzer Tipp, wenn eine Funktion nützlich wird, etwa nach Ihrer ersten Teilung, einem langen Befehl oder einem langen Hochscrollen: was sie bewirkt, ihre Tastenkürzel und ein Link zu ihrer Hilfe. Jeder Tipp erscheint nur einmal; schalten Sie sie mit help.tips = false ab."
+it = "Ogni tanto, un breve suggerimento compare in basso a destra nella finestra quando una funzione diventa utile, ad esempio dopo la prima divisione, un comando lungo o un lungo scorrimento verso l'alto: cosa fa, le sue scorciatoie e un link alla sua guida. Ogni suggerimento compare una sola volta; disattivateli con help.tips = false."
+
+[[versions.entries]]
+type = "feature"
+pr = 454
+en = "Press Ctrl+Shift+? to open a cheat sheet of every keyboard shortcut in the help panel, with your own changes, grouped and filterable, and an Edit button that opens the shortcuts settings."
+fr = "Appuyez sur Ctrl+Maj+? pour ouvrir dans le panneau d'aide un aide-mémoire de tous les raccourcis clavier, avec vos propres changements, groupés et filtrables, et un bouton Modifier qui ouvre les réglages des raccourcis."
+es = "Pulse Ctrl+Mayús+? para abrir en el panel de ayuda una hoja de referencia de todos los atajos de teclado, con sus propios cambios, agrupados y filtrables, y un botón Editar que abre los ajustes de atajos."
+de = "Drücken Sie Strg+Umschalt+?, um im Hilfefenster eine Übersicht aller Tastenkürzel zu öffnen, mit Ihren eigenen Änderungen, gruppiert und filterbar, und einer Schaltfläche Bearbeiten, die die Tastenkürzel-Einstellungen öffnet."
+it = "Premete Ctrl+Maiusc+? per aprire nel pannello della guida un promemoria di tutte le scorciatoie da tastiera, con le vostre modifiche, raggruppate e filtrabili, e un pulsante Modifica che apre le impostazioni delle scorciatoie."
+
+[[versions.entries]]
+type = "feature"
+pr = 454
+en = "Read the user guide without leaving Graphene: Ctrl+Shift+F1, or Help in the command palette, opens it in a resizable panel on the right of the window, on the page you read last."
+fr = "Lisez le guide de l'utilisateur sans quitter Graphene : Ctrl+Maj+F1, ou Aide dans la palette de commandes, l'ouvre dans un panneau redimensionnable à droite de la fenêtre, sur la dernière page lue."
+es = "Lea la guía del usuario sin salir de Graphene: Ctrl+Mayús+F1, o Ayuda en la paleta de comandos, la abre en un panel redimensionable a la derecha de la ventana, en la última página leída."
+de = "Lesen Sie das Benutzerhandbuch, ohne Graphene zu verlassen: Strg+Umschalt+F1 oder Hilfe in der Befehlspalette öffnet es in einem in der Größe veränderbaren Bereich rechts im Fenster, auf der zuletzt gelesenen Seite."
+it = "Leggete la guida dell'utente senza lasciare Graphene: Ctrl+Maiusc+F1, o Guida nella palette dei comandi, la apre in un pannello ridimensionabile a destra della finestra, sull'ultima pagina letta."
+
+[[versions.entries]]
+type = "feature"
+pr = 454
+en = "Search the help panel: the field under its buttons finds a text in every page of the guide, whatever its case or accents, and opens the section you pick with the matches highlighted."
+fr = "Recherchez dans le panneau d'aide : le champ sous ses boutons trouve un texte dans toutes les pages du guide, quelles que soient la casse et les accents, et ouvre la section choisie avec les occurrences surlignées."
+es = "Busque en el panel de ayuda: el campo bajo sus botones encuentra un texto en todas las páginas de la guía, sin importar mayúsculas ni acentos, y abre la sección elegida con las coincidencias resaltadas."
+de = "Durchsuchen Sie das Hilfefenster: Das Feld unter seinen Schaltflächen findet einen Text auf allen Seiten des Handbuchs, unabhängig von Groß-/Kleinschreibung und Akzenten, und öffnet den gewählten Abschnitt mit hervorgehobenen Treffern."
+it = "Cercate nel pannello della guida: il campo sotto i suoi pulsanti trova un testo in tutte le pagine della guida, senza distinguere maiuscole e accenti, e apre la sezione scelta con le corrispondenze evidenziate."
+
+[[versions.entries]]
+type = "feature"
+pr = 454
+en = "The command palette now says what the selected action does under its name, and F1 opens its section of the user guide in the help panel."
+fr = "La palette de commandes indique désormais ce que fait l'action sélectionnée sous son nom, et F1 ouvre sa section du guide de l'utilisateur dans le panneau d'aide."
+es = "La paleta de comandos indica ahora qué hace la acción seleccionada bajo su nombre, y F1 abre su sección de la guía del usuario en el panel de ayuda."
+de = "Die Befehlspalette zeigt jetzt unter ihrem Namen an, was die ausgewählte Aktion bewirkt, und F1 öffnet ihren Abschnitt des Benutzerhandbuchs im Hilfefenster."
+it = "La palette dei comandi ora indica cosa fa l'azione selezionata sotto il suo nome, e F1 apre la sua sezione della guida dell'utente nel pannello della guida."
+
+[[versions.entries]]
+type = "feature"
+pr = 454
+en = "The help panel is easier to read, with clearer headings, code, tables and links, and a button in its header switches it between a light and a dark theme."
+fr = "Le panneau d'aide se lit plus facilement, avec des titres, du code, des tableaux et des liens plus clairs, et un bouton dans son en-tête le fait passer d'un thème clair à un thème sombre."
+es = "El panel de ayuda es más fácil de leer, con encabezados, código, tablas y enlaces más claros, y un botón en su cabecera lo alterna entre un tema claro y uno oscuro."
+de = "Das Hilfefenster ist besser lesbar, mit klareren Überschriften, Code, Tabellen und Links, und eine Schaltfläche in seiner Kopfzeile wechselt zwischen hellem und dunklem Design."
+it = "Il pannello della guida è più facile da leggere, con titoli, codice, tabelle e link più chiari, e un pulsante nella sua intestazione lo alterna tra un tema chiaro e uno scuro."
+
+[[versions.entries]]
+type = "feature"
+pr = 454
+en = "The user guide is now available in Spanish, German and Italian, in the help panel and online, translated by AI and not reviewed yet."
+fr = "Le guide de l'utilisateur est désormais disponible en espagnol, en allemand et en italien, dans le panneau d'aide et en ligne, traduit par une IA et pas encore relu."
+es = "La guía del usuario está ahora disponible en español, alemán e italiano, en el panel de ayuda y en línea, traducida por IA y aún sin revisar."
+de = "Das Benutzerhandbuch ist jetzt auf Spanisch, Deutsch und Italienisch verfügbar, im Hilfefenster und online, von einer KI übersetzt und noch nicht geprüft."
+it = "La guida dell'utente è ora disponibile in spagnolo, tedesco e italiano, nel pannello della guida e online, tradotta da un'IA e non ancora rivista."
+
+[[versions.entries]]
+type = "change"
+pr = 337
+en = "After an update, every open window and the quick terminal come back on the new version with their tabs and running programs, as soon as one of them restarts or a window of the new version opens. They no longer lose their panes."
+fr = "Après une mise à jour, chaque fenêtre ouverte et le terminal rapide reviennent sur la nouvelle version avec leurs onglets et leurs programmes en cours, dès que l'un d'eux redémarre ou qu'une fenêtre de la nouvelle version s'ouvre. Ils ne perdent plus leurs panneaux."
+es = "Tras una actualización, cada ventana abierta y el terminal rápido vuelven en la nueva versión con sus pestañas y programas en ejecución, en cuanto uno de ellos se reinicia o se abre una ventana de la nueva versión. Ya no pierden sus paneles."
+de = "Nach einem Update kehren jedes geöffnete Fenster und das Schnellterminal mit ihren Tabs und laufenden Programmen in der neuen Version zurück, sobald eines davon neu startet oder ein Fenster der neuen Version geöffnet wird. Sie verlieren ihre Bereiche nicht mehr."
+it = "Dopo un aggiornamento, ogni finestra aperta e il terminale rapido tornano nella nuova versione con le loro schede e i programmi in esecuzione, non appena uno di essi si riavvia o si apre una finestra della nuova versione. Non perdono più i loro pannelli."
+
+[[versions.entries]]
+type = "change"
+pr = 453
+en = "The Linux archive of a release is now named `graphene-v<version>-x86_64-linux-gnu.tar.gz`, without `unknown`."
+fr = "L'archive Linux d'une version s'appelle désormais `graphene-v<version>-x86_64-linux-gnu.tar.gz`, sans `unknown`."
+es = "El archivo Linux de una versión se llama ahora `graphene-v<version>-x86_64-linux-gnu.tar.gz`, sin `unknown`."
+de = "Das Linux-Archiv einer Version heißt jetzt `graphene-v<version>-x86_64-linux-gnu.tar.gz`, ohne `unknown`."
+it = "L'archivio Linux di una versione ora si chiama `graphene-v<version>-x86_64-linux-gnu.tar.gz`, senza `unknown`."
+
+[[versions.entries]]
+type = "fix"
+pr = 337
+en = "On Linux, a Graphene that was running when an update replaced its executable can open new windows and start the quick terminal again."
+fr = "Sous Linux, un Graphene qui tournait quand une mise à jour a remplacé son exécutable peut de nouveau ouvrir de nouvelles fenêtres et démarrer le terminal rapide."
+es = "En Linux, un Graphene que se estaba ejecutando cuando una actualización reemplazó su ejecutable puede volver a abrir ventanas nuevas e iniciar el terminal rápido."
+de = "Unter Linux kann ein Graphene, das lief, als ein Update seine ausführbare Datei ersetzte, wieder neue Fenster öffnen und das Schnellterminal starten."
+it = "Su Linux, un Graphene che era in esecuzione quando un aggiornamento ha sostituito il suo eseguibile può di nuovo aprire nuove finestre e avviare il terminale rapido."
+
+[[versions.entries]]
+type = "fix"
+pr = 337
+en = "Opening a window no longer takes the tabs of a running quick terminal, and a window kept in the background that was already taken back no longer opens an empty window in its place."
+fr = "L'ouverture d'une fenêtre ne prend plus les onglets d'un terminal rapide en cours, et une fenêtre gardée en arrière-plan qui a déjà été reprise n'ouvre plus une fenêtre vide à sa place."
+es = "Abrir una ventana ya no se lleva las pestañas de un terminal rápido en ejecución, y una ventana mantenida en segundo plano que ya se había recuperado ya no abre una ventana vacía en su lugar."
+de = "Das Öffnen eines Fensters nimmt nicht mehr die Tabs eines laufenden Schnellterminals mit, und ein im Hintergrund gehaltenes Fenster, das bereits zurückgeholt wurde, öffnet an seiner Stelle kein leeres Fenster mehr."
+it = "L'apertura di una finestra non prende più le schede di un terminale rapido in esecuzione, e una finestra tenuta in background che era già stata ripresa non apre più una finestra vuota al suo posto."
+
+[[versions.entries]]
+type = "fix"
+pr = 452
+en = "Over the settings tab, the pointer takes the shape of what is under it (arrow, hand, text cursor in a field) right away, instead of keeping the text cursor of the terminal hidden behind it until the window loses the focus."
+fr = "Au-dessus de l'onglet des réglages, le pointeur prend tout de suite la forme de ce qui se trouve dessous (flèche, main, curseur de texte dans un champ), au lieu de garder le curseur de texte du terminal caché derrière jusqu'à ce que la fenêtre perde le focus."
+es = "Sobre la pestaña de ajustes, el puntero adopta de inmediato la forma de lo que hay debajo (flecha, mano, cursor de texto en un campo), en lugar de mantener el cursor de texto del terminal oculto detrás hasta que la ventana pierde el foco."
+de = "Über dem Einstellungs-Tab nimmt der Zeiger sofort die Form dessen an, was darunter liegt (Pfeil, Hand, Textcursor in einem Feld), statt den Textcursor des Terminals dahinter verborgen zu halten, bis das Fenster den Fokus verliert."
+it = "Sopra la scheda delle impostazioni, il puntatore assume subito la forma di ciò che si trova sotto (freccia, mano, cursore di testo in un campo), invece di tenere nascosto dietro il cursore di testo del terminale finché la finestra non perde il focus."
+
+[[versions.entries]]
+type = "fix"
+pr = 452
+en = "The settings tab shows the arrow pointer over its titles and labels, instead of the text cursor; their text can still be selected."
+fr = "L'onglet des réglages affiche le pointeur en flèche sur ses titres et ses libellés, au lieu du curseur de texte ; leur texte reste sélectionnable."
+es = "La pestaña de ajustes muestra el puntero en flecha sobre sus títulos y etiquetas, en lugar del cursor de texto; su texto aún se puede seleccionar."
+de = "Der Einstellungs-Tab zeigt über seinen Titeln und Beschriftungen den Pfeilzeiger statt des Textcursors; ihr Text lässt sich weiterhin auswählen."
+it = "La scheda delle impostazioni mostra il puntatore a freccia sui suoi titoli e sulle sue etichette, invece del cursore di testo; il loro testo può comunque essere selezionato."
+
+[[versions.entries]]
+type = "fix"
+pr = 451
+en = "Ctrl+Shift+Q (Quit) now works while the settings tab is shown."
+fr = "Ctrl+Maj+Q (Quitter) fonctionne désormais pendant que l'onglet des réglages est affiché."
+es = "Ctrl+Mayús+Q (Salir) funciona ahora mientras se muestra la pestaña de ajustes."
+de = "Strg+Umschalt+Q (Beenden) funktioniert jetzt, während der Einstellungs-Tab angezeigt wird."
+it = "Ctrl+Maiusc+Q (Esci) ora funziona mentre è mostrata la scheda delle impostazioni."
+
+[[versions.entries]]
+type = "fix"
+pr = 454
+en = "Interface texts no longer lose letters joined by the font, such as the i of \"fi\" in a tab title or a menu."
+fr = "Les textes de l'interface ne perdent plus les lettres liées par la police, comme le i de « fi » dans un titre d'onglet ou un menu."
+es = "Los textos de la interfaz ya no pierden letras unidas por la fuente, como la i de \"fi\" en el título de una pestaña o en un menú."
+de = "Oberflächentexte verlieren keine von der Schrift verbundenen Buchstaben mehr, etwa das i von „fi“ in einem Tab-Titel oder einem Menü."
+it = "I testi dell'interfaccia non perdono più le lettere unite dal carattere, come la i di \"fi\" nel titolo di una scheda o in un menu."
+
+[[versions.entries]]
+type = "fix"
+pr = 454
+en = "The buttons of the banner work while the settings tab is shown."
+fr = "Les boutons du bandeau fonctionnent pendant que l'onglet des réglages est affiché."
+es = "Los botones del aviso funcionan mientras se muestra la pestaña de ajustes."
+de = "Die Schaltflächen des Banners funktionieren, während der Einstellungs-Tab angezeigt wird."
+it = "I pulsanti del banner funzionano mentre è mostrata la scheda delle impostazioni."
+
+[[versions]]
+version = "0.5.1"
+date = "2026-12-04"
+
+[[versions.entries]]
+type = "change"
+pr = 323
+en = "When Graphene refuses its runtime folder (a symbolic link, not a folder, or a folder of another user), the banner of the windows that run their programs themselves names the folder and the reason. A banner too long for the window is now cut with an ellipsis, so its buttons stay reachable."
+fr = "Lorsque Graphene refuse son dossier d'exécution (un lien symbolique, un non-dossier ou un dossier d'un autre utilisateur), le bandeau des fenêtres qui exécutent elles-mêmes leurs programmes nomme le dossier et la raison. Un bandeau trop long pour la fenêtre est désormais coupé par une ellipse, afin que ses boutons restent accessibles."
+es = "Cuando Graphene rechaza su carpeta de ejecución (un enlace simbólico, algo que no es una carpeta o una carpeta de otro usuario), el aviso de las ventanas que ejecutan ellas mismas sus programas nombra la carpeta y el motivo. Un aviso demasiado largo para la ventana se corta ahora con puntos suspensivos, para que sus botones sigan accesibles."
+de = "Wenn Graphene seinen Laufzeitordner ablehnt (ein symbolischer Link, kein Ordner oder ein Ordner eines anderen Benutzers), nennt das Banner der Fenster, die ihre Programme selbst ausführen, den Ordner und den Grund. Ein für das Fenster zu langes Banner wird jetzt mit einer Ellipse abgeschnitten, sodass seine Schaltflächen erreichbar bleiben."
+it = "Quando Graphene rifiuta la sua cartella di esecuzione (un collegamento simbolico, un elemento che non è una cartella o una cartella di un altro utente), il banner delle finestre che eseguono da sole i loro programmi indica la cartella e il motivo. Un banner troppo lungo per la finestra viene ora tagliato con i puntini di sospensione, così i suoi pulsanti restano raggiungibili."
+
+[[versions.entries]]
+type = "fix"
+pr = 319
+en = "Kitty images: when the file or shared memory of an image cannot be used, programs always get the same error, as the protocol requires, so it no longer describes local files. A path replaced by a symbolic link while the image is loading is refused."
+fr = "Images Kitty : lorsque le fichier ou la mémoire partagée d'une image est inutilisable, les programmes reçoivent toujours la même erreur, comme l'exige le protocole, qui ne décrit donc plus les fichiers locaux. Un chemin remplacé par un lien symbolique pendant le chargement de l'image est refusé."
+es = "Imágenes Kitty: cuando el archivo o la memoria compartida de una imagen no se puede usar, los programas reciben siempre el mismo error, como exige el protocolo, por lo que ya no describe archivos locales. Se rechaza una ruta reemplazada por un enlace simbólico mientras se carga la imagen."
+de = "Kitty-Bilder: Wenn die Datei oder der gemeinsame Speicher eines Bildes nicht verwendet werden kann, erhalten Programme immer denselben Fehler, wie es das Protokoll verlangt, sodass er keine lokalen Dateien mehr beschreibt. Ein Pfad, der während des Ladens des Bildes durch einen symbolischen Link ersetzt wird, wird abgelehnt."
+it = "Immagini Kitty: quando il file o la memoria condivisa di un'immagine non può essere usato, i programmi ricevono sempre lo stesso errore, come richiede il protocollo, quindi non descrive più i file locali. Un percorso sostituito da un collegamento simbolico durante il caricamento dell'immagine viene rifiutato."
+
+[[versions.entries]]
+type = "fix"
+pr = 323
+en = "The folder of the sockets and shell integration scripts is now refused when it is a symbolic link or belongs to another user, and one of yours that is too open is closed to other users instead of disabling the shell integration."
+fr = "Le dossier des sockets et des scripts d'intégration du shell est désormais refusé s'il est un lien symbolique ou appartient à un autre utilisateur, et un dossier à vous trop ouvert est fermé aux autres utilisateurs au lieu de désactiver l'intégration du shell."
+es = "La carpeta de los sockets y de los scripts de integración del shell se rechaza ahora cuando es un enlace simbólico o pertenece a otro usuario, y una carpeta suya demasiado abierta se cierra a los demás usuarios en lugar de desactivar la integración del shell."
+de = "Der Ordner der Sockets und der Shell-Integrationsskripte wird jetzt abgelehnt, wenn er ein symbolischer Link ist oder einem anderen Benutzer gehört, und ein eigener, zu offener Ordner wird für andere Benutzer geschlossen, statt die Shell-Integration zu deaktivieren."
+it = "La cartella dei socket e degli script di integrazione della shell viene ora rifiutata quando è un collegamento simbolico o appartiene a un altro utente, e una cartella vostra troppo aperta viene chiusa agli altri utenti invece di disattivare l'integrazione della shell."
+
+[[versions.entries]]
+type = "fix"
+pr = 324
+en = "A window that sends a lot at once, such as a large paste, no longer holds up the other windows and their programs."
+fr = "Une fenêtre qui envoie beaucoup de données d'un coup, comme un gros collage, ne retient plus les autres fenêtres et leurs programmes."
+es = "Una ventana que envía mucho de golpe, como un pegado grande, ya no retiene a las demás ventanas ni a sus programas."
+de = "Ein Fenster, das auf einmal viel sendet, etwa beim Einfügen großer Texte, hält die anderen Fenster und ihre Programme nicht mehr auf."
+it = "Una finestra che invia molto tutto insieme, come un grande incolla, non trattiene più le altre finestre e i loro programmi."
+
+[[versions.entries]]
+type = "fix"
+pr = 324
+en = "Taking back a detached window with a long output no longer leaves Graphene holding the memory used to transfer it."
+fr = "La reprise d'une fenêtre détachée avec une longue sortie ne laisse plus Graphene garder la mémoire utilisée pour la transférer."
+es = "Recuperar una ventana separada con una salida larga ya no deja a Graphene reteniendo la memoria usada para transferirla."
+de = "Das Zurückholen eines abgelösten Fensters mit langer Ausgabe lässt Graphene nicht mehr den für die Übertragung genutzten Speicher festhalten."
+it = "Riprendere una finestra staccata con un lungo output non lascia più Graphene a trattenere la memoria usata per trasferirlo."
+
+[[versions.entries]]
+type = "fix"
+pr = 325
+en = "Limit the notifications sent to the desktop: a program that loops on notifications or on the bell no longer floods it. Each pane can send 5 notifications in a row, then one per second, and the latest one is never lost while the pane stays open and unseen. The count on the window's icon and the requests for attention follow the same limit. Change it in the Notifications section of the settings tab, or with `burst_count` and `per_second` in `[notifications.rate_limit]`; `per_second = 0` turns it off."
+fr = "Limitation des notifications envoyées au bureau : un programme qui boucle sur des notifications ou sur la sonnerie ne le submerge plus. Chaque panneau peut envoyer 5 notifications d'affilée, puis une par seconde, et la dernière n'est jamais perdue tant que le panneau reste ouvert et non vu. Le compteur sur l'icône de la fenêtre et les demandes d'attention suivent la même limite. Modifiez-la dans la section Notifications de l'onglet des réglages, ou avec `burst_count` et `per_second` dans `[notifications.rate_limit]` ; `per_second = 0` la désactive."
+es = "Límite de las notificaciones enviadas al escritorio: un programa que entra en bucle de notificaciones o de campana ya no lo inunda. Cada panel puede enviar 5 notificaciones seguidas, luego una por segundo, y la última nunca se pierde mientras el panel siga abierto y sin ver. El contador del icono de la ventana y las solicitudes de atención siguen el mismo límite. Cámbielo en la sección Notificaciones de la pestaña de ajustes, o con `burst_count` y `per_second` en `[notifications.rate_limit]`; `per_second = 0` lo desactiva."
+de = "Begrenzung der an den Desktop gesendeten Benachrichtigungen: Ein Programm, das in einer Schleife Benachrichtigungen oder das Klingeln auslöst, überflutet ihn nicht mehr. Jeder Bereich kann 5 Benachrichtigungen hintereinander senden, danach eine pro Sekunde, und die letzte geht nie verloren, solange der Bereich geöffnet und ungesehen bleibt. Der Zähler am Fenstersymbol und die Aufmerksamkeitsanfragen folgen derselben Grenze. Ändern Sie sie im Abschnitt Benachrichtigungen des Einstellungs-Tabs oder mit `burst_count` und `per_second` in `[notifications.rate_limit]`; `per_second = 0` schaltet sie ab."
+it = "Limite alle notifiche inviate al desktop: un programma che entra in un ciclo di notifiche o di campanello non lo inonda più. Ogni pannello può inviare 5 notifiche di fila, poi una al secondo, e l'ultima non va mai persa finché il pannello resta aperto e non visto. Il contatore sull'icona della finestra e le richieste di attenzione seguono lo stesso limite. Modificatelo nella sezione Notifiche della scheda delle impostazioni, o con `burst_count` e `per_second` in `[notifications.rate_limit]`; `per_second = 0` lo disattiva."
+
+[[versions.entries]]
+type = "fix"
+pr = 329
+en = "Failures that left no trace are now written in the log: a theme change that is refused or a terminal that cannot be woken up as warnings, and secondary ones (an unreadable themes folder, a temporary file that cannot be removed, the background server not answering) at the debug level."
+fr = "Les échecs qui ne laissaient aucune trace sont désormais écrits dans le journal : un changement de thème refusé ou un terminal qui ne peut pas être réveillé en avertissements, et les échecs secondaires (un dossier de thèmes illisible, un fichier temporaire impossible à supprimer, le serveur d'arrière-plan qui ne répond pas) au niveau debug."
+es = "Los fallos que no dejaban rastro se escriben ahora en el registro: un cambio de tema rechazado o un terminal que no se puede despertar como advertencias, y los secundarios (una carpeta de temas ilegible, un archivo temporal que no se puede eliminar, el servidor en segundo plano que no responde) en el nivel debug."
+de = "Fehler, die keine Spur hinterließen, werden jetzt im Protokoll festgehalten: ein abgelehnter Designwechsel oder ein Terminal, das nicht geweckt werden kann, als Warnungen, und nebensächliche (ein nicht lesbarer Designordner, eine nicht löschbare temporäre Datei, der nicht antwortende Hintergrundserver) auf der Debug-Stufe."
+it = "I guasti che non lasciavano traccia sono ora scritti nel registro: un cambio di tema rifiutato o un terminale che non può essere risvegliato come avvisi, e quelli secondari (una cartella dei temi illeggibile, un file temporaneo che non può essere rimosso, il server in background che non risponde) al livello debug."
+
+[[versions.entries]]
+type = "fix"
+pr = 329
+en = "When a program cannot write to the clipboard (OSC 52), or when the clipboard cannot be read for a paste, Graphene now writes a warning in its log instead of failing silently."
+fr = "Lorsqu'un programme ne peut pas écrire dans le presse-papiers (OSC 52), ou que le presse-papiers ne peut pas être lu pour un collage, Graphene écrit désormais un avertissement dans son journal au lieu d'échouer en silence."
+es = "Cuando un programa no puede escribir en el portapapeles (OSC 52), o cuando el portapapeles no se puede leer para un pegado, Graphene escribe ahora una advertencia en su registro en lugar de fallar en silencio."
+de = "Wenn ein Programm nicht in die Zwischenablage schreiben kann (OSC 52) oder die Zwischenablage für ein Einfügen nicht gelesen werden kann, schreibt Graphene jetzt eine Warnung in sein Protokoll, statt stillschweigend zu scheitern."
+it = "Quando un programma non può scrivere negli appunti (OSC 52), o quando gli appunti non possono essere letti per un incolla, Graphene ora scrive un avviso nel suo registro invece di fallire in silenzio."
+
+[[versions.entries]]
+type = "fix"
+pr = 330
+en = "A version built from source no longer shares its background process with an installed release: its programs keep running when its window closes, instead of the banner saying that they will stop."
+fr = "Une version compilée depuis les sources ne partage plus son processus d'arrière-plan avec une version installée : ses programmes continuent de tourner quand sa fenêtre se ferme, au lieu que le bandeau annonce leur arrêt."
+es = "Una versión compilada desde el código fuente ya no comparte su proceso en segundo plano con una versión instalada: sus programas siguen ejecutándose al cerrar su ventana, en lugar de que el aviso diga que se detendrán."
+de = "Eine aus dem Quellcode gebaute Version teilt ihren Hintergrundprozess nicht mehr mit einer installierten Version: Ihre Programme laufen weiter, wenn ihr Fenster schließt, statt dass das Banner meldet, sie würden beendet."
+it = "Una versione compilata dai sorgenti non condivide più il suo processo in background con una versione installata: i suoi programmi continuano a funzionare quando la sua finestra si chiude, invece che il banner dica che si fermeranno."
+
+[[versions]]
+version = "0.5.0"
+date = "2026-11-28"
+
+[[versions.entries]]
+type = "feature"
+pr = 286
+en = "**mux:** multiplexing server, detached windows and reattachment"
+fr = "**mux:** serveur de multiplexage, fenêtres détachées et rattachement"
+es = "**mux:** servidor de multiplexación, ventanas separadas y reconexión"
+de = "**mux:** Multiplexing-Server, abgelöste Fenster und erneutes Anbinden"
+it = "**mux:** server di multiplexing, finestre staccate e riattacco"
+
+[[versions.entries]]
+type = "feature"
+pr = 285
+en = "**keyboard:** kitty keyboard protocol and modifyOtherKeys"
+fr = "**keyboard:** protocole clavier kitty et modifyOtherKeys"
+es = "**keyboard:** protocolo de teclado kitty y modifyOtherKeys"
+de = "**keyboard:** Kitty-Tastaturprotokoll und modifyOtherKeys"
+it = "**keyboard:** protocollo tastiera kitty e modifyOtherKeys"
+
+[[versions.entries]]
+type = "feature"
+pr = 284
+en = "**input:** input method (IME) support"
+fr = "**input:** prise en charge des méthodes de saisie (IME)"
+es = "**input:** compatibilidad con métodos de entrada (IME)"
+de = "**input:** Unterstützung für Eingabemethoden (IME)"
+it = "**input:** supporto dei metodi di input (IME)"
+
+[[versions.entries]]
+type = "feature"
+pr = 283
+en = "**i18n:** Fluent files, regional variants and formats, Spanish, German and Italian"
+fr = "**i18n:** fichiers Fluent, variantes régionales et formats, espagnol, allemand et italien"
+es = "**i18n:** archivos Fluent, variantes regionales y formatos, español, alemán e italiano"
+de = "**i18n:** Fluent-Dateien, regionale Varianten und Formate, Spanisch, Deutsch und Italienisch"
+it = "**i18n:** file Fluent, varianti regionali e formati, spagnolo, tedesco e italiano"
+
+[[versions.entries]]
+type = "feature"
+pr = 282
+en = "**quick-terminal:** add a switch to enable the quick terminal"
+fr = "**quick-terminal:** ajout d'un interrupteur pour activer le terminal rapide"
+es = "**quick-terminal:** añade un interruptor para activar el terminal rápido"
+de = "**quick-terminal:** Schalter zum Aktivieren des Schnellterminals hinzugefügt"
+it = "**quick-terminal:** aggiunto un interruttore per abilitare il terminale rapido"
+
+[[versions.entries]]
+type = "feature"
+pr = 278
+en = "**search:** search the pane history"
+fr = "**search:** recherche dans l'historique du panneau"
+es = "**search:** búsqueda en el historial del panel"
+de = "**search:** Suche im Verlauf des Bereichs"
+it = "**search:** ricerca nella cronologia del pannello"
+
+[[versions.entries]]
+type = "feature"
+pr = 274
+en = "**settings:** inline \"+\" button to add a keybinding"
+fr = "**settings:** bouton « + » en ligne pour ajouter un raccourci"
+es = "**settings:** botón \"+\" en línea para añadir un atajo"
+de = "**settings:** Inline-Schaltfläche „+“ zum Hinzufügen eines Tastenkürzels"
+it = "**settings:** pulsante \"+\" in linea per aggiungere una scorciatoia"
+
+[[versions.entries]]
+type = "feature"
+pr = 272
+en = "**cli:** keep the window open after the program with -E"
+fr = "**cli:** garde la fenêtre ouverte après le programme avec -E"
+es = "**cli:** mantiene la ventana abierta tras el programa con -E"
+de = "**cli:** hält das Fenster nach dem Programm mit -E offen"
+it = "**cli:** mantiene aperta la finestra dopo il programma con -E"
+
+[[versions.entries]]
+type = "feature"
+pr = 271
+en = "**pane-font-size:** per-pane font size"
+fr = "**pane-font-size:** taille de police par panneau"
+es = "**pane-font-size:** tamaño de fuente por panel"
+de = "**pane-font-size:** Schriftgröße pro Bereich"
+it = "**pane-font-size:** dimensione del carattere per pannello"
+
+[[versions.entries]]
+type = "feature"
+pr = 270
+en = "**quick-terminal:** restore the quick terminal with the session"
+fr = "**quick-terminal:** restauration du terminal rapide avec la session"
+es = "**quick-terminal:** restaura el terminal rápido con la sesión"
+de = "**quick-terminal:** stellt das Schnellterminal mit der Sitzung wieder her"
+it = "**quick-terminal:** ripristina il terminale rapido con la sessione"
+
+[[versions.entries]]
+type = "change"
+pr = 287
+en = "**input:** link the history search from the input methods section"
+fr = "**input:** lien vers la recherche dans l'historique depuis la section des méthodes de saisie"
+es = "**input:** enlaza la búsqueda en el historial desde la sección de métodos de entrada"
+de = "**input:** verlinkt die Verlaufssuche aus dem Abschnitt der Eingabemethoden"
+it = "**input:** collega la ricerca nella cronologia dalla sezione dei metodi di input"
+
+[[versions.entries]]
+type = "change"
+commit = "3246bcdad6d477e96fcfdfb16980de2c7a68abdc"
+en = "**agents:** require updating the docs and READMEs with each change"
+fr = "**agents:** exiger la mise à jour des docs et des README à chaque changement"
+es = "**agents:** exigir actualizar la documentación y los README con cada cambio"
+de = "**agents:** verlangt, bei jeder Änderung die Dokumentation und die READMEs zu aktualisieren"
+it = "**agents:** richiede di aggiornare la documentazione e i README a ogni modifica"
+
+[[versions.entries]]
+type = "fix"
+pr = 281
+en = "**blocks:** let block navigation select the current block"
+fr = "**blocks:** la navigation entre blocs sélectionne le bloc courant"
+es = "**blocks:** la navegación entre bloques selecciona el bloque actual"
+de = "**blocks:** die Blocknavigation wählt den aktuellen Block aus"
+it = "**blocks:** la navigazione tra i blocchi seleziona il blocco corrente"
+
+[[versions.entries]]
+type = "fix"
+pr = 269
+en = "**quick-terminal:** stop crashing after a size change in the settings"
+fr = "**quick-terminal:** ne plante plus après un changement de taille dans les réglages"
+es = "**quick-terminal:** deja de fallar tras un cambio de tamaño en los ajustes"
+de = "**quick-terminal:** stürzt nach einer Größenänderung in den Einstellungen nicht mehr ab"
+it = "**quick-terminal:** non va più in crash dopo un cambio di dimensione nelle impostazioni"
+
+[[versions]]
+version = "0.4.0"
+date = "2026-11-26"
+
+[[versions.entries]]
+type = "feature"
+pr = 253
+en = "**blocks:** translucent block cards"
+fr = "**blocks:** cartes de blocs translucides"
+es = "**blocks:** tarjetas de bloque translúcidas"
+de = "**blocks:** durchscheinende Blockkarten"
+it = "**blocks:** schede dei blocchi traslucide"
+
+[[versions.entries]]
+type = "feature"
+pr = 254
+en = "**quick-terminal-autostart:** start the quick terminal with the session"
+fr = "**quick-terminal-autostart:** démarrage du terminal rapide avec la session"
+es = "**quick-terminal-autostart:** inicia el terminal rápido con la sesión"
+de = "**quick-terminal-autostart:** startet das Schnellterminal mit der Sitzung"
+it = "**quick-terminal-autostart:** avvia il terminale rapido con la sessione"
+
+[[versions.entries]]
+type = "feature"
+pr = 241
+en = "**session-restore:** restore the session at launch"
+fr = "**session-restore:** restauration de la session au lancement"
+es = "**session-restore:** restaura la sesión al iniciar"
+de = "**session-restore:** stellt die Sitzung beim Start wieder her"
+it = "**session-restore:** ripristina la sessione all'avvio"
+
+[[versions.entries]]
+type = "feature"
+pr = 264
+en = "**settings:** show the settings in a tab of the window"
+fr = "**settings:** affichage des réglages dans un onglet de la fenêtre"
+es = "**settings:** muestra los ajustes en una pestaña de la ventana"
+de = "**settings:** zeigt die Einstellungen in einem Tab des Fensters"
+it = "**settings:** mostra le impostazioni in una scheda della finestra"
+
+[[versions.entries]]
+type = "fix"
+pr = 265
+en = "**cli:** show the help with --help and reject unknown arguments"
+fr = "**cli:** affichage de l'aide avec --help et rejet des arguments inconnus"
+es = "**cli:** muestra la ayuda con --help y rechaza los argumentos desconocidos"
+de = "**cli:** zeigt die Hilfe mit --help und lehnt unbekannte Argumente ab"
+it = "**cli:** mostra la guida con --help e rifiuta gli argomenti sconosciuti"
+
+[[versions.entries]]
+type = "fix"
+pr = 262
+en = "**quick-terminal:** keep the full-height quick terminal beside the desktop panels"
+fr = "**quick-terminal:** garde le terminal rapide pleine hauteur à côté des panneaux du bureau"
+es = "**quick-terminal:** mantiene el terminal rápido de altura completa junto a los paneles del escritorio"
+de = "**quick-terminal:** hält das Schnellterminal in voller Höhe neben den Desktop-Leisten"
+it = "**quick-terminal:** mantiene il terminale rapido a tutta altezza accanto ai pannelli del desktop"
+
+[[versions.entries]]
+type = "fix"
+pr = 242
+en = "**settings:** pick the quick terminal screen from a list"
+fr = "**settings:** choix de l'écran du terminal rapide dans une liste"
+es = "**settings:** elige la pantalla del terminal rápido en una lista"
+de = "**settings:** Bildschirm des Schnellterminals aus einer Liste wählen"
+it = "**settings:** sceglie lo schermo del terminale rapido da un elenco"
+
+[[versions]]
+version = "0.3.0"
+date = "2026-11-22"
+
+[[versions.entries]]
+type = "feature"
+pr = 240
+en = "**quick-terminal:** drop-down quick terminal"
+fr = "**quick-terminal:** terminal rapide déroulant"
+es = "**quick-terminal:** terminal rápido desplegable"
+de = "**quick-terminal:** ausklappbares Schnellterminal"
+it = "**quick-terminal:** terminale rapido a discesa"
+
+[[versions.entries]]
+type = "feature"
+pr = 239
+en = "**progress:** OSC 9;4 progress indicator"
+fr = "**progress:** indicateur de progression OSC 9;4"
+es = "**progress:** indicador de progreso OSC 9;4"
+de = "**progress:** Fortschrittsanzeige OSC 9;4"
+it = "**progress:** indicatore di avanzamento OSC 9;4"
+
+[[versions.entries]]
+type = "feature"
+pr = 238
+en = "**font:** ligatures and OpenType features"
+fr = "**font:** ligatures et fonctions OpenType"
+es = "**font:** ligaduras y funciones OpenType"
+de = "**font:** Ligaturen und OpenType-Funktionen"
+it = "**font:** legature e funzioni OpenType"
+
+[[versions.entries]]
+type = "feature"
+pr = 237
+en = "**notifications:** desktop notifications and unseen counters"
+fr = "**notifications:** notifications de bureau et compteurs de non-vus"
+es = "**notifications:** notificaciones de escritorio y contadores de no vistos"
+de = "**notifications:** Desktop-Benachrichtigungen und Zähler für Ungesehenes"
+it = "**notifications:** notifiche del desktop e contatori dei non visti"
+
+[[versions.entries]]
+type = "feature"
+pr = 235
+en = "**settings:** search the shortcuts list by name or shortcut"
+fr = "**settings:** recherche dans la liste des raccourcis par nom ou par raccourci"
+es = "**settings:** busca en la lista de atajos por nombre o por atajo"
+de = "**settings:** Suche in der Tastenkürzelliste nach Name oder Kürzel"
+it = "**settings:** ricerca nell'elenco delle scorciatoie per nome o per scorciatoia"
+
+[[versions]]
+version = "0.2.1"
+date = "2026-11-21"
+
+[[versions.entries]]
+type = "change"
+pr = 168
+en = "faster rendering and startup, split large modules"
+fr = "rendu et démarrage plus rapides, découpage des gros modules"
+es = "renderizado e inicio más rápidos, división de los módulos grandes"
+de = "schnelleres Rendern und Starten, große Module aufgeteilt"
+it = "rendering e avvio più veloci, suddivisione dei moduli grandi"
+
+[[versions]]
+version = "0.2.0"
+date = "2026-11-20"
+
+[[versions.entries]]
+type = "feature"
+pr = 167
+en = "custom theme editor"
+fr = "éditeur de thème personnalisé"
+es = "editor de temas personalizado"
+de = "Editor für eigene Designs"
+it = "editor di temi personalizzati"
+
+[[versions.entries]]
+type = "feature"
+pr = 158
+en = "pane broadcast (Ctrl+Shift+B)"
+fr = "diffusion aux panneaux (Ctrl+Maj+B)"
+es = "difusión a los paneles (Ctrl+Mayús+B)"
+de = "Eingabe an alle Bereiche (Strg+Umschalt+B)"
+it = "trasmissione ai pannelli (Ctrl+Maiusc+B)"
+
+[[versions.entries]]
+type = "feature"
+pr = 157
+en = "dedicated keybindings.toml file"
+fr = "fichier keybindings.toml dédié"
+es = "archivo keybindings.toml dedicado"
+de = "eigene Datei keybindings.toml"
+it = "file keybindings.toml dedicato"
+
+[[versions.entries]]
+type = "change"
+pr = 151
+en = "public documentation and terminal comparison"
+fr = "documentation publique et comparaison des terminaux"
+es = "documentación pública y comparación de terminales"
+de = "öffentliche Dokumentation und Terminalvergleich"
+it = "documentazione pubblica e confronto dei terminali"
+
+[[versions.entries]]
+type = "fix"
+commit = "bb8bdaa7fb61ebc45f67923af69358876255a211"
+en = "**update:** stop notifying dev builds of their own published version"
+fr = "**update:** ne plus notifier les builds de développement de leur propre version publiée"
+es = "**update:** deja de avisar a las compilaciones de desarrollo de su propia versión publicada"
+de = "**update:** benachrichtigt Entwicklungsbuilds nicht mehr über ihre eigene veröffentlichte Version"
+it = "**update:** smette di notificare alle build di sviluppo la loro stessa versione pubblicata"
+
+[[versions]]
+version = "0.1.3"
+date = "2026-11-18"
+
+[[versions.entries]]
+type = "feature"
+pr = 138
+en = "rearrange panes with the mouse"
+fr = "réorganisation des panneaux à la souris"
+es = "reorganizar los paneles con el ratón"
+de = "Bereiche mit der Maus neu anordnen"
+it = "riorganizzare i pannelli con il mouse"
+
+[[versions]]
+version = "0.1.2"
+date = "2026-11-18"
+
+[[versions.entries]]
+type = "feature"
+pr = 131
+en = "animated fold chevron inside the card"
+fr = "chevron de repli animé dans la carte"
+es = "chevron de plegado animado dentro de la tarjeta"
+de = "animierter Faltpfeil in der Karte"
+it = "chevron di compressione animato dentro la scheda"
+
+[[versions.entries]]
+type = "change"
+pr = 123
+en = "make shell injection tests platform-independent"
+fr = "tests d'injection du shell indépendants de la plateforme"
+es = "las pruebas de inyección del shell son independientes de la plataforma"
+de = "Shell-Injection-Tests plattformunabhängig gemacht"
+it = "test di iniezione nella shell indipendenti dalla piattaforma"
+
+[[versions.entries]]
+type = "fix"
+pr = 132
+en = "give abandoned and empty command lines their own block"
+fr = "les lignes de commande abandonnées et vides ont leur propre bloc"
+es = "las líneas de comando abandonadas y vacías tienen su propio bloque"
+de = "abgebrochene und leere Befehlszeilen erhalten einen eigenen Block"
+it = "le righe di comando abbandonate e vuote hanno un proprio blocco"
+
+[[versions.entries]]
+type = "fix"
+pr = 122
+en = "resize edge panes from opposite divider"
+fr = "redimensionnement des panneaux de bord depuis le séparateur opposé"
+es = "redimensiona los paneles de borde desde el divisor opuesto"
+de = "Randbereiche vom gegenüberliegenden Teiler aus in der Größe ändern"
+it = "ridimensiona i pannelli di bordo dal divisore opposto"
+
+[[versions.entries]]
+type = "fix"
+commit = "706d569da57474b3c09c9ffcd303d39c450c6a1e"
+en = "**macos:** improve app packaging and shell startup"
+fr = "**macos:** amélioration du paquetage de l'application et du démarrage du shell"
+es = "**macos:** mejora el empaquetado de la aplicación y el inicio del shell"
+de = "**macos:** verbessert das Verpacken der App und den Shell-Start"
+it = "**macos:** migliora il pacchetto dell'applicazione e l'avvio della shell"
+
+[[versions]]
+version = "0.1.1"
+date = "2026-11-16"
+
+[[versions.entries]]
+type = "fix"
+pr = 121
+en = "**release:** build Linux packages on ubuntu-24.04"
+fr = "**release:** compilation des paquets Linux sur ubuntu-24.04"
+es = "**release:** compila los paquetes de Linux en ubuntu-24.04"
+de = "**release:** baut Linux-Pakete auf ubuntu-24.04"
+it = "**release:** compila i pacchetti Linux su ubuntu-24.04"
+
+[[versions.entries]]
+type = "fix"
+pr = 120
+en = "**arch:** accept release checksums with paths"
+fr = "**arch:** acceptation des sommes de contrôle de version avec chemins"
+es = "**arch:** acepta sumas de verificación de versión con rutas"
+de = "**arch:** akzeptiert Release-Prüfsummen mit Pfaden"
+it = "**arch:** accetta i checksum delle release con percorsi"
+
+[[versions]]
+version = "0.1.0"
+date = "2026-11-15"
+
+[[versions.entries]]
+type = "feature"
+commit = "1eadb44782498233919d775dac61af8d2f1966e9"
+en = "**release:** add macOS builds and categorized release notes"
+fr = "**release:** ajout des builds macOS et des notes de version par catégorie"
+es = "**release:** añade compilaciones para macOS y notas de versión por categorías"
+de = "**release:** macOS-Builds und kategorisierte Release-Notes hinzugefügt"
+it = "**release:** aggiunge le build macOS e le note di rilascio per categoria"
+
+[[versions.entries]]
+type = "feature"
+pr = 111
+en = "add context menus for panes and tabs"
+fr = "ajout de menus contextuels pour les panneaux et les onglets"
+es = "añade menús contextuales para paneles y pestañas"
+de = "Kontextmenüs für Bereiche und Tabs hinzugefügt"
+it = "aggiunge menu contestuali per pannelli e schede"
+
+[[versions.entries]]
+type = "feature"
+pr = 110
+en = "**settings:** close the settings window on Escape"
+fr = "**settings:** fermeture de la fenêtre des réglages avec Échap"
+es = "**settings:** cierra la ventana de ajustes con Escape"
+de = "**settings:** schließt das Einstellungsfenster mit Escape"
+it = "**settings:** chiude la finestra delle impostazioni con Esc"
+
+[[versions.entries]]
+type = "feature"
+pr = 108
+en = "**palette:** only list the commands the current context allows"
+fr = "**palette:** ne liste que les commandes autorisées par le contexte courant"
+es = "**palette:** lista solo los comandos que permite el contexto actual"
+de = "**palette:** listet nur die Befehle auf, die der aktuelle Kontext erlaubt"
+it = "**palette:** elenca solo i comandi consentiti dal contesto corrente"
+
+[[versions.entries]]
+type = "feature"
+pr = 106
+en = "**settings:** add editable settings window"
+fr = "**settings:** ajout d'une fenêtre de réglages modifiable"
+es = "**settings:** añade una ventana de ajustes editable"
+de = "**settings:** bearbeitbares Einstellungsfenster hinzugefügt"
+it = "**settings:** aggiunge una finestra di impostazioni modificabile"
+
+[[versions.entries]]
+type = "feature"
+pr = 91
+en = "configuration settings, hot reload and system appearance"
+fr = "réglages de configuration, rechargement à chaud et apparence du système"
+es = "ajustes de configuración, recarga en caliente y apariencia del sistema"
+de = "Konfigurationseinstellungen, Hot-Reload und Systemdarstellung"
+it = "impostazioni di configurazione, ricaricamento a caldo e aspetto del sistema"
+
+[[versions.entries]]
+type = "feature"
+pr = 84
+en = "inline images and clickable links"
+fr = "images en ligne et liens cliquables"
+es = "imágenes en línea y enlaces clicables"
+de = "Inline-Bilder und anklickbare Links"
+it = "immagini in linea e link cliccabili"
+
+[[versions.entries]]
+type = "feature"
+pr = 83
+en = "tabs, split panes and command palette"
+fr = "onglets, panneaux divisés et palette de commandes"
+es = "pestañas, paneles divididos y paleta de comandos"
+de = "Tabs, geteilte Bereiche und Befehlspalette"
+it = "schede, pannelli divisi e palette dei comandi"
+
+[[versions.entries]]
+type = "feature"
+pr = 82
+en = "rich input editor at the prompt"
+fr = "éditeur de saisie riche à l'invite"
+es = "editor de entrada enriquecido en el prompt"
+de = "reicher Eingabeeditor an der Eingabeaufforderung"
+it = "editor di input ricco al prompt"
+
+[[versions.entries]]
+type = "feature"
+pr = 81
+en = "**blocks:** command blocks as one terminal per block"
+fr = "**blocks:** blocs de commande, un terminal par bloc"
+es = "**blocks:** bloques de comandos, un terminal por bloque"
+de = "**blocks:** Befehlsblöcke, ein Terminal pro Block"
+it = "**blocks:** blocchi di comando, un terminale per blocco"
+
+[[versions.entries]]
+type = "feature"
+pr = 61
+en = "mouse reporting"
+fr = "rapport des événements souris"
+es = "informe de eventos del ratón"
+de = "Mausberichte"
+it = "segnalazione degli eventi del mouse"
+
+[[versions.entries]]
+type = "feature"
+pr = 60
+en = "update notification banner"
+fr = "bandeau de notification de mise à jour"
+es = "aviso de notificación de actualización"
+de = "Banner für Update-Benachrichtigungen"
+it = "banner di notifica degli aggiornamenti"
+
+[[versions.entries]]
+type = "feature"
+commit = "4f78a8638043f0c839bd13cac6559a01733e46b9"
+en = "**selection:** clear the selection only when its text really changes"
+fr = "**selection:** n'efface la sélection que lorsque son texte change vraiment"
+es = "**selection:** borra la selección solo cuando su texto cambia de verdad"
+de = "**selection:** löscht die Auswahl nur, wenn sich ihr Text wirklich ändert"
+it = "**selection:** cancella la selezione solo quando il suo testo cambia davvero"
+
+[[versions.entries]]
+type = "feature"
+commit = "2797e76c84b9121f81f99909db54f62f75cc3b67"
+en = "**selection:** auto-scroll while dragging past the grid edges"
+fr = "**selection:** défilement automatique pendant le glissement au-delà des bords de la grille"
+es = "**selection:** desplazamiento automático al arrastrar más allá de los bordes de la cuadrícula"
+de = "**selection:** automatisches Scrollen beim Ziehen über die Rasterränder hinaus"
+it = "**selection:** scorrimento automatico durante il trascinamento oltre i bordi della griglia"
+
+[[versions.entries]]
+type = "feature"
+commit = "c8b4b8397b0a2bd7d3275bdf37e1c0b76a9cdee2"
+en = "**selection:** add mouse selection, copy and primary selection paste"
+fr = "**selection:** ajout de la sélection à la souris, de la copie et du collage de la sélection primaire"
+es = "**selection:** añade la selección con el ratón, la copia y el pegado de la selección primaria"
+de = "**selection:** Mausauswahl, Kopieren und Einfügen der primären Auswahl hinzugefügt"
+it = "**selection:** aggiunge la selezione con il mouse, la copia e l'incolla della selezione primaria"
+
+[[versions.entries]]
+type = "feature"
+commit = "56bed1553f8df1037ae2a52c12825575af56dc5c"
+en = "**selection:** highlight selected cells in the frame"
+fr = "**selection:** surlignage des cellules sélectionnées dans l'image"
+es = "**selection:** resalta las celdas seleccionadas en el fotograma"
+de = "**selection:** hebt ausgewählte Zellen im Frame hervor"
+it = "**selection:** evidenzia le celle selezionate nel frame"
+
+[[versions.entries]]
+type = "feature"
+commit = "99296e10106250b6ac5143e2d115c018b2aeae1a"
+en = "**selection:** add selection helpers and pixel-to-cell geometry"
+fr = "**selection:** ajout des aides de sélection et de la géométrie pixel vers cellule"
+es = "**selection:** añade ayudas de selección y la geometría de píxel a celda"
+de = "**selection:** Auswahlhilfen und Pixel-zu-Zelle-Geometrie hinzugefügt"
+it = "**selection:** aggiunge gli aiuti di selezione e la geometria da pixel a cella"
+
+[[versions.entries]]
+type = "feature"
+commit = "20b0585f3ad1c4b6ca0bd9ab25827d9654a43d94"
+en = "initial GPU terminal emulator"
+fr = "émulateur de terminal GPU initial"
+es = "emulador de terminal GPU inicial"
+de = "erster GPU-Terminalemulator"
+it = "emulatore di terminale GPU iniziale"

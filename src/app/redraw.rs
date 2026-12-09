@@ -368,7 +368,7 @@ impl Session {
         let lang = self.lang;
         let gpu = self.renderer.gpu().clone();
         let mut links = Vec::new();
-        let mut setting_help = None;
+        let mut asked = crate::settings::HelpRequest::default();
         let rendered = match self.egui.as_mut() {
             Some(layer) => {
                 let settings = &mut self.settings;
@@ -388,7 +388,7 @@ impl Session {
                     }
                 });
                 if let Some(settings) = settings.as_mut() {
-                    setting_help = settings.write_shown();
+                    asked = settings.write_shown();
                 }
                 // The size of the drawn texture, not of the window: right after a resize
                 // the window is already at its new size while the surface is not yet.
@@ -403,8 +403,11 @@ impl Session {
         };
         self.open_links(links);
         self.after_help_frame();
-        if let Some(field) = setting_help {
+        if let Some(field) = asked.setting {
             self.show_help_topic(&HelpTopic::Setting(field));
+        }
+        if asked.changelog {
+            self.show_help_topic(&HelpTopic::WhatsNew(None));
         }
         // The egui frame gave the pointer shape it wants.
         if self.settings_shown() || self.help.is_open() {

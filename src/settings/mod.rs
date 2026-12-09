@@ -229,16 +229,28 @@ impl SettingsTab {
         self.shown = self.view.show(ui, self.lang, &self.model);
     }
 
-    /// Writes the changes made in the last pass of the egui frame. Gives back the field
-    /// whose help was asked, for the help panel.
-    pub fn write_shown(&mut self) -> Option<SettingsField> {
+    /// Writes the changes made in the last pass of the egui frame. Gives back what the
+    /// tab asks of the help panel.
+    pub fn write_shown(&mut self) -> HelpRequest {
         let mut edits = std::mem::take(&mut self.shown);
-        let help = edits.help.take();
+        let request = HelpRequest {
+            setting: edits.help.take(),
+            changelog: std::mem::take(&mut edits.open_changelog),
+        };
         if !edits.is_empty() {
             self.write(&edits);
         }
-        help
+        request
     }
+}
+
+/// What a frame of the settings tab asks of the help panel.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct HelpRequest {
+    /// The setting whose help to show.
+    pub setting: Option<SettingsField>,
+    /// Whether to show the version log, the whole history.
+    pub changelog: bool,
 }
 
 /// The colors last sent to the terminal window as a preview.

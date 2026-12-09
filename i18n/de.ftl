@@ -131,6 +131,7 @@ settings-field = { $field ->
     [theme-dark] Dunkles Design
     [updates-check] Nach Aktualisierungen suchen
     [updates-interval] Suchintervall
+    [updates-whats-new] Neuerungen nach einem Update anzeigen
     [notifications-program] Benachrichtigungen von Programmen
     [notifications-command-finished] Benachrichtigen, wenn ein langer Befehl endet
     [notifications-command-threshold] Schwelle für lange Befehle (Sekunden)
@@ -175,6 +176,7 @@ settings-field-hint = { $field ->
     [theme-dark] Theme, wenn das System im dunklen Modus ist.
     [updates-check] Sucht auf GitHub nach einer neuen Version; aus, kein Netzwerkzugriff. Standard: an.
     [updates-interval] Zeit zwischen zwei Prüfungen. Standard: automatisch, alle 24 Stunden.
+    [updates-whats-new] Öffnet die Liste der Änderungen beim ersten Start einer neueren Version. Benötigt kein Netzwerk. Standard: an.
     [notifications-program] Zeigt die Benachrichtigungen, die Programme senden. Standard: an.
     [notifications-command-finished] Meldet, wenn ein langer Befehl endet. Standard: an.
     [notifications-command-threshold] Mindestdauer eines Befehls für eine Meldung, in Sekunden. Standard: { $default }.
@@ -395,6 +397,7 @@ action-description = { $action ->
     [toggle-help] Öffnet das Handbuch neben dem Terminal, oder schließt es.
     [show-shortcuts] Listet alle Tastenkürzel nach Gruppen, wie sie eingestellt sind.
     [show-welcome] Öffnet die Hilfe auf der Willkommensseite: die wichtigsten Funktionen auf einen Blick.
+    [changelog] Öffnet die Hilfe auf dem Versionsprotokoll: was jede Version geändert hat, von der neuesten bis zur ersten.
     [quit] Schließt das Fenster, mit Rückfrage, wenn ein Programm läuft.
     [restart] Startet Graphene mit der installierten Version neu und behält die Programme der Fenster.
    *[quit-quick-terminal] Beendet das Quick terminal, statt es auszublenden.
@@ -420,6 +423,25 @@ tip-text = { $tip ->
 }
 # Vor den Tasten der Befehlspalette, für eine Aktion ohne eigenes Tastenkürzel.
 tip-via-palette = Palette
+
+## Version log page of the help panel
+whats-new-title = Versionsprotokoll
+whats-new-since = Neuigkeiten seit Version { $version }
+whats-new-all = Gesamten Verlauf anzeigen
+change-group = { $kind ->
+    [feature] Neuerungen
+    [breaking] Inkompatible Änderungen
+    [removed] Entfernt
+    [deprecated] Veraltet
+    [change] Änderungen
+    [performance] Leistung
+    [security] Sicherheit
+   *[fix] Fehlerbehebungen
+}
+fixes-count = { $count ->
+    [one] 1 Fehlerbehebung
+   *[other] { $count } Fehlerbehebungen
+}
 
 ## Close confirmation dialog
 

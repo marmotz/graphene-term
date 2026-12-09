@@ -130,6 +130,7 @@ settings-field = { $field ->
     [theme-dark] Thème sombre
     [updates-check] Rechercher les mises à jour
     [updates-interval] Intervalle de recherche
+    [updates-whats-new] Afficher les nouveautés après une mise à jour
     [notifications-program] Notifications des programmes
     [notifications-command-finished] Signaler la fin d'une commande longue
     [notifications-command-threshold] Seuil d'une commande longue (secondes)
@@ -174,6 +175,7 @@ settings-field-hint = { $field ->
     [theme-dark] Thème utilisé quand le système est en mode sombre.
     [updates-check] Cherche une nouvelle version sur GitHub ; désactivé, aucun appel réseau. Par défaut : activé.
     [updates-interval] Temps entre deux vérifications. Par défaut : automatique, toutes les 24 heures.
+    [updates-whats-new] Ouvre la liste des changements au premier lancement d'une version plus récente. N'utilise pas le réseau. Par défaut : activé.
     [notifications-program] Affiche les notifications envoyées par les programmes. Par défaut : activé.
     [notifications-command-finished] Prévient quand une longue commande se termine. Par défaut : activé.
     [notifications-command-threshold] Durée minimale d'une commande pour notifier, en secondes. Par défaut : { $default }.
@@ -394,6 +396,7 @@ action-description = { $action ->
     [toggle-help] Ouvre le guide à côté du terminal, ou le ferme.
     [show-shortcuts] Liste tous les raccourcis par groupe, tels qu'ils sont réglés.
     [show-welcome] Ouvre l'aide sur la page d'accueil : les fonctions clés en un coup d'œil.
+    [changelog] Ouvre l'aide sur le journal des versions : ce que chaque version a changé, de la plus récente à la première.
     [quit] Ferme la fenêtre, après confirmation si un programme tourne.
     [restart] Redémarre Graphene sur la version installée, en gardant les programmes des fenêtres.
    *[quit-quick-terminal] Arrête le quick terminal au lieu de le cacher.
@@ -419,6 +422,25 @@ tip-text = { $tip ->
 }
 # Avant les touches de la palette de commandes, pour une action sans raccourci à elle.
 tip-via-palette = Palette
+
+## Version log page of the help panel
+whats-new-title = Journal des versions
+whats-new-since = Nouveautés depuis la version { $version }
+whats-new-all = Voir tout l'historique
+change-group = { $kind ->
+    [feature] Nouveautés
+    [breaking] Changements incompatibles
+    [removed] Suppressions
+    [deprecated] Obsolescences
+    [change] Changements
+    [performance] Performances
+    [security] Sécurité
+   *[fix] Correctifs
+}
+fixes-count = { $count ->
+    [one] 1 correctif
+   *[other] { $count } correctifs
+}
 
 ## Close confirmation dialog
 

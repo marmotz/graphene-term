@@ -54,7 +54,7 @@ première fois.
   largeur est retenue pour la fois suivante.
 - Les flèches du haut reviennent en arrière et en avant dans les pages lues ; le menu à
   côté liste toutes les pages, après l'[aide-mémoire des raccourcis](keybindings.md#aide-mémoire)
-  (`Ctrl+Shift+?`). Le lien du bas ouvre la page sur GitHub.
+  (`Ctrl+Shift+?`) et le [journal des versions](#le-journal-des-versions). Le lien du bas ouvre la page sur GitHub.
 - Le bouton soleil ou lune à côté du menu fait passer le panneau d'un thème clair à
   un thème sombre, pour le panneau seulement. Il suit le thème du terminal tant que
   vous n'en avez pas choisi un ; votre choix est retenu.
@@ -90,6 +90,32 @@ démarre masqué.
 Rouvrez-la depuis le menu des pages du panneau d'aide, ou avec **Page d'accueil** dans la
 palette de commandes. Désactivez-la avec `help.tips = false`, ou **Page d'accueil et
 astuces** dans la section **Aide** des paramètres (voir [Configuration](configuration.md#help)).
+
+## Le journal des versions
+
+Après une mise à jour, le panneau d'aide s'ouvre de lui-même sur le **Journal des
+versions**, intitulé « Nouveautés depuis la version X » : ce que la nouvelle version
+apporte depuis la dernière que vous avez lancée. Il s'ouvre une fois par mise à jour,
+dans la première fenêtre (ou la première fois que le [quick terminal](quick-terminal.md)
+s'affiche), et pas au premier lancement, quand il n'y a pas de version antérieure à
+comparer. Il n'utilise pas le réseau. Désactivez-le avec `updates.whats_new = false`, ou
+**Afficher les nouveautés après une mise à jour** dans la section **Mises à jour** des
+paramètres (voir [Configuration](configuration.md#updates)).
+
+Les changements sont groupés par type, les nouveautés en premier, chaque groupe avec son
+icône et sa couleur : nouveautés, changements incompatibles, suppressions, obsolescences,
+changements, performances, sécurité et correctifs. Les changements incompatibles sont sur
+un bandeau teinté au bord rouge, pour que vous les lisiez avant de continuer. Au-delà de
+cinq, les correctifs sont repliés en leur nombre : cliquez la ligne pour les déplier.
+**En savoir plus ›** sous une entrée ouvre la page du guide qui l'explique.
+
+**Voir tout l'historique**, sous les changements, montre toutes les versions : la
+courante dépliée, les autres repliées sur une ligne avec leur date et le nombre de
+changements de chaque type ; cliquez une ligne pour la déplier. Rouvrez le journal des
+versions, en entier, depuis le menu des pages du panneau d'aide, avec **Journal des
+versions** dans la palette de commandes (l'action `changelog`, sans raccourci par défaut),
+ou avec le bouton **Journal des versions** sous les paramètres **Mises à jour**. Son lien
+du bas ouvre le journal sur GitHub.
 
 ## Astuces
 

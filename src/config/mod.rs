@@ -123,6 +123,7 @@ impl Default for Config {
             updates: UpdatesConfig {
                 check: true,
                 interval: UpdateInterval::Auto,
+                whats_new: true,
             },
             notifications: NotificationsConfig {
                 program: true,
@@ -554,6 +555,7 @@ dark = "graphene-night"
 [updates]
 check = false
 interval = "2d"
+whats_new = false
 
 [notifications]
 program = false
@@ -622,6 +624,7 @@ tips = false
                 updates: UpdatesConfig {
                     check: false,
                     interval: UpdateInterval::Days2,
+                    whats_new: false,
                 },
                 notifications: NotificationsConfig {
                     program: false,
@@ -1559,6 +1562,17 @@ tips = false
             assert!(errors.is_empty(), "{name}: {errors:?}");
             assert_eq!(config.updates.interval, interval);
         }
+    }
+
+    #[test]
+    fn whats_new_is_on_by_default_and_read_from_the_file() {
+        assert!(Config::default().updates.whats_new);
+        let (config, errors) = parse("[updates]\nwhats_new = false\n");
+        assert!(errors.is_empty(), "{errors:?}");
+        assert!(!config.updates.whats_new);
+        let (config, errors) = parse("[updates]\ncheck = false\n");
+        assert!(errors.is_empty(), "{errors:?}");
+        assert!(config.updates.whats_new, "independent of `updates.check`");
     }
 
     #[test]

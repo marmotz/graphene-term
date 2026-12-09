@@ -416,6 +416,9 @@ pub struct UpdatesConfig {
     /// `false`: no network call at all.
     pub check: bool,
     pub interval: UpdateInterval,
+    /// Open the list of changes after an update to a newer version. Makes no network
+    /// call, so it works with `check = false`.
+    pub whats_new: bool,
 }
 
 /// `[notifications]`: which events raise a desktop notification.

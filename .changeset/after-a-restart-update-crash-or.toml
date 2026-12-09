@@ -1,0 +1,21 @@
+type = "fix"
+
+en = """
+After a restart (update, crash) or taking back a detached window, the terminal content comes back as it was, including what programs redraw in place (progress bars, download boxes).
+"""
+
+fr = """
+Après un redémarrage (mise à jour, plantage) ou la reprise d'une fenêtre détachée, le contenu du terminal revient tel qu'il était, y compris ce que les programmes redessinent sur place (barres de progression, boîtes de téléchargement).
+"""
+
+es = """
+Tras un reinicio (actualización, fallo) o al recuperar una ventana desacoplada, el contenido del terminal vuelve tal como estaba, incluido lo que los programas redibujan en el mismo lugar (barras de progreso, cuadros de descarga).
+"""
+
+de = """
+Nach einem Neustart (Update, Absturz) oder dem Zurückholen eines abgetrennten Fensters kehrt der Terminalinhalt so zurück, wie er war, einschließlich dessen, was Programme an Ort und Stelle neu zeichnen (Fortschrittsbalken, Download-Anzeigen).
+"""
+
+it = """
+Dopo un riavvio (aggiornamento, arresto anomalo) o il recupero di una finestra scollegata, il contenuto del terminale torna com'era, compreso ciò che i programmi ridisegnano sul posto (barre di avanzamento, riquadri di download).
+"""
