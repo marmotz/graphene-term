@@ -126,8 +126,8 @@ pub mod mux_protocol {
 /// The window side of the multiplexing, for its integration tests. Not a stable API.
 #[doc(hidden)]
 pub mod mux_client {
-    pub use crate::mux::client::Launcher;
     pub use crate::mux::client::testing::{RemoteShell, SIZE};
+    pub use crate::mux::client::{Launcher, RestartOutcome};
 }
 
 /// The command-line output, for the binary. Not a stable API.

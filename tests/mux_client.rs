@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use alacritty_terminal::event::WindowSize;
-use graphene::mux_client::{Launcher, RemoteShell, SIZE};
+use graphene::mux_client::{Launcher, RemoteShell, RestartOutcome, SIZE};
 
 const TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -369,6 +369,76 @@ fn a_window_keeps_the_identity_of_the_server_through_a_same_version_handover() {
     assert!(shell.interrupted());
     assert!(RemoteShell::server_listens(&dir));
     assert!(shell.same_server(&dir));
+}
+
+#[test]
+fn restarting_without_a_server_starts_nothing() {
+    let root = Root::new();
+    let dir = root.dir();
+    std::fs::create_dir_all(&dir).unwrap();
+    assert_eq!(
+        RemoteShell::restart(&dir, &root.launcher()),
+        Ok(RestartOutcome::NoServer)
+    );
+    // Neither a socket, nor a lock, nor a state file.
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0);
+    assert!(!RemoteShell::server_listens(&dir));
+}
+
+#[test]
+fn restarting_hands_the_server_over_at_the_same_version_and_keeps_its_programs() {
+    let root = Root::new();
+    let file = root.0.join("pid");
+    let shell = root.start(&["sh", "-c", &format!("echo kept; {}", waiting(&file))]);
+    assert!(eventually(|| shell.screen().contains("kept")));
+    let (dir, launcher) = (root.dir(), root.launcher());
+    let id = shell.window().unwrap();
+    let program = pid(&file);
+
+    assert_eq!(
+        RemoteShell::restart(&dir, &launcher),
+        Ok(RestartOutcome::Done)
+    );
+    // The window lost its connection, the same server listens, its program runs on.
+    assert_eq!(shell.wait_exit(TIMEOUT), Ok(None));
+    assert!(shell.interrupted());
+    assert!(RemoteShell::server_listens(&dir));
+    assert!(shell.same_server(&dir));
+    // SAFETY: signal 0 only checks that the process exists.
+    assert_eq!(unsafe { libc::kill(program, 0) }, 0);
+    // The journal comes back with the window.
+    let taken = RemoteShell::attach(&dir, &launcher, id).unwrap();
+    assert!(
+        eventually(|| taken.screen().contains("kept")),
+        "{}",
+        taken.screen()
+    );
+    taken.close_window();
+}
+
+#[test]
+fn a_server_that_cannot_hand_over_keeps_its_connections_open() {
+    let root = Root::new();
+    let first = root.start(&["sh", "-c", "echo first; exec sleep 30"]);
+    let second = root.start(&["sh", "-c", "echo second; exec sleep 30"]);
+    assert!(eventually(|| first.screen().contains("first")));
+    assert!(eventually(|| second.screen().contains("second")));
+    let dir = root.dir();
+    // The binary to run does not exist: the server cannot `exec` and goes on.
+    let launcher = Launcher {
+        program: PathBuf::from("/nonexistent/graphene"),
+        ..root.launcher()
+    };
+    assert_eq!(
+        RemoteShell::restart(&dir, &launcher),
+        Err("the server did not hand over".to_owned())
+    );
+    // The other windows still hold their connection.
+    assert!(!first.interrupted() && !second.interrupted());
+    assert!(RemoteShell::server_listens(&dir));
+    assert!(first.same_server(&dir) && second.same_server(&dir));
+    first.close_window();
+    second.close_window();
 }
 
 #[test]
