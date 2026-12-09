@@ -363,6 +363,16 @@ pub struct HelpConfig {
     pub tips: bool,
 }
 
+/// The `[snippets]` section.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SnippetsConfig {
+    /// Loads the `.graphene/snippets/` folders of the projects.
+    pub project: bool,
+    /// Extra folders of snippets, or of projects, as written in the file (a leading `~` is
+    /// expanded by the discovery).
+    pub folders: Vec<std::path::PathBuf>,
+}
+
 /// The `[keyboard]` section.
 #[derive(Debug, Clone, PartialEq)]
 pub struct KeyboardConfig {

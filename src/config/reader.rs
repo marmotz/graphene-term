@@ -197,6 +197,10 @@ impl Reader<'_> {
             ("cursor", "shape") => self.set(value, key_segments, path, &mut config.cursor.shape, &previous.cursor.shape, Checked::Valid),
             ("cursor", "blinking") => self.set(value, key_segments, path, &mut config.cursor.blinking, &previous.cursor.blinking, Checked::Valid),
             ("help", "tips") => self.set(value, key_segments, path, &mut config.help.tips, &previous.help.tips, Checked::Valid),
+            ("snippets", "project") => self.set(value, key_segments, path, &mut config.snippets.project, &previous.snippets.project, Checked::Valid),
+            ("snippets", "folders") => self.set(value, key_segments, path, &mut config.snippets.folders, &previous.snippets.folders, |folders: Vec<std::path::PathBuf>| {
+                Checked::Valid(folders.into_iter().filter(|folder| !folder.as_os_str().is_empty()).collect())
+            }),
             ("keyboard", "ime") => self.set(value, key_segments, path, &mut config.keyboard.ime, &previous.keyboard.ime, Checked::Valid),
             ("selection", "word_separators") => self.set(value, key_segments, path, &mut config.word_separators, &previous.word_separators, Checked::Valid),
             ("tabs", "position") => self.set(value, key_segments, path, &mut config.tab_position, &previous.tab_position, Checked::Valid),

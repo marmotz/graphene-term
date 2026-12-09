@@ -18,6 +18,7 @@ mod quick_terminal;
 mod renderer;
 mod search;
 mod settings;
+mod snippets;
 mod state;
 mod terminal;
 mod theme;

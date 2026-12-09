@@ -30,8 +30,8 @@ use self::reader::{Checked, Reader};
 use self::values::{CursorConfig, KeyboardConfig};
 pub use self::values::{
     CursorShape, FontConfig, FontFeatureList, HelpConfig, Language, NotificationsConfig, OnClose,
-    QuickTerminalConfig, QuickTerminalEdge, QuickTerminalScreen, RateLimit, StartupMode,
-    TabPosition, ThemeConfig, UpdateInterval, UpdatesConfig, WindowConfig,
+    QuickTerminalConfig, QuickTerminalEdge, QuickTerminalScreen, RateLimit, SnippetsConfig,
+    StartupMode, TabPosition, ThemeConfig, UpdateInterval, UpdatesConfig, WindowConfig,
 };
 
 /// The fully commented default configuration, written on first launch.
@@ -83,6 +83,7 @@ pub struct Config {
     pub notifications: NotificationsConfig,
     pub quick_terminal: QuickTerminalConfig,
     pub help: HelpConfig,
+    pub snippets: SnippetsConfig,
 }
 
 impl Default for Config {
@@ -146,6 +147,10 @@ impl Default for Config {
                 autostart: false,
             },
             help: HelpConfig { tips: true },
+            snippets: SnippetsConfig {
+                project: true,
+                folders: Vec::new(),
+            },
         }
     }
 }
@@ -204,7 +209,8 @@ impl Config {
                     ConfigMsg::KeybindingsMoved(KEYBINDINGS_FILE.to_owned()),
                 ),
                 "font" | "window" | "scrollback" | "cursor" | "keyboard" | "selection" | "tabs"
-                | "theme" | "updates" | "notifications" | "quick_terminal" | "help" => {
+                | "theme" | "updates" | "notifications" | "quick_terminal" | "help"
+                | "snippets" => {
                     let DeValue::Table(table) = value.get_ref() else {
                         reader.error(
                             Some(value.span()),
@@ -579,6 +585,10 @@ autostart = true
 
 [help]
 tips = false
+
+[snippets]
+project = false
+folders = ["~/snippets", "/opt/team"]
 "#;
         let (config, errors) = parse(text);
         assert_eq!(errors, Vec::new());
@@ -647,8 +657,36 @@ tips = false
                     autostart: true,
                 },
                 help: HelpConfig { tips: false },
+                snippets: SnippetsConfig {
+                    project: false,
+                    folders: vec![PathBuf::from("~/snippets"), PathBuf::from("/opt/team")],
+                },
             }
         );
+    }
+
+    #[test]
+    fn snippets_defaults() {
+        let snippets = Config::default().snippets;
+        assert!(snippets.project);
+        assert!(snippets.folders.is_empty());
+    }
+
+    #[test]
+    fn empty_snippet_folders_are_dropped() {
+        let (config, errors) = parse("[snippets]\nfolders = [\"\", \"/a\"]\n");
+        assert!(errors.is_empty());
+        assert_eq!(config.snippets.folders, [PathBuf::from("/a")]);
+    }
+
+    #[test]
+    fn invalid_snippet_folders_keep_the_previous_value() {
+        let mut previous = Config::default();
+        previous.snippets.folders = vec![PathBuf::from("/a")];
+        let (config, errors) = Config::parse("[snippets]\nfolders = 3\n", &previous, &file());
+        assert_eq!(config.snippets.folders, [PathBuf::from("/a")]);
+        assert_eq!(errors.len(), 1);
+        assert_eq!(errors[0].key.as_deref(), Some("snippets.folders"));
     }
 
     #[test]
