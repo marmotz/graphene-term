@@ -934,3 +934,8 @@ Alternative not kept: drawing the trail with the instanced rectangles, which can
 an arbitrary quadrilateral. A signed distance in a fragment shader gives the capsule
 between the two cursor positions, and costs nothing when no effect runs: the pipeline is
 only built when the configuration asks for an effect.
+
+`glide` and `fade` replace the cursor instead of adding to it: the scene then leaves its
+shape out. A block cursor is part of the colors of its cell, which a shader painting over
+the pane cannot fade without hiding the character: `fade` keeps the block baked in the
+captured frame and the scene blends the two colors of the cell with the blink opacity.

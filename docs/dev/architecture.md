@@ -1274,6 +1274,10 @@ Renderer::render(pane frames, interface rects)
    clear it; at rest there is no deadline. The effect is not part of the `FrameKey`: the
    pane frames are not captured again. Every effect is a fragment function appended to
    `effects/effect.wgsl` (`fn effect(uv: vec2<f32>) -> vec4<f32>`).
+   `glide` and `fade` draw the cursor themselves: their uniform is given at every redraw
+   (still without a deadline at rest) and `scene::build` is told to leave the cursor
+   rect of that pane out (`CursorPaint::Effect`). `fade` also keeps a block cursor baked
+   in the frame while the blink hides it, and the scene shows it at the blink opacity.
 
 The interface text (`renderer/ui_text.rs`) uses its own font: sans-serif, at a size
 per `UiFont` (`Chrome`: `UI_FONT_SIZE`, 13 px, for the tab bar and the dialog;

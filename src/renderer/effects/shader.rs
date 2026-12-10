@@ -11,6 +11,14 @@ const PREFIX: &str = include_str!("effect.wgsl");
 pub fn builtin(effect: BuiltinEffect) -> Option<&'static str> {
     match effect {
         BuiltinEffect::Trail => Some(include_str!("builtin/trail.wgsl")),
+        BuiltinEffect::Glide => Some(concat!(
+            include_str!("builtin/shape.wgsl"),
+            include_str!("builtin/glide.wgsl")
+        )),
+        BuiltinEffect::Fade => Some(concat!(
+            include_str!("builtin/shape.wgsl"),
+            include_str!("builtin/fade.wgsl")
+        )),
         _ => None,
     }
 }

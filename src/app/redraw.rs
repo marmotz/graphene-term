@@ -150,6 +150,8 @@ impl Session {
                 layout.cell.height,
             ],
             color: gpu_color(color, self.renderer.is_srgb()),
+            shape: anchor.shape,
+            visible: self.cursor_blink.visible(),
         })
     }
 
@@ -237,7 +239,8 @@ impl Session {
             let mut timeline = pane::lock(&pane.terminal.timeline);
             let rows = pane::shown_rows(&pane.anchor, &term, &mut timeline);
             let focused = self.focused && is_active;
-            let cursor_visible = !is_active || self.cursor_blink.visible();
+            let cursor_visible =
+                !is_active || self.cursor_blink.visible() || self.effects.fades(self.focused);
             let dimmed = several && !is_active;
             let banner = if is_active { banner.take() } else { None };
             let link = link
@@ -301,7 +304,10 @@ impl Session {
                 frame
             });
         }
-        let cursor = active.and_then(|id| self.effect_cursor(id));
+        // While the input method composes, the scene draws its caret.
+        let cursor = active
+            .filter(|id| composing.as_ref().is_none_or(|(owner, _)| owner != id))
+            .and_then(|id| self.effect_cursor(id));
         let effect = self.effects.frame(now, self.focused, cursor);
         self.renderer.set_effect_frame(effect);
         let search_bars = self.search_bars(&layout);

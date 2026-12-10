@@ -17,6 +17,10 @@ struct Effect {
     last_key: f32,
     // 1 when animations are turned off.
     reduced_motion: f32,
+    // 0 block, 1 beam, 2 underline, 3 hollow block.
+    cursor_style: f32,
+    // How much of the cursor shows with its blink, from 0 to 1.
+    cursor_opacity: f32,
 };
 
 @group(0) @binding(0) var<uniform> fx: Effect;

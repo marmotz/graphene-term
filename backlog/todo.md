@@ -166,13 +166,13 @@ _tâches créées — voir [technical.md](features/modal-keybindings/technical.m
 
 ## Effets visuels (curseur animé, shaders) ·  [overview](features/visual-effects/overview.md)
 
-_tâches créées — voir [technical.md](features/visual-effects/technical.md)_ — 2/7 tasks done
+_tâches créées — voir [technical.md](features/visual-effects/technical.md)_ — 3/7 tasks done
 
 | Done | Issue                                                       | Title                                     | Blocked by |
 |------|-------------------------------------------------------------|-------------------------------------------|------------|
 | [x]  | [#468](https://github.com/marmotz/graphene-term/issues/468) | Configuration [effects]                   | —          |
 | [x]  | [#469](https://github.com/marmotz/graphene-term/issues/469) | Moteur d'effets de curseur et effet trail | #468       |
-| [ ]  | [#470](https://github.com/marmotz/graphene-term/issues/470) | Effets de curseur glide et fade           | #469       |
+| [x]  | [#470](https://github.com/marmotz/graphene-term/issues/470) | Effets de curseur glide et fade           | #469       |
 | [ ]  | [#471](https://github.com/marmotz/graphene-term/issues/471) | Réglages des effets                       | #468       |
 | [ ]  | [#472](https://github.com/marmotz/graphene-term/issues/472) | Shaders utilisateur pour le curseur       | #469       |
 | [ ]  | [#473](https://github.com/marmotz/graphene-term/issues/473) | Effets à la frappe laser et lightning     | #469       |

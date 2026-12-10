@@ -18,6 +18,8 @@ cursor = "trail"
 |-----------|--------------|
 | `"off"`   | No effect (default). |
 | `"trail"` | A trail follows the cursor when it moves, and fades in a quarter of a second. It takes the color of the cursor. |
+| `"glide"` | The cursor slides to its new place instead of jumping there. A block cursor shows at once, with a block sliding into it. |
+| `"fade"`  | A blinking cursor fades out and in instead of switching off and on. It shows no difference while the cursor does not blink. |
 
 The effect is painted in the active pane only, over its text and under the dialogs. It
 stops while the window does not have the focus.

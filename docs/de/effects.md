@@ -20,6 +20,8 @@ cursor = "trail"
 |-----------|---------|
 | `"off"`   | Kein Effekt (Standard). |
 | `"trail"` | Eine Spur folgt dem Cursor, wenn er sich bewegt, und verblasst in einer Viertelsekunde. Sie hat die Farbe des Cursors. |
+| `"glide"` | Der Cursor gleitet an seine neue Stelle, statt dorthin zu springen. Ein Blockcursor erscheint sofort, und ein Block gleitet zu ihm. |
+| `"fade"`  | Ein blinkender Cursor blendet aus und ein, statt aus- und anzugehen. Ohne Blinken gibt es keinen Unterschied. |
 
 Der Effekt wird nur im aktiven Bereich gezeichnet, über dessen Text und unter den
 Dialogen. Er hält an, solange das Fenster nicht den Fokus hat.

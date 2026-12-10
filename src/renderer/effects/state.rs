@@ -4,11 +4,20 @@ use std::time::{Duration, Instant};
 
 use crate::config::BuiltinEffect;
 
+/// How long the `fade` effect takes to show or hide the cursor.
+const FADE: Duration = Duration::from_millis(200);
+
+/// Whether the effect draws the cursor itself, instead of adding to it.
+pub fn draws_cursor(effect: BuiltinEffect) -> bool {
+    matches!(effect, BuiltinEffect::Glide | BuiltinEffect::Fade)
+}
+
 /// How long an effect animates after what triggers it, `None` when it ignores it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Animation {
     pub on_move: Option<Duration>,
     pub on_key: Option<Duration>,
+    pub on_blink: Option<Duration>,
 }
 
 impl Animation {
@@ -19,6 +28,18 @@ impl Animation {
             BuiltinEffect::Trail => Some(Self {
                 on_move: Some(Duration::from_millis(250)),
                 on_key: None,
+                on_blink: None,
+            }),
+            // The duration is repeated in `builtin/glide.wgsl`.
+            BuiltinEffect::Glide => Some(Self {
+                on_move: Some(Duration::from_millis(120)),
+                on_key: None,
+                on_blink: None,
+            }),
+            BuiltinEffect::Fade => Some(Self {
+                on_move: None,
+                on_key: None,
+                on_blink: Some(FADE),
             }),
             _ => None,
         }
@@ -37,6 +58,9 @@ pub struct EffectClock {
     previous: [f32; 4],
     moved: Option<Instant>,
     typed: Option<Instant>,
+    /// Phase of the cursor blink, and when it last toggled by itself.
+    visible: bool,
+    toggled: Option<Instant>,
 }
 
 /// Age given to the shaders for what never happened, in seconds.
@@ -51,12 +75,17 @@ impl EffectClock {
             previous: [0.0; 4],
             moved: None,
             typed: None,
+            visible: true,
+            toggled: None,
         }
     }
 
     /// A key was typed or text pasted.
     pub fn typed(&mut self, now: Instant) {
         self.typed = Some(now);
+        // Typing shows the cursor at once.
+        self.visible = true;
+        self.toggled = None;
     }
 
     /// The cursor is drawn at `cursor` in the pane `area`. A change of rectangle is a
@@ -83,6 +112,34 @@ impl EffectClock {
         self.cursor = Some(cursor);
     }
 
+    /// The cursor blink is in its `visible` phase or not. A change is a toggle, unless
+    /// `animate` is false.
+    pub fn blink(&mut self, now: Instant, visible: bool, animate: bool) {
+        if !animate {
+            self.toggled = None;
+        } else if visible != self.visible {
+            self.toggled = Some(now);
+        }
+        self.visible = visible;
+    }
+
+    /// How much of the cursor shows at `now`, from 0 to 1: the blink phase, reached
+    /// over the `on_blink` time of `animation`.
+    pub fn opacity(&self, now: Instant, animation: Animation) -> f32 {
+        let progress = match (self.toggled, animation.on_blink) {
+            (Some(toggled), Some(duration)) => {
+                (now.saturating_duration_since(toggled).as_secs_f32() / duration.as_secs_f32())
+                    .min(1.0)
+            }
+            _ => 1.0,
+        };
+        if self.visible {
+            progress
+        } else {
+            1.0 - progress
+        }
+    }
+
     /// Current and previous rectangle of the cursor, `None` before it was ever seen.
     pub fn cursor(&self) -> Option<([f32; 4], [f32; 4])> {
         self.cursor.map(|cursor| (cursor, self.previous))
@@ -95,7 +152,9 @@ impl EffectClock {
                 .zip(duration)
                 .is_some_and(|(since, duration)| now.saturating_duration_since(since) < duration)
         };
-        runs(self.moved, animation.on_move) || runs(self.typed, animation.on_key)
+        runs(self.moved, animation.on_move)
+            || runs(self.typed, animation.on_key)
+            || runs(self.toggled, animation.on_blink)
     }
 
     /// Seconds since the effect was turned on, since the last movement and since the
@@ -159,6 +218,7 @@ mod tests {
         let keys = Animation {
             on_move: None,
             on_key: Some(400 * MS),
+            on_blink: None,
         };
         assert!(clock.running(now + 399 * MS, keys));
         assert!(!clock.running(now + 400 * MS, keys));
@@ -183,6 +243,40 @@ mod tests {
         clock.observe(now, AREA, FIRST, true);
         clock.observe(now, [800.0, 0.0, 800.0, 600.0], SECOND, true);
         assert!(!clock.running(now, trail()));
+    }
+
+    #[test]
+    fn a_blink_fades_the_cursor_out_then_in() {
+        let now = Instant::now();
+        let fade = Animation::of(BuiltinEffect::Fade).unwrap();
+        let mut clock = EffectClock::new(now);
+        clock.blink(now, true, true);
+        assert_eq!(clock.opacity(now, fade), 1.0);
+        assert!(!clock.running(now, fade));
+
+        clock.blink(now, false, true);
+        assert_eq!(clock.opacity(now, fade), 1.0);
+        assert_eq!(clock.opacity(now + 100 * MS, fade), 0.5);
+        assert_eq!(clock.opacity(now + 300 * MS, fade), 0.0);
+        assert!(clock.running(now + 199 * MS, fade));
+        assert!(!clock.running(now + 200 * MS, fade));
+
+        clock.blink(now + 500 * MS, true, true);
+        assert_eq!(clock.opacity(now + 600 * MS, fade), 0.5);
+        // An effect without a fade follows the phase at once.
+        assert_eq!(clock.opacity(now + 500 * MS, trail()), 1.0);
+    }
+
+    #[test]
+    fn typing_shows_the_cursor_at_once() {
+        let now = Instant::now();
+        let fade = Animation::of(BuiltinEffect::Fade).unwrap();
+        let mut clock = EffectClock::new(now);
+        clock.blink(now, false, true);
+        clock.typed(now);
+        clock.blink(now, true, true);
+        assert_eq!(clock.opacity(now, fade), 1.0);
+        assert!(!clock.running(now, fade));
     }
 
     #[test]

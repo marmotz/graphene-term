@@ -97,8 +97,8 @@ décommenter la ligne ci-dessous.
   [configuration](docs/fr/configuration.md).
 - **Huit thèmes intégrés**, vos propres fichiers de thème, un éditeur de thème, et des
   thèmes qui suivent le mode clair/sombre du système : [thèmes](docs/fr/themes.md).
-- **Curseur animé** (à activer) : une traînée suit ses déplacements, coupée quand la
-  fenêtre n'a pas le focus : [effets visuels](docs/fr/effects.md).
+- **Curseur animé** (à activer) : une traînée suit ses déplacements, un glissement
+  lissé ou un clignotement en fondu, coupés quand la fenêtre n'a pas le focus : [effets visuels](docs/fr/effects.md).
 - **Interface en anglais et en français**, avec leurs variantes britannique et
   canadienne, et en espagnol, allemand et italien (traduits par IA, pas encore relus),
   selon la langue et la région du système, nombres, erreurs de configuration et listes

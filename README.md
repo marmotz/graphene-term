@@ -88,8 +88,8 @@ uncomment the line below.
   [configuration](docs/en/configuration.md).
 - **Eight built-in themes**, your own theme files, a theme editor, and themes that follow
   the system light/dark mode: [themes](docs/en/themes.md).
-- **Animated cursor** (opt-in): a trail following its movements, off while the window
-  does not have the focus: [visual effects](docs/en/effects.md).
+- **Animated cursor** (opt-in): a trail following its movements, a smooth glide or a
+  fading blink, off while the window does not have the focus: [visual effects](docs/en/effects.md).
 - **Interface in English and French**, with their British and Canadian variants, and in
   Spanish, German and Italian (translated by AI, not reviewed yet), following the system
   language and region, numbers, configuration errors and settings lists included:

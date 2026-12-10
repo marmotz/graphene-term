@@ -8,4 +8,4 @@ mod state;
 
 pub use pass::{EffectFrame, EffectPass};
 pub use shader::builtin;
-pub use state::{Animation, EffectClock};
+pub use state::{Animation, EffectClock, draws_cursor};

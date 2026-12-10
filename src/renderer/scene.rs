@@ -452,6 +452,17 @@ fn push_runs(
 /// The scene of `frame`, its grid drawn with the font size `font_size` and its banner
 /// with the base size `base_size`. With `ligatures`, the grid cells are grouped into
 /// [`TextRun`]s shaped together; otherwise each cell is drawn on its own.
+/// Who draws the cursor of a pane.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub enum CursorPaint {
+    /// The scene.
+    #[default]
+    Scene,
+    /// A cursor effect: its shape is left out of the scene, and the block baked into
+    /// the cell is shown at `block_opacity`.
+    Effect { block_opacity: f32 },
+}
+
 pub fn build(
     frame: &Frame,
     layout: &GridLayout,
@@ -459,7 +470,14 @@ pub fn build(
     base_size: GridSize,
     srgb_target: bool,
     ligatures: bool,
+    cursor_paint: CursorPaint,
 ) -> Scene {
+    let faded = match cursor_paint {
+        CursorPaint::Effect { block_opacity } if block_opacity < 1.0 => {
+            frame.faded_block(block_opacity)
+        }
+        _ => None,
+    };
     let cell = layout.cell;
     let text = GridText {
         size: font_size,
@@ -474,6 +492,10 @@ pub fn build(
     let mut images = Vec::new();
 
     for (line, cells) in frame.rows.iter().enumerate() {
+        let cells = match &faded {
+            Some((faded_line, row)) if *faded_line == line => row,
+            _ => cells,
+        };
         let y = layout.row_top(frame.row_tops[line]);
         if !frame.images.is_empty() {
             images.extend(image_quads(frame, layout, line, cells));
@@ -560,7 +582,7 @@ pub fn build(
 
     over.extend(chevrons(frame, layout, srgb_target));
 
-    if let Some(cursor) = frame.cursor {
+    if let Some(cursor) = frame.cursor.filter(|_| cursor_paint == CursorPaint::Scene) {
         let (x, y) = (
             layout.cell_x(cursor.column),
             layout.row_top(frame.row_tops[cursor.line]),
@@ -629,7 +651,8 @@ mod tests {
     use super::*;
     use crate::renderer::banner::{Banner, BannerLayout};
     use crate::renderer::frame::{
-        BlockColors, Card, Fold, FrameBanner, FrameCell, FrameCursor, RowDecoration, ScrollBar,
+        BakedBlock, BlockColors, Card, CursorAnchor, Fold, FrameBanner, FrameCell, FrameCursor,
+        RowDecoration, ScrollBar,
     };
     use crate::renderer::rects::Shape;
     use crate::terminal::layout::CellSize;
@@ -681,7 +704,15 @@ mod tests {
 
     /// The scene of `frame`, its grid at the base size.
     fn build_base(frame: &Frame, layout: &GridLayout, srgb_target: bool, ligatures: bool) -> Scene {
-        build(frame, layout, SIZE, SIZE, srgb_target, ligatures)
+        build(
+            frame,
+            layout,
+            SIZE,
+            SIZE,
+            srgb_target,
+            ligatures,
+            CursorPaint::Scene,
+        )
     }
 
     /// Same cells, with the grid at the origin.
@@ -980,6 +1011,49 @@ mod tests {
         assert!(drawn.iter().all(|([x, y], _)| *x < 590.0 && *y == 5.0));
     }
 
+    fn paint(frame: &Frame, cursor_paint: CursorPaint) -> Scene {
+        build(frame, &layout(), SIZE, SIZE, false, false, cursor_paint)
+    }
+
+    #[test]
+    fn an_effect_takes_the_cursor_rect_over() {
+        let mut f = frame(vec![row("ab")]);
+        let effect = CursorPaint::Effect { block_opacity: 1.0 };
+        let bare = paint(&f, effect).over;
+        f.cursor = Some(FrameCursor {
+            column: 0,
+            line: 0,
+            shape: CursorShape::Beam,
+            color: RED,
+        });
+        assert_eq!(paint(&f, CursorPaint::Scene).over.len(), bare.len() + 1);
+        assert_eq!(paint(&f, effect).over, bare);
+    }
+
+    #[test]
+    fn a_faded_block_goes_back_to_the_cell_colors() {
+        let mut f = with_block_cursor("ab", 0);
+        f.anchor = Some(CursorAnchor {
+            line: 0,
+            column: 0,
+            block: Some(BakedBlock {
+                color: f.rows[0][0].bg,
+                text: f.rows[0][0].fg,
+                fg: FG,
+                bg: f.background,
+            }),
+            shape: CursorShape::Block,
+        });
+        let at = |block_opacity| paint(&f, CursorPaint::Effect { block_opacity });
+        let shown = at(1.0);
+        assert_eq!(shown.under.len(), 1);
+        assert_eq!(shown.under, paint(&f, CursorPaint::Scene).under);
+        let gone = at(0.0);
+        assert!(gone.under.is_empty());
+        assert_eq!(gone.glyphs[0].color, gpu_color(FG, false));
+        assert_ne!(at(0.5).under[0].color, shown.under[0].color);
+    }
+
     #[test]
     fn banner_goes_in_the_overlay_above_the_cursor() {
         let banner = Banner {
@@ -1045,7 +1119,8 @@ mod tests {
             text: FG,
         });
         for ligatures in [false, true] {
-            let scene = build(&f, &pane, large, SIZE, false, ligatures);
+            let paint = CursorPaint::Scene;
+            let scene = build(&f, &pane, large, SIZE, false, ligatures, paint);
             assert!(!scene.glyphs.is_empty());
             assert!(scene.glyphs.iter().all(|glyph| glyph.key.size == large));
             assert!(scene.runs.iter().all(|run| run.size == large));

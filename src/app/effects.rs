@@ -2,8 +2,10 @@
 
 use std::time::{Duration, Instant};
 
+use alacritty_terminal::vte::ansi::CursorShape;
+
 use crate::config::{BuiltinEffect, EffectSource, EffectsConfig};
-use crate::renderer::effects::{Animation, EffectClock, EffectFrame};
+use crate::renderer::effects::{Animation, EffectClock, EffectFrame, draws_cursor};
 use crate::terminal::layout::Rect;
 
 /// The cursor of the active pane, as an effect sees it.
@@ -14,6 +16,9 @@ pub(super) struct EffectCursor {
     /// Cell of the cursor, in window pixels.
     pub rect: [f32; 4],
     pub color: [f32; 4],
+    pub shape: CursorShape,
+    /// Whether the cursor blink is in its shown phase.
+    pub visible: bool,
 }
 
 pub(super) struct Effects {
@@ -58,6 +63,12 @@ impl Effects {
         self.effect.and_then(Animation::of)
     }
 
+    /// Whether the effect fades the cursor itself: its block then stays baked in the
+    /// frame while the blink hides it.
+    pub(super) fn fades(&self, focused: bool) -> bool {
+        focused && !self.reduced_motion && self.effect == Some(BuiltinEffect::Fade)
+    }
+
     /// A key was typed or text pasted. Returns whether the effect reacts to it.
     pub(super) fn typed(&mut self, now: Instant) -> bool {
         self.clock.typed(now);
@@ -68,20 +79,23 @@ impl Effects {
     }
 
     /// What to paint over the frame drawn at `now`, `None` when nothing: no effect,
-    /// no cursor shown, nothing animating, no focus or reduced motion.
+    /// no cursor shown, no focus, reduced motion, or nothing animating for an effect
+    /// that does not draw the cursor itself.
     pub(super) fn frame(
         &mut self,
         now: Instant,
         focused: bool,
         cursor: Option<EffectCursor>,
     ) -> Option<EffectFrame> {
-        let animation = self.animation()?;
+        let effect = self.effect?;
+        let animation = Animation::of(effect)?;
         let cursor = cursor?;
         let zone = cursor.zone;
         let area = [zone.x, zone.y, zone.width, zone.height];
         let animate = focused && !self.reduced_motion;
         self.clock.observe(now, area, cursor.rect, animate);
-        if !animate || !self.clock.running(now, animation) {
+        self.clock.blink(now, cursor.visible, animate);
+        if !animate || !(draws_cursor(effect) || self.clock.running(now, animation)) {
             return None;
         }
         let (rect, previous) = self.clock.cursor()?;
@@ -92,6 +106,8 @@ impl Effects {
             previous_cursor: previous,
             color: cursor.color,
             block: area,
+            shape: cursor.shape,
+            opacity: self.clock.opacity(now, animation),
             time,
             cursor_changed,
             last_key,
@@ -142,6 +158,8 @@ mod tests {
             zone: Rect::from_size(800, 600),
             rect: [x, 0.0, 8.0, 16.0],
             color: [1.0; 4],
+            shape: CursorShape::Block,
+            visible: true,
         })
     }
 
@@ -188,6 +206,43 @@ mod tests {
             assert_eq!(effects.frame(now, focused, cursor(80.0)), None);
             assert_eq!(effects.tick(now, focused, FRAME), (false, None));
         }
+    }
+
+    fn with_effect(effect: BuiltinEffect, now: Instant) -> Effects {
+        let config = EffectsConfig {
+            cursor: EffectSource::Builtin(effect),
+            ..EffectsConfig::default()
+        };
+        Effects::new(&config, now)
+    }
+
+    #[test]
+    fn an_effect_drawing_the_cursor_paints_at_rest_without_waking() {
+        let now = Instant::now();
+        for effect in [BuiltinEffect::Glide, BuiltinEffect::Fade] {
+            let mut effects = with_effect(effect, now);
+            assert!(effects.frame(now, true, cursor(0.0)).is_some());
+            assert_eq!(effects.tick(now, true, FRAME), (false, None));
+            // Without focus the cursor is drawn by the scene.
+            assert_eq!(effects.frame(now, false, cursor(0.0)), None);
+        }
+    }
+
+    #[test]
+    fn fade_animates_each_blink() {
+        let now = Instant::now();
+        let mut effects = with_effect(BuiltinEffect::Fade, now);
+        assert!(effects.fades(true));
+        assert!(!effects.fades(false));
+        effects.frame(now, true, cursor(0.0));
+        let hidden = cursor(0.0).map(|cursor| EffectCursor {
+            visible: false,
+            ..cursor
+        });
+        assert_eq!(effects.frame(now, true, hidden).unwrap().opacity, 1.0);
+        assert_eq!(effects.tick(now, true, FRAME), (true, Some(now + FRAME)));
+        let end = now + 300 * MS;
+        assert_eq!(effects.frame(end, true, hidden).unwrap().opacity, 0.0);
     }
 
     #[test]

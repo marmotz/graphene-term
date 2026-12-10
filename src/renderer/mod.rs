@@ -38,7 +38,7 @@ pub use glyphs::{FontOptions, GlyphKey, Glyphs, GridSize, UiFont};
 use images::ImageRenderer;
 pub use rects::RectInstance;
 use rects::RectRenderer;
-use scene::GlyphInstance;
+use scene::{CursorPaint, GlyphInstance};
 use ui_text::UiText;
 pub use ui_text::{UiTextItem, truncate};
 
@@ -191,9 +191,21 @@ impl Layers {
     ) -> Prepared {
         let ligatures = self.glyphs.ligatures();
         let base_size = self.glyphs.font_size();
+        // The effects drawing the cursor take it over in the pane they paint.
+        let replaced = self
+            .cursor_effect
+            .as_ref()
+            .filter(|(effect, _)| effects::draws_cursor(*effect))
+            .and(self.effect_frame);
         let scenes: Vec<_> = panes
             .iter()
             .map(|pane| {
+                let cursor_paint = match replaced {
+                    Some(frame) if frame.zone == pane.layout.rect => CursorPaint::Effect {
+                        block_opacity: frame.opacity,
+                    },
+                    _ => CursorPaint::Scene,
+                };
                 scene::build(
                     pane.frame,
                     pane.layout,
@@ -201,6 +213,7 @@ impl Layers {
                     base_size,
                     self.srgb,
                     ligatures,
+                    cursor_paint,
                 )
             })
             .collect();
@@ -1187,7 +1200,7 @@ impl Headless {
 
 #[cfg(test)]
 mod tests {
-    use alacritty_terminal::vte::ansi::Rgb;
+    use alacritty_terminal::vte::ansi::{CursorShape, Rgb};
 
     use super::*;
 
@@ -1697,6 +1710,8 @@ mod tests {
             previous_cursor: [4.0, 4.0, 8.0, 16.0],
             color: [1.0; 4],
             block: [0.0, 0.0, SIZE as f32, half],
+            shape: CursorShape::Block,
+            opacity: 1.0,
             time: 1.0,
             cursor_changed: 0.0,
             last_key: 1.0,
@@ -1717,6 +1732,86 @@ mod tests {
         let over = trail_pixels(Some(done)).unwrap();
         assert_eq!(over, trail_pixels(None).unwrap());
         assert_ne!(over, pixels);
+    }
+
+    /// Pixels of an empty pane with the cursor `effect` painting an underline or block
+    /// cursor of `shape` moving from the left to the right edge.
+    fn cursor_effect_pixels(
+        effect: BuiltinEffect,
+        shape: CursorShape,
+        cursor_changed: f32,
+        opacity: f32,
+    ) -> Option<Vec<u8>> {
+        let Some(mut renderer) =
+            Headless::new(SIZE, SIZE, Glyphs::new(&FontOptions::default(), 14.0))
+        else {
+            eprintln!("no GPU adapter available, skipped");
+            return None;
+        };
+        renderer
+            .layers
+            .set_cursor_effect(&renderer.device, Some(effect));
+        renderer.layers.effect_frame = Some(EffectFrame {
+            zone: Rect::from_size(SIZE, SIZE),
+            cursor: [SIZE as f32 - 12.0, 4.0, 8.0, 16.0],
+            previous_cursor: [4.0, 4.0, 8.0, 16.0],
+            color: [1.0; 4],
+            block: [0.0, 0.0, SIZE as f32, SIZE as f32],
+            shape,
+            opacity,
+            time: 1.0,
+            cursor_changed,
+            last_key: 1.0,
+        });
+        let cell_size = renderer.cell_size();
+        let layout = GridLayout::new(Rect::from_size(SIZE, SIZE), cell_size, 0.0);
+        let frame = blank_frame(vec![vec![cell(' ')]]);
+        renderer.render(&frame, &layout).unwrap();
+        Some(renderer.read_pixels())
+    }
+
+    fn red_at(pixels: &[u8], x: u32, y: u32) -> u8 {
+        pixels[((y * SIZE + x) * 4) as usize]
+    }
+
+    #[test]
+    fn glide_draws_the_cursor_on_its_way_then_in_place() {
+        use CursorShape::Underline;
+        let glide = |changed| cursor_effect_pixels(BuiltinEffect::Glide, Underline, changed, 1.0);
+        let Some(start) = glide(0.0) else {
+            return;
+        };
+        assert_eq!(red_at(&start, 8, 19), 255, "still at the old cell");
+        assert_eq!(red_at(&start, SIZE - 8, 19), 0);
+        assert_eq!(red_at(&start, 8, 8), 0, "only the underline is drawn");
+        let end = glide(1.0).unwrap();
+        assert_eq!(red_at(&end, SIZE - 8, 19), 255);
+        assert_eq!(red_at(&end, 8, 19), 0);
+    }
+
+    #[test]
+    fn glide_leaves_the_destination_of_a_block_cursor_to_its_cell() {
+        use CursorShape::Block;
+        let Some(start) = cursor_effect_pixels(BuiltinEffect::Glide, Block, 0.0, 1.0) else {
+            return;
+        };
+        assert_eq!(red_at(&start, 8, 8), 255);
+        let end = cursor_effect_pixels(BuiltinEffect::Glide, Block, 1.0, 1.0).unwrap();
+        assert_eq!(red_at(&end, SIZE - 8, 8), 0);
+    }
+
+    #[test]
+    fn fade_draws_the_cursor_with_its_opacity() {
+        use CursorShape::Beam;
+        let fade = |opacity| cursor_effect_pixels(BuiltinEffect::Fade, Beam, 1.0, opacity);
+        let Some(full) = fade(1.0) else {
+            return;
+        };
+        assert_eq!(red_at(&full, SIZE - 11, 8), 255);
+        assert_eq!(red_at(&full, SIZE - 6, 8), 0, "only the beam");
+        let half = red_at(&fade(0.5).unwrap(), SIZE - 11, 8);
+        assert!((1..255).contains(&half), "half faded: {half}");
+        assert_eq!(red_at(&fade(0.0).unwrap(), SIZE - 11, 8), 0);
     }
 
     #[test]

@@ -21,6 +21,8 @@ cursor = "trail"
 |-----------|---------|
 | `"off"`   | Nessun effetto (predefinito). |
 | `"trail"` | Una scia segue il cursore quando si sposta e svanisce in un quarto di secondo. Prende il colore del cursore. |
+| `"glide"` | Il cursore scivola fino al nuovo posto invece di saltarvi. Un cursore a blocco compare subito, raggiunto da un blocco che scivola. |
+| `"fade"`  | Un cursore lampeggiante svanisce e ricompare in dissolvenza invece di spegnersi e accendersi. Nessuna differenza quando il cursore non lampeggia. |
 
 L'effetto è disegnato solo nel riquadro attivo, sopra il suo testo e sotto le finestre di
 dialogo. Si ferma quando la finestra non ha il focus.

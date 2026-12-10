@@ -1,5 +1,6 @@
 //! Pipeline of a cursor effect, blended over the zone it covers.
 
+use alacritty_terminal::vte::ansi::CursorShape;
 use bytemuck::{Pod, Zeroable};
 
 use super::shader;
@@ -16,6 +17,9 @@ pub struct EffectFrame {
     /// Color of the cursor, in the color space of the target.
     pub color: [f32; 4],
     pub block: [f32; 4],
+    pub shape: CursorShape,
+    /// How much of the cursor shows with its blink, from 0 to 1.
+    pub opacity: f32,
     pub time: f32,
     pub cursor_changed: f32,
     pub last_key: f32,
@@ -34,7 +38,8 @@ struct Uniform {
     block: [f32; 4],
     last_key: f32,
     reduced_motion: f32,
-    _padding: [f32; 2],
+    cursor_style: f32,
+    cursor_opacity: f32,
 }
 
 impl Uniform {
@@ -52,7 +57,13 @@ impl Uniform {
             last_key: frame.last_key,
             // Nothing is painted at all with reduced motion.
             reduced_motion: 0.0,
-            _padding: [0.0; 2],
+            cursor_style: match frame.shape {
+                CursorShape::Beam => 1.0,
+                CursorShape::Underline => 2.0,
+                CursorShape::HollowBlock => 3.0,
+                CursorShape::Block | CursorShape::Hidden => 0.0,
+            },
+            cursor_opacity: frame.opacity,
         }
     }
 }
@@ -162,6 +173,8 @@ mod tests {
             previous_cursor: [52.0, 70.0, 8.0, 16.0],
             color: [1.0; 4],
             block: [50.0, 20.0, 100.0, 100.0],
+            shape: CursorShape::Underline,
+            opacity: 0.5,
             time: 2.0,
             cursor_changed: 0.5,
             last_key: 1.5,
@@ -171,6 +184,8 @@ mod tests {
         assert_eq!(uniform.cursor, [10.0, 50.0, 8.0, 16.0]);
         assert_eq!(uniform.previous_cursor, [2.0, 50.0, 8.0, 16.0]);
         assert_eq!(uniform.block, [0.0, 0.0, 100.0, 100.0]);
+        assert_eq!(uniform.cursor_style, 2.0);
+        assert_eq!(uniform.cursor_opacity, 0.5);
         // The layout of the WGSL struct.
         assert_eq!(size_of::<Uniform>(), 96);
     }
