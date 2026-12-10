@@ -101,6 +101,9 @@ décommenter la ligne ci-dessous.
   lissé, un clignotement en fondu, ou des éclairs qui jaillissent du curseur ou entourent
   le bloc de commande à chaque frappe, coupés quand la fenêtre n'a pas le focus. Vous pouvez aussi écrire votre propre effet de
   curseur en shader WGSL, rechargé à l'enregistrement : [effets visuels](docs/fr/effects.md).
+- **Effet de fenêtre** (sur option) : l'aspect d'un ancien écran cathodique, ou votre
+  propre shader WGSL lisant ce qui est dessiné, sur le terminal, l'interface ou toute la
+  fenêtre : [effets visuels](docs/fr/effects.md#effet-de-fenêtre).
 - **Interface en anglais et en français**, avec leurs variantes britannique et
   canadienne, et en espagnol, allemand et italien (traduits par IA, pas encore relus),
   selon la langue et la région du système, nombres, erreurs de configuration et listes

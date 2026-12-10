@@ -924,6 +924,17 @@ builds a Docker image on every run and only writes to the log, where the job sum
 the issue need the report. Only the weekly run opens an issue: a pull request already
 shows its failed check, while nobody watches the scheduled runs.
 
+### Window effect: two textures
+
+A window effect reads the scene, and wgpu cannot read the target of the pass it writes:
+the scene is drawn into a texture, the effect writes a second one, which is copied to the
+window. A single pass reading its target is impossible, and `copy_texture_to_texture` at
+the end needs `COPY_DST` on the surface texture, which is not always there.
+
+The hidden theme takes the built-in `crt` instead of rects of its own, only while
+`effects.window` is `off`: a choice of the user wins, even a broken file, which then
+shows no effect at all.
+
 ### Cursor effects: one shader contract
 
 A cursor effect is a WGSL fragment function drawn over the active pane, with a common

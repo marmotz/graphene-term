@@ -246,8 +246,11 @@ src/
     effects/
       mod.rs           shader effects drawn over the frame, built in or from a user file
       state.rs         EffectClock: cursor movements, keys, running animations (pure)
-      shader.rs        WGSL common prefix (effect.wgsl) and built-in effects (builtin/)
-      pass.rs          pipeline of an effect, its uniform, blended over the active pane
+      shader.rs        WGSL common prefix (effect.wgsl, scene.wgsl for the window) and
+                       built-in effects (builtin/)
+      pass.rs          pipeline of a cursor effect, its uniform, blended over the active pane
+      window.rs        window effect: the two textures of the scene, the effect over its
+                       zones and the copy to the window (copy.wgsl)
     frame.rs         snapshot of the visible grid with resolved colors and block marks
     frame_cache.rs   frame of each shown pane, drawn again while its key is unchanged
     glyphs.rs        font system, cell metrics, glyph cache (char, bold, italic, ui) -> atlas slot,
@@ -1280,6 +1283,18 @@ Renderer::render(pane frames, interface rects)
    in the frame while the blink hides it, and the scene shows it at the blink opacity.
    `laser` and `lightning` react to keys only. The `block` of the uniform is the card of
    the captured frame holding the cursor line (`scene::card_rect`), the pane without one.
+6. With a window effect (`effects.window`, or else the effect of the shown theme,
+   `easter_eggs::window_effect`), `Layers::draw` goes through two textures of the size of
+   the window, which exist only then. Pass A draws the scene into the first one up to the
+   point of `effects.window_scope`: after the panes and the cursor effect (`terminal`),
+   after the banner (`interface`) or after the overlay (`window`). Pass E copies it into
+   the second one, then runs the effect over its zones (each pane for `terminal`, else the
+   window), replacing the pixels, alpha included. The rest of the frame is drawn over the
+   second texture, and pass F copies it to the surface or the X11 target (which may lack
+   `COPY_DST`, hence a pass). Without a window effect, the frame is drawn straight into
+   the target. The window prefix adds the scene and `sample_scene` to `effect.wgsl`. Only
+   a user window shader is told the clock and the cursor (`Effects::window_frame`) and
+   may be animated; `crt` and the theme effect are still and never wake the window up.
 
 The interface text (`renderer/ui_text.rs`) uses its own font: sans-serif, at a size
 per `UiFont` (`Chrome`: `UI_FONT_SIZE`, 13 px, for the tab bar and the dialog;

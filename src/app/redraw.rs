@@ -317,6 +317,8 @@ impl Session {
             .and_then(|id| self.effect_cursor(id));
         let effect = self.effects.frame(now, self.focused, cursor);
         self.renderer.set_effect_frame(effect);
+        let window = self.effects.window_frame(now, self.focused, cursor);
+        self.renderer.set_window_frame(window);
         let search_bars = self.search_bars(&layout);
         let (base, scale) = (self.font_size, self.window.scale_factor() as f32);
         let panes: Vec<_> = shown

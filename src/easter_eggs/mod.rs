@@ -3,6 +3,8 @@
 
 use std::time::{Duration, Instant};
 
+use crate::config::BuiltinEffect;
+
 pub mod art;
 pub mod honeycomb;
 pub mod konami;
@@ -12,9 +14,9 @@ pub mod special_days;
 /// The hidden theme, unlocked from the settings.
 pub const HIDDEN_THEME: &str = "phosphor-crt";
 
-/// Whether the theme `name` covers the panes with scanlines: only the hidden one.
-pub fn shows_scanlines(name: &str) -> bool {
-    name == HIDDEN_THEME
+/// The window effect the theme `name` comes with: only the hidden one has one.
+pub fn window_effect(name: &str) -> Option<BuiltinEffect> {
+    (name == HIDDEN_THEME).then_some(BuiltinEffect::Crt)
 }
 
 /// How many clicks on the version unlock the hidden theme.
@@ -35,10 +37,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_the_hidden_theme_shows_scanlines() {
-        assert!(shows_scanlines(HIDDEN_THEME));
-        for (name, _) in crate::theme::BUILT_IN {
-            assert!(!shows_scanlines(name), "{name}");
+    fn only_the_hidden_theme_has_a_window_effect() {
+        assert_eq!(window_effect(HIDDEN_THEME), Some(BuiltinEffect::Crt));
+        for (name, _) in crate::theme::BUILT_IN
+            .iter()
+            .filter(|(name, _)| *name != HIDDEN_THEME)
+        {
+            assert_eq!(window_effect(name), None, "{name}");
         }
     }
 

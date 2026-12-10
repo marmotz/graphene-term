@@ -347,22 +347,24 @@ impl App {
             glyphs,
             self.config.window.background_opacity,
         )?;
-        renderer.set_scanlines(easter_eggs::shows_scanlines(
+        renderer.set_theme_effect(easter_eggs::window_effect(
             self.config.theme.active(self.appearance),
         ));
 
         let now = Instant::now();
         let mut effects = super::effects::Effects::new(now);
-        let effect_error = super::effects::load(
+        let effect_errors = super::effects::load(
             &mut effects,
             &self.config.effects,
             config::config_dir().as_deref(),
             now,
-            |effect| renderer.set_cursor_effect(effect),
+            |slot, effect| super::effects::apply(&mut renderer, &self.config.effects, slot, effect),
         );
-        if let Some(error) = effect_error {
-            if !self.load_errors.config.contains(&error) {
-                self.load_errors.config.push(error);
+        if !effect_errors.is_empty() {
+            for error in effect_errors {
+                if !self.load_errors.config.contains(&error) {
+                    self.load_errors.config.push(error);
+                }
             }
             self.config_banner = hotkey::config_banner(
                 &self.load_errors,
@@ -642,14 +644,17 @@ impl App {
         self.sync_autostart(Some(hotkey::effective_autostart(&old.quick_terminal)));
         // Before the banner: a user shader is read again and may fail.
         if let Some(session) = self.session.as_mut() {
-            let error = super::effects::load(
+            let errors = super::effects::load(
                 &mut session.effects,
                 &self.config.effects,
                 config::config_dir().as_deref(),
                 Instant::now(),
-                |effect| session.renderer.set_cursor_effect(effect),
+                |slot, effect| {
+                    let renderer = &mut session.renderer;
+                    super::effects::apply(renderer, &self.config.effects, slot, effect)
+                },
             );
-            self.load_errors.config.extend(error);
+            self.load_errors.config.extend(errors);
         }
         let banner = hotkey::config_banner(
             &self.load_errors,
@@ -668,9 +673,11 @@ impl App {
         if let Some(session) = self.session.as_mut() {
             session.apply_config(&old, &self.config, &self.palette, banner);
             session.window.request_redraw();
-            session.renderer.set_scanlines(easter_eggs::shows_scanlines(
-                self.config.theme.active(self.appearance),
-            ));
+            session
+                .renderer
+                .set_theme_effect(easter_eggs::window_effect(
+                    self.config.theme.active(self.appearance),
+                ));
             if old.updates != self.config.updates {
                 self.update_checker.apply(&self.config.updates);
             }

@@ -1,6 +1,7 @@
-// Common part of every cursor effect, put before its source. An effect defines
+// Common part of every effect, put before its source. An effect defines
 // `fn effect(uv: vec2<f32>) -> vec4<f32>`, returning a premultiplied color.
-// Rectangles are (x, y, width, height) in pixels of the painted zone, the active pane.
+// Rectangles are (x, y, width, height) in pixels of the painted zone: the active pane
+// for a cursor effect, the zone of `window_scope` for a window effect.
 
 struct Effect {
     resolution: vec2<f32>,
@@ -40,7 +41,11 @@ fn vs_main(@builtin(vertex_index) index: u32) -> VertexOutput {
     return out;
 }
 
+// Top-left corner of the zone in the window, in pixels.
+var<private> zone_origin: vec2<f32>;
+
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
+    zone_origin = in.position.xy - in.uv * fx.resolution;
     return effect(in.uv);
 }

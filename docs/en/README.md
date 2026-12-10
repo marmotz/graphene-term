@@ -30,7 +30,7 @@ is called `graphene`.
 |-------------------------------------|------------------------------------------------------------------------|
 | [Configuration](configuration.md)   | The configuration file, the settings tab, every setting             |
 | [Themes](themes.md)                 | Built-in themes, your own theme files, theme editor, following the system light/dark |
-| [Visual effects](effects.md)        | Animated cursor, reduced motion                                     |
+| [Visual effects](effects.md)        | Animated cursor, CRT screen, reduced motion                                     |
 | [Keyboard shortcuts](keybindings.md) | Every default shortcut and how to change them                          |
 
 ## More

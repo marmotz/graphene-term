@@ -2,7 +2,7 @@
 
 # Visual effects
 
-Graphene can animate the text cursor. Effects are off by default: the terminal then draws
+Graphene can animate the text cursor and change the look of the window. Effects are off by default: the terminal then draws
 exactly as without them and never wakes up for them.
 
 ## Cursor effects
@@ -90,9 +90,39 @@ them. A file elsewhere is read again when `config.toml` changes.
 When the file is missing or the shader does not compile, no effect is used and the
 configuration banner shows why, with the line of the file when it is known.
 
+## Window effect
+
+`window` in the same section takes `"off"` (default), `"crt"` or the path of a `.wgsl` file. `"crt"` gives the look of an old cathode ray tube: scanlines, a slightly curved screen, darker corners and color channels bleeding into each other. It does not move. `window_scope` says what it covers:
+
+```toml
+[effects]
+window = "crt"
+window_scope = "terminal"
+```
+
+| `window_scope` | What the effect covers |
+|---|---|
+| `"terminal"` | The terminal grids, each pane on its own (default). |
+| `"interface"` | The panes, the tab bar and the banner, under the dialogs and the settings. |
+| `"window"` | The whole window. |
+
+A window effect and a cursor effect can be used together. Your own window shader defines the same `effect` function, called for every pixel of the covered zone, and returns the final color of the pixel instead of a color to blend. `sample_scene(uv)` reads what Graphene drew there. The `fx` uniform is the same, its rectangles relative to the zone and `resolution` being its size.
+
+```wgsl
+// Shades of green, like an old monitor.
+fn effect(uv: vec2<f32>) -> vec4<f32> {
+    let color = sample_scene(uv);
+    let light = dot(color.rgb, vec3<f32>(0.21, 0.72, 0.07));
+    return vec4<f32>(0.0, light, 0.0, color.a);
+}
+```
+
+As for a cursor shader, `animated = true` redraws it continuously, the file is reloaded when saved and a broken shader leaves no effect.
+
 ## Reduced motion
 
-`reduced_motion = true` turns every animation off, whatever `cursor` says:
+`reduced_motion = true` turns every animation off, whatever `cursor` says. A still window
+effect such as `crt` stays, and your window shader is no longer redrawn continuously:
 
 ```toml
 [effects]

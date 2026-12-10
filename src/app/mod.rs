@@ -167,8 +167,8 @@ enum Overlay {
 struct MenuTheme {
     name: String,
     saved: Palette,
-    /// Whether the panes had scanlines before the preview.
-    saved_scanlines: bool,
+    /// Window effect of the theme before the preview.
+    saved_effect: Option<crate::config::BuiltinEffect>,
 }
 
 /// What the terminal colors do for the theme the context menu points at.

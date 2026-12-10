@@ -35,7 +35,7 @@ paramètres) sont ceux de l'interface en français : voir le paramètre `languag
 |------------------------------------------|--------------------------------------------------------------------------|
 | [Configuration](configuration.md)        | Le fichier de configuration, l'onglet des paramètres, chaque paramètre |
 | [Thèmes](themes.md)                      | Thèmes intégrés, vos propres thèmes, éditeur de thème, suivi du mode clair/sombre du système |
-| [Effets visuels](effects.md)             | Curseur animé, réduction des animations |
+| [Effets visuels](effects.md)             | Curseur animé, écran CRT, réduction des animations |
 | [Raccourcis clavier](keybindings.md)     | Tous les raccourcis par défaut et comment les modifier                   |
 
 ## Et aussi

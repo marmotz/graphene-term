@@ -1,5 +1,5 @@
-//! Cursor effect of a window: where its shader comes from, when it paints, and when it
-//! needs its next frame.
+//! Effects of a window: where their shaders come from, when they paint, and when they
+//! need their next frame.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -8,7 +8,8 @@ use alacritty_terminal::vte::ansi::CursorShape;
 
 use crate::config::{BuiltinEffect, ConfigError, ConfigErrorKind, EffectSource, EffectsConfig};
 use crate::i18n::{ConfigMsg, Lang};
-use crate::renderer::effects::{Animation, CursorEffect, EffectClock, EffectFrame, ShaderError};
+use crate::renderer::Renderer;
+use crate::renderer::effects::{Animation, EffectClock, EffectFrame, ShaderEffect, ShaderError};
 use crate::snippets::discovery::expand_home;
 use crate::terminal::layout::Rect;
 
@@ -27,8 +28,38 @@ pub(super) struct EffectCursor {
     pub visible: bool,
 }
 
-/// Key of the cursor effect, for the errors about it.
-const CURSOR_KEY: &str = "effects.cursor";
+/// One of the two places an effect goes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Slot {
+    Cursor,
+    Window,
+}
+
+impl Slot {
+    /// Configuration key of the slot, for the errors about it.
+    fn key(self) -> &'static str {
+        match self {
+            Self::Cursor => "effects.cursor",
+            Self::Window => "effects.window",
+        }
+    }
+}
+
+/// Gives `renderer` the effect of `slot` read from `config`.
+pub(super) fn apply(
+    renderer: &mut Renderer,
+    config: &EffectsConfig,
+    slot: Slot,
+    effect: Option<&ShaderEffect>,
+) -> Result<(), ShaderError> {
+    match slot {
+        Slot::Cursor => renderer.set_cursor_effect(effect),
+        Slot::Window => {
+            renderer.set_window_scope(config.window_scope);
+            renderer.set_window_effect(effect, config.window != EffectSource::Off)
+        }
+    }
+}
 
 /// The file of a user shader: `path` as written, relative to the configuration
 /// directory `dir`, a leading `~` standing for `home`.
@@ -41,53 +72,83 @@ fn shader_file(path: &Path, dir: Option<&Path>, home: Option<&Path>) -> PathBuf 
     }
 }
 
-/// Configures `effects` and builds its shader with `compile`. A file that cannot be
-/// read or compiled leaves no effect, and the returned error is logged.
+/// Configures `effects` and builds the shader of each slot with `compile`. A file that
+/// cannot be read or compiled leaves its slot without effect, and the returned errors
+/// are logged.
 pub(super) fn load(
     effects: &mut Effects,
     config: &EffectsConfig,
     dir: Option<&Path>,
     now: Instant,
-    compile: impl FnOnce(Option<&CursorEffect>) -> Result<(), ShaderError>,
-) -> Option<ConfigError> {
+    mut compile: impl FnMut(Slot, Option<&ShaderEffect>) -> Result<(), ShaderError>,
+) -> Vec<ConfigError> {
     let home = std::env::var_os("HOME").map(PathBuf::from);
-    let file = match &config.cursor {
+    let file = |source: &EffectSource| match source {
         EffectSource::File(path) => Some(shader_file(path, dir, home.as_deref())),
         EffectSource::Off | EffectSource::Builtin(_) => None,
     };
-    let read = effects.configure(config, file.as_deref(), now);
-    let compiled = compile(effects.effect());
-    let error = match (read, compiled) {
-        (Err(error), _) => ConfigError {
-            file: file?,
-            line: None,
-            key: Some(CURSOR_KEY.to_owned()),
-            kind: ConfigErrorKind::Read,
-            detail: Box::new(ConfigMsg::CannotRead(error.to_string())),
-        },
-        (Ok(()), Err(error)) => {
-            effects.disable();
-            log::debug!("{CURSOR_KEY}: {}", error.details);
-            ConfigError {
-                // A built-in effect has no file of its own.
-                file: file.unwrap_or_else(|| PathBuf::from("built-in effect")),
-                line: error.line,
-                key: Some(CURSOR_KEY.to_owned()),
-                kind: ConfigErrorKind::InvalidValue,
-                detail: Box::new(ConfigMsg::EffectShader {
-                    path: CURSOR_KEY.to_owned(),
-                    message: error.message,
-                }),
+    let files = (file(&config.cursor), file(&config.window));
+    let read = effects.configure(config, (files.0.as_deref(), files.1.as_deref()), now);
+    let slots = [
+        (Slot::Cursor, files.0, read.0),
+        (Slot::Window, files.1, read.1),
+    ];
+    let mut errors = Vec::new();
+    for (slot, file, read) in slots {
+        let key = slot.key();
+        let compiled = compile(slot, effects.effect(slot));
+        let error = match (read, compiled) {
+            (Err(error), _) => ConfigError {
+                // Only a file is read.
+                file: file.unwrap_or_default(),
+                line: None,
+                key: Some(key.to_owned()),
+                kind: ConfigErrorKind::Read,
+                detail: Box::new(ConfigMsg::CannotRead(error.to_string())),
+            },
+            (Ok(()), Err(error)) => {
+                effects.disable(slot);
+                log::debug!("{key}: {}", error.details);
+                ConfigError {
+                    // A built-in effect has no file of its own.
+                    file: file.unwrap_or_else(|| PathBuf::from("built-in effect")),
+                    line: error.line,
+                    key: Some(key.to_owned()),
+                    kind: ConfigErrorKind::InvalidValue,
+                    detail: Box::new(ConfigMsg::EffectShader {
+                        path: key.to_owned(),
+                        message: error.message,
+                    }),
+                }
             }
-        }
-        (Ok(()), Ok(())) => return None,
-    };
-    log::warn!("{}", error.text(Lang::EnUs));
-    Some(error)
+            (Ok(()), Ok(())) => continue,
+        };
+        log::warn!("{}", error.text(Lang::EnUs));
+        errors.push(error);
+    }
+    errors
+}
+
+/// The effect of `source`, reading a user shader from `file`.
+fn source_effect(
+    source: &EffectSource,
+    file: Option<&Path>,
+) -> (Option<ShaderEffect>, std::io::Result<()>) {
+    match (source, file) {
+        (EffectSource::Builtin(effect), _) => (Some(ShaderEffect::Builtin(*effect)), Ok(())),
+        (EffectSource::File(_), Some(file)) => match std::fs::read_to_string(file) {
+            Ok(source) => (Some(ShaderEffect::User(source)), Ok(())),
+            Err(error) => (None, Err(error)),
+        },
+        (EffectSource::Off | EffectSource::File(_), _) => (None, Ok(())),
+    }
 }
 
 pub(super) struct Effects {
-    effect: Option<CursorEffect>,
+    effect: Option<ShaderEffect>,
+    window: Option<ShaderEffect>,
+    /// Whether the last frame had a user window effect.
+    painting_window: bool,
     /// Whether a user shader is redrawn continuously.
     animated: bool,
     /// Whether the last frame had the effect.
@@ -103,6 +164,8 @@ impl Effects {
     pub(super) fn new(now: Instant) -> Self {
         Self {
             effect: None,
+            window: None,
+            painting_window: false,
             animated: false,
             painting: false,
             reduced_motion: false,
@@ -111,47 +174,91 @@ impl Effects {
         }
     }
 
-    /// Applies the configuration, reading the user shader from `file`. Another effect,
-    /// or another source of the shader, starts from a fresh state.
+    /// Applies the configuration, reading the user shaders from `files`, those of the
+    /// cursor and of the window. Another effect, or another source of its shader, starts
+    /// from a fresh state.
     fn configure(
         &mut self,
         config: &EffectsConfig,
-        file: Option<&Path>,
+        files: (Option<&Path>, Option<&Path>),
         now: Instant,
-    ) -> std::io::Result<()> {
-        let mut read = Ok(());
-        let effect = match (&config.cursor, file) {
-            (EffectSource::Builtin(effect), _) => Some(CursorEffect::Builtin(*effect)),
-            (EffectSource::File(_), Some(file)) => match std::fs::read_to_string(file) {
-                Ok(source) => Some(CursorEffect::User(source)),
-                Err(error) => {
-                    read = Err(error);
-                    None
-                }
-            },
-            (EffectSource::Off | EffectSource::File(_), _) => None,
-        };
-        if effect != self.effect {
+    ) -> (std::io::Result<()>, std::io::Result<()>) {
+        let (effect, read) = source_effect(&config.cursor, files.0);
+        let (window, window_read) = source_effect(&config.window, files.1);
+        if effect != self.effect || window != self.window {
             self.effect = effect;
+            self.window = window;
             self.clock = EffectClock::new(now);
         }
         self.animated = config.animated;
         self.reduced_motion = config.reduced_motion;
-        read
+        (read, window_read)
     }
 
     /// Drops an effect that does not compile.
-    fn disable(&mut self) {
-        self.effect = None;
+    fn disable(&mut self, slot: Slot) {
+        match slot {
+            Slot::Cursor => self.effect = None,
+            Slot::Window => self.window = None,
+        }
     }
 
-    /// Effect the renderer paints the cursor with.
-    pub(super) fn effect(&self) -> Option<&CursorEffect> {
-        self.effect.as_ref()
+    /// Effect the renderer paints `slot` with.
+    pub(super) fn effect(&self, slot: Slot) -> Option<&ShaderEffect> {
+        match slot {
+            Slot::Cursor => self.effect.as_ref(),
+            Slot::Window => self.window.as_ref(),
+        }
+    }
+
+    /// Whether the window slot holds a user shader, the only one that reads the clock
+    /// and may be animated.
+    fn user_window(&self) -> bool {
+        matches!(self.window, Some(ShaderEffect::User(_)))
+    }
+
+    /// What a user window shader is told in the frame drawn at `now`, with whether
+    /// animations are off; `None` without one.
+    pub(super) fn window_frame(
+        &mut self,
+        now: Instant,
+        focused: bool,
+        cursor: Option<EffectCursor>,
+    ) -> Option<(EffectFrame, bool)> {
+        self.painting_window = self.user_window();
+        if !self.painting_window {
+            return None;
+        }
+        if let Some(cursor) = cursor {
+            let animate = focused && !self.reduced_motion;
+            let zone = cursor.zone;
+            let area = [zone.x, zone.y, zone.width, zone.height];
+            self.clock.observe(now, area, cursor.rect, animate);
+        }
+        let (time, cursor_changed, last_key) = self.clock.ages(now);
+        let mut frame = EffectFrame {
+            time,
+            cursor_changed,
+            last_key,
+            opacity: 1.0,
+            ..EffectFrame::default()
+        };
+        if let (Some(cursor), Some((rect, previous))) = (cursor, self.clock.cursor()) {
+            let zone = cursor.zone;
+            frame.zone = zone;
+            frame.cursor = rect;
+            frame.previous_cursor = previous;
+            frame.color = cursor.color;
+            frame.block = cursor
+                .block
+                .unwrap_or([zone.x, zone.y, zone.width, zone.height]);
+            frame.shape = cursor.shape;
+        }
+        Some((frame, self.reduced_motion))
     }
 
     fn animation(&self) -> Option<Animation> {
-        self.effect.as_ref().and_then(CursorEffect::animation)
+        self.effect.as_ref().and_then(ShaderEffect::animation)
     }
 
     /// Whether the effect fades the cursor itself: its block then stays baked in the
@@ -159,7 +266,7 @@ impl Effects {
     pub(super) fn fades(&self, focused: bool) -> bool {
         focused
             && !self.reduced_motion
-            && self.effect == Some(CursorEffect::Builtin(BuiltinEffect::Fade))
+            && self.effect == Some(ShaderEffect::Builtin(BuiltinEffect::Fade))
     }
 
     /// A key was typed or text pasted. Returns whether the effect reacts to it.
@@ -167,7 +274,8 @@ impl Effects {
         self.clock.typed(now);
         // A key is an activity a user shader is redrawn for.
         !self.reduced_motion
-            && (matches!(self.effect, Some(CursorEffect::User(_)))
+            && (self.user_window()
+                || matches!(self.effect, Some(ShaderEffect::User(_)))
                 || self
                     .animation()
                     .is_some_and(|animation| animation.on_key.is_some()))
@@ -214,7 +322,8 @@ impl Effects {
 
     /// Returns whether a frame of the animation is due now, and when to wake up for the
     /// next one: every `interval` while it runs, once more to clear it when it ends,
-    /// never at rest. An `animated` user shader runs as long as it is painted.
+    /// never at rest. An `animated` user shader runs as long as it is painted; a built-in
+    /// window effect never does.
     pub(super) fn tick(
         &mut self,
         now: Instant,
@@ -227,8 +336,8 @@ impl Effects {
                 .animation()
                 .is_some_and(|animation| self.clock.running(now, animation))
                 || (self.animated
-                    && self.painting
-                    && matches!(self.effect, Some(CursorEffect::User(_)))));
+                    && ((self.painting && matches!(self.effect, Some(ShaderEffect::User(_))))
+                        || self.painting_window)));
         match self.next_frame {
             Some(due) if now < due => (false, Some(due)),
             previous => {
@@ -256,7 +365,9 @@ mod tests {
 
     fn configured(config: &EffectsConfig, now: Instant) -> Effects {
         let mut effects = Effects::new(now);
-        effects.configure(config, None, now).unwrap();
+        let (cursor, window) = effects.configure(config, (None, None), now);
+        cursor.unwrap();
+        window.unwrap();
         effects
     }
 
@@ -288,7 +399,9 @@ mod tests {
     }
 
     fn load_ok(effects: &mut Effects, config: &EffectsConfig, dir: &Dir) -> Option<ConfigError> {
-        load(effects, config, Some(&dir.0), Instant::now(), |_| Ok(()))
+        load(effects, config, Some(&dir.0), Instant::now(), |_, _| Ok(()))
+            .into_iter()
+            .next()
     }
 
     #[test]
@@ -309,7 +422,7 @@ mod tests {
         assert_eq!(error.file, dir.0.join("shaders/glow.wgsl"));
         assert_eq!(error.key.as_deref(), Some("effects.cursor"));
         assert_eq!(error.kind, ConfigErrorKind::Read);
-        assert_eq!(effects.effect(), None);
+        assert_eq!(effects.effect(Slot::Cursor), None);
     }
 
     #[test]
@@ -322,20 +435,21 @@ mod tests {
             &user_config(false),
             Some(&dir.0),
             Instant::now(),
-            |_| {
-                Err(ShaderError {
+            |slot, _| match slot {
+                Slot::Cursor => Err(ShaderError {
                     line: Some(3),
                     message: "unexpected token".to_owned(),
                     details: String::new(),
-                })
+                }),
+                Slot::Window => Ok(()),
             },
         )
-        .unwrap();
+        .remove(0);
         assert_eq!(
             error.text(Lang::EnUs),
             "glow.wgsl:3: `effects.cursor`: invalid shader: unexpected token; no effect is used"
         );
-        assert_eq!(effects.effect(), None);
+        assert_eq!(effects.effect(Slot::Cursor), None);
     }
 
     #[test]
@@ -347,8 +461,8 @@ mod tests {
             std::fs::write(&file, source).unwrap();
             assert_eq!(load_ok(&mut effects, &user_config(false), &dir), None);
             assert_eq!(
-                effects.effect(),
-                Some(&CursorEffect::User(source.to_owned()))
+                effects.effect(Slot::Cursor),
+                Some(&ShaderEffect::User(source.to_owned()))
             );
         }
     }
@@ -374,6 +488,56 @@ mod tests {
             assert_eq!(effects.frame(later, false, cursor(0.0)), None);
             assert_eq!(effects.tick(later, false, FRAME).1, None);
         }
+    }
+
+    fn window_config(window: EffectSource, animated: bool) -> EffectsConfig {
+        EffectsConfig {
+            window,
+            animated,
+            ..EffectsConfig::default()
+        }
+    }
+
+    #[test]
+    fn a_missing_window_shader_is_an_error_of_the_window_key() {
+        let dir = Dir::new("window-missing");
+        let mut effects = Effects::new(Instant::now());
+        let file = EffectSource::File(PathBuf::from("shaders/none.wgsl"));
+        let error = load_ok(&mut effects, &window_config(file, false), &dir).unwrap();
+        assert_eq!(error.key.as_deref(), Some("effects.window"));
+        assert_eq!(error.kind, ConfigErrorKind::Read);
+        assert_eq!(effects.effect(Slot::Window), None);
+    }
+
+    #[test]
+    fn an_animated_user_window_shader_runs_with_the_focus_only() {
+        let dir = Dir::new("window-animated");
+        std::fs::write(dir.0.join("shaders/glow.wgsl"), "source").unwrap();
+        let file = EffectSource::File(PathBuf::from("shaders/glow.wgsl"));
+        let now = Instant::now();
+        for reduced_motion in [false, true] {
+            let mut effects = Effects::new(now);
+            let config = EffectsConfig {
+                reduced_motion,
+                ..window_config(file.clone(), true)
+            };
+            assert_eq!(load_ok(&mut effects, &config, &dir), None);
+            let (frame, reduced) = effects.window_frame(now, true, cursor(80.0)).unwrap();
+            assert_eq!((frame.cursor[0], reduced), (80.0, reduced_motion));
+            assert_eq!(effects.tick(now, true, FRAME).0, !reduced_motion);
+            let later = now + 20 * MS;
+            assert_eq!(effects.tick(later, false, FRAME).1, None);
+        }
+    }
+
+    #[test]
+    fn crt_never_wakes_up() {
+        let now = Instant::now();
+        let crt = EffectSource::Builtin(BuiltinEffect::Crt);
+        let mut effects = configured(&window_config(crt, true), now);
+        assert_eq!(effects.window_frame(now, true, cursor(0.0)), None);
+        assert_eq!(effects.tick(now, true, FRAME), (false, None));
+        assert!(!effects.typed(now));
     }
 
     fn cursor(x: f32) -> Option<EffectCursor> {

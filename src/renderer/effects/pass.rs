@@ -5,9 +5,9 @@ use bytemuck::{Pod, Zeroable};
 
 use crate::terminal::layout::Rect;
 
-/// What a cursor effect is painted with, for one frame. Rectangles are
+/// What an effect is painted with, for one frame. Rectangles are
 /// `[x, y, width, height]` in window pixels.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct EffectFrame {
     /// Zone painted: the active pane.
     pub zone: Rect,
@@ -27,7 +27,7 @@ pub struct EffectFrame {
 /// The `Effect` uniform of `effect.wgsl`.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]
-struct Uniform {
+pub(super) struct Uniform {
     resolution: [f32; 2],
     time: f32,
     cursor_changed: f32,
@@ -36,14 +36,14 @@ struct Uniform {
     cursor_color: [f32; 4],
     block: [f32; 4],
     last_key: f32,
-    reduced_motion: f32,
+    pub(super) reduced_motion: f32,
     cursor_style: f32,
     cursor_opacity: f32,
 }
 
 impl Uniform {
     /// `frame` relative to the top-left corner and size of the zone `scissor`.
-    fn new(frame: &EffectFrame, [x, y, width, height]: [u32; 4]) -> Self {
+    pub(super) fn new(frame: &EffectFrame, [x, y, width, height]: [u32; 4]) -> Self {
         let local = |rect: [f32; 4]| [rect[0] - x as f32, rect[1] - y as f32, rect[2], rect[3]];
         Self {
             resolution: [width as f32, height as f32],
@@ -54,7 +54,7 @@ impl Uniform {
             cursor_color: frame.color,
             block: local(frame.block),
             last_key: frame.last_key,
-            // Nothing is painted at all with reduced motion.
+            // No cursor effect is painted with reduced motion; the window slot sets it.
             reduced_motion: 0.0,
             cursor_style: match frame.shape {
                 CursorShape::Beam => 1.0,

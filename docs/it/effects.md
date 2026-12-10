@@ -4,7 +4,7 @@
 
 # Effetti visivi
 
-Graphene può animare il cursore di testo. Gli effetti sono disattivati per impostazione
+Graphene può animare il cursore di testo e cambiare l'aspetto della finestra. Gli effetti sono disattivati per impostazione
 predefinita: il terminale disegna allora esattamente come senza di essi e non si risveglia
 mai per loro.
 
@@ -93,10 +93,40 @@ salvi. Un file altrove viene riletto quando cambia `config.toml`.
 Se il file manca o lo shader non si compila, non viene usato alcun effetto e il banner di
 configurazione ne spiega il motivo, con la riga del file quando è nota.
 
+## Effetto finestra
+
+`window`, nella stessa sezione, accetta `"off"` (predefinito), `"crt"` o il percorso di un file `.wgsl`. `"crt"` dà l'aspetto di un vecchio tubo catodico: righe di scansione, schermo leggermente curvo, angoli scuriti e colori che sbavano l'uno sull'altro. Non si muove. `window_scope` indica che cosa copre:
+
+```toml
+[effects]
+window = "crt"
+window_scope = "terminal"
+```
+
+| `window_scope` | Che cosa copre l'effetto |
+|---|---|
+| `"terminal"` | Le griglie del terminale, ogni riquadro per sé (predefinito). |
+| `"interface"` | I riquadri, la barra delle schede e il banner, sotto le finestre di dialogo e le impostazioni. |
+| `"window"` | Tutta la finestra. |
+
+Un effetto finestra e un effetto del cursore si possono combinare. Il tuo shader di finestra definisce la stessa funzione `effect`, chiamata per ogni pixel della zona coperta, e restituisce il colore finale del pixel invece di un colore da fondere. `sample_scene(uv)` legge ciò che Graphene vi ha disegnato. L'uniform `fx` è lo stesso, con i rettangoli relativi alla zona e `resolution` pari alla sua dimensione.
+
+```wgsl
+// Shades of green, like an old monitor.
+fn effect(uv: vec2<f32>) -> vec4<f32> {
+    let color = sample_scene(uv);
+    let light = dot(color.rgb, vec3<f32>(0.21, 0.72, 0.07));
+    return vec4<f32>(0.0, light, 0.0, color.a);
+}
+```
+
+Come per uno shader del cursore, `animated = true` lo ridisegna di continuo, il file viene ricaricato al salvataggio e uno shader errato non lascia alcun effetto.
+
 ## Movimento ridotto
 
 `reduced_motion = true` disattiva tutte le animazioni, qualunque sia il valore di
-`cursor`:
+`cursor`. Un effetto finestra immobile come `crt` resta, e il tuo shader di finestra non
+viene più ridisegnato di continuo:
 
 ```toml
 [effects]
