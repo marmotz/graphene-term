@@ -194,6 +194,8 @@ La ruta de un shader es relativa a la carpeta de configuración, y `~` represent
 personal. Un nombre que no es un valor de la lista ni una ruta terminada en `.wgsl` se señala y
 equivale a `"off"`.
 
+Consulte [Efectos visuales](effects.md).
+
 ### `[keyboard]`
 
 | Ajuste  | Por defecto | Valores                                                                                                             |

@@ -23,6 +23,7 @@ use crate::theme::palette::Palette;
 use crate::timeline::view::{RowSource, ViewRow};
 use crate::workspace::drop;
 
+use super::effects::EffectCursor;
 use super::egui::egui_area;
 use super::{Drag, Session, keyboard, refresh};
 
@@ -127,6 +128,29 @@ impl Session {
         self.draw();
         self.place_ime_area();
         self.redraw_stats.redraw_done(start);
+    }
+
+    /// The cursor of the pane `id` as drawn by its captured frame, `None` when it is
+    /// hidden or scrolled out of view.
+    fn effect_cursor(&self, id: PaneId) -> Option<EffectCursor> {
+        let frame = self.frames.get(id)?;
+        let layout = &self.workspace.pane(id)?.layout;
+        let anchor = frame.anchor?;
+        let color = anchor
+            .block
+            .map(|block| block.color)
+            .or(frame.cursor.map(|cursor| cursor.color))
+            .unwrap_or(self.palette.cursor);
+        Some(EffectCursor {
+            zone: layout.rect,
+            rect: [
+                layout.cell_x(anchor.column),
+                layout.row_top(*frame.row_tops.get(anchor.line)?),
+                layout.cell.width,
+                layout.cell.height,
+            ],
+            color: gpu_color(color, self.renderer.is_srgb()),
+        })
     }
 
     /// Requests the redraw put off until the renderer takes a new frame, once due.
@@ -277,6 +301,9 @@ impl Session {
                 frame
             });
         }
+        let cursor = active.and_then(|id| self.effect_cursor(id));
+        let effect = self.effects.frame(now, self.focused, cursor);
+        self.renderer.set_effect_frame(effect);
         let search_bars = self.search_bars(&layout);
         let (base, scale) = (self.font_size, self.window.scale_factor() as f32);
         let panes: Vec<_> = shown

@@ -58,7 +58,7 @@ its family is its `mod.rs` (`terminal::Terminal` is in `src/terminal/mod.rs`).
 | `config`    | Configuration files: parsing, text-preserving edits, hot reload               |
 | `input`     | Keys, shortcuts, input method and mouse turned into actions or terminal bytes |
 | `platform`  | System and desktop: files, CLI output, clipboard, notifications, hotkey       |
-| `renderer`  | Everything drawn: frame capture, interface (`chrome`), images, GPU            |
+| `renderer`  | Everything drawn: frame capture, interface (`chrome`), images, effects, GPU   |
 | `search`    | History search and text selection                                             |
 | `snippets`  | Snippet files: format, `{{name}}` parameters, discovery from a directory      |
 | `state`     | State kept between two launches: saved session, window size, help             |
@@ -100,6 +100,7 @@ src/
     attach.rs        a detached window taken back (layout rebuilt, panes attached), the others
                      reopened with --attach, the layout kept on the server
     copy_paste.rs    clipboard and primary selection, paste fan-out to the broadcast targets
+    effects.rs       Effects: what the cursor effect paints and when its next frame is due
     egui.rs          egui layer of the session: route of the window events between egui and
                      the window (pure), events handed to the shown egui views, area of the
                      egui frame (pure)
@@ -242,6 +243,11 @@ src/
     cell.wgsl        shader for glyphs (mask tinted with the cell color, or color glyph)
     cells.rs         instanced glyph pipeline: atlas textures, uploads, one quad per glyph
     cursor_blink.rs  blink phase of the text cursor (pure, time passed in)
+    effects/
+      mod.rs           shader effects drawn over the frame
+      state.rs         EffectClock: cursor movements, keys, running animations (pure)
+      shader.rs        WGSL common prefix (effect.wgsl) and built-in effects (builtin/)
+      pass.rs          pipeline of an effect, its uniform, blended over the active pane
     frame.rs         snapshot of the visible grid with resolved colors and block marks
     frame_cache.rs   frame of each shown pane, drawn again while its key is unchanged
     glyphs.rs        font system, cell metrics, glyph cache (char, bold, italic, ui) -> atlas slot,
@@ -1258,6 +1264,16 @@ Renderer::render(pane frames, interface rects)
    text, the banner rects and glyphs, and the overlay rects and text, so the dialog
    or the palette covers everything, and the link tooltip covers them in turn. Colors are linearized when the surface
    format is sRGB.
+5. With `effects.cursor`, the cursor effect is drawn after the panes and before the
+   interface, in the same pass, with a viewport and scissor of the active pane and
+   premultiplied alpha blending. `app::effects::Effects` gives it its uniform at each
+   redraw from `EffectClock` (cursor cell of the captured frame, previous cell, ages of
+   the last movement and key), and nothing when no animation runs, the window has no
+   focus or `reduced_motion` is set. While one runs, `Session::effects_tick` (a deadline
+   of `about_to_wait`) asks for a frame every monitor refresh period, then one last to
+   clear it; at rest there is no deadline. The effect is not part of the `FrameKey`: the
+   pane frames are not captured again. Every effect is a fragment function appended to
+   `effects/effect.wgsl` (`fn effect(uv: vec2<f32>) -> vec4<f32>`).
 
 The interface text (`renderer/ui_text.rs`) uses its own font: sans-serif, at a size
 per `UiFont` (`Chrome`: `UI_FONT_SIZE`, 13 px, for the tab bar and the dialog;

@@ -5,6 +5,7 @@ pub mod banner;
 mod cells;
 pub mod chrome;
 pub mod cursor_blink;
+pub mod effects;
 pub mod egui_layer;
 pub mod frame;
 pub mod frame_cache;
@@ -27,10 +28,12 @@ use std::time::{Duration, Instant};
 use anyhow::Context;
 use winit::window::Window;
 
+use crate::config::BuiltinEffect;
 use crate::perf;
 use crate::renderer::frame::Frame;
 use crate::terminal::layout::{CellSize, GridLayout, Rect};
 use cells::{CellRenderer, GlyphGroup};
+use effects::{EffectFrame, EffectPass};
 pub use glyphs::{FontOptions, GlyphKey, Glyphs, GridSize, UiFont};
 use images::ImageRenderer;
 pub use rects::RectInstance;
@@ -97,6 +100,11 @@ struct Layers {
     alpha_mode: SurfaceAlphaMode,
     /// Whether scanlines cover each pane, over its text: the hidden CRT theme is shown.
     scanlines: bool,
+    format: wgpu::TextureFormat,
+    /// Cursor effect painted over the active pane, with its pipeline.
+    cursor_effect: Option<(BuiltinEffect, EffectPass)>,
+    /// What the cursor effect paints the next frame with, `None` for nothing.
+    effect_frame: Option<EffectFrame>,
 }
 
 /// Appends `items` to `rects`, and then with `scanlines` a [`RectInstance::scanlines`]
@@ -139,6 +147,8 @@ struct Prepared {
     banner: Range<u32>,
     /// Overlay rects (dialog), last; their glyphs are the last glyph group.
     overlay: Range<u32>,
+    /// Zone of the cursor effect, `None` when it paints nothing.
+    effect: Option<[u32; 4]>,
 }
 
 impl Layers {
@@ -153,7 +163,21 @@ impl Layers {
             background_opacity: 1.0,
             alpha_mode: SurfaceAlphaMode::Premultiplied,
             scanlines: false,
+            format,
+            cursor_effect: None,
+            effect_frame: None,
         }
+    }
+
+    /// Builds the pipeline of the cursor effect, unless it already is `effect`.
+    fn set_cursor_effect(&mut self, device: &wgpu::Device, effect: Option<BuiltinEffect>) {
+        if effect == self.cursor_effect.as_ref().map(|(effect, _)| *effect) {
+            return;
+        }
+        self.cursor_effect = effect.and_then(|effect| {
+            let body = effects::builtin(effect)?;
+            Some((effect, EffectPass::new(device, self.format, body)))
+        });
     }
 
     /// Builds the scene of each pane and uploads them with the interface `ui`.
@@ -231,7 +255,18 @@ impl Layers {
         self.cells
             .prepare(device, queue, screen, &mut self.glyphs, &groups);
 
+        let effect =
+            self.cursor_effect
+                .as_ref()
+                .zip(self.effect_frame)
+                .and_then(|((_, pass), frame)| {
+                    let zone = scissor(frame.zone, screen)?;
+                    pass.prepare(queue, &frame, zone);
+                    Some(zone)
+                });
+
         Prepared {
+            effect,
             clear: background_clear(
                 scenes.first().map_or(NO_PANE_CLEAR, |scene| scene.clear),
                 self.background_opacity,
@@ -247,7 +282,7 @@ impl Layers {
 
     /// Records the render pass drawing what [`Self::prepare`] uploaded into `view`:
     /// clear, then each pane clipped to its rectangle (`under` rects, images, grid
-    /// glyphs, `over` rects), then over the whole window the interface rects and text, the
+    /// glyphs, `over` rects), then the cursor effect over its pane, then over the whole window the interface rects and text, the
     /// banner rects and glyphs, and the overlay rects and text.
     /// With `content`, it paints between the banner and the overlay, in a pass of its
     /// own: the overlay is drawn in a last pass.
@@ -273,6 +308,9 @@ impl Layers {
             self.images.render(&mut pass, index);
             self.cells.render(&mut pass, index);
             self.rects.render(&mut pass, pane.over.clone());
+        }
+        if let Some(((_, effect), zone)) = self.cursor_effect.as_ref().zip(prepared.effect) {
+            effect.render(&mut pass, zone, prepared.screen);
         }
         let (width, height) = prepared.screen;
         pass.set_scissor_rect(0, 0, width, height);
@@ -321,7 +359,6 @@ const READBACK_POLL: Duration = Duration::from_millis(1);
 
 /// Refresh period of a monitor refreshing `millihertz` times per thousand seconds,
 /// 60 Hz when unknown.
-#[cfg_attr(not(any(test, target_os = "linux")), allow(dead_code))]
 fn frame_interval(millihertz: Option<u32>) -> Duration {
     let millihertz = millihertz.filter(|&rate| rate > 0).unwrap_or(60_000);
     Duration::from_secs_f64(1000.0 / f64::from(millihertz))
@@ -528,9 +565,9 @@ pub struct Renderer {
     /// skips the readback of each frame.
     #[cfg(target_os = "linux")]
     direct: bool,
-    /// Shortest time between two frames presented through X11: the monitor refresh
-    /// period. The GPU surface is paced by the monitor itself.
-    #[cfg(target_os = "linux")]
+    /// Refresh period of the monitor: shortest time between two frames presented through
+    /// X11 (the GPU surface is paced by the monitor itself), and between two frames of
+    /// an animation.
     frame_interval: Duration,
     /// When the last frame was presented through X11.
     #[cfg(target_os = "linux")]
@@ -655,7 +692,6 @@ impl Renderer {
             x11_presenter,
             #[cfg(target_os = "linux")]
             direct: false,
-            #[cfg(target_os = "linux")]
             frame_interval: frame_interval(
                 window
                     .current_monitor()
@@ -751,6 +787,21 @@ impl Renderer {
     /// Whether the panes are covered with scanlines, see [`Self::set_scanlines`].
     pub fn scanlines(&self) -> bool {
         self.layers.scanlines
+    }
+
+    /// Paints the cursor with the built-in `effect`, or stops.
+    pub fn set_cursor_effect(&mut self, effect: Option<BuiltinEffect>) {
+        self.layers.set_cursor_effect(&self.gpu.device, effect);
+    }
+
+    /// What the cursor effect paints the next frames with, `None` for nothing.
+    pub fn set_effect_frame(&mut self, frame: Option<EffectFrame>) {
+        self.layers.effect_frame = frame;
+    }
+
+    /// Refresh period of the monitor of the window.
+    pub fn frame_interval(&self) -> Duration {
+        self.frame_interval
     }
 
     /// Changes the base size of the grid font, see [`Glyphs::set_font_size`].
@@ -1616,6 +1667,56 @@ mod tests {
             },
             progress_thickness: 0.0,
         }
+    }
+
+    /// Pixels of an empty pane with the `trail` effect, painted with `frame`.
+    fn trail_pixels(frame: Option<EffectFrame>) -> Option<Vec<u8>> {
+        let Some(mut renderer) =
+            Headless::new(SIZE, SIZE, Glyphs::new(&FontOptions::default(), 14.0))
+        else {
+            eprintln!("no GPU adapter available, skipped");
+            return None;
+        };
+        renderer
+            .layers
+            .set_cursor_effect(&renderer.device, Some(BuiltinEffect::Trail));
+        renderer.layers.effect_frame = frame;
+        let cell_size = renderer.cell_size();
+        let layout = GridLayout::new(Rect::from_size(SIZE, SIZE), cell_size, 0.0);
+        let frame = blank_frame(vec![vec![cell(' ')]]);
+        renderer.render(&frame, &layout).unwrap();
+        Some(renderer.read_pixels())
+    }
+
+    #[test]
+    fn the_trail_paints_between_the_old_and_new_cursor() {
+        let half = SIZE as f32 / 2.0;
+        let effect = EffectFrame {
+            zone: rect(0.0, 0.0, SIZE as f32, half),
+            cursor: [SIZE as f32 - 12.0, 4.0, 8.0, 16.0],
+            previous_cursor: [4.0, 4.0, 8.0, 16.0],
+            color: [1.0; 4],
+            block: [0.0, 0.0, SIZE as f32, half],
+            time: 1.0,
+            cursor_changed: 0.0,
+            last_key: 1.0,
+        };
+        let Some(pixels) = trail_pixels(Some(effect)) else {
+            return;
+        };
+        let at = |x: u32, y: u32| pixels[((y * SIZE + x) * 4) as usize];
+        assert_ne!(at(SIZE / 2, 12), 0, "between the two cells");
+        assert_eq!(at(SIZE / 2, 40), 0, "away from the path");
+        assert_eq!(at(SIZE - 8, 12), 0, "the cursor itself is left alone");
+
+        // Once the animation is over, the trail is gone.
+        let done = EffectFrame {
+            cursor_changed: 1.0,
+            ..effect
+        };
+        let over = trail_pixels(Some(done)).unwrap();
+        assert_eq!(over, trail_pixels(None).unwrap());
+        assert_ne!(over, pixels);
     }
 
     #[test]

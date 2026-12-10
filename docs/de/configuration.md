@@ -196,6 +196,8 @@ Der Pfad eines Shaders ist relativ zum Konfigurationsordner, und `~` steht für 
 persönlichen Ordner. Ein Name, der weder ein aufgeführter Wert noch ein auf `.wgsl` endender
 Pfad ist, wird gemeldet und bedeutet `"off"`.
 
+Siehe [Visuelle Effekte](effects.md).
+
 ### `[keyboard]`
 
 | Einstellung | Standard | Werte                                                                                                          |

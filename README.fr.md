@@ -97,6 +97,8 @@ décommenter la ligne ci-dessous.
   [configuration](docs/fr/configuration.md).
 - **Huit thèmes intégrés**, vos propres fichiers de thème, un éditeur de thème, et des
   thèmes qui suivent le mode clair/sombre du système : [thèmes](docs/fr/themes.md).
+- **Curseur animé** (à activer) : une traînée suit ses déplacements, coupée quand la
+  fenêtre n'a pas le focus : [effets visuels](docs/fr/effects.md).
 - **Interface en anglais et en français**, avec leurs variantes britannique et
   canadienne, et en espagnol, allemand et italien (traduits par IA, pas encore relus),
   selon la langue et la région du système, nombres, erreurs de configuration et listes
@@ -123,6 +125,7 @@ machine de test et la façon de les reproduire sont dans
 | Images dans le terminal (protocole graphique de kitty, avec animations)                     | ✅             | ❌               | ✅           | ⚠️¹              | ❌               | ❌                    |
 | Images sixel                                                                                | ✅             | ❌               | ❌           | ✅               | ✅               | ⚠️²                   |
 | Fond transparent                                                                            | ✅             | ✅               | ✅           | ✅               | ✅               | ❌                    |
+| Traînée animée du curseur                                                                   | ✅             | ❌               | ✅           | ❌               | ❌               | ❌                    |
 | **Shell**                                                                                   |                |                  |              |                  |                  |                       |
 | Blocs de commande avec code de retour                                                       | ✅             | ❌               | ❌           | ❌               | ❌               | ❌                    |
 | Replier / déplier les sorties                                                               | ✅             | ❌               | ❌           | ❌               | ❌               | ❌                    |

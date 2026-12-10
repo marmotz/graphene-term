@@ -37,6 +37,7 @@ Einstellungen) sind die der deutschen Oberfläche: siehe die Einstellung `langua
 |------------------------------------------|----------------------------------------------------------------------------|
 | [Konfiguration](configuration.md)        | Die Konfigurationsdatei, der Einstellungs-Tab, jede Einstellung            |
 | [Designs](themes.md)                     | Integrierte Designs, eigene Designs, Design-Editor, dem hellen/dunklen Modus des Systems folgen |
+| [Visuelle Effekte](effects.md)           | Animierter Cursor, weniger Bewegung |
 | [Tastenkürzel](keybindings.md)           | Alle Standard-Tastenkürzel und wie man sie ändert                          |
 
 ## Mehr

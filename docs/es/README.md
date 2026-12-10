@@ -37,6 +37,7 @@ son las de la interfaz en español: consulte el ajuste `language` en
 |------------------------------------------|----------------------------------------------------------------------------|
 | [Configuración](configuration.md)        | El archivo de configuración, la pestaña de ajustes, cada ajuste            |
 | [Temas](themes.md)                       | Temas integrados, sus propios temas, editor de temas, seguir el modo claro/oscuro del sistema |
+| [Efectos visuales](effects.md)           | Cursor animado, movimiento reducido |
 | [Atajos de teclado](keybindings.md)      | Todos los atajos por defecto y cómo cambiarlos                             |
 
 ## Más

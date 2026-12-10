@@ -195,6 +195,8 @@ Le chemin d'un shader est relatif au dossier de configuration, et `~` désigne v
 personnel. Un nom qui n'est ni une valeur listée ni un chemin finissant par `.wgsl` est signalé
 et vaut `"off"`.
 
+Voir [Effets visuels](effects.md).
+
 ### `[keyboard]`
 
 | Paramètre | Défaut | Valeurs                                                                                                                           |

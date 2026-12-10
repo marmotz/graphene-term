@@ -195,6 +195,8 @@ Il percorso di uno shader è relativo alla cartella di configurazione, e `~` ind
 cartella personale. Un nome che non è un valore elencato né un percorso che termina in `.wgsl`
 viene segnalato e vale `"off"`.
 
+Vedere [Effetti visivi](effects.md).
+
 ### `[keyboard]`
 
 | Impostazione | Predefinito | Valori                                                                                                     |

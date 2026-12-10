@@ -923,3 +923,14 @@ prebuilt release binary, pinned by version and SHA256 like `appimagetool` in
 builds a Docker image on every run and only writes to the log, where the job summary and
 the issue need the report. Only the weekly run opens an issue: a pull request already
 shows its failed check, while nobody watches the scheduled runs.
+
+### Cursor effects: one shader contract
+
+A cursor effect is a WGSL fragment function drawn over the active pane, with a common
+uniform and vertex shader put before it. The built-in effects use the same contract as
+the user shaders to come: they are its examples and its tests.
+
+Alternative not kept: drawing the trail with the instanced rectangles, which cannot make
+an arbitrary quadrilateral. A signed distance in a fragment shader gives the capsule
+between the two cursor positions, and costs nothing when no effect runs: the pipeline is
+only built when the configuration asks for an effect.

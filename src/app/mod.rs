@@ -13,6 +13,7 @@ mod terminal_events;
 pub use self::application::{GridSize, Program, run, run_quick};
 
 mod copy_paste;
+mod effects;
 mod egui;
 mod help_panel;
 mod hover;
@@ -215,6 +216,8 @@ struct Session {
     focused: bool,
     /// Blink phase of the active pane's cursor.
     cursor_blink: CursorBlink,
+    /// Effect painted on the active pane's cursor.
+    effects: effects::Effects,
     modifiers: ModifiersState,
     /// Configured font size, in logical points; each pane is drawn at its own offset
     /// from it (see [`Pane::font_offset`]).

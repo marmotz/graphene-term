@@ -314,9 +314,22 @@ impl Session {
 
     /// Shows the cursor for a full blink interval: typing or pasting never hides it.
     pub(super) fn reset_blink(&mut self) {
-        if self.cursor_blink.reset(Instant::now()) {
+        let now = Instant::now();
+        let animates = self.effects.typed(now);
+        if self.cursor_blink.reset(now) || animates {
             self.window.request_redraw();
         }
+    }
+
+    /// Requests a redraw for each frame of the cursor effect's animation. Returns when
+    /// the next one is due, `None` at rest.
+    pub(super) fn effects_tick(&mut self, now: Instant) -> Option<Instant> {
+        let interval = self.renderer.frame_interval();
+        let (redraw, deadline) = self.effects.tick(now, self.focused, interval);
+        if redraw {
+            self.window.request_redraw();
+        }
+        deadline
     }
 
     pub(super) fn flush_panes(&mut self) {

@@ -29,9 +29,10 @@ pub(crate) use self::reader::UnknownConfigKey;
 use self::reader::{Checked, Reader};
 #[cfg_attr(
     not(test),
-    expect(unused_imports, reason = "read by the effects engine, not written yet")
+    expect(unused_imports, reason = "read by the window effect once it is drawn")
 )]
-pub use self::values::{BuiltinEffect, EffectSource, WindowScope};
+pub use self::values::WindowScope;
+pub use self::values::{BuiltinEffect, EffectSource};
 use self::values::{CursorConfig, KeyboardConfig};
 pub use self::values::{
     CursorShape, EffectsConfig, FontConfig, FontFeatureList, HelpConfig, Language,

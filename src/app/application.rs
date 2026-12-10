@@ -12,7 +12,9 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy}
 use winit::keyboard::ModifiersState;
 use winit::window::{ImePurpose, Window, WindowId};
 
-use crate::config::{self, Config, ConfigError, FontConfig, StartupMode, WindowConfig, watcher};
+use crate::config::{
+    self, Config, ConfigError, EffectSource, FontConfig, StartupMode, WindowConfig, watcher,
+};
 use crate::easter_eggs;
 use crate::easter_eggs::konami::KonamiDetector;
 use crate::easter_eggs::special_days;
@@ -351,6 +353,10 @@ impl App {
             self.config.theme.active(self.appearance),
         ));
 
+        if let EffectSource::Builtin(effect) = self.config.effects.cursor {
+            renderer.set_cursor_effect(Some(effect));
+        }
+
         // A window to attach is shown once it is: it may turn out to be gone.
         if !quick && attach.is_none() {
             window.set_visible(true);
@@ -384,6 +390,7 @@ impl App {
             clipboard,
             focused: true,
             cursor_blink: CursorBlink::new(Instant::now()),
+            effects: super::effects::Effects::new(&self.config.effects, Instant::now()),
             modifiers: ModifiersState::empty(),
             font_size: self.config.font.size,
             padding: self.config.window.padding,
@@ -635,6 +642,10 @@ impl App {
         }
         if let Some(session) = self.session.as_mut() {
             session.apply_config(&old, &self.config, &self.palette, banner);
+            session
+                .effects
+                .configure(&self.config.effects, Instant::now());
+            session.renderer.set_cursor_effect(session.effects.effect());
             session.renderer.set_scanlines(easter_eggs::shows_scanlines(
                 self.config.theme.active(self.appearance),
             ));
@@ -841,6 +852,7 @@ impl ApplicationHandler<UserEvent> for App {
             let deadline = earliest(deadline, session.pane_drag_tick(now));
             let deadline = earliest(deadline, session.renderer.finish_presentation(now));
             let deadline = earliest(deadline, session.deferred_redraw(now));
+            let deadline = earliest(deadline, session.effects_tick(now));
             let deadline = earliest(deadline, session.sync_layout(now));
             let deadline = earliest(deadline, session.tips_tick(now));
             session.flush_panes();

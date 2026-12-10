@@ -186,6 +186,8 @@ This is the complete list. Values shown are the defaults.
 A shader path is relative to the configuration folder, and `~` stands for your home folder. A
 name that is neither a listed value nor a path ending in `.wgsl` is reported and means `"off"`.
 
+See [Visual effects](effects.md).
+
 ### `[keyboard]`
 
 | Setting | Default | Values                                                                                                                  |
