@@ -23,11 +23,6 @@ impl Animation {
     /// The animation of a built-in cursor effect, `None` for an effect without one.
     pub fn of(effect: BuiltinEffect) -> Option<Self> {
         match effect {
-            // The duration is repeated in `builtin/trail.wgsl`.
-            BuiltinEffect::Trail => Some(Self {
-                on_move: Some(Duration::from_millis(400)),
-                on_blink: None,
-            }),
             // The duration is repeated in `builtin/glide.wgsl`.
             BuiltinEffect::Glide => Some(Self {
                 on_move: Some(Duration::from_millis(120)),
@@ -172,8 +167,8 @@ mod tests {
     const SECOND: [f32; 4] = [90.0, 10.0, 8.0, 16.0];
     const MS: Duration = Duration::from_millis(1);
 
-    fn trail() -> Animation {
-        Animation::of(BuiltinEffect::Trail).unwrap()
+    fn glide() -> Animation {
+        Animation::of(BuiltinEffect::Glide).unwrap()
     }
 
     #[test]
@@ -183,7 +178,7 @@ mod tests {
         assert_eq!(clock.cursor(), None);
         clock.observe(now, AREA, FIRST, true);
         clock.observe(now + MS, AREA, FIRST, true);
-        assert!(!clock.running(now + MS, trail()));
+        assert!(!clock.running(now + MS, glide()));
         assert_eq!(clock.cursor(), Some((FIRST, FIRST)));
         assert_eq!(clock.ages(now + MS).1, NEVER);
     }
@@ -195,8 +190,8 @@ mod tests {
         clock.observe(now, AREA, FIRST, true);
         clock.observe(now, AREA, SECOND, true);
         assert_eq!(clock.cursor(), Some((SECOND, FIRST)));
-        assert!(clock.running(now + 399 * MS, trail()));
-        assert!(!clock.running(now + 400 * MS, trail()));
+        assert!(clock.running(now + 119 * MS, glide()));
+        assert!(!clock.running(now + 120 * MS, glide()));
         // Drawn again at the same place, the movement keeps its age.
         clock.observe(now + 100 * MS, AREA, SECOND, true);
         assert_eq!(clock.cursor(), Some((SECOND, FIRST)));
@@ -210,7 +205,7 @@ mod tests {
         clock.observe(now, AREA, FIRST, true);
         clock.typed(now);
         clock.observe(now, AREA, SECOND, false);
-        assert!(!clock.running(now, trail()));
+        assert!(!clock.running(now, glide()));
         assert_eq!(clock.cursor(), Some((SECOND, SECOND)));
         assert_eq!(clock.ages(now).2, NEVER);
     }
@@ -221,7 +216,7 @@ mod tests {
         let mut clock = EffectClock::new(now);
         clock.observe(now, AREA, FIRST, true);
         clock.observe(now, [800.0, 0.0, 800.0, 600.0], SECOND, true);
-        assert!(!clock.running(now, trail()));
+        assert!(!clock.running(now, glide()));
     }
 
     #[test]
@@ -243,7 +238,7 @@ mod tests {
         clock.blink(now + 500 * MS, true, true);
         assert_eq!(clock.opacity(now + 700 * MS, fade), 0.5);
         // An effect without a fade follows the phase at once.
-        assert_eq!(clock.opacity(now + 500 * MS, trail()), 1.0);
+        assert_eq!(clock.opacity(now + 500 * MS, glide()), 1.0);
     }
 
     #[test]

@@ -13,8 +13,8 @@ Permettre d'animer le curseur et la fenêtre avec des effets intégrés et ses p
 ## Décisions actées
 
 - Une seule feature, deux familles d'effets qui partagent le même système de shaders. Slug renommé de `animated-cursor` en `visual-effects`.
-- **Effets de curseur** intégrés : traînée au déplacement, glissement lissé, clignotement en fondu.
-- **Effets à la frappe** (laser, éclairs) : livrés puis retirés après essai.
+- **Effets de curseur** intégrés : glissement lissé, clignotement en fondu.
+- **Traînée** et **effets à la frappe** (laser, éclairs) : livrés puis retirés après essai.
 - **Effet de fenêtre** intégré : ancien écran cathodique (CRT).
 - **Easter egg du thème vert CRT** : il utilise l'effet de fenêtre `crt` au lieu de ses lignes de balayage actuelles. Un effet de fenêtre choisi par l'utilisateur l'emporte sur celui du thème.
 - **Zone de l'effet de fenêtre** réglable, trois choix : zones de terminal seulement (défaut), panneaux et interface sous les dialogues, fenêtre entière.
@@ -25,4 +25,4 @@ Permettre d'animer le curseur et la fenêtre avec des effets intégrés et ses p
 - **Composition** : au plus un effet de fenêtre et un effet de curseur à la fois, combinables entre eux.
 - **Shader cassé** : repli sans effet pour cet emplacement, terminal utilisable, erreur affichée (bannière) et journalisée.
 - **Sobriété** : l'option `reduced_motion` coupe toutes les animations ; les effets sont aussi suspendus quand la fenêtre n'a pas le focus.
-- **Ordre de livraison** : 1. effets de curseur intégrés (traînée, glissement, fondu), 2. shaders utilisateur, 3. effets à la frappe, 4. effet CRT.
+- **Ordre de livraison** : 1. effets de curseur intégrés (glissement, fondu), 2. shaders utilisateur, 3. effets à la frappe, 4. effet CRT.

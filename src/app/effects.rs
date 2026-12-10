@@ -278,8 +278,7 @@ impl Effects {
     }
 
     /// What to paint over the frame drawn at `now`, `None` when nothing: no effect,
-    /// no cursor shown, no focus, reduced motion, or nothing animating for a built-in
-    /// effect that does not draw the cursor itself.
+    /// no cursor shown, no focus or reduced motion.
     pub(super) fn frame(
         &mut self,
         now: Instant,
@@ -289,14 +288,13 @@ impl Effects {
         self.painting = false;
         let effect = self.effect.as_ref()?;
         let animation = effect.animation()?;
-        let at_rest = effect.paints_at_rest();
         let cursor = cursor?;
         let zone = cursor.zone;
         let area = [zone.x, zone.y, zone.width, zone.height];
         let animate = focused && !self.reduced_motion;
         self.clock.observe(now, area, cursor.rect, animate);
         self.clock.blink(now, cursor.visible, animate);
-        if !animate || !(at_rest || self.clock.running(now, animation)) {
+        if !animate {
             return None;
         }
         let (rect, previous) = self.clock.cursor()?;
@@ -353,7 +351,7 @@ mod tests {
 
     fn config(reduced_motion: bool) -> EffectsConfig {
         EffectsConfig {
-            cursor: EffectSource::Builtin(BuiltinEffect::Trail),
+            cursor: EffectSource::Builtin(BuiltinEffect::Glide),
             reduced_motion,
             ..EffectsConfig::default()
         }
@@ -561,7 +559,7 @@ mod tests {
     fn a_movement_animates_frame_by_frame_then_rests() {
         let now = Instant::now();
         let mut effects = configured(&config(false), now);
-        assert_eq!(effects.frame(now, true, cursor(0.0)), None);
+        assert!(effects.frame(now, true, cursor(0.0)).is_some());
         assert_eq!(effects.tick(now, true, FRAME), (false, None));
 
         let frame = effects.frame(now, true, cursor(80.0)).unwrap();
@@ -574,10 +572,10 @@ mod tests {
             (false, Some(now + FRAME))
         );
 
-        // Over: one frame to clear the effect, then nothing.
+        // Over: one last frame, then nothing wakes the window.
         let end = now + 450 * MS;
         assert_eq!(effects.tick(end, true, FRAME), (true, None));
-        assert_eq!(effects.frame(end, true, cursor(80.0)), None);
+        assert!(effects.frame(end, true, cursor(80.0)).is_some());
         assert_eq!(effects.tick(end, true, FRAME), (false, None));
     }
 

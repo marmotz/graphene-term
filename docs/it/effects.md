@@ -17,13 +17,12 @@ Scegliete un effetto con `cursor` nella sezione [`[effects]`](configuration.md#e
 
 ```toml
 [effects]
-cursor = "trail"
+cursor = "glide"
 ```
 
 | Valore    | Effetto |
 |-----------|---------|
 | `"off"`   | Nessun effetto (predefinito). |
-| `"trail"` | Una forma del colore del cursore si allunga dal vecchio al nuovo posto, poi lo raggiunge in meno di mezzo secondo. Gli spostamenti di una o due celle, come quando si digita, non ne lasciano. |
 | `"glide"` | Il cursore scivola fino al nuovo posto invece di saltarvi. Un cursore a blocco compare subito, raggiunto da un blocco che scivola. |
 | `"fade"`  | Il cursore lampeggia in dissolvenza. Lampeggia anche quando `cursor.blinking` è disattivato. |
 

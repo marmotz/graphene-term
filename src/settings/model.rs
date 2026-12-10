@@ -2225,10 +2225,10 @@ per_second = 0.2
     #[test]
     fn the_effects_are_read_and_written() {
         let m = model(
-            "[effects]\ncursor = \"trail\"\nwindow = \"shaders/glow.wgsl\"\n\
+            "[effects]\ncursor = \"glide\"\nwindow = \"shaders/glow.wgsl\"\n\
              window_scope = \"interface\"\nanimated = true\n",
         );
-        assert_eq!(m.selected(Field::EffectsCursor), "trail");
+        assert_eq!(m.selected(Field::EffectsCursor), "glide");
         assert_eq!(m.selected(Field::EffectsWindow), FILE_CHOICE);
         assert_eq!(m.text(Field::EffectsWindow), "shaders/glow.wgsl");
         assert_eq!(m.text(Field::EffectsWindowScope), "interface");
@@ -2267,7 +2267,7 @@ per_second = 0.2
             Ok(set(&["effects", "cursor"], text("~/glow.wgsl")))
         );
         assert_eq!(typed(""), Ok(Vec::new()));
-        assert_eq!(typed("trail"), Err(InputError::NotAShaderFile));
+        assert_eq!(typed("glide"), Err(InputError::NotAShaderFile));
         assert_eq!(typed("glow.glsl"), Err(InputError::NotAShaderFile));
     }
 
@@ -2282,7 +2282,7 @@ per_second = 0.2
         };
         assert_eq!(
             values(Field::EffectsCursor),
-            ["off", "trail", "glide", "fade", "file"]
+            ["off", "glide", "fade", "file"]
         );
         assert_eq!(values(Field::EffectsWindow), ["off", "crt", "file"]);
         assert_eq!(

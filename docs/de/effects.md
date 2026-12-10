@@ -16,13 +16,12 @@ Wählen Sie einen Effekt mit `cursor` im Abschnitt [`[effects]`](configuration.m
 
 ```toml
 [effects]
-cursor = "trail"
+cursor = "glide"
 ```
 
 | Wert      | Wirkung |
 |-----------|---------|
 | `"off"`   | Kein Effekt (Standard). |
-| `"trail"` | Eine Form in der Farbe des Cursors streckt sich von seiner alten zur neuen Stelle und holt ihn in weniger als einer halben Sekunde ein. Bewegungen um ein oder zwei Zellen, wie beim Tippen, hinterlassen keine. |
 | `"glide"` | Der Cursor gleitet an seine neue Stelle, statt dorthin zu springen. Ein Blockcursor erscheint sofort, und ein Block gleitet zu ihm. |
 | `"fade"`  | Der Cursor blinkt mit weichen Übergängen, auch wenn `cursor.blinking` ausgeschaltet ist. |
 

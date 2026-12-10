@@ -14,13 +14,12 @@ Choisissez un effet avec `cursor` dans la section [`[effects]`](configuration.md
 
 ```toml
 [effects]
-cursor = "trail"
+cursor = "glide"
 ```
 
 | Valeur    | Effet |
 |-----------|-------|
 | `"off"`   | Aucun effet (par défaut). |
-| `"trail"` | Une forme de la couleur du curseur s'étire de son ancienne place à la nouvelle, puis le rejoint en moins d'une demi-seconde. Les déplacements d'une ou deux cellules, comme à la frappe, n'en laissent pas. |
 | `"glide"` | Le curseur glisse jusqu'à sa nouvelle place au lieu d'y sauter. Un curseur bloc s'affiche aussitôt, rejoint par un bloc qui glisse. |
 | `"fade"`  | Le curseur clignote en fondu. Il clignote même quand `cursor.blinking` est désactivé. |
 

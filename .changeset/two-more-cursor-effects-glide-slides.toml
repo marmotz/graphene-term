@@ -2,21 +2,21 @@ type = "feature"
 guide = "effects.md#cursor-effects"
 
 en = """
-Two more cursor effects: glide slides the cursor to its new place, fade makes its blink soft.
+Two cursor effects, off by default (cursor in the [effects] section): glide slides the cursor to its new place, fade makes its blink soft.
 """
 
 fr = """
-Deux nouveaux effets de curseur : glide fait glisser le curseur jusqu'à sa nouvelle place, fade adoucit son clignotement.
+Deux effets de curseur, désactivés par défaut (cursor dans la section [effects]) : glide fait glisser le curseur jusqu'à sa nouvelle place, fade adoucit son clignotement.
 """
 
 es = """
-Dos nuevos efectos del cursor: glide lo desliza hasta su nuevo sitio y fade suaviza su parpadeo.
+Dos efectos del cursor, desactivados por defecto (cursor en la sección [effects]): glide lo desliza hasta su nuevo sitio y fade suaviza su parpadeo.
 """
 
 de = """
-Zwei neue Cursor-Effekte: glide lässt den Cursor an seine neue Stelle gleiten, fade macht sein Blinken weich.
+Zwei Cursor-Effekte, standardmäßig aus (cursor im Abschnitt [effects]): glide lässt den Cursor an seine neue Stelle gleiten, fade macht sein Blinken weich.
 """
 
 it = """
-Due nuovi effetti del cursore: glide lo fa scivolare al nuovo posto, fade ne addolcisce il lampeggio.
+Due effetti del cursore, disattivati per impostazione predefinita (cursor nella sezione [effects]): glide lo fa scivolare al nuovo posto, fade ne addolcisce il lampeggio.
 """

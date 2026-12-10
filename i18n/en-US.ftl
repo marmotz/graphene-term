@@ -260,7 +260,6 @@ settings-field-hint = { $field ->
 }
 choice-effect = { $effect ->
    *[off] Off
-    [trail] Trail
     [glide] Glide
     [fade] Fade
     [crt] CRT screen

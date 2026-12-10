@@ -34,12 +34,6 @@ impl ShaderEffect {
         matches!(self, Self::Builtin(effect) if draws_cursor(*effect))
     }
 
-    /// Whether every frame is painted, not only those of an animation: what a user
-    /// shader shows is unknown.
-    pub fn paints_at_rest(&self) -> bool {
-        self.draws_cursor() || matches!(self, Self::User(_))
-    }
-
     /// The animation of the effect, `None` for an effect that is not delivered. A user
     /// shader is redrawn with the activity of the terminal only.
     pub fn animation(&self) -> Option<Animation> {
@@ -68,10 +62,6 @@ pub struct ShaderError {
 /// Source of a built-in effect.
 pub fn builtin(effect: BuiltinEffect) -> &'static str {
     match effect {
-        BuiltinEffect::Trail => concat!(
-            include_str!("builtin/shape.wgsl"),
-            include_str!("builtin/trail.wgsl")
-        ),
         BuiltinEffect::Glide => concat!(
             include_str!("builtin/shape.wgsl"),
             include_str!("builtin/glide.wgsl")

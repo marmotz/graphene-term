@@ -253,7 +253,6 @@ settings-field-hint = { $field ->
 }
 choice-effect = { $effect ->
    *[off] Ninguno
-    [trail] Estela
     [glide] Deslizamiento
     [fade] Fundido
     [crt] Pantalla CRT

@@ -88,8 +88,8 @@ uncomment the line below.
   [configuration](docs/en/configuration.md).
 - **Eight built-in themes**, your own theme files, a theme editor, and themes that follow
   the system light/dark mode: [themes](docs/en/themes.md).
-- **Animated cursor** (opt-in): a trail following its movements, a smooth glide or
-  a fading blink, off while the window does not have the focus. You can also write your
+- **Animated cursor** (opt-in): a smooth glide or a
+  fading blink, off while the window does not have the focus. You can also write your
   own cursor effect
   as a WGSL shader, reloaded when saved: [visual effects](docs/en/effects.md).
 - **Window effect** (opt-in): the look of an old CRT screen, or your own WGSL shader
@@ -119,7 +119,6 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 | Inline images (kitty graphics protocol, with animations) | ✅ | ❌ | ✅ | ⚠️¹ | ❌ | ❌ |
 | Sixel images | ✅ | ❌ | ❌ | ✅ | ✅ | ⚠️² |
 | Translucent background | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
-| Cursor trail animation | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
 | Your own shaders | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
 | **Shell** | | | | | | |
 | Command blocks with exit status | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |

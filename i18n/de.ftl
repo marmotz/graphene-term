@@ -253,7 +253,6 @@ settings-field-hint = { $field ->
 }
 choice-effect = { $effect ->
    *[off] Aus
-    [trail] Schweif
     [glide] Gleiten
     [fade] Überblenden
     [crt] Röhrenbildschirm

@@ -14,13 +14,12 @@ Choose an effect with `cursor` in the [`[effects]`](configuration.md#effects) se
 
 ```toml
 [effects]
-cursor = "trail"
+cursor = "glide"
 ```
 
 | Value     | What it does |
 |-----------|--------------|
 | `"off"`   | No effect (default). |
-| `"trail"` | A shape in the color of the cursor stretches from where it was to where it is, then catches up in less than half a second. Moves of one or two cells, as when typing, leave none. |
 | `"glide"` | The cursor slides to its new place instead of jumping there. A block cursor shows at once, with a block sliding into it. |
 | `"fade"`  | The cursor blinks, fading out and in. It blinks even when `cursor.blinking` is off. |
 

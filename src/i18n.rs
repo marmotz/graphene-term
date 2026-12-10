@@ -1770,7 +1770,6 @@ fn choice_fluent(choice: ChoiceMsg, args: &mut FluentArgs) -> &'static str {
                 "effect",
                 match effect {
                     None => "off",
-                    Some(BuiltinEffect::Trail) => "trail",
                     Some(BuiltinEffect::Glide) => "glide",
                     Some(BuiltinEffect::Fade) => "fade",
                     Some(BuiltinEffect::Crt) => "crt",
@@ -2427,7 +2426,6 @@ mod tests {
             list(&OnClose::VALUES),
             [
                 None,
-                Some(BuiltinEffect::Trail),
                 Some(BuiltinEffect::Glide),
                 Some(BuiltinEffect::Fade),
                 Some(BuiltinEffect::Crt),
@@ -2565,7 +2563,7 @@ mod tests {
             ConfigMsg::UnknownEffect {
                 path: "effects.cursor".into(),
                 value: "sparks".into(),
-                expected: "\"off\", \"trail\"".into(),
+                expected: "\"off\", \"glide\"".into(),
             },
             ConfigMsg::UnknownTheme {
                 name: "nope".into(),

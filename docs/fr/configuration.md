@@ -185,7 +185,7 @@ Voici la liste complète. Les valeurs indiquées sont les valeurs par défaut.
 
 | Paramètre        | Défaut       | Valeurs |
 |------------------|--------------|---------|
-| `cursor`         | `"off"`      | `"off"`, `"trail"`, `"glide"`, `"fade"` ou le chemin d'un shader `.wgsl` : effet du curseur. |
+| `cursor`         | `"off"`      | `"off"`, `"glide"`, `"fade"` ou le chemin d'un shader `.wgsl` : effet du curseur. |
 | `window`         | `"off"`      | `"off"`, `"crt"` ou le chemin d'un shader `.wgsl` : effet de la fenêtre. |
 | `window_scope`   | `"terminal"` | `"terminal"` (le texte du terminal), `"interface"` (aussi les panneaux et les barres, pas les dialogues) ou `"window"` (tout) : zone de l'effet de fenêtre. |
 | `animated`       | `false`      | `true` ou `false`. Redessine en continu pour vos propres shaders. Ignoré par les effets intégrés. |

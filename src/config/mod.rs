@@ -596,7 +596,7 @@ project = false
 folders = ["~/snippets", "/opt/team"]
 
 [effects]
-cursor = "trail"
+cursor = "glide"
 window = "shaders/vhs.wgsl"
 window_scope = "interface"
 animated = true
@@ -674,7 +674,7 @@ reduced_motion = true
                     folders: vec![PathBuf::from("~/snippets"), PathBuf::from("/opt/team")],
                 },
                 effects: EffectsConfig {
-                    cursor: EffectSource::Builtin(BuiltinEffect::Trail),
+                    cursor: EffectSource::Builtin(BuiltinEffect::Glide),
                     window: EffectSource::File(PathBuf::from("shaders/vhs.wgsl")),
                     window_scope: WindowScope::Interface,
                     animated: true,
@@ -723,13 +723,13 @@ reduced_motion = true
     #[test]
     fn an_unknown_effect_is_an_error_and_turns_the_slot_off() {
         let mut previous = Config::default();
-        previous.effects.cursor = EffectSource::Builtin(BuiltinEffect::Trail);
+        previous.effects.cursor = EffectSource::Builtin(BuiltinEffect::Glide);
         previous.effects.window = EffectSource::Builtin(BuiltinEffect::Crt);
         // An effect of the other slot, a wrong extension and a bare extension are unknown.
         for (key, value, expected) in [
             ("cursor", "crt", "\"fade\""),
-            ("cursor", "glow.glsl", "\"trail\""),
-            ("window", "trail", "\"crt\""),
+            ("cursor", "glow.glsl", "\"glide\""),
+            ("window", "glide", "\"crt\""),
             ("window", ".wgsl", "\"crt\""),
         ] {
             let text = format!("[effects]\n{key} = \"{value}\"");

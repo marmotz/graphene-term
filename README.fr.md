@@ -97,7 +97,7 @@ décommenter la ligne ci-dessous.
   [configuration](docs/fr/configuration.md).
 - **Huit thèmes intégrés**, vos propres fichiers de thème, un éditeur de thème, et des
   thèmes qui suivent le mode clair/sombre du système : [thèmes](docs/fr/themes.md).
-- **Curseur animé** (à activer) : une traînée suit ses déplacements, un glissement
+- **Curseur animé** (à activer) : un glissement
   lissé ou un clignotement en fondu, coupés quand la fenêtre n'a pas le focus. Vous
   pouvez aussi écrire votre propre effet de
   curseur en shader WGSL, rechargé à l'enregistrement : [effets visuels](docs/fr/effects.md).
@@ -130,7 +130,6 @@ machine de test et la façon de les reproduire sont dans
 | Images dans le terminal (protocole graphique de kitty, avec animations)                     | ✅             | ❌               | ✅           | ⚠️¹              | ❌               | ❌                    |
 | Images sixel                                                                                | ✅             | ❌               | ❌           | ✅               | ✅               | ⚠️²                   |
 | Fond transparent                                                                            | ✅             | ✅               | ✅           | ✅               | ✅               | ❌                    |
-| Traînée animée du curseur                                                                   | ✅             | ❌               | ✅           | ❌               | ❌               | ❌                    |
 | Vos propres shaders                                                                         | ✅             | ❌               | ✅           | ❌               | ❌               | ❌                    |
 | **Shell**                                                                                   |                |                  |              |                  |                  |                       |
 | Blocs de commande avec code de retour                                                       | ✅             | ❌               | ❌           | ❌               | ❌               | ❌                    |
