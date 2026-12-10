@@ -301,10 +301,11 @@ impl Session {
     /// blink: its style does not ask for it, or the window does not have the focus.
     pub(super) fn blink(&mut self, now: Instant) -> Option<Instant> {
         let blinking = self.focused
-            && self
-                .workspace
-                .active_pane()
-                .is_some_and(|pane| pane.terminal.term.lock().cursor_style().blinking);
+            && self.workspace.active_pane().is_some_and(|pane| {
+                // `fade` is a blink: it makes a steady cursor blink too.
+                self.effects.fades(self.focused)
+                    || pane.terminal.term.lock().cursor_style().blinking
+            });
         let (changed, deadline) = self.cursor_blink.update(now, blinking);
         if changed {
             self.window.request_redraw();
@@ -314,9 +315,22 @@ impl Session {
 
     /// Shows the cursor for a full blink interval: typing or pasting never hides it.
     pub(super) fn reset_blink(&mut self) {
-        if self.cursor_blink.reset(Instant::now()) {
+        let now = Instant::now();
+        let animates = self.effects.typed(now);
+        if self.cursor_blink.reset(now) || animates {
             self.window.request_redraw();
         }
+    }
+
+    /// Requests a redraw for each frame of the cursor effect's animation. Returns when
+    /// the next one is due, `None` at rest.
+    pub(super) fn effects_tick(&mut self, now: Instant) -> Option<Instant> {
+        let interval = self.renderer.frame_interval();
+        let (redraw, deadline) = self.effects.tick(now, self.focused, interval);
+        if redraw {
+            self.window.request_redraw();
+        }
+        deadline
     }
 
     pub(super) fn flush_panes(&mut self) {

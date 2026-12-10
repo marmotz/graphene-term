@@ -58,7 +58,7 @@ its family is its `mod.rs` (`terminal::Terminal` is in `src/terminal/mod.rs`).
 | `config`    | Configuration files: parsing, text-preserving edits, hot reload               |
 | `input`     | Keys, shortcuts, input method and mouse turned into actions or terminal bytes |
 | `platform`  | System and desktop: files, CLI output, clipboard, notifications, hotkey       |
-| `renderer`  | Everything drawn: frame capture, interface (`chrome`), images, GPU            |
+| `renderer`  | Everything drawn: frame capture, interface (`chrome`), images, effects, GPU   |
 | `search`    | History search and text selection                                             |
 | `snippets`  | Snippet files: format, `{{name}}` parameters, discovery from a directory      |
 | `state`     | State kept between two launches: saved session, window size, help             |
@@ -100,6 +100,7 @@ src/
     attach.rs        a detached window taken back (layout rebuilt, panes attached), the others
                      reopened with --attach, the layout kept on the server
     copy_paste.rs    clipboard and primary selection, paste fan-out to the broadcast targets
+    effects.rs       Effects: what the cursor effect paints and when its next frame is due
     egui.rs          egui layer of the session: route of the window events between egui and
                      the window (pure), events handed to the shown egui views, area of the
                      egui frame (pure)
@@ -134,7 +135,7 @@ src/
     paths.rs         configuration, state and runtime directory locations
     reader.rs        reading of the tables, invalid and unknown keys reported
     values.rs        values of the options that are not plain numbers or strings
-    watcher.rs       config-watcher thread: notify on the config directory and themes/, debounced
+    watcher.rs       config-watcher thread: notify on the config directory, themes/ and shaders/, debounced
     edit/
       mod.rs           text-preserving config.toml edits (toml_edit): ConfigEdit set / remove of one
                        key and atomic write
@@ -242,6 +243,14 @@ src/
     cell.wgsl        shader for glyphs (mask tinted with the cell color, or color glyph)
     cells.rs         instanced glyph pipeline: atlas textures, uploads, one quad per glyph
     cursor_blink.rs  blink phase of the text cursor (pure, time passed in)
+    effects/
+      mod.rs           shader effects drawn over the frame, built in or from a user file
+      state.rs         EffectClock: cursor movements, keys, running animations (pure)
+      shader.rs        WGSL common prefix (effect.wgsl, scene.wgsl for the window) and
+                       built-in effects (builtin/)
+      pass.rs          pipeline of a cursor effect, its uniform, blended over the active pane
+      window.rs        window effect: the two textures of the scene, the effect over its
+                       zones and the copy to the window (copy.wgsl)
     frame.rs         snapshot of the visible grid with resolved colors and block marks
     frame_cache.rs   frame of each shown pane, drawn again while its key is unchanged
     glyphs.rs        font system, cell metrics, glyph cache (char, bold, italic, ui) -> atlas slot,
@@ -955,7 +964,7 @@ Renderer::render(pane frames, interface rects)
   the answer holds for all of them (`Session.server_lost`).
 
 - The `config-watcher` thread (`src/config/watcher.rs`, started in `app::run` when the config
-  directory exists) watches that directory and its `themes/` with `notify`,
+  directory exists) watches that directory, its `themes/` and its `shaders/` with `notify`,
   non-recursively: the directory, not the file, since editors save through a rename
   that replaces the watched inode. Creations, changes and removals of `config.toml` or
   of a `themes/*.toml` are debounced (100 ms after the last one) and sent as
@@ -1258,6 +1267,34 @@ Renderer::render(pane frames, interface rects)
    text, the banner rects and glyphs, and the overlay rects and text, so the dialog
    or the palette covers everything, and the link tooltip covers them in turn. Colors are linearized when the surface
    format is sRGB.
+5. With `effects.cursor`, the cursor effect is drawn after the panes and before the
+   interface, in the same pass, with a viewport and scissor of the active pane and
+   premultiplied alpha blending. `app::effects::Effects` gives it its uniform at each
+   redraw from `EffectClock` (cursor cell of the captured frame, previous cell, ages of
+   the last movement and key), and nothing when no animation runs, the window has no
+   focus or `reduced_motion` is set. While one runs, `Session::effects_tick` (a deadline
+   of `about_to_wait`) asks for a frame every monitor refresh period, then one last to
+   clear it; at rest there is no deadline. The effect is not part of the `FrameKey`: the
+   pane frames are not captured again. Every effect is a fragment function appended to
+   `effects/effect.wgsl` (`fn effect(uv: vec2<f32>) -> vec4<f32>`).
+   `glide` and `fade` draw the cursor themselves: their uniform is given at every redraw
+   (still without a deadline at rest) and `scene::build` is told to leave the cursor
+   rect of that pane out (`CursorPaint::Effect`). `fade` also keeps a block cursor baked
+   in the frame while the blink hides it, and the scene shows it at the blink opacity.
+   The `block` of the uniform, for user shaders, is the card of
+   the captured frame holding the cursor line (`scene::card_rect`), the pane without one.
+6. With a window effect (`effects.window`, or else the effect of the shown theme,
+   `easter_eggs::window_effect`), `Layers::draw` goes through two textures of the size of
+   the window, which exist only then. Pass A draws the scene into the first one up to the
+   point of `effects.window_scope`: after the panes and the cursor effect (`terminal`),
+   after the banner (`interface`) or after the overlay (`window`). Pass E copies it into
+   the second one, then runs the effect over its zones (each pane for `terminal`, else the
+   window), replacing the pixels, alpha included. The rest of the frame is drawn over the
+   second texture, and pass F copies it to the surface or the X11 target (which may lack
+   `COPY_DST`, hence a pass). Without a window effect, the frame is drawn straight into
+   the target. The window prefix adds the scene and `sample_scene` to `effect.wgsl`. Only
+   a user window shader is told the clock and the cursor (`Effects::window_frame`) and
+   may be animated; `crt` and the theme effect are still and never wake the window up.
 
 The interface text (`renderer/ui_text.rs`) uses its own font: sans-serif, at a size
 per `UiFont` (`Chrome`: `UI_FONT_SIZE`, 13 px, for the tab bar and the dialog;

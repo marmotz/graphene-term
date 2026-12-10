@@ -5,6 +5,7 @@ pub mod banner;
 mod cells;
 pub mod chrome;
 pub mod cursor_blink;
+pub mod effects;
 pub mod egui_layer;
 pub mod frame;
 pub mod frame_cache;
@@ -27,15 +28,19 @@ use std::time::{Duration, Instant};
 use anyhow::Context;
 use winit::window::Window;
 
+use crate::config::{BuiltinEffect, WindowScope};
 use crate::perf;
 use crate::renderer::frame::Frame;
 use crate::terminal::layout::{CellSize, GridLayout, Rect};
 use cells::{CellRenderer, GlyphGroup};
+use effects::{
+    EffectFrame, EffectPass, SceneTextures, ShaderEffect, ShaderError, WindowDraw, WindowPass,
+};
 pub use glyphs::{FontOptions, GlyphKey, Glyphs, GridSize, UiFont};
 use images::ImageRenderer;
 pub use rects::RectInstance;
 use rects::RectRenderer;
-use scene::GlyphInstance;
+use scene::{CursorPaint, GlyphInstance};
 use ui_text::UiText;
 pub use ui_text::{UiTextItem, truncate};
 
@@ -95,25 +100,29 @@ struct Layers {
     background_opacity: f32,
     /// Alpha representation expected by the presentation backend.
     alpha_mode: SurfaceAlphaMode,
-    /// Whether scanlines cover each pane, over its text: the hidden CRT theme is shown.
-    scanlines: bool,
+    format: wgpu::TextureFormat,
+    /// Cursor effect painted over the active pane, with its pipeline.
+    cursor_effect: Option<(ShaderEffect, EffectPass)>,
+    /// What the cursor effect paints the next frame with, `None` for nothing.
+    effect_frame: Option<EffectFrame>,
+    /// Window effect of the configuration, with its pipeline.
+    window_effect: Option<(ShaderEffect, WindowPass)>,
+    /// Whether the configuration chose a window effect, even one that failed: the
+    /// effect of the theme then stays out.
+    window_chosen: bool,
+    /// Window effect of the shown theme, with its pipeline.
+    theme_effect: Option<(BuiltinEffect, WindowPass)>,
+    window_scope: WindowScope,
+    /// What a user window effect is told, with whether animations are off.
+    window_frame: Option<(EffectFrame, bool)>,
+    /// Textures the scene goes through, only while a window effect is drawn.
+    scene: Option<SceneTextures>,
 }
 
-/// Appends `items` to `rects`, and then with `scanlines` a [`RectInstance::scanlines`]
-/// covering `rect`; returns the range they take.
-fn push_rects(
-    rects: &mut Vec<RectInstance>,
-    items: &[RectInstance],
-    scanlines: Option<Rect>,
-) -> Range<u32> {
+/// Appends `items` to `rects` and returns the range they take.
+fn push_rects(rects: &mut Vec<RectInstance>, items: &[RectInstance]) -> Range<u32> {
     let start = rects.len() as u32;
     rects.extend_from_slice(items);
-    if let Some(rect) = scanlines {
-        rects.push(RectInstance::scanlines(
-            [rect.x, rect.y],
-            [rect.width, rect.height],
-        ));
-    }
     start..rects.len() as u32
 }
 
@@ -139,6 +148,10 @@ struct Prepared {
     banner: Range<u32>,
     /// Overlay rects (dialog), last; their glyphs are the last glyph group.
     overlay: Range<u32>,
+    /// Zone of the cursor effect, `None` when it paints nothing.
+    effect: Option<[u32; 4]>,
+    /// How the window effect is drawn, `None` without one.
+    window: Option<WindowDraw>,
 }
 
 impl Layers {
@@ -152,8 +165,113 @@ impl Layers {
             srgb: format.is_srgb(),
             background_opacity: 1.0,
             alpha_mode: SurfaceAlphaMode::Premultiplied,
-            scanlines: false,
+            format,
+            cursor_effect: None,
+            effect_frame: None,
+            window_effect: None,
+            window_chosen: false,
+            theme_effect: None,
+            window_scope: WindowScope::default(),
+            window_frame: None,
+            scene: None,
         }
+    }
+
+    /// Builds the pipeline of the cursor effect, unless it already is `effect`. An
+    /// effect that does not compile leaves no effect.
+    fn set_cursor_effect(
+        &mut self,
+        device: &wgpu::Device,
+        effect: Option<&ShaderEffect>,
+    ) -> Result<(), ShaderError> {
+        if effect == self.cursor_effect.as_ref().map(|(effect, _)| effect) {
+            return Ok(());
+        }
+        self.cursor_effect = None;
+        let Some(effect) = effect else {
+            return Ok(());
+        };
+        let pass = effects::compile(device, self.format, effect.source())?;
+        self.cursor_effect = Some((effect.clone(), pass));
+        Ok(())
+    }
+
+    /// Takes the window effect of the configuration: `chosen` when it asks for one,
+    /// which `effect` is unless its file could not be read. An effect that does not
+    /// compile leaves no effect.
+    fn set_window_effect(
+        &mut self,
+        device: &wgpu::Device,
+        effect: Option<&ShaderEffect>,
+        chosen: bool,
+    ) -> Result<(), ShaderError> {
+        self.window_chosen = chosen;
+        if effect == self.window_effect.as_ref().map(|(effect, _)| effect) {
+            return Ok(());
+        }
+        self.window_effect = None;
+        let Some(effect) = effect else {
+            return Ok(());
+        };
+        let pass = effects::compile_window(device, self.format, effect.source())?;
+        self.window_effect = Some((effect.clone(), pass));
+        Ok(())
+    }
+
+    /// Takes the window effect of the shown theme, drawn while the configuration
+    /// chooses none.
+    fn set_theme_effect(&mut self, device: &wgpu::Device, effect: Option<BuiltinEffect>) {
+        if effect == self.theme_effect() {
+            return;
+        }
+        self.theme_effect = effect.and_then(|effect| {
+            effects::compile_window(device, self.format, effects::builtin(effect))
+                .inspect_err(|error| log::warn!("theme effect: {}", error.details))
+                .ok()
+                .map(|pass| (effect, pass))
+        });
+    }
+
+    fn theme_effect(&self) -> Option<BuiltinEffect> {
+        self.theme_effect.as_ref().map(|(effect, _)| *effect)
+    }
+
+    /// Pipeline of the window effect to draw.
+    fn window_pass(&self) -> Option<&WindowPass> {
+        match &self.window_effect {
+            Some((_, pass)) => Some(pass),
+            None if self.window_chosen => None,
+            None => self.theme_effect.as_ref().map(|(_, pass)| pass),
+        }
+    }
+
+    /// Uploads the window effect over the zones of its scope, with the textures it
+    /// goes through.
+    fn prepare_window(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        screen: (u32, u32),
+        panes: &[PreparedPane],
+    ) -> Option<WindowDraw> {
+        if self.window_pass().is_none() {
+            self.scene = None;
+            return None;
+        }
+        let scene = match self.scene.take() {
+            Some(scene) if scene.size() == screen => scene,
+            _ => SceneTextures::new(device, self.format, screen),
+        };
+        let zones: Vec<_> = match self.window_scope {
+            WindowScope::Terminal => panes.iter().filter_map(|pane| pane.scissor).collect(),
+            WindowScope::Interface | WindowScope::Window => vec![[0, 0, screen.0, screen.1]],
+        };
+        let (frame, reduced_motion) = self.window_frame.unwrap_or_default();
+        let draw = self
+            .window_pass()
+            .map(|pass| pass.prepare(device, queue, &scene, &frame, reduced_motion, &zones));
+        self.scene = Some(scene);
+        draw
     }
 
     /// Builds the scene of each pane and uploads them with the interface `ui`.
@@ -167,9 +285,21 @@ impl Layers {
     ) -> Prepared {
         let ligatures = self.glyphs.ligatures();
         let base_size = self.glyphs.font_size();
+        // The effects drawing the cursor take it over in the pane they paint.
+        let replaced = self
+            .cursor_effect
+            .as_ref()
+            .filter(|(effect, _)| effect.draws_cursor())
+            .and(self.effect_frame);
         let scenes: Vec<_> = panes
             .iter()
             .map(|pane| {
+                let cursor_paint = match replaced {
+                    Some(frame) if frame.zone == pane.layout.rect => CursorPaint::Effect {
+                        block_opacity: frame.opacity,
+                    },
+                    _ => CursorPaint::Scene,
+                };
                 scene::build(
                     pane.frame,
                     pane.layout,
@@ -177,26 +307,22 @@ impl Layers {
                     base_size,
                     self.srgb,
                     ligatures,
+                    cursor_paint,
                 )
             })
             .collect();
 
         let mut rects = Vec::new();
-        let scanlines = self.scanlines;
-        let prepared_panes = panes
+        let prepared_panes: Vec<_> = panes
             .iter()
             .zip(&scenes)
             .map(|(pane, scene)| PreparedPane {
                 scissor: scissor(pane.layout.rect, screen),
-                under: push_rects(&mut rects, &scene.under, None),
-                over: push_rects(
-                    &mut rects,
-                    &scene.over,
-                    scanlines.then_some(pane.layout.rect),
-                ),
+                under: push_rects(&mut rects, &scene.under),
+                over: push_rects(&mut rects, &scene.over),
             })
             .collect();
-        let mut push = |items: &[RectInstance]| push_rects(&mut rects, items, None);
+        let mut push = |items: &[RectInstance]| push_rects(&mut rects, items);
         let ui_rects = push(&ui.rects);
         let banner_rects: Vec<_> = scenes
             .iter()
@@ -231,7 +357,21 @@ impl Layers {
         self.cells
             .prepare(device, queue, screen, &mut self.glyphs, &groups);
 
+        let effect =
+            self.cursor_effect
+                .as_ref()
+                .zip(self.effect_frame)
+                .and_then(|((_, pass), frame)| {
+                    let zone = scissor(frame.zone, screen)?;
+                    pass.prepare(queue, &frame, zone);
+                    Some(zone)
+                });
+
+        let window = self.prepare_window(device, queue, screen, &prepared_panes);
+
         Prepared {
+            window,
+            effect,
             clear: background_clear(
                 scenes.first().map_or(NO_PANE_CLEAR, |scene| scene.clear),
                 self.background_opacity,
@@ -247,10 +387,15 @@ impl Layers {
 
     /// Records the render pass drawing what [`Self::prepare`] uploaded into `view`:
     /// clear, then each pane clipped to its rectangle (`under` rects, images, grid
-    /// glyphs, `over` rects), then over the whole window the interface rects and text, the
-    /// banner rects and glyphs, and the overlay rects and text.
-    /// With `content`, it paints between the banner and the overlay, in a pass of its
-    /// own: the overlay is drawn in a last pass.
+    /// glyphs, `over` rects), then the cursor effect over its pane, then over the whole
+    /// window the interface rects and text, the banner rects and glyphs, and the overlay
+    /// rects and text. With `content`, it paints between the banner and the overlay, in
+    /// a pass of its own: the overlay is drawn in a last pass.
+    ///
+    /// With a window effect, the scene is drawn into a texture the effect reads into a
+    /// second one, at the point its scope says: after the panes, after the banner or at
+    /// the end. The rest is drawn over the second texture, which is then copied to
+    /// `view`.
     fn draw(
         &self,
         encoder: &mut wgpu::CommandEncoder,
@@ -258,10 +403,16 @@ impl Layers {
         prepared: &Prepared,
         content: Option<ContentPainter<'_>>,
     ) {
+        let window = self
+            .window_pass()
+            .zip(prepared.window.as_ref())
+            .zip(self.scene.as_ref())
+            .map(|((pass, draw), scene)| (pass, draw, scene));
+        let mut target = window.map_or(view, |(.., scene)| &scene.before);
         let [r, g, b, a] = prepared.clear.map(f64::from);
         let mut pass = begin_pass(
             encoder,
-            view,
+            target,
             wgpu::LoadOp::Clear(wgpu::Color { r, g, b, a }),
         );
         for (index, pane) in prepared.panes.iter().enumerate() {
@@ -274,19 +425,42 @@ impl Layers {
             self.cells.render(&mut pass, index);
             self.rects.render(&mut pass, pane.over.clone());
         }
+        if let Some(((_, effect), zone)) = self.cursor_effect.as_ref().zip(prepared.effect) {
+            effect.render(&mut pass, zone, prepared.screen);
+        }
+        // Ends the pass, draws the window effect and goes on over its result.
+        macro_rules! apply_at {
+            ($scope:expr) => {
+                if let Some((effect, draw, scene)) = window
+                    && self.window_scope == $scope
+                {
+                    drop(pass);
+                    effect.render(encoder, scene, draw);
+                    target = &scene.after;
+                    pass = begin_pass(encoder, target, wgpu::LoadOp::Load);
+                }
+            };
+        }
+        apply_at!(WindowScope::Terminal);
         let (width, height) = prepared.screen;
         pass.set_scissor_rect(0, 0, width, height);
         self.rects.render(&mut pass, prepared.ui.clone());
         self.cells.render(&mut pass, prepared.panes.len());
         self.rects.render(&mut pass, prepared.banner.clone());
         self.cells.render(&mut pass, prepared.panes.len() + 1);
+        apply_at!(WindowScope::Interface);
         if let Some(content) = content {
             drop(pass);
-            content(encoder, view, prepared.screen);
-            pass = begin_pass(encoder, view, wgpu::LoadOp::Load);
+            content(encoder, target, prepared.screen);
+            pass = begin_pass(encoder, target, wgpu::LoadOp::Load);
         }
         self.rects.render(&mut pass, prepared.overlay.clone());
         self.cells.render(&mut pass, prepared.panes.len() + 2);
+        apply_at!(WindowScope::Window);
+        drop(pass);
+        if let Some((_, draw, _)) = window {
+            draw.present(encoder, view);
+        }
     }
 }
 
@@ -321,7 +495,6 @@ const READBACK_POLL: Duration = Duration::from_millis(1);
 
 /// Refresh period of a monitor refreshing `millihertz` times per thousand seconds,
 /// 60 Hz when unknown.
-#[cfg_attr(not(any(test, target_os = "linux")), allow(dead_code))]
 fn frame_interval(millihertz: Option<u32>) -> Duration {
     let millihertz = millihertz.filter(|&rate| rate > 0).unwrap_or(60_000);
     Duration::from_secs_f64(1000.0 / f64::from(millihertz))
@@ -528,9 +701,9 @@ pub struct Renderer {
     /// skips the readback of each frame.
     #[cfg(target_os = "linux")]
     direct: bool,
-    /// Shortest time between two frames presented through X11: the monitor refresh
-    /// period. The GPU surface is paced by the monitor itself.
-    #[cfg(target_os = "linux")]
+    /// Refresh period of the monitor: shortest time between two frames presented through
+    /// X11 (the GPU surface is paced by the monitor itself), and between two frames of
+    /// an animation.
     frame_interval: Duration,
     /// When the last frame was presented through X11.
     #[cfg(target_os = "linux")]
@@ -655,7 +828,6 @@ impl Renderer {
             x11_presenter,
             #[cfg(target_os = "linux")]
             direct: false,
-            #[cfg(target_os = "linux")]
             frame_interval: frame_interval(
                 window
                     .current_monitor()
@@ -742,15 +914,50 @@ impl Renderer {
         self.layers.srgb
     }
 
-    /// Covers each pane with scanlines, over its text, or stops: on while the hidden CRT
-    /// theme is shown.
-    pub fn set_scanlines(&mut self, scanlines: bool) {
-        self.layers.scanlines = scanlines;
+    /// Draws the window with `effect`, or stops: see [`Layers::set_window_effect`].
+    pub fn set_window_effect(
+        &mut self,
+        effect: Option<&ShaderEffect>,
+        chosen: bool,
+    ) -> Result<(), ShaderError> {
+        self.layers
+            .set_window_effect(&self.gpu.device, effect, chosen)
     }
 
-    /// Whether the panes are covered with scanlines, see [`Self::set_scanlines`].
-    pub fn scanlines(&self) -> bool {
-        self.layers.scanlines
+    /// Draws the window effect of the shown theme, while the configuration has none.
+    pub fn set_theme_effect(&mut self, effect: Option<BuiltinEffect>) {
+        self.layers.set_theme_effect(&self.gpu.device, effect);
+    }
+
+    /// Window effect of the theme, see [`Self::set_theme_effect`].
+    pub fn theme_effect(&self) -> Option<BuiltinEffect> {
+        self.layers.theme_effect()
+    }
+
+    /// The part of the window the window effect covers.
+    pub fn set_window_scope(&mut self, scope: WindowScope) {
+        self.layers.window_scope = scope;
+    }
+
+    /// What a user window effect is told in the next frames, with whether animations
+    /// are off.
+    pub fn set_window_frame(&mut self, frame: Option<(EffectFrame, bool)>) {
+        self.layers.window_frame = frame;
+    }
+
+    /// Paints the cursor with `effect`, or stops.
+    pub fn set_cursor_effect(&mut self, effect: Option<&ShaderEffect>) -> Result<(), ShaderError> {
+        self.layers.set_cursor_effect(&self.gpu.device, effect)
+    }
+
+    /// What the cursor effect paints the next frames with, `None` for nothing.
+    pub fn set_effect_frame(&mut self, frame: Option<EffectFrame>) {
+        self.layers.effect_frame = frame;
+    }
+
+    /// Refresh period of the monitor of the window.
+    pub fn frame_interval(&self) -> Duration {
+        self.frame_interval
     }
 
     /// Changes the base size of the grid font, see [`Glyphs::set_font_size`].
@@ -1136,36 +1343,10 @@ impl Headless {
 
 #[cfg(test)]
 mod tests {
-    use alacritty_terminal::vte::ansi::Rgb;
+    use crate::config::BuiltinEffect;
+    use alacritty_terminal::vte::ansi::{CursorShape, Rgb};
 
     use super::*;
-
-    #[test]
-    fn scanlines_cover_the_pane_after_its_over_rects() {
-        let item = RectInstance::new([1.0, 2.0], [3.0, 4.0], [1.0; 4]);
-        let pane = Rect {
-            x: 10.0,
-            y: 20.0,
-            width: 300.0,
-            height: 200.0,
-        };
-        let mut rects = vec![item];
-        let range = push_rects(&mut rects, &[item, item], Some(pane));
-        assert_eq!(range, 1..4);
-        assert_eq!(rects[1..3], [item, item]);
-        assert_eq!(
-            rects[3],
-            RectInstance::scanlines([10.0, 20.0], [300.0, 200.0])
-        );
-    }
-
-    #[test]
-    fn no_scanlines_rect_is_added_without_the_hidden_theme() {
-        let item = RectInstance::new([1.0, 2.0], [3.0, 4.0], [1.0; 4]);
-        let mut rects = Vec::new();
-        assert_eq!(push_rects(&mut rects, &[item], None), 0..1);
-        assert_eq!(rects, [item]);
-    }
 
     #[test]
     fn frame_interval_is_the_monitor_refresh_period() {
@@ -1616,6 +1797,265 @@ mod tests {
             },
             progress_thickness: 0.0,
         }
+    }
+
+    /// Pixels of an empty pane with the cursor `effect` painting an underline or block
+    /// cursor of `shape` moving from the left to the right edge.
+    fn cursor_effect_pixels(
+        effect: BuiltinEffect,
+        shape: CursorShape,
+        cursor_changed: f32,
+        opacity: f32,
+    ) -> Option<Vec<u8>> {
+        let Some(mut renderer) =
+            Headless::new(SIZE, SIZE, Glyphs::new(&FontOptions::default(), 14.0))
+        else {
+            eprintln!("no GPU adapter available, skipped");
+            return None;
+        };
+        renderer
+            .layers
+            .set_cursor_effect(&renderer.device, Some(&ShaderEffect::Builtin(effect)))
+            .unwrap();
+        renderer.layers.effect_frame = Some(EffectFrame {
+            zone: Rect::from_size(SIZE, SIZE),
+            cursor: [SIZE as f32 - 12.0, 4.0, 8.0, 16.0],
+            previous_cursor: [4.0, 4.0, 8.0, 16.0],
+            color: [1.0; 4],
+            block: [0.0, 0.0, SIZE as f32, SIZE as f32],
+            shape,
+            opacity,
+            time: 1.0,
+            cursor_changed,
+            last_key: 1.0,
+        });
+        let cell_size = renderer.cell_size();
+        let layout = GridLayout::new(Rect::from_size(SIZE, SIZE), cell_size, 0.0);
+        let frame = blank_frame(vec![vec![cell(' ')]]);
+        renderer.render(&frame, &layout).unwrap();
+        Some(renderer.read_pixels())
+    }
+
+    #[test]
+    fn a_user_shader_paints_the_pane_and_a_broken_one_paints_nothing() {
+        let Some(mut renderer) =
+            Headless::new(SIZE, SIZE, Glyphs::new(&FontOptions::default(), 14.0))
+        else {
+            eprintln!("no GPU adapter available, skipped");
+            return;
+        };
+        let white = ShaderEffect::User(
+            "fn effect(uv: vec2<f32>) -> vec4<f32> { return vec4<f32>(1.0); }".to_owned(),
+        );
+        renderer.layers.effect_frame = Some(EffectFrame {
+            zone: Rect::from_size(SIZE, SIZE),
+            cursor: [4.0, 4.0, 8.0, 16.0],
+            previous_cursor: [4.0, 4.0, 8.0, 16.0],
+            color: [1.0; 4],
+            block: [0.0, 0.0, SIZE as f32, SIZE as f32],
+            shape: CursorShape::Block,
+            opacity: 1.0,
+            time: 1.0,
+            cursor_changed: 1.0,
+            last_key: 1.0,
+        });
+        let cell_size = renderer.cell_size();
+        let layout = GridLayout::new(Rect::from_size(SIZE, SIZE), cell_size, 0.0);
+        let frame = blank_frame(vec![vec![cell(' ')]]);
+        renderer
+            .layers
+            .set_cursor_effect(&renderer.device, Some(&white))
+            .unwrap();
+        renderer.render(&frame, &layout).unwrap();
+        assert_eq!(red_at(&renderer.read_pixels(), SIZE / 2, SIZE / 2), 255);
+
+        // The previous pipeline is not kept.
+        let broken = ShaderEffect::User("nonsense".to_owned());
+        assert!(
+            renderer
+                .layers
+                .set_cursor_effect(&renderer.device, Some(&broken))
+                .is_err()
+        );
+        renderer.render(&frame, &layout).unwrap();
+        assert_eq!(red_at(&renderer.read_pixels(), SIZE / 2, SIZE / 2), 0);
+    }
+
+    /// Pixels of a pane filling the top left quarter of a white background, with white
+    /// rects of the interface at the top right and of the overlay at the bottom right,
+    /// drawn with the window effect `setup` sets.
+    fn window_pixels(setup: impl FnOnce(&mut Layers, &wgpu::Device)) -> Option<Vec<u8>> {
+        let Some(mut renderer) =
+            Headless::new(SIZE, SIZE, Glyphs::new(&FontOptions::default(), 14.0))
+        else {
+            eprintln!("no GPU adapter available, skipped");
+            return None;
+        };
+        setup(&mut renderer.layers, &renderer.device);
+        let half = SIZE as f32 / 2.0;
+        let cell_size = renderer.cell_size();
+        let layout = GridLayout::new(Rect::from_size(SIZE / 2, SIZE / 2), cell_size, 0.0);
+        let mut frame = blank_frame(vec![vec![cell(' ')]]);
+        frame.background = WHITE;
+        let white = |x, y| RectInstance::new([x, y], [half, half], [1.0; 4]);
+        let ui = UiLayer {
+            rects: vec![white(half, 0.0)],
+            overlay_rects: vec![white(half, half)],
+            ..UiLayer::default()
+        };
+        let font_size = renderer.layers.glyphs.font_size();
+        let pane = PaneFrame {
+            frame: &frame,
+            layout: &layout,
+            font_size,
+        };
+        renderer.render_panes(&[pane], &ui).unwrap();
+        Some(renderer.read_pixels())
+    }
+
+    /// Whether the quarter at `column` and `row` differs between the two pictures.
+    fn quarter_differs(a: &[u8], b: &[u8], column: u32, row: u32) -> bool {
+        let half = SIZE / 2;
+        (row * half..(row + 1) * half).any(|y| {
+            (column * half..(column + 1) * half).any(|x| red_at(a, x, y) != red_at(b, x, y))
+        })
+    }
+
+    const CRT: ShaderEffect = ShaderEffect::Builtin(BuiltinEffect::Crt);
+
+    #[test]
+    fn crt_changes_the_pixels_of_its_scope_only() {
+        let Some(plain) = window_pixels(|_, _| {}) else {
+            return;
+        };
+        for (scope, changed) in [
+            // Pane, interface, overlay.
+            (WindowScope::Terminal, [true, false, false]),
+            (WindowScope::Interface, [true, true, false]),
+            (WindowScope::Window, [true, true, true]),
+        ] {
+            let crt = window_pixels(|layers, device| {
+                layers.window_scope = scope;
+                layers.set_window_effect(device, Some(&CRT), true).unwrap();
+            })
+            .unwrap();
+            let actual = [(0, 0), (1, 0), (1, 1)]
+                .map(|(column, row)| quarter_differs(&plain, &crt, column, row));
+            assert_eq!(actual, changed, "{scope:?}");
+        }
+    }
+
+    #[test]
+    fn without_a_window_effect_the_frame_is_the_same_byte_for_byte() {
+        let Some(plain) = window_pixels(|_, _| {}) else {
+            return;
+        };
+        // Through the textures, with a shader returning the scene as it is.
+        let copied = window_pixels(|layers, device| {
+            layers.window_scope = WindowScope::Window;
+            let same = ShaderEffect::User(
+                "fn effect(uv: vec2<f32>) -> vec4<f32> { return sample_scene(uv); }".to_owned(),
+            );
+            layers.set_window_effect(device, Some(&same), true).unwrap();
+        })
+        .unwrap();
+        assert_eq!(copied, plain);
+        // An effect set then turned off.
+        let off = window_pixels(|layers, device| {
+            layers.set_window_effect(device, Some(&CRT), true).unwrap();
+            layers.set_window_effect(device, None, false).unwrap();
+        })
+        .unwrap();
+        assert_eq!(off, plain);
+    }
+
+    #[test]
+    fn the_effect_of_the_user_wins_over_the_theme() {
+        let Some(plain) = window_pixels(|_, _| {}) else {
+            return;
+        };
+        let theme = window_pixels(|layers, device| {
+            layers.set_theme_effect(device, Some(BuiltinEffect::Crt));
+            assert_eq!(layers.theme_effect(), Some(BuiltinEffect::Crt));
+        })
+        .unwrap();
+        assert_ne!(theme, plain);
+        // The preview of the theme menu puts the effect, then the one from before.
+        let restored = window_pixels(|layers, device| {
+            let saved = layers.theme_effect();
+            layers.set_theme_effect(device, Some(BuiltinEffect::Crt));
+            layers.set_theme_effect(device, saved);
+        })
+        .unwrap();
+        assert_eq!(restored, plain);
+        let black = ShaderEffect::User(
+            "fn effect(uv: vec2<f32>) -> vec4<f32> { return vec4<f32>(0.0, 0.0, 0.0, 1.0); }"
+                .to_owned(),
+        );
+        let user = window_pixels(|layers, device| {
+            layers.set_theme_effect(device, Some(BuiltinEffect::Crt));
+            layers
+                .set_window_effect(device, Some(&black), true)
+                .unwrap();
+        })
+        .unwrap();
+        assert_eq!(red_at(&user, 8, 8), 0);
+        // A user effect that fails leaves no effect, not the one of the theme.
+        let broken = window_pixels(|layers, device| {
+            layers.set_theme_effect(device, Some(BuiltinEffect::Crt));
+            let broken = ShaderEffect::User("nonsense".to_owned());
+            assert!(
+                layers
+                    .set_window_effect(device, Some(&broken), true)
+                    .is_err()
+            );
+        })
+        .unwrap();
+        assert_eq!(broken, plain);
+    }
+
+    fn red_at(pixels: &[u8], x: u32, y: u32) -> u8 {
+        pixels[((y * SIZE + x) * 4) as usize]
+    }
+
+    #[test]
+    fn glide_draws_the_cursor_on_its_way_then_in_place() {
+        use CursorShape::Underline;
+        let glide = |changed| cursor_effect_pixels(BuiltinEffect::Glide, Underline, changed, 1.0);
+        let Some(start) = glide(0.0) else {
+            return;
+        };
+        assert_eq!(red_at(&start, 8, 19), 255, "still at the old cell");
+        assert_eq!(red_at(&start, SIZE - 8, 19), 0);
+        assert_eq!(red_at(&start, 8, 8), 0, "only the underline is drawn");
+        let end = glide(1.0).unwrap();
+        assert_eq!(red_at(&end, SIZE - 8, 19), 255);
+        assert_eq!(red_at(&end, 8, 19), 0);
+    }
+
+    #[test]
+    fn glide_leaves_the_destination_of_a_block_cursor_to_its_cell() {
+        use CursorShape::Block;
+        let Some(start) = cursor_effect_pixels(BuiltinEffect::Glide, Block, 0.0, 1.0) else {
+            return;
+        };
+        assert_eq!(red_at(&start, 8, 8), 255);
+        let end = cursor_effect_pixels(BuiltinEffect::Glide, Block, 1.0, 1.0).unwrap();
+        assert_eq!(red_at(&end, SIZE - 8, 8), 0);
+    }
+
+    #[test]
+    fn fade_draws_the_cursor_with_its_opacity() {
+        use CursorShape::Beam;
+        let fade = |opacity| cursor_effect_pixels(BuiltinEffect::Fade, Beam, 1.0, opacity);
+        let Some(full) = fade(1.0) else {
+            return;
+        };
+        assert_eq!(red_at(&full, SIZE - 11, 8), 255);
+        assert_eq!(red_at(&full, SIZE - 6, 8), 0, "only the beam");
+        let half = red_at(&fade(0.5).unwrap(), SIZE - 11, 8);
+        assert!((1..255).contains(&half), "half faded: {half}");
+        assert_eq!(red_at(&fade(0.0).unwrap(), SIZE - 11, 8), 0);
     }
 
     #[test]

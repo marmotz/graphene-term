@@ -86,7 +86,7 @@ Die Einstellungen sind der erste Tab des Fensters, das Schieberegler-Symbol am A
 Tableiste. Zeigen Sie ihn mit einem Klick auf das Symbol, `Ctrl+,`, **Einstellungen**
 in der [Befehlspalette](tabs-and-panes.md#befehlspalette) oder dem Kontextmenü an;
 verlassen Sie ihn mit einem Klick auf einen anderen Tab oder mit `Escape`. Er wird nie geschlossen. Er zeigt dieselben Abschnitte wie die Datei
-(Sprache, Schrift, Fenster, Verlauf, Cursor, Auswahl, Tabs, Design, Tastatur,
+(Sprache, Schrift, Fenster, Verlauf, Cursor, Effekte, Auswahl, Tabs, Design, Tastatur,
 Tastenkürzel, Benachrichtigungen, Quick terminal, Snippets, Aktualisierungen, Hilfe), und jede Änderung
 wird sofort in `config.toml` geschrieben, oder in `keybindings.toml` für die
 Tastenkürzel, unter Beibehaltung der Kommentare der Dateien, und dann wie eine
@@ -181,6 +181,22 @@ Das ist die vollständige Liste. Die angegebenen Werte sind die Standardwerte.
 |-------------|-----------|---------------------------------------------------------------------------------------|
 | `shape`    | `"block"` | `"block"`, `"beam"` oder `"underline"`.                                               |
 | `blinking` | `false`   | `true` oder `false`. Programme können Form und Blinken des Cursors weiterhin selbst ändern. |
+
+### `[effects]`
+
+| Einstellung      | Standard     | Werte |
+|------------------|--------------|-------|
+| `cursor`         | `"off"`      | `"off"`, `"glide"`, `"fade"` oder der Pfad eines `.wgsl`-Shaders: Effekt des Cursors. |
+| `window`         | `"off"`      | `"off"`, `"crt"` oder der Pfad eines `.wgsl`-Shaders: Effekt des Fensters. |
+| `window_scope`   | `"terminal"` | `"terminal"` (der Terminaltext), `"interface"` (auch die Panels und Leisten, nicht die Dialoge) oder `"window"` (alles): Bereich des Fenstereffekts. |
+| `animated`       | `false`      | `true` oder `false`. Zeichnet für eigene Shader ständig neu. Die eingebauten Effekte ignorieren es. |
+| `reduced_motion` | `false`      | `true` oder `false`. Schaltet alle Animationen ab. |
+
+Der Pfad eines Shaders ist relativ zum Konfigurationsordner, und `~` steht für Ihren
+persönlichen Ordner. Ein Name, der weder ein aufgeführter Wert noch ein auf `.wgsl` endender
+Pfad ist, wird gemeldet und bedeutet `"off"`.
+
+Siehe [Visuelle Effekte](effects.md).
 
 ### `[keyboard]`
 

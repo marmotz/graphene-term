@@ -1,0 +1,22 @@
+type = "feature"
+guide = "effects.md#your-own-shader"
+
+en = """
+Write your own cursor effect as a WGSL shader: set its path in the [effects] section, and it reloads when you save it.
+"""
+
+fr = """
+Écrivez votre propre effet de curseur en shader WGSL : indiquez son chemin dans la section [effects], il est rechargé dès que vous l'enregistrez.
+"""
+
+es = """
+Escriba su propio efecto de cursor como shader WGSL: indique su ruta en la sección [effects] y se recarga al guardarlo.
+"""
+
+de = """
+Schreiben Sie einen eigenen Cursor-Effekt als WGSL-Shader: Geben Sie seinen Pfad im Abschnitt [effects] an, beim Speichern wird er neu geladen.
+"""
+
+it = """
+Scrivi il tuo effetto del cursore come shader WGSL: indica il percorso nella sezione [effects] e viene ricaricato quando lo salvi.
+"""

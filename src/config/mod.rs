@@ -27,11 +27,14 @@ pub use self::paths::{
 };
 pub(crate) use self::reader::UnknownConfigKey;
 use self::reader::{Checked, Reader};
+pub use self::values::WindowScope;
+pub use self::values::{BuiltinEffect, EffectSource};
 use self::values::{CursorConfig, KeyboardConfig};
 pub use self::values::{
-    CursorShape, FontConfig, FontFeatureList, HelpConfig, Language, NotificationsConfig, OnClose,
-    QuickTerminalConfig, QuickTerminalEdge, QuickTerminalScreen, RateLimit, SnippetsConfig,
-    StartupMode, TabPosition, ThemeConfig, UpdateInterval, UpdatesConfig, WindowConfig,
+    CursorShape, EffectsConfig, FontConfig, FontFeatureList, HelpConfig, Language,
+    NotificationsConfig, OnClose, QuickTerminalConfig, QuickTerminalEdge, QuickTerminalScreen,
+    RateLimit, SnippetsConfig, StartupMode, TabPosition, ThemeConfig, UpdateInterval,
+    UpdatesConfig, WindowConfig,
 };
 
 /// The fully commented default configuration, written on first launch.
@@ -84,6 +87,7 @@ pub struct Config {
     pub quick_terminal: QuickTerminalConfig,
     pub help: HelpConfig,
     pub snippets: SnippetsConfig,
+    pub effects: EffectsConfig,
 }
 
 impl Default for Config {
@@ -151,6 +155,7 @@ impl Default for Config {
                 project: true,
                 folders: Vec::new(),
             },
+            effects: EffectsConfig::default(),
         }
     }
 }
@@ -210,7 +215,7 @@ impl Config {
                 ),
                 "font" | "window" | "scrollback" | "cursor" | "keyboard" | "selection" | "tabs"
                 | "theme" | "updates" | "notifications" | "quick_terminal" | "help"
-                | "snippets" => {
+                | "snippets" | "effects" => {
                     let DeValue::Table(table) = value.get_ref() else {
                         reader.error(
                             Some(value.span()),
@@ -589,6 +594,13 @@ tips = false
 [snippets]
 project = false
 folders = ["~/snippets", "/opt/team"]
+
+[effects]
+cursor = "glide"
+window = "shaders/vhs.wgsl"
+window_scope = "interface"
+animated = true
+reduced_motion = true
 "#;
         let (config, errors) = parse(text);
         assert_eq!(errors, Vec::new());
@@ -661,8 +673,93 @@ folders = ["~/snippets", "/opt/team"]
                     project: false,
                     folders: vec![PathBuf::from("~/snippets"), PathBuf::from("/opt/team")],
                 },
+                effects: EffectsConfig {
+                    cursor: EffectSource::Builtin(BuiltinEffect::Glide),
+                    window: EffectSource::File(PathBuf::from("shaders/vhs.wgsl")),
+                    window_scope: WindowScope::Interface,
+                    animated: true,
+                    reduced_motion: true,
+                },
             }
         );
+    }
+
+    #[test]
+    fn effects_are_off_by_default() {
+        let effects = Config::default().effects;
+        assert_eq!(effects.cursor, EffectSource::Off);
+        assert_eq!(effects.window, EffectSource::Off);
+        assert_eq!(effects.window_scope, WindowScope::Terminal);
+        assert!(!effects.animated);
+        assert!(!effects.reduced_motion);
+    }
+
+    #[test]
+    fn effect_names_and_shader_paths_are_read() {
+        for (name, effect) in EffectSource::CURSOR_VALUES {
+            let (config, errors) = parse(&format!("[effects]\ncursor = \"{name}\""));
+            assert_eq!((config.effects.cursor, errors), (effect, vec![]), "{name}");
+        }
+        for (name, effect) in EffectSource::WINDOW_VALUES {
+            let (config, errors) = parse(&format!("[effects]\nwindow = \"{name}\""));
+            assert_eq!((config.effects.window, errors), (effect, vec![]), "{name}");
+        }
+        for (name, scope) in WindowScope::VALUES {
+            let (config, errors) = parse(&format!("[effects]\nwindow_scope = \"{name}\""));
+            assert_eq!(
+                (config.effects.window_scope, errors),
+                (scope, vec![]),
+                "{name}"
+            );
+        }
+        let (config, errors) = parse("[effects]\ncursor = \"~/fx/glow.wgsl\"");
+        assert!(errors.is_empty());
+        assert_eq!(
+            config.effects.cursor,
+            EffectSource::File(PathBuf::from("~/fx/glow.wgsl"))
+        );
+    }
+
+    #[test]
+    fn an_unknown_effect_is_an_error_and_turns_the_slot_off() {
+        let mut previous = Config::default();
+        previous.effects.cursor = EffectSource::Builtin(BuiltinEffect::Glide);
+        previous.effects.window = EffectSource::Builtin(BuiltinEffect::Crt);
+        // An effect of the other slot, a wrong extension and a bare extension are unknown.
+        for (key, value, expected) in [
+            ("cursor", "crt", "\"fade\""),
+            ("cursor", "glow.glsl", "\"glide\""),
+            ("window", "glide", "\"crt\""),
+            ("window", ".wgsl", "\"crt\""),
+        ] {
+            let text = format!("[effects]\n{key} = \"{value}\"");
+            let (config, errors) = Config::parse(&text, &previous, &file());
+            let slot = match key {
+                "cursor" => config.effects.cursor,
+                _ => config.effects.window,
+            };
+            assert_eq!(slot, EffectSource::Off, "{value}");
+            assert_eq!(errors.len(), 1, "{value}");
+            assert_eq!(errors[0].key, Some(format!("effects.{key}")));
+            let message = errors[0].message(Lang::EnUs);
+            assert!(message.contains(value), "{message}");
+            assert!(message.contains(expected), "{message}");
+        }
+    }
+
+    #[test]
+    fn invalid_effects_values_keep_the_previous_ones() {
+        let mut previous = Config::default();
+        previous.effects.cursor = EffectSource::Builtin(BuiltinEffect::Fade);
+        previous.effects.window_scope = WindowScope::Window;
+        previous.effects.animated = true;
+        let (config, errors) = Config::parse(
+            "[effects]\ncursor = 3\nwindow_scope = \"screen\"\nanimated = \"yes\"\n",
+            &previous,
+            &file(),
+        );
+        assert_eq!(config.effects, previous.effects);
+        assert_eq!(errors.len(), 3);
     }
 
     #[test]

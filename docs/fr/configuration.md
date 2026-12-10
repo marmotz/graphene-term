@@ -86,7 +86,7 @@ barre d'onglets. Affichez-le d'un clic sur l'icône, avec `Ctrl+,`, avec **Param
 dans la [palette de commandes](tabs-and-panes.md#palette-de-commandes), ou depuis le
 menu du clic droit ; quittez-le d'un clic sur un autre onglet ou avec `Échap`. Il ne se
 ferme jamais. Il présente les mêmes sections que le fichier (**Langue**, **Police**,
-**Fenêtre**, **Historique**, **Curseur**, **Sélection**, **Onglets**, **Thème**,
+**Fenêtre**, **Historique**, **Curseur**, **Effets**, **Sélection**, **Onglets**, **Thème**,
 **Clavier**, **Raccourcis clavier**, **Notifications**, **Quick terminal**, **Snippets**, **Mises à jour**, **Aide**), et
 chaque changement est écrit aussitôt dans `config.toml`, ou dans `keybindings.toml` pour
 les raccourcis clavier, en conservant les commentaires des fichiers, puis appliqué comme
@@ -180,6 +180,22 @@ Voici la liste complète. Les valeurs indiquées sont les valeurs par défaut.
 |------------|-----------|-----------------------------------------------------------------------------------------|
 | `shape`    | `"block"` | `"block"` (bloc), `"beam"` (barre verticale) ou `"underline"` (souligné).               |
 | `blinking` | `false`   | `true` ou `false`. Les programmes peuvent toujours changer eux-mêmes la forme et le clignotement du curseur. |
+
+### `[effects]`
+
+| Paramètre        | Défaut       | Valeurs |
+|------------------|--------------|---------|
+| `cursor`         | `"off"`      | `"off"`, `"glide"`, `"fade"` ou le chemin d'un shader `.wgsl` : effet du curseur. |
+| `window`         | `"off"`      | `"off"`, `"crt"` ou le chemin d'un shader `.wgsl` : effet de la fenêtre. |
+| `window_scope`   | `"terminal"` | `"terminal"` (le texte du terminal), `"interface"` (aussi les panneaux et les barres, pas les dialogues) ou `"window"` (tout) : zone de l'effet de fenêtre. |
+| `animated`       | `false`      | `true` ou `false`. Redessine en continu pour vos propres shaders. Ignoré par les effets intégrés. |
+| `reduced_motion` | `false`      | `true` ou `false`. Coupe toutes les animations. |
+
+Le chemin d'un shader est relatif au dossier de configuration, et `~` désigne votre dossier
+personnel. Un nom qui n'est ni une valeur listée ni un chemin finissant par `.wgsl` est signalé
+et vaut `"off"`.
+
+Voir [Effets visuels](effects.md).
 
 ### `[keyboard]`
 

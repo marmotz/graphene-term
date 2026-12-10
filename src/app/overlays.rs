@@ -461,22 +461,22 @@ impl Session {
             MenuThemeStep::Show(name) => {
                 let name = name.to_owned();
                 let (palette, _) = theme::load(&name, config::config_dir().as_deref());
-                let (saved, saved_scanlines) = self.menu_theme.take().map_or_else(
-                    || (self.palette.clone(), self.renderer.scanlines()),
-                    |theme| (theme.saved, theme.saved_scanlines),
+                let (saved, saved_effect) = self.menu_theme.take().map_or_else(
+                    || (self.palette.clone(), self.renderer.theme_effect()),
+                    |theme| (theme.saved, theme.saved_effect),
                 );
                 self.renderer
-                    .set_scanlines(easter_eggs::shows_scanlines(&name));
+                    .set_theme_effect(easter_eggs::window_effect(&name));
                 self.preview_palette(&palette);
                 self.menu_theme = Some(MenuTheme {
                     name,
                     saved,
-                    saved_scanlines,
+                    saved_effect,
                 });
             }
             MenuThemeStep::Restore => {
                 if let Some(theme) = self.menu_theme.take() {
-                    self.renderer.set_scanlines(theme.saved_scanlines);
+                    self.renderer.set_theme_effect(theme.saved_effect);
                     self.preview_palette(&theme.saved);
                 }
             }

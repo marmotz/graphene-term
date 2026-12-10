@@ -14,7 +14,7 @@ use egui::{
     RichText, ScrollArea, Slider, TextEdit, TextStyle, Ui, UiBuilder, Vec2,
 };
 
-use super::model::{self, Change, Input, InputError, SettingsModel, ThemeOp, Widget};
+use super::model::{self, Change, FILE_CHOICE, Input, InputError, SettingsModel, ThemeOp, Widget};
 use super::snippets::SnippetOp;
 use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsSection, UiText};
 use crate::input::keybindings::Shortcut;
@@ -47,6 +47,11 @@ const COLOR_INDENT: f32 = 12.0;
 /// Inner margin of the theme editor's boxes, in points.
 const BOX_MARGIN: i8 = 10;
 
+/// Switches of the effects section, drawn under its lists.
+const EFFECT_SWITCHES: [Field; 2] = [Field::EffectsAnimated, Field::EffectsReducedMotion];
+/// Path shown in the empty field of a user shader.
+const SHADER_EXAMPLE: &str = "shaders/effect.wgsl";
+
 /// State of the view kept between frames.
 #[derive(Debug, Default)]
 pub struct View {
@@ -56,6 +61,8 @@ pub struct View {
     editing: BTreeMap<Field, String>,
     /// Typed values that were not written, by field.
     input_errors: BTreeMap<Field, InputError>,
+    /// Effect lists switched to a user shader whose path is not written yet.
+    shader_fields: BTreeSet<Field>,
     /// Slider value while it is dragged.
     sliding: BTreeMap<Field, f64>,
     /// What the next key press is captured for.
@@ -216,6 +223,7 @@ impl View {
         self.editing.clear();
         self.input_errors.clear();
         self.sliding.clear();
+        self.shader_fields.clear();
         self.hex = None;
     }
 
@@ -376,7 +384,12 @@ impl View {
             self.snippets_section(ui, lang, model, edits);
             return;
         }
-        let Edits { changes, help, .. } = edits;
+        let Edits {
+            changes,
+            help,
+            guide,
+            ..
+        } = edits;
         for message in model.section_errors(self.section) {
             error_label(ui, message);
         }
@@ -390,14 +403,18 @@ impl View {
             return;
         }
         if self.section == SettingsSection::QuickTerminal {
-            self.quick_terminal_switch(ui, lang, model, changes, help);
+            self.switch(ui, lang, model, Field::QuickTerminalEnabled, changes, help);
+            ui.add_space(12.0);
         }
         Grid::new(("settings_fields", self.section))
             .num_columns(2)
             .spacing([16.0, ROW_GAP])
             .show(ui, |ui| {
                 for &field in model::section_fields(self.section) {
-                    if !model.visible(field) || field == Field::QuickTerminalEnabled {
+                    if !model.visible(field)
+                        || field == Field::QuickTerminalEnabled
+                        || EFFECT_SWITCHES.contains(&field)
+                    {
                         continue;
                     }
                     ui.show_label(i18n::text(lang, &Msg::Field(field)));
@@ -422,6 +439,18 @@ impl View {
                     ui.end_row();
                 }
             });
+        if self.section == SettingsSection::Effects {
+            // Under the lists, each with its label next to it.
+            for field in EFFECT_SWITCHES {
+                self.switch(ui, lang, model, field, changes, help);
+                ui.add_space(ROW_GAP);
+            }
+            ui.add_space(4.0);
+            let link = i18n::text(lang, &Msg::EffectsGuide).small();
+            if ui.show_link(link).clicked() {
+                *guide = Some(("effects.md", "visual-effects"));
+            }
+        }
         if self.section == SettingsSection::Theme {
             self.theme_editor(ui, lang, model, edits);
         }
@@ -437,34 +466,71 @@ impl View {
         }
     }
 
-    /// The quick terminal switch, above the section's fields it turns on, with the
-    /// reason they are disabled while it is off.
-    fn quick_terminal_switch(
+    /// A switch outside the grid, with its hint, and for the quick terminal the reason
+    /// the fields under it are disabled while it is off.
+    fn switch(
         &mut self,
         ui: &mut Ui,
         lang: Lang,
         model: &SettingsModel,
+        field: Field,
         changes: &mut Vec<Change>,
         help: &mut Option<Field>,
     ) {
-        let field = Field::QuickTerminalEnabled;
         let mut on = model.on(field);
         let text = RichText::new(i18n::text(lang, &Msg::Field(field))).strong();
         if ui.checkbox(&mut on, text).changed() {
             self.write_input(model, field, Input::Toggle(on), changes);
         }
-        ui.indent("quick_terminal_hint", |ui| {
-            field_hint(ui, lang, field, help)
-        });
-        if model.quick_terminal_disabled(self.section) {
-            ui.indent("quick_terminal_disabled", |ui| {
+        ui.indent((field, "hint"), |ui| field_hint(ui, lang, field, help));
+        if field == Field::QuickTerminalEnabled && model.quick_terminal_disabled(self.section) {
+            ui.indent((field, "disabled"), |ui| {
                 ui.show_label(i18n::text(lang, &Msg::QuickTerminalDisabled).weak().small());
             });
         }
         for message in model.field_errors(field) {
             error_label(ui, message);
         }
-        ui.add_space(12.0);
+    }
+
+    /// An effect list and, for a user shader, the field of its path.
+    fn effect_field(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        field: Field,
+        changes: &mut Vec<Change>,
+    ) {
+        let written = model.selected(field);
+        let current = if self.shader_fields.contains(&field) {
+            FILE_CHOICE.to_owned()
+        } else {
+            written.clone()
+        };
+        let mut shown = current.clone();
+        if let Some(picked) = choice(ui, lang, model, field, current) {
+            self.editing.remove(&field);
+            self.input_errors.remove(&field);
+            if picked == FILE_CHOICE {
+                self.shader_fields.insert(field);
+            } else {
+                self.shader_fields.remove(&field);
+            }
+            shown.clone_from(&picked);
+            self.write_input(model, field, Input::Choice(picked), changes);
+        }
+        if shown != FILE_CHOICE {
+            return;
+        }
+        let path = if written == FILE_CHOICE {
+            model.text(field)
+        } else {
+            String::new()
+        };
+        if let Some(input) = self.text_field(ui, field, path, SHADER_EXAMPLE) {
+            self.write_input(model, field, input, changes);
+        }
     }
 
     fn field(
@@ -475,15 +541,21 @@ impl View {
         field: Field,
         changes: &mut Vec<Change>,
     ) {
+        if matches!(field, Field::EffectsCursor | Field::EffectsWindow) {
+            self.effect_field(ui, lang, model, field, changes);
+            return;
+        }
         let input = match model::widget(field) {
-            Widget::Choice => choice(ui, lang, model, field).map(Input::Choice),
+            Widget::Choice => {
+                choice(ui, lang, model, field, model.selected(field)).map(Input::Choice)
+            }
             Widget::Toggle => {
                 let mut on = model.on(field);
                 ui.checkbox(&mut on, "")
                     .changed()
                     .then_some(Input::Toggle(on))
             }
-            Widget::Text | Widget::Number(_) => self.text_field(ui, model, field),
+            Widget::Text | Widget::Number(_) => self.text_field(ui, field, model.text(field), ""),
             Widget::Shortcut => self.shortcut_field(ui, lang, model, field),
             Widget::Slider { min, max, step } => {
                 let mut value = self
@@ -532,15 +604,21 @@ impl View {
         }
     }
 
-    /// A text field, whose text is kept while edited and returned when `Enter` is
-    /// pressed or the field loses focus.
-    fn text_field(&mut self, ui: &mut Ui, model: &SettingsModel, field: Field) -> Option<Input> {
-        let mut text = self
-            .editing
-            .get(&field)
-            .cloned()
-            .unwrap_or_else(|| model.text(field));
-        let response = ui.add(TextEdit::singleline(&mut text).desired_width(FIELD_WIDTH));
+    /// A text field showing `value`, with `example` while empty. The text is kept
+    /// while edited and returned when `Enter` is pressed or the field loses focus.
+    fn text_field(
+        &mut self,
+        ui: &mut Ui,
+        field: Field,
+        value: String,
+        example: &str,
+    ) -> Option<Input> {
+        let mut text = self.editing.get(&field).cloned().unwrap_or(value);
+        let response = ui.add(
+            TextEdit::singleline(&mut text)
+                .hint_text(example)
+                .desired_width(FIELD_WIDTH),
+        );
         if response.has_focus() || response.changed() {
             self.editing.insert(field, text.clone());
         }
@@ -679,8 +757,13 @@ fn chip_width(ui: &Ui, shortcut: &str) -> f32 {
 /// A combo box of the field's choices; returns the picked value when it changed.
 /// While it is open, typing the start of a choice highlights it and scrolls to it, and
 /// `Enter` picks it.
-fn choice(ui: &mut Ui, lang: Lang, model: &SettingsModel, field: Field) -> Option<String> {
-    let current = model.text(field);
+fn choice(
+    ui: &mut Ui,
+    lang: Lang,
+    model: &SettingsModel,
+    field: Field,
+    current: String,
+) -> Option<String> {
     let choices = model.choices(field);
     let label_of = |choice: &model::Choice| match &choice.label {
         Some(msg) => i18n::text(lang, msg),
@@ -1533,6 +1616,7 @@ mod tests {
                         model.visible(field)
                             && field != Field::QuickTerminalEnabled
                             && field != Field::SnippetsProject
+                            && !EFFECT_SWITCHES.contains(&field)
                     })
                     .collect();
                 let (texts, _) = section_texts(View::default(), section, toml);
@@ -1543,6 +1627,7 @@ mod tests {
                 let switch = match section {
                     SettingsSection::QuickTerminal => 1,
                     SettingsSection::Snippets => 2,
+                    SettingsSection::Effects => EFFECT_SWITCHES.len(),
                     _ => 0,
                 };
                 assert_eq!(links, fields.len() + switch, "{section:?}");
@@ -1567,6 +1652,51 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn the_effects_section_stacks_its_lists_its_switches_and_the_guide_link() {
+        let text = |msg: Msg| i18n::text(Lang::Fr, &msg);
+        let (texts, width) = section_texts(View::default(), SettingsSection::Effects, "");
+        let texts = in_section(&texts);
+        let label = |field| last_rect_of(&texts, &text(Msg::Field(field)));
+        let hint = |field| rect_of(&texts, &text(Msg::FieldHint(field)));
+        let order = [
+            label(Field::EffectsCursor),
+            label(Field::EffectsWindow),
+            label(Field::EffectsWindowScope),
+            label(Field::EffectsAnimated),
+            label(Field::EffectsReducedMotion),
+            rect_of(&texts, &text(Msg::EffectsGuide)),
+        ];
+        for pair in order.windows(2) {
+            assert!(pair[0].bottom() < pair[1].top(), "{pair:?}");
+        }
+        // A switch carries its label, with its hint under it.
+        for field in EFFECT_SWITCHES {
+            assert!(label(field).bottom() <= hint(field).top(), "{field:?}");
+            assert!(label(field).left() < label(Field::EffectsCursor).left() + 40.0);
+        }
+        assert!(texts.iter().all(|(_, rect)| rect.right() <= width));
+    }
+
+    #[test]
+    fn the_shader_path_field_shows_for_a_user_shader_only() {
+        let shown = |view: View, toml: &str| {
+            let (texts, _) = section_texts(view, SettingsSection::Effects, toml);
+            (
+                count(&texts, SHADER_EXAMPLE),
+                count(&texts, "shaders/glow.wgsl"),
+            )
+        };
+        assert_eq!(shown(View::default(), ""), (0, 0));
+        let file = "[effects]\ncursor = \"shaders/glow.wgsl\"\n";
+        assert_eq!(shown(View::default(), file), (0, 1));
+        let opened = View {
+            shader_fields: BTreeSet::from([Field::EffectsWindow]),
+            ..View::default()
+        };
+        assert_eq!(shown(opened, ""), (1, 0));
     }
 
     #[test]

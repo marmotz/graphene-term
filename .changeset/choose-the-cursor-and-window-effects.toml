@@ -1,0 +1,22 @@
+type = "feature"
+guide = "effects.md#visual-effects"
+
+en = """
+Choose the cursor and window effects in the settings, in a new Effects section
+"""
+
+fr = """
+Choisissez les effets de curseur et de fenêtre dans les réglages, dans une nouvelle section Effets
+"""
+
+es = """
+Elija los efectos de cursor y de ventana en los ajustes, en una nueva sección Efectos
+"""
+
+de = """
+Wählen Sie Cursor- und Fenstereffekte in den Einstellungen, im neuen Abschnitt Effekte
+"""
+
+it = """
+Scegli gli effetti del cursore e della finestra nelle impostazioni, nella nuova sezione Effetti
+"""

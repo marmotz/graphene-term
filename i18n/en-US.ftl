@@ -146,6 +146,7 @@ settings-section = { $section ->
     [window] Window
     [scrollback] Scrollback
     [cursor] Cursor
+    [effects] Effects
     [selection] Selection
     [tabs] Tabs
     [theme] Theme
@@ -174,6 +175,11 @@ settings-field = { $field ->
     [scrollback-lines] Lines kept
     [cursor-shape] Shape
     [cursor-blinking] Blinking
+    [effects-cursor] Cursor effect
+    [effects-window] Window effect
+    [effects-window-scope] Area of the window effect
+    [effects-animated] Animate your shaders
+    [effects-reduced-motion] Reduced motion
     [keyboard-ime] Input method (IME)
     [word-separators] Word separators
     [tab-position] Position
@@ -220,6 +226,11 @@ settings-field-hint = { $field ->
     [scrollback-lines] History lines kept by each pane. Default: { $default }.
     [cursor-shape] Shape of the cursor; programs can change it. Default: block.
     [cursor-blinking] Makes the cursor blink; programs can change it. Default: off.
+    [effects-cursor] Animates the text cursor. Default: off.
+    [effects-window] Changes the look of the window. Default: off.
+    [effects-window-scope] Part of the window the effect covers. Default: terminal text.
+    [effects-animated] Redraws your own shaders continuously. Default: off.
+    [effects-reduced-motion] Turns every animation off. Default: off.
     [keyboard-ime] Types through the system input method: CJK text, emoji. Default: on.
     [word-separators] Characters that end a word when you double-click.
     [tab-position] Edge of the window the tab bar is on. Default: top.
@@ -247,6 +258,20 @@ settings-field-hint = { $field ->
     [snippets-project] Finds the .graphene/snippets folders of the current folder and its parents. Default: on.
    *[quick-terminal-autostart] Starts it hidden when you log in. Default: off.
 }
+choice-effect = { $effect ->
+   *[off] Off
+    [glide] Glide
+    [fade] Fade
+    [crt] CRT screen
+}
+choice-window-scope = { $scope ->
+   *[terminal] Terminal text
+    [interface] Panels and bars too
+    [window] Whole window
+}
+effect-file = File…
+not-a-shader-file = Enter the path of a .wgsl file
+effects-guide = About effects and your own shaders in the guide
 system-monospace = System monospace
 active-screen = Screen under the mouse cursor
 primary-screen = Primary screen
@@ -633,6 +658,8 @@ config-out-of-range = `{ $path }`: { $value } is out of { $min } to { $max }, us
 config-above-maximum = `{ $path }`: { $value } is above the maximum, using { $max }
 # $expected: the accepted values, as written in the file.
 config-unknown-interval = `{ $path }`: invalid value "{ $value }", expected one of { $expected }; using "auto"
+config-effect-shader = `{ $path }`: invalid shader: { $message }; no effect is used
+config-unknown-effect = `{ $path }`: invalid value "{ $value }", expected one of { $expected } or a .wgsl path; using "off"
 config-unknown-theme = unknown theme `{ $name }`, using `{ $fallback }`
 config-theme-not-found = unknown theme `{ $name }`
 config-invalid-theme-name = invalid theme name `{ $name }`

@@ -223,7 +223,8 @@ fn frame(c: &mut Criterion) {
             b.iter(|| {
                 let frame = capture(black_box(&session), &palette);
                 let size = GridSize::new(14.0);
-                scene::build(&frame, &layout, size, size, true, true)
+                let paint = scene::CursorPaint::Scene;
+                scene::build(&frame, &layout, size, size, true, true, paint)
             })
         });
     }

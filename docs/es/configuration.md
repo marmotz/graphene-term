@@ -86,7 +86,7 @@ Los ajustes son la primera pestaña de la ventana, el icono de controles desliza
 principio de la barra de pestañas. Muéstrela con un clic en el icono, `Ctrl+,`,
 **Ajustes** en la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos), o el menú
 del clic derecho; salga con un clic en otra pestaña o con `Escape`. Nunca se cierra. Muestra las mismas secciones que el archivo (idioma, fuente,
-ventana, historial, cursor, selección, pestañas, tema, teclado, atajos de teclado,
+ventana, historial, cursor, efectos, selección, pestañas, tema, teclado, atajos de teclado,
 notificaciones, quick terminal, snippets, actualizaciones, ayuda), y cada cambio se escribe al instante
 en `config.toml`, o en `keybindings.toml` para los atajos de teclado, conservando los
 comentarios de los archivos, y luego se aplica como una edición a mano.
@@ -179,6 +179,22 @@ Esta es la lista completa. Los valores mostrados son los de por defecto.
 |------------|-------------|-------------------------------------------------------------------------------------|
 | `shape`    | `"block"` | `"block"`, `"beam"` o `"underline"`.                                                  |
 | `blinking` | `false`   | `true` o `false`. Los programas pueden seguir cambiando ellos mismos la forma y el parpadeo del cursor. |
+
+### `[effects]`
+
+| Ajuste           | Por defecto  | Valores |
+|------------------|--------------|---------|
+| `cursor`         | `"off"`      | `"off"`, `"glide"`, `"fade"` o la ruta de un shader `.wgsl`: efecto del cursor. |
+| `window`         | `"off"`      | `"off"`, `"crt"` o la ruta de un shader `.wgsl`: efecto de la ventana. |
+| `window_scope`   | `"terminal"` | `"terminal"` (el texto del terminal), `"interface"` (también los paneles y las barras, no los diálogos) o `"window"` (todo): zona del efecto de ventana. |
+| `animated`       | `false`      | `true` o `false`. Redibuja continuamente para sus propios shaders. Los efectos integrados lo ignoran. |
+| `reduced_motion` | `false`      | `true` o `false`. Desactiva todas las animaciones. |
+
+La ruta de un shader es relativa a la carpeta de configuración, y `~` representa su carpeta
+personal. Un nombre que no es un valor de la lista ni una ruta terminada en `.wgsl` se señala y
+equivale a `"off"`.
+
+Consulte [Efectos visuales](effects.md).
 
 ### `[keyboard]`
 

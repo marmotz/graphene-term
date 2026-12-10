@@ -88,6 +88,13 @@ uncomment the line below.
   [configuration](docs/en/configuration.md).
 - **Eight built-in themes**, your own theme files, a theme editor, and themes that follow
   the system light/dark mode: [themes](docs/en/themes.md).
+- **Animated cursor** (opt-in): a smooth glide or a
+  fading blink, off while the window does not have the focus. You can also write your
+  own cursor effect
+  as a WGSL shader, reloaded when saved: [visual effects](docs/en/effects.md).
+- **Window effect** (opt-in): the look of an old CRT screen, or your own WGSL shader
+  reading what is drawn, over the terminal, the interface or the whole window:
+  [visual effects](docs/en/effects.md#window-effect).
 - **Interface in English and French**, with their British and Canadian variants, and in
   Spanish, German and Italian (translated by AI, not reviewed yet), following the system
   language and region, numbers, configuration errors and settings lists included:
@@ -112,6 +119,7 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 | Inline images (kitty graphics protocol, with animations) | ✅ | ❌ | ✅ | ⚠️¹ | ❌ | ❌ |
 | Sixel images | ✅ | ❌ | ❌ | ✅ | ✅ | ⚠️² |
 | Translucent background | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| Your own shaders | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
 | **Shell** | | | | | | |
 | Command blocks with exit status | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Fold / unfold outputs | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |

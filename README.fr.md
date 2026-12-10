@@ -97,6 +97,13 @@ décommenter la ligne ci-dessous.
   [configuration](docs/fr/configuration.md).
 - **Huit thèmes intégrés**, vos propres fichiers de thème, un éditeur de thème, et des
   thèmes qui suivent le mode clair/sombre du système : [thèmes](docs/fr/themes.md).
+- **Curseur animé** (à activer) : un glissement
+  lissé ou un clignotement en fondu, coupés quand la fenêtre n'a pas le focus. Vous
+  pouvez aussi écrire votre propre effet de
+  curseur en shader WGSL, rechargé à l'enregistrement : [effets visuels](docs/fr/effects.md).
+- **Effet de fenêtre** (sur option) : l'aspect d'un ancien écran cathodique, ou votre
+  propre shader WGSL lisant ce qui est dessiné, sur le terminal, l'interface ou toute la
+  fenêtre : [effets visuels](docs/fr/effects.md#effet-de-fenêtre).
 - **Interface en anglais et en français**, avec leurs variantes britannique et
   canadienne, et en espagnol, allemand et italien (traduits par IA, pas encore relus),
   selon la langue et la région du système, nombres, erreurs de configuration et listes
@@ -123,6 +130,7 @@ machine de test et la façon de les reproduire sont dans
 | Images dans le terminal (protocole graphique de kitty, avec animations)                     | ✅             | ❌               | ✅           | ⚠️¹              | ❌               | ❌                    |
 | Images sixel                                                                                | ✅             | ❌               | ❌           | ✅               | ✅               | ⚠️²                   |
 | Fond transparent                                                                            | ✅             | ✅               | ✅           | ✅               | ✅               | ❌                    |
+| Vos propres shaders                                                                         | ✅             | ❌               | ✅           | ❌               | ❌               | ❌                    |
 | **Shell**                                                                                   |                |                  |              |                  |                  |                       |
 | Blocs de commande avec code de retour                                                       | ✅             | ❌               | ❌           | ❌               | ❌               | ❌                    |
 | Replier / déplier les sorties                                                               | ✅             | ❌               | ❌           | ❌               | ❌               | ❌                    |

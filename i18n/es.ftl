@@ -139,6 +139,7 @@ settings-section = { $section ->
     [window] Ventana
     [scrollback] Historial
     [cursor] Cursor
+    [effects] Efectos
     [selection] Selección
     [tabs] Pestañas
     [theme] Tema
@@ -167,6 +168,11 @@ settings-field = { $field ->
     [scrollback-lines] Líneas conservadas
     [cursor-shape] Forma
     [cursor-blinking] Parpadeo
+    [effects-cursor] Efecto del cursor
+    [effects-window] Efecto de ventana
+    [effects-window-scope] Zona del efecto de ventana
+    [effects-animated] Animar tus shaders
+    [effects-reduced-motion] Reducir el movimiento
     [keyboard-ime] Método de entrada (IME)
     [word-separators] Separadores de palabras
     [tab-position] Posición
@@ -213,6 +219,11 @@ settings-field-hint = { $field ->
     [scrollback-lines] Líneas de historial que guarda cada panel. Predeterminado: { $default }.
     [cursor-shape] Forma del cursor; los programas pueden cambiarla. Predeterminado: bloque.
     [cursor-blinking] Hace parpadear el cursor; los programas pueden cambiarlo. Predeterminado: desactivado.
+    [effects-cursor] Anima el cursor de texto. Predeterminado: desactivado.
+    [effects-window] Cambia el aspecto de la ventana. Predeterminado: desactivado.
+    [effects-window-scope] Parte de la ventana que cubre el efecto. Predeterminado: texto del terminal.
+    [effects-animated] Redibuja tus shaders continuamente. Predeterminado: desactivado.
+    [effects-reduced-motion] Desactiva todas las animaciones. Predeterminado: desactivado.
     [keyboard-ime] Escribe mediante el método de entrada del sistema: texto CJK, emoji. Predeterminado: activado.
     [word-separators] Caracteres que terminan una palabra al hacer doble clic.
     [tab-position] Borde de la ventana donde está la barra de pestañas. Predeterminado: arriba.
@@ -240,6 +251,20 @@ settings-field-hint = { $field ->
     [snippets-project] Busca las carpetas .graphene/snippets de la carpeta actual y de sus padres. Por defecto: activado.
    *[quick-terminal-autostart] Lo inicia oculto al abrir la sesión. Predeterminado: desactivado.
 }
+choice-effect = { $effect ->
+   *[off] Ninguno
+    [glide] Deslizamiento
+    [fade] Fundido
+    [crt] Pantalla CRT
+}
+choice-window-scope = { $scope ->
+   *[terminal] Texto del terminal
+    [interface] También paneles y barras
+    [window] Toda la ventana
+}
+effect-file = Archivo…
+not-a-shader-file = Escribe la ruta de un archivo .wgsl
+effects-guide = Los efectos y tus shaders en la guía
 system-monospace = Monoespaciada del sistema
 active-screen = Pantalla bajo el puntero del ratón
 primary-screen = Pantalla principal
@@ -590,6 +615,8 @@ config-invalid-value = valor no válido para `{ $path }`: { $reason ->
 config-out-of-range = `{ $path }`: { $value } está fuera del intervalo de { $min } a { $max }, se usa { $used }
 config-above-maximum = `{ $path }`: { $value } supera el máximo, se usa { $max }
 config-unknown-interval = `{ $path }`: valor no válido "{ $value }", valores posibles: { $expected }; se usa "auto"
+config-effect-shader = `{ $path }`: shader no válido: { $message }; no se usa ningún efecto
+config-unknown-effect = `{ $path }`: valor no válido "{ $value }", valores posibles: { $expected } o una ruta .wgsl; se usa "off"
 config-unknown-theme = tema desconocido `{ $name }`, se usa `{ $fallback }`
 config-theme-not-found = tema desconocido `{ $name }`
 config-invalid-theme-name = nombre de tema no válido `{ $name }`

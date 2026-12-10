@@ -13,7 +13,7 @@ use crate::input::ime::Preedit;
 use crate::perf;
 use crate::renderer::egui_layer::rect_in_points;
 use crate::renderer::frame::{Frame, FrameBanner, INACTIVE_PANE_DIM};
-use crate::renderer::scene::gpu_color;
+use crate::renderer::scene::{card_rect, gpu_color};
 use crate::renderer::{PaneFrame, UiFont, chrome, graphics};
 use crate::search::pane_search::SearchState;
 use crate::terminal::PaneId;
@@ -23,6 +23,7 @@ use crate::theme::palette::Palette;
 use crate::timeline::view::{RowSource, ViewRow};
 use crate::workspace::drop;
 
+use super::effects::EffectCursor;
 use super::egui::egui_area;
 use super::{Drag, Session, keyboard, refresh};
 
@@ -129,6 +130,38 @@ impl Session {
         self.redraw_stats.redraw_done(start);
     }
 
+    /// The cursor of the pane `id` as drawn by its captured frame, `None` when it is
+    /// hidden or scrolled out of view.
+    fn effect_cursor(&self, id: PaneId) -> Option<EffectCursor> {
+        let frame = self.frames.get(id)?;
+        let layout = &self.workspace.pane(id)?.layout;
+        let anchor = frame.anchor?;
+        // The cursor is in the live block.
+        let block = frame
+            .cards
+            .iter()
+            .find(|card| card.rows.contains(&anchor.line))
+            .map(|card| card_rect(frame, layout, card));
+        let color = anchor
+            .block
+            .map(|block| block.color)
+            .or(frame.cursor.map(|cursor| cursor.color))
+            .unwrap_or(self.palette.cursor);
+        Some(EffectCursor {
+            zone: layout.rect,
+            rect: [
+                layout.cell_x(anchor.column),
+                layout.row_top(*frame.row_tops.get(anchor.line)?),
+                layout.cell.width,
+                layout.cell.height,
+            ],
+            color: gpu_color(color, self.renderer.is_srgb()),
+            block,
+            shape: anchor.shape,
+            visible: self.cursor_blink.visible(),
+        })
+    }
+
     /// Requests the redraw put off until the renderer takes a new frame, once due.
     /// Returns when it is due, `None` when no redraw is put off.
     pub(super) fn deferred_redraw(&mut self, now: Instant) -> Option<Instant> {
@@ -213,7 +246,8 @@ impl Session {
             let mut timeline = pane::lock(&pane.terminal.timeline);
             let rows = pane::shown_rows(&pane.anchor, &term, &mut timeline);
             let focused = self.focused && is_active;
-            let cursor_visible = !is_active || self.cursor_blink.visible();
+            let cursor_visible =
+                !is_active || self.cursor_blink.visible() || self.effects.fades(self.focused);
             let dimmed = several && !is_active;
             let banner = if is_active { banner.take() } else { None };
             let link = link
@@ -277,6 +311,14 @@ impl Session {
                 frame
             });
         }
+        // While the input method composes, the scene draws its caret.
+        let cursor = active
+            .filter(|id| composing.as_ref().is_none_or(|(owner, _)| owner != id))
+            .and_then(|id| self.effect_cursor(id));
+        let effect = self.effects.frame(now, self.focused, cursor);
+        self.renderer.set_effect_frame(effect);
+        let window = self.effects.window_frame(now, self.focused, cursor);
+        self.renderer.set_window_frame(window);
         let search_bars = self.search_bars(&layout);
         let (base, scale) = (self.font_size, self.window.scale_factor() as f32);
         let panes: Vec<_> = shown

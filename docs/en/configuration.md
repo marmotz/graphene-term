@@ -81,7 +81,7 @@ The settings are the first tab of the window, the sliders icon at the start of t
 bar. Show it with a click on the icon, `Ctrl+,`, **Settings** in the
 [command palette](tabs-and-panes.md#command-palette), or the right-click menu; leave it
 with a click on another tab or with `Escape`. It is never closed. It shows the same sections as the file (language, font,
-window, scrollback, cursor, selection, tabs, theme, keyboard, keyboard shortcuts, notifications,
+window, scrollback, cursor, effects, selection, tabs, theme, keyboard, keyboard shortcuts, notifications,
 quick terminal, snippets, updates, help), and each change is written at once to `config.toml`, or to
 `keybindings.toml` for keyboard shortcuts, keeping the files' comments, then applied like
 a hand edit.
@@ -172,6 +172,21 @@ This is the complete list. Values shown are the defaults.
 |------------|-----------|-----------------------------------------------------------------------------------------|
 | `shape`    | `"block"` | `"block"`, `"beam"` or `"underline"`.                                                   |
 | `blinking` | `false`   | `true` or `false`. Programs can still change the cursor shape and blinking themselves. |
+
+### `[effects]`
+
+| Setting          | Default      | Values |
+|------------------|--------------|--------|
+| `cursor`         | `"off"`      | `"off"`, `"glide"`, `"fade"`, or the path of a `.wgsl` shader: effect of the cursor. |
+| `window`         | `"off"`      | `"off"`, `"crt"`, or the path of a `.wgsl` shader: effect of the window. |
+| `window_scope`   | `"terminal"` | `"terminal"` (the terminal text), `"interface"` (also the panels and bars, not the dialogs) or `"window"` (everything): area of the window effect. |
+| `animated`       | `false`      | `true` or `false`. Redraw continuously for your own shaders. Ignored by the built-in effects. |
+| `reduced_motion` | `false`      | `true` or `false`. Turn every animation off. |
+
+A shader path is relative to the configuration folder, and `~` stands for your home folder. A
+name that is neither a listed value nor a path ending in `.wgsl` is reported and means `"off"`.
+
+See [Visual effects](effects.md).
 
 ### `[keyboard]`
 

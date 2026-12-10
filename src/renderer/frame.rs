@@ -79,6 +79,8 @@ pub struct CursorAnchor {
     /// The block cursor baked into the cell, `None` for the other shapes or a cursor
     /// hidden by its blink.
     pub block: Option<BakedBlock>,
+    /// Shape of the cursor, also while it is hidden by its blink.
+    pub shape: CursorShape,
 }
 
 /// A block cursor baked into the colors of its cell: the cursor colors, and the colors
@@ -314,15 +316,17 @@ impl Frame {
             .map(|line| (line, cursor_column));
         if !focused && shape != CursorShape::Hidden {
             shape = CursorShape::HollowBlock;
-        } else if !cursor_visible {
-            shape = CursorShape::Hidden;
         }
-
         let mut anchor = ligature_break.map(|(line, column)| CursorAnchor {
             line,
             column,
             block: None,
+            shape,
         });
+        if focused && !cursor_visible {
+            shape = CursorShape::Hidden;
+        }
+
         let cursor = match cursor_line {
             _ if shape == CursorShape::Hidden || cursor_column >= columns => None,
             None => None,
@@ -368,6 +372,22 @@ impl Frame {
             progress_colors: ProgressColors::resolve(palette, overrides),
             progress_thickness: 0.0,
         }
+    }
+
+    /// Line of the baked block cursor, and its cells with the cursor shown at
+    /// `opacity`: from the colors the cell had (0) to the cursor colors (1). `None`
+    /// without a baked block.
+    pub fn faded_block(&self, opacity: f32) -> Option<(usize, Vec<FrameCell>)> {
+        let anchor = self.anchor?;
+        let block = anchor.block?;
+        let mut row = self.rows.get(anchor.line)?.clone();
+        let cell = row.get_mut(anchor.column)?;
+        cell.fg = blend(block.fg, block.text, opacity);
+        cell.bg = blend(block.bg, block.color, opacity);
+        if let Some(next) = row.get_mut(anchor.column + 1).filter(|next| next.spacer) {
+            next.bg = blend(block.bg, block.color, opacity);
+        }
+        Some((anchor.line, row))
     }
 
     /// Shows `progress` on the card of the current block while its command runs (the

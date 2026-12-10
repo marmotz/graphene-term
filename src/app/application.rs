@@ -347,9 +347,31 @@ impl App {
             glyphs,
             self.config.window.background_opacity,
         )?;
-        renderer.set_scanlines(easter_eggs::shows_scanlines(
+        renderer.set_theme_effect(easter_eggs::window_effect(
             self.config.theme.active(self.appearance),
         ));
+
+        let now = Instant::now();
+        let mut effects = super::effects::Effects::new(now);
+        let effect_errors = super::effects::load(
+            &mut effects,
+            &self.config.effects,
+            config::config_dir().as_deref(),
+            now,
+            |slot, effect| super::effects::apply(&mut renderer, &self.config.effects, slot, effect),
+        );
+        if !effect_errors.is_empty() {
+            for error in effect_errors {
+                if !self.load_errors.config.contains(&error) {
+                    self.load_errors.config.push(error);
+                }
+            }
+            self.config_banner = hotkey::config_banner(
+                &self.load_errors,
+                self.hotkey_error.as_ref(),
+                self.config.language.resolve(Lang::detect),
+            );
+        }
 
         // A window to attach is shown once it is: it may turn out to be gone.
         if !quick && attach.is_none() {
@@ -384,6 +406,7 @@ impl App {
             clipboard,
             focused: true,
             cursor_blink: CursorBlink::new(Instant::now()),
+            effects,
             modifiers: ModifiersState::empty(),
             font_size: self.config.font.size,
             padding: self.config.window.padding,
@@ -619,6 +642,20 @@ impl App {
             self.start_hidden_quick();
         }
         self.sync_autostart(Some(hotkey::effective_autostart(&old.quick_terminal)));
+        // Before the banner: a user shader is read again and may fail.
+        if let Some(session) = self.session.as_mut() {
+            let errors = super::effects::load(
+                &mut session.effects,
+                &self.config.effects,
+                config::config_dir().as_deref(),
+                Instant::now(),
+                |slot, effect| {
+                    let renderer = &mut session.renderer;
+                    super::effects::apply(renderer, &self.config.effects, slot, effect)
+                },
+            );
+            self.load_errors.config.extend(errors);
+        }
         let banner = hotkey::config_banner(
             &self.load_errors,
             self.hotkey_error.as_ref(),
@@ -635,9 +672,12 @@ impl App {
         }
         if let Some(session) = self.session.as_mut() {
             session.apply_config(&old, &self.config, &self.palette, banner);
-            session.renderer.set_scanlines(easter_eggs::shows_scanlines(
-                self.config.theme.active(self.appearance),
-            ));
+            session.window.request_redraw();
+            session
+                .renderer
+                .set_theme_effect(easter_eggs::window_effect(
+                    self.config.theme.active(self.appearance),
+                ));
             if old.updates != self.config.updates {
                 self.update_checker.apply(&self.config.updates);
             }
@@ -841,6 +881,7 @@ impl ApplicationHandler<UserEvent> for App {
             let deadline = earliest(deadline, session.pane_drag_tick(now));
             let deadline = earliest(deadline, session.renderer.finish_presentation(now));
             let deadline = earliest(deadline, session.deferred_redraw(now));
+            let deadline = earliest(deadline, session.effects_tick(now));
             let deadline = earliest(deadline, session.sync_layout(now));
             let deadline = earliest(deadline, session.tips_tick(now));
             session.flush_panes();

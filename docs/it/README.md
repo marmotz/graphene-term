@@ -37,6 +37,7 @@ in [Configurazione](configuration.md#generale).
 |------------------------------------------|----------------------------------------------------------------------------|
 | [Configurazione](configuration.md)       | Il file di configurazione, la scheda delle impostazioni, ogni impostazione |
 | [Temi](themes.md)                        | Temi integrati, temi propri, editor dei temi, seguire la modalità chiara/scura del sistema |
+| [Effetti visivi](effects.md)             | Cursore animato, schermo CRT, movimento ridotto |
 | [Scorciatoie da tastiera](keybindings.md) | Tutte le scorciatoie predefinite e come cambiarle                         |
 
 ## Altro
