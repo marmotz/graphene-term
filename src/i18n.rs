@@ -379,6 +379,12 @@ pub enum ConfigMsg {
         value: String,
         expected: String,
     },
+    /// The effect `value` is neither one of `expected` nor a `.wgsl` path: `off` is used.
+    UnknownEffect {
+        path: String,
+        value: String,
+        expected: String,
+    },
     /// The configured theme does not exist: `fallback` is used.
     UnknownTheme { name: String, fallback: String },
     /// The theme edited does not exist.
@@ -1817,6 +1823,16 @@ fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'stat
             args.set("expected", expected.as_str());
             "config-unknown-interval"
         }
+        ConfigMsg::UnknownEffect {
+            path,
+            value,
+            expected,
+        } => {
+            args.set("path", path.as_str());
+            args.set("value", value.as_str());
+            args.set("expected", expected.as_str());
+            "config-unknown-effect"
+        }
         ConfigMsg::UnknownTheme { name, fallback } => {
             args.set("name", name.as_str());
             args.set("fallback", fallback.as_str());
@@ -2384,9 +2400,10 @@ mod tests {
             ConfigMsg::HotkeyTaken(_) => 16,
             ConfigMsg::HotkeyFailed(_) => 17,
             ConfigMsg::NoConfigDir => 18,
+            ConfigMsg::UnknownEffect { .. } => 19,
         }
     }
-    const CONFIG_COUNT: usize = 19;
+    const CONFIG_COUNT: usize = 20;
 
     /// Index of the reason, through an exhaustive match: a new variant fails to
     /// compile here until `reasons` covers it.
@@ -2463,6 +2480,11 @@ mod tests {
                 path: "updates.interval".into(),
                 value: "hourly".into(),
                 expected: "\"auto\", \"daily\"".into(),
+            },
+            ConfigMsg::UnknownEffect {
+                path: "effects.cursor".into(),
+                value: "sparks".into(),
+                expected: "\"off\", \"trail\"".into(),
             },
             ConfigMsg::UnknownTheme {
                 name: "nope".into(),

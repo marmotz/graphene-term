@@ -182,6 +182,20 @@ Das ist die vollständige Liste. Die angegebenen Werte sind die Standardwerte.
 | `shape`    | `"block"` | `"block"`, `"beam"` oder `"underline"`.                                               |
 | `blinking` | `false`   | `true` oder `false`. Programme können Form und Blinken des Cursors weiterhin selbst ändern. |
 
+### `[effects]`
+
+| Einstellung      | Standard     | Werte |
+|------------------|--------------|-------|
+| `cursor`         | `"off"`      | `"off"`, `"trail"`, `"glide"`, `"fade"`, `"laser"`, `"lightning"` oder der Pfad eines `.wgsl`-Shaders: Effekt des Cursors. |
+| `window`         | `"off"`      | `"off"`, `"crt"` oder der Pfad eines `.wgsl`-Shaders: Effekt des Fensters. |
+| `window_scope`   | `"terminal"` | `"terminal"` (der Terminaltext), `"interface"` (auch die Panels und Leisten, nicht die Dialoge) oder `"window"` (alles): Bereich des Fenstereffekts. |
+| `animated`       | `false`      | `true` oder `false`. Zeichnet für eigene Shader ständig neu. Die eingebauten Effekte ignorieren es. |
+| `reduced_motion` | `false`      | `true` oder `false`. Schaltet alle Animationen ab. |
+
+Der Pfad eines Shaders ist relativ zum Konfigurationsordner, und `~` steht für Ihren
+persönlichen Ordner. Ein Name, der weder ein aufgeführter Wert noch ein auf `.wgsl` endender
+Pfad ist, wird gemeldet und bedeutet `"off"`.
+
 ### `[keyboard]`
 
 | Einstellung | Standard | Werte                                                                                                          |

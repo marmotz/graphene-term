@@ -173,6 +173,19 @@ This is the complete list. Values shown are the defaults.
 | `shape`    | `"block"` | `"block"`, `"beam"` or `"underline"`.                                                   |
 | `blinking` | `false`   | `true` or `false`. Programs can still change the cursor shape and blinking themselves. |
 
+### `[effects]`
+
+| Setting          | Default      | Values |
+|------------------|--------------|--------|
+| `cursor`         | `"off"`      | `"off"`, `"trail"`, `"glide"`, `"fade"`, `"laser"`, `"lightning"`, or the path of a `.wgsl` shader: effect of the cursor. |
+| `window`         | `"off"`      | `"off"`, `"crt"`, or the path of a `.wgsl` shader: effect of the window. |
+| `window_scope`   | `"terminal"` | `"terminal"` (the terminal text), `"interface"` (also the panels and bars, not the dialogs) or `"window"` (everything): area of the window effect. |
+| `animated`       | `false`      | `true` or `false`. Redraw continuously for your own shaders. Ignored by the built-in effects. |
+| `reduced_motion` | `false`      | `true` or `false`. Turn every animation off. |
+
+A shader path is relative to the configuration folder, and `~` stands for your home folder. A
+name that is neither a listed value nor a path ending in `.wgsl` is reported and means `"off"`.
+
 ### `[keyboard]`
 
 | Setting | Default | Values                                                                                                                  |

@@ -633,6 +633,7 @@ config-out-of-range = `{ $path }`: { $value } is out of { $min } to { $max }, us
 config-above-maximum = `{ $path }`: { $value } is above the maximum, using { $max }
 # $expected: the accepted values, as written in the file.
 config-unknown-interval = `{ $path }`: invalid value "{ $value }", expected one of { $expected }; using "auto"
+config-unknown-effect = `{ $path }`: invalid value "{ $value }", expected one of { $expected } or a .wgsl path; using "off"
 config-unknown-theme = unknown theme `{ $name }`, using `{ $fallback }`
 config-theme-not-found = unknown theme `{ $name }`
 config-invalid-theme-name = invalid theme name `{ $name }`

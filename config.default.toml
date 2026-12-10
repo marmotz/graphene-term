@@ -116,3 +116,15 @@
 # project = true
 ## Extra folders of snippets, or of projects, available when the current directory is inside them. Written by the settings; "~" stands for your home folder.
 # folders = []
+
+# [effects]
+## Cursor effect: "off", "trail", "glide", "fade", "laser", "lightning", or the path of a .wgsl shader.
+# cursor = "off"
+## Window effect: "off", "crt", or the path of a .wgsl shader.
+# window = "off"
+## Area of the window effect: "terminal" (the terminal text), "interface" (also the panels and bars, not the dialogs) or "window" (everything).
+# window_scope = "terminal"
+## Redraw continuously for your own shaders (true or false). Ignored by the built-in effects.
+# animated = false
+## Turn every animation off (true or false).
+# reduced_motion = false

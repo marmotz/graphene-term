@@ -387,6 +387,94 @@ pub struct CursorConfig {
     pub blinking: bool,
 }
 
+/// An effect shipped with Graphene.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BuiltinEffect {
+    Trail,
+    Glide,
+    Fade,
+    Laser,
+    Lightning,
+    Crt,
+}
+
+/// The effect of a slot, `effects.cursor` or `effects.window`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum EffectSource {
+    #[default]
+    Off,
+    Builtin(BuiltinEffect),
+    /// A user shader, as written in the file.
+    File(std::path::PathBuf),
+}
+
+impl EffectSource {
+    /// Named values of `effects.cursor`, in the order shown to the user.
+    pub const CURSOR_VALUES: [(&'static str, EffectSource); 6] = [
+        ("off", EffectSource::Off),
+        ("trail", EffectSource::Builtin(BuiltinEffect::Trail)),
+        ("glide", EffectSource::Builtin(BuiltinEffect::Glide)),
+        ("fade", EffectSource::Builtin(BuiltinEffect::Fade)),
+        ("laser", EffectSource::Builtin(BuiltinEffect::Laser)),
+        ("lightning", EffectSource::Builtin(BuiltinEffect::Lightning)),
+    ];
+
+    /// Named values of `effects.window`, in the order shown to the user.
+    pub const WINDOW_VALUES: [(&'static str, EffectSource); 2] = [
+        ("off", EffectSource::Off),
+        ("crt", EffectSource::Builtin(BuiltinEffect::Crt)),
+    ];
+
+    /// Reads a value of the file: a name of `values` or a path ending in `.wgsl`.
+    pub fn parse(value: &str, values: &[(&str, EffectSource)]) -> Option<Self> {
+        if let Some((_, source)) = values.iter().find(|(name, _)| *name == value) {
+            return Some(source.clone());
+        }
+        value
+            .strip_suffix(".wgsl")
+            .filter(|stem| !stem.is_empty())
+            .map(|_| Self::File(value.into()))
+    }
+}
+
+/// `effects.window_scope`: the part of the window the window effect covers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum WindowScope {
+    /// The terminal grids.
+    #[default]
+    Terminal,
+    /// The panes and the interface under the dialogs.
+    Interface,
+    /// The whole window.
+    Window,
+}
+
+impl WindowScope {
+    /// Accepted values, in the order shown to the user.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "listed by the effects settings, not written yet")
+    )]
+    pub const VALUES: [(&'static str, WindowScope); 3] = [
+        ("terminal", WindowScope::Terminal),
+        ("interface", WindowScope::Interface),
+        ("window", WindowScope::Window),
+    ];
+}
+
+/// The `[effects]` section.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct EffectsConfig {
+    pub cursor: EffectSource,
+    pub window: EffectSource,
+    pub window_scope: WindowScope,
+    /// Redraws continuously for a user shader.
+    pub animated: bool,
+    /// Stops every animation.
+    pub reduced_motion: bool,
+}
+
 /// `updates.interval`: time between two update checks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum UpdateInterval {

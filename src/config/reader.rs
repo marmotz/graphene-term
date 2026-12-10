@@ -8,7 +8,9 @@ use toml::Spanned;
 use toml::de::{DeValue, ValueDeserializer};
 
 use super::error::{ConfigError, ConfigErrorKind, key_path};
-use super::values::{FontFeatureList, QuickTerminalScreen, RateLimit, UpdateInterval};
+use super::values::{
+    EffectSource, FontFeatureList, QuickTerminalScreen, RateLimit, UpdateInterval,
+};
 use super::{
     Config, MAX_FONT_SIZE, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE,
     MAX_SCROLLBACK_LINES, MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE,
@@ -201,6 +203,11 @@ impl Reader<'_> {
             ("snippets", "folders") => self.set(value, key_segments, path, &mut config.snippets.folders, &previous.snippets.folders, |folders: Vec<std::path::PathBuf>| {
                 Checked::Valid(folders.into_iter().filter(|folder| !folder.as_os_str().is_empty()).collect())
             }),
+            ("effects", "cursor") => self.set(value, key_segments, path, &mut config.effects.cursor, &previous.effects.cursor, |name: String| effect(name, &EffectSource::CURSOR_VALUES)),
+            ("effects", "window") => self.set(value, key_segments, path, &mut config.effects.window, &previous.effects.window, |name: String| effect(name, &EffectSource::WINDOW_VALUES)),
+            ("effects", "window_scope") => self.set(value, key_segments, path, &mut config.effects.window_scope, &previous.effects.window_scope, Checked::Valid),
+            ("effects", "animated") => self.set(value, key_segments, path, &mut config.effects.animated, &previous.effects.animated, Checked::Valid),
+            ("effects", "reduced_motion") => self.set(value, key_segments, path, &mut config.effects.reduced_motion, &previous.effects.reduced_motion, Checked::Valid),
             ("keyboard", "ime") => self.set(value, key_segments, path, &mut config.keyboard.ime, &previous.keyboard.ime, Checked::Valid),
             ("selection", "word_separators") => self.set(value, key_segments, path, &mut config.word_separators, &previous.word_separators, Checked::Valid),
             ("tabs", "position") => self.set(value, key_segments, path, &mut config.tab_position, &previous.tab_position, Checked::Valid),
@@ -377,6 +384,10 @@ pub(super) enum Clamp {
         value: String,
         expected: String,
     },
+    UnknownEffect {
+        value: String,
+        expected: String,
+    },
 }
 
 impl Clamp {
@@ -411,6 +422,11 @@ impl Clamp {
                 value,
                 expected,
             },
+            Self::UnknownEffect { value, expected } => ConfigMsg::UnknownEffect {
+                path,
+                value,
+                expected,
+            },
         }
     }
 }
@@ -427,6 +443,26 @@ impl<T> Checked<T> {
             Checked::Valid(v) => Checked::Valid(f(v)),
             Checked::Clamped(v, clamp) => Checked::Clamped(f(v), clamp),
             Checked::Invalid(reason) => Checked::Invalid(reason),
+        }
+    }
+}
+
+/// An effect slot: an unknown name turns it off.
+fn effect(value: String, values: &[(&str, EffectSource)]) -> Checked<EffectSource> {
+    match EffectSource::parse(&value, values) {
+        Some(effect) => Checked::Valid(effect),
+        None => {
+            let names: Vec<_> = values
+                .iter()
+                .map(|(name, _)| format!("\"{name}\""))
+                .collect();
+            Checked::Clamped(
+                EffectSource::Off,
+                Clamp::UnknownEffect {
+                    value,
+                    expected: names.join(", "),
+                },
+            )
         }
     }
 }

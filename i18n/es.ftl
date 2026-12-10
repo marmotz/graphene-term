@@ -590,6 +590,7 @@ config-invalid-value = valor no válido para `{ $path }`: { $reason ->
 config-out-of-range = `{ $path }`: { $value } está fuera del intervalo de { $min } a { $max }, se usa { $used }
 config-above-maximum = `{ $path }`: { $value } supera el máximo, se usa { $max }
 config-unknown-interval = `{ $path }`: valor no válido "{ $value }", valores posibles: { $expected }; se usa "auto"
+config-unknown-effect = `{ $path }`: valor no válido "{ $value }", valores posibles: { $expected } o una ruta .wgsl; se usa "off"
 config-unknown-theme = tema desconocido `{ $name }`, se usa `{ $fallback }`
 config-theme-not-found = tema desconocido `{ $name }`
 config-invalid-theme-name = nombre de tema no válido `{ $name }`
