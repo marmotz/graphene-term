@@ -928,7 +928,13 @@ shows its failed check, while nobody watches the scheduled runs.
 
 A cursor effect is a WGSL fragment function drawn over the active pane, with a common
 uniform and vertex shader put before it. The built-in effects use the same contract as
-the user shaders to come: they are its examples and its tests.
+the user shaders: they are its examples and its tests.
+
+A user shader is compiled in a wgpu validation error scope, and its error line is counted
+back from the prefix. A file that cannot be read or compiled leaves no effect: keeping the
+last pipeline that worked would show something the file on disk no longer says. What a
+user shader draws is unknown, so it is painted on every frame, but only redrawn with the
+activity of the window unless `animated` asks for more.
 
 Alternative not kept: drawing the trail with the instanced rectangles, which cannot make
 an arbitrary quadrilateral. A signed distance in a fragment shader gives the capsule

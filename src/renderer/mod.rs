@@ -28,12 +28,11 @@ use std::time::{Duration, Instant};
 use anyhow::Context;
 use winit::window::Window;
 
-use crate::config::BuiltinEffect;
 use crate::perf;
 use crate::renderer::frame::Frame;
 use crate::terminal::layout::{CellSize, GridLayout, Rect};
 use cells::{CellRenderer, GlyphGroup};
-use effects::{EffectFrame, EffectPass};
+use effects::{CursorEffect, EffectFrame, EffectPass, ShaderError};
 pub use glyphs::{FontOptions, GlyphKey, Glyphs, GridSize, UiFont};
 use images::ImageRenderer;
 pub use rects::RectInstance;
@@ -102,7 +101,7 @@ struct Layers {
     scanlines: bool,
     format: wgpu::TextureFormat,
     /// Cursor effect painted over the active pane, with its pipeline.
-    cursor_effect: Option<(BuiltinEffect, EffectPass)>,
+    cursor_effect: Option<(CursorEffect, EffectPass)>,
     /// What the cursor effect paints the next frame with, `None` for nothing.
     effect_frame: Option<EffectFrame>,
 }
@@ -169,15 +168,29 @@ impl Layers {
         }
     }
 
-    /// Builds the pipeline of the cursor effect, unless it already is `effect`.
-    fn set_cursor_effect(&mut self, device: &wgpu::Device, effect: Option<BuiltinEffect>) {
-        if effect == self.cursor_effect.as_ref().map(|(effect, _)| *effect) {
-            return;
+    /// Builds the pipeline of the cursor effect, unless it already is `effect`. An
+    /// effect that does not compile leaves no effect.
+    fn set_cursor_effect(
+        &mut self,
+        device: &wgpu::Device,
+        effect: Option<&CursorEffect>,
+    ) -> Result<(), ShaderError> {
+        if effect == self.cursor_effect.as_ref().map(|(effect, _)| effect) {
+            return Ok(());
         }
-        self.cursor_effect = effect.and_then(|effect| {
-            let body = effects::builtin(effect)?;
-            Some((effect, EffectPass::new(device, self.format, body)))
-        });
+        self.cursor_effect = None;
+        let Some(effect) = effect else {
+            return Ok(());
+        };
+        let body = match effect {
+            CursorEffect::Builtin(builtin) => effects::builtin(*builtin),
+            CursorEffect::User(body) => Some(body.as_str()),
+        };
+        if let Some(body) = body {
+            let pass = effects::compile(device, self.format, body)?;
+            self.cursor_effect = Some((effect.clone(), pass));
+        }
+        Ok(())
     }
 
     /// Builds the scene of each pane and uploads them with the interface `ui`.
@@ -195,7 +208,7 @@ impl Layers {
         let replaced = self
             .cursor_effect
             .as_ref()
-            .filter(|(effect, _)| effects::draws_cursor(*effect))
+            .filter(|(effect, _)| effect.draws_cursor())
             .and(self.effect_frame);
         let scenes: Vec<_> = panes
             .iter()
@@ -802,9 +815,9 @@ impl Renderer {
         self.layers.scanlines
     }
 
-    /// Paints the cursor with the built-in `effect`, or stops.
-    pub fn set_cursor_effect(&mut self, effect: Option<BuiltinEffect>) {
-        self.layers.set_cursor_effect(&self.gpu.device, effect);
+    /// Paints the cursor with `effect`, or stops.
+    pub fn set_cursor_effect(&mut self, effect: Option<&CursorEffect>) -> Result<(), ShaderError> {
+        self.layers.set_cursor_effect(&self.gpu.device, effect)
     }
 
     /// What the cursor effect paints the next frames with, `None` for nothing.
@@ -1200,6 +1213,7 @@ impl Headless {
 
 #[cfg(test)]
 mod tests {
+    use crate::config::BuiltinEffect;
     use alacritty_terminal::vte::ansi::{CursorShape, Rgb};
 
     use super::*;
@@ -1692,7 +1706,11 @@ mod tests {
         };
         renderer
             .layers
-            .set_cursor_effect(&renderer.device, Some(BuiltinEffect::Trail));
+            .set_cursor_effect(
+                &renderer.device,
+                Some(&CursorEffect::Builtin(BuiltinEffect::Trail)),
+            )
+            .unwrap();
         renderer.layers.effect_frame = frame;
         let cell_size = renderer.cell_size();
         let layout = GridLayout::new(Rect::from_size(SIZE, SIZE), cell_size, 0.0);
@@ -1750,7 +1768,8 @@ mod tests {
         };
         renderer
             .layers
-            .set_cursor_effect(&renderer.device, Some(effect));
+            .set_cursor_effect(&renderer.device, Some(&CursorEffect::Builtin(effect)))
+            .unwrap();
         renderer.layers.effect_frame = Some(EffectFrame {
             zone: Rect::from_size(SIZE, SIZE),
             cursor: [SIZE as f32 - 12.0, 4.0, 8.0, 16.0],
@@ -1768,6 +1787,51 @@ mod tests {
         let frame = blank_frame(vec![vec![cell(' ')]]);
         renderer.render(&frame, &layout).unwrap();
         Some(renderer.read_pixels())
+    }
+
+    #[test]
+    fn a_user_shader_paints_the_pane_and_a_broken_one_paints_nothing() {
+        let Some(mut renderer) =
+            Headless::new(SIZE, SIZE, Glyphs::new(&FontOptions::default(), 14.0))
+        else {
+            eprintln!("no GPU adapter available, skipped");
+            return;
+        };
+        let white = CursorEffect::User(
+            "fn effect(uv: vec2<f32>) -> vec4<f32> { return vec4<f32>(1.0); }".to_owned(),
+        );
+        renderer.layers.effect_frame = Some(EffectFrame {
+            zone: Rect::from_size(SIZE, SIZE),
+            cursor: [4.0, 4.0, 8.0, 16.0],
+            previous_cursor: [4.0, 4.0, 8.0, 16.0],
+            color: [1.0; 4],
+            block: [0.0, 0.0, SIZE as f32, SIZE as f32],
+            shape: CursorShape::Block,
+            opacity: 1.0,
+            time: 1.0,
+            cursor_changed: 1.0,
+            last_key: 1.0,
+        });
+        let cell_size = renderer.cell_size();
+        let layout = GridLayout::new(Rect::from_size(SIZE, SIZE), cell_size, 0.0);
+        let frame = blank_frame(vec![vec![cell(' ')]]);
+        renderer
+            .layers
+            .set_cursor_effect(&renderer.device, Some(&white))
+            .unwrap();
+        renderer.render(&frame, &layout).unwrap();
+        assert_eq!(red_at(&renderer.read_pixels(), SIZE / 2, SIZE / 2), 255);
+
+        // The previous pipeline is not kept.
+        let broken = CursorEffect::User("nonsense".to_owned());
+        assert!(
+            renderer
+                .layers
+                .set_cursor_effect(&renderer.device, Some(&broken))
+                .is_err()
+        );
+        renderer.render(&frame, &layout).unwrap();
+        assert_eq!(red_at(&renderer.read_pixels(), SIZE / 2, SIZE / 2), 0);
     }
 
     fn red_at(pixels: &[u8], x: u32, y: u32) -> u8 {

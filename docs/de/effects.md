@@ -26,6 +26,71 @@ cursor = "trail"
 Der Effekt wird nur im aktiven Bereich gezeichnet, über dessen Text und unter den
 Dialogen. Er hält an, solange das Fenster nicht den Fokus hat.
 
+## Eigener Shader
+
+`cursor` nimmt auch den Pfad einer [WGSL](https://www.w3.org/TR/WGSL/)-Datei mit der Endung
+`.wgsl`. Ein relativer Pfad beginnt im Konfigurationsordner, `~` steht für Ihren persönlichen
+Ordner:
+
+```toml
+[effects]
+cursor = "shaders/glow.wgsl"
+```
+
+Die Datei definiert eine Funktion, `fn effect(uv: vec2<f32>) -> vec4<f32>`. Graphene ruft sie
+für jedes Pixel des aktiven Bereichs auf; `uv` läuft von `(0, 0)` oben links bis `(1, 1)`. Sie
+gibt eine Farbe mit vormultipliziertem Alpha zurück, die über den Bereich gelegt wird:
+`vec4<f32>(0.0)` lässt das Pixel unverändert. Ein Shader ergänzt den Cursor, er ersetzt ihn
+nicht.
+
+Graphene setzt das Uniform `fx` vor Ihren Code. Rechtecke sind `(x, y, Breite, Höhe)` in Pixeln des Bereichs.
+
+| Feld | Inhalt |
+|---|---|
+| `resolution: vec2<f32>` | Größe des Bereichs |
+| `time: f32` | Sekunden seit dem Einschalten des Effekts |
+| `cursor`, `previous_cursor: vec4<f32>` | Zelle des Cursors, jetzt und vor seiner letzten Bewegung |
+| `cursor_color: vec4<f32>` | Farbe des Cursors |
+| `cursor_style: f32` | `0` Block, `1` Balken, `2` Unterstrich, `3` hohler Block |
+| `cursor_opacity: f32` | wie viel vom Cursor beim Blinken zu sehen ist, von `0` bis `1` |
+| `cursor_changed: f32` | Sekunden seit der letzten Bewegung des Cursors |
+| `last_key: f32` | Sekunden seit der letzten Taste oder dem letzten Einfügen |
+| `block: vec4<f32>` | der laufende Befehlsblock (derzeit der ganze Bereich) |
+| `reduced_motion: f32` | `1`, wenn Animationen abgeschaltet sind (ein Cursor-Shader wird dann nicht gezeichnet) |
+
+Dieses Beispiel, gespeichert als `shaders/glow.wgsl`, erzeugt einen Lichthof, der nach jeder Taste verblasst:
+
+```wgsl
+// A halo around the cursor after each key.
+fn effect(uv: vec2<f32>) -> vec4<f32> {
+    // The pixel, and its distance to the middle of the cursor.
+    let pixel = uv * fx.resolution;
+    let center = fx.cursor.xy + fx.cursor.zw * 0.5;
+    let reach = fx.cursor.w * 3.0;
+    let glow = max(0.0, 1.0 - distance(pixel, center) / reach);
+    // Gone half a second after the key.
+    let fade = max(0.0, 1.0 - fx.last_key / 0.5);
+    let alpha = glow * fade * 0.5;
+    return vec4<f32>(fx.cursor_color.rgb * alpha, alpha);
+}
+```
+
+Der Shader wird neu gezeichnet, wenn im Fenster etwas passiert: eine Ausgabe, eine Taste,
+das Blinken des Cursors. Ein Effekt, der sich mit der Zeit ändert, wie das Beispiel oben, muss
+fortlaufend neu gezeichnet werden:
+
+```toml
+[effects]
+cursor = "shaders/glow.wgsl"
+animated = true
+```
+
+Dateien im Ordner `shaders` des Konfigurationsordners werden beim Speichern sofort neu
+geladen. Eine Datei an anderer Stelle wird neu gelesen, wenn sich `config.toml` ändert.
+
+Fehlt die Datei oder lässt sich der Shader nicht übersetzen, wird kein Effekt verwendet, und
+das Konfigurationsbanner nennt den Grund, mit der Zeile der Datei, wenn sie bekannt ist.
+
 ## Weniger Bewegung
 
 `reduced_motion = true` schaltet alle Animationen aus, unabhängig vom Wert von `cursor`:

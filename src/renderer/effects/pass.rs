@@ -3,7 +3,6 @@
 use alacritty_terminal::vte::ansi::CursorShape;
 use bytemuck::{Pod, Zeroable};
 
-use super::shader;
 use crate::terminal::layout::Rect;
 
 /// What a cursor effect is painted with, for one frame. Rectangles are
@@ -75,9 +74,13 @@ pub struct EffectPass {
 }
 
 impl EffectPass {
-    /// Pipeline of the effect `body` into a `format` target.
-    pub fn new(device: &wgpu::Device, format: wgpu::TextureFormat, body: &str) -> Self {
-        let module = shader::module(device, body);
+    /// Pipeline of the effect `module` into a `format` target; see
+    /// [`compile`](super::compile), which reports its errors.
+    pub(super) fn new(
+        device: &wgpu::Device,
+        format: wgpu::TextureFormat,
+        module: &wgpu::ShaderModule,
+    ) -> Self {
         let buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("effect uniforms"),
             size: size_of::<Uniform>() as u64,
@@ -114,13 +117,13 @@ impl EffectPass {
             label: Some("effect pipeline"),
             layout: Some(&layout),
             vertex: wgpu::VertexState {
-                module: &module,
+                module,
                 entry_point: Some("vs_main"),
                 buffers: &[],
                 compilation_options: wgpu::PipelineCompilationOptions::default(),
             },
             fragment: Some(wgpu::FragmentState {
-                module: &module,
+                module,
                 entry_point: Some("fs_main"),
                 targets: &[Some(wgpu::ColorTargetState {
                     format,

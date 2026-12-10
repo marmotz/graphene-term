@@ -1,5 +1,5 @@
 //! Hot reload: watches the configuration directory and reports changes to
-//! `config.toml` and the user themes.
+//! `config.toml`, the user themes and the user shaders.
 //!
 //! The directory is watched rather than the file: editors save through a rename, which
 //! replaces the watched inode. Bursts of events (an editor writes a temporary file,
@@ -14,6 +14,9 @@ use notify::{RecursiveMode, Watcher};
 
 use crate::config::{CONFIG_FILE, KEYBINDINGS_FILE};
 use crate::theme::THEMES_DIR;
+
+/// Folder of the configuration directory holding the user shaders.
+pub const SHADERS_DIR: &str = "shaders";
 
 /// Quiet time after the last event before the change is reported.
 pub const DEBOUNCE: Duration = Duration::from_millis(100);
@@ -59,17 +62,21 @@ fn watch(dir: &Path, on_change: impl Fn()) -> notify::Result<()> {
     #[cfg(not(target_os = "macos"))]
     let mut watcher = notify::recommended_watcher(sender)?;
     watcher.watch(dir, RecursiveMode::NonRecursive)?;
-    let themes = dir.join(THEMES_DIR);
-    let mut themes_watched = false;
+    let mut missing = vec![dir.join(THEMES_DIR), dir.join(SHADERS_DIR)];
     let mut debounce = Debounce::new(DEBOUNCE);
     loop {
-        // `themes/` may be created after startup: watch it as soon as it exists.
-        if !themes_watched && themes.is_dir() {
-            match watcher.watch(&themes, RecursiveMode::NonRecursive) {
-                Ok(()) => themes_watched = true,
-                Err(error) => log::warn!("cannot watch {}: {error}", themes.display()),
+        // `themes/` and `shaders/` may be created after startup: watch them as soon as
+        // they exist.
+        missing.retain(|folder| {
+            if !folder.is_dir() {
+                return true;
             }
-        }
+            let watched = watcher.watch(folder, RecursiveMode::NonRecursive);
+            if let Err(error) = &watched {
+                log::warn!("cannot watch {}: {error}", folder.display());
+            }
+            watched.is_err()
+        });
         let received = match debounce.wait(Instant::now()) {
             Some(timeout) => receiver.recv_timeout(timeout),
             None => receiver.recv().map_err(|_| RecvTimeoutError::Disconnected),
@@ -91,7 +98,8 @@ fn watch(dir: &Path, on_change: impl Fn()) -> notify::Result<()> {
 }
 
 /// Whether `event` may change the configuration in `dir`: a creation, a change or a
-/// removal of `config.toml` or of a `.toml` file of `themes/`. Reads are not: the
+/// removal of `config.toml`, of a `.toml` file of `themes/` or of a shader of
+/// `shaders/`. Reads are not: the
 /// reload reading the files would otherwise trigger the next one.
 fn is_relevant(event: &Event, dir: &Path) -> bool {
     let changes = matches!(
@@ -101,15 +109,18 @@ fn is_relevant(event: &Event, dir: &Path) -> bool {
     changes && event.paths.iter().any(|path| watched_file(path, dir))
 }
 
-/// Whether `path` is `config.toml`, `keybindings.toml` or a theme file of `dir`.
+/// Whether `path` is `config.toml`, `keybindings.toml`, a theme or a shader of `dir`.
 fn watched_file(path: &Path, dir: &Path) -> bool {
     if path == dir.join(CONFIG_FILE) || path == dir.join(KEYBINDINGS_FILE) {
         return true;
     }
-    path.parent() == Some(&dir.join(THEMES_DIR))
-        && path
-            .extension()
-            .is_some_and(|extension| extension == "toml")
+    let in_folder = |folder: &str, suffix: &str| {
+        path.parent() == Some(&dir.join(folder))
+            && path
+                .extension()
+                .is_some_and(|extension| extension == suffix)
+    };
+    in_folder(THEMES_DIR, "toml") || in_folder(SHADERS_DIR, "wgsl")
 }
 
 /// Merges a burst of events into one: fires `delay` after the last one.
@@ -169,6 +180,7 @@ mod tests {
         assert!(watched_file(&dir.join("config.toml"), dir));
         assert!(watched_file(&dir.join("keybindings.toml"), dir));
         assert!(watched_file(&dir.join("themes/mine.toml"), dir));
+        assert!(watched_file(&dir.join("shaders/glow.wgsl"), dir));
     }
 
     #[test]
@@ -185,6 +197,8 @@ mod tests {
             "themes",
             "themes/notes.txt",
             "themes/old/mine.toml",
+            "shaders/notes.txt",
+            "glow.wgsl",
             "other.toml",
         ] {
             assert!(!watched_file(&dir.join(path), dir), "{path}");

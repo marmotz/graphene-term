@@ -590,6 +590,7 @@ config-invalid-value = valore non valido per `{ $path }`: { $reason ->
 config-out-of-range = `{ $path }`: { $value } è fuori dall'intervallo da { $min } a { $max }, si usa { $used }
 config-above-maximum = `{ $path }`: { $value } supera il massimo, si usa { $max }
 config-unknown-interval = `{ $path }`: valore non valido "{ $value }", valori possibili: { $expected }; si usa "auto"
+config-effect-shader = `{ $path }`: shader non valido: { $message }; non viene usato alcun effetto
 config-unknown-effect = `{ $path }`: valore non valido "{ $value }", valori possibili: { $expected } o un percorso .wgsl; si usa "off"
 config-unknown-theme = tema sconosciuto `{ $name }`, si usa `{ $fallback }`
 config-theme-not-found = tema sconosciuto `{ $name }`

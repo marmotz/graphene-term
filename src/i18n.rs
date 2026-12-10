@@ -380,6 +380,8 @@ pub enum ConfigMsg {
         expected: String,
     },
     /// The effect `value` is neither one of `expected` nor a `.wgsl` path: `off` is used.
+    /// The user shader of an effect key does not compile.
+    EffectShader { path: String, message: String },
     UnknownEffect {
         path: String,
         value: String,
@@ -1823,6 +1825,11 @@ fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'stat
             args.set("expected", expected.as_str());
             "config-unknown-interval"
         }
+        ConfigMsg::EffectShader { path, message } => {
+            args.set("path", path.as_str());
+            args.set("message", message.as_str());
+            "config-effect-shader"
+        }
         ConfigMsg::UnknownEffect {
             path,
             value,
@@ -2401,9 +2408,10 @@ mod tests {
             ConfigMsg::HotkeyFailed(_) => 17,
             ConfigMsg::NoConfigDir => 18,
             ConfigMsg::UnknownEffect { .. } => 19,
+            ConfigMsg::EffectShader { .. } => 20,
         }
     }
-    const CONFIG_COUNT: usize = 20;
+    const CONFIG_COUNT: usize = 21;
 
     /// Index of the reason, through an exhaustive match: a new variant fails to
     /// compile here until `reasons` covers it.
@@ -2480,6 +2488,10 @@ mod tests {
                 path: "updates.interval".into(),
                 value: "hourly".into(),
                 expected: "\"auto\", \"daily\"".into(),
+            },
+            ConfigMsg::EffectShader {
+                path: "effects.cursor".into(),
+                message: "unexpected token".into(),
             },
             ConfigMsg::UnknownEffect {
                 path: "effects.cursor".into(),

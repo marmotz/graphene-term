@@ -24,6 +24,70 @@ cursor = "trail"
 The effect is painted in the active pane only, over its text and under the dialogs. It
 stops while the window does not have the focus.
 
+## Your own shader
+
+`cursor` also takes the path of a [WGSL](https://www.w3.org/TR/WGSL/) file ending in
+`.wgsl`. A relative path starts from the configuration folder, and `~` stands for your home
+folder:
+
+```toml
+[effects]
+cursor = "shaders/glow.wgsl"
+```
+
+The file defines one function, `fn effect(uv: vec2<f32>) -> vec4<f32>`. Graphene calls it
+for every pixel of the active pane, `uv` running from `(0, 0)` at its top-left corner to
+`(1, 1)`. It returns a color with premultiplied alpha, blended over the pane: `vec4<f32>(0.0)`
+leaves a pixel as it is. A shader adds to the cursor, it does not replace it.
+
+Graphene puts the `fx` uniform before your code. Rectangles are `(x, y, width, height)` in pixels of the pane.
+
+| Field | Content |
+|---|---|
+| `resolution: vec2<f32>` | size of the pane |
+| `time: f32` | seconds since the effect was turned on |
+| `cursor`, `previous_cursor: vec4<f32>` | cell of the cursor, now and before its last move |
+| `cursor_color: vec4<f32>` | color of the cursor |
+| `cursor_style: f32` | `0` block, `1` beam, `2` underline, `3` hollow block |
+| `cursor_opacity: f32` | how much of the cursor shows with its blink, from `0` to `1` |
+| `cursor_changed: f32` | seconds since the last move of the cursor |
+| `last_key: f32` | seconds since the last key or paste |
+| `block: vec4<f32>` | the live command block (for now, the whole pane) |
+| `reduced_motion: f32` | `1` when animations are off (a cursor shader is then not painted) |
+
+This example, saved as `shaders/glow.wgsl`, makes a halo that fades after each key:
+
+```wgsl
+// A halo around the cursor after each key.
+fn effect(uv: vec2<f32>) -> vec4<f32> {
+    // The pixel, and its distance to the middle of the cursor.
+    let pixel = uv * fx.resolution;
+    let center = fx.cursor.xy + fx.cursor.zw * 0.5;
+    let reach = fx.cursor.w * 3.0;
+    let glow = max(0.0, 1.0 - distance(pixel, center) / reach);
+    // Gone half a second after the key.
+    let fade = max(0.0, 1.0 - fx.last_key / 0.5);
+    let alpha = glow * fade * 0.5;
+    return vec4<f32>(fx.cursor_color.rgb * alpha, alpha);
+}
+```
+
+The shader is redrawn when something happens in the window: output, a key, the cursor
+blinking. An effect that moves with time, like the example above, needs to be redrawn
+continuously:
+
+```toml
+[effects]
+cursor = "shaders/glow.wgsl"
+animated = true
+```
+
+Files in the `shaders` folder of the configuration folder are reloaded as soon as you save
+them. A file elsewhere is read again when `config.toml` changes.
+
+When the file is missing or the shader does not compile, no effect is used and the
+configuration banner shows why, with the line of the file when it is known.
+
 ## Reduced motion
 
 `reduced_motion = true` turns every animation off, whatever `cursor` says:

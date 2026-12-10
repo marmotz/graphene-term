@@ -12,9 +12,7 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy}
 use winit::keyboard::ModifiersState;
 use winit::window::{ImePurpose, Window, WindowId};
 
-use crate::config::{
-    self, Config, ConfigError, EffectSource, FontConfig, StartupMode, WindowConfig, watcher,
-};
+use crate::config::{self, Config, ConfigError, FontConfig, StartupMode, WindowConfig, watcher};
 use crate::easter_eggs;
 use crate::easter_eggs::konami::KonamiDetector;
 use crate::easter_eggs::special_days;
@@ -353,8 +351,24 @@ impl App {
             self.config.theme.active(self.appearance),
         ));
 
-        if let EffectSource::Builtin(effect) = self.config.effects.cursor {
-            renderer.set_cursor_effect(Some(effect));
+        let now = Instant::now();
+        let mut effects = super::effects::Effects::new(now);
+        let effect_error = super::effects::load(
+            &mut effects,
+            &self.config.effects,
+            config::config_dir().as_deref(),
+            now,
+            |effect| renderer.set_cursor_effect(effect),
+        );
+        if let Some(error) = effect_error {
+            if !self.load_errors.config.contains(&error) {
+                self.load_errors.config.push(error);
+            }
+            self.config_banner = hotkey::config_banner(
+                &self.load_errors,
+                self.hotkey_error.as_ref(),
+                self.config.language.resolve(Lang::detect),
+            );
         }
 
         // A window to attach is shown once it is: it may turn out to be gone.
@@ -390,7 +404,7 @@ impl App {
             clipboard,
             focused: true,
             cursor_blink: CursorBlink::new(Instant::now()),
-            effects: super::effects::Effects::new(&self.config.effects, Instant::now()),
+            effects,
             modifiers: ModifiersState::empty(),
             font_size: self.config.font.size,
             padding: self.config.window.padding,
@@ -626,6 +640,17 @@ impl App {
             self.start_hidden_quick();
         }
         self.sync_autostart(Some(hotkey::effective_autostart(&old.quick_terminal)));
+        // Before the banner: a user shader is read again and may fail.
+        if let Some(session) = self.session.as_mut() {
+            let error = super::effects::load(
+                &mut session.effects,
+                &self.config.effects,
+                config::config_dir().as_deref(),
+                Instant::now(),
+                |effect| session.renderer.set_cursor_effect(effect),
+            );
+            self.load_errors.config.extend(error);
+        }
         let banner = hotkey::config_banner(
             &self.load_errors,
             self.hotkey_error.as_ref(),
@@ -642,10 +667,7 @@ impl App {
         }
         if let Some(session) = self.session.as_mut() {
             session.apply_config(&old, &self.config, &self.palette, banner);
-            session
-                .effects
-                .configure(&self.config.effects, Instant::now());
-            session.renderer.set_cursor_effect(session.effects.effect());
+            session.window.request_redraw();
             session.renderer.set_scanlines(easter_eggs::shows_scanlines(
                 self.config.theme.active(self.appearance),
             ));

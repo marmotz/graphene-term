@@ -135,7 +135,7 @@ src/
     paths.rs         configuration, state and runtime directory locations
     reader.rs        reading of the tables, invalid and unknown keys reported
     values.rs        values of the options that are not plain numbers or strings
-    watcher.rs       config-watcher thread: notify on the config directory and themes/, debounced
+    watcher.rs       config-watcher thread: notify on the config directory, themes/ and shaders/, debounced
     edit/
       mod.rs           text-preserving config.toml edits (toml_edit): ConfigEdit set / remove of one
                        key and atomic write
@@ -244,7 +244,7 @@ src/
     cells.rs         instanced glyph pipeline: atlas textures, uploads, one quad per glyph
     cursor_blink.rs  blink phase of the text cursor (pure, time passed in)
     effects/
-      mod.rs           shader effects drawn over the frame
+      mod.rs           shader effects drawn over the frame, built in or from a user file
       state.rs         EffectClock: cursor movements, keys, running animations (pure)
       shader.rs        WGSL common prefix (effect.wgsl) and built-in effects (builtin/)
       pass.rs          pipeline of an effect, its uniform, blended over the active pane
@@ -961,7 +961,7 @@ Renderer::render(pane frames, interface rects)
   the answer holds for all of them (`Session.server_lost`).
 
 - The `config-watcher` thread (`src/config/watcher.rs`, started in `app::run` when the config
-  directory exists) watches that directory and its `themes/` with `notify`,
+  directory exists) watches that directory, its `themes/` and its `shaders/` with `notify`,
   non-recursively: the directory, not the file, since editors save through a rename
   that replaces the watched inode. Creations, changes and removals of `config.toml` or
   of a `themes/*.toml` are debounced (100 ms after the last one) and sent as
