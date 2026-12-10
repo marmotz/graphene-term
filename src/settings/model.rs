@@ -9,10 +9,10 @@ use cosmic_text::fontdb;
 
 use super::snippets;
 use crate::config::{
-    self, Config, ConfigError, ConfigErrorKind, CursorShape, Language, MAX_FONT_SIZE,
-    MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES, MIN_FONT_SIZE,
-    MIN_QUICK_TERMINAL_SIZE, OnClose, QuickTerminalEdge, QuickTerminalScreen, StartupMode,
-    TabPosition, UpdateInterval,
+    self, BuiltinEffect, Config, ConfigError, ConfigErrorKind, CursorShape, EffectSource, Language,
+    MAX_FONT_SIZE, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES,
+    MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE, OnClose, QuickTerminalEdge, QuickTerminalScreen,
+    StartupMode, TabPosition, UpdateInterval, WindowScope,
 };
 use crate::i18n::{
     self, ChoiceMsg, Lang, Msg, SettingsField as Field, SettingsSection as Section, UiText,
@@ -72,6 +72,9 @@ pub enum Input {
     Number(f64),
 }
 
+/// Entry of an effect list opening the path field of a user shader; never written.
+pub const FILE_CHOICE: &str = "file";
+
 /// A value written to the file.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
@@ -123,6 +126,7 @@ pub enum InputError {
     NotAWholeNumber,
     AtLeast(f64),
     AtMost(f64),
+    NotAShaderFile,
 }
 
 impl InputError {
@@ -132,17 +136,19 @@ impl InputError {
             InputError::NotAWholeNumber => Msg::NotAWholeNumber,
             InputError::AtLeast(min) => Msg::AtLeast(*min),
             InputError::AtMost(max) => Msg::AtMost(*max),
+            InputError::NotAShaderFile => Msg::NotAShaderFile,
         }
     }
 }
 
 /// Section of the file holding the keys of each settings section.
-const SECTION_KEYS: [(&str, Section); 15] = [
+const SECTION_KEYS: [(&str, Section); 16] = [
     ("language", Section::Language),
     ("font", Section::Font),
     ("window", Section::Window),
     ("scrollback", Section::Scrollback),
     ("cursor", Section::Cursor),
+    ("effects", Section::Effects),
     ("selection", Section::Selection),
     ("tabs", Section::Tabs),
     ("theme", Section::Theme),
@@ -176,6 +182,13 @@ pub fn section_fields(section: Section) -> &'static [Field] {
         ],
         Section::Scrollback => &[Field::ScrollbackLines],
         Section::Cursor => &[Field::CursorShape, Field::CursorBlinking],
+        Section::Effects => &[
+            Field::EffectsCursor,
+            Field::EffectsWindow,
+            Field::EffectsWindowScope,
+            Field::EffectsAnimated,
+            Field::EffectsReducedMotion,
+        ],
         Section::Selection => &[Field::WordSeparators],
         Section::Tabs => &[Field::TabPosition],
         Section::Language => &[Field::Language],
@@ -234,6 +247,11 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
         Field::ScrollbackLines => &["scrollback", "lines"],
         Field::CursorShape => &["cursor", "shape"],
         Field::CursorBlinking => &["cursor", "blinking"],
+        Field::EffectsCursor => &["effects", "cursor"],
+        Field::EffectsWindow => &["effects", "window"],
+        Field::EffectsWindowScope => &["effects", "window_scope"],
+        Field::EffectsAnimated => &["effects", "animated"],
+        Field::EffectsReducedMotion => &["effects", "reduced_motion"],
         Field::KeyboardIme => &["keyboard", "ime"],
         Field::WordSeparators => &["selection", "word_separators"],
         Field::TabPosition => &["tabs", "position"],
@@ -291,6 +309,9 @@ pub fn widget(field: Field) -> Widget {
         | Field::StartupMode
         | Field::OnClose
         | Field::CursorShape
+        | Field::EffectsCursor
+        | Field::EffectsWindow
+        | Field::EffectsWindowScope
         | Field::TabPosition
         | Field::ThemeName
         | Field::ThemeLight
@@ -338,6 +359,8 @@ pub fn widget(field: Field) -> Widget {
         }),
         Field::FontLigatures
         | Field::CursorBlinking
+        | Field::EffectsAnimated
+        | Field::EffectsReducedMotion
         | Field::KeyboardIme
         | Field::UpdatesCheck
         | Field::UpdatesWhatsNew
@@ -374,6 +397,39 @@ fn names<T: Copy + Into<ChoiceMsg>>(values: &[(&'static str, T)]) -> Vec<Choice>
             label: Some(Msg::Choice(value.into())),
         })
         .collect()
+}
+
+/// The value of an effect slot as written in the file: its name or its path.
+fn effect_name(source: &EffectSource, values: &[(&str, EffectSource)]) -> String {
+    match source {
+        EffectSource::File(path) => path.to_string_lossy().into_owned(),
+        named => values
+            .iter()
+            .find(|(_, value)| value == named)
+            .map_or_else(String::new, |(name, _)| (*name).to_owned()),
+    }
+}
+
+/// Entries of an effect list: the built-in effects by name, then the user shader.
+fn effect_choices(values: &[(&str, EffectSource)]) -> Vec<Choice> {
+    let mut choices: Vec<Choice> = values
+        .iter()
+        .map(|(name, source)| {
+            let builtin: Option<BuiltinEffect> = match source {
+                EffectSource::Builtin(effect) => Some(*effect),
+                EffectSource::Off | EffectSource::File(_) => None,
+            };
+            Choice {
+                value: (*name).to_owned(),
+                label: Some(Msg::Choice(ChoiceMsg::Effect(builtin))),
+            }
+        })
+        .collect();
+    choices.push(Choice {
+        value: FILE_CHOICE.to_owned(),
+        label: Some(Msg::EffectFile),
+    });
+    choices
 }
 
 /// Monospace families of `db`, sorted, each once.
@@ -743,7 +799,11 @@ impl SettingsModel {
 
     /// Whether `field` can be edited, within a section that can: the quick terminal
     /// settings other than its switch are disabled while it is turned off.
+    /// The area of the window effect is disabled without a window effect.
     pub fn field_enabled(&self, field: Field) -> bool {
+        if field == Field::EffectsWindowScope {
+            return self.config.effects.window != EffectSource::Off;
+        }
         self.config.quick_terminal.enabled
             || field == Field::QuickTerminalEnabled
             || !section_fields(Section::QuickTerminal).contains(&field)
@@ -786,6 +846,17 @@ impl SettingsModel {
             Field::ScrollbackLines => Value::Integer(c.scrollback_lines as i64),
             Field::CursorShape => text(name_of(&CursorShape::VALUES, c.cursor.shape)),
             Field::CursorBlinking => Value::Bool(c.cursor.blinking),
+            Field::EffectsCursor => {
+                Value::Text(effect_name(&c.effects.cursor, &EffectSource::CURSOR_VALUES))
+            }
+            Field::EffectsWindow => {
+                Value::Text(effect_name(&c.effects.window, &EffectSource::WINDOW_VALUES))
+            }
+            Field::EffectsWindowScope => {
+                text(name_of(&WindowScope::VALUES, c.effects.window_scope))
+            }
+            Field::EffectsAnimated => Value::Bool(c.effects.animated),
+            Field::EffectsReducedMotion => Value::Bool(c.effects.reduced_motion),
             Field::KeyboardIme => Value::Bool(c.keyboard.ime),
             Field::WordSeparators => text(&c.word_separators),
             Field::TabPosition => text(name_of(&TabPosition::VALUES, c.tab_position)),
@@ -854,6 +925,21 @@ impl SettingsModel {
         }
     }
 
+    /// The entry of a choice field that is selected: its value, or [`FILE_CHOICE`] for
+    /// an effect slot holding a user shader.
+    pub fn selected(&self, field: Field) -> String {
+        let effects = &self.config.effects;
+        match field {
+            Field::EffectsCursor if matches!(effects.cursor, EffectSource::File(_)) => {
+                FILE_CHOICE.to_owned()
+            }
+            Field::EffectsWindow if matches!(effects.window, EffectSource::File(_)) => {
+                FILE_CHOICE.to_owned()
+            }
+            _ => self.text(field),
+        }
+    }
+
     /// Entries of a choice field; the current value is kept when it is not one of them
     /// (a theme that no longer exists, a family not installed).
     pub fn choices(&self, field: Field) -> Vec<Choice> {
@@ -879,6 +965,9 @@ impl SettingsModel {
             Field::StartupMode => names(&StartupMode::VALUES),
             Field::OnClose => names(&OnClose::VALUES),
             Field::CursorShape => names(&CursorShape::VALUES),
+            Field::EffectsCursor => effect_choices(&EffectSource::CURSOR_VALUES),
+            Field::EffectsWindow => effect_choices(&EffectSource::WINDOW_VALUES),
+            Field::EffectsWindowScope => names(&WindowScope::VALUES),
             Field::TabPosition => names(&TabPosition::VALUES),
             Field::ThemeName | Field::ThemeLight | Field::ThemeDark => named(&self.theme_choices),
             Field::UpdatesInterval => names(&UpdateInterval::VALUES),
@@ -899,7 +988,7 @@ impl SettingsModel {
             }
             _ => return Vec::new(),
         };
-        let current = self.text(field);
+        let current = self.selected(field);
         if !choices.iter().any(|choice| choice.value == current) {
             choices.push(Choice {
                 value: current,
@@ -917,7 +1006,22 @@ impl SettingsModel {
         let Some(path) = path(field) else {
             return Ok(Vec::new());
         };
+        let effect = matches!(field, Field::EffectsCursor | Field::EffectsWindow);
         let new = match (widget(field), input) {
+            // Picking the user shader entry only opens its path field.
+            (Widget::Choice, Input::Choice(value)) if effect && value == FILE_CHOICE => {
+                return Ok(Vec::new());
+            }
+            (Widget::Choice, Input::Text(typed)) if effect => {
+                let typed = typed.trim();
+                if typed.is_empty() {
+                    return Ok(Vec::new());
+                }
+                if EffectSource::parse(typed, &[]).is_none() {
+                    return Err(InputError::NotAShaderFile);
+                }
+                Value::Text(typed.to_owned())
+            }
             (Widget::Choice, Input::Choice(value))
             | (Widget::Text | Widget::Shortcut, Input::Text(value)) => Value::Text(value),
             (Widget::Toggle, Input::Toggle(on)) => Value::Bool(on),
@@ -2116,6 +2220,90 @@ per_second = 0.2
             m.edit(Field::QuickTerminalScreen, Input::Choice("DP-2".into())),
             Ok(set(&["quick_terminal", "screen"], text("DP-2")))
         );
+    }
+
+    #[test]
+    fn the_effects_are_read_and_written() {
+        let m = model(
+            "[effects]\ncursor = \"trail\"\nwindow = \"shaders/glow.wgsl\"\n\
+             window_scope = \"interface\"\nanimated = true\n",
+        );
+        assert_eq!(m.selected(Field::EffectsCursor), "trail");
+        assert_eq!(m.selected(Field::EffectsWindow), FILE_CHOICE);
+        assert_eq!(m.text(Field::EffectsWindow), "shaders/glow.wgsl");
+        assert_eq!(m.text(Field::EffectsWindowScope), "interface");
+        assert!(m.on(Field::EffectsAnimated));
+        assert!(!m.on(Field::EffectsReducedMotion));
+        assert_eq!(
+            m.edit(Field::EffectsCursor, Input::Choice("laser".into())),
+            Ok(set(&["effects", "cursor"], text("laser")))
+        );
+        assert_eq!(
+            m.edit(Field::EffectsWindow, Input::Choice("crt".into())),
+            Ok(set(&["effects", "window"], text("crt")))
+        );
+        assert_eq!(
+            m.edit(Field::EffectsWindowScope, Input::Choice("window".into())),
+            Ok(set(&["effects", "window_scope"], text("window")))
+        );
+        assert_eq!(
+            m.edit(Field::EffectsReducedMotion, Input::Toggle(true)),
+            Ok(set(&["effects", "reduced_motion"], Value::Bool(true)))
+        );
+        assert_eq!(
+            m.edit(Field::EffectsAnimated, Input::Toggle(false)),
+            Ok(set(&["effects", "animated"], Value::Bool(false)))
+        );
+    }
+
+    #[test]
+    fn a_user_shader_is_written_from_its_typed_path() {
+        let m = model("");
+        let typed = |text: &str| m.edit(Field::EffectsCursor, Input::Text(text.into()));
+        let pick = Input::Choice(FILE_CHOICE.into());
+        assert_eq!(m.edit(Field::EffectsCursor, pick), Ok(Vec::new()));
+        assert_eq!(
+            typed(" ~/glow.wgsl "),
+            Ok(set(&["effects", "cursor"], text("~/glow.wgsl")))
+        );
+        assert_eq!(typed(""), Ok(Vec::new()));
+        assert_eq!(typed("trail"), Err(InputError::NotAShaderFile));
+        assert_eq!(typed("glow.glsl"), Err(InputError::NotAShaderFile));
+    }
+
+    #[test]
+    fn the_effect_lists_offer_the_built_in_effects_and_a_file() {
+        let m = model("");
+        let values = |field| -> Vec<String> {
+            m.choices(field)
+                .into_iter()
+                .map(|choice| choice.value)
+                .collect()
+        };
+        assert_eq!(
+            values(Field::EffectsCursor),
+            [
+                "off",
+                "trail",
+                "glide",
+                "fade",
+                "laser",
+                "lightning",
+                "file"
+            ]
+        );
+        assert_eq!(values(Field::EffectsWindow), ["off", "crt", "file"]);
+        assert_eq!(
+            values(Field::EffectsWindowScope),
+            ["terminal", "interface", "window"]
+        );
+    }
+
+    #[test]
+    fn the_effect_area_needs_a_window_effect() {
+        assert!(!model("").field_enabled(Field::EffectsWindowScope));
+        let m = model("[effects]\nwindow = \"crt\"\n");
+        assert!(m.field_enabled(Field::EffectsWindowScope));
     }
 
     #[test]

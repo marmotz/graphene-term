@@ -27,8 +27,8 @@ use intl_memoizer::concurrent::IntlLangMemoizer;
 use unic_langid::LanguageIdentifier;
 
 use crate::config::{
-    Config, CursorShape, Language, NotPrivateReason, OnClose, QuickTerminalEdge, StartupMode,
-    TabPosition, UpdateInterval,
+    BuiltinEffect, Config, CursorShape, Language, NotPrivateReason, OnClose, QuickTerminalEdge,
+    StartupMode, TabPosition, UpdateInterval, WindowScope,
 };
 use crate::help::shortcuts::{FixedGroup, SheetKey};
 use crate::help::tips::Tip;
@@ -184,6 +184,7 @@ pub enum SettingsSection {
     Window,
     Scrollback,
     Cursor,
+    Effects,
     Selection,
     Tabs,
     Theme,
@@ -198,12 +199,13 @@ pub enum SettingsSection {
 
 impl SettingsSection {
     /// Every section, in sidebar order.
-    pub const ALL: [SettingsSection; 15] = [
+    pub const ALL: [SettingsSection; 16] = [
         SettingsSection::Language,
         SettingsSection::Font,
         SettingsSection::Window,
         SettingsSection::Scrollback,
         SettingsSection::Cursor,
+        SettingsSection::Effects,
         SettingsSection::Selection,
         SettingsSection::Tabs,
         SettingsSection::Theme,
@@ -237,6 +239,11 @@ pub enum SettingsField {
     ScrollbackLines,
     CursorShape,
     CursorBlinking,
+    EffectsCursor,
+    EffectsWindow,
+    EffectsWindowScope,
+    EffectsAnimated,
+    EffectsReducedMotion,
     KeyboardIme,
     WordSeparators,
     TabPosition,
@@ -268,7 +275,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 42] = [
+    pub const ALL: [SettingsField; 47] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -285,6 +292,11 @@ impl SettingsField {
         SettingsField::ScrollbackLines,
         SettingsField::CursorShape,
         SettingsField::CursorBlinking,
+        SettingsField::EffectsCursor,
+        SettingsField::EffectsWindow,
+        SettingsField::EffectsWindowScope,
+        SettingsField::EffectsAnimated,
+        SettingsField::EffectsReducedMotion,
         SettingsField::KeyboardIme,
         SettingsField::WordSeparators,
         SettingsField::TabPosition,
@@ -740,6 +752,11 @@ pub enum Msg {
     /// An error writing the file, as written.
     CannotSave(String),
     /// A number field holds text that is not a number.
+    /// The entry of an effect list for a user shader.
+    EffectFile,
+    NotAShaderFile,
+    /// Link of the effects section to the guide.
+    EffectsGuide,
     NotANumber,
     /// An integer field holds a fractional number.
     NotAWholeNumber,
@@ -926,6 +943,9 @@ pub enum ChoiceMsg {
     UpdateInterval(UpdateInterval),
     QuickTerminalEdge(QuickTerminalEdge),
     OnClose(OnClose),
+    /// A built-in effect, `None` for no effect.
+    Effect(Option<BuiltinEffect>),
+    WindowScope(WindowScope),
 }
 
 macro_rules! choice_from {
@@ -944,7 +964,8 @@ choice_from!(
     StartupMode,
     UpdateInterval,
     QuickTerminalEdge,
-    OnClose
+    OnClose,
+    WindowScope
 );
 
 /// Every language, in [`Lang`] order.
@@ -1500,6 +1521,9 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             "cannot-save"
         }
         Msg::NotANumber => "not-a-number",
+        Msg::EffectFile => "effect-file",
+        Msg::NotAShaderFile => "not-a-shader-file",
+        Msg::EffectsGuide => "effects-guide",
         Msg::NotAWholeNumber => "not-a-whole-number",
         Msg::AtLeast(min) => {
             args.set("min", *min);
@@ -1741,6 +1765,32 @@ fn choice_fluent(choice: ChoiceMsg, args: &mut FluentArgs) -> &'static str {
             );
             "choice-update-interval"
         }
+        ChoiceMsg::Effect(effect) => {
+            args.set(
+                "effect",
+                match effect {
+                    None => "off",
+                    Some(BuiltinEffect::Trail) => "trail",
+                    Some(BuiltinEffect::Glide) => "glide",
+                    Some(BuiltinEffect::Fade) => "fade",
+                    Some(BuiltinEffect::Laser) => "laser",
+                    Some(BuiltinEffect::Lightning) => "lightning",
+                    Some(BuiltinEffect::Crt) => "crt",
+                },
+            );
+            "choice-effect"
+        }
+        ChoiceMsg::WindowScope(scope) => {
+            args.set(
+                "scope",
+                match scope {
+                    WindowScope::Terminal => "terminal",
+                    WindowScope::Interface => "interface",
+                    WindowScope::Window => "window",
+                },
+            );
+            "choice-window-scope"
+        }
     }
 }
 
@@ -1971,6 +2021,7 @@ fn section_key(section: SettingsSection) -> &'static str {
         SettingsSection::Window => "window",
         SettingsSection::Scrollback => "scrollback",
         SettingsSection::Cursor => "cursor",
+        SettingsSection::Effects => "effects",
         SettingsSection::Selection => "selection",
         SettingsSection::Tabs => "tabs",
         SettingsSection::Theme => "theme",
@@ -2030,6 +2081,11 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::ScrollbackLines => "scrollback-lines",
         SettingsField::CursorShape => "cursor-shape",
         SettingsField::CursorBlinking => "cursor-blinking",
+        SettingsField::EffectsCursor => "effects-cursor",
+        SettingsField::EffectsWindow => "effects-window",
+        SettingsField::EffectsWindowScope => "effects-window-scope",
+        SettingsField::EffectsAnimated => "effects-animated",
+        SettingsField::EffectsReducedMotion => "effects-reduced-motion",
         SettingsField::KeyboardIme => "keyboard-ime",
         SettingsField::WordSeparators => "word-separators",
         SettingsField::TabPosition => "tab-position",
@@ -2220,6 +2276,9 @@ mod tests {
             Msg::FixFileByHand => 47,
             Msg::CannotSave(_) => 48,
             Msg::NotANumber => 49,
+            Msg::EffectFile => 194,
+            Msg::NotAShaderFile => 195,
+            Msg::EffectsGuide => 196,
             Msg::NotAWholeNumber => 50,
             Msg::AtLeast(_) => 51,
             Msg::AtMost(_) => 52,
@@ -2352,7 +2411,7 @@ mod tests {
             Msg::SnippetHint(_) => 193,
         }
     }
-    const VARIANT_COUNT: usize = 194;
+    const VARIANT_COUNT: usize = 197;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2368,6 +2427,18 @@ mod tests {
             list(&UpdateInterval::VALUES),
             list(&QuickTerminalEdge::VALUES),
             list(&OnClose::VALUES),
+            [
+                None,
+                Some(BuiltinEffect::Trail),
+                Some(BuiltinEffect::Glide),
+                Some(BuiltinEffect::Fade),
+                Some(BuiltinEffect::Laser),
+                Some(BuiltinEffect::Lightning),
+                Some(BuiltinEffect::Crt),
+            ]
+            .map(ChoiceMsg::Effect)
+            .to_vec(),
+            list(&WindowScope::VALUES),
         ];
         for (i, choices) in lists.iter().enumerate() {
             let index = match choices[0] {
@@ -2378,6 +2449,8 @@ mod tests {
                 ChoiceMsg::UpdateInterval(_) => 4,
                 ChoiceMsg::QuickTerminalEdge(_) => 5,
                 ChoiceMsg::OnClose(_) => 6,
+                ChoiceMsg::Effect(_) => 7,
+                ChoiceMsg::WindowScope(_) => 8,
             };
             assert_eq!(index, i);
         }
@@ -2669,6 +2742,9 @@ mod tests {
             Msg::QuickTerminalDisabled,
             Msg::CannotSave("config.toml: cannot write the file: denied".into()),
             Msg::NotANumber,
+            Msg::EffectFile,
+            Msg::NotAShaderFile,
+            Msg::EffectsGuide,
             Msg::NotAWholeNumber,
             Msg::AtLeast(6.0),
             Msg::AtMost(72.0),
@@ -3291,6 +3367,7 @@ mod tests {
             Msg::SnippetLabel(SnippetLabel::Mail),
             Msg::Field(SettingsField::FontLigatures),
             Msg::ActionGroup(ActionGroup::Application),
+            Msg::Choice(ChoiceMsg::Effect(Some(BuiltinEffect::Laser))),
             Msg::TipViaPalette,
             Msg::SnippetGlobal,
             Msg::ActionGroupCount {

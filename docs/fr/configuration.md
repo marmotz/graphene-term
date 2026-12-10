@@ -86,7 +86,7 @@ barre d'onglets. Affichez-le d'un clic sur l'icône, avec `Ctrl+,`, avec **Param
 dans la [palette de commandes](tabs-and-panes.md#palette-de-commandes), ou depuis le
 menu du clic droit ; quittez-le d'un clic sur un autre onglet ou avec `Échap`. Il ne se
 ferme jamais. Il présente les mêmes sections que le fichier (**Langue**, **Police**,
-**Fenêtre**, **Historique**, **Curseur**, **Sélection**, **Onglets**, **Thème**,
+**Fenêtre**, **Historique**, **Curseur**, **Effets**, **Sélection**, **Onglets**, **Thème**,
 **Clavier**, **Raccourcis clavier**, **Notifications**, **Quick terminal**, **Snippets**, **Mises à jour**, **Aide**), et
 chaque changement est écrit aussitôt dans `config.toml`, ou dans `keybindings.toml` pour
 les raccourcis clavier, en conservant les commentaires des fichiers, puis appliqué comme

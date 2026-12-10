@@ -5,6 +5,9 @@
 Graphene peut animer le curseur de texte et changer l'aspect de la fenêtre. Les effets sont désactivés par défaut : le
 terminal dessine alors exactement comme sans eux et ne se réveille jamais pour eux.
 
+Les effets se choisissent aussi dans l'[onglet des paramètres](configuration.md#onglet-des-paramètres), section
+**Effets** : les deux listes proposent les effets intégrés et **Fichier…** pour votre shader.
+
 ## Effets de curseur
 
 Choisissez un effet avec `cursor` dans la section [`[effects]`](configuration.md#effects) :

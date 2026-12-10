@@ -452,10 +452,6 @@ pub enum WindowScope {
 
 impl WindowScope {
     /// Accepted values, in the order shown to the user.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "listed by the effects settings, not written yet")
-    )]
     pub const VALUES: [(&'static str, WindowScope); 3] = [
         ("terminal", WindowScope::Terminal),
         ("interface", WindowScope::Interface),

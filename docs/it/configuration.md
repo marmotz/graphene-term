@@ -86,7 +86,7 @@ Le impostazioni sono la prima scheda della finestra, l'icona a cursori all'inizi
 barra delle schede. Mostrala con un clic sull'icona, `Ctrl+,`, **Impostazioni** nella
 [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), o il menu del clic
 destro; lasciala con un clic su un'altra scheda o con `Escape`. Non viene mai chiusa. Mostra le stesse sezioni del file (lingua, carattere,
-finestra, cronologia, cursore, selezione, schede, tema, tastiera, scorciatoie da
+finestra, cronologia, cursore, effetti, selezione, schede, tema, tastiera, scorciatoie da
 tastiera, notifiche, quick terminal, snippet, aggiornamenti, aiuto), e ogni modifica viene scritta
 subito in `config.toml`, o in `keybindings.toml` per le scorciatoie da tastiera,
 conservando i commenti dei file, poi applicata come una modifica a mano.

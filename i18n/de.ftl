@@ -139,6 +139,7 @@ settings-section = { $section ->
     [window] Fenster
     [scrollback] Verlauf
     [cursor] Cursor
+    [effects] Effekte
     [selection] Auswahl
     [tabs] Tabs
     [theme] Design
@@ -167,6 +168,11 @@ settings-field = { $field ->
     [scrollback-lines] Behaltene Zeilen
     [cursor-shape] Form
     [cursor-blinking] Blinken
+    [effects-cursor] Cursor-Effekt
+    [effects-window] Fenstereffekt
+    [effects-window-scope] Bereich des Fenstereffekts
+    [effects-animated] Eigene Shader animieren
+    [effects-reduced-motion] Weniger Bewegung
     [keyboard-ime] Eingabemethode (IME)
     [word-separators] Worttrennzeichen
     [tab-position] Position
@@ -213,6 +219,11 @@ settings-field-hint = { $field ->
     [scrollback-lines] Verlaufszeilen, die jeder Bereich behält. Standard: { $default }.
     [cursor-shape] Form des Cursors; Programme können sie ändern. Standard: Block.
     [cursor-blinking] Lässt den Cursor blinken; Programme können das ändern. Standard: aus.
+    [effects-cursor] Animiert den Textcursor. Standard: aus.
+    [effects-window] Ändert das Aussehen des Fensters. Standard: aus.
+    [effects-window-scope] Teil des Fensters, den der Effekt abdeckt. Standard: Terminaltext.
+    [effects-animated] Zeichnet eigene Shader fortlaufend neu. Standard: aus.
+    [effects-reduced-motion] Schaltet alle Animationen aus. Standard: aus.
     [keyboard-ime] Tippt über die Eingabemethode des Systems: CJK-Text, Emoji. Standard: an.
     [word-separators] Zeichen, die bei einem Doppelklick ein Wort beenden.
     [tab-position] Fensterrand, an dem die Tableiste liegt. Standard: oben.
@@ -240,6 +251,23 @@ settings-field-hint = { $field ->
     [snippets-project] Findet die Ordner .graphene/snippets des aktuellen Ordners und seiner übergeordneten Ordner. Standard: an.
    *[quick-terminal-autostart] Startet es verborgen bei der Anmeldung. Standard: aus.
 }
+choice-effect = { $effect ->
+   *[off] Aus
+    [trail] Schweif
+    [glide] Gleiten
+    [fade] Überblenden
+    [laser] Laser
+    [lightning] Blitze
+    [crt] Röhrenbildschirm
+}
+choice-window-scope = { $scope ->
+   *[terminal] Terminaltext
+    [interface] Auch Bereiche und Leisten
+    [window] Ganzes Fenster
+}
+effect-file = Datei…
+not-a-shader-file = Gib den Pfad einer .wgsl-Datei ein
+effects-guide = Effekte und eigene Shader im Handbuch
 system-monospace = Monospace-Schrift des Systems
 active-screen = Bildschirm unter dem Mauszeiger
 primary-screen = Hauptbildschirm

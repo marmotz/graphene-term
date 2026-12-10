@@ -86,7 +86,7 @@ Los ajustes son la primera pestaña de la ventana, el icono de controles desliza
 principio de la barra de pestañas. Muéstrela con un clic en el icono, `Ctrl+,`,
 **Ajustes** en la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos), o el menú
 del clic derecho; salga con un clic en otra pestaña o con `Escape`. Nunca se cierra. Muestra las mismas secciones que el archivo (idioma, fuente,
-ventana, historial, cursor, selección, pestañas, tema, teclado, atajos de teclado,
+ventana, historial, cursor, efectos, selección, pestañas, tema, teclado, atajos de teclado,
 notificaciones, quick terminal, snippets, actualizaciones, ayuda), y cada cambio se escribe al instante
 en `config.toml`, o en `keybindings.toml` para los atajos de teclado, conservando los
 comentarios de los archivos, y luego se aplica como una edición a mano.

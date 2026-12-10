@@ -7,6 +7,9 @@
 Graphene kann den Textcursor animieren und das Aussehen des Fensters verändern. Die Effekte sind standardmäßig ausgeschaltet: Das
 Terminal zeichnet dann genau wie ohne sie und wacht nie ihretwegen auf.
 
+Die Effekte lassen sich auch im [Einstellungs-Tab](configuration.md#einstellungs-tab) wählen, Abschnitt
+**Effekte**: Beide Listen bieten die eingebauten Effekte und **Datei…** für Ihren eigenen Shader.
+
 ## Cursor-Effekte
 
 Wählen Sie einen Effekt mit `cursor` im Abschnitt [`[effects]`](configuration.md#effects):

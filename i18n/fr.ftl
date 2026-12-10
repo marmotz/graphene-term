@@ -138,6 +138,7 @@ settings-section = { $section ->
     [window] Fenêtre
     [scrollback] Historique
     [cursor] Curseur
+    [effects] Effets
     [selection] Sélection
     [tabs] Onglets
     [theme] Thème
@@ -166,6 +167,11 @@ settings-field = { $field ->
     [scrollback-lines] Lignes conservées
     [cursor-shape] Forme
     [cursor-blinking] Clignotement
+    [effects-cursor] Effet du curseur
+    [effects-window] Effet de fenêtre
+    [effects-window-scope] Zone de l'effet de fenêtre
+    [effects-animated] Animer vos shaders
+    [effects-reduced-motion] Réduire les animations
     [keyboard-ime] Méthode de saisie (IME)
     [word-separators] Séparateurs de mots
     [tab-position] Emplacement
@@ -212,6 +218,11 @@ settings-field-hint = { $field ->
     [scrollback-lines] Lignes d'historique gardées par chaque panneau. Par défaut : { $default }.
     [cursor-shape] Forme du curseur ; les programmes peuvent la changer. Par défaut : bloc.
     [cursor-blinking] Fait clignoter le curseur ; les programmes peuvent le changer. Par défaut : désactivé.
+    [effects-cursor] Anime le curseur du texte. Par défaut : désactivé.
+    [effects-window] Change l'aspect de la fenêtre. Par défaut : désactivé.
+    [effects-window-scope] Partie de la fenêtre couverte par l'effet. Par défaut : texte du terminal.
+    [effects-animated] Redessine vos shaders en continu. Par défaut : désactivé.
+    [effects-reduced-motion] Coupe toutes les animations. Par défaut : désactivé.
     [keyboard-ime] Saisit par la méthode d'entrée du système : texte CJK, emoji. Par défaut : activé.
     [word-separators] Caractères qui terminent un mot lors d'un double-clic.
     [tab-position] Bord de la fenêtre où se trouve la barre d'onglets. Par défaut : en haut.
@@ -239,6 +250,23 @@ settings-field-hint = { $field ->
     [snippets-project] Trouve les dossiers .graphene/snippets du dossier courant et de ses parents. Par défaut : activé.
    *[quick-terminal-autostart] Le lance masqué à l'ouverture de la session. Par défaut : désactivé.
 }
+choice-effect = { $effect ->
+   *[off] Aucun
+    [trail] Traînée
+    [glide] Glissement
+    [fade] Fondu
+    [laser] Laser
+    [lightning] Éclairs
+    [crt] Écran cathodique
+}
+choice-window-scope = { $scope ->
+   *[terminal] Texte du terminal
+    [interface] Panneaux et barres aussi
+    [window] Fenêtre entière
+}
+effect-file = Fichier…
+not-a-shader-file = Saisissez le chemin d'un fichier .wgsl
+effects-guide = Les effets et vos shaders dans le guide
 system-monospace = Monospace du système
 active-screen = Écran sous le pointeur de la souris
 primary-screen = Écran principal

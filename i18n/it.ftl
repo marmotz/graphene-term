@@ -139,6 +139,7 @@ settings-section = { $section ->
     [window] Finestra
     [scrollback] Cronologia
     [cursor] Cursore
+    [effects] Effetti
     [selection] Selezione
     [tabs] Schede
     [theme] Tema
@@ -167,6 +168,11 @@ settings-field = { $field ->
     [scrollback-lines] Righe conservate
     [cursor-shape] Forma
     [cursor-blinking] Lampeggio
+    [effects-cursor] Effetto del cursore
+    [effects-window] Effetto finestra
+    [effects-window-scope] Area dell'effetto finestra
+    [effects-animated] Anima i tuoi shader
+    [effects-reduced-motion] Riduci il movimento
     [keyboard-ime] Metodo di input (IME)
     [word-separators] Separatori di parole
     [tab-position] Posizione
@@ -213,6 +219,11 @@ settings-field-hint = { $field ->
     [scrollback-lines] Righe di cronologia tenute da ogni riquadro. Predefinito: { $default }.
     [cursor-shape] Forma del cursore; i programmi possono cambiarla. Predefinito: blocco.
     [cursor-blinking] Fa lampeggiare il cursore; i programmi possono cambiarlo. Predefinito: disattivo.
+    [effects-cursor] Anima il cursore del testo. Predefinito: disattivato.
+    [effects-window] Cambia l'aspetto della finestra. Predefinito: disattivato.
+    [effects-window-scope] Parte della finestra coperta dall'effetto. Predefinito: testo del terminale.
+    [effects-animated] Ridisegna di continuo i tuoi shader. Predefinito: disattivato.
+    [effects-reduced-motion] Disattiva tutte le animazioni. Predefinito: disattivato.
     [keyboard-ime] Scrive tramite il metodo di input del sistema: testo CJK, emoji. Predefinito: attivo.
     [word-separators] Caratteri che terminano una parola con un doppio clic.
     [tab-position] Bordo della finestra dove si trova la barra delle schede. Predefinito: in alto.
@@ -240,6 +251,23 @@ settings-field-hint = { $field ->
     [snippets-project] Trova le cartelle .graphene/snippets della cartella corrente e di quelle superiori. Predefinito: attivo.
    *[quick-terminal-autostart] Lo avvia nascosto all'accesso. Predefinito: disattivo.
 }
+choice-effect = { $effect ->
+   *[off] Nessuno
+    [trail] Scia
+    [glide] Scivolamento
+    [fade] Dissolvenza
+    [laser] Laser
+    [lightning] Fulmini
+    [crt] Schermo CRT
+}
+choice-window-scope = { $scope ->
+   *[terminal] Testo del terminale
+    [interface] Anche pannelli e barre
+    [window] Intera finestra
+}
+effect-file = File…
+not-a-shader-file = Inserisci il percorso di un file .wgsl
+effects-guide = Effetti e shader personali nella guida
 system-monospace = Monospazio di sistema
 active-screen = Schermo sotto il puntatore del mouse
 primary-screen = Schermo principale
