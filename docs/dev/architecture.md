@@ -1278,6 +1278,8 @@ Renderer::render(pane frames, interface rects)
    (still without a deadline at rest) and `scene::build` is told to leave the cursor
    rect of that pane out (`CursorPaint::Effect`). `fade` also keeps a block cursor baked
    in the frame while the blink hides it, and the scene shows it at the blink opacity.
+   `laser` and `lightning` react to keys only. The `block` of the uniform is the card of
+   the captured frame holding the cursor line (`scene::card_rect`), the pane without one.
 
 The interface text (`renderer/ui_text.rs`) uses its own font: sans-serif, at a size
 per `UiFont` (`Chrome`: `UI_FONT_SIZE`, 13 px, for the tab bar and the dialog;

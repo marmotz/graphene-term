@@ -67,7 +67,15 @@ pub fn builtin(effect: BuiltinEffect) -> Option<&'static str> {
             include_str!("builtin/shape.wgsl"),
             include_str!("builtin/fade.wgsl")
         )),
-        _ => None,
+        BuiltinEffect::Laser => Some(concat!(
+            include_str!("builtin/noise.wgsl"),
+            include_str!("builtin/laser.wgsl")
+        )),
+        BuiltinEffect::Lightning => Some(concat!(
+            include_str!("builtin/noise.wgsl"),
+            include_str!("builtin/lightning.wgsl")
+        )),
+        BuiltinEffect::Crt => None,
     }
 }
 

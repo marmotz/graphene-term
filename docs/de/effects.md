@@ -22,6 +22,8 @@ cursor = "trail"
 | `"trail"` | Eine Spur folgt dem Cursor, wenn er sich bewegt, und verblasst in einer Viertelsekunde. Sie hat die Farbe des Cursors. |
 | `"glide"` | Der Cursor gleitet an seine neue Stelle, statt dorthin zu springen. Ein Blockcursor erscheint sofort, und ein Block gleitet zu ihm. |
 | `"fade"`  | Ein blinkender Cursor blendet aus und ein, statt aus- und anzugehen. Ohne Blinken gibt es keinen Unterschied. |
+| `"laser"` | Bei jeder Taste und beim Einfügen schießen 0,4 s lang Blitze im Manga-Stil aus dem Cursor, in der Farbe des Cursors. |
+| `"lightning"` | Bei jeder Taste und beim Einfügen laufen 0,4 s lang Blitze am Rand des laufenden Befehlsblocks entlang (außerhalb eines Blocks am Rand des ganzen Bereichs). |
 
 Der Effekt wird nur im aktiven Bereich gezeichnet, über dessen Text und unter den
 Dialogen. Er hält an, solange das Fenster nicht den Fokus hat.
@@ -55,7 +57,7 @@ Graphene setzt das Uniform `fx` vor Ihren Code. Rechtecke sind `(x, y, Breite, H
 | `cursor_opacity: f32` | wie viel vom Cursor beim Blinken zu sehen ist, von `0` bis `1` |
 | `cursor_changed: f32` | Sekunden seit der letzten Bewegung des Cursors |
 | `last_key: f32` | Sekunden seit der letzten Taste oder dem letzten Einfügen |
-| `block: vec4<f32>` | der laufende Befehlsblock (derzeit der ganze Bereich) |
+| `block: vec4<f32>` | der laufende Befehlsblock (außerhalb eines Blocks der ganze Bereich) |
 | `reduced_motion: f32` | `1`, wenn Animationen abgeschaltet sind (ein Cursor-Shader wird dann nicht gezeichnet) |
 
 Dieses Beispiel, gespeichert als `shaders/glow.wgsl`, erzeugt einen Lichthof, der nach jeder Taste verblasst:

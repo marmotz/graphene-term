@@ -129,20 +129,31 @@ fn card_edges(frame: &Frame, layout: &GridLayout, card: &Card) -> (f32, f32) {
     (top, bottom)
 }
 
+/// Corner radius of the block cards.
+fn card_radius(layout: &GridLayout) -> f32 {
+    (layout.cell.height / 4.0).round()
+}
+
+/// Rectangle `[x, y, width, height]` of a card of `frame`, in window pixels.
+pub fn card_rect(frame: &Frame, layout: &GridLayout, card: &Card) -> [f32; 4] {
+    let (mut top, bottom) = card_edges(frame, layout, card);
+    // A card cut by the view top keeps its rounded corners above it.
+    if card.clipped_top {
+        top -= card_radius(layout);
+    }
+    let left = layout.grid_left() - layout.card_pad;
+    [left, top, layout.card_right() - left, bottom - top]
+}
+
 /// Card backgrounds and status stripes, drawn below the cell backgrounds.
 fn cards_under(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<RectInstance> {
     let cell = layout.cell;
-    let radius = (cell.height / 4.0).round();
+    let radius = card_radius(layout);
     let stripe = (cell.width / 6.0).round().max(2.0);
-    let left = layout.grid_left() - layout.card_pad;
-    let width = layout.card_right() - left;
     let mut rects = Vec::new();
     for card in &frame.cards {
-        let (mut top, bottom) = card_edges(frame, layout, card);
-        // A card cut by the view top keeps its rounded corners above it.
-        if card.clipped_top {
-            top -= radius;
-        }
+        let [left, top, width, height] = card_rect(frame, layout, card);
+        let bottom = top + height;
         // The foreground over the background, not an opaque mix: a translucent window
         // background shows through the card.
         let alpha = if card.selected {

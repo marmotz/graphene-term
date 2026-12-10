@@ -20,6 +20,8 @@ cursor = "trail"
 | `"trail"` | Une traînée suit le curseur quand il se déplace, et s'efface en un quart de seconde. Elle prend la couleur du curseur. |
 | `"glide"` | Le curseur glisse jusqu'à sa nouvelle place au lieu d'y sauter. Un curseur bloc s'affiche aussitôt, rejoint par un bloc qui glisse. |
 | `"fade"`  | Un curseur clignotant s'efface et réapparaît en fondu au lieu de s'éteindre et de s'allumer. Aucune différence quand le curseur ne clignote pas. |
+| `"laser"` | Des éclairs façon manga jaillissent du curseur à chaque frappe ou collage, pendant 0,4 s, dans la couleur du curseur. |
+| `"lightning"` | À chaque frappe ou collage, des éclairs courent sur le contour du bloc de commande en cours (de tout le panneau hors de tout bloc), pendant 0,4 s. |
 
 L'effet n'est dessiné que dans le panneau actif, par-dessus son texte et sous les
 dialogues. Il s'arrête quand la fenêtre n'a pas le focus.
@@ -52,7 +54,7 @@ Graphene place l'uniform `fx` avant votre code. Les rectangles sont `(x, y, larg
 | `cursor_opacity: f32` | part du curseur visible selon son clignotement, de `0` à `1` |
 | `cursor_changed: f32` | secondes depuis le dernier déplacement du curseur |
 | `last_key: f32` | secondes depuis la dernière frappe ou le dernier collage |
-| `block: vec4<f32>` | le bloc de commande en cours (pour l'instant, tout le panneau) |
+| `block: vec4<f32>` | le bloc de commande en cours (tout le panneau hors de tout bloc) |
 | `reduced_motion: f32` | `1` quand les animations sont coupées (un shader de curseur n'est alors pas peint) |
 
 Cet exemple, enregistré dans `shaders/glow.wgsl`, fait un halo qui s'éteint après chaque frappe :

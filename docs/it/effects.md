@@ -23,6 +23,8 @@ cursor = "trail"
 | `"trail"` | Una scia segue il cursore quando si sposta e svanisce in un quarto di secondo. Prende il colore del cursore. |
 | `"glide"` | Il cursore scivola fino al nuovo posto invece di saltarvi. Un cursore a blocco compare subito, raggiunto da un blocco che scivola. |
 | `"fade"`  | Un cursore lampeggiante svanisce e ricompare in dissolvenza invece di spegnersi e accendersi. Nessuna differenza quando il cursore non lampeggia. |
+| `"laser"` | A ogni tasto o incolla, dal cursore partono per 0,4 s fulmini in stile manga, nel colore del cursore. |
+| `"lightning"` | A ogni tasto o incolla, per 0,4 s dei fulmini percorrono il contorno del blocco di comando in corso (di tutto il riquadro fuori da ogni blocco). |
 
 L'effetto è disegnato solo nel riquadro attivo, sopra il suo testo e sotto le finestre di
 dialogo. Si ferma quando la finestra non ha il focus.
@@ -55,7 +57,7 @@ Graphene mette l'uniform `fx` prima del tuo codice. I rettangoli sono `(x, y, la
 | `cursor_opacity: f32` | quanto si vede il cursore secondo il lampeggio, da `0` a `1` |
 | `cursor_changed: f32` | secondi dall'ultimo spostamento del cursore |
 | `last_key: f32` | secondi dall'ultimo tasto o incolla |
-| `block: vec4<f32>` | il blocco di comando attivo (per ora, tutto il riquadro) |
+| `block: vec4<f32>` | il blocco di comando attivo (tutto il riquadro fuori da ogni blocco) |
 | `reduced_motion: f32` | `1` quando le animazioni sono disattivate (uno shader del cursore allora non viene disegnato) |
 
 Questo esempio, salvato come `shaders/glow.wgsl`, crea un alone che svanisce dopo ogni tasto:

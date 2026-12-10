@@ -13,7 +13,7 @@ use crate::input::ime::Preedit;
 use crate::perf;
 use crate::renderer::egui_layer::rect_in_points;
 use crate::renderer::frame::{Frame, FrameBanner, INACTIVE_PANE_DIM};
-use crate::renderer::scene::gpu_color;
+use crate::renderer::scene::{card_rect, gpu_color};
 use crate::renderer::{PaneFrame, UiFont, chrome, graphics};
 use crate::search::pane_search::SearchState;
 use crate::terminal::PaneId;
@@ -136,6 +136,12 @@ impl Session {
         let frame = self.frames.get(id)?;
         let layout = &self.workspace.pane(id)?.layout;
         let anchor = frame.anchor?;
+        // The cursor is in the live block.
+        let block = frame
+            .cards
+            .iter()
+            .find(|card| card.rows.contains(&anchor.line))
+            .map(|card| card_rect(frame, layout, card));
         let color = anchor
             .block
             .map(|block| block.color)
@@ -150,6 +156,7 @@ impl Session {
                 layout.cell.height,
             ],
             color: gpu_color(color, self.renderer.is_srgb()),
+            block,
             shape: anchor.shape,
             visible: self.cursor_blink.visible(),
         })

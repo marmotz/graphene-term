@@ -1789,6 +1789,79 @@ mod tests {
         Some(renderer.read_pixels())
     }
 
+    /// Pixels of an empty pane with the key `effect`, `last_key` seconds after a key,
+    /// the live block covering its top half.
+    fn key_effect_pixels(effect: BuiltinEffect, last_key: f32) -> Option<Vec<u8>> {
+        let Some(mut renderer) =
+            Headless::new(SIZE, SIZE, Glyphs::new(&FontOptions::default(), 14.0))
+        else {
+            eprintln!("no GPU adapter available, skipped");
+            return None;
+        };
+        renderer
+            .layers
+            .set_cursor_effect(&renderer.device, Some(&CursorEffect::Builtin(effect)))
+            .unwrap();
+        let cursor = [SIZE as f32 / 2.0 - 4.0, 8.0, 8.0, 16.0];
+        renderer.layers.effect_frame = Some(EffectFrame {
+            zone: Rect::from_size(SIZE, SIZE),
+            cursor,
+            previous_cursor: cursor,
+            color: [1.0; 4],
+            block: [0.0, 0.0, SIZE as f32, SIZE as f32 / 2.0],
+            shape: CursorShape::Block,
+            opacity: 1.0,
+            time: 2.0,
+            cursor_changed: 2.0,
+            last_key,
+        });
+        let cell_size = renderer.cell_size();
+        let layout = GridLayout::new(Rect::from_size(SIZE, SIZE), cell_size, 0.0);
+        let frame = blank_frame(vec![vec![cell(' ')]]);
+        renderer.render(&frame, &layout).unwrap();
+        Some(renderer.read_pixels())
+    }
+
+    fn lit(pixels: &[u8], x: std::ops::Range<u32>, y: std::ops::Range<u32>) -> bool {
+        y.clone()
+            .any(|y| x.clone().any(|x| red_at(pixels, x, y) > 0))
+    }
+
+    #[test]
+    fn laser_bursts_around_the_cursor_after_a_key() {
+        let Some(typed) = key_effect_pixels(BuiltinEffect::Laser, 0.1) else {
+            return;
+        };
+        let idle = key_effect_pixels(BuiltinEffect::Laser, 1.0e9).unwrap();
+        assert!(!lit(&idle, 0..SIZE, 0..SIZE), "nothing without a key");
+        assert!(lit(&typed, 0..SIZE, 0..SIZE));
+        let middle = SIZE / 2;
+        assert_eq!(
+            red_at(&typed, middle, 16),
+            0,
+            "the cursor itself is left alone"
+        );
+    }
+
+    #[test]
+    fn lightning_runs_along_the_outline_of_the_block_after_a_key() {
+        let Some(typed) = key_effect_pixels(BuiltinEffect::Lightning, 0.1) else {
+            return;
+        };
+        let idle = key_effect_pixels(BuiltinEffect::Lightning, 1.0e9).unwrap();
+        assert!(!lit(&idle, 0..SIZE, 0..SIZE), "nothing without a key");
+        let half = SIZE / 2;
+        assert!(lit(&typed, half..half + 1, 0..16), "top edge of the block");
+        assert!(
+            lit(&typed, half..half + 1, half - 16..half),
+            "bottom edge of the block"
+        );
+        assert!(
+            !lit(&typed, 0..SIZE, SIZE - 16..SIZE),
+            "far below the block"
+        );
+    }
+
     #[test]
     fn a_user_shader_paints_the_pane_and_a_broken_one_paints_nothing() {
         let Some(mut renderer) =

@@ -98,7 +98,8 @@ décommenter la ligne ci-dessous.
 - **Huit thèmes intégrés**, vos propres fichiers de thème, un éditeur de thème, et des
   thèmes qui suivent le mode clair/sombre du système : [thèmes](docs/fr/themes.md).
 - **Curseur animé** (à activer) : une traînée suit ses déplacements, un glissement
-  lissé ou un clignotement en fondu, coupés quand la fenêtre n'a pas le focus. Vous pouvez aussi écrire votre propre effet de
+  lissé, un clignotement en fondu, ou des éclairs qui jaillissent du curseur ou entourent
+  le bloc de commande à chaque frappe, coupés quand la fenêtre n'a pas le focus. Vous pouvez aussi écrire votre propre effet de
   curseur en shader WGSL, rechargé à l'enregistrement : [effets visuels](docs/fr/effects.md).
 - **Interface en anglais et en français**, avec leurs variantes britannique et
   canadienne, et en espagnol, allemand et italien (traduits par IA, pas encore relus),

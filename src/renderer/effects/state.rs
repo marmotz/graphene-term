@@ -41,7 +41,14 @@ impl Animation {
                 on_key: None,
                 on_blink: Some(FADE),
             }),
-            _ => None,
+            // The duration is repeated in `builtin/laser.wgsl` and
+            // `builtin/lightning.wgsl`.
+            BuiltinEffect::Laser | BuiltinEffect::Lightning => Some(Self {
+                on_move: None,
+                on_key: Some(Duration::from_millis(400)),
+                on_blink: None,
+            }),
+            BuiltinEffect::Crt => None,
         }
     }
 }

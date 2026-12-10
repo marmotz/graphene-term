@@ -166,7 +166,7 @@ _tâches créées — voir [technical.md](features/modal-keybindings/technical.m
 
 ## Effets visuels (curseur animé, shaders) ·  [overview](features/visual-effects/overview.md)
 
-_tâches créées — voir [technical.md](features/visual-effects/technical.md)_ — 4/7 tasks done
+_tâches créées — voir [technical.md](features/visual-effects/technical.md)_ — 5/7 tasks done
 
 | Done | Issue                                                       | Title                                     | Blocked by |
 |------|-------------------------------------------------------------|-------------------------------------------|------------|
@@ -175,7 +175,7 @@ _tâches créées — voir [technical.md](features/visual-effects/technical.md)_
 | [x]  | [#470](https://github.com/marmotz/graphene-term/issues/470) | Effets de curseur glide et fade           | #469       |
 | [ ]  | [#471](https://github.com/marmotz/graphene-term/issues/471) | Réglages des effets                       | #468       |
 | [x]  | [#472](https://github.com/marmotz/graphene-term/issues/472) | Shaders utilisateur pour le curseur       | #469       |
-| [ ]  | [#473](https://github.com/marmotz/graphene-term/issues/473) | Effets à la frappe laser et lightning     | #469       |
+| [x]  | [#473](https://github.com/marmotz/graphene-term/issues/473) | Effets à la frappe laser et lightning     | #469       |
 | [ ]  | [#474](https://github.com/marmotz/graphene-term/issues/474) | Effet de fenêtre crt et thème CRT vert    | #468, #469 |
 
 ## Pilotage externe ·  [overview](features/remote-control/overview.md)

@@ -22,6 +22,8 @@ cursor = "trail"
 | `"trail"` | Una estela sigue al cursor cuando se mueve y desaparece en un cuarto de segundo. Toma el color del cursor. |
 | `"glide"` | El cursor se desliza hasta su nuevo sitio en lugar de saltar. Un cursor de bloque aparece de inmediato, y un bloque se desliza hasta él. |
 | `"fade"`  | Un cursor parpadeante se desvanece y reaparece en lugar de apagarse y encenderse. No hay diferencia cuando el cursor no parpadea. |
+| `"laser"` | Rayos de estilo manga brotan del cursor con cada tecla o pegado, durante 0,4 s, con el color del cursor. |
+| `"lightning"` | Con cada tecla o pegado, unos rayos recorren el contorno del bloque de orden en curso (de todo el panel fuera de cualquier bloque), durante 0,4 s. |
 
 El efecto se dibuja solo en el panel activo, sobre su texto y bajo los diálogos. Se
 detiene cuando la ventana no tiene el foco.
@@ -54,7 +56,7 @@ Graphene pone el uniform `fx` antes de su código. Los rectángulos son `(x, y, 
 | `cursor_opacity: f32` | cuánto se ve el cursor según su parpadeo, de `0` a `1` |
 | `cursor_changed: f32` | segundos desde el último movimiento del cursor |
 | `last_key: f32` | segundos desde la última tecla o el último pegado |
-| `block: vec4<f32>` | el bloque de comando activo (por ahora, todo el panel) |
+| `block: vec4<f32>` | el bloque de comando activo (todo el panel fuera de cualquier bloque) |
 | `reduced_motion: f32` | `1` cuando las animaciones están desactivadas (un shader de cursor no se pinta entonces) |
 
 Este ejemplo, guardado como `shaders/glow.wgsl`, crea un halo que se apaga tras cada tecla:
