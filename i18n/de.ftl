@@ -256,8 +256,6 @@ choice-effect = { $effect ->
     [trail] Schweif
     [glide] Gleiten
     [fade] Überblenden
-    [laser] Laser
-    [lightning] Blitze
     [crt] Röhrenbildschirm
 }
 choice-window-scope = { $scope ->

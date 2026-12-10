@@ -301,10 +301,11 @@ impl Session {
     /// blink: its style does not ask for it, or the window does not have the focus.
     pub(super) fn blink(&mut self, now: Instant) -> Option<Instant> {
         let blinking = self.focused
-            && self
-                .workspace
-                .active_pane()
-                .is_some_and(|pane| pane.terminal.term.lock().cursor_style().blinking);
+            && self.workspace.active_pane().is_some_and(|pane| {
+                // `fade` is a blink: it makes a steady cursor blink too.
+                self.effects.fades(self.focused)
+                    || pane.terminal.term.lock().cursor_style().blinking
+            });
         let (changed, deadline) = self.cursor_blink.update(now, blinking);
         if changed {
             self.window.request_redraw();

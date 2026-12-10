@@ -23,11 +23,9 @@ cursor = "trail"
 | Valore    | Effetto |
 |-----------|---------|
 | `"off"`   | Nessun effetto (predefinito). |
-| `"trail"` | Una scia segue il cursore quando si sposta e svanisce in un quarto di secondo. Prende il colore del cursore. |
+| `"trail"` | Una forma del colore del cursore si allunga dal vecchio al nuovo posto, poi lo raggiunge in meno di mezzo secondo. Gli spostamenti di una o due celle, come quando si digita, non ne lasciano. |
 | `"glide"` | Il cursore scivola fino al nuovo posto invece di saltarvi. Un cursore a blocco compare subito, raggiunto da un blocco che scivola. |
-| `"fade"`  | Un cursore lampeggiante svanisce e ricompare in dissolvenza invece di spegnersi e accendersi. Nessuna differenza quando il cursore non lampeggia. |
-| `"laser"` | A ogni tasto o incolla, dal cursore partono per 0,4 s fulmini in stile manga, nel colore del cursore. |
-| `"lightning"` | A ogni tasto o incolla, per 0,4 s dei fulmini percorrono il contorno del blocco di comando in corso (di tutto il riquadro fuori da ogni blocco). |
+| `"fade"`  | Il cursore lampeggia in dissolvenza. Lampeggia anche quando `cursor.blinking` è disattivato. |
 
 L'effetto è disegnato solo nel riquadro attivo, sopra il suo testo e sotto le finestre di
 dialogo. Si ferma quando la finestra non ha il focus.

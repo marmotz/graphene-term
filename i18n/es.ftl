@@ -256,8 +256,6 @@ choice-effect = { $effect ->
     [trail] Estela
     [glide] Deslizamiento
     [fade] Fundido
-    [laser] Láser
-    [lightning] Rayos
     [crt] Pantalla CRT
 }
 choice-window-scope = { $scope ->

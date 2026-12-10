@@ -256,8 +256,6 @@ choice-effect = { $effect ->
     [trail] Scia
     [glide] Scivolamento
     [fade] Dissolvenza
-    [laser] Laser
-    [lightning] Fulmini
     [crt] Schermo CRT
 }
 choice-window-scope = { $scope ->

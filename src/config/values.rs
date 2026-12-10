@@ -393,8 +393,6 @@ pub enum BuiltinEffect {
     Trail,
     Glide,
     Fade,
-    Laser,
-    Lightning,
     Crt,
 }
 
@@ -410,13 +408,11 @@ pub enum EffectSource {
 
 impl EffectSource {
     /// Named values of `effects.cursor`, in the order shown to the user.
-    pub const CURSOR_VALUES: [(&'static str, EffectSource); 6] = [
+    pub const CURSOR_VALUES: [(&'static str, EffectSource); 4] = [
         ("off", EffectSource::Off),
         ("trail", EffectSource::Builtin(BuiltinEffect::Trail)),
         ("glide", EffectSource::Builtin(BuiltinEffect::Glide)),
         ("fade", EffectSource::Builtin(BuiltinEffect::Fade)),
-        ("laser", EffectSource::Builtin(BuiltinEffect::Laser)),
-        ("lightning", EffectSource::Builtin(BuiltinEffect::Lightning)),
     ];
 
     /// Named values of `effects.window`, in the order shown to the user.

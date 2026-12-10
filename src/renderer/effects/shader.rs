@@ -47,7 +47,6 @@ impl ShaderEffect {
             Self::Builtin(effect) => Animation::of(*effect),
             Self::User(_) => Some(Animation {
                 on_move: None,
-                on_key: None,
                 on_blink: None,
             }),
         }
@@ -69,7 +68,10 @@ pub struct ShaderError {
 /// Source of a built-in effect.
 pub fn builtin(effect: BuiltinEffect) -> &'static str {
     match effect {
-        BuiltinEffect::Trail => include_str!("builtin/trail.wgsl"),
+        BuiltinEffect::Trail => concat!(
+            include_str!("builtin/shape.wgsl"),
+            include_str!("builtin/trail.wgsl")
+        ),
         BuiltinEffect::Glide => concat!(
             include_str!("builtin/shape.wgsl"),
             include_str!("builtin/glide.wgsl")
@@ -77,14 +79,6 @@ pub fn builtin(effect: BuiltinEffect) -> &'static str {
         BuiltinEffect::Fade => concat!(
             include_str!("builtin/shape.wgsl"),
             include_str!("builtin/fade.wgsl")
-        ),
-        BuiltinEffect::Laser => concat!(
-            include_str!("builtin/noise.wgsl"),
-            include_str!("builtin/laser.wgsl")
-        ),
-        BuiltinEffect::Lightning => concat!(
-            include_str!("builtin/noise.wgsl"),
-            include_str!("builtin/lightning.wgsl")
         ),
         BuiltinEffect::Crt => include_str!("builtin/crt.wgsl"),
     }

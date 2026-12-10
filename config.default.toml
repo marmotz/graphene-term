@@ -118,7 +118,7 @@
 # folders = []
 
 # [effects]
-## Cursor effect: "off", "trail", "glide", "fade", "laser", "lightning", or the path of a .wgsl shader.
+## Cursor effect: "off", "trail", "glide", "fade", or the path of a .wgsl shader.
 # cursor = "off"
 ## Window effect: "off", "crt", or the path of a .wgsl shader.
 # window = "off"

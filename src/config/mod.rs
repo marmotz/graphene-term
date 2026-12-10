@@ -727,7 +727,7 @@ reduced_motion = true
         previous.effects.window = EffectSource::Builtin(BuiltinEffect::Crt);
         // An effect of the other slot, a wrong extension and a bare extension are unknown.
         for (key, value, expected) in [
-            ("cursor", "crt", "\"lightning\""),
+            ("cursor", "crt", "\"fade\""),
             ("cursor", "glow.glsl", "\"trail\""),
             ("window", "trail", "\"crt\""),
             ("window", ".wgsl", "\"crt\""),

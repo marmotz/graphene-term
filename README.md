@@ -88,8 +88,9 @@ uncomment the line below.
   [configuration](docs/en/configuration.md).
 - **Eight built-in themes**, your own theme files, a theme editor, and themes that follow
   the system light/dark mode: [themes](docs/en/themes.md).
-- **Animated cursor** (opt-in): a trail following its movements, a smooth glide, a
-  fading blink, or bolts bursting from it or around the command block at each key, off while the window does not have the focus. You can also write your own cursor effect
+- **Animated cursor** (opt-in): a trail following its movements, a smooth glide or
+  a fading blink, off while the window does not have the focus. You can also write your
+  own cursor effect
   as a WGSL shader, reloaded when saved: [visual effects](docs/en/effects.md).
 - **Window effect** (opt-in): the look of an old CRT screen, or your own WGSL shader
   reading what is drawn, over the terminal, the interface or the whole window:

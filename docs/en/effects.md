@@ -20,11 +20,9 @@ cursor = "trail"
 | Value     | What it does |
 |-----------|--------------|
 | `"off"`   | No effect (default). |
-| `"trail"` | A trail follows the cursor when it moves, and fades in a quarter of a second. It takes the color of the cursor. |
+| `"trail"` | A shape in the color of the cursor stretches from where it was to where it is, then catches up in less than half a second. Moves of one or two cells, as when typing, leave none. |
 | `"glide"` | The cursor slides to its new place instead of jumping there. A block cursor shows at once, with a block sliding into it. |
-| `"fade"`  | A blinking cursor fades out and in instead of switching off and on. It shows no difference while the cursor does not blink. |
-| `"laser"` | Manga style bolts burst out of the cursor at each key or paste, for 0.4 s, in the color of the cursor. |
-| `"lightning"` | At each key or paste, bolts run along the outline of the live command block (of the whole pane outside any block), for 0.4 s. |
+| `"fade"`  | The cursor blinks, fading out and in. It blinks even when `cursor.blinking` is off. |
 
 The effect is painted in the active pane only, over its text and under the dialogs. It
 stops while the window does not have the focus.

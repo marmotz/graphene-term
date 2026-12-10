@@ -948,11 +948,13 @@ user shader draws is unknown, so it is painted on every frame, but only redrawn 
 activity of the window unless `animated` asks for more.
 
 Alternative not kept: drawing the trail with the instanced rectangles, which cannot make
-an arbitrary quadrilateral. A signed distance in a fragment shader gives the capsule
-between the two cursor positions, and costs nothing when no effect runs: the pipeline is
+an arbitrary quadrilateral. A signed distance in a fragment shader gives the
+quadrilateral whose corners travel from one cursor position to the other, and costs nothing when no effect runs: the pipeline is
 only built when the configuration asks for an effect.
 
 `glide` and `fade` replace the cursor instead of adding to it: the scene then leaves its
 shape out. A block cursor is part of the colors of its cell, which a shader painting over
 the pane cannot fade without hiding the character: `fade` keeps the block baked in the
 captured frame and the scene blends the two colors of the cell with the blink opacity.
+`fade` makes the cursor blink whatever its style says: without a blink it would show
+nothing, and cursors do not blink by default.

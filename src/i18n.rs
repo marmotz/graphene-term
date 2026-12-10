@@ -1773,8 +1773,6 @@ fn choice_fluent(choice: ChoiceMsg, args: &mut FluentArgs) -> &'static str {
                     Some(BuiltinEffect::Trail) => "trail",
                     Some(BuiltinEffect::Glide) => "glide",
                     Some(BuiltinEffect::Fade) => "fade",
-                    Some(BuiltinEffect::Laser) => "laser",
-                    Some(BuiltinEffect::Lightning) => "lightning",
                     Some(BuiltinEffect::Crt) => "crt",
                 },
             );
@@ -2432,8 +2430,6 @@ mod tests {
                 Some(BuiltinEffect::Trail),
                 Some(BuiltinEffect::Glide),
                 Some(BuiltinEffect::Fade),
-                Some(BuiltinEffect::Laser),
-                Some(BuiltinEffect::Lightning),
                 Some(BuiltinEffect::Crt),
             ]
             .map(ChoiceMsg::Effect)
@@ -3367,7 +3363,6 @@ mod tests {
             Msg::SnippetLabel(SnippetLabel::Mail),
             Msg::Field(SettingsField::FontLigatures),
             Msg::ActionGroup(ActionGroup::Application),
-            Msg::Choice(ChoiceMsg::Effect(Some(BuiltinEffect::Laser))),
             Msg::TipViaPalette,
             Msg::SnippetGlobal,
             Msg::ActionGroupCount {

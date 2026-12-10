@@ -47,8 +47,8 @@ Un shader est un fragment WGSL plein rectangle avec le vertex shader commun (`ef
 
 Alternatives pour la traînée : des rects (insuffisant, pas de quadrilatère), ou un shader SDF dans le fragment qui calcule une capsule entre `previous_cursor` et `cursor` avec un fondu dans le temps. **Retenu : le shader SDF**, qui sert aussi aux utilisateurs.
 
-- Intégrés : `trail` (capsule et fondu), `glide` (le curseur glisse de `previous_cursor` à `cursor`, ease-out), `fade` (clignotement en fondu), `laser` (éclair manga depuis le curseur à chaque frappe), `lightning` (éclairs sur le contour de `block` à chaque frappe).
-- `glide` et `fade` dessinent le curseur eux-mêmes : tant que l'effet est actif, `scene::build` n'émet plus le rect du curseur (nouveau paramètre) et le shader le remplace. Le bloc plein cuit dans la cellule reste, le shader peint la forme glissante par-dessus. `trail`, `laser`, `lightning` s'ajoutent au curseur existant.
+- Intégrés : `trail` (quadrilatère dont les quatre coins suivent à des vitesses différentes, façon Kitty), `glide` (le curseur glisse de `previous_cursor` à `cursor`, ease-out), `fade` (clignotement en fondu, actif même si le curseur ne clignote pas). `laser` et `lightning` ont été retirés après essai.
+- `glide` et `fade` dessinent le curseur eux-mêmes : tant que l'effet est actif, `scene::build` n'émet plus le rect du curseur (nouveau paramètre) et le shader le remplace. Le bloc plein cuit dans la cellule reste, le shader peint la forme glissante par-dessus. `trail` s'ajoute au curseur existant.
 - `fade` remplace le tout ou rien : `CursorBlink` fournit la phase, l'effet l'adoucit. Le `FrameKey` ne change pas (la phase reste dans la clé), l'effet n'est pas recapturé.
 
 ### État d'animation (`src/renderer/effects/state.rs`, pur)

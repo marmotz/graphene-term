@@ -1281,7 +1281,7 @@ Renderer::render(pane frames, interface rects)
    (still without a deadline at rest) and `scene::build` is told to leave the cursor
    rect of that pane out (`CursorPaint::Effect`). `fade` also keeps a block cursor baked
    in the frame while the blink hides it, and the scene shows it at the blink opacity.
-   `laser` and `lightning` react to keys only. The `block` of the uniform is the card of
+   The `block` of the uniform, for user shaders, is the card of
    the captured frame holding the cursor line (`scene::card_rect`), the pane without one.
 6. With a window effect (`effects.window`, or else the effect of the shown theme,
    `easter_eggs::window_effect`), `Layers::draw` goes through two textures of the size of

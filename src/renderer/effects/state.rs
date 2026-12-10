@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use crate::config::BuiltinEffect;
 
 /// How long the `fade` effect takes to show or hide the cursor.
-const FADE: Duration = Duration::from_millis(200);
+const FADE: Duration = Duration::from_millis(400);
 
 /// Whether the effect draws the cursor itself, instead of adding to it.
 pub fn draws_cursor(effect: BuiltinEffect) -> bool {
@@ -16,7 +16,6 @@ pub fn draws_cursor(effect: BuiltinEffect) -> bool {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Animation {
     pub on_move: Option<Duration>,
-    pub on_key: Option<Duration>,
     pub on_blink: Option<Duration>,
 }
 
@@ -26,27 +25,17 @@ impl Animation {
         match effect {
             // The duration is repeated in `builtin/trail.wgsl`.
             BuiltinEffect::Trail => Some(Self {
-                on_move: Some(Duration::from_millis(250)),
-                on_key: None,
+                on_move: Some(Duration::from_millis(400)),
                 on_blink: None,
             }),
             // The duration is repeated in `builtin/glide.wgsl`.
             BuiltinEffect::Glide => Some(Self {
                 on_move: Some(Duration::from_millis(120)),
-                on_key: None,
                 on_blink: None,
             }),
             BuiltinEffect::Fade => Some(Self {
                 on_move: None,
-                on_key: None,
                 on_blink: Some(FADE),
-            }),
-            // The duration is repeated in `builtin/laser.wgsl` and
-            // `builtin/lightning.wgsl`.
-            BuiltinEffect::Laser | BuiltinEffect::Lightning => Some(Self {
-                on_move: None,
-                on_key: Some(Duration::from_millis(400)),
-                on_blink: None,
             }),
             BuiltinEffect::Crt => None,
         }
@@ -159,9 +148,7 @@ impl EffectClock {
                 .zip(duration)
                 .is_some_and(|(since, duration)| now.saturating_duration_since(since) < duration)
         };
-        runs(self.moved, animation.on_move)
-            || runs(self.typed, animation.on_key)
-            || runs(self.toggled, animation.on_blink)
+        runs(self.moved, animation.on_move) || runs(self.toggled, animation.on_blink)
     }
 
     /// Seconds since the effect was turned on, since the last movement and since the
@@ -208,27 +195,12 @@ mod tests {
         clock.observe(now, AREA, FIRST, true);
         clock.observe(now, AREA, SECOND, true);
         assert_eq!(clock.cursor(), Some((SECOND, FIRST)));
-        assert!(clock.running(now + 249 * MS, trail()));
-        assert!(!clock.running(now + 250 * MS, trail()));
+        assert!(clock.running(now + 399 * MS, trail()));
+        assert!(!clock.running(now + 400 * MS, trail()));
         // Drawn again at the same place, the movement keeps its age.
         clock.observe(now + 100 * MS, AREA, SECOND, true);
         assert_eq!(clock.cursor(), Some((SECOND, FIRST)));
         assert_eq!(clock.ages(now + 100 * MS), (0.1, 0.1, NEVER));
-    }
-
-    #[test]
-    fn a_key_runs_only_the_effects_reacting_to_keys() {
-        let now = Instant::now();
-        let mut clock = EffectClock::new(now);
-        clock.typed(now);
-        assert!(!clock.running(now, trail()));
-        let keys = Animation {
-            on_move: None,
-            on_key: Some(400 * MS),
-            on_blink: None,
-        };
-        assert!(clock.running(now + 399 * MS, keys));
-        assert!(!clock.running(now + 400 * MS, keys));
     }
 
     #[test]
@@ -263,13 +235,13 @@ mod tests {
 
         clock.blink(now, false, true);
         assert_eq!(clock.opacity(now, fade), 1.0);
-        assert_eq!(clock.opacity(now + 100 * MS, fade), 0.5);
-        assert_eq!(clock.opacity(now + 300 * MS, fade), 0.0);
-        assert!(clock.running(now + 199 * MS, fade));
-        assert!(!clock.running(now + 200 * MS, fade));
+        assert_eq!(clock.opacity(now + 200 * MS, fade), 0.5);
+        assert_eq!(clock.opacity(now + 450 * MS, fade), 0.0);
+        assert!(clock.running(now + 399 * MS, fade));
+        assert!(!clock.running(now + 400 * MS, fade));
 
         clock.blink(now + 500 * MS, true, true);
-        assert_eq!(clock.opacity(now + 600 * MS, fade), 0.5);
+        assert_eq!(clock.opacity(now + 700 * MS, fade), 0.5);
         // An effect without a fade follows the phase at once.
         assert_eq!(clock.opacity(now + 500 * MS, trail()), 1.0);
     }

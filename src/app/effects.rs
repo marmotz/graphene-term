@@ -274,11 +274,7 @@ impl Effects {
         self.clock.typed(now);
         // A key is an activity a user shader is redrawn for.
         !self.reduced_motion
-            && (self.user_window()
-                || matches!(self.effect, Some(ShaderEffect::User(_)))
-                || self
-                    .animation()
-                    .is_some_and(|animation| animation.on_key.is_some()))
+            && (self.user_window() || matches!(self.effect, Some(ShaderEffect::User(_))))
     }
 
     /// What to paint over the frame drawn at `now`, `None` when nothing: no effect,
@@ -579,7 +575,7 @@ mod tests {
         );
 
         // Over: one frame to clear the effect, then nothing.
-        let end = now + 300 * MS;
+        let end = now + 450 * MS;
         assert_eq!(effects.tick(end, true, FRAME), (true, None));
         assert_eq!(effects.frame(end, true, cursor(80.0)), None);
         assert_eq!(effects.tick(end, true, FRAME), (false, None));
@@ -629,48 +625,8 @@ mod tests {
         });
         assert_eq!(effects.frame(now, true, hidden).unwrap().opacity, 1.0);
         assert_eq!(effects.tick(now, true, FRAME), (true, Some(now + FRAME)));
-        let end = now + 300 * MS;
+        let end = now + 450 * MS;
         assert_eq!(effects.frame(end, true, hidden).unwrap().opacity, 0.0);
-    }
-
-    #[test]
-    fn a_key_effect_paints_after_a_key_only() {
-        let now = Instant::now();
-        for effect in [BuiltinEffect::Laser, BuiltinEffect::Lightning] {
-            let mut effects = with_effect(effect, now);
-            assert_eq!(effects.frame(now, true, cursor(0.0)), None);
-            assert_eq!(effects.frame(now, true, cursor(80.0)), None);
-            assert!(effects.typed(now));
-            let frame = effects.frame(now, true, cursor(80.0)).unwrap();
-            assert_eq!(frame.last_key, 0.0);
-            // The whole pane outside any block.
-            assert_eq!(frame.block, [0.0, 0.0, 800.0, 600.0]);
-            assert_eq!(effects.tick(now, true, FRAME), (true, Some(now + FRAME)));
-            let in_block = cursor(80.0).map(|cursor| EffectCursor {
-                block: Some([4.0, 0.0, 700.0, 32.0]),
-                ..cursor
-            });
-            let frame = effects.frame(now + 20 * MS, true, in_block).unwrap();
-            assert_eq!(frame.block, [4.0, 0.0, 700.0, 32.0]);
-            let end = now + 400 * MS;
-            assert_eq!(effects.frame(end, true, cursor(80.0)), None);
-        }
-    }
-
-    #[test]
-    fn reduced_motion_paints_no_key_effect() {
-        let now = Instant::now();
-        for effect in [BuiltinEffect::Laser, BuiltinEffect::Lightning] {
-            let config = EffectsConfig {
-                cursor: EffectSource::Builtin(effect),
-                reduced_motion: true,
-                ..EffectsConfig::default()
-            };
-            let mut effects = configured(&config, now);
-            assert!(!effects.typed(now));
-            assert_eq!(effects.frame(now, true, cursor(0.0)), None);
-            assert_eq!(effects.tick(now, true, FRAME), (false, None));
-        }
     }
 
     #[test]

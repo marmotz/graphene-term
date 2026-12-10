@@ -13,8 +13,8 @@ Permettre d'animer le curseur et la fenêtre avec des effets intégrés et ses p
 ## Décisions actées
 
 - Une seule feature, deux familles d'effets qui partagent le même système de shaders. Slug renommé de `animated-cursor` en `visual-effects`.
-- **Effets de curseur** intégrés : traînée au déplacement, glissement lissé, clignotement en fondu, effet à chaque caractère tapé.
-- **Effets à la frappe** intégrés : laser / éclair façon manga depuis le curseur, éclairs autour de la console ou du bloc.
+- **Effets de curseur** intégrés : traînée au déplacement, glissement lissé, clignotement en fondu.
+- **Effets à la frappe** (laser, éclairs) : livrés puis retirés après essai.
 - **Effet de fenêtre** intégré : ancien écran cathodique (CRT).
 - **Easter egg du thème vert CRT** : il utilise l'effet de fenêtre `crt` au lieu de ses lignes de balayage actuelles. Un effet de fenêtre choisi par l'utilisateur l'emporte sur celui du thème.
 - **Zone de l'effet de fenêtre** réglable, trois choix : zones de terminal seulement (défaut), panneaux et interface sous les dialogues, fenêtre entière.

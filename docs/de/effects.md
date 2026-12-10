@@ -22,11 +22,9 @@ cursor = "trail"
 | Wert      | Wirkung |
 |-----------|---------|
 | `"off"`   | Kein Effekt (Standard). |
-| `"trail"` | Eine Spur folgt dem Cursor, wenn er sich bewegt, und verblasst in einer Viertelsekunde. Sie hat die Farbe des Cursors. |
+| `"trail"` | Eine Form in der Farbe des Cursors streckt sich von seiner alten zur neuen Stelle und holt ihn in weniger als einer halben Sekunde ein. Bewegungen um ein oder zwei Zellen, wie beim Tippen, hinterlassen keine. |
 | `"glide"` | Der Cursor gleitet an seine neue Stelle, statt dorthin zu springen. Ein Blockcursor erscheint sofort, und ein Block gleitet zu ihm. |
-| `"fade"`  | Ein blinkender Cursor blendet aus und ein, statt aus- und anzugehen. Ohne Blinken gibt es keinen Unterschied. |
-| `"laser"` | Bei jeder Taste und beim Einfügen schießen 0,4 s lang Blitze im Manga-Stil aus dem Cursor, in der Farbe des Cursors. |
-| `"lightning"` | Bei jeder Taste und beim Einfügen laufen 0,4 s lang Blitze am Rand des laufenden Befehlsblocks entlang (außerhalb eines Blocks am Rand des ganzen Bereichs). |
+| `"fade"`  | Der Cursor blinkt mit weichen Übergängen, auch wenn `cursor.blinking` ausgeschaltet ist. |
 
 Der Effekt wird nur im aktiven Bereich gezeichnet, über dessen Text und unter den
 Dialogen. Er hält an, solange das Fenster nicht den Fokus hat.

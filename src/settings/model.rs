@@ -2235,8 +2235,8 @@ per_second = 0.2
         assert!(m.on(Field::EffectsAnimated));
         assert!(!m.on(Field::EffectsReducedMotion));
         assert_eq!(
-            m.edit(Field::EffectsCursor, Input::Choice("laser".into())),
-            Ok(set(&["effects", "cursor"], text("laser")))
+            m.edit(Field::EffectsCursor, Input::Choice("fade".into())),
+            Ok(set(&["effects", "cursor"], text("fade")))
         );
         assert_eq!(
             m.edit(Field::EffectsWindow, Input::Choice("crt".into())),
@@ -2282,15 +2282,7 @@ per_second = 0.2
         };
         assert_eq!(
             values(Field::EffectsCursor),
-            [
-                "off",
-                "trail",
-                "glide",
-                "fade",
-                "laser",
-                "lightning",
-                "file"
-            ]
+            ["off", "trail", "glide", "fade", "file"]
         );
         assert_eq!(values(Field::EffectsWindow), ["off", "crt", "file"]);
         assert_eq!(
