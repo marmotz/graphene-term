@@ -144,7 +144,6 @@ settings-section = { $section ->
     [tabs] Pestañas
     [theme] Tema
     [keyboard] Teclado
-    [keyboard-shortcuts] Atajos de teclado
     [notifications] Notificaciones
     [quick-terminal] Quick terminal
     [help] Ayuda
@@ -303,6 +302,7 @@ action-group = { $group ->
    *[application] Aplicación
 }
 action-group-count = { action-group } ({ $count })
+settings-shortcuts-title = Atajos de teclado
 unfold-all = Desplegar todo
 fold-all = Plegar todo
 

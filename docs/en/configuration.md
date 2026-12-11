@@ -81,7 +81,7 @@ The settings are the first tab of the window, the sliders icon at the start of t
 bar. Show it with a click on the icon, `Ctrl+,`, **Settings** in the
 [command palette](tabs-and-panes.md#command-palette), or the right-click menu; leave it
 with a click on another tab or with `Escape`. It is never closed. It shows the same sections as the file (language, font,
-window, scrollback, cursor, effects, selection, tabs, theme, keyboard, keyboard shortcuts, notifications,
+window, scrollback, cursor, effects, selection, tabs, theme, keyboard, notifications,
 quick terminal, snippets, updates, help), and each change is written at once to `config.toml`, or to
 `keybindings.toml` for keyboard shortcuts, keeping the files' comments, then applied like
 a hand edit.
@@ -93,7 +93,8 @@ Each window keeps its own position until it is closed.
 - Under each setting, a short line says what it does and gives its default. **Learn
   more** opens the [help panel](getting-started.md#the-help-panel) beside the tab, on
   the setting in the [reference](#settings-reference) below.
-- **Keyboard shortcuts**: lists every action with its shortcuts. Click **+** after an
+- **Keyboard**: the keyboard settings, then, under **Keyboard shortcuts**, every action
+  with its shortcuts. Click **+** after an
   action's shortcuts and press the new one to add it (`Escape` cancels), or remove one.
 - **Snippets**: the switch for the project folders, the folders you add, and an editor
   for the snippet files. See [Editing snippets](snippets.md#editing-snippets).
@@ -106,8 +107,8 @@ Each window keeps its own position until it is closed.
 - Problems in the file are shown under the setting concerned; unknown settings are
   listed at the top.
 - While a file has a syntax error, the tab shows it and locks what depends on that
-  file (the keyboard shortcuts for `keybindings.toml`, the other sections for
-  `config.toml`) until you fix the file by hand.
+  file (the list of keyboard shortcuts for `keybindings.toml`, the other settings, those of
+  the **Keyboard** section included, for `config.toml`) until you fix the file by hand.
 
 ## Removing unknown settings
 

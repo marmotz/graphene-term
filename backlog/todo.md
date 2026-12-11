@@ -176,11 +176,11 @@ _tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ �
 
 ## Amélioration des paramètres  ·  [overview](features/settings-redesign/overview.md)
 
-_tâches créées, voir [technical.md](features/settings-redesign/technical.md)_ — 0/3 tasks done
+_tâches créées, voir [technical.md](features/settings-redesign/technical.md)_ — 1/3 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
-| [ ]  | [#480](https://github.com/marmotz/graphene-term/issues/480) | Merge the keyboard and keyboard shortcuts settings sections | #479 |
+| [x]  | [#480](https://github.com/marmotz/graphene-term/issues/480) | Merge the keyboard and keyboard shortcuts settings sections | #479 |
 | [ ]  | [#481](https://github.com/marmotz/graphene-term/issues/481) | Add section icons and a distinct background to the settings sidebar | #480 |
 | [ ]  | [#482](https://github.com/marmotz/graphene-term/issues/482) | Group the settings fields in titled, bordered boxes | #480 |
 

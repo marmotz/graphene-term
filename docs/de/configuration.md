@@ -87,7 +87,7 @@ Tableiste. Zeigen Sie ihn mit einem Klick auf das Symbol, `Ctrl+,`, **Einstellun
 in der [Befehlspalette](tabs-and-panes.md#befehlspalette) oder dem Kontextmenü an;
 verlassen Sie ihn mit einem Klick auf einen anderen Tab oder mit `Escape`. Er wird nie geschlossen. Er zeigt dieselben Abschnitte wie die Datei
 (Sprache, Schrift, Fenster, Verlauf, Cursor, Effekte, Auswahl, Tabs, Design, Tastatur,
-Tastenkürzel, Benachrichtigungen, Quick terminal, Snippets, Aktualisierungen, Hilfe), und jede Änderung
+Benachrichtigungen, Quick terminal, Snippets, Aktualisierungen, Hilfe), und jede Änderung
 wird sofort in `config.toml` geschrieben, oder in `keybindings.toml` für die
 Tastenkürzel, unter Beibehaltung der Kommentare der Dateien, und dann wie eine
 Bearbeitung von Hand angewendet.
@@ -100,7 +100,8 @@ eigene Position, bis es geschlossen wird.
 - Unter jeder Einstellung sagt eine kurze Zeile, was sie bewirkt, und nennt ihren
   Standardwert. **Mehr erfahren** öffnet das [Hilfe-Panel](getting-started.md#das-hilfe-panel)
   neben dem Tab, bei der Einstellung in der [Referenz](#referenz-der-einstellungen) unten.
-- **Tastenkürzel**: listet jede Aktion mit ihren Tastenkürzeln auf. Klicken Sie auf
+- **Tastatur**: die Einstellungen der Tastatur, dann unter **Tastenkürzel** jede Aktion
+  mit ihren Tastenkürzeln. Klicken Sie auf
   **+** nach den Tastenkürzeln einer Aktion und drücken Sie das neue, um es
   hinzuzufügen (`Escape` bricht ab), oder entfernen Sie eines.
 - **Snippets**: der Schalter für die Projektordner, die Ordner, die Sie hinzufügen, und ein
@@ -115,8 +116,8 @@ eigene Position, bis es geschlossen wird.
 - Probleme in der Datei werden unter der betroffenen Einstellung angezeigt; unbekannte
   Einstellungen werden oben aufgelistet.
 - Solange eine Datei einen Syntaxfehler hat, zeigt der Tab ihn und sperrt, was von
-  dieser Datei abhängt (die Tastenkürzel für `keybindings.toml`, die anderen Abschnitte
-  für `config.toml`), bis Sie die Datei von Hand korrigieren.
+  dieser Datei abhängt (die Liste der Tastenkürzel für `keybindings.toml`, die anderen
+  Einstellungen, auch die des Abschnitts **Tastatur**, für `config.toml`), bis Sie die Datei von Hand korrigieren.
 
 ## Unbekannte Einstellungen entfernen
 

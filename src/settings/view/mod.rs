@@ -259,8 +259,7 @@ impl View {
             restore_scroll: Some(memory.scroll),
             filter: memory.filter,
             // The filter field would scroll the page back to itself.
-            focus_filter: memory.section == SettingsSection::KeyboardShortcuts
-                && memory.scroll == 0.0,
+            focus_filter: memory.section == SettingsSection::Keyboard && memory.scroll == 0.0,
             unfolded: memory.unfolded,
             unfolded_before_filter: memory.unfolded_before_filter,
             added: memory.added,
@@ -330,7 +329,9 @@ impl View {
                 file_problems(ui, lang, model, self.section);
                 ui.show_heading(label(Msg::Section(self.section)));
                 ui.separator();
-                let enabled = model.locked(self.section).is_none()
+                // The keyboard section covers two files: each block locks on its own.
+                let enabled = (self.section == SettingsSection::Keyboard
+                    || model.locked().is_none())
                     && model.unavailable(self.section).is_none();
                 ui.add_enabled_ui(enabled, |ui| {
                     self.section_body(ui, lang, model, &mut edits);
@@ -358,8 +359,8 @@ impl View {
     }
 
     /// Shows `section` and drops what was being edited in the previous one; returns
-    /// the color of the open picker to write. Entering the shortcuts section gives the
-    /// focus to its filter field and shows every group folded.
+    /// the color of the open picker to write. Entering the keyboard section gives the
+    /// focus to the shortcuts filter and shows every group folded.
     fn select_section(&mut self, section: SettingsSection) -> Option<ThemeOp> {
         let op = self.finish_picking();
         self.section = section;
@@ -370,7 +371,7 @@ impl View {
         self.hex = None;
         self.snippets.clear();
         self.filter = ShortcutFilter::None;
-        self.focus_filter = section == SettingsSection::KeyboardShortcuts;
+        self.focus_filter = section == SettingsSection::Keyboard;
         self.unfolded.clear();
         self.unfolded_before_filter = None;
         op
@@ -462,14 +463,59 @@ impl View {
                 error_label(ui, message);
             }
         }
-        if self.section == SettingsSection::KeyboardShortcuts {
-            self.shortcuts(ui, lang, model, changes);
+        if self.section == SettingsSection::Keyboard {
+            ui.add_enabled_ui(model.locked().is_none(), |ui| {
+                self.field_grid(ui, lang, model, changes, help);
+            });
+            ui.add_space(12.0);
+            ui.show_heading(i18n::text(lang, &Msg::ShortcutsTitle));
+            ui.separator();
+            ui.add_enabled_ui(model.shortcuts_locked().is_none(), |ui| {
+                self.shortcuts(ui, lang, model, changes);
+            });
             return;
         }
         if self.section == SettingsSection::QuickTerminal {
             self.switch(ui, lang, model, Field::QuickTerminalEnabled, changes, help);
             ui.add_space(12.0);
         }
+        self.field_grid(ui, lang, model, changes, help);
+        if self.section == SettingsSection::Effects {
+            // Under the lists, each with its label next to it.
+            for field in EFFECT_SWITCHES {
+                self.switch(ui, lang, model, field, changes, help);
+                ui.add_space(ROW_GAP);
+            }
+            ui.add_space(4.0);
+            let link = i18n::text(lang, &Msg::EffectsGuide).small();
+            if ui.show_link(link).clicked() {
+                *guide = Some(("effects.md", "visual-effects"));
+            }
+        }
+        if self.section == SettingsSection::Theme {
+            self.theme_editor(ui, lang, model, edits);
+        }
+        if self.section == SettingsSection::Updates {
+            // Under the grid: it opens a page, it is not a setting.
+            ui.add_space(4.0);
+            if ui
+                .show_button(i18n::text(lang, &Msg::WhatsNewTitle))
+                .clicked()
+            {
+                edits.open_changelog = true;
+            }
+        }
+    }
+
+    /// The fields of the section in two columns, each with its errors and its hint.
+    fn field_grid(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        changes: &mut Vec<Change>,
+        help: &mut Option<Field>,
+    ) {
         Grid::new(("settings_fields", self.section))
             .num_columns(2)
             .spacing([16.0, ROW_GAP])
@@ -503,31 +549,6 @@ impl View {
                     ui.end_row();
                 }
             });
-        if self.section == SettingsSection::Effects {
-            // Under the lists, each with its label next to it.
-            for field in EFFECT_SWITCHES {
-                self.switch(ui, lang, model, field, changes, help);
-                ui.add_space(ROW_GAP);
-            }
-            ui.add_space(4.0);
-            let link = i18n::text(lang, &Msg::EffectsGuide).small();
-            if ui.show_link(link).clicked() {
-                *guide = Some(("effects.md", "visual-effects"));
-            }
-        }
-        if self.section == SettingsSection::Theme {
-            self.theme_editor(ui, lang, model, edits);
-        }
-        if self.section == SettingsSection::Updates {
-            // Under the grid: it opens a page, it is not a setting.
-            ui.add_space(4.0);
-            if ui
-                .show_button(i18n::text(lang, &Msg::WhatsNewTitle))
-                .clicked()
-            {
-                edits.open_changelog = true;
-            }
-        }
     }
 
     /// A switch outside the grid, with its hint, and for the quick terminal the reason
@@ -743,14 +764,6 @@ impl View {
     }
 }
 
-/// The section showing `field`.
-fn field_section(field: Field) -> SettingsSection {
-    SettingsSection::ALL
-        .into_iter()
-        .find(|&section| model::section_fields(section).contains(&field))
-        .unwrap_or_default()
-}
-
 /// A column of `width` at `x` on the cursor's line, laid out with `layout` and as tall
 /// as its contents; returns its bottom. The cursor does not move.
 fn column(ui: &mut Ui, x: f32, width: f32, layout: Layout, add: impl FnOnce(&mut Ui)) -> f32 {
@@ -939,12 +952,15 @@ impl Search {
     }
 }
 
-/// The problems of the files: why `section` is locked, a failed write, unknown keys and
+/// The problems of the files: why `section` or a part of it is locked, a failed write, unknown keys and
 /// errors tied to no section.
 fn file_problems(ui: &mut Ui, lang: Lang, model: &SettingsModel, section: SettingsSection) {
     let label = |msg: Msg| i18n::text(lang, &msg);
     let mut shown = false;
-    if let Some(error) = model.locked(section) {
+    let shortcuts = (section == SettingsSection::Keyboard)
+        .then(|| model.shortcuts_locked())
+        .flatten();
+    for error in model.locked().into_iter().chain(shortcuts) {
         error_label(ui, error.text(lang));
         ui.show_label(UiText::user(error.file.display().to_string()));
         ui.show_label(label(Msg::FixFileByHand));
@@ -1167,7 +1183,7 @@ mod tests {
             filter: ShortcutFilter::Text("tab".into()),
             ..View::default()
         };
-        view.select_section(SettingsSection::KeyboardShortcuts);
+        view.select_section(SettingsSection::Keyboard);
         assert_eq!(view.filter, ShortcutFilter::None);
         assert!(view.focus_filter);
         view.filter = ShortcutFilter::Text("tab".into());
@@ -1179,11 +1195,11 @@ mod tests {
     #[test]
     fn the_help_shows_the_shortcuts_section_but_keeps_it_when_shown_already() {
         let mut view = View::default();
-        assert_eq!(view.show_section(SettingsSection::KeyboardShortcuts), None);
-        assert_eq!(view.section, SettingsSection::KeyboardShortcuts);
+        assert_eq!(view.show_section(SettingsSection::Keyboard), None);
+        assert_eq!(view.section, SettingsSection::Keyboard);
         assert!(view.focus_filter);
         view.filter = ShortcutFilter::Text("tab".into());
-        view.show_section(SettingsSection::KeyboardShortcuts);
+        view.show_section(SettingsSection::Keyboard);
         assert_eq!(view.filter, ShortcutFilter::Text("tab".into()));
     }
 
@@ -1194,7 +1210,7 @@ mod tests {
             unfolded_before_filter: Some(BTreeSet::from([ActionGroup::Font])),
             ..View::default()
         };
-        view.select_section(SettingsSection::KeyboardShortcuts);
+        view.select_section(SettingsSection::Keyboard);
         assert!(view.unfolded.is_empty());
         assert_eq!(view.unfolded_before_filter, None);
     }
@@ -1340,7 +1356,7 @@ mod tests {
     fn the_filter_field_takes_the_typed_text_and_escape_clears_it() {
         let model = model("");
         let mut view = View::default();
-        view.select_section(SettingsSection::KeyboardShortcuts);
+        view.select_section(SettingsSection::Keyboard);
         let ctx = egui::Context::default();
         assert_eq!(frame(&ctx, &mut view, &model, vec![]), Edits::default());
         assert!(!view.focus_filter);
@@ -1485,7 +1501,7 @@ mod tests {
     fn typed_text_replaces_a_searched_shortcut() {
         let model = model("");
         let mut view = View::default();
-        view.select_section(SettingsSection::KeyboardShortcuts);
+        view.select_section(SettingsSection::Keyboard);
         let ctx = egui::Context::default();
         frame(&ctx, &mut view, &model, vec![]);
         // The search waits for a key press, then shows the actions found.
@@ -1566,7 +1582,7 @@ mod tests {
             None,
             Appearance::Dark,
         );
-        assert!(model.locked(SettingsSection::KeyboardShortcuts).is_some());
+        assert!(model.shortcuts_locked().is_some());
         let mut view = View {
             capturing: Some(Capture::Bind(Action::DetachPane)),
             ..View::default()
@@ -1579,8 +1595,8 @@ mod tests {
     #[test]
     fn a_locked_config_file_keeps_the_capture() {
         let model = model("[font\n");
-        assert!(model.locked(SettingsSection::Font).is_some());
-        assert!(model.locked(SettingsSection::KeyboardShortcuts).is_none());
+        assert!(model.locked().is_some());
+        assert!(model.shortcuts_locked().is_none());
         let mut view = View {
             capturing: Some(Capture::Bind(Action::DetachPane)),
             ..View::default()
@@ -1670,9 +1686,6 @@ mod tests {
         ] {
             let model = model(toml);
             for section in SettingsSection::ALL {
-                if section == SettingsSection::KeyboardShortcuts {
-                    continue;
-                }
                 let fields: Vec<Field> = model::section_fields(section)
                     .iter()
                     .copied()
@@ -2041,7 +2054,7 @@ mod tests {
     #[test]
     fn a_locked_config_file_cancels_the_hotkey_capture() {
         let model = model("[quick_terminal\n");
-        assert!(model.locked(SettingsSection::QuickTerminal).is_some());
+        assert!(model.locked().is_some());
         let mut view = View {
             capturing: Some(Capture::Field(Field::QuickTerminalHotkey)),
             ..View::default()
@@ -2465,7 +2478,7 @@ mod tests {
     /// The texts drawn by one frame of the shortcuts section of `view`, with their
     /// rects, and the screen width.
     fn shortcut_texts(view: View) -> (Vec<(String, Rect)>, f32) {
-        section_texts(view, SettingsSection::KeyboardShortcuts, "")
+        section_texts(view, SettingsSection::Keyboard, "")
     }
 
     /// The texts drawn by one frame of `section` in `view` with the config `toml`,
@@ -2634,10 +2647,58 @@ mod tests {
     }
 
     #[test]
+    fn the_keyboard_settings_sit_above_the_shortcuts_list() {
+        let field = i18n::text(Lang::Fr, &Msg::Field(Field::KeyboardIme));
+        let title = i18n::text(Lang::Fr, &Msg::ShortcutsTitle);
+        let filter = i18n::text(Lang::Fr, &Msg::FilterActions);
+        let (texts, _) = section_texts(View::default(), SettingsSection::Keyboard, "");
+        let texts = in_section(&texts);
+        let (field, title, filter) = (
+            rect_of(&texts, &field),
+            rect_of(&texts, &title),
+            rect_of(&texts, &filter),
+        );
+        assert!(field.bottom() < title.top(), "{field:?} vs {title:?}");
+        assert!(title.bottom() < filter.top(), "{title:?} vs {filter:?}");
+    }
+
+    #[test]
+    fn a_broken_file_is_named_at_the_top_of_the_keyboard_section() {
+        let file = PathBuf::from("/tmp/keybindings.toml");
+        let (_, mut errors, _) =
+            Config::parse_keybindings("[keybindings\n", &Config::default(), &file);
+        let (_, config_errors) = Config::parse(
+            "[font\n",
+            &Config::default(),
+            &PathBuf::from("/tmp/config.toml"),
+        );
+        errors.extend(config_errors);
+        let model = SettingsModel::new(
+            &Config::default(),
+            &LoadErrors {
+                config: errors,
+                theme: Vec::new(),
+            },
+            None,
+            Appearance::Dark,
+        );
+        let ctx = egui::Context::default();
+        let mut view = View::default();
+        view.select_section(SettingsSection::Keyboard);
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(ui, Lang::Fr, &model);
+        });
+        output.textures_delta.clear();
+        let texts = drawn_texts(&output);
+        assert_eq!(count(&texts, "/tmp/config.toml"), 1);
+        assert_eq!(count(&texts, "/tmp/keybindings.toml"), 1);
+    }
+
+    #[test]
     fn a_click_on_a_heading_folds_or_unfolds_its_group() {
         let model = model("");
         let mut view = View::default();
-        view.select_section(SettingsSection::KeyboardShortcuts);
+        view.select_section(SettingsSection::Keyboard);
         let ctx = egui::Context::default();
         let draw = |view: &mut View, events: Vec<egui::Event>| {
             let input = egui::RawInput {
@@ -2663,6 +2724,8 @@ mod tests {
                 vec![button(false)],
             ]
         };
+        // The grid of the keyboard settings above the list is sized on its first frame.
+        draw(&mut view, vec![]);
         let texts = draw(&mut view, vec![]);
         let font = rect_of(&texts, &heading(ActionGroup::Font, 4).0).center();
         for events in click(font) {
@@ -2701,7 +2764,7 @@ mod tests {
     fn the_hand_shows_only_on_a_heading_that_can_be_clicked() {
         let model = model("");
         let mut view = View::default();
-        view.select_section(SettingsSection::KeyboardShortcuts);
+        view.select_section(SettingsSection::Keyboard);
         let ctx = egui::Context::default();
         let draw = |view: &mut View, pointer: Option<Pos2>| {
             let input = egui::RawInput {
@@ -2717,6 +2780,8 @@ mod tests {
                 output.platform_output.cursor_icon,
             )
         };
+        // The grid of the keyboard settings above the list is sized on its first frame.
+        draw(&mut view, None);
         let (texts, _) = draw(&mut view, None);
         let font = rect_of(&texts, &heading(ActionGroup::Font, 4).0);
         // On the name, the counter and the empty end of the heading alike.
@@ -3277,7 +3342,7 @@ mod tests {
     #[test]
     fn the_memory_gives_back_where_the_user_was() {
         let mut view = View {
-            section: SettingsSection::KeyboardShortcuts,
+            section: SettingsSection::Keyboard,
             scroll: 120.0,
             filter: ShortcutFilter::Text("tab".into()),
             unfolded: BTreeSet::from([Action::NewTab.group()]),
@@ -3323,8 +3388,8 @@ mod tests {
             };
             View::restore(view.memory()).focus_filter
         };
-        assert!(focus(SettingsSection::KeyboardShortcuts, 0.0));
-        assert!(!focus(SettingsSection::KeyboardShortcuts, 40.0));
+        assert!(focus(SettingsSection::Keyboard, 0.0));
+        assert!(!focus(SettingsSection::Keyboard, 40.0));
         assert!(!focus(SettingsSection::Font, 0.0));
     }
 

@@ -129,7 +129,7 @@ raccourci l'indique : lancez-la depuis la palette de commandes.
 - Tapez dans le champ de filtre pour ne garder que les lignes dont le nom ou un raccourci
   contient le texte, sans tenir compte de la casse ni des accents : les groupes qui ont un
   résultat se déplient, les autres restent repliés avec un compte à 0.
-- **Modifier** ouvre la section **Raccourcis clavier** de l'onglet paramètres, pour les
+- **Modifier** ouvre la section **Clavier** de l'onglet paramètres, pour les
   changer.
 
 `Ctrl+Shift+?` s'écrit `Ctrl+?` dans `keybindings.toml` et dans la palette de commandes :
@@ -137,7 +137,7 @@ raccourci l'indique : lancez-la depuis la palette de commandes.
 
 ## Modifier les raccourcis
 
-Utilisez la section **Raccourcis clavier** de l'onglet des paramètres (`Ctrl+,`) :
+Utilisez la section **Clavier** de l'onglet des paramètres (`Ctrl+,`) :
 cliquez sur **+** après les raccourcis d'une action puis appuyez sur le nouveau pour
 l'ajouter, ou supprimez-en un. Les actions sont rangées par groupe (Onglets, Panneaux,
 Presse-papiers, Blocs, Défilement et recherche, Police, Application), chaque groupe

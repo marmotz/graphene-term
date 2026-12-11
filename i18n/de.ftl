@@ -144,7 +144,6 @@ settings-section = { $section ->
     [tabs] Tabs
     [theme] Design
     [keyboard] Tastatur
-    [keyboard-shortcuts] Tastenkürzel
     [notifications] Benachrichtigungen
     [quick-terminal] Quick terminal
     [help] Hilfe
@@ -303,6 +302,7 @@ action-group = { $group ->
    *[application] Anwendung
 }
 action-group-count = { action-group } ({ $count })
+settings-shortcuts-title = Tastenkürzel
 unfold-all = Alle ausklappen
 fold-all = Alle einklappen
 

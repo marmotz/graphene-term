@@ -189,7 +189,6 @@ pub enum SettingsSection {
     Tabs,
     Theme,
     Keyboard,
-    KeyboardShortcuts,
     Notifications,
     QuickTerminal,
     Snippets,
@@ -199,7 +198,7 @@ pub enum SettingsSection {
 
 impl SettingsSection {
     /// Every section, in sidebar order.
-    pub const ALL: [SettingsSection; 16] = [
+    pub const ALL: [SettingsSection; 15] = [
         SettingsSection::Language,
         SettingsSection::Font,
         SettingsSection::Window,
@@ -210,7 +209,6 @@ impl SettingsSection {
         SettingsSection::Tabs,
         SettingsSection::Theme,
         SettingsSection::Keyboard,
-        SettingsSection::KeyboardShortcuts,
         SettingsSection::Notifications,
         SettingsSection::QuickTerminal,
         SettingsSection::Snippets,
@@ -811,6 +809,8 @@ pub enum Msg {
         count: usize,
     },
     /// Button unfolding every group of the shortcuts list.
+    /// Title of the shortcuts list, under the keyboard settings.
+    ShortcutsTitle,
     UnfoldAll,
     /// Button folding every group of the shortcuts list.
     FoldAll,
@@ -1572,6 +1572,7 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             args.set("count", *count);
             "action-group-count"
         }
+        Msg::ShortcutsTitle => "settings-shortcuts-title",
         Msg::UnfoldAll => "unfold-all",
         Msg::FoldAll => "fold-all",
         Msg::ThemeEditor => "theme-editor",
@@ -2023,7 +2024,6 @@ fn section_key(section: SettingsSection) -> &'static str {
         SettingsSection::Tabs => "tabs",
         SettingsSection::Theme => "theme",
         SettingsSection::Keyboard => "keyboard",
-        SettingsSection::KeyboardShortcuts => "keyboard-shortcuts",
         SettingsSection::Notifications => "notifications",
         SettingsSection::QuickTerminal => "quick-terminal",
         SettingsSection::Snippets => "snippets",
@@ -2406,9 +2406,10 @@ mod tests {
             Msg::SnippetNoticeDuplicate(_) => 191,
             Msg::SnippetNoticeUnused { .. } => 192,
             Msg::SnippetHint(_) => 193,
+            Msg::ShortcutsTitle => 197,
         }
     }
-    const VARIANT_COUNT: usize = 197;
+    const VARIANT_COUNT: usize = 198;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2766,6 +2767,7 @@ mod tests {
             Msg::NoActionMatches,
             Msg::SearchShortcut,
             Msg::NoActionForShortcut,
+            Msg::ShortcutsTitle,
             Msg::UnfoldAll,
             Msg::FoldAll,
             Msg::ThemeEditor,
@@ -3493,13 +3495,7 @@ mod tests {
     fn settings_texts() {
         assert_eq!(text(Lang::EnUs, &Msg::OpenSettings), "Settings");
         assert_eq!(text(Lang::Fr, &Msg::OpenSettings), "Paramètres");
-        assert_eq!(
-            text(
-                Lang::EnUs,
-                &Msg::Section(SettingsSection::KeyboardShortcuts)
-            ),
-            "Keyboard shortcuts"
-        );
+        assert_eq!(text(Lang::EnUs, &Msg::ShortcutsTitle), "Keyboard shortcuts");
         assert_eq!(
             text(Lang::Fr, &Msg::Section(SettingsSection::Updates)),
             "Mises à jour"

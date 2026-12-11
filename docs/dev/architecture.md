@@ -621,9 +621,8 @@ and HTTP code (`update::fetch_latest`) stay thin.
 - Why not a second window: under Cinnamon X11 a settings window stayed under the quick
   terminal, a dock window: the window manager raises docks when the pointer enters
   them, and forgets `WM_TRANSIENT_FOR` when the quick terminal is unmapped at each hide.
-- Layout (`settings/view/mod.rs`): a sidebar with the ten sections (`i18n::SettingsSection`:
-  Language, Font, Window, Scrollback, Cursor, Selection, Tabs, Theme, Keyboard shortcuts,
-  Updates) and the selected section's fields (label, widget, errors under it); labels
+- Layout (`settings/view/mod.rs`): a sidebar with one entry per section (`i18n::SettingsSection::ALL`)
+  and the selected section's fields (label, widget, errors under it); labels
   in the configuration's resolved language (`Msg::Field(SettingsField)`), written
   through the `UiText` wrappers of `renderer/egui_layer/text.rs` (egui's own text methods are
   disallowed by `clippy.toml`). Text uses the
@@ -645,7 +644,9 @@ and HTTP code (`update::fetch_latest`) stay thin.
   read back is parsed at once so the tab shows the result before the reload. The
   watcher sees the rename and `UserEvent::ConfigChanged` applies it to the terminal
   and refreshes the settings tab (`SettingsTab::apply`), as for a hand edit.
-- Keyboard shortcuts section: one row per action (`Action::ALL`, the palette, tabs 1 to
+- Keyboard section: its fields, then the shortcuts list under its own title. The fields
+  follow `config.toml` (`SettingsModel::locked`) and the list `keybindings.toml`
+  (`shortcuts_locked`), so a broken file only disables its own block. The list has one row per action (`Action::ALL`, the palette, tabs 1 to
   9, then any other action the file binds), with its effective shortcuts
   (`Keybindings::shortcuts`: its defaults, then the configured ones; the ones added in
   the tab come last, in the order added). Labels, shortcut slots of equal width and

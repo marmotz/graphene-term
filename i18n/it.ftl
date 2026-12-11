@@ -144,7 +144,6 @@ settings-section = { $section ->
     [tabs] Schede
     [theme] Tema
     [keyboard] Tastiera
-    [keyboard-shortcuts] Scorciatoie da tastiera
     [notifications] Notifiche
     [quick-terminal] Quick terminal
     [help] Aiuto
@@ -303,6 +302,7 @@ action-group = { $group ->
    *[application] Applicazione
 }
 action-group-count = { action-group } ({ $count })
+settings-shortcuts-title = Scorciatoie da tastiera
 unfold-all = Espandi tutto
 fold-all = Comprimi tutto
 

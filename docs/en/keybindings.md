@@ -123,14 +123,14 @@ it from the command palette.
 - Type in the filter field to keep the rows whose name or shortcut contains the text,
   case and accents aside: the groups with a result unfold, the others stay folded with
   a count of 0.
-- **Edit** opens the **Keyboard shortcuts** section of the settings tab, to change them.
+- **Edit** opens the **Keyboard** section of the settings tab, to change them.
 
 `Ctrl+Shift+?` is written `Ctrl+?` in `keybindings.toml` and in the command palette:
 `Shift` is part of typing `?` (`Shift+/` in QWERTY, `Shift+,` in AZERTY).
 
 ## Changing shortcuts
 
-Use the **Keyboard shortcuts** section of the settings tab (`Ctrl+,`): click **+** after
+Use the **Keyboard** section of the settings tab (`Ctrl+,`): click **+** after
 an action's shortcuts and press the new one to add it, or remove one. The actions are
 grouped (Tabs, Panes, Clipboard, Blocks, Scrolling and search, Font, Application), each
 group folded when the section opens: click its heading to unfold or fold it, or use

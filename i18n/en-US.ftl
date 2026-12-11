@@ -151,7 +151,6 @@ settings-section = { $section ->
     [tabs] Tabs
     [theme] Theme
     [keyboard] Keyboard
-    [keyboard-shortcuts] Keyboard shortcuts
     [notifications] Notifications
     [quick-terminal] Quick terminal
     [help] Help
@@ -314,6 +313,7 @@ action-group = { $group ->
 }
 # $count: number of shortcuts in the group, or of matches while a filter is set.
 action-group-count = { action-group } ({ $count })
+settings-shortcuts-title = Keyboard shortcuts
 unfold-all = Unfold all
 fold-all = Fold all
 

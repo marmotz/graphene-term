@@ -86,7 +86,7 @@ Los ajustes son la primera pestaña de la ventana, el icono de controles desliza
 principio de la barra de pestañas. Muéstrela con un clic en el icono, `Ctrl+,`,
 **Ajustes** en la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos), o el menú
 del clic derecho; salga con un clic en otra pestaña o con `Escape`. Nunca se cierra. Muestra las mismas secciones que el archivo (idioma, fuente,
-ventana, historial, cursor, efectos, selección, pestañas, tema, teclado, atajos de teclado,
+ventana, historial, cursor, efectos, selección, pestañas, tema, teclado,
 notificaciones, quick terminal, snippets, actualizaciones, ayuda), y cada cambio se escribe al instante
 en `config.toml`, o en `keybindings.toml` para los atajos de teclado, conservando los
 comentarios de los archivos, y luego se aplica como una edición a mano.
@@ -98,7 +98,8 @@ plegadas siguen plegadas. Cada ventana conserva su propia posición hasta que se
 - Bajo cada ajuste, una línea corta dice qué hace y da su valor predeterminado. **Más
   información** abre el [panel de ayuda](getting-started.md#el-panel-de-ayuda) junto a la
   pestaña, en el ajuste de la [referencia](#referencia-de-los-ajustes) más abajo.
-- **Atajos de teclado**: lista todas las acciones con sus atajos. Haga clic en **+**
+- **Teclado**: los ajustes del teclado y, bajo **Atajos de teclado**, todas las
+  acciones con sus atajos. Haga clic en **+**
   tras los atajos de una acción y pulse el nuevo para añadirlo (`Escape` cancela), o
   quite uno.
 - **Snippets**: el interruptor de las carpetas de proyecto, las carpetas que añade y un
@@ -113,8 +114,8 @@ plegadas siguen plegadas. Cada ventana conserva su propia posición hasta que se
 - Los problemas del archivo se muestran bajo el ajuste afectado; los ajustes
   desconocidos se listan arriba.
 - Mientras un archivo tiene un error de sintaxis, la pestaña lo muestra y bloquea lo que
-  depende de ese archivo (los atajos de teclado para `keybindings.toml`, las demás
-  secciones para `config.toml`) hasta que corrija el archivo a mano.
+  depende de ese archivo (la lista de atajos de teclado para `keybindings.toml`, los demás
+  ajustes, incluidos los de la sección **Teclado**, para `config.toml`) hasta que corrija el archivo a mano.
 
 ## Eliminar los ajustes desconocidos
 

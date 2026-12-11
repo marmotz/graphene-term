@@ -127,7 +127,7 @@ indica: ejecútala desde la paleta de comandos.
 - Escribe en el campo de filtro para conservar las filas cuyo nombre o atajo contiene el
   texto, sin tener en cuenta mayúsculas ni acentos: los grupos con un resultado se
   despliegan, los demás quedan plegados con un recuento de 0.
-- **Editar** abre la sección **Atajos de teclado** de la pestaña de ajustes, para
+- **Editar** abre la sección **Teclado** de la pestaña de ajustes, para
   cambiarlos.
 
 `Ctrl+Shift+?` se escribe `Ctrl+?` en `keybindings.toml` y en la paleta de comandos:
@@ -135,7 +135,7 @@ indica: ejecútala desde la paleta de comandos.
 
 ## Cambiar los atajos
 
-Use la sección **Atajos de teclado** de la pestaña de ajustes (`Ctrl+,`): haga clic en
+Use la sección **Teclado** de la pestaña de ajustes (`Ctrl+,`): haga clic en
 **+** tras los atajos de una acción y pulse el nuevo para añadirlo, o quite uno. Las
 acciones están agrupadas (Pestañas, Paneles, Portapapeles, Bloques, Desplazamiento y
 búsqueda, Fuente, Aplicación), cada grupo plegado al abrir la sección: haga clic en su

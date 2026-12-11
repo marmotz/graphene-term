@@ -87,7 +87,7 @@ dans la [palette de commandes](tabs-and-panes.md#palette-de-commandes), ou depui
 menu du clic droit ; quittez-le d'un clic sur un autre onglet ou avec `Échap`. Il ne se
 ferme jamais. Il présente les mêmes sections que le fichier (**Langue**, **Police**,
 **Fenêtre**, **Historique**, **Curseur**, **Effets**, **Sélection**, **Onglets**, **Thème**,
-**Clavier**, **Raccourcis clavier**, **Notifications**, **Quick terminal**, **Snippets**, **Mises à jour**, **Aide**), et
+**Clavier**, **Notifications**, **Quick terminal**, **Snippets**, **Mises à jour**, **Aide**), et
 chaque changement est écrit aussitôt dans `config.toml`, ou dans `keybindings.toml` pour
 les raccourcis clavier, en conservant les commentaires des fichiers, puis appliqué comme
 une modification à la main.
@@ -100,7 +100,8 @@ sa fermeture.
 - Sous chaque paramètre, une ligne courte dit ce qu'il fait et donne sa valeur par
   défaut. **En savoir plus** ouvre le [panneau d'aide](getting-started.md#le-panneau-daide)
   à côté de l'onglet, sur le paramètre dans la [liste](#liste-des-paramètres) plus bas.
-- **Raccourcis clavier** : liste chaque action avec ses raccourcis. Cliquez sur **+**
+- **Clavier** : les paramètres du clavier, puis, sous **Raccourcis clavier**, chaque
+  action avec ses raccourcis. Cliquez sur **+**
   après les raccourcis d'une action puis appuyez sur le nouveau pour l'ajouter (`Échap`
   annule), ou supprimez-en un.
 - **Snippets** : l'interrupteur des dossiers de projet, les dossiers que vous ajoutez et un
@@ -115,8 +116,8 @@ sa fermeture.
 - Les problèmes du fichier s'affichent sous le paramètre concerné ; les paramètres
   inconnus sont listés en haut.
 - Tant qu'un fichier contient une erreur de syntaxe, l'onglet l'affiche et verrouille
-  ce qui en dépend (les raccourcis clavier pour `keybindings.toml`, les autres sections
-  pour `config.toml`) jusqu'à ce que vous corrigiez le fichier à la main.
+  ce qui en dépend (la liste des raccourcis clavier pour `keybindings.toml`, les autres
+  paramètres, ceux de la section **Clavier** compris, pour `config.toml`) jusqu'à ce que vous corrigiez le fichier à la main.
 
 ## Retirer les paramètres inconnus
 

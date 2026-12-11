@@ -143,7 +143,6 @@ settings-section = { $section ->
     [tabs] Onglets
     [theme] Thème
     [keyboard] Clavier
-    [keyboard-shortcuts] Raccourcis clavier
     [notifications] Notifications
     [quick-terminal] Quick terminal
     [help] Aide
@@ -302,6 +301,7 @@ action-group = { $group ->
    *[application] Application
 }
 action-group-count = { action-group } ({ $count })
+settings-shortcuts-title = Raccourcis clavier
 unfold-all = Tout déplier
 fold-all = Tout replier
 

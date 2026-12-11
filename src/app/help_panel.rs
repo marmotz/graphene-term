@@ -294,7 +294,7 @@ impl Session {
         if edit_shortcuts {
             // The window opens the settings tab once the event is handled.
             self.settings_requested = true;
-            self.settings_section = Some(SettingsSection::KeyboardShortcuts);
+            self.settings_section = Some(SettingsSection::Keyboard);
         }
         if let Some(shade) = shade
             && let Some(file) = help_state::path()
