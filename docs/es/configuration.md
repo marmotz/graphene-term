@@ -91,6 +91,10 @@ notificaciones, quick terminal, snippets, actualizaciones, ayuda), y cada cambio
 en `config.toml`, o en `keybindings.toml` para los atajos de teclado, conservando los
 comentarios de los archivos, y luego se aplica como una edición a mano.
 
+Al volver a la pestaña, encuentra la sección, la posición de desplazamiento, el filtro
+de los atajos y los grupos desplegados tal como los dejó, y las carpetas de snippets
+plegadas siguen plegadas. Cada ventana conserva su propia posición hasta que se cierra.
+
 - Bajo cada ajuste, una línea corta dice qué hace y da su valor predeterminado. **Más
   información** abre el [panel de ayuda](getting-started.md#el-panel-de-ayuda) junto a la
   pestaña, en el ajuste de la [referencia](#referencia-de-los-ajustes) más abajo.

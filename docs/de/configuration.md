@@ -92,6 +92,11 @@ wird sofort in `config.toml` geschrieben, oder in `keybindings.toml` für die
 Tastenkürzel, unter Beibehaltung der Kommentare der Dateien, und dann wie eine
 Bearbeitung von Hand angewendet.
 
+Wenn Sie zum Tab zurückkehren, finden Sie den Abschnitt, die Bildlaufposition, den
+Filter der Tastenkürzel und die aufgeklappten Gruppen so vor, wie Sie sie verlassen
+haben, und eingeklappte Snippet-Ordner bleiben eingeklappt. Jedes Fenster behält seine
+eigene Position, bis es geschlossen wird.
+
 - Unter jeder Einstellung sagt eine kurze Zeile, was sie bewirkt, und nennt ihren
   Standardwert. **Mehr erfahren** öffnet das [Hilfe-Panel](getting-started.md#das-hilfe-panel)
   neben dem Tab, bei der Einstellung in der [Referenz](#referenz-der-einstellungen) unten.

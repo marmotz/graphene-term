@@ -6,6 +6,7 @@ mod snippets;
 mod theme_editor;
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
 use std::time::Instant;
 
 use alacritty_terminal::vte::ansi::Rgb;
@@ -92,6 +93,25 @@ pub struct View {
     version_clicks: Vec<Instant>,
     /// What is pending in the snippets section: a name, a deletion, a snippet form.
     snippets: snippets::SnippetsUi,
+    /// Vertical scroll offset of the section, as drawn last.
+    scroll: f32,
+    /// Scroll offset to apply at the next frame.
+    restore_scroll: Option<f32>,
+}
+
+/// Where the user was in the view, kept by the window while the tab is not shown.
+/// Typed values and dialogs are left out, so they are dropped with the view.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ViewMemory {
+    section: SettingsSection,
+    scroll: f32,
+    filter: ShortcutFilter,
+    unfolded: BTreeSet<ActionGroup>,
+    unfolded_before_filter: Option<BTreeSet<ActionGroup>>,
+    /// The order of the shortcuts added, so the rows do not change.
+    added: Vec<Shortcut>,
+    /// The folders of the snippets section the user closed.
+    closed_folders: BTreeSet<PathBuf>,
 }
 
 /// What one frame asks to write or change.
@@ -218,6 +238,38 @@ struct Conflict {
 }
 
 impl View {
+    /// Where the user is, to come back to it with [`Self::restore`].
+    pub fn memory(&self) -> ViewMemory {
+        ViewMemory {
+            section: self.section,
+            scroll: self.scroll,
+            filter: self.filter.clone(),
+            unfolded: self.unfolded.clone(),
+            unfolded_before_filter: self.unfolded_before_filter.clone(),
+            added: self.added.clone(),
+            closed_folders: self.snippets.closed.clone(),
+        }
+    }
+
+    /// A view showing what `memory` was taken from, with nothing pending.
+    pub fn restore(memory: ViewMemory) -> Self {
+        let mut view = Self {
+            section: memory.section,
+            scroll: memory.scroll,
+            restore_scroll: Some(memory.scroll),
+            filter: memory.filter,
+            // The filter field would scroll the page back to itself.
+            focus_filter: memory.section == SettingsSection::KeyboardShortcuts
+                && memory.scroll == 0.0,
+            unfolded: memory.unfolded,
+            unfolded_before_filter: memory.unfolded_before_filter,
+            added: memory.added,
+            ..Self::default()
+        };
+        view.snippets.closed = memory.closed_folders;
+        view
+    }
+
     /// Drops the typed values not written, so a reload shows the file's values.
     pub fn reset_inputs(&mut self) {
         self.editing.clear();
@@ -270,7 +322,11 @@ impl View {
                 });
             });
         CentralPanel::default().show(ui, |ui| {
-            ScrollArea::vertical().show(ui, |ui| {
+            let mut area = ScrollArea::vertical();
+            if let Some(offset) = self.restore_scroll {
+                area = area.vertical_scroll_offset(offset);
+            }
+            let output = area.show(ui, |ui| {
                 file_problems(ui, lang, model, self.section);
                 ui.show_heading(label(Msg::Section(self.section)));
                 ui.separator();
@@ -280,16 +336,24 @@ impl View {
                     self.section_body(ui, lang, model, &mut edits);
                 });
             });
+            // A discarded pass has not laid out the content yet: its offset does not
+            // count, and the restored one is applied again.
+            if !ui.ctx().will_discard() {
+                self.scroll = output.state.clamped_offset().y;
+                self.restore_scroll = None;
+            }
         });
         edits
     }
 
-    /// Shows `section`, unless shown already, as a click in the sidebar does; returns
-    /// the color of the open picker to write.
+    /// Shows `section` from its top, unless shown already; returns the color of the
+    /// open picker to write.
     pub fn show_section(&mut self, section: SettingsSection) -> Option<ThemeOp> {
         if self.section == section {
             return None;
         }
+        self.scroll = 0.0;
+        self.restore_scroll = Some(0.0);
         self.select_section(section)
     }
 
@@ -3208,6 +3272,156 @@ mod tests {
                 assert!(rect.right() <= width, "{lang:?} {text:?}: {rect:?}");
             }
         }
+    }
+
+    #[test]
+    fn the_memory_gives_back_where_the_user_was() {
+        let mut view = View {
+            section: SettingsSection::KeyboardShortcuts,
+            scroll: 120.0,
+            filter: ShortcutFilter::Text("tab".into()),
+            unfolded: BTreeSet::from([Action::NewTab.group()]),
+            unfolded_before_filter: Some(BTreeSet::from([Action::DetachPane.group()])),
+            added: vec![Shortcut::parse("Ctrl+Alt+D").expect("shortcut")],
+            ..View::default()
+        };
+        view.snippets
+            .closed
+            .insert(PathBuf::from("/snippets/docker"));
+        let restored = View::restore(view.memory());
+        assert_eq!(restored.memory(), view.memory());
+        assert_eq!(restored.restore_scroll, Some(120.0));
+    }
+
+    #[test]
+    fn the_memory_drops_what_was_pending() {
+        let mut view = View {
+            capturing: Some(Capture::Bind(Action::NewTab)),
+            confirm_delete: true,
+            naming: Some(Naming {
+                action: NameAction::Rename,
+                text: "x".into(),
+                error: None,
+            }),
+            ..View::default()
+        };
+        view.snippets.draft = Some(super::super::snippets::Draft::default());
+        let mut restored = View::restore(view.memory());
+        assert!(!restored.capturing());
+        assert!(!restored.escape());
+        assert!(restored.conflict.is_none() && restored.picking.is_none());
+        assert!(restored.snippets.draft.is_none());
+    }
+
+    #[test]
+    fn the_restored_filter_takes_the_focus_only_on_the_unscrolled_shortcuts() {
+        let focus = |section, scroll| {
+            let view = View {
+                section,
+                scroll,
+                ..View::default()
+            };
+            View::restore(view.memory()).focus_filter
+        };
+        assert!(focus(SettingsSection::KeyboardShortcuts, 0.0));
+        assert!(!focus(SettingsSection::KeyboardShortcuts, 40.0));
+        assert!(!focus(SettingsSection::Font, 0.0));
+    }
+
+    #[test]
+    fn the_restored_scroll_offset_is_applied_and_kept() {
+        let model = model("");
+        let ctx = egui::Context::default();
+        let mut view = View::restore(
+            View {
+                section: SettingsSection::Window,
+                scroll: 80.0,
+                ..View::default()
+            }
+            .memory(),
+        );
+        for _ in 0..3 {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(800.0, 200.0))),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                view.show(ui, Lang::Fr, &model);
+            });
+            output.textures_delta.clear();
+            assert_eq!(view.memory().scroll, 80.0);
+        }
+        assert_eq!(view.restore_scroll, None);
+    }
+
+    #[test]
+    fn another_section_requested_after_a_restore_starts_at_the_top() {
+        let memory = View {
+            section: SettingsSection::Window,
+            scroll: 80.0,
+            ..View::default()
+        }
+        .memory();
+        let mut view = View::restore(memory.clone());
+        view.show_section(SettingsSection::Window);
+        assert_eq!(view.restore_scroll, Some(80.0));
+        view.show_section(SettingsSection::Font);
+        assert_eq!(view.restore_scroll, Some(0.0));
+        assert_eq!(view.memory().scroll, 0.0);
+    }
+
+    #[test]
+    fn a_closed_snippet_folder_stays_closed() {
+        let dir = SnippetDir::new("closed");
+        dir.write("global/docker/up.toml", "command = \"docker compose up\"\n");
+        let model = snippets_model("", &dir, None);
+        let folder = model.snippet_roots()[0].tree.folders[0].path.clone();
+        let mut view = View::default();
+        view.snippets.closed.insert(folder.clone());
+        view.snippets.clear();
+        let mut view = View::restore(view.memory());
+        assert!(view.snippets.closed.contains(&folder));
+        let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
+        assert_eq!(count(&texts, "docker"), 1);
+        assert_eq!(count(&texts, "up"), 0);
+    }
+
+    #[test]
+    fn a_click_on_a_folder_header_remembers_whether_it_is_closed() {
+        let dir = SnippetDir::new("toggle");
+        dir.write("global/docker/up.toml", "command = \"docker compose up\"\n");
+        let model = snippets_model("", &dir, None);
+        let folder = model.snippet_roots()[0].tree.folders[0].path.clone();
+        let mut view = View {
+            section: SettingsSection::Snippets,
+            ..View::default()
+        };
+        let ctx = egui::Context::default();
+        let mut click = || {
+            frame(&ctx, &mut view, &model, vec![]);
+            let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+                view.show(ui, Lang::Fr, &model);
+            });
+            output.textures_delta.clear();
+            let pos = rect_of(&drawn_texts(&output), "docker").center();
+            let button = |pressed| egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            };
+            frame(
+                &ctx,
+                &mut view,
+                &model,
+                vec![egui::Event::PointerMoved(pos)],
+            );
+            frame(&ctx, &mut view, &model, vec![button(true)]);
+            frame(&ctx, &mut view, &model, vec![button(false)]);
+            view.snippets.closed.contains(&folder)
+        };
+        assert!(click());
+        assert!(!click());
     }
 
     #[test]

@@ -92,6 +92,11 @@ chaque changement est écrit aussitôt dans `config.toml`, ou dans `keybindings.
 les raccourcis clavier, en conservant les commentaires des fichiers, puis appliqué comme
 une modification à la main.
 
+En revenant sur l'onglet, vous retrouvez la section, la position de défilement, le
+filtre des raccourcis et les groupes dépliés tels que vous les avez laissés, et les
+dossiers de snippets repliés le restent. Chaque fenêtre garde sa propre position jusqu'à
+sa fermeture.
+
 - Sous chaque paramètre, une ligne courte dit ce qu'il fait et donne sa valeur par
   défaut. **En savoir plus** ouvre le [panneau d'aide](getting-started.md#le-panneau-daide)
   à côté de l'onglet, sur le paramètre dans la [liste](#liste-des-paramètres) plus bas.

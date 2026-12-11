@@ -439,6 +439,7 @@ impl App {
             settings_requested: false,
             settings_section: None,
             settings: None,
+            settings_memory: Default::default(),
             egui: None,
             help: HelpPanel::default(),
             welcome: WelcomeGate::default(),
@@ -763,6 +764,7 @@ impl App {
             &self.load_errors,
             self.appearance,
             dir,
+            session.settings_memory.clone(),
         );
         session.show_settings(settings, layer);
     }

@@ -2,6 +2,7 @@
 //! user, then one box per root with its tree of folders, files and snippets, and the
 //! form of a snippet.
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use egui::{
@@ -62,12 +63,18 @@ pub struct SnippetsUi {
     /// The snippet form.
     pub(super) draft: Option<Draft>,
     pub(super) draft_error: Option<NameProblem>,
+    /// The folders of the tree the user closed, kept when the section is left.
+    pub(super) closed: BTreeSet<PathBuf>,
 }
 
 impl SnippetsUi {
     /// Drops what is pending: a name, a deletion, a form.
     pub fn clear(&mut self) {
-        *self = Self::default();
+        let closed = std::mem::take(&mut self.closed);
+        *self = Self {
+            closed,
+            ..Self::default()
+        };
     }
 
     /// Dismisses what is pending, for `Escape`; `false` when nothing was.
@@ -364,10 +371,13 @@ impl SnippetsUi {
             ui.show_label(i18n::text(lang, &Msg::SnippetsEmpty).weak().small());
         }
         for folder in &tree.folders {
-            CollapsingHeader::new(UiText::user(file_name(&folder.path)))
+            let header = CollapsingHeader::new(UiText::user(file_name(&folder.path)))
                 .id_salt(&folder.path)
-                .default_open(true)
+                .default_open(!self.closed.contains(&folder.path))
                 .show(ui, |ui| self.folder_body(ui, lang, folder, false, edits));
+            if header.header_response.clicked() && !self.closed.remove(&folder.path) {
+                self.closed.insert(folder.path.clone());
+            }
         }
         for file in &tree.files {
             ui.push_id(&file.path, |ui| self.file_body(ui, lang, file, edits));
