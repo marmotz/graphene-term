@@ -11,9 +11,9 @@ use std::time::Instant;
 
 use alacritty_terminal::vte::ansi::Rgb;
 use egui::{
-    Align, Align2, Button, CentralPanel, Color32, ComboBox, FontFamily, FontId, Frame, Grid, Label,
-    Layout, Margin, Panel, Pos2, Rect, RichText, ScrollArea, Sense, Slider, TextEdit, TextStyle,
-    Ui, UiBuilder, Vec2, WidgetInfo,
+    Align, Button, CentralPanel, Color32, ComboBox, FontFamily, FontId, Frame, Grid, Label, Layout,
+    Margin, Panel, Pos2, Rect, RichText, ScrollArea, Sense, Slider, TextEdit, TextStyle, Ui,
+    UiBuilder, Vec2, WidgetInfo,
 };
 
 use super::model::{self, Change, FILE_CHOICE, Input, InputError, SettingsModel, ThemeOp, Widget};
@@ -27,10 +27,13 @@ use crate::theme::{ColorKey, NameError, parse_color};
 
 /// Width of the sections sidebar, in points.
 const SIDEBAR_WIDTH: f32 = 180.0;
-/// Width of the icon column of the sections sidebar, in points.
-const ICON_COLUMN: f32 = 24.0;
+/// Size of the sidebar icons relative to the section names; also the width of their
+/// column.
+const ICON_SCALE: f32 = 2.0;
 /// Space between the icon column and the section name, in points.
 const ICON_GAP: f32 = 6.0;
+/// Horizontal margin of the settings area, in points.
+const CONTENT_MARGIN: i8 = 24;
 /// Space between a control of the settings grid and its hint, below it.
 const ROW_GAP: f32 = 4.0;
 /// Space added under a hint, before the next control: with [`ROW_GAP`], the space
@@ -312,25 +315,34 @@ impl View {
             .exact_size(SIDEBAR_WIDTH)
             .frame(Frame::side_top_panel(ui.style()).fill(ui.visuals().faint_bg_color))
             .show(ui, |ui| {
-                ui.add_space(8.0);
-                for section in SettingsSection::ALL {
-                    let selected = self.section == section;
-                    let name = label(Msg::Section(section));
-                    if section_row(ui, selected, section_icon(section), name).clicked()
-                        && !selected
-                        && let Some(op) = self.select_section(section)
-                    {
-                        edits.push_theme_op(model, op);
-                    }
-                }
+                // The version stays at the bottom: the sections scroll above it in a
+                // window too low for all of them.
                 ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
                     ui.add_space(8.0);
                     if version_label(ui).clicked() {
                         self.version_click(model, Instant::now(), &mut edits);
                     }
+                    ui.with_layout(Layout::top_down(Align::Min), |ui| {
+                        ScrollArea::vertical().show(ui, |ui| {
+                            ui.add_space(8.0);
+                            for section in SettingsSection::ALL {
+                                let selected = self.section == section;
+                                let name = label(Msg::Section(section));
+                                if section_row(ui, selected, section_icon(section), name).clicked()
+                                    && !selected
+                                    && let Some(op) = self.select_section(section)
+                                {
+                                    edits.push_theme_op(model, op);
+                                }
+                            }
+                        });
+                    });
                 });
             });
-        CentralPanel::default().show(ui, |ui| {
+        let mut frame = Frame::central_panel(ui.style());
+        frame.inner_margin.left = CONTENT_MARGIN;
+        frame.inner_margin.right = CONTENT_MARGIN;
+        CentralPanel::default().frame(frame).show(ui, |ui| {
             let mut area = ScrollArea::vertical();
             if let Some(offset) = self.restore_scroll {
                 area = area.vertical_scroll_offset(offset);
@@ -1126,13 +1138,15 @@ fn section_row(ui: &mut Ui, selected: bool, icon: char, name: UiText) -> egui::R
     let padding = ui.spacing().button_padding;
     let width = ui.available_width();
     let font = TextStyle::Body.resolve(ui.style());
-    let icon_font = FontId::new(font.size, FontFamily::Name(fonts::ICONS.into()));
+    let icon_size = font.size * ICON_SCALE;
+    let icon_font = FontId::new(icon_size, FontFamily::Name(fonts::ICONS.into()));
     let name = name.into_string();
-    let name_width = width - 2.0 * padding.x - ICON_COLUMN - ICON_GAP;
+    let name_width = width - 2.0 * padding.x - icon_size - ICON_GAP;
     let galley = ui
         .painter()
         .layout(name.clone(), font, Color32::PLACEHOLDER, name_width);
-    let height = (galley.size().y + 2.0 * padding.y).max(ui.spacing().interact_size.y);
+    let height =
+        (galley.size().y.max(icon_size) + 2.0 * padding.y).max(ui.spacing().interact_size.y);
     let (rect, response) = ui.allocate_exact_size(Vec2::new(width, height), Sense::click());
     response
         .widget_info(|| WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), selected, &name));
@@ -1155,11 +1169,16 @@ fn section_row(ui: &mut Ui, selected: bool, icon: char, name: UiText) -> egui::R
     if let Some(fill) = fill {
         ui.painter().rect_filled(rect, rounding, fill);
     }
-    let icon_center = Pos2::new(rect.left() + padding.x + ICON_COLUMN / 2.0, rect.center().y);
-    ui.painter()
-        .text(icon_center, Align2::CENTER_CENTER, icon, icon_font, color);
+    // The drawn glyph is centered, not its line: the metrics of the icon font would
+    // otherwise shift it against the name.
+    let icon_center = Pos2::new(rect.left() + padding.x + icon_size / 2.0, rect.center().y);
+    let glyph = ui
+        .painter()
+        .layout_no_wrap(icon.to_string(), icon_font, color);
+    let icon_pos = icon_center - glyph.mesh_bounds.center().to_vec2();
+    ui.painter().galley(icon_pos, glyph, color);
     let name_pos = Pos2::new(
-        rect.left() + padding.x + ICON_COLUMN + ICON_GAP,
+        rect.left() + padding.x + icon_size + ICON_GAP,
         rect.center().y - galley.size().y / 2.0,
     );
     ui.painter().galley(name_pos, galley, color);
@@ -1488,11 +1507,18 @@ mod tests {
 
     #[test]
     fn the_sidebar_rows_show_an_icon_column_then_the_name() {
-        let (texts, _) = section_texts(View::default(), SettingsSection::Language, "");
+        let model = model("");
+        let mut view = View::default();
+        let ctx = context();
+        let mut shapes = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(ui, Lang::Fr, &model);
+        });
+        shapes.textures_delta.clear();
+        let texts = drawn_texts(&shapes);
         let mut icon_centers = Vec::new();
         let mut name_lefts = Vec::new();
         for section in SettingsSection::ALL {
-            let icon = rect_of(&texts, &section_icon(section).to_string());
+            let icon = ink_of(&shapes, &section_icon(section).to_string());
             let name = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::Section(section)));
             assert!(
                 icon.right() <= name.left(),
@@ -1505,6 +1531,72 @@ mod tests {
         for (center, left) in icon_centers.iter().zip(&name_lefts) {
             assert!((center - icon_centers[0]).abs() < 1.0, "{icon_centers:?}");
             assert!((left - name_lefts[0]).abs() < 0.1, "{name_lefts:?}");
+        }
+    }
+
+    #[test]
+    fn the_sidebar_icons_are_twice_the_text_and_centered_on_the_names() {
+        let model = model("");
+        let mut view = View::default();
+        let ctx = context();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(ui, Lang::Fr, &model);
+        });
+        output.textures_delta.clear();
+        let name = i18n::text(Lang::Fr, &Msg::Section(SettingsSection::Cursor)).into_string();
+        let icon = section_icon(SettingsSection::Cursor).to_string();
+        let (name, icon) = (text_shape(&output, &name), text_shape(&output, &icon));
+        let size = |text: &egui::epaint::TextShape| text.galley.job.sections[0].format.font_id.size;
+        assert!((size(&icon) - ICON_SCALE * size(&name)).abs() < 0.1);
+        let drawn = ink_of(&output, icon.galley.text());
+        let line = name.galley.rect.translate(name.pos.to_vec2());
+        assert!(
+            (drawn.center().y - line.center().y).abs() <= 1.0,
+            "{drawn:?} vs {line:?}"
+        );
+    }
+
+    #[test]
+    fn a_low_window_keeps_the_version_below_the_sections() {
+        let model = model("");
+        let mut view = View::default();
+        let ctx = context();
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(800.0, 300.0))),
+            ..Default::default()
+        };
+        let mut output = ctx.run_ui(input, |ui| {
+            view.show(ui, Lang::Fr, &model);
+        });
+        output.textures_delta.clear();
+        let version = rect_of(&drawn_texts(&output), &version_text());
+        assert!(version.bottom() <= 300.0, "{version:?}");
+        for clipped in &output.shapes {
+            if let Shape::Text(text) = &clipped.shape
+                && text.pos.x < SIDEBAR_WIDTH
+                && text.galley.text()
+                    == i18n::text(Lang::Fr, &Msg::Section(SettingsSection::Language)).into_string()
+            {
+                assert!(
+                    clipped.clip_rect.bottom() <= version.top(),
+                    "{:?} vs {version:?}",
+                    clipped.clip_rect
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_settings_area_keeps_a_margin_on_both_sides() {
+        for section in SettingsSection::ALL {
+            let (texts, width) = section_texts(View::default(), section, "");
+            let margin = f32::from(CONTENT_MARGIN);
+            for (text, rect) in in_section(&texts) {
+                assert!(
+                    rect.left() >= SIDEBAR_WIDTH + margin && rect.right() <= width - margin,
+                    "{section:?}: {text:?} {rect:?}"
+                );
+            }
         }
     }
 
@@ -2890,6 +2982,24 @@ mod tests {
         });
         output.textures_delta.clear();
         (drawn_texts(&output), ctx.content_rect().width())
+    }
+
+    /// The first text shape of `output` drawing `wanted`.
+    fn text_shape(output: &egui::FullOutput, wanted: &str) -> egui::epaint::TextShape {
+        output
+            .shapes
+            .iter()
+            .find_map(|clipped| match &clipped.shape {
+                Shape::Text(text) if text.galley.text() == wanted => Some(text.clone()),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("no {wanted:?} text"))
+    }
+
+    /// The rect of the glyphs drawn for `wanted`, without the margins of its line.
+    fn ink_of(output: &egui::FullOutput, wanted: &str) -> Rect {
+        let text = text_shape(output, wanted);
+        text.galley.mesh_bounds.translate(text.pos.to_vec2())
     }
 
     /// The texts of `output`, with their rects.
