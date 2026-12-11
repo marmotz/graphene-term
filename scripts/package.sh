@@ -57,7 +57,7 @@ dirname="graphene-${tag}-${target}"
 archive="${dirname}.tar.gz"
 mkdir -p "$dist/$dirname"
 cp "$binary" packaging/graphene.desktop packaging/graphene.svg \
-  README.md LICENSE-MIT LICENSE-APACHE "$dist/$dirname/"
+  README.md LICENSE-MIT LICENSE-APACHE assets/fonts/LICENSE-PHOSPHOR "$dist/$dirname/"
 tar -C "$dist" -czf "$dist/$archive" "$dirname"
 rm -rf "${dist:?}/$dirname"
 

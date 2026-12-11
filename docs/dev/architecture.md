@@ -270,7 +270,7 @@ src/
       mod.rs           EguiLayer: the egui context, winit state and wgpu renderer of a window,
                        one frame laid out in a given area, painted over the window's frame,
                        repaint deadline, pointer shape, links clicked taken from egui-winit
-      fonts.rs         the palette's sans-serif font and sizes for egui
+      fonts.rs         the palette's sans-serif font and sizes for egui, embedded icon font
       text.rs          UiText wrappers of egui's text widgets (`Texts`, `Style`)
       visuals.rs       egui Visuals from the active theme's colors (pure)
     chrome/
@@ -627,7 +627,9 @@ and HTTP code (`update::fetch_latest`) stay thin.
   through the `UiText` wrappers of `renderer/egui_layer/text.rs` (egui's own text methods are
   disallowed by `clippy.toml`). Text uses the
   command palette's font (`renderer/egui_layer/fonts.rs`: the sans-serif face of cosmic-text's font
-  database, in front of egui's fonts) at the palette's size. In an open combo box,
+  database, in front of egui's fonts) at the palette's size. The sections list, on the
+  theme's tab bar color, draws an icon before each name from an embedded subset of
+  Phosphor (`fonts::ICONS`, `assets/fonts/`, rebuilt by `scripts/subset-icon-font.py`). In an open combo box,
   typing the start of a choice highlights it and scrolls to it, `Enter` picks it; the
   typed text starts over after a one-second pause.
 - Fields (`settings/model.rs`): one per setting except the shortcuts, read from the

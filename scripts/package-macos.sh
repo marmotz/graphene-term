@@ -41,7 +41,7 @@ trap 'rm -rf "$work"' EXIT
 dirname="graphene-${tag}-${target}"
 mkdir -p "$dist/$dirname"
 install -m755 "$binary" "$dist/$dirname/graphene"
-install -m644 README.md LICENSE-MIT LICENSE-APACHE "$dist/$dirname/"
+install -m644 README.md LICENSE-MIT LICENSE-APACHE assets/fonts/LICENSE-PHOSPHOR "$dist/$dirname/"
 COPYFILE_DISABLE=1 tar -C "$dist" -czf "$dist/${dirname}.tar.gz" "$dirname"
 rm -rf "$dist/$dirname"
 

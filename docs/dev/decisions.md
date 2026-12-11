@@ -53,6 +53,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Help panel: a Markdown view of our own on `pulldown-cmark`](#help-panel-a-markdown-view-of-our-own-on-pulldown-cmark)
   - [Help panel: a light and a dark palette of its own](#help-panel-a-light-and-a-dark-palette-of-its-own)
   - [Version log: icons drawn from egui shapes, entries drawn by the guide's engine](#version-log-icons-drawn-from-egui-shapes-entries-drawn-by-the-guides-engine)
+  - [Settings icons: a subset of Phosphor, embedded](#settings-icons-a-subset-of-phosphor-embedded)
 - [Configuration](#configuration)
   - [Configuration parsed key by key](#configuration-parsed-key-by-key)
   - [Light/dark appearance from the XDG desktop portal](#lightdark-appearance-from-the-xdg-desktop-portal)
@@ -839,6 +840,15 @@ The date of a version is written by a new `i18n::format_date` (date only, medium
 rather than `format_datetime`: a version has a day, not a time, and the latter would show
 `12:00 AM`.
 
+### Settings icons: a subset of Phosphor, embedded
+
+The sections list draws its icons from Phosphor Regular (MIT), reduced to the glyphs used
+(6 kB, `assets/fonts/phosphor-subset.ttf`) and installed as an egui family of its own.
+`scripts/subset-icon-font.py` rebuilds it from the official `@phosphor-icons/web` package,
+with the Python standard library alone. A crate such as `egui-phosphor` was left out: it
+embeds the whole font and ties its version to egui's. Drawing the icons with egui shapes,
+as in the version log, was left out too: more code and a less even look for fifteen icons.
+
 ## Configuration
 
 ### Configuration parsed key by key
@@ -914,7 +924,9 @@ warn, since they mostly come from dependencies Graphene does not control.
 Only the released platforms are audited: the Windows and wasm crates of `Cargo.lock` are
 never built. The allowed licenses are the permissive ones, plus MPL-2.0
 (`nucleo-matcher`), whose copyleft stops at its own files, and the licenses of the fonts
-embedded by egui (OFL-1.1, Ubuntu-font-1.0).
+embedded by egui (OFL-1.1, Ubuntu-font-1.0). The icon font of the settings (Phosphor,
+MIT) is a file of the repository, not a crate: cargo-deny does not see it, and its license
+(`assets/fonts/LICENSE-PHOSPHOR`) is shipped in the packages by hand.
 
 The audit has its own workflow, apart from `ci.yml`: it is the only one with a schedule and
 with the right to write issues, given to its `open-issue` job alone. cargo-deny is the

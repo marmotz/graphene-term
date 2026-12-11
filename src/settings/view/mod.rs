@@ -11,8 +11,9 @@ use std::time::Instant;
 
 use alacritty_terminal::vte::ansi::Rgb;
 use egui::{
-    Align, Button, CentralPanel, Color32, ComboBox, Grid, Label, Layout, Panel, Pos2, Rect,
-    RichText, ScrollArea, Slider, TextEdit, TextStyle, Ui, UiBuilder, Vec2,
+    Align, Align2, Button, CentralPanel, Color32, ComboBox, FontFamily, FontId, Frame, Grid, Label,
+    Layout, Panel, Pos2, Rect, RichText, ScrollArea, Sense, Slider, TextEdit, TextStyle, Ui,
+    UiBuilder, Vec2, WidgetInfo,
 };
 
 use super::model::{self, Change, FILE_CHOICE, Input, InputError, SettingsModel, ThemeOp, Widget};
@@ -20,11 +21,16 @@ use super::snippets::SnippetOp;
 use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsSection, UiText};
 use crate::input::keybindings::Shortcut;
 use crate::input::{Action, ActionGroup};
+use crate::renderer::egui_layer::fonts;
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::theme::{ColorKey, NameError, parse_color};
 
 /// Width of the sections sidebar, in points.
 const SIDEBAR_WIDTH: f32 = 180.0;
+/// Width of the icon column of the sections sidebar, in points.
+const ICON_COLUMN: f32 = 24.0;
+/// Space between the icon column and the section name, in points.
+const ICON_GAP: f32 = 6.0;
 /// Space between a control of the settings grid and its hint, below it.
 const ROW_GAP: f32 = 4.0;
 /// Space added under a hint, before the next control: with [`ROW_GAP`], the space
@@ -300,13 +306,13 @@ impl View {
         Panel::left("settings_sections")
             .resizable(false)
             .exact_size(SIDEBAR_WIDTH)
+            .frame(Frame::side_top_panel(ui.style()).fill(ui.visuals().faint_bg_color))
             .show(ui, |ui| {
                 ui.add_space(8.0);
                 for section in SettingsSection::ALL {
                     let selected = self.section == section;
-                    if ui
-                        .show_selectable(selected, label(Msg::Section(section)))
-                        .clicked()
+                    let name = label(Msg::Section(section));
+                    if section_row(ui, selected, section_icon(section), name).clicked()
                         && !selected
                         && let Some(op) = self.select_section(section)
                     {
@@ -1025,6 +1031,74 @@ fn version_text() -> String {
     format!("Graphene {}", crate::VERSION)
 }
 
+/// Icon of `section` in the sidebar, a Phosphor glyph of the [`fonts::ICONS`] family.
+/// A new one is also added to `scripts/subset-icon-font.py`.
+fn section_icon(section: SettingsSection) -> char {
+    match section {
+        SettingsSection::Language => '\u{e4a2}',      // translate
+        SettingsSection::Font => '\u{e6ee}',          // text-aa
+        SettingsSection::Window => '\u{e5da}',        // app-window
+        SettingsSection::Scrollback => '\u{eb7a}',    // scroll
+        SettingsSection::Cursor => '\u{e7d8}',        // cursor-text
+        SettingsSection::Effects => '\u{e6a2}',       // sparkle
+        SettingsSection::Selection => '\u{e69a}',     // selection
+        SettingsSection::Tabs => '\u{e778}',          // tabs
+        SettingsSection::Theme => '\u{e6c8}',         // palette
+        SettingsSection::Keyboard => '\u{e2d8}',      // keyboard
+        SettingsSection::Notifications => '\u{e0ce}', // bell
+        SettingsSection::QuickTerminal => '\u{e2de}', // lightning
+        SettingsSection::Snippets => '\u{e1bc}',      // code
+        SettingsSection::Updates => '\u{e094}',       // arrows-clockwise
+        SettingsSection::Help => '\u{e3e8}',          // question
+    }
+}
+
+/// A row of the sections sidebar: the icon in its own column, then the name, which
+/// wraps when too long. The whole width of the panel takes the click.
+fn section_row(ui: &mut Ui, selected: bool, icon: char, name: UiText) -> egui::Response {
+    let padding = ui.spacing().button_padding;
+    let width = ui.available_width();
+    let font = TextStyle::Body.resolve(ui.style());
+    let icon_font = FontId::new(font.size, FontFamily::Name(fonts::ICONS.into()));
+    let name = name.into_string();
+    let name_width = width - 2.0 * padding.x - ICON_COLUMN - ICON_GAP;
+    let galley = ui
+        .painter()
+        .layout(name.clone(), font, Color32::PLACEHOLDER, name_width);
+    let height = (galley.size().y + 2.0 * padding.y).max(ui.spacing().interact_size.y);
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(width, height), Sense::click());
+    response
+        .widget_info(|| WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), selected, &name));
+    if !ui.is_rect_visible(rect) {
+        return response;
+    }
+    let visuals = ui.visuals();
+    let fill = if selected {
+        Some(visuals.selection.bg_fill)
+    } else if response.hovered() || response.has_focus() {
+        Some(visuals.widgets.hovered.weak_bg_fill)
+    } else {
+        None
+    };
+    let color = ui
+        .style()
+        .interact_selectable(&response, selected)
+        .text_color();
+    let rounding = visuals.widgets.hovered.corner_radius;
+    if let Some(fill) = fill {
+        ui.painter().rect_filled(rect, rounding, fill);
+    }
+    let icon_center = Pos2::new(rect.left() + padding.x + ICON_COLUMN / 2.0, rect.center().y);
+    ui.painter()
+        .text(icon_center, Align2::CENTER_CENTER, icon, icon_font, color);
+    let name_pos = Pos2::new(
+        rect.left() + padding.x + ICON_COLUMN + ICON_GAP,
+        rect.center().y - galley.size().y / 2.0,
+    );
+    ui.painter().galley(name_pos, galley, color);
+    response
+}
+
 /// Draws the build version, faint and clickable without looking like it: no text
 /// selection, so the pointer keeps its arrow.
 fn version_label(ui: &mut Ui) -> egui::Response {
@@ -1325,6 +1399,116 @@ mod tests {
         }
     }
 
+    /// An egui context with the fonts of the layer, without the system faces.
+    fn context() -> egui::Context {
+        let ctx = egui::Context::default();
+        ctx.set_fonts(fonts::definitions(fonts::Faces::default()));
+        ctx
+    }
+
+    #[test]
+    fn each_section_has_its_own_glyph_in_the_icon_font() {
+        let ctx = context();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |_| {});
+        output.textures_delta.clear();
+        let font = FontId::new(14.0, FontFamily::Name(fonts::ICONS.into()));
+        let icons: BTreeSet<char> = SettingsSection::ALL.into_iter().map(section_icon).collect();
+        assert_eq!(icons.len(), SettingsSection::ALL.len());
+        for icon in icons {
+            assert!(ctx.fonts_mut(|f| f.has_glyph(&font, icon)), "{icon:?}");
+        }
+    }
+
+    #[test]
+    fn the_sidebar_rows_show_an_icon_column_then_the_name() {
+        let (texts, _) = section_texts(View::default(), SettingsSection::Language, "");
+        let mut icon_centers = Vec::new();
+        let mut name_lefts = Vec::new();
+        for section in SettingsSection::ALL {
+            let icon = rect_of(&texts, &section_icon(section).to_string());
+            let name = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::Section(section)));
+            assert!(
+                icon.right() <= name.left(),
+                "{section:?}: {icon:?} vs {name:?}"
+            );
+            assert!(name.right() <= SIDEBAR_WIDTH, "{section:?}: {name:?}");
+            icon_centers.push(icon.center().x);
+            name_lefts.push(name.left());
+        }
+        for (center, left) in icon_centers.iter().zip(&name_lefts) {
+            assert!((center - icon_centers[0]).abs() < 1.0, "{icon_centers:?}");
+            assert!((left - name_lefts[0]).abs() < 0.1, "{name_lefts:?}");
+        }
+    }
+
+    #[test]
+    fn a_click_at_the_right_end_of_a_row_opens_its_section() {
+        let model = model("");
+        let mut view = View::default();
+        let ctx = context();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(ui, Lang::Fr, &model);
+        });
+        output.textures_delta.clear();
+        let name = rect_of(
+            &drawn_texts(&output),
+            &i18n::text(Lang::Fr, &Msg::Section(SettingsSection::Cursor)),
+        );
+        let pos = Pos2::new(SIDEBAR_WIDTH - 12.0, name.center().y);
+        let button = |pressed| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        frame(
+            &ctx,
+            &mut view,
+            &model,
+            vec![egui::Event::PointerMoved(pos), button(true)],
+        );
+        frame(&ctx, &mut view, &model, vec![button(false)]);
+        assert_eq!(view.section, SettingsSection::Cursor);
+    }
+
+    #[test]
+    fn the_sidebar_background_differs_from_the_settings_area() {
+        let model = model("");
+        let mut view = View::default();
+        let ctx = context();
+        let mut visuals = egui::Visuals::dark();
+        visuals.panel_fill = Color32::from_rgb(1, 2, 3);
+        visuals.faint_bg_color = Color32::from_rgb(40, 50, 60);
+        ctx.set_visuals(visuals);
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(ui, Lang::Fr, &model);
+        });
+        output.textures_delta.clear();
+        // The filled rectangles covering the height of a panel, by their fill.
+        let panels: Vec<(Color32, Rect)> = output
+            .shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                Shape::Rect(shape) => Some((shape.fill, shape.rect)),
+                _ => None,
+            })
+            .collect();
+        let width_of = |fill| {
+            panels
+                .iter()
+                .find(|(color, _)| *color == fill)
+                .map(|(_, rect)| (rect.left(), rect.width()))
+        };
+        let (left, width) = width_of(Color32::from_rgb(40, 50, 60)).expect("the sidebar");
+        // The separator line takes the last point of the panel.
+        assert!(
+            left == 0.0 && width >= SIDEBAR_WIDTH - 1.0,
+            "{left} {width}"
+        );
+        let (left, _) = width_of(Color32::from_rgb(1, 2, 3)).expect("the settings area");
+        assert!(left >= SIDEBAR_WIDTH - 1.0, "{left}");
+    }
+
     /// Draws one frame of `view` with `events`; returns what it writes.
     fn frame(
         ctx: &egui::Context,
@@ -1357,7 +1541,7 @@ mod tests {
         let model = model("");
         let mut view = View::default();
         view.select_section(SettingsSection::Keyboard);
-        let ctx = egui::Context::default();
+        let ctx = context();
         assert_eq!(frame(&ctx, &mut view, &model, vec![]), Edits::default());
         assert!(!view.focus_filter);
         frame(
@@ -1502,7 +1686,7 @@ mod tests {
         let model = model("");
         let mut view = View::default();
         view.select_section(SettingsSection::Keyboard);
-        let ctx = egui::Context::default();
+        let ctx = context();
         frame(&ctx, &mut view, &model, vec![]);
         // The search waits for a key press, then shows the actions found.
         view.capturing = Some(Capture::Search);
@@ -1783,7 +1967,7 @@ mod tests {
             section: SettingsSection::Font,
             ..View::default()
         };
-        let ctx = egui::Context::default();
+        let ctx = context();
         // The grid lays its rows out from the sizes of the frame before.
         frame(&ctx, &mut view, &model, vec![]);
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
@@ -1864,7 +2048,7 @@ mod tests {
             section: SettingsSection::Updates,
             ..View::default()
         };
-        let ctx = egui::Context::default();
+        let ctx = context();
         frame(&ctx, &mut view, &model, vec![]);
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             view.show(ui, Lang::Fr, &model);
@@ -1934,7 +2118,7 @@ mod tests {
             "[notifications]\ncommand_threshold = 77\n[notifications.rate_limit]\nburst_count = 88\nper_second = 99\n",
         );
         for lang in i18n::LANGS {
-            let ctx = egui::Context::default();
+            let ctx = context();
             ctx.all_styles_mut(|style| {
                 style.text_styles = crate::renderer::egui_layer::fonts::text_styles();
             });
@@ -2418,7 +2602,7 @@ mod tests {
                 section: SettingsSection::Theme,
                 ..View::default()
             };
-            let ctx = egui::Context::default();
+            let ctx = context();
             for _ in 0..2 {
                 let mut edits = None;
                 let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
@@ -2434,7 +2618,7 @@ mod tests {
     #[test]
     fn a_chip_centers_its_shortcut_left_of_a_right_aligned_removal_mark() {
         let shortcut = Shortcut::parse("Ctrl+Shift+T").unwrap();
-        let ctx = egui::Context::default();
+        let ctx = context();
         let mut rect = Rect::NOTHING;
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             rect = ui
@@ -2490,7 +2674,7 @@ mod tests {
     ) -> (Vec<(String, Rect)>, f32) {
         view.section = section;
         let model = model(toml);
-        let ctx = egui::Context::default();
+        let ctx = context();
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             view.show(ui, Lang::Fr, &model);
         });
@@ -2682,7 +2866,7 @@ mod tests {
             None,
             Appearance::Dark,
         );
-        let ctx = egui::Context::default();
+        let ctx = context();
         let mut view = View::default();
         view.select_section(SettingsSection::Keyboard);
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
@@ -2699,7 +2883,7 @@ mod tests {
         let model = model("");
         let mut view = View::default();
         view.select_section(SettingsSection::Keyboard);
-        let ctx = egui::Context::default();
+        let ctx = context();
         let draw = |view: &mut View, events: Vec<egui::Event>| {
             let input = egui::RawInput {
                 events,
@@ -2765,7 +2949,7 @@ mod tests {
         let model = model("");
         let mut view = View::default();
         view.select_section(SettingsSection::Keyboard);
-        let ctx = egui::Context::default();
+        let ctx = context();
         let draw = |view: &mut View, pointer: Option<Pos2>| {
             let input = egui::RawInput {
                 events: pointer.map(egui::Event::PointerMoved).into_iter().collect(),
@@ -2811,7 +2995,7 @@ mod tests {
     fn the_titles_and_labels_keep_the_arrow() {
         let model = model("");
         let mut view = View::default();
-        let ctx = egui::Context::default();
+        let ctx = context();
         let mut draw = |pointer: Option<Pos2>| {
             let input = egui::RawInput {
                 events: pointer.map(egui::Event::PointerMoved).into_iter().collect(),
@@ -2886,7 +3070,7 @@ mod tests {
 
     #[test]
     fn a_square_button_is_as_wide_as_it_is_tall() {
-        let ctx = egui::Context::default();
+        let ctx = context();
         let mut sizes = Vec::new();
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             for mark in [ADD_MARK, CHIP_REMOVE] {
@@ -2902,7 +3086,7 @@ mod tests {
 
     #[test]
     fn a_square_button_stays_square_with_the_settings_text_size() {
-        let ctx = egui::Context::default();
+        let ctx = context();
         ctx.all_styles_mut(|style| {
             style.text_styles = crate::renderer::egui_layer::fonts::text_styles()
         });
@@ -2923,7 +3107,7 @@ mod tests {
 
     #[test]
     fn a_chip_is_exactly_as_wide_as_its_measured_width() {
-        let ctx = egui::Context::default();
+        let ctx = context();
         let mut widths = Vec::new();
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             for text in ["Ctrl+T", "Ctrl+Shift+Alt+PageDown"] {
@@ -2941,7 +3125,7 @@ mod tests {
     #[test]
     fn the_version_label_shows_the_build_version() {
         assert_eq!(version_text(), format!("Graphene {}", crate::VERSION));
-        let ctx = egui::Context::default();
+        let ctx = context();
         let mut clicked = None;
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             clicked = Some(version_label(ui).clicked());
@@ -3099,7 +3283,7 @@ mod tests {
         let defaults = Config::default().window;
         // Tall, so that the whole section is drawn: egui skips what is out of view.
         let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(defaults.width as f32, 2400.0));
-        let ctx = egui::Context::default();
+        let ctx = context();
         ctx.all_styles_mut(|style| {
             style.text_styles = crate::renderer::egui_layer::fonts::text_styles();
         });
@@ -3396,7 +3580,7 @@ mod tests {
     #[test]
     fn the_restored_scroll_offset_is_applied_and_kept() {
         let model = model("");
-        let ctx = egui::Context::default();
+        let ctx = context();
         let mut view = View::restore(
             View {
                 section: SettingsSection::Window,
@@ -3461,7 +3645,7 @@ mod tests {
             section: SettingsSection::Snippets,
             ..View::default()
         };
-        let ctx = egui::Context::default();
+        let ctx = context();
         let mut click = || {
             frame(&ctx, &mut view, &model, vec![]);
             let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
@@ -3578,7 +3762,7 @@ mod tests {
     /// else the second, and gives back what it asks of the help panel.
     fn snippets_guide_click(view: &mut View, model: &SettingsModel, last: bool) -> Edits {
         view.section = SettingsSection::Snippets;
-        let ctx = egui::Context::default();
+        let ctx = context();
         frame(&ctx, view, model, vec![]);
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             view.show(ui, Lang::Fr, model);
