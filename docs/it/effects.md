@@ -111,6 +111,8 @@ window_scope = "terminal"
 | `"interface"` | I riquadri, la barra delle schede e il banner, sotto le finestre di dialogo e le impostazioni. |
 | `"window"` | Tutta la finestra. |
 
+Finché un popup di snippet è aperto, un effetto finestra `"terminal"` o `"interface"` copre anche quello, come uno schermo a sé, e l'effetto cursore segue il cursore di testo del popup invece di quello del terminale.
+
 Un effetto finestra e un effetto del cursore si possono combinare. Il tuo shader di finestra definisce la stessa funzione `effect`, chiamata per ogni pixel della zona coperta, e restituisce il colore finale del pixel invece di un colore da fondere. `sample_scene(uv)` legge ciò che Graphene vi ha disegnato. L'uniform `fx` è lo stesso, con i rettangoli relativi alla zona e `resolution` pari alla sua dimensione.
 
 ```wgsl

@@ -111,6 +111,8 @@ window_scope = "terminal"
 | `"interface"` | Die Bereiche, die Tableiste und das Banner, unter den Dialogen und Einstellungen. |
 | `"window"` | Das ganze Fenster. |
 
+Solange ein Snippet-Popup geöffnet ist, bedeckt ein Fenstereffekt `"terminal"` oder `"interface"` auch dieses, als eigener Bildschirm, und der Cursoreffekt folgt dem Textcursor des Popups statt dem des Terminals.
+
 Ein Fenstereffekt und ein Cursor-Effekt lassen sich kombinieren. Ihr eigener Fenster-Shader definiert dieselbe Funktion `effect`, aufgerufen für jedes Pixel der bedeckten Zone, und gibt die endgültige Farbe des Pixels zurück statt einer Farbe zum Überlagern. `sample_scene(uv)` liest, was Graphene dort gezeichnet hat. Das Uniform `fx` ist dasselbe, seine Rechtecke relativ zur Zone, und `resolution` ist deren Größe.
 
 ```wgsl

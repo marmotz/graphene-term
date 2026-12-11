@@ -206,14 +206,14 @@ _terminé, voir [technical.md](bugs/snippets-settings-ui/technical.md)_ — 3/3 
 
 ### Revoir l'UI de l'utilisation des snippets  ·  [overview](bugs/snippets-usage-ui/overview.md)
 
-_tâches créées — voir [technical.md](bugs/snippets-usage-ui/technical.md)_ — 3/4 tasks done
+_terminé — voir [technical.md](bugs/snippets-usage-ui/technical.md)_ — 4/4 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
 | [x]  | [#486](https://github.com/marmotz/graphene-term/issues/486) | Add an 'Insert a snippet' entry to the command palette | — |
 | [x]  | [#487](https://github.com/marmotz/graphene-term/issues/487) | Add the pure model that fills a snippet in place | — |
 | [x]  | [#488](https://github.com/marmotz/graphene-term/issues/488) | Replace the snippet form with the fill-in-place popup | #487 |
-| [ ]  | [#489](https://github.com/marmotz/graphene-term/issues/489) | Apply the terminal visual effects to the snippet popup | #488 |
+| [x]  | [#489](https://github.com/marmotz/graphene-term/issues/489) | Apply the terminal visual effects to the snippet popup | #488 |
 
 ### Ctrl+A au prompt sélectionne plus que la commande saisie  ·  [overview](bugs/prompt-select-all/overview.md)
 

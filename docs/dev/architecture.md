@@ -1301,6 +1301,10 @@ Renderer::render(pane frames, interface rects)
    in the frame while the blink hides it, and the scene shows it at the blink opacity.
    The `block` of the uniform, for user shaders, is the card of
    the captured frame holding the cursor line (`scene::card_rect`), the pane without one.
+   While the snippet popup is open, the cursor effect belongs to it: the uniform comes
+   from the popup (`Session::popup_effect_cursor`: zone = its box, cursor = its caret,
+   a beam), `Layers::draw` records its pass after the overlay instead of after the
+   panes, and the popup leaves its caret out while a `glide` or `fade` paints.
 6. With a window effect (`effects.window`, or else the effect of the shown theme,
    `easter_eggs::window_effect`), `Layers::draw` goes through two textures of the size of
    the window, which exist only then. Pass A draws the scene into the first one up to the
@@ -1313,6 +1317,10 @@ Renderer::render(pane frames, interface rects)
    the target. The window prefix adds the scene and `sample_scene` to `effect.wgsl`. Only
    a user window shader is told the clock and the cursor (`Effects::window_frame`) and
    may be animated; `crt` and the theme effect are still and never wake the window up.
+   While the snippet popup is open (`Layers::popup`), the effect is applied after the
+   overlay whatever its scope, and for `terminal` the box of the popup is added last to
+   the zones: the effect treats it as a screen of its own. The other dialogs do not
+   change.
 
 The interface text (`renderer/ui_text.rs`) uses its own font: sans-serif, at a size
 per `UiFont` (`Chrome`: `UI_FONT_SIZE`, 13 px, for the tab bar and the dialog;

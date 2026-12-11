@@ -70,8 +70,9 @@ pub enum Overlay<'a> {
     Dialog(&'a DialogLayout),
     Palette(&'a PaletteLayout),
     RenameTab(&'a RenameTabLayout),
-    /// The snippet popup, with the colors of the terminal it borrows.
-    SnippetPopup(&'a SnippetPopupLayout, PopupColors),
+    /// The snippet popup, with the colors of the terminal it borrows and whether it draws
+    /// its own text cursor (a cursor effect may draw it).
+    SnippetPopup(&'a SnippetPopupLayout, PopupColors, bool),
     Menu(&'a MenuLayout),
     Art(&'a ArtLayout),
 }
@@ -96,8 +97,8 @@ pub fn build(
         Some(Overlay::Dialog(layout)) => dialog(layout, colors, srgb_target, &mut ui),
         Some(Overlay::Palette(layout)) => palette(layout, colors, srgb_target, &mut ui),
         Some(Overlay::RenameTab(layout)) => rename_tab(layout, colors, srgb_target, &mut ui),
-        Some(Overlay::SnippetPopup(layout, terminal)) => {
-            snippet_popup(layout, terminal, colors, srgb_target, &mut ui);
+        Some(Overlay::SnippetPopup(layout, terminal, caret)) => {
+            snippet_popup(layout, terminal, caret, colors, srgb_target, &mut ui);
         }
         Some(Overlay::Menu(layout)) => menu(layout, colors, srgb_target, &mut ui),
         Some(Overlay::Art(layout)) => art(layout, colors, srgb_target, &mut ui),
@@ -411,9 +412,11 @@ fn rename_tab(rename: &RenameTabLayout, colors: &UiColors, srgb_target: bool, ui
 /// snippet, the command on the background of the terminal with its values on tags (the
 /// active one framed, selected on the selection of the terminal), the text cursor and
 /// composition line, then the active parameter with its position and help, and the keys.
+/// With `caret` false, the text cursor is left out.
 fn snippet_popup(
     popup: &SnippetPopupLayout,
     terminal: PopupColors,
+    caret: bool,
     colors: &UiColors,
     srgb_target: bool,
     ui: &mut UiLayer,
@@ -478,8 +481,10 @@ fn snippet_popup(
             font: UiFont::Mono,
         });
     }
-    ui.overlay_rects
-        .push(rect(popup.caret, color(terminal.text)));
+    if caret {
+        ui.overlay_rects
+            .push(rect(popup.caret, color(terminal.text)));
+    }
     if let Some(composition) = popup.composition {
         ui.overlay_rects
             .push(rect(composition, color(terminal.text)));
@@ -2126,7 +2131,7 @@ mod tests {
             origin: Origin::Global,
         };
         let mut fill = SnippetFill::new(&snippet);
-        let draw = |fill: &SnippetFill| {
+        let draw_with = |fill: &SnippetFill, caret: bool| {
             let layout = SnippetPopupLayout::new(
                 fill,
                 PopupText {
@@ -2146,12 +2151,13 @@ mod tests {
                 Some(PaneId(1)),
                 &[],
                 None,
-                Some(Overlay::SnippetPopup(&layout, terminal)),
+                Some(Overlay::SnippetPopup(&layout, terminal, caret)),
                 &colors,
                 false,
             );
             (layout, ui)
         };
+        let draw = |fill: &SnippetFill| draw_with(fill, true);
         let (layout, ui) = draw(&fill);
         let color = |c| gpu_color(c, false);
         // Box and its 4 border sides, the command and its 4 sides, a tag per value (2)
@@ -2205,6 +2211,16 @@ mod tests {
         assert_eq!(ui.overlay_rects.len(), 17);
         let main = ui.overlay_texts.iter().find(|t| t.text == "main").unwrap();
         assert_eq!(main.color, color(MATCH));
+
+        // A cursor effect that draws the cursor leaves the text cursor out.
+        let (layout, ui) = draw_with(&fill, false);
+        assert_eq!(ui.overlay_rects.len(), 16);
+        assert!(
+            ui.overlay_rects
+                .iter()
+                .all(|rect| rect.color != color(TERMINAL_TEXT)),
+            "{layout:?}"
+        );
     }
 
     #[test]

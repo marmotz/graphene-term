@@ -108,6 +108,8 @@ window_scope = "terminal"
 | `"interface"` | The panes, the tab bar and the banner, under the dialogs and the settings. |
 | `"window"` | The whole window. |
 
+While a snippet popup is open, a `"terminal"` or `"interface"` window effect covers it too, as a screen of its own, and the cursor effect follows the text cursor of the popup instead of the one of the terminal.
+
 A window effect and a cursor effect can be used together. Your own window shader defines the same `effect` function, called for every pixel of the covered zone, and returns the final color of the pixel instead of a color to blend. `sample_scene(uv)` reads what Graphene drew there. The `fx` uniform is the same, its rectangles relative to the zone and `resolution` being its size.
 
 ```wgsl
