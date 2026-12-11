@@ -26,7 +26,7 @@ listés dans la palette complète (`Ctrl+Shift+P`), après les actions et avant 
   avant un nouvel appui sur `Entrée`, et une commande de plusieurs lignes est insérée
   telle qu'elle est écrite. Avec une [diffusion](tabs-and-panes.md#diffusion) active, il
   va dans chaque panneau qui reçoit votre saisie.
-- Un snippet avec des paramètres ouvre d'abord un [formulaire](#remplir-les-paramètres).
+- Un snippet avec des paramètres ouvre d'abord une [popup](#remplir-les-paramètres).
 - Les snippets ne s'ajoutent pas aux actions récentes de la palette.
 
 Les snippets proposés sont ceux du dossier courant du panneau actif. Ils sont relus à
@@ -34,22 +34,28 @@ chaque ouverture de la palette.
 
 ## Remplir les paramètres
 
-Choisir un snippet dont la commande contient des paramètres `{{nom}}` ouvre un formulaire
-sur la fenêtre au lieu de l'insérer.
+Choisir un snippet dont la commande contient des paramètres `{{nom}}` ouvre une popup sur
+la fenêtre au lieu de l'insérer. Rien n'est écrit dans le terminal avant la validation.
 
-- Le nom du snippet et sa description viennent d'abord, puis un champ par paramètre,
-  chacun commençant par sa valeur par défaut, entièrement sélectionnée : taper la remplace.
-  L'aide d'un paramètre est écrite en petit sous son champ.
-- Un aperçu en bas montre la commande telle qu'elle sera insérée, remplie avec ce que
-  contiennent les champs à cet instant. Une longue commande est coupée après quatre lignes.
-- `Tab` et `Bas` passent au champ suivant, `Maj+Tab` et `Haut` au précédent, en bouclant ;
-  un clic sur un champ le rend actif. Au-delà de six paramètres, le formulaire défile pour
-  garder le champ actif visible.
+- La popup montre la commande elle-même, remplie sur place, dans la police et les couleurs
+  du terminal : les valeurs sont colorées et se distinguent du reste de la commande, et
+  celle qu'on modifie est encadrée. Une longue commande passe à la ligne et défile pour
+  garder la valeur active visible. Le nom du snippet et sa description viennent d'abord.
+- Sous la commande se trouvent le nom du paramètre actif, sa position (`2/3`) et son aide ;
+  un rappel des touches clôt la popup.
+- La première valeur est active, son défaut sélectionné : taper la remplace, ou `Gauche` /
+  `Droite` placent le curseur au début ou à la fin pour la compléter. Un nom utilisé
+  plusieurs fois dans la commande ne se saisit qu'une fois.
+- Un paramètre sans valeur par défaut est obligatoire : son nom s'affiche en gris, remplacé
+  dès la saisie, et n'est jamais gardé dans la commande.
+- `Tab` passe à la valeur suivante, `Maj+Tab` à la précédente, sans boucler ; un clic sur
+  une valeur la rend active et la sélectionne.
 - `Entrée` insère la commande remplie, comme un snippet sans paramètre (voir
-  [plus haut](#insérer-un-snippet)). `Échap`, ou un clic en dehors du formulaire, le ferme
-  sans rien insérer.
-- Une méthode de saisie (chinois, japonais, coréen...) écrit dans le champ actif, sa
-  composition étant affichée après le texte.
+  [plus haut](#insérer-un-snippet)). Tant qu'une valeur obligatoire est vide, `Entrée` va
+  sur la première d'entre elles. `Échap`, ou un clic en dehors de la popup, la ferme sans
+  rien insérer.
+- Une méthode de saisie (chinois, japonais, coréen...) écrit dans la valeur active, sa
+  composition étant affichée au curseur.
 
 ## Où se trouvent les snippets
 

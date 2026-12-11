@@ -10,7 +10,7 @@ use crate::config::{self, ConfigError, OnClose};
 use crate::easter_eggs;
 use crate::easter_eggs::art::ArtLayout;
 use crate::easter_eggs::secrets::{self, Secret};
-use crate::i18n::{ConfigMsg, Lang, Msg};
+use crate::i18n::{self, ConfigMsg, Lang, Msg};
 use crate::input::mouse;
 use crate::platform::clipboard;
 use crate::platform::opener;
@@ -24,8 +24,11 @@ use crate::renderer::chrome::context_menu::{
 };
 use crate::renderer::chrome::dialog::{Answer, DialogHit, DialogLayout, Target};
 use crate::renderer::chrome::rename_tab::{RenameOutcome, RenameTab, RenameTabLayout};
-use crate::renderer::chrome::snippet_form::{FormHit, FormOutcome, SnippetForm, SnippetFormLayout};
+use crate::renderer::chrome::snippet_popup::{
+    LineHeights, PopupHit, PopupText, SnippetPopupLayout,
+};
 use crate::renderer::chrome::tab_bar::{self, TabBarHit, TabBarLayout};
+use crate::snippets::fill::{FillOutcome, SnippetFill};
 use crate::snippets::{self, Snippet};
 use crate::terminal::PaneId;
 use crate::terminal::layout::{Hit, Rect};
@@ -531,46 +534,53 @@ impl Session {
     }
 
     /// Inserts `snippet` at the cursor of the prompt, as a paste; a snippet with
-    /// parameters opens the form that fills them first.
+    /// parameters opens the popup that fills them first.
     fn insert_snippet(&mut self, snippet: &Snippet) {
         if let Some(command) = snippet.insertion() {
             self.paste_text(&command);
             return;
         }
-        self.overlay = Some(Overlay::SnippetForm(SnippetForm::new(snippet)));
+        self.overlay = Some(Overlay::SnippetPopup(SnippetFill::new(snippet)));
         self.window.request_redraw();
         self.update_pointer();
     }
 
-    /// The open snippet form laid out in the window.
-    pub(super) fn snippet_form_layout(&mut self) -> Option<SnippetFormLayout> {
-        let Some(Overlay::SnippetForm(form)) = &self.overlay else {
+    /// The open snippet popup laid out in the window.
+    pub(super) fn snippet_popup_layout(&mut self) -> Option<SnippetPopupLayout> {
+        let Some(Overlay::SnippetPopup(fill)) = &self.overlay else {
             return None;
         };
         let size = self.window.inner_size();
         let metrics = self.ui_metrics(UiFont::Palette);
-        let hint_line = self.ui_metrics(UiFont::Chrome).line_height;
-        let composition = self.ime.preedit().map(|preedit| preedit.text.as_str());
+        let lines = LineHeights {
+            mono: self.ui_metrics(UiFont::Mono).line_height,
+            hint: self.ui_metrics(UiFont::Chrome).line_height,
+        };
+        let keys = i18n::text(self.lang, &Msg::SnippetPopupKeys);
+        let text = PopupText {
+            composition: self.ime.preedit().map(|preedit| preedit.text.as_str()),
+            keys: keys.as_str(),
+        };
         let renderer = &mut self.renderer;
-        Some(SnippetFormLayout::new(
-            form,
-            composition,
+        Some(SnippetPopupLayout::new(
+            fill,
+            text,
             Rect::from_size(size.width, size.height),
             metrics,
-            hint_line,
+            lines,
             |font, text| renderer.ui_text_width(font, text),
         ))
     }
 
-    /// Closes the snippet form, then inserts the filled command, if asked.
-    pub(super) fn snippet_form_outcome(&mut self, outcome: FormOutcome) {
-        if !matches!(self.overlay, Some(Overlay::SnippetForm(_))) {
+    /// Closes the snippet popup, then inserts the filled command, if asked.
+    pub(super) fn snippet_popup_outcome(&mut self, outcome: FillOutcome) {
+        if !matches!(self.overlay, Some(Overlay::SnippetPopup(_))) {
             return;
         }
         self.overlay = None;
         self.window.request_redraw();
         self.update_pointer();
-        if let FormOutcome::Insert(command) = outcome {
+        if let FillOutcome::Insert(command) = outcome {
             self.paste_text(&command);
         }
     }
@@ -593,15 +603,15 @@ impl Session {
             }
             return;
         }
-        if matches!(self.overlay, Some(Overlay::SnippetForm(_))) {
+        if matches!(self.overlay, Some(Overlay::SnippetPopup(_))) {
             match self
-                .snippet_form_layout()
+                .snippet_popup_layout()
                 .and_then(|layout| layout.hit(x, y))
             {
-                None => self.snippet_form_outcome(FormOutcome::Cancel),
-                Some(FormHit::Field(index)) if button == mouse::Button::Left => {
-                    if let Some(Overlay::SnippetForm(form)) = &mut self.overlay
-                        && form.focus(index)
+                None => self.snippet_popup_outcome(FillOutcome::Cancel),
+                Some(PopupHit::Value(index)) if button == mouse::Button::Left => {
+                    if let Some(Overlay::SnippetPopup(fill)) = &mut self.overlay
+                        && fill.focus(index)
                     {
                         self.window.request_redraw();
                     }

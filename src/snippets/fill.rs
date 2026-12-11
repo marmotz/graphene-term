@@ -13,13 +13,6 @@ use super::template::{self, Segment};
 use super::{Param, Snippet};
 
 /// What a key asks of the open popup.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "used by the snippet popup once it replaces the form"
-    )
-)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FillOutcome {
     /// Close the popup and paste this text, the command with its values filled.
@@ -29,13 +22,6 @@ pub enum FillOutcome {
 }
 
 /// One value being edited: its text, the caret in it, and whether all of it is selected.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "used by the snippet popup once it replaces the form"
-    )
-)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ValueField {
     text: String,
@@ -45,13 +31,6 @@ pub struct ValueField {
     selected: bool,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "used by the snippet popup once it replaces the form"
-    )
-)]
 impl ValueField {
     /// A value holding `text`, the caret after it, not selected.
     fn new(text: &str) -> Self {
@@ -162,13 +141,6 @@ impl ValueField {
 }
 
 /// A piece of the command as the popup draws it.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "used by the snippet popup once it replaces the form"
-    )
-)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Piece {
     /// Text of the command, as written.
@@ -185,13 +157,6 @@ pub enum Piece {
 }
 
 /// A snippet being filled: its command, its parameters and their values.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "used by the snippet popup once it replaces the form"
-    )
-)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct SnippetFill {
     name: String,
@@ -202,13 +167,6 @@ pub struct SnippetFill {
     active: usize,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "used by the snippet popup once it replaces the form"
-    )
-)]
 impl SnippetFill {
     /// The popup for the parameters of `snippet`: each value starts with the default of
     /// its parameter, the first one active and selected, so that typing replaces it.

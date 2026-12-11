@@ -81,6 +81,7 @@ more-themes = Mehr...
 command-palette = Befehlspalette
 insert-snippet = Snippet einfügen
 snippets-placeholder = Snippet eingeben
+snippet-popup-keys = Tab: nächster Wert · Umschalt+Tab: vorheriger · Eingabe: einfügen · Esc: abbrechen
 snippet-global = global
 add = Hinzufügen
 remove = Entfernen

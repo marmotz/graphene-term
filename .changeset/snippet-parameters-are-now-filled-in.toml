@@ -1,0 +1,22 @@
+type = "change"
+guide = "snippets.md#filling-the-parameters"
+
+en = """
+Snippet parameters are now filled in the command itself, in a single popup that shows the values in color, the active parameter and its help.
+"""
+
+fr = """
+Les paramètres d'un snippet se remplissent maintenant dans la commande elle-même, dans une seule popup qui montre les valeurs en couleur, le paramètre actif et son aide.
+"""
+
+es = """
+Los parámetros de un snippet se rellenan ahora en el propio comando, en una única ventana emergente que muestra los valores en color, el parámetro activo y su ayuda.
+"""
+
+de = """
+Die Parameter eines Snippets werden jetzt im Befehl selbst ausgefüllt, in einem einzigen Popup, das die Werte farbig, den aktiven Parameter und seine Hilfe zeigt.
+"""
+
+it = """
+I parametri di uno snippet si compilano ora nel comando stesso, in un unico popup che mostra i valori a colori, il parametro attivo e il suo aiuto.
+"""

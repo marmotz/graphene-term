@@ -11,6 +11,7 @@ use crate::help::HelpTopic;
 use crate::i18n::Lang;
 use crate::input::ime::Preedit;
 use crate::perf;
+use crate::renderer::chrome::snippet_popup::PopupColors;
 use crate::renderer::egui_layer::rect_in_points;
 use crate::renderer::frame::{Frame, FrameBanner, INACTIVE_PANE_DIM};
 use crate::renderer::scene::{card_rect, gpu_color};
@@ -180,7 +181,7 @@ impl Session {
         let dialog = self.dialog_layout();
         let palette = self.palette_layout();
         let rename = self.rename_tab_layout();
-        let form = self.snippet_form_layout();
+        let popup = self.snippet_popup_layout();
         let menu = self.menu_layout();
         let art = self.art_layout();
         let tooltip = self.tooltip_layout();
@@ -190,11 +191,14 @@ impl Session {
         } else {
             None
         };
-        let overlay = match (&dialog, &palette, &rename, &form, &menu, &art) {
+        let overlay = match (&dialog, &palette, &rename, &popup, &menu, &art) {
             (Some(dialog), ..) => Some(chrome::scene::Overlay::Dialog(dialog)),
             (_, Some(palette), ..) => Some(chrome::scene::Overlay::Palette(palette)),
             (_, _, Some(rename), ..) => Some(chrome::scene::Overlay::RenameTab(rename)),
-            (_, _, _, Some(form), ..) => Some(chrome::scene::Overlay::SnippetForm(form)),
+            (_, _, _, Some(popup), ..) => Some(chrome::scene::Overlay::SnippetPopup(
+                popup,
+                PopupColors::of(&self.palette),
+            )),
             (_, _, _, _, Some(menu), _) => Some(chrome::scene::Overlay::Menu(menu)),
             (.., Some(art)) => Some(chrome::scene::Overlay::Art(art)),
             _ => None,

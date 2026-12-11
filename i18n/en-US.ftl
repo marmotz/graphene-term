@@ -83,6 +83,7 @@ more-themes = More...
 command-palette = Command palette
 insert-snippet = Insert a snippet
 snippets-placeholder = Type a snippet
+snippet-popup-keys = Tab: next value · Shift+Tab: previous · Enter: insert · Esc: cancel
 snippet-global = global
 # Settings tab, snippets section.
 add = Add

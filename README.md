@@ -52,8 +52,8 @@ uncomment the line below.
   and `F1` to open its help:
   [command palette](docs/en/tabs-and-panes.md#command-palette).
 - **Snippets**: commands saved in TOML files, global or kept in a project, listed in the
-  command palette and inserted at the prompt with `Ctrl+Shift+S`, with a form to fill
-  their `{{name}}` parameters, and created, sorted into categories and edited in the
+  command palette and inserted at the prompt with `Ctrl+Shift+S`, with a popup to fill
+  their `{{name}}` parameters in the command itself, and created, sorted into categories and edited in the
   settings tab:
   [snippets](docs/en/snippets.md).
 - **Built-in user guide**: this documentation in a panel on the right of the window,

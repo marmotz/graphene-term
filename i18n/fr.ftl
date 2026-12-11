@@ -80,6 +80,7 @@ more-themes = Plus...
 command-palette = Palette de commandes
 insert-snippet = Insérer un snippet
 snippets-placeholder = Saisir un snippet
+snippet-popup-keys = Tab : valeur suivante · Maj+Tab : précédente · Entrée : insérer · Échap : annuler
 snippet-global = global
 add = Ajouter
 remove = Retirer

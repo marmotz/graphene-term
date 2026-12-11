@@ -116,7 +116,7 @@ Un parametro è un nome tra doppie parentesi graffe nel comando, come `{{conteni
 modulo li elenca mentre scrivi il comando, quindi non li dichiari tu. Per ciascuno puoi
 impostare:
 
-- un **valore predefinito**, selezionato nel [modulo che chiede i valori](snippets.md#compilare-i-parametri)
+- un **valore predefinito**, selezionato nel [popup che chiede i valori](snippets.md#compilare-i-parametri)
   quando inserisci lo snippet, così `Invio` lo accetta;
 - un **testo di aiuto**, mostrato sotto il campo in quel modulo.
 
