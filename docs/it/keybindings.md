@@ -128,7 +128,7 @@ scorciatoia lo indica: avviala dalla tavolozza dei comandi.
 - Scrivi nel campo filtro per tenere solo le righe il cui nome o una scorciatoia contiene
   il testo, senza badare a maiuscole e accenti: i gruppi con un risultato si espandono,
   gli altri restano compressi con un conteggio di 0.
-- **Modifica** apre la sezione **Scorciatoie da tastiera** della scheda impostazioni, per
+- **Modifica** apre la sezione **Tastiera** della scheda impostazioni, per
   cambiarle.
 
 `Ctrl+Shift+?` si scrive `Ctrl+?` in `keybindings.toml` e nella tavolozza dei comandi:
@@ -136,7 +136,7 @@ scorciatoia lo indica: avviala dalla tavolozza dei comandi.
 
 ## Cambiare le scorciatoie
 
-Usa la sezione **Scorciatoie da tastiera** della scheda delle impostazioni (`Ctrl+,`):
+Usa la sezione **Tastiera** della scheda delle impostazioni (`Ctrl+,`):
 fai clic su **+** dopo le scorciatoie di un'azione e premi la nuova per aggiungerla, o
 rimuovine una. Le azioni sono raggruppate (Schede, Riquadri, Appunti, Blocchi,
 Scorrimento e ricerca, Carattere, Applicazione), ogni gruppo compresso quando si apre

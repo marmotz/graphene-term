@@ -3,6 +3,19 @@
 # English (United Kingdom). Only the messages whose text differs from en-US.ftl: every
 # other message falls back to en-US.
 
+## Settings tab
+
+settings-group = { $group ->
+    [startup] Startup
+    [appearance] Appearance
+    [effects] Effects
+    [closing] Closing
+    [triggers] Triggers
+    [limits] Limits
+    [display] Display
+   *[behavior] Behaviour
+}
+
 ## Theme editor
 
 theme-editor-intro = Change the colours of your own themes. Built-in themes cannot be changed: duplicate one to get a copy you can edit.

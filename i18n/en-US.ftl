@@ -151,7 +151,6 @@ settings-section = { $section ->
     [tabs] Tabs
     [theme] Theme
     [keyboard] Keyboard
-    [keyboard-shortcuts] Keyboard shortcuts
     [notifications] Notifications
     [quick-terminal] Quick terminal
     [help] Help
@@ -207,6 +206,17 @@ settings-field = { $field ->
     [snippets-project] Load the snippets of projects
    *[quick-terminal-autostart] Start with the session
 }
+# Title of a group of fields in a section of the settings tab.
+settings-group = { $group ->
+    [startup] Startup
+    [appearance] Appearance
+    [effects] Effects
+    [closing] Closing
+    [triggers] Triggers
+    [limits] Limits
+    [display] Display
+   *[behavior] Behavior
+}
 # Line under each field of the settings tab: what it does and its default.
 # $default: the default of a number field, formatted for the language.
 settings-field-hint = { $field ->
@@ -215,12 +225,12 @@ settings-field-hint = { $field ->
     [font-size] Size of the terminal text, in points. Default: { $default }.
     [font-ligatures] Draws -> or === as one symbol, with the fonts that have ligatures. Default: on.
     [font-features] OpenType features of the font, such as zero or ss01. Default: none.
-    [startup-mode] Size of a new window: the one below, maximized, or the last one's. Default: configured size.
+    [startup-mode] Size of a new window. Default: configured size.
     [window-width] Width of a new window, in pixels. Default: { $default }.
     [window-height] Height of a new window, in pixels. Default: { $default }.
     [padding] Space around the text, in pixels. Default: { $default }.
     [background-opacity] From 0 (transparent) to 1 (opaque). Default: { $default }.
-    [window-progress] Shows the progress programs report in the tabs and the taskbar. Default: on.
+    [window-progress] Program progress in tabs and taskbar. Default: on.
     [restore-session] Reopens the tabs and panes of the last window at launch. Default: off.
     [on-close] What closing a window does to the programs still running. Default: ask.
     [scrollback-lines] History lines kept by each pane. Default: { $default }.
@@ -238,12 +248,12 @@ settings-field-hint = { $field ->
     [theme-name] Theme of the terminal and the interface. Default: Graphene Night.
     [theme-light] Theme used while the system is in light mode.
     [theme-dark] Theme used while the system is in dark mode.
-    [updates-check] Checks GitHub for a newer version; off makes no network call. Default: on.
+    [updates-check] Asks GitHub for a newer version. Default: on.
     [updates-interval] Time between two checks. Default: automatic, every 24 hours.
-    [updates-whats-new] Opens the list of changes the first time you start a newer version. Needs no network. Default: on.
+    [updates-whats-new] Lists the changes after an update, offline. Default: on.
     [notifications-program] Shows the notifications that programs send. Default: on.
     [notifications-command-finished] Notifies when a long command finishes. Default: on.
-    [notifications-command-threshold] Shortest run of a command that notifies, in seconds. Default: { $default }.
+    [notifications-command-threshold] Shorter commands do not notify. Default: { $default }.
     [notifications-bell] Turns the terminal bell into a notification. Default: off.
     [notifications-burst-count] Notifications a pane can send at once. Default: { $default }.
     [notifications-per-second] Pace of the notifications past that number. Default: { $default }.
@@ -254,8 +264,8 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Screen it shows on. Default: the screen under the mouse cursor.
     [quick-terminal-animation] Duration of the slide; 0 for none. Default: { $default }.
     [quick-terminal-hide-on-focus-loss] Hides it when another window takes the focus. Default: on.
-    [help-tips] Shows the welcome page once, then a tip now and then as you discover Graphene. Default: on.
-    [snippets-project] Finds the .graphene/snippets folders of the current folder and its parents. Default: on.
+    [help-tips] Welcome page, then occasional tips. Default: on.
+    [snippets-project] Reads .graphene/snippets here and above. Default: on.
    *[quick-terminal-autostart] Starts it hidden when you log in. Default: off.
 }
 choice-effect = { $effect ->
@@ -314,6 +324,7 @@ action-group = { $group ->
 }
 # $count: number of shortcuts in the group, or of matches while a filter is set.
 action-group-count = { action-group } ({ $count })
+settings-shortcuts-title = Keyboard shortcuts
 unfold-all = Unfold all
 fold-all = Fold all
 

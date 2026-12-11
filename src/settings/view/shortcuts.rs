@@ -1,4 +1,4 @@
-//! The shortcuts section: capture of a key press, conflicts and the list of bindings.
+//! The shortcuts list of the keyboard section: capture of a key press, conflicts and the list of bindings.
 
 use egui::{
     Align, Color32, CursorIcon, FontId, Frame, Label, Layout, Margin, Pos2, Rect, RichText, Sense,
@@ -9,10 +9,9 @@ use winit::keyboard::{Key, ModifiersState, NamedKey, PhysicalKey};
 
 use super::{
     ADD_MARK, CHIP_REMOVE, Capture, Conflict, FIELD_WIDTH, HIGHLIGHT, LABEL_SHARE, ROW_MARGIN,
-    SHORTCUTS_GAP, ShortcutFilter, View, chip, chip_width, column, field_section, square_button,
-    warn_label,
+    SHORTCUTS_GAP, ShortcutFilter, View, chip, chip_width, column, square_button, warn_label,
 };
-use crate::i18n::{self, Lang, Msg, SettingsSection, UiText};
+use crate::i18n::{self, Lang, Msg, UiText};
 use crate::input::keybindings::Shortcut;
 use crate::input::{Action, ActionGroup};
 use crate::renderer::egui_layer::text::{Style, Texts, with_arrow};
@@ -88,13 +87,11 @@ impl View {
         let Some(capture) = self.capturing else {
             return Vec::new();
         };
-        let section = match capture {
-            Capture::Field(field) => field_section(field),
-            Capture::Bind(_) | Capture::Search => SettingsSection::KeyboardShortcuts,
+        let locked = match capture {
+            Capture::Field(_) => model.locked(),
+            Capture::Bind(_) | Capture::Search => model.shortcuts_locked(),
         };
-        if model.locked(section).is_some()
-            || (mods.is_empty() && *key == Key::Named(NamedKey::Escape))
-        {
+        if locked.is_some() || (mods.is_empty() && *key == Key::Named(NamedKey::Escape)) {
             self.capturing = None;
             return Vec::new();
         }

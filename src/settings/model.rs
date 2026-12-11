@@ -15,7 +15,8 @@ use crate::config::{
     StartupMode, TabPosition, UpdateInterval, WindowScope,
 };
 use crate::i18n::{
-    self, ChoiceMsg, Lang, Msg, SettingsField as Field, SettingsSection as Section, UiText,
+    self, ChoiceMsg, Lang, Msg, SettingsField as Field, SettingsGroup, SettingsSection as Section,
+    UiText,
 };
 use crate::input::Action;
 use crate::input::keybindings::{self, Keybindings, NONE_ACTION, Shortcut};
@@ -153,7 +154,7 @@ const SECTION_KEYS: [(&str, Section); 16] = [
     ("tabs", Section::Tabs),
     ("theme", Section::Theme),
     ("keyboard", Section::Keyboard),
-    ("keybindings", Section::KeyboardShortcuts),
+    ("keybindings", Section::Keyboard),
     ("notifications", Section::Notifications),
     ("quick_terminal", Section::QuickTerminal),
     ("snippets", Section::Snippets),
@@ -161,8 +162,96 @@ const SECTION_KEYS: [(&str, Section); 16] = [
     ("help", Section::Help),
 ];
 
+/// A box of fields of a section, with its title if it has one.
+pub type FieldGroup = (Option<SettingsGroup>, &'static [Field]);
+
+/// The boxes of `section`, in display order: one after the other, their fields are
+/// [`section_fields`]. The quick terminal switch is alone in the first one of its
+/// section, which the view draws without a box.
+pub fn section_groups(section: Section) -> &'static [FieldGroup] {
+    match section {
+        Section::Window => &[
+            (
+                Some(SettingsGroup::Startup),
+                &[
+                    Field::StartupMode,
+                    Field::WindowWidth,
+                    Field::WindowHeight,
+                    Field::RestoreSession,
+                ],
+            ),
+            (
+                Some(SettingsGroup::Appearance),
+                &[
+                    Field::Padding,
+                    Field::BackgroundOpacity,
+                    Field::WindowProgress,
+                ],
+            ),
+            (
+                Some(SettingsGroup::Effects),
+                &[Field::EffectsWindow, Field::EffectsWindowScope],
+            ),
+            (Some(SettingsGroup::Closing), &[Field::OnClose]),
+        ],
+        Section::Cursor => &[
+            (None, &[Field::CursorShape, Field::CursorBlinking]),
+            (Some(SettingsGroup::Effects), &[Field::EffectsCursor]),
+        ],
+        Section::Notifications => &[
+            (
+                Some(SettingsGroup::Triggers),
+                &[
+                    Field::NotificationsProgram,
+                    Field::NotificationsCommandFinished,
+                    Field::NotificationsCommandThreshold,
+                    Field::NotificationsBell,
+                ],
+            ),
+            (
+                Some(SettingsGroup::Limits),
+                &[
+                    Field::NotificationsBurstCount,
+                    Field::NotificationsPerSecond,
+                ],
+            ),
+        ],
+        Section::QuickTerminal => &[
+            (None, &[Field::QuickTerminalEnabled]),
+            (
+                Some(SettingsGroup::Display),
+                &[
+                    Field::QuickTerminalEdge,
+                    Field::QuickTerminalSize,
+                    Field::QuickTerminalScreen,
+                    Field::QuickTerminalAnimation,
+                ],
+            ),
+            (
+                Some(SettingsGroup::Behavior),
+                &[
+                    Field::QuickTerminalHotkey,
+                    Field::QuickTerminalHideOnFocusLoss,
+                    Field::QuickTerminalAutostart,
+                ],
+            ),
+        ],
+        Section::Language => const { &[(None, section_fields(Section::Language))] },
+        Section::Font => const { &[(None, section_fields(Section::Font))] },
+        Section::Scrollback => const { &[(None, section_fields(Section::Scrollback))] },
+        Section::Effects => const { &[(None, section_fields(Section::Effects))] },
+        Section::Selection => const { &[(None, section_fields(Section::Selection))] },
+        Section::Tabs => const { &[(None, section_fields(Section::Tabs))] },
+        Section::Theme => const { &[(None, section_fields(Section::Theme))] },
+        Section::Keyboard => const { &[(None, section_fields(Section::Keyboard))] },
+        Section::Snippets => const { &[(None, section_fields(Section::Snippets))] },
+        Section::Updates => const { &[(None, section_fields(Section::Updates))] },
+        Section::Help => const { &[(None, section_fields(Section::Help))] },
+    }
+}
+
 /// Fields of `section`, in display order.
-pub fn section_fields(section: Section) -> &'static [Field] {
+pub const fn section_fields(section: Section) -> &'static [Field] {
     match section {
         Section::Font => &[
             Field::FontFamily,
@@ -174,14 +263,20 @@ pub fn section_fields(section: Section) -> &'static [Field] {
             Field::StartupMode,
             Field::WindowWidth,
             Field::WindowHeight,
+            Field::RestoreSession,
             Field::Padding,
             Field::BackgroundOpacity,
             Field::WindowProgress,
-            Field::RestoreSession,
+            Field::EffectsWindow,
+            Field::EffectsWindowScope,
             Field::OnClose,
         ],
         Section::Scrollback => &[Field::ScrollbackLines],
-        Section::Cursor => &[Field::CursorShape, Field::CursorBlinking],
+        Section::Cursor => &[
+            Field::CursorShape,
+            Field::CursorBlinking,
+            Field::EffectsCursor,
+        ],
         Section::Effects => &[
             Field::EffectsCursor,
             Field::EffectsWindow,
@@ -199,7 +294,6 @@ pub fn section_fields(section: Section) -> &'static [Field] {
             Field::ThemeDark,
         ],
         Section::Keyboard => &[Field::KeyboardIme],
-        Section::KeyboardShortcuts => &[],
         Section::Notifications => &[
             Field::NotificationsProgram,
             Field::NotificationsCommandFinished,
@@ -210,11 +304,11 @@ pub fn section_fields(section: Section) -> &'static [Field] {
         ],
         Section::QuickTerminal => &[
             Field::QuickTerminalEnabled,
-            Field::QuickTerminalHotkey,
             Field::QuickTerminalEdge,
             Field::QuickTerminalSize,
             Field::QuickTerminalScreen,
             Field::QuickTerminalAnimation,
+            Field::QuickTerminalHotkey,
             Field::QuickTerminalHideOnFocusLoss,
             Field::QuickTerminalAutostart,
         ],
@@ -761,10 +855,19 @@ impl SettingsModel {
         changes
     }
 
-    /// The syntax or read error that keeps `section` from being edited, if any: one of
-    /// `keybindings.toml` locks the keyboard shortcuts, one of `config.toml` the others.
-    pub fn locked(&self, section: Section) -> Option<&ConfigError> {
-        let shortcuts = section == Section::KeyboardShortcuts;
+    /// The syntax or read error of `config.toml` that keeps the fields of the sections
+    /// from being edited, if any.
+    pub fn locked(&self) -> Option<&ConfigError> {
+        self.blocking_error(false)
+    }
+
+    /// The syntax or read error of `keybindings.toml` that keeps the keyboard shortcuts
+    /// from being edited, if any.
+    pub fn shortcuts_locked(&self) -> Option<&ConfigError> {
+        self.blocking_error(true)
+    }
+
+    fn blocking_error(&self, shortcuts: bool) -> Option<&ConfigError> {
         self.errors.config.iter().find(|error| {
             matches!(error.kind, ConfigErrorKind::Syntax | ConfigErrorKind::Read)
                 && in_keybindings_file(error) == shortcuts
@@ -793,7 +896,7 @@ impl SettingsModel {
     pub fn quick_terminal_disabled(&self, section: Section) -> bool {
         section == Section::QuickTerminal
             && !self.config.quick_terminal.enabled
-            && self.locked(section).is_none()
+            && self.locked().is_none()
             && self.unavailable(section).is_none()
     }
 
@@ -1274,13 +1377,32 @@ mod tests {
     }
 
     #[test]
-    fn every_field_is_in_one_section() {
+    fn the_groups_of_a_section_are_its_fields_in_order() {
+        for section in Section::ALL {
+            let grouped: Vec<Field> = section_groups(section)
+                .iter()
+                .flat_map(|(_, fields)| fields.iter().copied())
+                .collect();
+            assert_eq!(grouped, section_fields(section), "{section:?}");
+        }
+    }
+
+    #[test]
+    fn every_field_is_in_one_section_and_some_effects_also_with_what_they_change() {
         for field in Field::ALL {
             let sections: Vec<_> = Section::ALL
                 .into_iter()
                 .filter(|&section| section_fields(section).contains(&field))
                 .collect();
-            assert_eq!(sections.len(), 1, "{field:?}");
+            match field {
+                Field::EffectsCursor => {
+                    assert_eq!(sections, [Section::Cursor, Section::Effects]);
+                }
+                Field::EffectsWindow | Field::EffectsWindowScope => {
+                    assert_eq!(sections, [Section::Window, Section::Effects]);
+                }
+                _ => assert_eq!(sections.len(), 1, "{field:?}"),
+            }
         }
     }
 
@@ -1395,7 +1517,7 @@ per_second = 0.2
         assert!(!m.on(Field::NotificationsProgram));
         assert!(!m.on(Field::NotificationsCommandFinished));
         assert!(m.on(Field::NotificationsBell));
-        assert!(m.locked(Section::Font).is_none());
+        assert!(m.locked().is_none());
     }
 
     #[test]
@@ -1822,7 +1944,7 @@ per_second = 0.2
         {
             assert_eq!(m.unavailable(section), None, "{section:?}");
         }
-        assert!(m.locked(Section::QuickTerminal).is_none());
+        assert!(m.locked().is_none());
         assert_eq!(
             section_fields(Section::QuickTerminal).last(),
             Some(&Field::QuickTerminalAutostart)
@@ -2005,10 +2127,19 @@ per_second = 0.2
         assert_eq!(m.field_errors(Field::WindowWidth).len(), 1);
         assert!(m.field_errors(Field::WindowHeight).is_empty());
         // A keybinding has no field: its error is shown in its section.
-        assert_eq!(m.section_errors(Section::KeyboardShortcuts).len(), 1);
+        assert_eq!(m.section_errors(Section::Keyboard).len(), 1);
         assert!(m.section_errors(Section::Font).is_empty());
         assert!(m.other_errors().is_empty());
         assert!(m.unknown_keys().is_empty());
+    }
+
+    #[test]
+    fn both_keyboard_tables_belong_to_the_keyboard_section() {
+        assert_eq!(section_of_key("keyboard.ime"), Some(Section::Keyboard));
+        assert_eq!(
+            section_of_key("keybindings.Ctrl+X"),
+            Some(Section::Keyboard)
+        );
     }
 
     #[test]
@@ -2073,7 +2204,7 @@ per_second = 0.2
             },
             Appearance::Dark,
         );
-        let locked = m.locked(Section::Font).expect("locked by the syntax error");
+        let locked = m.locked().expect("locked by the syntax error");
         assert_eq!(locked.kind, ConfigErrorKind::Syntax);
         assert_eq!(locked.line, Some(1));
         // The previous values stay shown.
@@ -2088,7 +2219,7 @@ per_second = 0.2
             },
             Appearance::Dark,
         );
-        assert!(m.locked(Section::Font).is_none());
+        assert!(m.locked().is_none());
         assert_eq!(m.text(Field::FontSize), "18");
     }
 
@@ -2106,12 +2237,12 @@ per_second = 0.2
             None,
             Appearance::Dark,
         );
-        assert!(m.locked(Section::Font).is_some());
-        assert!(m.locked(Section::KeyboardShortcuts).is_none());
+        assert!(m.locked().is_some());
+        assert!(m.shortcuts_locked().is_none());
     }
 
     #[test]
-    fn a_file_locks_only_its_own_sections() {
+    fn each_file_locks_only_its_own_settings() {
         let keybindings_error = ConfigError::read(
             PathBuf::from("/home/user/.config/graphene/keybindings.toml"),
             ConfigMsg::CannotRead("denied".into()),
@@ -2125,9 +2256,8 @@ per_second = 0.2
             None,
             Appearance::Dark,
         );
-        assert!(m.locked(Section::KeyboardShortcuts).is_some());
-        assert!(m.locked(Section::Font).is_none());
-        assert!(m.locked(Section::Theme).is_none());
+        assert!(m.shortcuts_locked().is_some());
+        assert!(m.locked().is_none());
 
         let m = SettingsModel::new(
             &Config::default(),
@@ -2141,9 +2271,8 @@ per_second = 0.2
             None,
             Appearance::Dark,
         );
-        assert!(m.locked(Section::KeyboardShortcuts).is_none());
-        assert!(m.locked(Section::Font).is_some());
-        assert!(m.locked(Section::Theme).is_some());
+        assert!(m.shortcuts_locked().is_none());
+        assert!(m.locked().is_some());
     }
 
     #[test]

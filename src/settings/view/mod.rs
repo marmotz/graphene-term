@@ -11,8 +11,9 @@ use std::time::Instant;
 
 use alacritty_terminal::vte::ansi::Rgb;
 use egui::{
-    Align, Button, CentralPanel, Color32, ComboBox, Grid, Label, Layout, Panel, Pos2, Rect,
-    RichText, ScrollArea, Slider, TextEdit, TextStyle, Ui, UiBuilder, Vec2,
+    Align, Button, CentralPanel, Color32, ComboBox, FontFamily, FontId, Frame, Grid, Label, Layout,
+    Margin, Panel, Pos2, Rect, RichText, ScrollArea, Sense, Slider, TextEdit, TextStyle, Ui,
+    UiBuilder, Vec2, WidgetInfo,
 };
 
 use super::model::{self, Change, FILE_CHOICE, Input, InputError, SettingsModel, ThemeOp, Widget};
@@ -20,11 +21,19 @@ use super::snippets::SnippetOp;
 use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsSection, UiText};
 use crate::input::keybindings::Shortcut;
 use crate::input::{Action, ActionGroup};
+use crate::renderer::egui_layer::fonts;
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::theme::{ColorKey, NameError, parse_color};
 
-/// Width of the sections sidebar, in points.
+/// Smallest width of the sections sidebar, in points: it widens for longer names.
 const SIDEBAR_WIDTH: f32 = 180.0;
+/// Size of the sidebar icons relative to the section names; also the width of their
+/// column.
+const ICON_SCALE: f32 = 2.0;
+/// Space between the icon column and the section name, in points.
+const ICON_GAP: f32 = 12.0;
+/// Horizontal margin of the settings area, in points.
+const CONTENT_MARGIN: i8 = 24;
 /// Space between a control of the settings grid and its hint, below it.
 const ROW_GAP: f32 = 4.0;
 /// Space added under a hint, before the next control: with [`ROW_GAP`], the space
@@ -45,8 +54,12 @@ const HIGHLIGHT: f32 = 0.45;
 const HEX_CHARS: f32 = 9.0;
 /// Indent of the theme colors under their group heading, in points.
 const COLOR_INDENT: f32 = 12.0;
-/// Inner margin of the theme editor's boxes, in points.
+/// Inner margin of the boxes of the settings, in points.
 const BOX_MARGIN: i8 = 10;
+/// Largest width of the content of a box, in points.
+const BOX_WIDTH: f32 = 720.0;
+/// Space under a box, in points.
+const GROUP_GAP: f32 = 12.0;
 
 /// Switches of the effects section, drawn under its lists.
 const EFFECT_SWITCHES: [Field; 2] = [Field::EffectsAnimated, Field::EffectsReducedMotion];
@@ -259,8 +272,7 @@ impl View {
             restore_scroll: Some(memory.scroll),
             filter: memory.filter,
             // The filter field would scroll the page back to itself.
-            focus_filter: memory.section == SettingsSection::KeyboardShortcuts
-                && memory.scroll == 0.0,
+            focus_filter: memory.section == SettingsSection::Keyboard && memory.scroll == 0.0,
             unfolded: memory.unfolded,
             unfolded_before_filter: memory.unfolded_before_filter,
             added: memory.added,
@@ -298,30 +310,41 @@ impl View {
     pub fn show(&mut self, ui: &mut Ui, lang: Lang, model: &SettingsModel) -> Edits {
         let label = |msg: Msg| i18n::text(lang, &msg);
         let mut edits = Edits::default();
+        let frame = Frame::side_top_panel(ui.style()).fill(ui.visuals().faint_bg_color);
+        let width = sidebar_width(ui, lang) + frame.total_margin().sum().x;
         Panel::left("settings_sections")
             .resizable(false)
-            .exact_size(SIDEBAR_WIDTH)
+            .exact_size(width.max(SIDEBAR_WIDTH))
+            .frame(frame)
             .show(ui, |ui| {
-                ui.add_space(8.0);
-                for section in SettingsSection::ALL {
-                    let selected = self.section == section;
-                    if ui
-                        .show_selectable(selected, label(Msg::Section(section)))
-                        .clicked()
-                        && !selected
-                        && let Some(op) = self.select_section(section)
-                    {
-                        edits.push_theme_op(model, op);
-                    }
-                }
+                // The version stays at the bottom: the sections scroll above it in a
+                // window too low for all of them.
                 ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
                     ui.add_space(8.0);
                     if version_label(ui).clicked() {
                         self.version_click(model, Instant::now(), &mut edits);
                     }
+                    ui.with_layout(Layout::top_down(Align::Min), |ui| {
+                        ScrollArea::vertical().show(ui, |ui| {
+                            ui.add_space(8.0);
+                            for section in SettingsSection::ALL {
+                                let selected = self.section == section;
+                                let name = label(Msg::Section(section));
+                                if section_row(ui, selected, section_icon(section), name).clicked()
+                                    && !selected
+                                    && let Some(op) = self.select_section(section)
+                                {
+                                    edits.push_theme_op(model, op);
+                                }
+                            }
+                        });
+                    });
                 });
             });
-        CentralPanel::default().show(ui, |ui| {
+        let mut frame = Frame::central_panel(ui.style());
+        frame.inner_margin.left = CONTENT_MARGIN;
+        frame.inner_margin.right = CONTENT_MARGIN;
+        CentralPanel::default().frame(frame).show(ui, |ui| {
             let mut area = ScrollArea::vertical();
             if let Some(offset) = self.restore_scroll {
                 area = area.vertical_scroll_offset(offset);
@@ -330,7 +353,9 @@ impl View {
                 file_problems(ui, lang, model, self.section);
                 ui.show_heading(label(Msg::Section(self.section)));
                 ui.separator();
-                let enabled = model.locked(self.section).is_none()
+                // The keyboard section covers two files: each block locks on its own.
+                let enabled = (self.section == SettingsSection::Keyboard
+                    || model.locked().is_none())
                     && model.unavailable(self.section).is_none();
                 ui.add_enabled_ui(enabled, |ui| {
                     self.section_body(ui, lang, model, &mut edits);
@@ -358,8 +383,8 @@ impl View {
     }
 
     /// Shows `section` and drops what was being edited in the previous one; returns
-    /// the color of the open picker to write. Entering the shortcuts section gives the
-    /// focus to its filter field and shows every group folded.
+    /// the color of the open picker to write. Entering the keyboard section gives the
+    /// focus to the shortcuts filter and shows every group folded.
     fn select_section(&mut self, section: SettingsSection) -> Option<ThemeOp> {
         let op = self.finish_picking();
         self.section = section;
@@ -370,7 +395,7 @@ impl View {
         self.hex = None;
         self.snippets.clear();
         self.filter = ShortcutFilter::None;
-        self.focus_filter = section == SettingsSection::KeyboardShortcuts;
+        self.focus_filter = section == SettingsSection::Keyboard;
         self.unfolded.clear();
         self.unfolded_before_filter = None;
         op
@@ -462,53 +487,20 @@ impl View {
                 error_label(ui, message);
             }
         }
-        if self.section == SettingsSection::KeyboardShortcuts {
-            self.shortcuts(ui, lang, model, changes);
+        ui.add_space(4.0);
+        if self.section == SettingsSection::Keyboard {
+            ui.add_enabled_ui(model.locked().is_none(), |ui| {
+                self.field_groups(ui, lang, model, changes, help);
+            });
+            ui.show_heading(i18n::text(lang, &Msg::ShortcutsTitle));
+            ui.separator();
+            ui.add_enabled_ui(model.shortcuts_locked().is_none(), |ui| {
+                self.shortcuts(ui, lang, model, changes);
+            });
             return;
         }
-        if self.section == SettingsSection::QuickTerminal {
-            self.switch(ui, lang, model, Field::QuickTerminalEnabled, changes, help);
-            ui.add_space(12.0);
-        }
-        Grid::new(("settings_fields", self.section))
-            .num_columns(2)
-            .spacing([16.0, ROW_GAP])
-            .show(ui, |ui| {
-                for &field in model::section_fields(self.section) {
-                    if !model.visible(field)
-                        || field == Field::QuickTerminalEnabled
-                        || EFFECT_SWITCHES.contains(&field)
-                    {
-                        continue;
-                    }
-                    ui.show_label(i18n::text(lang, &Msg::Field(field)));
-                    ui.vertical(|ui| {
-                        ui.add_enabled_ui(model.field_enabled(field), |ui| {
-                            self.field(ui, lang, model, field, changes);
-                        });
-                        if let Some(error) = self.input_errors.get(&field) {
-                            error_label(ui, i18n::text(lang, &error.msg()));
-                        }
-                        for message in model.field_errors(field) {
-                            error_label(ui, message);
-                        }
-                    });
-                    ui.end_row();
-                    // Its own row, so that the label stays level with the control.
-                    ui.allocate_space(egui::Vec2::ZERO);
-                    ui.vertical(|ui| {
-                        field_hint(ui, lang, field, help);
-                        ui.add_space(HINT_GAP);
-                    });
-                    ui.end_row();
-                }
-            });
+        self.field_groups(ui, lang, model, changes, help);
         if self.section == SettingsSection::Effects {
-            // Under the lists, each with its label next to it.
-            for field in EFFECT_SWITCHES {
-                self.switch(ui, lang, model, field, changes, help);
-                ui.add_space(ROW_GAP);
-            }
             ui.add_space(4.0);
             let link = i18n::text(lang, &Msg::EffectsGuide).small();
             if ui.show_link(link).clicked() {
@@ -528,6 +520,84 @@ impl View {
                 edits.open_changelog = true;
             }
         }
+    }
+
+    /// The boxes of the section, their labels in a column of the same width.
+    fn field_groups(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        changes: &mut Vec<Change>,
+        help: &mut Option<Field>,
+    ) {
+        let label_width = label_width(ui, lang, model, self.section);
+        for (index, &(title, fields)) in model::section_groups(self.section).iter().enumerate() {
+            if fields == [Field::QuickTerminalEnabled] {
+                // It governs the boxes under it: above them, outside.
+                self.switch(ui, lang, model, Field::QuickTerminalEnabled, changes, help);
+                ui.add_space(GROUP_GAP);
+                continue;
+            }
+            if !fields.iter().any(|&field| model.visible(field)) {
+                continue;
+            }
+            let title = title.map(|title| i18n::text(lang, &Msg::SettingsGroup(title)));
+            group(ui, title, |ui| {
+                Grid::new(("settings_fields", self.section, index))
+                    .num_columns(2)
+                    .spacing([16.0, ROW_GAP])
+                    .show(ui, |ui| {
+                        for &field in fields {
+                            if model.visible(field) && !EFFECT_SWITCHES.contains(&field) {
+                                self.field_rows(ui, lang, model, field, label_width, changes, help);
+                            }
+                        }
+                    });
+                // Under the lists, each with its label next to it.
+                for &field in fields {
+                    if EFFECT_SWITCHES.contains(&field) {
+                        self.switch(ui, lang, model, field, changes, help);
+                        ui.add_space(ROW_GAP);
+                    }
+                }
+            });
+        }
+    }
+
+    /// The two rows of a field in a grid: its label, control and errors, then its hint.
+    #[expect(clippy::too_many_arguments, reason = "the outputs of a frame")]
+    fn field_rows(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        field: Field,
+        label_width: f32,
+        changes: &mut Vec<Change>,
+        help: &mut Option<Field>,
+    ) {
+        ui.show_label(i18n::text(lang, &Msg::Field(field)));
+        ui.vertical(|ui| {
+            ui.add_enabled_ui(model.field_enabled(field), |ui| {
+                self.field(ui, lang, model, field, changes);
+            });
+            if let Some(error) = self.input_errors.get(&field) {
+                error_label(ui, i18n::text(lang, &error.msg()));
+            }
+            for message in model.field_errors(field) {
+                error_label(ui, message);
+            }
+        });
+        ui.end_row();
+        // Its own row, so that the label stays level with the control. Its empty cell
+        // gives the label column the same width in every box.
+        ui.allocate_space(egui::vec2(label_width, 0.0));
+        ui.vertical(|ui| {
+            field_hint(ui, lang, field, help);
+            ui.add_space(HINT_GAP);
+        });
+        ui.end_row();
     }
 
     /// A switch outside the grid, with its hint, and for the quick terminal the reason
@@ -743,14 +813,6 @@ impl View {
     }
 }
 
-/// The section showing `field`.
-fn field_section(field: Field) -> SettingsSection {
-    SettingsSection::ALL
-        .into_iter()
-        .find(|&section| model::section_fields(section).contains(&field))
-        .unwrap_or_default()
-}
-
 /// A column of `width` at `x` on the cursor's line, laid out with `layout` and as tall
 /// as its contents; returns its bottom. The cursor does not move.
 fn column(ui: &mut Ui, x: f32, width: f32, layout: Layout, add: impl FnOnce(&mut Ui)) -> f32 {
@@ -816,6 +878,44 @@ fn chip_width(ui: &Ui, shortcut: &str) -> f32 {
         + width(CHIP_REMOVE)
         + 3.0 * spacing.icon_spacing
         + 2.0 * spacing.button_padding.x
+}
+
+/// A bordered box of settings under its bold title, if it has one. Not filled, so the
+/// controls keep their contrast.
+fn group(ui: &mut Ui, title: Option<UiText>, add: impl FnOnce(&mut Ui)) {
+    if let Some(title) = title {
+        ui.show_label(title.strong());
+    }
+    let style = ui.visuals().widgets.noninteractive;
+    Frame::new()
+        .stroke(style.bg_stroke)
+        .corner_radius(style.corner_radius)
+        .inner_margin(Margin::same(BOX_MARGIN))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width().min(BOX_WIDTH));
+            add(ui);
+        });
+    ui.add_space(GROUP_GAP);
+}
+
+/// Width of the longest label of the grids of `section`.
+fn label_width(ui: &Ui, lang: Lang, model: &SettingsModel, section: SettingsSection) -> f32 {
+    let font = TextStyle::Body.resolve(ui.style());
+    model::section_fields(section)
+        .iter()
+        .filter(|&&field| {
+            model.visible(field)
+                && field != Field::QuickTerminalEnabled
+                && !EFFECT_SWITCHES.contains(&field)
+        })
+        .map(|&field| {
+            let text = i18n::text(lang, &Msg::Field(field)).into_string();
+            ui.painter()
+                .layout_no_wrap(text, font.clone(), Color32::PLACEHOLDER)
+                .size()
+                .x
+        })
+        .fold(0.0, f32::max)
 }
 
 /// A combo box of the field's choices; returns the picked value when it changed.
@@ -939,12 +1039,15 @@ impl Search {
     }
 }
 
-/// The problems of the files: why `section` is locked, a failed write, unknown keys and
+/// The problems of the files: why `section` or a part of it is locked, a failed write, unknown keys and
 /// errors tied to no section.
 fn file_problems(ui: &mut Ui, lang: Lang, model: &SettingsModel, section: SettingsSection) {
     let label = |msg: Msg| i18n::text(lang, &msg);
     let mut shown = false;
-    if let Some(error) = model.locked(section) {
+    let shortcuts = (section == SettingsSection::Keyboard)
+        .then(|| model.shortcuts_locked())
+        .flatten();
+    for error in model.locked().into_iter().chain(shortcuts) {
         error_label(ui, error.text(lang));
         ui.show_label(UiText::user(error.file.display().to_string()));
         ui.show_label(label(Msg::FixFileByHand));
@@ -1009,6 +1112,99 @@ fn version_text() -> String {
     format!("Graphene {}", crate::VERSION)
 }
 
+/// Icon of `section` in the sidebar, a Phosphor glyph of the [`fonts::ICONS`] family.
+/// A new one is also added to `scripts/subset-icon-font.py`.
+fn section_icon(section: SettingsSection) -> char {
+    match section {
+        SettingsSection::Language => '\u{e4a2}',      // translate
+        SettingsSection::Font => '\u{e6ee}',          // text-aa
+        SettingsSection::Window => '\u{e5da}',        // app-window
+        SettingsSection::Scrollback => '\u{eb7a}',    // scroll
+        SettingsSection::Cursor => '\u{e7d8}',        // cursor-text
+        SettingsSection::Effects => '\u{e6a2}',       // sparkle
+        SettingsSection::Selection => '\u{e69a}',     // selection
+        SettingsSection::Tabs => '\u{e778}',          // tabs
+        SettingsSection::Theme => '\u{e6c8}',         // palette
+        SettingsSection::Keyboard => '\u{e2d8}',      // keyboard
+        SettingsSection::Notifications => '\u{e0ce}', // bell
+        SettingsSection::QuickTerminal => '\u{e2de}', // lightning
+        SettingsSection::Snippets => '\u{e1bc}',      // code
+        SettingsSection::Updates => '\u{e094}',       // arrows-clockwise
+        SettingsSection::Help => '\u{e3e8}',          // question
+    }
+}
+
+/// Width of the rows of the sections sidebar showing every name on one line, with the
+/// font of the window.
+fn sidebar_width(ui: &Ui, lang: Lang) -> f32 {
+    let font = TextStyle::Body.resolve(ui.style());
+    let name = SettingsSection::ALL
+        .into_iter()
+        .map(|section| {
+            let name = i18n::text(lang, &Msg::Section(section)).into_string();
+            ui.painter()
+                .layout_no_wrap(name, font.clone(), Color32::PLACEHOLDER)
+                .size()
+                .x
+        })
+        .fold(0.0, f32::max);
+    let icon = font.size * ICON_SCALE;
+    (2.0 * ui.spacing().button_padding.x + icon + ICON_GAP + name).ceil()
+}
+
+/// A row of the sections sidebar: the icon in its own column, then the name, which
+/// wraps when too long. The whole width of the panel takes the click.
+fn section_row(ui: &mut Ui, selected: bool, icon: char, name: UiText) -> egui::Response {
+    let padding = ui.spacing().button_padding;
+    let width = ui.available_width();
+    let font = TextStyle::Body.resolve(ui.style());
+    let icon_size = font.size * ICON_SCALE;
+    let icon_font = FontId::new(icon_size, FontFamily::Name(fonts::ICONS.into()));
+    let name = name.into_string();
+    let name_width = width - 2.0 * padding.x - icon_size - ICON_GAP;
+    let galley = ui
+        .painter()
+        .layout(name.clone(), font, Color32::PLACEHOLDER, name_width);
+    let height =
+        (galley.size().y.max(icon_size) + 2.0 * padding.y).max(ui.spacing().interact_size.y);
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(width, height), Sense::click());
+    response
+        .widget_info(|| WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), selected, &name));
+    if !ui.is_rect_visible(rect) {
+        return response;
+    }
+    let visuals = ui.visuals();
+    let fill = if selected {
+        Some(visuals.selection.bg_fill)
+    } else if response.hovered() || response.has_focus() {
+        Some(visuals.widgets.hovered.weak_bg_fill)
+    } else {
+        None
+    };
+    let color = ui
+        .style()
+        .interact_selectable(&response, selected)
+        .text_color();
+    let rounding = visuals.widgets.hovered.corner_radius;
+    if let Some(fill) = fill {
+        ui.painter().rect_filled(rect, rounding, fill);
+    }
+    // The drawn glyph is centered, not its line: the metrics of the icon font would
+    // otherwise shift it against the name.
+    let icon_center = Pos2::new(rect.left() + padding.x + icon_size / 2.0, rect.center().y);
+    let glyph = ui
+        .painter()
+        .layout_no_wrap(icon.to_string(), icon_font, color);
+    let icon_pos = icon_center - glyph.mesh_bounds.center().to_vec2();
+    ui.painter().galley(icon_pos, glyph, color);
+    let name_pos = Pos2::new(
+        rect.left() + padding.x + icon_size + ICON_GAP,
+        rect.center().y - galley.size().y / 2.0,
+    );
+    ui.painter().galley(name_pos, galley, color);
+    response
+}
+
 /// Draws the build version, faint and clickable without looking like it: no text
 /// selection, so the pointer keeps its arrow.
 fn version_label(ui: &mut Ui) -> egui::Response {
@@ -1028,7 +1224,7 @@ mod tests {
 
     use super::model::{LoadErrors, Value};
     use crate::config::Config;
-    use crate::i18n::{SnippetHint, SnippetLabel};
+    use crate::i18n::{SettingsGroup, SnippetHint, SnippetLabel};
     use crate::theme::appearance::Appearance;
 
     fn model(text: &str) -> SettingsModel {
@@ -1167,7 +1363,7 @@ mod tests {
             filter: ShortcutFilter::Text("tab".into()),
             ..View::default()
         };
-        view.select_section(SettingsSection::KeyboardShortcuts);
+        view.select_section(SettingsSection::Keyboard);
         assert_eq!(view.filter, ShortcutFilter::None);
         assert!(view.focus_filter);
         view.filter = ShortcutFilter::Text("tab".into());
@@ -1179,11 +1375,11 @@ mod tests {
     #[test]
     fn the_help_shows_the_shortcuts_section_but_keeps_it_when_shown_already() {
         let mut view = View::default();
-        assert_eq!(view.show_section(SettingsSection::KeyboardShortcuts), None);
-        assert_eq!(view.section, SettingsSection::KeyboardShortcuts);
+        assert_eq!(view.show_section(SettingsSection::Keyboard), None);
+        assert_eq!(view.section, SettingsSection::Keyboard);
         assert!(view.focus_filter);
         view.filter = ShortcutFilter::Text("tab".into());
-        view.show_section(SettingsSection::KeyboardShortcuts);
+        view.show_section(SettingsSection::Keyboard);
         assert_eq!(view.filter, ShortcutFilter::Text("tab".into()));
     }
 
@@ -1194,7 +1390,7 @@ mod tests {
             unfolded_before_filter: Some(BTreeSet::from([ActionGroup::Font])),
             ..View::default()
         };
-        view.select_section(SettingsSection::KeyboardShortcuts);
+        view.select_section(SettingsSection::Keyboard);
         assert!(view.unfolded.is_empty());
         assert_eq!(view.unfolded_before_filter, None);
     }
@@ -1309,6 +1505,217 @@ mod tests {
         }
     }
 
+    /// An egui context with the fonts of the layer, without the system faces.
+    fn context() -> egui::Context {
+        let ctx = egui::Context::default();
+        ctx.set_fonts(fonts::definitions(fonts::Faces::default()));
+        ctx
+    }
+
+    #[test]
+    fn each_section_has_its_own_glyph_in_the_icon_font() {
+        let ctx = context();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |_| {});
+        output.textures_delta.clear();
+        let font = FontId::new(14.0, FontFamily::Name(fonts::ICONS.into()));
+        let icons: BTreeSet<char> = SettingsSection::ALL.into_iter().map(section_icon).collect();
+        assert_eq!(icons.len(), SettingsSection::ALL.len());
+        for icon in icons {
+            assert!(ctx.fonts_mut(|f| f.has_glyph(&font, icon)), "{icon:?}");
+        }
+    }
+
+    #[test]
+    fn the_sidebar_rows_show_an_icon_column_then_the_name() {
+        let model = model("");
+        let mut view = View::default();
+        let ctx = context();
+        let mut shapes = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(ui, Lang::Fr, &model);
+        });
+        shapes.textures_delta.clear();
+        let texts = drawn_texts(&shapes);
+        let mut icon_centers = Vec::new();
+        let mut name_lefts = Vec::new();
+        for section in SettingsSection::ALL {
+            let icon = ink_of(&shapes, &section_icon(section).to_string());
+            let name = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::Section(section)));
+            assert!(
+                icon.right() <= name.left(),
+                "{section:?}: {icon:?} vs {name:?}"
+            );
+            assert!(name.right() <= SIDEBAR_WIDTH, "{section:?}: {name:?}");
+            icon_centers.push(icon.center().x);
+            name_lefts.push(name.left());
+        }
+        for (center, left) in icon_centers.iter().zip(&name_lefts) {
+            assert!((center - icon_centers[0]).abs() < 1.0, "{icon_centers:?}");
+            assert!((left - name_lefts[0]).abs() < 0.1, "{name_lefts:?}");
+        }
+    }
+
+    #[test]
+    fn the_sidebar_icons_are_twice_the_text_and_centered_on_the_names() {
+        let model = model("");
+        let mut view = View::default();
+        let ctx = context();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(ui, Lang::Fr, &model);
+        });
+        output.textures_delta.clear();
+        let name = i18n::text(Lang::Fr, &Msg::Section(SettingsSection::Cursor)).into_string();
+        let icon = section_icon(SettingsSection::Cursor).to_string();
+        let (name, icon) = (text_shape(&output, &name), text_shape(&output, &icon));
+        let size = |text: &egui::epaint::TextShape| text.galley.job.sections[0].format.font_id.size;
+        assert!((size(&icon) - ICON_SCALE * size(&name)).abs() < 0.1);
+        let drawn = ink_of(&output, icon.galley.text());
+        let line = name.galley.rect.translate(name.pos.to_vec2());
+        assert!(
+            (drawn.center().y - line.center().y).abs() <= 1.0,
+            "{drawn:?} vs {line:?}"
+        );
+    }
+
+    #[test]
+    fn the_section_names_fit_one_line_in_every_language() {
+        for lang in [
+            Lang::EnUs,
+            Lang::EnGb,
+            Lang::Fr,
+            Lang::FrCa,
+            Lang::Es,
+            Lang::De,
+            Lang::It,
+        ] {
+            let model = model("");
+            let mut view = View::default();
+            let ctx = context();
+            // The text sizes of the window, larger than those of egui.
+            ctx.all_styles_mut(|style| style.text_styles = fonts::text_styles());
+            let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+                view.show(ui, lang, &model);
+            });
+            output.textures_delta.clear();
+            for section in SettingsSection::ALL {
+                let name = i18n::text(lang, &Msg::Section(section)).into_string();
+                let rows = text_shape(&output, &name).galley.rows.len();
+                assert_eq!(rows, 1, "{lang:?}: {name:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_low_window_keeps_the_version_below_the_sections() {
+        let model = model("");
+        let mut view = View::default();
+        let ctx = context();
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(800.0, 300.0))),
+            ..Default::default()
+        };
+        let mut output = ctx.run_ui(input, |ui| {
+            view.show(ui, Lang::Fr, &model);
+        });
+        output.textures_delta.clear();
+        let version = rect_of(&drawn_texts(&output), &version_text());
+        assert!(version.bottom() <= 300.0, "{version:?}");
+        for clipped in &output.shapes {
+            if let Shape::Text(text) = &clipped.shape
+                && text.pos.x < SIDEBAR_WIDTH
+                && text.galley.text()
+                    == i18n::text(Lang::Fr, &Msg::Section(SettingsSection::Language)).into_string()
+            {
+                assert!(
+                    clipped.clip_rect.bottom() <= version.top(),
+                    "{:?} vs {version:?}",
+                    clipped.clip_rect
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_settings_area_keeps_a_margin_on_both_sides() {
+        for section in SettingsSection::ALL {
+            let (texts, width) = section_texts(View::default(), section, "");
+            let margin = f32::from(CONTENT_MARGIN);
+            for (text, rect) in in_section(&texts) {
+                assert!(
+                    rect.left() >= SIDEBAR_WIDTH + margin && rect.right() <= width - margin,
+                    "{section:?}: {text:?} {rect:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_click_at_the_right_end_of_a_row_opens_its_section() {
+        let model = model("");
+        let mut view = View::default();
+        let ctx = context();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(ui, Lang::Fr, &model);
+        });
+        output.textures_delta.clear();
+        let name = rect_of(
+            &drawn_texts(&output),
+            &i18n::text(Lang::Fr, &Msg::Section(SettingsSection::Cursor)),
+        );
+        let pos = Pos2::new(SIDEBAR_WIDTH - 12.0, name.center().y);
+        let button = |pressed| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        frame(
+            &ctx,
+            &mut view,
+            &model,
+            vec![egui::Event::PointerMoved(pos), button(true)],
+        );
+        frame(&ctx, &mut view, &model, vec![button(false)]);
+        assert_eq!(view.section, SettingsSection::Cursor);
+    }
+
+    #[test]
+    fn the_sidebar_background_differs_from_the_settings_area() {
+        let model = model("");
+        let mut view = View::default();
+        let ctx = context();
+        let mut visuals = egui::Visuals::dark();
+        visuals.panel_fill = Color32::from_rgb(1, 2, 3);
+        visuals.faint_bg_color = Color32::from_rgb(40, 50, 60);
+        ctx.set_visuals(visuals);
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(ui, Lang::Fr, &model);
+        });
+        output.textures_delta.clear();
+        // The filled rectangles covering the height of a panel, by their fill.
+        let panels: Vec<(Color32, Rect)> = output
+            .shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                Shape::Rect(shape) => Some((shape.fill, shape.rect)),
+                _ => None,
+            })
+            .collect();
+        let width_of = |fill| {
+            panels
+                .iter()
+                .find(|(color, _)| *color == fill)
+                .map(|(_, rect)| (rect.left(), rect.width()))
+        };
+        let (left, width) = width_of(Color32::from_rgb(40, 50, 60)).expect("the sidebar");
+        // The separator line takes the last point of the panel.
+        assert!(
+            left == 0.0 && width >= SIDEBAR_WIDTH - 1.0,
+            "{left} {width}"
+        );
+        let (left, _) = width_of(Color32::from_rgb(1, 2, 3)).expect("the settings area");
+        assert!(left >= SIDEBAR_WIDTH - 1.0, "{left}");
+    }
+
     /// Draws one frame of `view` with `events`; returns what it writes.
     fn frame(
         ctx: &egui::Context,
@@ -1340,8 +1747,8 @@ mod tests {
     fn the_filter_field_takes_the_typed_text_and_escape_clears_it() {
         let model = model("");
         let mut view = View::default();
-        view.select_section(SettingsSection::KeyboardShortcuts);
-        let ctx = egui::Context::default();
+        view.select_section(SettingsSection::Keyboard);
+        let ctx = context();
         assert_eq!(frame(&ctx, &mut view, &model, vec![]), Edits::default());
         assert!(!view.focus_filter);
         frame(
@@ -1485,8 +1892,8 @@ mod tests {
     fn typed_text_replaces_a_searched_shortcut() {
         let model = model("");
         let mut view = View::default();
-        view.select_section(SettingsSection::KeyboardShortcuts);
-        let ctx = egui::Context::default();
+        view.select_section(SettingsSection::Keyboard);
+        let ctx = context();
         frame(&ctx, &mut view, &model, vec![]);
         // The search waits for a key press, then shows the actions found.
         view.capturing = Some(Capture::Search);
@@ -1566,7 +1973,7 @@ mod tests {
             None,
             Appearance::Dark,
         );
-        assert!(model.locked(SettingsSection::KeyboardShortcuts).is_some());
+        assert!(model.shortcuts_locked().is_some());
         let mut view = View {
             capturing: Some(Capture::Bind(Action::DetachPane)),
             ..View::default()
@@ -1579,8 +1986,8 @@ mod tests {
     #[test]
     fn a_locked_config_file_keeps_the_capture() {
         let model = model("[font\n");
-        assert!(model.locked(SettingsSection::Font).is_some());
-        assert!(model.locked(SettingsSection::KeyboardShortcuts).is_none());
+        assert!(model.locked().is_some());
+        assert!(model.shortcuts_locked().is_none());
         let mut view = View {
             capturing: Some(Capture::Bind(Action::DetachPane)),
             ..View::default()
@@ -1670,9 +2077,6 @@ mod tests {
         ] {
             let model = model(toml);
             for section in SettingsSection::ALL {
-                if section == SettingsSection::KeyboardShortcuts {
-                    continue;
-                }
                 let fields: Vec<Field> = model::section_fields(section)
                     .iter()
                     .copied()
@@ -1745,6 +2149,50 @@ mod tests {
     }
 
     #[test]
+    fn the_cursor_and_window_sections_repeat_their_effects_in_a_titled_box() {
+        let title = i18n::text(Lang::Fr, &Msg::SettingsGroup(SettingsGroup::Effects));
+        for (section, fields) in [
+            (SettingsSection::Cursor, &[Field::EffectsCursor][..]),
+            (
+                SettingsSection::Window,
+                &[Field::EffectsWindow, Field::EffectsWindowScope][..],
+            ),
+        ] {
+            let (texts, frames) = boxes(section);
+            let title = rect_of(&texts, &title);
+            let frame = frames
+                .iter()
+                .find(|frame| frame.top() >= title.bottom())
+                .expect("a box under the title");
+            for &field in fields {
+                let hint = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::FieldHint(field)));
+                assert!(
+                    frame.contains_rect(hint),
+                    "{field:?}: {hint:?} vs {frame:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_shader_path_field_shows_in_the_section_of_what_it_changes() {
+        for (section, field, key) in [
+            (SettingsSection::Cursor, Field::EffectsCursor, "cursor"),
+            (SettingsSection::Window, Field::EffectsWindow, "window"),
+        ] {
+            let file = format!("[effects]\n{key} = \"shaders/glow.wgsl\"\n");
+            let (texts, _) = section_texts(View::default(), section, &file);
+            assert_eq!(count(&texts, "shaders/glow.wgsl"), 1, "{section:?}");
+            let opened = View {
+                shader_fields: BTreeSet::from([field]),
+                ..View::default()
+            };
+            let (texts, _) = section_texts(opened, section, "");
+            assert_eq!(count(&texts, SHADER_EXAMPLE), 1, "{section:?}");
+        }
+    }
+
+    #[test]
     fn the_shader_path_field_shows_for_a_user_shader_only() {
         let shown = |view: View, toml: &str| {
             let (texts, _) = section_texts(view, SettingsSection::Effects, toml);
@@ -1770,7 +2218,7 @@ mod tests {
             section: SettingsSection::Font,
             ..View::default()
         };
-        let ctx = egui::Context::default();
+        let ctx = context();
         // The grid lays its rows out from the sizes of the frame before.
         frame(&ctx, &mut view, &model, vec![]);
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
@@ -1851,7 +2299,7 @@ mod tests {
             section: SettingsSection::Updates,
             ..View::default()
         };
-        let ctx = egui::Context::default();
+        let ctx = context();
         frame(&ctx, &mut view, &model, vec![]);
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             view.show(ui, Lang::Fr, &model);
@@ -1921,7 +2369,7 @@ mod tests {
             "[notifications]\ncommand_threshold = 77\n[notifications.rate_limit]\nburst_count = 88\nper_second = 99\n",
         );
         for lang in i18n::LANGS {
-            let ctx = egui::Context::default();
+            let ctx = context();
             ctx.all_styles_mut(|style| {
                 style.text_styles = crate::renderer::egui_layer::fonts::text_styles();
             });
@@ -2041,7 +2489,7 @@ mod tests {
     #[test]
     fn a_locked_config_file_cancels_the_hotkey_capture() {
         let model = model("[quick_terminal\n");
-        assert!(model.locked(SettingsSection::QuickTerminal).is_some());
+        assert!(model.locked().is_some());
         let mut view = View {
             capturing: Some(Capture::Field(Field::QuickTerminalHotkey)),
             ..View::default()
@@ -2405,7 +2853,7 @@ mod tests {
                 section: SettingsSection::Theme,
                 ..View::default()
             };
-            let ctx = egui::Context::default();
+            let ctx = context();
             for _ in 0..2 {
                 let mut edits = None;
                 let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
@@ -2421,7 +2869,7 @@ mod tests {
     #[test]
     fn a_chip_centers_its_shortcut_left_of_a_right_aligned_removal_mark() {
         let shortcut = Shortcut::parse("Ctrl+Shift+T").unwrap();
-        let ctx = egui::Context::default();
+        let ctx = context();
         let mut rect = Rect::NOTHING;
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             rect = ui
@@ -2463,9 +2911,108 @@ mod tests {
     }
 
     /// The texts drawn by one frame of the shortcuts section of `view`, with their
+    /// The texts and the bordered boxes of `section` once its grids know their
+    /// column widths.
+    fn boxes(section: SettingsSection) -> (Vec<(String, Rect)>, Vec<Rect>) {
+        let model = model("");
+        let mut view = View {
+            section,
+            ..View::default()
+        };
+        let ctx = context();
+        frame(&ctx, &mut view, &model, vec![]);
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(ui, Lang::Fr, &model);
+        });
+        output.textures_delta.clear();
+        let stroke = ctx.global_style().visuals.widgets.noninteractive.bg_stroke;
+        let boxes = output
+            .shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                Shape::Rect(rect)
+                    if rect.stroke == stroke
+                        && rect.fill == Color32::TRANSPARENT
+                        && rect.rect.left() > SIDEBAR_WIDTH =>
+                {
+                    Some(rect.rect)
+                }
+                _ => None,
+            })
+            .collect();
+        (in_section(&drawn_texts(&output)), boxes)
+    }
+
+    #[test]
+    fn each_group_is_a_titled_box_holding_its_fields_with_aligned_controls() {
+        for section in [
+            SettingsSection::Window,
+            SettingsSection::Notifications,
+            SettingsSection::QuickTerminal,
+        ] {
+            let (texts, boxes) = boxes(section);
+            let groups: Vec<_> = model::section_groups(section)
+                .iter()
+                .filter_map(|&(title, fields)| title.map(|title| (title, fields)))
+                .collect();
+            assert_eq!(boxes.len(), groups.len(), "{section:?}: {boxes:?}");
+            let mut hint_lefts = Vec::new();
+            for (&(title, fields), &frame) in groups.iter().zip(&boxes) {
+                let title = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::SettingsGroup(title)));
+                assert!(title.bottom() <= frame.top(), "{title:?} vs {frame:?}");
+                for &field in fields {
+                    let hint = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::FieldHint(field)));
+                    assert!(
+                        frame.contains_rect(hint),
+                        "{field:?}: {hint:?} vs {frame:?}"
+                    );
+                    hint_lefts.push(hint.left());
+                }
+            }
+            for pair in boxes.windows(2) {
+                assert!(pair[0].bottom() < pair[1].top(), "{section:?}: {pair:?}");
+                assert_eq!(pair[0].x_range(), pair[1].x_range(), "{section:?}");
+            }
+            assert!(
+                hint_lefts.iter().all(|&left| left == hint_lefts[0]),
+                "{section:?}: {hint_lefts:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_section_with_one_group_is_one_box_without_a_title() {
+        for section in [
+            SettingsSection::Font,
+            SettingsSection::Effects,
+            SettingsSection::Keyboard,
+        ] {
+            let (_, boxes) = boxes(section);
+            assert!(!boxes.is_empty(), "{section:?}");
+            let (texts, frame) = (self::boxes(section).0, boxes[0]);
+            for &field in model::section_fields(section) {
+                let hint = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::FieldHint(field)));
+                assert!(
+                    frame.contains_rect(hint),
+                    "{field:?}: {hint:?} vs {frame:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_quick_terminal_switch_and_the_effects_link_stay_outside_the_boxes() {
+        let (texts, frames) = boxes(SettingsSection::QuickTerminal);
+        let switch = i18n::text(Lang::Fr, &Msg::Field(Field::QuickTerminalEnabled));
+        assert!(rect_of(&texts, &switch).bottom() < frames[0].top());
+        let (texts, frames) = boxes(SettingsSection::Effects);
+        let link = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::EffectsGuide));
+        assert!(frames[0].bottom() < link.top(), "{link:?} vs {frames:?}");
+    }
+
     /// rects, and the screen width.
     fn shortcut_texts(view: View) -> (Vec<(String, Rect)>, f32) {
-        section_texts(view, SettingsSection::KeyboardShortcuts, "")
+        section_texts(view, SettingsSection::Keyboard, "")
     }
 
     /// The texts drawn by one frame of `section` in `view` with the config `toml`,
@@ -2477,12 +3024,30 @@ mod tests {
     ) -> (Vec<(String, Rect)>, f32) {
         view.section = section;
         let model = model(toml);
-        let ctx = egui::Context::default();
+        let ctx = context();
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             view.show(ui, Lang::Fr, &model);
         });
         output.textures_delta.clear();
         (drawn_texts(&output), ctx.content_rect().width())
+    }
+
+    /// The first text shape of `output` drawing `wanted`.
+    fn text_shape(output: &egui::FullOutput, wanted: &str) -> egui::epaint::TextShape {
+        output
+            .shapes
+            .iter()
+            .find_map(|clipped| match &clipped.shape {
+                Shape::Text(text) if text.galley.text() == wanted => Some(text.clone()),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("no {wanted:?} text"))
+    }
+
+    /// The rect of the glyphs drawn for `wanted`, without the margins of its line.
+    fn ink_of(output: &egui::FullOutput, wanted: &str) -> Rect {
+        let text = text_shape(output, wanted);
+        text.galley.mesh_bounds.translate(text.pos.to_vec2())
     }
 
     /// The texts of `output`, with their rects.
@@ -2634,11 +3199,59 @@ mod tests {
     }
 
     #[test]
+    fn the_keyboard_settings_sit_above_the_shortcuts_list() {
+        let field = i18n::text(Lang::Fr, &Msg::Field(Field::KeyboardIme));
+        let title = i18n::text(Lang::Fr, &Msg::ShortcutsTitle);
+        let filter = i18n::text(Lang::Fr, &Msg::FilterActions);
+        let (texts, _) = section_texts(View::default(), SettingsSection::Keyboard, "");
+        let texts = in_section(&texts);
+        let (field, title, filter) = (
+            rect_of(&texts, &field),
+            rect_of(&texts, &title),
+            rect_of(&texts, &filter),
+        );
+        assert!(field.bottom() < title.top(), "{field:?} vs {title:?}");
+        assert!(title.bottom() < filter.top(), "{title:?} vs {filter:?}");
+    }
+
+    #[test]
+    fn a_broken_file_is_named_at_the_top_of_the_keyboard_section() {
+        let file = PathBuf::from("/tmp/keybindings.toml");
+        let (_, mut errors, _) =
+            Config::parse_keybindings("[keybindings\n", &Config::default(), &file);
+        let (_, config_errors) = Config::parse(
+            "[font\n",
+            &Config::default(),
+            &PathBuf::from("/tmp/config.toml"),
+        );
+        errors.extend(config_errors);
+        let model = SettingsModel::new(
+            &Config::default(),
+            &LoadErrors {
+                config: errors,
+                theme: Vec::new(),
+            },
+            None,
+            Appearance::Dark,
+        );
+        let ctx = context();
+        let mut view = View::default();
+        view.select_section(SettingsSection::Keyboard);
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(ui, Lang::Fr, &model);
+        });
+        output.textures_delta.clear();
+        let texts = drawn_texts(&output);
+        assert_eq!(count(&texts, "/tmp/config.toml"), 1);
+        assert_eq!(count(&texts, "/tmp/keybindings.toml"), 1);
+    }
+
+    #[test]
     fn a_click_on_a_heading_folds_or_unfolds_its_group() {
         let model = model("");
         let mut view = View::default();
-        view.select_section(SettingsSection::KeyboardShortcuts);
-        let ctx = egui::Context::default();
+        view.select_section(SettingsSection::Keyboard);
+        let ctx = context();
         let draw = |view: &mut View, events: Vec<egui::Event>| {
             let input = egui::RawInput {
                 events,
@@ -2663,6 +3276,8 @@ mod tests {
                 vec![button(false)],
             ]
         };
+        // The grid of the keyboard settings above the list is sized on its first frame.
+        draw(&mut view, vec![]);
         let texts = draw(&mut view, vec![]);
         let font = rect_of(&texts, &heading(ActionGroup::Font, 4).0).center();
         for events in click(font) {
@@ -2701,8 +3316,8 @@ mod tests {
     fn the_hand_shows_only_on_a_heading_that_can_be_clicked() {
         let model = model("");
         let mut view = View::default();
-        view.select_section(SettingsSection::KeyboardShortcuts);
-        let ctx = egui::Context::default();
+        view.select_section(SettingsSection::Keyboard);
+        let ctx = context();
         let draw = |view: &mut View, pointer: Option<Pos2>| {
             let input = egui::RawInput {
                 events: pointer.map(egui::Event::PointerMoved).into_iter().collect(),
@@ -2717,6 +3332,8 @@ mod tests {
                 output.platform_output.cursor_icon,
             )
         };
+        // The grid of the keyboard settings above the list is sized on its first frame.
+        draw(&mut view, None);
         let (texts, _) = draw(&mut view, None);
         let font = rect_of(&texts, &heading(ActionGroup::Font, 4).0);
         // On the name, the counter and the empty end of the heading alike.
@@ -2746,7 +3363,7 @@ mod tests {
     fn the_titles_and_labels_keep_the_arrow() {
         let model = model("");
         let mut view = View::default();
-        let ctx = egui::Context::default();
+        let ctx = context();
         let mut draw = |pointer: Option<Pos2>| {
             let input = egui::RawInput {
                 events: pointer.map(egui::Event::PointerMoved).into_iter().collect(),
@@ -2821,7 +3438,7 @@ mod tests {
 
     #[test]
     fn a_square_button_is_as_wide_as_it_is_tall() {
-        let ctx = egui::Context::default();
+        let ctx = context();
         let mut sizes = Vec::new();
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             for mark in [ADD_MARK, CHIP_REMOVE] {
@@ -2837,7 +3454,7 @@ mod tests {
 
     #[test]
     fn a_square_button_stays_square_with_the_settings_text_size() {
-        let ctx = egui::Context::default();
+        let ctx = context();
         ctx.all_styles_mut(|style| {
             style.text_styles = crate::renderer::egui_layer::fonts::text_styles()
         });
@@ -2858,7 +3475,7 @@ mod tests {
 
     #[test]
     fn a_chip_is_exactly_as_wide_as_its_measured_width() {
-        let ctx = egui::Context::default();
+        let ctx = context();
         let mut widths = Vec::new();
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             for text in ["Ctrl+T", "Ctrl+Shift+Alt+PageDown"] {
@@ -2876,7 +3493,7 @@ mod tests {
     #[test]
     fn the_version_label_shows_the_build_version() {
         assert_eq!(version_text(), format!("Graphene {}", crate::VERSION));
-        let ctx = egui::Context::default();
+        let ctx = context();
         let mut clicked = None;
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             clicked = Some(version_label(ui).clicked());
@@ -3034,7 +3651,7 @@ mod tests {
         let defaults = Config::default().window;
         // Tall, so that the whole section is drawn: egui skips what is out of view.
         let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(defaults.width as f32, 2400.0));
-        let ctx = egui::Context::default();
+        let ctx = context();
         ctx.all_styles_mut(|style| {
             style.text_styles = crate::renderer::egui_layer::fonts::text_styles();
         });
@@ -3277,7 +3894,7 @@ mod tests {
     #[test]
     fn the_memory_gives_back_where_the_user_was() {
         let mut view = View {
-            section: SettingsSection::KeyboardShortcuts,
+            section: SettingsSection::Keyboard,
             scroll: 120.0,
             filter: ShortcutFilter::Text("tab".into()),
             unfolded: BTreeSet::from([Action::NewTab.group()]),
@@ -3323,15 +3940,15 @@ mod tests {
             };
             View::restore(view.memory()).focus_filter
         };
-        assert!(focus(SettingsSection::KeyboardShortcuts, 0.0));
-        assert!(!focus(SettingsSection::KeyboardShortcuts, 40.0));
+        assert!(focus(SettingsSection::Keyboard, 0.0));
+        assert!(!focus(SettingsSection::Keyboard, 40.0));
         assert!(!focus(SettingsSection::Font, 0.0));
     }
 
     #[test]
     fn the_restored_scroll_offset_is_applied_and_kept() {
         let model = model("");
-        let ctx = egui::Context::default();
+        let ctx = context();
         let mut view = View::restore(
             View {
                 section: SettingsSection::Window,
@@ -3396,7 +4013,7 @@ mod tests {
             section: SettingsSection::Snippets,
             ..View::default()
         };
-        let ctx = egui::Context::default();
+        let ctx = context();
         let mut click = || {
             frame(&ctx, &mut view, &model, vec![]);
             let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
@@ -3513,7 +4130,7 @@ mod tests {
     /// else the second, and gives back what it asks of the help panel.
     fn snippets_guide_click(view: &mut View, model: &SettingsModel, last: bool) -> Edits {
         view.section = SettingsSection::Snippets;
-        let ctx = egui::Context::default();
+        let ctx = context();
         frame(&ctx, view, model, vec![]);
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             view.show(ui, Lang::Fr, model);

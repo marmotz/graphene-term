@@ -10,6 +10,8 @@ mai per loro.
 
 Gli effetti si scelgono anche nella [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni), sezione
 **Effetti**: i due elenchi offrono gli effetti integrati e **File…** per il tuo shader.
+L'elenco del cursore è anche nella sezione **Cursore**, quello della finestra e la sua
+area in **Finestra**.
 
 ## Effetti del cursore
 

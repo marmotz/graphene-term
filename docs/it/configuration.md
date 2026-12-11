@@ -86,8 +86,8 @@ Le impostazioni sono la prima scheda della finestra, l'icona a cursori all'inizi
 barra delle schede. Mostrala con un clic sull'icona, `Ctrl+,`, **Impostazioni** nella
 [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), o il menu del clic
 destro; lasciala con un clic su un'altra scheda o con `Escape`. Non viene mai chiusa. Mostra le stesse sezioni del file (lingua, carattere,
-finestra, cronologia, cursore, effetti, selezione, schede, tema, tastiera, scorciatoie da
-tastiera, notifiche, quick terminal, snippet, aggiornamenti, aiuto), e ogni modifica viene scritta
+finestra, cronologia, cursore, effetti, selezione, schede, tema, tastiera,
+notifiche, quick terminal, snippet, aggiornamenti, aiuto), e ogni modifica viene scritta
 subito in `config.toml`, o in `keybindings.toml` per le scorciatoie da tastiera,
 conservando i commenti dei file, poi applicata come una modifica a mano.
 
@@ -96,11 +96,16 @@ delle scorciatoie e i gruppi espansi come li avevi lasciati, e le cartelle di sn
 chiuse restano chiuse. Ogni finestra conserva la propria posizione fino alla sua
 chiusura.
 
+- Le impostazioni sono raccolte in riquadri. **Finestra**, **Cursore**, **Notifiche** e
+  **Quick terminal** ne hanno diversi, con dei titoli.
+- L'effetto del cursore è anche in **Cursore**, l'effetto finestra e la sua area anche in
+  **Finestra**: sono le stesse impostazioni di **Effetti**.
 - Sotto ogni impostazione, una riga breve dice cosa fa e ne dà il valore predefinito.
   **Scopri di più** apre il [pannello di aiuto](getting-started.md#il-pannello-di-aiuto)
   accanto alla scheda, sull'impostazione nel [riferimento](#riferimento-delle-impostazioni)
   più in basso.
-- **Scorciatoie da tastiera**: elenca tutte le azioni con le loro scorciatoie. Fai clic
+- **Tastiera**: le impostazioni della tastiera, poi, sotto **Scorciatoie da tastiera**,
+  tutte le azioni con le loro scorciatoie. Fai clic
   su **+** dopo le scorciatoie di un'azione e premi la nuova per aggiungerla (`Escape`
   annulla), o rimuovine una.
 - **Snippet**: l'interruttore delle cartelle di progetto, le cartelle che aggiungi e un
@@ -115,8 +120,8 @@ chiusura.
 - I problemi del file sono mostrati sotto l'impostazione interessata; le impostazioni
   sconosciute sono elencate in alto.
 - Finché un file ha un errore di sintassi, la scheda lo mostra e blocca ciò che dipende
-  da quel file (le scorciatoie da tastiera per `keybindings.toml`, le altre sezioni per
-  `config.toml`) finché non correggi il file a mano.
+  da quel file (l'elenco delle scorciatoie da tastiera per `keybindings.toml`, le altre
+  impostazioni, comprese quelle della sezione **Tastiera**, per `config.toml`) finché non correggi il file a mano.
 
 ## Rimuovere le impostazioni sconosciute
 

@@ -144,7 +144,6 @@ settings-section = { $section ->
     [tabs] Schede
     [theme] Tema
     [keyboard] Tastiera
-    [keyboard-shortcuts] Scorciatoie da tastiera
     [notifications] Notifiche
     [quick-terminal] Quick terminal
     [help] Aiuto
@@ -200,20 +199,31 @@ settings-field = { $field ->
     [snippets-project] Carica gli snippet dei progetti
    *[quick-terminal-autostart] Avvia con la sessione
 }
+# Title of a group of fields in a section of the settings tab.
+settings-group = { $group ->
+    [startup] Avvio
+    [appearance] Aspetto
+    [effects] Effetti
+    [closing] Chiusura
+    [triggers] Attivazione
+    [limits] Limiti
+    [display] Visualizzazione
+   *[behavior] Comportamento
+}
 # Riga sotto ogni campo della scheda impostazioni: il suo effetto e il suo valore predefinito.
 # $default: valore predefinito di un campo numerico, nel formato della lingua.
 settings-field-hint = { $field ->
     [language] Lingua dei menu, della palette e delle impostazioni. Predefinito: quella del sistema.
     [font-family] Carattere del testo del terminale. Predefinito: il carattere a spaziatura fissa del sistema.
     [font-size] Dimensione del testo del terminale, in punti. Predefinito: { $default }.
-    [font-ligatures] Disegna -> o === come un solo simbolo, con i caratteri che hanno legature. Predefinito: attivo.
+    [font-ligatures] -> o === come un solo simbolo, se il carattere lo permette. Predefinito: attivo.
     [font-features] Funzionalità OpenType del carattere, come zero o ss01. Predefinito: nessuna.
-    [startup-mode] Dimensione di una nuova finestra: quella sotto, massimizzata o quella dell'ultima. Predefinito: dimensione configurata.
+    [startup-mode] Dimensione di una nuova finestra. Predefinito: dimensione configurata.
     [window-width] Larghezza di una nuova finestra, in pixel. Predefinito: { $default }.
     [window-height] Altezza di una nuova finestra, in pixel. Predefinito: { $default }.
     [padding] Spazio intorno al testo, in pixel. Predefinito: { $default }.
     [background-opacity] Da 0 (trasparente) a 1 (opaco). Predefinito: { $default }.
-    [window-progress] Mostra l'avanzamento segnalato dai programmi nelle schede e nella barra delle applicazioni. Predefinito: attivo.
+    [window-progress] Avanzamento nelle schede e nella barra. Predefinito: attivo.
     [restore-session] Riapre all'avvio le schede e i riquadri dell'ultima finestra. Predefinito: disattivo.
     [on-close] Cosa fa la chiusura di una finestra ai programmi ancora in esecuzione. Predefinito: chiedi.
     [scrollback-lines] Righe di cronologia tenute da ogni riquadro. Predefinito: { $default }.
@@ -231,24 +241,24 @@ settings-field-hint = { $field ->
     [theme-name] Tema del terminale e dell'interfaccia. Predefinito: Graphene Night.
     [theme-light] Tema usato quando il sistema è in modalità chiara.
     [theme-dark] Tema usato quando il sistema è in modalità scura.
-    [updates-check] Cerca una nuova versione su GitHub; disattivo, nessuna chiamata di rete. Predefinito: attivo.
+    [updates-check] Chiede a GitHub se c'è una nuova versione. Predefinito: attivo.
     [updates-interval] Tempo tra due controlli. Predefinito: automatico, ogni 24 ore.
-    [updates-whats-new] Apre l'elenco delle modifiche al primo avvio di una versione più recente. Non usa la rete. Predefinito: attivo.
+    [updates-whats-new] Elenca le modifiche dopo un aggiornamento, senza rete. Predefinito: attivo.
     [notifications-program] Mostra le notifiche inviate dai programmi. Predefinito: attivo.
     [notifications-command-finished] Avvisa quando termina un comando lungo. Predefinito: attivo.
-    [notifications-command-threshold] Durata minima di un comando per avvisare, in secondi. Predefinito: { $default }.
+    [notifications-command-threshold] I comandi più brevi non avvisano. Predefinito: { $default }.
     [notifications-bell] Trasforma il campanello del terminale in una notifica. Predefinito: disattivo.
     [notifications-burst-count] Notifiche che un riquadro può inviare in una volta. Predefinito: { $default }.
     [notifications-per-second] Ritmo delle notifiche oltre quel numero. Predefinito: { $default }.
     [quick-terminal-enabled] Permette a Graphene di avviare il quick terminal. Predefinito: disattivo.
-    [quick-terminal-hotkey] Mostra o nasconde il quick terminal da qualsiasi applicazione. Predefinito: nessuna.
+    [quick-terminal-hotkey] Lo mostra o nasconde da qualsiasi applicazione. Predefinito: nessuna.
     [quick-terminal-edge] Bordo dello schermo da cui scorre. Predefinito: in alto.
     [quick-terminal-size] La sua altezza, o la sua larghezza da un bordo laterale. Predefinito: { $default }.
     [quick-terminal-screen] Schermo su cui appare. Predefinito: lo schermo sotto il puntatore del mouse.
     [quick-terminal-animation] Durata dello scorrimento; 0 per nessuno. Predefinito: { $default }.
     [quick-terminal-hide-on-focus-loss] Lo nasconde quando un'altra finestra prende il focus. Predefinito: attivo.
-    [help-tips] Mostra la pagina di benvenuto una volta, poi di tanto in tanto un suggerimento mentre scopri Graphene. Predefinito: attivo.
-    [snippets-project] Trova le cartelle .graphene/snippets della cartella corrente e di quelle superiori. Predefinito: attivo.
+    [help-tips] Pagina di benvenuto e suggerimenti occasionali. Predefinito: attivo.
+    [snippets-project] Legge .graphene/snippets qui e più in alto. Predefinito: attivo.
    *[quick-terminal-autostart] Lo avvia nascosto all'accesso. Predefinito: disattivo.
 }
 choice-effect = { $effect ->
@@ -303,6 +313,7 @@ action-group = { $group ->
    *[application] Applicazione
 }
 action-group-count = { action-group } ({ $count })
+settings-shortcuts-title = Scorciatoie da tastiera
 unfold-all = Espandi tutto
 fold-all = Comprimi tutto
 

@@ -1,6 +1,7 @@
 //! Text of the egui layer: the command palette's sans-serif font, at the palette's
 //! size, so both read alike. Its bold and italic faces are installed as families of
-//! their own ([`BOLD`], [`ITALIC`]), for the help panel.
+//! their own ([`BOLD`], [`ITALIC`]), for the help panel. The icons of the settings
+//! sections come from an embedded font, in the [`ICONS`] family.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -16,6 +17,11 @@ const FONT_NAME: &str = "graphene-sans";
 pub const BOLD: &str = "graphene-sans-bold";
 /// Name of the italic face of the font, and of its egui family.
 pub const ITALIC: &str = "graphene-sans-italic";
+/// Name of the icon font, and of its egui family.
+pub const ICONS: &str = "graphene-icons";
+/// Phosphor Regular (MIT, `assets/fonts/LICENSE-PHOSPHOR`), reduced to the glyphs used
+/// by `scripts/subset-icon-font.py`.
+const ICON_FONT: &[u8] = include_bytes!("../../../assets/fonts/phosphor-subset.ttf");
 
 /// The sans-serif face `db` resolves (the one the palette is shaped with), regular
 /// weight; `None` when the family is not installed, egui then keeps its own font.
@@ -66,7 +72,8 @@ impl Faces {
 /// egui's fonts with `faces`: the regular face in front of the proportional fonts,
 /// egui's fonts staying as fallback for the glyphs it lacks; the bold and italic faces
 /// each in a family of its own ([`BOLD`], [`ITALIC`]), in front of the same fonts. A
-/// missing face leaves its family to the regular one.
+/// missing face leaves its family to the regular one. The [`ICONS`] family holds the
+/// icon font alone.
 pub fn definitions(faces: Faces) -> FontDefinitions {
     let mut definitions = FontDefinitions::default();
     let mut proportional = definitions
@@ -95,6 +102,12 @@ pub fn definitions(faces: Faces) -> FontDefinitions {
     definitions
         .families
         .insert(FontFamily::Proportional, proportional);
+    definitions
+        .font_data
+        .insert(ICONS.to_owned(), Arc::new(FontData::from_static(ICON_FONT)));
+    definitions
+        .families
+        .insert(FontFamily::Name(ICONS.into()), vec![ICONS.to_owned()]);
     definitions
 }
 
@@ -165,6 +178,17 @@ mod tests {
         assert_eq!(family(FontFamily::Name(ITALIC.into())), proportional);
         assert!(definitions.font_data.contains_key(BOLD));
         assert!(!definitions.font_data.contains_key(ITALIC));
+    }
+
+    #[test]
+    fn the_icon_family_holds_the_embedded_font_alone() {
+        let definitions = definitions(Faces::default());
+        let family = &definitions.families[&FontFamily::Name(ICONS.into())];
+        assert_eq!(family, &[ICONS.to_owned()]);
+        assert_eq!(
+            definitions.font_data[ICONS].font.as_ref().as_ref(),
+            ICON_FONT
+        );
     }
 
     #[test]

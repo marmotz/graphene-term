@@ -1,11 +1,11 @@
 //! The theme section: color pickers, hexadecimal codes, and the naming, duplication and deletion of user themes.
 
 use alacritty_terminal::vte::ansi::Rgb;
-use egui::{Button, Frame, Grid, Margin, Popup, TextEdit, TextStyle, Ui};
+use egui::{Button, Grid, Popup, TextEdit, TextStyle, Ui};
 
 use super::{
-    BOX_MARGIN, COLOR_INDENT, Edits, FIELD_WIDTH, HEX_CHARS, HexInput, NameAction, Naming, Picking,
-    View, error_label, parse_hex, theme_selector, warn_label,
+    COLOR_INDENT, Edits, FIELD_WIDTH, GROUP_GAP, HEX_CHARS, HexInput, NameAction, Naming, Picking,
+    View, error_label, group, parse_hex, theme_selector, warn_label,
 };
 use crate::i18n::{self, Lang, Msg, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
@@ -153,70 +153,66 @@ impl View {
     ) {
         let label = |msg: Msg| i18n::text(lang, &msg);
         let editable = !model.edited_is_built_in();
-        ui.add_space(24.0);
+        ui.add_space(24.0 - GROUP_GAP);
         ui.show_heading(label(Msg::ThemeEditor));
         ui.separator();
         ui.show_label(label(Msg::ThemeEditorIntro));
         ui.add_space(8.0);
-        Frame::group(ui.style())
-            .inner_margin(Margin::same(BOX_MARGIN))
-            .show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.horizontal(|ui| {
-                    ui.show_label(label(Msg::EditedTheme));
-                    if let Some(name) = theme_selector(ui, model) {
-                        self.switch_theme(model, name, edits);
-                    }
-                });
-                ui.add_space(6.0);
-                ui.horizontal(|ui| {
-                    let mut duplicate = Button::new(label(Msg::Duplicate));
-                    if !editable {
-                        // The only action of a built-in theme: shown as the one to take.
-                        duplicate = duplicate.fill(ui.visuals().selection.bg_fill);
-                    }
-                    if ui.add(duplicate).clicked() {
-                        self.start_naming(model, NameAction::Duplicate);
-                    }
-                    if ui
-                        .add_enabled(editable, Button::new(label(Msg::Rename)))
-                        .clicked()
-                    {
-                        self.start_naming(model, NameAction::Rename);
-                    }
-                    if ui
-                        .add_enabled(editable, Button::new(label(Msg::Delete)))
-                        .clicked()
-                    {
-                        self.request_delete(model);
-                    }
-                    ui.separator();
-                    if ui.show_button(label(Msg::OpenThemesFolder)).clicked() {
-                        edits.open_themes_dir = true;
-                    }
-                });
-                self.naming_row(ui, lang, model, edits);
-                if self.confirm_delete {
-                    ui.add_space(6.0);
-                    warn_label(
-                        ui,
-                        label(Msg::ConfirmDeleteTheme(model.edited_theme().to_owned())),
-                    );
-                    ui.horizontal(|ui| {
-                        if ui.show_button(label(Msg::Delete)).clicked() {
-                            self.confirm_delete(model, edits);
-                        }
-                        if ui.show_button(label(Msg::Cancel)).clicked() {
-                            self.confirm_delete = false;
-                        }
-                    });
-                }
-                if !editable {
-                    ui.add_space(6.0);
-                    warn_label(ui, label(Msg::BuiltInTheme));
+        group(ui, None, |ui| {
+            ui.horizontal(|ui| {
+                ui.show_label(label(Msg::EditedTheme));
+                if let Some(name) = theme_selector(ui, model) {
+                    self.switch_theme(model, name, edits);
                 }
             });
-        ui.add_space(12.0);
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                let mut duplicate = Button::new(label(Msg::Duplicate));
+                if !editable {
+                    // The only action of a built-in theme: shown as the one to take.
+                    duplicate = duplicate.fill(ui.visuals().selection.bg_fill);
+                }
+                if ui.add(duplicate).clicked() {
+                    self.start_naming(model, NameAction::Duplicate);
+                }
+                if ui
+                    .add_enabled(editable, Button::new(label(Msg::Rename)))
+                    .clicked()
+                {
+                    self.start_naming(model, NameAction::Rename);
+                }
+                if ui
+                    .add_enabled(editable, Button::new(label(Msg::Delete)))
+                    .clicked()
+                {
+                    self.request_delete(model);
+                }
+                ui.separator();
+                if ui.show_button(label(Msg::OpenThemesFolder)).clicked() {
+                    edits.open_themes_dir = true;
+                }
+            });
+            self.naming_row(ui, lang, model, edits);
+            if self.confirm_delete {
+                ui.add_space(6.0);
+                warn_label(
+                    ui,
+                    label(Msg::ConfirmDeleteTheme(model.edited_theme().to_owned())),
+                );
+                ui.horizontal(|ui| {
+                    if ui.show_button(label(Msg::Delete)).clicked() {
+                        self.confirm_delete(model, edits);
+                    }
+                    if ui.show_button(label(Msg::Cancel)).clicked() {
+                        self.confirm_delete = false;
+                    }
+                });
+            }
+            if !editable {
+                ui.add_space(6.0);
+                warn_label(ui, label(Msg::BuiltInTheme));
+            }
+        });
         ui.show_label(label(Msg::ThemeColorsHint).weak());
         ui.add_space(4.0);
         let group_size = ui

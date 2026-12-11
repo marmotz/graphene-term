@@ -270,7 +270,7 @@ src/
       mod.rs           EguiLayer: the egui context, winit state and wgpu renderer of a window,
                        one frame laid out in a given area, painted over the window's frame,
                        repaint deadline, pointer shape, links clicked taken from egui-winit
-      fonts.rs         the palette's sans-serif font and sizes for egui
+      fonts.rs         the palette's sans-serif font and sizes for egui, embedded icon font
       text.rs          UiText wrappers of egui's text widgets (`Texts`, `Style`)
       visuals.rs       egui Visuals from the active theme's colors (pure)
     chrome/
@@ -621,16 +621,22 @@ and HTTP code (`update::fetch_latest`) stay thin.
 - Why not a second window: under Cinnamon X11 a settings window stayed under the quick
   terminal, a dock window: the window manager raises docks when the pointer enters
   them, and forgets `WM_TRANSIENT_FOR` when the quick terminal is unmapped at each hide.
-- Layout (`settings/view/mod.rs`): a sidebar with the ten sections (`i18n::SettingsSection`:
-  Language, Font, Window, Scrollback, Cursor, Selection, Tabs, Theme, Keyboard shortcuts,
-  Updates) and the selected section's fields (label, widget, errors under it); labels
+- Layout (`settings/view/mod.rs`): a sidebar with one entry per section (`i18n::SettingsSection::ALL`)
+  and the selected section's fields (label, widget, errors under it); labels
   in the configuration's resolved language (`Msg::Field(SettingsField)`), written
   through the `UiText` wrappers of `renderer/egui_layer/text.rs` (egui's own text methods are
   disallowed by `clippy.toml`). Text uses the
   command palette's font (`renderer/egui_layer/fonts.rs`: the sans-serif face of cosmic-text's font
-  database, in front of egui's fonts) at the palette's size. In an open combo box,
+  database, in front of egui's fonts) at the palette's size. The sections list, on the
+  theme's tab bar color, draws an icon before each name from an embedded subset of
+  Phosphor (`fonts::ICONS`, `assets/fonts/`, rebuilt by `scripts/subset-icon-font.py`). In an open combo box,
   typing the start of a choice highlights it and scrolls to it, `Enter` picks it; the
   typed text starts over after a one-second pause.
+- Boxes: `model::section_groups` splits the fields of a section into the boxes the view
+  draws with `view::group` (also used by the theme editor), one grid per box. The label
+  column of every grid of a section is as wide as its longest label, so the controls line
+  up from one box to the next. `EffectsCursor` is also listed in Cursor, `EffectsWindow`
+  and `EffectsWindowScope` in Window: same field, same view state, in two sections.
 - Fields (`settings/model.rs`): one per setting except the shortcuts, read from the
   applied `Config`. Choices and ranges come from `config` (`Language::VALUES`,
   `StartupMode::VALUES`, `CursorShape::VALUES`, `TabPosition::VALUES`,
@@ -645,7 +651,9 @@ and HTTP code (`update::fetch_latest`) stay thin.
   read back is parsed at once so the tab shows the result before the reload. The
   watcher sees the rename and `UserEvent::ConfigChanged` applies it to the terminal
   and refreshes the settings tab (`SettingsTab::apply`), as for a hand edit.
-- Keyboard shortcuts section: one row per action (`Action::ALL`, the palette, tabs 1 to
+- Keyboard section: its fields, then the shortcuts list under its own title. The fields
+  follow `config.toml` (`SettingsModel::locked`) and the list `keybindings.toml`
+  (`shortcuts_locked`), so a broken file only disables its own block. The list has one row per action (`Action::ALL`, the palette, tabs 1 to
   9, then any other action the file binds), with its effective shortcuts
   (`Keybindings::shortcuts`: its defaults, then the configured ones; the ones added in
   the tab come last, in the order added). Labels, shortcut slots of equal width and

@@ -7,6 +7,8 @@ terminal dessine alors exactement comme sans eux et ne se réveille jamais pour 
 
 Les effets se choisissent aussi dans l'[onglet des paramètres](configuration.md#onglet-des-paramètres), section
 **Effets** : les deux listes proposent les effets intégrés et **Fichier…** pour votre shader.
+La liste du curseur est aussi dans la section **Curseur**, celle de la fenêtre et sa zone
+dans **Fenêtre**.
 
 ## Effets de curseur
 

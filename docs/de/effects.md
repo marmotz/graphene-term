@@ -9,6 +9,8 @@ Terminal zeichnet dann genau wie ohne sie und wacht nie ihretwegen auf.
 
 Die Effekte lassen sich auch im [Einstellungs-Tab](configuration.md#einstellungs-tab) wählen, Abschnitt
 **Effekte**: Beide Listen bieten die eingebauten Effekte und **Datei…** für Ihren eigenen Shader.
+Die Cursor-Liste steht auch im Abschnitt **Cursor**, die Fenster-Liste und ihr Bereich
+unter **Fenster**.
 
 ## Cursor-Effekte
 

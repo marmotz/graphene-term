@@ -95,6 +95,7 @@ assets = [
     ["README.md", "usr/share/doc/graphene-term/", "644"],
     ["LICENSE-MIT", "usr/share/doc/graphene-term/", "644"],
     ["LICENSE-APACHE", "usr/share/doc/graphene-term/", "644"],
+    ["assets/fonts/LICENSE-PHOSPHOR", "usr/share/doc/graphene-term/", "644"],
 ]
 
 [package.metadata.generate-rpm]
@@ -106,6 +107,7 @@ assets = [
     { source = "README.md", dest = "/usr/share/doc/graphene-term/README.md", mode = "644", doc = true },
     { source = "LICENSE-MIT", dest = "/usr/share/licenses/graphene-term/LICENSE-MIT", mode = "644" },
     { source = "LICENSE-APACHE", dest = "/usr/share/licenses/graphene-term/LICENSE-APACHE", mode = "644" },
+    { source = "assets/fonts/LICENSE-PHOSPHOR", dest = "/usr/share/licenses/graphene-term/LICENSE-PHOSPHOR", mode = "644" },
 ]
 
 [lints.rust]

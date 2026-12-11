@@ -189,7 +189,6 @@ pub enum SettingsSection {
     Tabs,
     Theme,
     Keyboard,
-    KeyboardShortcuts,
     Notifications,
     QuickTerminal,
     Snippets,
@@ -199,7 +198,7 @@ pub enum SettingsSection {
 
 impl SettingsSection {
     /// Every section, in sidebar order.
-    pub const ALL: [SettingsSection; 16] = [
+    pub const ALL: [SettingsSection; 15] = [
         SettingsSection::Language,
         SettingsSection::Font,
         SettingsSection::Window,
@@ -210,12 +209,38 @@ impl SettingsSection {
         SettingsSection::Tabs,
         SettingsSection::Theme,
         SettingsSection::Keyboard,
-        SettingsSection::KeyboardShortcuts,
         SettingsSection::Notifications,
         SettingsSection::QuickTerminal,
         SettingsSection::Snippets,
         SettingsSection::Updates,
         SettingsSection::Help,
+    ];
+}
+
+/// A titled group of fields in a section of the settings tab.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SettingsGroup {
+    Startup,
+    Appearance,
+    Effects,
+    Closing,
+    Triggers,
+    Limits,
+    Display,
+    Behavior,
+}
+
+impl SettingsGroup {
+    #[cfg(test)]
+    pub const ALL: [SettingsGroup; 8] = [
+        SettingsGroup::Startup,
+        SettingsGroup::Appearance,
+        SettingsGroup::Effects,
+        SettingsGroup::Closing,
+        SettingsGroup::Triggers,
+        SettingsGroup::Limits,
+        SettingsGroup::Display,
+        SettingsGroup::Behavior,
     ];
 }
 
@@ -725,6 +750,8 @@ pub enum Msg {
     FixesCount(usize),
     /// Sidebar entry of the settings tab.
     Section(SettingsSection),
+    /// Title of a group of settings fields.
+    SettingsGroup(SettingsGroup),
     /// Label of a settings field.
     Field(SettingsField),
     /// Line under a settings field: what it does and its default.
@@ -811,6 +838,8 @@ pub enum Msg {
         count: usize,
     },
     /// Button unfolding every group of the shortcuts list.
+    /// Title of the shortcuts list, under the keyboard settings.
+    ShortcutsTitle,
     UnfoldAll,
     /// Button folding every group of the shortcuts list.
     FoldAll,
@@ -1493,6 +1522,10 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             args.set("section", section_key(*section));
             "settings-section"
         }
+        Msg::SettingsGroup(group) => {
+            args.set("group", group_key(*group));
+            "settings-group"
+        }
         Msg::Field(field) => {
             args.set("field", field_key(*field));
             "settings-field"
@@ -1572,6 +1605,7 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             args.set("count", *count);
             "action-group-count"
         }
+        Msg::ShortcutsTitle => "settings-shortcuts-title",
         Msg::UnfoldAll => "unfold-all",
         Msg::FoldAll => "fold-all",
         Msg::ThemeEditor => "theme-editor",
@@ -2011,6 +2045,19 @@ fn change_key(kind: ChangeType) -> &'static str {
 }
 
 /// Selector key of a settings section in the Fluent files.
+fn group_key(group: SettingsGroup) -> &'static str {
+    match group {
+        SettingsGroup::Startup => "startup",
+        SettingsGroup::Appearance => "appearance",
+        SettingsGroup::Effects => "effects",
+        SettingsGroup::Closing => "closing",
+        SettingsGroup::Triggers => "triggers",
+        SettingsGroup::Limits => "limits",
+        SettingsGroup::Display => "display",
+        SettingsGroup::Behavior => "behavior",
+    }
+}
+
 fn section_key(section: SettingsSection) -> &'static str {
     match section {
         SettingsSection::Language => "language",
@@ -2023,7 +2070,6 @@ fn section_key(section: SettingsSection) -> &'static str {
         SettingsSection::Tabs => "tabs",
         SettingsSection::Theme => "theme",
         SettingsSection::Keyboard => "keyboard",
-        SettingsSection::KeyboardShortcuts => "keyboard-shortcuts",
         SettingsSection::Notifications => "notifications",
         SettingsSection::QuickTerminal => "quick-terminal",
         SettingsSection::Snippets => "snippets",
@@ -2406,9 +2452,11 @@ mod tests {
             Msg::SnippetNoticeDuplicate(_) => 191,
             Msg::SnippetNoticeUnused { .. } => 192,
             Msg::SnippetHint(_) => 193,
+            Msg::ShortcutsTitle => 197,
+            Msg::SettingsGroup(_) => 198,
         }
     }
-    const VARIANT_COUNT: usize = 197;
+    const VARIANT_COUNT: usize = 199;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2766,6 +2814,7 @@ mod tests {
             Msg::NoActionMatches,
             Msg::SearchShortcut,
             Msg::NoActionForShortcut,
+            Msg::ShortcutsTitle,
             Msg::UnfoldAll,
             Msg::FoldAll,
             Msg::ThemeEditor,
@@ -2798,6 +2847,7 @@ mod tests {
         messages.extend(DIRECTIONS.map(Msg::ResizePane));
         messages.extend(TARGETS.map(Msg::ConfirmCloseTitle));
         messages.extend(SettingsSection::ALL.map(Msg::Section));
+        messages.extend(SettingsGroup::ALL.map(Msg::SettingsGroup));
         messages.extend(SettingsField::ALL.map(Msg::Field));
         messages.extend(SettingsField::ALL.map(Msg::FieldHint));
         messages.extend(ColorGroup::ALL.map(Msg::ThemeColorGroup));
@@ -3493,13 +3543,7 @@ mod tests {
     fn settings_texts() {
         assert_eq!(text(Lang::EnUs, &Msg::OpenSettings), "Settings");
         assert_eq!(text(Lang::Fr, &Msg::OpenSettings), "Paramètres");
-        assert_eq!(
-            text(
-                Lang::EnUs,
-                &Msg::Section(SettingsSection::KeyboardShortcuts)
-            ),
-            "Keyboard shortcuts"
-        );
+        assert_eq!(text(Lang::EnUs, &Msg::ShortcutsTitle), "Keyboard shortcuts");
         assert_eq!(
             text(Lang::Fr, &Msg::Section(SettingsSection::Updates)),
             "Mises à jour"

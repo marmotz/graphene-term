@@ -129,7 +129,7 @@ Befehlspalette.
   Tastenkürzel den Text enthält, ohne Rücksicht auf Groß- und Kleinschreibung oder
   Akzente: Die Gruppen mit einem Treffer klappen aus, die anderen bleiben mit dem Zähler 0
   eingeklappt.
-- **Bearbeiten** öffnet den Abschnitt **Tastenkürzel** des Einstellungs-Tabs, um sie zu
+- **Bearbeiten** öffnet den Abschnitt **Tastatur** des Einstellungs-Tabs, um sie zu
   ändern.
 
 `Ctrl+Shift+?` wird in `keybindings.toml` und in der Befehlspalette `Ctrl+?` geschrieben:
@@ -137,7 +137,7 @@ Befehlspalette.
 
 ## Tastenkürzel ändern
 
-Verwenden Sie den Abschnitt **Tastenkürzel** des Einstellungs-Tabs (`Ctrl+,`): Klicken
+Verwenden Sie den Abschnitt **Tastatur** des Einstellungs-Tabs (`Ctrl+,`): Klicken
 Sie auf **+** nach den Tastenkürzeln einer Aktion und drücken Sie das neue, um es
 hinzuzufügen, oder entfernen Sie eines. Die Aktionen sind gruppiert (Tabs, Bereiche,
 Zwischenablage, Blöcke, Scrollen und Suche, Schrift, Anwendung), jede Gruppe beim
