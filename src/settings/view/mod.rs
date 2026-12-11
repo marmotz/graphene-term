@@ -25,7 +25,7 @@ use crate::renderer::egui_layer::fonts;
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::theme::{ColorKey, NameError, parse_color};
 
-/// Width of the sections sidebar, in points.
+/// Smallest width of the sections sidebar, in points: it widens for longer names.
 const SIDEBAR_WIDTH: f32 = 180.0;
 /// Size of the sidebar icons relative to the section names; also the width of their
 /// column.
@@ -310,10 +310,12 @@ impl View {
     pub fn show(&mut self, ui: &mut Ui, lang: Lang, model: &SettingsModel) -> Edits {
         let label = |msg: Msg| i18n::text(lang, &msg);
         let mut edits = Edits::default();
+        let frame = Frame::side_top_panel(ui.style()).fill(ui.visuals().faint_bg_color);
+        let width = sidebar_width(ui, lang) + frame.total_margin().sum().x;
         Panel::left("settings_sections")
             .resizable(false)
-            .exact_size(SIDEBAR_WIDTH)
-            .frame(Frame::side_top_panel(ui.style()).fill(ui.visuals().faint_bg_color))
+            .exact_size(width.max(SIDEBAR_WIDTH))
+            .frame(frame)
             .show(ui, |ui| {
                 // The version stays at the bottom: the sections scroll above it in a
                 // window too low for all of them.
@@ -1132,6 +1134,24 @@ fn section_icon(section: SettingsSection) -> char {
     }
 }
 
+/// Width of the rows of the sections sidebar showing every name on one line, with the
+/// font of the window.
+fn sidebar_width(ui: &Ui, lang: Lang) -> f32 {
+    let font = TextStyle::Body.resolve(ui.style());
+    let name = SettingsSection::ALL
+        .into_iter()
+        .map(|section| {
+            let name = i18n::text(lang, &Msg::Section(section)).into_string();
+            ui.painter()
+                .layout_no_wrap(name, font.clone(), Color32::PLACEHOLDER)
+                .size()
+                .x
+        })
+        .fold(0.0, f32::max);
+    let icon = font.size * ICON_SCALE;
+    (2.0 * ui.spacing().button_padding.x + icon + ICON_GAP + name).ceil()
+}
+
 /// A row of the sections sidebar: the icon in its own column, then the name, which
 /// wraps when too long. The whole width of the panel takes the click.
 fn section_row(ui: &mut Ui, selected: bool, icon: char, name: UiText) -> egui::Response {
@@ -1554,6 +1574,34 @@ mod tests {
             (drawn.center().y - line.center().y).abs() <= 1.0,
             "{drawn:?} vs {line:?}"
         );
+    }
+
+    #[test]
+    fn the_section_names_fit_one_line_in_every_language() {
+        for lang in [
+            Lang::EnUs,
+            Lang::EnGb,
+            Lang::Fr,
+            Lang::FrCa,
+            Lang::Es,
+            Lang::De,
+            Lang::It,
+        ] {
+            let model = model("");
+            let mut view = View::default();
+            let ctx = context();
+            // The text sizes of the window, larger than those of egui.
+            ctx.all_styles_mut(|style| style.text_styles = fonts::text_styles());
+            let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+                view.show(ui, lang, &model);
+            });
+            output.textures_delta.clear();
+            for section in SettingsSection::ALL {
+                let name = i18n::text(lang, &Msg::Section(section)).into_string();
+                let rows = text_shape(&output, &name).galley.rows.len();
+                assert_eq!(rows, 1, "{lang:?}: {name:?}");
+            }
+        }
     }
 
     #[test]
