@@ -394,6 +394,9 @@ src/
     mod.rs           Snippet, Param, Origin: a command with its metadata and parameters (pure)
     file.rs          one file, root form or [[snippets]]: snippets, errors and warnings (pure)
     template.rs      {{name}} parameters: names in order of first appearance, filling (pure)
+    fill.rs          a snippet filled in place: one value per parameter (text, caret, selection), keys,
+                     filled command and pieces to draw, `{{name}}` placeholder of an empty required value
+                     (pure)
     discovery.rs     levels to load for a directory (project ancestry, snippets.folders, global),
                      recursive walk with symbolic links, deepest level wins by name
     edit.rs          writes of the editor: folders, files, snippets of a file, with `toml_edit`
