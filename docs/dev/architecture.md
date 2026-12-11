@@ -290,8 +290,9 @@ src/
                        dropping the selectors then the toggles, hit-testing (pure)
       search_field.rs  search field: single-line editor with a caret, word erase, one-line paste
                        (pure)
-      snippet_form.rs  snippet form: a text field per parameter, keys, preview of the filled
-                       command, layout centered like the palette, hit-testing (pure)
+      snippet_popup.rs snippet popup: the command filled in place on a grid of columns (wrapping,
+                       scrolling, values as tags), active parameter, keys, layout centered like
+                       the palette, hit-testing (pure)
       tab_bar.rs       tab bar layout, hit-testing, dragged tab slots (pure)
       text_field.rs    single-line text editing shared by the palette and the rename box (pure)
       tip.rs           bubble of a contextual tip: card in the bottom right corner of the panes,
@@ -394,6 +395,9 @@ src/
     mod.rs           Snippet, Param, Origin: a command with its metadata and parameters (pure)
     file.rs          one file, root form or [[snippets]]: snippets, errors and warnings (pure)
     template.rs      {{name}} parameters: names in order of first appearance, filling (pure)
+    fill.rs          a snippet filled in place: one value per parameter (text, caret, selection), keys,
+                     filled command and pieces to draw, `{{name}}` placeholder of an empty required value
+                     (pure)
     discovery.rs     levels to load for a directory (project ancestry, snippets.folders, global),
                      recursive walk with symbolic links, deepest level wins by name
     edit.rs          writes of the editor: folders, files, snippets of a file, with `toml_edit`
@@ -530,21 +534,24 @@ and HTTP code (`update::fetch_latest`) stay thin.
   to the snippets, with its own search hint. Choosing a snippet without parameter pastes
   it (`Session::paste_text`, so at the cursor of the prompt and to the broadcast).
 - Choosing a snippet with parameters (`Snippet::insertion` gives `None`) replaces the
-  palette by `Overlay::SnippetForm(chrome::snippet_form::SnippetForm)`. The form holds
-  one `TextField` per parameter (`Snippet::fields`: declaration order of first
-  appearance), each prefilled with the default and all selected, and the index of the
-  active one. `Tab` / `Down` and `Shift+Tab` / `Up` wrap around the fields, `Enter`
-  gives `FormOutcome::Insert(filled)` (`template::fill` of the field texts), `Escape`
-  or a press outside the box `Cancel`; a click on a field focuses it (`FormHit`).
-  `Session::snippet_form_outcome` closes the overlay and pastes with
-  `Session::paste_text`, as for a snippet without parameter. `SnippetFormLayout` is
-  laid out like the palette (`MAX_WIDTH`, `TOP`, `PADDING`): title and one-line
-  description, a name column, fields (at most `MAX_FIELDS`, scrolled to keep the active
-  one shown) with their help in the chrome font under them, then the preview of the
-  filled command in the fixed-width font, cut after `PREVIEW_LINES` lines.
-  `chrome::scene` draws it. The input method types in the active field
-  (`ImeTarget::Form`, `SnippetFormLayout::ime_area`), its composition shown after the
-  field text.
+  palette by `Overlay::SnippetPopup(snippets::fill::SnippetFill)`. The model (pure) holds
+  one `ValueField` (text, caret, selection) per parameter (`Snippet::fields`: declaration
+  order of first appearance), each starting with the default, the first one active and
+  selected. `Tab` / `Shift+Tab` stop at the ends, `Enter` gives `FillOutcome::Insert(filled)`
+  (`template::fill` of the values) unless a required value is empty, which becomes active,
+  `Escape` or a press outside the box `Cancel`; a click on a value focuses and selects it
+  (`PopupHit`). `Session::snippet_popup_outcome` closes the overlay and pastes with
+  `Session::paste_text`, as for a snippet without parameter. Nothing is written in the
+  terminal before. `SnippetPopupLayout` is laid out like the palette (`TOP`, `PADDING`)
+  but `WIDTH` wide: title and description, the command on a grid of fixed-width columns
+  (`SnippetFill::pieces` put cell by cell, wide characters on two columns, wrapped at the
+  last column, at most `MAX_ROWS` lines scrolled to keep the caret shown) with a tag per
+  value and line, then the active parameter, its position and help, and the keys.
+  `chrome::scene` draws the command with the colors of the terminal (`PopupColors`) and
+  the values with the interface colors (`palette_match` on `palette_selection_background`,
+  the active one framed, the placeholder of an empty required value in
+  `tab_inactive_text`). The input method types in the active value (`ImeTarget::Form`,
+  `SnippetPopupLayout::ime_area`), its composition spliced at the caret.
 - The query is matched with `nucleo-matcher` (fuzzy, smart case, Unicode
   normalization); the matches are sorted by score, then by rank in the recent actions,
   then in the default order, so an empty query lists the recent actions first. The
@@ -1294,6 +1301,10 @@ Renderer::render(pane frames, interface rects)
    in the frame while the blink hides it, and the scene shows it at the blink opacity.
    The `block` of the uniform, for user shaders, is the card of
    the captured frame holding the cursor line (`scene::card_rect`), the pane without one.
+   While the snippet popup is open, the cursor effect belongs to it: the uniform comes
+   from the popup (`Session::popup_effect_cursor`: zone = its box, cursor = its caret,
+   a beam), `Layers::draw` records its pass after the overlay instead of after the
+   panes, and the popup leaves its caret out while a `glide` or `fade` paints.
 6. With a window effect (`effects.window`, or else the effect of the shown theme,
    `easter_eggs::window_effect`), `Layers::draw` goes through two textures of the size of
    the window, which exist only then. Pass A draws the scene into the first one up to the
@@ -1306,6 +1317,10 @@ Renderer::render(pane frames, interface rects)
    the target. The window prefix adds the scene and `sample_scene` to `effect.wgsl`. Only
    a user window shader is told the clock and the cursor (`Effects::window_frame`) and
    may be animated; `crt` and the theme effect are still and never wake the window up.
+   While the snippet popup is open (`Layers::popup`), the effect is applied after the
+   overlay whatever its scope, and for `terminal` the box of the popup is added last to
+   the zones: the effect treats it as a screen of its own. The other dialogs do not
+   change.
 
 The interface text (`renderer/ui_text.rs`) uses its own font: sans-serif, at a size
 per `UiFont` (`Chrome`: `UI_FONT_SIZE`, 13 px, for the tab bar and the dialog;

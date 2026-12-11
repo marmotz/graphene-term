@@ -188,7 +188,7 @@ This is the complete list. Values shown are the defaults.
 |------------------|--------------|--------|
 | `cursor`         | `"off"`      | `"off"`, `"glide"`, `"fade"`, or the path of a `.wgsl` shader: effect of the cursor. |
 | `window`         | `"off"`      | `"off"`, `"crt"`, or the path of a `.wgsl` shader: effect of the window. |
-| `window_scope`   | `"terminal"` | `"terminal"` (the terminal text), `"interface"` (also the panels and bars, not the dialogs) or `"window"` (everything): area of the window effect. |
+| `window_scope`   | `"terminal"` | `"terminal"` (the terminal text), `"interface"` (also the panels and bars, not the dialogs, but the snippet popup) or `"window"` (everything): area of the window effect. |
 | `animated`       | `false`      | `true` or `false`. Redraw continuously for your own shaders. Ignored by the built-in effects. |
 | `reduced_motion` | `false`      | `true` or `false`. Turn every animation off. |
 

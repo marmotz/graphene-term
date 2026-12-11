@@ -114,7 +114,7 @@ Un paramètre est un nom entre doubles accolades dans la commande, comme `{{cont
 Le formulaire les liste pendant que vous saisissez la commande : vous ne les déclarez pas
 vous-même. Pour chacun, vous pouvez définir :
 
-- une **valeur par défaut**, sélectionnée dans le [formulaire qui demande les valeurs](snippets.md#remplir-les-paramètres)
+- une **valeur par défaut**, sélectionnée dans le [popup qui demande les valeurs](snippets.md#remplir-les-paramètres)
   à l'insertion du snippet, si bien que `Entrée` l'accepte ;
 - un **texte d'aide**, affiché sous le champ dans ce formulaire.
 

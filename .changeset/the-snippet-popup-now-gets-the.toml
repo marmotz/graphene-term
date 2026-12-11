@@ -1,0 +1,22 @@
+type = "change"
+guide = "effects.md#window-effect"
+
+en = """
+The snippet popup now gets the visual effects of the terminal: the window effect covers it and the cursor effect follows its text cursor.
+"""
+
+fr = """
+Le popup des snippets reprend les effets visuels du terminal : l'effet de fenêtre le couvre et l'effet de curseur suit son curseur de saisie.
+"""
+
+es = """
+La ventana emergente de snippets recibe los efectos visuales del terminal: el efecto de ventana la cubre y el efecto de cursor sigue su cursor de texto.
+"""
+
+de = """
+Das Snippet-Popup übernimmt die visuellen Effekte des Terminals: Der Fenstereffekt bedeckt es und der Cursoreffekt folgt seinem Textcursor.
+"""
+
+it = """
+Il popup degli snippet riceve gli effetti visivi del terminale: l'effetto finestra lo copre e l'effetto cursore segue il suo cursore di testo.
+"""

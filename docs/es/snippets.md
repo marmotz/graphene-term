@@ -28,7 +28,7 @@ paleta completa (`Ctrl+Shift+P`), después de las acciones y antes de las pesta�
   hasta que vuelva a pulsar `Intro`, y un comando de varias líneas se inserta tal como
   está escrito. Con una [difusión](tabs-and-panes.md#difusión) activa, va a cada panel que
   recibe lo que usted escribe.
-- Un snippet con parámetros abre primero un [formulario](#rellenar-los-parámetros).
+- Un snippet con parámetros abre primero una [ventana emergente](#rellenar-los-parámetros).
 - Los snippets no se añaden a las acciones recientes de la paleta.
 
 Los snippets ofrecidos son los del directorio actual del panel activo. Se vuelven a leer
@@ -36,22 +36,30 @@ cada vez que se abre la paleta.
 
 ## Rellenar los parámetros
 
-Elegir un snippet cuyo comando tiene parámetros `{{nombre}}` abre un formulario sobre la
-ventana en lugar de insertarlo.
+Elegir un snippet cuyo comando tiene parámetros `{{nombre}}` abre una ventana emergente
+sobre la ventana en lugar de insertarlo. No se escribe nada en el terminal hasta que se
+confirma.
 
-- Primero van el nombre del snippet y su descripción, luego un campo por parámetro, cada
-  uno con su valor por defecto, todo seleccionado: escribir lo reemplaza. La ayuda de un
-  parámetro se escribe en letra pequeña bajo su campo.
-- Una vista previa al final muestra el comando tal como se insertará, rellenado con lo que
-  contienen los campos en ese momento. Un comando largo se corta tras cuatro líneas.
-- `Tab` y `Abajo` pasan al campo siguiente, `Mayús+Tab` y `Arriba` al anterior, dando la
-  vuelta; un clic en un campo lo activa. Con más de seis parámetros, el formulario se
-  desplaza para mantener visible el campo activo.
+- La ventana emergente muestra el propio comando, rellenado en su sitio, con la fuente y
+  los colores del terminal: los valores van coloreados y se distinguen del resto del
+  comando, y el que se edita lleva un marco. Un comando largo se ajusta a varias líneas y
+  se desplaza para mantener visible el valor activo. Primero van el nombre del snippet y
+  su descripción.
+- Bajo el comando están el nombre del parámetro activo, su posición (`2/3`) y su ayuda;
+  un recordatorio de las teclas cierra la ventana.
+- El primer valor está activo, con su valor por defecto seleccionado: escribir lo
+  reemplaza, o `Izquierda` / `Derecha` colocan el cursor al principio o al final para
+  completarlo. Un nombre usado varias veces en el comando se escribe una sola vez.
+- Un parámetro sin valor por defecto es obligatorio: su nombre aparece en gris, se
+  reemplaza al escribir y nunca se conserva en el comando.
+- `Tab` pasa al valor siguiente, `Mayús+Tab` al anterior, sin dar la vuelta; un clic en un
+  valor lo activa y lo selecciona.
 - `Intro` inserta el comando rellenado, como un snippet sin parámetros (véase
-  [más arriba](#insertar-un-snippet)). `Esc`, o un clic fuera del formulario, lo cierra sin
+  [más arriba](#insertar-un-snippet)). Mientras un valor obligatorio esté vacío, `Intro`
+  va al primero de ellos. `Esc`, o un clic fuera de la ventana emergente, la cierra sin
   insertar nada.
-- Un método de entrada (chino, japonés, coreano...) escribe en el campo activo, y su
-  composición se muestra tras el texto.
+- Un método de entrada (chino, japonés, coreano...) escribe en el valor activo, y su
+  composición se muestra en el cursor.
 
 ## Dónde viven los snippets
 

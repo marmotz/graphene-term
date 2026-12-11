@@ -175,10 +175,10 @@ impl Session {
                 }
                 return;
             }
-            Some(Overlay::SnippetForm(form)) => {
+            Some(Overlay::SnippetPopup(fill)) => {
                 let shift = self.modifiers.shift_key();
-                match form.key(&event.logical_key, event.text.as_deref(), shift) {
-                    Some(outcome) => self.snippet_form_outcome(outcome),
+                match fill.key(&event.logical_key, event.text.as_deref(), shift) {
+                    Some(outcome) => self.snippet_popup_outcome(outcome),
                     None => self.window.request_redraw(),
                 }
                 return;
@@ -262,7 +262,7 @@ impl Session {
     pub(super) fn ime_target(&self) -> ImeTarget {
         match &self.overlay {
             Some(Overlay::Palette { .. }) => return ImeTarget::Palette,
-            Some(Overlay::SnippetForm(_)) => return ImeTarget::Form,
+            Some(Overlay::SnippetPopup(_)) => return ImeTarget::Form,
             Some(_) => return ImeTarget::Other,
             None => {}
         }
@@ -315,7 +315,7 @@ impl Session {
                 .palette_layout()
                 .map(|layout| ime::CursorArea::of_rect(layout.ime_area())),
             ImeTarget::Form => self
-                .snippet_form_layout()
+                .snippet_popup_layout()
                 .map(|layout| ime::CursorArea::of_rect(layout.ime_area())),
             ImeTarget::Search(_) | ImeTarget::Other => None,
         };
@@ -368,8 +368,8 @@ impl Session {
             self.window.request_redraw();
             return;
         }
-        if let Some(Overlay::SnippetForm(form)) = &mut self.overlay {
-            form.insert(text);
+        if let Some(Overlay::SnippetPopup(fill)) = &mut self.overlay {
+            fill.insert(text);
             self.window.request_redraw();
             return;
         }

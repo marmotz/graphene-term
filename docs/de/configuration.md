@@ -198,7 +198,7 @@ Das ist die vollständige Liste. Die angegebenen Werte sind die Standardwerte.
 |------------------|--------------|-------|
 | `cursor`         | `"off"`      | `"off"`, `"glide"`, `"fade"` oder der Pfad eines `.wgsl`-Shaders: Effekt des Cursors. |
 | `window`         | `"off"`      | `"off"`, `"crt"` oder der Pfad eines `.wgsl`-Shaders: Effekt des Fensters. |
-| `window_scope`   | `"terminal"` | `"terminal"` (der Terminaltext), `"interface"` (auch die Panels und Leisten, nicht die Dialoge) oder `"window"` (alles): Bereich des Fenstereffekts. |
+| `window_scope`   | `"terminal"` | `"terminal"` (der Terminaltext), `"interface"` (auch die Panels und Leisten, nicht die Dialoge, aber das Snippet-Popup) oder `"window"` (alles): Bereich des Fenstereffekts. |
 | `animated`       | `false`      | `true` oder `false`. Zeichnet für eigene Shader ständig neu. Die eingebauten Effekte ignorieren es. |
 | `reduced_motion` | `false`      | `true` oder `false`. Schaltet alle Animationen ab. |
 

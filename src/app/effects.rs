@@ -269,6 +269,12 @@ impl Effects {
             && self.effect == Some(ShaderEffect::Builtin(BuiltinEffect::Fade))
     }
 
+    /// Whether the cursor effect draws the cursor itself, in place of the pane or the
+    /// popup it goes over.
+    pub(super) fn draws_cursor(&self) -> bool {
+        self.effect.as_ref().is_some_and(ShaderEffect::draws_cursor)
+    }
+
     /// A key was typed or text pasted. Returns whether the effect reacts to it.
     pub(super) fn typed(&mut self, now: Instant) -> bool {
         self.clock.typed(now);
@@ -396,6 +402,53 @@ mod tests {
         load(effects, config, Some(&dir.0), Instant::now(), |_, _| Ok(()))
             .into_iter()
             .next()
+    }
+
+    #[test]
+    fn only_the_effects_drawing_the_cursor_take_it_over() {
+        let now = Instant::now();
+        for (effect, draws) in [
+            (BuiltinEffect::Glide, true),
+            (BuiltinEffect::Fade, true),
+            (BuiltinEffect::Crt, false),
+        ] {
+            let config = EffectsConfig {
+                cursor: EffectSource::Builtin(effect),
+                ..EffectsConfig::default()
+            };
+            assert_eq!(configured(&config, now).draws_cursor(), draws, "{effect:?}");
+        }
+        assert!(!configured(&EffectsConfig::default(), now).draws_cursor());
+    }
+
+    #[test]
+    fn a_cursor_in_a_popup_is_painted_like_one_in_a_pane() {
+        let now = Instant::now();
+        let mut effects = configured(&config(false), now);
+        let popup = |x: f32| EffectCursor {
+            zone: Rect {
+                x: 100.0,
+                y: 80.0,
+                width: 400.0,
+                height: 200.0,
+            },
+            rect: [x, 150.0, 2.0, 16.0],
+            color: [1.0; 4],
+            block: None,
+            shape: CursorShape::Beam,
+            visible: true,
+        };
+        assert!(effects.frame(now, true, Some(popup(120.0))).is_some());
+        // Typing in the popup is an activity of the effects.
+        let later = now + MS * 10;
+        effects.typed(later);
+        let frame = effects.frame(later, true, Some(popup(130.0))).unwrap();
+        assert_eq!(frame.zone, popup(0.0).zone);
+        assert_eq!(frame.cursor, [130.0, 150.0, 2.0, 16.0]);
+        assert_eq!(frame.previous_cursor, [120.0, 150.0, 2.0, 16.0]);
+        // With the animations off, nothing is painted and the popup keeps its caret.
+        let still = configured(&config(true), now).frame(now, true, Some(popup(120.0)));
+        assert!(still.is_none());
     }
 
     #[test]

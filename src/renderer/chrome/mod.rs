@@ -9,7 +9,7 @@ pub mod rename_tab;
 pub mod scene;
 pub mod search_bar;
 pub mod search_field;
-pub mod snippet_form;
+pub mod snippet_popup;
 pub mod tab_bar;
 pub mod text_field;
 pub mod tip;

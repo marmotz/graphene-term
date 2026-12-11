@@ -3,6 +3,7 @@
 //!
 //! - [`file`] reads one file, in its single-snippet or `[[snippets]]` form;
 //! - [`template`] finds the parameters of a command and fills them;
+//! - [`fill`] holds a snippet being filled in place: values, keys and the pieces to draw;
 //! - [`edit`] writes the folders, the files and the snippets for the settings tab;
 //! - [`tree`] lists the folders, files and snippets of a root for the editor, with the
 //!   problems of each file;
@@ -11,6 +12,7 @@
 pub mod discovery;
 pub mod edit;
 pub mod file;
+pub mod fill;
 pub mod template;
 pub mod tree;
 

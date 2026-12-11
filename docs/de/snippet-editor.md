@@ -118,7 +118,7 @@ Ein Parameter ist ein Name in doppelten geschweiften Klammern im Befehl, etwa
 `{{container}}`. Das Formular listet sie auf, während Sie den Befehl eingeben, Sie
 deklarieren sie also nicht selbst. Für jeden können Sie festlegen:
 
-- einen **Standardwert**, der im [Formular, das die Werte abfragt](snippets.md#die-parameter-ausfüllen),
+- einen **Standardwert**, der im [Popup, das die Werte abfragt](snippets.md#die-parameter-ausfüllen),
   beim Einfügen des Snippets markiert ist, sodass `Enter` ihn übernimmt;
 - einen **Hilfetext**, der in diesem Formular unter dem Feld angezeigt wird.
 

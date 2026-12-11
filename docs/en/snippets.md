@@ -26,7 +26,7 @@ listed in the full palette (`Ctrl+Shift+P`), after the actions and before the ta
   you press `Enter` again, and a command of several lines is inserted as it is written.
   With a [broadcast](tabs-and-panes.md#broadcast) on, it goes to every pane that gets
   your typing.
-- A snippet with parameters opens a [form](#filling-the-parameters) first.
+- A snippet with parameters opens a [popup](#filling-the-parameters) first.
 - Snippets are not added to the recent actions of the palette.
 
 The snippets offered are the ones of the current directory of the active pane. They are
@@ -34,22 +34,28 @@ read again each time the palette opens.
 
 ## Filling the parameters
 
-Choosing a snippet whose command has `{{name}}` parameters opens a form over the window
-instead of inserting it.
+Choosing a snippet whose command has `{{name}}` parameters opens a popup over the window
+instead of inserting it. Nothing is written in the terminal until you confirm.
 
-- The name of the snippet and its description come first, then one field per parameter,
-  each starting with its default value, all selected: type to replace it. The help of a
-  parameter is written in small text under its field.
-- A preview at the bottom shows the command as it will be inserted, filled with what the
-  fields hold now. A long command is cut after four lines.
-- `Tab` and `Down` go to the next field, `Shift+Tab` and `Up` to the previous one, both
-  wrapping around; a click on a field makes it the active one. With more than six
-  parameters the form scrolls to keep the active field shown.
+- The popup shows the command itself, filled in place, in the font and colors of the
+  terminal: the values are colored and told apart from the rest of the command, and the
+  one being edited is framed. A long command wraps, and scrolls to keep the active value
+  shown. The name of the snippet and its description come first.
+- Under the command are the name of the active parameter, its position (`2/3`) and its
+  help; a reminder of the keys closes the popup.
+- The first value is active, its default selected: type to replace it, or press `Left` or
+  `Right` to put the cursor at its start or end and complete it. A name used several times
+  in the command is typed once.
+- A parameter without a default is required: its name shows in grey, replaced as soon as
+  you type, and is never kept in the command.
+- `Tab` goes to the next value, `Shift+Tab` to the previous one, without wrapping around;
+  a click on a value makes it the active one and selects it.
 - `Enter` inserts the filled command, like a snippet without parameters (see
-  [above](#inserting-a-snippet)). `Escape`, or a click outside the form, closes it and
-  inserts nothing.
-- An input method (Chinese, Japanese, Korean...) types in the active field, its
-  composition shown after the text.
+  [above](#inserting-a-snippet)). While a required value is empty, `Enter` goes to the
+  first one instead. `Escape`, or a click outside the popup, closes it and inserts
+  nothing.
+- An input method (Chinese, Japanese, Korean...) types in the active value, its
+  composition shown at the cursor.
 
 ## Where snippets live
 

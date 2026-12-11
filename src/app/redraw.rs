@@ -5,12 +5,14 @@ use std::time::{Duration, Instant};
 
 use alacritty_terminal::index::Point;
 use alacritty_terminal::term::Term;
+use alacritty_terminal::vte::ansi::{CursorShape, Rgb};
 use winit::dpi::PhysicalSize;
 
 use crate::help::HelpTopic;
 use crate::i18n::Lang;
 use crate::input::ime::Preedit;
 use crate::perf;
+use crate::renderer::chrome::snippet_popup::{PopupColors, SnippetPopupLayout};
 use crate::renderer::egui_layer::rect_in_points;
 use crate::renderer::frame::{Frame, FrameBanner, INACTIVE_PANE_DIM};
 use crate::renderer::scene::{card_rect, gpu_color};
@@ -162,6 +164,21 @@ impl Session {
         })
     }
 
+    /// The text cursor of the snippet popup, as an effect sees it: the box is its zone and
+    /// the caret its cursor, a bar in the color of the text. It follows the blink of the
+    /// terminal.
+    fn popup_effect_cursor(&self, popup: &SnippetPopupLayout, color: Rgb) -> EffectCursor {
+        let caret = popup.caret;
+        EffectCursor {
+            zone: popup.rect,
+            rect: [caret.x, caret.y, caret.width, caret.height],
+            color: gpu_color(color, self.renderer.is_srgb()),
+            block: None,
+            shape: CursorShape::Beam,
+            visible: self.cursor_blink.visible(),
+        }
+    }
+
     /// Requests the redraw put off until the renderer takes a new frame, once due.
     /// Returns when it is due, `None` when no redraw is put off.
     pub(super) fn deferred_redraw(&mut self, now: Instant) -> Option<Instant> {
@@ -180,7 +197,7 @@ impl Session {
         let dialog = self.dialog_layout();
         let palette = self.palette_layout();
         let rename = self.rename_tab_layout();
-        let form = self.snippet_form_layout();
+        let popup = self.snippet_popup_layout();
         let menu = self.menu_layout();
         let art = self.art_layout();
         let tooltip = self.tooltip_layout();
@@ -189,15 +206,6 @@ impl Session {
             self.tip_layout()
         } else {
             None
-        };
-        let overlay = match (&dialog, &palette, &rename, &form, &menu, &art) {
-            (Some(dialog), ..) => Some(chrome::scene::Overlay::Dialog(dialog)),
-            (_, Some(palette), ..) => Some(chrome::scene::Overlay::Palette(palette)),
-            (_, _, Some(rename), ..) => Some(chrome::scene::Overlay::RenameTab(rename)),
-            (_, _, _, Some(form), ..) => Some(chrome::scene::Overlay::SnippetForm(form)),
-            (_, _, _, _, Some(menu), _) => Some(chrome::scene::Overlay::Menu(menu)),
-            (.., Some(art)) => Some(chrome::scene::Overlay::Art(art)),
-            _ => None,
         };
         let mut banner = self.shown_banner().map(|shown| FrameBanner {
             layout: self.banner_layout(&shown),
@@ -311,12 +319,34 @@ impl Session {
                 frame
             });
         }
-        // While the input method composes, the scene draws its caret.
-        let cursor = active
-            .filter(|id| composing.as_ref().is_none_or(|(owner, _)| owner != id))
-            .and_then(|id| self.effect_cursor(id));
+        // While the input method composes, the scene draws its caret. The popup takes the
+        // cursor effect from the pane: it is the text cursor in use.
+        let popup_colors = PopupColors::of(&self.palette);
+        let cursor = match &popup {
+            Some(popup) => Some(self.popup_effect_cursor(popup, popup_colors.text)),
+            None => active
+                .filter(|id| composing.as_ref().is_none_or(|(owner, _)| owner != id))
+                .and_then(|id| self.effect_cursor(id)),
+        };
         let effect = self.effects.frame(now, self.focused, cursor);
         self.renderer.set_effect_frame(effect);
+        self.renderer
+            .set_popup(popup.as_ref().map(|popup| popup.rect));
+        // An effect that draws the cursor leaves the caret to it, while it paints.
+        let popup_caret = !(effect.is_some() && self.effects.draws_cursor());
+        let overlay = match (&dialog, &palette, &rename, &popup, &menu, &art) {
+            (Some(dialog), ..) => Some(chrome::scene::Overlay::Dialog(dialog)),
+            (_, Some(palette), ..) => Some(chrome::scene::Overlay::Palette(palette)),
+            (_, _, Some(rename), ..) => Some(chrome::scene::Overlay::RenameTab(rename)),
+            (_, _, _, Some(popup), ..) => Some(chrome::scene::Overlay::SnippetPopup(
+                popup,
+                popup_colors,
+                popup_caret,
+            )),
+            (_, _, _, _, Some(menu), _) => Some(chrome::scene::Overlay::Menu(menu)),
+            (.., Some(art)) => Some(chrome::scene::Overlay::Art(art)),
+            _ => None,
+        };
         let window = self.effects.window_frame(now, self.focused, cursor);
         self.renderer.set_window_frame(window);
         let search_bars = self.search_bars(&layout);

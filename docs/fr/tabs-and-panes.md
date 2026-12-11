@@ -146,7 +146,7 @@ Le compteur des notifications non vues reste visible par-dessus.
 ## Palette de commandes
 
 `Ctrl+Shift+P` ouvre la palette de commandes : toutes les actions avec leur raccourci,
-puis vos [snippets](snippets.md), puis les onglets et panneaux ouverts, pour aller
+« Insérer un snippet », puis vos [snippets](snippets.md), puis les onglets et panneaux ouverts, pour aller
 directement à l'un d'eux.
 
 - Tapez pour filtrer. La recherche est approximative (`divdr` trouve « Diviser à
@@ -159,7 +159,8 @@ directement à l'un d'eux.
   cette section.
 - Les actions lancées récemment viennent en premier. Elles sont mémorisées d'un
   lancement à l'autre.
-- `Ctrl+Shift+S` ouvre la palette sur les seuls [snippets](snippets.md).
+- `Ctrl+Shift+S` ouvre la palette sur les seuls [snippets](snippets.md), comme l'entrée
+  « Insérer un snippet ».
 
 Les actions sans raccourci par défaut, comme **Égaliser les panneaux** et
 **Déplacer le panneau dans un nouvel onglet**, se lancent d'ici (ou attribuez-leur un

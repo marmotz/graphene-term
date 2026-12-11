@@ -623,10 +623,12 @@ pub enum Msg {
     FoldBlock,
     UnfoldBlock,
     CommandPalette,
-    /// The snippets action.
-    Snippets,
+    /// The action inserting a snippet.
+    InsertSnippet,
     /// Hint of the search field of the palette showing only the snippets.
     SnippetsPlaceholder,
+    /// Reminder of the keys of the popup filling a snippet in place.
+    SnippetPopupKeys,
     /// Right of a snippet of the palette: it comes from the global folder.
     SnippetGlobal,
     /// Button adding a folder of snippets to the list.
@@ -1424,8 +1426,9 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::FoldBlock => "fold-block",
         Msg::UnfoldBlock => "unfold-block",
         Msg::CommandPalette => "command-palette",
-        Msg::Snippets => "snippets",
+        Msg::InsertSnippet => "insert-snippet",
         Msg::SnippetsPlaceholder => "snippets-placeholder",
+        Msg::SnippetPopupKeys => "snippet-popup-keys",
         Msg::SnippetGlobal => "snippet-global",
         Msg::Add => "add",
         Msg::Remove => "remove",
@@ -2448,7 +2451,7 @@ mod tests {
             Msg::WhatsNewAll => 166,
             Msg::ChangeGroup(_) => 167,
             Msg::FixesCount(_) => 168,
-            Msg::Snippets => 169,
+            Msg::InsertSnippet => 169,
             Msg::SnippetGlobal => 170,
             Msg::SnippetsPlaceholder => 171,
             Msg::Add => 172,
@@ -2480,9 +2483,10 @@ mod tests {
             Msg::SnippetsSearch => 201,
             Msg::SnippetsMove => 202,
             Msg::SnippetsWarnings => 203,
+            Msg::SnippetPopupKeys => 204,
         }
     }
-    const VARIANT_COUNT: usize = 204;
+    const VARIANT_COUNT: usize = 205;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2710,8 +2714,9 @@ mod tests {
             Msg::FoldBlock,
             Msg::UnfoldBlock,
             Msg::CommandPalette,
-            Msg::Snippets,
+            Msg::InsertSnippet,
             Msg::SnippetsPlaceholder,
+            Msg::SnippetPopupKeys,
             Msg::SnippetGlobal,
             Msg::Add,
             Msg::Remove,

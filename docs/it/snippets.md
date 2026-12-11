@@ -28,7 +28,7 @@ tavolozza completa (`Ctrl+Shift+P`), dopo le azioni e prima delle schede.
   eseguito finché non premi di nuovo `Invio`, e un comando di più righe viene inserito
   così com'è scritto. Con un [broadcast](tabs-and-panes.md#broadcast) attivo, va in ogni
   pannello che riceve ciò che digiti.
-- Uno snippet con parametri apre prima un [modulo](#compilare-i-parametri).
+- Uno snippet con parametri apre prima un [popup](#compilare-i-parametri).
 - Gli snippet non vengono aggiunti alle azioni recenti della tavolozza.
 
 Gli snippet proposti sono quelli della cartella corrente del pannello attivo. Vengono
@@ -36,22 +36,27 @@ riletti a ogni apertura della tavolozza.
 
 ## Compilare i parametri
 
-Scegliere uno snippet il cui comando contiene parametri `{{nome}}` apre un modulo sopra la
-finestra invece di inserirlo.
+Scegliere uno snippet il cui comando contiene parametri `{{nome}}` apre un popup sopra la
+finestra invece di inserirlo. Nel terminale non viene scritto nulla finché non confermi.
 
-- Prima vengono il nome dello snippet e la sua descrizione, poi un campo per parametro,
-  ciascuno con il proprio valore predefinito, tutto selezionato: digitare lo sostituisce.
-  L'aiuto di un parametro è scritto in piccolo sotto il suo campo.
-- Un'anteprima in fondo mostra il comando come verrà inserito, compilato con ciò che i
-  campi contengono in quel momento. Un comando lungo viene tagliato dopo quattro righe.
-- `Tab` e `Giù` passano al campo successivo, `Maiusc+Tab` e `Su` a quello precedente, con
-  ritorno al capo opposto; un clic su un campo lo rende attivo. Con più di sei parametri il
-  modulo scorre per mantenere visibile il campo attivo.
+- Il popup mostra il comando stesso, compilato sul posto, con il carattere e i colori del
+  terminale: i valori sono colorati e si distinguono dal resto del comando, e quello in
+  modifica è incorniciato. Un comando lungo va a capo e scorre per mantenere visibile il
+  valore attivo. Prima vengono il nome dello snippet e la sua descrizione.
+- Sotto il comando ci sono il nome del parametro attivo, la sua posizione (`2/3`) e il suo
+  aiuto; un promemoria dei tasti chiude il popup.
+- Il primo valore è attivo, con il predefinito selezionato: digitare lo sostituisce,
+  oppure `Sinistra` / `Destra` portano il cursore all'inizio o alla fine per completarlo.
+  Un nome usato più volte nel comando si digita una volta sola.
+- Un parametro senza valore predefinito è obbligatorio: il suo nome appare in grigio, viene
+  sostituito appena digiti e non resta mai nel comando.
+- `Tab` passa al valore successivo, `Maiusc+Tab` a quello precedente, senza tornare
+  all'inizio; un clic su un valore lo rende attivo e lo seleziona.
 - `Invio` inserisce il comando compilato, come uno snippet senza parametri (vedi
-  [sopra](#inserire-uno-snippet)). `Esc`, o un clic fuori dal modulo, lo chiude senza
-  inserire nulla.
-- Un metodo di input (cinese, giapponese, coreano...) scrive nel campo attivo, con la sua
-  composizione mostrata dopo il testo.
+  [sopra](#inserire-uno-snippet)). Finché un valore obbligatorio è vuoto, `Invio` va al
+  primo di essi. `Esc`, o un clic fuori dal popup, lo chiude senza inserire nulla.
+- Un metodo di input (cinese, giapponese, coreano...) scrive nel valore attivo, con la sua
+  composizione mostrata al cursore.
 
 ## Dove si trovano gli snippet
 

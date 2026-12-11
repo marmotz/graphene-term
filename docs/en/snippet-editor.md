@@ -112,7 +112,7 @@ A parameter is a name between double braces in the command, such as `{{container
 The form lists them as you type the command, so you do not declare them yourself. For
 each one you can set:
 
-- a **default value**, selected in the [form that asks for the values](snippets.md#filling-the-parameters)
+- a **default value**, selected in the [popup that asks for the values](snippets.md#filling-the-parameters)
   when you insert the snippet, so `Enter` accepts it;
 - a **help text**, shown under the field in that form.
 

@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 
 /// A piece of a command.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Segment<'a> {
+pub(super) enum Segment<'a> {
     Text(&'a str),
     Param(&'a str),
 }
@@ -32,7 +32,7 @@ fn parameter_at(text: &str) -> Option<(&str, usize)> {
     Some((name, text.len() - after.len()))
 }
 
-fn segments(command: &str) -> Vec<Segment<'_>> {
+pub(super) fn segments(command: &str) -> Vec<Segment<'_>> {
     let mut out = Vec::new();
     let mut text_start = 0;
     let mut index = 0;

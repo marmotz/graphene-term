@@ -81,8 +81,9 @@ rename-tab = Rename the tab
 themes = Themes
 more-themes = More...
 command-palette = Command palette
-snippets = Insert a snippet
+insert-snippet = Insert a snippet
 snippets-placeholder = Type a snippet
+snippet-popup-keys = Tab: next value · Shift+Tab: previous · Enter: insert · Esc: cancel
 snippet-global = global
 # Settings tab, snippets section.
 add = Add

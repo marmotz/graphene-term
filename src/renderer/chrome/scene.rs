@@ -11,7 +11,7 @@ use super::dialog::DialogLayout;
 use super::pane_bar::PaneBarLayout;
 use super::rename_tab::RenameTabLayout;
 use super::search_bar::SearchBarLayout;
-use super::snippet_form::{Line, SnippetFormLayout};
+use super::snippet_popup::{Line, PopupColors, RunStyle, SnippetPopupLayout};
 use super::tab_bar::TabBarLayout;
 use super::tip::{CAP_RADIUS as TIP_CAP_RADIUS, RADIUS as TIP_RADIUS, TextLine, TipHit, TipLayout};
 use super::tooltip::TooltipLayout;
@@ -70,7 +70,9 @@ pub enum Overlay<'a> {
     Dialog(&'a DialogLayout),
     Palette(&'a PaletteLayout),
     RenameTab(&'a RenameTabLayout),
-    SnippetForm(&'a SnippetFormLayout),
+    /// The snippet popup, with the colors of the terminal it borrows and whether it draws
+    /// its own text cursor (a cursor effect may draw it).
+    SnippetPopup(&'a SnippetPopupLayout, PopupColors, bool),
     Menu(&'a MenuLayout),
     Art(&'a ArtLayout),
 }
@@ -95,7 +97,9 @@ pub fn build(
         Some(Overlay::Dialog(layout)) => dialog(layout, colors, srgb_target, &mut ui),
         Some(Overlay::Palette(layout)) => palette(layout, colors, srgb_target, &mut ui),
         Some(Overlay::RenameTab(layout)) => rename_tab(layout, colors, srgb_target, &mut ui),
-        Some(Overlay::SnippetForm(layout)) => snippet_form(layout, colors, srgb_target, &mut ui),
+        Some(Overlay::SnippetPopup(layout, terminal, caret)) => {
+            snippet_popup(layout, terminal, caret, colors, srgb_target, &mut ui);
+        }
         Some(Overlay::Menu(layout)) => menu(layout, colors, srgb_target, &mut ui),
         Some(Overlay::Art(layout)) => art(layout, colors, srgb_target, &mut ui),
         None => {}
@@ -404,10 +408,19 @@ fn rename_tab(rename: &RenameTabLayout, colors: &UiColors, srgb_target: bool, ui
     });
 }
 
-/// The snippet form, in the overlay: its box and border, the name and description of
-/// the snippet, a row per parameter (name, field, help), the selection, caret and
-/// composition line of the active field, and the preview of the filled command.
-fn snippet_form(form: &SnippetFormLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLayer) {
+/// The snippet popup, in the overlay: its box and border, the name and description of the
+/// snippet, the command on the background of the terminal with its values on tags (the
+/// active one framed, selected on the selection of the terminal), the text cursor and
+/// composition line, then the active parameter with its position and help, and the keys.
+/// With `caret` false, the text cursor is left out.
+fn snippet_popup(
+    popup: &SnippetPopupLayout,
+    terminal: PopupColors,
+    caret: bool,
+    colors: &UiColors,
+    srgb_target: bool,
+    ui: &mut UiLayer,
+) {
     let color = |c| gpu_color(c, srgb_target);
     let text = color(colors.palette_text);
     let dim = color(colors.tab_inactive_text);
@@ -419,47 +432,75 @@ fn snippet_form(form: &SnippetFormLayout, colors: &UiColors, srgb_target: bool, 
         max_width: line.max_width,
         font,
     };
+    let border_color = color(colors.pane_border);
     ui.overlay_rects
-        .push(rect(form.rect, color(colors.palette_background)));
+        .push(rect(popup.rect, color(colors.palette_background)));
     ui.overlay_rects
-        .extend(border(form.rect, DIALOG_BORDER, color(colors.pane_border)));
+        .extend(border(popup.rect, DIALOG_BORDER, border_color));
     ui.overlay_texts
-        .push(line(&form.title, text, UiFont::Palette));
-    if let Some(description) = &form.description {
+        .push(line(&popup.title, text, UiFont::Palette));
+    if let Some(description) = &popup.description {
         ui.overlay_texts
             .push(line(description, dim, UiFont::Chrome));
     }
-    for row in &form.rows {
+    ui.overlay_rects
+        .push(rect(popup.command, color(terminal.background)));
+    ui.overlay_rects
+        .extend(border(popup.command, DIALOG_BORDER, border_color));
+    for chip in &popup.chips {
         ui.overlay_rects
-            .push(rect(row.input, color(colors.tab_bar_background)));
-        if row.active {
+            .push(rect(chip.rect, color(colors.palette_selection_background)));
+        if chip.active {
             ui.overlay_rects.extend(border(
-                row.input,
+                chip.rect,
                 DIALOG_BORDER,
                 color(colors.palette_match),
             ));
         }
-        ui.overlay_texts
-            .push(line(&row.label, dim, UiFont::Palette));
-        ui.overlay_texts
-            .push(line(&row.text, text, UiFont::Palette));
-        if let Some(help) = &row.help {
-            ui.overlay_texts.push(line(help, dim, UiFont::Chrome));
-        }
     }
-    if let Some(selection) = form.selection {
+    for selection in &popup.selection {
         ui.overlay_rects
-            .push(rect(selection, color(colors.palette_selection_background)));
+            .push(rect(*selection, color(terminal.selection)));
     }
-    ui.overlay_rects.push(rect(form.caret, text));
-    if let Some(composition) = form.composition {
-        ui.overlay_rects.push(rect(composition, text));
+    for run in &popup.runs {
+        let ink = match run.style {
+            RunStyle::Plain => color(terminal.text),
+            // Selected, the text is drawn as the terminal draws selected text.
+            RunStyle::Value { selected: true, .. } => color(terminal.selected_text),
+            RunStyle::Value {
+                placeholder: true, ..
+            } => dim,
+            RunStyle::Value { .. } => color(colors.palette_match),
+        };
+        ui.overlay_texts.push(UiTextItem {
+            text: run.text.clone(),
+            x: run.x,
+            y: run.y,
+            color: ink,
+            max_width: run.max_width,
+            font: UiFont::Mono,
+        });
     }
-    ui.overlay_rects
-        .push(rect(form.preview, color(colors.tab_bar_background)));
-    for preview in &form.preview_lines {
-        ui.overlay_texts.push(line(preview, text, UiFont::Mono));
+    if caret {
+        ui.overlay_rects
+            .push(rect(popup.caret, color(terminal.text)));
     }
+    if let Some(composition) = popup.composition {
+        ui.overlay_rects
+            .push(rect(composition, color(terminal.text)));
+    }
+    if let Some(param) = &popup.param {
+        ui.overlay_texts
+            .push(line(param, color(colors.palette_match), UiFont::Palette));
+    }
+    if let Some(position) = &popup.position {
+        ui.overlay_texts.push(line(position, dim, UiFont::Chrome));
+    }
+    if let Some(help) = &popup.help {
+        ui.overlay_texts.push(line(help, text, UiFont::Chrome));
+    }
+    ui.overlay_texts
+        .push(line(&popup.keys, dim, UiFont::Chrome));
 }
 
 /// The search bar of a pane, over its rows and under the overlay: its box and border
@@ -2038,15 +2079,36 @@ mod tests {
     }
 
     #[test]
-    fn snippet_form_is_drawn_in_the_overlay() {
-        use crate::renderer::chrome::snippet_form::{SnippetForm, SnippetFormLayout};
+    fn snippet_popup_is_drawn_in_the_overlay() {
+        use crate::renderer::chrome::snippet_popup::{LineHeights, PopupText, SnippetPopupLayout};
+        use crate::snippets::fill::SnippetFill;
         use crate::snippets::{Origin, Param, Snippet};
         const SELECTION: Rgb = Rgb { r: 70, g: 0, b: 0 };
+        const TERMINAL_BACKGROUND: Rgb = Rgb { r: 1, g: 2, b: 3 };
+        const TERMINAL_TEXT: Rgb = Rgb { r: 4, g: 5, b: 6 };
+        const TERMINAL_SELECTION: Rgb = Rgb { r: 7, g: 8, b: 9 };
+        const TERMINAL_SELECTED_TEXT: Rgb = Rgb {
+            r: 10,
+            g: 11,
+            b: 12,
+        };
+        const MATCH: Rgb = Rgb {
+            r: 90,
+            g: 91,
+            b: 92,
+        };
         let colors = UiColors {
             palette_background: DIALOG_BACKGROUND,
             palette_text: DIALOG_TEXT,
             palette_selection_background: SELECTION,
+            palette_match: MATCH,
             ..tab_colors()
+        };
+        let terminal = PopupColors {
+            background: TERMINAL_BACKGROUND,
+            text: TERMINAL_TEXT,
+            selection: TERMINAL_SELECTION,
+            selected_text: TERMINAL_SELECTED_TEXT,
         };
         let metrics = UiMetrics {
             line_height: 18.0,
@@ -2068,51 +2130,97 @@ mod tests {
             }],
             origin: Origin::Global,
         };
-        let form = SnippetForm::new(&snippet);
-        let layout = SnippetFormLayout::new(
-            &form,
-            None,
-            area(0.0, 0.0, 1000.0, 600.0),
-            metrics,
-            14.0,
-            |_, t| t.chars().count() as f32 * 8.0,
-        );
-        let ui = build(
-            &two_columns(),
-            Some(PaneId(1)),
-            &[],
-            None,
-            Some(Overlay::SnippetForm(&layout)),
-            &colors,
-            false,
-        );
+        let mut fill = SnippetFill::new(&snippet);
+        let draw_with = |fill: &SnippetFill, caret: bool| {
+            let layout = SnippetPopupLayout::new(
+                fill,
+                PopupText {
+                    composition: None,
+                    keys: "Enter: insert",
+                },
+                area(0.0, 0.0, 1000.0, 600.0),
+                metrics,
+                LineHeights {
+                    mono: 16.0,
+                    hint: 14.0,
+                },
+                |_, t| t.chars().count() as f32 * 8.0,
+            );
+            let ui = build(
+                &two_columns(),
+                Some(PaneId(1)),
+                &[],
+                None,
+                Some(Overlay::SnippetPopup(&layout, terminal, caret)),
+                &colors,
+                false,
+            );
+            (layout, ui)
+        };
+        let draw = |fill: &SnippetFill| draw_with(fill, true);
+        let (layout, ui) = draw(&fill);
         let color = |c| gpu_color(c, false);
-        // Box, its 4 border sides, 2 fields, the border of the active one (4), the
-        // selection, the text cursor and the preview.
-        assert_eq!(ui.overlay_rects.len(), 14);
+        // Box and its 4 border sides, the command and its 4 sides, a tag per value (2)
+        // with the frame of the active one (4), the selection, the text cursor.
+        assert_eq!(ui.overlay_rects.len(), 18);
         assert_eq!(ui.overlay_rects[0].color, color(DIALOG_BACKGROUND));
-        assert_eq!(ui.overlay_rects[5].color, color(BAR));
-        assert_eq!(ui.overlay_rects[11].color, color(SELECTION));
-        assert_eq!(ui.overlay_rects[12].color, color(DIALOG_TEXT));
+        assert_eq!(ui.overlay_rects[5].color, color(TERMINAL_BACKGROUND));
+        // The tags are one color, the active value framed in the accent.
+        assert_eq!(ui.overlay_rects[10].color, color(SELECTION));
+        assert_eq!(ui.overlay_rects[11].color, color(MATCH));
+        assert_eq!(ui.overlay_rects[15].color, color(SELECTION));
+        assert_eq!(ui.overlay_rects[16].color, color(TERMINAL_SELECTION));
+        assert_eq!(ui.overlay_rects[17].color, color(TERMINAL_TEXT));
         let texts: Vec<&str> = ui.overlay_texts.iter().map(|t| t.text.as_str()).collect();
         assert_eq!(
             texts,
             [
                 "Checkout",
                 "Switch",
-                "branch",
+                "git checkout ",
                 "main",
+                " ",
+                "{{remote}}",
+                "branch",
+                "1/2",
                 "Where to",
-                "remote",
-                "",
-                "git checkout main "
+                "Enter: insert"
             ]
         );
-        let preview = ui.overlay_texts.last().unwrap();
-        assert_eq!(preview.font, UiFont::Mono);
+        // The command is in the fixed-width font and in the terminal colors, the values
+        // in the accent, the rest of the popup in the interface font.
+        let by_text = |text: &str| ui.overlay_texts.iter().find(|t| t.text == text).unwrap();
+        assert_eq!(by_text("git checkout ").color, color(TERMINAL_TEXT));
+        assert_eq!(by_text("git checkout ").font, UiFont::Mono);
+        assert_eq!(by_text("main").color, color(TERMINAL_SELECTED_TEXT));
+        assert_eq!(by_text("{{remote}}").color, color(INACTIVE_TEXT));
+        assert_eq!(by_text("branch").color, color(MATCH));
+        assert_eq!(by_text("Checkout").font, UiFont::Palette);
         // Every text starts inside the box.
         let inside = |x: f32, y: f32| layout.rect.contains(x, y);
         assert!(ui.overlay_texts.iter().all(|t| inside(t.x, t.y)));
+
+        // Once the selection is dropped the value is in the accent, and nothing is
+        // highlighted any more.
+        fill.key(
+            &winit::keyboard::Key::Named(winit::keyboard::NamedKey::ArrowRight),
+            None,
+            false,
+        );
+        let (_, ui) = draw(&fill);
+        assert_eq!(ui.overlay_rects.len(), 17);
+        let main = ui.overlay_texts.iter().find(|t| t.text == "main").unwrap();
+        assert_eq!(main.color, color(MATCH));
+
+        // A cursor effect that draws the cursor leaves the text cursor out.
+        let (layout, ui) = draw_with(&fill, false);
+        assert_eq!(ui.overlay_rects.len(), 16);
+        assert!(
+            ui.overlay_rects
+                .iter()
+                .all(|rect| rect.color != color(TERMINAL_TEXT)),
+            "{layout:?}"
+        );
     }
 
     #[test]

@@ -29,7 +29,7 @@ vollständigen Palette (`Ctrl+Shift+P`), nach den Aktionen und vor den Tabs.
   wird ausgeführt, bis Sie erneut `Enter` drücken, und ein mehrzeiliger Befehl wird so
   eingefügt, wie er geschrieben ist. Bei aktivem [Broadcast](tabs-and-panes.md#broadcast)
   geht es an jeden Bereich, der Ihre Eingaben erhält.
-- Ein Snippet mit Parametern öffnet zuerst ein [Formular](#die-parameter-ausfüllen).
+- Ein Snippet mit Parametern öffnet zuerst ein [Popup](#die-parameter-ausfüllen).
 - Snippets werden nicht zu den zuletzt verwendeten Aktionen der Palette hinzugefügt.
 
 Angeboten werden die Snippets des aktuellen Verzeichnisses des aktiven Bereichs. Sie
@@ -38,22 +38,28 @@ werden bei jedem Öffnen der Palette neu gelesen.
 ## Die Parameter ausfüllen
 
 Wählen Sie ein Snippet, dessen Befehl `{{name}}`-Parameter enthält, öffnet sich über dem
-Fenster ein Formular, statt dass es eingefügt wird.
+Fenster ein Popup, statt dass es eingefügt wird. Im Terminal wird nichts geschrieben, bis
+Sie bestätigen.
 
-- Zuerst stehen der Name des Snippets und seine Beschreibung, dann ein Feld pro Parameter,
-  jedes mit seinem Standardwert, ganz markiert: Tippen ersetzt ihn. Die Hilfe eines
-  Parameters steht in kleiner Schrift unter seinem Feld.
-- Eine Vorschau unten zeigt den Befehl so, wie er eingefügt wird, gefüllt mit dem, was die
-  Felder gerade enthalten. Ein langer Befehl wird nach vier Zeilen abgeschnitten.
-- `Tab` und `Pfeil nach unten` wechseln zum nächsten Feld, `Umschalt+Tab` und
-  `Pfeil nach oben` zum vorherigen, jeweils mit Umlauf; ein Klick auf ein Feld macht es
-  aktiv. Bei mehr als sechs Parametern scrollt das Formular, damit das aktive Feld sichtbar
-  bleibt.
+- Das Popup zeigt den Befehl selbst, an Ort und Stelle ausgefüllt, in Schrift und Farben
+  des Terminals: Die Werte sind farbig und heben sich vom Rest des Befehls ab, der gerade
+  bearbeitete ist umrahmt. Ein langer Befehl wird umbrochen und scrollt, damit der aktive
+  Wert sichtbar bleibt. Zuerst stehen der Name des Snippets und seine Beschreibung.
+- Unter dem Befehl stehen der Name des aktiven Parameters, seine Position (`2/3`) und
+  seine Hilfe; eine Tastenübersicht schließt das Popup ab.
+- Der erste Wert ist aktiv, sein Standardwert markiert: Tippen ersetzt ihn, oder `Links` /
+  `Rechts` setzen den Cursor an seinen Anfang oder sein Ende, um ihn zu ergänzen. Ein im
+  Befehl mehrfach verwendeter Name wird nur einmal eingegeben.
+- Ein Parameter ohne Standardwert ist erforderlich: Sein Name erscheint grau, wird beim
+  Tippen ersetzt und nie im Befehl behalten.
+- `Tab` wechselt zum nächsten Wert, `Umschalt+Tab` zum vorherigen, ohne Umlauf; ein Klick
+  auf einen Wert macht ihn aktiv und markiert ihn.
 - `Eingabe` fügt den ausgefüllten Befehl ein, wie ein Snippet ohne Parameter (siehe
-  [oben](#ein-snippet-einfügen)). `Esc` oder ein Klick außerhalb des Formulars schließt es,
-  ohne etwas einzufügen.
-- Eine Eingabemethode (Chinesisch, Japanisch, Koreanisch...) schreibt in das aktive Feld,
-  ihre Komposition wird nach dem Text angezeigt.
+  [oben](#ein-snippet-einfügen)). Solange ein erforderlicher Wert leer ist, springt
+  `Eingabe` zum ersten davon. `Esc` oder ein Klick außerhalb des Popups schließt es, ohne
+  etwas einzufügen.
+- Eine Eingabemethode (Chinesisch, Japanisch, Koreanisch...) schreibt in den aktiven Wert,
+  ihre Komposition wird am Cursor angezeigt.
 
 ## Wo Snippets liegen
 

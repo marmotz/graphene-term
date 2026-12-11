@@ -114,7 +114,7 @@ Un parámetro es un nombre entre llaves dobles en el comando, como `{{contenedor
 formulario los lista mientras escribe el comando, así que no los declara usted. Para cada
 uno puede definir:
 
-- un **valor por defecto**, seleccionado en el [formulario que pide los valores](snippets.md#rellenar-los-parámetros)
+- un **valor por defecto**, seleccionado en el [ventana emergente que pide los valores](snippets.md#rellenar-los-parámetros)
   al insertar el snippet, de modo que `Enter` lo acepta;
 - un **texto de ayuda**, mostrado bajo el campo en ese formulario.
 
