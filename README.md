@@ -53,7 +53,8 @@ uncomment the line below.
   [command palette](docs/en/tabs-and-panes.md#command-palette).
 - **Snippets**: commands saved in TOML files, global or kept in a project, listed in the
   command palette and inserted at the prompt with `Ctrl+Shift+S`, with a form to fill
-  their `{{name}}` parameters, and created or edited in the settings tab:
+  their `{{name}}` parameters, and created, sorted into categories and edited in the
+  settings tab:
   [snippets](docs/en/snippets.md).
 - **Built-in user guide**: this documentation in a panel on the right of the window,
   offline and searchable, light or dark, in English, French, Spanish, German or Italian, opened with

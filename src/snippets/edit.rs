@@ -1,4 +1,4 @@
-//! Writes of the snippet editor of the settings tab: folders and files, then the snippets
+//! Writes of the snippet editor of the settings tab: folders, then the snippets
 //! of a file. A file is edited in its text with `toml_edit`, so comments, whitespace and
 //! the keys left alone are kept, and lands atomically, so the reader sees one change.
 //!
@@ -48,37 +48,6 @@ pub fn delete_folder(folder: &Path) -> Result<(), ConfigError> {
     fs::remove_dir_all(folder).map_err(|error| write_error(folder, &error))
 }
 
-/// Creates the file `<name>.toml` in `folder`, holding one snippet with an empty command,
-/// named like the file.
-pub fn create_file(folder: &Path, name: &str) -> Result<PathBuf, ConfigError> {
-    let file = folder.join(file_name(folder, name)?);
-    refuse_existing(&file)?;
-    fs::create_dir_all(folder).map_err(|error| write_error(&file, &error))?;
-    write_atomic(&file, "command = \"\"\n").map_err(|error| write_error(&file, &error))?;
-    Ok(file)
-}
-
-/// Renames the file `file` to `<name>.toml`, in the same folder. The snippet of a file in
-/// the root form is named like its file unless it has a `name`, so it follows the rename.
-pub fn rename_file(file: &Path, name: &str) -> Result<PathBuf, ConfigError> {
-    let target = sibling(file, file_name(file, name)?);
-    refuse_existing(&target)?;
-    fs::rename(file, &target).map_err(|error| write_error(file, &error))?;
-    Ok(target)
-}
-
-/// Deletes the file `file`.
-pub fn delete_file(file: &Path) -> Result<(), ConfigError> {
-    fs::remove_file(file).map_err(|error| write_error(file, &error))
-}
-
-/// Adds `snippet` to `file`. A file in the root form becomes a `[[snippets]]` file: its
-/// snippet is the first one and gets `name` = the name of the file when it had none.
-/// `updated` is set to the local date.
-pub fn add_snippet(file: &Path, snippet: &Snippet) -> Result<(), ConfigError> {
-    save(file, None, snippet, clock::local_date())
-}
-
 /// Replaces the fields of the snippet `name` of `file` with those of `snippet`. Only the
 /// values that change are written, so the comments and the layout stay. `updated` is set
 /// to the local date.
@@ -105,7 +74,7 @@ pub fn delete_snippet(file: &Path, name: &str) -> Result<(), ConfigError> {
         }
     };
     if emptied {
-        delete_file(file)
+        fs::remove_file(file).map_err(|error| write_error(file, &error))
     } else {
         store(file, &edit)
     }
@@ -276,7 +245,7 @@ fn write_new(file: &Path, folder: &Path, text: &str) -> Result<(), ConfigError> 
     write_atomic(file, text).map_err(|error| write_error(file, &error))
 }
 
-/// The shared body of [`add_snippet`] and [`update_snippet`]: `current` is the name of the
+/// The shared body of the writes of a snippet into a file: `current` is the name of the
 /// snippet to replace, `None` to add one.
 fn save(
     file: &Path,
@@ -596,10 +565,6 @@ fn checked_name<'a>(near: &Path, name: &'a str) -> Result<&'a str, ConfigError> 
     }
 }
 
-fn file_name(near: &Path, name: &str) -> Result<String, ConfigError> {
-    Ok(format!("{}.{EXTENSION}", checked_name(near, name)?))
-}
-
 /// `name` next to `path`.
 fn sibling(path: &Path, name: impl AsRef<Path>) -> PathBuf {
     path.parent().unwrap_or_else(|| Path::new(".")).join(name)
@@ -770,34 +735,6 @@ mod tests {
         assert!(message(create_folder(&temp.0, "x/y")).contains("not a valid name"));
         assert!(message(rename_folder(&a, "..")).contains("not a valid name"));
         assert!(a.is_dir());
-    }
-
-    #[test]
-    fn a_file_is_created_renamed_and_deleted() {
-        let temp = Temp::new("files");
-        let created = create_file(&temp.0.join("snippets"), "up").unwrap();
-        assert_eq!(created, temp.0.join("snippets/up.toml"));
-        let first = parsed(&created);
-        assert_eq!(first.snippets.len(), 1);
-        assert_eq!(first.snippets[0].name, "up");
-        assert_eq!(first.snippets[0].command, "");
-
-        let renamed = rename_file(&created, "down").unwrap();
-        assert!(!created.exists());
-        assert_eq!(parsed(&renamed).snippets[0].name, "down");
-
-        delete_file(&renamed).unwrap();
-        assert!(!renamed.exists());
-    }
-
-    #[test]
-    fn a_file_is_not_created_or_renamed_over_another() {
-        let temp = Temp::new("file-refused");
-        let a = create_file(&temp.0, "a").unwrap();
-        create_file(&temp.0, "b").unwrap();
-        assert!(message(create_file(&temp.0, "a")).contains("already exists"));
-        assert!(message(rename_file(&a, "b")).contains("already exists"));
-        assert!(message(create_file(&temp.0, "")).contains("not a valid name"));
     }
 
     #[test]
@@ -1257,7 +1194,7 @@ mod tests {
     fn the_public_operations_stamp_the_local_date() {
         let temp = Temp::new("public");
         let file = temp.write("f.toml", "command = \"a\"\n");
-        add_snippet(&file, &snippet("b", "b")).unwrap();
+        save(&file, None, &snippet("b", "b"), clock::local_date()).unwrap();
         update_snippet(&file, "f", &snippet("f", "aa")).unwrap();
         let snippets = parsed(&file).snippets;
         assert!(snippets.iter().all(|s| s.updated.is_some()));

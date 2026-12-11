@@ -1,0 +1,22 @@
+type = "change"
+guide = "snippet-editor.md#categories-and-snippets"
+
+en = """
+The snippets section of the settings tab now shows categories instead of files: pick a location, search, sort snippets into categories and subcategories, move them, and fold the optional fields in Advanced options.
+"""
+
+fr = """
+La section Snippets de l'onglet des paramètres montre des catégories au lieu des fichiers : choisissez un emplacement, recherchez, rangez les snippets dans des catégories et des sous-catégories, déplacez-les, et repliez les champs facultatifs dans les Options avancées.
+"""
+
+es = """
+La sección Snippets de la pestaña de ajustes muestra categorías en lugar de archivos: elija una ubicación, busque, ordene los snippets en categorías y subcategorías, muévalos y pliegue los campos opcionales en Opciones avanzadas.
+"""
+
+de = """
+Der Abschnitt Snippets des Einstellungs-Tabs zeigt Kategorien statt Dateien: Wählen Sie einen Speicherort, suchen Sie, ordnen Sie Snippets in Kategorien und Unterkategorien ein, verschieben Sie sie und klappen Sie die optionalen Felder in den Erweiterten Optionen ein.
+"""
+
+it = """
+La sezione Snippets della scheda delle impostazioni mostra categorie invece dei file: scegli una posizione, cerca, organizza gli snippet in categorie e sottocategorie, spostali e chiudi i campi facoltativi nelle Opzioni avanzate.
+"""

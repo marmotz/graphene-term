@@ -8,75 +8,105 @@ La sección **Snippets** de la [pestaña de ajustes](configuration.md#pestaña-d
 crea y edita los archivos de [snippets](snippets.md), sin escribir TOML a mano. Ábrala
 con `Ctrl+,` y haga clic en **Snippets** en la barra lateral.
 
-- [El árbol](#el-árbol)
-- [Añadir carpetas y proyectos](#añadir-carpetas-y-proyectos)
-- [Carpetas, archivos y snippets](#carpetas-archivos-y-snippets)
+- [La ubicación](#la-ubicación)
+- [Añadir ubicaciones](#añadir-ubicaciones)
+- [Categorías y snippets](#categorías-y-snippets)
+- [Buscar](#buscar)
 - [El formulario de un snippet](#el-formulario-de-un-snippet)
 - [Parámetros](#parámetros)
 - [Avisos](#avisos)
 - [Un ejemplo completo](#un-ejemplo-completo)
 
-## El árbol
+## La ubicación
 
-Bajo el interruptor y el campo que añade una carpeta, la sección muestra una caja por cada
-lugar donde viven snippets, en el orden en que Graphene los lee:
+Bajo el interruptor, un selector elige la ubicación cuyos snippets ve, en el orden en que
+Graphene los lee:
 
-1. la carpeta global (`snippets/` en el [directorio de configuración](configuration.md#ubicación-de-los-archivos));
-2. los proyectos encontrados desde el directorio actual de cada panel de la ventana;
-3. las carpetas que ha añadido.
+1. **Mis snippets**, la carpeta global (`snippets/` en el [directorio de configuración](configuration.md#ubicación-de-los-archivos));
+2. **Proyecto** seguido del nombre de su carpeta, para cada proyecto encontrado desde el
+   directorio actual de cada panel de la ventana;
+3. las carpetas que ha añadido, con el nombre de su carpeta.
 
-Una caja lista sus carpetas, sus archivos y, bajo cada archivo, sus snippets. El árbol se
-lee al abrir la sección y de nuevo tras cada cambio suyo. Si edita un archivo a mano con
-la sección abierta, cambie algo aquí o vuelva a abrir la sección para verlo.
+Dos ubicaciones con el mismo nombre muestran su ruta al lado. La ruta de la ubicación
+elegida se muestra bajo el selector, con **Quitar** cuando la ha añadido.
+
+Debajo vienen un campo de búsqueda y los botones **Nueva categoría** y **Nuevo snippet**, y
+luego el árbol: cada categoría es un encabezado que lista sus snippets (el nombre, la
+primera línea del comando, **Editar** y **Eliminar**), y los snippets que no están en
+ninguna categoría están bajo **Sin categoría**. Los archivos nunca se muestran: una
+categoría es una carpeta, y cada snippet se guarda en su propio archivo.
+
+El árbol se lee al abrir la sección y de nuevo tras cada cambio suyo. Si edita un archivo
+a mano con la sección abierta, cambie algo aquí o vuelva a abrir la sección para verlo.
 
 **Cargar los snippets de los proyectos**, arriba, es el ajuste `snippets.project`: activa
 o desactiva las carpetas `.graphene/snippets/`.
 
-## Añadir carpetas y proyectos
+## Añadir ubicaciones
 
-**Añadir una carpeta** toma la ruta de una carpeta; `~` representa su carpeta personal. La
-carpeta debe existir. Una carpeta que contiene `.graphene/snippets/` se añade como
-proyecto, cualquier otra como carpeta de snippets. Se escribe en `snippets.folders`.
+**Añadir una ubicación** abre un campo que toma la ruta de una carpeta; `~` representa su
+carpeta personal. La carpeta debe existir. Una carpeta que contiene `.graphene/snippets/`
+se añade como proyecto, cualquier otra como carpeta de snippets. Se escribe en
+`snippets.folders`.
 
-El botón **Quitar** de una carpeta añadida la saca de la lista y deja sus archivos
+El botón **Quitar** de una ubicación añadida la saca de la lista y deja sus archivos
 intactos.
 
-**Crear .graphene/snippets en la carpeta actual** aparece cuando el directorio actual del
-panel activo aún no tiene carpeta de proyecto. Crea la carpeta, lista para los snippets
-que guarda con ese proyecto.
+**Crear .graphene/snippets en la carpeta actual** aparece en el mismo lugar cuando el
+directorio actual del panel activo aún no tiene carpeta de proyecto. Crea la carpeta, lista
+para los snippets que guarda con ese proyecto.
 
-## Carpetas, archivos y snippets
+## Categorías y snippets
 
-Cada carpeta y cada archivo tiene sus propios botones:
+Una categoría es una carpeta de la ubicación, y puede contener otras categorías. Cada una
+tiene sus propios botones:
 
-- en una carpeta, **Nueva carpeta**, **Nuevo archivo**, **Renombrar** y **Eliminar**;
-- en un archivo, **Nuevo snippet**, **Renombrar** y **Eliminar**;
-- en un snippet, **Editar** y **Eliminar**.
+- **Nuevo snippet**, para escribir un snippet en esa categoría;
+- **Subcategoría**, para crear una categoría dentro de ella;
+- **Renombrar**;
+- **Mover**, para ponerla, con todo lo que contiene, en otra categoría o en la raíz de la
+  ubicación. No se ofrece cuando no hay adónde ir, y se rechaza cuando el destino ya tiene
+  una categoría con ese nombre;
+- **Eliminar**.
 
-Una carpeta o un archivo nuevo pide primero un nombre: un nombre sin barra, que no se use
-ya en ese lugar. Los nombres de archivo reciben la extensión `.toml` automáticamente.
+**Nueva categoría**, junto al campo de búsqueda, crea una categoría en la raíz de la
+ubicación. Un snippet tiene **Editar** y **Eliminar**.
 
-Una eliminación pide confirmación. Eliminar una carpeta elimina todo lo que contiene, y
-eliminar el último snippet de un archivo elimina el archivo. Nada de esto se puede
-deshacer.
+Una categoría nueva pide primero un nombre: un nombre sin barra, que no se use ya en ese
+lugar. El nombre de un snippet es único en toda la ubicación, sea cual sea su categoría.
+
+Una eliminación pide confirmación. Eliminar una categoría elimina todo lo que contiene, y
+eliminar un snippet elimina su archivo. Nada de esto se puede deshacer.
+
+## Buscar
+
+El campo de búsqueda filtra el árbol por el nombre, el comando, la descripción y las
+etiquetas de los snippets, sin distinguir mayúsculas. Mientras busca, las categorías sin
+resultado se ocultan y las demás se abren.
 
 ## El formulario de un snippet
 
-**Nuevo snippet** y **Editar** abren el formulario bajo el archivo. **Guardar** escribe el
+**Nuevo snippet** y **Editar** abren el formulario: en lugar del snippet para **Editar**, al
+final de la categoría (o de **Sin categoría**) para uno nuevo. **Guardar** escribe el
 archivo conservando sus comentarios y su formato, y pone `updated` con la fecha de hoy.
 **Cancelar**, o `Escape`, cierra el formulario sin escribir nada.
 
 | Campo | Qué escribir |
 |---|---|
-| Nombre | El nombre mostrado en la paleta de comandos. Único en su archivo. |
+| Nombre | El nombre mostrado en la paleta de comandos. Único en su ubicación. |
+| Categoría | **Sin categoría**, o una categoría de la ubicación, escrita `docker / compose`. Elegir otra mueve el snippet. |
 | Comando | El texto a insertar. `Enter` hace un salto de línea: un comando de varias líneas se inserta tal cual. Escriba `{{nombre}}` donde se pida un valor. |
 | Descripción | Una frase mostrada junto al nombre y buscada con él. |
-| Etiquetas | Palabras separadas por comas, para encontrar el snippet por tema. |
-| Autor, URL, Correo | Quién escribió el snippet y cómo contactarle. Opcionales, útiles en una carpeta compartida. |
 | Parámetros | Una línea por parámetro encontrado en el comando: véase abajo. |
 
-Añadir un segundo snippet a un archivo que contiene uno lo convierte en un archivo
-`[[snippets]]`, y el primer snippet conserva su nombre.
+Las **Opciones avanzadas**, plegadas por defecto, contienen los campos opcionales: las
+etiquetas (palabras separadas por comas, para encontrar el snippet por tema), y el autor,
+la URL y el correo, que dicen quién escribió el snippet y cómo contactarle, útiles en una
+carpeta compartida.
+
+Un snippet nuevo se guarda en su propio archivo, con su nombre, en la carpeta de su
+categoría. Un snippet que vive en un archivo escrito a mano con varios snippets se edita
+en su sitio, y los demás se dejan intactos.
 
 ## Parámetros
 
@@ -94,11 +124,14 @@ sola vez. Cualquier otro contenido entre llaves dobles queda como texto.
 
 ## Avisos
 
-Bajo un archivo, una línea señala lo que falla:
+Bajo el árbol, un bloque lista lo que falla en los archivos de la ubicación, una línea
+cada uno con la ruta del archivo. Es el único lugar donde aparece el nombre de un archivo,
+porque un archivo ilegible no tiene ningún snippet que mostrar:
 
 - un error de sintaxis: el archivo se omite hasta que lo corrija;
 - un snippet sin `name`, que se ignora;
-- un nombre que un archivo anterior de la misma caja ya define: este snippet se ignora;
+- un nombre que un archivo anterior de la misma ubicación ya define: este snippet se
+  ignora;
 - un parámetro declarado en el archivo (un valor por defecto o un texto de ayuda) y no
   usado en el comando.
 
@@ -108,8 +141,8 @@ Los errores de lectura también se escriben en el [registro](configuration.md#re
 
 Para guardar un comando que abre una shell en un contenedor:
 
-1. Haga clic en **Nuevo archivo** en la carpeta global y llámelo `docker`.
-2. Haga clic en **Nuevo snippet** en ese archivo.
+1. Haga clic en **Nueva categoría** y llámela `docker`.
+2. Haga clic en **Nuevo snippet** en la categoría `docker`.
 3. Escriba el nombre `Shell en un contenedor`.
 4. Escriba el comando `docker exec -it {{contenedor}} {{shell}}`. Los dos parámetros
    aparecen debajo.

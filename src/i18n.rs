@@ -475,6 +475,7 @@ pub enum ValueError {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SnippetLabel {
     Name,
+    Category,
     Command,
     Description,
     Tags,
@@ -489,8 +490,9 @@ pub enum SnippetLabel {
 impl SnippetLabel {
     /// Every label.
     #[cfg(test)]
-    pub const ALL: [SnippetLabel; 10] = [
+    pub const ALL: [SnippetLabel; 11] = [
         SnippetLabel::Name,
+        SnippetLabel::Category,
         SnippetLabel::Command,
         SnippetLabel::Description,
         SnippetLabel::Tags,
@@ -505,6 +507,7 @@ impl SnippetLabel {
     fn key(self) -> &'static str {
         match self {
             SnippetLabel::Name => "name",
+            SnippetLabel::Category => "category",
             SnippetLabel::Command => "command",
             SnippetLabel::Description => "description",
             SnippetLabel::Tags => "tags",
@@ -630,11 +633,11 @@ pub enum Msg {
     Add,
     /// Button removing a folder of snippets from the list.
     Remove,
-    /// Root of the snippet tree: the snippets of a project.
-    SnippetsProjectRoot,
-    /// Root of the snippet tree: a folder added by the user.
-    SnippetsFolderRoot,
-    /// Label of the field adding a folder of snippets.
+    /// Location of the snippet selector: the global folder of snippets.
+    SnippetsGlobalRoot,
+    /// Location of the snippet selector: the snippets of a project, named by its folder.
+    SnippetsProjectRoot(String),
+    /// Button opening the field that adds a location of snippets.
     SnippetsAddFolder,
     /// What the field adding a folder accepts.
     SnippetsAddFolderHint,
@@ -642,17 +645,27 @@ pub enum Msg {
     SnippetsFolderMissing,
     /// Button creating `.graphene/snippets` in the current folder.
     SnippetsCreateProjectDir,
-    /// Button creating a folder in the snippet tree.
-    SnippetsNewFolder,
-    /// Button creating a snippet file.
-    SnippetsNewFile,
-    /// Button adding a snippet to a file.
+    /// Button creating a category (a folder) in the snippet tree.
+    SnippetsNewCategory,
+    /// Button creating a category inside a category.
+    SnippetsSubcategory,
+    /// Button adding a snippet to a category or to the root.
     SnippetsNewSnippet,
-    /// A folder or file name is empty or has a slash.
+    /// Name of the root of a location: snippets that are in no category.
+    SnippetsNoCategory,
+    /// Hint of the search field of the snippet tree.
+    SnippetsSearch,
+    /// Button moving a category into another one.
+    SnippetsMove,
+    /// Title of the block listing what is wrong in the files of a location.
+    SnippetsWarnings,
+    /// Title of the folded optional fields of the snippet form.
+    SnippetsAdvanced,
+    /// A category or snippet name is empty or has a slash.
     SnippetsNameInvalid,
-    /// A folder or file name is already used.
+    /// A category or snippet name is already used.
     SnippetsNameTaken,
-    /// Confirmation of the deletion of a folder, a file or a snippet.
+    /// Confirmation of the deletion of a category or a snippet.
     SnippetsConfirmDelete(String),
     /// Shown under a root that holds nothing.
     SnippetsEmpty,
@@ -1416,14 +1429,22 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::SnippetGlobal => "snippet-global",
         Msg::Add => "add",
         Msg::Remove => "remove",
-        Msg::SnippetsProjectRoot => "snippets-project-root",
-        Msg::SnippetsFolderRoot => "snippets-folder-root",
+        Msg::SnippetsGlobalRoot => "snippets-global-root",
+        Msg::SnippetsProjectRoot(name) => {
+            args.set("name", name.as_str());
+            "snippets-project-root"
+        }
         Msg::SnippetsAddFolder => "snippets-add-folder",
         Msg::SnippetsAddFolderHint => "snippets-add-folder-hint",
         Msg::SnippetsFolderMissing => "snippets-folder-missing",
         Msg::SnippetsCreateProjectDir => "snippets-create-project-dir",
-        Msg::SnippetsNewFolder => "snippets-new-folder",
-        Msg::SnippetsNewFile => "snippets-new-file",
+        Msg::SnippetsNewCategory => "snippets-new-category",
+        Msg::SnippetsSubcategory => "snippets-subcategory",
+        Msg::SnippetsNoCategory => "snippets-no-category",
+        Msg::SnippetsSearch => "snippets-search",
+        Msg::SnippetsMove => "snippets-move",
+        Msg::SnippetsWarnings => "snippets-warnings",
+        Msg::SnippetsAdvanced => "snippets-advanced",
         Msg::SnippetsNewSnippet => "snippets-new-snippet",
         Msg::SnippetsNameInvalid => "snippets-name-invalid",
         Msg::SnippetsNameTaken => "snippets-name-taken",
@@ -2432,14 +2453,14 @@ mod tests {
             Msg::SnippetsPlaceholder => 171,
             Msg::Add => 172,
             Msg::Remove => 173,
-            Msg::SnippetsProjectRoot => 174,
-            Msg::SnippetsFolderRoot => 175,
+            Msg::SnippetsProjectRoot(_) => 174,
+            Msg::SnippetsAdvanced => 175,
             Msg::SnippetsAddFolder => 176,
             Msg::SnippetsAddFolderHint => 177,
             Msg::SnippetsFolderMissing => 178,
             Msg::SnippetsCreateProjectDir => 179,
-            Msg::SnippetsNewFolder => 180,
-            Msg::SnippetsNewFile => 181,
+            Msg::SnippetsNewCategory => 180,
+            Msg::SnippetsGlobalRoot => 181,
             Msg::SnippetsNewSnippet => 182,
             Msg::SnippetsNameInvalid => 183,
             Msg::SnippetsNameTaken => 184,
@@ -2454,9 +2475,14 @@ mod tests {
             Msg::SnippetHint(_) => 193,
             Msg::ShortcutsTitle => 197,
             Msg::SettingsGroup(_) => 198,
+            Msg::SnippetsSubcategory => 199,
+            Msg::SnippetsNoCategory => 200,
+            Msg::SnippetsSearch => 201,
+            Msg::SnippetsMove => 202,
+            Msg::SnippetsWarnings => 203,
         }
     }
-    const VARIANT_COUNT: usize = 199;
+    const VARIANT_COUNT: usize = 204;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2689,14 +2715,19 @@ mod tests {
             Msg::SnippetGlobal,
             Msg::Add,
             Msg::Remove,
-            Msg::SnippetsProjectRoot,
-            Msg::SnippetsFolderRoot,
+            Msg::SnippetsGlobalRoot,
+            Msg::SnippetsProjectRoot("my-project".into()),
             Msg::SnippetsAddFolder,
             Msg::SnippetsAddFolderHint,
             Msg::SnippetsFolderMissing,
             Msg::SnippetsCreateProjectDir,
-            Msg::SnippetsNewFolder,
-            Msg::SnippetsNewFile,
+            Msg::SnippetsNewCategory,
+            Msg::SnippetsSubcategory,
+            Msg::SnippetsNoCategory,
+            Msg::SnippetsSearch,
+            Msg::SnippetsMove,
+            Msg::SnippetsWarnings,
+            Msg::SnippetsAdvanced,
             Msg::SnippetsNewSnippet,
             Msg::SnippetsNameInvalid,
             Msg::SnippetsNameTaken,

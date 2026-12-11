@@ -357,14 +357,17 @@ src/
     model.rs         SettingsModel: field values from Config, errors by key, locked state, edits ->
                      changes to write (pure)
     snippets.rs      model of the snippets section (pure): roots of the tree (global folder, projects
-                     found from the panes, `snippets.folders`), the changes of `snippets.folders`,
-                     name checks, `SnippetOp` (the writes of `snippets::edit`) and the `Draft` of the
-                     snippet form
+                     found from the panes, `snippets.folders`) and their labels, the changes of
+                     `snippets.folders`, the categories (the folders of a root) and the destinations
+                     of a moved one, the search filter (`Tree -> Tree`), name checks (a snippet name
+                     is unique in its whole root), `SnippetOp` (the writes of `snippets::edit`) and
+                     the `Draft` of the snippet form (source file, category)
     view/
       mod.rs           egui drawing: sections sidebar, file problems, section fields (thin)
       shortcuts.rs     shortcuts section: capture of a key press, conflicts, list of bindings
-      snippets.rs      snippets section: switch, field adding a folder, one box per root with its
-                       tree, names, deletions and the snippet form
+      snippets.rs      snippets section: switch, selector of the root, search, tree of categories
+                       with their snippets (files are never shown), warnings, names, moves,
+                       deletions and the snippet form
       text.rs          egui text methods taking only UiText (Texts)
       theme_editor.rs  theme section: color pickers, user themes
   state/

@@ -84,14 +84,19 @@ snippets-placeholder = Snippet eingeben
 snippet-global = global
 add = Hinzufügen
 remove = Entfernen
-snippets-project-root = Projekt
-snippets-folder-root = Ordner
-snippets-add-folder = Ordner hinzufügen
+snippets-global-root = Meine Snippets
+snippets-project-root = Projekt { $name }
+snippets-add-folder = Speicherort hinzufügen
 snippets-add-folder-hint = Ein Ordner mit Snippets oder ein Projekt mit einem Ordner .graphene/snippets. ~ steht für den Home-Ordner.
 snippets-folder-missing = Dieser Ordner existiert nicht
 snippets-create-project-dir = .graphene/snippets im aktuellen Ordner anlegen
-snippets-new-folder = Neuer Ordner
-snippets-new-file = Neue Datei
+snippets-new-category = Neue Kategorie
+snippets-subcategory = Unterkategorie
+snippets-no-category = Ohne Kategorie
+snippets-search = Snippet suchen
+snippets-move = Verschieben
+snippets-warnings = Warnungen
+snippets-advanced = Erweiterte Optionen
 snippets-new-snippet = Neues Snippet
 snippets-name-invalid = Gib einen Namen ohne Schrägstrich ein
 snippets-name-taken = Dieser Name wird bereits verwendet
@@ -101,7 +106,7 @@ snippet-save = Speichern
 edit = Bearbeiten
 # Short help under a field of the snippet form.
 snippet-hint = { $hint ->
-    [name] Wird in der Befehlspalette angezeigt. Eindeutig in seiner Datei.
+    [name] Wird in der Befehlspalette angezeigt. Eindeutig an seinem Speicherort.
     [command] Enter beginnt eine neue Zeile. Schreiben Sie {"{{"}name{"}}"}, wo ein Wert abgefragt werden soll.
     [description] Wird neben dem Namen angezeigt und mit ihm durchsucht.
     [tags] Wörter, um das Snippet nach Thema zu finden.
@@ -113,6 +118,7 @@ snippet-notice-duplicate = { $name } ist bereits in einer früheren Datei defini
 snippet-notice-unused = Der Parameter { $param } von { $snippet } wird im Befehl nicht verwendet.
 snippet-label = { $label ->
     [name] Name
+    [category] Kategorie
     [command] Befehl
     [description] Beschreibung
     [tags] Tags (durch Kommas getrennt)
