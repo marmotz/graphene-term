@@ -97,8 +97,10 @@ filtre des raccourcis et les groupes dépliés tels que vous les avez laissés, 
 dossiers de snippets repliés le restent. Chaque fenêtre garde sa propre position jusqu'à
 sa fermeture.
 
-- Les paramètres sont présentés dans des cadres. **Fenêtre**, **Notifications** et
-  **Quick terminal** en ont plusieurs, chacun avec un titre.
+- Les paramètres sont présentés dans des cadres. **Fenêtre**, **Curseur**,
+  **Notifications** et **Quick terminal** en ont plusieurs, avec des titres.
+- L'effet du curseur est aussi dans **Curseur**, l'effet de fenêtre et sa zone aussi
+  dans **Fenêtre** : ce sont les mêmes paramètres que dans **Effets**.
 - Sous chaque paramètre, une ligne courte dit ce qu'il fait et donne sa valeur par
   défaut. **En savoir plus** ouvre le [panneau d'aide](getting-started.md#le-panneau-daide)
   à côté de l'onglet, sur le paramètre dans la [liste](#liste-des-paramètres) plus bas.

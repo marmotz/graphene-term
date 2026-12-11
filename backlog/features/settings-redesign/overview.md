@@ -22,6 +22,9 @@ Des paramètres plus lisibles, plus faciles à parcourir et à l'apparence soign
 - L'amélioration globale porte sur la mise en page des réglages : titres de section,
   groupes encadrés, alignement et espacements homogènes, explications courtes sous
   chaque réglage.
+- L'effet du curseur est aussi affiché dans « Curseur », l'effet de fenêtre et sa zone
+  dans « Fenêtre », chacun dans un groupe « Effets ». La section « Effets » reste
+  inchangée : même réglage, affiché à deux endroits.
 
 ## Hors périmètre
 

@@ -635,7 +635,8 @@ and HTTP code (`update::fetch_latest`) stay thin.
 - Boxes: `model::section_groups` splits the fields of a section into the boxes the view
   draws with `view::group` (also used by the theme editor), one grid per box. The label
   column of every grid of a section is as wide as its longest label, so the controls line
-  up from one box to the next.
+  up from one box to the next. `EffectsCursor` is also listed in Cursor, `EffectsWindow`
+  and `EffectsWindowScope` in Window: same field, same view state, in two sections.
 - Fields (`settings/model.rs`): one per setting except the shortcuts, read from the
   applied `Config`. Choices and ranges come from `config` (`Language::VALUES`,
   `StartupMode::VALUES`, `CursorShape::VALUES`, `TabPosition::VALUES`,

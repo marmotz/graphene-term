@@ -1185,7 +1185,7 @@ mod tests {
 
     use super::model::{LoadErrors, Value};
     use crate::config::Config;
-    use crate::i18n::{SnippetHint, SnippetLabel};
+    use crate::i18n::{SettingsGroup, SnippetHint, SnippetLabel};
     use crate::theme::appearance::Appearance;
 
     fn model(text: &str) -> SettingsModel {
@@ -2006,6 +2006,50 @@ mod tests {
             assert!(label(field).left() < label(Field::EffectsCursor).left() + 40.0);
         }
         assert!(texts.iter().all(|(_, rect)| rect.right() <= width));
+    }
+
+    #[test]
+    fn the_cursor_and_window_sections_repeat_their_effects_in_a_titled_box() {
+        let title = i18n::text(Lang::Fr, &Msg::SettingsGroup(SettingsGroup::Effects));
+        for (section, fields) in [
+            (SettingsSection::Cursor, &[Field::EffectsCursor][..]),
+            (
+                SettingsSection::Window,
+                &[Field::EffectsWindow, Field::EffectsWindowScope][..],
+            ),
+        ] {
+            let (texts, frames) = boxes(section);
+            let title = rect_of(&texts, &title);
+            let frame = frames
+                .iter()
+                .find(|frame| frame.top() >= title.bottom())
+                .expect("a box under the title");
+            for &field in fields {
+                let hint = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::FieldHint(field)));
+                assert!(
+                    frame.contains_rect(hint),
+                    "{field:?}: {hint:?} vs {frame:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_shader_path_field_shows_in_the_section_of_what_it_changes() {
+        for (section, field, key) in [
+            (SettingsSection::Cursor, Field::EffectsCursor, "cursor"),
+            (SettingsSection::Window, Field::EffectsWindow, "window"),
+        ] {
+            let file = format!("[effects]\n{key} = \"shaders/glow.wgsl\"\n");
+            let (texts, _) = section_texts(View::default(), section, &file);
+            assert_eq!(count(&texts, "shaders/glow.wgsl"), 1, "{section:?}");
+            let opened = View {
+                shader_fields: BTreeSet::from([field]),
+                ..View::default()
+            };
+            let (texts, _) = section_texts(opened, section, "");
+            assert_eq!(count(&texts, SHADER_EXAMPLE), 1, "{section:?}");
+        }
     }
 
     #[test]

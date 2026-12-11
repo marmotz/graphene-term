@@ -90,10 +90,11 @@ les groupes mis bout à bout redonnent exactement ses champs.
 
 | Section | Groupes |
 |---|---|
-| Fenêtre | Démarrage (mode, largeur, hauteur, restauration) ; Apparence (marge, opacité, progression) ; Fermeture (à la fermeture) |
+| Fenêtre | Démarrage (mode, largeur, hauteur, restauration) ; Apparence (marge, opacité, progression) ; Effets (effet de fenêtre, zone) ; Fermeture (à la fermeture) |
 | Notifications | Déclencheurs (programmes, commande terminée, seuil, cloche) ; Limites (rafale, par seconde) |
 | Terminal rapide | Interrupteur au-dessus, hors groupe ; Affichage (bord, taille, écran, animation) ; Comportement (raccourci, masquage, démarrage auto) |
 | Effets | un groupe, interrupteurs compris, sous les listes |
+| Curseur | un groupe sans titre (forme, clignotement) ; Effets (effet du curseur) |
 | Autres | un seul groupe, sans titre |
 
 L'ordre d'affichage de Fenêtre et Terminal rapide suit les groupes.

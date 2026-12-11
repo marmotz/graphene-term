@@ -203,6 +203,7 @@ settings-field = { $field ->
 settings-group = { $group ->
     [startup] Avvio
     [appearance] Aspetto
+    [effects] Effetti
     [closing] Chiusura
     [triggers] Attivazione
     [limits] Limiti

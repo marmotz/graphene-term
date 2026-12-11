@@ -188,7 +188,15 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
                     Field::WindowProgress,
                 ],
             ),
+            (
+                Some(SettingsGroup::Effects),
+                &[Field::EffectsWindow, Field::EffectsWindowScope],
+            ),
             (Some(SettingsGroup::Closing), &[Field::OnClose]),
+        ],
+        Section::Cursor => &[
+            (None, &[Field::CursorShape, Field::CursorBlinking]),
+            (Some(SettingsGroup::Effects), &[Field::EffectsCursor]),
         ],
         Section::Notifications => &[
             (
@@ -231,7 +239,6 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
         Section::Language => const { &[(None, section_fields(Section::Language))] },
         Section::Font => const { &[(None, section_fields(Section::Font))] },
         Section::Scrollback => const { &[(None, section_fields(Section::Scrollback))] },
-        Section::Cursor => const { &[(None, section_fields(Section::Cursor))] },
         Section::Effects => const { &[(None, section_fields(Section::Effects))] },
         Section::Selection => const { &[(None, section_fields(Section::Selection))] },
         Section::Tabs => const { &[(None, section_fields(Section::Tabs))] },
@@ -260,10 +267,16 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::Padding,
             Field::BackgroundOpacity,
             Field::WindowProgress,
+            Field::EffectsWindow,
+            Field::EffectsWindowScope,
             Field::OnClose,
         ],
         Section::Scrollback => &[Field::ScrollbackLines],
-        Section::Cursor => &[Field::CursorShape, Field::CursorBlinking],
+        Section::Cursor => &[
+            Field::CursorShape,
+            Field::CursorBlinking,
+            Field::EffectsCursor,
+        ],
         Section::Effects => &[
             Field::EffectsCursor,
             Field::EffectsWindow,
@@ -1375,13 +1388,21 @@ mod tests {
     }
 
     #[test]
-    fn every_field_is_in_one_section() {
+    fn every_field_is_in_one_section_and_some_effects_also_with_what_they_change() {
         for field in Field::ALL {
             let sections: Vec<_> = Section::ALL
                 .into_iter()
                 .filter(|&section| section_fields(section).contains(&field))
                 .collect();
-            assert_eq!(sections.len(), 1, "{field:?}");
+            match field {
+                Field::EffectsCursor => {
+                    assert_eq!(sections, [Section::Cursor, Section::Effects]);
+                }
+                Field::EffectsWindow | Field::EffectsWindowScope => {
+                    assert_eq!(sections, [Section::Window, Section::Effects]);
+                }
+                _ => assert_eq!(sections.len(), 1, "{field:?}"),
+            }
         }
     }
 

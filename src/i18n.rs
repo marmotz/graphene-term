@@ -222,6 +222,7 @@ impl SettingsSection {
 pub enum SettingsGroup {
     Startup,
     Appearance,
+    Effects,
     Closing,
     Triggers,
     Limits,
@@ -231,9 +232,10 @@ pub enum SettingsGroup {
 
 impl SettingsGroup {
     #[cfg(test)]
-    pub const ALL: [SettingsGroup; 7] = [
+    pub const ALL: [SettingsGroup; 8] = [
         SettingsGroup::Startup,
         SettingsGroup::Appearance,
+        SettingsGroup::Effects,
         SettingsGroup::Closing,
         SettingsGroup::Triggers,
         SettingsGroup::Limits,
@@ -2047,6 +2049,7 @@ fn group_key(group: SettingsGroup) -> &'static str {
     match group {
         SettingsGroup::Startup => "startup",
         SettingsGroup::Appearance => "appearance",
+        SettingsGroup::Effects => "effects",
         SettingsGroup::Closing => "closing",
         SettingsGroup::Triggers => "triggers",
         SettingsGroup::Limits => "limits",

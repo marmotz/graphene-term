@@ -90,8 +90,10 @@ Coming back to the tab, you find the section, the scroll position, the shortcuts
 and the unfolded groups as you left them, and the closed snippet folders stay closed.
 Each window keeps its own position until it is closed.
 
-- The settings are shown in boxes. **Window**, **Notifications** and **Quick terminal**
-  have several, each with a title.
+- The settings are shown in boxes. **Window**, **Cursor**, **Notifications** and **Quick
+  terminal** have several, with titles.
+- The cursor effect is also in **Cursor**, the window effect and its area also in
+  **Window**: they are the same settings as in **Effects**.
 - Under each setting, a short line says what it does and gives its default. **Learn
   more** opens the [help panel](getting-started.md#the-help-panel) beside the tab, on
   the setting in the [reference](#settings-reference) below.

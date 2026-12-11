@@ -9,6 +9,8 @@ terminal dibuja entonces exactamente como sin ellos y nunca se despierta por ell
 
 También puede elegir los efectos en la [pestaña de ajustes](configuration.md#pestaña-de-ajustes), sección
 **Efectos**: las dos listas ofrecen los efectos integrados y **Archivo…** para su propio shader.
+La lista del cursor está también en la sección **Cursor**, y la de la ventana y su zona
+en **Ventana**.
 
 ## Efectos del cursor
 
