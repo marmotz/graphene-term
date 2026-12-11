@@ -378,6 +378,10 @@ impl SnippetPopupLayout {
         let origin_x = command.x + text_padding;
         let origin_y = command.y + row_padding;
         let cell_x = |col: usize| (origin_x + col as f32 * cell_width).round();
+        // The width allowed to a text: the pixels of its cells rounded to the grid would
+        // cut the last characters (`…`), so half a cell more is left; the next text starts
+        // further anyway.
+        let ink_width = |col: usize| origin_x + col as f32 * cell_width + cell_width / 2.0;
         let cell_y = |row: usize| origin_y + (row - first_row) as f32 * mono_line;
 
         // Runs and tags, one per line and value.
@@ -393,7 +397,7 @@ impl SnippetPopupLayout {
             if continues {
                 if let Some(run) = runs.last_mut() {
                     run.text.push(cell.ch);
-                    run.max_width = cell_x(cell.col + cell.width) - run.x;
+                    run.max_width = ink_width(cell.col + cell.width) - run.x;
                 }
                 if let (Some(chip), Some(_)) = (chips.last_mut(), cell.value) {
                     chip.rect.width = cell_x(cell.col + cell.width) - chip.rect.x;
@@ -403,7 +407,7 @@ impl SnippetPopupLayout {
                     text: cell.ch.to_string(),
                     x: cell_x(cell.col),
                     y: cell_y(cell.row),
-                    max_width: cell_x(cell.col + cell.width) - cell_x(cell.col),
+                    max_width: ink_width(cell.col + cell.width) - cell_x(cell.col),
                     style: cell.style,
                 });
                 if let Some((param, _)) = cell.value {
@@ -695,6 +699,35 @@ mod tests {
             layout.chips[1].rect.width, 80.0,
             "the name of a required value"
         );
+    }
+
+    #[test]
+    fn a_text_is_allowed_the_full_width_of_its_cells_on_a_fractional_grid() {
+        // Cells of 8.6 pixels: the positions rounded to the pixel must not cut a text.
+        let fill = fill();
+        let layout = SnippetPopupLayout::new(
+            &fill,
+            PopupText {
+                composition: None,
+                keys: "keys",
+            },
+            WINDOW(),
+            METRICS,
+            LineHeights {
+                mono: 16.0,
+                hint: 14.0,
+            },
+            |_, text| text.chars().count() as f32 * 8.6,
+        );
+        for run in &layout.runs {
+            let needed = run.text.chars().count() as f32 * 8.6;
+            assert!(
+                run.max_width >= needed,
+                "{:?} needs {needed}, has {}",
+                run.text,
+                run.max_width
+            );
+        }
     }
 
     #[test]
