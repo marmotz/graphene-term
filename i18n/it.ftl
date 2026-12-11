@@ -84,14 +84,19 @@ snippets-placeholder = Digita uno snippet
 snippet-global = globale
 add = Aggiungi
 remove = Rimuovi
-snippets-project-root = Progetto
-snippets-folder-root = Cartella
-snippets-add-folder = Aggiungi una cartella
+snippets-global-root = I miei snippet
+snippets-project-root = Progetto { $name }
+snippets-add-folder = Aggiungi una posizione
 snippets-add-folder-hint = Una cartella di snippet, o un progetto con una cartella .graphene/snippets. ~ indica la cartella personale.
 snippets-folder-missing = Questa cartella non esiste
 snippets-create-project-dir = Crea .graphene/snippets nella cartella corrente
-snippets-new-folder = Nuova cartella
-snippets-new-file = Nuovo file
+snippets-new-category = Nuova categoria
+snippets-subcategory = Sottocategoria
+snippets-no-category = Senza categoria
+snippets-search = Cerca uno snippet
+snippets-move = Sposta
+snippets-warnings = Avvisi
+snippets-advanced = Opzioni avanzate
 snippets-new-snippet = Nuovo snippet
 snippets-name-invalid = Inserisci un nome senza barra
 snippets-name-taken = Questo nome è già in uso
@@ -101,7 +106,7 @@ snippet-save = Salva
 edit = Modifica
 # Short help under a field of the snippet form.
 snippet-hint = { $hint ->
-    [name] Mostrato nella tavolozza dei comandi. Unico nel suo file.
+    [name] Mostrato nella palette dei comandi. Univoco nella sua posizione.
     [command] Invio va a capo. Scrivi {"{{"}nome{"}}"} dove va chiesto un valore.
     [description] Mostrata accanto al nome e cercata insieme ad esso.
     [tags] Parole per trovare lo snippet per argomento.
@@ -113,6 +118,7 @@ snippet-notice-duplicate = { $name } è già definito da un file precedente: que
 snippet-notice-unused = Il parametro { $param } di { $snippet } non è usato nel comando.
 snippet-label = { $label ->
     [name] Nome
+    [category] Categoria
     [command] Comando
     [description] Descrizione
     [tags] Tag (separati da virgole)

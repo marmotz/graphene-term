@@ -6,74 +6,105 @@ The **Snippets** section of the [settings tab](configuration.md#settings-tab) cr
 edits the [snippet](snippets.md) files, so you never have to write TOML by hand. Open it
 with `Ctrl+,`, then click **Snippets** in the sidebar.
 
-- [The tree](#the-tree)
-- [Adding folders and projects](#adding-folders-and-projects)
-- [Folders, files and snippets](#folders-files-and-snippets)
+- [The location](#the-location)
+- [Adding locations](#adding-locations)
+- [Categories and snippets](#categories-and-snippets)
+- [Searching](#searching)
 - [The snippet form](#the-snippet-form)
 - [Parameters](#parameters)
 - [Warnings](#warnings)
 - [A complete example](#a-complete-example)
 
-## The tree
+## The location
 
-Under the switch and the field that adds a folder, the section shows one box per place
-where snippets live, in the order Graphene reads them:
+Under the switch, a selector chooses the location whose snippets you see, in the order
+Graphene reads them:
 
-1. the global folder (`snippets/` in the [configuration directory](configuration.md#file-locations));
-2. the projects found from the current directory of every pane of the window;
-3. the folders you added.
+1. **My snippets**, the global folder (`snippets/` in the [configuration directory](configuration.md#file-locations));
+2. **Project** followed by its folder name, for each project found from the current
+   directory of every pane of the window;
+3. the folders you added, named after their folder.
 
-A box lists its folders, its files and, under each file, its snippets. The tree is read
-when the section opens and again after each change you make. If you edit a file by hand
-while the section is open, change something here or reopen the section to see it.
+Two locations with the same name show their path next to it. The path of the chosen
+location is shown under the selector, with **Remove** when you added it.
+
+Under it come a search field and the buttons **New category** and **New snippet**, then
+the tree: each category is a header that lists its snippets (the name, the first line of
+the command, **Edit** and **Delete**), and the snippets that are in no category are
+under **No category**. Files are never shown: a category is a folder, and each snippet is
+stored in its own file.
+
+The tree is read when the section opens and again after each change you make. If you edit
+a file by hand while the section is open, change something here or reopen the section to
+see it.
 
 **Load the snippets of projects**, at the top, is the `snippets.project` setting: it
 turns the `.graphene/snippets/` folders on or off.
 
-## Adding folders and projects
+## Adding locations
 
-**Add a folder** takes the path of a folder; `~` stands for your home folder. The folder
-must exist. A folder that contains `.graphene/snippets/` is added as a project, any other
-one as a folder of snippets. It is written to `snippets.folders`.
+**Add a location** opens a field that takes the path of a folder; `~` stands for your home
+folder. The folder must exist. A folder that contains `.graphene/snippets/` is added as a
+project, any other one as a folder of snippets. It is written to `snippets.folders`.
 
-The **Remove** button of an added folder takes it out of the list and leaves its files
+The **Remove** button of an added location takes it out of the list and leaves its files
 alone.
 
-**Create .graphene/snippets in the current folder** shows when the current directory of
-the active pane has no project folder yet. It creates the folder, ready for the snippets
-you keep with that project.
+**Create .graphene/snippets in the current folder** shows in the same place when the
+current directory of the active pane has no project folder yet. It creates the folder,
+ready for the snippets you keep with that project.
 
-## Folders, files and snippets
+## Categories and snippets
 
-Each folder and each file has its own buttons:
+A category is a folder of the location, and it can hold other categories. Each one has
+its own buttons:
 
-- on a folder, **New folder**, **New file**, **Rename** and **Delete**;
-- on a file, **New snippet**, **Rename** and **Delete**;
-- on a snippet, **Edit** and **Delete**.
+- **New snippet**, to write a snippet in that category;
+- **Subcategory**, to create a category inside it;
+- **Rename**;
+- **Move**, to put it, with everything it holds, in another category or at the root of
+  the location. It is not offered when there is nowhere to go, and it is refused when the
+  destination already has a category of that name;
+- **Delete**.
 
-A new folder or file asks for a name first: a name without a slash, not used yet in that
-place. File names get the `.toml` extension for you.
+**New category**, next to the search field, creates a category at the root of the
+location. A snippet has **Edit** and **Delete**.
 
-A deletion asks to confirm. Deleting a folder deletes everything in it, and deleting the
-last snippet of a file deletes the file. None of this can be undone.
+A new category asks for a name first: a name without a slash, not used yet in that place.
+A snippet name is unique in the whole location, whatever its category.
+
+A deletion asks to confirm. Deleting a category deletes everything in it, and deleting a
+snippet deletes its file. None of this can be undone.
+
+## Searching
+
+The search field filters the tree on the name, the command, the description and the tags
+of the snippets, without regard to case. While you search, the categories without a
+result are hidden and the others are open.
 
 ## The snippet form
 
-**New snippet** and **Edit** open the form under the file. **Save** writes the file,
+**New snippet** and **Edit** open the form: in place of the snippet for **Edit**, at the
+end of the category (or of **No category**) for a new one. **Save** writes the file,
 keeping its comments and layout, and sets `updated` to today's date. **Cancel**, or
 `Escape`, closes the form without writing anything.
 
 | Field | What to enter |
 |---|---|
-| Name | The name shown in the command palette. Unique in its file. |
+| Name | The name shown in the command palette. Unique in its location. |
+| Category | **No category**, or a category of the location, written as `docker / compose`. Choosing another one moves the snippet. |
 | Command | The text to insert. Press `Enter` for a new line: a command on several lines is inserted as is. Write `{{name}}` where a value is asked for. |
 | Description | A sentence shown next to the name, and searched with it. |
-| Tags | Words separated by commas, to find the snippet by topic. |
-| Author, URL, E-mail | Who wrote the snippet and where to reach them. Optional, useful for a shared folder. |
 | Parameters | One line per parameter found in the command: see below. |
 
-Adding a second snippet to a file that holds one turns it into a `[[snippets]]` file, the
-first snippet keeping its name.
+**Advanced options**, folded by default, hold the optional fields: the tags (words
+separated by commas, to find the snippet by topic), and the author, the URL and the
+e-mail, which say who wrote the snippet and where to reach them, useful for a shared
+folder.
+
+A new snippet is saved in its own file, named after it, in the folder of its category. A
+snippet that lives in a file written by hand with several snippets is edited in place,
+and the others are left alone.
 
 ## Parameters
 
@@ -91,11 +122,14 @@ Anything else between double braces stays as text.
 
 ## Warnings
 
-Under a file, a line points out what is wrong:
+Under the tree, a block lists what is wrong in the files of the location, one line each
+with the path of the file. It is the only place where a file name shows, since a file that
+cannot be read has no snippet to show:
 
 - a syntax error: the file is skipped until you fix it;
 - a snippet without a `name`, which is ignored;
-- a name that an earlier file of the same box already defines: this snippet is ignored;
+- a name that an earlier file of the same location already defines: this snippet is
+  ignored;
 - a parameter declared in the file (a default or a help text) and not used in the command.
 
 Errors of reading are also written to the [log](configuration.md#logs).
@@ -104,8 +138,8 @@ Errors of reading are also written to the [log](configuration.md#logs).
 
 To save a command that opens a shell in a container:
 
-1. Click **New file** on the global folder and name it `docker`.
-2. Click **New snippet** on that file.
+1. Click **New category** and name it `docker`.
+2. Click **New snippet** on the `docker` category.
 3. Enter the name `Shell in a container`.
 4. Enter the command `docker exec -it {{container}} {{shell}}`. The two parameters
    appear below.

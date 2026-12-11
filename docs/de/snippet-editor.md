@@ -9,77 +9,108 @@ legt die [Snippet](snippets.md)-Dateien an und bearbeitet sie, ohne dass Sie TOM
 schreiben müssen. Öffnen Sie ihn mit `Ctrl+,` und klicken Sie in der Seitenleiste auf
 **Snippets**.
 
-- [Der Baum](#der-baum)
-- [Ordner und Projekte hinzufügen](#ordner-und-projekte-hinzufügen)
-- [Ordner, Dateien und Snippets](#ordner-dateien-und-snippets)
+- [Der Speicherort](#der-speicherort)
+- [Speicherorte hinzufügen](#speicherorte-hinzufügen)
+- [Kategorien und Snippets](#kategorien-und-snippets)
+- [Suchen](#suchen)
 - [Das Snippet-Formular](#das-snippet-formular)
 - [Parameter](#parameter)
 - [Warnungen](#warnungen)
 - [Ein vollständiges Beispiel](#ein-vollständiges-beispiel)
 
-## Der Baum
+## Der Speicherort
 
-Unter dem Schalter und dem Feld zum Hinzufügen eines Ordners zeigt der Abschnitt ein Feld
-für jeden Ort, an dem Snippets liegen, in der Reihenfolge, in der Graphene sie liest:
+Unter dem Schalter wählt eine Auswahl den Speicherort, dessen Snippets Sie sehen, in der
+Reihenfolge, in der Graphene sie liest:
 
-1. der globale Ordner (`snippets/` im [Konfigurationsordner](configuration.md#speicherorte-der-dateien));
-2. die Projekte, die vom aktuellen Ordner jedes Panes des Fensters aus gefunden werden;
-3. die Ordner, die Sie hinzugefügt haben.
+1. **Meine Snippets**, der globale Ordner (`snippets/` im [Konfigurationsordner](configuration.md#speicherorte-der-dateien));
+2. **Projekt** gefolgt vom Namen seines Ordners, für jedes Projekt, das vom aktuellen
+   Ordner jedes Panes des Fensters aus gefunden wird;
+3. die Ordner, die Sie hinzugefügt haben, benannt nach ihrem Ordner.
 
-Ein Feld listet seine Ordner, seine Dateien und unter jeder Datei ihre Snippets. Der Baum
-wird beim Öffnen des Abschnitts und nach jeder Ihrer Änderungen neu gelesen. Wenn Sie eine
-Datei von Hand ändern, während der Abschnitt offen ist, ändern Sie hier etwas oder öffnen
-Sie den Abschnitt erneut, um es zu sehen.
+Zwei Speicherorte mit demselben Namen zeigen daneben ihren Pfad. Der Pfad des gewählten
+Speicherorts steht unter der Auswahl, mit **Entfernen**, wenn Sie ihn hinzugefügt haben.
+
+Darunter folgen ein Suchfeld und die Schaltflächen **Neue Kategorie** und **Neues
+Snippet**, dann der Baum: Jede Kategorie ist eine Kopfzeile, die ihre Snippets auflistet
+(den Namen, die erste Zeile des Befehls, **Bearbeiten** und **Löschen**), und die Snippets,
+die in keiner Kategorie liegen, stehen unter **Ohne Kategorie**. Dateien werden nie
+angezeigt: Eine Kategorie ist ein Ordner, und jedes Snippet liegt in einer eigenen Datei.
+
+Der Baum wird beim Öffnen des Abschnitts und nach jeder Ihrer Änderungen neu gelesen. Wenn
+Sie eine Datei von Hand ändern, während der Abschnitt offen ist, ändern Sie hier etwas
+oder öffnen Sie den Abschnitt erneut, um es zu sehen.
 
 **Snippets der Projekte laden**, ganz oben, ist die Einstellung `snippets.project`: Sie
 schaltet die Ordner `.graphene/snippets/` ein oder aus.
 
-## Ordner und Projekte hinzufügen
+## Speicherorte hinzufügen
 
-**Ordner hinzufügen** nimmt den Pfad eines Ordners; `~` steht für Ihren Home-Ordner. Der
-Ordner muss existieren. Ein Ordner, der `.graphene/snippets/` enthält, wird als Projekt
-hinzugefügt, jeder andere als Snippet-Ordner. Er wird in `snippets.folders` geschrieben.
+**Speicherort hinzufügen** öffnet ein Feld, das den Pfad eines Ordners nimmt; `~` steht für
+Ihren Home-Ordner. Der Ordner muss existieren. Ein Ordner, der `.graphene/snippets/`
+enthält, wird als Projekt hinzugefügt, jeder andere als Snippet-Ordner. Er wird in
+`snippets.folders` geschrieben.
 
-Die Schaltfläche **Entfernen** eines hinzugefügten Ordners nimmt ihn aus der Liste und
+Die Schaltfläche **Entfernen** eines hinzugefügten Speicherorts nimmt ihn aus der Liste und
 lässt seine Dateien unberührt.
 
-**.graphene/snippets im aktuellen Ordner anlegen** erscheint, wenn der aktuelle Ordner des
-aktiven Panes noch keinen Projektordner hat. Es legt den Ordner an, bereit für die
-Snippets, die Sie mit diesem Projekt aufbewahren.
+**.graphene/snippets im aktuellen Ordner anlegen** erscheint an derselben Stelle, wenn der
+aktuelle Ordner des aktiven Panes noch keinen Projektordner hat. Es legt den Ordner an,
+bereit für die Snippets, die Sie mit diesem Projekt aufbewahren.
 
-## Ordner, Dateien und Snippets
+## Kategorien und Snippets
 
-Jeder Ordner und jede Datei hat eigene Schaltflächen:
+Eine Kategorie ist ein Ordner des Speicherorts und kann weitere Kategorien enthalten.
+Jede hat eigene Schaltflächen:
 
-- bei einem Ordner **Neuer Ordner**, **Neue Datei**, **Umbenennen** und **Löschen**;
-- bei einer Datei **Neues Snippet**, **Umbenennen** und **Löschen**;
-- bei einem Snippet **Bearbeiten** und **Löschen**.
+- **Neues Snippet**, um ein Snippet in dieser Kategorie zu schreiben;
+- **Unterkategorie**, um darin eine Kategorie anzulegen;
+- **Umbenennen**;
+- **Verschieben**, um sie mit allem, was sie enthält, in eine andere Kategorie oder in
+  die Wurzel des Speicherorts zu legen. Es wird nicht angeboten, wenn es kein Ziel gibt,
+  und es wird abgelehnt, wenn das Ziel schon eine Kategorie dieses Namens hat;
+- **Löschen**.
 
-Ein neuer Ordner oder eine neue Datei fragt zuerst nach einem Namen: ein Name ohne
-Schrägstrich, der an dieser Stelle noch nicht verwendet wird. Dateinamen erhalten die
-Endung `.toml` automatisch.
+**Neue Kategorie**, neben dem Suchfeld, legt eine Kategorie in der Wurzel des Speicherorts
+an. Ein Snippet hat **Bearbeiten** und **Löschen**.
 
-Ein Löschen verlangt eine Bestätigung. Das Löschen eines Ordners löscht alles darin, und
-das Löschen des letzten Snippets einer Datei löscht die Datei. Nichts davon lässt sich
-rückgängig machen.
+Eine neue Kategorie fragt zuerst nach einem Namen: ein Name ohne Schrägstrich, der an
+dieser Stelle noch nicht verwendet wird. Ein Snippet-Name ist im ganzen Speicherort
+eindeutig, in welcher Kategorie es auch liegt.
+
+Ein Löschen verlangt eine Bestätigung. Das Löschen einer Kategorie löscht alles darin, und
+das Löschen eines Snippets löscht seine Datei. Nichts davon lässt sich rückgängig machen.
+
+## Suchen
+
+Das Suchfeld filtert den Baum nach Name, Befehl, Beschreibung und Tags der Snippets, ohne
+Beachtung der Groß- und Kleinschreibung. Während Sie suchen, sind die Kategorien ohne
+Treffer ausgeblendet und die anderen geöffnet.
 
 ## Das Snippet-Formular
 
-**Neues Snippet** und **Bearbeiten** öffnen das Formular unter der Datei. **Speichern**
-schreibt die Datei, behält ihre Kommentare und ihr Layout und setzt `updated` auf das
-heutige Datum. **Abbrechen** oder `Escape` schließt das Formular, ohne etwas zu schreiben.
+**Neues Snippet** und **Bearbeiten** öffnen das Formular: bei **Bearbeiten** an der Stelle
+des Snippets, bei einem neuen am Ende der Kategorie (oder von **Ohne Kategorie**).
+**Speichern** schreibt die Datei, behält ihre Kommentare und ihr Layout und setzt `updated`
+auf das heutige Datum. **Abbrechen** oder `Escape` schließt das Formular, ohne etwas zu
+schreiben.
 
 | Feld | Was einzutragen ist |
 |---|---|
-| Name | Der Name, der in der Befehlspalette angezeigt wird. Eindeutig in seiner Datei. |
+| Name | Der Name, der in der Befehlspalette angezeigt wird. Eindeutig in seinem Speicherort. |
+| Kategorie | **Ohne Kategorie** oder eine Kategorie des Speicherorts, geschrieben als `docker / compose`. Eine andere zu wählen verschiebt das Snippet. |
 | Befehl | Der einzufügende Text. `Enter` beginnt eine neue Zeile: ein mehrzeiliger Befehl wird unverändert eingefügt. Schreiben Sie `{{name}}`, wo ein Wert abgefragt werden soll. |
 | Beschreibung | Ein Satz, der neben dem Namen angezeigt und mit ihm durchsucht wird. |
-| Tags | Durch Kommas getrennte Wörter, um das Snippet nach Thema zu finden. |
-| Autor, URL, E-Mail | Wer das Snippet geschrieben hat und wie man ihn erreicht. Optional, nützlich in einem geteilten Ordner. |
 | Parameter | Eine Zeile pro im Befehl gefundenem Parameter: siehe unten. |
 
-Wird einer Datei, die ein Snippet enthält, ein zweites hinzugefügt, wird sie zu einer
-`[[snippets]]`-Datei, wobei das erste Snippet seinen Namen behält.
+Die **Erweiterten Optionen**, standardmäßig eingeklappt, enthalten die optionalen Felder:
+die Tags (durch Kommas getrennte Wörter, um das Snippet nach Thema zu finden) sowie Autor,
+URL und E-Mail, die sagen, wer das Snippet geschrieben hat und wie man ihn erreicht,
+nützlich in einem geteilten Ordner.
+
+Ein neues Snippet wird in einer eigenen Datei gespeichert, benannt nach ihm, im Ordner
+seiner Kategorie. Ein Snippet, das in einer von Hand geschriebenen Datei mit mehreren
+Snippets liegt, wird an Ort und Stelle bearbeitet, die anderen bleiben unberührt.
 
 ## Parameter
 
@@ -98,12 +129,14 @@ bleibt Text.
 
 ## Warnungen
 
-Unter einer Datei weist eine Zeile auf das Problem hin:
+Unter dem Baum listet ein Block auf, was in den Dateien des Speicherorts nicht stimmt, eine
+Zeile pro Eintrag mit dem Pfad der Datei. Es ist die einzige Stelle, an der ein Dateiname
+erscheint, denn eine unlesbare Datei hat kein Snippet, das sich anzeigen ließe:
 
 - ein Syntaxfehler: die Datei wird übersprungen, bis Sie ihn beheben;
 - ein Snippet ohne `name`, das ignoriert wird;
-- ein Name, den eine frühere Datei desselben Feldes bereits definiert: dieses Snippet wird
-  ignoriert;
+- ein Name, den eine frühere Datei desselben Speicherorts bereits definiert: dieses Snippet
+  wird ignoriert;
 - ein in der Datei deklarierter Parameter (ein Standardwert oder ein Hilfetext), der im
   Befehl nicht verwendet wird.
 
@@ -113,8 +146,8 @@ Lesefehler werden auch ins [Protokoll](configuration.md#protokolle) geschrieben.
 
 So speichern Sie einen Befehl, der eine Shell in einem Container öffnet:
 
-1. Klicken Sie beim globalen Ordner auf **Neue Datei** und nennen Sie sie `docker`.
-2. Klicken Sie bei dieser Datei auf **Neues Snippet**.
+1. Klicken Sie auf **Neue Kategorie** und nennen Sie sie `docker`.
+2. Klicken Sie bei der Kategorie `docker` auf **Neues Snippet**.
 3. Tragen Sie den Namen `Shell in einem Container` ein.
 4. Tragen Sie den Befehl `docker exec -it {{container}} {{shell}}` ein. Die beiden
    Parameter erscheinen darunter.

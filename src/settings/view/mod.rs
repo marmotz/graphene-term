@@ -2090,11 +2090,11 @@ mod tests {
                 let (texts, _) = section_texts(View::default(), section, toml);
                 let texts = in_section(&texts);
                 let links = count(&texts, &more);
-                // The switch of the quick terminal, the switch of the snippets and the
-                // link of the snippets to their editor page.
+                // The switch of the quick terminal and the switch of the snippets (the
+                // link to their editor page is in the field adding a location, folded).
                 let switch = match section {
                     SettingsSection::QuickTerminal => 1,
-                    SettingsSection::Snippets => 2,
+                    SettingsSection::Snippets => 1,
                     SettingsSection::Effects => EFFECT_SWITCHES.len(),
                     _ => 0,
                 };
@@ -3648,12 +3648,23 @@ mod tests {
         model: &SettingsModel,
         lang: Lang,
     ) -> (Vec<(String, Rect)>, f32) {
+        snippets_texts_in(&context(), view, model, lang)
+    }
+
+    /// [`snippets_texts`] in the context `ctx`, which keeps what a click opened.
+    fn snippets_texts_in(
+        ctx: &egui::Context,
+        view: &mut View,
+        model: &SettingsModel,
+        lang: Lang,
+    ) -> (Vec<(String, Rect)>, f32) {
         let defaults = Config::default().window;
         // Tall, so that the whole section is drawn: egui skips what is out of view.
         let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(defaults.width as f32, 2400.0));
-        let ctx = context();
         ctx.all_styles_mut(|style| {
             style.text_styles = crate::renderer::egui_layer::fonts::text_styles();
+            // A folded block opens at once, not over a few frames.
+            style.animation_time = 0.0;
         });
         view.section = SettingsSection::Snippets;
         let mut texts = Vec::new();
@@ -3669,6 +3680,34 @@ mod tests {
             texts = drawn_texts(&output);
         }
         (in_section(&texts), screen.width())
+    }
+
+    /// Opens the `Advanced options` of the snippet form, by a click on its title.
+    fn open_advanced(ctx: &egui::Context, view: &mut View, model: &SettingsModel, lang: Lang) {
+        let (texts, _) = snippets_texts_in(ctx, view, model, lang);
+        let title = rect_of(
+            &texts,
+            &i18n::text(lang, &Msg::SnippetsAdvanced).into_string(),
+        );
+        let pos = title.center();
+        let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(900.0, 2400.0));
+        let button = |pressed| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        for event in [egui::Event::PointerMoved(pos), button(true), button(false)] {
+            let input = egui::RawInput {
+                screen_rect: Some(screen),
+                events: vec![event],
+                ..egui::RawInput::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                view.show(ui, lang, model);
+            });
+            output.textures_delta.clear();
+        }
     }
 
     fn fr(msg: Msg) -> String {
@@ -3693,7 +3732,7 @@ mod tests {
     }
 
     #[test]
-    fn the_snippets_section_stacks_the_switch_its_hint_the_folder_field_and_the_roots() {
+    fn the_snippets_section_stacks_the_switch_its_hint_the_location_the_search_and_the_tree() {
         let dir = SnippetDir::new("layout");
         dir.write(
             "global/git.toml",
@@ -3706,20 +3745,31 @@ mod tests {
         let order = [
             fr(Msg::Field(Field::SnippetsProject)),
             fr(Msg::FieldHint(Field::SnippetsProject)),
-            fr(Msg::SnippetsAddFolder),
-            fr(Msg::SnippetsAddFolderHint),
-            fr(Msg::SnippetGlobal),
-            fr(Msg::SnippetsNewFolder),
+            fr(Msg::SnippetsGlobalRoot),
+            fr(Msg::SnippetsNewCategory),
+            "docker".to_owned(),
+            "up".to_owned(),
+            fr(Msg::SnippetsNoCategory),
+            "git".to_owned(),
         ];
         let rects: Vec<Rect> = order.iter().map(|text| rect_of(&texts, text)).collect();
         for pair in rects.windows(2) {
             assert!(pair[0].bottom() <= pair[1].top() + 0.5, "{pair:?}");
         }
-        // The tree: the subfolder, the files and their snippets, each shown once.
-        for text in ["docker", "git", "up", "State"] {
-            assert!(count(&texts, text) >= 1, "{text:?} in {texts:?}");
+        // A snippet shows the start of its command, never the file it is in.
+        for text in ["docker compose up", "git status"] {
+            assert_eq!(count(&texts, text), 1, "{text:?} in {texts:?}");
         }
+        assert!(texts.iter().all(|(text, _)| !text.contains(".toml")));
         assert_eq!(count(&texts, &fr(Msg::Edit)), 2);
+        // The location selector and the button adding one share a row.
+        let selector = rect_of(&texts, &fr(Msg::SnippetsGlobalRoot));
+        let add = rect_of(&texts, &fr(Msg::SnippetsAddFolder));
+        assert!((selector.center().y - add.center().y).abs() < 6.0);
+        // The search and the buttons of the root share a row.
+        let new_snippet = rect_of(&texts, &fr(Msg::SnippetsNewSnippet));
+        let new_category = rect_of(&texts, &fr(Msg::SnippetsNewCategory));
+        assert!((new_snippet.center().y - new_category.center().y).abs() < 6.0);
         // Nothing past the window.
         for (text, rect) in &texts {
             assert!(rect.right() <= width, "{text:?}: {rect:?}");
@@ -3735,13 +3785,36 @@ mod tests {
             dir.0.join("extra").display()
         );
         let model = snippets_model(&toml, &dir, None);
-        let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
+        let mut view = View::default();
+        view.snippets.selected = Some(dir.0.join("extra"));
+        let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
         assert_eq!(count(&texts, &fr(Msg::Remove)), 1);
-        assert_eq!(count(&texts, &fr(Msg::SnippetsFolderRoot)), 1);
+        assert_eq!(count(&texts, "extra"), 1);
 
-        let model = snippets_model("", &dir, None);
+        // The global location is the one shown first, and it has no such button.
         let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
         assert_eq!(count(&texts, &fr(Msg::Remove)), 0);
+    }
+
+    #[test]
+    fn the_location_shown_is_the_one_selected_and_the_first_when_it_is_gone() {
+        let dir = SnippetDir::new("selector");
+        dir.write("global/g.toml", "command = \"echo global\"\n");
+        dir.write("extra/e.toml", "command = \"echo extra\"\n");
+        let toml = format!(
+            "[snippets]\nfolders = [\"{}\"]\n",
+            dir.0.join("extra").display()
+        );
+        let model = snippets_model(&toml, &dir, None);
+        let shown = |selected: Option<std::path::PathBuf>| {
+            let mut view = View::default();
+            view.snippets.selected = selected;
+            let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
+            (count(&texts, "echo global"), count(&texts, "echo extra"))
+        };
+        assert_eq!(shown(None), (1, 0));
+        assert_eq!(shown(Some(dir.0.join("extra"))), (0, 1));
+        assert_eq!(shown(Some(dir.0.join("gone"))), (1, 0));
     }
 
     #[test]
@@ -3752,8 +3825,12 @@ mod tests {
             dir.0.join("gone").display()
         );
         let model = snippets_model(&toml, &dir, None);
-        let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
+        let mut view = View::default();
+        view.snippets.selected = Some(dir.0.join("gone"));
+        let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
         assert_eq!(count(&texts, &fr(Msg::SnippetsFolderMissing)), 1);
+        // There is nothing to search or to create in it.
+        assert_eq!(count(&texts, &fr(Msg::SnippetsNewSnippet)), 0);
     }
 
     #[test]
@@ -3762,18 +3839,38 @@ mod tests {
         dir.write("plain/x", "");
         dir.write("with/.graphene/snippets/a.toml", "command = \"a\"\n");
         let button = fr(Msg::SnippetsCreateProjectDir);
-        let shown = |active: &str| {
+        let shown = |active: &str, adding: bool| {
             let model = snippets_model("", &dir, Some(dir.0.join(active)));
-            let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
+            let mut view = View::default();
+            view.snippets.adding = adding;
+            let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
             count(&texts, &button)
         };
-        assert_eq!(shown("plain"), 1);
-        assert_eq!(shown("with"), 0);
-        assert_eq!(shown("absent"), 0);
+        assert_eq!(shown("plain", true), 1);
+        assert_eq!(shown("with", true), 0);
+        assert_eq!(shown("absent", true), 0);
+        // It comes with the field adding a location, not before.
+        assert_eq!(shown("plain", false), 0);
     }
 
     #[test]
-    fn what_is_wrong_in_a_file_is_shown_under_it() {
+    fn the_field_adding_a_location_opens_under_its_button() {
+        let dir = SnippetDir::new("adding");
+        let model = snippets_model("", &dir, None);
+        let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
+        assert_eq!(count(&texts, &fr(Msg::SnippetsAddFolderHint)), 0);
+        let mut view = View::default();
+        view.snippets.adding = true;
+        let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
+        let add = rect_of(&texts, &fr(Msg::SnippetsAddFolder));
+        let field = rect_of(&texts, &fr(Msg::Add));
+        let hint = rect_of(&texts, &fr(Msg::SnippetsAddFolderHint));
+        assert!(add.bottom() <= field.top(), "{add:?} vs {field:?}");
+        assert!(field.bottom() <= hint.top() + 0.5, "{field:?} vs {hint:?}");
+    }
+
+    #[test]
+    fn what_is_wrong_in_a_file_is_listed_with_its_path_under_the_tree() {
         let dir = SnippetDir::new("notices");
         dir.write("global/a.toml", "name = \"up\"\ncommand = \"1\"\n");
         dir.write("global/b.toml", "name = \"up\"\ncommand = \"2\"\n");
@@ -3789,19 +3886,26 @@ mod tests {
             snippet: "c".into(),
             param: "y".into(),
         });
-        let b = last_rect_of(&texts, "b");
-        let (duplicate_rect, unused_rect) = (rect_of(&texts, &duplicate), rect_of(&texts, &unused));
-        assert!(
-            b.bottom() <= duplicate_rect.top(),
-            "{b:?} vs {duplicate_rect:?}"
-        );
-        assert!(rect_of(&texts, "c").bottom() <= unused_rect.top());
+        let heading = rect_of(&texts, &fr(Msg::SnippetsWarnings));
+        let duplicate_rect = rect_of(&texts, &format!("b.toml: {duplicate}"));
+        let unused_rect = rect_of(&texts, &format!("c.toml: {unused}"));
+        // Under the tree: after the last snippet, and after the title of the block.
+        let last_snippet = last_rect_of(&texts, &fr(Msg::Edit));
+        assert!(last_snippet.bottom() <= heading.top(), "{last_snippet:?}");
+        assert!(heading.bottom() <= duplicate_rect.top());
+        assert!(duplicate_rect.bottom() <= unused_rect.top());
         // The file that is not TOML shows the reader's message.
         assert!(
             texts
                 .iter()
-                .any(|(text, _)| text.starts_with("invalid TOML"))
+                .any(|(text, _)| text.starts_with("d.toml: invalid TOML"))
         );
+        // A location without any shows no title.
+        let clean = SnippetDir::new("no-notice");
+        clean.write("global/a.toml", "command = \"1\"\n");
+        let model = snippets_model("", &clean, None);
+        let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
+        assert_eq!(count(&texts, &fr(Msg::SnippetsWarnings)), 0);
     }
 
     #[test]
@@ -3814,17 +3918,18 @@ mod tests {
         let model = snippets_model("", &dir, None);
         let snippet = model.snippet_roots()[0].tree.files[0].snippets[0].clone();
         let mut view = View::default();
-        view.snippets.draft = Some(super::super::snippets::Draft::of(file, &snippet));
+        view.snippets.draft = Some(super::super::snippets::Draft::of(
+            file,
+            dir.0.join("global"),
+            &snippet,
+        ));
         let (texts, width) = snippets_texts(&mut view, &model, Lang::Fr);
 
         let labels: Vec<Rect> = [
             SnippetLabel::Name,
+            SnippetLabel::Category,
             SnippetLabel::Command,
             SnippetLabel::Description,
-            SnippetLabel::Tags,
-            SnippetLabel::Author,
-            SnippetLabel::Url,
-            SnippetLabel::Mail,
             SnippetLabel::Params,
         ]
         .map(|kind| last_rect_of(&texts, &fr(Msg::SnippetLabel(kind))))
@@ -3834,12 +3939,26 @@ mod tests {
         }
         // The labels share a column; the parameter is listed under its heading.
         assert!(
-            labels[..7]
+            labels[..4]
                 .windows(2)
                 .all(|p| (p[0].left() - p[1].left()).abs() < 0.5)
         );
-        let params = labels[7];
-        assert!(params.bottom() <= rect_of(&texts, "branch").top());
+        assert!(labels[4].bottom() <= rect_of(&texts, "branch").top());
+        // The category is the one the snippet is in: none, here.
+        assert!(count(&texts, &fr(Msg::SnippetsNoCategory)) >= 1);
+        // The optional fields are folded, under the parameters, above the buttons.
+        let advanced = rect_of(&texts, &fr(Msg::SnippetsAdvanced));
+        let save = rect_of(&texts, &fr(Msg::SnippetSave));
+        assert!(labels[4].bottom() <= advanced.top());
+        assert!(advanced.bottom() <= save.top());
+        for kind in [
+            SnippetLabel::Tags,
+            SnippetLabel::Author,
+            SnippetLabel::Url,
+            SnippetLabel::Mail,
+        ] {
+            assert_eq!(count(&texts, &fr(Msg::SnippetLabel(kind))), 0, "{kind:?}");
+        }
         assert_eq!(count(&texts, &fr(Msg::SnippetSave)), 1);
         // The snippet being edited has no row of its own beside the form.
         assert_eq!(count(&texts, &fr(Msg::Edit)), 0);
@@ -3849,23 +3968,97 @@ mod tests {
     }
 
     #[test]
+    fn the_advanced_options_open_under_the_form_in_the_column_of_its_fields() {
+        let dir = SnippetDir::new("advanced");
+        let file = dir.write(
+            "global/git.toml",
+            "command = \"git status\"\ntags = [\"vcs\"]\n",
+        );
+        let model = snippets_model("", &dir, None);
+        let snippet = model.snippet_roots()[0].tree.files[0].snippets[0].clone();
+        let mut view = View::default();
+        view.snippets.draft = Some(super::super::snippets::Draft::of(
+            file,
+            dir.0.join("global"),
+            &snippet,
+        ));
+        let ctx = context();
+        open_advanced(&ctx, &mut view, &model, Lang::Fr);
+        let (texts, width) = snippets_texts_in(&ctx, &mut view, &model, Lang::Fr);
+        let name = last_rect_of(&texts, &fr(Msg::SnippetLabel(SnippetLabel::Name)));
+        let advanced = rect_of(&texts, &fr(Msg::SnippetsAdvanced));
+        let labels: Vec<Rect> = [
+            SnippetLabel::Tags,
+            SnippetLabel::Author,
+            SnippetLabel::Url,
+            SnippetLabel::Mail,
+        ]
+        .map(|kind| last_rect_of(&texts, &fr(Msg::SnippetLabel(kind))))
+        .to_vec();
+        assert!(advanced.bottom() <= labels[0].top());
+        for pair in labels.windows(2) {
+            assert!(pair[0].bottom() <= pair[1].top() + 0.5, "{pair:?}");
+        }
+        // The labels of the two grids line up.
+        assert!(
+            labels
+                .iter()
+                .all(|label| (label.left() - name.left()).abs() < 0.5)
+        );
+        let save = rect_of(&texts, &fr(Msg::SnippetSave));
+        assert!(labels[3].bottom() <= save.top());
+        for (text, rect) in &texts {
+            assert!(rect.right() <= width, "{text:?}: {rect:?}");
+        }
+    }
+
+    #[test]
     fn a_command_without_parameter_explains_where_they_come_from() {
         let dir = SnippetDir::new("form-hint");
-        let file = dir.write("global/a.toml", "command = \"ls\"\n");
+        dir.write("global/a.toml", "command = \"ls\"\n");
         let model = snippets_model("", &dir, None);
         let mut view = View::default();
-        view.snippets.draft = Some(super::super::snippets::Draft::new(file));
+        view.snippets.start_snippet(dir.0.join("global"));
         let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
         assert_eq!(count(&texts, &fr(Msg::SnippetParamsHint)), 1);
     }
 
     #[test]
+    fn a_new_snippet_is_typed_in_the_category_of_the_button_that_opened_it() {
+        let dir = SnippetDir::new("new-form");
+        dir.write("global/docker/up.toml", "command = \"docker compose up\"\n");
+        dir.write("global/git/log.toml", "command = \"git log\"\n");
+        let model = snippets_model("", &dir, None);
+        let in_docker = |anchor: &str| {
+            let mut view = View::default();
+            view.snippets
+                .start_snippet(dir.0.join("global").join(anchor));
+            let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
+            assert_eq!(count(&texts, &fr(Msg::SnippetSave)), 1);
+            let save = rect_of(&texts, &fr(Msg::SnippetSave));
+            (save, rect_of(&texts, "docker"), rect_of(&texts, "git"))
+        };
+        let (save, docker, git) = in_docker("docker");
+        assert!(docker.bottom() <= save.top() && save.top() < git.top());
+        let (save, docker, git) = in_docker("git");
+        assert!(git.bottom() <= save.top() && docker.top() < git.top());
+        // At the root, the form is under the snippets that are in no category.
+        let mut view = View::default();
+        view.snippets.start_snippet(dir.0.join("global"));
+        let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
+        let none = rect_of(&texts, &fr(Msg::SnippetsNoCategory));
+        let save = rect_of(&texts, &fr(Msg::SnippetSave));
+        assert!(none.bottom() <= save.top());
+        assert!(rect_of(&texts, "git").bottom() <= none.top());
+    }
+
+    #[test]
     fn a_refused_snippet_name_is_shown_in_the_form() {
         let dir = SnippetDir::new("form-error");
-        let file = dir.write("global/a.toml", "command = \"ls\"\n");
+        dir.write("global/a.toml", "command = \"ls\"\n");
         let model = snippets_model("", &dir, None);
         let mut view = View::default();
-        view.snippets.draft = Some(super::super::snippets::Draft::new(file));
+        view.snippets.start_snippet(dir.0.join("global"));
         view.snippets.draft_error = Some(super::super::snippets::NameProblem::Taken);
         let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
         assert_eq!(count(&texts, &fr(Msg::SnippetsNameTaken)), 1);
@@ -3883,8 +4076,15 @@ mod tests {
             let model = snippets_model("", &dir, Some(dir.0.join("global")));
             let snippet = model.snippet_roots()[0].tree.files[0].snippets[0].clone();
             let mut view = View::default();
-            view.snippets.draft = Some(super::super::snippets::Draft::of(file.clone(), &snippet));
-            let (texts, width) = snippets_texts(&mut view, &model, lang);
+            view.snippets.adding = true;
+            view.snippets.draft = Some(super::super::snippets::Draft::of(
+                file.clone(),
+                dir.0.join("global"),
+                &snippet,
+            ));
+            let ctx = context();
+            open_advanced(&ctx, &mut view, &model, lang);
+            let (texts, width) = snippets_texts_in(&ctx, &mut view, &model, lang);
             for (text, rect) in &texts {
                 assert!(rect.right() <= width, "{lang:?} {text:?}: {rect:?}");
             }
@@ -4058,40 +4258,121 @@ mod tests {
         "[[snippets]]\nname = \"Ship\"\ncommand = \"deploy {{env}}\"\ndescription = \"Ships it\"\n";
 
     #[test]
-    fn a_file_and_its_snippets_have_their_buttons_on_the_right_of_their_own_row() {
+    fn a_snippet_shows_its_name_and_its_command_with_its_buttons_on_the_right_of_its_row() {
         let dir = SnippetDir::new("rows");
-        dir.write("global/deploy.toml", SHIP_FILE);
+        dir.write("global/ship.toml", SHIP_FILE);
+        dir.write("global/docker/up.toml", "command = \"docker compose up\"\n");
         let model = snippets_model("", &dir, Some(dir.0.join("global")));
         let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
-        let delete = fr(Msg::Delete);
-        let title = rect_of(&texts, "deploy");
-        let ext = rect_of(&texts, ".toml");
+        let none = rect_of(&texts, &fr(Msg::SnippetsNoCategory));
         let name = rect_of(&texts, "Ship");
-        let description = rect_of(&texts, "Ships it");
-        let new = rect_of(&texts, &fr(Msg::SnippetsNewSnippet));
-        let edit = rect_of(&texts, &fr(Msg::Edit));
-        // The file title: its extension follows it, its buttons are on its row.
-        assert!(title.right() <= ext.left(), "{title:?} vs {ext:?}");
-        assert!(ext.right() < new.left(), "{ext:?} vs {new:?}");
-        assert!((title.center().y - new.center().y).abs() < 4.0);
-        // The snippet is under the file title; its description under its name.
-        assert!(title.bottom() <= name.top(), "{title:?} vs {name:?}");
-        assert!(name.bottom() <= description.top() + 1.0);
+        let command = rect_of(&texts, "deploy {{env}}");
+        let edit = last_rect_of(&texts, &fr(Msg::Edit));
+        // Under the header of the snippets that are in no category, in its body; the
+        // command under the name.
+        assert!(none.bottom() <= name.top(), "{none:?} vs {name:?}");
+        assert!(name.left() >= none.left() - 0.5, "{none:?} vs {name:?}");
+        assert!(name.bottom() <= command.top() + 1.0);
         assert!(name.right() < edit.left(), "{name:?} vs {edit:?}");
-        // The buttons of the file and of the snippet end in the same column.
-        let deletes: Vec<Rect> = texts
+        assert!((name.top() - edit.top()).abs() < 12.0);
+        // The buttons of two snippets of different depth end in the same column.
+        let rights: Vec<f32> = texts
             .iter()
-            .filter(|(text, _)| *text == delete)
-            .map(|(_, rect)| *rect)
+            .filter(|(text, _)| *text == fr(Msg::Edit))
+            .map(|(_, rect)| rect.right())
             .collect();
-        let [file, snippet] = deletes[deletes.len() - 2..] else {
-            panic!("{deletes:?}");
+        assert_eq!(rights.len(), 2);
+        assert!((rights[0] - rights[1]).abs() < 1.0, "{rights:?}");
+    }
+
+    #[test]
+    fn a_category_has_its_buttons_and_the_one_that_cannot_move_has_no_move_button() {
+        let dir = SnippetDir::new("category-buttons");
+        dir.write("global/docker/up.toml", "command = \"docker compose up\"\n");
+        let model = snippets_model("", &dir, None);
+        let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
+        // One category, the root as its parent: it has nowhere to go.
+        assert_eq!(count(&texts, &fr(Msg::SnippetsMove)), 0);
+        for msg in [Msg::SnippetsSubcategory, Msg::Rename] {
+            assert_eq!(count(&texts, &fr(msg.clone())), 1, "{msg:?}");
+        }
+        // Delete: the category and its snippet.
+        assert_eq!(count(&texts, &fr(Msg::Delete)), 2);
+
+        dir.write("global/git/log.toml", "command = \"git log\"\n");
+        let model = snippets_model("", &dir, None);
+        let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
+        assert_eq!(count(&texts, &fr(Msg::SnippetsMove)), 2);
+    }
+
+    #[test]
+    fn moving_a_category_asks_where_with_its_buttons_under_the_category_buttons() {
+        let dir = SnippetDir::new("moving");
+        dir.write("global/docker/up.toml", "command = \"docker compose up\"\n");
+        dir.write("global/git/log.toml", "command = \"git log\"\n");
+        let model = snippets_model("", &dir, None);
+        let mut view = View::default();
+        let docker = dir.0.join("global/docker");
+        view.snippets
+            .start_moving(&model.snippet_roots()[0], &docker);
+        let (texts, width) = snippets_texts(&mut view, &model, Lang::Fr);
+        // The picked destination is the other category, shown in the selector.
+        assert_eq!(count(&texts, &fr(Msg::Confirm)), 1);
+        // The label of the move row is the "Move" at the left, the buttons are further.
+        let ask = texts
+            .iter()
+            .filter(|(text, rect)| *text == fr(Msg::SnippetsMove) && rect.left() < 300.0)
+            .map(|(_, rect)| *rect)
+            .next()
+            .unwrap();
+        let picked = texts
+            .iter()
+            .filter(|(text, _)| text == "git")
+            .map(|(_, rect)| *rect)
+            .find(|rect| (rect.center().y - ask.center().y).abs() < 6.0);
+        assert!(picked.is_some(), "{texts:?}");
+        let rename = rect_of(&texts, &fr(Msg::Rename));
+        assert!(rename.bottom() <= ask.top());
+        for (text, rect) in &texts {
+            assert!(rect.right() <= width, "{text:?}: {rect:?}");
+        }
+    }
+
+    #[test]
+    fn the_search_keeps_the_matching_snippets_in_open_categories() {
+        let dir = SnippetDir::new("search");
+        dir.write("global/docker/up.toml", "command = \"docker compose up\"\n");
+        dir.write("global/git/log.toml", "command = \"git log\"\n");
+        dir.write("global/top.toml", "command = \"ls\"\ntags = [\"Files\"]\n");
+        let model = snippets_model("", &dir, None);
+        let shown = |search: &str, closed: bool| {
+            let mut view = View::default();
+            view.snippets.search = search.into();
+            if closed {
+                view.snippets.closed.insert(dir.0.join("global/docker"));
+            }
+            let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
+            ["docker", "up", "git", "log", "top"].map(|name| count(&texts, name))
         };
-        assert!(snippet.top() > file.top());
-        assert!(
-            (file.right() - snippet.right()).abs() < 1.0,
-            "{file:?} vs {snippet:?}"
-        );
+        assert_eq!(shown("", false), [1, 1, 1, 1, 1]);
+        // The category without result is hidden, the one with is open even if closed.
+        assert_eq!(shown("COMPOSE", true), [1, 1, 0, 0, 0]);
+        assert_eq!(shown("files", false), [0, 0, 0, 0, 1]);
+        // Nothing found: the empty text.
+        let mut view = View::default();
+        view.snippets.search = "zzz".into();
+        let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
+        assert_eq!(count(&texts, &fr(Msg::SnippetsEmpty)), 1);
+    }
+
+    #[test]
+    fn a_location_without_snippet_says_so_and_still_offers_to_create_some() {
+        let dir = SnippetDir::new("empty");
+        let model = snippets_model("", &dir, None);
+        let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
+        assert_eq!(count(&texts, &fr(Msg::SnippetsEmpty)), 1);
+        assert_eq!(count(&texts, &fr(Msg::SnippetsNewCategory)), 1);
+        assert_eq!(count(&texts, &fr(Msg::SnippetsNewSnippet)), 1);
     }
 
     #[test]
@@ -4102,19 +4383,25 @@ mod tests {
             let model = snippets_model("", &dir, Some(dir.0.join("global")));
             let snippet = model.snippet_roots()[0].tree.files[0].snippets[0].clone();
             let mut view = View::default();
-            view.snippets.draft = Some(super::super::snippets::Draft::of(file.clone(), &snippet));
-            let (texts, _) = snippets_texts(&mut view, &model, lang);
+            view.snippets.draft = Some(super::super::snippets::Draft::of(
+                file.clone(),
+                dir.0.join("global"),
+                &snippet,
+            ));
+            let ctx = context();
+            open_advanced(&ctx, &mut view, &model, lang);
+            let (texts, _) = snippets_texts_in(&ctx, &mut view, &model, lang);
             let text = |msg: Msg| i18n::text(lang, &msg).into_string();
             let mut above = f32::MIN;
             for (label, hint) in [
                 (SnippetLabel::Name, SnippetHint::Name),
                 (SnippetLabel::Command, SnippetHint::Command),
                 (SnippetLabel::Description, SnippetHint::Description),
+                (SnippetLabel::Params, SnippetHint::Params),
                 (SnippetLabel::Tags, SnippetHint::Tags),
                 (SnippetLabel::Mail, SnippetHint::Credits),
-                (SnippetLabel::Params, SnippetHint::Params),
             ] {
-                let label_rect = rect_of(&texts, &text(Msg::SnippetLabel(label)));
+                let label_rect = last_rect_of(&texts, &text(Msg::SnippetLabel(label)));
                 let hint_rect = rect_of(&texts, &text(Msg::SnippetHint(hint)));
                 assert!(
                     label_rect.top() <= hint_rect.top(),
@@ -4165,35 +4452,37 @@ mod tests {
         let dir = SnippetDir::new("guide");
         let file = dir.write("global/deploy.toml", SHIP_FILE);
         let model = snippets_model("", &dir, Some(dir.0.join("global")));
-        // The link under the field adding a folder: the page.
-        let edits = snippets_guide_click(&mut View::default(), &model, false);
+        // The link under the field adding a location: the page.
+        let mut view = View::default();
+        view.snippets.adding = true;
+        let edits = snippets_guide_click(&mut view, &model, false);
         assert_eq!(edits.guide, Some(("snippet-editor.md", "snippet-editor")));
         assert_eq!(edits.help, None);
         // The link of the form: the section on the form.
         let snippet = model.snippet_roots()[0].tree.files[0].snippets[0].clone();
         let mut view = View::default();
-        view.snippets.draft = Some(super::super::snippets::Draft::of(file, &snippet));
+        view.snippets.draft = Some(super::super::snippets::Draft::of(
+            file,
+            dir.0.join("global"),
+            &snippet,
+        ));
         let edits = snippets_guide_click(&mut view, &model, true);
         assert_eq!(edits.guide, Some(("snippet-editor.md", "the-snippet-form")));
     }
 
     #[test]
-    fn the_snippets_are_indented_under_their_file_and_the_root_buttons_leave_its_title() {
+    fn the_path_of_the_location_is_small_and_leaves_a_gap_before_the_search() {
         let dir = SnippetDir::new("indent");
         dir.write("global/deploy.toml", SHIP_FILE);
         let model = snippets_model("", &dir, Some(dir.0.join("global")));
         let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
-        let title = rect_of(&texts, "deploy");
-        let name = rect_of(&texts, "Ship");
-        let description = rect_of(&texts, "Ships it");
-        assert!(name.left() >= title.left() + 8.0, "{title:?} vs {name:?}");
-        assert!(description.left() >= title.left() + 8.0);
-        // A gap between the title of the root and its first buttons.
-        let root = rect_of(&texts, &fr(Msg::SnippetGlobal));
-        let buttons = rect_of(&texts, &fr(Msg::SnippetsNewFolder));
+        let selector = rect_of(&texts, &fr(Msg::SnippetsGlobalRoot));
+        let path = rect_of(&texts, "~/global");
+        let buttons = rect_of(&texts, &fr(Msg::SnippetsNewCategory));
+        assert!(selector.bottom() <= path.top(), "{selector:?} vs {path:?}");
         assert!(
-            buttons.top() - root.bottom() >= 8.0,
-            "{root:?} vs {buttons:?}"
+            buttons.top() - path.bottom() >= 8.0,
+            "{path:?} vs {buttons:?}"
         );
     }
 }

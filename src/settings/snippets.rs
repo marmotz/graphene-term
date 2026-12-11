@@ -173,25 +173,186 @@ pub enum NameProblem {
     Taken,
 }
 
-/// The name `typed`, trimmed, when `parent` can take a folder (`extension` empty) or a
-/// file (`extension` given, `.toml`) of that name. `keep` is the entry being renamed,
-/// which may keep its own name.
-pub fn check_name(
-    parent: &Path,
-    typed: &str,
-    extension: Option<&str>,
-    keep: Option<&Path>,
-) -> Result<String, NameProblem> {
+/// The name `typed`, trimmed, when `parent` can take a folder of that name. `keep` is the
+/// folder being renamed, which may keep its own name.
+pub fn check_name(parent: &Path, typed: &str, keep: Option<&Path>) -> Result<String, NameProblem> {
     let name = typed.trim();
     if !edit::is_valid_name(name) {
         return Err(NameProblem::Invalid);
     }
-    let file_name = match extension {
-        Some(extension) => format!("{name}.{extension}"),
-        None => name.to_owned(),
-    };
-    let path = parent.join(file_name);
+    let path = parent.join(name);
     if path.exists() && Some(path.as_path()) != keep {
+        return Err(NameProblem::Taken);
+    }
+    Ok(name.to_owned())
+}
+
+/// What names a root in the selector; the text comes from the translations.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RootLabel {
+    pub kind: RootKind,
+    /// The name of the folder of the project or of the added folder; empty for the
+    /// global root.
+    pub name: String,
+    /// The full path, set when another root has the same label, to tell them apart.
+    pub path: Option<PathBuf>,
+}
+
+/// The label of each root: its kind and the name of its folder.
+pub fn root_labels(roots: &[Root]) -> Vec<RootLabel> {
+    let mut labels: Vec<RootLabel> = roots
+        .iter()
+        .map(|root| RootLabel {
+            kind: root.kind,
+            name: match root.kind {
+                RootKind::Global => String::new(),
+                RootKind::Project | RootKind::Folder => root
+                    .base
+                    .file_name()
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| root.base.to_string_lossy().into_owned()),
+            },
+            path: None,
+        })
+        .collect();
+    let same: Vec<bool> = labels
+        .iter()
+        .enumerate()
+        .map(|(index, label)| {
+            labels.iter().enumerate().any(|(other, candidate)| {
+                other != index && candidate.kind == label.kind && candidate.name == label.name
+            })
+        })
+        .collect();
+    for ((label, root), same) in labels.iter_mut().zip(roots).zip(same) {
+        if same {
+            label.path = Some(root.base.clone());
+        }
+    }
+    labels
+}
+
+/// A folder of a root a snippet can be put in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Category {
+    pub path: PathBuf,
+    /// The names of the folders from the root to this one; empty for the root, shown as
+    /// "no category".
+    pub names: Vec<String>,
+}
+
+impl Category {
+    /// The path relative to the root, as `docker / compose`; empty for the root.
+    pub fn label(&self) -> String {
+        self.names.join(" / ")
+    }
+}
+
+/// The folders of `tree` and the root itself, the root first, then in tree order.
+pub fn categories(tree: &Tree) -> Vec<Category> {
+    fn walk(tree: &Tree, names: &[String], out: &mut Vec<Category>) {
+        out.push(Category {
+            path: tree.path.clone(),
+            names: names.to_vec(),
+        });
+        for folder in &tree.folders {
+            let name = folder
+                .path
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let mut next = names.to_vec();
+            next.push(name);
+            walk(folder, &next, out);
+        }
+    }
+    let mut out = Vec::new();
+    walk(tree, &[], &mut out);
+    out
+}
+
+/// The folders `folder` can be moved into: those of the same root, without `folder`
+/// itself and its descendants. The parent it is in already is kept out too.
+pub fn destinations(tree: &Tree, folder: &Path) -> Vec<Category> {
+    let parent = folder.parent();
+    categories(tree)
+        .into_iter()
+        .filter(|category| {
+            !category.path.starts_with(folder) && Some(category.path.as_path()) != parent
+        })
+        .collect()
+}
+
+/// The tree reduced to the snippets matching `query` (name, command, description or
+/// tags, case ignored) and to the folders holding some, the path of each kept. A blank
+/// query keeps everything. The notices of a kept file stay.
+pub fn filter(tree: &Tree, query: &str) -> Tree {
+    let query = query.trim().to_lowercase();
+    if query.is_empty() {
+        return tree.clone();
+    }
+    let matches = |snippet: &Snippet| {
+        let has = |text: &str| text.to_lowercase().contains(&query);
+        has(&snippet.name)
+            || has(&snippet.command)
+            || has(&snippet.description)
+            || snippet.tags.iter().any(|tag| has(tag))
+    };
+    fn walk(tree: &Tree, matches: &dyn Fn(&Snippet) -> bool) -> Tree {
+        Tree {
+            path: tree.path.clone(),
+            folders: tree
+                .folders
+                .iter()
+                .map(|folder| walk(folder, matches))
+                .filter(|folder| !folder.is_empty())
+                .collect(),
+            files: tree
+                .files
+                .iter()
+                .filter_map(|file| {
+                    let snippets: Vec<Snippet> = file
+                        .snippets
+                        .iter()
+                        .filter(|snippet| matches(snippet))
+                        .cloned()
+                        .collect();
+                    (!snippets.is_empty()).then(|| tree::FileNode {
+                        snippets,
+                        ..file.clone()
+                    })
+                })
+                .collect(),
+        }
+    }
+    walk(tree, &matches)
+}
+
+/// The name of every snippet of the root, whatever its folder or file.
+pub fn snippet_names(tree: &Tree) -> Vec<String> {
+    let mut names: Vec<String> = tree
+        .files
+        .iter()
+        .flat_map(|file| file.snippets.iter().map(|snippet| snippet.name.clone()))
+        .collect();
+    for folder in &tree.folders {
+        names.extend(snippet_names(folder));
+    }
+    names
+}
+
+/// The name `typed`, trimmed, when no other snippet of the root has it. `keep` is the
+/// current name of the snippet being edited, which may keep it.
+pub fn check_snippet_name(
+    tree: &Tree,
+    typed: &str,
+    keep: Option<&str>,
+) -> Result<String, NameProblem> {
+    let name = typed.trim();
+    if name.is_empty() {
+        return Err(NameProblem::Invalid);
+    }
+    if keep != Some(name) && snippet_names(tree).iter().any(|taken| taken == name) {
         return Err(NameProblem::Taken);
     }
     Ok(name.to_owned())
@@ -211,19 +372,6 @@ pub enum SnippetOp {
         name: String,
     },
     DeleteFolder(PathBuf),
-    CreateFile {
-        folder: PathBuf,
-        name: String,
-    },
-    RenameFile {
-        file: PathBuf,
-        name: String,
-    },
-    DeleteFile(PathBuf),
-    AddSnippet {
-        file: PathBuf,
-        snippet: Box<Snippet>,
-    },
     UpdateSnippet {
         file: PathBuf,
         name: String,
@@ -232,6 +380,23 @@ pub enum SnippetOp {
     DeleteSnippet {
         file: PathBuf,
         name: String,
+    },
+    /// A new snippet in its own file in `folder`.
+    CreateSnippet {
+        folder: PathBuf,
+        snippet: Box<Snippet>,
+    },
+    /// Saves the snippet `name` of `file` and moves it into `folder`.
+    MoveSnippet {
+        file: PathBuf,
+        name: String,
+        folder: PathBuf,
+        snippet: Box<Snippet>,
+    },
+    /// Moves the folder `folder` into `parent`.
+    MoveFolder {
+        folder: PathBuf,
+        parent: PathBuf,
     },
 }
 
@@ -248,16 +413,22 @@ impl SnippetOp {
             Self::CreateFolder { parent, name } => edit::create_folder(parent, name).map(drop),
             Self::RenameFolder { folder, name } => edit::rename_folder(folder, name).map(drop),
             Self::DeleteFolder(folder) => edit::delete_folder(folder),
-            Self::CreateFile { folder, name } => edit::create_file(folder, name).map(drop),
-            Self::RenameFile { file, name } => edit::rename_file(file, name).map(drop),
-            Self::DeleteFile(file) => edit::delete_file(file),
-            Self::AddSnippet { file, snippet } => edit::add_snippet(file, snippet),
             Self::UpdateSnippet {
                 file,
                 name,
                 snippet,
             } => edit::update_snippet(file, name, snippet),
             Self::DeleteSnippet { file, name } => edit::delete_snippet(file, name),
+            Self::CreateSnippet { folder, snippet } => {
+                edit::create_snippet(folder, snippet).map(drop)
+            }
+            Self::MoveSnippet {
+                file,
+                name,
+                folder,
+                snippet,
+            } => edit::move_snippet(file, name, folder, snippet).map(drop),
+            Self::MoveFolder { folder, parent } => edit::move_folder(folder, parent).map(drop),
         }
     }
 }
@@ -273,8 +444,10 @@ pub struct ParamDraft {
 /// The snippet of the form, as typed.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Draft {
-    /// The file the snippet is in.
-    pub file: PathBuf,
+    /// The file the snippet is in; `None` for a new one.
+    pub source: Option<PathBuf>,
+    /// The folder the snippet is put in.
+    pub category: PathBuf,
     /// The name the snippet has in the file; `None` for a new one.
     pub current: Option<String>,
     pub name: String,
@@ -292,18 +465,19 @@ pub struct Draft {
 }
 
 impl Draft {
-    /// An empty form for a new snippet of `file`.
-    pub fn new(file: PathBuf) -> Self {
+    /// An empty form for a new snippet of the folder `category`.
+    pub fn new(category: PathBuf) -> Self {
         Self {
-            file,
+            category,
             ..Self::default()
         }
     }
 
-    /// The form of the snippet `snippet` of `file`.
-    pub fn of(file: PathBuf, snippet: &Snippet) -> Self {
+    /// The form of the snippet `snippet` of `source`, in the folder `category`.
+    pub fn of(source: PathBuf, category: PathBuf, snippet: &Snippet) -> Self {
         Self {
-            file,
+            source: Some(source),
+            category,
             current: Some(snippet.name.clone()),
             name: snippet.name.clone(),
             command: snippet.command.clone(),
@@ -380,26 +554,29 @@ impl Draft {
         }
     }
 
-    /// The operation saving the form: the snippet is added to its file when new,
-    /// replaced otherwise. A name other snippets of the file have is refused.
-    pub fn op(&self, taken: &[String]) -> Result<SnippetOp, NameProblem> {
-        let snippet = self.snippet();
-        if snippet.name.is_empty() {
-            return Err(NameProblem::Invalid);
-        }
-        let renamed = self.current.as_deref() != Some(snippet.name.as_str());
-        if renamed && taken.contains(&snippet.name) {
-            return Err(NameProblem::Taken);
-        }
-        Ok(match &self.current {
-            Some(name) => SnippetOp::UpdateSnippet {
-                file: self.file.clone(),
+    /// The operation saving the form: a new snippet gets its own file in its category;
+    /// an existing one is replaced in its file, or moved when its category changed. A
+    /// name another snippet of the root has is refused, `tree` being the root.
+    pub fn op(&self, tree: &Tree) -> Result<SnippetOp, NameProblem> {
+        check_snippet_name(tree, &self.name, self.current.as_deref())?;
+        let snippet = Box::new(self.snippet());
+        Ok(match (&self.source, &self.current) {
+            (Some(file), Some(name)) if file.parent() == Some(self.category.as_path()) => {
+                SnippetOp::UpdateSnippet {
+                    file: file.clone(),
+                    name: name.clone(),
+                    snippet,
+                }
+            }
+            (Some(file), Some(name)) => SnippetOp::MoveSnippet {
+                file: file.clone(),
                 name: name.clone(),
-                snippet: Box::new(snippet),
+                folder: self.category.clone(),
+                snippet,
             },
-            None => SnippetOp::AddSnippet {
-                file: self.file.clone(),
-                snippet: Box::new(snippet),
+            _ => SnippetOp::CreateSnippet {
+                folder: self.category.clone(),
+                snippet,
             },
         })
     }
@@ -558,27 +735,20 @@ mod tests {
     #[test]
     fn a_name_is_checked_against_the_folder() {
         let temp = Temp::new("names");
-        temp.write("taken.toml", "command = \"a\"\n");
         temp.write("dir/x", "");
-        let check = |name: &str, ext: Option<&str>, keep: Option<&Path>| {
-            check_name(&temp.0, name, ext, keep)
-        };
-        assert_eq!(check("  ", None, None), Err(NameProblem::Invalid));
-        assert_eq!(check("a/b", None, None), Err(NameProblem::Invalid));
-        assert_eq!(check("..", Some("toml"), None), Err(NameProblem::Invalid));
-        assert_eq!(check("taken", Some("toml"), None), Err(NameProblem::Taken));
-        assert_eq!(check("dir", None, None), Err(NameProblem::Taken));
-        assert_eq!(check(" fresh ", Some("toml"), None), Ok("fresh".to_owned()));
-        // The entry being renamed may keep its name.
-        let own = temp.0.join("taken.toml");
-        assert_eq!(
-            check("taken", Some("toml"), Some(&own)),
-            Ok("taken".to_owned())
-        );
+        let check = |name: &str, keep: Option<&Path>| check_name(&temp.0, name, keep);
+        assert_eq!(check("  ", None), Err(NameProblem::Invalid));
+        assert_eq!(check("a/b", None), Err(NameProblem::Invalid));
+        assert_eq!(check("..", None), Err(NameProblem::Invalid));
+        assert_eq!(check("dir", None), Err(NameProblem::Taken));
+        assert_eq!(check(" fresh ", None), Ok("fresh".to_owned()));
+        // The folder being renamed may keep its name.
+        let own = temp.0.join("dir");
+        assert_eq!(check("dir", Some(&own)), Ok("dir".to_owned()));
     }
 
     #[test]
-    fn operations_write_the_folders_files_and_snippets() {
+    fn operations_write_the_folders_and_the_snippets() {
         let temp = Temp::new("ops");
         let root = temp.0.join("snips");
         let write = |op: SnippetOp| op.write().unwrap();
@@ -587,33 +757,31 @@ mod tests {
             parent: temp.0.clone(),
             name: "snips".into(),
         });
-        write(SnippetOp::CreateFile {
-            folder: root.clone(),
-            name: "git".into(),
-        });
-        let file = root.join("git.toml");
+        let tree = tree::scan(&root, &Origin::Global);
         let draft = Draft {
+            name: "git".into(),
             command: "git checkout {{branch}}".into(),
             params: vec![ParamDraft {
                 name: "branch".into(),
                 default: "main".into(),
                 help: String::new(),
             }],
-            ..Draft::of(file.clone(), &sample("git"))
+            ..Draft::new(root.clone())
         };
-        write(draft.op(&[]).unwrap());
+        write(draft.op(&tree).unwrap());
+        let file = root.join("git.toml");
         let text = fs::read_to_string(&file).unwrap();
         assert!(text.contains("git checkout {{branch}}"), "{text}");
         assert!(text.contains("main"), "{text}");
 
+        let tree = tree::scan(&root, &Origin::Global);
         write(
             Draft {
-                current: None,
                 name: "status".into(),
                 command: "git status".into(),
-                ..Draft::new(file.clone())
+                ..Draft::new(root.clone())
             }
-            .op(&[])
+            .op(&tree)
             .unwrap(),
         );
         write(SnippetOp::DeleteSnippet {
@@ -621,25 +789,160 @@ mod tests {
             name: "git".into(),
         });
         let tree = tree::scan(&root, &Origin::Global);
-        let names: Vec<_> = tree.files[0]
-            .snippets
-            .iter()
-            .map(|s| s.name.as_str())
-            .collect();
+        let names = snippet_names(&tree);
         assert_eq!(names, ["status"]);
 
-        write(SnippetOp::RenameFile {
-            file: file.clone(),
-            name: "vcs".into(),
-        });
         write(SnippetOp::RenameFolder {
             folder: root.clone(),
             name: "renamed".into(),
         });
-        assert!(temp.0.join("renamed/vcs.toml").is_file());
-        write(SnippetOp::DeleteFile(temp.0.join("renamed/vcs.toml")));
+        assert!(temp.0.join("renamed/status.toml").is_file());
         write(SnippetOp::DeleteFolder(temp.0.join("renamed")));
         assert!(!temp.0.join("renamed").exists());
+    }
+
+    #[test]
+    fn operations_create_and_move_snippets_and_folders() {
+        let temp = Temp::new("category-ops");
+        let up = sample("up");
+        SnippetOp::CreateSnippet {
+            folder: temp.0.join("a"),
+            snippet: Box::new(up.clone()),
+        }
+        .write()
+        .unwrap();
+        assert!(temp.0.join("a/up.toml").is_file());
+
+        SnippetOp::MoveSnippet {
+            file: temp.0.join("a/up.toml"),
+            name: "up".into(),
+            folder: temp.0.join("b"),
+            snippet: Box::new(up),
+        }
+        .write()
+        .unwrap();
+        assert!(!temp.0.join("a/up.toml").exists());
+        assert!(temp.0.join("b/up.toml").is_file());
+
+        SnippetOp::MoveFolder {
+            folder: temp.0.join("b"),
+            parent: temp.0.join("a"),
+        }
+        .write()
+        .unwrap();
+        assert!(temp.0.join("a/b/up.toml").is_file());
+    }
+
+    fn model_tree(temp: &Temp) -> Tree {
+        temp.write("top.toml", "command = \"ls\"\n");
+        temp.write(
+            "docker/compose/up.toml",
+            "command = \"docker compose up\"\ndescription = \"Start the stack\"\ntags = [\"Containers\"]\n",
+        );
+        temp.write("docker/ps.toml", "command = \"docker ps\"\n");
+        temp.write("git/log.toml", "command = \"git log\"\n");
+        tree::scan(&temp.0, &Origin::Global)
+    }
+
+    #[test]
+    fn the_categories_are_the_root_and_its_folders_with_their_relative_names() {
+        let temp = Temp::new("categories");
+        let tree = model_tree(&temp);
+        let all = categories(&tree);
+        let labels: Vec<String> = all.iter().map(Category::label).collect();
+        assert_eq!(labels, ["", "docker", "docker / compose", "git"]);
+        assert_eq!(all[0].path, temp.0);
+    }
+
+    #[test]
+    fn a_folder_is_moved_only_into_folders_of_its_root_outside_itself() {
+        let temp = Temp::new("destinations");
+        let tree = model_tree(&temp);
+        let labels = |folder: &str| -> Vec<String> {
+            destinations(&tree, &temp.0.join(folder))
+                .iter()
+                .map(Category::label)
+                .collect()
+        };
+        // Not itself, not its descendants, not the parent it is in already.
+        assert_eq!(labels("docker"), ["git"]);
+        assert_eq!(labels("docker/compose"), ["", "git"]);
+        assert_eq!(labels("git"), ["docker", "docker / compose"]);
+    }
+
+    #[test]
+    fn roots_are_labelled_by_kind_and_folder_name_and_told_apart_by_path() {
+        let temp = Temp::new("labels");
+        temp.write("a/work/x.toml", "command = \"x\"\n");
+        temp.write("b/work/y.toml", "command = \"y\"\n");
+        temp.write("global/g.toml", "command = \"g\"\n");
+        let env = Env {
+            global: Some(temp.0.join("global")),
+            ..Env::default()
+        };
+        let folders = [temp.0.join("a/work"), temp.0.join("b/work")];
+        let labels = root_labels(&roots(&env, &folders));
+        assert_eq!(labels[0].kind, RootKind::Global);
+        assert_eq!(labels[0].path, None);
+        assert_eq!(labels[1].name, "work");
+        assert_eq!(labels[1].path, Some(temp.0.join("a/work")));
+        assert_eq!(labels[2].path, Some(temp.0.join("b/work")));
+    }
+
+    #[test]
+    fn the_search_matches_name_command_description_and_tags_without_case() {
+        let temp = Temp::new("filter");
+        let tree = model_tree(&temp);
+        let found = |query: &str| snippet_names(&filter(&tree, query));
+        assert_eq!(found("UP"), ["up"]);
+        assert_eq!(found("docker ps"), ["ps"]);
+        assert_eq!(found("stack"), ["up"]);
+        assert_eq!(found("containers"), ["up"]);
+        assert_eq!(found("nothing here"), Vec::<String>::new());
+        assert_eq!(snippet_names(&filter(&tree, "  ")).len(), 4);
+    }
+
+    #[test]
+    fn the_search_drops_the_folders_without_a_result_and_keeps_the_others() {
+        let temp = Temp::new("filter-folders");
+        let tree = model_tree(&temp);
+        let result = filter(&tree, "compose");
+        assert_eq!(result.path, tree.path);
+        assert!(result.files.is_empty());
+        assert_eq!(result.folders.len(), 1);
+        assert_eq!(result.folders[0].folders.len(), 1);
+        assert!(result.folders[0].files.is_empty());
+        assert!(filter(&tree, "zzz").is_empty());
+    }
+
+    #[test]
+    fn a_snippet_name_is_unique_in_the_whole_root() {
+        let temp = Temp::new("unique-name");
+        temp.write("a/shared.toml", "command = \"echo\"\n");
+        temp.write("b/two.toml", "command = \"two\"\n");
+        let tree = tree::scan(&temp.0, &Origin::Global);
+        assert_eq!(
+            check_snippet_name(&tree, "  fresh ", None),
+            Ok("fresh".to_owned())
+        );
+        // Another folder has it.
+        assert_eq!(
+            check_snippet_name(&tree, "two", None),
+            Err(NameProblem::Taken)
+        );
+        // The snippet being edited keeps its own name.
+        assert_eq!(
+            check_snippet_name(&tree, "two", Some("two")),
+            Ok("two".to_owned())
+        );
+        assert_eq!(
+            check_snippet_name(&tree, "shared", Some("two")),
+            Err(NameProblem::Taken)
+        );
+        assert_eq!(
+            check_snippet_name(&tree, "   ", None),
+            Err(NameProblem::Invalid)
+        );
     }
 
     #[test]
@@ -668,7 +971,7 @@ mod tests {
 
     #[test]
     fn the_form_lists_the_parameters_of_the_command_and_keeps_what_was_typed() {
-        let mut draft = Draft::new(PathBuf::from("a.toml"));
+        let mut draft = Draft::new(PathBuf::from("a"));
         draft.command = "ssh {{host}} -p {{port}} {{host}}".into();
         draft.sync_params();
         let names: Vec<_> = draft.params.iter().map(|p| p.name.as_str()).collect();
@@ -705,7 +1008,7 @@ mod tests {
             default: "staging".into(),
             description: "Target".into(),
         }];
-        let draft = Draft::of(PathBuf::from("d.toml"), &snippet);
+        let draft = Draft::of(PathBuf::from("d/d.toml"), PathBuf::from("d"), &snippet);
         assert_eq!(draft.tags, "ops, prod");
         assert_eq!(draft.snippet(), snippet);
     }
@@ -728,7 +1031,7 @@ mod tests {
                     help: "Second".into(),
                 },
             ],
-            ..Draft::new(PathBuf::from("s.toml"))
+            ..Draft::new(PathBuf::from("s"))
         };
         let snippet = draft.snippet();
         assert_eq!(snippet.name, "s");
@@ -739,25 +1042,49 @@ mod tests {
     }
 
     #[test]
-    fn saving_the_form_adds_or_replaces_and_refuses_a_name_in_use() {
-        let new = Draft {
-            name: "up".into(),
-            command: "docker compose up".into(),
-            ..Draft::new(PathBuf::from("d.toml"))
-        };
-        assert!(matches!(new.op(&[]), Ok(SnippetOp::AddSnippet { .. })));
-        assert_eq!(new.op(&["up".into()]), Err(NameProblem::Taken));
+    fn saving_the_form_creates_replaces_or_moves_and_refuses_a_name_in_use() {
+        let temp = Temp::new("form-op");
+        temp.write("a/up.toml", "command = \"up\"\n");
+        temp.write("b/down.toml", "command = \"down\"\n");
+        let tree = tree::scan(&temp.0, &Origin::Global);
+        let (a, b) = (temp.0.join("a"), temp.0.join("b"));
 
-        let mut existing = Draft::of(PathBuf::from("d.toml"), &sample("up"));
-        // Keeping its own name is fine, even though the file lists it.
+        let new = Draft {
+            name: "fresh".into(),
+            command: "echo".into(),
+            ..Draft::new(a.clone())
+        };
         assert!(matches!(
-            existing.op(&["up".into()]),
+            new.op(&tree),
+            Ok(SnippetOp::CreateSnippet { ref folder, .. }) if *folder == a
+        ));
+        // A name of another folder is refused too.
+        let taken = Draft {
+            name: "down".into(),
+            ..Draft::new(a.clone())
+        };
+        assert_eq!(taken.op(&tree), Err(NameProblem::Taken));
+
+        let mut existing = Draft::of(a.join("up.toml"), a.clone(), &sample("up"));
+        // Keeping its own name is fine.
+        assert!(matches!(
+            existing.op(&tree),
             Ok(SnippetOp::UpdateSnippet { ref name, .. }) if name == "up"
         ));
         existing.name = "down".into();
-        assert!(existing.op(&[]).is_ok());
-        assert_eq!(existing.op(&["down".into()]), Err(NameProblem::Taken));
+        assert_eq!(existing.op(&tree), Err(NameProblem::Taken));
+        existing.name = "renamed".into();
+        assert!(matches!(
+            existing.op(&tree),
+            Ok(SnippetOp::UpdateSnippet { .. })
+        ));
+        // Another category moves it.
+        existing.category = b.clone();
+        assert!(matches!(
+            existing.op(&tree),
+            Ok(SnippetOp::MoveSnippet { ref folder, ref name, .. }) if *folder == b && name == "up"
+        ));
         existing.name = "  ".into();
-        assert_eq!(existing.op(&[]), Err(NameProblem::Invalid));
+        assert_eq!(existing.op(&tree), Err(NameProblem::Invalid));
     }
 }

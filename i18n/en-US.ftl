@@ -87,25 +87,31 @@ snippet-global = global
 # Settings tab, snippets section.
 add = Add
 remove = Remove
-snippets-project-root = Project
-snippets-folder-root = Folder
-snippets-add-folder = Add a folder
+snippets-global-root = My snippets
+# $name: the folder of the project.
+snippets-project-root = Project { $name }
+snippets-add-folder = Add a location
 snippets-add-folder-hint = A folder of snippets, or a project with a .graphene/snippets folder. ~ stands for the home folder.
 snippets-folder-missing = This folder does not exist
 snippets-create-project-dir = Create .graphene/snippets in the current folder
-snippets-new-folder = New folder
-snippets-new-file = New file
+snippets-new-category = New category
+snippets-subcategory = Subcategory
+snippets-no-category = No category
+snippets-search = Search a snippet
+snippets-move = Move
+snippets-warnings = Warnings
+snippets-advanced = Advanced options
 snippets-new-snippet = New snippet
 snippets-name-invalid = Enter a name without a slash
 snippets-name-taken = This name is already used
-# $name: the folder, the file or the snippet to delete.
+# $name: the category or the snippet to delete.
 snippets-confirm-delete = Delete { $name }? This cannot be undone.
 snippets-empty = Nothing here yet
 snippet-save = Save
 edit = Edit
 # Short help under a field of the snippet form.
 snippet-hint = { $hint ->
-    [name] Shown in the command palette. Unique in its file.
+    [name] Shown in the command palette. Unique in its location.
     [command] Press Enter for a new line. Write {"{{"}name{"}}"} where a value is asked for.
     [description] Shown next to the name and searched with it.
     [tags] Words to find the snippet by topic.
@@ -120,6 +126,7 @@ snippet-notice-unused = Parameter { $param } of { $snippet } is not used in the 
 # Label of a field of the snippet form.
 snippet-label = { $label ->
     [name] Name
+    [category] Category
     [command] Command
     [description] Description
     [tags] Tags (comma-separated)

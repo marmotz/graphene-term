@@ -1,4 +1,4 @@
-//! Writes of the snippet editor of the settings tab: folders and files, then the snippets
+//! Writes of the snippet editor of the settings tab: folders, then the snippets
 //! of a file. A file is edited in its text with `toml_edit`, so comments, whitespace and
 //! the keys left alone are kept, and lands atomically, so the reader sees one change.
 //!
@@ -48,37 +48,6 @@ pub fn delete_folder(folder: &Path) -> Result<(), ConfigError> {
     fs::remove_dir_all(folder).map_err(|error| write_error(folder, &error))
 }
 
-/// Creates the file `<name>.toml` in `folder`, holding one snippet with an empty command,
-/// named like the file.
-pub fn create_file(folder: &Path, name: &str) -> Result<PathBuf, ConfigError> {
-    let file = folder.join(file_name(folder, name)?);
-    refuse_existing(&file)?;
-    fs::create_dir_all(folder).map_err(|error| write_error(&file, &error))?;
-    write_atomic(&file, "command = \"\"\n").map_err(|error| write_error(&file, &error))?;
-    Ok(file)
-}
-
-/// Renames the file `file` to `<name>.toml`, in the same folder. The snippet of a file in
-/// the root form is named like its file unless it has a `name`, so it follows the rename.
-pub fn rename_file(file: &Path, name: &str) -> Result<PathBuf, ConfigError> {
-    let target = sibling(file, file_name(file, name)?);
-    refuse_existing(&target)?;
-    fs::rename(file, &target).map_err(|error| write_error(file, &error))?;
-    Ok(target)
-}
-
-/// Deletes the file `file`.
-pub fn delete_file(file: &Path) -> Result<(), ConfigError> {
-    fs::remove_file(file).map_err(|error| write_error(file, &error))
-}
-
-/// Adds `snippet` to `file`. A file in the root form becomes a `[[snippets]]` file: its
-/// snippet is the first one and gets `name` = the name of the file when it had none.
-/// `updated` is set to the local date.
-pub fn add_snippet(file: &Path, snippet: &Snippet) -> Result<(), ConfigError> {
-    save(file, None, snippet, clock::local_date())
-}
-
 /// Replaces the fields of the snippet `name` of `file` with those of `snippet`. Only the
 /// values that change are written, so the comments and the layout stay. `updated` is set
 /// to the local date.
@@ -105,13 +74,178 @@ pub fn delete_snippet(file: &Path, name: &str) -> Result<(), ConfigError> {
         }
     };
     if emptied {
-        delete_file(file)
+        fs::remove_file(file).map_err(|error| write_error(file, &error))
     } else {
         store(file, &edit)
     }
 }
 
-/// The shared body of [`add_snippet`] and [`update_snippet`]: `current` is the name of the
+/// Creates a snippet in its own file in `folder` (created when missing), in the root form.
+/// The file is named after the snippet (see [`snippet_file_stem`]); a taken name gets a
+/// `-2`, `-3`... suffix, and the `name` key is written whenever the snippet name differs
+/// from the file name. `updated` is set to the local date. Returns the new file.
+pub fn create_snippet(folder: &Path, snippet: &Snippet) -> Result<PathBuf, ConfigError> {
+    create_snippet_at(folder, snippet, clock::local_date())
+}
+
+fn create_snippet_at(
+    folder: &Path,
+    snippet: &Snippet,
+    today: Option<LocalDate>,
+) -> Result<PathBuf, ConfigError> {
+    ensure_named(folder, snippet)?;
+    let (file, stem) = free_file(folder, &snippet.name);
+    let mut document = DocumentMut::new();
+    apply(document.as_table_mut(), snippet, Some(&stem), today);
+    write_new(&file, folder, &document.to_string())?;
+    Ok(file)
+}
+
+/// Moves the snippet `name` of `file` into `folder` (created when missing) and saves the
+/// fields of `snippet` on the way. The table of the snippet is taken from the source
+/// document, so its comments, the keys unknown to the editor and its `[params]` are kept.
+/// A file holding only this snippet moves whole, in its own form. The destination is
+/// written first and the snippet is removed from the source after, so a failure leaves a
+/// copy and never loses the snippet; no `rename` is used, as a folder can be a link to
+/// another disk. Returns the file written.
+pub fn move_snippet(
+    file: &Path,
+    name: &str,
+    folder: &Path,
+    snippet: &Snippet,
+) -> Result<PathBuf, ConfigError> {
+    move_snippet_at(file, name, folder, snippet, clock::local_date())
+}
+
+fn move_snippet_at(
+    file: &Path,
+    name: &str,
+    folder: &Path,
+    snippet: &Snippet,
+    today: Option<LocalDate>,
+) -> Result<PathBuf, ConfigError> {
+    ensure_named(file, snippet)?;
+    let mut source = load(file)?;
+    let original = source.document_mut().clone();
+    let (target, new_stem) = free_file(folder, &snippet.name);
+    let document = match form(&original, file)? {
+        Form::Root => {
+            ensure_root_name(&original, &stem(file), name, file)?;
+            let mut document = original;
+            apply(document.as_table_mut(), snippet, Some(&new_stem), today);
+            document
+        }
+        Form::Array => {
+            let mut document = original;
+            let array = array_mut(&mut document, file)?;
+            let index = find(array, name, file)?;
+            if array.len() == 1 {
+                if let Some(table) = array.get_mut(index) {
+                    apply(table, snippet, None, today);
+                }
+                document
+            } else {
+                let mut table = array.get(index).cloned().unwrap_or_default();
+                apply(&mut table, snippet, None, today);
+                let mut root = DocumentMut::new();
+                if let Some(prefix) = table.decor().prefix().cloned() {
+                    let keys: Vec<String> = table.iter().map(|(key, _)| key.to_owned()).collect();
+                    for (position, key) in keys.iter().enumerate() {
+                        if let Some((mut key, item)) = table.remove_entry(key) {
+                            if position == 0 && key.leaf_decor().prefix().is_none() {
+                                key.leaf_decor_mut().set_prefix(prefix.clone());
+                            }
+                            root.insert_formatted(&key, item);
+                        }
+                    }
+                } else {
+                    for (key, item) in table {
+                        root.insert(&key, item);
+                    }
+                }
+                apply(root.as_table_mut(), snippet, Some(&new_stem), None);
+                root
+            }
+        }
+    };
+    write_new(&target, folder, &document.to_string())?;
+    delete_snippet(file, name)?;
+    Ok(target)
+}
+
+/// Moves the folder `folder` into `parent`, keeping its name. Refused when `parent` holds
+/// a folder or a file of that name, and when `parent` is `folder` itself or inside it.
+/// Between two disks `rename` fails and the error is returned: nothing is copied.
+pub fn move_folder(folder: &Path, parent: &Path) -> Result<PathBuf, ConfigError> {
+    if parent.starts_with(folder) {
+        return Err(refused(
+            folder,
+            io::ErrorKind::InvalidInput,
+            "a folder cannot be moved into itself or one of its folders",
+        ));
+    }
+    let name = folder
+        .file_name()
+        .ok_or_else(|| refused(folder, io::ErrorKind::InvalidInput, "it has no name"))?;
+    let target = parent.join(name);
+    refuse_existing(&target)?;
+    fs::rename(folder, &target).map_err(|error| write_error(folder, &error))?;
+    Ok(target)
+}
+
+/// The file name (without extension) of a snippet named `name`: the name with the path
+/// separators and `\0` replaced by `-`; `snippet` when nothing usable is left.
+fn snippet_file_stem(name: &str) -> String {
+    let stem: String = name
+        .trim()
+        .chars()
+        .map(|c| {
+            if matches!(c, '/' | '\\' | '\0') {
+                '-'
+            } else {
+                c
+            }
+        })
+        .collect();
+    if stem.is_empty() || stem == "." || stem == ".." {
+        "snippet".to_owned()
+    } else {
+        stem
+    }
+}
+
+/// A free `<stem>.toml` in `folder` for a snippet named `name`, with its stem: `-2`, `-3`...
+/// are tried when the file exists.
+fn free_file(folder: &Path, name: &str) -> (PathBuf, String) {
+    let base = snippet_file_stem(name);
+    let mut stem = base.clone();
+    let mut number = 1;
+    while folder.join(format!("{stem}.{EXTENSION}")).exists() {
+        number += 1;
+        stem = format!("{base}-{number}");
+    }
+    (folder.join(format!("{stem}.{EXTENSION}")), stem)
+}
+
+fn ensure_named(near: &Path, snippet: &Snippet) -> Result<(), ConfigError> {
+    if snippet.name.trim().is_empty() {
+        Err(refused(
+            near,
+            io::ErrorKind::InvalidInput,
+            "a snippet needs a name",
+        ))
+    } else {
+        Ok(())
+    }
+}
+
+/// Writes the new file `file` in `folder`, which is created when missing.
+fn write_new(file: &Path, folder: &Path, text: &str) -> Result<(), ConfigError> {
+    fs::create_dir_all(folder).map_err(|error| write_error(file, &error))?;
+    write_atomic(file, text).map_err(|error| write_error(file, &error))
+}
+
+/// The shared body of the writes of a snippet into a file: `current` is the name of the
 /// snippet to replace, `None` to add one.
 fn save(
     file: &Path,
@@ -431,10 +565,6 @@ fn checked_name<'a>(near: &Path, name: &'a str) -> Result<&'a str, ConfigError> 
     }
 }
 
-fn file_name(near: &Path, name: &str) -> Result<String, ConfigError> {
-    Ok(format!("{}.{EXTENSION}", checked_name(near, name)?))
-}
-
 /// `name` next to `path`.
 fn sibling(path: &Path, name: impl AsRef<Path>) -> PathBuf {
     path.parent().unwrap_or_else(|| Path::new(".")).join(name)
@@ -608,31 +738,142 @@ mod tests {
     }
 
     #[test]
-    fn a_file_is_created_renamed_and_deleted() {
-        let temp = Temp::new("files");
-        let created = create_file(&temp.0.join("snippets"), "up").unwrap();
-        assert_eq!(created, temp.0.join("snippets/up.toml"));
-        let first = parsed(&created);
-        assert_eq!(first.snippets.len(), 1);
-        assert_eq!(first.snippets[0].name, "up");
-        assert_eq!(first.snippets[0].command, "");
-
-        let renamed = rename_file(&created, "down").unwrap();
-        assert!(!created.exists());
-        assert_eq!(parsed(&renamed).snippets[0].name, "down");
-
-        delete_file(&renamed).unwrap();
-        assert!(!renamed.exists());
+    fn a_snippet_is_created_in_its_own_file_named_after_it() {
+        let temp = Temp::new("create-snippet");
+        let folder = temp.0.join("docker");
+        let file = create_snippet_at(&folder, &snippet("up", "docker up"), Some(TODAY)).unwrap();
+        assert_eq!(file, folder.join("up.toml"));
+        assert!(!read(&file).contains("name"), "{}", read(&file));
+        let parsed = parsed(&file);
+        assert_eq!(parsed.snippets[0].name, "up");
+        assert_eq!(parsed.snippets[0].command, "docker up");
     }
 
     #[test]
-    fn a_file_is_not_created_or_renamed_over_another() {
-        let temp = Temp::new("file-refused");
-        let a = create_file(&temp.0, "a").unwrap();
-        create_file(&temp.0, "b").unwrap();
-        assert!(message(create_file(&temp.0, "a")).contains("already exists"));
-        assert!(message(rename_file(&a, "b")).contains("already exists"));
-        assert!(message(create_file(&temp.0, "")).contains("not a valid name"));
+    fn a_created_snippet_gets_a_free_file_name_and_keeps_its_name() {
+        let temp = Temp::new("create-collision");
+        let one = create_snippet_at(&temp.0, &snippet("a/b", "x"), Some(TODAY)).unwrap();
+        assert_eq!(one, temp.0.join("a-b.toml"));
+        assert_eq!(parsed(&one).snippets[0].name, "a/b");
+        let two = create_snippet_at(&temp.0, &snippet("a/b", "y"), Some(TODAY)).unwrap();
+        let three = create_snippet_at(&temp.0, &snippet("a/b", "z"), Some(TODAY)).unwrap();
+        assert_eq!(two, temp.0.join("a-b-2.toml"));
+        assert_eq!(three, temp.0.join("a-b-3.toml"));
+        assert_eq!(parsed(&three).snippets[0].name, "a/b");
+        let dots = create_snippet_at(&temp.0, &snippet("..", "x"), Some(TODAY)).unwrap();
+        assert_eq!(dots, temp.0.join("snippet.toml"));
+        assert_eq!(parsed(&dots).snippets[0].name, "..");
+        assert!(message(create_snippet_at(&temp.0, &snippet("  ", "x"), None)).contains("name"));
+    }
+
+    #[test]
+    fn a_root_snippet_moves_with_its_comments_and_unknown_keys() {
+        let temp = Temp::new("move-root");
+        let source = temp.write(
+            "a/up.toml",
+            "# my comment\ncommand = \"up\" # trailing\nextra = 1\n[params.x]\ndefault = \"1\"\n",
+        );
+        let target = temp.0.join("b");
+        let mut moved = snippet("up", "up");
+        moved.params = vec![param("x", "1", "")];
+        let file = move_snippet_at(&source, "up", &target, &moved, Some(TODAY)).unwrap();
+        assert_eq!(file, target.join("up.toml"));
+        assert!(!source.exists());
+        let text = read(&file);
+        assert!(text.contains("# my comment"), "{text}");
+        assert!(text.contains("# trailing"), "{text}");
+        assert!(text.contains("extra = 1"), "{text}");
+        assert!(text.contains("[params.x]"), "{text}");
+        let kept = file::parse(&text, &stem(&file), &Origin::Global);
+        assert_eq!(kept.snippets[0].name, "up");
+        assert_eq!(kept.snippets[0].params.len(), 1);
+    }
+
+    #[test]
+    fn a_snippet_moves_out_of_an_array_file_and_the_others_stay() {
+        let temp = Temp::new("move-array");
+        let source = temp.write(
+            "a/many.toml",
+            "[[snippets]]\nname = \"one\"\ncommand = \"1\"\n\n# second\n[[snippets]]\nname = \"two\"\ncommand = \"2\"\nextra = true\n",
+        );
+        let target = temp.0.join("b");
+        let file =
+            move_snippet_at(&source, "two", &target, &snippet("two", "2"), Some(TODAY)).unwrap();
+        let text = read(&file);
+        assert!(text.contains("extra = true"), "{text}");
+        assert!(!text.contains("snippets"), "{text}");
+        let moved = file::parse(&text, &stem(&file), &Origin::Global);
+        assert_eq!(moved.snippets[0].name, "two");
+        let rest = parsed(&source);
+        assert_eq!(rest.snippets.len(), 1);
+        assert_eq!(rest.snippets[0].name, "one");
+    }
+
+    #[test]
+    fn a_single_snippet_array_file_moves_whole_and_a_taken_file_name_gets_a_suffix() {
+        let temp = Temp::new("move-whole");
+        let source = temp.write(
+            "a/x.toml",
+            "# top\n[[snippets]]\nname = \"up\"\ncommand = \"1\"\n",
+        );
+        temp.write("b/up.toml", "command = \"other\"\n");
+        let file = move_snippet_at(
+            &source,
+            "up",
+            &temp.0.join("b"),
+            &snippet("up", "1"),
+            Some(TODAY),
+        )
+        .unwrap();
+        assert_eq!(file, temp.0.join("b/up-2.toml"));
+        assert!(
+            read(&file).starts_with("# top\n[[snippets]]"),
+            "{}",
+            read(&file)
+        );
+        assert_eq!(parsed(&file).snippets[0].name, "up");
+        assert!(!source.exists());
+        assert_eq!(read(&temp.0.join("b/up.toml")), "command = \"other\"\n");
+    }
+
+    #[test]
+    fn moving_a_missing_snippet_changes_nothing() {
+        let temp = Temp::new("move-missing");
+        let source = temp.write("a/up.toml", "command = \"up\"\n");
+        let target = temp.0.join("b");
+        assert!(
+            message(move_snippet_at(
+                &source,
+                "nope",
+                &target,
+                &snippet("nope", "x"),
+                None
+            ))
+            .contains("no snippet")
+        );
+        assert!(source.exists());
+        assert!(!target.exists());
+    }
+
+    #[test]
+    fn a_folder_moves_into_another_but_not_over_one_nor_into_itself() {
+        let temp = Temp::new("move-folder");
+        let docker = temp.0.join("docker");
+        temp.write("docker/compose/up.toml", "command = \"up\"\n");
+        temp.write("vcs/docker/x.toml", "command = \"x\"\n");
+        let vcs = temp.0.join("vcs");
+        let ops = temp.0.join("ops");
+        fs::create_dir_all(&ops).unwrap();
+
+        assert!(message(move_folder(&docker, &vcs)).contains("already exists"));
+        assert!(message(move_folder(&docker, &docker)).contains("itself"));
+        assert!(message(move_folder(&docker, &docker.join("compose"))).contains("itself"));
+        assert!(docker.is_dir());
+
+        let moved = move_folder(&docker, &ops).unwrap();
+        assert_eq!(moved, ops.join("docker"));
+        assert!(!docker.exists());
+        assert!(ops.join("docker/compose/up.toml").is_file());
     }
 
     #[test]
@@ -953,7 +1194,7 @@ mod tests {
     fn the_public_operations_stamp_the_local_date() {
         let temp = Temp::new("public");
         let file = temp.write("f.toml", "command = \"a\"\n");
-        add_snippet(&file, &snippet("b", "b")).unwrap();
+        save(&file, None, &snippet("b", "b"), clock::local_date()).unwrap();
         update_snippet(&file, "f", &snippet("f", "aa")).unwrap();
         let snippets = parsed(&file).snippets;
         assert!(snippets.iter().all(|s| s.updated.is_some()));
