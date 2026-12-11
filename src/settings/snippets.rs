@@ -197,6 +197,213 @@ pub fn check_name(
     Ok(name.to_owned())
 }
 
+/// What names a root in the selector; the text comes from the translations.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the category view of the snippet editor")
+)]
+pub struct RootLabel {
+    pub kind: RootKind,
+    /// The name of the folder of the project or of the added folder; empty for the
+    /// global root.
+    pub name: String,
+    /// The full path, set when another root has the same label, to tell them apart.
+    pub path: Option<PathBuf>,
+}
+
+/// The label of each root: its kind and the name of its folder.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the category view of the snippet editor")
+)]
+pub fn root_labels(roots: &[Root]) -> Vec<RootLabel> {
+    let mut labels: Vec<RootLabel> = roots
+        .iter()
+        .map(|root| RootLabel {
+            kind: root.kind,
+            name: match root.kind {
+                RootKind::Global => String::new(),
+                RootKind::Project | RootKind::Folder => root
+                    .base
+                    .file_name()
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| root.base.to_string_lossy().into_owned()),
+            },
+            path: None,
+        })
+        .collect();
+    let same: Vec<bool> = labels
+        .iter()
+        .enumerate()
+        .map(|(index, label)| {
+            labels.iter().enumerate().any(|(other, candidate)| {
+                other != index && candidate.kind == label.kind && candidate.name == label.name
+            })
+        })
+        .collect();
+    for ((label, root), same) in labels.iter_mut().zip(roots).zip(same) {
+        if same {
+            label.path = Some(root.base.clone());
+        }
+    }
+    labels
+}
+
+/// A folder of a root a snippet can be put in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the category view of the snippet editor")
+)]
+pub struct Category {
+    pub path: PathBuf,
+    /// The names of the folders from the root to this one; empty for the root, shown as
+    /// "no category".
+    pub names: Vec<String>,
+}
+
+impl Category {
+    /// The path relative to the root, as `docker / compose`; empty for the root.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "used by the category view of the snippet editor")
+    )]
+    pub fn label(&self) -> String {
+        self.names.join(" / ")
+    }
+}
+
+/// The folders of `tree` and the root itself, the root first, then in tree order.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the category view of the snippet editor")
+)]
+pub fn categories(tree: &Tree) -> Vec<Category> {
+    fn walk(tree: &Tree, names: &[String], out: &mut Vec<Category>) {
+        out.push(Category {
+            path: tree.path.clone(),
+            names: names.to_vec(),
+        });
+        for folder in &tree.folders {
+            let name = folder
+                .path
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let mut next = names.to_vec();
+            next.push(name);
+            walk(folder, &next, out);
+        }
+    }
+    let mut out = Vec::new();
+    walk(tree, &[], &mut out);
+    out
+}
+
+/// The folders `folder` can be moved into: those of the same root, without `folder`
+/// itself and its descendants. The parent it is in already is kept out too.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the category view of the snippet editor")
+)]
+pub fn destinations(tree: &Tree, folder: &Path) -> Vec<Category> {
+    let parent = folder.parent();
+    categories(tree)
+        .into_iter()
+        .filter(|category| {
+            !category.path.starts_with(folder) && Some(category.path.as_path()) != parent
+        })
+        .collect()
+}
+
+/// The tree reduced to the snippets matching `query` (name, command, description or
+/// tags, case ignored) and to the folders holding some, the path of each kept. A blank
+/// query keeps everything. The notices of a kept file stay.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the category view of the snippet editor")
+)]
+pub fn filter(tree: &Tree, query: &str) -> Tree {
+    let query = query.trim().to_lowercase();
+    if query.is_empty() {
+        return tree.clone();
+    }
+    let matches = |snippet: &Snippet| {
+        let has = |text: &str| text.to_lowercase().contains(&query);
+        has(&snippet.name)
+            || has(&snippet.command)
+            || has(&snippet.description)
+            || snippet.tags.iter().any(|tag| has(tag))
+    };
+    fn walk(tree: &Tree, matches: &dyn Fn(&Snippet) -> bool) -> Tree {
+        Tree {
+            path: tree.path.clone(),
+            folders: tree
+                .folders
+                .iter()
+                .map(|folder| walk(folder, matches))
+                .filter(|folder| !folder.is_empty())
+                .collect(),
+            files: tree
+                .files
+                .iter()
+                .filter_map(|file| {
+                    let snippets: Vec<Snippet> = file
+                        .snippets
+                        .iter()
+                        .filter(|snippet| matches(snippet))
+                        .cloned()
+                        .collect();
+                    (!snippets.is_empty()).then(|| tree::FileNode {
+                        snippets,
+                        ..file.clone()
+                    })
+                })
+                .collect(),
+        }
+    }
+    walk(tree, &matches)
+}
+
+/// The name of every snippet of the root, whatever its folder or file.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the category view of the snippet editor")
+)]
+pub fn snippet_names(tree: &Tree) -> Vec<String> {
+    let mut names: Vec<String> = tree
+        .files
+        .iter()
+        .flat_map(|file| file.snippets.iter().map(|snippet| snippet.name.clone()))
+        .collect();
+    for folder in &tree.folders {
+        names.extend(snippet_names(folder));
+    }
+    names
+}
+
+/// The name `typed`, trimmed, when no other snippet of the root has it. `keep` is the
+/// current name of the snippet being edited, which may keep it.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the category view of the snippet editor")
+)]
+pub fn check_snippet_name(
+    tree: &Tree,
+    typed: &str,
+    keep: Option<&str>,
+) -> Result<String, NameProblem> {
+    let name = typed.trim();
+    if name.is_empty() {
+        return Err(NameProblem::Invalid);
+    }
+    if keep != Some(name) && snippet_names(tree).iter().any(|taken| taken == name) {
+        return Err(NameProblem::Taken);
+    }
+    Ok(name.to_owned())
+}
+
 /// A change to the folders and files of the snippets, or to the snippets of a file.
 #[derive(Debug, Clone, PartialEq)]
 pub enum SnippetOp {
@@ -711,6 +918,118 @@ mod tests {
         .write()
         .unwrap();
         assert!(temp.0.join("a/b/up.toml").is_file());
+    }
+
+    fn model_tree(temp: &Temp) -> Tree {
+        temp.write("top.toml", "command = \"ls\"\n");
+        temp.write(
+            "docker/compose/up.toml",
+            "command = \"docker compose up\"\ndescription = \"Start the stack\"\ntags = [\"Containers\"]\n",
+        );
+        temp.write("docker/ps.toml", "command = \"docker ps\"\n");
+        temp.write("git/log.toml", "command = \"git log\"\n");
+        tree::scan(&temp.0, &Origin::Global)
+    }
+
+    #[test]
+    fn the_categories_are_the_root_and_its_folders_with_their_relative_names() {
+        let temp = Temp::new("categories");
+        let tree = model_tree(&temp);
+        let all = categories(&tree);
+        let labels: Vec<String> = all.iter().map(Category::label).collect();
+        assert_eq!(labels, ["", "docker", "docker / compose", "git"]);
+        assert_eq!(all[0].path, temp.0);
+    }
+
+    #[test]
+    fn a_folder_is_moved_only_into_folders_of_its_root_outside_itself() {
+        let temp = Temp::new("destinations");
+        let tree = model_tree(&temp);
+        let labels = |folder: &str| -> Vec<String> {
+            destinations(&tree, &temp.0.join(folder))
+                .iter()
+                .map(Category::label)
+                .collect()
+        };
+        // Not itself, not its descendants, not the parent it is in already.
+        assert_eq!(labels("docker"), ["git"]);
+        assert_eq!(labels("docker/compose"), ["", "git"]);
+        assert_eq!(labels("git"), ["docker", "docker / compose"]);
+    }
+
+    #[test]
+    fn roots_are_labelled_by_kind_and_folder_name_and_told_apart_by_path() {
+        let temp = Temp::new("labels");
+        temp.write("a/work/x.toml", "command = \"x\"\n");
+        temp.write("b/work/y.toml", "command = \"y\"\n");
+        temp.write("global/g.toml", "command = \"g\"\n");
+        let env = Env {
+            global: Some(temp.0.join("global")),
+            ..Env::default()
+        };
+        let folders = [temp.0.join("a/work"), temp.0.join("b/work")];
+        let labels = root_labels(&roots(&env, &folders));
+        assert_eq!(labels[0].kind, RootKind::Global);
+        assert_eq!(labels[0].path, None);
+        assert_eq!(labels[1].name, "work");
+        assert_eq!(labels[1].path, Some(temp.0.join("a/work")));
+        assert_eq!(labels[2].path, Some(temp.0.join("b/work")));
+    }
+
+    #[test]
+    fn the_search_matches_name_command_description_and_tags_without_case() {
+        let temp = Temp::new("filter");
+        let tree = model_tree(&temp);
+        let found = |query: &str| snippet_names(&filter(&tree, query));
+        assert_eq!(found("UP"), ["up"]);
+        assert_eq!(found("docker ps"), ["ps"]);
+        assert_eq!(found("stack"), ["up"]);
+        assert_eq!(found("containers"), ["up"]);
+        assert_eq!(found("nothing here"), Vec::<String>::new());
+        assert_eq!(snippet_names(&filter(&tree, "  ")).len(), 4);
+    }
+
+    #[test]
+    fn the_search_drops_the_folders_without_a_result_and_keeps_the_others() {
+        let temp = Temp::new("filter-folders");
+        let tree = model_tree(&temp);
+        let result = filter(&tree, "compose");
+        assert_eq!(result.path, tree.path);
+        assert!(result.files.is_empty());
+        assert_eq!(result.folders.len(), 1);
+        assert_eq!(result.folders[0].folders.len(), 1);
+        assert!(result.folders[0].files.is_empty());
+        assert!(filter(&tree, "zzz").is_empty());
+    }
+
+    #[test]
+    fn a_snippet_name_is_unique_in_the_whole_root() {
+        let temp = Temp::new("unique-name");
+        temp.write("a/shared.toml", "command = \"echo\"\n");
+        temp.write("b/two.toml", "command = \"two\"\n");
+        let tree = tree::scan(&temp.0, &Origin::Global);
+        assert_eq!(
+            check_snippet_name(&tree, "  fresh ", None),
+            Ok("fresh".to_owned())
+        );
+        // Another folder has it.
+        assert_eq!(
+            check_snippet_name(&tree, "two", None),
+            Err(NameProblem::Taken)
+        );
+        // The snippet being edited keeps its own name.
+        assert_eq!(
+            check_snippet_name(&tree, "two", Some("two")),
+            Ok("two".to_owned())
+        );
+        assert_eq!(
+            check_snippet_name(&tree, "shared", Some("two")),
+            Err(NameProblem::Taken)
+        );
+        assert_eq!(
+            check_snippet_name(&tree, "   ", None),
+            Err(NameProblem::Invalid)
+        );
     }
 
     #[test]
