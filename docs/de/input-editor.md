@@ -86,8 +86,9 @@ Einstellungs-Tabs aus, oder setzen Sie `ime = false` in
 
 ## Grenzen
 
-- `Ctrl+A` wählt auch den Prompt-Text vor Ihrem Befehl aus, da Graphene nicht weiß, wo
-  der Prompt endet. Darüber zu tippen löscht nur Ihren Befehl.
+- An einem Fortsetzungs-Prompt (`>`, nach einer Zeile mit `\` am Ende oder einem offenen
+  Anführungszeichen in zsh oder bash) lassen sich die bereits eingegebenen Zeilen nicht
+  mehr bearbeiten: `Ctrl+A` wählt nur die aktuelle Zeile aus.
 - Ein grauer Autovorschlag (fish, zsh-autosuggestions) ist noch nicht Teil Ihrer
   Befehlszeile: Eine darüber gezogene Auswahl kann mehr löschen als ausgewählt. Das
   Rückgängigmachen Ihrer Shell stellt die Zeile wieder her.

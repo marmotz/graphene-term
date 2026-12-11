@@ -587,9 +587,15 @@ and vi insert keymaps.
   with its line from the top of the live history, so a scroll is not a move). The text
   is then kept (`SelectionSnapshot`) and written to the primary selection, as a mouse
   release does. A motion clamped by the shell moves nothing: the selection stays.
-- `Ctrl+A` anchors the selection where the prompt starts, the only point known in the
-  grid, and writes `BufferEnd`: the selection covers the prompt text too. It ends at
-  the cursor at once, so a cursor already at the end selects without waiting.
+- `Ctrl+A` selects in two steps, since the grid does not know where the command starts
+  but the shell does: it writes `BufferStart` and waits for the cursor to move
+  (`input_editor::SelectAllWait`), anchors the selection there, then writes `BufferEnd`
+  and extends it like a `Shift+` motion. A cursor already at the start moves nothing, so
+  the wait gives up after 100 ms (`Session::select_all_tick`, in `about_to_wait`). A key
+  typed, a click, or any editor command during the wait abandons the second step. Writing
+  both sequences at once was rejected: the shell may redraw only at the end, so the start
+  would never show on the screen. Only the current line of a `>` continuation prompt is
+  selected: the lines already entered are not in the shell's buffer any more.
 - Typing over a selection in the input replaces it, in one PTY write so no shell
   redraw interleaves: `CharLeft` / `CharRight` to the selection end, one `0x7f` per
   selected character, then the typed text (nothing for `Backspace`, `Delete` and the

@@ -103,6 +103,8 @@ pub struct Pane {
     selection_snapshot: Option<SelectionSnapshot>,
     /// Keyboard selection at the prompt waiting for the shell to move its cursor.
     extend_pending: Option<input_editor::PendingExtend>,
+    /// `SelectAll` waiting for the cursor to reach the start of the command.
+    select_all_wait: Option<input_editor::SelectAllWait>,
     /// Text selection over the timeline, set on the grids it covers.
     pub selection: Option<TimelineSelection>,
     /// Block selected whole by a margin click or a block navigation, shown as a
@@ -173,6 +175,7 @@ impl Pane {
             app_mouse: mouse::Reporter::default(),
             selection_snapshot: None,
             extend_pending: None,
+            select_all_wait: None,
             selection: None,
             selected_block: None,
             anchor: Cell::default(),
@@ -342,10 +345,19 @@ impl Pane {
     /// or `SelectAll` starts the keyboard selection; every command writes its private
     /// sequence, which the shell binds.
     pub fn run_editor_command(&mut self, command: EditorCommand) {
+        // Any command abandons a `SelectAll` still waiting for the buffer start.
+        self.select_all_wait = None;
         match command {
             EditorCommand::Move(_) => self.clear_selection(),
-            EditorCommand::Extend(_) => self.start_extend(false),
-            EditorCommand::SelectAll => self.start_extend(true),
+            EditorCommand::Extend(_) => self.start_extend(),
+            EditorCommand::SelectAll => {
+                // Two steps: the shell moves to the buffer start, where the selection
+                // is anchored, then to the buffer end (see [`Pane::advance_select_all`]).
+                self.clear_selection();
+                let term = self.terminal.term.lock();
+                self.select_all_wait =
+                    Some(input_editor::SelectAllWait::start(&*term, Instant::now()));
+            }
             EditorCommand::InsertNewline | EditorCommand::DeleteWord(_) => {}
         }
         self.scroll_to_bottom();
@@ -375,18 +387,15 @@ impl Pane {
     }
 
     /// Before an extension sequence is written: the selection to grow (a new one at the
-    /// cursor without one, the whole input for `select_all`), extended once the shell
-    /// moved its cursor (see [`Pane::finish_extend`]).
-    fn start_extend(&mut self, select_all: bool) {
+    /// cursor without one), extended once the shell moved its cursor (see
+    /// [`Pane::finish_extend`]).
+    fn start_extend(&mut self) {
         self.selected_block = None;
         let text = {
             let mut term = self.terminal.term.lock();
             let mut timeline = lock(&self.terminal.timeline);
-            let selection = if select_all {
-                input_editor::select_all(&timeline, &*term)
-            } else {
-                input_editor::extend_selection(self.selection.take(), &timeline, &*term)
-            };
+            let selection =
+                input_editor::extend_selection(self.selection.take(), &timeline, &*term);
             timeline_selection::apply(Some(&selection), &mut *term, &mut timeline);
             self.selection = Some(selection);
             self.selection_snapshot = SelectionSnapshot::capture(&*term);
@@ -399,10 +408,34 @@ impl Pane {
         }
     }
 
+    /// When the `SelectAll` waiting for the start of the command gives up, if any.
+    pub fn select_all_deadline(&self) -> Option<Instant> {
+        self.select_all_wait
+            .map(input_editor::SelectAllWait::deadline)
+    }
+
+    /// Second step of `SelectAll`: once the cursor reached the start of the command (it
+    /// moved, or `now` is past the wait), anchors the selection there and asks the shell
+    /// for the buffer end, which [`Pane::finish_extend`] then follows. Returns when the
+    /// wait gives up, `None` when nothing waits.
+    pub fn advance_select_all(&mut self, now: Instant) -> Option<Instant> {
+        let wait = self.select_all_wait?;
+        let ready = wait.ready(&*self.terminal.term.lock(), now);
+        if !ready {
+            return Some(wait.deadline());
+        }
+        self.select_all_wait = None;
+        self.start_extend();
+        self.terminal
+            .write(input_editor::Sequence::BufferEnd.bytes());
+        None
+    }
+
     /// After new PTY output: once the shell moved its cursor for a pending extension,
     /// moves the selection end there, then keeps its text and writes it to the primary
     /// selection, as a mouse release does.
     pub fn finish_extend(&mut self) {
+        self.advance_select_all(Instant::now());
         let Some(pending) = self.extend_pending else {
             return;
         };
@@ -814,6 +847,7 @@ impl Pane {
     pub fn clear_selection(&mut self) {
         self.selection_snapshot = None;
         self.extend_pending = None;
+        self.select_all_wait = None;
         let had_block = self.selected_block.take().is_some();
         let had_text = self.selection.take().is_some() && {
             let mut term = self.terminal.term.lock();
@@ -930,6 +964,7 @@ impl Pane {
         // The selection changes until the release: no text to keep meanwhile.
         self.selection_snapshot = None;
         self.extend_pending = None;
+        self.select_all_wait = None;
         if self.selected_block.take().is_some() {
             self.request_redraw();
         }

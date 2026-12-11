@@ -217,9 +217,9 @@ _tâches créées — voir [technical.md](bugs/snippets-usage-ui/technical.md)_ 
 
 ### Ctrl+A au prompt sélectionne plus que la commande saisie  ·  [overview](bugs/prompt-select-all/overview.md)
 
-_tâches créées, voir [technical.md](bugs/prompt-select-all/technical.md)_ — 0/2 tasks done
+_tâches créées, voir [technical.md](bugs/prompt-select-all/technical.md)_ — 1/2 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
-| [ ]  | [#491](https://github.com/marmotz/graphene-term/issues/491) | fix(input): select only the typed command with Ctrl+A | — |
+| [x]  | [#491](https://github.com/marmotz/graphene-term/issues/491) | fix(input): select only the typed command with Ctrl+A | — |
 | [ ]  | [#492](https://github.com/marmotz/graphene-term/issues/492) | fix(input): drop the fish continuation indent from copied commands | #491 |

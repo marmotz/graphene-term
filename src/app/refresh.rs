@@ -362,6 +362,25 @@ impl Session {
         }
     }
 
+    /// Gives up the wait of every `SelectAll` whose cursor did not move in time (it was
+    /// already at the start of the command). Returns the next such deadline.
+    pub(super) fn select_all_tick(&mut self, now: Instant) -> Option<Instant> {
+        let waiting: Vec<_> = self
+            .workspace
+            .panes()
+            .filter_map(|(id, pane)| Some((id, pane.select_all_deadline()?)))
+            .collect();
+        let mut next = None;
+        for (id, deadline) in waiting {
+            if deadline > now {
+                next = earliest(next, Some(deadline));
+            } else if let Some(pane) = self.workspace.pane_mut(id) {
+                next = earliest(next, pane.advance_select_all(now));
+            }
+        }
+        next
+    }
+
     /// Sets the window title to the shown tab's title, when it changed.
     pub(super) fn refresh_title(&mut self) {
         let title = self

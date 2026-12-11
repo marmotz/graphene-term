@@ -84,8 +84,9 @@ impostazioni, o imposta `ime = false` in [`[keyboard]`](configuration.md#keyboar
 
 ## Limiti
 
-- `Ctrl+A` seleziona anche il testo del prompt davanti al tuo comando, perché Graphene
-  non sa dove finisce il prompt. Digitarci sopra cancella solo il tuo comando.
+- A un prompt di continuazione (`>`, dopo una riga terminata da `\` o con una virgoletta
+  aperta in zsh o bash), le righe già inserite non sono più modificabili: `Ctrl+A`
+  seleziona solo la riga corrente.
 - Un suggerimento automatico in grigio (fish, zsh-autosuggestions) non fa ancora parte
   della riga di comando: una selezione trascinata sopra di esso può cancellare più di
   quanto selezionato. L'annullamento della tua shell ripristina la riga.
