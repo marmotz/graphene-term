@@ -1,4 +1,234 @@
 [[versions]]
+version = "0.7.0"
+date = "2026-12-11"
+
+[[versions.entries]]
+type = "fix"
+pr = 477
+en = "After a restart (update, crash) or taking back a detached window, the terminal content comes back as it was, including what programs redraw in place (progress bars, download boxes)."
+fr = "Après un redémarrage (mise à jour, plantage) ou la reprise d'une fenêtre détachée, le contenu du terminal revient tel qu'il était, y compris ce que les programmes redessinent sur place (barres de progression, boîtes de téléchargement)."
+es = "Tras un reinicio (actualización, fallo) o al recuperar una ventana desacoplada, el contenido del terminal vuelve tal como estaba, incluido lo que los programas redibujan en el mismo lugar (barras de progreso, cuadros de descarga)."
+de = "Nach einem Neustart (Update, Absturz) oder dem Zurückholen eines abgetrennten Fensters kehrt der Terminalinhalt so zurück, wie er war, einschließlich dessen, was Programme an Ort und Stelle neu zeichnen (Fortschrittsbalken, Download-Anzeigen)."
+it = "Dopo un riavvio (aggiornamento, arresto anomalo) o il recupero di una finestra scollegata, il contenuto del terminale torna com'era, compreso ciò che i programmi ridisegnano sul posto (barre di avanzamento, riquadri di download)."
+
+[[versions.entries]]
+type = "feature"
+pr = 477
+guide = "getting-started.md#the-version-log"
+en = "After an update, the help panel opens on a **Version log** that lists what changed since the last version you ran: new features first, breaking changes on a highlighted banner, each group with its own icon, and a link to the full history. The page is also in the page menu of the help panel."
+fr = "Après une mise à jour, le panneau d'aide s'ouvre sur un **Journal des versions** qui liste ce qui a changé depuis la dernière version lancée : les nouveautés d'abord, les changements incompatibles sur un bandeau mis en évidence, chaque groupe avec sa propre icône, et un lien vers tout l'historique. La page est aussi dans le menu des pages du panneau d'aide."
+es = "Tras una actualización, el panel de ayuda se abre en un **Registro de versiones** que lista lo que cambió desde la última versión que ejecutó: primero las novedades, los cambios incompatibles en una franja destacada, cada grupo con su propio icono, y un enlace a todo el historial. La página también está en el menú de páginas del panel de ayuda."
+de = "Nach einem Update öffnet sich das Hilfe-Panel im **Versionsprotokoll**, das auflistet, was sich seit der zuletzt gestarteten Version geändert hat: zuerst die Neuerungen, inkompatible Änderungen auf einem hervorgehobenen Banner, jede Gruppe mit eigenem Symbol, und ein Link zum gesamten Verlauf. Die Seite steht auch im Seitenmenü des Hilfe-Panels."
+it = "Dopo un aggiornamento, il pannello di aiuto si apre sul **Registro delle versioni**, che elenca cosa è cambiato dall'ultima versione avviata: prima le novità, le modifiche incompatibili su un banner evidenziato, ogni gruppo con la propria icona, e un link a tutta la cronologia. La pagina è anche nel menu delle pagine del pannello di aiuto."
+
+[[versions.entries]]
+type = "feature"
+pr = 477
+en = "New setting **Show what's new after an update** (`updates.whats_new`, on by default): turn it off to stop Graphene from opening the list of changes the first time a newer version starts. It needs no network, even with update checks turned off."
+fr = "Nouveau réglage **Afficher les nouveautés après une mise à jour** (`updates.whats_new`, activé par défaut) : désactivez-le pour que Graphene n'ouvre plus la liste des changements au premier lancement d'une version plus récente. Il n'utilise pas le réseau, même avec la recherche de mises à jour désactivée."
+es = "Nuevo ajuste **Mostrar las novedades tras una actualización** (`updates.whats_new`, activado por defecto): desactívelo para que Graphene deje de abrir la lista de cambios al iniciar por primera vez una versión más reciente. No usa la red, incluso con la búsqueda de actualizaciones desactivada."
+de = "Neue Einstellung **Neuerungen nach einem Update anzeigen** (`updates.whats_new`, standardmäßig an): Schalten Sie sie aus, damit Graphene beim ersten Start einer neueren Version die Liste der Änderungen nicht mehr öffnet. Sie benötigt kein Netzwerk, auch wenn die Update-Suche ausgeschaltet ist."
+it = "Nuova impostazione **Mostra le novità dopo un aggiornamento** (`updates.whats_new`, attiva per impostazione predefinita): disattivatela perché Graphene non apra più l'elenco delle modifiche al primo avvio di una versione più recente. Non usa la rete, anche con il controllo degli aggiornamenti disattivato."
+
+[[versions.entries]]
+type = "feature"
+pr = 477
+guide = "getting-started.md#the-version-log"
+en = "Reopen the whole version log at any time: the **Version log** action in the command palette (no default shortcut), the page menu of the help panel, or a button under the **Updates** settings."
+fr = "Rouvrez à tout moment le journal des versions en entier : l'action **Journal des versions** de la palette de commandes (sans raccourci par défaut), le menu des pages du panneau d'aide, ou un bouton sous les paramètres **Mises à jour**."
+es = "Vuelva a abrir en cualquier momento el registro de versiones completo: la acción **Registro de versiones** de la paleta de comandos (sin atajo por defecto), el menú de páginas del panel de ayuda o un botón bajo los ajustes de **Actualizaciones**."
+de = "Öffnen Sie das gesamte Versionsprotokoll jederzeit erneut: mit der Aktion **Versionsprotokoll** der Befehlspalette (kein Standardkürzel), über das Seitenmenü des Hilfe-Panels oder mit einer Schaltfläche unter den Einstellungen **Aktualisierungen**."
+it = "Riapri in qualsiasi momento il registro delle versioni completo: l'azione **Registro delle versioni** della tavolozza dei comandi (senza scorciatoia predefinita), il menu delle pagine del pannello di aiuto o un pulsante sotto le impostazioni **Aggiornamenti**."
+
+[[versions.entries]]
+type = "feature"
+pr = 477
+en = "Restart Graphene on demand without stopping your programs: run `graphene --restart` from any terminal, or the new \"Restart Graphene\" action of the command palette. The attached windows reopen with their tabs, panes and running programs."
+fr = "Redémarrez Graphene à la demande sans arrêter vos programmes : lancez `graphene --restart` depuis n'importe quel terminal, ou la nouvelle action « Restart Graphene » de la palette de commandes. Les fenêtres attachées se rouvrent avec leurs onglets, leurs panneaux et leurs programmes en cours."
+es = "Reinicie Graphene a petición sin detener sus programas: ejecute `graphene --restart` desde cualquier terminal, o la nueva acción «Restart Graphene» de la paleta de comandos. Las ventanas conectadas se vuelven a abrir con sus pestañas, paneles y programas en ejecución."
+de = "Starten Sie Graphene auf Wunsch neu, ohne Ihre Programme zu beenden: Führen Sie `graphene --restart` in einem beliebigen Terminal aus oder die neue Aktion „Restart Graphene“ der Befehlspalette. Die verbundenen Fenster öffnen sich mit ihren Tabs, Bereichen und laufenden Programmen wieder."
+it = "Riavvia Graphene su richiesta senza fermare i tuoi programmi: esegui `graphene --restart` da qualsiasi terminale, oppure la nuova azione «Restart Graphene» della palette dei comandi. Le finestre collegate si riaprono con le loro schede, i loro pannelli e i programmi in esecuzione."
+
+[[versions.entries]]
+type = "feature"
+pr = 478
+guide = "snippets.md#editing-snippets"
+en = "Create and edit your snippets in the new Snippets section of the settings tab: add folders of snippets, create folders, files and snippets, and fill a form with the command, its parameters and its details."
+fr = "Créez et modifiez vos snippets dans la nouvelle section Snippets de l'onglet des paramètres : ajoutez des dossiers de snippets, créez dossiers, fichiers et snippets, et remplissez un formulaire avec la commande, ses paramètres et ses détails."
+es = "Cree y edite sus snippets en la nueva sección Snippets de la pestaña de ajustes: añada carpetas de snippets, cree carpetas, archivos y snippets, y rellene un formulario con el comando, sus parámetros y sus detalles."
+de = "Legen Sie Ihre Snippets im neuen Abschnitt Snippets des Einstellungs-Tabs an und bearbeiten Sie sie: Snippet-Ordner hinzufügen, Ordner, Dateien und Snippets anlegen und ein Formular mit Befehl, Parametern und Details ausfüllen."
+it = "Crea e modifica i tuoi snippet nella nuova sezione Snippet della scheda delle impostazioni: aggiungi cartelle di snippet, crea cartelle, file e snippet, e compila un modulo con il comando, i suoi parametri e i suoi dettagli."
+
+[[versions.entries]]
+type = "feature"
+pr = 478
+guide = "snippets.md#inserting-a-snippet"
+en = "Insert saved commands, called snippets, from the command palette: Ctrl+Shift+S lists the snippets of the current directory, and Enter puts one at the prompt."
+fr = "Insérez des commandes enregistrées, les snippets, depuis la palette de commandes : Ctrl+Shift+S liste les snippets du dossier courant, et Entrée en place un au prompt."
+es = "Inserte comandos guardados, los snippets, desde la paleta de comandos: Ctrl+Shift+S lista los snippets del directorio actual, e Intro coloca uno en el prompt."
+de = "Fügen Sie gespeicherte Befehle, die Snippets, über die Befehlspalette ein: Ctrl+Shift+S listet die Snippets des aktuellen Verzeichnisses, und Enter setzt eines an den Prompt."
+it = "Inserisci comandi salvati, gli snippet, dalla tavolozza dei comandi: Ctrl+Shift+S elenca gli snippet della cartella corrente e Invio ne mette uno al prompt."
+
+[[versions.entries]]
+type = "feature"
+pr = 478
+guide = "snippets.md#filling-the-parameters"
+en = "Snippets with {{name}} parameters open a popup before they are inserted: fill each value (starting with its default) in the command itself, and press Enter."
+fr = "Les snippets avec des paramètres {{nom}} ouvrent une popup avant d'être insérés : remplissez chaque valeur (qui commence par son défaut) dans la commande elle-même, puis appuyez sur Entrée."
+es = "Los snippets con parámetros {{nombre}} abren una ventana emergente antes de insertarse: rellene cada valor (que empieza con su valor por defecto) en el propio comando y pulse Intro."
+de = "Snippets mit {{name}}-Parametern öffnen vor dem Einfügen ein Popup: Füllen Sie jeden Wert (er beginnt mit seinem Standardwert) im Befehl selbst aus und drücken Sie Enter."
+it = "Gli snippet con parametri {{nome}} aprono un popup prima di essere inseriti: compila ogni valore (che parte dal valore predefinito) nel comando stesso e premi Invio."
+
+[[versions.entries]]
+type = "feature"
+pr = 490
+guide = "effects.md#visual-effects"
+en = "Choose the cursor and window effects in the settings, in a new Effects section"
+fr = "Choisissez les effets de curseur et de fenêtre dans les réglages, dans une nouvelle section Effets"
+es = "Elija los efectos de cursor y de ventana en los ajustes, en una nueva sección Efectos"
+de = "Wählen Sie Cursor- und Fenstereffekte in den Einstellungen, im neuen Abschnitt Effekte"
+it = "Scegli gli effetti del cursore e della finestra nelle impostazioni, nella nuova sezione Effetti"
+
+[[versions.entries]]
+type = "feature"
+pr = 490
+guide = "effects.md#window-effect"
+en = "Give the window the look of an old CRT screen, or apply your own WGSL shader to it: set window in the [effects] section."
+fr = "Donnez à la fenêtre l'aspect d'un ancien écran cathodique, ou appliquez-lui votre propre shader WGSL : réglez window dans la section [effects]."
+es = "Dé a la ventana el aspecto de una antigua pantalla CRT, o aplíquele su propio shader WGSL: ajuste window en la sección [effects]."
+de = "Geben Sie dem Fenster das Aussehen eines alten Röhrenbildschirms oder wenden Sie Ihren eigenen WGSL-Shader darauf an: Setzen Sie window im Abschnitt [effects]."
+it = "Date alla finestra l'aspetto di un vecchio schermo CRT, o applicatele il vostro shader WGSL: impostate window nella sezione [effects]."
+
+[[versions.entries]]
+type = "feature"
+pr = 490
+guide = "effects.md#cursor-effects"
+en = "Two cursor effects, off by default (cursor in the [effects] section): glide slides the cursor to its new place, fade makes its blink soft."
+fr = "Deux effets de curseur, désactivés par défaut (cursor dans la section [effects]) : glide fait glisser le curseur jusqu'à sa nouvelle place, fade adoucit son clignotement."
+es = "Dos efectos del cursor, desactivados por defecto (cursor en la sección [effects]): glide lo desliza hasta su nuevo sitio y fade suaviza su parpadeo."
+de = "Zwei Cursor-Effekte, standardmäßig aus (cursor im Abschnitt [effects]): glide lässt den Cursor an seine neue Stelle gleiten, fade macht sein Blinken weich."
+it = "Due effetti del cursore, disattivati per impostazione predefinita (cursor nella sezione [effects]): glide lo fa scivolare al nuovo posto, fade ne addolcisce il lampeggio."
+
+[[versions.entries]]
+type = "feature"
+pr = 490
+guide = "effects.md#your-own-shader"
+en = "Write your own cursor effect as a WGSL shader: set its path in the [effects] section, and it reloads when you save it."
+fr = "Écrivez votre propre effet de curseur en shader WGSL : indiquez son chemin dans la section [effects], il est rechargé dès que vous l'enregistrez."
+es = "Escriba su propio efecto de cursor como shader WGSL: indique su ruta en la sección [effects] y se recarga al guardarlo."
+de = "Schreiben Sie einen eigenen Cursor-Effekt als WGSL-Shader: Geben Sie seinen Pfad im Abschnitt [effects] an, beim Speichern wird er neu geladen."
+it = "Scrivi il tuo effetto del cursore come shader WGSL: indica il percorso nella sezione [effects] e viene ricaricato quando lo salvi."
+
+[[versions.entries]]
+type = "fix"
+pr = 493
+guide = "configuration.md#settings-tab"
+en = "The settings tab keeps your place: coming back to it shows the same section, scroll position, shortcuts filter, unfolded groups and closed snippet folders."
+fr = "L'onglet des paramètres garde votre position : en y revenant, vous retrouvez la section, le défilement, le filtre des raccourcis, les groupes dépliés et les dossiers de snippets repliés."
+es = "La pestaña de ajustes conserva su posición: al volver, se muestran la misma sección, el desplazamiento, el filtro de los atajos, los grupos desplegados y las carpetas de snippets plegadas."
+de = "Der Einstellungs-Tab merkt sich Ihre Position: Bei der Rückkehr sehen Sie denselben Abschnitt, dieselbe Bildlaufposition, den Filter der Tastenkürzel, die aufgeklappten Gruppen und die eingeklappten Snippet-Ordner."
+it = "La scheda delle impostazioni conserva la posizione: tornandoci ritrovi la stessa sezione, lo scorrimento, il filtro delle scorciatoie, i gruppi espansi e le cartelle di snippet chiuse."
+
+[[versions.entries]]
+type = "change"
+pr = 494
+en = "In the settings, each section of the list has an icon, and the list stands out on its own background."
+fr = "Dans les paramètres, chaque section de la liste a une icône, et la liste se détache sur son propre fond."
+es = "En los ajustes, cada sección de la lista tiene un icono y la lista destaca sobre su propio fondo."
+de = "In den Einstellungen hat jeder Abschnitt der Liste ein Symbol, und die Liste hebt sich mit eigenem Hintergrund ab."
+it = "Nelle impostazioni, ogni sezione dell'elenco ha un'icona e l'elenco risalta su uno sfondo proprio."
+
+[[versions.entries]]
+type = "change"
+pr = 494
+guide = "effects.md#visual-effects"
+en = "The cursor effect can also be chosen in the Cursor section of the settings, the window effect and its area in the Window section."
+fr = "L'effet du curseur se choisit aussi dans la section Curseur des paramètres, l'effet de fenêtre et sa zone dans la section Fenêtre."
+es = "El efecto del cursor se elige también en la sección Cursor de los ajustes, y el efecto de ventana y su zona en la sección Ventana."
+de = "Der Cursor-Effekt lässt sich auch im Abschnitt Cursor der Einstellungen wählen, der Fenster-Effekt und sein Bereich im Abschnitt Fenster."
+it = "L'effetto del cursore si sceglie anche nella sezione Cursore delle impostazioni, l'effetto finestra e la sua area nella sezione Finestra."
+
+[[versions.entries]]
+type = "change"
+pr = 494
+guide = "keybindings.md#changing-shortcuts"
+en = "The keyboard shortcuts are now part of the **Keyboard** section of the settings, under the keyboard settings."
+fr = "Les raccourcis clavier font maintenant partie de la section **Clavier** des paramètres, sous les réglages du clavier."
+es = "Los atajos de teclado ahora forman parte de la sección **Teclado** de los ajustes, bajo los ajustes del teclado."
+de = "Die Tastenkürzel gehören jetzt zum Abschnitt **Tastatur** der Einstellungen, unter den Einstellungen der Tastatur."
+it = "Le scorciatoie da tastiera ora fanno parte della sezione **Tastiera** delle impostazioni, sotto le impostazioni della tastiera."
+
+[[versions.entries]]
+type = "change"
+pr = 494
+guide = "configuration.md#settings-tab"
+en = "The settings of each section are grouped in bordered boxes, titled in Window, Notifications and Quick terminal, with shorter explanations."
+fr = "Les paramètres de chaque section sont regroupés dans des cadres, titrés dans Fenêtre, Notifications et Quick terminal, avec des explications plus courtes."
+es = "Los ajustes de cada sección se agrupan en recuadros, con título en Ventana, Notificaciones y Quick terminal, y explicaciones más cortas."
+de = "Die Einstellungen jedes Abschnitts stehen in Rahmen, mit Titeln bei Fenster, Benachrichtigungen und Quick terminal, und kürzeren Erklärungen."
+it = "Le impostazioni di ogni sezione sono raccolte in riquadri, con titolo in Finestra, Notifiche e Quick terminal, e spiegazioni più brevi."
+
+[[versions.entries]]
+type = "change"
+pr = 496
+guide = "snippet-editor.md#categories-and-snippets"
+en = "The snippets section of the settings tab now shows categories instead of files: pick a location, search, sort snippets into categories and subcategories, move them, and fold the optional fields in Advanced options."
+fr = "La section Snippets de l'onglet des paramètres montre des catégories au lieu des fichiers : choisissez un emplacement, recherchez, rangez les snippets dans des catégories et des sous-catégories, déplacez-les, et repliez les champs facultatifs dans les Options avancées."
+es = "La sección Snippets de la pestaña de ajustes muestra categorías en lugar de archivos: elija una ubicación, busque, ordene los snippets en categorías y subcategorías, muévalos y pliegue los campos opcionales en Opciones avanzadas."
+de = "Der Abschnitt Snippets des Einstellungs-Tabs zeigt Kategorien statt Dateien: Wählen Sie einen Speicherort, suchen Sie, ordnen Sie Snippets in Kategorien und Unterkategorien ein, verschieben Sie sie und klappen Sie die optionalen Felder in den Erweiterten Optionen ein."
+it = "La sezione Snippets della scheda delle impostazioni mostra categorie invece dei file: scegli una posizione, cerca, organizza gli snippet in categorie e sottocategorie, spostali e chiudi i campi facoltativi nelle Opzioni avanzate."
+
+[[versions.entries]]
+type = "fix"
+pr = 495
+guide = "input-editor.md#shortcuts-at-the-prompt"
+en = "Ctrl+A at the prompt now selects only the command you typed, without the prompt text in front of it."
+fr = "Ctrl+A à l'invite sélectionne désormais uniquement la commande saisie, sans le texte de l'invite devant elle."
+es = "Ctrl+A en el prompt ahora selecciona solo el comando escrito, sin el texto del prompt delante."
+de = "Strg+A am Prompt wählt jetzt nur den eingegebenen Befehl aus, ohne den Prompt-Text davor."
+it = "Ctrl+A al prompt ora seleziona solo il comando digitato, senza il testo del prompt davanti."
+
+[[versions.entries]]
+type = "fix"
+pr = 495
+guide = "input-editor.md#selecting-and-replacing"
+en = "In fish, copying a multi-line command no longer includes the blanks fish draws in front of its next lines."
+fr = "Dans fish, copier une commande sur plusieurs lignes n'inclut plus les blancs que fish dessine devant ses lignes suivantes."
+es = "En fish, copiar un comando de varias líneas ya no incluye los espacios que fish dibuja delante de sus líneas siguientes."
+de = "In fish enthält das Kopieren eines mehrzeiligen Befehls nicht mehr die Leerzeichen, die fish vor den folgenden Zeilen zeichnet."
+it = "In fish, copiare un comando su più righe non include più gli spazi che fish disegna davanti alle righe successive."
+
+[[versions.entries]]
+type = "change"
+pr = 498
+guide = "snippets.md#filling-the-parameters"
+en = "Snippet parameters are now filled in the command itself, in a single popup that shows the values in color, the active parameter and its help."
+fr = "Les paramètres d'un snippet se remplissent maintenant dans la commande elle-même, dans une seule popup qui montre les valeurs en couleur, le paramètre actif et son aide."
+es = "Los parámetros de un snippet se rellenan ahora en el propio comando, en una única ventana emergente que muestra los valores en color, el parámetro activo y su ayuda."
+de = "Die Parameter eines Snippets werden jetzt im Befehl selbst ausgefüllt, in einem einzigen Popup, das die Werte farbig, den aktiven Parameter und seine Hilfe zeigt."
+it = "I parametri di uno snippet si compilano ora nel comando stesso, in un unico popup che mostra i valori a colori, il parametro attivo e il suo aiuto."
+
+[[versions.entries]]
+type = "feature"
+pr = 498
+guide = "tabs-and-panes.md#command-palette"
+en = "The command palette now has an \"Insert a snippet\" entry that opens the list of your snippets."
+fr = "La palette de commandes a une entrée « Insérer un snippet » qui ouvre la liste de vos snippets."
+es = "La paleta de comandos tiene una entrada «Insertar un snippet» que abre la lista de sus snippets."
+de = "Die Befehlspalette hat einen Eintrag «Snippet einfügen», der die Liste Ihrer Snippets öffnet."
+it = "La tavolozza dei comandi ha una voce «Inserisci uno snippet» che apre l'elenco dei tuoi snippet."
+
+[[versions.entries]]
+type = "change"
+pr = 498
+guide = "effects.md#window-effect"
+en = "The snippet popup now gets the visual effects of the terminal: the window effect covers it and the cursor effect follows its text cursor."
+fr = "Le popup des snippets reprend les effets visuels du terminal : l'effet de fenêtre le couvre et l'effet de curseur suit son curseur de saisie."
+es = "La ventana emergente de snippets recibe los efectos visuales del terminal: el efecto de ventana la cubre y el efecto de cursor sigue su cursor de texto."
+de = "Das Snippet-Popup übernimmt die visuellen Effekte des Terminals: Der Fenstereffekt bedeckt es und der Cursoreffekt folgt seinem Textcursor."
+it = "Il popup degli snippet riceve gli effetti visivi del terminale: l'effetto finestra lo copre e l'effetto cursore segue il suo cursore di testo."
+
+[[versions]]
 version = "0.6.1"
 date = "2026-12-07"
 
