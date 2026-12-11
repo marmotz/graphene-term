@@ -6,6 +6,8 @@
 //! to the shell's line editor. Distances are read from the grid, every edit is done by
 //! the shell.
 
+use std::time::{Duration, Instant};
+
 use alacritty_terminal::event::EventListener;
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Point, Side};
@@ -41,11 +43,12 @@ pub fn prompt_command(key: &Key, mods: ModifiersState, rich: bool) -> Option<Edi
 }
 
 /// Bytes an editor command writes to the PTY: the motion of a move or an extension,
-/// the move to the buffer end for `SelectAll`.
+/// the move to the buffer start for `SelectAll` (its move to the buffer end follows,
+/// see [`SelectAllWait`]).
 pub fn command_bytes(command: EditorCommand) -> &'static [u8] {
     match command {
         EditorCommand::Move(motion) | EditorCommand::Extend(motion) => motion_bytes(motion),
-        EditorCommand::SelectAll => Sequence::BufferEnd.bytes(),
+        EditorCommand::SelectAll => Sequence::BufferStart.bytes(),
         EditorCommand::InsertNewline => Sequence::InsertNewline.bytes(),
         EditorCommand::DeleteWord(direction) => delete_word_bytes(direction),
     }
@@ -108,15 +111,37 @@ pub fn extend_selection<L>(
     }
 }
 
-/// Selection of `SelectAll`: anchored where the prompt starts (the cursor without a
-/// prompt), up to the cursor of `term` until the move to the buffer end extends it.
-pub fn select_all<L>(timeline: &Timeline, term: &Term<L>) -> TimelineSelection {
-    let cursor = term.grid().cursor.point;
-    let anchor = timeline.current().prompt_start(term).unwrap_or(cursor);
-    let mut selection =
-        TimelineSelection::new(SelectionType::Simple, cursor_end(anchor), timeline, term);
-    selection.update(cursor_end(cursor), term);
-    selection
+/// How long `SelectAll` waits for the cursor to reach the buffer start before taking it
+/// for already there: the shell writes nothing when it does not move.
+pub const SELECT_ALL_DELAY: Duration = Duration::from_millis(100);
+
+/// First step of `SelectAll` written to the shell (the move to the buffer start),
+/// waiting for the cursor to get there so the selection is anchored at the start of the
+/// command, never in the prompt text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SelectAllWait {
+    pending: PendingExtend,
+    deadline: Instant,
+}
+
+impl SelectAllWait {
+    /// Waits from `now` for the cursor of the live grid `term` to leave where it stands.
+    pub fn start<L>(term: &Term<L>, now: Instant) -> Self {
+        SelectAllWait {
+            pending: PendingExtend::at(term),
+            deadline: now + SELECT_ALL_DELAY,
+        }
+    }
+
+    /// When the wait gives up and takes the cursor for the start of the command.
+    pub fn deadline(self) -> Instant {
+        self.deadline
+    }
+
+    /// Whether the selection can be anchored at the cursor: it moved, or the wait is over.
+    pub fn ready<L>(self, term: &Term<L>, now: Instant) -> bool {
+        now >= self.deadline || self.pending.moved(term).is_some()
+    }
 }
 
 /// Direction of a motion or a word deletion: backward is left (or up), forward is right
@@ -829,7 +854,7 @@ mod tests {
             command_bytes(Extend(Motion::Line(Backward))),
             Sequence::LineStart.bytes()
         );
-        assert_eq!(command_bytes(SelectAll), Sequence::BufferEnd.bytes());
+        assert_eq!(command_bytes(SelectAll), Sequence::BufferStart.bytes());
     }
 
     #[test]
@@ -1034,33 +1059,74 @@ mod tests {
         assert!(fresh.is_empty(&session.timeline, &session.term));
     }
 
-    #[test]
-    fn select_all_is_anchored_at_the_prompt_start() {
-        let mut session = editing("echo a\x1b[3D");
-        let mut selection = select_all(&session.timeline, &session.term);
-        crate::search::timeline_selection::apply(
-            Some(&selection),
-            &mut session.term,
-            &mut session.timeline,
-        );
-        // Up to the cursor before the shell moved it.
-        assert_eq!(selected(&session).as_deref(), Some("$ ech"));
+    /// Runs `SelectAll` the way the app does, the shell moving the cursor to the buffer
+    /// start by `back` columns and then to the end by as many: the selected text.
+    fn select_all_after(typed: &str, back: usize, now: Instant) -> Option<String> {
+        let mut session = editing(typed);
+        let wait = SelectAllWait::start(&session.term, now);
+        if back > 0 {
+            session.feed(&format!("\x1b[{back}D"));
+        }
+        assert!(wait.ready(&session.term, now + SELECT_ALL_DELAY));
+        let mut selection = extend_selection(None, &session.timeline, &session.term);
         let pending = PendingExtend::at(&session.term);
-        session.feed("\x1b[3C");
-        assert!(finish(&mut session, pending, &mut selection));
-        assert_eq!(selected(&session).as_deref(), Some("$ echo a"));
+        if back > 0 {
+            session.feed(&format!("\x1b[{back}C"));
+        }
+        let _ = finish(&mut session, pending, &mut selection);
+        selected(&session)
     }
 
     #[test]
-    fn select_all_with_the_cursor_at_the_end_is_complete_at_once() {
-        let mut session = editing("pwd");
-        let selection = select_all(&session.timeline, &session.term);
-        crate::search::timeline_selection::apply(
-            Some(&selection),
-            &mut session.term,
-            &mut session.timeline,
+    fn select_all_selects_the_command_only_with_the_cursor_at_the_end() {
+        let now = Instant::now();
+        assert_eq!(
+            select_all_after("echo a", 6, now).as_deref(),
+            Some("echo a")
         );
-        assert_eq!(selected(&session).as_deref(), Some("$ pwd"));
+    }
+
+    #[test]
+    fn select_all_selects_the_command_only_with_the_cursor_in_the_middle() {
+        let mut session = editing("echo a\x1b[3D");
+        let now = Instant::now();
+        let wait = SelectAllWait::start(&session.term, now);
+        // The shell goes to the start, then to the end.
+        session.feed("\x1b[3D");
+        assert!(wait.ready(&session.term, now));
+        let mut selection = extend_selection(None, &session.timeline, &session.term);
+        let pending = PendingExtend::at(&session.term);
+        session.feed("\x1b[6C");
+        assert!(finish(&mut session, pending, &mut selection));
+        assert_eq!(selected(&session).as_deref(), Some("echo a"));
+    }
+
+    #[test]
+    fn select_all_with_the_cursor_at_the_start_waits_for_its_deadline() {
+        let mut session = editing("echo a\x1b[6D");
+        let now = Instant::now();
+        let wait = SelectAllWait::start(&session.term, now);
+        // The shell writes nothing: not ready until the delay is over.
+        assert!(!wait.ready(&session.term, now));
+        assert!(!wait.ready(&session.term, now + SELECT_ALL_DELAY / 2));
+        assert_eq!(wait.deadline(), now + SELECT_ALL_DELAY);
+        assert!(wait.ready(&session.term, now + SELECT_ALL_DELAY));
+        let mut selection = extend_selection(None, &session.timeline, &session.term);
+        let pending = PendingExtend::at(&session.term);
+        session.feed("\x1b[6C");
+        assert!(finish(&mut session, pending, &mut selection));
+        assert_eq!(selected(&session).as_deref(), Some("echo a"));
+    }
+
+    #[test]
+    fn select_all_on_an_empty_command_selects_nothing() {
+        let session = editing("");
+        let now = Instant::now();
+        let wait = SelectAllWait::start(&session.term, now);
+        assert!(!wait.ready(&session.term, now));
+        assert!(wait.ready(&session.term, now + SELECT_ALL_DELAY));
+        let selection = extend_selection(None, &session.timeline, &session.term);
+        assert!(selection.is_empty(&session.timeline, &session.term));
     }
 
     #[test]

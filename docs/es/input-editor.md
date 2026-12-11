@@ -51,7 +51,9 @@ cambiar en la configuración.
 ## Seleccionar y reemplazar
 
 Una selección en la línea de comandos es una selección normal: `Ctrl+Shift+C` la copia,
-y en Linux también rellena la selección primaria (pegado con clic central).
+y en Linux también rellena la selección primaria (pegado con clic central). En fish, los
+espacios que dibuja delante de las líneas siguientes de un comando de varias líneas no
+se copian.
 
 Escribir, `Backspace`, `Delete`, `Ctrl+Backspace`, `Ctrl+Delete` o `Shift+Enter` sobre
 una selección en la línea de comandos la sustituye, como en un editor. Una selección
@@ -84,8 +86,9 @@ defina `ime = false` en [`[keyboard]`](configuration.md#keyboard).
 
 ## Límites
 
-- `Ctrl+A` también selecciona el texto del prompt delante de su comando, ya que Graphene
-  no sabe dónde termina el prompt. Escribir encima solo borra su comando.
+- En un prompt de continuación (`>`, tras una línea terminada en `\` o con una comilla
+  abierta en zsh o bash), las líneas ya introducidas ya no se pueden editar: `Ctrl+A`
+  selecciona solo la línea actual.
 - Una autosugerencia en gris (fish, zsh-autosuggestions) aún no forma parte de su línea
   de comandos: una selección arrastrada sobre ella puede borrar más de lo seleccionado.
   La función de deshacer de su shell restaura la línea.

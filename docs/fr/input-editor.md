@@ -51,7 +51,8 @@ l'invite ne sont pas modifiables dans la configuration.
 
 Une sélection dans la ligne de commande est une sélection ordinaire : `Ctrl+Shift+C` la
 copie, et sous Linux elle remplit aussi la sélection primaire (collage au clic du
-milieu).
+milieu). Dans fish, les blancs qu'il dessine devant les lignes suivantes d'une commande
+sur plusieurs lignes ne sont pas copiés.
 
 Taper, ou `Backspace`, `Delete`, `Ctrl+Backspace`, `Ctrl+Delete` ou `Shift+Enter` sur
 une sélection dans la ligne de commande la remplace, comme dans un éditeur. Une
@@ -85,8 +86,9 @@ des paramètres, ou mettez `ime = false` dans [`[keyboard]`](configuration.md#ke
 
 ## Limites
 
-- `Ctrl+A` sélectionne aussi le texte de l'invite devant votre commande, car Graphene ne
-  sait pas où l'invite se termine. Taper par-dessus n'efface que votre commande.
+- À une invite de continuation (`>`, après une ligne terminée par `\` ou un guillemet
+  ouvert dans zsh ou bash), les lignes déjà validées ne sont plus modifiables : `Ctrl+A`
+  sélectionne la seule ligne en cours.
 - Une suggestion grisée (fish, zsh-autosuggestions) ne fait pas encore partie de votre
   ligne de commande : une sélection glissée par-dessus peut effacer plus que ce qui
   était sélectionné. L'annulation de votre shell restaure la ligne.

@@ -886,6 +886,7 @@ impl ApplicationHandler<UserEvent> for App {
             let deadline = earliest(deadline, session.effects_tick(now));
             let deadline = earliest(deadline, session.sync_layout(now));
             let deadline = earliest(deadline, session.tips_tick(now));
+            let deadline = earliest(deadline, session.select_all_tick(now));
             session.flush_panes();
             deadline
         });

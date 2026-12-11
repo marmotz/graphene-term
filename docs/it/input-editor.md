@@ -51,7 +51,9 @@ possono cambiare nella configurazione.
 ## Selezionare e sostituire
 
 Una selezione nella riga di comando è una selezione normale: `Ctrl+Shift+C` la copia,
-e su Linux riempie anche la selezione primaria (incolla con il clic centrale).
+e su Linux riempie anche la selezione primaria (incolla con il clic centrale). In fish, gli
+spazi che disegna davanti alle righe successive di un comando su più righe non vengono
+copiati.
 
 Digitare, `Backspace`, `Delete`, `Ctrl+Backspace`, `Ctrl+Delete` o `Shift+Enter` su
 una selezione nella riga di comando la sostituisce, come in un editor. Una selezione
@@ -84,8 +86,9 @@ impostazioni, o imposta `ime = false` in [`[keyboard]`](configuration.md#keyboar
 
 ## Limiti
 
-- `Ctrl+A` seleziona anche il testo del prompt davanti al tuo comando, perché Graphene
-  non sa dove finisce il prompt. Digitarci sopra cancella solo il tuo comando.
+- A un prompt di continuazione (`>`, dopo una riga terminata da `\` o con una virgoletta
+  aperta in zsh o bash), le righe già inserite non sono più modificabili: `Ctrl+A`
+  seleziona solo la riga corrente.
 - Un suggerimento automatico in grigio (fish, zsh-autosuggestions) non fa ancora parte
   della riga di comando: una selezione trascinata sopra di esso può cancellare più di
   quanto selezionato. L'annullamento della tua shell ripristina la riga.

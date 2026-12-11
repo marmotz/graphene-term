@@ -52,7 +52,8 @@ der Konfiguration nicht geändert werden.
 
 Eine Auswahl in der Befehlszeile ist eine gewöhnliche Auswahl: `Ctrl+Shift+C` kopiert
 sie, und unter Linux füllt sie auch die primäre Auswahl (Einfügen mit mittlerem
-Mausklick).
+Mausklick). In fish werden die Leerzeichen, die es vor den folgenden Zeilen eines
+mehrzeiligen Befehls zeichnet, nicht mitkopiert.
 
 Tippen, `Backspace`, `Delete`, `Ctrl+Backspace`, `Ctrl+Delete` oder `Shift+Enter` über
 einer Auswahl in der Befehlszeile ersetzt sie, wie in einem Editor. Eine Auswahl, die
@@ -86,8 +87,9 @@ Einstellungs-Tabs aus, oder setzen Sie `ime = false` in
 
 ## Grenzen
 
-- `Ctrl+A` wählt auch den Prompt-Text vor Ihrem Befehl aus, da Graphene nicht weiß, wo
-  der Prompt endet. Darüber zu tippen löscht nur Ihren Befehl.
+- An einem Fortsetzungs-Prompt (`>`, nach einer Zeile mit `\` am Ende oder einem offenen
+  Anführungszeichen in zsh oder bash) lassen sich die bereits eingegebenen Zeilen nicht
+  mehr bearbeiten: `Ctrl+A` wählt nur die aktuelle Zeile aus.
 - Ein grauer Autovorschlag (fish, zsh-autosuggestions) ist noch nicht Teil Ihrer
   Befehlszeile: Eine darüber gezogene Auswahl kann mehr löschen als ausgewählt. Das
   Rückgängigmachen Ihrer Shell stellt die Zeile wieder her.

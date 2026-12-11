@@ -1484,14 +1484,19 @@ is reset with the glyph cache, and the frame is resolved again.
   integration scripts). A simple click on the live grid writes
   `input_editor::click_moves` (`CharLeft` / `CharRight` over the buffer distance from
   the cursor, the click bounded by `Current::prompt_start`) on release. `Extend` and
-  `SelectAll` set the selection (`input_editor::extend_selection` / `select_all`) and
+  `SelectAll` set the selection (`input_editor::extend_selection`) and
   an `input_editor::PendingExtend`; the next `Wakeup` where the cursor moved updates the
   selection end there, recaptures the `SelectionSnapshot` and writes the primary
-  selection. A key typing text, `Backspace` / `Delete` (`input_editor::replacing_text`)
+  selection. `SelectAll` first writes `BufferStart` and keeps an
+  `input_editor::SelectAllWait`: once the cursor moved (or 100 ms passed, checked by
+  `Session::select_all_tick`), `Pane::advance_select_all` anchors the selection there and
+  writes `BufferEnd`. A key typing text, `Backspace` / `Delete` (`input_editor::replacing_text`)
   or a `DeleteWord` / `InsertNewline` command (`command_replacing_text`) over a
   selection in the input (`input_editor::input_selection`, from
   `TimelineSelection::live_ends`) writes `input_editor::replacement_bytes` instead, then
-  clears the selection.
+  clears the selection. The `prompt;indented` signal of fish sets
+  `Current::prompt_indented`: `timeline_selection::text` then drops the blanks fish draws
+  before the lines after the first one from a selection made in the input.
 - Input method (`ime`): the terminal window allows it (`set_ime_allowed`, from
   `[keyboard] ime`, set again on reload; `ImePurpose::Terminal`); the settings tab turns
   it off while shown, egui allowing it in its text fields, and the window takes it back

@@ -47,7 +47,8 @@ configuration.
 ## Selecting and replacing
 
 A selection in the command line is an ordinary selection: `Ctrl+Shift+C` copies it, and
-on Linux it also fills the primary selection (middle-click paste).
+on Linux it also fills the primary selection (middle-click paste). In fish, the blanks it
+draws in front of the next lines of a multi-line command are not copied.
 
 Typing, `Backspace`, `Delete`, `Ctrl+Backspace`, `Ctrl+Delete` or `Shift+Enter` over a
 selection in the command line replaces it, as in an editor. A selection that reaches
@@ -78,8 +79,9 @@ in the **Keyboard** section of the settings tab, or set `ime = false` in
 
 ## Limits
 
-- `Ctrl+A` also selects the prompt text in front of your command, since Graphene does
-  not know where the prompt ends. Typing over it only erases your command.
+- At a continuation prompt (`>`, after a line ended with `\` or an open quote in zsh or
+  bash), the lines already entered can no longer be edited: `Ctrl+A` selects the current
+  line only.
 - A gray autosuggestion (fish, zsh-autosuggestions) is not part of your command line
   yet: a selection dragged over it may erase more than selected. Your shell's undo
   restores the line.

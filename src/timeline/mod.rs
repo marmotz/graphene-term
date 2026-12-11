@@ -129,6 +129,9 @@ pub struct Current {
     /// line counted from the top of the live history (so it stays on its text while the
     /// screen scrolls) and the column.
     prompt_start: Option<(usize, Column)>,
+    /// The shell indents the lines after the first one of the command by the width of
+    /// the prompt (`prompt;indented`, fish): those blanks are drawn, not typed.
+    prompt_indented: bool,
     /// When the command started (`start` signal). `None` at the prompt.
     started: Option<Instant>,
     /// Absolute offset in the pane's output where the block opened (see
@@ -148,9 +151,16 @@ impl Current {
             pin_top: false,
             editing: false,
             prompt_start: None,
+            prompt_indented: false,
             started: None,
             opened,
         }
+    }
+
+    /// Whether the shell indents the next lines of the command by the width of the
+    /// prompt (see [`Current::prompt_indented`]).
+    pub fn prompt_indented(&self) -> bool {
+        self.prompt_indented
     }
 
     /// Point of the live grid `term` where the current prompt starts, the start of the
@@ -475,7 +485,7 @@ impl Timeline {
             (Signal::Cancel, Phase::Prompt) if self.current.editing => {
                 self.finish_prompt(term, Status::Cancelled, offset);
             }
-            (Signal::Prompt, Phase::Prompt) => {
+            (Signal::Prompt { indented }, Phase::Prompt) => {
                 // A new prompt with no command run since the last one: the command line
                 // was empty.
                 if self.current.editing {
@@ -486,6 +496,7 @@ impl Timeline {
                 let line = (grid.history_size() as i32 + cursor.line.0).max(0) as usize;
                 self.current.editing = true;
                 self.current.prompt_start = Some((line, cursor.column));
+                self.current.prompt_indented = indented;
             }
             // A start while running (missed end), an end or a cancel at the prompt, a
             // prompt while running: ignored.
@@ -795,6 +806,12 @@ pub(crate) mod testing {
 
     pub fn prompt() -> String {
         format!("\x1b]6973;{TOKEN};prompt\x07")
+    }
+
+    /// The `prompt` signal of fish: the next lines of a command are indented by the
+    /// width of the prompt.
+    pub fn prompt_indented() -> String {
+        format!("\x1b]6973;{TOKEN};prompt;indented\x07")
     }
 
     pub fn cancel() -> String {
