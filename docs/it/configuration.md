@@ -91,6 +91,11 @@ tastiera, notifiche, quick terminal, snippet, aggiornamenti, aiuto), e ogni modi
 subito in `config.toml`, o in `keybindings.toml` per le scorciatoie da tastiera,
 conservando i commenti dei file, poi applicata come una modifica a mano.
 
+Quando torni sulla scheda, ritrovi la sezione, la posizione di scorrimento, il filtro
+delle scorciatoie e i gruppi espansi come li avevi lasciati, e le cartelle di snippet
+chiuse restano chiuse. Ogni finestra conserva la propria posizione fino alla sua
+chiusura.
+
 - Sotto ogni impostazione, una riga breve dice cosa fa e ne dà il valore predefinito.
   **Scopri di più** apre il [pannello di aiuto](getting-started.md#il-pannello-di-aiuto)
   accanto alla scheda, sull'impostazione nel [riferimento](#riferimento-delle-impostazioni)

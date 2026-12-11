@@ -291,6 +291,9 @@ struct Session {
     /// The settings tab, while it is the one shown; the active tab of the workspace is
     /// the terminal tab shown again once it is left.
     settings: Option<SettingsTab>,
+    /// Where the user was in the settings tab when it was left last, for the next
+    /// opening; never written to disk.
+    settings_memory: crate::settings::ViewMemory,
     /// The egui layer the settings tab and the help panel are drawn in, while one of
     /// them is shown: no GPU resources are held for egui otherwise.
     egui: Option<EguiLayer>,

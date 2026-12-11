@@ -58,6 +58,7 @@ impl Session {
             return;
         };
         settings.leave();
+        self.settings_memory = settings.memory();
         // Unless the help panel is open, no other view of the layer is shown: it is
         // dropped with its GPU resources.
         if !self.help.is_open() {

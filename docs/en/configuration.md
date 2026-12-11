@@ -86,6 +86,10 @@ quick terminal, snippets, updates, help), and each change is written at once to 
 `keybindings.toml` for keyboard shortcuts, keeping the files' comments, then applied like
 a hand edit.
 
+Coming back to the tab, you find the section, the scroll position, the shortcuts filter
+and the unfolded groups as you left them, and the closed snippet folders stay closed.
+Each window keeps its own position until it is closed.
+
 - Under each setting, a short line says what it does and gives its default. **Learn
   more** opens the [help panel](getting-started.md#the-help-panel) beside the tab, on
   the setting in the [reference](#settings-reference) below.

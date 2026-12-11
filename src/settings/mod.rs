@@ -28,6 +28,7 @@ use crate::theme::palette::Palette;
 use model::{Change, SettingsModel, ThemeOp};
 pub use model::{LoadErrors, reference};
 use snippets::SnippetOp;
+pub use view::ViewMemory;
 use view::{Edits, View};
 
 /// What the window does after an event of the settings tab.
@@ -59,7 +60,8 @@ pub struct SettingsTab {
 impl SettingsTab {
     /// Opens the tab in the terminal `window`, labelled in `lang`, showing `config` and
     /// the `errors` of its last load under the system `appearance`, with the monospaced
-    /// families of `fonts`; changes are written to the files of `dir`.
+    /// families of `fonts`; changes are written to the files of `dir`. The view comes
+    /// back where `memory` was taken from.
     #[allow(clippy::too_many_arguments)]
     pub fn open(
         event_loop: &ActiveEventLoop,
@@ -70,6 +72,7 @@ impl SettingsTab {
         errors: &LoadErrors,
         appearance: Appearance,
         dir: PathBuf,
+        memory: ViewMemory,
     ) -> Self {
         let mut model = SettingsModel::new(config, errors, Some(dir.clone()), appearance);
         model.set_font_families(model::monospace_families(fonts));
@@ -88,7 +91,7 @@ impl SettingsTab {
 
         let mut settings = Self {
             window,
-            view: View::default(),
+            view: View::restore(memory),
             model,
             dir,
             lang,
@@ -271,7 +274,12 @@ impl SettingsTab {
         self.model.set_snippet_env(env);
     }
 
-    /// Shows `section`, as a click in the sidebar does.
+    /// Where the user is, given back to [`Self::open`] the next time.
+    pub fn memory(&self) -> ViewMemory {
+        self.view.memory()
+    }
+
+    /// Shows `section`, from its top unless shown already.
     pub fn show_section(&mut self, section: SettingsSection) {
         if let Some(op) = self.view.show_section(section) {
             let mut edits = Edits::default();
