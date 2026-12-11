@@ -217,6 +217,31 @@ impl SettingsSection {
     ];
 }
 
+/// A titled group of fields in a section of the settings tab.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SettingsGroup {
+    Startup,
+    Appearance,
+    Closing,
+    Triggers,
+    Limits,
+    Display,
+    Behavior,
+}
+
+impl SettingsGroup {
+    #[cfg(test)]
+    pub const ALL: [SettingsGroup; 7] = [
+        SettingsGroup::Startup,
+        SettingsGroup::Appearance,
+        SettingsGroup::Closing,
+        SettingsGroup::Triggers,
+        SettingsGroup::Limits,
+        SettingsGroup::Display,
+        SettingsGroup::Behavior,
+    ];
+}
+
 /// A field of the settings tab, one per setting of the file but the keyboard
 /// shortcuts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -723,6 +748,8 @@ pub enum Msg {
     FixesCount(usize),
     /// Sidebar entry of the settings tab.
     Section(SettingsSection),
+    /// Title of a group of settings fields.
+    SettingsGroup(SettingsGroup),
     /// Label of a settings field.
     Field(SettingsField),
     /// Line under a settings field: what it does and its default.
@@ -1493,6 +1520,10 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             args.set("section", section_key(*section));
             "settings-section"
         }
+        Msg::SettingsGroup(group) => {
+            args.set("group", group_key(*group));
+            "settings-group"
+        }
         Msg::Field(field) => {
             args.set("field", field_key(*field));
             "settings-field"
@@ -2012,6 +2043,18 @@ fn change_key(kind: ChangeType) -> &'static str {
 }
 
 /// Selector key of a settings section in the Fluent files.
+fn group_key(group: SettingsGroup) -> &'static str {
+    match group {
+        SettingsGroup::Startup => "startup",
+        SettingsGroup::Appearance => "appearance",
+        SettingsGroup::Closing => "closing",
+        SettingsGroup::Triggers => "triggers",
+        SettingsGroup::Limits => "limits",
+        SettingsGroup::Display => "display",
+        SettingsGroup::Behavior => "behavior",
+    }
+}
+
 fn section_key(section: SettingsSection) -> &'static str {
     match section {
         SettingsSection::Language => "language",
@@ -2407,9 +2450,10 @@ mod tests {
             Msg::SnippetNoticeUnused { .. } => 192,
             Msg::SnippetHint(_) => 193,
             Msg::ShortcutsTitle => 197,
+            Msg::SettingsGroup(_) => 198,
         }
     }
-    const VARIANT_COUNT: usize = 198;
+    const VARIANT_COUNT: usize = 199;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2800,6 +2844,7 @@ mod tests {
         messages.extend(DIRECTIONS.map(Msg::ResizePane));
         messages.extend(TARGETS.map(Msg::ConfirmCloseTitle));
         messages.extend(SettingsSection::ALL.map(Msg::Section));
+        messages.extend(SettingsGroup::ALL.map(Msg::SettingsGroup));
         messages.extend(SettingsField::ALL.map(Msg::Field));
         messages.extend(SettingsField::ALL.map(Msg::FieldHint));
         messages.extend(ColorGroup::ALL.map(Msg::ThemeColorGroup));

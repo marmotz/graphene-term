@@ -15,7 +15,8 @@ use crate::config::{
     StartupMode, TabPosition, UpdateInterval, WindowScope,
 };
 use crate::i18n::{
-    self, ChoiceMsg, Lang, Msg, SettingsField as Field, SettingsSection as Section, UiText,
+    self, ChoiceMsg, Lang, Msg, SettingsField as Field, SettingsGroup, SettingsSection as Section,
+    UiText,
 };
 use crate::input::Action;
 use crate::input::keybindings::{self, Keybindings, NONE_ACTION, Shortcut};
@@ -161,8 +162,89 @@ const SECTION_KEYS: [(&str, Section); 16] = [
     ("help", Section::Help),
 ];
 
+/// A box of fields of a section, with its title if it has one.
+pub type FieldGroup = (Option<SettingsGroup>, &'static [Field]);
+
+/// The boxes of `section`, in display order: one after the other, their fields are
+/// [`section_fields`]. The quick terminal switch is alone in the first one of its
+/// section, which the view draws without a box.
+pub fn section_groups(section: Section) -> &'static [FieldGroup] {
+    match section {
+        Section::Window => &[
+            (
+                Some(SettingsGroup::Startup),
+                &[
+                    Field::StartupMode,
+                    Field::WindowWidth,
+                    Field::WindowHeight,
+                    Field::RestoreSession,
+                ],
+            ),
+            (
+                Some(SettingsGroup::Appearance),
+                &[
+                    Field::Padding,
+                    Field::BackgroundOpacity,
+                    Field::WindowProgress,
+                ],
+            ),
+            (Some(SettingsGroup::Closing), &[Field::OnClose]),
+        ],
+        Section::Notifications => &[
+            (
+                Some(SettingsGroup::Triggers),
+                &[
+                    Field::NotificationsProgram,
+                    Field::NotificationsCommandFinished,
+                    Field::NotificationsCommandThreshold,
+                    Field::NotificationsBell,
+                ],
+            ),
+            (
+                Some(SettingsGroup::Limits),
+                &[
+                    Field::NotificationsBurstCount,
+                    Field::NotificationsPerSecond,
+                ],
+            ),
+        ],
+        Section::QuickTerminal => &[
+            (None, &[Field::QuickTerminalEnabled]),
+            (
+                Some(SettingsGroup::Display),
+                &[
+                    Field::QuickTerminalEdge,
+                    Field::QuickTerminalSize,
+                    Field::QuickTerminalScreen,
+                    Field::QuickTerminalAnimation,
+                ],
+            ),
+            (
+                Some(SettingsGroup::Behavior),
+                &[
+                    Field::QuickTerminalHotkey,
+                    Field::QuickTerminalHideOnFocusLoss,
+                    Field::QuickTerminalAutostart,
+                ],
+            ),
+        ],
+        Section::Language => const { &[(None, section_fields(Section::Language))] },
+        Section::Font => const { &[(None, section_fields(Section::Font))] },
+        Section::Scrollback => const { &[(None, section_fields(Section::Scrollback))] },
+        Section::Cursor => const { &[(None, section_fields(Section::Cursor))] },
+        Section::Effects => const { &[(None, section_fields(Section::Effects))] },
+        Section::Selection => const { &[(None, section_fields(Section::Selection))] },
+        Section::Tabs => const { &[(None, section_fields(Section::Tabs))] },
+        Section::Theme => const { &[(None, section_fields(Section::Theme))] },
+        Section::Keyboard => const { &[(None, section_fields(Section::Keyboard))] },
+        Section::Snippets => const { &[(None, section_fields(Section::Snippets))] },
+        Section::Updates => const { &[(None, section_fields(Section::Updates))] },
+        Section::Help => const { &[(None, section_fields(Section::Help))] },
+    }
+}
+
 /// Fields of `section`, in display order.
-pub fn section_fields(section: Section) -> &'static [Field] {
+pub const fn section_fields(section: Section) -> &'static [Field] {
     match section {
         Section::Font => &[
             Field::FontFamily,
@@ -174,10 +256,10 @@ pub fn section_fields(section: Section) -> &'static [Field] {
             Field::StartupMode,
             Field::WindowWidth,
             Field::WindowHeight,
+            Field::RestoreSession,
             Field::Padding,
             Field::BackgroundOpacity,
             Field::WindowProgress,
-            Field::RestoreSession,
             Field::OnClose,
         ],
         Section::Scrollback => &[Field::ScrollbackLines],
@@ -209,11 +291,11 @@ pub fn section_fields(section: Section) -> &'static [Field] {
         ],
         Section::QuickTerminal => &[
             Field::QuickTerminalEnabled,
-            Field::QuickTerminalHotkey,
             Field::QuickTerminalEdge,
             Field::QuickTerminalSize,
             Field::QuickTerminalScreen,
             Field::QuickTerminalAnimation,
+            Field::QuickTerminalHotkey,
             Field::QuickTerminalHideOnFocusLoss,
             Field::QuickTerminalAutostart,
         ],
@@ -1279,6 +1361,17 @@ mod tests {
 
     fn text(value: &str) -> Value {
         Value::Text(value.to_owned())
+    }
+
+    #[test]
+    fn the_groups_of_a_section_are_its_fields_in_order() {
+        for section in Section::ALL {
+            let grouped: Vec<Field> = section_groups(section)
+                .iter()
+                .flat_map(|(_, fields)| fields.iter().copied())
+                .collect();
+            assert_eq!(grouped, section_fields(section), "{section:?}");
+        }
     }
 
     #[test]

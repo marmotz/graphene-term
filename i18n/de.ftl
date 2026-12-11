@@ -199,6 +199,16 @@ settings-field = { $field ->
     [snippets-project] Snippets der Projekte laden
    *[quick-terminal-autostart] Mit der Sitzung starten
 }
+# Title of a group of fields in a section of the settings tab.
+settings-group = { $group ->
+    [startup] Start
+    [appearance] Darstellung
+    [closing] Schließen
+    [triggers] Auslöser
+    [limits] Grenzen
+    [display] Anzeige
+   *[behavior] Verhalten
+}
 # Zeile unter jedem Feld des Einstellungs-Tabs: seine Wirkung und sein Standardwert.
 # $default: Standardwert eines Zahlenfelds, im Format der Sprache.
 settings-field-hint = { $field ->
@@ -207,12 +217,12 @@ settings-field-hint = { $field ->
     [font-size] Größe des Terminaltexts, in Punkt. Standard: { $default }.
     [font-ligatures] Zeichnet -> oder === als ein Symbol, bei Schriften mit Ligaturen. Standard: an.
     [font-features] OpenType-Features der Schrift, etwa zero oder ss01. Standard: keine.
-    [startup-mode] Größe eines neuen Fensters: die unten, maximiert oder die des letzten. Standard: konfigurierte Größe.
+    [startup-mode] Größe eines neuen Fensters. Standard: konfigurierte Größe.
     [window-width] Breite eines neuen Fensters, in Pixeln. Standard: { $default }.
     [window-height] Höhe eines neuen Fensters, in Pixeln. Standard: { $default }.
     [padding] Abstand um den Text, in Pixeln. Standard: { $default }.
     [background-opacity] Von 0 (durchsichtig) bis 1 (deckend). Standard: { $default }.
-    [window-progress] Zeigt den von Programmen gemeldeten Fortschritt in den Tabs und der Taskleiste. Standard: an.
+    [window-progress] Fortschritt in Tabs und Taskleiste. Standard: an.
     [restore-session] Öffnet beim Start die Tabs und Bereiche des letzten Fensters wieder. Standard: aus.
     [on-close] Was das Schließen eines Fensters mit noch laufenden Programmen macht. Standard: fragen.
     [scrollback-lines] Verlaufszeilen, die jeder Bereich behält. Standard: { $default }.
@@ -232,10 +242,10 @@ settings-field-hint = { $field ->
     [theme-dark] Theme, wenn das System im dunklen Modus ist.
     [updates-check] Sucht auf GitHub nach einer neuen Version; aus, kein Netzwerkzugriff. Standard: an.
     [updates-interval] Zeit zwischen zwei Prüfungen. Standard: automatisch, alle 24 Stunden.
-    [updates-whats-new] Öffnet die Liste der Änderungen beim ersten Start einer neueren Version. Benötigt kein Netzwerk. Standard: an.
+    [updates-whats-new] Zeigt nach einem Update die Änderungen, offline. Standard: an.
     [notifications-program] Zeigt die Benachrichtigungen, die Programme senden. Standard: an.
     [notifications-command-finished] Meldet, wenn ein langer Befehl endet. Standard: an.
-    [notifications-command-threshold] Mindestdauer eines Befehls für eine Meldung, in Sekunden. Standard: { $default }.
+    [notifications-command-threshold] Kürzere Befehle melden nichts. Standard: { $default }.
     [notifications-bell] Macht aus der Terminalglocke eine Benachrichtigung. Standard: aus.
     [notifications-burst-count] Benachrichtigungen, die ein Bereich auf einmal senden kann. Standard: { $default }.
     [notifications-per-second] Takt der Benachrichtigungen über diese Zahl hinaus. Standard: { $default }.
@@ -246,8 +256,8 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Bildschirm, auf dem es erscheint. Standard: der Bildschirm unter dem Mauszeiger.
     [quick-terminal-animation] Dauer des Gleitens; 0 für keines. Standard: { $default }.
     [quick-terminal-hide-on-focus-loss] Verbirgt es, wenn ein anderes Fenster den Fokus nimmt. Standard: an.
-    [help-tips] Zeigt die Willkommensseite einmal, danach ab und zu einen Tipp, während Sie Graphene entdecken. Standard: an.
-    [snippets-project] Findet die Ordner .graphene/snippets des aktuellen Ordners und seiner übergeordneten Ordner. Standard: an.
+    [help-tips] Willkommensseite, dann gelegentlich Tipps. Standard: an.
+    [snippets-project] Liest .graphene/snippets hier und darüber. Standard: an.
    *[quick-terminal-autostart] Startet es verborgen bei der Anmeldung. Standard: aus.
 }
 choice-effect = { $effect ->

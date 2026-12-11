@@ -96,6 +96,8 @@ delle scorciatoie e i gruppi espansi come li avevi lasciati, e le cartelle di sn
 chiuse restano chiuse. Ogni finestra conserva la propria posizione fino alla sua
 chiusura.
 
+- Le impostazioni sono raccolte in riquadri. **Finestra**, **Notifiche** e
+  **Quick terminal** ne hanno diversi, ognuno con un titolo.
 - Sotto ogni impostazione, una riga breve dice cosa fa e ne dà il valore predefinito.
   **Scopri di più** apre il [pannello di aiuto](getting-started.md#il-pannello-di-aiuto)
   accanto alla scheda, sull'impostazione nel [riferimento](#riferimento-delle-impostazioni)

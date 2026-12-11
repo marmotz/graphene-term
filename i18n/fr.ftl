@@ -198,21 +198,31 @@ settings-field = { $field ->
     [snippets-project] Charger les snippets des projets
    *[quick-terminal-autostart] Démarrer avec la session
 }
+# Title of a group of fields in a section of the settings tab.
+settings-group = { $group ->
+    [startup] Démarrage
+    [appearance] Apparence
+    [closing] Fermeture
+    [triggers] Déclencheurs
+    [limits] Limites
+    [display] Affichage
+   *[behavior] Comportement
+}
 # Ligne sous chaque champ de l'onglet réglages : son effet et sa valeur par défaut.
 # $default : valeur par défaut d'un champ numérique, formatée pour la langue.
 settings-field-hint = { $field ->
     [language] Langue des menus, de la palette et des réglages. Par défaut : celle du système.
     [font-family] Police du texte du terminal. Par défaut : la police monospace du système.
     [font-size] Taille du texte du terminal, en points. Par défaut : { $default }.
-    [font-ligatures] Dessine -> ou === en un seul symbole, avec les polices qui ont des ligatures. Par défaut : activé.
+    [font-ligatures] -> ou === en un seul symbole, si la police le permet. Par défaut : activé.
     [font-features] Fonctionnalités OpenType de la police, comme zero ou ss01. Par défaut : aucune.
-    [startup-mode] Taille d'une nouvelle fenêtre : celle ci-dessous, maximisée ou celle de la dernière. Par défaut : taille configurée.
+    [startup-mode] Taille d'une nouvelle fenêtre. Par défaut : taille configurée.
     [window-width] Largeur d'une nouvelle fenêtre, en pixels. Par défaut : { $default }.
     [window-height] Hauteur d'une nouvelle fenêtre, en pixels. Par défaut : { $default }.
     [padding] Espace autour du texte, en pixels. Par défaut : { $default }.
     [background-opacity] De 0 (transparent) à 1 (opaque). Par défaut : { $default }.
-    [window-progress] Affiche la progression signalée par les programmes dans les onglets et la barre des tâches. Par défaut : activé.
-    [restore-session] Rouvre au lancement les onglets et les panneaux de la dernière fenêtre. Par défaut : désactivé.
+    [window-progress] Progression dans les onglets et la barre des tâches. Par défaut : activé.
+    [restore-session] Rouvre les onglets et panneaux précédents. Par défaut : désactivé.
     [on-close] Ce que la fermeture d'une fenêtre fait des programmes encore lancés. Par défaut : demander.
     [scrollback-lines] Lignes d'historique gardées par chaque panneau. Par défaut : { $default }.
     [cursor-shape] Forme du curseur ; les programmes peuvent la changer. Par défaut : bloc.
@@ -229,24 +239,24 @@ settings-field-hint = { $field ->
     [theme-name] Thème du terminal et de l'interface. Par défaut : Graphene Night.
     [theme-light] Thème utilisé quand le système est en mode clair.
     [theme-dark] Thème utilisé quand le système est en mode sombre.
-    [updates-check] Cherche une nouvelle version sur GitHub ; désactivé, aucun appel réseau. Par défaut : activé.
+    [updates-check] Interroge GitHub sur les nouvelles versions. Par défaut : activé.
     [updates-interval] Temps entre deux vérifications. Par défaut : automatique, toutes les 24 heures.
-    [updates-whats-new] Ouvre la liste des changements au premier lancement d'une version plus récente. N'utilise pas le réseau. Par défaut : activé.
+    [updates-whats-new] Liste les changements après une mise à jour, hors ligne. Par défaut : activé.
     [notifications-program] Affiche les notifications envoyées par les programmes. Par défaut : activé.
     [notifications-command-finished] Prévient quand une longue commande se termine. Par défaut : activé.
-    [notifications-command-threshold] Durée minimale d'une commande pour notifier, en secondes. Par défaut : { $default }.
+    [notifications-command-threshold] Les commandes plus courtes sont ignorées. Par défaut : { $default }.
     [notifications-bell] Change la sonnerie du terminal en notification. Par défaut : désactivé.
     [notifications-burst-count] Notifications qu'un panneau peut envoyer d'un coup. Par défaut : { $default }.
     [notifications-per-second] Rythme des notifications au-delà de ce nombre. Par défaut : { $default }.
     [quick-terminal-enabled] Autorise Graphene à lancer le quick terminal. Par défaut : désactivé.
-    [quick-terminal-hotkey] Affiche ou masque le quick terminal depuis n'importe quelle application. Par défaut : aucun.
+    [quick-terminal-hotkey] L'affiche ou le masque depuis toute application. Par défaut : aucun.
     [quick-terminal-edge] Bord de l'écran d'où il glisse. Par défaut : en haut.
     [quick-terminal-size] Sa hauteur, ou sa largeur depuis un bord latéral. Par défaut : { $default }.
     [quick-terminal-screen] Écran où il s'affiche. Par défaut : l'écran sous le pointeur de la souris.
     [quick-terminal-animation] Durée du glissement ; 0 pour aucun. Par défaut : { $default }.
     [quick-terminal-hide-on-focus-loss] Le masque quand une autre fenêtre prend le focus. Par défaut : activé.
-    [help-tips] Affiche la page d'accueil une fois, puis une astuce de temps en temps pendant que vous découvrez Graphene. Par défaut : activé.
-    [snippets-project] Trouve les dossiers .graphene/snippets du dossier courant et de ses parents. Par défaut : activé.
+    [help-tips] Page d'accueil, puis quelques astuces. Par défaut : activé.
+    [snippets-project] Lit .graphene/snippets ici et au-dessus. Par défaut : activé.
    *[quick-terminal-autostart] Le lance masqué à l'ouverture de la session. Par défaut : désactivé.
 }
 choice-effect = { $effect ->

@@ -632,6 +632,10 @@ and HTTP code (`update::fetch_latest`) stay thin.
   Phosphor (`fonts::ICONS`, `assets/fonts/`, rebuilt by `scripts/subset-icon-font.py`). In an open combo box,
   typing the start of a choice highlights it and scrolls to it, `Enter` picks it; the
   typed text starts over after a one-second pause.
+- Boxes: `model::section_groups` splits the fields of a section into the boxes the view
+  draws with `view::group` (also used by the theme editor), one grid per box. The label
+  column of every grid of a section is as wide as its longest label, so the controls line
+  up from one box to the next.
 - Fields (`settings/model.rs`): one per setting except the shortcuts, read from the
   applied `Config`. Choices and ranges come from `config` (`Language::VALUES`,
   `StartupMode::VALUES`, `CursorShape::VALUES`, `TabPosition::VALUES`,

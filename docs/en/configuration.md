@@ -90,6 +90,8 @@ Coming back to the tab, you find the section, the scroll position, the shortcuts
 and the unfolded groups as you left them, and the closed snippet folders stay closed.
 Each window keeps its own position until it is closed.
 
+- The settings are shown in boxes. **Window**, **Notifications** and **Quick terminal**
+  have several, each with a title.
 - Under each setting, a short line says what it does and gives its default. **Learn
   more** opens the [help panel](getting-started.md#the-help-panel) beside the tab, on
   the setting in the [reference](#settings-reference) below.

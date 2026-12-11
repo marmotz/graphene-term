@@ -95,6 +95,8 @@ Al volver a la pestaña, encuentra la sección, la posición de desplazamiento, 
 de los atajos y los grupos desplegados tal como los dejó, y las carpetas de snippets
 plegadas siguen plegadas. Cada ventana conserva su propia posición hasta que se cierra.
 
+- Los ajustes se muestran en recuadros. **Ventana**, **Notificaciones** y
+  **Quick terminal** tienen varios, cada uno con su título.
 - Bajo cada ajuste, una línea corta dice qué hace y da su valor predeterminado. **Más
   información** abre el [panel de ayuda](getting-started.md#el-panel-de-ayuda) junto a la
   pestaña, en el ajuste de la [referencia](#referencia-de-los-ajustes) más abajo.

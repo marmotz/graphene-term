@@ -12,8 +12,8 @@ use std::time::Instant;
 use alacritty_terminal::vte::ansi::Rgb;
 use egui::{
     Align, Align2, Button, CentralPanel, Color32, ComboBox, FontFamily, FontId, Frame, Grid, Label,
-    Layout, Panel, Pos2, Rect, RichText, ScrollArea, Sense, Slider, TextEdit, TextStyle, Ui,
-    UiBuilder, Vec2, WidgetInfo,
+    Layout, Margin, Panel, Pos2, Rect, RichText, ScrollArea, Sense, Slider, TextEdit, TextStyle,
+    Ui, UiBuilder, Vec2, WidgetInfo,
 };
 
 use super::model::{self, Change, FILE_CHOICE, Input, InputError, SettingsModel, ThemeOp, Widget};
@@ -51,8 +51,12 @@ const HIGHLIGHT: f32 = 0.45;
 const HEX_CHARS: f32 = 9.0;
 /// Indent of the theme colors under their group heading, in points.
 const COLOR_INDENT: f32 = 12.0;
-/// Inner margin of the theme editor's boxes, in points.
+/// Inner margin of the boxes of the settings, in points.
 const BOX_MARGIN: i8 = 10;
+/// Largest width of the content of a box, in points.
+const BOX_WIDTH: f32 = 720.0;
+/// Space under a box, in points.
+const GROUP_GAP: f32 = 12.0;
 
 /// Switches of the effects section, drawn under its lists.
 const EFFECT_SWITCHES: [Field; 2] = [Field::EffectsAnimated, Field::EffectsReducedMotion];
@@ -469,11 +473,11 @@ impl View {
                 error_label(ui, message);
             }
         }
+        ui.add_space(4.0);
         if self.section == SettingsSection::Keyboard {
             ui.add_enabled_ui(model.locked().is_none(), |ui| {
-                self.field_grid(ui, lang, model, changes, help);
+                self.field_groups(ui, lang, model, changes, help);
             });
-            ui.add_space(12.0);
             ui.show_heading(i18n::text(lang, &Msg::ShortcutsTitle));
             ui.separator();
             ui.add_enabled_ui(model.shortcuts_locked().is_none(), |ui| {
@@ -481,17 +485,8 @@ impl View {
             });
             return;
         }
-        if self.section == SettingsSection::QuickTerminal {
-            self.switch(ui, lang, model, Field::QuickTerminalEnabled, changes, help);
-            ui.add_space(12.0);
-        }
-        self.field_grid(ui, lang, model, changes, help);
+        self.field_groups(ui, lang, model, changes, help);
         if self.section == SettingsSection::Effects {
-            // Under the lists, each with its label next to it.
-            for field in EFFECT_SWITCHES {
-                self.switch(ui, lang, model, field, changes, help);
-                ui.add_space(ROW_GAP);
-            }
             ui.add_space(4.0);
             let link = i18n::text(lang, &Msg::EffectsGuide).small();
             if ui.show_link(link).clicked() {
@@ -513,8 +508,8 @@ impl View {
         }
     }
 
-    /// The fields of the section in two columns, each with its errors and its hint.
-    fn field_grid(
+    /// The boxes of the section, their labels in a column of the same width.
+    fn field_groups(
         &mut self,
         ui: &mut Ui,
         lang: Lang,
@@ -522,39 +517,73 @@ impl View {
         changes: &mut Vec<Change>,
         help: &mut Option<Field>,
     ) {
-        Grid::new(("settings_fields", self.section))
-            .num_columns(2)
-            .spacing([16.0, ROW_GAP])
-            .show(ui, |ui| {
-                for &field in model::section_fields(self.section) {
-                    if !model.visible(field)
-                        || field == Field::QuickTerminalEnabled
-                        || EFFECT_SWITCHES.contains(&field)
-                    {
-                        continue;
+        let label_width = label_width(ui, lang, model, self.section);
+        for (index, &(title, fields)) in model::section_groups(self.section).iter().enumerate() {
+            if fields == [Field::QuickTerminalEnabled] {
+                // It governs the boxes under it: above them, outside.
+                self.switch(ui, lang, model, Field::QuickTerminalEnabled, changes, help);
+                ui.add_space(GROUP_GAP);
+                continue;
+            }
+            if !fields.iter().any(|&field| model.visible(field)) {
+                continue;
+            }
+            let title = title.map(|title| i18n::text(lang, &Msg::SettingsGroup(title)));
+            group(ui, title, |ui| {
+                Grid::new(("settings_fields", self.section, index))
+                    .num_columns(2)
+                    .spacing([16.0, ROW_GAP])
+                    .show(ui, |ui| {
+                        for &field in fields {
+                            if model.visible(field) && !EFFECT_SWITCHES.contains(&field) {
+                                self.field_rows(ui, lang, model, field, label_width, changes, help);
+                            }
+                        }
+                    });
+                // Under the lists, each with its label next to it.
+                for &field in fields {
+                    if EFFECT_SWITCHES.contains(&field) {
+                        self.switch(ui, lang, model, field, changes, help);
+                        ui.add_space(ROW_GAP);
                     }
-                    ui.show_label(i18n::text(lang, &Msg::Field(field)));
-                    ui.vertical(|ui| {
-                        ui.add_enabled_ui(model.field_enabled(field), |ui| {
-                            self.field(ui, lang, model, field, changes);
-                        });
-                        if let Some(error) = self.input_errors.get(&field) {
-                            error_label(ui, i18n::text(lang, &error.msg()));
-                        }
-                        for message in model.field_errors(field) {
-                            error_label(ui, message);
-                        }
-                    });
-                    ui.end_row();
-                    // Its own row, so that the label stays level with the control.
-                    ui.allocate_space(egui::Vec2::ZERO);
-                    ui.vertical(|ui| {
-                        field_hint(ui, lang, field, help);
-                        ui.add_space(HINT_GAP);
-                    });
-                    ui.end_row();
                 }
             });
+        }
+    }
+
+    /// The two rows of a field in a grid: its label, control and errors, then its hint.
+    #[expect(clippy::too_many_arguments, reason = "the outputs of a frame")]
+    fn field_rows(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        field: Field,
+        label_width: f32,
+        changes: &mut Vec<Change>,
+        help: &mut Option<Field>,
+    ) {
+        ui.show_label(i18n::text(lang, &Msg::Field(field)));
+        ui.vertical(|ui| {
+            ui.add_enabled_ui(model.field_enabled(field), |ui| {
+                self.field(ui, lang, model, field, changes);
+            });
+            if let Some(error) = self.input_errors.get(&field) {
+                error_label(ui, i18n::text(lang, &error.msg()));
+            }
+            for message in model.field_errors(field) {
+                error_label(ui, message);
+            }
+        });
+        ui.end_row();
+        // Its own row, so that the label stays level with the control. Its empty cell
+        // gives the label column the same width in every box.
+        ui.allocate_space(egui::vec2(label_width, 0.0));
+        ui.vertical(|ui| {
+            field_hint(ui, lang, field, help);
+            ui.add_space(HINT_GAP);
+        });
+        ui.end_row();
     }
 
     /// A switch outside the grid, with its hint, and for the quick terminal the reason
@@ -835,6 +864,44 @@ fn chip_width(ui: &Ui, shortcut: &str) -> f32 {
         + width(CHIP_REMOVE)
         + 3.0 * spacing.icon_spacing
         + 2.0 * spacing.button_padding.x
+}
+
+/// A bordered box of settings under its bold title, if it has one. Not filled, so the
+/// controls keep their contrast.
+fn group(ui: &mut Ui, title: Option<UiText>, add: impl FnOnce(&mut Ui)) {
+    if let Some(title) = title {
+        ui.show_label(title.strong());
+    }
+    let style = ui.visuals().widgets.noninteractive;
+    Frame::new()
+        .stroke(style.bg_stroke)
+        .corner_radius(style.corner_radius)
+        .inner_margin(Margin::same(BOX_MARGIN))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width().min(BOX_WIDTH));
+            add(ui);
+        });
+    ui.add_space(GROUP_GAP);
+}
+
+/// Width of the longest label of the grids of `section`.
+fn label_width(ui: &Ui, lang: Lang, model: &SettingsModel, section: SettingsSection) -> f32 {
+    let font = TextStyle::Body.resolve(ui.style());
+    model::section_fields(section)
+        .iter()
+        .filter(|&&field| {
+            model.visible(field)
+                && field != Field::QuickTerminalEnabled
+                && !EFFECT_SWITCHES.contains(&field)
+        })
+        .map(|&field| {
+            let text = i18n::text(lang, &Msg::Field(field)).into_string();
+            ui.painter()
+                .layout_no_wrap(text, font.clone(), Color32::PLACEHOLDER)
+                .size()
+                .x
+        })
+        .fold(0.0, f32::max)
 }
 
 /// A combo box of the field's choices; returns the picked value when it changed.
@@ -2660,6 +2727,105 @@ mod tests {
     }
 
     /// The texts drawn by one frame of the shortcuts section of `view`, with their
+    /// The texts and the bordered boxes of `section` once its grids know their
+    /// column widths.
+    fn boxes(section: SettingsSection) -> (Vec<(String, Rect)>, Vec<Rect>) {
+        let model = model("");
+        let mut view = View {
+            section,
+            ..View::default()
+        };
+        let ctx = context();
+        frame(&ctx, &mut view, &model, vec![]);
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(ui, Lang::Fr, &model);
+        });
+        output.textures_delta.clear();
+        let stroke = ctx.global_style().visuals.widgets.noninteractive.bg_stroke;
+        let boxes = output
+            .shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                Shape::Rect(rect)
+                    if rect.stroke == stroke
+                        && rect.fill == Color32::TRANSPARENT
+                        && rect.rect.left() > SIDEBAR_WIDTH =>
+                {
+                    Some(rect.rect)
+                }
+                _ => None,
+            })
+            .collect();
+        (in_section(&drawn_texts(&output)), boxes)
+    }
+
+    #[test]
+    fn each_group_is_a_titled_box_holding_its_fields_with_aligned_controls() {
+        for section in [
+            SettingsSection::Window,
+            SettingsSection::Notifications,
+            SettingsSection::QuickTerminal,
+        ] {
+            let (texts, boxes) = boxes(section);
+            let groups: Vec<_> = model::section_groups(section)
+                .iter()
+                .filter_map(|&(title, fields)| title.map(|title| (title, fields)))
+                .collect();
+            assert_eq!(boxes.len(), groups.len(), "{section:?}: {boxes:?}");
+            let mut hint_lefts = Vec::new();
+            for (&(title, fields), &frame) in groups.iter().zip(&boxes) {
+                let title = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::SettingsGroup(title)));
+                assert!(title.bottom() <= frame.top(), "{title:?} vs {frame:?}");
+                for &field in fields {
+                    let hint = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::FieldHint(field)));
+                    assert!(
+                        frame.contains_rect(hint),
+                        "{field:?}: {hint:?} vs {frame:?}"
+                    );
+                    hint_lefts.push(hint.left());
+                }
+            }
+            for pair in boxes.windows(2) {
+                assert!(pair[0].bottom() < pair[1].top(), "{section:?}: {pair:?}");
+                assert_eq!(pair[0].x_range(), pair[1].x_range(), "{section:?}");
+            }
+            assert!(
+                hint_lefts.iter().all(|&left| left == hint_lefts[0]),
+                "{section:?}: {hint_lefts:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_section_with_one_group_is_one_box_without_a_title() {
+        for section in [
+            SettingsSection::Font,
+            SettingsSection::Effects,
+            SettingsSection::Keyboard,
+        ] {
+            let (_, boxes) = boxes(section);
+            assert!(!boxes.is_empty(), "{section:?}");
+            let (texts, frame) = (self::boxes(section).0, boxes[0]);
+            for &field in model::section_fields(section) {
+                let hint = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::FieldHint(field)));
+                assert!(
+                    frame.contains_rect(hint),
+                    "{field:?}: {hint:?} vs {frame:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_quick_terminal_switch_and_the_effects_link_stay_outside_the_boxes() {
+        let (texts, frames) = boxes(SettingsSection::QuickTerminal);
+        let switch = i18n::text(Lang::Fr, &Msg::Field(Field::QuickTerminalEnabled));
+        assert!(rect_of(&texts, &switch).bottom() < frames[0].top());
+        let (texts, frames) = boxes(SettingsSection::Effects);
+        let link = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::EffectsGuide));
+        assert!(frames[0].bottom() < link.top(), "{link:?} vs {frames:?}");
+    }
+
     /// rects, and the screen width.
     fn shortcut_texts(view: View) -> (Vec<(String, Rect)>, f32) {
         section_texts(view, SettingsSection::Keyboard, "")
