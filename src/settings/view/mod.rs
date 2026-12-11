@@ -31,7 +31,7 @@ const SIDEBAR_WIDTH: f32 = 180.0;
 /// column.
 const ICON_SCALE: f32 = 2.0;
 /// Space between the icon column and the section name, in points.
-const ICON_GAP: f32 = 6.0;
+const ICON_GAP: f32 = 12.0;
 /// Horizontal margin of the settings area, in points.
 const CONTENT_MARGIN: i8 = 24;
 /// Space between a control of the settings grid and its hint, below it.
