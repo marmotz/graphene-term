@@ -51,7 +51,9 @@ possono cambiare nella configurazione.
 ## Selezionare e sostituire
 
 Una selezione nella riga di comando è una selezione normale: `Ctrl+Shift+C` la copia,
-e su Linux riempie anche la selezione primaria (incolla con il clic centrale).
+e su Linux riempie anche la selezione primaria (incolla con il clic centrale). In fish, gli
+spazi che disegna davanti alle righe successive di un comando su più righe non vengono
+copiati.
 
 Digitare, `Backspace`, `Delete`, `Ctrl+Backspace`, `Ctrl+Delete` o `Shift+Enter` su
 una selezione nella riga di comando la sostituisce, come in un editor. Una selezione

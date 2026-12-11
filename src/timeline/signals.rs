@@ -7,11 +7,12 @@
 //! ```text
 //! ESC ] 6973 ; <token> ; start ; <command line, base64> ST
 //! ESC ] 6973 ; <token> ; end ; <exit status> ST
-//! ESC ] 6973 ; <token> ; prompt ST
+//! ESC ] 6973 ; <token> ; prompt [; indented] ST
 //! ```
 //!
 //! `prompt` is sent before each prompt: the shell's line editor is about to read a
-//! command line, with Graphene's editor key bindings installed.
+//! command line, with Graphene's editor key bindings installed. `indented` says the
+//! shell indents the next lines of a command by the width of the prompt (fish).
 //!
 //! `vte` drops unknown OSC without calling any handler, so the signals are found here,
 //! before the parser. The same goes for the desktop notifications programs send with
@@ -65,8 +66,10 @@ pub enum Signal {
     /// The command line was abandoned (Ctrl+C) without running anything. Sent just
     /// before the `prompt` of the next command line.
     Cancel,
-    /// The shell is about to draw its prompt and read a command line.
-    Prompt,
+    /// The shell is about to draw its prompt and read a command line. `indented`: the
+    /// lines after the first one of the command are indented by the width of the
+    /// prompt, blanks the shell draws and the command does not hold.
+    Prompt { indented: bool },
 }
 
 /// A desktop notification requested by a program.
@@ -406,7 +409,9 @@ fn parse(rest: &[u8], overflowed: bool) -> Option<Signal> {
             Some(Signal::End { status })
         }
         b"cancel" if !overflowed => Some(Signal::Cancel),
-        b"prompt" if !overflowed => Some(Signal::Prompt),
+        b"prompt" if !overflowed => Some(Signal::Prompt {
+            indented: value == b"indented",
+        }),
         _ => None,
     }
 }
@@ -646,7 +651,19 @@ mod tests {
         let stream = format!("\x1b]6973;{TOKEN};prompt\x1b\\$ \x1b]6973;{TOKEN};prompt;x\x07");
         assert_eq!(
             events(&[stream.as_bytes()]),
-            [Seen::Signal(Signal::Prompt), Seen::Signal(Signal::Prompt)]
+            [
+                Seen::Signal(Signal::Prompt { indented: false }),
+                Seen::Signal(Signal::Prompt { indented: false })
+            ]
+        );
+    }
+
+    #[test]
+    fn prompt_signal_tells_the_continuation_indent() {
+        let stream = format!("\x1b]6973;{TOKEN};prompt;indented\x1b\\");
+        assert_eq!(
+            events(&[stream.as_bytes()]),
+            [Seen::Signal(Signal::Prompt { indented: true })]
         );
     }
 
@@ -655,7 +672,10 @@ mod tests {
         let stream = format!("\x1b]6973;{TOKEN};cancel\x1b\\\x1b]6973;{TOKEN};prompt\x07");
         assert_eq!(
             events(&[stream.as_bytes()]),
-            [Seen::Signal(Signal::Cancel), Seen::Signal(Signal::Prompt)]
+            [
+                Seen::Signal(Signal::Cancel),
+                Seen::Signal(Signal::Prompt { indented: false })
+            ]
         );
     }
 
@@ -810,7 +830,10 @@ mod tests {
             format!("\x1b[?2004h\x1b[?2031h\x1b[>4;1m\x1b=\x1b]6973;{TOKEN};prompt\x1b\\> ");
         assert_eq!(
             events(&[prompt.as_bytes()]),
-            [Seen::ModifyOtherKeys(1), Seen::Signal(Signal::Prompt)]
+            [
+                Seen::ModifyOtherKeys(1),
+                Seen::Signal(Signal::Prompt { indented: false })
+            ]
         );
     }
 

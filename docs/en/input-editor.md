@@ -47,7 +47,8 @@ configuration.
 ## Selecting and replacing
 
 A selection in the command line is an ordinary selection: `Ctrl+Shift+C` copies it, and
-on Linux it also fills the primary selection (middle-click paste).
+on Linux it also fills the primary selection (middle-click paste). In fish, the blanks it
+draws in front of the next lines of a multi-line command are not copied.
 
 Typing, `Backspace`, `Delete`, `Ctrl+Backspace`, `Ctrl+Delete` or `Shift+Enter` over a
 selection in the command line replaces it, as in an editor. A selection that reaches

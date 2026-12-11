@@ -596,6 +596,17 @@ and vi insert keymaps.
   both sequences at once was rejected: the shell may redraw only at the end, so the start
   would never show on the screen. Only the current line of a `>` continuation prompt is
   selected: the lines already entered are not in the shell's buffer any more.
+- fish indents the lines after the first one of a command by the width of the prompt.
+  Those blanks are drawn, not typed, but the grid holds them, so a copy would carry
+  them. fish sends `prompt;indented` (zsh and bash send plain `prompt`, their lines
+  start at column 0) and `Current::prompt_indented` keeps it. A copy of a selection that
+  lies in the input (`timeline_selection::text`: the live grid at the prompt, the start
+  at or after the prompt start, not a block selection) then removes, after each real
+  line break, at most as many blanks as the column where the selection starts, which is
+  the width of the prompt for `Ctrl+A`. A wrapped line has no break in the copied text,
+  so it is untouched. The block indentation fish adds (four blanks per level) stays. A
+  selection that starts in the middle of the first line therefore removes up to its
+  start column: the only case where a blank the user typed may go.
 - Typing over a selection in the input replaces it, in one PTY write so no shell
   redraw interleaves: `CharLeft` / `CharRight` to the selection end, one `0x7f` per
   selected character, then the typed text (nothing for `Backspace`, `Delete` and the

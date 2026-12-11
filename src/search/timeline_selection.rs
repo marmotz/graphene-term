@@ -277,14 +277,50 @@ fn frozen_source(id: BlockId, header: bool) -> RowSource {
 }
 
 /// Cleaned text selected in the grids, top to bottom, the parts joined by a line
-/// break. `None` without selection.
+/// break. `None` without selection. A selection in the input of a shell that indents
+/// the next lines of a command (fish) comes without those blanks (see
+/// [`strip_continuation_indent`]).
 pub fn text<L>(term: &Term<L>, timeline: &Timeline) -> Option<String> {
-    let parts: Vec<String> = timeline
+    let mut parts: Vec<String> = timeline
         .frozen()
         .filter_map(|(_, _, frozen)| frozen.selection_to_string())
-        .chain(term.selection_to_string())
         .collect();
+    let live = term.selection_to_string().map(|live| {
+        match (parts.is_empty(), continuation_indent(term, timeline)) {
+            (true, Some(width)) => strip_continuation_indent(&live, width),
+            _ => live,
+        }
+    });
+    parts.extend(live);
     (!parts.is_empty()).then(|| clean_copied_text(&parts.join("\n")))
+}
+
+/// Width of the blanks the shell draws before the lines after the first one of the
+/// command, when the live selection starts in the input: the column where it starts.
+/// `None` when the shell draws none, or the selection starts before the input, or the
+/// live grid is not at the prompt.
+fn continuation_indent<L>(term: &Term<L>, timeline: &Timeline) -> Option<usize> {
+    let current = timeline.current();
+    if current.phase != Phase::Prompt || !current.prompt_indented() {
+        return None;
+    }
+    let range = term.selection.as_ref()?.to_range(term)?;
+    let floor = current.prompt_start(term)?;
+    (!range.is_block && range.start >= floor).then_some(range.start.column.0)
+}
+
+/// `text` with, after each line break, at most `width` blanks removed. The first line
+/// is left alone: the selection starts after the prompt. A wrapped line has no break in
+/// `text`, so the blanks of a command typed on a long line stay.
+fn strip_continuation_indent(text: &str, width: usize) -> String {
+    let mut lines = text.split('\n');
+    let mut stripped = lines.next().unwrap_or_default().to_owned();
+    for line in lines {
+        let blanks = line.chars().take(width).take_while(|c| *c == ' ').count();
+        stripped.push('\n');
+        stripped.push_str(&line[blanks..]);
+    }
+    stripped
 }
 
 /// Distinct image placements selected in the grids, top to bottom (see
@@ -340,6 +376,64 @@ mod tests {
 
     fn copied(session: &Session) -> Option<String> {
         text(&session.term, &session.timeline)
+    }
+
+    /// A three line command typed at the prompt `> `, as the shell draws it: the lines
+    /// after the first one are indented by the width of the prompt (`\r\n` plus two
+    /// blanks, then four more blanks for the block) when `indent` is set, plain
+    /// otherwise. `signal` is the `prompt` signal the shell sends.
+    fn typed_command(signal: &str, indent: &str) -> Session {
+        let mut session = Session::sized(30, 10, 1000);
+        session.feed(signal);
+        session.feed(&format!("> if true\r\n{indent}    echo a\r\n{indent}end"));
+        session
+    }
+
+    /// Selects the whole command, from the cell after the prompt to the end of the
+    /// last line.
+    fn select_command(session: &mut Session, last_column: usize) {
+        select(
+            session,
+            at(RowSource::Live, 0, 2, Side::Left),
+            at(RowSource::Live, 2, last_column, Side::Right),
+        );
+    }
+
+    #[test]
+    fn fish_continuation_indent_is_not_copied() {
+        let mut session = typed_command(&crate::timeline::testing::prompt_indented(), "  ");
+        select_command(&mut session, 4);
+        // The two blanks of the prompt width go, the four of the block stay.
+        assert_eq!(
+            copied(&session).as_deref(),
+            Some("if true\n    echo a\nend")
+        );
+    }
+
+    #[test]
+    fn typed_spaces_are_kept_without_the_continuation_indent() {
+        // zsh and bash: the shell indents nothing, the blanks are the user's.
+        let mut session = typed_command(&crate::timeline::testing::prompt(), "  ");
+        select_command(&mut session, 4);
+        assert_eq!(
+            copied(&session).as_deref(),
+            Some("if true\n      echo a\n  end")
+        );
+    }
+
+    #[test]
+    fn continuation_indent_is_only_dropped_in_the_input() {
+        let mut session = typed_command(&crate::timeline::testing::prompt_indented(), "  ");
+        // A selection starting before the prompt is not a selection in the input.
+        select(
+            &mut session,
+            at(RowSource::Live, 0, 0, Side::Left),
+            at(RowSource::Live, 2, 4, Side::Right),
+        );
+        assert_eq!(
+            copied(&session).as_deref(),
+            Some("> if true\n      echo a\n  end")
+        );
     }
 
     const ONE: BlockId = BlockId(0);

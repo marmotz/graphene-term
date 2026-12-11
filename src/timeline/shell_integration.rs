@@ -637,7 +637,9 @@ mod tests {
                             let read = &buf[..n];
                             for chunk in self.scanner.split(read) {
                                 match chunk {
-                                    Chunk::Signal(Signal::Prompt) => self.prompt_signals += 1,
+                                    Chunk::Signal(Signal::Prompt { .. }) => {
+                                        self.prompt_signals += 1
+                                    }
                                     Chunk::Signal(signal) => self.signals.push(signal),
                                     _ => {}
                                 }

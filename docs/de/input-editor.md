@@ -52,7 +52,8 @@ der Konfiguration nicht geändert werden.
 
 Eine Auswahl in der Befehlszeile ist eine gewöhnliche Auswahl: `Ctrl+Shift+C` kopiert
 sie, und unter Linux füllt sie auch die primäre Auswahl (Einfügen mit mittlerem
-Mausklick).
+Mausklick). In fish werden die Leerzeichen, die es vor den folgenden Zeilen eines
+mehrzeiligen Befehls zeichnet, nicht mitkopiert.
 
 Tippen, `Backspace`, `Delete`, `Ctrl+Backspace`, `Ctrl+Delete` oder `Shift+Enter` über
 einer Auswahl in der Befehlszeile ersetzt sie, wie in einem Editor. Eine Auswahl, die

@@ -1,0 +1,22 @@
+type = "fix"
+guide = "input-editor.md#selecting-and-replacing"
+
+en = """
+In fish, copying a multi-line command no longer includes the blanks fish draws in front of its next lines.
+"""
+
+fr = """
+Dans fish, copier une commande sur plusieurs lignes n'inclut plus les blancs que fish dessine devant ses lignes suivantes.
+"""
+
+es = """
+En fish, copiar un comando de varias líneas ya no incluye los espacios que fish dibuja delante de sus líneas siguientes.
+"""
+
+de = """
+In fish enthält das Kopieren eines mehrzeiligen Befehls nicht mehr die Leerzeichen, die fish vor den folgenden Zeilen zeichnet.
+"""
+
+it = """
+In fish, copiare un comando su più righe non include più gli spazi che fish disegna davanti alle righe successive.
+"""

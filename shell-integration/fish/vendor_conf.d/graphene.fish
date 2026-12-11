@@ -30,9 +30,10 @@ if status is-interactive; and test -n "$__graphene_token"
     end
 
     # The line editor is about to read a command line: the rich input editor of
-    # Graphene may send its key sequences.
+    # Graphene may send its key sequences. `indented`: fish indents the next lines of a
+    # command by the width of the prompt, blanks that are not part of the command.
     function __graphene_prompt --on-event fish_prompt
-        printf '\e]6973;%s;prompt\e\\' $__graphene_token
+        printf '\e]6973;%s;prompt;indented\e\\' $__graphene_token
     end
 
     # Rich input editor: Graphene sends private sequences (CSI <code> u, code points

@@ -1494,7 +1494,9 @@ is reset with the glyph cache, and the frame is resolved again.
   or a `DeleteWord` / `InsertNewline` command (`command_replacing_text`) over a
   selection in the input (`input_editor::input_selection`, from
   `TimelineSelection::live_ends`) writes `input_editor::replacement_bytes` instead, then
-  clears the selection.
+  clears the selection. The `prompt;indented` signal of fish sets
+  `Current::prompt_indented`: `timeline_selection::text` then drops the blanks fish draws
+  before the lines after the first one from a selection made in the input.
 - Input method (`ime`): the terminal window allows it (`set_ime_allowed`, from
   `[keyboard] ime`, set again on reload; `ImePurpose::Terminal`); the settings tab turns
   it off while shown, egui allowing it in its text fields, and the window takes it back
