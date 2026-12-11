@@ -1,5 +1,5 @@
-//! Command palette (pure, no GPU access): its entries (every action, the snippets, then
-//! the open tabs and panes), the fuzzy search over them, the keys it reacts to, where its box, rows and
+//! Command palette (pure, no GPU access): its entries (every action and "Insert a
+//! snippet", the snippets, then the open tabs and panes), the fuzzy search over them, the keys it reacts to, where its box, rows and
 //! foot sit, and the file of recently run actions.
 //!
 //! The selected action shows what it does under its label; `F1` opens its section of
@@ -258,9 +258,9 @@ pub fn available<P>(
 }
 
 /// The entries of the palette in their default order: every [`Action::ALL`] that is
-/// [`available`], then the `snippets` (see [`snippet_entries`]), then each tab of
-/// `workspace`, followed by its panes when it holds several. Shortcuts are read from
-/// `keybindings`.
+/// [`available`] and "Insert a snippet", then the `snippets` (see [`snippet_entries`]),
+/// then each tab of `workspace`, followed by its panes when it holds several. Shortcuts
+/// are read from `keybindings`.
 pub fn entries<P: TitleSource>(
     workspace: &Workspace<P>,
     geometry: Geometry,
@@ -270,8 +270,11 @@ pub fn entries<P: TitleSource>(
     snippets: &[Snippet],
     home: Option<&Path>,
 ) -> Vec<Entry> {
+    // The "Insert a snippet" action is not in `Action::ALL` (it has no place among the
+    // groups of the settings): the palette adds it after the actions, before the snippets.
     let mut entries: Vec<Entry> = Action::ALL
         .into_iter()
+        .chain([Action::Snippets])
         .filter(|&action| available(action, workspace, geometry, context))
         .map(|action| Entry {
             command: Command::Action(action),
@@ -1437,11 +1440,10 @@ mod tests {
         let first_snippet = kinds.iter().position(|k| *k == "snippet").expect("listed");
         assert!(kinds[..first_snippet].iter().all(|k| *k == "action"));
         assert_eq!(&kinds[first_snippet..], ["snippet", "snippet", "tab"]);
-        assert!(
-            !found
-                .iter()
-                .any(|e| e.command == Command::Action(Action::Snippets)),
-            "the snippets are listed themselves, not an entry opening them"
+        assert_eq!(
+            found[first_snippet - 1].command,
+            Command::Action(Action::Snippets),
+            "the entry opening the snippets ends the actions"
         );
     }
 
@@ -1531,6 +1533,37 @@ mod tests {
         assert_eq!(palette.choose(0), Some(Outcome::Run(Command::Pane(second))));
     }
 
+    #[test]
+    fn entries_offer_to_insert_a_snippet_after_the_actions_and_before_the_snippets() {
+        let ws = Workspace::<Fake>::new();
+        let snippets = sample_snippets();
+        let entries = entries(
+            &ws,
+            geometry(),
+            &context(),
+            Lang::EnUs,
+            &Keybindings::default(),
+            &snippets,
+            None,
+        );
+        let position = entries
+            .iter()
+            .position(|e| e.command == Command::Action(Action::Snippets))
+            .expect("the palette offers to insert a snippet");
+        assert_eq!(entries[position].label, "Insert a snippet");
+        assert_eq!(
+            entries[position].topic,
+            Some(HelpTopic::Action(Action::Snippets))
+        );
+        assert!(
+            entries[..position]
+                .iter()
+                .all(|e| matches!(e.command, Command::Action(_))),
+            "only actions come before it"
+        );
+        assert_eq!(entries[position + 1].command, Command::Snippet(0));
+    }
+
     /// A window with a pane allowing nothing, an empty clipboard and the default
     /// font size.
     fn context() -> Context {
@@ -1589,6 +1622,7 @@ mod tests {
                 Action::Changelog,
                 Action::Restart,
                 Action::Quit,
+                Action::Snippets,
             ]
         );
     }
@@ -1601,7 +1635,7 @@ mod tests {
         };
         let offered = actions(&single_pane(), &quick);
         // Next to the action that only hides it.
-        assert!(offered.ends_with(&[Action::Quit, Action::QuitQuickTerminal]));
+        assert!(offered.ends_with(&[Action::Quit, Action::QuitQuickTerminal, Action::Snippets]));
         assert!(!actions(&single_pane(), &context()).contains(&Action::QuitQuickTerminal));
     }
 

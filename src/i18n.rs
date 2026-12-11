@@ -623,8 +623,8 @@ pub enum Msg {
     FoldBlock,
     UnfoldBlock,
     CommandPalette,
-    /// The snippets action.
-    Snippets,
+    /// The action inserting a snippet.
+    InsertSnippet,
     /// Hint of the search field of the palette showing only the snippets.
     SnippetsPlaceholder,
     /// Right of a snippet of the palette: it comes from the global folder.
@@ -1424,7 +1424,7 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::FoldBlock => "fold-block",
         Msg::UnfoldBlock => "unfold-block",
         Msg::CommandPalette => "command-palette",
-        Msg::Snippets => "snippets",
+        Msg::InsertSnippet => "insert-snippet",
         Msg::SnippetsPlaceholder => "snippets-placeholder",
         Msg::SnippetGlobal => "snippet-global",
         Msg::Add => "add",
@@ -2448,7 +2448,7 @@ mod tests {
             Msg::WhatsNewAll => 166,
             Msg::ChangeGroup(_) => 167,
             Msg::FixesCount(_) => 168,
-            Msg::Snippets => 169,
+            Msg::InsertSnippet => 169,
             Msg::SnippetGlobal => 170,
             Msg::SnippetsPlaceholder => 171,
             Msg::Add => 172,
@@ -2710,7 +2710,7 @@ mod tests {
             Msg::FoldBlock,
             Msg::UnfoldBlock,
             Msg::CommandPalette,
-            Msg::Snippets,
+            Msg::InsertSnippet,
             Msg::SnippetsPlaceholder,
             Msg::SnippetGlobal,
             Msg::Add,

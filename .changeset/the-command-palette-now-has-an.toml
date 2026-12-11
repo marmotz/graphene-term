@@ -1,0 +1,22 @@
+type = "feature"
+guide = "tabs-and-panes.md#command-palette"
+
+en = """
+The command palette now has an "Insert a snippet" entry that opens the list of your snippets.
+"""
+
+fr = """
+La palette de commandes a une entrée « Insérer un snippet » qui ouvre la liste de vos snippets.
+"""
+
+es = """
+La paleta de comandos tiene una entrada «Insertar un snippet» que abre la lista de sus snippets.
+"""
+
+de = """
+Die Befehlspalette hat einen Eintrag «Snippet einfügen», der die Liste Ihrer Snippets öffnet.
+"""
+
+it = """
+La tavolozza dei comandi ha una voce «Inserisci uno snippet» che apre l'elenco dei tuoi snippet.
+"""

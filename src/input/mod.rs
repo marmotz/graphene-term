@@ -251,7 +251,7 @@ impl Action {
             Action::PreviousTab => Msg::PreviousTab,
             Action::GoToTab(number) => Msg::GoToTab(usize::from(number)),
             Action::CommandPalette => Msg::CommandPalette,
-            Action::Snippets => Msg::Snippets,
+            Action::Snippets => Msg::InsertSnippet,
             Action::OpenSettings => Msg::OpenSettings,
             Action::ToggleHelp => Msg::ToggleHelp,
             Action::ShowShortcuts => Msg::ShowShortcuts,

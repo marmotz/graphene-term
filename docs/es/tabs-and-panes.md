@@ -146,8 +146,8 @@ contador de notificaciones no vistas sigue visible por encima.
 
 ## Paleta de comandos
 
-`Ctrl+Shift+P` abre la paleta de comandos: todas las acciones con su atajo, luego sus
-[snippets](snippets.md) y luego las pestañas y paneles abiertos, para saltar a uno.
+`Ctrl+Shift+P` abre la paleta de comandos: todas las acciones con su atajo, «Insertar un
+snippet», luego sus [snippets](snippets.md) y luego las pestañas y paneles abiertos, para saltar a uno.
 
 - Escriba para filtrar. La búsqueda es aproximada (`dder` encuentra «Dividir a la
   derecha») e ignora las mayúsculas, salvo que escriba una letra mayúscula.
@@ -157,7 +157,8 @@ contador de notificaciones no vistas sigue visible por encima.
   [panel de ayuda](getting-started.md#el-panel-de-ayuda); en una pestaña o un panel,
   esta sección.
 - Las acciones ejecutadas recientemente aparecen primero. Se recuerdan entre inicios.
-- `Ctrl+Shift+S` abre la paleta solo con los [snippets](snippets.md).
+- `Ctrl+Shift+S` abre la paleta solo con los [snippets](snippets.md), como la entrada
+  «Insertar un snippet».
 
 Las acciones sin atajo por defecto, como **Igualar los paneles** y
 **Mover el panel a una pestaña nueva**, se ejecutan desde aquí (o se les asigna un

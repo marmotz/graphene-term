@@ -138,8 +138,8 @@ notifications stays visible above it.
 
 ## Command palette
 
-`Ctrl+Shift+P` opens the command palette: every action with its shortcut, then your
-[snippets](snippets.md), then the open tabs and panes, to jump to one.
+`Ctrl+Shift+P` opens the command palette: every action with its shortcut, **Insert a snippet**,
+then your [snippets](snippets.md), then the open tabs and panes, to jump to one.
 
 - Type to filter. The search is fuzzy (`spr` finds "Split right") and ignores case,
   unless you type an uppercase letter.
@@ -148,7 +148,8 @@ notifications stays visible above it.
   the bottom of the palette, opens its section of this guide in the
   [help panel](getting-started.md#the-help-panel); on a tab or a pane, this section.
 - Actions you ran recently come first. They are remembered between launches.
-- `Ctrl+Shift+S` opens the palette on the [snippets](snippets.md) only.
+- `Ctrl+Shift+S` opens the palette on the [snippets](snippets.md) only, like the
+  **Insert a snippet** entry.
 
 Actions without a default shortcut, such as **Equalise panes** and
 **Move pane to a new tab**, are run from here (or given a shortcut, see
