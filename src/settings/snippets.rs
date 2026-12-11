@@ -233,6 +233,35 @@ pub enum SnippetOp {
         file: PathBuf,
         name: String,
     },
+    /// A new snippet in its own file in `folder`.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "used by the category view of the snippet editor")
+    )]
+    CreateSnippet {
+        folder: PathBuf,
+        snippet: Box<Snippet>,
+    },
+    /// Saves the snippet `name` of `file` and moves it into `folder`.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "used by the category view of the snippet editor")
+    )]
+    MoveSnippet {
+        file: PathBuf,
+        name: String,
+        folder: PathBuf,
+        snippet: Box<Snippet>,
+    },
+    /// Moves the folder `folder` into `parent`.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "used by the category view of the snippet editor")
+    )]
+    MoveFolder {
+        folder: PathBuf,
+        parent: PathBuf,
+    },
 }
 
 impl SnippetOp {
@@ -258,6 +287,16 @@ impl SnippetOp {
                 snippet,
             } => edit::update_snippet(file, name, snippet),
             Self::DeleteSnippet { file, name } => edit::delete_snippet(file, name),
+            Self::CreateSnippet { folder, snippet } => {
+                edit::create_snippet(folder, snippet).map(drop)
+            }
+            Self::MoveSnippet {
+                file,
+                name,
+                folder,
+                snippet,
+            } => edit::move_snippet(file, name, folder, snippet).map(drop),
+            Self::MoveFolder { folder, parent } => edit::move_folder(folder, parent).map(drop),
         }
     }
 }
@@ -640,6 +679,38 @@ mod tests {
         write(SnippetOp::DeleteFile(temp.0.join("renamed/vcs.toml")));
         write(SnippetOp::DeleteFolder(temp.0.join("renamed")));
         assert!(!temp.0.join("renamed").exists());
+    }
+
+    #[test]
+    fn operations_create_and_move_snippets_and_folders() {
+        let temp = Temp::new("category-ops");
+        let up = sample("up");
+        SnippetOp::CreateSnippet {
+            folder: temp.0.join("a"),
+            snippet: Box::new(up.clone()),
+        }
+        .write()
+        .unwrap();
+        assert!(temp.0.join("a/up.toml").is_file());
+
+        SnippetOp::MoveSnippet {
+            file: temp.0.join("a/up.toml"),
+            name: "up".into(),
+            folder: temp.0.join("b"),
+            snippet: Box::new(up),
+        }
+        .write()
+        .unwrap();
+        assert!(!temp.0.join("a/up.toml").exists());
+        assert!(temp.0.join("b/up.toml").is_file());
+
+        SnippetOp::MoveFolder {
+            folder: temp.0.join("b"),
+            parent: temp.0.join("a"),
+        }
+        .write()
+        .unwrap();
+        assert!(temp.0.join("a/b/up.toml").is_file());
     }
 
     #[test]

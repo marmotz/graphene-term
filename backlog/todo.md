@@ -196,11 +196,11 @@ _terminé, voir [technical.md](bugs/settings-position-memory/technical.md)_ — 
 
 ### Revoir l'UI du paramétrage des snippets  ·  [overview](bugs/snippets-settings-ui/overview.md)
 
-_tâches créées, voir [technical.md](bugs/snippets-settings-ui/technical.md)_ — 0/3 tasks done
+_tâches créées, voir [technical.md](bugs/snippets-settings-ui/technical.md)_ — 1/3 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
-| [ ]  | [#483](https://github.com/marmotz/graphene-term/issues/483) | Snippets : créer et déplacer snippets et catégories | — |
+| [x]  | [#483](https://github.com/marmotz/graphene-term/issues/483) | Snippets : créer et déplacer snippets et catégories | — |
 | [ ]  | [#484](https://github.com/marmotz/graphene-term/issues/484) | Snippets : modèle des catégories, recherche et noms uniques | #483 |
 | [ ]  | [#485](https://github.com/marmotz/graphene-term/issues/485) | Snippets : nouvelle interface des réglages par catégories | #483, #484 |
 
