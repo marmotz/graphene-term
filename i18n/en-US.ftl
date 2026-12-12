@@ -668,6 +668,9 @@ duration-hours = { $min ->
     [0] { $h } h
    *[other] { $h } h { $min } min
 }
+# Status of a command in an exported block. $code: exit code.
+export-succeeded = Succeeded
+export-failed = Failed (code { $code })
 
 ## Program run by -E
 

@@ -1127,6 +1127,10 @@ pub enum Msg {
         hours: u64,
         minutes: u64,
     },
+    /// Status of an exported command that succeeded.
+    ExportSucceeded,
+    /// Status of an exported command that failed, by its exit code.
+    ExportFailed(i32),
     /// Button setting the shortcut of an empty shortcut field.
     AddShortcut,
     /// Tooltip of the button adding a shortcut to an action.
@@ -1984,6 +1988,11 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             args.set("h", *hours);
             args.set("min", *minutes);
             "duration-hours"
+        }
+        Msg::ExportSucceeded => "export-succeeded",
+        Msg::ExportFailed(code) => {
+            args.set("code", *code);
+            "export-failed"
         }
         Msg::AddShortcut => "add-shortcut",
         Msg::AddShortcutHint => "add-shortcut-hint",
@@ -2925,6 +2934,8 @@ mod tests {
             Msg::DurationSeconds(_) => 115,
             Msg::DurationMinutes { .. } => 116,
             Msg::DurationHours { .. } => 117,
+            Msg::ExportSucceeded => 234,
+            Msg::ExportFailed(_) => 235,
             Msg::Config(_) => 118,
             Msg::MoreConfigErrors { .. } => 119,
             Msg::Choice(_) => 120,
@@ -3032,7 +3043,7 @@ mod tests {
             Msg::NoLayout => 225,
         }
     }
-    const VARIANT_COUNT: usize = 234;
+    const VARIANT_COUNT: usize = 236;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3490,6 +3501,8 @@ mod tests {
                 hours: 1,
                 minutes: 5,
             },
+            Msg::ExportSucceeded,
+            Msg::ExportFailed(2),
             Msg::AddShortcut,
             Msg::AddShortcutHint,
             Msg::ChangeShortcut,

@@ -10,6 +10,7 @@
 
 pub mod block_actions;
 pub mod block_selection;
+pub mod export;
 pub mod fold_animation;
 pub mod shell_integration;
 pub mod signals;

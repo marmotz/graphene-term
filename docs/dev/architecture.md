@@ -431,6 +431,12 @@ src/
     mod.rs           command blocks: finished blocks frozen in their own Term, current block (pure)
     block_actions.rs  target blocks, block navigation, copied block / command / output (pure)
     block_selection.rs  selected blocks of a pane: range anchor and last block targeted (pure)
+    export/          exported blocks (pure)
+      mod.rs         Document::capture: command, status, duration and styled lines of the
+                     finished blocks; unstyled text
+      markdown.rs    Markdown, a `console` code block per command
+      html.rs        HTML with inline styles, colors of the active theme
+      ansi.rs        text with SGR sequences, from the colors the program set
     fold_animation.rs  fold chevron animations, per pane (pure, time passed in)
     shell_integration.rs  zsh / bash / fish integration: scripts written at startup, injection env
     ssh.rs           remote sessions: levels pushed by the ssh signals, events for the UI thread (pure)
@@ -470,7 +476,7 @@ Pure modules (`config/mod`, `config/reader`, `config/values`, `i18n`, `input/ime
 `search/pane_search`, `search/selection`, `settings/model`, `renderer/egui_layer/visuals`,
 `terminal/layout`, `terminal/links`, `theme/mod`, `theme/palette`,
 `timeline/block_actions`, `timeline/fold_animation`, `timeline/mod`, `timeline/signals`,
-`timeline/view`, `update`, `workspace`) hold the logic and are unit tested. GPU, window
+`timeline/view`, `timeline/export`, `update`, `workspace`) hold the logic and are unit tested. GPU, window
 and HTTP code (`update::fetch_latest`) stay thin.
 
 ## Session and panes
@@ -1332,6 +1338,12 @@ Renderer::render(pane frames, interface rects)
   parts with a line break, then `clean_copied_text`. The `SelectionSnapshot` applies to
   the live grid only; a selection reaching the live grid is dropped when that grid is
   detached into a block.
+- Block export (`timeline/export`, pure): `Document::capture` copies the `Success`,
+  `Failure` and `Unknown` blocks, so output that goes on or an evicted block does not
+  change an export in progress. The command is the one the shell sent, never the header
+  row (it holds the prompt); rows cut by the width (`WRAPLINE`) are joined. Markdown and
+  ANSI keep the colors the program set, HTML resolves them with `Palette::cell_colors`.
+  Status and duration labels are `Msg` texts.
 - Block actions (`block_actions`): the selectable blocks are the finished ones, then
   the current one (`Timeline::contains`). The session keeps a `BlockSelection`
   (`block_selection`, pure): a set of ids, in terminal order since ids increase with
