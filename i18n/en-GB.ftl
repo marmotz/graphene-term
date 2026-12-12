@@ -5,7 +5,12 @@
 
 ## Settings tab
 
+# This message overrides the whole selector: keep branches that match en-US so every
+# settings group keeps its own label.
 settings-group = { $group ->
+    [layout-list] Layouts
+    [profile-list] Profiles
+    [rules] Rules
     [startup] Startup
     [appearance] Appearance
     [effects] Effects
@@ -13,6 +18,7 @@ settings-group = { $group ->
     [triggers] Triggers
     [limits] Limits
     [display] Display
+    [hosts] Hosts
    *[behavior] Behaviour
 }
 
