@@ -369,6 +369,7 @@ src/
     view/
       mod.rs           egui drawing: sections sidebar, file problems, section fields (thin)
       shortcuts.rs     shortcuts section: capture of a key press, conflicts, list of bindings
+      ssh.rs           SSH section: the [ssh.hosts] exceptions, under the mode field
       snippets.rs      snippets section: switch, selector of the root, search, tree of categories
                        with their snippets (files are never shown), warnings, names, moves,
                        deletions and the snippet form

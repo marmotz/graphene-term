@@ -75,6 +75,8 @@ Lo que se envía al host depende del modo, definido para todos los hosts o por h
 | Preguntar | `"ask"` | Se abre un diálogo en la primera conexión a un `usuario@host`. |
 | Desactivado | `"off"` | Sin integración: un `ssh` sin más. |
 
+El modo y las excepciones por host también se ajustan en la sección **SSH** de la [pestaña de ajustes](configuration.md#pestaña-de-ajustes).
+
 El diálogo ofrece **Guardar en caché** (`Enter`), **Sin dejar rastro** y **Desactivar**,
 y recuerda la elección en la configuración. `Escape` conecta sin integración y no
 recuerda nada.

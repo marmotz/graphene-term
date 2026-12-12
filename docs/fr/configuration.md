@@ -87,7 +87,7 @@ dans la [palette de commandes](tabs-and-panes.md#palette-de-commandes), ou depui
 menu du clic droit ; quittez-le d'un clic sur un autre onglet ou avec `Échap`. Il ne se
 ferme jamais. Il présente les mêmes sections que le fichier (**Langue**, **Police**,
 **Fenêtre**, **Historique**, **Curseur**, **Effets**, **Sélection**, **Onglets**, **Thème**,
-**Clavier**, **Notifications**, **Quick terminal**, **Snippets**, **Mises à jour**, **Aide**), et
+**Clavier**, **Notifications**, **Quick terminal**, **Snippets**, **SSH**, **Mises à jour**, **Aide**), et
 chaque changement est écrit aussitôt dans `config.toml`, ou dans `keybindings.toml` pour
 les raccourcis clavier, en conservant les commentaires des fichiers, puis appliqué comme
 une modification à la main.

@@ -154,6 +154,7 @@ settings-section = { $section ->
     [quick-terminal] Quick terminal
     [help] Aide
     [snippets] Snippets
+    [ssh] SSH
    *[updates] Mises à jour
 }
 settings-field = { $field ->
@@ -203,6 +204,7 @@ settings-field = { $field ->
     [quick-terminal-hide-on-focus-loss] Masquer à la perte du focus
     [help-tips] Page d'accueil et astuces
     [snippets-project] Charger les snippets des projets
+    [ssh-integration] Intégration
    *[quick-terminal-autostart] Démarrer avec la session
 }
 # Title of a group of fields in a section of the settings tab.
@@ -214,6 +216,7 @@ settings-group = { $group ->
     [triggers] Déclencheurs
     [limits] Limites
     [display] Affichage
+    [hosts] Hôtes
    *[behavior] Comportement
 }
 # Ligne sous chaque champ de l'onglet réglages : son effet et sa valeur par défaut.
@@ -265,6 +268,7 @@ settings-field-hint = { $field ->
     [quick-terminal-hide-on-focus-loss] Le masque quand une autre fenêtre prend le focus. Par défaut : activé.
     [help-tips] Page d'accueil, puis quelques astuces. Par défaut : activé.
     [snippets-project] Lit .graphene/snippets ici et au-dessus. Par défaut : activé.
+    [ssh-integration] Blocs de commande sur les hôtes joints par ssh. Par défaut : en cache.
    *[quick-terminal-autostart] Le lance masqué à l'ouverture de la session. Par défaut : désactivé.
 }
 choice-effect = { $effect ->
@@ -694,3 +698,15 @@ choice-update-interval = { $interval ->
     [days-3] Tous les 3 jours
     [week-1] Toutes les semaines
 }
+choice-ssh-mode = { $mode ->
+   *[cache] En cache sur l'hôte
+    [ephemeral] Sans trace
+    [ask] Demander pour chaque nouvel hôte
+    [off] Désactivée
+}
+ssh-host-placeholder = utilisateur@hôte ou hôte
+ssh-host-new = Nouvelle exception
+ssh-host-add = Ajouter
+ssh-host-remove = Supprimer cette exception
+ssh-hosts-empty = Aucune exception : tous les hôtes suivent le mode ci-dessus.
+ssh-hosts-hint = Exceptions au mode ci-dessus. utilisateur@hôte l'emporte sur hôte.

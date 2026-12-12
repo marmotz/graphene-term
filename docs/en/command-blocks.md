@@ -71,6 +71,8 @@ What is sent to the host depends on the mode, set for all hosts or per host in t
 | Ask | `"ask"` | A dialog opens at the first connection to a `user@host`. |
 | Off | `"off"` | No integration: a plain `ssh`. |
 
+The mode and the exceptions per host are also set in the **SSH** section of the [settings tab](configuration.md#settings-tab).
+
 The dialog offers **Keep cached** (`Enter`), **Leave no trace** and **Disable**, and
 remembers the choice in the configuration. `Escape` connects without integration and
 remembers nothing.

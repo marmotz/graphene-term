@@ -875,7 +875,7 @@ The sections list draws its icons from Phosphor Regular (MIT), reduced to the gl
 `scripts/subset-icon-font.py` rebuilds it from the official `@phosphor-icons/web` package,
 with the Python standard library alone. A crate such as `egui-phosphor` was left out: it
 embeds the whole font and ties its version to egui's. Drawing the icons with egui shapes,
-as in the version log, was left out too: more code and a less even look for fifteen icons.
+as in the version log, was left out too: more code and a less even look for so few icons.
 
 ## Configuration
 

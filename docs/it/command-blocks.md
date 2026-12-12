@@ -75,6 +75,8 @@ host per host nella [sezione `[ssh]`](configuration.md#ssh) della configurazione
 | Chiedi | `"ask"` | Si apre una finestra di dialogo alla prima connessione a un `utente@host`. |
 | Disattivata | `"off"` | Nessuna integrazione: un `ssh` semplice. |
 
+La modalità e le eccezioni per host si impostano anche nella sezione **SSH** della [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni).
+
 La finestra di dialogo offre **Conserva in cache** (`Enter`), **Senza tracce** e
 **Disattiva**, e ricorda la scelta nella configurazione. `Escape` connette senza
 integrazione e non ricorda nulla.

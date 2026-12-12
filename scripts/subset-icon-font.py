@@ -26,6 +26,7 @@ CODE_POINTS = [
     0xE6EE,  # text-aa
     0xE778,  # tabs
     0xE7D8,  # cursor-text
+    0xEAE8,  # terminal-window
     0xEB7A,  # scroll
 ]
 

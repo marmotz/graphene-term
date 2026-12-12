@@ -3,6 +3,7 @@
 
 mod shortcuts;
 mod snippets;
+mod ssh;
 mod theme_editor;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -106,6 +107,8 @@ pub struct View {
     version_clicks: Vec<Instant>,
     /// What is pending in the snippets section: a name, a deletion, a snippet form.
     snippets: snippets::SnippetsUi,
+    /// The host exception being added in the SSH section.
+    new_host: ssh::NewHost,
     /// Vertical scroll offset of the section, as drawn last.
     scroll: f32,
     /// Scroll offset to apply at the next frame.
@@ -289,6 +292,7 @@ impl View {
         self.sliding.clear();
         self.shader_fields.clear();
         self.hex = None;
+        self.new_host = ssh::NewHost::default();
     }
 
     /// Whether the next key press is captured as a shortcut, so it must not reach egui.
@@ -500,6 +504,9 @@ impl View {
             return;
         }
         self.field_groups(ui, lang, model, changes, help);
+        if self.section == SettingsSection::Ssh {
+            self.ssh_hosts(ui, lang, model, changes);
+        }
         if self.section == SettingsSection::Effects {
             ui.add_space(4.0);
             let link = i18n::text(lang, &Msg::EffectsGuide).small();
@@ -1129,6 +1136,7 @@ fn section_icon(section: SettingsSection) -> char {
         SettingsSection::Notifications => '\u{e0ce}', // bell
         SettingsSection::QuickTerminal => '\u{e2de}', // lightning
         SettingsSection::Snippets => '\u{e1bc}',      // code
+        SettingsSection::Ssh => '\u{eae8}',           // terminal-window
         SettingsSection::Updates => '\u{e094}',       // arrows-clockwise
         SettingsSection::Help => '\u{e3e8}',          // question
     }
@@ -4484,5 +4492,76 @@ mod tests {
             buttons.top() - path.bottom() >= 8.0,
             "{path:?} vs {buttons:?}"
         );
+    }
+
+    #[test]
+    fn the_ssh_section_lists_its_hosts_between_the_mode_and_the_new_host() {
+        let toml = "[ssh.hosts]\n\"deploy@prod\" = \"off\"\n";
+        let (texts, _) = section_texts(View::default(), SettingsSection::Ssh, toml);
+        let french = |msg: Msg| i18n::text(Lang::Fr, &msg).into_string();
+        let mode = rect_of(&texts, &french(Msg::Field(Field::SshIntegration)));
+        let host = rect_of(&texts, "deploy@prod");
+        let add = rect_of(&texts, &french(Msg::SshHostAdd));
+        assert!(mode.bottom() < host.top(), "{mode:?} vs {host:?}");
+        assert!(host.bottom() < add.top(), "{host:?} vs {add:?}");
+        assert_eq!(count(&texts, &french(Msg::SshHostsEmpty)), 0);
+
+        let (texts, _) = section_texts(View::default(), SettingsSection::Ssh, "");
+        assert_eq!(count(&texts, &french(Msg::SshHostsEmpty)), 1);
+    }
+
+    #[test]
+    fn the_new_ssh_host_field_is_titled_and_shows_its_placeholder() {
+        use crate::config::SshMode;
+        use crate::i18n::ChoiceMsg;
+
+        let french = |msg: Msg| i18n::text(Lang::Fr, &msg).into_string();
+        for toml in ["", "[ssh.hosts]\n\"a@b\" = \"off\"\n"] {
+            let mut view = View {
+                section: SettingsSection::Ssh,
+                ..View::default()
+            };
+            let model = model(toml);
+            let ctx = context();
+            let mut texts = Vec::new();
+            // A grid settles its columns from the frame before.
+            for _ in 0..3 {
+                let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+                    view.show(ui, Lang::Fr, &model);
+                });
+                output.textures_delta.clear();
+                texts = drawn_texts(&output);
+            }
+            let title = rect_of(&texts, &french(Msg::SshHostNew));
+            let placeholder = rect_of(&texts, &french(Msg::SshHostPlaceholder));
+            let add = rect_of(&texts, &french(Msg::SshHostAdd));
+            assert!(
+                title.bottom() <= placeholder.top(),
+                "{title:?} {placeholder:?}"
+            );
+            // Cut short, the placeholder would be a few points wide.
+            assert!(placeholder.width() > 100.0, "{placeholder:?}");
+            assert!(add.left() > placeholder.left() + FIELD_WIDTH, "{add:?}");
+            // The mode of a listed host is above the one of the new host.
+            let lists: Vec<f32> = texts
+                .iter()
+                .filter(|(text, rect)| {
+                    [SshMode::Off, SshMode::Cache]
+                        .into_iter()
+                        .any(|mode| *text == french(Msg::Choice(ChoiceMsg::SshMode(mode))))
+                        && rect.top() > title.top() - 40.0
+                })
+                .map(|(_, rect)| rect.left())
+                .collect();
+            assert_eq!(
+                lists.len(),
+                if toml.is_empty() { 1 } else { 2 },
+                "{lists:?}"
+            );
+            assert!(
+                lists.iter().all(|x| (x - lists[0]).abs() < 1.0),
+                "{lists:?}"
+            );
+        }
     }
 }

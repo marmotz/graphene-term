@@ -76,6 +76,8 @@ Was an den Host gesendet wird, hängt vom Modus ab, der für alle Hosts oder je 
 | Fragen | `"ask"` | Bei der ersten Verbindung zu einem `benutzer@host` öffnet sich ein Dialog. |
 | Aus | `"off"` | Keine Integration: ein reines `ssh`. |
 
+Der Modus und die Ausnahmen je Host lassen sich auch im Abschnitt **SSH** des [Einstellungs-Tabs](configuration.md#einstellungs-tab) festlegen.
+
 Der Dialog bietet **Im Cache behalten** (`Enter`), **Ohne Spuren** und **Deaktivieren**
 an und merkt sich die Wahl in der Konfiguration. `Escape` verbindet ohne Integration und
 merkt sich nichts.

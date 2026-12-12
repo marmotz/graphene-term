@@ -12,7 +12,7 @@ use crate::config::{
     self, BuiltinEffect, Config, ConfigError, ConfigErrorKind, CursorShape, EffectSource, Language,
     MAX_FONT_SIZE, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES,
     MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE, OnClose, QuickTerminalEdge, QuickTerminalScreen,
-    StartupMode, TabPosition, UpdateInterval, WindowScope,
+    SshMode, StartupMode, TabPosition, UpdateInterval, WindowScope,
 };
 use crate::i18n::{
     self, ChoiceMsg, Lang, Msg, SettingsField as Field, SettingsGroup, SettingsSection as Section,
@@ -143,7 +143,7 @@ impl InputError {
 }
 
 /// Section of the file holding the keys of each settings section.
-const SECTION_KEYS: [(&str, Section); 16] = [
+const SECTION_KEYS: [(&str, Section); 17] = [
     ("language", Section::Language),
     ("font", Section::Font),
     ("window", Section::Window),
@@ -158,6 +158,7 @@ const SECTION_KEYS: [(&str, Section); 16] = [
     ("notifications", Section::Notifications),
     ("quick_terminal", Section::QuickTerminal),
     ("snippets", Section::Snippets),
+    ("ssh", Section::Ssh),
     ("updates", Section::Updates),
     ("help", Section::Help),
 ];
@@ -245,6 +246,7 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
         Section::Theme => const { &[(None, section_fields(Section::Theme))] },
         Section::Keyboard => const { &[(None, section_fields(Section::Keyboard))] },
         Section::Snippets => const { &[(None, section_fields(Section::Snippets))] },
+        Section::Ssh => const { &[(None, section_fields(Section::Ssh))] },
         Section::Updates => const { &[(None, section_fields(Section::Updates))] },
         Section::Help => const { &[(None, section_fields(Section::Help))] },
     }
@@ -318,6 +320,7 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::UpdatesWhatsNew,
         ],
         Section::Snippets => &[Field::SnippetsProject],
+        Section::Ssh => &[Field::SshIntegration],
         Section::Help => &[Field::HelpTips],
     }
 }
@@ -372,6 +375,7 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
         Field::QuickTerminalAutostart => &["quick_terminal", "autostart"],
         Field::SnippetsProject => &["snippets", "project"],
         Field::HelpTips => &["help", "tips"],
+        Field::SshIntegration => &["ssh", "integration"],
     })
 }
 
@@ -411,6 +415,7 @@ pub fn widget(field: Field) -> Widget {
         | Field::ThemeLight
         | Field::ThemeDark
         | Field::UpdatesInterval
+        | Field::SshIntegration
         | Field::QuickTerminalEdge
         | Field::QuickTerminalScreen => Widget::Choice,
         Field::FontSize => Widget::Number(NumberRange {
@@ -996,6 +1001,7 @@ impl SettingsModel {
             Field::QuickTerminalHideOnFocusLoss => Value::Bool(c.quick_terminal.hide_on_focus_loss),
             Field::QuickTerminalAutostart => Value::Bool(c.quick_terminal.autostart),
             Field::HelpTips => Value::Bool(c.help.tips),
+            Field::SshIntegration => text(c.ssh.integration.name()),
         }
     }
 
@@ -1012,6 +1018,41 @@ impl SettingsModel {
             }
             Value::Bool(_) | Value::List(_) => String::new(),
         }
+    }
+
+    /// The exceptions of `[ssh.hosts]`, by host.
+    pub fn ssh_hosts(&self) -> impl Iterator<Item = (&str, SshMode)> {
+        self.config
+            .ssh
+            .hosts
+            .iter()
+            .map(|(host, &mode)| (host.as_str(), mode))
+    }
+
+    /// The host an added exception would take from `typed`: a `user@host` or a host
+    /// without spaces that has no entry yet.
+    pub fn new_ssh_host<'a>(&self, typed: &'a str) -> Option<&'a str> {
+        let host = typed.trim();
+        let valid = !host.is_empty()
+            && !host.contains(char::is_whitespace)
+            && !self.config.ssh.hosts.contains_key(host);
+        valid.then_some(host)
+    }
+
+    /// Writes `mode` as the exception of `host`, unless it already is.
+    pub fn set_ssh_host(&self, host: &str, mode: SshMode) -> Vec<Change> {
+        if self.config.ssh.hosts.get(host) == Some(&mode) {
+            return Vec::new();
+        }
+        vec![Change::Set(
+            owned(&["ssh", "hosts", host]),
+            Value::Text(mode.name().to_owned()),
+        )]
+    }
+
+    /// Removes the exception of `host`, which then follows `ssh.integration`.
+    pub fn remove_ssh_host(&self, host: &str) -> Change {
+        Change::Remove(owned(&["ssh", "hosts", host]))
     }
 
     /// State of a toggle field.
@@ -1067,6 +1108,7 @@ impl SettingsModel {
             }
             Field::StartupMode => names(&StartupMode::VALUES),
             Field::OnClose => names(&OnClose::VALUES),
+            Field::SshIntegration => names(&SshMode::VALUES),
             Field::CursorShape => names(&CursorShape::VALUES),
             Field::EffectsCursor => effect_choices(&EffectSource::CURSOR_VALUES),
             Field::EffectsWindow => effect_choices(&EffectSource::WINDOW_VALUES),
@@ -2973,5 +3015,38 @@ per_second = 0.2
             )
         );
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn the_ssh_mode_and_hosts_write_their_keys() {
+        let model = model("[ssh.hosts]\n\"deploy@prod.example.com\" = \"off\"\n");
+        assert_eq!(model.text(Field::SshIntegration), "cache");
+        assert_eq!(
+            model.edit(Field::SshIntegration, Input::Choice("ask".to_owned())),
+            Ok(set(&["ssh", "integration"], text("ask")))
+        );
+        assert_eq!(
+            model.ssh_hosts().collect::<Vec<_>>(),
+            [("deploy@prod.example.com", SshMode::Off)]
+        );
+        let host = "deploy@prod.example.com";
+        assert_eq!(model.set_ssh_host(host, SshMode::Off), []);
+        assert_eq!(
+            model.set_ssh_host(host, SshMode::Ephemeral),
+            set(&["ssh", "hosts", host], text("ephemeral"))
+        );
+        assert_eq!(
+            model.remove_ssh_host(host),
+            Change::Remove(owned(&["ssh", "hosts", host]))
+        );
+    }
+
+    #[test]
+    fn a_new_ssh_host_is_trimmed_without_spaces_and_not_listed_yet() {
+        let model = model("[ssh.hosts]\n\"prod\" = \"off\"\n");
+        assert_eq!(model.new_ssh_host("  me@other "), Some("me@other"));
+        for refused in ["", "   ", "two words", "prod"] {
+            assert_eq!(model.new_ssh_host(refused), None, "{refused:?}");
+        }
     }
 }

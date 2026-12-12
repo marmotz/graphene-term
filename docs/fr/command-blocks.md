@@ -75,6 +75,8 @@ dans la [section `[ssh]`](configuration.md#ssh) de la configuration :
 | Demander | `"ask"` | Un dialogue s'ouvre à la première connexion vers un `utilisateur@hôte`. |
 | Désactivé | `"off"` | Aucune intégration : un `ssh` brut. |
 
+Le mode et les exceptions par hôte se règlent aussi dans la section **SSH** de l'[onglet des paramètres](configuration.md#onglet-des-paramètres).
+
 Le dialogue propose **Garder en cache** (`Enter`), **Sans trace** et **Désactiver**, et
 mémorise le choix dans la configuration. `Escape` connecte sans intégration et ne
 mémorise rien.
