@@ -42,6 +42,7 @@ use crate::terminal::progress::{self, Progress};
 use crate::terminal::{EventProxy, PaneId, Terminal};
 use crate::timeline::block_actions::{self, Direction, Part};
 use crate::timeline::block_selection::BlockSelection;
+use crate::timeline::export;
 use crate::timeline::fold_animation::FoldAnimations;
 use crate::timeline::view::{self, Anchor, RowSource, ScrollTarget, ViewRow};
 use crate::timeline::{BlockId, Timeline};
@@ -1241,6 +1242,7 @@ fn block_menu_state(
         command_copyable: copyable(Part::Command),
         output_copyable: copyable(Part::Output),
         folded: ids.iter().all(|id| timeline.is_folded(*id)),
+        exportable: export::exportable(timeline, &ids),
     })
 }
 

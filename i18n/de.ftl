@@ -489,6 +489,7 @@ action-description = { $action ->
     [paste] Fügt den Text der Zwischenablage in den Bereich ein.
     [copy-command] Kopiert den Befehl des ausgewählten Blocks, oder des letzten.
     [copy-output] Kopiert die Ausgabe des ausgewählten Blocks, oder des letzten.
+    [export-block] Öffnet ein Fenster, um die ausgewählten Blöcke oder den letzten als Markdown, HTML, ANSI-Text oder Bild zu kopieren.
     [previous-block] Wählt den Befehlsblock darüber aus.
     [next-block] Wählt den Befehlsblock darunter aus.
     [toggle-fold] Klappt die Ausgabe des ausgewählten (oder letzten) Blocks ein oder aus.
@@ -629,6 +630,27 @@ duration-hours = { $min ->
 }
 export-succeeded = Erfolgreich
 export-failed = Fehlgeschlagen (Code { $code })
+
+## Export window
+
+export-block = Block exportieren…
+# $count: blocks exported.
+export-title = { $count ->
+    [one] Einen Block exportieren
+   *[other] { $count } Blöcke exportieren
+}
+# $format: what the blocks are exported as.
+export-format = { $format ->
+    [html] HTML
+    [ansi] ANSI-Text
+    [png] PNG-Bild
+   *[markdown] Markdown
+}
+# $max: longest side of a picture, in pixels.
+export-too-large = Das Bild wäre größer als die { $max } Pixel, die die Grafikkarte zeichnen kann. Exportiere weniger Blöcke oder wähle ein Textformat.
+# $error: what went wrong, from the system.
+export-picture-failed = Das Bild konnte nicht gezeichnet werden: { $error }
+export-copy-failed = Kopieren fehlgeschlagen: { $error }
 
 ## Program run by -E
 

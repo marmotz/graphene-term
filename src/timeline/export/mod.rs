@@ -7,6 +7,8 @@ pub mod markdown;
 
 use std::time::Duration;
 
+use serde::{Deserialize, Serialize};
+
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Line};
 use alacritty_terminal::term::Term;
@@ -26,6 +28,34 @@ const STYLE_FLAGS: Flags = Flags::BOLD
     .union(Flags::INVERSE)
     .union(Flags::HIDDEN)
     .union(Flags::STRIKEOUT);
+
+/// What a document is exported as.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Format {
+    #[default]
+    Markdown,
+    Html,
+    Ansi,
+    Png,
+}
+
+impl Format {
+    pub const ALL: [Format; 4] = [Format::Markdown, Format::Html, Format::Ansi, Format::Png];
+}
+
+/// Whether one of the blocks `ids` can be exported: a finished command.
+pub fn exportable(timeline: &Timeline, ids: &[BlockId]) -> bool {
+    ids.iter()
+        .any(|id| timeline.block(*id).is_some_and(finished))
+}
+
+fn finished(block: &Block) -> bool {
+    matches!(
+        block.status,
+        Status::Success | Status::Failure(_) | Status::Unknown
+    )
+}
 
 /// Consecutive cells of a line drawn alike.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -64,15 +94,18 @@ impl Document {
         let blocks: Vec<ExportBlock> = ids
             .iter()
             .filter_map(|id| timeline.block(*id))
-            .filter(|block| {
-                matches!(
-                    block.status,
-                    Status::Success | Status::Failure(_) | Status::Unknown
-                )
-            })
+            .filter(|block| finished(block))
             .map(ExportBlock::capture)
             .collect();
         (!blocks.is_empty()).then_some(Document { blocks })
+    }
+
+    /// Lines the document holds at least, before the width wraps any.
+    pub fn line_count(&self) -> usize {
+        self.blocks
+            .iter()
+            .map(|block| block.lines.len() + usize::from(block.command.is_some()))
+            .sum()
     }
 
     /// The document without any style, replacing the HTML where only text can be pasted.

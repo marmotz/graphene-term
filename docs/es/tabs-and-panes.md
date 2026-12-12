@@ -88,7 +88,7 @@ El menú del panel, que también abre un clic derecho dentro del panel, ofrece c
 pegar, dividir, cerrar, zoom, nueva pestaña, cerrar la pestaña, ajustes, temas y salir
 (y, en el [quick terminal](quick-terminal.md#salir-del-quick-terminal), salir de él).
 Con clic derecho en un [bloque de comando](command-blocks.md) terminado, también ofrece
-copiar su comando o su salida y plegarlo, para toda la selección de bloques cuando el bloque pulsado forma parte de ella. Donde un programa usa el ratón (consulte
+copiar su comando o su salida, exportarlo y plegarlo, para toda la selección de bloques cuando el bloque pulsado forma parte de ella. Donde un programa usa el ratón (consulte
 [Selección y portapapeles](selection-and-clipboard.md#cuando-un-programa-usa-el-ratón)),
 mantenga `Shift` al hacer clic derecho dentro del panel.
 

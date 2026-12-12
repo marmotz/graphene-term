@@ -45,6 +45,9 @@ que no puede interrumpir un comando por error.
 Algunos escritorios Wayland no admiten la selección primaria; el portapapeles sigue
 funcionando.
 
+Para pegar un bloque de comando entero con sus colores, o como imagen, use la
+[ventana de exportación](command-blocks.md#exportar-bloques).
+
 ## Qué se copia
 
 El texto copiado se limpia para que se pegue bien:

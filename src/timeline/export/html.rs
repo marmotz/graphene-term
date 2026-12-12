@@ -19,7 +19,6 @@ struct Theme<'a> {
     background: Rgb,
 }
 
-#[cfg_attr(not(test), expect(dead_code, reason = "used by the export window"))]
 pub fn render(document: &Document, lang: Lang, palette: &Palette, overrides: &Colors) -> String {
     let theme = Theme {
         palette,

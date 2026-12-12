@@ -137,6 +137,25 @@ blocco, solo a quello.
 Il testo va negli appunti, ripulito come qualsiasi copia (vedi
 [Selezione e appunti](selection-and-clipboard.md#cosa-viene-copiato)).
 
+## Esportare blocchi
+
+`Ctrl+Shift+Alt+S`, o **Esporta blocco…** nel menu del clic destro, apre una finestra che
+copia i blocchi selezionati, o l'ultimo terminato, nell'ordine del terminale. Ogni blocco
+contiene il suo comando dopo un `$` (mai il prompt), tutto il suo output, il suo stato e
+la sua durata. Un comando in esecuzione non si esporta.
+
+| Formato                                | Cosa va negli appunti                               |
+|----------------------------------------|-----------------------------------------------------|
+| **Markdown**                           | Il testo in blocchi di codice                       |
+| **HTML**                               | Testo formattato con i colori del tema; un editor di testo riceve il testo semplice |
+| **Testo ANSI**                         | Il testo con le sue sequenze di colore              |
+| **Immagine PNG**                       | Un'immagine dei blocchi con i colori del tema       |
+
+La finestra mostra un'anteprima del formato scelto e si apre sull'ultimo formato copiato,
+Markdown la prima volta. **Copia** la chiude; `Escape` o **Chiudi** lascia gli appunti
+com'erano. Un'immagine troppo grande per la scheda grafica non viene disegnata: esporta
+meno blocchi o scegli un formato testuale.
+
 ## Compressione
 
 Un blocco compresso nasconde il suo output dietro un'unica riga "n righe nascoste".

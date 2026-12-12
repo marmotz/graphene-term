@@ -758,6 +758,8 @@ impl App {
         if session.settings.is_some() {
             return;
         }
+        // Never both on screen.
+        session.close_export();
         let Some(dir) = config::config_dir() else {
             log::warn!("neither XDG_CONFIG_HOME nor HOME is set: no settings tab");
             return;

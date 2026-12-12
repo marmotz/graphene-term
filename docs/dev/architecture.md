@@ -101,9 +101,12 @@ src/
                      reopened with --attach, the layout kept on the server
     copy_paste.rs    clipboard and primary selection, paste fan-out to the broadcast targets
     effects.rs       Effects: what the cursor effect paints and when its next frame is due
-    egui.rs          egui layer of the session: route of the window events between egui and
-                     the window (pure), events handed to the shown egui views, area of the
-                     egui frame (pure)
+    egui.rs          egui layer of the session: created for a view and dropped without any,
+                     route of the window events between egui and the window (pure), events
+                     handed to the shown egui views, area of the egui frame (pure)
+    export/          export window (`Overlay::Export`): blocks captured at opening, preview of
+                     each format, picture drawn when first selected, copy (mod.rs); drawing in
+                     the egui layer (view.rs, pure)
     geometry.rs      banner, tab bar, pane bars and what lies under the mouse
     help_panel.rs    help panel: placed right of the window below the banner, opened and
                      closed, egui layer created and dropped with it, keyboard focus and keys
@@ -394,6 +397,7 @@ src/
                      save, heartbeat), start (pick and adopt the snapshot to reopen, GRACE)
     window_state.rs  window.json state file: last window size and maximized state
                      (window.startup_mode)
+    export.rs        export.json state file: format of the last export
     help.rs          help.json state file: help panel width and shade, welcome page and tips seen,
                      merged with the file on each save (the quick terminal writes it too)
   terminal/
@@ -1345,6 +1349,13 @@ Renderer::render(pane frames, interface rects)
   row (it holds the prompt); rows cut by the width (`WRAPLINE`) are joined. Markdown and
   ANSI keep the colors the program set, HTML resolves them with `Palette::cell_colors`.
   Status and duration labels are `Msg` texts.
+- Export window (`app/export`): an overlay drawn in the window's egui layer over the whole
+  window. It takes the keyboard, the presses and the wheel before the terminal and the help
+  panel (key releases still reach the window), `Escape` closes it. It works on copies taken
+  when it opens (`Document`, colors, and the picture's `Frame` unless the lines alone
+  cannot fit a picture), so what the terminal does next does not change it. Only the
+  visible preview lines are laid out. A copy that succeeds closes it and writes
+  `export.json`.
 - Block picture (`renderer/export`): `Frame::export` lays each block of the `Document` out
   as the command, the output rows of the block (reflowed to the pane's width), the status
   and a card, without cursor, selection, fold, scroll or host label, with the images of

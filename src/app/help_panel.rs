@@ -167,18 +167,7 @@ impl Session {
         if self.help.is_open() {
             return;
         }
-        if self.egui.is_none() {
-            // The database cosmic-text builds: the egui text is in its sans-serif family.
-            let system = cosmic_text::FontSystem::new();
-            self.egui = Some(EguiLayer::new(
-                event_loop,
-                self.renderer.gpu(),
-                self.renderer.format(),
-                self.window.clone(),
-                system.db(),
-                &self.palette,
-            ));
-        }
+        self.ensure_egui(event_loop);
         self.open_help_panel();
     }
 
@@ -211,9 +200,7 @@ impl Session {
             return;
         }
         self.help.close();
-        if !self.settings_shown() {
-            self.egui = None;
-        }
+        self.drop_unused_egui();
         self.relayout();
         self.update_hover(false);
         self.update_pointer();

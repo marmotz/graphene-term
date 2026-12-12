@@ -137,6 +137,25 @@ bloque.
 El texto va al portapapeles, limpiado como cualquier copia (consulte
 [Selección y portapapeles](selection-and-clipboard.md#qué-se-copia)).
 
+## Exportar bloques
+
+`Ctrl+Shift+Alt+S`, o **Exportar bloque…** en el menú del clic derecho, abre una ventana
+que copia los bloques seleccionados, o el último terminado, en el orden del terminal.
+Cada bloque contiene su comando tras un `$` (nunca el prompt), toda su salida, su estado
+y su duración. Un comando en ejecución no se exporta.
+
+| Formato                                | Lo que va al portapapeles                           |
+|----------------------------------------|-----------------------------------------------------|
+| **Markdown**                           | El texto en bloques de código                       |
+| **HTML**                               | Texto enriquecido con los colores del tema; un editor de texto recibe el texto plano |
+| **Texto ANSI**                         | El texto con sus secuencias de color                |
+| **Imagen PNG**                         | Una imagen de los bloques con los colores del tema  |
+
+La ventana muestra una vista previa del formato elegido, y se abre con el último formato
+copiado, Markdown la primera vez. **Copiar** la cierra; `Escape` o **Cerrar** deja el
+portapapeles como estaba. Una imagen demasiado grande para la tarjeta gráfica no se
+dibuja: exporte menos bloques o elija un formato de texto.
+
 ## Plegado
 
 Un bloque plegado oculta su salida tras una sola línea "n líneas ocultas".

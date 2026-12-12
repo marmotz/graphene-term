@@ -55,6 +55,12 @@ impl Session {
             return;
         }
         let (x, y) = self.mouse_pixel();
+        if self.export_open() {
+            if let Some(icon) = self.egui.as_ref().and_then(EguiLayer::pointer) {
+                self.set_pointer(icon);
+            }
+            return;
+        }
         if self.overlay.is_none() && (self.over_help(x, y) || self.help.resizing()) {
             if let Some(icon) = self.egui.as_ref().and_then(EguiLayer::pointer) {
                 self.set_pointer(icon);

@@ -53,6 +53,7 @@ En el prompt, `Shift+Home` y `Shift+End` seleccionan en cambio en la línea de c
 | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown` | Seleccionar el bloque de comando anterior / siguiente |
 | `Ctrl+Shift+Alt+C`                        | Copiar el comando de los bloques seleccionados (o del último)|
 | `Ctrl+Shift+Alt+O`                        | Copiar la salida de los bloques seleccionados (o del último)|
+| `Ctrl+Shift+Alt+S`                        | Exportar los bloques seleccionados (o el último)            |
 | `Ctrl+Shift+Z`                            | Plegar / desplegar los bloques seleccionados (o el último)|
 | `Ctrl+Shift+Alt+Z`                        | Plegar todos los bloques terminados, o desplegarlos todos |
 
@@ -239,6 +240,7 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Tamaño de fuente |
 | `previous_block`, `next_block`           | Seleccionar el bloque de comando anterior / siguiente |
 | `copy_command`, `copy_output`            | Copiar el comando / la salida de un bloque        |
+| `export_block`                           | Abrir la ventana de exportación                   |
 | `toggle_fold`, `toggle_fold_all`         | Plegar un bloque / todos los bloques              |
 | `open_search`                            | Abrir la barra de búsqueda en el historial        |
 | `split_right`, `split_down`              | Dividir el panel                                  |

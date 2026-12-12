@@ -489,6 +489,7 @@ action-description = { $action ->
     [paste] Pega el texto del portapapeles en el panel.
     [copy-command] Copia el comando del bloque seleccionado, o del último.
     [copy-output] Copia la salida del bloque seleccionado, o del último.
+    [export-block] Abre una ventana para copiar los bloques seleccionados, o el último, como Markdown, HTML, texto ANSI o imagen.
     [previous-block] Selecciona el bloque de comando de arriba.
     [next-block] Selecciona el bloque de comando de abajo.
     [toggle-fold] Pliega la salida del bloque seleccionado (o del último), o la despliega.
@@ -629,6 +630,27 @@ duration-hours = { $min ->
 }
 export-succeeded = Correcto
 export-failed = Fallido (código { $code })
+
+## Export window
+
+export-block = Exportar bloque…
+# $count: blocks exported.
+export-title = { $count ->
+    [one] Exportar un bloque
+   *[other] Exportar { $count } bloques
+}
+# $format: what the blocks are exported as.
+export-format = { $format ->
+    [html] HTML
+    [ansi] Texto ANSI
+    [png] Imagen PNG
+   *[markdown] Markdown
+}
+# $max: longest side of a picture, in pixels.
+export-too-large = La imagen superaría los { $max } píxeles que puede dibujar la tarjeta gráfica. Exporta menos bloques o elige un formato de texto.
+# $error: what went wrong, from the system.
+export-picture-failed = No se pudo dibujar la imagen: { $error }
+export-copy-failed = Error al copiar: { $error }
 
 ## Program run by -E
 

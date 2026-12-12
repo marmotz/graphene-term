@@ -53,6 +53,7 @@ Al prompt, `Shift+Home` e `Shift+End` selezionano invece nella riga di comando (
 | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown` | Selezionare il blocco di comando precedente / successivo |
 | `Ctrl+Shift+Alt+C`                        | Copiare il comando dei blocchi selezionati (o dell'ultimo)|
 | `Ctrl+Shift+Alt+O`                        | Copiare l'output dei blocchi selezionati (o dell'ultimo)|
+| `Ctrl+Shift+Alt+S`                        | Esportare i blocchi selezionati (o l'ultimo)           |
 | `Ctrl+Shift+Z`                            | Comprimere / espandere i blocchi selezionati (o l'ultimo)|
 | `Ctrl+Shift+Alt+Z`                        | Comprimere tutti i blocchi terminati, o espanderli tutti |
 
@@ -241,6 +242,7 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Dimensione del carattere |
 | `previous_block`, `next_block`           | Selezionare il blocco di comando precedente / successivo |
 | `copy_command`, `copy_output`            | Copiare il comando / l'output di un blocco        |
+| `export_block`                           | Aprire la finestra di esportazione                |
 | `toggle_fold`, `toggle_fold_all`         | Comprimere un blocco / tutti i blocchi            |
 | `open_search`                            | Aprire la barra di ricerca nella cronologia       |
 | `split_right`, `split_down`              | Dividere il riquadro                              |

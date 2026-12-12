@@ -3,7 +3,6 @@
 use crate::i18n::Lang;
 use crate::timeline::export::{Document, ExportBlock};
 
-#[cfg_attr(not(test), expect(dead_code, reason = "used by the export window"))]
 pub fn render(document: &Document, lang: Lang) -> String {
     let blocks: Vec<String> = document
         .blocks

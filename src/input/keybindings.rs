@@ -114,6 +114,8 @@ const DEFAULTS: &[(&str, Action)] = &[
     ("Ctrl+Shift+PageDown", Action::NextBlock),
     ("Ctrl+Shift+Alt+C", Action::CopyCommand),
     ("Ctrl+Shift+Alt+O", Action::CopyOutput),
+    // `Ctrl+Shift+S` alone inserts a snippet.
+    ("Ctrl+Shift+Alt+S", Action::ExportBlock),
     ("Ctrl+Shift+Z", Action::ToggleFold),
     ("Ctrl+Shift+Alt+Z", Action::ToggleFoldAll),
     ("Ctrl+Shift+F", Action::OpenSearch),

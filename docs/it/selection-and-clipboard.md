@@ -45,6 +45,9 @@ quindi non può interrompere un comando per errore.
 Alcuni desktop Wayland non supportano la selezione primaria; gli appunti funzionano
 comunque.
 
+Per incollare un intero blocco di comando con i suoi colori, o come immagine, usa la
+[finestra di esportazione](command-blocks.md#esportare-blocchi).
+
 ## Cosa viene copiato
 
 Il testo copiato viene ripulito perché si incolli bene:

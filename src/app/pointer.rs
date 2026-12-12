@@ -443,6 +443,11 @@ impl Session {
             self.update_pointer();
             return;
         }
+        // Nothing under the export window follows the pointer.
+        if self.export_open() {
+            self.update_pointer();
+            return;
+        }
         if std::mem::take(&mut self.tooltip_hidden) && self.tooltip_uri().is_some() {
             self.window.request_redraw();
         }

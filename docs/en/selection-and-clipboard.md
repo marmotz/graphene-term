@@ -42,6 +42,9 @@ cannot interrupt a command by mistake.
 
 Some Wayland desktops do not support the primary selection; the clipboard still works.
 
+To paste a whole command block with its colors, or as a picture, use the
+[export window](command-blocks.md#exporting-blocks).
+
 ## What gets copied
 
 Copied text is cleaned up so it pastes well:

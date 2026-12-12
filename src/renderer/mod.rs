@@ -1111,7 +1111,6 @@ impl Renderer {
 
     /// PNG of `frame` (see [`Frame::export`]) in the grid font `font`, drawn on the
     /// GPU of the window with layers of its own.
-    #[expect(dead_code, reason = "used by the export window")]
     pub fn export_png(
         &mut self,
         frame: &Frame,
@@ -1129,6 +1128,11 @@ impl Renderer {
             &layout,
             font,
         )
+    }
+
+    /// Longest side of a picture the GPU draws, in pixels.
+    pub fn max_picture_side(&self) -> u32 {
+        self.gpu.device.limits().max_texture_dimension_2d
     }
 
     /// Format of the textures frames are drawn into.

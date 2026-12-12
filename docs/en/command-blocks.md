@@ -133,6 +133,25 @@ alone.
 The text goes to the clipboard, cleaned like any copy (see
 [Selection and clipboard](selection-and-clipboard.md#what-gets-copied)).
 
+## Exporting blocks
+
+`Ctrl+Shift+Alt+S`, or **Export block…** in the right-click menu, opens a window that
+copies the selected blocks, or the last finished one, in the order of the terminal. Each
+block holds its command after a `$` (never the prompt), its whole output, its status and
+how long it ran. A command still running is not exported.
+
+| Format                                 | What goes to the clipboard                          |
+|----------------------------------------|-----------------------------------------------------|
+| **Markdown**                           | The text in code blocks                             |
+| **HTML**                               | Rich text in the colors of the theme; a text editor gets the plain text |
+| **ANSI text**                          | The text with its color sequences                   |
+| **PNG image**                          | A picture of the blocks in the colors of the theme  |
+
+The window shows a preview of the chosen format, and opens on the format copied last,
+Markdown the first time. **Copy** closes it; `Escape` or **Close** leaves the clipboard
+as it was. A picture too large for the graphics card is not drawn: export fewer blocks,
+or choose a text format.
+
 ## Folding
 
 A folded block hides its output behind a single "n lines hidden" line.

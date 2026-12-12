@@ -489,6 +489,7 @@ action-description = { $action ->
     [paste] Incolla il testo degli appunti nel riquadro.
     [copy-command] Copia il comando del blocco selezionato, o dell'ultimo.
     [copy-output] Copia l'output del blocco selezionato, o dell'ultimo.
+    [export-block] Apre una finestra per copiare i blocchi selezionati, o l’ultimo, come Markdown, HTML, testo ANSI o immagine.
     [previous-block] Seleziona il blocco di comando sopra.
     [next-block] Seleziona il blocco di comando sotto.
     [toggle-fold] Piega l'output del blocco selezionato (o dell'ultimo), o lo dispiega.
@@ -629,6 +630,27 @@ duration-hours = { $min ->
 }
 export-succeeded = Riuscito
 export-failed = Non riuscito (codice { $code })
+
+## Export window
+
+export-block = Esporta blocco…
+# $count: blocks exported.
+export-title = { $count ->
+    [one] Esporta un blocco
+   *[other] Esporta { $count } blocchi
+}
+# $format: what the blocks are exported as.
+export-format = { $format ->
+    [html] HTML
+    [ansi] Testo ANSI
+    [png] Immagine PNG
+   *[markdown] Markdown
+}
+# $max: longest side of a picture, in pixels.
+export-too-large = L’immagine supererebbe i { $max } pixel che la scheda grafica può disegnare. Esporta meno blocchi o scegli un formato testuale.
+# $error: what went wrong, from the system.
+export-picture-failed = Impossibile disegnare l’immagine: { $error }
+export-copy-failed = Copia non riuscita: { $error }
 
 ## Program run by -E
 

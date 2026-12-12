@@ -38,6 +38,7 @@ use crate::terminal::layout::Rect;
 use crate::timeline::Timeline;
 use crate::timeline::block_actions::{self, Direction as BlockDirection, Part};
 use crate::timeline::block_selection::BlockSelection;
+use crate::timeline::export;
 use crate::timeline::view::{self, ScrollTarget};
 use crate::workspace::tree::{Axis, Geometry};
 use crate::workspace::{RESIZE_STEP_CELLS, TitleSource, Workspace};
@@ -158,6 +159,8 @@ pub struct PaneContext {
     pub copy: bool,
     pub copy_command: bool,
     pub copy_output: bool,
+    /// A finished block to export.
+    pub export: bool,
     pub previous_block: bool,
     pub next_block: bool,
     pub toggle_fold: bool,
@@ -213,6 +216,7 @@ impl PaneContext {
                 || block_actions::blocks_text(timeline, &selection.present(timeline)).is_some(),
             copy_command: part(Part::Command).is_some(),
             copy_output: part(Part::Output).is_some(),
+            export: export::exportable(timeline, &targets),
             previous_block: moves(BlockDirection::Previous),
             next_block: moves(BlockDirection::Next),
             toggle_fold: !targets.is_empty(),
@@ -292,6 +296,7 @@ pub fn available<P>(
         Action::Copy => pane.copy,
         Action::CopyCommand => pane.copy_command,
         Action::CopyOutput => pane.copy_output,
+        Action::ExportBlock => pane.export,
         Action::PreviousBlock => pane.previous_block,
         Action::NextBlock => pane.next_block,
         Action::ToggleFold => pane.toggle_fold,
@@ -1861,6 +1866,7 @@ mod tests {
             copy: true,
             copy_command: true,
             copy_output: true,
+            export: true,
             previous_block: true,
             next_block: true,
             toggle_fold: true,

@@ -15,6 +15,7 @@ pub use self::application::{GridSize, Program, run, run_quick};
 mod copy_paste;
 mod effects;
 mod egui;
+mod export;
 mod help_panel;
 mod hover;
 mod keyboard;
@@ -173,6 +174,8 @@ enum Overlay {
     Menu(ContextMenu),
     /// The ASCII drawing of graphene.
     Art,
+    /// The export window, drawn in the egui layer.
+    Export(Box<export::ExportWindow>),
 }
 
 /// A theme of the context menu previewed in the terminal, and the colors to restore
@@ -316,8 +319,8 @@ struct Session {
     /// Where the user was in the settings tab when it was left last, for the next
     /// opening; never written to disk.
     settings_memory: crate::settings::ViewMemory,
-    /// The egui layer the settings tab and the help panel are drawn in, while one of
-    /// them is shown: no GPU resources are held for egui otherwise.
+    /// The egui layer the settings tab, the help panel and the export window are drawn
+    /// in, while one of them is shown: no GPU resources are held for egui otherwise.
     egui: Option<EguiLayer>,
     /// The help panel, on the right of the window while it is open.
     help: HelpPanel,

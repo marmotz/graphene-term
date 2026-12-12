@@ -43,6 +43,9 @@ donc pas interrompre une commande par erreur.
 Certains bureaux Wayland ne gèrent pas la sélection primaire ; le presse-papiers
 fonctionne quand même.
 
+Pour coller un bloc de commande entier avec ses couleurs, ou en image, utilisez la
+[fenêtre d'export](command-blocks.md#exporter-des-blocs).
+
 ## Ce qui est copié
 
 Le texte copié est nettoyé pour bien se coller :

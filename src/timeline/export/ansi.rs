@@ -7,7 +7,6 @@ use alacritty_terminal::vte::ansi::{Color, NamedColor};
 use crate::i18n::Lang;
 use crate::timeline::export::{Document, ExportBlock, Span};
 
-#[cfg_attr(not(test), expect(dead_code, reason = "used by the export window"))]
 pub fn render(document: &Document, lang: Lang) -> String {
     let blocks: Vec<String> = document
         .blocks

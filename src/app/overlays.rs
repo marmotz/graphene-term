@@ -450,6 +450,7 @@ impl Session {
                     }
                 }
             }
+            MenuCommand::BlockExport(target) => self.open_export(target, event_loop),
             MenuCommand::Theme(name) => {
                 if self.write_theme(&name) {
                     // The previewed colors stay until the reload shows the same ones.

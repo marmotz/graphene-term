@@ -30,6 +30,7 @@ pub enum Action {
     NextBlock,
     CopyCommand,
     CopyOutput,
+    ExportBlock,
     ToggleFold,
     ToggleFoldAll,
     /// Opens the search bar of the active pane, or gives it the keyboard back.
@@ -88,7 +89,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 47] = [
+    pub const ALL: [Action; 48] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -115,6 +116,7 @@ impl Action {
         Action::Paste,
         Action::CopyCommand,
         Action::CopyOutput,
+        Action::ExportBlock,
         Action::PreviousBlock,
         Action::NextBlock,
         Action::ToggleFold,
@@ -163,6 +165,7 @@ impl Action {
             Action::NextBlock => "next_block",
             Action::CopyCommand => "copy_command",
             Action::CopyOutput => "copy_output",
+            Action::ExportBlock => "export_block",
             Action::ToggleFold => "toggle_fold",
             Action::ToggleFoldAll => "toggle_fold_all",
             Action::OpenSearch => "open_search",
@@ -230,6 +233,7 @@ impl Action {
             Action::NextBlock => Msg::NextBlock,
             Action::CopyCommand => Msg::CopyCommand,
             Action::CopyOutput => Msg::CopyOutput,
+            Action::ExportBlock => Msg::ExportBlock,
             Action::ToggleFold => Msg::ToggleFold,
             Action::ToggleFoldAll => Msg::ToggleFoldAll,
             Action::OpenSearch => Msg::OpenSearch,
@@ -322,6 +326,7 @@ impl Action {
                 ActionGroup::Clipboard
             }
             Action::PreviousBlock
+            | Action::ExportBlock
             | Action::NextBlock
             | Action::ToggleFold
             | Action::ToggleFoldAll => ActionGroup::Blocks,

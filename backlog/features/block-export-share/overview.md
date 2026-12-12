@@ -29,7 +29,7 @@ Exporter un ou plusieurs blocs (commande, sortie, statut, durée) dans un format
 
 ### Fenêtre d'export
 
-- **Accès** : une entrée « Exporter le bloc… » du menu contextuel et un raccourci, `Ctrl+Shift+S` par défaut.
+- **Accès** : une entrée « Exporter le bloc… » du menu contextuel et un raccourci, `Ctrl+Shift+Alt+S` par défaut (`Ctrl+Shift+S` insère un snippet).
 - **Contenu** : choix du format, aperçu du résultat, puis Copier ou Enregistrer dans un fichier.
 - **Format présélectionné** : le dernier utilisé, Markdown la première fois.
 - **Copie HTML** : texte enrichi. Coller dans un mail ou un document donne le rendu en couleurs ; un éditeur de texte reçoit le texte brut.

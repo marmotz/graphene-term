@@ -27,6 +27,9 @@ décommenter la ligne ci-dessous.
 - **Blocs de commande** : chaque commande et sa sortie forment un bloc avec son code de
   retour ; sélectionnez-en un ou plusieurs, copiez-les, repliez-les et dépliez-les :
   [blocs de commande](docs/fr/command-blocks.md).
+- **Export de blocs** : copiez les blocs sélectionnés en Markdown, en HTML en couleurs, en
+  texte ANSI ou en image PNG, depuis une fenêtre avec aperçu (`Ctrl+Shift+Alt+S`) :
+  [exporter des blocs](docs/fr/command-blocks.md#exporter-des-blocs).
 - **Recherche dans l'historique** avec `Ctrl+Shift+F` : toutes les occurrences
   surlignées, bascules casse, regex et mot entier, filtres commande / sortie et code de
   retour : [recherche dans l'historique](docs/fr/command-blocks.md#rechercher-dans-lhistorique).
@@ -151,6 +154,7 @@ machine de test et la façon de les reproduire sont dans
 | Blocs de commande avec code de retour                                                       | ✅             | ❌               | ❌           | ❌               | ❌               | ❌                    |
 | Replier / déplier les sorties                                                               | ✅             | ❌               | ❌           | ❌               | ❌               | ❌                    |
 | Copier une commande ou sa sortie                                                            | ✅             | ❌               | ⚠️³          | ⚠️⁴              | ❌               | ❌                    |
+| Exporter une commande et sa sortie (Markdown, HTML, ANSI, image) | ✅ | ❌ | ⚠️¹⁷ | ❌ | ❌ | ⚠️¹⁸ |
 | Intégration shell automatique (zsh, bash, fish) sans modifier les fichiers de configuration | ✅             | ❌               | ✅           | ❌               | ❌               | ❌                    |
 | Intégration shell via SSH, rien à installer sur l'hôte | ✅ | ❌ | ⚠️¹¹ | ❌ | ❌ | ❌ |
 | Éditeur d'invite enrichi (curseur à la souris, sélection, raccourcis d'éditeur)             | ✅             | ❌               | ⚠️⁵          | ❌               | ❌               | ❌                    |
@@ -200,6 +204,8 @@ machine de test et la façon de les reproduire sont dans
 14. GNOME Terminal : un profil par onglet ou fenêtre, sans panneaux.
 15. WezTerm : à écrire en script Lua, sans enregistrement de la fenêtre courante.
 16. WezTerm : à écrire en script Lua, qui change toute une fenêtre.
+17. Kitty : la sortie de la dernière commande seulement, en texte ANSI, avec `kitten @ get-text`.
+18. GNOME Terminal copie en HTML une sélection faite à la main.
 
 ## Installation
 

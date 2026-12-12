@@ -28,7 +28,8 @@ use crate::workspace::drop;
 
 use super::effects::EffectCursor;
 use super::egui::egui_area;
-use super::{Drag, Session, keyboard};
+use super::{Drag, Overlay, Session, keyboard};
+use crate::terminal::layout::Rect;
 
 /// What the frame of a pane is captured from, besides its terminal: the frame drawn
 /// last is drawn again while the key is the same.
@@ -200,6 +201,7 @@ impl Session {
 
     /// Body of [`Self::redraw`].
     fn draw(&mut self) {
+        self.drop_unused_egui();
         self.sync_menu_theme();
         // A request that waited behind another overlay.
         self.open_ssh_dialog();
@@ -456,7 +458,12 @@ impl Session {
         }
         let settings_area = self.settings_shown().then(|| self.settings_area());
         let help_area = self.help_area();
-        let area = egui_area(settings_area, help_area);
+        // The export window is drawn over everything.
+        let export_area = self.export_open().then(|| {
+            let size = self.window.inner_size();
+            Rect::from_size(size.width, size.height)
+        });
+        let area = export_area.unwrap_or_else(|| egui_area(settings_area, help_area));
         let scale = self.window.scale_factor() as f32;
         let lang = self.lang;
         let gpu = self.renderer.gpu().clone();
@@ -477,10 +484,15 @@ impl Session {
         let mut links = Vec::new();
         let mut asked = crate::settings::HelpRequest::default();
         let mut capture = None;
+        let mut export_request = None;
         let rendered = match self.egui.as_mut() {
             Some(layer) => {
                 let settings = &mut self.settings;
                 let help = &mut self.help;
+                let mut export = match &mut self.overlay {
+                    Some(Overlay::Export(window)) => Some(window),
+                    _ => None,
+                };
                 let keys = &self.keybindings;
                 links = layer.prepare(&gpu, area, |ui| {
                     if let Some(settings) = settings.as_mut()
@@ -493,6 +505,9 @@ impl Session {
                     }
                     if let Some(rect) = help_area {
                         help.show(ui, rect_in_points(rect, scale), lang, keys);
+                    }
+                    if let Some(window) = export.as_mut() {
+                        export_request = export_request.or(window.show(ui, lang));
                     }
                 });
                 if let Some(settings) = settings.as_mut() {
@@ -518,6 +533,9 @@ impl Session {
             }
         }
         self.after_help_frame();
+        if let Some(request) = export_request {
+            self.export_request(request);
+        }
         if let Some(field) = asked.setting {
             self.show_help_topic(&HelpTopic::Setting(field));
         }
@@ -528,7 +546,7 @@ impl Session {
             self.show_help_topic(&HelpTopic::WhatsNew(None));
         }
         // The egui frame gave the pointer shape it wants.
-        if self.settings_shown() || self.help.is_open() {
+        if self.settings_shown() || self.help.is_open() || self.export_open() {
             self.update_pointer();
         }
         match rendered {

@@ -28,6 +28,8 @@ pub enum Command {
     RenameTab(usize),
     BlockCopy(BlockTarget, Part),
     BlockFold(BlockTarget),
+    /// Opens the export window.
+    BlockExport(BlockTarget),
     Theme(String),
 }
 
@@ -63,6 +65,8 @@ pub struct BlockState {
     pub command_copyable: bool,
     pub output_copyable: bool,
     pub folded: bool,
+    /// A finished command to export.
+    pub exportable: bool,
 }
 
 /// Facts captured when a menu opens. Borrowed theme strings keep this context `Copy`.
@@ -183,6 +187,13 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
                 None,
                 block.output_copyable,
                 Command::BlockCopy(block.target, Part::Output),
+                lang,
+            ),
+            entry(
+                Msg::ExportBlock,
+                keybindings.label(Action::ExportBlock),
+                block.exportable,
+                Command::BlockExport(block.target),
                 lang,
             ),
         ]);
@@ -995,6 +1006,7 @@ mod tests {
             command_copyable: false,
             output_copyable: true,
             folded: true,
+            exportable: true,
         });
         ctx.last_pane = true;
         ctx.single_pane_tab = true;

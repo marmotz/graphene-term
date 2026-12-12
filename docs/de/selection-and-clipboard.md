@@ -46,6 +46,9 @@ kann daher keinen Befehl versehentlich unterbrechen.
 Einige Wayland-Desktops unterstützen die primäre Auswahl nicht; die Zwischenablage
 funktioniert trotzdem.
 
+Um einen ganzen Befehlsblock mit seinen Farben oder als Bild einzufügen, verwenden Sie
+das [Exportfenster](command-blocks.md#blöcke-exportieren).
+
 ## Was kopiert wird
 
 Kopierter Text wird bereinigt, damit er sich gut einfügen lässt:

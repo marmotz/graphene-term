@@ -136,6 +136,25 @@ sélectionné applique le menu à toute la sélection ; sur un autre bloc, à ce
 Le texte part dans le presse-papiers, nettoyé comme pour toute copie (voir
 [Sélection et presse-papiers](selection-and-clipboard.md#ce-qui-est-copié)).
 
+## Exporter des blocs
+
+`Ctrl+Shift+Alt+S`, ou **Exporter le bloc…** dans le menu du clic droit, ouvre une
+fenêtre qui copie les blocs sélectionnés, ou le dernier terminé, dans l'ordre du
+terminal. Chaque bloc contient sa commande après un `$` (jamais l'invite), toute sa
+sortie, son statut et sa durée. Une commande en cours ne s'exporte pas.
+
+| Format                                 | Ce qui part dans le presse-papiers                  |
+|----------------------------------------|-----------------------------------------------------|
+| **Markdown**                           | Le texte dans des blocs de code                     |
+| **HTML**                               | Du texte enrichi aux couleurs du thème ; un éditeur de texte reçoit le texte brut |
+| **Texte ANSI**                         | Le texte avec ses séquences de couleur              |
+| **Image PNG**                          | Une image des blocs aux couleurs du thème           |
+
+La fenêtre montre un aperçu du format choisi, et s'ouvre sur le dernier format copié,
+Markdown la première fois. **Copier** la ferme ; `Échap` ou **Fermer** laisse le
+presse-papiers tel quel. Une image trop grande pour la carte graphique n'est pas
+dessinée : exportez moins de blocs, ou choisissez un format texte.
+
 ## Replier
 
 Un bloc replié cache sa sortie derrière une seule ligne « n lignes masquées ».

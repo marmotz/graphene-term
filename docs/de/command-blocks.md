@@ -138,6 +138,26 @@ einen anderen Block nur auf diesen.
 Der Text geht in die Zwischenablage, bereinigt wie jede Kopie (siehe
 [Auswahl und Zwischenablage](selection-and-clipboard.md#was-kopiert-wird)).
 
+## Blöcke exportieren
+
+`Ctrl+Shift+Alt+S` oder **Block exportieren…** im Kontextmenü öffnet ein Fenster, das die
+ausgewählten Blöcke oder den letzten beendeten in der Reihenfolge des Terminals kopiert.
+Jeder Block enthält seinen Befehl nach einem `$` (nie den Prompt), seine ganze Ausgabe,
+seinen Status und seine Laufzeit. Ein noch laufender Befehl wird nicht exportiert.
+
+| Format                                 | Was in die Zwischenablage geht                      |
+|----------------------------------------|-----------------------------------------------------|
+| **Markdown**                           | Der Text in Codeblöcken                             |
+| **HTML**                               | Formatierter Text in den Farben des Designs; ein Texteditor erhält den reinen Text |
+| **ANSI-Text**                          | Der Text mit seinen Farbsequenzen                   |
+| **PNG-Bild**                           | Ein Bild der Blöcke in den Farben des Designs       |
+
+Das Fenster zeigt eine Vorschau des gewählten Formats und öffnet sich mit dem zuletzt
+kopierten Format, beim ersten Mal mit Markdown. **Kopieren** schließt es; `Escape` oder
+**Schließen** lässt die Zwischenablage unverändert. Ein für die Grafikkarte zu großes
+Bild wird nicht gezeichnet: Exportieren Sie weniger Blöcke oder wählen Sie ein
+Textformat.
+
 ## Einklappen
 
 Ein eingeklappter Block verbirgt seine Ausgabe hinter einer einzigen Zeile

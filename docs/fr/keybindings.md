@@ -55,6 +55,7 @@ commande (voir [Éditeur de saisie](input-editor.md)).
 | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown` | Sélectionner le bloc de commande précédent / suivant    |
 | `Ctrl+Shift+Alt+C`                          | Copier la commande des blocs sélectionnés (ou du dernier) |
 | `Ctrl+Shift+Alt+O`                          | Copier la sortie des blocs sélectionnés (ou du dernier)   |
+| `Ctrl+Shift+Alt+S`                          | Exporter les blocs sélectionnés (ou le dernier)          |
 | `Ctrl+Shift+Z`                              | Replier / déplier les blocs sélectionnés (ou le dernier)  |
 | `Ctrl+Shift+Alt+Z`                          | Replier tous les blocs terminés, ou tous les déplier    |
 
@@ -247,6 +248,7 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Taille de police |
 | `previous_block`, `next_block`           | Sélectionner le bloc de commande précédent / suivant |
 | `copy_command`, `copy_output`            | Copier la commande / la sortie d'un bloc          |
+| `export_block`                           | Ouvrir la fenêtre d'export                       |
 | `toggle_fold`, `toggle_fold_all`         | Replier un bloc / tous les blocs                  |
 | `open_search`                            | Ouvrir la barre de recherche dans l'historique    |
 | `split_right`, `split_down`              | Diviser le panneau                                |
