@@ -15,6 +15,9 @@ fi
 # The session token stays in a shell variable: commands run from the shell never see it.
 typeset -g _graphene_token=${GRAPHENE_BLOCK_TOKEN-}
 unset GRAPHENE_BLOCK_TOKEN
+# Folder of these scripts, for the `ssh` function; kept like the token.
+typeset -g _graphene_dir=${GRAPHENE_INTEGRATION_DIR-}
+unset GRAPHENE_INTEGRATION_DIR
 
 if [[ -f ${ZDOTDIR:-$HOME}/.zshenv ]]; then
   builtin source -- "${ZDOTDIR:-$HOME}/.zshenv"
@@ -43,6 +46,9 @@ if [[ -o interactive && -n $_graphene_token ]]; then
     fi
     _graphene_prompted=1
     _graphene_line_finished=0
+    local cwd
+    cwd=$(builtin print -rn -- "$PWD" | command base64 2>/dev/null | command tr -d '\r\n')
+    builtin print -rn -- $'\e]6973;'"$_graphene_token;cwd;$cwd"$'\e\\'
     builtin print -rn -- $'\e]6973;'"$_graphene_token;prompt"$'\e\\'
     return $ret
   }
@@ -115,6 +121,16 @@ if [[ -o interactive && -n $_graphene_token ]]; then
       done
     done
   }
+
+  # `ssh` keeps the integration on the remote host; `command ssh` bypasses it. A
+  # function of the user wins (.zshrc runs later). The `function` form ignores an
+  # `ssh` alias.
+  if [[ -n $_graphene_dir ]] && (( ! $+functions[ssh] )); then
+    function ssh {
+      GRAPHENE_BLOCK_TOKEN=$_graphene_token GRAPHENE_INTEGRATION_DIR=$_graphene_dir \
+        command sh "$_graphene_dir/ssh/graphene-ssh" "$@"
+    }
+  fi
 
   typeset -ga precmd_functions preexec_functions
   precmd_functions+=(_graphene_precmd _graphene_bind)

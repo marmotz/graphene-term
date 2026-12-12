@@ -635,6 +635,17 @@ by the application, open with any scheme, except a `file://` URI naming a host o
 than empty, `localhost` or this machine's (`gethostname`): the file
 would be looked up locally under a remote name, so it is refused and logged.
 
+### Remote shells: the `ssh` command as transport, in POSIX sh
+
+The integration reaches a remote host in the remote command of `ssh` itself, sent by a
+function wrapping the `ssh` the user types. Sending the scripts through the terminal,
+as the kitty `ssh` kitten does, would hide them from `ps` but needs the bootstrap to
+read 40 KiB from a raw terminal. The wrapper and the bootstrap are POSIX sh, not Rust:
+they also run on every nested host, where Graphene does not exist. The package travels
+on each connection in both modes, since knowing whether a cache exists would take a
+first connection. The session token shows in `ps` on the host for a moment: it only
+guards against accidental signals (`cat` of a file), it does not authenticate.
+
 ## Interface
 
 ### Tabs and splits: binary split tree

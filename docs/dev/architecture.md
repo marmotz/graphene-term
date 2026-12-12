@@ -437,7 +437,8 @@ src/
                      highlight (pure)
     tree.rs          binary split tree: split, remove, layout, neighbours, resize, equalise (pure)
 themes/            built-in themes, embedded with include_str!
-shell-integration/ zsh, bash and fish scripts (block signals, editor key bindings), embedded with include_str!
+shell-integration/ zsh, bash and fish scripts (block signals, editor key bindings) and the ssh
+                   wrapper and bootstrap (ssh/), embedded with include_str!
 benches/
   render.rs        criterion benchmarks: parse, frame, frame_panes, glyphs_cold/warm,
                    gpu_prepare, present (direct, x11, x11_async, x11_pack)
@@ -1111,7 +1112,32 @@ Renderer::render(pane frames, interface rects)
   the host of the level it was opened in (`Block::host`). `ssh-mode;<id>;<user@host>` and
   `unsupported;<user@host>;<reason>` are queued as `SshEvent`s for the UI thread, which
   only logs them so far; a journal replay rebuilds the levels and drops the events. Text
-  fields are base64, numbers decimal. No script sends these signals yet.
+  fields are base64, numbers decimal.
+- Each hook script defines an `ssh` function, unless the user has one, which runs
+  `shell-integration/ssh/graphene-ssh` (POSIX sh) with the session token and the folder
+  of the scripts (`GRAPHENE_INTEGRATION_DIR`, kept like the token); `command ssh`
+  bypasses it. The hooks also send `cwd` before each `prompt`.
+- `graphene-ssh` hands anything but an interactive shell to `ssh` untouched: no terminal,
+  options such as `-N`, `-T` or `-W`, a remote command, or a `remotecommand` /
+  `requesttty no` in `ssh -G`. Otherwise it resolves `user@hostname` with `ssh -G`, sends
+  `ssh-mode` and reads `ESC ] 6973 ; <id> ; <mode> ST` on the terminal, with `mode` among
+  `cache`, `ephemeral`, `off` and `ask` (a dialog is open, the real answer follows). It
+  waits 3 seconds for the first answer, without limit after `ask`; no answer or `off`
+  runs plain `ssh`. Graphene does not answer yet, so every connection is plain for now.
+  It then runs `ssh -t` with the remote command and sends `leave` with the status of
+  `ssh`.
+- The remote command is one line, `exec sh -c '...'`, without `'`, `\` nor `!` so that
+  sh, bash, zsh, fish and tcsh login shells read it alike. It carries the parameters,
+  `ssh/bootstrap.sh` in base64 and the package: one `<path> <base64>` entry per embedded
+  script, plus `version`, the FNV-1a fingerprint of the scripts written by `install`.
+  Without `base64` on the host it signals `unsupported` and starts the plain shell.
+- `bootstrap.sh` signals `unsupported` and starts the plain login shell when that shell
+  is not zsh, bash or fish, or when the files cannot be written. It writes the package
+  under `${XDG_CACHE_HOME:-~/.cache}/graphene/shell-integration/<fingerprint>` (`cache`:
+  written once, atomically; folders unused for 30 days are removed) or in a temporary
+  folder removed when the shell exits or the connection drops (`ephemeral`), injects the
+  integration like a local login shell, sends `enter` and starts the shell. A `ssh` run
+  there goes through the same chain.
 - The integration scripts (`shell-integration/`, embedded in the binary) are written at
   startup to the `shell-integration/` folder of `config::runtime_dir` (see
   [Multiplexing server](#multiplexing-server)) and injected through each shell's

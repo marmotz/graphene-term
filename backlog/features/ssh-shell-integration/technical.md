@@ -53,6 +53,10 @@ textuels sont en base64, comme la ligne de commande de `start`.
 | `cwd;<chemin>` | hooks, à chaque invite | Dossier courant du shell (utile à distance) |
 | `unsupported;<user@host>;<raison>` | amorceur | Pas de blocs sur cet hôte (shell, `base64` absent, écriture impossible) |
 
+La `raison` de `unsupported` est un code que Graphene traduit : `shell <nom>` (shell non
+pris en charge), `base64` (absent de l'hôte), `write` (dossier non inscriptible) ou
+`package` (paquet illisible).
+
 `id` est un nombre aléatoire tiré par `graphene-ssh` à chaque connexion. Il apparie
 `enter` et `leave` : si un hôte imbriqué n'a pas pu s'intégrer (pas d'`enter`), son
 `leave` ne ferme pas le niveau du dessus par erreur.
