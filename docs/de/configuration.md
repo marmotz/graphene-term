@@ -391,6 +391,8 @@ bietet an:
   seinen Tabs und Bereichen; die anderen Fenster und das Quick terminal folgen;
 - **×**: blendet den Hinweis aus, bis eine noch neuere Version installiert wird.
 
+Mehrere Hinweise können gleichzeitig erscheinen, vom oberen Fensterrand aus gestapelt: die Konfigurationsfehler, dann die Programme, die mit dem Fenster enden, dann dieser, dann die Update-Prüfung von oben, die eine bereits installierte Version auslässt. Das Schließen eines Hinweises lässt die anderen stehen.
+
 Die Programme laufen während des Neustarts weiter, da sie im
 [Hintergrundprozess](tabs-and-panes.md#schließen-und-bestätigung) laufen. In einem
 Fenster, das *Die Programme dieses Fensters werden beim Schließen beendet* anzeigt (der

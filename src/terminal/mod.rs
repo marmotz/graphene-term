@@ -968,7 +968,7 @@ mod tests {
         assert!(host.is_local());
         // Closing such a window has nothing to tell a server.
         host.close_window();
-        let shown = crate::renderer::banner::Shown::pick(
+        let shown = crate::renderer::banner::Shown::all(
             None,
             host.is_local(),
             None,
@@ -977,8 +977,8 @@ mod tests {
             crate::i18n::Lang::EnUs,
         );
         assert!(matches!(
-            shown,
-            Some(crate::renderer::banner::Shown::Local(_))
+            shown[..],
+            [crate::renderer::banner::Shown::Local(_)]
         ));
     }
 

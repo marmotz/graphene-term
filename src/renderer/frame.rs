@@ -93,10 +93,12 @@ pub struct BakedBlock {
     pub bg: Rgb,
 }
 
-/// Banner drawn at the top of the window, in the strip left above the tab bar and panes.
+/// Banners drawn at the top of the window, stacked in the strip left above the tab bar and
+/// panes.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FrameBanner {
-    pub layout: BannerLayout,
+    /// One per banner, top to bottom.
+    pub layouts: Vec<BannerLayout>,
     pub background: Rgb,
     pub text: Rgb,
 }

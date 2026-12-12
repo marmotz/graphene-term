@@ -622,26 +622,29 @@ pub fn build(
         }
     }
 
-    // The banner sits in its own strip above the tab bar and the panes, drawn after them:
-    // its rect and its glyphs go in the overlay, one character per cell width from the
-    // text position. It is laid out and drawn at the base size, whatever the pane's.
+    // The banners sit in their own strip above the tab bar and the panes, drawn after
+    // them: their rects and their glyphs go in the overlay, one character per cell width
+    // from the text position. They are laid out and drawn at the base size, whatever the
+    // pane's.
     let mut overlay_rects = Vec::new();
     let mut overlay = Vec::new();
     if let Some(banner) = &frame.banner {
-        let rect = banner.layout.rect;
-        overlay_rects.push(RectInstance::new(
-            [rect.x, rect.y],
-            [rect.width, rect.height],
-            gpu_color(banner.background, srgb_target),
-        ));
         let color = gpu_color(banner.text, srgb_target);
-        for placed in &banner.layout.texts {
-            let characters = placed.text.chars().enumerate().filter(|(_, c)| *c != ' ');
-            overlay.extend(characters.map(|(index, c)| GlyphInstance {
-                origin: [placed.x + index as f32 * banner.layout.advance, placed.y],
-                key: GlyphKey::grid(c, base_size, false, false),
-                color,
-            }));
+        for layout in &banner.layouts {
+            let rect = layout.rect;
+            overlay_rects.push(RectInstance::new(
+                [rect.x, rect.y],
+                [rect.width, rect.height],
+                gpu_color(banner.background, srgb_target),
+            ));
+            for placed in &layout.texts {
+                let characters = placed.text.chars().enumerate().filter(|(_, c)| *c != ' ');
+                overlay.extend(characters.map(|(index, c)| GlyphInstance {
+                    origin: [placed.x + index as f32 * layout.advance, placed.y],
+                    key: GlyphKey::grid(c, base_size, false, false),
+                    color,
+                }));
+            }
         }
     }
 
@@ -1007,7 +1010,7 @@ mod tests {
         let banner = Banner::restart(&version, crate::i18n::Lang::EnUs);
         let mut f = frame(vec![vec![cell('a')]]);
         f.banner = Some(FrameBanner {
-            layout: BannerLayout::new(&banner, layout().cell, 600.0),
+            layouts: vec![BannerLayout::new(&banner, layout().cell, 600.0)],
             background: RED,
             text: FG,
         });
@@ -1020,6 +1023,27 @@ mod tests {
         // One line, left to right, inside the window.
         assert!(drawn.windows(2).all(|pair| pair[0].0[0] < pair[1].0[0]));
         assert!(drawn.iter().all(|([x, y], _)| *x < 590.0 && *y == 5.0));
+    }
+
+    #[test]
+    fn stacked_banners_draw_one_rect_each() {
+        let version = semver::Version::new(0, 6, 0);
+        let restart = Banner::restart(&version, crate::i18n::Lang::EnUs);
+        let local = Banner::local_programs(crate::i18n::Lang::EnUs, None);
+        let mut f = frame(vec![vec![cell('a')]]);
+        f.banner = Some(FrameBanner {
+            layouts: BannerLayout::stack(&[local, restart], layout().cell, 600.0),
+            background: RED,
+            text: FG,
+        });
+        let scene = build_base(&f, &layout(), false, false);
+        assert_eq!(scene.overlay_rects.len(), 2);
+        assert_eq!(scene.overlay_rects[0].position, [0.0, 0.0]);
+        assert_eq!(scene.overlay_rects[1].position, [0.0, 30.0]);
+        let drawn = placed(&scene.overlay);
+        // The text of the second banner is drawn one banner lower than the first's.
+        assert!(drawn.iter().any(|([_, y], _)| *y == 5.0));
+        assert!(drawn.iter().any(|([_, y], _)| *y == 35.0));
     }
 
     fn paint(frame: &Frame, cursor_paint: CursorPaint) -> Scene {
@@ -1079,7 +1103,7 @@ mod tests {
             color: RED,
         });
         f.banner = Some(FrameBanner {
-            layout: BannerLayout::new(&banner, layout().cell, 100.0),
+            layouts: vec![BannerLayout::new(&banner, layout().cell, 100.0)],
             background: RED,
             text: FG,
         });
@@ -1092,7 +1116,7 @@ mod tests {
         assert_eq!(last.size, [100.0, 30.0]);
         assert_eq!(last.color, [1.0, 0.0, 0.0, 1.0]);
         // Overlay glyphs follow the banner text, one cell width apart, spaces skipped.
-        let texts = &f.banner.as_ref().unwrap().layout.texts;
+        let texts = &f.banner.as_ref().unwrap().layouts[0].texts;
         let (oops, x) = (&texts[0], &texts[1]);
         let expected: Vec<([f32; 2], char)> = "oops"
             .chars()
@@ -1125,7 +1149,7 @@ mod tests {
         let mut f = frame(vec![row("a->b c          ")]);
         f.decorations = vec![RowDecoration { summary: Some(1) }];
         f.banner = Some(FrameBanner {
-            layout: BannerLayout::new(&banner, layout().cell, 100.0),
+            layouts: vec![BannerLayout::new(&banner, layout().cell, 100.0)],
             background: RED,
             text: FG,
         });
@@ -1137,7 +1161,7 @@ mod tests {
             assert!(scene.runs.iter().all(|run| run.size == large));
             assert_eq!(scene.runs.is_empty(), !ligatures);
             assert!(scene.overlay.iter().all(|glyph| glyph.key.size == SIZE));
-            let ok = &f.banner.as_ref().unwrap().layout.texts[0];
+            let ok = &f.banner.as_ref().unwrap().layouts[0].texts[0];
             assert_eq!(
                 placed(&scene.overlay),
                 vec![([ok.x, ok.y], 'o'), ([ok.x + 10.0, ok.y], 'k')]
@@ -1153,12 +1177,12 @@ mod tests {
         };
         let mut f = frame(vec![vec![cell(' ')]]);
         f.banner = Some(FrameBanner {
-            layout: BannerLayout::new(&banner, layout().cell, 100.0),
+            layouts: vec![BannerLayout::new(&banner, layout().cell, 100.0)],
             background: RED,
             text: FG,
         });
         let scene = build_base(&f, &layout(), false, false);
-        let text = &f.banner.as_ref().unwrap().layout.texts[0];
+        let text = &f.banner.as_ref().unwrap().layouts[0].texts[0];
         assert_eq!(
             placed(&scene.overlay),
             vec![([text.x, text.y], 'a'), ([text.x + 20.0, text.y], 'b')]
@@ -1423,7 +1447,7 @@ mod tests {
             color: FG,
         });
         f.banner = Some(FrameBanner {
-            layout: BannerLayout::new(&banner, layout().cell, 100.0),
+            layouts: vec![BannerLayout::new(&banner, layout().cell, 100.0)],
             background: RED,
             text: FG,
         });

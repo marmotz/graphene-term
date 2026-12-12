@@ -385,6 +385,8 @@ o en cuanto vuelva a él: *Graphene 0.6.0 está instalado*. Ofrece:
   pestañas y paneles; las demás ventanas y el quick terminal la siguen;
 - **×**: oculta el aviso hasta que se instale una versión aún más reciente.
 
+Pueden mostrarse varios avisos a la vez, apilados desde la parte superior de la ventana: los errores de configuración, luego los programas que se detienen con la ventana, luego este, luego la comprobación de actualizaciones anterior, que omite una versión ya instalada. Cerrar uno deja los demás.
+
 Los programas siguen ejecutándose durante el reinicio, ya que se ejecutan en el
 [proceso en segundo plano](tabs-and-panes.md#cierre-y-confirmación). En una ventana que
 indica *Los programas de esta ventana se detendrán al cerrarla* (el aviso se muestra una

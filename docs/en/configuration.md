@@ -369,6 +369,8 @@ as soon as you come back to it: *Graphene 0.6.0 is installed*. It offers:
   other windows and the quick terminal follow;
 - **×**: hides the banner until an even newer version is installed.
 
+Several banners can show at once, stacked from the top of the window: the configuration errors, then the programs that stop with the window, then this one, then the update check above, which leaves out a release that is already installed. Closing one leaves the others.
+
 The programs keep running through the restart, since they run in the
 [background process](tabs-and-panes.md#closing-and-confirmation). In a window that says
 *Programs in this window will stop when it closes* (the banner shows once you closed that

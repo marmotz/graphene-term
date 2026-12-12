@@ -387,6 +387,8 @@ minuto, o appena ci torni: *Graphene 0.6.0 è installato*. Offre:
   sue schede e i suoi riquadri; le altre finestre e il quick terminal seguono;
 - **×**: nasconde l'avviso finché non viene installata una versione ancora più recente.
 
+Più avvisi possono comparire insieme, impilati dalla parte alta della finestra: gli errori di configurazione, poi i programmi che si fermano con la finestra, poi questo, poi il controllo degli aggiornamenti qui sopra, che omette una versione già installata. Chiuderne uno lascia gli altri.
+
 I programmi continuano a funzionare durante il riavvio, perché sono eseguiti nel
 [processo in background](tabs-and-panes.md#chiusura-e-conferma). In una finestra che
 indica *I programmi di questa finestra si fermeranno alla sua chiusura* (l'avviso

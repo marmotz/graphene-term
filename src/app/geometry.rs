@@ -23,11 +23,11 @@ use crate::workspace::tree::{Geometry, Layout};
 use super::{DEFAULT_TITLE, Drag, Session};
 
 impl Session {
-    /// Banner shown at the top of the window: the configuration errors first, then the
-    /// programs that stop with the window, then the newer version installed, then the
+    /// Banners shown at the top of the window, top to bottom: the configuration errors,
+    /// the programs that stop with the window, the newer version installed, then the
     /// update notice.
-    pub(super) fn shown_banner(&self) -> Option<Shown> {
-        Shown::pick(
+    pub(super) fn shown_banners(&self) -> Vec<Shown> {
+        Shown::all(
             self.config_banner.as_ref(),
             self.local_banner,
             self.runtime_refusal.as_ref(),
@@ -37,10 +37,11 @@ impl Session {
         )
     }
 
-    /// Places `shown` in pixels.
-    pub(super) fn banner_layout(&self, shown: &Shown) -> BannerLayout {
+    /// Places `shown` in pixels, stacked from the top of the window.
+    pub(super) fn banner_layouts(&self, shown: &[Shown]) -> Vec<BannerLayout> {
         let width = self.window.inner_size().width as f32;
-        BannerLayout::new(shown.banner(), self.renderer.cell_size(), width)
+        let banners: Vec<_> = shown.iter().map(|shown| shown.banner().clone()).collect();
+        BannerLayout::stack(&banners, self.renderer.cell_size(), width)
     }
 
     /// The window below the banner strip and left of the help panel: where the tab bar
@@ -49,14 +50,17 @@ impl Session {
         self.help_split().0
     }
 
-    /// Handles a left press on the banner, before any selection. Returns whether the
-    /// banner took it.
+    /// Handles a left press on a banner, before any selection. Returns whether a banner
+    /// took it.
     pub(super) fn banner_press(&mut self, event_loop: &ActiveEventLoop) -> bool {
-        let Some(shown) = self.shown_banner() else {
-            return false;
-        };
+        let shown = self.shown_banners();
+        let layouts = self.banner_layouts(&shown);
         let (x, y) = (self.mouse_position.x as f32, self.mouse_position.y as f32);
-        let Some(hit) = self.banner_layout(&shown).hit(x, y) else {
+        let Some((shown, hit)) = shown
+            .into_iter()
+            .zip(layouts)
+            .find_map(|(shown, layout)| layout.hit(x, y).map(|hit| (shown, hit)))
+        else {
             return false;
         };
         match (shown, hit) {
