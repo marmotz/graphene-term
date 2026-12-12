@@ -148,6 +148,9 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 | Split panes | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ |
 | Drag panes to rearrange | ✅ | ❌ | ✅ | ❌ | ✅ | ❌ |
 | Zoom a pane | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ |
+| Profiles (command, directory, colors, font per pane) | ✅ | ❌ | ⚠️¹² | ⚠️¹³ | ✅ | ⚠️¹⁴ |
+| Saved layouts (tabs, splits, what each pane starts) | ✅ | ❌ | ✅ | ⚠️¹⁵ | ✅ | ❌ |
+| Automatic profile switching by rules | ✅ | ❌ | ❌ | ⚠️¹⁶ | ❌ | ❌ |
 | Command palette (fuzzy) | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
 | Programs survive closing or a crash of the window | ✅ | ❌ | ❌ | ⚠️¹⁰ | ❌ | ❌ |
 | **Interaction** | | | | | | |
@@ -177,6 +180,13 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 10. WezTerm keeps the programs in its multiplexer server once a unix domain is
     configured and connected to.
 11. Kitty: with `kitten ssh` in place of `ssh`.
+12. Kitty has no named profiles: each `launch` command takes its own directory,
+    environment and colors.
+13. WezTerm launch menu entries set the command, directory and environment, not colors
+    or font.
+14. GNOME Terminal: one profile per tab or window, it has no split panes.
+15. WezTerm: written as a Lua script, without saving the current window.
+16. WezTerm: written as a Lua script, changing a whole window.
 
 ## Install
 

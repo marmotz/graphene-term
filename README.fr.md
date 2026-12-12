@@ -159,6 +159,9 @@ machine de test et la façon de les reproduire sont dans
 | Panneaux                                                                                    | ✅             | ❌               | ✅           | ✅               | ✅               | ❌                    |
 | Déplacer les panneaux à la souris                                                           | ✅             | ❌               | ✅           | ❌               | ✅               | ❌                    |
 | Zoom sur un panneau                                                                         | ✅             | ❌               | ✅           | ✅               | ✅               | ❌                    |
+| Profils (commande, répertoire, couleurs, police par panneau)                                | ✅             | ❌               | ⚠️¹²        | ⚠️¹³            | ✅               | ⚠️¹⁴                 |
+| Layouts enregistrés (onglets, splits, ce que lance chaque panneau)                          | ✅             | ❌               | ✅           | ⚠️¹⁵            | ✅               | ❌                    |
+| Changement de profil automatique par règles                                                 | ✅             | ❌               | ❌           | ⚠️¹⁶            | ❌               | ❌                    |
 | Palette de commandes (recherche approximative)                                              | ✅             | ❌               | ✅           | ✅               | ❌               | ❌                    |
 | Programmes qui survivent à la fermeture ou au plantage de la fenêtre                        | ✅             | ❌               | ❌           | ⚠️¹⁰             | ❌               | ❌                    |
 | **Interaction**                                                                             |                |                  |              |                  |                  |                       |
@@ -190,6 +193,13 @@ machine de test et la façon de les reproduire sont dans
 10. WezTerm garde les programmes dans son serveur de multiplexage une fois un domaine
     unix configuré et utilisé pour s'y connecter.
 11. Kitty : avec `kitten ssh` à la place de `ssh`.
+12. Kitty n’a pas de profils nommés : chaque commande `launch` prend son répertoire,
+    son environnement et ses couleurs.
+13. Les entrées du menu de lancement de WezTerm fixent la commande, le répertoire et
+    l’environnement, pas les couleurs ni la police.
+14. GNOME Terminal : un profil par onglet ou fenêtre, sans panneaux.
+15. WezTerm : à écrire en script Lua, sans enregistrement de la fenêtre courante.
+16. WezTerm : à écrire en script Lua, qui change toute une fenêtre.
 
 ## Installation
 
