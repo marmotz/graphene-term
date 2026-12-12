@@ -367,7 +367,7 @@ Gli snippet globali sono i file `*.toml` della cartella `snippets` della directo
 |---------------|-------------|--------|
 | `integration` | `"cache"` | `"cache"`, `"ephemeral"`, `"ask"` o `"off"`: integrazione shell degli host raggiunti con `ssh`. `"cache"` copia gli script una volta sull'host, `"ephemeral"` li invia a ogni connessione senza lasciare file, `"ask"` chiede alla prima connessione, `"off"` è un `ssh` semplice. |
 
-`[ssh.hosts]` contiene le eccezioni: una chiave `"utente@host"` o `"host"` per host, con uno di questi stessi valori. Si cerca prima `utente@host`, poi `host`, infine `integration`. Un valore sconosciuto viene segnalato: `integration` vale allora `"cache"`, una voce di host è ignorata.
+`[ssh.hosts]` contiene le eccezioni: una chiave `"utente@host"` o `"host"` per host, con uno di questi stessi valori. Si cerca prima `utente@host`, poi `host`, infine `integration`. Un valore sconosciuto viene segnalato: `integration` vale allora `"cache"`, una voce di host è ignorata. Vedi [Sessioni SSH](command-blocks.md#sessioni-ssh).
 
 ```toml
 [ssh]

@@ -370,7 +370,7 @@ Les snippets globaux sont les fichiers `*.toml` du dossier `snippets` du dossier
 |---------------|-----------|---------|
 | `integration` | `"cache"` | `"cache"`, `"ephemeral"`, `"ask"` ou `"off"` : intégration shell des hôtes joints par `ssh`. `"cache"` copie les scripts une fois sur l'hôte, `"ephemeral"` les envoie à chaque connexion sans laisser de fichier, `"ask"` demande à la première connexion, `"off"` est un `ssh` brut. |
 
-`[ssh.hosts]` contient les exceptions : une clé `"utilisateur@hôte"` ou `"hôte"` par hôte, avec l'une de ces mêmes valeurs. `utilisateur@hôte` est cherché en premier, puis `hôte`, puis `integration`. Une valeur inconnue est signalée : `integration` vaut alors `"cache"`, une entrée d'hôte est ignorée.
+`[ssh.hosts]` contient les exceptions : une clé `"utilisateur@hôte"` ou `"hôte"` par hôte, avec l'une de ces mêmes valeurs. `utilisateur@hôte` est cherché en premier, puis `hôte`, puis `integration`. Une valeur inconnue est signalée : `integration` vaut alors `"cache"`, une entrée d'hôte est ignorée. Voir [Sessions SSH](command-blocks.md#sessions-ssh).
 
 ```toml
 [ssh]

@@ -72,6 +72,8 @@ Jeder Bereich hat oben eine Titelleiste mit seinem Titel (von der Shell oder dem
 laufenden Programm gesetzt, sonst das aktuelle Verzeichnis) und einer Schaltfläche `×`.
 Die Leiste des fokussierten Bereichs wird in der Akzentfarbe gezeichnet. Klicks auf die
 Leiste verarbeitet Graphene, sie erreichen nie das Programm im Bereich.
+In einer [SSH-Sitzung](command-blocks.md#ssh-sitzungen) wird das Verzeichnis des Hosts
+angezeigt, als `benutzer@host:verzeichnis`.
 
 | Auf der Titelleiste | Bewirkt                               |
 |---------------------|---------------------------------------|

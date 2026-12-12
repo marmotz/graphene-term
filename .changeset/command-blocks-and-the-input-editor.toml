@@ -1,0 +1,22 @@
+type = "feature"
+guide = "command-blocks.md#ssh-sessions"
+
+en = """
+Command blocks and the input editor now work in SSH sessions, with nothing to install on the remote host.
+"""
+
+fr = """
+Les blocs de commande et l'éditeur de saisie fonctionnent désormais dans les sessions SSH, sans rien installer sur l'hôte distant.
+"""
+
+es = """
+Los bloques de comando y el editor de entrada ahora funcionan en las sesiones SSH, sin instalar nada en el host remoto.
+"""
+
+de = """
+Befehlsblöcke und der Eingabeeditor funktionieren jetzt auch in SSH-Sitzungen, ohne auf dem entfernten Host etwas zu installieren.
+"""
+
+it = """
+I blocchi di comando e l'editor di input ora funzionano nelle sessioni SSH, senza installare nulla sull'host remoto.
+"""

@@ -72,6 +72,8 @@ Ogni riquadro ha in alto una barra del titolo che mostra il suo titolo (impostat
 shell o dal programma in esecuzione, altrimenti la directory corrente) e un pulsante
 `×`. La barra del riquadro con il focus è disegnata nel colore di accento. I clic sulla
 barra sono gestiti da Graphene e non raggiungono mai il programma nel riquadro.
+In una [sessione SSH](command-blocks.md#sessioni-ssh), la cartella mostrata è quella
+dell'host, come `utente@host:cartella`.
 
 | Sulla barra del titolo | Fa                                    |
 |------------------------|---------------------------------------|

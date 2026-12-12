@@ -9,6 +9,7 @@ Mit zsh, bash oder fish fasst Graphene jeden Befehl und seine Ausgabe zu einem
 erfolgreich war, und die Sie auswählen, kopieren und einklappen können.
 
 - [Shell-Integration](#shell-integration)
+- [SSH-Sitzungen](#ssh-sitzungen)
 - [Blöcke](#blöcke)
 - [Einen Block auswählen](#einen-block-auswählen)
 - [Einen Befehl oder seine Ausgabe kopieren](#einen-befehl-oder-seine-ausgabe-kopieren)
@@ -26,9 +27,10 @@ kleinen Integrationsskript, das es beim Start in Ihre Shell lädt.
 - **Nichts zu installieren**: Ihre Dotfiles (`.zshrc`, `.bashrc`, `config.fish`...)
   werden nicht verändert und wie gewohnt geladen. Prompt-Themes wie powerlevel10k
   funktionieren weiter.
-- **Nur die Shell, die Graphene startet**, ist integriert. Eine Shell, die Sie in
-  Graphene von Hand starten (durch Eingabe von `bash`, `ssh` auf einen anderen
-  Rechner), läuft wie in jedem Terminal: Ihre Befehle werden nicht in Blöcke geteilt.
+- **Die Shell, die Graphene startet**, ist integriert, ebenso die Hosts, die Sie von
+  dort mit `ssh` erreichen (siehe [SSH-Sitzungen](#ssh-sitzungen)). Eine Shell, die Sie
+  in Graphene von Hand starten (durch Eingabe von `bash`), läuft wie in jedem Terminal:
+  Ihre Befehle werden nicht in Blöcke geteilt.
 - **macOS**: Die Shell startet als Login-Shell, wie in Terminal.app. Die Bash des
   Systems (3.2) bekommt Blöcke, aber nicht den [Eingabeeditor](input-editor.md); zsh,
   der Standard von macOS, wird voll unterstützt.
@@ -40,6 +42,43 @@ Um die Shell ohne die Integration zu starten, setzen Sie
 ```bash
 GRAPHENE_SHELL_INTEGRATION=0 graphene
 ```
+
+## SSH-Sitzungen
+
+Tippen Sie in einer integrierten Shell wie gewohnt `ssh host`: Die Befehle, die Sie auf
+dem Host ausführen, bilden Blöcke mit Status, Einklappen, Kopieren und Suche im Verlauf,
+und der [Eingabeeditor](input-editor.md) funktioniert dort. Auf dem Host muss nichts
+installiert werden. Auch ein vom Host aus gestartetes `ssh` behält die Integration.
+
+- **Auf dem Host**: Die Login-Shell muss zsh, bash oder fish sein, und `base64` muss
+  vorhanden sein. Die Shell startet als Login-Shell.
+- **Host-Kennzeichnung**: Ein auf einem Host ausgeführter Block zeigt `benutzer@host`
+  rechts in seiner ersten Zeile, außer der Befehl reicht bis dorthin. Die Titel des
+  Bereichs und des Tabs werden zu `benutzer@host:verzeichnis`, außer ein Programm setzt
+  seinen eigenen Titel.
+- **Ohne Blöcke**: Mit einer anderen Shell (sh, ash, nushell...), ohne `base64` oder
+  wenn die Skripte nicht geschrieben werden können, meldet ein Banner
+  **Befehlsblöcke auf benutzer@host nicht verfügbar** mit dem Grund, und die Sitzung
+  läuft normal weiter. Seine Schaltfläche `×` schließt es.
+- **Reines `ssh`**: `command ssh host` umgeht die Integration für eine Verbindung. Eine
+  eigene Funktion `ssh` hat Vorrang vor der von Graphene. Eine Verbindung mit einem
+  entfernten Befehl, ohne Terminal (`-T`, `-N`, `-W`, `-f`...) oder so in
+  `~/.ssh/config` eingestellt (`RemoteCommand`, `RequestTTY no`) bleibt unverändert,
+  ebenso `graphene -e ssh host`.
+
+Was an den Host gesendet wird, hängt vom Modus ab, der für alle Hosts oder je Host im
+[Abschnitt `[ssh]`](configuration.md#ssh) der Konfiguration eingestellt wird:
+
+| Modus | Wert | Wirkung |
+|---|---|---|
+| Im Cache (Standard) | `"cache"` | Die Skripte werden einmal nach `~/.cache/graphene/shell-integration` auf dem Host kopiert und wiederverwendet. Seit 30 Tagen unbenutzte Versionen werden entfernt. |
+| Ohne Spuren | `"ephemeral"` | Die Skripte werden bei jeder Verbindung in einen temporären Ordner gesendet, der beim Beenden der Shell entfernt wird. |
+| Fragen | `"ask"` | Bei der ersten Verbindung zu einem `benutzer@host` öffnet sich ein Dialog. |
+| Aus | `"off"` | Keine Integration: ein reines `ssh`. |
+
+Der Dialog bietet **Im Cache behalten** (`Enter`), **Ohne Spuren** und **Deaktivieren**
+an und merkt sich die Wahl in der Konfiguration. `Escape` verbindet ohne Integration und
+merkt sich nichts.
 
 ## Blöcke
 

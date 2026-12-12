@@ -67,6 +67,8 @@ Every pane has a title bar at the top showing its title (set by the shell or the
 running program, otherwise the current directory) and a `×` button. The bar of the
 focused pane is drawn in the accent color. Clicks on the bar are handled by Graphene
 and never reach the program in the pane.
+In an [SSH session](command-blocks.md#ssh-sessions), the directory shown is the host's,
+as `user@host:directory`.
 
 | On the title bar   | Does                                  |
 |--------------------|---------------------------------------|
