@@ -2,9 +2,10 @@
 //! a scrollable preview and the buttons.
 
 use egui::text::{LayoutJob, TextFormat};
+use egui::text_selection::LabelSelectionState;
 use egui::{
-    Align, Color32, ColorImage, FontId, Id, Label, Layout, Modal, ScrollArea, Sense, Stroke,
-    TextStyle, TextureHandle, TextureOptions, Ui, vec2,
+    Align, Color32, ColorImage, FontId, Id, Layout, Modal, ScrollArea, Sense, Stroke, TextStyle,
+    TextureHandle, TextureOptions, Ui, vec2,
 };
 
 use crate::i18n::{self, Lang, Msg, UiText};
@@ -15,8 +16,10 @@ use crate::timeline::export::Format;
 const SIZE: egui::Vec2 = vec2(760.0, 560.0);
 /// Room left around the box, in points.
 const MARGIN: f32 = 24.0;
+/// Room between the edges of the box and what it holds, in points.
+const PADDING: i8 = 20;
 /// Height the box takes besides its preview, in points.
-const CHROME: f32 = 136.0;
+const CHROME: f32 = 164.0;
 const PREVIEW_PADDING: i8 = 8;
 
 /// A run of preview text drawn alike.
@@ -72,44 +75,47 @@ pub fn show(
     let mut request = None;
     let room = ui.ctx().content_rect().size() - vec2(2.0 * MARGIN, 2.0 * MARGIN);
     let size = room.min(SIZE).max(vec2(240.0, 200.0));
-    let modal = Modal::new(Id::unique("export")).show(ui.ctx(), |ui| {
-        ui.set_width(size.x);
-        ui.show_heading(i18n::text(lang, &Msg::ExportTitle(blocks)));
-        ui.add_space(4.0);
-        ui.horizontal_wrapped(|ui| {
-            for choice in Format::ALL {
-                let label = i18n::text(lang, &Msg::ExportFormat(choice));
-                if ui.show_selectable(choice == format, label).clicked() && choice != format {
-                    request = Some(Request::Select(choice));
+    let frame = egui::Frame::popup(ui.style()).inner_margin(PADDING);
+    let modal = Modal::new(Id::unique("export"))
+        .frame(frame)
+        .show(ui.ctx(), |ui| {
+            ui.set_width(size.x - 2.0 * f32::from(PADDING));
+            ui.show_heading(i18n::text(lang, &Msg::ExportTitle(blocks)));
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                for choice in Format::ALL {
+                    let label = i18n::text(lang, &Msg::ExportFormat(choice));
+                    if ui.show_selectable(choice == format, label).clicked() && choice != format {
+                        request = Some(Request::Select(choice));
+                    }
                 }
+            });
+            ui.add_space(4.0);
+            show_preview(ui, format, preview, (size.y - CHROME).max(40.0));
+            if let Some(error) = error {
+                let color = ui.visuals().error_fg_color;
+                ui.show_label(error.clone().small().color(color));
             }
+            ui.add_space(8.0);
+            ui.allocate_ui_with_layout(
+                vec2(ui.available_width(), ui.spacing().interact_size.y),
+                Layout::right_to_left(Align::Center),
+                |ui| {
+                    let copyable = !matches!(preview, Preview::Unavailable(_));
+                    ui.add_enabled_ui(copyable, |ui| {
+                        if ui.show_button(i18n::text(lang, &Msg::Copy)).clicked() {
+                            request = Some(Request::Copy);
+                        }
+                        if ui.show_button(i18n::text(lang, &Msg::ExportSave)).clicked() {
+                            request = Some(Request::Save);
+                        }
+                    });
+                    if ui.show_button(i18n::text(lang, &Msg::Close)).clicked() {
+                        request = Some(Request::Close);
+                    }
+                },
+            );
         });
-        ui.add_space(4.0);
-        show_preview(ui, format, preview, (size.y - CHROME).max(40.0));
-        if let Some(error) = error {
-            let color = ui.visuals().error_fg_color;
-            ui.show_label(error.clone().small().color(color));
-        }
-        ui.add_space(8.0);
-        ui.allocate_ui_with_layout(
-            vec2(ui.available_width(), ui.spacing().interact_size.y),
-            Layout::right_to_left(Align::Center),
-            |ui| {
-                let copyable = !matches!(preview, Preview::Unavailable(_));
-                ui.add_enabled_ui(copyable, |ui| {
-                    if ui.show_button(i18n::text(lang, &Msg::Copy)).clicked() {
-                        request = Some(Request::Copy);
-                    }
-                    if ui.show_button(i18n::text(lang, &Msg::ExportSave)).clicked() {
-                        request = Some(Request::Save);
-                    }
-                });
-                if ui.show_button(i18n::text(lang, &Msg::Close)).clicked() {
-                    request = Some(Request::Close);
-                }
-            },
-        );
-    });
     request.or_else(|| modal.should_close().then_some(Request::Close))
 }
 
@@ -183,12 +189,28 @@ fn show_preview(ui: &mut Ui, format: Format, preview: &mut Preview, height: f32)
         });
 }
 
-/// One preview line, never wrapped; an empty one keeps its height.
-fn line_of(ui: &mut Ui, job: LayoutJob, row: f32) {
-    if job.text.is_empty() {
-        ui.allocate_space(vec2(1.0, row));
-    } else {
-        ui.add(Label::new(job).extend());
+/// One preview line, never wrapped. It is selectable over the whole width of the
+/// preview, so a selection can start right of its text or on an empty line.
+fn line_of(ui: &mut Ui, mut job: LayoutJob, row: f32) {
+    job.wrap.max_width = f32::INFINITY;
+    let galley = ui.fonts_mut(|fonts| fonts.layout_job(job));
+    let size = vec2(
+        ui.available_width().max(galley.size().x),
+        row.max(galley.size().y),
+    );
+    // Not focusable: `Tab` must not walk through the lines.
+    let sense = Sense::click_and_drag() - Sense::FOCUSABLE;
+    let (rect, response) = ui.allocate_exact_size(size, sense);
+    if ui.is_rect_visible(rect) {
+        let color = ui.visuals().text_color();
+        LabelSelectionState::label_text_selection(
+            ui,
+            &response,
+            rect.min,
+            galley,
+            color,
+            Stroke::NONE,
+        );
     }
 }
 
@@ -370,6 +392,65 @@ mod tests {
         assert!(texts.iter().any(|(text, _)| text.contains("pixels")));
         let copy = find(&texts, "Copy").center();
         assert_eq!(click(&ctx, screen, &mut preview, copy), None);
+    }
+
+    #[test]
+    fn a_selection_can_start_far_right_of_a_line() {
+        let screen = vec2(1000.0, 700.0);
+        let ctx = egui::Context::default();
+        let mut preview = plain(3);
+        let (texts, _) = settled(&ctx, screen, &mut preview);
+        let first = find(&texts, "line 0");
+        let last = find(&texts, "line 2");
+        let from = pos2(last.right() + 300.0, last.center().y);
+        let to = pos2(first.left() + 0.5, first.center().y);
+        let button = |pos, pressed| Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let mut copied = String::new();
+        for events in [
+            vec![Event::PointerMoved(from)],
+            vec![button(from, true)],
+            vec![Event::PointerMoved(to)],
+            vec![button(to, false)],
+            vec![Event::Copy],
+        ] {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, screen)),
+                events,
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                show(ui, Lang::EnUs, 2, Format::Markdown, &mut preview, None);
+            });
+            output.textures_delta.clear();
+            for command in output.platform_output.commands {
+                if let egui::OutputCommand::CopyText(text) = command {
+                    copied = text;
+                }
+            }
+        }
+        assert_eq!(copied, "line 0\nline 1\nline 2");
+    }
+
+    #[test]
+    fn the_content_is_kept_away_from_the_edges_of_the_box() {
+        let screen = vec2(1200.0, 800.0);
+        let ctx = egui::Context::default();
+        let mut preview = plain(3);
+        let (texts, bounds) = settled(&ctx, screen, &mut preview);
+        let title = find(&texts, "Export 2 blocks");
+        // The box is the smallest wide shape around the title.
+        let frame = bounds
+            .iter()
+            .filter(|rect| rect.contains_rect(title) && rect.width() > SIZE.x / 2.0)
+            .min_by(|a, b| a.area().total_cmp(&b.area()))
+            .expect("box drawn");
+        assert!(title.left() - frame.left() >= f32::from(PADDING));
+        assert!(title.top() - frame.top() >= f32::from(PADDING));
     }
 
     #[test]
