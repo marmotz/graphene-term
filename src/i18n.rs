@@ -941,6 +941,13 @@ pub enum Msg {
     SshKeepCache,
     SshNoTrace,
     SshDisable,
+    /// Banner of an `ssh` host without command blocks. `reason` is the code sent by the
+    /// bootstrap script, `detail` its argument (the shell name).
+    SshUnsupported {
+        host: String,
+        reason: String,
+        detail: String,
+    },
     // Icon of the windows kept in the background.
     /// Entry of the menu of the icon, and action of its notification: opens Graphene,
     /// which takes the detached windows back.
@@ -1718,6 +1725,16 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::SshKeepCache => "ssh-keep-cache",
         Msg::SshNoTrace => "ssh-no-trace",
         Msg::SshDisable => "ssh-disable",
+        Msg::SshUnsupported {
+            host,
+            reason,
+            detail,
+        } => {
+            args.set("host", host.as_str());
+            args.set("reason", reason.as_str());
+            args.set("detail", detail.as_str());
+            "ssh-unsupported"
+        }
         Msg::Reopen => "reopen",
         Msg::WindowsInBackground(count) => {
             args.set("count", *count);
@@ -2464,6 +2481,7 @@ mod tests {
             Msg::SshKeepCache => 207,
             Msg::SshNoTrace => 208,
             Msg::SshDisable => 209,
+            Msg::SshUnsupported { .. } => 210,
             Msg::Reopen => 125,
             Msg::WindowsInBackground(_) => 126,
             Msg::LocalProgramsRefused { .. } => 127,
@@ -2541,7 +2559,7 @@ mod tests {
             Msg::SnippetPopupKeys => 204,
         }
     }
-    const VARIANT_COUNT: usize = 210;
+    const VARIANT_COUNT: usize = 211;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2729,6 +2747,14 @@ mod tests {
         messages
     }
 
+    fn ssh_unsupported(reason: &str) -> Msg {
+        Msg::SshUnsupported {
+            host: "me@prod".into(),
+            reason: reason.into(),
+            detail: "sh".into(),
+        }
+    }
+
     /// Every variant, with every value of its enum fields.
     fn all_messages() -> Vec<Msg> {
         let refused = |reason| Msg::LocalProgramsRefused {
@@ -2866,6 +2892,10 @@ mod tests {
             Msg::SshKeepCache,
             Msg::SshNoTrace,
             Msg::SshDisable,
+            ssh_unsupported("shell"),
+            ssh_unsupported("base64"),
+            ssh_unsupported("write"),
+            ssh_unsupported("package"),
             Msg::Reopen,
             Msg::WindowsInBackground(1),
             Msg::WindowsInBackground(3),

@@ -556,6 +556,13 @@ ssh-dialog-title = Integración del shell en { $host }
 ssh-dialog-message = Bloques de comandos en este host. La elección se recuerda; Esc conecta sin ellos.
 ssh-keep-cache = Guardar en caché
 ssh-no-trace = Sin dejar rastro
+# A host reached by ssh without command blocks. $host: user@host, $detail: a shell name.
+ssh-unsupported = Bloques no disponibles en { $host }: { $reason ->
+    [shell] shell { $detail } no compatible
+    [base64] falta base64
+    [write] no se pudieron escribir los scripts
+   *[package] scripts de integración no válidos
+}
 ssh-disable = Desactivar
 
 ## Icono de las ventanas mantenidas en segundo plano

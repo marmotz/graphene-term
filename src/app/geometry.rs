@@ -24,11 +24,12 @@ use super::{DEFAULT_TITLE, Drag, Session};
 
 impl Session {
     /// Banners shown at the top of the window, top to bottom: the configuration errors,
-    /// the programs that stop with the window, the newer version installed, then the
+    /// the host without command blocks, the programs that stop with the window, the newer version installed, then the
     /// update notice.
     pub(super) fn shown_banners(&self) -> Vec<Shown> {
         Shown::all(
             self.config_banner.as_ref(),
+            self.ssh_unsupported.as_ref(),
             self.local_banner,
             self.runtime_refusal.as_ref(),
             &self.restart_banner,
@@ -66,6 +67,8 @@ impl Session {
         match (shown, hit) {
             // The configuration error banner has no action: any click dismisses it.
             (Shown::Config(_), _) => self.config_banner = None,
+            (Shown::Ssh(_), BannerHit::Action(_)) => self.ssh_unsupported = None,
+            (Shown::Ssh(_), BannerHit::Body) => {}
             (Shown::Local(_), BannerHit::Action(_)) => self.local_banner = false,
             (Shown::Local(_), BannerHit::Body) => {}
             (Shown::Restart(_), BannerHit::Action(index)) => {

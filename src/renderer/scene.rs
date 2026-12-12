@@ -226,6 +226,53 @@ fn scroll_thumb(
     .with_radius(width / 2.0)
 }
 
+/// Size of the host label of a card, relative to the grid font of its pane.
+const HOST_SCALE: f32 = 0.8;
+
+/// `user@host` labels of the cards of remote blocks: small dim text ending at the grid
+/// edge of the card's first row, cut at a quarter of the card. A card whose first row
+/// is off screen, or whose command reaches the label, shows none.
+fn host_labels(
+    frame: &Frame,
+    layout: &GridLayout,
+    font_size: GridSize,
+    srgb_target: bool,
+) -> Vec<GlyphInstance> {
+    let size = GridSize::new(font_size.pixels() * HOST_SCALE);
+    let advance = layout.cell.width * HOST_SCALE;
+    let color = gpu_color(frame.block_colors.dim, srgb_target);
+    let card_width = layout.card_right() - (layout.grid_left() - layout.card_pad);
+    let max_chars = (card_width / 4.0 / advance) as usize;
+    let mut glyphs = Vec::new();
+    for card in frame.cards.iter().filter(|card| !card.clipped_top) {
+        let Some(host) = card.host.as_deref() else {
+            continue;
+        };
+        let mut label: Vec<char> = host.chars().collect();
+        if label.len() > max_chars {
+            let Some(kept) = max_chars.checked_sub(1) else {
+                continue;
+            };
+            label.truncate(kept);
+            label.push('…');
+        }
+        let line = card.rows.start;
+        let used = frame::summary_column(frame.rows[line].iter().map(|c| c.c == ' ' && !c.spacer));
+        let x = layout.grid_right() - label.len() as f32 * advance;
+        if layout.cell_x(used) > x {
+            continue;
+        }
+        let top = layout.row_top(frame.row_tops[line]);
+        let y = top + (layout.cell.height * (1.0 - HOST_SCALE) / 2.0).round();
+        glyphs.extend(label.iter().enumerate().map(|(index, &c)| GlyphInstance {
+            origin: [x + index as f32 * advance, y],
+            key: GlyphKey::grid(c, size, false, false),
+            color,
+        }));
+    }
+    glyphs
+}
+
 /// Fold chevrons, drawn above the glyphs: a stroke in the status color, centered in
 /// the right card padding of the card's first row, bent into a V pointing down
 /// (unfolded) or up (folded), and through a straight line while the fold changes.
@@ -592,6 +639,7 @@ pub fn build(
     }
 
     over.extend(chevrons(frame, layout, srgb_target));
+    glyphs.extend(host_labels(frame, layout, font_size, srgb_target));
 
     if let Some(cursor) = frame.cursor.filter(|_| cursor_paint == CursorPaint::Scene) {
         let (x, y) = (
@@ -782,6 +830,7 @@ mod tests {
             selected: false,
             scroll: None,
             progress: None,
+            host: None,
         }
     }
 
@@ -1307,6 +1356,72 @@ mod tests {
                 gpu_color(YELLOW, false)
             ]
         );
+    }
+
+    /// A frame of one card of `me@prod` over two rows, the first one holding `command`
+    /// followed by blanks up to `columns`, and its host label glyphs.
+    fn host_scene(host: &str, command: &str, columns: usize) -> (Vec<([f32; 2], char)>, f32) {
+        let row = |text: &str| -> Vec<FrameCell> {
+            let blanks = std::iter::repeat_n(' ', columns - text.chars().count());
+            text.chars().chain(blanks).map(cell).collect()
+        };
+        let mut f = frame(vec![row(command), row("")]);
+        f.cards = vec![Card {
+            host: Some(host.into()),
+            ..card(0..2, Some(Status::Success))
+        }];
+        let l = GridLayout {
+            margin: 0.0,
+            card_pad: 0.0,
+            origin: (0.0, 0.0),
+            ..GridLayout::new(
+                Rect::from_size(400, 100),
+                CellSize {
+                    width: 10.0,
+                    height: 20.0,
+                },
+                0.0,
+            )
+        };
+        let small = GridSize::new(SIZE.pixels() * HOST_SCALE);
+        let glyphs: Vec<_> = build_base(&f, &l, false, false)
+            .glyphs
+            .into_iter()
+            .filter(|glyph| glyph.key.size == small)
+            .collect();
+        assert!(
+            glyphs
+                .iter()
+                .all(|glyph| glyph.color == gpu_color(GREY, false))
+        );
+        (placed(&glyphs), l.grid_right())
+    }
+
+    fn label(glyphs: &[([f32; 2], char)]) -> String {
+        glyphs.iter().map(|&(_, c)| c).collect()
+    }
+
+    #[test]
+    fn remote_card_names_its_host_small_at_the_end_of_its_first_row() {
+        let (glyphs, right) = host_scene("me@prod", "ls", 36);
+        assert_eq!(label(&glyphs), "me@prod");
+        // 8 px characters, 0.8 of a cell, ending at the grid edge, centered in the row.
+        assert_eq!(glyphs[0].0, [right - 7.0 * 8.0, 2.0]);
+        assert_eq!(glyphs[6].0, [right - 8.0, 2.0]);
+    }
+
+    #[test]
+    fn host_label_is_cut_at_a_quarter_of_the_card() {
+        let (glyphs, right) = host_scene("someone@very-long-host-name", "ls", 36);
+        let text = label(&glyphs);
+        assert!(text.ends_with('…') && text.starts_with("someone"), "{text}");
+        assert!(right - glyphs[0].0[0] <= 100.0, "{glyphs:?}");
+    }
+
+    #[test]
+    fn host_label_gives_way_to_the_command() {
+        let (glyphs, _) = host_scene("me@prod", "find / -type f -name core -print0", 36);
+        assert!(glyphs.is_empty(), "{glyphs:?}");
     }
 
     #[test]

@@ -1734,6 +1734,7 @@ mod tests {
                 selected: false,
                 scroll: None,
                 progress: None,
+                host: None,
             }],
             row_tops: vec![0],
             block_colors: BlockColors {

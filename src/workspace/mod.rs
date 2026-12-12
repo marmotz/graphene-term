@@ -148,6 +148,10 @@ pub trait TitleSource {
     fn current_dir(&self) -> Option<PathBuf>;
     /// Name of the shell program.
     fn shell_name(&self) -> Option<String>;
+    /// The title of the remote shell the pane is in (see [`remote_title`]).
+    fn remote_title(&self) -> Option<String> {
+        None
+    }
 }
 
 /// What the session saves of a pane besides its directory.
@@ -887,6 +891,13 @@ impl<P: TitleSource> Workspace<P> {
     /// Title of the pane `id` (see [`title_for`]).
     pub fn pane_title(&self, id: PaneId) -> Option<String> {
         let pane = self.pane(id)?;
+        // The directory and the shell of the pane are the local ones: in a remote shell,
+        // only the title set by a program comes before the remote directory.
+        if pane.osc_title().is_none_or(str::is_empty)
+            && let Some(title) = pane.remote_title()
+        {
+            return Some(title);
+        }
         let home = std::env::var_os("HOME").map(PathBuf::from);
         title_for(
             pane.osc_title(),
@@ -947,6 +958,16 @@ pub fn start_dir(active: Option<PathBuf>, home: Option<PathBuf>) -> Option<PathB
     active.or(home)
 }
 
+/// The title of a pane in a remote shell: `user@host:<directory>`, the home directory
+/// of the host shown as `~`, or `user@host` alone while the directory is not known.
+pub fn remote_title(host: &str, cwd: &str, home: &str) -> String {
+    if cwd.is_empty() {
+        return host.to_owned();
+    }
+    let dir = display_dir(Path::new(cwd), Some(Path::new(home)));
+    format!("{host}:{dir}")
+}
+
 /// A tab title: the title set by the shell or a program, else the current directory
 /// with `home` shown as `~`, else the shell name.
 pub fn title_for(
@@ -980,6 +1001,15 @@ fn display_dir(dir: &Path, home: Option<&Path>) -> String {
 mod tests {
     use super::*;
     use crate::terminal::layout::CellSize;
+
+    #[test]
+    fn a_remote_title_names_the_host_and_its_directory() {
+        let title = |cwd| remote_title("me@prod", cwd, "/home/me");
+        assert_eq!(title("/home/me"), "me@prod:~");
+        assert_eq!(title("/home/me/src"), "me@prod:~/src");
+        assert_eq!(title("/etc"), "me@prod:/etc");
+        assert_eq!(title(""), "me@prod");
+    }
 
     #[test]
     fn mutable_access_changes_the_pane_revision() {

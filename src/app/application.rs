@@ -422,6 +422,7 @@ impl App {
             hovered_button: None,
             window_title: title,
             config_banner: self.config_banner.clone(),
+            ssh_unsupported: None,
             restart_banner: RestartBanner::default(),
             server_lost: false,
             update: UpdateBanner::default(),

@@ -942,6 +942,9 @@ Renderer::render(pane frames, interface rects)
   window that appears (`App::resumed`, or `App::show_quick` for a quick terminal started
   hidden) takes them (`App::show_pending_whats_new`) and opens the help panel on the
   version log (`Session::show_changelog`).
+- Banners stack in the order of `banner::Shown`. `Session.ssh_unsupported` holds the last
+  `ssh` host without command blocks (`Shown::Ssh`, after the configuration errors), with
+  the reason sent by the bootstrap script; only its "×" closes it.
 - The update banner shows once the configuration error banner is gone. Its click
   targets are hit-tested in `left_press` before any selection: "Open release" runs
   `opener::open`, "×" hides the banner until a newer release, "Ignore this version"
@@ -1113,8 +1116,13 @@ Renderer::render(pane frames, interface rects)
   ignored. `cwd;<path>` sets the directory of the innermost level. Each block records
   the host of the level it was opened in (`Block::host`). `ssh-mode;<id>;<user@host>` and
   `unsupported;<user@host>;<reason>` are queued as `SshEvent`s for the UI thread, which
-  answers the former (see below) and only logs the latter so far; a journal replay
+  answers the former (see below) and shows a banner for the latter; a journal replay
   rebuilds the levels and drops the events. Text fields are base64, numbers decimal.
+- A remote block's card names its `user@host` (`Card::host`, `scene::host_labels`):
+  small dim text at the right of its first row, cut at a quarter of the card and left out
+  when the command reaches it. While a level is open and no program set a title, the pane
+  is titled `user@host:<directory>` (`TitleSource::remote_title`); new panes still start
+  in the local directory (`current_dir`).
 - `ssh-mode` is answered in `app/ssh.rs` by writing on the PTY of the pane the mode of
   `[ssh]` for the host (`SshConfig::mode_for`). With `ask`, the request also joins a
   per-window line and `Overlay::SshMode` shows the first one once no other overlay is

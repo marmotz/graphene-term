@@ -53,7 +53,7 @@ use crate::platform::notifications::backend::Notifier;
 use crate::platform::notifications::limit::Bucket;
 use crate::platform::taskbar::Taskbar;
 use crate::renderer::Renderer;
-use crate::renderer::banner::{Banner, RestartBanner, UpdateBanner};
+use crate::renderer::banner::{Banner, RestartBanner, SshUnsupported, UpdateBanner};
 use crate::renderer::chrome;
 use crate::renderer::chrome::command_palette::CommandPalette;
 use crate::renderer::chrome::context_menu::ContextMenu;
@@ -255,6 +255,8 @@ struct Session {
     window_title: String,
     /// Configuration error banner; `None` once dismissed or without error.
     config_banner: Option<Banner>,
+    /// The last `ssh` host without command blocks, shown by a banner until closed.
+    ssh_unsupported: Option<SshUnsupported>,
     /// Whether the banner saying that the programs stop with the window shows: the
     /// panes run in this process, and the user did not close it.
     local_banner: bool,

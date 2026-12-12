@@ -109,6 +109,7 @@ mod tests {
                 selected: false,
                 scroll: None,
                 progress: None,
+                host: None,
             })
             .collect()
     }

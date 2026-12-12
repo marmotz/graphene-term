@@ -98,12 +98,42 @@ impl Banner {
     }
 }
 
+impl Banner {
+    /// Banner telling that `host` has no command blocks, for the `reason` sent by the
+    /// bootstrap script (`shell <name>`, `base64`, `write` or `package`). Its only
+    /// action closes it.
+    pub fn ssh_unsupported(host: &str, reason: &str, lang: Lang) -> Self {
+        let (reason, detail) = reason.split_once(' ').unwrap_or((reason, ""));
+        Self {
+            text: i18n::text(
+                lang,
+                &Msg::SshUnsupported {
+                    host: host.to_owned(),
+                    reason: reason.to_owned(),
+                    detail: detail.to_owned(),
+                },
+            ),
+            actions: vec![UiText::symbol(CLOSE_SYMBOL)],
+        }
+    }
+}
+
+/// A host reached by `ssh` without command blocks.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SshUnsupported {
+    /// `user@host`.
+    pub host: String,
+    /// The reason code of the signal.
+    pub reason: String,
+}
+
 /// The banners shown, stacked from the top of the window in this order: the configuration
-/// error banner, the one of the programs that stop with the window, the one of a newer
-/// version installed, then the update banner.
+/// error banner, the one of a host without command blocks, the one of the programs that
+/// stop with the window, the one of a newer version installed, then the update banner.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Shown {
     Config(Banner),
+    Ssh(Banner),
     Local(Banner),
     Restart(Banner),
     Update(Banner),
@@ -116,15 +146,19 @@ impl Shown {
     /// by the update banner.
     pub fn all(
         config: Option<&Banner>,
+        ssh: Option<&SshUnsupported>,
         local: bool,
         refusal: Option<&NotPrivateDir>,
         restart: &RestartBanner,
         update: &UpdateBanner,
         lang: Lang,
     ) -> Vec<Self> {
-        let mut shown = Vec::with_capacity(4);
+        let mut shown = Vec::with_capacity(5);
         if let Some(banner) = config {
             shown.push(Shown::Config(banner.clone()));
+        }
+        if let Some(SshUnsupported { host, reason }) = ssh {
+            shown.push(Shown::Ssh(Banner::ssh_unsupported(host, reason, lang)));
         }
         if local {
             shown.push(Shown::Local(Banner::local_programs(lang, refusal)));
@@ -141,6 +175,7 @@ impl Shown {
     pub fn banner(&self) -> &Banner {
         match self {
             Shown::Config(banner)
+            | Shown::Ssh(banner)
             | Shown::Local(banner)
             | Shown::Restart(banner)
             | Shown::Update(banner) => banner,
@@ -529,7 +564,15 @@ mod tests {
         let mut update = UpdateBanner::default();
         update.set(Some(release("v0.7.0")));
         let restart = installed("0.6.0");
-        let all = Shown::all(Some(&config), true, None, &restart, &update, Lang::EnUs);
+        let all = Shown::all(
+            Some(&config),
+            None,
+            true,
+            None,
+            &restart,
+            &update,
+            Lang::EnUs,
+        );
         assert_eq!(
             all,
             vec![
@@ -541,6 +584,7 @@ mod tests {
         );
         // Each one goes when its cause does.
         let all = Shown::all(
+            None,
             None,
             false,
             None,
@@ -557,6 +601,7 @@ mod tests {
         );
         assert!(
             Shown::all(
+                None,
                 None,
                 false,
                 None,
@@ -589,6 +634,49 @@ mod tests {
     }
 
     #[test]
+    fn a_host_without_blocks_is_named_after_the_configuration_errors() {
+        let config = Banner::config_errors(&[error(1, "a.toml")], Lang::EnUs);
+        let ssh = SshUnsupported {
+            host: "me@prod".into(),
+            reason: "shell sh".into(),
+        };
+        let shown = Shown::all(
+            config.as_ref(),
+            Some(&ssh),
+            true,
+            None,
+            &RestartBanner::default(),
+            &UpdateBanner::default(),
+            Lang::EnUs,
+        );
+        assert!(matches!(
+            shown.as_slice(),
+            [Shown::Config(_), Shown::Ssh(_), Shown::Local(_)]
+        ));
+        assert_eq!(
+            shown[1].banner().text,
+            "Command blocks unavailable on me@prod: shell sh is not supported"
+        );
+        assert_eq!(shown[1].banner().actions, vec!["×"]);
+    }
+
+    #[test]
+    fn every_reason_of_an_unsupported_host_has_its_text() {
+        let text = |reason: &str| Banner::ssh_unsupported("me@prod", reason, Lang::Fr).text;
+        for (reason, end) in [
+            ("shell ash", "shell ash non pris en charge"),
+            ("base64", "base64 est absent"),
+            ("write", "les scripts n’ont pas pu être écrits"),
+            ("package", "scripts d’intégration invalides"),
+        ] {
+            assert_eq!(
+                text(reason).to_string(),
+                format!("Blocs indisponibles sur me@prod : {end}")
+            );
+        }
+    }
+
+    #[test]
     fn restart_banner_text_and_actions() {
         let version = Version::new(0, 6, 0);
         let banner = Banner::restart(&version, Lang::EnUs);
@@ -604,13 +692,14 @@ mod tests {
         let mut restart = installed("0.7.0");
         let mut update = UpdateBanner::default();
         let all = |restart: &RestartBanner, update: &UpdateBanner| {
-            Shown::all(None, false, None, restart, update, Lang::EnUs)
+            Shown::all(None, None, false, None, restart, update, Lang::EnUs)
         };
         let kinds = |shown: Vec<Shown>| -> Vec<&'static str> {
             shown
                 .iter()
                 .map(|shown| match shown {
                     Shown::Config(_) => "config",
+                    Shown::Ssh(_) => "ssh",
                     Shown::Local(_) => "local",
                     Shown::Restart(_) => "restart",
                     Shown::Update(_) => "update",
@@ -718,6 +807,7 @@ mod tests {
         let all = |config, local| {
             Shown::all(
                 config,
+                None,
                 local,
                 Some(&refused),
                 &RestartBanner::default(),
