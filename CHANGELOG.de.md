@@ -2,6 +2,40 @@
 
 _Diese Datei wird aus `changelog.toml` erzeugt: bitte nicht von Hand bearbeiten._
 
+## 0.7.0 - 2026-12-11
+
+### Neuerungen
+
+- Nach einem Update öffnet sich das Hilfe-Panel im **Versionsprotokoll**, das auflistet, was sich seit der zuletzt gestarteten Version geändert hat: zuerst die Neuerungen, inkompatible Änderungen auf einem hervorgehobenen Banner, jede Gruppe mit eigenem Symbol, und ein Link zum gesamten Verlauf. Die Seite steht auch im Seitenmenü des Hilfe-Panels. ([#477](https://github.com/marmotz/graphene-term/pull/477))
+- Neue Einstellung **Neuerungen nach einem Update anzeigen** (`updates.whats_new`, standardmäßig an): Schalten Sie sie aus, damit Graphene beim ersten Start einer neueren Version die Liste der Änderungen nicht mehr öffnet. Sie benötigt kein Netzwerk, auch wenn die Update-Suche ausgeschaltet ist. ([#477](https://github.com/marmotz/graphene-term/pull/477))
+- Öffnen Sie das gesamte Versionsprotokoll jederzeit erneut: mit der Aktion **Versionsprotokoll** der Befehlspalette (kein Standardkürzel), über das Seitenmenü des Hilfe-Panels oder mit einer Schaltfläche unter den Einstellungen **Aktualisierungen**. ([#477](https://github.com/marmotz/graphene-term/pull/477))
+- Starten Sie Graphene auf Wunsch neu, ohne Ihre Programme zu beenden: Führen Sie `graphene --restart` in einem beliebigen Terminal aus oder die neue Aktion „Restart Graphene“ der Befehlspalette. Die verbundenen Fenster öffnen sich mit ihren Tabs, Bereichen und laufenden Programmen wieder. ([#477](https://github.com/marmotz/graphene-term/pull/477))
+- Legen Sie Ihre Snippets im neuen Abschnitt Snippets des Einstellungs-Tabs an und bearbeiten Sie sie: Snippet-Ordner hinzufügen, Ordner, Dateien und Snippets anlegen und ein Formular mit Befehl, Parametern und Details ausfüllen. ([#478](https://github.com/marmotz/graphene-term/pull/478))
+- Fügen Sie gespeicherte Befehle, die Snippets, über die Befehlspalette ein: Ctrl+Shift+S listet die Snippets des aktuellen Verzeichnisses, und Enter setzt eines an den Prompt. ([#478](https://github.com/marmotz/graphene-term/pull/478))
+- Snippets mit {{name}}-Parametern öffnen vor dem Einfügen ein Popup: Füllen Sie jeden Wert (er beginnt mit seinem Standardwert) im Befehl selbst aus und drücken Sie Enter. ([#478](https://github.com/marmotz/graphene-term/pull/478))
+- Wählen Sie Cursor- und Fenstereffekte in den Einstellungen, im neuen Abschnitt Effekte ([#490](https://github.com/marmotz/graphene-term/pull/490))
+- Geben Sie dem Fenster das Aussehen eines alten Röhrenbildschirms oder wenden Sie Ihren eigenen WGSL-Shader darauf an: Setzen Sie window im Abschnitt [effects]. ([#490](https://github.com/marmotz/graphene-term/pull/490))
+- Zwei Cursor-Effekte, standardmäßig aus (cursor im Abschnitt [effects]): glide lässt den Cursor an seine neue Stelle gleiten, fade macht sein Blinken weich. ([#490](https://github.com/marmotz/graphene-term/pull/490))
+- Schreiben Sie einen eigenen Cursor-Effekt als WGSL-Shader: Geben Sie seinen Pfad im Abschnitt [effects] an, beim Speichern wird er neu geladen. ([#490](https://github.com/marmotz/graphene-term/pull/490))
+- Die Befehlspalette hat einen Eintrag «Snippet einfügen», der die Liste Ihrer Snippets öffnet. ([#498](https://github.com/marmotz/graphene-term/pull/498))
+
+### Änderungen
+
+- In den Einstellungen hat jeder Abschnitt der Liste ein Symbol, und die Liste hebt sich mit eigenem Hintergrund ab. ([#494](https://github.com/marmotz/graphene-term/pull/494))
+- Der Cursor-Effekt lässt sich auch im Abschnitt Cursor der Einstellungen wählen, der Fenster-Effekt und sein Bereich im Abschnitt Fenster. ([#494](https://github.com/marmotz/graphene-term/pull/494))
+- Die Tastenkürzel gehören jetzt zum Abschnitt **Tastatur** der Einstellungen, unter den Einstellungen der Tastatur. ([#494](https://github.com/marmotz/graphene-term/pull/494))
+- Die Einstellungen jedes Abschnitts stehen in Rahmen, mit Titeln bei Fenster, Benachrichtigungen und Quick terminal, und kürzeren Erklärungen. ([#494](https://github.com/marmotz/graphene-term/pull/494))
+- Der Abschnitt Snippets des Einstellungs-Tabs zeigt Kategorien statt Dateien: Wählen Sie einen Speicherort, suchen Sie, ordnen Sie Snippets in Kategorien und Unterkategorien ein, verschieben Sie sie und klappen Sie die optionalen Felder in den Erweiterten Optionen ein. ([#496](https://github.com/marmotz/graphene-term/pull/496))
+- Die Parameter eines Snippets werden jetzt im Befehl selbst ausgefüllt, in einem einzigen Popup, das die Werte farbig, den aktiven Parameter und seine Hilfe zeigt. ([#498](https://github.com/marmotz/graphene-term/pull/498))
+- Das Snippet-Popup übernimmt die visuellen Effekte des Terminals: Der Fenstereffekt bedeckt es und der Cursoreffekt folgt seinem Textcursor. ([#498](https://github.com/marmotz/graphene-term/pull/498))
+
+### Fehlerbehebungen
+
+- Nach einem Neustart (Update, Absturz) oder dem Zurückholen eines abgetrennten Fensters kehrt der Terminalinhalt so zurück, wie er war, einschließlich dessen, was Programme an Ort und Stelle neu zeichnen (Fortschrittsbalken, Download-Anzeigen). ([#477](https://github.com/marmotz/graphene-term/pull/477))
+- Der Einstellungs-Tab merkt sich Ihre Position: Bei der Rückkehr sehen Sie denselben Abschnitt, dieselbe Bildlaufposition, den Filter der Tastenkürzel, die aufgeklappten Gruppen und die eingeklappten Snippet-Ordner. ([#493](https://github.com/marmotz/graphene-term/pull/493))
+- Strg+A am Prompt wählt jetzt nur den eingegebenen Befehl aus, ohne den Prompt-Text davor. ([#495](https://github.com/marmotz/graphene-term/pull/495))
+- In fish enthält das Kopieren eines mehrzeiligen Befehls nicht mehr die Leerzeichen, die fish vor den folgenden Zeilen zeichnet. ([#495](https://github.com/marmotz/graphene-term/pull/495))
+
 ## 0.6.1 - 2026-12-07
 
 ### Fehlerbehebungen

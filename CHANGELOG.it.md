@@ -2,6 +2,40 @@
 
 _Questo file è generato da `changelog.toml`: non modificarlo a mano._
 
+## 0.7.0 - 2026-12-11
+
+### Novità
+
+- Dopo un aggiornamento, il pannello di aiuto si apre sul **Registro delle versioni**, che elenca cosa è cambiato dall'ultima versione avviata: prima le novità, le modifiche incompatibili su un banner evidenziato, ogni gruppo con la propria icona, e un link a tutta la cronologia. La pagina è anche nel menu delle pagine del pannello di aiuto. ([#477](https://github.com/marmotz/graphene-term/pull/477))
+- Nuova impostazione **Mostra le novità dopo un aggiornamento** (`updates.whats_new`, attiva per impostazione predefinita): disattivatela perché Graphene non apra più l'elenco delle modifiche al primo avvio di una versione più recente. Non usa la rete, anche con il controllo degli aggiornamenti disattivato. ([#477](https://github.com/marmotz/graphene-term/pull/477))
+- Riapri in qualsiasi momento il registro delle versioni completo: l'azione **Registro delle versioni** della tavolozza dei comandi (senza scorciatoia predefinita), il menu delle pagine del pannello di aiuto o un pulsante sotto le impostazioni **Aggiornamenti**. ([#477](https://github.com/marmotz/graphene-term/pull/477))
+- Riavvia Graphene su richiesta senza fermare i tuoi programmi: esegui `graphene --restart` da qualsiasi terminale, oppure la nuova azione «Restart Graphene» della palette dei comandi. Le finestre collegate si riaprono con le loro schede, i loro pannelli e i programmi in esecuzione. ([#477](https://github.com/marmotz/graphene-term/pull/477))
+- Crea e modifica i tuoi snippet nella nuova sezione Snippet della scheda delle impostazioni: aggiungi cartelle di snippet, crea cartelle, file e snippet, e compila un modulo con il comando, i suoi parametri e i suoi dettagli. ([#478](https://github.com/marmotz/graphene-term/pull/478))
+- Inserisci comandi salvati, gli snippet, dalla tavolozza dei comandi: Ctrl+Shift+S elenca gli snippet della cartella corrente e Invio ne mette uno al prompt. ([#478](https://github.com/marmotz/graphene-term/pull/478))
+- Gli snippet con parametri {{nome}} aprono un popup prima di essere inseriti: compila ogni valore (che parte dal valore predefinito) nel comando stesso e premi Invio. ([#478](https://github.com/marmotz/graphene-term/pull/478))
+- Scegli gli effetti del cursore e della finestra nelle impostazioni, nella nuova sezione Effetti ([#490](https://github.com/marmotz/graphene-term/pull/490))
+- Date alla finestra l'aspetto di un vecchio schermo CRT, o applicatele il vostro shader WGSL: impostate window nella sezione [effects]. ([#490](https://github.com/marmotz/graphene-term/pull/490))
+- Due effetti del cursore, disattivati per impostazione predefinita (cursor nella sezione [effects]): glide lo fa scivolare al nuovo posto, fade ne addolcisce il lampeggio. ([#490](https://github.com/marmotz/graphene-term/pull/490))
+- Scrivi il tuo effetto del cursore come shader WGSL: indica il percorso nella sezione [effects] e viene ricaricato quando lo salvi. ([#490](https://github.com/marmotz/graphene-term/pull/490))
+- La tavolozza dei comandi ha una voce «Inserisci uno snippet» che apre l'elenco dei tuoi snippet. ([#498](https://github.com/marmotz/graphene-term/pull/498))
+
+### Modifiche
+
+- Nelle impostazioni, ogni sezione dell'elenco ha un'icona e l'elenco risalta su uno sfondo proprio. ([#494](https://github.com/marmotz/graphene-term/pull/494))
+- L'effetto del cursore si sceglie anche nella sezione Cursore delle impostazioni, l'effetto finestra e la sua area nella sezione Finestra. ([#494](https://github.com/marmotz/graphene-term/pull/494))
+- Le scorciatoie da tastiera ora fanno parte della sezione **Tastiera** delle impostazioni, sotto le impostazioni della tastiera. ([#494](https://github.com/marmotz/graphene-term/pull/494))
+- Le impostazioni di ogni sezione sono raccolte in riquadri, con titolo in Finestra, Notifiche e Quick terminal, e spiegazioni più brevi. ([#494](https://github.com/marmotz/graphene-term/pull/494))
+- La sezione Snippets della scheda delle impostazioni mostra categorie invece dei file: scegli una posizione, cerca, organizza gli snippet in categorie e sottocategorie, spostali e chiudi i campi facoltativi nelle Opzioni avanzate. ([#496](https://github.com/marmotz/graphene-term/pull/496))
+- I parametri di uno snippet si compilano ora nel comando stesso, in un unico popup che mostra i valori a colori, il parametro attivo e il suo aiuto. ([#498](https://github.com/marmotz/graphene-term/pull/498))
+- Il popup degli snippet riceve gli effetti visivi del terminale: l'effetto finestra lo copre e l'effetto cursore segue il suo cursore di testo. ([#498](https://github.com/marmotz/graphene-term/pull/498))
+
+### Correzioni
+
+- Dopo un riavvio (aggiornamento, arresto anomalo) o il recupero di una finestra scollegata, il contenuto del terminale torna com'era, compreso ciò che i programmi ridisegnano sul posto (barre di avanzamento, riquadri di download). ([#477](https://github.com/marmotz/graphene-term/pull/477))
+- La scheda delle impostazioni conserva la posizione: tornandoci ritrovi la stessa sezione, lo scorrimento, il filtro delle scorciatoie, i gruppi espansi e le cartelle di snippet chiuse. ([#493](https://github.com/marmotz/graphene-term/pull/493))
+- Ctrl+A al prompt ora seleziona solo il comando digitato, senza il testo del prompt davanti. ([#495](https://github.com/marmotz/graphene-term/pull/495))
+- In fish, copiare un comando su più righe non include più gli spazi che fish disegna davanti alle righe successive. ([#495](https://github.com/marmotz/graphene-term/pull/495))
+
 ## 0.6.1 - 2026-12-07
 
 ### Correzioni
