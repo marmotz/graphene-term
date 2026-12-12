@@ -3714,6 +3714,196 @@ mod tests {
             .collect()
     }
 
+    #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+    struct SelectorSchema {
+        selector: String,
+        keys: Vec<String>,
+        default: String,
+    }
+
+    /// Cardinal plural categories of each supported locale; update when adding a locale.
+    fn plural_categories(lang: Lang) -> &'static [&'static str] {
+        match lang {
+            Lang::EnUs | Lang::EnGb | Lang::Fr | Lang::FrCa | Lang::Es | Lang::De | Lang::It => {
+                &["one", "other"]
+            }
+        }
+    }
+
+    fn is_plural_selector(schema: &SelectorSchema) -> bool {
+        matches!(schema.selector.as_str(), "$count" | "$more" | "$rows")
+    }
+
+    fn expected_selector_schema(lang: Lang, schema: &SelectorSchema) -> SelectorSchema {
+        if !is_plural_selector(schema) {
+            return schema.clone();
+        }
+        SelectorSchema {
+            selector: schema.selector.clone(),
+            keys: plural_categories(lang)
+                .iter()
+                .map(|key| (*key).to_owned())
+                .collect(),
+            default: "other".into(),
+        }
+    }
+
+    /// Selector keys of every message in a Fluent source, including nested selectors.
+    fn selector_schemas(source: &str) -> std::collections::BTreeMap<String, Vec<SelectorSchema>> {
+        use fluent_syntax::ast::{
+            Entry, Expression, InlineExpression, Pattern, PatternElement, VariantKey,
+        };
+
+        fn inline_expression(
+            expression: &InlineExpression<&str>,
+            selectors: &mut Vec<SelectorSchema>,
+        ) {
+            if let InlineExpression::Placeable { expression } = expression {
+                expression_selectors(expression, selectors);
+            }
+        }
+
+        fn expression_selectors(
+            expression: &Expression<&str>,
+            selectors: &mut Vec<SelectorSchema>,
+        ) {
+            match expression {
+                Expression::Select { selector, variants } => {
+                    let selector_name = match selector {
+                        InlineExpression::VariableReference { id } => {
+                            format!("${}", id.name)
+                        }
+                        _ => format!("{selector:?}"),
+                    };
+                    let mut keys: Vec<_> = variants
+                        .iter()
+                        .map(|variant| {
+                            let key = match &variant.key {
+                                VariantKey::Identifier { name } => name.to_string(),
+                                VariantKey::NumberLiteral { value } => format!("={value}"),
+                            };
+                            (key, variant.default)
+                        })
+                        .collect();
+                    keys.sort_by(|left, right| left.0.cmp(&right.0));
+                    let default = keys
+                        .iter()
+                        .find(|(_, is_default)| *is_default)
+                        .map(|(key, _)| key.clone())
+                        .expect("every selector has a default variant");
+                    selectors.push(SelectorSchema {
+                        selector: selector_name,
+                        keys: keys.into_iter().map(|(key, _)| key).collect(),
+                        default,
+                    });
+                    inline_expression(selector, selectors);
+                    for variant in variants {
+                        pattern_selectors(&variant.value, selectors);
+                    }
+                }
+                Expression::Inline(expression) => inline_expression(expression, selectors),
+            }
+        }
+
+        fn pattern_selectors(pattern: &Pattern<&str>, selectors: &mut Vec<SelectorSchema>) {
+            for element in &pattern.elements {
+                if let PatternElement::Placeable { expression } = element {
+                    expression_selectors(expression, selectors);
+                }
+            }
+        }
+
+        let resource = fluent_syntax::parser::parse(source).expect("valid Fluent source");
+        let mut result = std::collections::BTreeMap::new();
+        for entry in resource.body {
+            let Entry::Message(message) = entry else {
+                continue;
+            };
+            let mut selectors = Vec::new();
+            if let Some(value) = &message.value {
+                pattern_selectors(value, &mut selectors);
+            }
+            for attribute in &message.attributes {
+                pattern_selectors(&attribute.value, &mut selectors);
+            }
+            selectors.sort();
+            if !selectors.is_empty() {
+                result.insert(message.id.name.to_owned(), selectors);
+            }
+        }
+        result
+    }
+
+    #[test]
+    fn every_translation_keeps_its_parent_selector_keys() {
+        for lang in LANGS {
+            let parent = lang.parent().unwrap_or(Lang::EnUs);
+            let parent_selectors = selector_schemas(parent.source());
+            let local_selectors = selector_schemas(lang.source());
+            let local_ids: std::collections::BTreeSet<_> = message_ids(lang).into_iter().collect();
+            let expected: std::collections::BTreeMap<_, _> = parent_selectors
+                .iter()
+                .map(|(id, schemas)| {
+                    (
+                        id.clone(),
+                        schemas
+                            .iter()
+                            .map(|schema| expected_selector_schema(lang, schema))
+                            .collect::<Vec<_>>(),
+                    )
+                })
+                .collect();
+            let local_only: Vec<_> = local_selectors
+                .keys()
+                .filter(|id| !parent_selectors.contains_key(*id))
+                .map(String::as_str)
+                .collect();
+            let expected_local_only: &[&str] = match lang {
+                // These languages pluralize a message that is a plain string in en-US.
+                Lang::Fr | Lang::De | Lang::It => &["more-config-errors"],
+                Lang::EnUs | Lang::EnGb | Lang::FrCa | Lang::Es => &[],
+            };
+            assert_eq!(local_only, expected_local_only, "{lang:?}");
+
+            for (id, expected) in &expected {
+                // A regional variant may omit a whole message and inherit it.
+                if !local_ids.contains(id.as_str()) {
+                    continue;
+                }
+                assert_eq!(
+                    local_selectors.get(id),
+                    Some(expected),
+                    "{lang:?} changes the selector keys of {id} from {parent:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn localized_plural_selector_keeps_both_forms() {
+        for lang in [Lang::Fr, Lang::De, Lang::It] {
+            let selectors = selector_schemas(lang.source());
+            let expected = vec![SelectorSchema {
+                selector: "$more".into(),
+                keys: plural_categories(lang)
+                    .iter()
+                    .map(|key| (*key).to_owned())
+                    .collect(),
+                default: "other".into(),
+            }];
+            assert_eq!(
+                selectors.get("more-config-errors"),
+                Some(&expected),
+                "{lang:?}"
+            );
+        }
+        // The reference and Spanish use wording that does not need a plural selector.
+        for lang in [Lang::EnUs, Lang::EnGb, Lang::FrCa, Lang::Es] {
+            let selectors = selector_schemas(lang.source());
+            assert!(!selectors.contains_key("more-config-errors"), "{lang:?}");
+        }
+    }
+
     #[test]
     fn every_message_is_in_the_file_of_every_base_language_and_formats_without_error() {
         for lang in LANGS.into_iter().filter(|lang| lang.parent().is_none()) {
@@ -3905,6 +4095,7 @@ mod tests {
             DIRECTIONS.map(Msg::FocusPane).to_vec(),
             DIRECTIONS.map(Msg::ResizePane).to_vec(),
             TARGETS.map(Msg::ConfirmCloseTitle).to_vec(),
+            SettingsGroup::ALL.map(Msg::SettingsGroup).to_vec(),
             SettingsField::ALL.map(Msg::Field).to_vec(),
             SettingsField::ALL.map(Msg::FieldHint).to_vec(),
             ColorGroup::ALL.map(Msg::ThemeColorGroup).to_vec(),

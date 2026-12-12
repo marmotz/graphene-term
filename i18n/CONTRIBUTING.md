@@ -54,8 +54,10 @@ cargo test i18n
 ```
 
 The tests check that every file parses, that a base language defines every message,
-that no file defines an unknown identifier and that each value of a selector has its
-own text.
+that no file defines an unknown identifier, that selector keys match the reference or
+parent language (including regional variants), and that selector values have their own
+text. A few languages add plural selectors where the reference uses a plain message;
+those are checked separately.
 
 ## Add a language
 
