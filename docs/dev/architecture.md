@@ -268,6 +268,7 @@ src/
     glyphs.rs        font system, cell metrics, glyph cache (char, bold, italic, ui) -> atlas slot,
                      interface font shaping
     image.wgsl       shader for images
+    export.rs        PNG of exported blocks, drawn off screen on the window's GPU
     images.rs        textured image quad pipeline, one texture per image frame
     offscreen.rs     offscreen target read back without waiting, pixel packing for X11
     pipeline.rs      shared pipeline building blocks; screen uniform and instance buffers that skip
@@ -1344,6 +1345,14 @@ Renderer::render(pane frames, interface rects)
   row (it holds the prompt); rows cut by the width (`WRAPLINE`) are joined. Markdown and
   ANSI keep the colors the program set, HTML resolves them with `Palette::cell_colors`.
   Status and duration labels are `Msg` texts.
+- Block picture (`renderer/export`): `Frame::export` lays each block of the `Document` out
+  as the command, the output rows of the block (reflowed to the pane's width), the status
+  and a card, without cursor, selection, fold, scroll or host label, with the images of
+  the output. It is captured with the `Document`. `Renderer::export_png` draws it on the
+  window's device with layers of its own in `Rgba8UnormSrgb` (the window's follow its
+  surface format) and fonts copied from the window's (`Glyphs::detached`), reads it back
+  through `OffscreenTarget` and encodes it. A side over
+  `max_texture_dimension_2d` is refused (`ExportError::TooLarge`) before any allocation.
 - Block actions (`block_actions`): the selectable blocks are the finished ones, then
   the current one (`Timeline::contains`). The session keeps a `BlockSelection`
   (`block_selection`, pure): a set of ids, in terminal order since ids increase with

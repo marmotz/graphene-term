@@ -7,6 +7,7 @@ pub mod chrome;
 pub mod cursor_blink;
 pub mod effects;
 pub mod egui_layer;
+pub mod export;
 pub mod frame;
 pub mod frame_cache;
 mod glyphs;
@@ -1106,6 +1107,28 @@ impl Renderer {
         }
 
         self.render_surface(&prepared, content)
+    }
+
+    /// PNG of `frame` (see [`Frame::export`]) in the grid font `font`, drawn on the
+    /// GPU of the window with layers of its own.
+    #[expect(dead_code, reason = "used by the export window")]
+    pub fn export_png(
+        &mut self,
+        frame: &Frame,
+        font: GridFont,
+    ) -> Result<Vec<u8>, export::ExportError> {
+        let cell = self.layers.glyphs.cell_size_at(font);
+        let max = self.gpu.device.limits().max_texture_dimension_2d;
+        let layout = export::layout(frame, cell, max)?;
+        let glyphs = self.layers.glyphs.detached();
+        export::render(
+            &self.gpu.device,
+            &self.gpu.queue,
+            glyphs,
+            frame,
+            &layout,
+            font,
+        )
     }
 
     /// Format of the textures frames are drawn into.

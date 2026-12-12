@@ -26,6 +26,7 @@ use crate::renderer::graphics::{ImageCell, ImageStore, Pixels, SourceRect};
 use crate::terminal::progress::{ProgressColors, ProgressView};
 use crate::theme::palette::{Palette, UiColors};
 use crate::timeline::block_selection::BlockSelection;
+use crate::timeline::export::{Document, ExportBlock};
 use crate::timeline::view::{self, RowSource, ViewRow};
 use crate::timeline::{BlockId, Phase, Status, Timeline};
 
@@ -379,6 +380,79 @@ impl Frame {
         }
     }
 
+    /// The blocks of `document` as a picture: for each, the command after a bare `$`,
+    /// the whole output and the status, in a card of its own, `columns` wide. No cursor,
+    /// selection, fold nor host. The blocks are reflowed to `columns` in `timeline`; the
+    /// images of their output come from `images`.
+    pub fn export(
+        timeline: &mut Timeline,
+        document: &Document,
+        palette: &Palette,
+        overrides: &Colors,
+        columns: usize,
+        lang: Lang,
+        images: &ImageStore,
+    ) -> Self {
+        let background = palette.resolve(Color::Named(NamedColor::Background), overrides);
+        let foreground = palette.resolve(Color::Named(NamedColor::Foreground), overrides);
+        let block_colors = BlockColors::resolve(palette, overrides);
+        let blank = FrameCell::blank(foreground, background);
+        let style = RowStyle {
+            columns,
+            palette,
+            overrides,
+            blank,
+        };
+        let status_style = FrameCell {
+            fg: block_colors.dim,
+            ..blank
+        };
+        let mut rows = Vec::new();
+        let mut row_tops = Vec::new();
+        let mut cards = Vec::new();
+        for exported in &document.blocks {
+            timeline.reflow(exported.id, columns);
+            let block_rows = export_rows(timeline, exported, &style, status_style, lang);
+            if block_rows.is_empty() {
+                continue;
+            }
+            let start = rows.len();
+            // Half a line between two cards.
+            let gaps = cards.len();
+            rows.extend(block_rows);
+            row_tops.extend((start..rows.len()).map(|row| (2 * row + gaps) as u32));
+            cards.push(Card {
+                rows: start..rows.len(),
+                clipped_top: false,
+                status: Some(exported.status),
+                chevron: None,
+                fold_progress: 1.0,
+                selected: false,
+                scroll: None,
+                progress: None,
+                host: None,
+            });
+        }
+        let mut frame = Self {
+            decorations: vec![RowDecoration::default(); rows.len()],
+            rows,
+            cards,
+            row_tops,
+            block_colors,
+            cursor: None,
+            ligature_break: None,
+            anchor: None,
+            background,
+            banner: None,
+            lang,
+            images: Vec::new(),
+            progress_colors: ProgressColors::resolve(palette, overrides),
+            progress_thickness: 0.0,
+        };
+        frame.attach_images(images);
+        frame
+    }
+
     /// Line of the baked block cursor, and its cells with the cursor shown at
     /// `opacity`: from the colors the cell had (0) to the cursor colors (1). `None`
     /// without a baked block.
@@ -441,6 +515,67 @@ impl Frame {
             });
         }
     }
+}
+
+/// Rows of one exported block: its command, its output, its status.
+fn export_rows(
+    timeline: &Timeline,
+    exported: &ExportBlock,
+    style: &RowStyle<'_>,
+    status_style: FrameCell,
+    lang: Lang,
+) -> Vec<Vec<FrameCell>> {
+    let mut rows = Vec::new();
+    if let Some(command) = exported.prompted_command() {
+        rows.extend(text_rows(&command, style.blank, style.columns));
+    }
+    let output = timeline
+        .block(exported.id)
+        .filter(|block| !block.output_is_empty())
+        .map(|block| block.output.grid());
+    if let Some(grid) = output {
+        let start = rows.len();
+        for line in 0..grid.screen_lines() as i32 {
+            rows.push(style.row(&grid[Line(line)], Line(line), None));
+        }
+        let shows = |row: &Vec<FrameCell>| row.iter().any(|cell| *cell != style.blank);
+        let end = rows.iter().rposition(shows).map_or(0, |last| last + 1);
+        rows.truncate(end.max(start));
+    }
+    if let Some(status) = exported.status_line(lang) {
+        rows.extend(text_rows(&status, status_style, style.columns));
+    }
+    rows
+}
+
+/// `text` as rows of `columns` cells drawn like `blank`, cut by the width and at its
+/// line breaks. Characters of no width (combining marks) are left out.
+fn text_rows(text: &str, blank: FrameCell, columns: usize) -> Vec<Vec<FrameCell>> {
+    let mut rows = Vec::new();
+    for line in text.split('\n') {
+        let mut row = Vec::with_capacity(columns);
+        for c in line.chars() {
+            let c = if c == '\t' { ' ' } else { c };
+            let width = c.width().unwrap_or(0).min(2);
+            if width == 0 || width > columns {
+                continue;
+            }
+            if row.len() + width > columns {
+                row.resize(columns, blank);
+                rows.push(std::mem::replace(&mut row, Vec::with_capacity(columns)));
+            }
+            row.push(FrameCell { c, ..blank });
+            if width > 1 {
+                row.push(FrameCell {
+                    spacer: true,
+                    ..blank
+                });
+            }
+        }
+        row.resize(columns, blank);
+        rows.push(row);
+    }
+    rows
 }
 
 /// The cells drawing `text`, composed by the input method, in the colors of `origin`,
@@ -1046,6 +1181,42 @@ mod tests {
                 pixels,
             }]
         );
+    }
+
+    #[test]
+    fn an_export_carries_the_images_of_the_output() {
+        use crate::renderer::graphics::{self, CursorMove, Placement, PlacementKind};
+        use crate::timeline::testing::{COLUMNS, Session, end, start};
+
+        let mut session = Session::new(100);
+        session.feed(&format!("$ icat\r\n{}", start("icat")));
+        graphics::place(&mut session.term, 9, 3, 2, 2, CursorMove::After);
+        session.feed(&format!("\r\n{}", end(0)));
+        let mut store = ImageStore::new();
+        store.insert(9, vec![Pixels::new(2, 1, vec![0; 8]).unwrap()]);
+        store.place(
+            9,
+            3,
+            Placement {
+                cols: 2,
+                rows: 2,
+                source: None,
+                kind: PlacementKind::Internal,
+                z: 0,
+            },
+        );
+        let document = crate::timeline::export::testing::document(&session);
+        let frame = Frame::export(
+            &mut session.timeline,
+            &document,
+            &Palette::default(),
+            &Colors::default(),
+            COLUMNS,
+            Lang::EnUs,
+            &store,
+        );
+        assert_eq!(frame.images.len(), 1);
+        assert!(frame.rows[1][0].image.is_some());
     }
 
     #[test]

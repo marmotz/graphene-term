@@ -40,6 +40,8 @@ pub struct Span {
 /// One exported block.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExportBlock {
+    /// The block it was copied from.
+    pub id: BlockId,
     /// Command line sent by the shell, without the prompt: `None` when it sent none.
     pub command: Option<String>,
     pub status: Status,
@@ -58,7 +60,6 @@ pub struct Document {
 impl Document {
     /// Copies the finished commands among `ids`: the current block, cancelled and empty
     /// command lines are left out. `None` when nothing is left to export.
-    #[cfg_attr(not(test), expect(dead_code, reason = "used by the export window"))]
     pub fn capture(timeline: &Timeline, ids: &[BlockId]) -> Option<Self> {
         let blocks: Vec<ExportBlock> = ids
             .iter()
@@ -75,7 +76,6 @@ impl Document {
     }
 
     /// The document without any style, replacing the HTML where only text can be pasted.
-    #[cfg_attr(not(test), expect(dead_code, reason = "used by the export window"))]
     pub fn plain_text(&self, lang: Lang) -> String {
         let blocks: Vec<String> = self
             .blocks
@@ -99,6 +99,7 @@ impl ExportBlock {
             .filter(|&c| c == '\n' || c == '\t' || !c.is_control())
             .collect();
         ExportBlock {
+            id: block.id,
             command: Some(command).filter(|command| !command.is_empty()),
             status: block.status,
             duration: block.duration,
@@ -107,7 +108,7 @@ impl ExportBlock {
     }
 
     /// The command after a bare `$`, `None` without a command.
-    fn prompted_command(&self) -> Option<String> {
+    pub(crate) fn prompted_command(&self) -> Option<String> {
         self.command.as_ref().map(|command| format!("$ {command}"))
     }
 
@@ -121,7 +122,7 @@ impl ExportBlock {
     }
 
     /// Status then duration, an unknown one left out: `None` when both are.
-    fn status_line(&self, lang: Lang) -> Option<String> {
+    pub(crate) fn status_line(&self, lang: Lang) -> Option<String> {
         let status = match self.status {
             Status::Success => Some(i18n::text(lang, &Msg::ExportSucceeded)),
             Status::Failure(code) => Some(i18n::text(lang, &Msg::ExportFailed(code))),
@@ -292,6 +293,7 @@ mod tests {
     #[test]
     fn status_line_leaves_out_what_is_unknown() {
         let mut block = ExportBlock {
+            id: BlockId(0),
             command: None,
             status: Status::Failure(2),
             duration: Some(Duration::from_secs(75)),
