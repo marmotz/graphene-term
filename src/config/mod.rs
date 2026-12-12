@@ -513,6 +513,11 @@ mod tests {
     }
 
     #[test]
+    fn default_file_shows_where_to_configure_ssh_host_overrides() {
+        assert!(DEFAULT_CONFIG.lines().any(|line| line == "# [ssh.hosts]"));
+    }
+
+    #[test]
     fn uncommented_default_file_is_the_default() {
         let text = uncommented_default();
         assert!(
