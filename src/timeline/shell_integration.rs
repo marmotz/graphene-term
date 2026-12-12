@@ -25,6 +25,14 @@ pub const TOKEN_VAR: &str = "GRAPHENE_BLOCK_TOKEN";
 
 /// zsh entry point, relative to the integration root.
 const ZSH_DIR: &str = "zsh";
+/// Variable carrying the folder of the scripts to the hooks, for their `ssh` function.
+/// They unset it like [`TOKEN_VAR`].
+const DIR_VAR: &str = "GRAPHENE_INTEGRATION_DIR";
+
+/// File of the integration root holding the fingerprint of the scripts: it names the
+/// cache folder on a remote host.
+const VERSION_FILE: &str = "version";
+
 /// Tells the bash script to load the login files, for a bash that cannot be a login
 /// shell because it starts with --rcfile (macOS).
 const BASH_LOGIN_VAR: &str = "GRAPHENE_BASH_LOGIN";
@@ -32,7 +40,7 @@ const BASH_LOGIN_VAR: &str = "GRAPHENE_BASH_LOGIN";
 const BASH_SCRIPT: &str = "bash/graphene.bash";
 
 /// Embedded scripts, by path relative to the integration root.
-const SCRIPTS: [(&str, &str); 3] = [
+const SCRIPTS: [(&str, &str); 5] = [
     (
         "zsh/.zshenv",
         include_str!("../../shell-integration/zsh/.zshenv"),
@@ -44,6 +52,15 @@ const SCRIPTS: [(&str, &str); 3] = [
     (
         "fish/vendor_conf.d/graphene.fish",
         include_str!("../../shell-integration/fish/vendor_conf.d/graphene.fish"),
+    ),
+    // `graphene-ssh` lists these files, and `version`, in the package it sends.
+    (
+        "ssh/graphene-ssh",
+        include_str!("../../shell-integration/ssh/graphene-ssh"),
+    ),
+    (
+        "ssh/bootstrap.sh",
+        include_str!("../../shell-integration/ssh/bootstrap.sh"),
     ),
 ];
 
@@ -162,6 +179,7 @@ fn injection_for(
         _ => return None,
     }
     env.push((TOKEN_VAR.to_owned(), token.to_owned()));
+    env.push((DIR_VAR.to_owned(), root.to_string_lossy().into_owned()));
     Some(Injection {
         program: shell.to_owned(),
         args,
@@ -169,25 +187,45 @@ fn injection_for(
     })
 }
 
-/// Writes the scripts under `root`, in the runtime folder. The shell sources these files:
-/// that folder is private to the user, so nobody else can plant them.
+/// Writes the scripts and their fingerprint under `root`, in the runtime folder. The
+/// shell sources these files: that folder is private to the user, so nobody else can
+/// plant them.
 fn install(root: &Path) -> io::Result<()> {
     for (relative, content) in SCRIPTS {
-        let path = root.join(relative);
-        #[expect(
-            clippy::expect_used,
-            reason = "`path` is a relative path joined to `root`"
-        )]
-        let dir = path.parent().expect("script paths have a folder");
-        DirBuilder::new().recursive(true).mode(0o700).create(dir)?;
-        // Write then rename, so a shell started by another Graphene never reads half a
-        // script.
-        let tmp = path.with_extension(format!("tmp-{}", std::process::id()));
-        fs::write(&tmp, content)?;
-        fs::rename(&tmp, &path)?;
+        write(root, relative, content)?;
     }
-    Ok(())
+    write(root, VERSION_FILE, &fingerprint(&SCRIPTS))
 }
+
+fn write(root: &Path, relative: &str, content: &str) -> io::Result<()> {
+    let path = root.join(relative);
+    #[expect(
+        clippy::expect_used,
+        reason = "`path` is a relative path joined to `root`"
+    )]
+    let dir = path.parent().expect("script paths have a folder");
+    DirBuilder::new().recursive(true).mode(0o700).create(dir)?;
+    // Write then rename, so a shell started by another Graphene never reads half a
+    // script.
+    let tmp = path.with_extension(format!("tmp-{}", std::process::id()));
+    fs::write(&tmp, content)?;
+    fs::rename(&tmp, &path)
+}
+
+/// FNV-1a 64 bits of the paths and contents of `scripts`, in hexadecimal: it changes
+/// with any script, even within one version of Graphene.
+fn fingerprint(scripts: &[(&str, &str)]) -> String {
+    let mut hash = 0xcbf2_9ce4_8422_2325_u64;
+    for (path, content) in scripts {
+        for byte in path.bytes().chain([0]).chain(content.bytes()).chain([0]) {
+            hash = (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
+        }
+    }
+    format!("{hash:016x}")
+}
+
+#[cfg(test)]
+mod ssh_tests;
 
 #[cfg(test)]
 mod tests {
@@ -265,6 +303,7 @@ mod tests {
             HashMap::from([
                 ("ZDOTDIR", "/run/user/1000/graphene/shell-integration/zsh"),
                 (TOKEN_VAR, TOKEN),
+                (DIR_VAR, ROOT),
             ])
         );
 
@@ -291,6 +330,7 @@ mod tests {
                     "/run/user/1000/graphene/shell-integration/bash/graphene.bash"
                 ),
                 (TOKEN_VAR, TOKEN),
+                (DIR_VAR, ROOT),
             ])
         );
 
@@ -317,7 +357,7 @@ mod tests {
         );
         assert_eq!(
             env_of(&inj),
-            HashMap::from([(BASH_LOGIN_VAR, "1"), (TOKEN_VAR, TOKEN)])
+            HashMap::from([(BASH_LOGIN_VAR, "1"), (TOKEN_VAR, TOKEN), (DIR_VAR, ROOT)])
         );
     }
 
@@ -334,6 +374,7 @@ mod tests {
                     "/run/user/1000/graphene/shell-integration:/usr/local/share:/usr/share"
                 ),
                 (TOKEN_VAR, TOKEN),
+                (DIR_VAR, ROOT),
             ])
         );
 
@@ -382,12 +423,29 @@ mod tests {
             .map(|entry| entry.unwrap().file_name())
             .collect();
         assert_eq!(leftovers, [".zshenv"]);
+        assert_eq!(
+            fs::read_to_string(root.join(VERSION_FILE)).unwrap(),
+            fingerprint(&SCRIPTS)
+        );
+    }
+
+    #[test]
+    fn fingerprint_follows_every_script() {
+        let base = fingerprint(&[("a", "1"), ("b", "2")]);
+        assert_eq!(base.len(), 16);
+        assert_ne!(base, fingerprint(&[("a", "1"), ("b", "3")]));
+        assert_ne!(base, fingerprint(&[("a", "12"), ("b", "")]));
+        assert_ne!(base, fingerprint(&[("a", "1"), ("c", "2")]));
     }
 
     /// Every script binds every private sequence of the input editor table.
     #[test]
     fn scripts_bind_every_editor_sequence() {
-        for (relative, content) in SCRIPTS {
+        // Only the hooks bind them.
+        let hooks = SCRIPTS
+            .into_iter()
+            .filter(|(path, _)| !path.starts_with("ssh/"));
+        for (relative, content) in hooks {
             for (sequence, bytes) in crate::input::input_editor::SEQUENCES {
                 let code = std::str::from_utf8(&bytes[2..]).unwrap();
                 assert!(content.contains(code), "{relative}: {sequence:?} ({code})");
@@ -456,6 +514,8 @@ mod tests {
             signals: Vec<Signal>,
             /// `prompt` signals received.
             prompt_signals: usize,
+            /// Directories of the `cwd` signals, kept apart from `signals`.
+            cwds: Vec<String>,
             scanner: Scanner,
             /// Primary device attributes queries answered so far.
             answered: usize,
@@ -600,6 +660,7 @@ mod tests {
                     output: Vec::new(),
                     signals: Vec::new(),
                     prompt_signals: 0,
+                    cwds: Vec::new(),
                     scanner: Scanner::new(TOKEN),
                     answered: 0,
                     term,
@@ -637,6 +698,7 @@ mod tests {
                             let read = &buf[..n];
                             for chunk in self.scanner.split(read) {
                                 match chunk {
+                                    Chunk::Signal(Signal::Cwd { path }) => self.cwds.push(path),
                                     Chunk::Signal(Signal::Prompt { .. }) => {
                                         self.prompt_signals += 1
                                     }
@@ -769,6 +831,13 @@ mod tests {
             session.read_until("the prompt signals", |s| s.prompt_signals >= prompt_signals);
             assert_eq!(session.prompt_signals, prompt_signals, "{shell}");
             assert_eq!(session.prompts(), 6, "{shell}");
+            // A `cwd` comes with each prompt.
+            let cwd = session.cwds.last().map(fs::canonicalize);
+            assert_eq!(
+                cwd.and_then(Result::ok),
+                fs::canonicalize(home).ok(),
+                "{shell}"
+            );
             let output = String::from_utf8_lossy(&session.output);
             assert!(output.contains(expected), "{shell}: {output:?}");
             session

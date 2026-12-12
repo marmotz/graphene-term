@@ -147,6 +147,16 @@ impl TitleSource for Pane {
         self.title.as_deref()
     }
 
+    fn remote_title(&self) -> Option<String> {
+        let timeline = lock(&self.terminal.timeline);
+        let level = timeline.remote()?;
+        Some(crate::workspace::remote_title(
+            &level.host,
+            &level.cwd,
+            &level.home,
+        ))
+    }
+
     fn current_dir(&self) -> Option<PathBuf> {
         self.terminal.title_dir()
     }

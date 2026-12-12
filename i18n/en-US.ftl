@@ -163,6 +163,7 @@ settings-section = { $section ->
     [quick-terminal] Quick terminal
     [help] Help
     [snippets] Snippets
+    [ssh] SSH
    *[updates] Updates
 }
 settings-field = { $field ->
@@ -212,6 +213,7 @@ settings-field = { $field ->
     [quick-terminal-hide-on-focus-loss] Hide when the focus is lost
     [help-tips] Welcome page and tips
     [snippets-project] Load the snippets of projects
+    [ssh-integration] Integration
    *[quick-terminal-autostart] Start with the session
 }
 # Title of a group of fields in a section of the settings tab.
@@ -223,6 +225,7 @@ settings-group = { $group ->
     [triggers] Triggers
     [limits] Limits
     [display] Display
+    [hosts] Hosts
    *[behavior] Behavior
 }
 # Line under each field of the settings tab: what it does and its default.
@@ -274,6 +277,7 @@ settings-field-hint = { $field ->
     [quick-terminal-hide-on-focus-loss] Hides it when another window takes the focus. Default: on.
     [help-tips] Welcome page, then occasional tips. Default: on.
     [snippets-project] Reads .graphene/snippets here and above. Default: on.
+    [ssh-integration] Command blocks on the hosts reached with ssh. Default: cached.
    *[quick-terminal-autostart] Starts it hidden when you log in. Default: off.
 }
 choice-effect = { $effect ->
@@ -575,6 +579,22 @@ stop-all = Stop all
 # Check box of the close dialog: its answer becomes the window.on_close setting.
 dont-ask-again = Don't ask again
 
+## Shell integration dialog of an ssh host
+
+# $host: the user@hostname ssh connects to.
+ssh-dialog-title = Shell integration on { $host }
+ssh-dialog-message = Command blocks on this host. Your choice is remembered; Esc connects without.
+ssh-keep-cache = Keep cached
+ssh-no-trace = Leave no trace
+# A host reached by ssh without command blocks. $host: user@host, $detail: a shell name.
+ssh-unsupported = Command blocks unavailable on { $host }: { $reason ->
+    [shell] shell { $detail } is not supported
+    [base64] base64 is missing
+    [write] the scripts could not be written
+   *[package] invalid integration scripts
+}
+ssh-disable = Disable
+
 ## Icon of the windows kept in the background
 
 # Entry of the menu of the icon, and action of its notification: opens Graphene, which
@@ -679,6 +699,8 @@ config-above-maximum = `{ $path }`: { $value } is above the maximum, using { $ma
 config-unknown-interval = `{ $path }`: invalid value "{ $value }", expected one of { $expected }; using "auto"
 config-effect-shader = `{ $path }`: invalid shader: { $message }; no effect is used
 config-unknown-effect = `{ $path }`: invalid value "{ $value }", expected one of { $expected } or a .wgsl path; using "off"
+config-unknown-ssh-mode = `{ $path }`: invalid value "{ $value }", expected one of { $expected }; using "{ $used }"
+config-unknown-ssh-host-mode = `{ $path }`: invalid value "{ $value }", expected one of { $expected }; entry ignored
 config-unknown-theme = unknown theme `{ $name }`, using `{ $fallback }`
 config-theme-not-found = unknown theme `{ $name }`
 config-invalid-theme-name = invalid theme name `{ $name }`
@@ -724,3 +746,15 @@ choice-update-interval = { $interval ->
     [days-3] Every 3 days
     [week-1] Every week
 }
+choice-ssh-mode = { $mode ->
+   *[cache] Cached on the host
+    [ephemeral] No trace left
+    [ask] Ask for each new host
+    [off] Off
+}
+ssh-host-placeholder = user@host or host
+ssh-host-new = New exception
+ssh-host-add = Add
+ssh-host-remove = Remove this exception
+ssh-hosts-empty = No exception: every host follows the mode above.
+ssh-hosts-hint = Exceptions to the mode above. user@host wins over host.

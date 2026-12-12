@@ -1,5 +1,6 @@
 //! Reading of the configuration tables into a [], reporting invalid and unknown keys.
 
+use std::collections::BTreeMap;
 use std::ops::Range;
 use std::path::Path;
 
@@ -13,7 +14,7 @@ use super::values::{
 };
 use super::{
     Config, MAX_FONT_SIZE, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE,
-    MAX_SCROLLBACK_LINES, MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE,
+    MAX_SCROLLBACK_LINES, MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE, SshMode,
 };
 use crate::i18n::{ConfigMsg, ValueError};
 use crate::input::keybindings;
@@ -208,6 +209,13 @@ impl Reader<'_> {
             ("effects", "window_scope") => self.set(value, key_segments, path, &mut config.effects.window_scope, &previous.effects.window_scope, Checked::Valid),
             ("effects", "animated") => self.set(value, key_segments, path, &mut config.effects.animated, &previous.effects.animated, Checked::Valid),
             ("effects", "reduced_motion") => self.set(value, key_segments, path, &mut config.effects.reduced_motion, &previous.effects.reduced_motion, Checked::Valid),
+            ("ssh", "integration") => self.set(value, key_segments, path, &mut config.ssh.integration, &previous.ssh.integration, |name: String| {
+                match SshMode::parse(&name) {
+                    Some(mode) => Checked::Valid(mode),
+                    None => Checked::Clamped(SshMode::default(), Clamp::UnknownSshMode { value: name, expected: SshMode::expected(), used: SshMode::default().name() }),
+                }
+            }),
+            ("ssh", "hosts") => self.read_ssh_hosts(value, &mut config.ssh.hosts, &previous.ssh.hosts),
             ("keyboard", "ime") => self.set(value, key_segments, path, &mut config.keyboard.ime, &previous.keyboard.ime, Checked::Valid),
             ("selection", "word_separators") => self.set(value, key_segments, path, &mut config.word_separators, &previous.word_separators, Checked::Valid),
             ("tabs", "position") => self.set(value, key_segments, path, &mut config.tab_position, &previous.tab_position, Checked::Valid),
@@ -293,6 +301,53 @@ impl Reader<'_> {
                 matches!(value.get_ref(), DeValue::Table(_)),
                 Some(key.span()),
             ),
+        }
+    }
+
+    /// Reads `[ssh.hosts]`: an unknown mode drops the entry, so the host takes
+    /// `ssh.integration`. Anything but a table keeps `previous`.
+    fn read_ssh_hosts(
+        &mut self,
+        value: &Spanned<DeValue<'_>>,
+        hosts: &mut BTreeMap<String, SshMode>,
+        previous: &BTreeMap<String, SshMode>,
+    ) {
+        const SECTION: &str = "ssh.hosts";
+        let DeValue::Table(table) = value.get_ref() else {
+            self.error(
+                Some(value.span()),
+                Some(SECTION.to_owned()),
+                ConfigErrorKind::InvalidValue,
+                ConfigMsg::MustBeTable(SECTION.to_owned()),
+            );
+            hosts.clone_from(previous);
+            return;
+        };
+        for (key, value) in table.iter() {
+            let host = key.get_ref().as_ref();
+            let segments = ["ssh", "hosts", host];
+            let path = key_path(&segments);
+            let mut mode = None;
+            self.set(
+                value,
+                &segments,
+                &path,
+                &mut mode,
+                &None,
+                |name: String| match SshMode::parse(&name) {
+                    Some(mode) => Checked::Valid(Some(mode)),
+                    None => Checked::Clamped(
+                        None,
+                        Clamp::UnknownSshHostMode {
+                            value: name,
+                            expected: SshMode::expected(),
+                        },
+                    ),
+                },
+            );
+            if let Some(mode) = mode {
+                hosts.insert(host.to_owned(), mode);
+            }
         }
     }
 
@@ -388,6 +443,15 @@ pub(super) enum Clamp {
         value: String,
         expected: String,
     },
+    UnknownSshMode {
+        value: String,
+        expected: String,
+        used: &'static str,
+    },
+    UnknownSshHostMode {
+        value: String,
+        expected: String,
+    },
 }
 
 impl Clamp {
@@ -423,6 +487,21 @@ impl Clamp {
                 expected,
             },
             Self::UnknownEffect { value, expected } => ConfigMsg::UnknownEffect {
+                path,
+                value,
+                expected,
+            },
+            Self::UnknownSshMode {
+                value,
+                expected,
+                used,
+            } => ConfigMsg::UnknownSshMode {
+                path,
+                value,
+                expected,
+                used: used.to_owned(),
+            },
+            Self::UnknownSshHostMode { value, expected } => ConfigMsg::UnknownSshHostMode {
                 path,
                 value,
                 expected,

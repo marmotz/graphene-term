@@ -15,6 +15,7 @@ mod error;
 mod files;
 mod paths;
 mod reader;
+mod ssh;
 mod values;
 pub mod watcher;
 pub use self::error::{ConfigError, ConfigErrorKind, key_path};
@@ -27,6 +28,8 @@ pub use self::paths::{
 };
 pub(crate) use self::reader::UnknownConfigKey;
 use self::reader::{Checked, Reader};
+pub use self::ssh::write_ssh_host;
+pub use self::ssh::{SshConfig, SshMode};
 pub use self::values::WindowScope;
 pub use self::values::{BuiltinEffect, EffectSource};
 use self::values::{CursorConfig, KeyboardConfig};
@@ -88,6 +91,7 @@ pub struct Config {
     pub help: HelpConfig,
     pub snippets: SnippetsConfig,
     pub effects: EffectsConfig,
+    pub ssh: SshConfig,
 }
 
 impl Default for Config {
@@ -156,6 +160,7 @@ impl Default for Config {
                 folders: Vec::new(),
             },
             effects: EffectsConfig::default(),
+            ssh: SshConfig::default(),
         }
     }
 }
@@ -215,7 +220,7 @@ impl Config {
                 ),
                 "font" | "window" | "scrollback" | "cursor" | "keyboard" | "selection" | "tabs"
                 | "theme" | "updates" | "notifications" | "quick_terminal" | "help"
-                | "snippets" | "effects" => {
+                | "snippets" | "effects" | "ssh" => {
                     let DeValue::Table(table) = value.get_ref() else {
                         reader.error(
                             Some(value.span()),
@@ -601,6 +606,12 @@ window = "shaders/vhs.wgsl"
 window_scope = "interface"
 animated = true
 reduced_motion = true
+
+[ssh]
+integration = "ask"
+
+[ssh.hosts]
+"deploy@prod" = "ephemeral"
 "#;
         let (config, errors) = parse(text);
         assert_eq!(errors, Vec::new());
@@ -679,6 +690,10 @@ reduced_motion = true
                     window_scope: WindowScope::Interface,
                     animated: true,
                     reduced_motion: true,
+                },
+                ssh: SshConfig {
+                    integration: SshMode::Ask,
+                    hosts: BTreeMap::from([("deploy@prod".to_owned(), SshMode::Ephemeral)]),
                 },
             }
         );

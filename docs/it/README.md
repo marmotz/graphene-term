@@ -22,7 +22,7 @@ in [Configurazione](configuration.md#generale).
 
 | Pagina                                                     | Contenuto                                                                  |
 |------------------------------------------------------------|----------------------------------------------------------------------------|
-| [Blocchi di comando](command-blocks.md)                    | Integrazione con la shell, blocchi di comando, colori di stato, copia, compressione, ricerca nella cronologia |
+| [Blocchi di comando](command-blocks.md)                    | Integrazione con la shell, sessioni SSH, blocchi di comando, colori di stato, copia, compressione, ricerca nella cronologia |
 | [Editor di input](input-editor.md)                         | Modificare la riga di comando con il mouse e con le scorciatoie da editor, metodi di input (IME) |
 | [Schede e riquadri](tabs-and-panes.md)                     | Schede, riquadri divisi, zoom, riordino trascinando, broadcast, avanzamento, tavolozza dei comandi |
 | [Selezione e appunti](selection-and-clipboard.md)          | Selezione con il mouse, selezione rettangolare, copia, incolla             |

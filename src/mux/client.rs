@@ -619,6 +619,8 @@ impl<L: EventListener> PaneOutput<L> {
             let _term = self.term.lock();
             let mut timeline = lock(&self.timeline);
             timeline.take_notices();
+            // Nothing waits for an answer to a replayed request any more.
+            timeline.take_ssh_events();
             timeline.fold_opened(&self.folds);
         }
         if let Some(title) = self.gate.end() {
@@ -1847,6 +1849,24 @@ mod tests {
             stream += &format!("\r[{:<25}] {percent}", "#".repeat(fill));
         }
         stream
+    }
+
+    #[test]
+    fn a_replayed_journal_rebuilds_the_remote_levels_and_drops_the_requests() {
+        use crate::timeline::testing::{base64, enter, signal};
+
+        let host = base64(b"me@prod");
+        let stream = format!(
+            "{}{}{}",
+            signal(&format!("ssh-mode;1;{host}")),
+            "$ ssh prod\r\n",
+            start("ssh prod") + &enter(1, "me@prod"),
+        );
+        let (mut replayed, _) = pane(100);
+        replayed.replay(0, false, stream.as_bytes());
+        let mut timeline = lock(&replayed.timeline);
+        assert!(timeline.take_ssh_events().is_empty());
+        assert_eq!(timeline.current().host.as_deref(), Some("me@prod"));
     }
 
     #[test]

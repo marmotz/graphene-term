@@ -87,7 +87,7 @@ principio de la barra de pestañas. Muéstrela con un clic en el icono, `Ctrl+,`
 **Ajustes** en la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos), o el menú
 del clic derecho; salga con un clic en otra pestaña o con `Escape`. Nunca se cierra. Muestra las mismas secciones que el archivo (idioma, fuente,
 ventana, historial, cursor, efectos, selección, pestañas, tema, teclado,
-notificaciones, quick terminal, snippets, actualizaciones, ayuda), y cada cambio se escribe al instante
+notificaciones, quick terminal, snippets, SSH, actualizaciones, ayuda), y cada cambio se escribe al instante
 en `config.toml`, o en `keybindings.toml` para los atajos de teclado, conservando los
 comentarios de los archivos, y luego se aplica como una edición a mano.
 
@@ -358,6 +358,23 @@ quick terminal.
 | `folders` | `[]`        | Lista de rutas. Carpetas de snippets adicionales, o de proyectos, cuyos snippets están disponibles cuando el directorio actual está dentro. `~` es tu carpeta personal. Escrito por los ajustes. |
 
 Los snippets globales son los archivos `*.toml` de la carpeta `snippets` del directorio de configuración.
+
+### `[ssh]`
+
+| Ajuste        | Por defecto | Valores |
+|---------------|-------------|---------|
+| `integration` | `"cache"` | `"cache"`, `"ephemeral"`, `"ask"` u `"off"`: integración de shell de los hosts a los que se accede con `ssh`. `"cache"` copia los scripts una vez en el host, `"ephemeral"` los envía en cada conexión sin dejar ningún archivo, `"ask"` pregunta en la primera conexión, `"off"` es un `ssh` sin más. |
+
+`[ssh.hosts]` contiene las excepciones: una clave `"usuario@host"` o `"host"` por host, con uno de esos mismos valores. Primero se busca `usuario@host`, luego `host` y después `integration`. Un valor desconocido se señala: `integration` vale entonces `"cache"`, y una entrada de host se ignora. Consulte [Sesiones SSH](command-blocks.md#sesiones-ssh).
+
+```toml
+[ssh]
+integration = "cache"
+
+[ssh.hosts]
+"deploy@prod.example.com" = "ephemeral"
+"backup.example.com" = "off" # todos los usuarios de este host
+```
 
 ## Comprobación de actualizaciones
 

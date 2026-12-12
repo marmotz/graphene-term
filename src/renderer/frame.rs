@@ -141,6 +141,9 @@ pub struct Card {
     /// Progress reported by the command of the current block while it runs, drawn on
     /// the card's bottom edge.
     pub progress: Option<ProgressView>,
+    /// `user@host` of a block run on a remote host, written small on the right of the
+    /// card's first row.
+    pub host: Option<Arc<str>>,
 }
 
 /// Scroll indicator drawn on a card's right edge, beside its output rows.
@@ -632,6 +635,7 @@ pub fn marks<T>(
                     selected: false,
                     scroll: None,
                     progress: None,
+                    host: card_host(timeline, id),
                 });
             }
         }
@@ -681,6 +685,14 @@ pub fn has_chevron<T>(live: &Term<T>, timeline: &Timeline, view: &[ViewRow], row
     cards
         .iter()
         .any(|card| card.rows.start == row && card.chevron.is_some())
+}
+
+/// Host of block `id`, `None` for a local one.
+fn card_host(timeline: &Timeline, id: BlockId) -> Option<Arc<str>> {
+    match timeline.block(id) {
+        Some(block) => block.host.clone(),
+        None => timeline.current().host.clone(),
+    }
 }
 
 /// Status shown by the card of block `id`: none for the current block at its prompt
@@ -1319,6 +1331,7 @@ mod tests {
             selected: false,
             scroll: None,
             progress: None,
+            host: None,
         }
     }
 

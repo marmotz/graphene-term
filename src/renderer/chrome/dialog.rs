@@ -9,7 +9,7 @@
 use winit::keyboard::{Key, NamedKey};
 
 use super::tab_bar::UiMetrics;
-use crate::config::OnClose;
+use crate::config::{OnClose, SshMode};
 use crate::i18n::{self, CloseTarget, Lang, Msg, UiText};
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
@@ -195,7 +195,7 @@ impl ConfirmClose {
         match answer {
             Answer::Keep => Some(OnClose::Keep),
             Answer::Stop => Some(OnClose::Stop),
-            Answer::Cancel => None,
+            Answer::Cancel | Answer::Ssh(_) => None,
         }
     }
 
@@ -228,6 +228,32 @@ impl ConfirmClose {
     }
 }
 
+/// An `ssh` waiting for the integration mode of its host, asked to the user.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SshModeRequest {
+    /// The pane `ssh` runs in.
+    pub pane: PaneId,
+    /// The number of the connection, repeated in the answer.
+    pub id: u64,
+    /// `user@hostname`.
+    pub host: String,
+}
+
+impl SshModeRequest {
+    /// The answer `Enter` gives.
+    pub const DEFAULT: Answer = Answer::Ssh(SshMode::Cache);
+
+    /// Handles `key`: `Enter` gives the default answer, `Escape` cancels, which leaves
+    /// this connection plain. `None` for a key that answers nothing.
+    pub fn key(key: &Key) -> Option<Answer> {
+        match key {
+            Key::Named(NamedKey::Enter) => Some(Self::DEFAULT),
+            Key::Named(NamedKey::Escape) => Some(Answer::Cancel),
+            _ => None,
+        }
+    }
+}
+
 /// The user's answer to a dialog.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Answer {
@@ -236,6 +262,8 @@ pub enum Answer {
     /// Closes, stopping the programs.
     Stop,
     Cancel,
+    /// The integration mode chosen for an `ssh` host.
+    Ssh(SshMode),
 }
 
 /// A button of the dialog.
@@ -270,6 +298,8 @@ pub struct DialogLayout {
     pub rect: Rect,
     pub title: UiText,
     pub message: UiText,
+    /// The message only explains the title: drawn dimmed.
+    pub secondary_message: bool,
     /// Left edge of the title and message lines.
     pub text_x: f32,
     pub title_y: f32,
@@ -282,6 +312,18 @@ pub struct DialogLayout {
     pub buttons: Vec<Button>,
     /// "Don't ask again", between the message and the buttons, when offered.
     pub check: Option<CheckBox>,
+}
+
+/// What a dialog says, before it is placed.
+struct Content {
+    title: UiText,
+    message: UiText,
+    secondary_message: bool,
+    /// The buttons, left to right.
+    answers: Vec<(Answer, UiText)>,
+    default: Answer,
+    /// The box to check: its label, and whether it is checked.
+    check: Option<(UiText, bool)>,
 }
 
 /// What the mouse is over in the dialog.
@@ -301,18 +343,69 @@ impl DialogLayout {
         lang: Lang,
         window: Rect,
         metrics: UiMetrics,
+        measure: impl FnMut(&str) -> f32,
+    ) -> Self {
+        let content = Content {
+            title: dialog.title(lang),
+            message: dialog.message(lang),
+            secondary_message: false,
+            answers: dialog
+                .answers()
+                .into_iter()
+                .map(|(answer, msg)| (answer, i18n::text(lang, &msg)))
+                .collect(),
+            default: dialog.default_answer(),
+            check: dialog
+                .background
+                .then(|| (i18n::text(lang, &Msg::DontAskAgain), dialog.dont_ask)),
+        };
+        Self::place(content, window, metrics, measure)
+    }
+
+    /// Lays the dialog of `request` out like [`Self::new`]: "Disable" then "Leave no
+    /// trace", the default "Keep cached" at the right edge.
+    pub fn ssh(
+        request: &SshModeRequest,
+        lang: Lang,
+        window: Rect,
+        metrics: UiMetrics,
+        measure: impl FnMut(&str) -> f32,
+    ) -> Self {
+        let answers = [
+            (SshMode::Off, Msg::SshDisable),
+            (SshMode::Ephemeral, Msg::SshNoTrace),
+            (SshMode::Cache, Msg::SshKeepCache),
+        ];
+        let content = Content {
+            title: i18n::text(lang, &Msg::SshDialogTitle(request.host.clone())),
+            message: i18n::text(lang, &Msg::SshDialogMessage),
+            secondary_message: true,
+            answers: answers
+                .map(|(mode, msg)| (Answer::Ssh(mode), i18n::text(lang, &msg)))
+                .into(),
+            default: SshModeRequest::DEFAULT,
+            check: None,
+        };
+        Self::place(content, window, metrics, measure)
+    }
+
+    fn place(
+        content: Content,
+        window: Rect,
+        metrics: UiMetrics,
         mut measure: impl FnMut(&str) -> f32,
     ) -> Self {
+        let Content {
+            title,
+            message,
+            secondary_message,
+            answers: labels,
+            default,
+            check,
+        } = content;
         let scale = metrics.scale;
         let line = metrics.line_height;
         let (padding, gap) = (PADDING * scale, GAP * scale);
-        let title = dialog.title(lang);
-        let message = dialog.message(lang);
-        let labels: Vec<(Answer, UiText)> = dialog
-            .answers()
-            .into_iter()
-            .map(|(answer, msg)| (answer, i18n::text(lang, &msg)))
-            .collect();
         let button_width = labels
             .iter()
             .map(|(_, label)| measure(label))
@@ -321,9 +414,10 @@ impl DialogLayout {
         let button_height = (line + 2.0 * BUTTON_VERTICAL_PADDING * scale).round();
         let count = labels.len() as f32;
         let buttons_width = count * button_width + (count - 1.0) * gap;
-        let check_label = dialog
-            .background
-            .then(|| i18n::text(lang, &Msg::DontAskAgain));
+        let (check_label, checked) = match check {
+            Some((label, checked)) => (Some(label), checked),
+            None => (None, false),
+        };
         // The square is as tall as a line of text, then a gap before its label.
         let square = line.round();
         let check_width = check_label
@@ -375,7 +469,7 @@ impl DialogLayout {
                     label,
                     label_x,
                     answer,
-                    default: answer == dialog.default_answer(),
+                    default: answer == default,
                 }
             })
             .collect();
@@ -392,7 +486,7 @@ impl DialogLayout {
                     width: square,
                     height: square,
                 },
-                checked: dialog.dont_ask,
+                checked,
                 label,
                 label_x,
                 label_y: y,
@@ -408,6 +502,7 @@ impl DialogLayout {
             rect,
             title,
             message,
+            secondary_message,
             text_x,
             title_y,
             message_y,
@@ -904,5 +999,39 @@ mod tests {
             Some(DialogHit::Box)
         );
         assert_eq!(layout.hit(0.0, 0.0), None);
+    }
+
+    #[test]
+    fn the_ssh_dialog_keeps_cached_on_enter_and_cancels_on_escape() {
+        let key = |named| SshModeRequest::key(&Key::Named(named));
+        assert_eq!(key(NamedKey::Enter), Some(Answer::Ssh(SshMode::Cache)));
+        assert_eq!(key(NamedKey::Escape), Some(Answer::Cancel));
+        assert_eq!(key(NamedKey::Space), None);
+    }
+
+    #[test]
+    fn the_ssh_dialog_names_the_host_and_offers_three_modes() {
+        let request = SshModeRequest {
+            pane: PaneId(0),
+            id: 7,
+            host: "deploy@prod".to_owned(),
+        };
+        let layout = DialogLayout::ssh(&request, Lang::EnUs, window(1400.0, 600.0), METRICS, width);
+        assert_eq!(layout.title, "Shell integration on deploy@prod");
+        assert!(layout.secondary_message);
+        assert!(layout.check.is_none());
+        let buttons: Vec<(Answer, &str, bool)> = layout
+            .buttons
+            .iter()
+            .map(|b| (b.answer, b.label.as_str(), b.default))
+            .collect();
+        assert_eq!(
+            buttons,
+            [
+                (Answer::Ssh(SshMode::Off), "Disable", false),
+                (Answer::Ssh(SshMode::Ephemeral), "Leave no trace", false),
+                (Answer::Ssh(SshMode::Cache), "Keep cached", true),
+            ]
+        );
     }
 }

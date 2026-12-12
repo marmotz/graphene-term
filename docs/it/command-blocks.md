@@ -9,6 +9,7 @@ una card con una barra colorata che mostra se il comando è riuscito, e che puoi
 selezionare, copiare e comprimere.
 
 - [Integrazione con la shell](#integrazione-con-la-shell)
+- [Sessioni SSH](#sessioni-ssh)
 - [Blocchi](#blocchi)
 - [Selezionare un blocco](#selezionare-un-blocco)
 - [Copiare un comando o il suo output](#copiare-un-comando-o-il-suo-output)
@@ -25,9 +26,10 @@ piccolo script di integrazione che carica nella tua shell quando la avvia.
 - **Niente da installare**: i tuoi dotfile (`.zshrc`, `.bashrc`, `config.fish`...) non
   vengono modificati, e vengono caricati come al solito. I temi del prompt come
   powerlevel10k continuano a funzionare.
-- **Solo la shell avviata da Graphene** è integrata. Una shell che avvii a mano dentro
-  Graphene (digitando `bash`, `ssh` verso un'altra macchina) funziona come in qualsiasi
-  terminale: i suoi comandi non sono divisi in blocchi.
+- **La shell avviata da Graphene** è integrata, e lo sono anche gli host che raggiungi
+  con `ssh` da lì (vedi [Sessioni SSH](#sessioni-ssh)). Una shell che avvii a mano
+  dentro Graphene (digitando `bash`) funziona come in qualsiasi terminale: i suoi
+  comandi non sono divisi in blocchi.
 - **macOS**: la shell parte come shell di login, come in Terminal.app. La Bash di
   sistema (3.2) ha i blocchi ma non l'[editor di input](input-editor.md); zsh, la shell
   predefinita di macOS, è pienamente supportata.
@@ -39,6 +41,45 @@ nell'ambiente di Graphene:
 ```bash
 GRAPHENE_SHELL_INTEGRATION=0 graphene
 ```
+
+## Sessioni SSH
+
+Digita `ssh host` come al solito in una shell integrata: i comandi eseguiti sull'host
+formano blocchi, con stato, compressione, copia e ricerca nella cronologia, e
+l'[editor di input](input-editor.md) funziona anche lì. Non c'è niente da installare
+sull'host. Anche un `ssh` avviato dall'host mantiene l'integrazione.
+
+- **Sull'host**: la shell di login deve essere zsh, bash o fish, e `base64` deve essere
+  disponibile. La shell parte come shell di login.
+- **Etichetta dell'host**: un blocco eseguito su un host mostra `utente@host` a destra
+  della sua prima riga, a meno che il comando arrivi fin lì. I titoli del riquadro e
+  della scheda diventano `utente@host:cartella`, a meno che un programma imposti il
+  proprio titolo.
+- **Senza blocchi**: con un'altra shell (sh, ash, nushell...), senza `base64`, o quando
+  non è possibile scrivere gli script, un banner indica **Blocchi non disponibili su
+  utente@host** con il motivo, e la sessione continua normalmente. Il pulsante `×` lo
+  chiude.
+- **`ssh` semplice**: `command ssh host` salta l'integrazione per una connessione. Una
+  tua funzione `ssh` ha la precedenza su quella di Graphene. Una connessione con un
+  comando remoto, senza terminale (`-T`, `-N`, `-W`, `-f`...), o impostata così in
+  `~/.ssh/config` (`RemoteCommand`, `RequestTTY no`), non viene toccata, come
+  `graphene -e ssh host`.
+
+Ciò che viene inviato all'host dipende dalla modalità, impostata per tutti gli host o
+host per host nella [sezione `[ssh]`](configuration.md#ssh) della configurazione:
+
+| Modalità | Valore | Effetto |
+|---|---|---|
+| In cache (predefinita) | `"cache"` | Gli script sono copiati una volta in `~/.cache/graphene/shell-integration` sull'host e riutilizzati. Le versioni inutilizzate da 30 giorni vengono rimosse. |
+| Senza tracce | `"ephemeral"` | Gli script sono inviati a ogni connessione in una cartella temporanea, rimossa all'uscita dalla shell. |
+| Chiedi | `"ask"` | Si apre una finestra di dialogo alla prima connessione a un `utente@host`. |
+| Disattivata | `"off"` | Nessuna integrazione: un `ssh` semplice. |
+
+La modalità e le eccezioni per host si impostano anche nella sezione **SSH** della [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni).
+
+La finestra di dialogo offre **Conserva in cache** (`Enter`), **Senza tracce** e
+**Disattiva**, e ricorda la scelta nella configurazione. `Escape` connette senza
+integrazione e non ricorda nulla.
 
 ## Blocchi
 

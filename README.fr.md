@@ -32,6 +32,9 @@ décommenter la ligne ci-dessous.
   retour : [recherche dans l'historique](docs/fr/command-blocks.md#rechercher-dans-lhistorique).
 - **Intégration shell automatique** pour zsh, bash et fish, sans modifier vos fichiers
   de configuration : [intégration shell](docs/fr/command-blocks.md#intégration-shell).
+- **Sessions SSH** : joignez un hôte avec `ssh` et gardez-y les blocs de commande et
+  l'éditeur d'invite, sans rien y installer :
+  [sessions SSH](docs/fr/command-blocks.md#sessions-ssh).
 - **Éditeur d'invite enrichi** : cliquez pour déplacer le curseur, sélectionnez à la
   souris ou avec `Shift+Flèche`, raccourcis d'éditeur :
   [éditeur de saisie](docs/fr/input-editor.md).
@@ -136,6 +139,7 @@ machine de test et la façon de les reproduire sont dans
 | Replier / déplier les sorties                                                               | ✅             | ❌               | ❌           | ❌               | ❌               | ❌                    |
 | Copier une commande ou sa sortie                                                            | ✅             | ❌               | ⚠️³          | ⚠️⁴              | ❌               | ❌                    |
 | Intégration shell automatique (zsh, bash, fish) sans modifier les fichiers de configuration | ✅             | ❌               | ✅           | ❌               | ❌               | ❌                    |
+| Intégration shell via SSH, rien à installer sur l'hôte | ✅ | ❌ | ⚠️¹¹ | ❌ | ❌ | ❌ |
 | Éditeur d'invite enrichi (curseur à la souris, sélection, raccourcis d'éditeur)             | ✅             | ❌               | ⚠️⁵          | ❌               | ❌               | ❌                    |
 | **Disposition**                                                                             |                |                  |              |                  |                  |                       |
 | Onglets                                                                                     | ✅             | ❌               | ✅           | ✅               | ✅               | ✅                    |
@@ -172,6 +176,7 @@ machine de test et la façon de les reproduire sont dans
    paquets des distributions.
 10. WezTerm garde les programmes dans son serveur de multiplexage une fois un domaine
     unix configuré et utilisé pour s'y connecter.
+11. Kitty : avec `kitten ssh` à la place de `ssh`.
 
 ## Installation
 

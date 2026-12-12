@@ -72,6 +72,8 @@ Cada panel tiene arriba una barra de título que muestra su título (fijado por 
 el programa en ejecución, si no el directorio actual) y un botón `×`. La barra del panel
 con el foco se dibuja en el color de acento. Los clics en la barra los gestiona Graphene
 y nunca llegan al programa del panel.
+En una [sesión SSH](command-blocks.md#sesiones-ssh), el directorio mostrado es el del
+host, como `usuario@host:directorio`.
 
 | En la barra de título | Hace                                  |
 |-----------------------|---------------------------------------|

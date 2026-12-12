@@ -155,6 +155,7 @@ settings-section = { $section ->
     [quick-terminal] Quick terminal
     [help] Aiuto
     [snippets] Snippet
+    [ssh] SSH
    *[updates] Aggiornamenti
 }
 settings-field = { $field ->
@@ -204,6 +205,7 @@ settings-field = { $field ->
     [quick-terminal-hide-on-focus-loss] Nascondi alla perdita del focus
     [help-tips] Pagina di benvenuto e suggerimenti
     [snippets-project] Carica gli snippet dei progetti
+    [ssh-integration] Integrazione
    *[quick-terminal-autostart] Avvia con la sessione
 }
 # Title of a group of fields in a section of the settings tab.
@@ -215,6 +217,7 @@ settings-group = { $group ->
     [triggers] Attivazione
     [limits] Limiti
     [display] Visualizzazione
+    [hosts] Host
    *[behavior] Comportamento
 }
 # Riga sotto ogni campo della scheda impostazioni: il suo effetto e il suo valore predefinito.
@@ -266,6 +269,7 @@ settings-field-hint = { $field ->
     [quick-terminal-hide-on-focus-loss] Lo nasconde quando un'altra finestra prende il focus. Predefinito: attivo.
     [help-tips] Pagina di benvenuto e suggerimenti occasionali. Predefinito: attivo.
     [snippets-project] Legge .graphene/snippets qui e più in alto. Predefinito: attivo.
+    [ssh-integration] Blocchi dei comandi sugli host raggiunti con ssh. Predefinito: in cache.
    *[quick-terminal-autostart] Lo avvia nascosto all'accesso. Predefinito: disattivo.
 }
 choice-effect = { $effect ->
@@ -552,6 +556,19 @@ keep-in-background = Mantieni in background
 stop-all = Arresta tutto
 dont-ask-again = Non chiedere più
 
+ssh-dialog-title = Integrazione della shell su { $host }
+ssh-dialog-message = Blocchi di comando su questo host. La scelta viene ricordata; Esc connette senza.
+ssh-keep-cache = Conserva in cache
+ssh-no-trace = Senza tracce
+# A host reached by ssh without command blocks. $host: user@host, $detail: a shell name.
+ssh-unsupported = Blocchi non disponibili su { $host }: { $reason ->
+    [shell] shell { $detail } non supportata
+    [base64] base64 non è presente
+    [write] impossibile scrivere gli script
+   *[package] script di integrazione non validi
+}
+ssh-disable = Disattiva
+
 ## Icona delle finestre mantenute in background
 
 reopen = Riapri
@@ -635,6 +652,8 @@ config-above-maximum = `{ $path }`: { $value } supera il massimo, si usa { $max 
 config-unknown-interval = `{ $path }`: valore non valido "{ $value }", valori possibili: { $expected }; si usa "auto"
 config-effect-shader = `{ $path }`: shader non valido: { $message }; non viene usato alcun effetto
 config-unknown-effect = `{ $path }`: valore non valido "{ $value }", valori possibili: { $expected } o un percorso .wgsl; si usa "off"
+config-unknown-ssh-mode = `{ $path }`: valore non valido "{ $value }", valori possibili: { $expected }; si usa "{ $used }"
+config-unknown-ssh-host-mode = `{ $path }`: valore non valido "{ $value }", valori possibili: { $expected }; voce ignorata
 config-unknown-theme = tema sconosciuto `{ $name }`, si usa `{ $fallback }`
 config-theme-not-found = tema sconosciuto `{ $name }`
 config-invalid-theme-name = nome di tema non valido `{ $name }`
@@ -680,3 +699,15 @@ choice-update-interval = { $interval ->
     [days-3] Ogni 3 giorni
     [week-1] Ogni settimana
 }
+choice-ssh-mode = { $mode ->
+   *[cache] In cache sull'host
+    [ephemeral] Senza tracce
+    [ask] Chiedi per ogni nuovo host
+    [off] Disattivata
+}
+ssh-host-placeholder = utente@host o host
+ssh-host-new = Nuova eccezione
+ssh-host-add = Aggiungi
+ssh-host-remove = Rimuovi questa eccezione
+ssh-hosts-empty = Nessuna eccezione: tutti gli host seguono la modalità qui sopra.
+ssh-hosts-hint = Eccezioni alla modalità qui sopra. utente@host prevale su host.

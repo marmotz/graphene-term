@@ -87,7 +87,7 @@ dans la [palette de commandes](tabs-and-panes.md#palette-de-commandes), ou depui
 menu du clic droit ; quittez-le d'un clic sur un autre onglet ou avec `Échap`. Il ne se
 ferme jamais. Il présente les mêmes sections que le fichier (**Langue**, **Police**,
 **Fenêtre**, **Historique**, **Curseur**, **Effets**, **Sélection**, **Onglets**, **Thème**,
-**Clavier**, **Notifications**, **Quick terminal**, **Snippets**, **Mises à jour**, **Aide**), et
+**Clavier**, **Notifications**, **Quick terminal**, **Snippets**, **SSH**, **Mises à jour**, **Aide**), et
 chaque changement est écrit aussitôt dans `config.toml`, ou dans `keybindings.toml` pour
 les raccourcis clavier, en conservant les commentaires des fichiers, puis appliqué comme
 une modification à la main.
@@ -363,6 +363,23 @@ terminal.
 | `folders` | `[]`   | Liste de chemins. Dossiers de snippets supplémentaires, ou de projets, dont les snippets sont disponibles quand le dossier courant est à l'intérieur. `~` désigne votre dossier personnel. Écrit par les réglages. |
 
 Les snippets globaux sont les fichiers `*.toml` du dossier `snippets` du dossier de configuration.
+
+### `[ssh]`
+
+| Paramètre     | Défaut    | Valeurs |
+|---------------|-----------|---------|
+| `integration` | `"cache"` | `"cache"`, `"ephemeral"`, `"ask"` ou `"off"` : intégration shell des hôtes joints par `ssh`. `"cache"` copie les scripts une fois sur l'hôte, `"ephemeral"` les envoie à chaque connexion sans laisser de fichier, `"ask"` demande à la première connexion, `"off"` est un `ssh` brut. |
+
+`[ssh.hosts]` contient les exceptions : une clé `"utilisateur@hôte"` ou `"hôte"` par hôte, avec l'une de ces mêmes valeurs. `utilisateur@hôte` est cherché en premier, puis `hôte`, puis `integration`. Une valeur inconnue est signalée : `integration` vaut alors `"cache"`, une entrée d'hôte est ignorée. Voir [Sessions SSH](command-blocks.md#sessions-ssh).
+
+```toml
+[ssh]
+integration = "cache"
+
+[ssh.hosts]
+"deploy@prod.example.com" = "ephemeral"
+"backup.example.com" = "off" # tous les utilisateurs de cet hôte
+```
 
 ## Recherche de mises à jour
 

@@ -71,6 +71,8 @@ Chaque panneau a en haut une barre de titre qui affiche son titre (défini par l
 ou le programme en cours, sinon le dossier courant) et un bouton `×`. La barre du
 panneau actif est dessinée dans la couleur d'accent. Les clics sur la barre sont gérés
 par Graphene et n'atteignent jamais le programme du panneau.
+Dans une [session SSH](command-blocks.md#sessions-ssh), le dossier affiché est celui de
+l'hôte, sous la forme `utilisateur@hôte:dossier`.
 
 | Sur la barre de titre | Effet                                 |
 |-----------------------|---------------------------------------|

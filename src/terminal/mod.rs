@@ -970,6 +970,7 @@ mod tests {
         host.close_window();
         let shown = crate::renderer::banner::Shown::all(
             None,
+            None,
             host.is_local(),
             None,
             &crate::renderer::banner::RestartBanner::default(),

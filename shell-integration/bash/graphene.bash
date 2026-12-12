@@ -17,6 +17,9 @@ fi
 # The session token stays in a shell variable: commands run from the shell never see it.
 _graphene_token=${GRAPHENE_BLOCK_TOKEN-}
 unset GRAPHENE_BLOCK_TOKEN
+# Folder of these scripts, for the `ssh` function; kept like the token.
+_graphene_dir=${GRAPHENE_INTEGRATION_DIR-}
+unset GRAPHENE_INTEGRATION_DIR
 
 # Graphene sets GRAPHENE_BASH_LOGIN when bash should behave as a login shell but cannot
 # be one (macOS, where --rcfile and --login exclude each other).
@@ -62,6 +65,9 @@ if [[ -n $_graphene_token ]]; then
       _graphene_command_ran=0
       builtin printf '\e]6973;%s;end;%s\e\\' "$_graphene_token" "$ret"
     fi
+    local cwd=
+    cwd=$(builtin printf '%s' "$PWD" | command base64 2>/dev/null | command tr -d '\r\n')
+    builtin printf '\e]6973;%s;cwd;%s\e\\' "$_graphene_token" "$cwd"
     if [[ $_graphene_rich_input == 1 ]]; then
       builtin printf '\e]6973;%s;prompt\e\\' "$_graphene_token"
     fi
@@ -91,6 +97,15 @@ if [[ -n $_graphene_token ]]; then
     encoded=$(builtin printf '%s' "$1" | command base64 2>/dev/null | command tr -d '\r\n')
     builtin printf '\e]6973;%s;start;%s\e\\' "$_graphene_token" "$encoded"
   }
+
+  # `ssh` keeps the integration on the remote host; `command ssh` bypasses it. A
+  # function of the user wins. The `function` form ignores an `ssh` alias.
+  if [[ -n $_graphene_dir ]] && ! declare -F ssh >/dev/null; then
+    function ssh {
+      GRAPHENE_BLOCK_TOKEN=$_graphene_token GRAPHENE_INTEGRATION_DIR=$_graphene_dir \
+        command sh "$_graphene_dir/ssh/graphene-ssh" "$@"
+    }
+  fi
 
   _graphene_user_prompt_command=${PROMPT_COMMAND-}
   _graphene_prompt_command_decl=$(declare -p PROMPT_COMMAND 2>/dev/null || :)

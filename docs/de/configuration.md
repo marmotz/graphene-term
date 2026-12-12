@@ -87,7 +87,7 @@ Tableiste. Zeigen Sie ihn mit einem Klick auf das Symbol, `Ctrl+,`, **Einstellun
 in der [Befehlspalette](tabs-and-panes.md#befehlspalette) oder dem Kontextmenü an;
 verlassen Sie ihn mit einem Klick auf einen anderen Tab oder mit `Escape`. Er wird nie geschlossen. Er zeigt dieselben Abschnitte wie die Datei
 (Sprache, Schrift, Fenster, Verlauf, Cursor, Effekte, Auswahl, Tabs, Design, Tastatur,
-Benachrichtigungen, Quick terminal, Snippets, Aktualisierungen, Hilfe), und jede Änderung
+Benachrichtigungen, Quick terminal, Snippets, SSH, Aktualisierungen, Hilfe), und jede Änderung
 wird sofort in `config.toml` geschrieben, oder in `keybindings.toml` für die
 Tastenkürzel, unter Beibehaltung der Kommentare der Dateien, und dann wie eine
 Bearbeitung von Hand angewendet.
@@ -363,6 +363,23 @@ terminal.
 | `folders`   | `[]`     | Liste von Pfaden. Zusätzliche Snippet-Ordner oder Projektordner, deren Snippets verfügbar sind, wenn das aktuelle Verzeichnis darin liegt. `~` steht für den Home-Ordner. Von den Einstellungen geschrieben. |
 
 Die globalen Snippets sind die `*.toml`-Dateien im Ordner `snippets` des Konfigurationsverzeichnisses.
+
+### `[ssh]`
+
+| Einstellung   | Standard  | Werte |
+|---------------|-----------|-------|
+| `integration` | `"cache"` | `"cache"`, `"ephemeral"`, `"ask"` oder `"off"`: Shell-Integration der Hosts, die mit `ssh` erreicht werden. `"cache"` kopiert die Skripte einmal auf den Host, `"ephemeral"` sendet sie bei jeder Verbindung und hinterlässt keine Datei, `"ask"` fragt bei der ersten Verbindung, `"off"` ist ein reines `ssh`. |
+
+`[ssh.hosts]` enthält die Ausnahmen: je Host ein Schlüssel `"benutzer@host"` oder `"host"` mit einem dieser Werte. Zuerst wird `benutzer@host` gesucht, dann `host`, dann `integration`. Ein unbekannter Wert wird gemeldet: `integration` gilt dann als `"cache"`, ein Host-Eintrag wird ignoriert. Siehe [SSH-Sitzungen](command-blocks.md#ssh-sitzungen).
+
+```toml
+[ssh]
+integration = "cache"
+
+[ssh.hosts]
+"deploy@prod.example.com" = "ephemeral"
+"backup.example.com" = "off" # alle Benutzer dieses Hosts
+```
 
 ## Suche nach Aktualisierungen
 

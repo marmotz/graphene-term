@@ -1,0 +1,158 @@
+# Graphene Term: the `ssh` of an integrated shell.
+#
+# Run by the `ssh` function of the integration scripts as `sh graphene-ssh ssh_args...`,
+# here and on every host reached from here. For an interactive session it asks Graphene
+# which integration mode applies to the host, then has ssh run the bootstrap script on
+# it. Anything else goes to ssh untouched. See docs/dev/architecture.md.
+
+token=${GRAPHENE_BLOCK_TOKEN-}
+dir=${GRAPHENE_INTEGRATION_DIR-}
+# ssh and its helpers (ProxyCommand, LocalCommand) never see the token.
+unset GRAPHENE_BLOCK_TOKEN GRAPHENE_INTEGRATION_DIR
+
+[ -n "$token" ] && [ -n "$dir" ] && [ -t 0 ] && [ -t 1 ] || exec ssh "$@"
+
+# Hand over to ssh unless the arguments are options and one destination.
+destination=
+skip=
+ended=
+for arg in "$@"; do
+  if [ -n "$skip" ]; then
+    skip=
+    continue
+  fi
+  if [ -z "$ended" ]; then
+    case $arg in
+      --)
+        ended=1
+        continue
+        ;;
+      -?*)
+        flags=${arg#-}
+        while [ -n "$flags" ]; do
+          flag=${flags%"${flags#?}"}
+          flags=${flags#?}
+          case $flag in
+            # No interactive shell with these.
+            [NTWOfGVQns]) exec ssh "$@" ;;
+            # Options with a value: the rest of the argument, or the next one.
+            [BbcDEeFIiJLlmoPpRSw])
+              [ -n "$flags" ] || skip=1
+              break
+              ;;
+          esac
+        done
+        continue
+        ;;
+    esac
+  fi
+  # A second operand is a remote command.
+  [ -z "$destination" ] || exec ssh "$@"
+  destination=$arg
+done
+[ -n "$destination" ] || exec ssh "$@"
+command -v base64 >/dev/null 2>&1 || exec ssh "$@"
+
+# What ~/.ssh/config makes of the arguments.
+config=$(ssh -G "$@" 2>/dev/null) || config=
+user=
+hostname=
+plain=
+while read -r key value; do
+  case $key in
+    user) user=$value ;;
+    hostname) hostname=$value ;;
+    remotecommand) [ "$value" = none ] || plain=1 ;;
+    requesttty)
+      case $value in
+        no | false) plain=1 ;;
+      esac
+      ;;
+  esac
+done <<CONFIG
+$config
+CONFIG
+[ -z "$plain" ] || exec ssh "$@"
+if [ -n "$user" ] && [ -n "$hostname" ]; then
+  host=$user@$hostname
+else
+  host=${destination#ssh://}
+  host=${host%/}
+fi
+
+# Pairs the `enter` of this connection with its `leave`.
+id=$(od -An -N4 -tu4 /dev/urandom 2>/dev/null | tr -d ' \n')
+[ -n "$id" ] || id=$$
+
+b64() { printf '%s' "$1" | base64 | tr -d '\r\n'; }
+encode() { base64 <"$1" | tr -d '\r\n'; }
+
+# The answer comes on the terminal: ESC ] 6973 ; <id> ; <mode> ESC \
+esc=$(printf '\033')
+read_answer() {
+  answer=
+  buffer=
+  while :; do
+    byte=$(
+      dd bs=1 count=1 2>/dev/null
+      printf .
+    )
+    byte=${byte%.}
+    # Nothing left within the delay of stty.
+    [ -n "$byte" ] || return 1
+    buffer=$buffer$byte
+    case $buffer in
+      *"$esc]6973;$id;"*"$esc\\")
+        answer=${buffer##*"$esc]6973;$id;"}
+        answer=${answer%"$esc\\"}
+        return 0
+        ;;
+    esac
+  done
+}
+
+saved=$(stty -g) || exec ssh "$@"
+trap 'stty "$saved"; exit 130' INT
+trap 'stty "$saved"; exit 143' HUP TERM
+# Three seconds for a first answer, and no echo of it.
+stty -echo -icanon min 0 time 30
+printf '\033]6973;%s;ssh-mode;%s;%s\033\\' "$token" "$id" "$(b64 "$host")"
+if read_answer && [ "$answer" = ask ]; then
+  # A dialog is open: wait for the user.
+  stty min 1 time 0
+  read_answer || answer=
+fi
+stty "$saved"
+trap - INT HUP TERM
+case $answer in
+  cache | ephemeral) ;;
+  *) exec ssh "$@" ;;
+esac
+
+# One "<path> <content in base64>" entry per file, on one line: the remote command
+# cannot hold a newline.
+package=
+for file in zsh/.zshenv bash/graphene.bash fish/vendor_conf.d/graphene.fish \
+  ssh/graphene-ssh ssh/bootstrap.sh version; do
+  data=$(encode "$dir/$file")
+  [ -n "$data" ] || exec ssh "$@"
+  package="$package$file $data;"
+done
+bootstrap=$(encode "$dir/ssh/bootstrap.sh")
+message="%c]6973;$token;unsupported;$(b64 "$host");$(b64 base64)%c%c"
+
+# The login shell of the host runs this: sh, bash, zsh, fish or tcsh. Hence a single
+# quoted line, without quote, backslash nor exclamation mark inside.
+remote="exec sh -c 'graphene_token=$token; graphene_id=$id; graphene_mode=$answer; \
+graphene_host=$(b64 "$host"); graphene_package=\"$package\"; graphene_b64d=-d; \
+[ \"\$(echo Zw== | base64 -d 2>/dev/null)\" = g ] || graphene_b64d=-D; \
+if [ \"\$(echo Zw== | base64 \$graphene_b64d 2>/dev/null)\" = g ]; \
+then eval \"\$(echo $bootstrap | base64 \$graphene_b64d)\"; \
+else awk -v m=\"$message\" \"BEGIN{printf(m,27,27,92)}\"; exec \"\$SHELL\" -l; fi'"
+
+# Ctrl+C at a password prompt still sends `leave`.
+trap : INT
+ssh -t "$@" "$remote"
+status=$?
+printf '\033]6973;%s;leave;%s;%s\033\\' "$token" "$id" "$status"
+exit "$status"

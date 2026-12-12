@@ -53,6 +53,10 @@ textuels sont en base64, comme la ligne de commande de `start`.
 | `cwd;<chemin>` | hooks, à chaque invite | Dossier courant du shell (utile à distance) |
 | `unsupported;<user@host>;<raison>` | amorceur | Pas de blocs sur cet hôte (shell, `base64` absent, écriture impossible) |
 
+La `raison` de `unsupported` est un code que Graphene traduit : `shell <nom>` (shell non
+pris en charge), `base64` (absent de l'hôte), `write` (dossier non inscriptible) ou
+`package` (paquet illisible).
+
 `id` est un nombre aléatoire tiré par `graphene-ssh` à chaque connexion. Il apparie
 `enter` et `leave` : si un hôte imbriqué n'a pas pu s'intégrer (pas d'`enter`), son
 `leave` ne ferme pas le niveau du dessus par erreur.
@@ -186,7 +190,9 @@ comme « Ne plus demander » du dialogue de fermeture.
   nouveau bloc s'ouvre en `Phase::Prompt`. Dans une autre phase, `enter` est ignoré.
 - `leave` dont l'`id` est celui du sommet : le bloc en cours se termine (en
   `Phase::Running`, par exemple `exit`, avec le statut de ssh ; en `Phase::Prompt`,
-  avec `Status::Empty`), puis le niveau est dépilé. Un `id` différent est ignoré. Le
+  avec `Status::Empty`), puis le niveau est dépilé. Un `id` situé plus bas dans la pile
+  ferme aussi les niveaux imbriqués au-dessus (leur `leave` est perdu quand la connexion
+  extérieure tombe) ; un `id` absent de la pile est ignoré. Le
   `end` local de la commande `ssh`, qui arrive ensuite en `Phase::Prompt`, est déjà
   ignoré (`src/timeline/mod.rs:490`).
 - `cwd` met à jour `cwd` du sommet ; sans niveau, il est ignoré.

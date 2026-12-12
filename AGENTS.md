@@ -21,6 +21,12 @@ translated by AI and keep their "not reviewed" note. Before considering a
 change done, check that no page still describes the old behaviour (old shortcut, old
 default, old option name).
 
+## Settings
+
+Every new configuration key MUST have its control in the settings window
+(`src/settings/`), in the same change, with its label and hint in every language and a
+test. A key that has no sensible control needs the user's agreement first.
+
 ## Changesets
 
 Every pull request MUST add at least one changeset in `.changeset/`, one per change the

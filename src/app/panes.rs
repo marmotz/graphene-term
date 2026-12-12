@@ -262,6 +262,12 @@ impl Session {
         {
             self.overlay = None;
         }
+        // Nothing waits for the mode in a closed pane.
+        if let Some(Overlay::SshMode(request)) = &self.overlay
+            && request.pane == id
+        {
+            self.overlay = None;
+        }
         // The new active pane gets the focus-in; the closed one is gone.
         self.focus_changed(old);
     }

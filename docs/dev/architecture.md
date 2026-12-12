@@ -126,6 +126,8 @@ src/
     settings_tab.rs  settings tab: shown and left, egui layer created and dropped with it,
                      quit shortcuts while it has the keyboard
     terminal_events.rs  events sent by the terminals
+    ssh.rs           answers the mode asked by the ssh wrapper: from `[ssh]`, or through
+                     the mode dialog, its requests waiting their turn
     tips.rs          contextual tips of the session: triggers, bubble shown, laid out, clicked,
                      tips seen written to help.json
   config/
@@ -134,6 +136,7 @@ src/
     files.rs         loading and reloading of the files: creation, completion, migration
     paths.rs         configuration, state and runtime directory locations
     reader.rs        reading of the tables, invalid and unknown keys reported
+    ssh.rs           the [ssh] section: mode of a host, entry of [ssh.hosts] written
     values.rs        values of the options that are not plain numbers or strings
     watcher.rs       config-watcher thread: notify on the config directory, themes/ and shaders/, debounced
     edit/
@@ -279,8 +282,8 @@ src/
       command_palette.rs  palette entries and their descriptions, fuzzy matching, keys, layout
                           with the foot, recent actions file (pure)
       context_menu.rs  pane and tab context menus: entries, submenus, keys, layout (pure)
-      dialog.rs        close confirmation: targeted panes, messages, box layout, hit-testing, keys
-                       (pure)
+      dialog.rs        close confirmation (targeted panes, messages) and ssh mode dialog:
+                       box layout, hit-testing, keys (pure)
       pane_bar.rs      pane title bar: bar / content split, title and close button layout,
                        hit-testing, press routing (pure)
       rename_tab.rs    tab rename box: keys, layout centered like the palette (pure)
@@ -366,6 +369,7 @@ src/
     view/
       mod.rs           egui drawing: sections sidebar, file problems, section fields (thin)
       shortcuts.rs     shortcuts section: capture of a key press, conflicts, list of bindings
+      ssh.rs           SSH section: the [ssh.hosts] exceptions, under the mode field
       snippets.rs      snippets section: switch, selector of the root, search, tree of categories
                        with their snippets (files are never shown), warnings, names, moves,
                        deletions and the snippet form
@@ -414,6 +418,7 @@ src/
     block_actions.rs  target block, block navigation, copied block / command / output (pure)
     fold_animation.rs  fold chevron animations, per pane (pure, time passed in)
     shell_integration.rs  zsh / bash / fish integration: scripts written at startup, injection env
+    ssh.rs           remote sessions: levels pushed by the ssh signals, events for the UI thread (pure)
     signals.rs       incremental scanner of the private block signals, screen clears, OSC 9 / 777
                      notifications, OSC 9;4 progress and xterm modifyOtherKeys requests (pure)
     view.rs          view rows over the timeline: source grid and line of each row, caps, block and
@@ -435,7 +440,8 @@ src/
                      highlight (pure)
     tree.rs          binary split tree: split, remove, layout, neighbours, resize, equalise (pure)
 themes/            built-in themes, embedded with include_str!
-shell-integration/ zsh, bash and fish scripts (block signals, editor key bindings), embedded with include_str!
+shell-integration/ zsh, bash and fish scripts (block signals, editor key bindings) and the ssh
+                   wrapper and bootstrap (ssh/), embedded with include_str!
 benches/
   render.rs        criterion benchmarks: parse, frame, frame_panes, glyphs_cold/warm,
                    gpu_prepare, present (direct, x11, x11_async, x11_pack)
@@ -937,6 +943,9 @@ Renderer::render(pane frames, interface rects)
   window that appears (`App::resumed`, or `App::show_quick` for a quick terminal started
   hidden) takes them (`App::show_pending_whats_new`) and opens the help panel on the
   version log (`Session::show_changelog`).
+- Banners stack in the order of `banner::Shown`. `Session.ssh_unsupported` holds the last
+  `ssh` host without command blocks (`Shown::Ssh`, after the configuration errors), with
+  the reason sent by the bootstrap script; only its "×" closes it.
 - The update banner shows once the configuration error banner is gone. Its click
   targets are hit-tested in `left_press` before any selection: "Open release" runs
   `opener::open`, "×" hides the banner until a newer release, "Ignore this version"
@@ -1099,6 +1108,54 @@ Renderer::render(pane frames, interface rects)
   neutral card. The frozen rows are capped at the scrollback size, the oldest blocks
   dropped whole. Frozen blocks are reflowed for new columns only when the view shows
   them (`Timeline::reflow`, from `view::prepare`).
+- Remote sessions (`timeline/ssh.rs`): five more signals carry a session over `ssh`, with
+  the same token. `enter;<id>;<user@host>;<home>` ends the running block as a success,
+  without a `CommandFinished` notice, pushes a level (`Timeline::levels`, read by
+  `Timeline::remote`) and opens a block at the prompt. `leave;<id>;<status>` ends the
+  current block (with the status of `ssh` when a command runs, as empty at the prompt)
+  and pops the level of `id`, with the levels nested inside it; an `id` with no level is
+  ignored. `cwd;<path>` sets the directory of the innermost level. Each block records
+  the host of the level it was opened in (`Block::host`). `ssh-mode;<id>;<user@host>` and
+  `unsupported;<user@host>;<reason>` are queued as `SshEvent`s for the UI thread, which
+  answers the former (see below) and shows a banner for the latter; a journal replay
+  rebuilds the levels and drops the events. Text fields are base64, numbers decimal.
+- A remote block's card names its `user@host` (`Card::host`, `scene::host_labels`):
+  small dim text at the right of its first row, cut at a quarter of the card and left out
+  when the command reaches it. While a level is open and no program set a title, the pane
+  is titled `user@host:<directory>` (`TitleSource::remote_title`); new panes still start
+  in the local directory (`current_dir`).
+- `ssh-mode` is answered in `app/ssh.rs` by writing on the PTY of the pane the mode of
+  `[ssh]` for the host (`SshConfig::mode_for`). With `ask`, the request also joins a
+  per-window line and `Overlay::SshMode` shows the first one once no other overlay is
+  open: "Disable", "Leave no trace", "Keep cached" (`Enter`). The choice is written in
+  `[ssh.hosts]` and sent; `Escape` sends `off` and writes nothing. A request leaves the
+  line only when answered, so a dialog another overlay replaced comes back; the
+  requests of closed panes are dropped, and those a choice settles are answered at once.
+- Each hook script defines an `ssh` function, unless the user has one, which runs
+  `shell-integration/ssh/graphene-ssh` (POSIX sh) with the session token and the folder
+  of the scripts (`GRAPHENE_INTEGRATION_DIR`, kept like the token); `command ssh`
+  bypasses it. The hooks also send `cwd` before each `prompt`.
+- `graphene-ssh` hands anything but an interactive shell to `ssh` untouched: no terminal,
+  options such as `-N`, `-T` or `-W`, a remote command, or a `remotecommand` /
+  `requesttty no` in `ssh -G`. Otherwise it resolves `user@hostname` with `ssh -G`, sends
+  `ssh-mode` and reads `ESC ] 6973 ; <id> ; <mode> ST` on the terminal, with `mode` among
+  `cache`, `ephemeral`, `off` and `ask` (a dialog is open, the real answer follows). It
+  waits 3 seconds for the first answer, without limit after `ask`; no answer or `off`
+  runs plain `ssh`.
+  It then runs `ssh -t` with the remote command and sends `leave` with the status of
+  `ssh`.
+- The remote command is one line, `exec sh -c '...'`, without `'`, `\` nor `!` so that
+  sh, bash, zsh, fish and tcsh login shells read it alike. It carries the parameters,
+  `ssh/bootstrap.sh` in base64 and the package: one `<path> <base64>` entry per embedded
+  script, plus `version`, the FNV-1a fingerprint of the scripts written by `install`.
+  Without `base64` on the host it signals `unsupported` and starts the plain shell.
+- `bootstrap.sh` signals `unsupported` and starts the plain login shell when that shell
+  is not zsh, bash or fish, or when the files cannot be written. It writes the package
+  under `${XDG_CACHE_HOME:-~/.cache}/graphene/shell-integration/<fingerprint>` (`cache`:
+  written once, atomically; folders unused for 30 days are removed) or in a temporary
+  folder removed when the shell exits or the connection drops (`ephemeral`), injects the
+  integration like a local login shell, sends `enter` and starts the shell. A `ssh` run
+  there goes through the same chain.
 - The integration scripts (`shell-integration/`, embedded in the binary) are written at
   startup to the `shell-integration/` folder of `config::runtime_dir` (see
   [Multiplexing server](#multiplexing-server)) and injected through each shell's

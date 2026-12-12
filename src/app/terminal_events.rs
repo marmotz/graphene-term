@@ -9,9 +9,11 @@ use crate::i18n::{self, Exit, Msg};
 use crate::perf;
 use crate::platform::clipboard;
 use crate::platform::notifications::Notice;
+use crate::renderer::banner::SshUnsupported;
 use crate::terminal::PaneId;
 use crate::terminal::pane::{self, HoldStep};
 use crate::timeline::PaneNotice;
+use crate::timeline::ssh::SshEvent;
 
 use super::Session;
 
@@ -34,12 +36,22 @@ impl Session {
             TermEvent::Wakeup => {
                 pane.terminal.wakeup_handled();
                 // A notice is always followed by a `Wakeup`: none is left behind.
-                notices.extend(
-                    pane::lock(&pane.terminal.timeline)
-                        .take_notices()
-                        .into_iter()
-                        .map(Notice::Pane),
-                );
+                let ssh_events = {
+                    let mut timeline = pane::lock(&pane.terminal.timeline);
+                    notices.extend(timeline.take_notices().into_iter().map(Notice::Pane));
+                    timeline.take_ssh_events()
+                };
+                let mut mode_requests = Vec::new();
+                let mut unsupported = None;
+                for event in ssh_events {
+                    match event {
+                        SshEvent::ModeRequest { id, host } => mode_requests.push((id, host)),
+                        SshEvent::Unsupported { host, reason } => {
+                            log::warn!("no command blocks on {host}: {reason}");
+                            unsupported = Some(SshUnsupported { host, reason });
+                        }
+                    }
+                }
                 if self.first_frame.output() {
                     perf::mark("first PTY output");
                 }
@@ -63,6 +75,14 @@ impl Session {
                 }
                 if title {
                     self.refresh_title();
+                }
+                if let Some(unsupported) = unsupported {
+                    self.ssh_unsupported = Some(unsupported);
+                    // The banner takes a strip above the panes.
+                    self.relayout();
+                }
+                for (connection, host) in mode_requests {
+                    self.ssh_mode_requested(id, connection, host);
                 }
             }
             TermEvent::MouseCursorDirty | TermEvent::CursorBlinkingChange => {

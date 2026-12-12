@@ -7,6 +7,7 @@ a card with a colored bar showing whether the command succeeded, that you can se
 copy and fold.
 
 - [Shell integration](#shell-integration)
+- [SSH sessions](#ssh-sessions)
 - [Blocks](#blocks)
 - [Selecting a block](#selecting-a-block)
 - [Copying a command or its output](#copying-a-command-or-its-output)
@@ -23,9 +24,10 @@ integration script it loads into your shell when it starts it.
 - **Nothing to install**: your dotfiles (`.zshrc`, `.bashrc`, `config.fish`...) are
   not modified, and they are loaded as usual. Prompt themes such as powerlevel10k keep
   working.
-- **Only the shell Graphene starts** is integrated. A shell you start by hand inside
-  Graphene (typing `bash`, `ssh` to another machine) runs as in any terminal: its
-  commands are not split into blocks.
+- **The shell Graphene starts** is integrated, and so are the hosts you reach with
+  `ssh` from it (see [SSH sessions](#ssh-sessions)). A shell you start by hand inside
+  Graphene (typing `bash`) runs as in any terminal: its commands are not split into
+  blocks.
 - **macOS**: the shell starts as a login shell, like in Terminal.app. The system Bash
   (3.2) gets blocks but not the [input editor](input-editor.md); zsh, the macOS
   default, has full support.
@@ -37,6 +39,43 @@ Graphene's environment:
 ```bash
 GRAPHENE_SHELL_INTEGRATION=0 graphene
 ```
+
+## SSH sessions
+
+Type `ssh host` as usual in an integrated shell: the commands you run on the host form
+blocks, with their status, folding, copy and history search, and the
+[input editor](input-editor.md) works there. There is nothing to install on the host.
+An `ssh` started from the host keeps the integration too.
+
+- **On the host**: the login shell must be zsh, bash or fish, and `base64` must be
+  available. The shell starts as a login shell.
+- **Host label**: a block run on a host shows `user@host` at the right of its first
+  line, unless the command reaches that far. The pane and tab titles become
+  `user@host:directory`, unless a program sets its own title.
+- **Without blocks**: with another shell (sh, ash, nushell...), without `base64`, or
+  when the scripts cannot be written, a banner says **Command blocks unavailable on
+  user@host** with the reason, and the session goes on as a plain one. Its `×` button
+  closes it.
+- **Plain `ssh`**: `command ssh host` skips the integration for one connection. An
+  `ssh` function of your own wins over Graphene's. A connection with a remote command,
+  without a terminal (`-T`, `-N`, `-W`, `-f`...), or set so in `~/.ssh/config`
+  (`RemoteCommand`, `RequestTTY no`) is left untouched, as is `graphene -e ssh host`.
+
+What is sent to the host depends on the mode, set for all hosts or per host in the
+[`[ssh]` section](configuration.md#ssh) of the configuration:
+
+| Mode | Value | Effect |
+|---|---|---|
+| Cached (default) | `"cache"` | The scripts are copied once to `~/.cache/graphene/shell-integration` on the host and reused. Versions unused for 30 days are removed. |
+| Leave no trace | `"ephemeral"` | The scripts are sent at each connection to a temporary folder, removed when the shell exits. |
+| Ask | `"ask"` | A dialog opens at the first connection to a `user@host`. |
+| Off | `"off"` | No integration: a plain `ssh`. |
+
+The mode and the exceptions per host are also set in the **SSH** section of the [settings tab](configuration.md#settings-tab).
+
+The dialog offers **Keep cached** (`Enter`), **Leave no trace** and **Disable**, and
+remembers the choice in the configuration. `Escape` connects without integration and
+remembers nothing.
 
 ## Blocks
 

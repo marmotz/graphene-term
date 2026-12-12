@@ -14,6 +14,9 @@
 //! command line, with Graphene's editor key bindings installed. `indented` says the
 //! shell indents the next lines of a command by the width of the prompt (fish).
 //!
+//! The signals of the remote sessions (`ssh-mode`, `enter`, `leave`, `cwd`,
+//! `unsupported`) are described in [`crate::timeline::ssh`].
+//!
 //! `vte` drops unknown OSC without calling any handler, so the signals are found here,
 //! before the parser. The same goes for the desktop notifications programs send with
 //! OSC 9 (`ESC ] 9 ; <text> ST`) and OSC 777 (`ESC ] 777 ; notify ; <title> ; <body>
@@ -26,6 +29,7 @@
 //! [`Chunk::Bytes`] so the `vte` parser still sees the whole stream.
 
 use crate::terminal::progress::{ProgressReport, parse_progress};
+use crate::timeline::ssh;
 
 /// The private OSC number used for block signals. Checked unused in xterm's ctlseqs,
 /// kitty, iTerm2, WezTerm and foot.
@@ -70,6 +74,16 @@ pub enum Signal {
     /// lines after the first one of the command are indented by the width of the
     /// prompt, blanks the shell draws and the command does not hold.
     Prompt { indented: bool },
+    /// The `ssh` wrapper asks for the integration mode of `host` (`user@host`).
+    SshMode { id: u64, host: String },
+    /// The shell integration runs on `host`, whose home directory is `home`.
+    Enter { id: u64, host: String, home: String },
+    /// The connection `id` ended, with the exit status of `ssh` when given.
+    Leave { id: u64, status: Option<i32> },
+    /// The current directory of the shell, sent before each prompt.
+    Cwd { path: String },
+    /// No command blocks on `host`, for `reason`.
+    Unsupported { host: String, reason: String },
 }
 
 /// A desktop notification requested by a program.
@@ -412,6 +426,7 @@ fn parse(rest: &[u8], overflowed: bool) -> Option<Signal> {
         b"prompt" if !overflowed => Some(Signal::Prompt {
             indented: value == b"indented",
         }),
+        kind if !overflowed => ssh::parse(kind, value),
         _ => None,
     }
 }
@@ -461,7 +476,7 @@ fn sanitize(bytes: &[u8]) -> String {
 
 /// Decodes standard base64, padded or not, ignoring ASCII whitespace. `None` when a
 /// byte is outside the alphabet or the length is impossible.
-fn decode_base64(input: &[u8]) -> Option<Vec<u8>> {
+pub(super) fn decode_base64(input: &[u8]) -> Option<Vec<u8>> {
     fn value(byte: u8) -> Option<u32> {
         Some(match byte {
             b'A'..=b'Z' => byte - b'A',

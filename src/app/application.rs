@@ -422,6 +422,7 @@ impl App {
             hovered_button: None,
             window_title: title,
             config_banner: self.config_banner.clone(),
+            ssh_unsupported: None,
             restart_banner: RestartBanner::default(),
             server_lost: false,
             update: UpdateBanner::default(),
@@ -472,6 +473,8 @@ impl App {
             ime_area: None,
             layout_sync: LayoutSync::default(),
             on_close: self.config.window.on_close,
+            ssh: self.config.ssh.clone(),
+            ssh_requests: Default::default(),
             keep_programs: false,
             restart: None,
         };

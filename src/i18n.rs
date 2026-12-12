@@ -28,7 +28,7 @@ use unic_langid::LanguageIdentifier;
 
 use crate::config::{
     BuiltinEffect, Config, CursorShape, Language, NotPrivateReason, OnClose, QuickTerminalEdge,
-    StartupMode, TabPosition, UpdateInterval, WindowScope,
+    SshMode, StartupMode, TabPosition, UpdateInterval, WindowScope,
 };
 use crate::help::shortcuts::{FixedGroup, SheetKey};
 use crate::help::tips::Tip;
@@ -192,13 +192,14 @@ pub enum SettingsSection {
     Notifications,
     QuickTerminal,
     Snippets,
+    Ssh,
     Updates,
     Help,
 }
 
 impl SettingsSection {
     /// Every section, in sidebar order.
-    pub const ALL: [SettingsSection; 15] = [
+    pub const ALL: [SettingsSection; 16] = [
         SettingsSection::Language,
         SettingsSection::Font,
         SettingsSection::Window,
@@ -212,6 +213,7 @@ impl SettingsSection {
         SettingsSection::Notifications,
         SettingsSection::QuickTerminal,
         SettingsSection::Snippets,
+        SettingsSection::Ssh,
         SettingsSection::Updates,
         SettingsSection::Help,
     ];
@@ -228,11 +230,12 @@ pub enum SettingsGroup {
     Limits,
     Display,
     Behavior,
+    Hosts,
 }
 
 impl SettingsGroup {
     #[cfg(test)]
-    pub const ALL: [SettingsGroup; 8] = [
+    pub const ALL: [SettingsGroup; 9] = [
         SettingsGroup::Startup,
         SettingsGroup::Appearance,
         SettingsGroup::Effects,
@@ -241,6 +244,7 @@ impl SettingsGroup {
         SettingsGroup::Limits,
         SettingsGroup::Display,
         SettingsGroup::Behavior,
+        SettingsGroup::Hosts,
     ];
 }
 
@@ -295,12 +299,13 @@ pub enum SettingsField {
     QuickTerminalHideOnFocusLoss,
     QuickTerminalAutostart,
     SnippetsProject,
+    SshIntegration,
     HelpTips,
 }
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 47] = [
+    pub const ALL: [SettingsField; 48] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -347,6 +352,7 @@ impl SettingsField {
         SettingsField::QuickTerminalHideOnFocusLoss,
         SettingsField::QuickTerminalAutostart,
         SettingsField::SnippetsProject,
+        SettingsField::SshIntegration,
         SettingsField::HelpTips,
     ];
 }
@@ -420,6 +426,19 @@ pub enum ConfigMsg {
     /// The user shader of an effect key does not compile.
     EffectShader { path: String, message: String },
     UnknownEffect {
+        path: String,
+        value: String,
+        expected: String,
+    },
+    /// The ssh mode `value` is not one of `expected`: `used` is used.
+    UnknownSshMode {
+        path: String,
+        value: String,
+        expected: String,
+        used: String,
+    },
+    /// The ssh mode of a host is not one of `expected`: the entry is ignored.
+    UnknownSshHostMode {
         path: String,
         value: String,
         expected: String,
@@ -921,6 +940,26 @@ pub enum Msg {
     StopAll,
     /// The box that makes the answer the `window.on_close` setting.
     DontAskAgain,
+    // Dialog asking how to integrate the shell of an `ssh` host.
+    /// Title, naming the `user@host`.
+    SshDialogTitle(String),
+    SshDialogMessage,
+    SshKeepCache,
+    SshNoTrace,
+    SshDisable,
+    SshHostPlaceholder,
+    SshHostAdd,
+    SshHostNew,
+    SshHostRemove,
+    SshHostsEmpty,
+    SshHostsHint,
+    /// Banner of an `ssh` host without command blocks. `reason` is the code sent by the
+    /// bootstrap script, `detail` its argument (the shell name).
+    SshUnsupported {
+        host: String,
+        reason: String,
+        detail: String,
+    },
     // Icon of the windows kept in the background.
     /// Entry of the menu of the icon, and action of its notification: opens Graphene,
     /// which takes the detached windows back.
@@ -987,6 +1026,7 @@ pub enum ChoiceMsg {
     UpdateInterval(UpdateInterval),
     QuickTerminalEdge(QuickTerminalEdge),
     OnClose(OnClose),
+    SshMode(SshMode),
     /// A built-in effect, `None` for no effect.
     Effect(Option<BuiltinEffect>),
     WindowScope(WindowScope),
@@ -1009,6 +1049,7 @@ choice_from!(
     UpdateInterval,
     QuickTerminalEdge,
     OnClose,
+    SshMode,
     WindowScope
 );
 
@@ -1690,6 +1731,30 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::KeepInBackground => "keep-in-background",
         Msg::StopAll => "stop-all",
         Msg::DontAskAgain => "dont-ask-again",
+        Msg::SshDialogTitle(host) => {
+            args.set("host", host.as_str());
+            "ssh-dialog-title"
+        }
+        Msg::SshDialogMessage => "ssh-dialog-message",
+        Msg::SshKeepCache => "ssh-keep-cache",
+        Msg::SshNoTrace => "ssh-no-trace",
+        Msg::SshDisable => "ssh-disable",
+        Msg::SshHostPlaceholder => "ssh-host-placeholder",
+        Msg::SshHostAdd => "ssh-host-add",
+        Msg::SshHostNew => "ssh-host-new",
+        Msg::SshHostRemove => "ssh-host-remove",
+        Msg::SshHostsEmpty => "ssh-hosts-empty",
+        Msg::SshHostsHint => "ssh-hosts-hint",
+        Msg::SshUnsupported {
+            host,
+            reason,
+            detail,
+        } => {
+            args.set("host", host.as_str());
+            args.set("reason", reason.as_str());
+            args.set("detail", detail.as_str());
+            "ssh-unsupported"
+        }
         Msg::Reopen => "reopen",
         Msg::WindowsInBackground(count) => {
             args.set("count", *count);
@@ -1795,6 +1860,10 @@ fn choice_fluent(choice: ChoiceMsg, args: &mut FluentArgs) -> &'static str {
                 },
             );
             "choice-startup-mode"
+        }
+        ChoiceMsg::SshMode(mode) => {
+            args.set("mode", mode.name());
+            "choice-ssh-mode"
         }
         ChoiceMsg::OnClose(choice) => {
             args.set(
@@ -1945,6 +2014,28 @@ fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'stat
             args.set("expected", expected.as_str());
             "config-unknown-effect"
         }
+        ConfigMsg::UnknownSshMode {
+            path,
+            value,
+            expected,
+            used,
+        } => {
+            args.set("path", path.as_str());
+            args.set("value", value.as_str());
+            args.set("expected", expected.as_str());
+            args.set("used", used.as_str());
+            "config-unknown-ssh-mode"
+        }
+        ConfigMsg::UnknownSshHostMode {
+            path,
+            value,
+            expected,
+        } => {
+            args.set("path", path.as_str());
+            args.set("value", value.as_str());
+            args.set("expected", expected.as_str());
+            "config-unknown-ssh-host-mode"
+        }
         ConfigMsg::UnknownTheme { name, fallback } => {
             args.set("name", name.as_str());
             args.set("fallback", fallback.as_str());
@@ -2079,6 +2170,7 @@ fn group_key(group: SettingsGroup) -> &'static str {
         SettingsGroup::Limits => "limits",
         SettingsGroup::Display => "display",
         SettingsGroup::Behavior => "behavior",
+        SettingsGroup::Hosts => "hosts",
     }
 }
 
@@ -2097,6 +2189,7 @@ fn section_key(section: SettingsSection) -> &'static str {
         SettingsSection::Notifications => "notifications",
         SettingsSection::QuickTerminal => "quick-terminal",
         SettingsSection::Snippets => "snippets",
+        SettingsSection::Ssh => "ssh",
         SettingsSection::Updates => "updates",
         SettingsSection::Help => "help",
     }
@@ -2178,6 +2271,7 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::QuickTerminalHideOnFocusLoss => "quick-terminal-hide-on-focus-loss",
         SettingsField::QuickTerminalAutostart => "quick-terminal-autostart",
         SettingsField::SnippetsProject => "snippets-project",
+        SettingsField::SshIntegration => "ssh-integration",
         SettingsField::HelpTips => "help-tips",
     }
 }
@@ -2409,6 +2503,18 @@ mod tests {
             Msg::KeepInBackground => 122,
             Msg::StopAll => 123,
             Msg::DontAskAgain => 124,
+            Msg::SshDialogTitle(_) => 205,
+            Msg::SshDialogMessage => 206,
+            Msg::SshKeepCache => 207,
+            Msg::SshNoTrace => 208,
+            Msg::SshDisable => 209,
+            Msg::SshUnsupported { .. } => 210,
+            Msg::SshHostPlaceholder => 211,
+            Msg::SshHostAdd => 212,
+            Msg::SshHostRemove => 213,
+            Msg::SshHostsEmpty => 214,
+            Msg::SshHostsHint => 215,
+            Msg::SshHostNew => 216,
             Msg::Reopen => 125,
             Msg::WindowsInBackground(_) => 126,
             Msg::LocalProgramsRefused { .. } => 127,
@@ -2486,7 +2592,7 @@ mod tests {
             Msg::SnippetPopupKeys => 204,
         }
     }
-    const VARIANT_COUNT: usize = 205;
+    const VARIANT_COUNT: usize = 217;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2502,6 +2608,7 @@ mod tests {
             list(&UpdateInterval::VALUES),
             list(&QuickTerminalEdge::VALUES),
             list(&OnClose::VALUES),
+            list(&SshMode::VALUES),
             [
                 None,
                 Some(BuiltinEffect::Glide),
@@ -2521,8 +2628,9 @@ mod tests {
                 ChoiceMsg::UpdateInterval(_) => 4,
                 ChoiceMsg::QuickTerminalEdge(_) => 5,
                 ChoiceMsg::OnClose(_) => 6,
-                ChoiceMsg::Effect(_) => 7,
-                ChoiceMsg::WindowScope(_) => 8,
+                ChoiceMsg::SshMode(_) => 7,
+                ChoiceMsg::Effect(_) => 8,
+                ChoiceMsg::WindowScope(_) => 9,
             };
             assert_eq!(index, i);
         }
@@ -2554,9 +2662,11 @@ mod tests {
             ConfigMsg::NoConfigDir => 18,
             ConfigMsg::UnknownEffect { .. } => 19,
             ConfigMsg::EffectShader { .. } => 20,
+            ConfigMsg::UnknownSshMode { .. } => 21,
+            ConfigMsg::UnknownSshHostMode { .. } => 22,
         }
     }
-    const CONFIG_COUNT: usize = 21;
+    const CONFIG_COUNT: usize = 23;
 
     /// Index of the reason, through an exhaustive match: a new variant fails to
     /// compile here until `reasons` covers it.
@@ -2643,6 +2753,17 @@ mod tests {
                 value: "sparks".into(),
                 expected: "\"off\", \"glide\"".into(),
             },
+            ConfigMsg::UnknownSshMode {
+                path: "ssh.integration".into(),
+                value: "always".into(),
+                expected: "\"cache\", \"off\"".into(),
+                used: "cache".into(),
+            },
+            ConfigMsg::UnknownSshHostMode {
+                path: "ssh.hosts.\"prod\"".into(),
+                value: "always".into(),
+                expected: "\"cache\", \"off\"".into(),
+            },
             ConfigMsg::UnknownTheme {
                 name: "nope".into(),
                 fallback: "graphene-night".into(),
@@ -2659,6 +2780,14 @@ mod tests {
             reason,
         }));
         messages
+    }
+
+    fn ssh_unsupported(reason: &str) -> Msg {
+        Msg::SshUnsupported {
+            host: "me@prod".into(),
+            reason: reason.into(),
+            detail: "sh".into(),
+        }
     }
 
     /// Every variant, with every value of its enum fields.
@@ -2793,6 +2922,21 @@ mod tests {
             Msg::KeepInBackground,
             Msg::StopAll,
             Msg::DontAskAgain,
+            Msg::SshDialogTitle("deploy@prod".into()),
+            Msg::SshDialogMessage,
+            Msg::SshKeepCache,
+            Msg::SshNoTrace,
+            Msg::SshDisable,
+            Msg::SshHostPlaceholder,
+            Msg::SshHostAdd,
+            Msg::SshHostRemove,
+            Msg::SshHostsEmpty,
+            Msg::SshHostsHint,
+            Msg::SshHostNew,
+            ssh_unsupported("shell"),
+            ssh_unsupported("base64"),
+            ssh_unsupported("write"),
+            ssh_unsupported("package"),
             Msg::Reopen,
             Msg::WindowsInBackground(1),
             Msg::WindowsInBackground(3),
@@ -3442,6 +3586,7 @@ mod tests {
             Msg::Section(SettingsSection::Notifications),
             Msg::Section(SettingsSection::QuickTerminal),
             Msg::Section(SettingsSection::Snippets),
+            Msg::Section(SettingsSection::Ssh),
             Msg::SnippetLabel(SnippetLabel::Description),
             Msg::SnippetLabel(SnippetLabel::Url),
             Msg::SnippetLabel(SnippetLabel::Mail),

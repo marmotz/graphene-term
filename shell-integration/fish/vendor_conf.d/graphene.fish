@@ -17,6 +17,11 @@ if set -q GRAPHENE_BLOCK_TOKEN
     set -g __graphene_token $GRAPHENE_BLOCK_TOKEN
     set -e GRAPHENE_BLOCK_TOKEN
 end
+# Folder of these scripts, for the `ssh` function; kept like the token.
+if set -q GRAPHENE_INTEGRATION_DIR
+    set -g __graphene_dir $GRAPHENE_INTEGRATION_DIR
+    set -e GRAPHENE_INTEGRATION_DIR
+end
 
 if status is-interactive; and test -n "$__graphene_token"
     # $argv is the command line. Not emitted for an empty one.
@@ -33,7 +38,18 @@ if status is-interactive; and test -n "$__graphene_token"
     # Graphene may send its key sequences. `indented`: fish indents the next lines of a
     # command by the width of the prompt, blanks that are not part of the command.
     function __graphene_prompt --on-event fish_prompt
+        set -l cwd (printf '%s' $PWD | command base64 2>/dev/null | command tr -d '\r\n')
+        printf '\e]6973;%s;cwd;%s\e\\' $__graphene_token "$cwd"
         printf '\e]6973;%s;prompt;indented\e\\' $__graphene_token
+    end
+
+    # `ssh` keeps the integration on the remote host; `command ssh` bypasses it. A
+    # function of the user wins.
+    if test -n "$__graphene_dir"; and not functions -q ssh
+        function ssh --wraps ssh --description 'ssh with the Graphene shell integration'
+            GRAPHENE_BLOCK_TOKEN=$__graphene_token GRAPHENE_INTEGRATION_DIR=$__graphene_dir \
+                command sh $__graphene_dir/ssh/graphene-ssh $argv
+        end
     end
 
     # Rich input editor: Graphene sends private sequences (CSI <code> u, code points

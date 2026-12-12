@@ -23,6 +23,7 @@ mod pane_drag;
 mod pointer;
 mod redraw;
 mod settings_tab;
+mod ssh;
 mod tips;
 
 use std::sync::Arc;
@@ -36,7 +37,9 @@ use winit::event_loop::EventLoopProxy;
 use winit::keyboard::ModifiersState;
 use winit::window::Window;
 
-use crate::config::{NotPrivateDir, NotificationsConfig, OnClose, SnippetsConfig, ThemeConfig};
+use crate::config::{
+    NotPrivateDir, NotificationsConfig, OnClose, SnippetsConfig, SshConfig, ThemeConfig,
+};
 use crate::easter_eggs::{honeycomb::Honeycomb, konami::KonamiDetector, special_days::Decoration};
 use crate::help::HelpPanel;
 use crate::help::tips::Tips;
@@ -50,11 +53,11 @@ use crate::platform::notifications::backend::Notifier;
 use crate::platform::notifications::limit::Bucket;
 use crate::platform::taskbar::Taskbar;
 use crate::renderer::Renderer;
-use crate::renderer::banner::{Banner, RestartBanner, UpdateBanner};
+use crate::renderer::banner::{Banner, RestartBanner, SshUnsupported, UpdateBanner};
 use crate::renderer::chrome;
 use crate::renderer::chrome::command_palette::CommandPalette;
 use crate::renderer::chrome::context_menu::ContextMenu;
-use crate::renderer::chrome::dialog::ConfirmClose;
+use crate::renderer::chrome::dialog::{ConfirmClose, SshModeRequest};
 use crate::renderer::chrome::rename_tab::RenameTab;
 use crate::renderer::chrome::tip::{TipHit, TipLayout};
 use crate::renderer::cursor_blink::CursorBlink;
@@ -146,6 +149,8 @@ struct LinkPress {
 enum Overlay {
     /// A close waiting for confirmation.
     Confirm(ConfirmClose),
+    /// The integration mode of an `ssh` host, asked to the user.
+    SshMode(SshModeRequest),
     /// The command palette, with the snippets its `Command::Snippet` entries index.
     Palette {
         palette: Box<CommandPalette>,
@@ -250,6 +255,8 @@ struct Session {
     window_title: String,
     /// Configuration error banner; `None` once dismissed or without error.
     config_banner: Option<Banner>,
+    /// The last `ssh` host without command blocks, shown by a banner until closed.
+    ssh_unsupported: Option<SshUnsupported>,
     /// Whether the banner saying that the programs stop with the window shows: the
     /// panes run in this process, and the user did not close it.
     local_banner: bool,
@@ -350,6 +357,10 @@ struct Session {
     layout_sync: attach::LayoutSync,
     /// `window.on_close`: what closing the window does to its running programs.
     on_close: OnClose,
+    /// `[ssh]`: the integration mode of each host.
+    ssh: SshConfig,
+    /// The `ssh` commands waiting for the mode dialog.
+    ssh_requests: ssh::ModeRequests,
     /// The window closes with its programs left running on the server: it detaches
     /// instead of closing them.
     keep_programs: bool,

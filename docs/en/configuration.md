@@ -82,7 +82,7 @@ bar. Show it with a click on the icon, `Ctrl+,`, **Settings** in the
 [command palette](tabs-and-panes.md#command-palette), or the right-click menu; leave it
 with a click on another tab or with `Escape`. It is never closed. It shows the same sections as the file (language, font,
 window, scrollback, cursor, effects, selection, tabs, theme, keyboard, notifications,
-quick terminal, snippets, updates, help), and each change is written at once to `config.toml`, or to
+quick terminal, snippets, SSH, updates, help), and each change is written at once to `config.toml`, or to
 `keybindings.toml` for keyboard shortcuts, keeping the files' comments, then applied like
 a hand edit.
 
@@ -344,6 +344,23 @@ shown.
 | `folders` | `[]`    | List of paths. Extra folders of snippets, or of projects, whose snippets are available when the current directory is inside them. `~` stands for your home folder. Written by the settings. |
 
 The global snippets are the `*.toml` files of the `snippets` folder of the configuration directory.
+
+### `[ssh]`
+
+| Setting       | Default   | Values |
+|---------------|-----------|--------|
+| `integration` | `"cache"` | `"cache"`, `"ephemeral"`, `"ask"` or `"off"`: shell integration of the hosts reached with `ssh`. `"cache"` copies the scripts once on the host, `"ephemeral"` sends them at each connection and leaves no file, `"ask"` asks at the first connection, `"off"` is a plain `ssh`. |
+
+`[ssh.hosts]` holds the exceptions: one `"user@hostname"` or `"hostname"` key per host, with one of the same values. `user@hostname` is looked up first, then `hostname`, then `integration`. An unknown value is reported: `integration` then means `"cache"`, a host entry is ignored. See [SSH sessions](command-blocks.md#ssh-sessions).
+
+```toml
+[ssh]
+integration = "cache"
+
+[ssh.hosts]
+"deploy@prod.example.com" = "ephemeral"
+"backup.example.com" = "off" # every user of this host
+```
 
 ## Update check
 

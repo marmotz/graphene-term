@@ -30,6 +30,9 @@ uncomment the line below.
   [history search](docs/en/command-blocks.md#searching-the-history).
 - **Automatic shell integration** for zsh, bash and fish, without editing your
   dotfiles: [shell integration](docs/en/command-blocks.md#shell-integration).
+- **SSH sessions**: `ssh` to a host and keep command blocks and the prompt editor
+  there, with nothing to install on it:
+  [SSH sessions](docs/en/command-blocks.md#ssh-sessions).
 - **Rich prompt editor**: click to move the cursor, select with the mouse or
   `Shift+Arrow`, editor shortcuts: [input editor](docs/en/input-editor.md).
 - **Input methods (IME)**: Chinese, Japanese and Korean text, emoji and composed
@@ -126,6 +129,7 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 | Fold / unfold outputs | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Copy a command or its output | ✅ | ❌ | ⚠️³ | ⚠️⁴ | ❌ | ❌ |
 | Automatic shell integration (zsh, bash, fish) without editing dotfiles | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
+| Shell integration over SSH, nothing to install on the host | ✅ | ❌ | ⚠️¹¹ | ❌ | ❌ | ❌ |
 | Rich prompt editor (mouse cursor, selection, editor shortcuts) | ✅ | ❌ | ⚠️⁵ | ❌ | ❌ | ❌ |
 | **Layout** | | | | | | |
 | Tabs | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
@@ -160,6 +164,7 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 9. Kitty checks for updates only in its official builds, not in distribution packages.
 10. WezTerm keeps the programs in its multiplexer server once a unix domain is
     configured and connected to.
+11. Kitty: with `kitten ssh` in place of `ssh`.
 
 ## Install
 

@@ -87,7 +87,7 @@ barra delle schede. Mostrala con un clic sull'icona, `Ctrl+,`, **Impostazioni** 
 [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), o il menu del clic
 destro; lasciala con un clic su un'altra scheda o con `Escape`. Non viene mai chiusa. Mostra le stesse sezioni del file (lingua, carattere,
 finestra, cronologia, cursore, effetti, selezione, schede, tema, tastiera,
-notifiche, quick terminal, snippet, aggiornamenti, aiuto), e ogni modifica viene scritta
+notifiche, quick terminal, snippet, SSH, aggiornamenti, aiuto), e ogni modifica viene scritta
 subito in `config.toml`, o in `keybindings.toml` per le scorciatoie da tastiera,
 conservando i commenti dei file, poi applicata come una modifica a mano.
 
@@ -360,6 +360,23 @@ quick terminal viene mostrato.
 | `folders`    | `[]`        | Elenco di percorsi. Cartelle di snippet aggiuntive, o di progetti, i cui snippet sono disponibili quando la directory corrente è al loro interno. `~` indica la cartella home. Scritto dalle impostazioni. |
 
 Gli snippet globali sono i file `*.toml` della cartella `snippets` della directory di configurazione.
+
+### `[ssh]`
+
+| Impostazione  | Predefinito | Valori |
+|---------------|-------------|--------|
+| `integration` | `"cache"` | `"cache"`, `"ephemeral"`, `"ask"` o `"off"`: integrazione shell degli host raggiunti con `ssh`. `"cache"` copia gli script una volta sull'host, `"ephemeral"` li invia a ogni connessione senza lasciare file, `"ask"` chiede alla prima connessione, `"off"` è un `ssh` semplice. |
+
+`[ssh.hosts]` contiene le eccezioni: una chiave `"utente@host"` o `"host"` per host, con uno di questi stessi valori. Si cerca prima `utente@host`, poi `host`, infine `integration`. Un valore sconosciuto viene segnalato: `integration` vale allora `"cache"`, una voce di host è ignorata. Vedi [Sessioni SSH](command-blocks.md#sessioni-ssh).
+
+```toml
+[ssh]
+integration = "cache"
+
+[ssh.hosts]
+"deploy@prod.example.com" = "ephemeral"
+"backup.example.com" = "off" # tutti gli utenti di questo host
+```
 
 ## Controllo degli aggiornamenti
 
