@@ -514,6 +514,11 @@ impl View {
                 *guide = Some(("effects.md", "visual-effects"));
             }
         }
+        if self.section == SettingsSection::Profiles {
+            for message in model.profile_errors() {
+                error_label(ui, message);
+            }
+        }
         if self.section == SettingsSection::Theme {
             self.theme_editor(ui, lang, model, edits);
         }
@@ -1132,6 +1137,7 @@ fn section_icon(section: SettingsSection) -> char {
         SettingsSection::Selection => '\u{e69a}',     // selection
         SettingsSection::Tabs => '\u{e778}',          // tabs
         SettingsSection::Theme => '\u{e6c8}',         // palette
+        SettingsSection::Profiles => '\u{e4c2}',      // user
         SettingsSection::Keyboard => '\u{e2d8}',      // keyboard
         SettingsSection::Notifications => '\u{e0ce}', // bell
         SettingsSection::QuickTerminal => '\u{e2de}', // lightning
@@ -1243,6 +1249,7 @@ mod tests {
             &LoadErrors {
                 config: errors,
                 theme: Vec::new(),
+                ..Default::default()
             },
             None,
             Appearance::Dark,
@@ -1805,6 +1812,7 @@ mod tests {
             &LoadErrors {
                 config: Vec::new(),
                 theme: Vec::new(),
+                ..Default::default()
             },
             None,
             Appearance::Dark,
@@ -1977,6 +1985,7 @@ mod tests {
             &LoadErrors {
                 config: errors,
                 theme: Vec::new(),
+                ..Default::default()
             },
             None,
             Appearance::Dark,
@@ -2727,6 +2736,7 @@ mod tests {
             &LoadErrors {
                 config: errors,
                 theme: Vec::new(),
+                ..Default::default()
             },
             Some(dir.to_owned()),
             Appearance::Dark,
@@ -3238,6 +3248,7 @@ mod tests {
             &LoadErrors {
                 config: errors,
                 theme: Vec::new(),
+                ..Default::default()
             },
             None,
             Appearance::Dark,
@@ -4508,6 +4519,15 @@ mod tests {
 
         let (texts, _) = section_texts(View::default(), SettingsSection::Ssh, "");
         assert_eq!(count(&texts, &french(Msg::SshHostsEmpty)), 1);
+    }
+
+    #[test]
+    fn the_profiles_section_shows_the_default_profile_and_none() {
+        let (texts, _) = section_texts(View::default(), SettingsSection::Profiles, "");
+        let french = |msg: Msg| i18n::text(Lang::Fr, &msg).into_string();
+        let label = rect_of(&texts, &french(Msg::Field(Field::DefaultProfile)));
+        let none = rect_of(&texts, &french(Msg::NoProfile));
+        assert!(label.left() < none.left(), "{label:?} vs {none:?}");
     }
 
     #[test]

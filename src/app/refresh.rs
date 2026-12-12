@@ -155,6 +155,7 @@ impl Session {
         self.lang = new.language.resolve(Lang::detect);
         self.notifications = new.notifications.clone();
         self.tab_position = new.tab_position.into();
+        self.default_profile.clone_from(&new.profiles.default);
         if old.keyboard.ime != new.keyboard.ime {
             self.set_ime_allowed(new.keyboard.ime);
         }

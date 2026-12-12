@@ -156,6 +156,7 @@ settings-section = { $section ->
     [help] Aiuto
     [snippets] Snippet
     [ssh] SSH
+    [profiles] Profili
    *[updates] Aggiornamenti
 }
 settings-field = { $field ->
@@ -206,6 +207,7 @@ settings-field = { $field ->
     [help-tips] Pagina di benvenuto e suggerimenti
     [snippets-project] Carica gli snippet dei progetti
     [ssh-integration] Integrazione
+    [default-profile] Profilo predefinito
    *[quick-terminal-autostart] Avvia con la sessione
 }
 # Title of a group of fields in a section of the settings tab.
@@ -270,6 +272,7 @@ settings-field-hint = { $field ->
     [help-tips] Pagina di benvenuto e suggerimenti occasionali. Predefinito: attivo.
     [snippets-project] Legge .graphene/snippets qui e più in alto. Predefinito: attivo.
     [ssh-integration] Blocchi dei comandi sugli host raggiunti con ssh. Predefinito: in cache.
+    [default-profile] Profilo dei riquadri aperti senza profilo, preso dalla cartella profiles. Predefinito: nessuno.
    *[quick-terminal-autostart] Lo avvia nascosto all'accesso. Predefinito: disattivo.
 }
 choice-effect = { $effect ->
@@ -287,6 +290,7 @@ effect-file = File…
 not-a-shader-file = Inserisci il percorso di un file .wgsl
 effects-guide = Effetti e shader personali nella guida
 system-monospace = Monospazio di sistema
+no-profile = Nessuno
 active-screen = Schermo sotto il puntatore del mouse
 primary-screen = Schermo principale
 unknown-keys = Chiavi sconosciute
@@ -630,6 +634,7 @@ config-cannot-write = impossibile scrivere il file: { $detail }
 config-no-config-dir = impossibile determinare il percorso del file di configurazione
 config-unknown-key = chiave sconosciuta `{ $path }`
 config-must-be-table = `{ $path }` deve essere una tabella
+config-unknown-profile = `profiles.default`: nessun profilo chiamato «{ $name }»
 config-keybindings-moved = scorciatoie da tastiera spostate in { $file }
 config-invalid-value = valore non valido per `{ $path }`: { $reason ->
     [not-a-number] non è un numero
@@ -645,6 +650,8 @@ config-invalid-value = valore non valido per `{ $path }`: { $reason ->
     [unknown-action] azione sconosciuta "{ $action }"
     [color-not-string] atteso un testo "#rrggbb"
     [not-a-color] `{ $text }` non è un colore "#rrggbb"
+    [variable-name] non è un nome di variabile
+    [font-size] una dimensione da { $min } a { $max }, o una stringa con segno come "+2"
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }`: { $value } è fuori dall'intervallo da { $min } a { $max }, si usa { $used }

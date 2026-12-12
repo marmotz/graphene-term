@@ -86,7 +86,7 @@ Die Einstellungen sind der erste Tab des Fensters, das Schieberegler-Symbol am A
 Tableiste. Zeigen Sie ihn mit einem Klick auf das Symbol, `Ctrl+,`, **Einstellungen**
 in der [Befehlspalette](tabs-and-panes.md#befehlspalette) oder dem Kontextmenü an;
 verlassen Sie ihn mit einem Klick auf einen anderen Tab oder mit `Escape`. Er wird nie geschlossen. Er zeigt dieselben Abschnitte wie die Datei
-(Sprache, Schrift, Fenster, Verlauf, Cursor, Effekte, Auswahl, Tabs, Design, Tastatur,
+(Sprache, Schrift, Fenster, Verlauf, Cursor, Effekte, Auswahl, Tabs, Design, Profile, Tastatur,
 Benachrichtigungen, Quick terminal, Snippets, SSH, Aktualisierungen, Hilfe), und jede Änderung
 wird sofort in `config.toml` geschrieben, oder in `keybindings.toml` für die
 Tastenkürzel, unter Beibehaltung der Kommentare der Dateien, und dann wie eine
@@ -248,6 +248,12 @@ ganz ausgewählt wird.
 
 Sind `light` und `dark` beide gesetzt, folgt Graphene dem Erscheinungsbild des Systems,
 und `name` wird nicht verwendet. Siehe [Designs](themes.md).
+
+### `[profiles]`
+
+| Einstellung | Standard | Werte |
+|---|---|---|
+| `default` | nicht gesetzt | Profil der Bereiche, die ohne Profil geöffnet werden: Name einer Datei des Ordners `profiles` ohne `.toml`. Siehe [Profile und Layouts](profiles-and-layouts.md#standardprofil). |
 
 ### Tastenkürzel
 

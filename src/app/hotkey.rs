@@ -61,6 +61,7 @@ pub(super) fn config_banner(
         .config
         .iter()
         .chain(&load.theme)
+        .chain(&load.profiles)
         .chain(hotkey)
         .cloned()
         .collect();
@@ -261,6 +262,7 @@ mod tests {
         let load = LoadErrors {
             config: vec![file.clone()],
             theme: Vec::new(),
+            ..Default::default()
         };
         let both = config_banner(&load, Some(&hotkey), Lang::EnUs).unwrap();
         assert_eq!(both.text, format!("{} (+1 more)", file.text(Lang::EnUs)));

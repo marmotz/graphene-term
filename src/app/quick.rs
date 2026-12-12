@@ -639,7 +639,7 @@ impl Session {
         let padding = self.padding * self.window.scale_factor() as f32;
         let layout = GridLayout::new(geometry.area, geometry.cell, padding);
         let home = std::env::var_os("HOME").map(PathBuf::from);
-        let spawn = self.pane_spawner(home, layout, 0.0);
+        let spawn = self.pane_spawner(None, home, layout, 0.0);
         if !reset_workspace(&mut self.workspace, spawn) {
             return false;
         }
@@ -813,6 +813,8 @@ mod tests {
         }
     }
 
+    impl crate::workspace::ProfileSource for InDir {}
+
     impl crate::workspace::FontOffsetSource for InDir {
         fn font_offset(&self) -> f32 {
             0.0
@@ -837,6 +839,7 @@ mod tests {
             crate::state::session::NodeSnapshot::Pane {
                 cwd: Some(PathBuf::from("/home")),
                 font_offset: 0.0,
+                profile: None,
             }
         );
     }

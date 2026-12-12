@@ -14,6 +14,7 @@ pub mod edit;
 mod error;
 mod files;
 mod paths;
+pub mod profiles;
 mod reader;
 mod ssh;
 mod values;
@@ -30,6 +31,7 @@ pub(crate) use self::reader::UnknownConfigKey;
 use self::reader::{Checked, Reader};
 pub use self::ssh::write_ssh_host;
 pub use self::ssh::{SshConfig, SshMode};
+pub use self::values::ProfilesConfig;
 pub use self::values::WindowScope;
 pub use self::values::{BuiltinEffect, EffectSource};
 use self::values::{CursorConfig, KeyboardConfig};
@@ -92,6 +94,7 @@ pub struct Config {
     pub snippets: SnippetsConfig,
     pub effects: EffectsConfig,
     pub ssh: SshConfig,
+    pub profiles: ProfilesConfig,
 }
 
 impl Default for Config {
@@ -161,6 +164,7 @@ impl Default for Config {
             },
             effects: EffectsConfig::default(),
             ssh: SshConfig::default(),
+            profiles: ProfilesConfig::default(),
         }
     }
 }
@@ -220,7 +224,7 @@ impl Config {
                 ),
                 "font" | "window" | "scrollback" | "cursor" | "keyboard" | "selection" | "tabs"
                 | "theme" | "updates" | "notifications" | "quick_terminal" | "help"
-                | "snippets" | "effects" | "ssh" => {
+                | "snippets" | "effects" | "ssh" | "profiles" => {
                     let DeValue::Table(table) = value.get_ref() else {
                         reader.error(
                             Some(value.span()),
@@ -612,6 +616,9 @@ integration = "ask"
 
 [ssh.hosts]
 "deploy@prod" = "ephemeral"
+
+[profiles]
+default = "work"
 "#;
         let (config, errors) = parse(text);
         assert_eq!(errors, Vec::new());
@@ -690,6 +697,9 @@ integration = "ask"
                     window_scope: WindowScope::Interface,
                     animated: true,
                     reduced_motion: true,
+                },
+                profiles: ProfilesConfig {
+                    default: Some("work".to_owned()),
                 },
                 ssh: SshConfig {
                     integration: SshMode::Ask,

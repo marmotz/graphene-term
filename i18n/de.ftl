@@ -156,6 +156,7 @@ settings-section = { $section ->
     [help] Hilfe
     [snippets] Snippets
     [ssh] SSH
+    [profiles] Profile
    *[updates] Aktualisierungen
 }
 settings-field = { $field ->
@@ -206,6 +207,7 @@ settings-field = { $field ->
     [help-tips] Willkommensseite und Tipps
     [snippets-project] Snippets der Projekte laden
     [ssh-integration] Integration
+    [default-profile] Standardprofil
    *[quick-terminal-autostart] Mit der Sitzung starten
 }
 # Title of a group of fields in a section of the settings tab.
@@ -270,6 +272,7 @@ settings-field-hint = { $field ->
     [help-tips] Willkommensseite, dann gelegentlich Tipps. Standard: an.
     [snippets-project] Liest .graphene/snippets hier und darüber. Standard: an.
     [ssh-integration] Befehlsblöcke auf den per ssh erreichten Hosts. Standard: im Cache.
+    [default-profile] Profil der Bereiche, die ohne Profil geöffnet werden, aus dem Ordner profiles. Standard: keines.
    *[quick-terminal-autostart] Startet es verborgen bei der Anmeldung. Standard: aus.
 }
 choice-effect = { $effect ->
@@ -287,6 +290,7 @@ effect-file = Datei…
 not-a-shader-file = Gib den Pfad einer .wgsl-Datei ein
 effects-guide = Effekte und eigene Shader im Handbuch
 system-monospace = Monospace-Schrift des Systems
+no-profile = Keines
 active-screen = Bildschirm unter dem Mauszeiger
 primary-screen = Hauptbildschirm
 unknown-keys = Unbekannte Schlüssel
@@ -630,6 +634,7 @@ config-cannot-write = Datei kann nicht geschrieben werden: { $detail }
 config-no-config-dir = Pfad der Konfigurationsdatei kann nicht ermittelt werden
 config-unknown-key = unbekannter Schlüssel `{ $path }`
 config-must-be-table = `{ $path }` muss eine Tabelle sein
+config-unknown-profile = `profiles.default`: kein Profil namens „{ $name }“
 config-keybindings-moved = Tastenkürzel nach { $file } verschoben
 config-invalid-value = ungültiger Wert für `{ $path }`: { $reason ->
     [not-a-number] keine Zahl
@@ -645,6 +650,8 @@ config-invalid-value = ungültiger Wert für `{ $path }`: { $reason ->
     [unknown-action] unbekannte Aktion "{ $action }"
     [color-not-string] Text "#rrggbb" erwartet
     [not-a-color] `{ $text }` ist keine Farbe "#rrggbb"
+    [variable-name] kein Variablenname
+    [font-size] eine Größe von { $min } bis { $max } oder eine Zeichenkette mit Vorzeichen wie "+2"
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }`: { $value } liegt außerhalb von { $min } bis { $max }, { $used } wird verwendet

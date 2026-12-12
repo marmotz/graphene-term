@@ -218,6 +218,9 @@ impl Reader<'_> {
             ("ssh", "hosts") => self.read_ssh_hosts(value, &mut config.ssh.hosts, &previous.ssh.hosts),
             ("keyboard", "ime") => self.set(value, key_segments, path, &mut config.keyboard.ime, &previous.keyboard.ime, Checked::Valid),
             ("selection", "word_separators") => self.set(value, key_segments, path, &mut config.word_separators, &previous.word_separators, Checked::Valid),
+            ("profiles", "default") => self.set(value, key_segments, path, &mut config.profiles.default, &previous.profiles.default, |name: String| {
+                Checked::Valid(Some(name).filter(|name| !name.is_empty()))
+            }),
             ("tabs", "position") => self.set(value, key_segments, path, &mut config.tab_position, &previous.tab_position, Checked::Valid),
             ("theme", "name") => self.set(value, key_segments, path, &mut config.theme.name, &previous.theme.name, non_empty),
             ("theme", "light") => self.set(value, key_segments, path, &mut config.theme.light, &previous.theme.light, |name: String| non_empty(name).map(Some)),

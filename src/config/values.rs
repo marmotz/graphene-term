@@ -571,3 +571,10 @@ impl ThemeConfig {
         }
     }
 }
+
+/// The `[profiles]` section.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ProfilesConfig {
+    /// Profile of the panes opened without one, `None` for the global configuration.
+    pub default: Option<String>,
+}

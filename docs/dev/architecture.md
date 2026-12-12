@@ -135,10 +135,12 @@ src/
     error.rs         errors found in the files, with their place and key path
     files.rs         loading and reloading of the files: creation, completion, migration
     paths.rs         configuration, state and runtime directory locations
+    profiles.rs      profile files of profiles/ (pure parsing), resolution of the profile of a new
+                     pane, errors of the folder
     reader.rs        reading of the tables, invalid and unknown keys reported
     ssh.rs           the [ssh] section: mode of a host, entry of [ssh.hosts] written
     values.rs        values of the options that are not plain numbers or strings
-    watcher.rs       config-watcher thread: notify on the config directory, themes/ and shaders/, debounced
+    watcher.rs       config-watcher thread: notify on the config directory, themes/, shaders/ and profiles/, debounced
     edit/
       mod.rs           text-preserving config.toml edits (toml_edit): ConfigEdit set / remove of one
                        key and atomic write
@@ -507,6 +509,12 @@ and HTTP code (`update::fetch_latest`) stay thin.
 - `graphene -e <program> [args]` stores the program in `App.first_program`; the first
   pane takes it (`Option::take`) and `Terminal::spawn` starts it instead of the shell,
   without shell integration (`terminal::launch`). Every later pane starts the shell.
+- Every process starts from a `terminal::SpawnSpec` (directory, program, variables).
+  `panes::launch_spec` resolves it: the requested profile, else `profiles.default`
+  (`config::profiles::resolve`), over the directory the pane would start in; `-e` then
+  replaces the program and keeps the launch directory (`panes::with_program`). A pane
+  keeps the name of its profile (`Pane.profile`), saved in `NodeSnapshot::Pane`, and is
+  restored with its command and variables in its saved directory.
 
 ## Context menus
 
@@ -991,10 +999,10 @@ Renderer::render(pane frames, interface rects)
   the answer holds for all of them (`Session.server_lost`).
 
 - The `config-watcher` thread (`src/config/watcher.rs`, started in `app::run` when the config
-  directory exists) watches that directory, its `themes/` and its `shaders/` with `notify`,
+  directory exists) watches that directory, its `themes/`, `shaders/` and `profiles/` with `notify`,
   non-recursively: the directory, not the file, since editors save through a rename
   that replaces the watched inode. Creations, changes and removals of `config.toml` or
-  of a `themes/*.toml` are debounced (100 ms after the last one) and sent as
+  of a `themes/*.toml` or `profiles/*.toml` are debounced (100 ms after the last one) and sent as
   `UserEvent::ConfigChanged`; reads are ignored, so the reload does not trigger itself.
   `App::reload_config` parses `config.toml` with the applied configuration as
   `previous` (an invalid value keeps its previous value, a syntax error the whole

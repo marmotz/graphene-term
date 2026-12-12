@@ -17,11 +17,11 @@ _tâches créées — voir [technical.md](features/ssh-shell-integration/technic
 
 ## Layouts et profils ·  [overview](features/layouts/overview.md)
 
-_tâches créées — voir [technical.md](features/layouts/technical.md)_ — 0/9 tasks done
+_tâches créées — voir [technical.md](features/layouts/technical.md)_ — 1/9 tasks done
 
 | Done | Issue                                                       | Title                                                          | Blocked by             |
 |------|-------------------------------------------------------------|----------------------------------------------------------------|------------------------|
-| [ ]  | [#379](https://github.com/marmotz/graphene-term/issues/379) | Profils : fichiers, profil par défaut et lancement d'un pane   | —                      |
+| [x]  | [#379](https://github.com/marmotz/graphene-term/issues/379) | Profils : fichiers, profil par défaut et lancement d'un pane   | —                      |
 | [ ]  | [#380](https://github.com/marmotz/graphene-term/issues/380) | Profils : thème et couleurs par pane                           | #379                   |
 | [ ]  | [#381](https://github.com/marmotz/graphene-term/issues/381) | Profils : police par pane                                      | #380                   |
 | [ ]  | [#382](https://github.com/marmotz/graphene-term/issues/382) | Layouts : fichiers, ouverture à chaud et capture de la session | #379                   |

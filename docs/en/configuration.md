@@ -81,7 +81,7 @@ The settings are the first tab of the window, the sliders icon at the start of t
 bar. Show it with a click on the icon, `Ctrl+,`, **Settings** in the
 [command palette](tabs-and-panes.md#command-palette), or the right-click menu; leave it
 with a click on another tab or with `Escape`. It is never closed. It shows the same sections as the file (language, font,
-window, scrollback, cursor, effects, selection, tabs, theme, keyboard, notifications,
+window, scrollback, cursor, effects, selection, tabs, theme, profiles, keyboard, notifications,
 quick terminal, snippets, SSH, updates, help), and each change is written at once to `config.toml`, or to
 `keybindings.toml` for keyboard shortcuts, keeping the files' comments, then applied like
 a hand edit.
@@ -236,6 +236,12 @@ word_separators = ",│`|\"' ()[]{}<>\t"
 
 With both `light` and `dark` set, Graphene follows the system appearance and `name` is
 not used. See [Themes](themes.md).
+
+### `[profiles]`
+
+| Setting | Default | Values |
+|---|---|---|
+| `default` | not set | Profile of the panes opened without one: the name of a file of the `profiles` folder without `.toml`. See [Profiles and layouts](profiles-and-layouts.md#default-profile). |
 
 ### Keyboard shortcuts
 

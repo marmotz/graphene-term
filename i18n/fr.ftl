@@ -155,6 +155,7 @@ settings-section = { $section ->
     [help] Aide
     [snippets] Snippets
     [ssh] SSH
+    [profiles] Profils
    *[updates] Mises à jour
 }
 settings-field = { $field ->
@@ -205,6 +206,7 @@ settings-field = { $field ->
     [help-tips] Page d'accueil et astuces
     [snippets-project] Charger les snippets des projets
     [ssh-integration] Intégration
+    [default-profile] Profil par défaut
    *[quick-terminal-autostart] Démarrer avec la session
 }
 # Title of a group of fields in a section of the settings tab.
@@ -269,6 +271,7 @@ settings-field-hint = { $field ->
     [help-tips] Page d'accueil, puis quelques astuces. Par défaut : activé.
     [snippets-project] Lit .graphene/snippets ici et au-dessus. Par défaut : activé.
     [ssh-integration] Blocs de commande sur les hôtes joints par ssh. Par défaut : en cache.
+    [default-profile] Profil des panes ouverts sans profil, pris dans le dossier profiles. Par défaut : aucun.
    *[quick-terminal-autostart] Le lance masqué à l'ouverture de la session. Par défaut : désactivé.
 }
 choice-effect = { $effect ->
@@ -286,6 +289,7 @@ effect-file = Fichier…
 not-a-shader-file = Saisissez le chemin d'un fichier .wgsl
 effects-guide = Les effets et vos shaders dans le guide
 system-monospace = Monospace du système
+no-profile = Aucun
 active-screen = Écran sous le pointeur de la souris
 primary-screen = Écran principal
 unknown-keys = Clés inconnues
@@ -629,6 +633,7 @@ config-cannot-write = impossible d'écrire le fichier : { $detail }
 config-no-config-dir = impossible de trouver le chemin du fichier de configuration
 config-unknown-key = clé inconnue `{ $path }`
 config-must-be-table = `{ $path }` doit être une table
+config-unknown-profile = `profiles.default` : aucun profil nommé « { $name } »
 config-keybindings-moved = raccourcis clavier déplacés dans { $file }
 config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [not-a-number] ce n'est pas un nombre
@@ -644,6 +649,8 @@ config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [unknown-action] action inconnue "{ $action }"
     [color-not-string] texte "#rrggbb" attendu
     [not-a-color] `{ $text }` n'est pas une couleur "#rrggbb"
+    [variable-name] n'est pas un nom de variable
+    [font-size] une taille de { $min } à { $max }, ou une chaîne signée comme "+2"
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }` : { $value } est hors de l'intervalle { $min } à { $max }, { $used } est utilisé

@@ -96,6 +96,9 @@ pub enum NodeSnapshot {
         /// of the file at 0, and read as 0 from a file without it.
         #[serde(default, skip_serializing_if = "is_zero")]
         font_offset: f32,
+        /// Profile the pane was opened with.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        profile: Option<String>,
     },
     Split {
         axis: Axis,
@@ -650,10 +653,12 @@ mod tests {
                         first: Box::new(NodeSnapshot::Pane {
                             cwd: Some(PathBuf::from("/tmp")),
                             font_offset: 3.0,
+                            profile: None,
                         }),
                         second: Box::new(NodeSnapshot::Pane {
                             cwd: None,
                             font_offset: 0.0,
+                            profile: None,
                         }),
                     },
                     active: 1,
@@ -664,6 +669,7 @@ mod tests {
                     tree: NodeSnapshot::Pane {
                         cwd: Some(PathBuf::from("/")),
                         font_offset: -2.0,
+                        profile: None,
                     },
                     active: 0,
                     zoomed: false,
@@ -737,6 +743,7 @@ mod tests {
             serde_json::to_value(NodeSnapshot::Pane {
                 cwd: None,
                 font_offset,
+                profile: None,
             })
             .unwrap()
         };
@@ -755,6 +762,7 @@ mod tests {
             NodeSnapshot::Pane {
                 cwd: Some(PathBuf::from("/tmp")),
                 font_offset: 0.0,
+                profile: None,
             }
         );
     }
@@ -1202,6 +1210,34 @@ mod tests {
         assert_eq!(restored, None);
         assert!(file.exists());
         drop(quick);
+    }
+
+    #[test]
+    fn a_pane_without_profile_reads_and_writes_as_before() {
+        let old: NodeSnapshot = serde_json::from_str(r#"{"Pane":{"cwd":"/a"}}"#).unwrap();
+        assert_eq!(
+            old,
+            NodeSnapshot::Pane {
+                cwd: Some(PathBuf::from("/a")),
+                font_offset: 0.0,
+                profile: None,
+            }
+        );
+        assert_eq!(
+            serde_json::to_string(&old).unwrap(),
+            r#"{"Pane":{"cwd":"/a"}}"#
+        );
+    }
+
+    #[test]
+    fn a_pane_keeps_its_profile_through_the_file() {
+        let pane = NodeSnapshot::Pane {
+            cwd: None,
+            font_offset: 0.0,
+            profile: Some("prod".to_owned()),
+        };
+        let text = serde_json::to_string(&pane).unwrap();
+        assert_eq!(serde_json::from_str::<NodeSnapshot>(&text).unwrap(), pane);
     }
 
     #[test]

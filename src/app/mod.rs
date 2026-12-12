@@ -271,6 +271,8 @@ struct Session {
     ignored_tag: Option<String>,
     lang: Lang,
     /// Edge of the window the tab bar sits on.
+    /// `profiles.default`: the profile of the panes opened without one.
+    default_profile: Option<String>,
     tab_position: TabBarPosition,
     /// Shortcuts of the application actions.
     keybindings: Keybindings,

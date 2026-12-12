@@ -57,6 +57,10 @@
 ## Tab bar position: "top", "bottom", "left", "right".
 # position = "top"
 
+# [profiles]
+## Profile of the panes opened without one: a file name of the profiles folder without ".toml"; empty for none.
+# default = ""
+
 # [theme]
 ## Theme name. Built-ins: graphene-night, graphene-day, solarized-dark, solarized-light, gruvbox-dark, gruvbox-light, catppuccin-mocha, catppuccin-latte; custom theme files are also supported.
 # name = "graphene-night"

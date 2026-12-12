@@ -42,7 +42,7 @@ use crate::timeline::block_actions::{self, Direction, Part};
 use crate::timeline::fold_animation::FoldAnimations;
 use crate::timeline::view::{self, Anchor, RowSource, ScrollTarget, ViewRow};
 use crate::timeline::{BlockId, Timeline};
-use crate::workspace::{FontOffsetSource, ProgressSource, TitleSource};
+use crate::workspace::{FontOffsetSource, ProfileSource, ProgressSource, TitleSource};
 
 /// How often a pane without OSC title has its fallback title (its directory) read
 /// again from `/proc`.
@@ -94,6 +94,8 @@ pub struct Pane {
     /// Gap, in logical points, between the pane's font size and the configured one:
     /// `0.0` while the pane follows the configuration (see [`pane_font_size`]).
     pub font_offset: f32,
+    /// Name of the profile the pane was opened with.
+    pub profile: Option<String>,
     /// Fractional lines accumulated from touchpad scrolling.
     scroll_accumulator: f64,
     click_tracker: ClickTracker,
@@ -166,6 +168,12 @@ impl TitleSource for Pane {
     }
 }
 
+impl ProfileSource for Pane {
+    fn profile(&self) -> Option<&str> {
+        self.profile.as_deref()
+    }
+}
+
 impl FontOffsetSource for Pane {
     fn font_offset(&self) -> f32 {
         self.font_offset
@@ -180,6 +188,7 @@ impl Pane {
             layout,
             title: None,
             font_offset,
+            profile: None,
             scroll_accumulator: 0.0,
             click_tracker: ClickTracker::default(),
             app_mouse: mouse::Reporter::default(),

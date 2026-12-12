@@ -154,6 +154,21 @@ pub trait TitleSource {
     }
 }
 
+/// The profile a pane was opened with, saved with it.
+pub trait ProfileSource {
+    fn profile(&self) -> Option<&str> {
+        None
+    }
+}
+
+/// A pane of a saved tree, to be created again.
+#[derive(Debug, Clone, Default)]
+pub struct SavedPane {
+    pub cwd: Option<PathBuf>,
+    pub font_offset: f32,
+    pub profile: Option<String>,
+}
+
 /// What the session saves of a pane besides its directory.
 pub trait FontOffsetSource {
     /// Points added by the user to the configured font size in the pane.
@@ -309,14 +324,14 @@ impl<P> Workspace<P> {
 
     /// Rebuilds the saved `tabs`, showing the one of index `active_tab`: each split tree
     /// with its axes and ratios, the custom titles, the active panes and the zoom.
-    /// `spawn` creates the pane of an id starting in a directory with a font offset; a
+    /// `spawn` creates the pane of an id from what was saved of it; a
     /// pane it cannot create is left out (its sibling takes its place), and a tab left
     /// without any pane too. An active pane left out gives the focus to the first pane of its tab,
     /// without zoom. The workspace has no tab when no pane could be created.
     pub fn restore(
         tabs: &[TabSnapshot],
         active_tab: usize,
-        mut spawn: impl FnMut(PaneId, Option<PathBuf>, f32) -> Option<P>,
+        mut spawn: impl FnMut(PaneId, SavedPane) -> Option<P>,
     ) -> Self {
         let mut workspace = Self::new();
         let mut shown = None;
@@ -352,13 +367,24 @@ impl<P> Workspace<P> {
     fn restore_node(
         &mut self,
         saved: &NodeSnapshot,
-        spawn: &mut impl FnMut(PaneId, Option<PathBuf>, f32) -> Option<P>,
+        spawn: &mut impl FnMut(PaneId, SavedPane) -> Option<P>,
         ranks: &mut Vec<Option<PaneId>>,
     ) -> Option<Node> {
         match saved {
-            NodeSnapshot::Pane { cwd, font_offset } => {
+            NodeSnapshot::Pane {
+                cwd,
+                font_offset,
+                profile,
+            } => {
                 let id = self.allocate_id();
-                let pane = spawn(id, cwd.clone(), *font_offset);
+                let pane = spawn(
+                    id,
+                    SavedPane {
+                        cwd: cwd.clone(),
+                        font_offset: *font_offset,
+                        profile: profile.clone(),
+                    },
+                );
                 ranks.push(pane.is_some().then_some(id));
                 self.panes.insert(id, pane?);
                 Some(Node::Leaf(id))
@@ -908,7 +934,7 @@ impl<P: TitleSource> Workspace<P> {
     }
 }
 
-impl<P: TitleSource + FontOffsetSource> Workspace<P> {
+impl<P: TitleSource + FontOffsetSource + ProfileSource> Workspace<P> {
     /// What the session saves of the tabs: each split tree with its ratios and the
     /// current directory and font offset of each pane, the custom title, the active pane by its rank
     /// among the leaves, the zoom; and the index of the shown tab.
@@ -936,6 +962,10 @@ impl<P: TitleSource + FontOffsetSource> Workspace<P> {
             Node::Leaf(id) => NodeSnapshot::Pane {
                 cwd: self.pane(*id).and_then(TitleSource::current_dir),
                 font_offset: self.pane(*id).map_or(0.0, FontOffsetSource::font_offset),
+                profile: self
+                    .pane(*id)
+                    .and_then(ProfileSource::profile)
+                    .map(str::to_owned),
             },
             Node::Split {
                 axis,
@@ -1058,6 +1088,8 @@ mod tests {
             self.progress
         }
     }
+
+    impl ProfileSource for Fake {}
 
     impl FontOffsetSource for Fake {
         fn font_offset(&self) -> f32 {
@@ -1734,6 +1766,7 @@ mod tests {
         let pane = |dir: &str| NodeSnapshot::Pane {
             cwd: Some(PathBuf::from(dir)),
             font_offset: 0.0,
+            profile: None,
         };
         let Node::Split {
             ratio: outer,
@@ -1767,6 +1800,7 @@ mod tests {
                 tree: NodeSnapshot::Pane {
                     cwd: None,
                     font_offset: 0.0,
+                    profile: None,
                 },
                 active: 0,
                 zoomed: false,
@@ -1782,11 +1816,11 @@ mod tests {
         failing: &[usize],
     ) -> Workspace<Fake> {
         let mut rank = 0;
-        Workspace::restore(tabs, active_tab, |_, cwd, font_offset| {
+        Workspace::restore(tabs, active_tab, |_, saved| {
             rank += 1;
             (!failing.contains(&(rank - 1))).then(|| Fake {
-                cwd,
-                font_offset,
+                cwd: saved.cwd,
+                font_offset: saved.font_offset,
                 ..Fake::default()
             })
         })
@@ -1835,6 +1869,7 @@ mod tests {
             NodeSnapshot::Pane {
                 cwd: None,
                 font_offset: -3.0,
+                profile: None,
             }
         );
     }

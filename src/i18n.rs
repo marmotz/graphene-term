@@ -188,6 +188,7 @@ pub enum SettingsSection {
     Selection,
     Tabs,
     Theme,
+    Profiles,
     Keyboard,
     Notifications,
     QuickTerminal,
@@ -199,7 +200,7 @@ pub enum SettingsSection {
 
 impl SettingsSection {
     /// Every section, in sidebar order.
-    pub const ALL: [SettingsSection; 16] = [
+    pub const ALL: [SettingsSection; 17] = [
         SettingsSection::Language,
         SettingsSection::Font,
         SettingsSection::Window,
@@ -209,6 +210,7 @@ impl SettingsSection {
         SettingsSection::Selection,
         SettingsSection::Tabs,
         SettingsSection::Theme,
+        SettingsSection::Profiles,
         SettingsSection::Keyboard,
         SettingsSection::Notifications,
         SettingsSection::QuickTerminal,
@@ -300,12 +302,13 @@ pub enum SettingsField {
     QuickTerminalAutostart,
     SnippetsProject,
     SshIntegration,
+    DefaultProfile,
     HelpTips,
 }
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 48] = [
+    pub const ALL: [SettingsField; 49] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -353,6 +356,7 @@ impl SettingsField {
         SettingsField::QuickTerminalAutostart,
         SettingsField::SnippetsProject,
         SettingsField::SshIntegration,
+        SettingsField::DefaultProfile,
         SettingsField::HelpTips,
     ];
 }
@@ -404,6 +408,8 @@ pub enum ConfigMsg {
     MustBeTable(String),
     /// The keyboard shortcuts of `config.toml` now live in this file.
     KeybindingsMoved(String),
+    /// `profiles.default` names a profile that has no file.
+    UnknownProfile(String),
     /// The value of the key `path` is rejected: the previous value stays.
     InvalidValue { path: String, reason: ValueError },
     /// The value of the key `path` is out of `min..=max`: `used` is used instead.
@@ -488,6 +494,13 @@ pub enum ValueError {
     ColorNotString,
     /// A string that is not a `#rrggbb` color.
     NotAColor(String),
+    /// A name that cannot be an environment variable.
+    VariableName,
+    /// The `font.size` of a profile: points from `min` to `max`, or a signed string.
+    FontSize {
+        min: f64,
+        max: f64,
+    },
 }
 
 /// A label of the snippet form of the settings tab.
@@ -796,6 +809,8 @@ pub enum Msg {
     ActiveScreen,
     /// Primary screen choice (`quick_terminal.screen = "primary"`).
     PrimaryScreen,
+    /// Profile choice that leaves `profiles.default` empty.
+    NoProfile,
     /// Heading of the unknown keys of the file.
     UnknownKeys,
     /// An unknown key of the file and its 1-based line.
@@ -1603,6 +1618,7 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             "settings-field-hint"
         }
         Msg::SystemMonospace => "system-monospace",
+        Msg::NoProfile => "no-profile",
         Msg::ActiveScreen => "active-screen",
         Msg::PrimaryScreen => "primary-screen",
         Msg::UnknownKeys => "unknown-keys",
@@ -1959,6 +1975,10 @@ fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'stat
             args.set("path", path.as_str());
             "config-must-be-table"
         }
+        ConfigMsg::UnknownProfile(name) => {
+            args.set("name", name.as_str());
+            "config-unknown-profile"
+        }
         ConfigMsg::KeybindingsMoved(file) => {
             args.set("file", file.as_str());
             "config-keybindings-moved"
@@ -2112,6 +2132,12 @@ fn reason_fluent<'a>(reason: &'a ValueError, args: &mut FluentArgs<'a>) -> &'sta
             args.set("text", text.as_str());
             "not-a-color"
         }
+        ValueError::VariableName => "variable-name",
+        ValueError::FontSize { min, max } => {
+            args.set("min", *min);
+            args.set("max", *max);
+            "font-size"
+        }
     }
 }
 
@@ -2185,6 +2211,7 @@ fn section_key(section: SettingsSection) -> &'static str {
         SettingsSection::Selection => "selection",
         SettingsSection::Tabs => "tabs",
         SettingsSection::Theme => "theme",
+        SettingsSection::Profiles => "profiles",
         SettingsSection::Keyboard => "keyboard",
         SettingsSection::Notifications => "notifications",
         SettingsSection::QuickTerminal => "quick-terminal",
@@ -2272,6 +2299,7 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::QuickTerminalAutostart => "quick-terminal-autostart",
         SettingsField::SnippetsProject => "snippets-project",
         SettingsField::SshIntegration => "ssh-integration",
+        SettingsField::DefaultProfile => "default-profile",
         SettingsField::HelpTips => "help-tips",
     }
 }
@@ -2513,6 +2541,7 @@ mod tests {
             Msg::SshHostAdd => 212,
             Msg::SshHostRemove => 213,
             Msg::SshHostsEmpty => 214,
+            Msg::NoProfile => 217,
             Msg::SshHostsHint => 215,
             Msg::SshHostNew => 216,
             Msg::Reopen => 125,
@@ -2592,7 +2621,7 @@ mod tests {
             Msg::SnippetPopupKeys => 204,
         }
     }
-    const VARIANT_COUNT: usize = 217;
+    const VARIANT_COUNT: usize = 218;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2664,9 +2693,10 @@ mod tests {
             ConfigMsg::EffectShader { .. } => 20,
             ConfigMsg::UnknownSshMode { .. } => 21,
             ConfigMsg::UnknownSshHostMode { .. } => 22,
+            ConfigMsg::UnknownProfile(_) => 23,
         }
     }
-    const CONFIG_COUNT: usize = 23;
+    const CONFIG_COUNT: usize = 24;
 
     /// Index of the reason, through an exhaustive match: a new variant fails to
     /// compile here until `reasons` covers it.
@@ -2686,9 +2716,11 @@ mod tests {
             ValueError::UnknownAction(_) => 11,
             ValueError::ColorNotString => 12,
             ValueError::NotAColor(_) => 13,
+            ValueError::VariableName => 14,
+            ValueError::FontSize { .. } => 15,
         }
     }
-    const REASON_COUNT: usize = 14;
+    const REASON_COUNT: usize = 16;
 
     /// Every reason of a rejected value.
     fn reasons() -> Vec<ValueError> {
@@ -2713,6 +2745,11 @@ mod tests {
             ValueError::UnknownAction("fly".into()),
             ValueError::ColorNotString,
             ValueError::NotAColor("#12".into()),
+            ValueError::VariableName,
+            ValueError::FontSize {
+                min: 6.0,
+                max: 72.0,
+            },
         ]
     }
 
@@ -2724,6 +2761,7 @@ mod tests {
             ConfigMsg::CannotReadTheme("Permission denied (os error 13)".into()),
             ConfigMsg::CannotWrite("No space left on device (os error 28)".into()),
             ConfigMsg::NoConfigDir,
+            ConfigMsg::UnknownProfile("work".into()),
             ConfigMsg::UnknownKey("font.sise".into()),
             ConfigMsg::MustBeTable("font".into()),
             ConfigMsg::KeybindingsMoved("keybindings.toml".into()),
@@ -2952,6 +2990,7 @@ mod tests {
             Msg::LinesHidden(1),
             Msg::LinesHidden(42),
             Msg::SystemMonospace,
+            Msg::NoProfile,
             Msg::ActiveScreen,
             Msg::PrimaryScreen,
             Msg::UnknownKeys,

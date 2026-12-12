@@ -86,7 +86,7 @@ Le impostazioni sono la prima scheda della finestra, l'icona a cursori all'inizi
 barra delle schede. Mostrala con un clic sull'icona, `Ctrl+,`, **Impostazioni** nella
 [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), o il menu del clic
 destro; lasciala con un clic su un'altra scheda o con `Escape`. Non viene mai chiusa. Mostra le stesse sezioni del file (lingua, carattere,
-finestra, cronologia, cursore, effetti, selezione, schede, tema, tastiera,
+finestra, cronologia, cursore, effetti, selezione, schede, tema, profili, tastiera,
 notifiche, quick terminal, snippet, SSH, aggiornamenti, aiuto), e ogni modifica viene scritta
 subito in `config.toml`, o in `keybindings.toml` per le scorciatoie da tastiera,
 conservando i commenti dei file, poi applicata come una modifica a mano.
@@ -247,6 +247,12 @@ un doppio clic.
 
 Con `light` e `dark` impostati entrambi, Graphene segue l'aspetto del sistema e `name`
 non viene usato. Vedi [Temi](themes.md).
+
+### `[profiles]`
+
+| Impostazione | Predefinito | Valori |
+|---|---|---|
+| `default` | non impostato | Profilo dei riquadri aperti senza profilo: il nome di un file della cartella `profiles` senza `.toml`. Vedi [Profili e layout](profiles-and-layouts.md#profilo-predefinito). |
 
 ### Scorciatoie da tastiera
 

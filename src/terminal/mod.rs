@@ -26,12 +26,13 @@ use alacritty_terminal::term::{Config, Term};
 use alacritty_terminal::tty;
 use winit::event_loop::EventLoopProxy;
 
+use crate::config::profiles::Profile;
 use crate::input::keyboard_protocol::ModifyOtherKeys;
 use crate::mux::client::{self, Connection, DirCache, Launcher, PaneOutput, ReplayGate};
 use crate::mux::layout::Layout;
 use crate::mux::protocol::{DetachedWindow, ServerPaneId, WindowId};
 use crate::renderer::graphics::ImageStore;
-use crate::state::session::WindowKind;
+use crate::state::session::{WindowKind, nearest_existing_dir};
 use crate::terminal::pty::{Msg, OutputReader, PtyLoop};
 use crate::timeline::Timeline;
 use crate::timeline::shell_integration;
@@ -350,6 +351,52 @@ pub fn pick_detached(
     }
 }
 
+/// What the process of a new pane is started with.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct SpawnSpec {
+    /// Starting directory; `None` for the one of the process that starts it.
+    pub cwd: Option<PathBuf>,
+    /// The program then its arguments; `None` for the user's shell.
+    pub program: Option<Vec<String>>,
+    /// Variables added to the environment.
+    pub env: Vec<(String, String)>,
+}
+
+impl SpawnSpec {
+    /// A new pane with `profile`: its command and variables, in its directory (or its
+    /// nearest parent still there) when it has one, else in `cwd`.
+    pub fn new(profile: Option<&Profile>, cwd: Option<PathBuf>, home: Option<PathBuf>) -> Self {
+        let Some(profile) = profile else {
+            return Self {
+                cwd,
+                ..Self::default()
+            };
+        };
+        Self {
+            cwd: profile
+                .cwd
+                .as_deref()
+                .and_then(|dir| nearest_existing_dir(dir, home))
+                .or(cwd),
+            program: profile.command.clone(),
+            env: profile.env.clone(),
+        }
+    }
+
+    /// A pane reopened with `profile` in the directory `saved` with it: the saved one
+    /// wins over the profile's.
+    pub fn reopened(
+        profile: Option<&Profile>,
+        saved: Option<PathBuf>,
+        home: Option<PathBuf>,
+    ) -> Self {
+        let saved = saved.and_then(|cwd| nearest_existing_dir(&cwd, home.clone()));
+        let mut spec = Self::new(profile, None, home);
+        spec.cwd = saved.or(spec.cwd);
+        spec
+    }
+}
+
 /// Where the PTY of a terminal lives.
 enum Backend {
     /// A PTY of this process, read by a [`PtyLoop`] thread.
@@ -388,22 +435,27 @@ pub struct Terminal {
 }
 
 impl Terminal {
-    /// Spawns the user's shell in a new PTY of `host`, in `cwd` when given (else the
-    /// current directory of the process that starts it). `program` (the program then its
-    /// arguments) runs instead of the shell when given.
+    /// Spawns the user's shell in a new PTY of `host`, in the directory of `spec` when
+    /// given (else the current directory of the process that starts it). Its program
+    /// runs instead of the shell when given, with its variables added.
     pub fn spawn(
         host: &Host,
         proxy: EventProxy,
         size: WindowSize,
         config: Config,
-        cwd: Option<PathBuf>,
-        program: Option<Vec<String>>,
+        spec: SpawnSpec,
     ) -> anyhow::Result<Self> {
+        let SpawnSpec {
+            cwd,
+            program,
+            env: extra_env,
+        } = spec;
         let mut env = HashMap::from([
             ("TERM".to_owned(), "xterm-256color".to_owned()),
             ("COLORTERM".to_owned(), "truecolor".to_owned()),
             ("TERM_PROGRAM".to_owned(), "graphene".to_owned()),
         ]);
+        env.extend(extra_env);
         // The hooks put this token in their block signals: a signal printed by a program
         // carries another one.
         let token = session_token();

@@ -156,6 +156,7 @@ settings-section = { $section ->
     [help] Ayuda
     [snippets] Snippets
     [ssh] SSH
+    [profiles] Perfiles
    *[updates] Actualizaciones
 }
 settings-field = { $field ->
@@ -206,6 +207,7 @@ settings-field = { $field ->
     [help-tips] Página de bienvenida y consejos
     [snippets-project] Cargar los snippets de los proyectos
     [ssh-integration] Integración
+    [default-profile] Perfil predeterminado
    *[quick-terminal-autostart] Iniciar con la sesión
 }
 # Title of a group of fields in a section of the settings tab.
@@ -270,6 +272,7 @@ settings-field-hint = { $field ->
     [help-tips] Página de bienvenida y consejos ocasionales. Predeterminado: activado.
     [snippets-project] Lee .graphene/snippets aquí y más arriba. Por defecto: activado.
     [ssh-integration] Bloques de comandos en los hosts alcanzados por ssh. Predeterminado: en caché.
+    [default-profile] Perfil de los paneles abiertos sin ninguno, de la carpeta profiles. Predeterminado: ninguno.
    *[quick-terminal-autostart] Lo inicia oculto al abrir la sesión. Predeterminado: desactivado.
 }
 choice-effect = { $effect ->
@@ -287,6 +290,7 @@ effect-file = Archivo…
 not-a-shader-file = Escribe la ruta de un archivo .wgsl
 effects-guide = Los efectos y tus shaders en la guía
 system-monospace = Monoespaciada del sistema
+no-profile = Ninguno
 active-screen = Pantalla bajo el puntero del ratón
 primary-screen = Pantalla principal
 unknown-keys = Claves desconocidas
@@ -630,6 +634,7 @@ config-cannot-write = no se puede escribir el archivo: { $detail }
 config-no-config-dir = no se puede determinar la ruta del archivo de configuración
 config-unknown-key = clave desconocida `{ $path }`
 config-must-be-table = `{ $path }` debe ser una tabla
+config-unknown-profile = `profiles.default`: no hay ningún perfil llamado «{ $name }»
 config-keybindings-moved = atajos de teclado trasladados a { $file }
 config-invalid-value = valor no válido para `{ $path }`: { $reason ->
     [not-a-number] no es un número
@@ -645,6 +650,8 @@ config-invalid-value = valor no válido para `{ $path }`: { $reason ->
     [unknown-action] acción desconocida "{ $action }"
     [color-not-string] se espera un texto "#rrggbb"
     [not-a-color] `{ $text }` no es un color "#rrggbb"
+    [variable-name] no es un nombre de variable
+    [font-size] un tamaño de { $min } a { $max }, o una cadena con signo como "+2"
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }`: { $value } está fuera del intervalo de { $min } a { $max }, se usa { $used }

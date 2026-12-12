@@ -1,17 +1,18 @@
 //! Panes and tabs of a session: focus, split, creation and closing.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use winit::event_loop::ActiveEventLoop;
 
+use crate::config::{self, profiles};
 use crate::input::mouse;
 use crate::renderer::chrome::dialog::{Answer, CloseRequest, Target};
 use crate::state::session::{Placement, SESSION_VERSION, WindowKind, WindowSnapshot};
 use crate::state::window_state::{self, WindowState};
 use crate::terminal::layout::GridLayout;
 use crate::terminal::pane::Pane;
-use crate::terminal::{EventProxy, PaneId, Terminal};
+use crate::terminal::{EventProxy, PaneId, SpawnSpec, Terminal};
 use crate::workspace::tree::Axis;
 use crate::workspace::{self, Workspace};
 
@@ -61,25 +62,37 @@ impl Session {
         Some((cwd, active.layout, place.font_offset(active.font_offset)))
     }
 
-    /// A closure spawning the pane of a given id, starting in `cwd` with `layout`, its
-    /// font `font_offset` points away from the configured size.
+    /// A closure spawning the pane of a given id with the profile `requested`, else the
+    /// default one, starting in the profile's directory, else in `cwd`, with `layout`,
+    /// its font `font_offset` points away from the configured size.
     pub(super) fn pane_spawner(
         &self,
+        requested: Option<&str>,
         cwd: Option<PathBuf>,
         layout: GridLayout,
         font_offset: f32,
     ) -> impl FnOnce(PaneId) -> Option<Pane> + use<> {
         let (proxy, config) = (self.proxy.clone(), self.term_config.clone());
         let host = self.host.clone();
+        let (spec, profile) = launch_spec(
+            config::config_dir().as_deref(),
+            requested,
+            self.default_profile.as_deref(),
+            cwd,
+            std::env::var_os("HOME").map(PathBuf::from),
+        );
         move |id| match Terminal::spawn(
             &host,
             EventProxy::new(proxy, id),
             layout.window_size(),
             config,
-            cwd,
-            None,
+            spec,
         ) {
-            Ok(terminal) => Some(Pane::new(id, terminal, layout, font_offset)),
+            Ok(terminal) => {
+                let mut pane = Pane::new(id, terminal, layout, font_offset);
+                pane.profile = profile;
+                Some(pane)
+            }
             Err(error) => {
                 log::error!("cannot start a shell for the new pane: {error:#}");
                 None
@@ -93,7 +106,7 @@ impl Session {
             return;
         };
         let old = self.workspace.active_pane_id();
-        let spawn = self.pane_spawner(cwd, layout, font_offset);
+        let spawn = self.pane_spawner(None, cwd, layout, font_offset);
         if self.workspace.split(axis, self.geometry(), spawn).is_some() {
             self.focus_changed(old);
             self.tips_split();
@@ -108,7 +121,7 @@ impl Session {
         };
         let old = self.workspace.active_pane_id();
         let id = self.workspace.allocate_id();
-        if let Some(pane) = self.pane_spawner(cwd, layout, font_offset)(id) {
+        if let Some(pane) = self.pane_spawner(None, cwd, layout, font_offset)(id) {
             self.workspace.new_tab(id, pane);
             self.focus_changed(old);
             self.tips.tab_opened(self.workspace.tabs().len());
@@ -273,6 +286,31 @@ impl Session {
     }
 }
 
+/// What a new pane is spawned with, and the name of its profile: the profile
+/// `requested`, else `default`, read from `config_dir`, over the directory `cwd` it
+/// would start in without one.
+pub(super) fn launch_spec(
+    config_dir: Option<&Path>,
+    requested: Option<&str>,
+    default: Option<&str>,
+    cwd: Option<PathBuf>,
+    home: Option<PathBuf>,
+) -> (SpawnSpec, Option<String>) {
+    let found = profiles::resolve(config_dir, requested, default, home.as_deref());
+    let spec = SpawnSpec::new(found.as_ref().map(|(_, profile)| profile), cwd, home);
+    (spec, found.map(|(name, _)| name))
+}
+
+/// `spec` for the first pane of a `-e` launch: `program` replaces the command of the
+/// profile, and runs in the directory of the launch.
+pub(super) fn with_program(mut spec: SpawnSpec, program: Option<Vec<String>>) -> SpawnSpec {
+    if program.is_some() {
+        spec.program = program;
+        spec.cwd = None;
+    }
+    spec
+}
+
 /// Where a new pane goes, which decides the font size it starts with.
 #[derive(Debug, Clone, Copy)]
 pub(super) enum NewPane {
@@ -297,6 +335,79 @@ impl NewPane {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A config directory holding the profile `work`.
+    fn config_dir(name: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("graphene-launch-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("profiles")).unwrap();
+        std::fs::write(
+            dir.join("profiles/work.toml"),
+            format!(
+                "command = [\"top\"]\ncwd = {:?}\n[env]\nA = \"1\"",
+                dir.display().to_string()
+            ),
+        )
+        .unwrap();
+        dir
+    }
+
+    #[test]
+    fn the_profile_gives_its_command_directory_and_variables() {
+        let dir = config_dir("spec");
+        let current = Some(PathBuf::from("/"));
+        let (spec, name) = launch_spec(Some(&dir), Some("work"), None, current.clone(), None);
+        assert_eq!(name.as_deref(), Some("work"));
+        assert_eq!(spec.program, Some(vec!["top".to_owned()]));
+        assert_eq!(spec.cwd, Some(dir.clone()));
+        assert_eq!(spec.env, [("A".to_owned(), "1".to_owned())]);
+        // The default applies without a requested profile.
+        let (_, name) = launch_spec(Some(&dir), None, Some("work"), current, None);
+        assert_eq!(name.as_deref(), Some("work"));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn without_a_profile_the_pane_starts_as_before() {
+        let current = Some(PathBuf::from("/"));
+        for default in [None, Some("gone")] {
+            let (spec, name) = launch_spec(None, None, default, current.clone(), None);
+            assert_eq!(name, None);
+            assert_eq!(
+                spec,
+                SpawnSpec {
+                    cwd: current.clone(),
+                    ..SpawnSpec::default()
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn a_reopened_pane_keeps_its_saved_directory() {
+        let dir = config_dir("reopened");
+        let (_, profile) = profiles::resolve(Some(&dir), Some("work"), None, None).unwrap();
+        let spec = SpawnSpec::reopened(Some(&profile), Some(PathBuf::from("/")), None);
+        assert_eq!(spec.cwd, Some(PathBuf::from("/")));
+        assert_eq!(spec.program, Some(vec!["top".to_owned()]));
+        assert_eq!(
+            SpawnSpec::reopened(Some(&profile), None, None).cwd,
+            Some(dir.clone())
+        );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_program_of_the_command_line_wins_over_the_profile() {
+        let dir = config_dir("program");
+        let (spec, _) = launch_spec(Some(&dir), None, Some("work"), None, None);
+        let program = with_program(spec.clone(), Some(vec!["vim".to_owned()]));
+        assert_eq!(program.program, Some(vec!["vim".to_owned()]));
+        assert_eq!(program.cwd, None);
+        assert_eq!(program.env, spec.env);
+        assert_eq!(with_program(spec.clone(), None), spec);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn split_inherits_the_font_offset_of_the_active_pane() {

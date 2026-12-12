@@ -164,6 +164,7 @@ settings-section = { $section ->
     [help] Help
     [snippets] Snippets
     [ssh] SSH
+    [profiles] Profiles
    *[updates] Updates
 }
 settings-field = { $field ->
@@ -214,6 +215,7 @@ settings-field = { $field ->
     [help-tips] Welcome page and tips
     [snippets-project] Load the snippets of projects
     [ssh-integration] Integration
+    [default-profile] Default profile
    *[quick-terminal-autostart] Start with the session
 }
 # Title of a group of fields in a section of the settings tab.
@@ -278,6 +280,7 @@ settings-field-hint = { $field ->
     [help-tips] Welcome page, then occasional tips. Default: on.
     [snippets-project] Reads .graphene/snippets here and above. Default: on.
     [ssh-integration] Command blocks on the hosts reached with ssh. Default: cached.
+    [default-profile] Profile of the panes opened without one, from the profiles folder. Default: none.
    *[quick-terminal-autostart] Starts it hidden when you log in. Default: off.
 }
 choice-effect = { $effect ->
@@ -295,6 +298,7 @@ effect-file = File…
 not-a-shader-file = Enter the path of a .wgsl file
 effects-guide = About effects and your own shaders in the guide
 system-monospace = System monospace
+no-profile = None
 active-screen = Screen under the mouse cursor
 primary-screen = Primary screen
 unknown-keys = Unknown keys
@@ -675,6 +679,7 @@ config-cannot-write = cannot write the file: { $detail }
 config-no-config-dir = cannot resolve the configuration file path
 config-unknown-key = unknown key `{ $path }`
 config-must-be-table = `{ $path }` must be a table
+config-unknown-profile = `profiles.default`: no profile named "{ $name }"
 config-keybindings-moved = keyboard shortcuts moved to { $file }
 # $reason: why the value is rejected; the previous value is kept.
 config-invalid-value = invalid value for `{ $path }`: { $reason ->
@@ -691,6 +696,8 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [unknown-action] unknown action "{ $action }"
     [color-not-string] expected a "#rrggbb" string
     [not-a-color] `{ $text }` is not a "#rrggbb" color
+    [variable-name] not a variable name
+    [font-size] a size from { $min } to { $max }, or a signed string such as "+2"
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }`: { $value } is out of { $min } to { $max }, using { $used }

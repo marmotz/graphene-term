@@ -25,6 +25,7 @@ Einstellungen) sind die der deutschen Oberfläche: siehe die Einstellung `langua
 | [Befehlsblöcke](command-blocks.md)                         | Shell-Integration, SSH-Sitzungen, Befehlsblöcke, Statusfarben, Kopieren, Einklappen, Suche im Verlauf |
 | [Eingabeeditor](input-editor.md)                           | Die Befehlszeile mit der Maus und mit Editor-Tastenkürzeln bearbeiten, Eingabemethoden (IME) |
 | [Tabs und Bereiche](tabs-and-panes.md)                     | Tabs, geteilte Bereiche, Zoom, Umordnen per Ziehen, Broadcast, Fortschritt, Befehlspalette |
+| [Profile und Layouts](profiles-and-layouts.md) | Profile: Befehl, Verzeichnis und Umgebung eines Bereichs, Standardprofil |
 | [Auswahl und Zwischenablage](selection-and-clipboard.md)   | Auswahl mit der Maus, rechteckige Auswahl, Kopieren, Einfügen              |
 | [Bilder und Links](images-and-links.md)                    | Bilder im Terminal (kitty graphics, sixel), anklickbare Links              |
 | [Snippets](snippets.md)                                    | In Dateien gespeicherte Befehle, über die Befehlspalette eingefügt         |

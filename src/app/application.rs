@@ -12,7 +12,9 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy}
 use winit::keyboard::ModifiersState;
 use winit::window::{ImePurpose, Window, WindowId};
 
-use crate::config::{self, Config, ConfigError, FontConfig, StartupMode, WindowConfig, watcher};
+use crate::config::{
+    self, Config, ConfigError, FontConfig, StartupMode, WindowConfig, profiles, watcher,
+};
 use crate::easter_eggs;
 use crate::easter_eggs::konami::KonamiDetector;
 use crate::easter_eggs::special_days;
@@ -41,7 +43,7 @@ use crate::state::session::{SessionSaver, WindowKind, WindowSnapshot};
 use crate::state::window_state::{self, WindowState};
 use crate::terminal::layout::{CellSize, GridLayout, Rect};
 use crate::terminal::pane::{Hold, Pane};
-use crate::terminal::{EventProxy, Host, Terminal, UserEvent};
+use crate::terminal::{EventProxy, Host, SpawnSpec, Terminal, UserEvent};
 use crate::theme;
 use crate::theme::appearance::{self, Appearance};
 use crate::theme::palette::Palette;
@@ -51,6 +53,7 @@ use crate::update::installed;
 use crate::workspace::Workspace;
 
 use super::attach::{Attaching, LayoutSync, WindowGone, spawn_attached_window};
+use super::panes::{launch_spec, with_program};
 use super::quick::{QuickState, WindowMode};
 use super::restart::Plan;
 use super::{APPEARANCE_STARTUP_WAIT, DEFAULT_TITLE, Session, hotkey, quick, redraw};
@@ -428,6 +431,7 @@ impl App {
             update: UpdateBanner::default(),
             ignored_tag: None,
             lang,
+            default_profile: self.config.profiles.default.clone(),
             tab_position: self.config.tab_position.into(),
             keybindings: Keybindings::new(&self.config.keybindings),
             snippets: self.config.snippets.clone(),
@@ -574,15 +578,22 @@ impl App {
             let id = workspace.allocate_id();
             let program = self.first_program.take();
             let hold = program.as_ref().is_some_and(|program| program.hold);
+            let (spec, profile) = launch_spec(
+                config::config_dir().as_deref(),
+                None,
+                self.config.profiles.default.as_deref(),
+                None,
+                std::env::var_os("HOME").map(PathBuf::from),
+            );
             let terminal = Terminal::spawn(
                 &host,
                 EventProxy::new(self.proxy.clone(), id),
                 layout.window_size(),
                 self.config.term_config(),
-                None,
-                program.map(|program| program.argv),
+                with_program(spec, program.map(|program| program.argv)),
             )?;
             let mut pane = Pane::new(id, terminal, layout, 0.0);
+            pane.profile = profile;
             if hold {
                 pane.hold = Hold::Armed;
             }
@@ -604,29 +615,37 @@ impl App {
         layout: GridLayout,
     ) -> Workspace<Pane> {
         let home = std::env::var_os("HOME").map(PathBuf::from);
-        let workspace = Workspace::restore(
-            &snapshot.tabs,
-            snapshot.active_tab,
-            |id, cwd, font_offset| {
-                let cwd = cwd.and_then(|cwd| {
-                    crate::state::session::nearest_existing_dir(&cwd, home.clone())
-                });
-                match Terminal::spawn(
-                    host,
-                    EventProxy::new(self.proxy.clone(), id),
-                    layout.window_size(),
-                    self.config.term_config(),
-                    cwd,
-                    None,
-                ) {
-                    Ok(terminal) => Some(Pane::new(id, terminal, layout, font_offset)),
-                    Err(error) => {
-                        log::error!("cannot start a shell of the restored session: {error:#}");
-                        None
-                    }
+        let workspace = Workspace::restore(&snapshot.tabs, snapshot.active_tab, |id, saved| {
+            let found = profiles::resolve(
+                config::config_dir().as_deref(),
+                saved.profile.as_deref(),
+                None,
+                home.as_deref(),
+            );
+            let spec = SpawnSpec::reopened(
+                found.as_ref().map(|(_, profile)| profile),
+                saved.cwd,
+                home.clone(),
+            );
+            match Terminal::spawn(
+                host,
+                EventProxy::new(self.proxy.clone(), id),
+                layout.window_size(),
+                self.config.term_config(),
+                spec,
+            ) {
+                Ok(terminal) => {
+                    let mut pane = Pane::new(id, terminal, layout, saved.font_offset);
+                    // Kept even without its file, which may come back.
+                    pane.profile = saved.profile;
+                    Some(pane)
                 }
-            },
-        );
+                Err(error) => {
+                    log::error!("cannot start a shell of the restored session: {error:#}");
+                    None
+                }
+            }
+        });
         perf::mark("session restored");
         workspace
     }
@@ -1123,13 +1142,23 @@ pub(super) fn with_theme(
 ) -> (Config, Palette, Option<Banner>, LoadErrors) {
     let name = config.theme.active(appearance);
     let (palette, theme_errors) = theme::load(name, config::config_dir().as_deref());
-    let all: Vec<ConfigError> = errors.iter().chain(&theme_errors).cloned().collect();
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let profile_errors = config::config_dir().map_or_else(Vec::new, |dir| {
+        profiles::check(&dir, config.profiles.default.as_deref(), home.as_deref())
+    });
+    let all: Vec<ConfigError> = errors
+        .iter()
+        .chain(&theme_errors)
+        .chain(&profile_errors)
+        .cloned()
+        .collect();
     for error in &all {
         log::warn!("{}", error.text(Lang::EnUs));
     }
     let load_errors = LoadErrors {
         config: errors,
         theme: theme_errors,
+        profiles: profile_errors,
     };
     let lang = config.language.resolve(Lang::detect);
     (

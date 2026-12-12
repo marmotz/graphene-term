@@ -8,6 +8,7 @@ use alacritty_terminal::vte::ansi::Rgb;
 use cosmic_text::fontdb;
 
 use super::snippets;
+use crate::config::profiles;
 use crate::config::{
     self, BuiltinEffect, Config, ConfigError, ConfigErrorKind, CursorShape, EffectSource, Language,
     MAX_FONT_SIZE, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES,
@@ -24,11 +25,12 @@ use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
 use crate::theme::{self, ColorKey, NameError};
 
-/// Errors of the last load of the configuration file and of its theme.
+/// Errors of the last load of the configuration file, of its theme and of the profiles.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct LoadErrors {
     pub config: Vec<ConfigError>,
     pub theme: Vec<ConfigError>,
+    pub profiles: Vec<ConfigError>,
 }
 
 /// How a field is edited.
@@ -143,7 +145,7 @@ impl InputError {
 }
 
 /// Section of the file holding the keys of each settings section.
-const SECTION_KEYS: [(&str, Section); 17] = [
+const SECTION_KEYS: [(&str, Section); 18] = [
     ("language", Section::Language),
     ("font", Section::Font),
     ("window", Section::Window),
@@ -159,6 +161,7 @@ const SECTION_KEYS: [(&str, Section); 17] = [
     ("quick_terminal", Section::QuickTerminal),
     ("snippets", Section::Snippets),
     ("ssh", Section::Ssh),
+    ("profiles", Section::Profiles),
     ("updates", Section::Updates),
     ("help", Section::Help),
 ];
@@ -247,6 +250,7 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
         Section::Keyboard => const { &[(None, section_fields(Section::Keyboard))] },
         Section::Snippets => const { &[(None, section_fields(Section::Snippets))] },
         Section::Ssh => const { &[(None, section_fields(Section::Ssh))] },
+        Section::Profiles => const { &[(None, section_fields(Section::Profiles))] },
         Section::Updates => const { &[(None, section_fields(Section::Updates))] },
         Section::Help => const { &[(None, section_fields(Section::Help))] },
     }
@@ -321,6 +325,7 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
         ],
         Section::Snippets => &[Field::SnippetsProject],
         Section::Ssh => &[Field::SshIntegration],
+        Section::Profiles => &[Field::DefaultProfile],
         Section::Help => &[Field::HelpTips],
     }
 }
@@ -376,6 +381,7 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
         Field::SnippetsProject => &["snippets", "project"],
         Field::HelpTips => &["help", "tips"],
         Field::SshIntegration => &["ssh", "integration"],
+        Field::DefaultProfile => &["profiles", "default"],
     })
 }
 
@@ -416,6 +422,7 @@ pub fn widget(field: Field) -> Widget {
         | Field::ThemeDark
         | Field::UpdatesInterval
         | Field::SshIntegration
+        | Field::DefaultProfile
         | Field::QuickTerminalEdge
         | Field::QuickTerminalScreen => Widget::Choice,
         Field::FontSize => Widget::Number(NumberRange {
@@ -584,6 +591,8 @@ pub struct SettingsModel {
     /// Error of the last write, cleared by the next write or reload.
     write_error: Option<ConfigError>,
     theme_choices: Vec<String>,
+    /// Names of the files of the profiles folder.
+    profile_choices: Vec<String>,
     font_families: Vec<String>,
     /// Names of the connected screens, offered by `quick_terminal.screen`.
     screens: Vec<String>,
@@ -625,6 +634,7 @@ impl SettingsModel {
             errors: errors.clone(),
             write_error: None,
             theme_choices: theme::available(dir.as_deref(), &config.theme.unlocked),
+            profile_choices: dir.as_deref().map(profiles::list).unwrap_or_default(),
             font_families: Vec::new(),
             screens: Vec::new(),
             keybindings: Keybindings::new(&config.keybindings),
@@ -692,6 +702,7 @@ impl SettingsModel {
         self.keybindings = Keybindings::new(&self.config.keybindings);
         self.reload_edited_theme();
         self.read_snippet_roots();
+        self.profile_choices = self.dir.as_deref().map(profiles::list).unwrap_or_default();
     }
 
     /// Takes the configuration parsed from the file just written, before the reload
@@ -1002,6 +1013,7 @@ impl SettingsModel {
             Field::QuickTerminalAutostart => Value::Bool(c.quick_terminal.autostart),
             Field::HelpTips => Value::Bool(c.help.tips),
             Field::SshIntegration => text(c.ssh.integration.name()),
+            Field::DefaultProfile => text(c.profiles.default.as_deref().unwrap_or_default()),
         }
     }
 
@@ -1109,6 +1121,14 @@ impl SettingsModel {
             Field::StartupMode => names(&StartupMode::VALUES),
             Field::OnClose => names(&OnClose::VALUES),
             Field::SshIntegration => names(&SshMode::VALUES),
+            Field::DefaultProfile => {
+                let mut choices = vec![Choice {
+                    value: String::new(),
+                    label: Some(Msg::NoProfile),
+                }];
+                choices.extend(named(&self.profile_choices));
+                choices
+            }
             Field::CursorShape => names(&CursorShape::VALUES),
             Field::EffectsCursor => effect_choices(&EffectSource::CURSOR_VALUES),
             Field::EffectsWindow => effect_choices(&EffectSource::WINDOW_VALUES),
@@ -1226,6 +1246,15 @@ impl SettingsModel {
                 field_of_key(key).is_none() && section_of_key(key) == Some(section)
             })
             .map(|error| error.message(self.lang))
+            .collect()
+    }
+
+    /// The errors of the profile files, in the language of the model.
+    pub fn profile_errors(&self) -> Vec<UiText> {
+        self.errors
+            .profiles
+            .iter()
+            .map(|error| error.text(self.lang))
             .collect()
     }
 
@@ -1404,6 +1433,7 @@ mod tests {
             &LoadErrors {
                 config: errors,
                 theme: Vec::new(),
+                ..Default::default()
             },
             None,
             Appearance::Dark,
@@ -2219,6 +2249,7 @@ per_second = 0.2
             &LoadErrors {
                 config: Vec::new(),
                 theme: vec![theme_error],
+                ..Default::default()
             },
             None,
             Appearance::Dark,
@@ -2243,6 +2274,7 @@ per_second = 0.2
             &LoadErrors {
                 config: errors,
                 theme: Vec::new(),
+                ..Default::default()
             },
             Appearance::Dark,
         );
@@ -2258,6 +2290,7 @@ per_second = 0.2
             &LoadErrors {
                 config: errors,
                 theme: Vec::new(),
+                ..Default::default()
             },
             Appearance::Dark,
         );
@@ -2275,6 +2308,7 @@ per_second = 0.2
                     ConfigMsg::CannotRead("denied".into()),
                 )],
                 theme: Vec::new(),
+                ..Default::default()
             },
             None,
             Appearance::Dark,
@@ -2294,6 +2328,7 @@ per_second = 0.2
             &LoadErrors {
                 config: vec![keybindings_error],
                 theme: Vec::new(),
+                ..Default::default()
             },
             None,
             Appearance::Dark,
@@ -2309,6 +2344,7 @@ per_second = 0.2
                     ConfigMsg::CannotRead("denied".into()),
                 )],
                 theme: Vec::new(),
+                ..Default::default()
             },
             None,
             Appearance::Dark,
@@ -2764,6 +2800,7 @@ per_second = 0.2
             &LoadErrors {
                 config: errors,
                 theme: Vec::new(),
+                ..Default::default()
             },
             Some(dir.to_path_buf()),
             appearance,
@@ -3048,5 +3085,35 @@ per_second = 0.2
         for refused in ["", "   ", "two words", "prod"] {
             assert_eq!(model.new_ssh_host(refused), None, "{refused:?}");
         }
+    }
+
+    #[test]
+    fn the_default_profile_is_picked_among_the_profile_files() {
+        let dir =
+            std::env::temp_dir().join(format!("graphene-model-profiles-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("profiles")).unwrap();
+        std::fs::write(dir.join("profiles/work.toml"), "").unwrap();
+        let m = SettingsModel::new(
+            &Config::default(),
+            &LoadErrors::default(),
+            Some(dir.clone()),
+            Appearance::default(),
+        );
+        assert_eq!(m.text(Field::DefaultProfile), "");
+        let choices: Vec<String> = m
+            .choices(Field::DefaultProfile)
+            .into_iter()
+            .map(|choice| choice.value)
+            .collect();
+        assert_eq!(choices, ["", "work"]);
+        assert_eq!(
+            m.edit(Field::DefaultProfile, Input::Choice("work".to_owned()))
+                .unwrap(),
+            vec![Change::Set(
+                vec!["profiles".into(), "default".into()],
+                Value::Text("work".to_owned())
+            )]
+        );
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }
