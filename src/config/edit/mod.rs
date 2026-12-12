@@ -8,18 +8,21 @@ use std::path::{Path, PathBuf};
 
 use toml_edit::DocumentMut;
 
-use crate::config::{ConfigError, ConfigErrorKind, DEFAULT_CONFIG, key_path};
+use crate::config::{ConfigError, ConfigErrorKind, DEFAULT_CONFIG, KEYBINDINGS_FILE, key_path};
 use crate::i18n::ConfigMsg;
+use crate::input::keybindings::Launch;
 use crate::platform::atomic_file::write_atomic;
 
 mod completion;
+pub mod layouts;
 mod migration;
+pub mod profiles;
 mod prune;
 use self::completion::OptionLine;
 pub(crate) use self::completion::{
     complete_defaults, complete_keybindings_defaults, default_file_text, default_keybindings_text,
 };
-pub(crate) use self::migration::migrate_keybindings;
+pub(crate) use self::migration::{migrate_keybindings, migrate_restore_session};
 pub(crate) use self::prune::prune_config;
 
 fn option_lines() -> Vec<OptionLine> {
@@ -323,6 +326,49 @@ fn write_text(
         fs::create_dir_all(parent).map_err(|error| write_error(file, &error))?;
     }
     write_atomic(file, &edit.to_string()).map_err(|error| write_error(file, &error))
+}
+
+/// Points the entries of `keybindings.toml` running one of the `from` launches to the
+/// matching `to` one.
+pub(crate) fn rename_shortcuts(
+    dir: &Path,
+    renames: &[(Launch, Launch)],
+) -> Result<(), ConfigError> {
+    let file = dir.join(KEYBINDINGS_FILE);
+    // A missing or faulty file has no shortcut; its errors are reported by the load.
+    let Some(mut edit) = fs::read_to_string(&file)
+        .ok()
+        .and_then(|text| ConfigEdit::parse(&text, &file).ok())
+    else {
+        return Ok(());
+    };
+    let renames: Vec<(String, String)> = renames
+        .iter()
+        .map(|(from, to)| (from.id(), to.id()))
+        .collect();
+    let changes: Vec<(String, String)> = edit
+        .document_mut()
+        .get("keybindings")
+        .and_then(toml_edit::Item::as_table_like)
+        .map(|table| {
+            table
+                .iter()
+                .filter_map(|(key, item)| {
+                    let (_, new) = renames.iter().find(|(old, _)| item.as_str() == Some(old))?;
+                    Some((key.to_owned(), new.clone()))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    if changes.is_empty() {
+        return Ok(());
+    }
+    write(&file, default_keybindings_text, |edit| {
+        for (key, new) in &changes {
+            edit.set(&["keybindings", key], new.as_str())?;
+        }
+        Ok(())
+    })
 }
 
 fn read_error(file: &Path, error: &io::Error) -> ConfigError {

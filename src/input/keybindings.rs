@@ -323,6 +323,107 @@ impl Shortcut {
     }
 }
 
+/// Something to open a shortcut or a palette entry asks for, named after a file of the
+/// configuration directory.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Launch {
+    /// The layout of this name, in new tabs.
+    OpenLayout(String),
+    /// A tab running the profile of this name.
+    NewTab(String),
+    /// A pane on the right running this profile.
+    SplitRight(String),
+    /// A pane below running this profile.
+    SplitDown(String),
+    /// Saves the window as a layout.
+    SaveLayout,
+}
+
+impl Launch {
+    /// The id of `SaveLayout`.
+    const SAVE_LAYOUT: &str = "save_layout";
+
+    /// The name of this launch in `keybindings.toml` and in the palette's recent file.
+    pub fn id(&self) -> String {
+        match self {
+            Self::OpenLayout(name) => format!("open_layout:{name}"),
+            Self::NewTab(name) => format!("new_tab_profile:{name}"),
+            Self::SplitRight(name) => format!("split_right_profile:{name}"),
+            Self::SplitDown(name) => format!("split_down_profile:{name}"),
+            Self::SaveLayout => Self::SAVE_LAYOUT.to_owned(),
+        }
+    }
+
+    /// The launch `id` names; its name is not checked against the files, which may
+    /// come later.
+    pub fn from_id(id: &str) -> Option<Self> {
+        if id == Self::SAVE_LAYOUT {
+            return Some(Self::SaveLayout);
+        }
+        let (kind, name) = id.split_once(':')?;
+        let make = match kind {
+            "open_layout" => Self::OpenLayout,
+            "new_tab_profile" => Self::NewTab,
+            "split_right_profile" => Self::SplitRight,
+            "split_down_profile" => Self::SplitDown,
+            _ => return None,
+        };
+        (!name.is_empty()).then(|| make(name.to_owned()))
+    }
+
+    /// Every launch of `profiles` and `layouts`, the layouts first, then saving one.
+    pub fn all(profiles: &[String], layouts: &[String]) -> Vec<Self> {
+        let layouts = layouts.iter().cloned().map(Self::OpenLayout);
+        let profiles = profiles.iter().flat_map(|name| {
+            [Self::NewTab, Self::SplitRight, Self::SplitDown].map(|make| make(name.clone()))
+        });
+        layouts.chain(profiles).chain([Self::SaveLayout]).collect()
+    }
+}
+
+/// What a shortcut runs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Binding {
+    Action(Action),
+    Launch(Launch),
+}
+
+impl Binding {
+    pub fn id(&self) -> String {
+        match self {
+            Self::Action(action) => action.id().to_string(),
+            Self::Launch(launch) => launch.id(),
+        }
+    }
+
+    pub fn from_id(id: &str) -> Option<Self> {
+        Action::from_id(id)
+            .map(Self::Action)
+            .or_else(|| Launch::from_id(id).map(Self::Launch))
+    }
+
+    /// The name of what it runs, as the palette and the settings show it.
+    pub fn label(&self) -> Msg {
+        match self {
+            Self::Action(action) => action.label(),
+            Self::Launch(Launch::SaveLayout) => Msg::SaveAsLayout,
+            Self::Launch(launch) => Msg::Launch(launch.clone()),
+        }
+    }
+}
+
+impl From<Action> for Binding {
+    fn from(action: Action) -> Self {
+        Self::Action(action)
+    }
+}
+
+impl From<Launch> for Binding {
+    fn from(launch: Launch) -> Self {
+        Self::Launch(launch)
+    }
+}
+
 /// The action `shortcut` is bound to by default, if any.
 pub fn default_action(shortcut: Shortcut) -> Option<Action> {
     DEFAULTS
@@ -332,20 +433,20 @@ pub fn default_action(shortcut: Shortcut) -> Option<Action> {
 }
 
 /// Parses one `"keys" = "action"` entry of the configuration; `None` for `"none"`.
-pub fn parse_binding(keys: &str, action: &str) -> Result<(Shortcut, Option<Action>), ValueError> {
+pub fn parse_binding(keys: &str, action: &str) -> Result<(Shortcut, Option<Binding>), ValueError> {
     let shortcut = Shortcut::parse(keys)?;
     if action == NONE_ACTION {
         return Ok((shortcut, None));
     }
-    let action =
-        Action::from_id(action).ok_or_else(|| ValueError::UnknownAction(action.to_owned()))?;
-    Ok((shortcut, Some(action)))
+    let binding =
+        Binding::from_id(action).ok_or_else(|| ValueError::UnknownAction(action.to_owned()))?;
+    Ok((shortcut, Some(binding)))
 }
 
 /// The shortcut table: the defaults, then the configuration on top.
 #[derive(Debug, Clone)]
 pub struct Keybindings {
-    actions: HashMap<Shortcut, Action>,
+    bindings: HashMap<Shortcut, Binding>,
     /// Every shortcut ever bound, the configured ones first: the label of an action is
     /// the first of them still bound to it.
     order: Vec<Shortcut>,
@@ -361,7 +462,7 @@ impl Keybindings {
     /// The defaults with the `[keybindings]` entries of the configuration applied. An
     /// invalid entry (already reported by the configuration) is skipped.
     pub fn new(config: &BTreeMap<String, String>) -> Self {
-        let mut actions = HashMap::new();
+        let mut bindings = HashMap::new();
         let mut order = Vec::new();
         for &(keys, action) in DEFAULTS {
             #[expect(
@@ -369,18 +470,18 @@ impl Keybindings {
                 reason = "the default shortcuts are constants, all parsed by the tests"
             )]
             let shortcut = Shortcut::parse(keys).expect("valid default shortcut");
-            actions.insert(shortcut, action);
+            bindings.insert(shortcut, Binding::Action(action));
             order.push(shortcut);
         }
         let mut configured = Vec::new();
         for (keys, action) in config {
             match parse_binding(keys, action) {
-                Ok((shortcut, Some(action))) => {
-                    actions.insert(shortcut, action);
+                Ok((shortcut, Some(binding))) => {
+                    bindings.insert(shortcut, binding);
                     configured.push(shortcut);
                 }
                 Ok((shortcut, None)) => {
-                    actions.remove(&shortcut);
+                    bindings.remove(&shortcut);
                 }
                 Err(reason) => log::warn!(
                     "keybinding \"{keys}\" skipped: {}",
@@ -396,16 +497,29 @@ impl Keybindings {
         }
         configured.append(&mut order);
         Self {
-            actions,
+            bindings,
             order: configured,
         }
     }
 
-    /// The action bound to a key event, if any. Letters are matched by the character
+    /// The action bound to a key event, if any: see [`Self::binding`].
+    pub fn action(&self, key: &Key, physical: PhysicalKey, mods: ModifiersState) -> Option<Action> {
+        match self.binding(key, physical, mods)? {
+            Binding::Action(action) => Some(*action),
+            Binding::Launch(_) => None,
+        }
+    }
+
+    /// What is bound to a key event, if anything. Letters are matched by the character
     /// they type, else by their physical key, so shortcuts still work on layouts
     /// without Latin letters; named keys by their logical value.
-    pub fn action(&self, key: &Key, physical: PhysicalKey, mods: ModifiersState) -> Option<Action> {
-        let get = |key, mods| self.actions.get(&Shortcut { key, mods }).copied();
+    pub fn binding(
+        &self,
+        key: &Key,
+        physical: PhysicalKey,
+        mods: ModifiersState,
+    ) -> Option<&Binding> {
+        let get = |key, mods| self.bindings.get(&Shortcut { key, mods });
         if let Some(digit) = digit_key(physical, mods)
             && let Some(action) = get(KeyId::Digit(digit), mods)
         {
@@ -450,15 +564,19 @@ impl Keybindings {
 
     /// The shortcuts bound to `action`, each once: its defaults still bound, then the
     /// configured ones, so a shortcut added to the file comes last.
-    pub fn shortcuts(&self, action: Action) -> Vec<Shortcut> {
+    pub fn shortcuts(&self, binding: impl Into<Binding>) -> Vec<Shortcut> {
+        let binding = binding.into();
+        let default = |shortcut| {
+            default_action(shortcut).is_some_and(|action| Binding::Action(action) == binding)
+        };
         let mut shortcuts: Vec<Shortcut> = Vec::new();
         for &shortcut in &self.order {
-            if self.actions.get(&shortcut) == Some(&action) && !shortcuts.contains(&shortcut) {
+            if self.bindings.get(&shortcut) == Some(&binding) && !shortcuts.contains(&shortcut) {
                 shortcuts.push(shortcut);
             }
         }
         // Stable: the defaults keep their order, the configured ones the file's.
-        shortcuts.sort_by_key(|&shortcut| default_action(shortcut) != Some(action));
+        shortcuts.sort_by_key(|&shortcut| !default(shortcut));
         shortcuts
     }
 
@@ -472,7 +590,7 @@ impl Keybindings {
             .chain((1..=9).map(Action::GoToTab))
             .collect();
         for shortcut in &self.order {
-            if let Some(&action) = self.actions.get(shortcut)
+            if let Some(&Binding::Action(action)) = self.bindings.get(shortcut)
                 && !actions.contains(&action)
             {
                 actions.push(action);
@@ -484,17 +602,42 @@ impl Keybindings {
             .collect()
     }
 
-    /// The action bound to `shortcut`, if any.
-    pub fn bound(&self, shortcut: Shortcut) -> Option<Action> {
-        self.actions.get(&shortcut).copied()
+    /// Every launch of `profiles` and `layouts` with its shortcuts, then those a
+    /// shortcut names that no file gives, so they can still be removed.
+    pub fn launch_rows(
+        &self,
+        profiles: &[String],
+        layouts: &[String],
+    ) -> Vec<(Launch, Vec<Shortcut>)> {
+        let mut launches = Launch::all(profiles, layouts);
+        for shortcut in &self.order {
+            if let Some(Binding::Launch(launch)) = self.bindings.get(shortcut)
+                && !launches.contains(launch)
+            {
+                launches.push(launch.clone());
+            }
+        }
+        launches
+            .into_iter()
+            .map(|launch| {
+                let shortcuts = self.shortcuts(launch.clone());
+                (launch, shortcuts)
+            })
+            .collect()
+    }
+
+    /// What is bound to `shortcut`, if anything.
+    pub fn bound(&self, shortcut: Shortcut) -> Option<Binding> {
+        self.bindings.get(&shortcut).cloned()
     }
 
     /// The shortcut of `action` as the command palette shows it, `None` when no key is
     /// bound to it.
-    pub fn label(&self, action: Action) -> Option<String> {
+    pub fn label(&self, binding: impl Into<Binding>) -> Option<String> {
+        let binding = binding.into();
         self.order
             .iter()
-            .find(|shortcut| self.actions.get(shortcut) == Some(&action))
+            .find(|shortcut| self.bindings.get(shortcut) == Some(&binding))
             .map(|shortcut| shortcut.label())
     }
 }
@@ -1275,7 +1418,10 @@ mod tests {
             ["Ctrl+Shift+C", "Ctrl+Alt+C", "Ctrl+Shift+V"]
         );
         assert_eq!(labels(&bindings, Action::Paste), ["Shift+Insert", "Paste"]);
-        assert_eq!(bindings.bound(shortcut("Ctrl+Shift+V")), Some(Action::Copy));
+        assert_eq!(
+            bindings.bound(shortcut("Ctrl+Shift+V")),
+            Some(Action::Copy.into())
+        );
         assert_eq!(bindings.bound(shortcut("Copy")), None);
         assert_eq!(default_action(shortcut("Copy")), Some(Action::Copy));
         assert_eq!(default_action(shortcut("Ctrl+Alt+C")), None);
@@ -1285,7 +1431,7 @@ mod tests {
     fn binding_syntax() {
         assert_eq!(
             parse_binding("Ctrl+T", "new_tab").map(|(_, a)| a),
-            Ok(Some(Action::NewTab))
+            Ok(Some(Action::NewTab.into()))
         );
         assert_eq!(parse_binding("Ctrl+T", "none").map(|(_, a)| a), Ok(None));
         assert_eq!(
@@ -1293,5 +1439,37 @@ mod tests {
             Err(ValueError::UnknownAction("not_an_action".into()))
         );
         assert!(parse_binding("Hyper+T", "copy").is_err());
+    }
+
+    #[test]
+    fn launch_ids_round_trip_and_keep_the_name() {
+        for launch in Launch::all(&["work".to_owned()], &["dev:2".to_owned()]) {
+            assert_eq!(Launch::from_id(&launch.id()), Some(launch.clone()));
+        }
+        assert_eq!(
+            Binding::from_id("open_layout:a:b"),
+            Some(Binding::Launch(Launch::OpenLayout("a:b".into())))
+        );
+        assert_eq!(
+            Binding::from_id("new_tab"),
+            Some(Binding::Action(Action::NewTab))
+        );
+        for id in ["open_layout:", "open_layout", "close_layout:dev", "nope"] {
+            assert_eq!(Binding::from_id(id), None, "{id}");
+        }
+    }
+
+    #[test]
+    fn a_shortcut_can_launch_a_profile_that_has_no_file() {
+        let config = BTreeMap::from([("Ctrl+Alt+W".to_owned(), "new_tab_profile:work".to_owned())]);
+        let keys = Keybindings::new(&config);
+        let shortcut = Shortcut::parse("Ctrl+Alt+W").unwrap();
+        let launch = Launch::NewTab("work".into());
+        assert_eq!(keys.bound(shortcut), Some(launch.clone().into()));
+        assert_eq!(keys.label(launch.clone()).as_deref(), Some("Ctrl+Alt+W"));
+        // Kept in the list without a file, and never taken for an action.
+        let rows = keys.launch_rows(&[], &[]);
+        assert!(rows.contains(&(launch, vec![shortcut])));
+        assert!(!keys.rows().iter().any(|(_, keys)| keys.contains(&shortcut)));
     }
 }

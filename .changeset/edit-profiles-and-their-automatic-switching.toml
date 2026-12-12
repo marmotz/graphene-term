@@ -1,0 +1,22 @@
+type = "feature"
+guide = "profiles-and-layouts.md#editing-in-the-settings"
+
+en = """
+Edit profiles and their automatic switching rules in the settings: create, copy, rename and delete profiles, set their command, directory, variables, theme, font and colors, and order the rules.
+"""
+
+fr = """
+Modifiez les profils et leurs règles de changement automatique dans les réglages : créez, dupliquez, renommez et supprimez des profils, réglez leur commande, répertoire, variables, thème, police et couleurs, et ordonnez les règles.
+"""
+
+es = """
+Edite los perfiles y sus reglas de cambio automático en los ajustes: cree, duplique, renombre y elimine perfiles, defina su comando, directorio, variables, tema, fuente y colores, y ordene las reglas.
+"""
+
+de = """
+Bearbeiten Sie Profile und ihre Regeln für den automatischen Wechsel in den Einstellungen: Profile anlegen, duplizieren, umbenennen und löschen, Befehl, Verzeichnis, Variablen, Theme, Schrift und Farben festlegen und die Regeln ordnen.
+"""
+
+it = """
+Modifica i profili e le loro regole di cambio automatico nelle impostazioni: crea, duplica, rinomina ed elimina profili, imposta comando, cartella, variabili, tema, carattere e colori, e ordina le regole.
+"""

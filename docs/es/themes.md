@@ -34,6 +34,9 @@ Cualquiera de estos cambia el tema al instante:
 
 El menú y la pestaña de ajustes escriben el mismo ajuste en el archivo de configuración.
 
+Un [perfil](profiles-and-layouts.md#colores-de-un-panel) puede dar a algunos paneles
+un tema propio.
+
 ## Temas integrados
 
 | Nombre             | Tipo   |

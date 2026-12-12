@@ -80,6 +80,10 @@ more-themes = Plus...
 command-palette = Palette de commandes
 insert-snippet = Insérer un snippet
 snippets-placeholder = Saisir un snippet
+startup-placeholder = Choisir quoi ouvrir
+restore-last-session = Restaurer la dernière session
+empty-window = Fenêtre vide
+layout-tag = Layout
 snippet-popup-keys = Tab : valeur suivante · Maj+Tab : précédente · Entrée : insérer · Échap : annuler
 snippet-global = global
 add = Ajouter
@@ -155,6 +159,8 @@ settings-section = { $section ->
     [help] Aide
     [snippets] Snippets
     [ssh] SSH
+    [profiles] Profils
+    [layouts] Layouts
    *[updates] Mises à jour
 }
 settings-field = { $field ->
@@ -163,13 +169,14 @@ settings-field = { $field ->
     [font-size] Taille
     [font-ligatures] Ligatures
     [font-features] Fonctionnalités OpenType
-    [startup-mode] Mode au démarrage
+    [startup-mode] Taille de la fenêtre
+    [window-startup] Au démarrage
+    [default-layout] Layout par défaut
     [window-width] Largeur
     [window-height] Hauteur
     [padding] Marge intérieure
     [background-opacity] Opacité du fond
     [window-progress] Afficher la progression des programmes
-    [restore-session] Restaurer la session au lancement
     [on-close] À la fermeture d'une fenêtre
     [scrollback-lines] Lignes conservées
     [cursor-shape] Forme
@@ -205,10 +212,14 @@ settings-field = { $field ->
     [help-tips] Page d'accueil et astuces
     [snippets-project] Charger les snippets des projets
     [ssh-integration] Intégration
+    [default-profile] Profil par défaut
    *[quick-terminal-autostart] Démarrer avec la session
 }
 # Title of a group of fields in a section of the settings tab.
 settings-group = { $group ->
+    [layout-list] Layouts
+    [profile-list] Profils
+    [rules] Règles
     [startup] Démarrage
     [appearance] Apparence
     [effects] Effets
@@ -228,12 +239,13 @@ settings-field-hint = { $field ->
     [font-ligatures] -> ou === en un seul symbole, si la police le permet. Par défaut : activé.
     [font-features] Fonctionnalités OpenType de la police, comme zero ou ss01. Par défaut : aucune.
     [startup-mode] Taille d'une nouvelle fenêtre. Par défaut : taille configurée.
+    [window-startup] Ce que Graphene ouvre à son lancement. Par défaut : fenêtre vide.
+    [default-layout] Layout ouvert au lancement si Fenêtre › Au démarrage demande un layout. Par défaut : aucun.
     [window-width] Largeur d'une nouvelle fenêtre, en pixels. Par défaut : { $default }.
     [window-height] Hauteur d'une nouvelle fenêtre, en pixels. Par défaut : { $default }.
     [padding] Espace autour du texte, en pixels. Par défaut : { $default }.
     [background-opacity] De 0 (transparent) à 1 (opaque). Par défaut : { $default }.
     [window-progress] Progression dans les onglets et la barre des tâches. Par défaut : activé.
-    [restore-session] Rouvre les onglets et panneaux précédents. Par défaut : désactivé.
     [on-close] Ce que la fermeture d'une fenêtre fait des programmes encore lancés. Par défaut : demander.
     [scrollback-lines] Lignes d'historique gardées par chaque panneau. Par défaut : { $default }.
     [cursor-shape] Forme du curseur ; les programmes peuvent la changer. Par défaut : bloc.
@@ -269,6 +281,7 @@ settings-field-hint = { $field ->
     [help-tips] Page d'accueil, puis quelques astuces. Par défaut : activé.
     [snippets-project] Lit .graphene/snippets ici et au-dessus. Par défaut : activé.
     [ssh-integration] Blocs de commande sur les hôtes joints par ssh. Par défaut : en cache.
+    [default-profile] Profil des panes ouverts sans profil, pris dans le dossier profiles. Par défaut : aucun.
    *[quick-terminal-autostart] Le lance masqué à l'ouverture de la session. Par défaut : désactivé.
 }
 choice-effect = { $effect ->
@@ -286,6 +299,8 @@ effect-file = Fichier…
 not-a-shader-file = Saisissez le chemin d'un fichier .wgsl
 effects-guide = Les effets et vos shaders dans le guide
 system-monospace = Monospace du système
+no-profile = Aucun
+no-layout = Aucun
 active-screen = Écran sous le pointeur de la souris
 primary-screen = Écran principal
 unknown-keys = Clés inconnues
@@ -629,6 +644,8 @@ config-cannot-write = impossible d'écrire le fichier : { $detail }
 config-no-config-dir = impossible de trouver le chemin du fichier de configuration
 config-unknown-key = clé inconnue `{ $path }`
 config-must-be-table = `{ $path }` doit être une table
+config-unknown-profile = `profiles.default` : aucun profil nommé « { $name } »
+config-unknown-profile-theme = aucun thème nommé « { $name } » : les couleurs de la fenêtre restent
 config-keybindings-moved = raccourcis clavier déplacés dans { $file }
 config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [not-a-number] ce n'est pas un nombre
@@ -636,6 +653,10 @@ config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [at-least] doit valoir au moins { $min }
     [greater-than-zero] doit être supérieur à 0
     [not-empty] ne doit pas être vide
+    [not-string] doit être une chaîne
+    [direction] « right » ou « down » attendu
+    [ratio] un nombre entre 0 et 1 attendu
+    [tab-tables] des tables [[tab]] attendues
     [invalid-feature] fonctionnalité invalide "{ $item }", attendu "tag", "+tag", "-tag" ou "tag=N" avec un tag de 4 caractères ASCII
     [empty-screen] ne doit pas être vide, attendu "active", "primary" ou un nom d'écran
     [unknown-modifier] modificateur inconnu "{ $modifier }" dans "{ $shortcut }"
@@ -644,6 +665,8 @@ config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [unknown-action] action inconnue "{ $action }"
     [color-not-string] texte "#rrggbb" attendu
     [not-a-color] `{ $text }` n'est pas une couleur "#rrggbb"
+    [variable-name] n'est pas un nom de variable
+    [font-size] une taille de { $min } à { $max }, ou une chaîne signée comme "+2"
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }` : { $value } est hors de l'intervalle { $min } à { $max }, { $used } est utilisé
@@ -684,6 +707,12 @@ choice-startup-mode = { $mode ->
     [maximized] Maximisée
     [remember] Taille de la dernière fenêtre
 }
+choice-window-startup = { $mode ->
+    [session] Dernière session
+    [layout] Layout par défaut
+    [picker] Demander
+   *[fresh] Fenêtre vide
+}
 choice-on-close = { $choice ->
    *[ask] Demander
     [keep] Garder les programmes en arrière-plan
@@ -710,3 +739,91 @@ ssh-host-add = Ajouter
 ssh-host-remove = Supprimer cette exception
 ssh-hosts-empty = Aucune exception : tous les hôtes suivent le mode ci-dessus.
 ssh-hosts-hint = Exceptions au mode ci-dessus. utilisateur@hôte l'emporte sur hôte.
+save-as-layout = Enregistrer comme layout
+open-layout-named = Ouvrir le layout { $name }
+new-tab-with-profile = Nouvel onglet : { $name }
+split-right-with-profile = Scinder à droite : { $name }
+split-down-with-profile = Scinder en bas : { $name }
+default-profile-entry = { $name } (par défaut)
+layouts-and-profiles = Layouts et profils
+replace-layout-title = Remplacer le layout « { $name } » ?
+replace-layout-message = Son fichier est réécrit avec les onglets de cette fenêtre.
+config-unknown-layout = aucun layout nommé « { $name } »
+config-unknown-layout-profile = aucun profil nommé « { $name } » : le panneau s'ouvre sans lui
+config-layout-not-opened = le layout « { $name } » n'a pu ouvrir aucun panneau
+config-invalid-layout-name = « { $name } » ne peut pas nommer un layout : ni /, ni \\, ni point au début
+config-rule-expected-condition = { $path }, colonne { $column } : condition attendue. La règle est ignorée
+config-rule-unknown-field = { $path }, colonne { $column } : champ « { $name } » inconnu : user, host, dir ou command. La règle est ignorée
+config-rule-expected-operator = { $path }, colonne { $column } : ==, !=, ~ ou !~ attendu. La règle est ignorée
+config-rule-expected-string = { $path }, colonne { $column } : chaîne entre guillemets attendue. La règle est ignorée
+config-rule-unterminated-string = { $path }, colonne { $column } : guillemet fermant manquant. La règle est ignorée
+config-rule-expected-parenthesis = { $path }, colonne { $column } : ) attendue. La règle est ignorée
+config-rule-unexpected = { $path }, colonne { $column } : « { $character } » inattendu. La règle est ignorée
+config-rule-too-deep = { $path }, colonne { $column } : trop de parenthèses imbriquées. La règle est ignorée
+config-rule-missing-key = { $path } : la règle n’a pas de « { $key } » et est ignorée
+config-no-default-layout = aucun layout par défaut n’est défini
+
+layout-editor = { $label ->
+    [new] Nouveau layout
+    [save-window] Enregistrer la fenêtre…
+    [no-layouts] Aucun layout. Créez-en un, ou enregistrez la fenêtre ouverte.
+    [broken] Ce fichier contient des erreurs : corrigez-les à la main pour le modifier ici.
+    [name-taken] Un layout porte déjà ce nom
+    [add-tab] Ajouter un onglet
+    [remove-tab] Supprimer l’onglet
+    [move-tab-left] Déplacer l’onglet à gauche
+    [move-tab-right] Déplacer l’onglet à droite
+    [tab-title] Titre de l’onglet
+    [tab-title-example] ex. : api
+    [tab-shown] Affiché à l’ouverture du layout
+    [hint] Cliquez sur un pane pour le modifier, glissez une bordure pour le redimensionner.
+    [split-right] Scinder à droite
+    [split-down] Scinder en bas
+    [remove-pane] Supprimer le pane
+    [pane-profile] Profil
+    [default-pane-profile] Profil par défaut
+    [pane-active] Pane actif
+   *[shell] Shell
+}
+confirm-delete-layout = Supprimer le layout « { $name } » ?
+
+profile-editor = { $label ->
+    [command] Commande
+    [command-example] ex. ssh prod
+    [command-unterminated] Un guillemet n’est pas fermé
+    [directory] Répertoire
+    [directory-example] ex. ~/work
+    [environment] Variables d’environnement
+    [variable-name] Nom
+    [variable-value] Valeur
+    [theme] Thème
+    [window-theme] Thème de la fenêtre
+    [font-family] Police
+    [global-font] Police des réglages
+    [font-size] Taille de police
+    [global-size] Taille des réglages
+    [points] Points
+    [relative] Relative à la taille
+    [size-invalid] Saisissez une taille de 6 à 72, ou un écart comme +2 ou -1
+    [colors] Couleurs
+    [add-color] Ajouter une couleur
+    [remove] Retirer
+    [add] Ajouter
+    [new] Nouveau profil
+    [new-name] Nom du profil
+    [no-profiles] Aucun profil. Créez-en un pour choisir ce que ses panneaux lancent et leur apparence.
+    [rules-hint] Changez l’apparence d’un panneau selon ce qui s’y exécute. Toutes les règles vérifiées s’appliquent ; la plus haute l’emporte quand deux posent la même valeur.
+    [no-rules] Aucune règle.
+    [condition-example] ex. user == "root"
+    [new-rule] Nouvelle règle
+    [add-rule] Ajouter
+    [move-up] Monter
+    [move-down] Descendre
+   *[remove-rule] Supprimer cette règle
+}
+confirm-delete-profile = Supprimer le profil « { $name } » ?
+profile-name-error = { $error ->
+    [empty] Saisissez un nom
+    [invalid] Un nom ne peut pas contenir / ou \ ni commencer par un point
+   *[taken] Un profil porte déjà ce nom
+}

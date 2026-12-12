@@ -86,27 +86,61 @@ impl GridSize {
     }
 }
 
+/// Index of a grid font family in [`Glyphs`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct FamilyId(u16);
+
+impl FamilyId {
+    /// The family of `config.toml`.
+    pub const CONFIGURED: Self = Self(0);
+}
+
+/// A grid font: what its metrics and glyphs depend on, besides the style.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct GridFont {
+    pub family: FamilyId,
+    pub size: GridSize,
+}
+
+impl GridFont {
+    /// Font of the keys of interface glyphs.
+    const UI: Self = Self::new(GridSize::UI);
+
+    /// The family of `config.toml` at `size`.
+    pub const fn new(size: GridSize) -> Self {
+        Self {
+            family: FamilyId::CONFIGURED,
+            size,
+        }
+    }
+}
+
+impl From<GridSize> for GridFont {
+    fn from(size: GridSize) -> Self {
+        Self::new(size)
+    }
+}
+
 /// What a cell asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct GlyphKey {
     pub c: char,
     pub bold: bool,
     pub italic: bool,
-    /// Size of the grid font; ignored, and normalized by [`Self::ui`], for the
-    /// interface font.
-    pub size: GridSize,
+    /// Grid font; ignored, and normalized by [`Self::ui`], for the interface font.
+    pub font: GridFont,
     /// Interface font (sans-serif) instead of the grid font.
     pub ui: Option<UiFont>,
 }
 
 impl GlyphKey {
-    /// A character of the grid font at `size`, in bold and/or italic.
-    pub fn grid(c: char, size: GridSize, bold: bool, italic: bool) -> Self {
+    /// A character of the grid font `font`, in bold and/or italic.
+    pub fn grid(c: char, font: impl Into<GridFont>, bold: bool, italic: bool) -> Self {
         Self {
             c,
             bold,
             italic,
-            size,
+            font: font.into(),
             ui: None,
         }
     }
@@ -117,7 +151,7 @@ impl GlyphKey {
             c,
             bold: false,
             italic: false,
-            size: GridSize::UI,
+            font: GridFont::UI,
             ui: Some(font),
         }
     }
@@ -212,22 +246,24 @@ impl Default for FontOptions {
 pub struct Glyphs {
     font_system: FontSystem,
     swash_cache: SwashCache,
-    /// Font family name, see [`resolve_family`]; `None` uses cosmic-text's monospace lookup.
-    family: Option<String>,
+    /// Grid font families by [`FamilyId`], the configured one first, then those the panes
+    /// asked for. Names as given to the font system, see [`resolve_family`]; `None` uses
+    /// cosmic-text's monospace lookup.
+    families: Vec<Option<String>>,
     ligatures: bool,
     /// OpenType features of the grid text, see [`Self::grid_attrs`].
     features: FontFeatures,
     /// Size of the grid font everything but the panes uses (banner, geometry), see
     /// [`Self::cell_size`]. Always in `grids`.
     base: GridSize,
-    /// Metrics and cell of each grid font size used so far, measured on demand.
-    grids: HashMap<GridSize, (Metrics, CellSize)>,
+    /// Metrics and cell of each grid font used so far, measured on demand.
+    grids: HashMap<GridFont, (Metrics, CellSize)>,
     /// Scale factor of the window, applied to the interface fonts.
     ui_scale: f32,
     /// Characters shaped alone; `None` when no font has a glyph for them.
     chars: HashMap<GlyphKey, Option<Shaped>>,
-    /// Shaped runs of the grid, by `(size, bold, italic)` then text.
-    runs: HashMap<(GridSize, bool, bool), RunCache>,
+    /// Shaped runs of the grid, by `(font, bold, italic)` then text.
+    runs: HashMap<(GridFont, bool, bool), RunCache>,
     /// Number of entries of `runs`.
     cached_runs: usize,
     /// Rasterized glyphs, shared by characters and runs; `None` for glyphs with nothing
@@ -325,11 +361,11 @@ impl Glyphs {
         Self {
             font_system,
             swash_cache: SwashCache::new(),
-            family,
+            families: vec![family],
             ligatures: font.ligatures,
             features: font.features.clone(),
             base,
-            grids: HashMap::from([(base, grid)]),
+            grids: HashMap::from([(GridFont::new(base), grid)]),
             ui_scale: 1.0,
             chars: HashMap::new(),
             runs: HashMap::new(),
@@ -375,12 +411,12 @@ impl Glyphs {
 
     /// Cell of the base size, see [`Self::font_size`].
     pub fn cell_size(&self) -> CellSize {
-        self.grids[&self.base].1
+        self.grids[&GridFont::new(self.base)].1
     }
 
     /// Metrics of the base size, see [`Self::font_size`].
     pub fn metrics(&self) -> Metrics {
-        self.grids[&self.base].0
+        self.grids[&GridFont::new(self.base)].0
     }
 
     /// Base size of the grid font: the size of everything drawn with the grid font
@@ -389,18 +425,37 @@ impl Glyphs {
         self.base
     }
 
-    /// Cell of the grid font at `size`, measured on first use.
-    pub fn cell_size_at(&mut self, size: GridSize) -> CellSize {
-        self.grid(size).1
+    /// The id of the grid font family `name`, registering it on first use. `None` is
+    /// the configured family.
+    pub fn family_id(&mut self, name: Option<&str>) -> FamilyId {
+        let Some(name) = name else {
+            return FamilyId::CONFIGURED;
+        };
+        let known = self.families.iter().skip(1);
+        let index = match known.map(Option::as_deref).position(|f| f == Some(name)) {
+            Some(index) => index + 1,
+            None => {
+                self.families.push(Some(name.to_owned()));
+                self.families.len() - 1
+            }
+        };
+        // Past `u16::MAX` families, which no set of profiles reaches.
+        u16::try_from(index).map_or(FamilyId::CONFIGURED, FamilyId)
     }
 
-    /// Metrics and cell of the grid font at `size`, measured on first use.
-    fn grid(&mut self, size: GridSize) -> (Metrics, CellSize) {
-        if let Some(&grid) = self.grids.get(&size) {
+    /// Cell of the grid font `font`, measured on first use.
+    pub fn cell_size_at(&mut self, font: impl Into<GridFont>) -> CellSize {
+        self.grid(font.into()).1
+    }
+
+    /// Metrics and cell of the grid font `font`, measured on first use.
+    fn grid(&mut self, font: GridFont) -> (Metrics, CellSize) {
+        if let Some(&grid) = self.grids.get(&font) {
             return grid;
         }
-        let grid = Self::measure(&mut self.font_system, &self.family, size.pixels());
-        self.grids.insert(size, grid);
+        let name = &self.families[usize::from(font.family.0)];
+        let grid = Self::measure(&mut self.font_system, name, font.size.pixels());
+        self.grids.insert(font, grid);
         grid
     }
 
@@ -408,13 +463,13 @@ impl Glyphs {
     /// stay cached: they do not depend on the base size.
     pub fn set_font_size(&mut self, font_size: f32) {
         self.base = GridSize::new(font_size);
-        self.grid(self.base);
+        self.grid(GridFont::new(self.base));
     }
 
     /// Changes the font (family, ligatures, features) and base size: new metrics, and
     /// every cached glyph is dropped.
     pub fn set_font(&mut self, font: &FontOptions, font_size: f32) {
-        self.family = resolve_family(self.font_system.db(), font.family.clone());
+        self.families[0] = resolve_family(self.font_system.db(), font.family.clone());
         self.ligatures = font.ligatures;
         self.features = font.features.clone();
         self.grids.clear();
@@ -429,9 +484,9 @@ impl Glyphs {
 
     /// Attributes the grid text is shaped with: its family, style and OpenType features.
     /// Owned, so that the font system can be borrowed while shaping with them.
-    fn grid_attrs(&self, bold: bool, italic: bool) -> AttrsOwned {
+    fn grid_attrs(&self, id: FamilyId, bold: bool, italic: bool) -> AttrsOwned {
         let attrs = Attrs::new()
-            .family(family(&self.family))
+            .family(family(&self.families[usize::from(id.0)]))
             .font_features(self.features.clone());
         AttrsOwned::new(&styled(attrs, bold, italic))
     }
@@ -480,7 +535,7 @@ impl Glyphs {
         buffer.set_text(
             text,
             &Attrs::new()
-                .family(ui_family(font, &self.family))
+                .family(ui_family(font, &self.families[0]))
                 .font_features(features),
             Shaping::Advanced,
             None,
@@ -537,7 +592,7 @@ impl Glyphs {
     fn text_system(&mut self) -> (&mut FontSystem, Attrs<'_>) {
         (
             &mut self.font_system,
-            Attrs::new().family(family(&self.family)),
+            Attrs::new().family(family(&self.families[0])),
         )
     }
 
@@ -568,13 +623,16 @@ impl Glyphs {
     fn shape_char(&mut self, key: GlyphKey) -> Option<Shaped> {
         let (attrs, metrics) = match key.ui {
             Some(font) => {
-                let attrs = Attrs::new().family(ui_family(font, &self.family));
+                let attrs = Attrs::new().family(ui_family(font, &self.families[0]));
                 (
                     AttrsOwned::new(&styled(attrs, key.bold, key.italic)),
                     self.ui_metrics(font),
                 )
             }
-            None => (self.grid_attrs(key.bold, key.italic), self.grid(key.size).0),
+            None => (
+                self.grid_attrs(key.font.family, key.bold, key.italic),
+                self.grid(key.font).0,
+            ),
         };
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
         let mut text = [0; 4];
@@ -595,21 +653,21 @@ impl Glyphs {
         })
     }
 
-    /// The glyphs of `text`, a run of grid cells of one column each at the font size
-    /// `size`, shaped together so that the font can form its ligatures. Shaped once per
-    /// `(text, size, bold, italic)`, then served from a cache dropped by [`Self::clear`].
+    /// The glyphs of `text`, a run of grid cells of one column each in the grid font
+    /// `font`, shaped together so that the font can form its ligatures. Shaped once per
+    /// `(text, font, bold, italic)`, then served from a cache dropped by [`Self::clear`].
     pub fn shape_run(
         &mut self,
         text: &str,
-        size: GridSize,
+        font: GridFont,
         bold: bool,
         italic: bool,
     ) -> Rc<[RunGlyph]> {
-        let style = (size, bold, italic);
+        let style = (font, bold, italic);
         if let Some(run) = self.runs.get(&style).and_then(|runs| runs.get(text)) {
             return run.clone();
         }
-        let run: Rc<[RunGlyph]> = self.shape_text(text, size, bold, italic).into();
+        let run: Rc<[RunGlyph]> = self.shape_text(text, font, bold, italic).into();
         if self.cached_runs >= MAX_CACHED_RUNS {
             self.runs.clear();
             self.cached_runs = 0;
@@ -625,12 +683,12 @@ impl Glyphs {
     fn shape_text(
         &mut self,
         text: &str,
-        size: GridSize,
+        font: GridFont,
         bold: bool,
         italic: bool,
     ) -> Vec<RunGlyph> {
-        let attrs = self.grid_attrs(bold, italic);
-        let metrics = self.grid(size).0;
+        let attrs = self.grid_attrs(font.family, bold, italic);
+        let metrics = self.grid(font).0;
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
         buffer.set_text(text, &attrs.as_attrs(), Shaping::Advanced, None);
         buffer.shape_until_scroll(&mut self.font_system, false);
@@ -654,7 +712,7 @@ impl Glyphs {
                 continue;
             };
             let physical = glyph.physical((-cluster.1, 0.0), 1.0);
-            let alone = self.shaped(GlyphKey::grid(c, size, bold, italic));
+            let alone = self.shaped(GlyphKey::grid(c, font, bold, italic));
             let same_glyph = alone.is_some_and(|alone| {
                 (alone.raster.font_id, alone.raster.glyph_id)
                     == (physical.cache_key.font_id, physical.cache_key.glyph_id)
@@ -920,20 +978,76 @@ mod tests {
     fn shaped_runs_are_cached_per_size() {
         let mut glyphs = test_font();
         let large = GridSize::new(FONT_SIZE * 2.0);
-        let small_run = glyphs.shape_run("->", SIZE, false, false);
-        let large_run = glyphs.shape_run("->", large, false, false);
+        let small_run = glyphs.shape_run("->", SIZE.into(), false, false);
+        let large_run = glyphs.shape_run("->", large.into(), false, false);
         assert!(!Rc::ptr_eq(&small_run, &large_run));
         assert_ne!(small_run[1].raster, large_run[1].raster);
         assert!(Rc::ptr_eq(
             &large_run,
-            &glyphs.shape_run("->", large, false, false)
+            &glyphs.shape_run("->", large.into(), false, false)
         ));
         assert_eq!(glyphs.cached_runs, 2);
     }
 
     #[test]
     fn interface_keys_ignore_the_grid_size() {
-        assert_eq!(GlyphKey::ui(UiFont::Chrome, 'a').size, GridSize::UI);
+        assert_eq!(GlyphKey::ui(UiFont::Chrome, 'a').font, GridFont::UI);
+    }
+
+    #[test]
+    fn a_family_is_registered_once_and_none_is_the_configured_one() {
+        let mut glyphs = test_font();
+        assert_eq!(glyphs.family_id(None), FamilyId::CONFIGURED);
+        let first = glyphs.family_id(Some("First"));
+        let second = glyphs.family_id(Some("Second"));
+        assert_ne!(first, FamilyId::CONFIGURED);
+        assert_ne!(first, second);
+        assert_eq!(glyphs.family_id(Some("First")), first);
+    }
+
+    #[test]
+    fn each_family_has_its_own_cached_glyphs_and_runs() {
+        let mut glyphs = test_font();
+        let other = GridFont {
+            family: glyphs.family_id(Some("No Such Family")),
+            size: SIZE,
+        };
+        glyphs.cell_size_at(other);
+        glyphs.get(key('a'));
+        glyphs.get(GlyphKey::grid('a', other, false, false));
+        glyphs.shape_run("ab", SIZE.into(), false, false);
+        glyphs.shape_run("ab", other, false, false);
+        assert!(glyphs.grids.contains_key(&other));
+        assert!(glyphs.chars.contains_key(&key('a')));
+        assert!(
+            glyphs
+                .chars
+                .contains_key(&GlyphKey::grid('a', other, false, false))
+        );
+        assert_eq!(glyphs.runs.len(), 2);
+    }
+
+    #[test]
+    fn a_font_change_keeps_the_ids_of_the_other_families() {
+        let mut glyphs = test_font();
+        let id = glyphs.family_id(Some("Other"));
+        glyphs.set_font(&FontOptions::default(), FONT_SIZE);
+        assert_eq!(glyphs.family_id(Some("Other")), id);
+    }
+
+    #[test]
+    fn a_pane_changing_font_gets_a_new_grid_in_the_same_rectangle() {
+        let mut glyphs = test_font();
+        let rect = crate::terminal::layout::Rect::from_size(800, 600);
+        let grid = |cell| crate::terminal::layout::GridLayout::new(rect, cell, 0.0);
+        let before = grid(glyphs.cell_size_at(SIZE));
+        let larger = GridFont {
+            family: glyphs.family_id(Some("No Such Family")),
+            size: GridSize::new(FONT_SIZE * 2.0),
+        };
+        let after = grid(glyphs.cell_size_at(larger));
+        assert!(after.window_size().num_cols < before.window_size().num_cols);
+        assert!(after.window_size().num_lines < before.window_size().num_lines);
     }
 
     #[test]
@@ -955,7 +1069,10 @@ mod tests {
         glyphs.get(key('a')).unwrap();
         let generation = glyphs.generation();
         glyphs.set_font(&FontOptions::default(), FONT_SIZE * 2.0);
-        assert_eq!(glyphs.family, resolve_family(glyphs.font_system.db(), None));
+        assert_eq!(
+            glyphs.families[0],
+            resolve_family(glyphs.font_system.db(), None)
+        );
         assert_eq!(glyphs.cell_size().height, (FONT_SIZE * 2.0 * 1.3).ceil());
         assert!(glyphs.generation() > generation);
     }
@@ -984,7 +1101,7 @@ mod tests {
     #[test]
     fn test_font_is_the_only_font_loaded() {
         let glyphs = Glyphs::with_test_font(&FontOptions::default(), FONT_SIZE);
-        assert_eq!(glyphs.family.as_deref(), Some(TEST_FONT_FAMILY));
+        assert_eq!(glyphs.families[0].as_deref(), Some(TEST_FONT_FAMILY));
         let families: Vec<_> = glyphs
             .font_system
             .db()
@@ -1166,11 +1283,11 @@ mod tests {
     fn programming_ligatures_are_ligated() {
         let mut glyphs = test_font();
         assert_eq!(
-            ligated(&glyphs.shape_run("->", SIZE, false, false)),
+            ligated(&glyphs.shape_run("->", SIZE.into(), false, false)),
             [(0, true), (1, true)]
         );
         assert_eq!(
-            ligated(&glyphs.shape_run("===", SIZE, false, false)),
+            ligated(&glyphs.shape_run("===", SIZE.into(), false, false)),
             [(0, true), (1, true), (2, true)]
         );
     }
@@ -1178,7 +1295,7 @@ mod tests {
     #[test]
     fn plain_text_is_not_ligated_and_keeps_the_glyphs_of_its_characters() {
         let mut glyphs = test_font();
-        let run = glyphs.shape_run("ab", SIZE, false, false);
+        let run = glyphs.shape_run("ab", SIZE.into(), false, false);
         assert_eq!(ligated(&run), [(0, false), (1, false)]);
         for (glyph, c) in run.iter().zip(['a', 'b']) {
             let alone = glyphs.get(key(c));
@@ -1189,7 +1306,7 @@ mod tests {
     #[test]
     fn ligature_glyphs_differ_from_the_characters_alone() {
         let mut glyphs = test_font();
-        let run = glyphs.shape_run("->", SIZE, false, false);
+        let run = glyphs.shape_run("->", SIZE.into(), false, false);
         let arrow: Vec<_> = run.iter().map(|g| glyphs.run_glyph(g)).collect();
         let alone = [glyphs.get(key('-')), glyphs.get(key('>'))];
         assert_ne!(arrow, alone);
@@ -1198,49 +1315,49 @@ mod tests {
     #[test]
     fn shaped_runs_are_served_from_the_cache() {
         let mut glyphs = test_font();
-        let first = glyphs.shape_run("->", SIZE, false, false);
+        let first = glyphs.shape_run("->", SIZE.into(), false, false);
         assert!(Rc::ptr_eq(
             &first,
-            &glyphs.shape_run("->", SIZE, false, false)
+            &glyphs.shape_run("->", SIZE.into(), false, false)
         ));
         // The style is part of the key.
         assert!(!Rc::ptr_eq(
             &first,
-            &glyphs.shape_run("->", SIZE, true, false)
+            &glyphs.shape_run("->", SIZE.into(), true, false)
         ));
         assert_eq!(glyphs.cached_runs, 2);
         glyphs.clear();
         assert_eq!(glyphs.cached_runs, 0);
         assert!(!Rc::ptr_eq(
             &first,
-            &glyphs.shape_run("->", SIZE, false, false)
+            &glyphs.shape_run("->", SIZE.into(), false, false)
         ));
     }
 
     #[test]
     fn run_cache_is_dropped_past_its_limit() {
         let mut glyphs = test_font();
-        let first = glyphs.shape_run("a0", SIZE, false, false);
+        let first = glyphs.shape_run("a0", SIZE.into(), false, false);
         for index in 1..MAX_CACHED_RUNS {
-            glyphs.shape_run(&format!("a{index}"), SIZE, false, false);
+            glyphs.shape_run(&format!("a{index}"), SIZE.into(), false, false);
         }
         assert_eq!(glyphs.cached_runs, MAX_CACHED_RUNS);
         assert!(Rc::ptr_eq(
             &first,
-            &glyphs.shape_run("a0", SIZE, false, false)
+            &glyphs.shape_run("a0", SIZE.into(), false, false)
         ));
-        glyphs.shape_run("full", SIZE, false, false);
+        glyphs.shape_run("full", SIZE.into(), false, false);
         assert_eq!(glyphs.cached_runs, 1);
         assert!(!Rc::ptr_eq(
             &first,
-            &glyphs.shape_run("a0", SIZE, false, false)
+            &glyphs.shape_run("a0", SIZE.into(), false, false)
         ));
     }
 
     #[test]
     fn features_change_drops_the_shaped_runs() {
         let mut glyphs = test_font();
-        assert!(glyphs.shape_run("->", SIZE, false, false)[0].ligated);
+        assert!(glyphs.shape_run("->", SIZE.into(), false, false)[0].ligated);
         let mut font = FontOptions {
             family: Some(TEST_FONT_FAMILY.to_owned()),
             ..FontOptions::default()
@@ -1248,7 +1365,7 @@ mod tests {
         font.features.disable(cosmic_text::FeatureTag::new(b"calt"));
         glyphs.set_font(&font, FONT_SIZE);
         assert_eq!(
-            ligated(&glyphs.shape_run("->", SIZE, false, false)),
+            ligated(&glyphs.shape_run("->", SIZE.into(), false, false)),
             [(0, false), (1, false)]
         );
     }
@@ -1256,7 +1373,7 @@ mod tests {
     #[test]
     fn atlas_reset_keeps_the_shaping_and_rasterizes_again() {
         let mut glyphs = test_font();
-        let run = glyphs.shape_run("->", SIZE, false, false);
+        let run = glyphs.shape_run("->", SIZE.into(), false, false);
         // JetBrains Mono draws the arrow from its last cell.
         glyphs.run_glyph(&run[1]).expect("ligature has pixels");
         glyphs.take_uploads();
@@ -1265,7 +1382,7 @@ mod tests {
         assert!(glyphs.generation() > generation);
         assert!(Rc::ptr_eq(
             &run,
-            &glyphs.shape_run("->", SIZE, false, false)
+            &glyphs.shape_run("->", SIZE.into(), false, false)
         ));
         glyphs.run_glyph(&run[1]).expect("ligature has pixels");
         assert_eq!(glyphs.take_uploads().len(), 1);

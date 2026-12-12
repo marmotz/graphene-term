@@ -87,7 +87,7 @@ dans la [palette de commandes](tabs-and-panes.md#palette-de-commandes), ou depui
 menu du clic droit ; quittez-le d'un clic sur un autre onglet ou avec `Échap`. Il ne se
 ferme jamais. Il présente les mêmes sections que le fichier (**Langue**, **Police**,
 **Fenêtre**, **Historique**, **Curseur**, **Effets**, **Sélection**, **Onglets**, **Thème**,
-**Clavier**, **Notifications**, **Quick terminal**, **Snippets**, **SSH**, **Mises à jour**, **Aide**), et
+**Profils**, **Clavier**, **Notifications**, **Quick terminal**, **Snippets**, **SSH**, **Mises à jour**, **Aide**), et
 chaque changement est écrit aussitôt dans `config.toml`, ou dans `keybindings.toml` pour
 les raccourcis clavier, en conservant les commentaires des fichiers, puis appliqué comme
 une modification à la main.
@@ -108,6 +108,10 @@ sa fermeture.
   action avec ses raccourcis. Cliquez sur **+**
   après les raccourcis d'une action puis appuyez sur le nouveau pour l'ajouter (`Échap`
   annule), ou supprimez-en un.
+- **Profils** : le profil par défaut, la liste des profils avec leurs champs et les règles
+  qui les changent. Voir [Modifier dans les réglages](profiles-and-layouts.md#modifier-dans-les-réglages).
+- **Layouts** : le layout par défaut, la liste des layouts et un aperçu où modifier leurs
+  onglets et panneaux. Voir [Modifier les layouts dans les réglages](profiles-and-layouts.md#modifier-les-layouts-dans-les-réglages).
 - **Snippets** : l'interrupteur des dossiers de projet, les dossiers que vous ajoutez et un
   éditeur des fichiers de snippets. Voir [Modifier les snippets](snippets.md#modifier-les-snippets).
 - Les nombres s'affichent au format de la langue de l'interface (`1,280` en anglais,
@@ -175,7 +179,7 @@ Voici la liste complète. Les valeurs indiquées sont les valeurs par défaut.
 | `padding`            | `8`         | Espace minimal autour du texte, en pixels logiques (zéro ou plus).                         |
 | `background_opacity` | `1.0`       | De `0.0` (transparent) à `1.0` (opaque). Voir [Thèmes](themes.md#fond-translucide).        |
 | `progress`           | `true`      | Affiche la progression signalée par les programmes (OSC 9;4) dans les onglets, les barres de pane, les blocs et la barre des tâches. `false` la masque partout. |
-| `restore_session`    | `false`     | `true` : sauvegarde la fenêtre ouverte au fil de l'eau (ses onglets, leurs noms, la disposition des panes, le répertoire de chaque shell et la taille de police de chaque pane) et la rouvre au lancement suivant, à sa taille et, sur le même écran, à sa place. Les fenêtres fermées ensemble, à moins de 15 secondes de la dernière (déconnexion, arrêt, plantage), reviennent toutes, chacune dans sa fenêtre ; une fenêtre fermée bien avant les autres ne revient pas. Un lancement pendant qu'une autre fenêtre est ouverte ouvre une fenêtre neuve. Chaque pane démarre un shell neuf, dans son répertoire sauvegardé ou, s'il n'existe plus, dans son plus proche parent encore présent. Lu au lancement seulement. Les fenêtres lancées avec `-e`, `--columns`, `--lines` ou `--no-restore` en sont exclues. Le [quick terminal](quick-terminal.md#restauration-de-session) est restauré à part. Les fenêtres dont les programmes ont survécu à un plantage ou ont été gardés en arrière-plan reviennent à la place, avec ces programmes (voir [Fermeture](tabs-and-panes.md#fermeture-et-confirmation)). |
+| `startup`            | `"fresh"`   | `"fresh"` : une fenêtre avec un seul panneau. `"session"` : la dernière session (ci-après). `"layout"` : le layout `layouts.default`. `"picker"` : une liste demande quoi ouvrir. Voir [Ouverture au lancement](profiles-and-layouts.md#ouverture-au-lancement). Toutes les valeurs sauvegardent les fenêtres, pour qu'un passage à `"session"` retrouve la dernière. Avec `"session"`, Graphene sauvegarde la fenêtre ouverte au fil de l'eau (ses onglets, leurs noms, la disposition des panes, le répertoire de chaque shell et la taille de police de chaque pane) et la rouvre au lancement suivant, à sa taille et, sur le même écran, à sa place. Les fenêtres fermées ensemble, à moins de 15 secondes de la dernière (déconnexion, arrêt, plantage), reviennent toutes, chacune dans sa fenêtre ; une fenêtre fermée bien avant les autres ne revient pas. Un lancement pendant qu'une autre fenêtre est ouverte ouvre une fenêtre neuve. Chaque pane démarre un shell neuf, dans son répertoire sauvegardé ou, s'il n'existe plus, dans son plus proche parent encore présent. Lu au lancement seulement. Les fenêtres lancées avec `-e`, `--columns`, `--lines` ou `--no-restore` en sont exclues. Le [quick terminal](quick-terminal.md#restauration-de-session) est restauré à part. Les fenêtres dont les programmes ont survécu à un plantage ou ont été gardés en arrière-plan reviennent à la place, avec ces programmes (voir [Fermeture](tabs-and-panes.md#fermeture-et-confirmation)). |
 | `on_close`           | `"ask"`     | Ce que fait la fermeture d'une fenêtre aux programmes qui y tournent encore : `"ask"` affiche un dialogue, `"keep"` les garde en arrière-plan pour que le lancement suivant les reprenne, `"stop"` les arrête. Cocher **Ne plus demander** dans le dialogue écrit la réponse ici. Quand seuls des shells tournent, la fenêtre se ferme et ils s'arrêtent, quelle que soit la valeur. Une fenêtre qui fait tourner ses programmes elle-même (voir le bandeau dans [Fermeture](tabs-and-panes.md#fermeture-et-confirmation)) et le quick terminal ne peuvent pas les garder : `"keep"` y demande. |
 
 ### `[scrollback]`
@@ -247,6 +251,19 @@ par un double clic.
 
 Si `light` et `dark` sont tous deux définis, Graphene suit l'apparence du système et
 `name` n'est pas utilisé. Voir [Thèmes](themes.md).
+
+### `[layouts]`
+
+| Paramètre | Défaut | Valeurs |
+|---|---|---|
+| `default` | non défini | Layout ouvert quand `window.startup` vaut `"layout"` : le nom d'un fichier du dossier `layouts` sans `.toml`. Voir [Ouverture au lancement](profiles-and-layouts.md#ouverture-au-lancement). |
+
+### `[profiles]`
+
+| Paramètre | Défaut | Valeurs |
+|---|---|---|
+| `default` | non défini | Profil des panneaux ouverts sans profil : le nom d'un fichier du dossier `profiles` sans `.toml`. Voir [Profils et layouts](profiles-and-layouts.md#profil-par-défaut). |
+| `rules` | aucune | Tables `[[profiles.rules]]` changeant l'apparence d'un panneau selon ce qui y tourne. Voir [Changement automatique](profiles-and-layouts.md#changement-automatique). |
 
 ### Raccourcis clavier
 
@@ -415,8 +432,8 @@ indique *Les programmes de cette fenêtre s'arrêteront à sa fermeture* (le ban
 une fois celui-ci fermé), ils s'arrêtent, et la fenêtre ne redémarre que depuis son propre
 bandeau : une confirmation est demandée si l'un d'eux tourne
 encore, comme à la fermeture de la fenêtre ([`window.on_close`](#window) à `"stop"` la
-supprime), puis les onglets se rouvrent avec des shells neufs dans leurs répertoires, même si
-`window.restore_session` est désactivé.
+supprime), puis les onglets se rouvrent avec des shells neufs dans leurs répertoires, quoi que
+dise `window.startup`.
 
 Vous pouvez aussi redémarrer à la demande, sans attendre une version plus récente : lancez `graphene --restart` depuis n'importe quel terminal, ou l'action **Redémarrer Graphene** de la palette de commandes (pas de raccourci par défaut ; donnez-en un à l'action `restart` dans les raccourcis). Le processus d'arrière-plan passe au binaire courant, et chaque fenêtre qui lui est attachée se rouvre avec ses onglets, ses panneaux et ses programmes toujours en cours ; les fenêtres gardées en arrière-plan restent telles quelles. `graphene --restart` n'ouvre aucune fenêtre et n'accepte aucune autre option, hormis `--help` : avec une autre, il affiche une erreur et quitte avec le code 2. Sans processus d'arrière-plan, il ouvre une fenêtre, comme `graphene` seul ; si la passation échoue, il en affiche la raison et quitte avec le code 1. Depuis la palette, une fenêtre dont la passation échoue se rouvre seule sur le processus existant et les autres restent ouvertes. Une fenêtre dont les programmes tournent dans son propre processus se redémarre elle-même, avec la confirmation décrite plus haut, et `graphene --restart` n'y touche pas.
 
@@ -429,8 +446,8 @@ pas remarquée, et une version plus ancienne remise en place non plus.
 Graphene conserve quelques fichiers d'un lancement à l'autre : la taille de la dernière
 fenêtre (pour `startup_mode = "remember"`), le résultat de la dernière recherche de mise
 à jour, les actions récemment lancées depuis la palette de commandes, la largeur du
-[panneau d'aide](getting-started.md#le-panneau-daide) et si sa page d'accueil a été vue. Avec
-`window.restore_session = true`, le sous-dossier `sessions/` contient un fichier par
+[panneau d'aide](getting-started.md#le-panneau-daide) et si sa page d'accueil a été vue. Le
+sous-dossier `sessions/` contient un fichier par
 fenêtre ouverte, réécrit pendant qu'elle tourne et gardé après sa fermeture pour le
 lancement suivant.
 

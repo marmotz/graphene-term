@@ -81,7 +81,7 @@ The settings are the first tab of the window, the sliders icon at the start of t
 bar. Show it with a click on the icon, `Ctrl+,`, **Settings** in the
 [command palette](tabs-and-panes.md#command-palette), or the right-click menu; leave it
 with a click on another tab or with `Escape`. It is never closed. It shows the same sections as the file (language, font,
-window, scrollback, cursor, effects, selection, tabs, theme, keyboard, notifications,
+window, scrollback, cursor, effects, selection, tabs, theme, profiles, keyboard, notifications,
 quick terminal, snippets, SSH, updates, help), and each change is written at once to `config.toml`, or to
 `keybindings.toml` for keyboard shortcuts, keeping the files' comments, then applied like
 a hand edit.
@@ -100,6 +100,10 @@ Each window keeps its own position until it is closed.
 - **Keyboard**: the keyboard settings, then, under **Keyboard shortcuts**, every action
   with its shortcuts. Click **+** after an
   action's shortcuts and press the new one to add it (`Escape` cancels), or remove one.
+- **Profiles**: the default profile, the list of profiles with their fields, and the
+  rules switching them. See [Editing in the settings](profiles-and-layouts.md#editing-in-the-settings).
+- **Layouts**: the default layout, the list of layouts and a preview where their tabs and
+  panes are edited. See [Editing layouts in the settings](profiles-and-layouts.md#editing-layouts-in-the-settings).
 - **Snippets**: the switch for the project folders, the folders you add, and an editor
   for the snippet files. See [Editing snippets](snippets.md#editing-snippets).
 - Numbers are shown in the format of the interface language (`1,280` in English,
@@ -166,7 +170,7 @@ This is the complete list. Values shown are the defaults.
 | `padding`            | `8`         | Minimum space around the text, in logical pixels (zero or more).                           |
 | `background_opacity` | `1.0`       | From `0.0` (transparent) to `1.0` (opaque). See [Themes](themes.md#translucent-background). |
 | `progress`           | `true`      | Shows the progress reported by programs (OSC 9;4) in tabs, pane bars, blocks and the taskbar. `false` hides it everywhere. |
-| `restore_session`    | `false`     | `true`: saves the open window while it runs (its tabs, their names, the layout of the panes, the directory of each shell and the font size of each pane) and reopens it at the next launch, at its size and, on the same screen, its place. Windows that closed together, within 15 seconds of the last one (logout, shutdown, crash), all come back, each in its own window; a window closed long before the others does not. A launch while another window is open opens a new window. Each pane starts a new shell, in its saved directory or, when it is gone, its nearest parent still there. Read at launch only. Windows started with `-e`, `--columns`, `--lines` or `--no-restore` are left out. The [quick terminal](quick-terminal.md#session-restore) is restored apart. Windows whose programs survived a crash or were kept in the background come back instead, with those programs (see [Closing](tabs-and-panes.md#closing-and-confirmation)). |
+| `startup`            | `"fresh"`   | `"fresh"`: a window with one pane. `"session"`: the last session (below). `"layout"`: the layout `layouts.default`. `"picker"`: a list asks what to open. See [Opening at launch](profiles-and-layouts.md#opening-at-launch). Every value saves the windows, so that switching to `"session"` finds the last one again. With `"session"`, Graphene saves the open window while it runs (its tabs, their names, the layout of the panes, the directory of each shell and the font size of each pane) and reopens it at the next launch, at its size and, on the same screen, its place. Windows that closed together, within 15 seconds of the last one (logout, shutdown, crash), all come back, each in its own window; a window closed long before the others does not. A launch while another window is open opens a new window. Each pane starts a new shell, in its saved directory or, when it is gone, its nearest parent still there. Read at launch only. Windows started with `-e`, `--columns`, `--lines` or `--no-restore` are left out. The [quick terminal](quick-terminal.md#session-restore) is restored apart. Windows whose programs survived a crash or were kept in the background come back instead, with those programs (see [Closing](tabs-and-panes.md#closing-and-confirmation)). |
 | `on_close`           | `"ask"`     | What closing a window does to the programs still running in it: `"ask"` shows a dialog, `"keep"` keeps them in the background for the next launch to take back, `"stop"` stops them. Checking **Don't ask again** in the dialog writes the answer here. When only shells are running, the window closes and they stop, whatever the value. A window that runs its programs itself (see the banner in [Closing](tabs-and-panes.md#closing-and-confirmation)) and the quick terminal cannot keep them: `"keep"` asks there. |
 
 ### `[scrollback]`
@@ -236,6 +240,19 @@ word_separators = ",│`|\"' ()[]{}<>\t"
 
 With both `light` and `dark` set, Graphene follows the system appearance and `name` is
 not used. See [Themes](themes.md).
+
+### `[layouts]`
+
+| Setting | Default | Values |
+|---|---|---|
+| `default` | not set | Layout opened when `window.startup` is `"layout"`: the name of a file of the `layouts` folder without `.toml`. See [Opening at launch](profiles-and-layouts.md#opening-at-launch). |
+
+### `[profiles]`
+
+| Setting | Default | Values |
+|---|---|---|
+| `default` | not set | Profile of the panes opened without one: the name of a file of the `profiles` folder without `.toml`. See [Profiles and layouts](profiles-and-layouts.md#default-profile). |
+| `rules` | none | `[[profiles.rules]]` tables changing the look of a pane after what runs in it. See [Automatic switching](profiles-and-layouts.md#automatic-switching). |
 
 ### Keyboard shortcuts
 
@@ -393,7 +410,7 @@ The programs keep running through the restart, since they run in the
 *Programs in this window will stop when it closes* (the banner shows once you closed that
 one), they stop instead, and the window only restarts from its own banner: a confirmation is asked when one still runs, as when you close the
 window ([`window.on_close`](#window) set to `"stop"` skips it), then the tabs reopen with
-new shells in their directories, even with `window.restore_session` off.
+new shells in their directories, whatever `window.startup` says.
 
 You can also restart on demand, without waiting for a newer version: run `graphene --restart` from any terminal, or the **Restart Graphene** action of the command palette (no default shortcut; give one to the action `restart` in the keybindings). The background process is handed over to the current executable, and every window attached to it reopens with its tabs, panes and programs still running; windows kept in the background stay as they are. `graphene --restart` opens no window and takes no other option, apart from `--help`: with another one it prints an error and exits with code 2. Without a background process it opens a window, like `graphene` alone; if the handover fails it prints the reason and exits with code 1. From the palette, a window whose handover fails reopens alone on the existing process and the others stay open. A window whose programs run in its own process restarts itself, with the confirmation described above, and `graphene --restart` does not touch it.
 
@@ -406,7 +423,7 @@ and neither is an older version put back.
 Graphene keeps a few files between launches: the last window size (for
 `startup_mode = "remember"`), the result of the last update check, the actions
 recently run from the command palette, the width of the
-[help panel](getting-started.md#the-help-panel) and whether its welcome page was shown. With `window.restore_session = true`, the
+[help panel](getting-started.md#the-help-panel) and whether its welcome page was shown. The
 `sessions/` subfolder holds one file per open window, rewritten while it runs and kept
 after it closes for the next launch.
 

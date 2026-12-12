@@ -9,6 +9,7 @@ use winit::keyboard::{Key, ModifiersState, NamedKey, PhysicalKey};
 
 use crate::easter_eggs::honeycomb::Honeycomb;
 use crate::input::ime;
+use crate::input::keybindings::Binding;
 use crate::input::keyboard_protocol::{KeyInput, SentKeys};
 use crate::input::{self, Action, Delivery, input_editor};
 use crate::platform::clipboard;
@@ -21,7 +22,7 @@ use crate::timeline::block_actions::{Direction, Part};
 use crate::workspace::RESIZE_STEP_CELLS;
 use crate::workspace::tree::Axis;
 
-use crate::renderer::chrome::dialog::SshModeRequest;
+use crate::renderer::chrome::dialog::{ReplaceLayout, SshModeRequest};
 
 use super::{Overlay, Session};
 
@@ -176,6 +177,12 @@ impl Session {
                 }
                 return;
             }
+            Some(Overlay::ReplaceLayout(_)) => {
+                if let Some(answer) = ReplaceLayout::key(&event.logical_key) {
+                    self.answer_dialog(answer, event_loop);
+                }
+                return;
+            }
             Some(Overlay::RenameTab(rename)) => {
                 match rename.key(&event.logical_key, event.text.as_deref()) {
                     Some(outcome) => self.rename_tab_outcome(outcome),
@@ -235,9 +242,14 @@ impl Session {
         }
         let modifiers = self.modifiers;
         self.watch_konami(&event.logical_key, modifiers);
-        let action = self
+        let binding = self
             .keybindings
-            .action(&event.logical_key, event.physical_key, modifiers);
+            .binding(&event.logical_key, event.physical_key, modifiers)
+            .cloned();
+        let action = match &binding {
+            Some(Binding::Action(action)) => Some(*action),
+            _ => None,
+        };
         // With several panes, the pane focus wins over the editor's `Ctrl+Shift+Arrow`.
         if let Some(action @ Action::FocusPane(_)) = action
             && self
@@ -254,13 +266,18 @@ impl Session {
         let active = self.workspace.active_pane_id();
         let key_input = KeyInput::from_event(event, modifiers);
         for id in self.workspace.input_targets() {
-            let delivery = self.deliver_key(id, &key_input, action.is_some());
+            let delivery = self.deliver_key(id, &key_input, binding.is_some());
             if delivery == Delivery::Shortcut
                 && Some(id) == active
-                && let Some(action) = action
+                && let Some(binding) = &binding
             {
-                self.tips.shortcut_used(action);
-                self.run_action(action, event_loop);
+                match binding {
+                    Binding::Action(action) => {
+                        self.tips.shortcut_used(*action);
+                        self.run_action(*action, event_loop);
+                    }
+                    Binding::Launch(launch) => self.run_launch(launch.clone()),
+                }
                 return;
             }
         }
@@ -408,9 +425,18 @@ impl Session {
             return false;
         }
         let modifiers = self.modifiers;
-        let action = self
+        let binding = self
             .keybindings
-            .action(&event.logical_key, event.physical_key, modifiers);
+            .binding(&event.logical_key, event.physical_key, modifiers)
+            .cloned();
+        let action = match binding {
+            Some(Binding::Action(action)) => Some(action),
+            Some(Binding::Launch(launch)) => {
+                self.run_launch(launch);
+                return true;
+            }
+            None => None,
+        };
         let changed = match pane_search::bar_key(&event.logical_key, modifiers, action) {
             BarKey::Close => {
                 self.with_pane(id, Pane::close_search);

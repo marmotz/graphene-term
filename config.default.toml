@@ -30,8 +30,8 @@
 # background_opacity = 1.0
 ## Show the progress reported by programs (OSC 9;4) in tabs, pane bars, blocks and the taskbar (true or false).
 # progress = true
-## Save the windows, their tabs and panes, and reopen them at the next launch (true or false). Read at launch only.
-# restore_session = false
+## What a launch opens: "fresh" (one pane), "session" (the last windows), "layout" (layouts.default) or "picker" (ask). Read at launch only.
+# startup = "fresh"
 ## Closing a window while programs run in it: "ask", "keep" (they go on in the background) or "stop".
 # on_close = "ask"
 
@@ -56,6 +56,15 @@
 # [tabs]
 ## Tab bar position: "top", "bottom", "left", "right".
 # position = "top"
+
+# [layouts]
+## Layout opened when window.startup is "layout": a file name of the layouts folder without ".toml"; empty for none.
+# default = ""
+
+# [profiles]
+## Profile of the panes opened without one: a file name of the profiles folder without ".toml"; empty for none.
+# default = ""
+## Rules in [[profiles.rules]] tables change the look of a pane after what runs in it, with a profile and a condition "when" on user, host (ssh), dir and command, e.g. user == "root". See "Profiles and layouts" in the guide.
 
 # [theme]
 ## Theme name. Built-ins: graphene-night, graphene-day, solarized-dark, solarized-light, gruvbox-dark, gruvbox-light, catppuccin-mocha, catppuccin-latte; custom theme files are also supported.

@@ -151,7 +151,7 @@ lui-même, en restant masqué s'il l'était, dès qu'une fenêtre de la nouvelle
 
 ## Restauration de session
 
-Avec [`window.restore_session`](configuration.md#window) activé, le quick terminal
+Avec [`window.startup = "session"`](configuration.md#window), le quick terminal
 sauvegarde ses onglets comme une fenêtre ordinaire, et les rouvre au prochain démarrage
 de son processus, par `graphene --quick-toggle`, par le raccourci global ou à
 l'ouverture de session. Chaque panneau démarre un shell neuf dans son répertoire

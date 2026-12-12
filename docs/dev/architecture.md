@@ -112,8 +112,10 @@ src/
                      entry
     hover.rs         pointer shape, hovered links and tooltips
     keyboard.rs      key presses, the actions they run, key fan-out to the broadcast targets
+    layouts.rs       opening a layout in new tabs, saving the window as one
     notices.rs       desktop notifications of the panes, unseen counts, window badge
     overlays.rs      dialog, command palette and context menus
+    rules.rs         automatic profile switching: reads the pane contexts, applies the rules
     pane_drag.rs     dragging a pane to another place of the workspace
     panes.rs         panes and tabs: focus, split, creation, closing
     pointer.rs       mouse buttons, moves and wheel
@@ -134,16 +136,23 @@ src/
     mod.rs           Config: the model of config.toml, key-by-key parsing and validation
     error.rs         errors found in the files, with their place and key path
     files.rs         loading and reloading of the files: creation, completion, migration
+    layouts.rs       layout files of layouts/: reading, writing, conversion from and to the trees
+                     of a saved session (pure but for load and save)
     paths.rs         configuration, state and runtime directory locations
+    profiles.rs      profile files of profiles/ (pure parsing), resolution of the profile of a new
+                     pane, errors of the folder
     reader.rs        reading of the tables, invalid and unknown keys reported
+    rules.rs         [[profiles.rules]]: parser of `when`, globs, evaluation on a context (pure)
     ssh.rs           the [ssh] section: mode of a host, entry of [ssh.hosts] written
     values.rs        values of the options that are not plain numbers or strings
-    watcher.rs       config-watcher thread: notify on the config directory, themes/ and shaders/, debounced
+    watcher.rs       config-watcher thread: notify on the config directory, themes/, shaders/, profiles/ and layouts/, debounced
     edit/
       mod.rs           text-preserving config.toml edits (toml_edit): ConfigEdit set / remove of one
                        key and atomic write
       completion.rs    missing options added, commented, with their documentation
       migration.rs     shortcuts moved from config.toml to their own file
+      layouts.rs       tree operations of the layout editor (pure), writes of the layout files (LayoutOp)
+      profiles.rs      writes of the profiles section: profile files, [[profiles.rules]] (ProfileOp)
       prune.rs         removal of the unknown keys, after confirmation
   easter_eggs/
     mod.rs           hidden features
@@ -159,7 +168,7 @@ src/
                      committed text to the input targets (pure)
     input_editor.rs  rich input editor: rich mode, prompt shortcuts, private key sequences, buffer
                      distance, click moves, keyboard selection, selection replacement (pure)
-    keybindings.rs   default shortcut table, [keybindings] overrides, key event lookup, labels
+    keybindings.rs   default shortcut table, [keybindings] overrides, key event lookup, labels, launches
                      (pure)
     keyboard_protocol.rs  key -> bytes encoding: kitty keyboard protocol, xterm modifyOtherKeys,
                           legacy xterm (pure)
@@ -370,6 +379,8 @@ src/
       mod.rs           egui drawing: sections sidebar, file problems, section fields (thin)
       shortcuts.rs     shortcuts section: capture of a key press, conflicts, list of bindings
       ssh.rs           SSH section: the [ssh.hosts] exceptions, under the mode field
+      profiles.rs      profiles section: list of profiles, their fields, the ordered rules
+      layouts.rs       layouts section: default layout, list, tabs, scaled preview and pane fields
       snippets.rs      snippets section: switch, selector of the root, search, tree of categories
                        with their snippets (files are never shown), warnings, names, moves,
                        deletions and the snippet form
@@ -389,6 +400,9 @@ src/
                      timeline and session token, event proxy to the UI thread
     layout.rs        pixels <-> grid geometry, card margins, rows in half-lines, hit-testing
     links.rs         OSC 8 and detected URL under a point, hover / click / open rules (pure)
+    appearance.rs    palette and font of a pane: the profiles of its matching rules and its own
+                     over those of the window, cached
+    context.rs       RuleContext: user, host, directory and command of a pane, for the rules
     pane.rs          Pane: one shell and its view state (layout, scroll, selection, blocks)
     process.rs       /proc lookups (proc_pidinfo, proc_name on macOS): foreground process group,
                      program name, current directory
@@ -507,6 +521,51 @@ and HTTP code (`update::fetch_latest`) stay thin.
 - `graphene -e <program> [args]` stores the program in `App.first_program`; the first
   pane takes it (`Option::take`) and `Terminal::spawn` starts it instead of the shell,
   without shell integration (`terminal::launch`). Every later pane starts the shell.
+- Every process starts from a `terminal::SpawnSpec` (directory, program, variables).
+  `panes::launch_spec` resolves it: the requested profile, else `profiles.default`
+  (`config::profiles::resolve`), over the directory the pane would start in; `-e` then
+  replaces the program and keeps the launch directory (`panes::with_program`). A pane
+  keeps the name of its profile (`Pane.profile`), saved in `NodeSnapshot::Pane`, and is
+  restored with its command and variables in its saved directory.
+
+## Layouts
+
+- `config::layouts::LayoutFile` is a list of tabs, each a tree shaped like
+  `NodeSnapshot` whose leaves also carry `command` and `env` (`LeafSpec`).
+- `Session::open_layout` turns it into `TabSnapshot`s plus one `LeafSpec` per leaf, depth
+  first, and appends them with `Workspace::append`, the path of session restore. Each leaf
+  starts from its profile (else the default one) under its own command, directory and
+  variables. Layouts are read when opened, nothing is cached.
+- `Session::save_layout` captures `Workspace::snapshot` into a `LayoutFile` and writes it
+  with `toml_edit`, after a dialog when the name is taken. The name is typed in the rename
+  box (`chrome::rename_tab`).
+
+## Appearance per pane
+
+- `Session.palette` is the palette of the window: tab bar, banner, overlays, settings.
+- `terminal::appearance::Appearances` (`Session.appearances`) gives the palette of the
+  grid and title bar of a pane from the name of its profile: the theme of the profile,
+  else that of the window, under its `[colors]`. A pane that changes nothing shares the
+  `Arc` of the window. Profiles and themes are read once; a reload of the configuration
+  or a theme preview calls `reset`.
+- `Appearance.font` (`PaneFont`) holds the family and size of the profile.
+  `Session::pane_font` turns them into the `GridFont` of the pane (`font.size`, then the
+  profile, then the zoom of the pane, at the window scale), used by `relayout` for the
+  cell and by `redraw` for the glyphs.
+- `Session::redraw` captures each frame with the palette of its pane (`FrameKey` holds
+  it, so a change captures again); the title bar takes `PaneBarLayout.colors`, and OSC
+  color queries are answered from the same palette.
+- The window is cleared with its own background (`UiLayer.background`); a pane of
+  another color first fills its rectangle with a pipeline that replaces the pixels, so
+  `window.background_opacity` applies to it too.
+- Automatic switching: output in a pane sets a deadline (`Pane::expect_context_change`,
+  200 ms later and at most once per `TITLE_REFRESH`) that `Session::rules_tick` serves from
+  `about_to_wait`. It reads a `RuleContext` (`Terminal::context`): from `/proc` for a local
+  pane, from the multiplexing server for a remote one (cached, never waited for, the pane
+  is woken when it changes), from the timeline in an ssh session. Only a changed context is
+  matched against the rules; `Pane.rule_profiles` then holds the profiles that match, and
+  `Appearances::of_layers` merges them over the profile of the pane, first setting wins. A
+  changed font lays the panes out again. Nothing is read while there is no rule.
 
 ## Context menus
 
@@ -701,6 +760,25 @@ and HTTP code (`update::fetch_latest`) stay thin.
   `En savoir plus` links of the section set `Edits.guide` (page and English anchor), which
   `HelpRequest.section` carries to the app: it opens `HelpTopic::Section` on the
   `snippet-editor.md` page, the heading being found in the language of the guide.
+- Profiles section (`settings/view/profiles.rs`): under the `profiles.default` field, the
+  list of profiles beside the fields of the selected one, then the rules. `SettingsModel`
+  holds the profiles (paths as written) and the rules read from `config.toml`, faulty ones
+  included, so that their indices are those of the file (`Config.profiles.rules` drops
+  some). The view only draws and fills `Edits.profile_ops` (`config::edit::profiles::
+  ProfileOp`), which `SettingsTab::write` runs in order up to the first failure, then
+  reloads the configuration and reads the profiles again. A condition is parsed on each
+  frame with `config::rules::Expr::parse`; the rule being added is written only once it
+  parses. Command lines are split and joined by the view (quotes, no shell).
+- Layouts section (`settings/view/layouts.rs`): under the `layouts.default` field, the
+  list of layouts beside the editor of the selected one. The view edits a `LayoutDraft`
+  (`config::edit::layouts`) cloned from the model each frame, and asks for a write when it
+  differs. The preview lays the `LayoutNode` out as a `workspace::tree::Node` (same split
+  limits and divider rounding as the terminal). Clicks apply after the fields are read,
+  which belong to the pane selected before them. `LayoutOp::Write` regenerates the file
+  with `toml_edit` and carries the comments over, each tab remembering which one it comes
+  from; renaming also follows `layouts.default` and `keybindings.toml`. A file with errors
+  is not edited. Saving the window is asked to the app (`take_layout_capture`), which holds
+  the workspace.
 - Errors (`App.load_errors`: the configuration's and the theme's, kept apart): a value
   error under its field (by `ConfigError.key`), a key of a section with no field
   (`font = 3`, a keybinding) at the top of its section, theme errors in the Theme
@@ -991,10 +1069,10 @@ Renderer::render(pane frames, interface rects)
   the answer holds for all of them (`Session.server_lost`).
 
 - The `config-watcher` thread (`src/config/watcher.rs`, started in `app::run` when the config
-  directory exists) watches that directory, its `themes/` and its `shaders/` with `notify`,
+  directory exists) watches that directory, its `themes/`, `shaders/`, `profiles/` and `layouts/` with `notify`,
   non-recursively: the directory, not the file, since editors save through a rename
   that replaces the watched inode. Creations, changes and removals of `config.toml` or
-  of a `themes/*.toml` are debounced (100 ms after the last one) and sent as
+  of a `themes/*.toml`, `profiles/*.toml` or `layouts/*.toml` are debounced (100 ms after the last one) and sent as
   `UserEvent::ConfigChanged`; reads are ignored, so the reload does not trigger itself.
   `App::reload_config` parses `config.toml` with the applied configuration as
   `previous` (an invalid value keeps its previous value, a syntax error the whole
@@ -1040,7 +1118,17 @@ Renderer::render(pane frames, interface rects)
   of a maximized window is the screen. `ApplicationHandler::exiting` saves it with
   `window.is_maximized()` to `window.json` whatever the mode, so every exit path (window
   closed, last shell exited) is covered. The position is not saved.
-- With `window.restore_session` (read at launch), `run_app` claims an `Instance` in
+- `window.startup` (read at launch) decides what the window opens. `opening` (pure,
+  `app/layouts.rs`) picks a layout (`--layout`, else `layouts.default` with `layout`) or
+  the picker, applied at the end of `create_session`: `Session::open_layout` replaces the
+  unused single pane, `open_startup_picker` is a `CommandPalette` of `startup_entries`
+  (`session::has_last`, `layouts::list`). The quick terminal, `-e`, `--no-restore` and a
+  window reopened or taken back ask nothing. Its "last session" entry runs
+  `session::reopen_last`, which works like `session::start` for a process already in the
+  folder. Nothing is saved while the picker is open: closing it leaves the last session.
+  `window.restore_session`, the old switch, is rewritten as `window.startup` at load
+  (`migrate_restore_session`).
+- Every launch of an ordinary window or of the quick terminal claims an `Instance` in
   `<state_dir>/sessions/`: a `flock(LOCK_EX | LOCK_NB)` on `<pid>-<start ns>.lock` held
   for the life of the process, so an instance is alive while its lock cannot be taken
   (`session::is_alive`). `about_to_wait` hands `Session::window_snapshot` to
@@ -1049,9 +1137,10 @@ Renderer::render(pane frames, interface rects)
   `HEARTBEAT` (10 s) to date a crash. `exiting` writes the final snapshot with
   `closed_at`; a window whose last shell exited saves no tab. The quick terminal and
   launches with `-e`, `--columns`/`--lines` or `--no-restore` take no part
-  (`session::participates`): no file, no lock. With `restore_session` off, a launch given
-  `--restore-session <file>` (a restart) still reopens it, and removes it
-  (`session::take`).
+  (`session::participates`): no file, no lock; a restart still reopens the window of
+  such a launch and removes its file (`session::take`). When `startup` is not `session`,
+  `session::start_unrestored` claims the instance without restoring, removing the
+  snapshots the next restoration would drop so that they do not pile up.
 - Restoration (`session::start`, from `run_app`): under the blocking
   `sessions/.restore.lock`, an alive instance of the same `WindowKind` (read from its
   JSON, `Normal` when missing or unreadable) means a fresh window. Else the dead
@@ -1509,7 +1598,7 @@ GPU texture limit is not drawn.
 ### Glyphs
 
 A cell holds one character, so nothing is shaped per frame. `Glyphs` (`glyphs.rs`)
-resolves each `(char, bold, italic)` once, by shaping that single character with
+resolves each `(char, bold, italic)` once per `GridFont` (family and size), by shaping that single character with
 `Shaping::Advanced` (font fallback included), rasterizes it once and places it in the
 atlas (`atlas.rs`: an `R8Unorm` mask page and an RGBA color page for emoji).
 

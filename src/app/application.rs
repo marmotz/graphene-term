@@ -12,7 +12,10 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy}
 use winit::keyboard::ModifiersState;
 use winit::window::{ImePurpose, Window, WindowId};
 
-use crate::config::{self, Config, ConfigError, FontConfig, StartupMode, WindowConfig, watcher};
+use crate::config::WindowStartup;
+use crate::config::{
+    self, Config, ConfigError, FontConfig, StartupMode, WindowConfig, profiles, watcher,
+};
 use crate::easter_eggs;
 use crate::easter_eggs::konami::KonamiDetector;
 use crate::easter_eggs::special_days;
@@ -39,6 +42,7 @@ use crate::settings::{LoadErrors, SettingsTab};
 use crate::state::help::{self as help_state, HelpState};
 use crate::state::session::{SessionSaver, WindowKind, WindowSnapshot};
 use crate::state::window_state::{self, WindowState};
+use crate::terminal::appearance::Appearances;
 use crate::terminal::layout::{CellSize, GridLayout, Rect};
 use crate::terminal::pane::{Hold, Pane};
 use crate::terminal::{EventProxy, Host, Terminal, UserEvent};
@@ -51,6 +55,8 @@ use crate::update::installed;
 use crate::workspace::Workspace;
 
 use super::attach::{Attaching, LayoutSync, WindowGone, spawn_attached_window};
+use super::layouts::{Opening, opening, restored_pane};
+use super::panes::{launch_spec, with_program};
 use super::quick::{QuickState, WindowMode};
 use super::restart::Plan;
 use super::{APPEARANCE_STARTUP_WAIT, DEFAULT_TITLE, Session, hotkey, quick, redraw};
@@ -198,6 +204,8 @@ pub struct App {
     /// Saves the window to the session while it runs, when this launch takes part in it
     /// (see [`crate::state::session::participates`]).
     pub(super) session_saver: Option<SessionSaver>,
+    /// What the window opens once it exists, instead of its single pane.
+    pub(super) opening: Opening,
     /// The saved window this launch reopens, taken when the window is created.
     pub(super) restored: Option<WindowSnapshot>,
     /// The connection to the multiplexing server made before the window, to know which
@@ -400,6 +408,11 @@ impl App {
             drag: None,
             overlay: None,
             palette: self.palette.clone(),
+            appearances: Appearances::new(
+                self.palette.clone(),
+                config::config_dir(),
+                std::env::var_os("HOME").map(PathBuf::from),
+            ),
             menu_theme: None,
             theme: self.config.theme.clone(),
             appearance: self.appearance,
@@ -428,6 +441,8 @@ impl App {
             update: UpdateBanner::default(),
             ignored_tag: None,
             lang,
+            default_profile: self.config.profiles.default.clone(),
+            rules: self.config.profiles.rules.clone(),
             tab_position: self.config.tab_position.into(),
             keybindings: Keybindings::new(&self.config.keybindings),
             snippets: self.config.snippets.clone(),
@@ -477,6 +492,10 @@ impl App {
             ssh_requests: Default::default(),
             keep_programs: false,
             restart: None,
+            session_file: self
+                .session_saver
+                .as_ref()
+                .map(|saver| saver.file().to_path_buf()),
         };
         if restored.is_some() {
             // The restored panes were all given the size of a single pane.
@@ -489,6 +508,12 @@ impl App {
                 session.window.set_visible(true);
                 perf::mark("window shown");
             }
+        }
+        match std::mem::take(&mut self.opening) {
+            Opening::Fresh => {}
+            Opening::Layout(Some(name)) => session.open_layout(&name, true),
+            Opening::Layout(None) => session.show_no_default_layout(),
+            Opening::Picker => session.open_startup_picker(),
         }
         Ok(session)
     }
@@ -574,15 +599,22 @@ impl App {
             let id = workspace.allocate_id();
             let program = self.first_program.take();
             let hold = program.as_ref().is_some_and(|program| program.hold);
+            let (spec, profile) = launch_spec(
+                config::config_dir().as_deref(),
+                None,
+                self.config.profiles.default.as_deref(),
+                None,
+                std::env::var_os("HOME").map(PathBuf::from),
+            );
             let terminal = Terminal::spawn(
                 &host,
                 EventProxy::new(self.proxy.clone(), id),
                 layout.window_size(),
                 self.config.term_config(),
-                None,
-                program.map(|program| program.argv),
+                with_program(spec, program.map(|program| program.argv)),
             )?;
             let mut pane = Pane::new(id, terminal, layout, 0.0);
+            pane.profile = profile;
             if hold {
                 pane.hold = Hold::Armed;
             }
@@ -604,29 +636,17 @@ impl App {
         layout: GridLayout,
     ) -> Workspace<Pane> {
         let home = std::env::var_os("HOME").map(PathBuf::from);
-        let workspace = Workspace::restore(
-            &snapshot.tabs,
-            snapshot.active_tab,
-            |id, cwd, font_offset| {
-                let cwd = cwd.and_then(|cwd| {
-                    crate::state::session::nearest_existing_dir(&cwd, home.clone())
-                });
-                match Terminal::spawn(
-                    host,
-                    EventProxy::new(self.proxy.clone(), id),
-                    layout.window_size(),
-                    self.config.term_config(),
-                    cwd,
-                    None,
-                ) {
-                    Ok(terminal) => Some(Pane::new(id, terminal, layout, font_offset)),
-                    Err(error) => {
-                        log::error!("cannot start a shell of the restored session: {error:#}");
-                        None
-                    }
-                }
-            },
-        );
+        let workspace = Workspace::restore(&snapshot.tabs, snapshot.active_tab, |id, saved| {
+            restored_pane(
+                host,
+                EventProxy::new(self.proxy.clone(), id),
+                layout,
+                self.config.term_config(),
+                home.clone(),
+                id,
+                saved,
+            )
+        });
         perf::mark("session restored");
         workspace
     }
@@ -863,7 +883,8 @@ impl ApplicationHandler<UserEvent> for App {
         if let Some(session) = &self.session
             && let Some(mut saver) = self.session_saver.take()
         {
-            if reopened {
+            // A window still asking what to open leaves the last session as it was.
+            if reopened || session.picker_open() {
                 return saver.discard();
             }
             let closed_at = crate::state::session::unix_seconds(std::time::SystemTime::now());
@@ -889,6 +910,7 @@ impl ApplicationHandler<UserEvent> for App {
             let deadline = earliest(deadline, session.sync_layout(now));
             let deadline = earliest(deadline, session.tips_tick(now));
             let deadline = earliest(deadline, session.select_all_tick(now));
+            let deadline = earliest(deadline, session.rules_tick(now));
             session.flush_panes();
             deadline
         });
@@ -901,6 +923,7 @@ impl ApplicationHandler<UserEvent> for App {
             deadline,
             self.session
                 .as_ref()
+                .filter(|session| !session.picker_open())
                 .zip(self.session_saver.as_mut())
                 .map(|(session, saver)| saver.tick(now, || session.window_snapshot(None))),
         );
@@ -1123,13 +1146,28 @@ pub(super) fn with_theme(
 ) -> (Config, Palette, Option<Banner>, LoadErrors) {
     let name = config.theme.active(appearance);
     let (palette, theme_errors) = theme::load(name, config::config_dir().as_deref());
-    let all: Vec<ConfigError> = errors.iter().chain(&theme_errors).cloned().collect();
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let profile_errors = config::config_dir().map_or_else(Vec::new, |dir| {
+        profiles::check(&dir, config.profiles.default.as_deref(), home.as_deref())
+    });
+    let all: Vec<ConfigError> = errors
+        .iter()
+        .chain(&theme_errors)
+        // A profile may use the theme of the window.
+        .chain(
+            profile_errors
+                .iter()
+                .filter(|error| !theme_errors.contains(error)),
+        )
+        .cloned()
+        .collect();
     for error in &all {
         log::warn!("{}", error.text(Lang::EnUs));
     }
     let load_errors = LoadErrors {
         config: errors,
         theme: theme_errors,
+        profiles: profile_errors,
     };
     let lang = config.language.resolve(Lang::detect);
     (
@@ -1146,6 +1184,7 @@ pub fn run(
     no_restore: bool,
     restore_session: Option<PathBuf>,
     attach: Option<u64>,
+    layout: Option<String>,
 ) -> anyhow::Result<()> {
     installed::remember();
     let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
@@ -1158,6 +1197,7 @@ pub fn run(
             no_restore,
             handed_over: restore_session,
             attach: attach.map(crate::mux::protocol::WindowId),
+            layout,
         },
     )?;
     if let Some(plan) = ended.restart {
@@ -1185,6 +1225,8 @@ struct Restore {
     /// `--attach <window>`: the only detached window this launch takes back, handed over
     /// by the launch that took back the most recent one, or by the process it replaces.
     attach: Option<crate::mux::protocol::WindowId>,
+    /// `--layout <name>`: the layout the window opens. Nothing is taken back then.
+    layout: Option<String>,
 }
 
 /// Whether a launch takes back detached windows: an ordinary window, without `-e`
@@ -1192,7 +1234,7 @@ struct Restore {
 /// terminal only takes back the one it is given (`--attach`).
 fn takes_back_detached(mode: &WindowMode, program: bool, restore: &Restore) -> bool {
     let allowed = *mode == WindowMode::Normal || restore.attach.is_some();
-    allowed && !program && restore.handed_over.is_none()
+    allowed && !program && restore.handed_over.is_none() && restore.layout.is_none()
 }
 
 /// The exit code of a `--quick` process that must not run for `config`, before it takes
@@ -1235,6 +1277,7 @@ pub fn run_quick(
             no_restore: false,
             handed_over: restore_session,
             attach: attach.map(crate::mux::protocol::WindowId),
+            layout: None,
         },
     );
     // The process that takes the place of this one needs the lock.
@@ -1328,32 +1371,39 @@ fn run_app(
     } else {
         (None, None)
     };
-    let participates = |restore_session| {
-        crate::state::session::participates(
-            restore_session,
-            first_program.is_some(),
-            grid.is_set(),
-            restore.no_restore,
-        )
-    };
-    let session_saver = participates(config.window.restore_session)
+    let participates = crate::state::session::participates(
+        first_program.is_some(),
+        grid.is_set(),
+        restore.no_restore,
+    );
+    let taken_back = attaching.is_some() || restore.attach.is_some();
+    let opening = opening(
+        &config,
+        restore.layout.clone(),
+        kind,
+        first_program.is_some() || restore.no_restore,
+        taken_back || restore.handed_over.is_some(),
+    );
+    let session_saver = participates
         .then(|| {
             start_session(
                 kind,
                 restore.handed_over.as_deref(),
-                attaching.is_none() && restore.attach.is_none(),
+                config.window.startup == WindowStartup::Session
+                    && restore.layout.is_none()
+                    && !taken_back,
             )
         })
         .flatten();
     let (session_saver, restored) = match session_saver {
         Some((saver, restored)) => (Some(saver), restored),
-        // A restart reopens its window whatever `window.restore_session` says.
+        // A restart reopens its window even outside the session.
         None => (
             None,
             restore
                 .handed_over
                 .as_deref()
-                .filter(|_| !config.window.restore_session && participates(true))
+                .filter(|_| participates)
                 .zip(crate::state::session::sessions_dir())
                 .and_then(|(file, dir)| crate::state::session::take(&dir, file)),
         ),
@@ -1406,6 +1456,7 @@ fn run_app(
         hotkey_error: None,
         quick_supported: false,
         session_saver,
+        opening,
         restored,
         host,
         attaching,
@@ -1445,7 +1496,9 @@ fn start_session(
     let started = match handed_over {
         Some(file) => crate::state::session::adopt(&dir, file),
         None if restore => crate::state::session::start(&dir, kind, spawn_restored_window),
-        None => crate::state::session::Instance::claim(&dir).map(|instance| (instance, None)),
+        None => {
+            crate::state::session::start_unrestored(&dir, kind).map(|instance| (instance, None))
+        }
     };
     match started {
         Ok((instance, restored)) => Some((SessionSaver::new(instance, Instant::now()), restored)),
@@ -1458,7 +1511,7 @@ fn start_session(
 
 /// Starts `graphene --restore-session <file>`, the window that reopens `file`, in a
 /// session of its own and without waiting for it.
-fn spawn_restored_window(file: &std::path::Path) -> std::io::Result<()> {
+pub(super) fn spawn_restored_window(file: &std::path::Path) -> std::io::Result<()> {
     spawn_window(&["--restore-session".into(), file.into()])
 }
 
@@ -1671,7 +1724,7 @@ mod tests {
             padding: 8.0,
             background_opacity: 1.0,
             progress: true,
-            restore_session: false,
+            startup: Default::default(),
             on_close: crate::config::OnClose::Ask,
         }
     }

@@ -117,6 +117,66 @@ pub(crate) fn migrate_keybindings(
     })
 }
 
+/// Documentation line Graphene generated above `window.restore_session`.
+const RESTORE_SESSION_DOCUMENTATION: &str = "Save the windows, their tabs and panes";
+
+/// Replaces `window.restore_session` with `window.startup` (`true` gives `"session"`,
+/// `false` gives `"fresh"`), and removes the key with its generated documentation,
+/// active or commented. A `startup` already set is kept. `None` means there is nothing
+/// to do, or that the file is not valid TOML (it is never rewritten then).
+pub(crate) fn migrate_restore_session(config_text: &str) -> Option<String> {
+    let mut document = config_text.parse::<DocumentMut>().ok()?;
+    let mut changed = false;
+    if let Some(window) = document
+        .get_mut("window")
+        .and_then(toml_edit::Item::as_table_like_mut)
+        && let Some((key, item)) = window.get_key_value("restore_session")
+    {
+        // The comments of the user above the key stay, on the new one.
+        let prefix = key
+            .leaf_decor()
+            .prefix()
+            .and_then(toml_edit::RawString::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        let restore = item.as_bool();
+        window.remove("restore_session");
+        changed = true;
+        // An invalid value was off, like a missing one.
+        if !window.contains_key("startup") {
+            let mode = if restore == Some(true) {
+                "session"
+            } else {
+                "fresh"
+            };
+            window.insert("startup", toml_edit::value(mode));
+            if let Some(mut key) = window.key_mut("startup") {
+                key.leaf_decor_mut().set_prefix(prefix);
+            }
+        }
+    }
+    let text = if changed {
+        document.to_string()
+    } else {
+        config_text.to_owned()
+    };
+    let kept: String = text
+        .split_inclusive('\n')
+        .filter(|line| !is_restore_session_comment(line))
+        .collect();
+    (changed || kept != text).then_some(kept)
+}
+
+/// Whether `line` is a comment Graphene generated for `window.restore_session`.
+fn is_restore_session_comment(line: &str) -> bool {
+    let trimmed = line.trim();
+    let Some(body) = comment_body(trimmed) else {
+        return false;
+    };
+    body.starts_with(RESTORE_SESSION_DOCUMENTATION)
+        || matches!(body, "restore_session = false" | "restore_session = true")
+}
+
 /// The lines Graphene generates in `config.toml` for the shortcuts: the `##`
 /// documentation and one commented line per default shortcut.
 pub(super) struct GeneratedKeybindingLines {
@@ -163,6 +223,50 @@ mod tests {
 
     fn migrate(config: &str, keybindings: Option<&str>) -> Option<KeybindingsMigration> {
         migrate_keybindings(config, keybindings, Path::new("keybindings.toml"))
+    }
+
+    #[test]
+    fn restore_session_becomes_the_startup_mode() {
+        for (value, mode) in [("true", "session"), ("false", "fresh")] {
+            let text = format!(
+                "[window]\n## Save the windows, their tabs and panes, and reopen them.\nrestore_session = {value}\nwidth = 9\n"
+            );
+            assert_eq!(
+                migrate_restore_session(&text).unwrap(),
+                format!("[window]\nwidth = 9\nstartup = \"{mode}\"\n")
+            );
+        }
+    }
+
+    #[test]
+    fn restore_session_keeps_the_startup_already_set_and_the_user_comment() {
+        assert_eq!(
+            migrate_restore_session("[window]\nstartup = \"picker\"\nrestore_session = true\n")
+                .unwrap(),
+            "[window]\nstartup = \"picker\"\n"
+        );
+        assert_eq!(
+            migrate_restore_session("[window]\n# mine\nrestore_session = true\n").unwrap(),
+            "[window]\n# mine\nstartup = \"session\"\n"
+        );
+    }
+
+    #[test]
+    fn the_commented_restore_session_block_goes_away() {
+        let text = "# [window]\n## Save the windows, their tabs and panes, and reopen them at the next launch (true or false). Read at launch only.\n# restore_session = false\n# on_close = \"ask\"\n";
+        assert_eq!(
+            migrate_restore_session(text).unwrap(),
+            "# [window]\n# on_close = \"ask\"\n"
+        );
+    }
+
+    #[test]
+    fn nothing_to_migrate_without_restore_session() {
+        assert_eq!(migrate_restore_session("[window]\nwidth = 9\n"), None);
+        assert_eq!(
+            migrate_restore_session("[window\nrestore_session = true"),
+            None
+        );
     }
 
     #[test]

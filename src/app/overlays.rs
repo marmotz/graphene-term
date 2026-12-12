@@ -6,11 +6,12 @@ use std::time::Instant;
 use winit::event_loop::ActiveEventLoop;
 
 use crate::config::edit::ConfigEdit;
-use crate::config::{self, ConfigError, OnClose};
+use crate::config::{self, ConfigError, ConfigErrorKind, OnClose, layouts, profiles};
 use crate::easter_eggs;
 use crate::easter_eggs::art::ArtLayout;
 use crate::easter_eggs::secrets::{self, Secret};
 use crate::i18n::{self, ConfigMsg, Lang, Msg};
+use crate::input::keybindings::{Binding, Launch};
 use crate::input::mouse;
 use crate::platform::clipboard;
 use crate::platform::opener;
@@ -34,6 +35,7 @@ use crate::terminal::PaneId;
 use crate::terminal::layout::{Hit, Rect};
 use crate::terminal::pane::{self, Pane};
 use crate::theme;
+use crate::workspace::tree::Axis;
 
 use super::{Drag, MenuTheme, MenuThemeStep, Overlay, Session, menu_theme_step};
 
@@ -52,6 +54,9 @@ impl Session {
             Some(Overlay::SshMode(request)) => Some(DialogLayout::ssh(
                 request, self.lang, window, metrics, measure,
             )),
+            Some(Overlay::ReplaceLayout(name)) => Some(DialogLayout::replace_layout(
+                name, self.lang, window, metrics, measure,
+            )),
             _ => None,
         }
     }
@@ -67,6 +72,14 @@ impl Session {
                 self.answer_ssh(&request, answer);
                 return;
             }
+            Some(Overlay::ReplaceLayout(name)) => {
+                self.window.request_redraw();
+                self.update_pointer();
+                if answer == Answer::Replace {
+                    self.write_layout(&name);
+                }
+                return;
+            }
             other => {
                 self.overlay = other;
                 return;
@@ -80,7 +93,7 @@ impl Session {
         match answer {
             Answer::Keep => self.close_keeping(event_loop),
             Answer::Stop => self.close(&confirm.target, event_loop),
-            Answer::Cancel | Answer::Ssh(_) => {}
+            Answer::Cancel | Answer::Ssh(_) | Answer::Replace => {}
         }
     }
 
@@ -135,6 +148,7 @@ impl Session {
         let palette = CommandPalette::new(self.lang, entries, Vec::new())
             .with_placeholder(Msg::SnippetsPlaceholder);
         self.overlay = Some(Overlay::Palette {
+            picker: None,
             palette: Box::new(palette),
             snippets,
         });
@@ -149,6 +163,10 @@ impl Session {
         let recent = command_palette::recent_path()
             .map(|path| command_palette::load_recent(&path))
             .unwrap_or_default();
+        let base_font_size = self
+            .workspace
+            .active_pane_id()
+            .map_or(self.font_size, |id| self.base_font_size(id));
         let context = command_palette::Context {
             pane: self.workspace.active_pane().map(Pane::palette_context),
             paste: self
@@ -157,9 +175,9 @@ impl Session {
                 .and_then(|c| clipboard::text_or_log(c.get_text(), log::Level::Debug))
                 .is_some_and(|text| !text.is_empty()),
             font_size: self.workspace.active_pane().map_or(self.font_size, |pane| {
-                pane::pane_font_size(self.font_size, pane.font_offset)
+                pane::pane_font_size(base_font_size, pane.font_offset)
             }),
-            default_font_size: self.font_size,
+            default_font_size: base_font_size,
             any_pane_font_changed: self
                 .workspace
                 .panes()
@@ -168,7 +186,7 @@ impl Session {
         };
         let snippets = self.snippets_here();
         let home = std::env::var_os("HOME").map(PathBuf::from);
-        let entries = command_palette::entries(
+        let mut entries = command_palette::entries(
             &self.workspace,
             self.geometry(),
             &context,
@@ -177,7 +195,16 @@ impl Session {
             &snippets,
             home.as_deref(),
         );
+        let (profiles, layouts) = launch_names();
+        entries.extend(command_palette::launch_entries(
+            self.lang,
+            &self.keybindings,
+            &profiles,
+            &layouts,
+            |action| command_palette::available(action, &self.workspace, self.geometry(), &context),
+        ));
         self.overlay = Some(Overlay::Palette {
+            picker: None,
             palette: Box::new(CommandPalette::new(self.lang, entries, recent)),
             snippets,
         });
@@ -259,11 +286,16 @@ impl Session {
         self.overlay = None;
         self.window.request_redraw();
         self.update_pointer();
-        if let RenameOutcome::Rename { pane, title } = outcome
-            && let Some(index) = self.workspace.tab_of(pane)
-            && self.workspace.rename_tab(index, &title)
-        {
-            self.refresh_title();
+        match outcome {
+            RenameOutcome::Rename { pane, title } => {
+                if let Some(index) = self.workspace.tab_of(pane)
+                    && self.workspace.rename_tab(index, &title)
+                {
+                    self.refresh_title();
+                }
+            }
+            RenameOutcome::SaveLayout { name } => self.save_layout(&name),
+            RenameOutcome::Cancel => {}
         }
     }
 
@@ -413,6 +445,7 @@ impl Session {
         };
         match command {
             MenuCommand::Action(action) => self.run_action(action, event_loop),
+            MenuCommand::Launch(launch) => self.run_launch(launch),
             MenuCommand::CloseTab(index) => {
                 if let Some(target) = Target::tab(&self.workspace, index) {
                     self.request_close(target, event_loop);
@@ -507,7 +540,12 @@ impl Session {
     /// chosen entry or opens the help panel on the topic asked. An action run is
     /// remembered in the recent file.
     pub(super) fn palette_outcome(&mut self, outcome: Outcome, event_loop: &ActiveEventLoop) {
-        let Some(Overlay::Palette { palette, snippets }) = self.overlay.take() else {
+        let Some(Overlay::Palette {
+            palette,
+            snippets,
+            picker,
+        }) = self.overlay.take()
+        else {
             return;
         };
         self.window.request_redraw();
@@ -523,13 +561,12 @@ impl Session {
         };
         match command {
             Command::Action(action) => {
-                if let Some(path) = command_palette::recent_path() {
-                    let recent = command_palette::remember(palette.recent(), action);
-                    if let Err(error) = command_palette::save_recent(&path, &recent) {
-                        log::warn!("cannot write {}: {error}", path.display());
-                    }
-                }
+                remember_recent(palette.recent(), action);
                 self.run_action(action, event_loop);
+            }
+            Command::Launch(launch) => {
+                remember_recent(palette.recent(), launch.clone());
+                self.run_launch(launch);
             }
             Command::Tab(index) => self.change_tab(|workspace| workspace.select(index)),
             Command::Pane(id) => self.focus_pane(id),
@@ -541,7 +578,64 @@ impl Session {
             Command::Secret(Secret::Answer) => opener::open(secrets::answer_url(self.lang)),
             Command::Secret(Secret::Author) => opener::open(secrets::AUTHOR_URL),
             Command::Secret(Secret::Graphene) => self.open_art(),
+            Command::Startup(choice) => {
+                self.run_startup_choice(choice, &picker.unwrap_or_default())
+            }
         }
+    }
+
+    /// Opens or saves what `launch` asks for. A profile without a file shows in the
+    /// banner and opens nothing.
+    pub(super) fn run_launch(&mut self, launch: Launch) {
+        match launch {
+            Launch::OpenLayout(name) => self.open_layout(&name, false),
+            Launch::NewTab(name) => {
+                if self.profile_found(&name) {
+                    self.new_tab_with(Some(&name));
+                }
+            }
+            Launch::SplitRight(name) => {
+                if self.profile_found(&name) {
+                    self.split_with(Axis::Horizontal, Some(&name));
+                }
+            }
+            Launch::SplitDown(name) => {
+                if self.profile_found(&name) {
+                    self.split_with(Axis::Vertical, Some(&name));
+                }
+            }
+            Launch::SaveLayout => self.open_save_layout(),
+        }
+    }
+
+    /// Whether the profile `name` has a file; its absence shows in the banner.
+    fn profile_found(&mut self, name: &str) -> bool {
+        let dir = config::config_dir().unwrap_or_default();
+        if profiles::list(&dir).iter().any(|profile| profile == name) {
+            return true;
+        }
+        self.show_config_error(ConfigError {
+            file: dir.join(profiles::PROFILES_DIR),
+            line: None,
+            key: None,
+            kind: ConfigErrorKind::InvalidValue,
+            detail: Box::new(ConfigMsg::UnknownProfile(name.to_owned())),
+        });
+        false
+    }
+
+    /// Opens the menu of the button next to the `+` of the tab bar: the profiles, the
+    /// layouts and saving the window as one.
+    pub(super) fn open_new_tab_menu(&mut self) {
+        let (profiles, layouts) = launch_names();
+        let items = context_menu::new_tab_menu(
+            &profiles,
+            self.default_profile.as_deref(),
+            &layouts,
+            &self.keybindings,
+            self.lang,
+        );
+        self.open_menu(items);
     }
 
     /// Inserts `snippet` at the cursor of the prompt, as a paste; a snippet with
@@ -708,11 +802,30 @@ impl Session {
                 }
             }
             (mouse::Button::Left, TabBarHit::NewTab) => self.new_tab(),
+            (mouse::Button::Left, TabBarHit::NewTabMenu) => self.open_new_tab_menu(),
             (mouse::Button::Right, TabBarHit::Tab(index) | TabBarHit::Close(index)) => {
                 self.open_tab_menu(index);
             }
             _ => {}
         }
+    }
+}
+
+/// The names of the profiles and of the layouts, read from their folders.
+fn launch_names() -> (Vec<String>, Vec<String>) {
+    config::config_dir()
+        .map(|dir| (profiles::list(&dir), layouts::list(&dir)))
+        .unwrap_or_default()
+}
+
+/// Puts `binding` first in the palette's recent file; a failure is only logged.
+fn remember_recent(recent: &[String], binding: impl Into<Binding>) {
+    let Some(path) = command_palette::recent_path() else {
+        return;
+    };
+    let recent = command_palette::remember(recent, binding);
+    if let Err(error) = command_palette::save_recent(&path, &recent) {
+        log::warn!("cannot write {}: {error}", path.display());
     }
 }
 

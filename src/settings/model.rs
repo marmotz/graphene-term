@@ -2,33 +2,39 @@
 //! configuration, errors routed by key, the locked state of an unreadable file, and the
 //! changes an edit makes to `config.toml`. Pure; drawn by `view`.
 
-use std::path::PathBuf;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 
 use alacritty_terminal::vte::ansi::Rgb;
 use cosmic_text::fontdb;
 
 use super::snippets;
+use crate::config::edit::profiles::RuleEntry;
+use crate::config::layouts::{self, LayoutFile};
+use crate::config::profiles;
+use crate::config::profiles::Profile;
 use crate::config::{
     self, BuiltinEffect, Config, ConfigError, ConfigErrorKind, CursorShape, EffectSource, Language,
     MAX_FONT_SIZE, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES,
     MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE, OnClose, QuickTerminalEdge, QuickTerminalScreen,
-    SshMode, StartupMode, TabPosition, UpdateInterval, WindowScope,
+    SshMode, StartupMode, TabPosition, UpdateInterval, WindowScope, WindowStartup,
 };
 use crate::i18n::{
     self, ChoiceMsg, Lang, Msg, SettingsField as Field, SettingsGroup, SettingsSection as Section,
     UiText,
 };
 use crate::input::Action;
-use crate::input::keybindings::{self, Keybindings, NONE_ACTION, Shortcut};
+use crate::input::keybindings::{self, Binding, Keybindings, Launch, NONE_ACTION, Shortcut};
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
 use crate::theme::{self, ColorKey, NameError};
 
-/// Errors of the last load of the configuration file and of its theme.
+/// Errors of the last load of the configuration file, of its theme and of the profiles.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct LoadErrors {
     pub config: Vec<ConfigError>,
     pub theme: Vec<ConfigError>,
+    pub profiles: Vec<ConfigError>,
 }
 
 /// How a field is edited.
@@ -143,7 +149,7 @@ impl InputError {
 }
 
 /// Section of the file holding the keys of each settings section.
-const SECTION_KEYS: [(&str, Section); 17] = [
+const SECTION_KEYS: [(&str, Section); 19] = [
     ("language", Section::Language),
     ("font", Section::Font),
     ("window", Section::Window),
@@ -159,6 +165,8 @@ const SECTION_KEYS: [(&str, Section); 17] = [
     ("quick_terminal", Section::QuickTerminal),
     ("snippets", Section::Snippets),
     ("ssh", Section::Ssh),
+    ("profiles", Section::Profiles),
+    ("layouts", Section::Layouts),
     ("updates", Section::Updates),
     ("help", Section::Help),
 ];
@@ -171,14 +179,15 @@ pub type FieldGroup = (Option<SettingsGroup>, &'static [Field]);
 /// section, which the view draws without a box.
 pub fn section_groups(section: Section) -> &'static [FieldGroup] {
     match section {
+        Section::Layouts => &[(None, &[Field::DefaultLayout])],
         Section::Window => &[
             (
                 Some(SettingsGroup::Startup),
                 &[
+                    Field::WindowStartup,
                     Field::StartupMode,
                     Field::WindowWidth,
                     Field::WindowHeight,
-                    Field::RestoreSession,
                 ],
             ),
             (
@@ -247,6 +256,7 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
         Section::Keyboard => const { &[(None, section_fields(Section::Keyboard))] },
         Section::Snippets => const { &[(None, section_fields(Section::Snippets))] },
         Section::Ssh => const { &[(None, section_fields(Section::Ssh))] },
+        Section::Profiles => const { &[(None, section_fields(Section::Profiles))] },
         Section::Updates => const { &[(None, section_fields(Section::Updates))] },
         Section::Help => const { &[(None, section_fields(Section::Help))] },
     }
@@ -261,11 +271,12 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::FontLigatures,
             Field::FontFeatures,
         ],
+        Section::Layouts => &[Field::DefaultLayout],
         Section::Window => &[
+            Field::WindowStartup,
             Field::StartupMode,
             Field::WindowWidth,
             Field::WindowHeight,
-            Field::RestoreSession,
             Field::Padding,
             Field::BackgroundOpacity,
             Field::WindowProgress,
@@ -321,6 +332,7 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
         ],
         Section::Snippets => &[Field::SnippetsProject],
         Section::Ssh => &[Field::SshIntegration],
+        Section::Profiles => &[Field::DefaultProfile],
         Section::Help => &[Field::HelpTips],
     }
 }
@@ -339,7 +351,8 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
         Field::Padding => &["window", "padding"],
         Field::BackgroundOpacity => &["window", "background_opacity"],
         Field::WindowProgress => &["window", "progress"],
-        Field::RestoreSession => &["window", "restore_session"],
+        Field::WindowStartup => &["window", "startup"],
+        Field::DefaultLayout => &["layouts", "default"],
         Field::OnClose => &["window", "on_close"],
         Field::ScrollbackLines => &["scrollback", "lines"],
         Field::CursorShape => &["cursor", "shape"],
@@ -376,6 +389,7 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
         Field::SnippetsProject => &["snippets", "project"],
         Field::HelpTips => &["help", "tips"],
         Field::SshIntegration => &["ssh", "integration"],
+        Field::DefaultProfile => &["profiles", "default"],
     })
 }
 
@@ -405,6 +419,8 @@ pub fn widget(field: Field) -> Widget {
         Field::Language
         | Field::FontFamily
         | Field::StartupMode
+        | Field::WindowStartup
+        | Field::DefaultLayout
         | Field::OnClose
         | Field::CursorShape
         | Field::EffectsCursor
@@ -416,6 +432,7 @@ pub fn widget(field: Field) -> Widget {
         | Field::ThemeDark
         | Field::UpdatesInterval
         | Field::SshIntegration
+        | Field::DefaultProfile
         | Field::QuickTerminalEdge
         | Field::QuickTerminalScreen => Widget::Choice,
         Field::FontSize => Widget::Number(NumberRange {
@@ -464,7 +481,6 @@ pub fn widget(field: Field) -> Widget {
         | Field::UpdatesCheck
         | Field::UpdatesWhatsNew
         | Field::WindowProgress
-        | Field::RestoreSession
         | Field::ThemeFollow
         | Field::NotificationsProgram
         | Field::NotificationsCommandFinished
@@ -584,6 +600,16 @@ pub struct SettingsModel {
     /// Error of the last write, cleared by the next write or reload.
     write_error: Option<ConfigError>,
     theme_choices: Vec<String>,
+    /// Names of the files of the profiles folder.
+    profile_choices: Vec<String>,
+    /// The profiles of those files, their paths as written (`~` kept).
+    profile_files: BTreeMap<String, Profile>,
+    /// The rules of `config.toml`, faulty ones included, in the order of the file.
+    rules: Vec<RuleEntry>,
+    /// Names of the files of the layouts folder.
+    layout_choices: Vec<String>,
+    /// The layouts of those files, each with the errors of its file.
+    layout_files: BTreeMap<String, (LayoutFile, Vec<ConfigError>)>,
     font_families: Vec<String>,
     /// Names of the connected screens, offered by `quick_terminal.screen`.
     screens: Vec<String>,
@@ -625,6 +651,11 @@ impl SettingsModel {
             errors: errors.clone(),
             write_error: None,
             theme_choices: theme::available(dir.as_deref(), &config.theme.unlocked),
+            profile_choices: Vec::new(),
+            profile_files: BTreeMap::new(),
+            rules: Vec::new(),
+            layout_choices: Vec::new(),
+            layout_files: BTreeMap::new(),
             font_families: Vec::new(),
             screens: Vec::new(),
             keybindings: Keybindings::new(&config.keybindings),
@@ -640,7 +671,103 @@ impl SettingsModel {
         };
         model.reload_edited_theme();
         model.read_snippet_roots();
+        model.read_profiles();
+        model.read_layouts();
         model
+    }
+
+    /// Reads the profile files and the rules from the disk again: after a change of
+    /// them.
+    pub fn read_profiles(&mut self) {
+        let Some(dir) = self.dir.as_deref() else {
+            return;
+        };
+        self.profile_choices = profiles::list(dir);
+        self.profile_files = self
+            .profile_choices
+            .iter()
+            .filter_map(|name| {
+                let (profile, _) = profiles::load(dir, name, None)?;
+                Some((name.clone(), profile))
+            })
+            .collect();
+        self.rules = crate::config::edit::profiles::read_rules(dir);
+    }
+
+    /// Names of the profiles, sorted.
+    pub fn profile_names(&self) -> &[String] {
+        &self.profile_choices
+    }
+
+    pub fn profile(&self, name: &str) -> Option<&Profile> {
+        self.profile_files.get(name)
+    }
+
+    /// The rules of `config.toml`, in the order of their priority.
+    pub fn rules(&self) -> &[RuleEntry] {
+        &self.rules
+    }
+
+    /// `typed` as the name of a new profile, refused when it cannot name a file or is
+    /// taken.
+    pub fn new_profile_name(&self, typed: &str) -> Result<String, NameError> {
+        let name = typed.trim();
+        if name.is_empty() {
+            return Err(NameError::Empty);
+        }
+        if profiles::file(Path::new(""), name).is_none() {
+            return Err(NameError::Invalid);
+        }
+        if self.profile_choices.iter().any(|taken| taken == name) {
+            return Err(NameError::Taken);
+        }
+        Ok(name.to_owned())
+    }
+
+    /// Reads the layout files from the disk again: after a change of them.
+    pub fn read_layouts(&mut self) {
+        let Some(dir) = self.dir.as_deref() else {
+            return;
+        };
+        let home = std::env::var_os("HOME").map(PathBuf::from);
+        self.layout_choices = layouts::list(dir);
+        self.layout_files = self
+            .layout_choices
+            .iter()
+            .filter_map(|name| Some((name.clone(), layouts::load(dir, name, home.as_deref())?)))
+            .collect();
+    }
+
+    /// Names of the layouts, sorted.
+    pub fn layout_names(&self) -> &[String] {
+        &self.layout_choices
+    }
+
+    /// The layout `name` and the errors of its file.
+    pub fn layout(&self, name: &str) -> Option<(&LayoutFile, &[ConfigError])> {
+        let (layout, errors) = self.layout_files.get(name)?;
+        Some((layout, errors))
+    }
+
+    /// `typed` as the name of a new layout, refused when it cannot name a file or is
+    /// taken.
+    pub fn new_layout_name(&self, typed: &str) -> Result<String, NameError> {
+        let name = typed.trim();
+        if name.is_empty() {
+            return Err(NameError::Empty);
+        }
+        if layouts::file(Path::new(""), name).is_none() {
+            return Err(NameError::Invalid);
+        }
+        if self.layout_choices.iter().any(|taken| taken == name) {
+            return Err(NameError::Taken);
+        }
+        Ok(name.to_owned())
+    }
+
+    /// The monospaced font families offered.
+    pub fn font_families(&self) -> &[String] {
+        &self.font_families
     }
 
     /// Takes where the snippet roots come from, and reads the tree again.
@@ -692,6 +819,8 @@ impl SettingsModel {
         self.keybindings = Keybindings::new(&self.config.keybindings);
         self.reload_edited_theme();
         self.read_snippet_roots();
+        self.read_profiles();
+        self.read_layouts();
     }
 
     /// Takes the configuration parsed from the file just written, before the reload
@@ -703,6 +832,8 @@ impl SettingsModel {
         self.keybindings = Keybindings::new(&self.config.keybindings);
         self.reload_edited_theme();
         self.read_snippet_roots();
+        self.read_profiles();
+        self.read_layouts();
     }
 
     /// The theme the configuration loads under the current appearance.
@@ -949,7 +1080,8 @@ impl SettingsModel {
             Field::Padding => Value::Float(f64::from(c.window.padding)),
             Field::BackgroundOpacity => Value::Float(f64::from(c.window.background_opacity)),
             Field::WindowProgress => Value::Bool(c.window.progress),
-            Field::RestoreSession => Value::Bool(c.window.restore_session),
+            Field::WindowStartup => text(name_of(&WindowStartup::VALUES, c.window.startup)),
+            Field::DefaultLayout => text(c.layouts.default.as_deref().unwrap_or_default()),
             Field::OnClose => text(name_of(&OnClose::VALUES, c.window.on_close)),
             Field::ScrollbackLines => Value::Integer(c.scrollback_lines as i64),
             Field::CursorShape => text(name_of(&CursorShape::VALUES, c.cursor.shape)),
@@ -1002,6 +1134,7 @@ impl SettingsModel {
             Field::QuickTerminalAutostart => Value::Bool(c.quick_terminal.autostart),
             Field::HelpTips => Value::Bool(c.help.tips),
             Field::SshIntegration => text(c.ssh.integration.name()),
+            Field::DefaultProfile => text(c.profiles.default.as_deref().unwrap_or_default()),
         }
     }
 
@@ -1107,8 +1240,25 @@ impl SettingsModel {
                 choices
             }
             Field::StartupMode => names(&StartupMode::VALUES),
+            Field::WindowStartup => names(&WindowStartup::VALUES),
+            Field::DefaultLayout => {
+                let mut choices = vec![Choice {
+                    value: String::new(),
+                    label: Some(Msg::NoLayout),
+                }];
+                choices.extend(named(&self.layout_choices));
+                choices
+            }
             Field::OnClose => names(&OnClose::VALUES),
             Field::SshIntegration => names(&SshMode::VALUES),
+            Field::DefaultProfile => {
+                let mut choices = vec![Choice {
+                    value: String::new(),
+                    label: Some(Msg::NoProfile),
+                }];
+                choices.extend(named(&self.profile_choices));
+                choices
+            }
             Field::CursorShape => names(&CursorShape::VALUES),
             Field::EffectsCursor => effect_choices(&EffectSource::CURSOR_VALUES),
             Field::EffectsWindow => effect_choices(&EffectSource::WINDOW_VALUES),
@@ -1229,6 +1379,15 @@ impl SettingsModel {
             .collect()
     }
 
+    /// The errors of the profile files, in the language of the model.
+    pub fn profile_errors(&self) -> Vec<UiText> {
+        self.errors
+            .profiles
+            .iter()
+            .map(|error| error.text(self.lang))
+            .collect()
+    }
+
     /// Errors of the theme file and theme name, shown in the Theme section.
     pub fn theme_errors(&self) -> Vec<UiText> {
         self.errors
@@ -1265,49 +1424,62 @@ impl SettingsModel {
         self.keybindings.rows()
     }
 
+    /// The rows of the shortcuts opening the layouts and the panes of the profiles.
+    pub fn launch_rows(&self) -> Vec<(Launch, Vec<Shortcut>)> {
+        self.keybindings
+            .launch_rows(&self.profile_choices, &self.layout_choices)
+    }
+
     /// The action `shortcut` triggers now.
-    pub fn bound(&self, shortcut: Shortcut) -> Option<Action> {
+    pub fn bound(&self, shortcut: Shortcut) -> Option<Binding> {
         self.keybindings.bound(shortcut)
     }
 
     /// Binds `shortcut` to `action`; `Err` with the action it is already bound to, when
     /// another one (see [`Self::replace_shortcut`]).
-    pub fn add_shortcut(&self, action: Action, shortcut: Shortcut) -> Result<Vec<Change>, Action> {
+    pub fn add_shortcut(
+        &self,
+        binding: impl Into<Binding>,
+        shortcut: Shortcut,
+    ) -> Result<Vec<Change>, Binding> {
+        let binding = binding.into();
         match self.bound(shortcut) {
-            Some(bound) if bound == action => Ok(Vec::new()),
+            Some(bound) if bound == binding => Ok(Vec::new()),
             Some(other) => Err(other),
-            None => Ok(self.replace_shortcut(action, shortcut)),
+            None => Ok(self.replace_shortcut(binding, shortcut)),
         }
     }
 
     /// Binds `shortcut` to `action`, over any action it is bound to: the entries of the
     /// file naming it are replaced by `"<label>" = "<action>"`, or just removed when
     /// that is its default.
-    pub fn replace_shortcut(&self, action: Action, shortcut: Shortcut) -> Vec<Change> {
-        if self.bound(shortcut) == Some(action) {
+    pub fn replace_shortcut(&self, binding: impl Into<Binding>, shortcut: Shortcut) -> Vec<Change> {
+        let binding = binding.into();
+        if self.bound(shortcut).as_ref() == Some(&binding) {
             return Vec::new();
         }
         let label = shortcut.label();
         let mut changes = self.remove_entries(shortcut, &label);
-        if keybindings::default_action(shortcut) == Some(action) {
+        if is_default(shortcut, &binding) {
             if self.config.keybindings.contains_key(&label) {
                 changes.push(Change::Remove(keybinding(&label)));
             }
         } else {
-            changes.push(Change::Set(keybinding(&label), Value::Text(action.id())));
+            changes.push(Change::Set(keybinding(&label), Value::Text(binding.id())));
         }
         changes
     }
 
     /// Unbinds `shortcut` from `action`: its entries in the file are removed, and a
     /// default shortcut of `action` is set to `"none"`.
-    pub fn remove_shortcut(&self, action: Action, shortcut: Shortcut) -> Vec<Change> {
-        if self.bound(shortcut) != Some(action) {
+    pub fn remove_shortcut(&self, binding: impl Into<Binding>, shortcut: Shortcut) -> Vec<Change> {
+        let binding = binding.into();
+        if self.bound(shortcut).as_ref() != Some(&binding) {
             return Vec::new();
         }
         let label = shortcut.label();
         let mut changes = self.remove_entries(shortcut, &label);
-        if keybindings::default_action(shortcut) == Some(action) {
+        if is_default(shortcut, &binding) {
             changes.push(Change::Set(
                 keybinding(&label),
                 Value::Text(NONE_ACTION.to_owned()),
@@ -1337,6 +1509,14 @@ impl SettingsModel {
             )
         })
     }
+}
+
+/// Whether `shortcut` runs `binding` by default.
+fn is_default(shortcut: Shortcut, binding: &Binding) -> bool {
+    keybindings::default_action(shortcut)
+        .map(Binding::Action)
+        .as_ref()
+        == Some(binding)
 }
 
 /// Whether `error` was found in `keybindings.toml`.
@@ -1404,6 +1584,7 @@ mod tests {
             &LoadErrors {
                 config: errors,
                 theme: Vec::new(),
+                ..Default::default()
             },
             None,
             Appearance::Dark,
@@ -1416,6 +1597,18 @@ mod tests {
 
     fn text(value: &str) -> Value {
         Value::Text(value.to_owned())
+    }
+
+    #[test]
+    fn the_default_layout_can_be_chosen_ahead_of_the_layout_startup() {
+        assert!(model("").field_enabled(Field::DefaultLayout));
+        let m = model("[window]\nstartup = \"layout\"\n");
+        assert!(m.field_enabled(Field::DefaultLayout));
+        assert_eq!(m.choices(Field::DefaultLayout)[0].value, "");
+        assert_eq!(
+            m.edit(Field::DefaultLayout, Input::Choice("dev".to_owned())),
+            Ok(set(&["layouts", "default"], Value::Text("dev".into())))
+        );
     }
 
     #[test]
@@ -1572,7 +1765,7 @@ per_second = 0.2
         assert!(m.on(Field::UpdatesCheck));
         assert!(m.on(Field::UpdatesWhatsNew));
         assert!(m.on(Field::WindowProgress));
-        assert!(!m.on(Field::RestoreSession));
+        assert_eq!(m.text(Field::WindowStartup), "fresh");
         assert_eq!(m.text(Field::OnClose), "ask");
         assert!(m.on(Field::KeyboardIme));
         assert!(m.on(Field::NotificationsProgram));
@@ -2029,8 +2222,8 @@ per_second = 0.2
             Ok(set(&["window", "progress"], Value::Bool(false)))
         );
         assert_eq!(
-            m.edit(Field::RestoreSession, Input::Toggle(true)),
-            Ok(set(&["window", "restore_session"], Value::Bool(true)))
+            m.edit(Field::WindowStartup, Input::Choice("session".into())),
+            Ok(set(&["window", "startup"], text("session")))
         );
         assert_eq!(
             m.edit(Field::WordSeparators, Input::Text(" ;".into())),
@@ -2219,6 +2412,7 @@ per_second = 0.2
             &LoadErrors {
                 config: Vec::new(),
                 theme: vec![theme_error],
+                ..Default::default()
             },
             None,
             Appearance::Dark,
@@ -2243,6 +2437,7 @@ per_second = 0.2
             &LoadErrors {
                 config: errors,
                 theme: Vec::new(),
+                ..Default::default()
             },
             Appearance::Dark,
         );
@@ -2258,6 +2453,7 @@ per_second = 0.2
             &LoadErrors {
                 config: errors,
                 theme: Vec::new(),
+                ..Default::default()
             },
             Appearance::Dark,
         );
@@ -2275,6 +2471,7 @@ per_second = 0.2
                     ConfigMsg::CannotRead("denied".into()),
                 )],
                 theme: Vec::new(),
+                ..Default::default()
             },
             None,
             Appearance::Dark,
@@ -2294,6 +2491,7 @@ per_second = 0.2
             &LoadErrors {
                 config: vec![keybindings_error],
                 theme: Vec::new(),
+                ..Default::default()
             },
             None,
             Appearance::Dark,
@@ -2309,6 +2507,7 @@ per_second = 0.2
                     ConfigMsg::CannotRead("denied".into()),
                 )],
                 theme: Vec::new(),
+                ..Default::default()
             },
             None,
             Appearance::Dark,
@@ -2709,14 +2908,17 @@ per_second = 0.2
     fn a_shortcut_bound_to_another_action_is_a_conflict_until_replaced() {
         let m = model("");
         let taken = shortcut("Ctrl+Shift+T");
-        assert_eq!(m.add_shortcut(Action::NextTab, taken), Err(Action::NewTab));
+        assert_eq!(
+            m.add_shortcut(Action::NextTab, taken),
+            Err(Action::NewTab.into())
+        );
         let changes = m.replace_shortcut(Action::NextTab, taken);
         assert_eq!(
             changes,
             set(&["keybindings", "Ctrl+Shift+T"], text("next_tab"))
         );
         let (_, m) = apply("", &changes);
-        assert_eq!(m.bound(taken), Some(Action::NextTab));
+        assert_eq!(m.bound(taken), Some(Action::NextTab.into()));
         assert!(labels(&m, Action::NewTab).is_empty());
         assert_eq!(
             labels(&m, Action::NextTab),
@@ -2764,6 +2966,7 @@ per_second = 0.2
             &LoadErrors {
                 config: errors,
                 theme: Vec::new(),
+                ..Default::default()
             },
             Some(dir.to_path_buf()),
             appearance,
@@ -3048,5 +3251,101 @@ per_second = 0.2
         for refused in ["", "   ", "two words", "prod"] {
             assert_eq!(model.new_ssh_host(refused), None, "{refused:?}");
         }
+    }
+
+    #[test]
+    fn the_default_profile_is_picked_among_the_profile_files() {
+        let dir =
+            std::env::temp_dir().join(format!("graphene-model-profiles-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("profiles")).unwrap();
+        std::fs::write(dir.join("profiles/work.toml"), "").unwrap();
+        let m = SettingsModel::new(
+            &Config::default(),
+            &LoadErrors::default(),
+            Some(dir.clone()),
+            Appearance::default(),
+        );
+        assert_eq!(m.text(Field::DefaultProfile), "");
+        let choices: Vec<String> = m
+            .choices(Field::DefaultProfile)
+            .into_iter()
+            .map(|choice| choice.value)
+            .collect();
+        assert_eq!(choices, ["", "work"]);
+        assert_eq!(
+            m.edit(Field::DefaultProfile, Input::Choice("work".to_owned()))
+                .unwrap(),
+            vec![Change::Set(
+                vec!["profiles".into(), "default".into()],
+                Value::Text("work".to_owned())
+            )]
+        );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn profiles_and_rules_are_read_from_the_files_and_names_are_checked() {
+        let dir = std::env::temp_dir().join(format!(
+            "graphene-model-profile-files-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(dir.join("profiles")).unwrap();
+        std::fs::write(dir.join("profiles/work.toml"), "cwd = \"~/work\"\n").unwrap();
+        std::fs::write(
+            dir.join("config.toml"),
+            "[[profiles.rules]]\nprofile = \"work\"\nwhen = \"dir ~\"\n\n[[profiles.rules]]\nprofile = \"gone\"\n",
+        )
+        .unwrap();
+        let mut m = SettingsModel::new(
+            &Config::default(),
+            &LoadErrors::default(),
+            Some(dir.clone()),
+            Appearance::default(),
+        );
+        assert_eq!(m.profile_names(), ["work"]);
+        // Paths stay as written.
+        assert_eq!(
+            m.profile("work").and_then(|profile| profile.cwd.clone()),
+            Some(PathBuf::from("~/work"))
+        );
+        let rules: Vec<(&str, &str)> = m
+            .rules()
+            .iter()
+            .map(|rule| (rule.profile.as_str(), rule.when.as_str()))
+            .collect();
+        // Faulty rules are shown too, to be fixed or removed.
+        assert_eq!(rules, [("work", "dir ~"), ("gone", "")]);
+
+        assert_eq!(m.new_profile_name(" prod "), Ok("prod".to_owned()));
+        assert_eq!(m.new_profile_name("  "), Err(NameError::Empty));
+        assert_eq!(m.new_profile_name("a/b"), Err(NameError::Invalid));
+        assert_eq!(m.new_profile_name("work"), Err(NameError::Taken));
+
+        std::fs::write(dir.join("profiles/prod.toml"), "").unwrap();
+        m.written(Config::default(), Vec::new());
+        assert_eq!(m.profile_names(), ["prod", "work"]);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_launch_is_bound_and_unbound_like_an_action() {
+        let launch = Launch::NewTab("work".into());
+        let taken = shortcut("F9");
+        let m = model("");
+        let changes = m.add_shortcut(launch.clone(), taken).unwrap();
+        assert_eq!(
+            changes,
+            set(&["keybindings", "F9"], text("new_tab_profile:work"))
+        );
+        let m = model("[keybindings]\n\"F9\" = \"new_tab_profile:work\"\n");
+        assert!(m.launch_rows().contains(&(launch.clone(), vec![taken])));
+        assert_eq!(
+            m.add_shortcut(Action::Copy, taken),
+            Err(launch.clone().into())
+        );
+        assert_eq!(
+            m.remove_shortcut(launch, taken),
+            vec![Change::Remove(keybinding("F9"))]
+        );
     }
 }

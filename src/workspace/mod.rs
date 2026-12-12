@@ -154,6 +154,21 @@ pub trait TitleSource {
     }
 }
 
+/// The profile a pane was opened with, saved with it.
+pub trait ProfileSource {
+    fn profile(&self) -> Option<&str> {
+        None
+    }
+}
+
+/// A pane of a saved tree, to be created again.
+#[derive(Debug, Clone, Default)]
+pub struct SavedPane {
+    pub cwd: Option<PathBuf>,
+    pub font_offset: f32,
+    pub profile: Option<String>,
+}
+
 /// What the session saves of a pane besides its directory.
 pub trait FontOffsetSource {
     /// Points added by the user to the configured font size in the pane.
@@ -309,21 +324,35 @@ impl<P> Workspace<P> {
 
     /// Rebuilds the saved `tabs`, showing the one of index `active_tab`: each split tree
     /// with its axes and ratios, the custom titles, the active panes and the zoom.
-    /// `spawn` creates the pane of an id starting in a directory with a font offset; a
+    /// `spawn` creates the pane of an id from what was saved of it; a
     /// pane it cannot create is left out (its sibling takes its place), and a tab left
     /// without any pane too. An active pane left out gives the focus to the first pane of its tab,
     /// without zoom. The workspace has no tab when no pane could be created.
     pub fn restore(
         tabs: &[TabSnapshot],
         active_tab: usize,
-        mut spawn: impl FnMut(PaneId, Option<PathBuf>, f32) -> Option<P>,
+        spawn: impl FnMut(PaneId, SavedPane) -> Option<P>,
     ) -> Self {
         let mut workspace = Self::new();
+        workspace.append(tabs, active_tab, spawn);
+        workspace
+    }
+
+    /// Opens `tabs` after the last one, their panes created by `spawn` like those of
+    /// [`Workspace::restore`], and shows the tab `active_tab` of them, else their first
+    /// one. Returns `false`, nothing changed, when no pane could be created.
+    pub fn append(
+        &mut self,
+        tabs: &[TabSnapshot],
+        active_tab: usize,
+        mut spawn: impl FnMut(PaneId, SavedPane) -> Option<P>,
+    ) -> bool {
+        let first = self.tabs.len();
         let mut shown = None;
         for (index, saved) in tabs.iter().enumerate() {
             // Ids of the panes created, by rank among the saved leaves.
             let mut ranks = Vec::new();
-            let Some(tree) = workspace.restore_node(&saved.tree, &mut spawn, &mut ranks) else {
+            let Some(tree) = self.restore_node(&saved.tree, &mut spawn, &mut ranks) else {
                 continue;
             };
             let active = ranks.get(saved.active).copied().flatten();
@@ -332,9 +361,9 @@ impl<P> Workspace<P> {
                 None => (tree.leaves()[0], false),
             };
             if index == active_tab {
-                shown = Some(workspace.tabs.len());
+                shown = Some(self.tabs.len());
             }
-            workspace.tabs.push(Tab {
+            self.tabs.push(Tab {
                 tree,
                 active,
                 zoomed,
@@ -342,8 +371,11 @@ impl<P> Workspace<P> {
                 custom_title: saved.title.clone(),
             });
         }
-        workspace.active = shown.unwrap_or(0);
-        workspace
+        let opened = self.tabs.len() > first;
+        if opened {
+            self.active = shown.unwrap_or(first);
+        }
+        opened
     }
 
     /// The tree of `saved`, its panes created by `spawn`; `None` when none could be.
@@ -352,13 +384,24 @@ impl<P> Workspace<P> {
     fn restore_node(
         &mut self,
         saved: &NodeSnapshot,
-        spawn: &mut impl FnMut(PaneId, Option<PathBuf>, f32) -> Option<P>,
+        spawn: &mut impl FnMut(PaneId, SavedPane) -> Option<P>,
         ranks: &mut Vec<Option<PaneId>>,
     ) -> Option<Node> {
         match saved {
-            NodeSnapshot::Pane { cwd, font_offset } => {
+            NodeSnapshot::Pane {
+                cwd,
+                font_offset,
+                profile,
+            } => {
                 let id = self.allocate_id();
-                let pane = spawn(id, cwd.clone(), *font_offset);
+                let pane = spawn(
+                    id,
+                    SavedPane {
+                        cwd: cwd.clone(),
+                        font_offset: *font_offset,
+                        profile: profile.clone(),
+                    },
+                );
                 ranks.push(pane.is_some().then_some(id));
                 self.panes.insert(id, pane?);
                 Some(Node::Leaf(id))
@@ -908,7 +951,7 @@ impl<P: TitleSource> Workspace<P> {
     }
 }
 
-impl<P: TitleSource + FontOffsetSource> Workspace<P> {
+impl<P: TitleSource + FontOffsetSource + ProfileSource> Workspace<P> {
     /// What the session saves of the tabs: each split tree with its ratios and the
     /// current directory and font offset of each pane, the custom title, the active pane by its rank
     /// among the leaves, the zoom; and the index of the shown tab.
@@ -936,6 +979,10 @@ impl<P: TitleSource + FontOffsetSource> Workspace<P> {
             Node::Leaf(id) => NodeSnapshot::Pane {
                 cwd: self.pane(*id).and_then(TitleSource::current_dir),
                 font_offset: self.pane(*id).map_or(0.0, FontOffsetSource::font_offset),
+                profile: self
+                    .pane(*id)
+                    .and_then(ProfileSource::profile)
+                    .map(str::to_owned),
             },
             Node::Split {
                 axis,
@@ -1058,6 +1105,8 @@ mod tests {
             self.progress
         }
     }
+
+    impl ProfileSource for Fake {}
 
     impl FontOffsetSource for Fake {
         fn font_offset(&self) -> f32 {
@@ -1734,6 +1783,7 @@ mod tests {
         let pane = |dir: &str| NodeSnapshot::Pane {
             cwd: Some(PathBuf::from(dir)),
             font_offset: 0.0,
+            profile: None,
         };
         let Node::Split {
             ratio: outer,
@@ -1767,6 +1817,7 @@ mod tests {
                 tree: NodeSnapshot::Pane {
                     cwd: None,
                     font_offset: 0.0,
+                    profile: None,
                 },
                 active: 0,
                 zoomed: false,
@@ -1782,11 +1833,11 @@ mod tests {
         failing: &[usize],
     ) -> Workspace<Fake> {
         let mut rank = 0;
-        Workspace::restore(tabs, active_tab, |_, cwd, font_offset| {
+        Workspace::restore(tabs, active_tab, |_, saved| {
             rank += 1;
             (!failing.contains(&(rank - 1))).then(|| Fake {
-                cwd,
-                font_offset,
+                cwd: saved.cwd,
+                font_offset: saved.font_offset,
                 ..Fake::default()
             })
         })
@@ -1835,6 +1886,7 @@ mod tests {
             NodeSnapshot::Pane {
                 cwd: None,
                 font_offset: -3.0,
+                profile: None,
             }
         );
     }
@@ -1858,6 +1910,35 @@ mod tests {
         let tab = &restored.tabs()[0];
         assert_eq!(tab.active, tab.tree.leaves()[0]);
         assert!(!tab.zoomed);
+    }
+
+    #[test]
+    fn append_adds_the_tabs_after_the_open_ones() {
+        let (tabs, _) = workspace(&[2, 1]).snapshot();
+        let mut ws = workspace(&[1, 1]);
+        let before = ws.tabs()[..]
+            .iter()
+            .map(|tab| tab.active)
+            .collect::<Vec<_>>();
+        assert!(ws.append(&tabs, 1, |_, _| Some(Fake::default())));
+        assert_eq!(ws.tabs().len(), 4);
+        assert_eq!(ws.active_index(), 3);
+        assert_eq!(ws.panes().count(), 5);
+        assert_eq!([ws.tabs()[0].active, ws.tabs()[1].active], before[..]);
+
+        // The asked tab cannot open: the first appended one is shown.
+        let mut rank = 0;
+        ws.select(0);
+        assert!(ws.append(&tabs, 1, |_, _| {
+            rank += 1;
+            (rank < 3).then(Fake::default)
+        }));
+        assert_eq!((ws.tabs().len(), ws.active_index()), (5, 4));
+
+        // Nothing opens: nothing changes.
+        ws.select(1);
+        assert!(!ws.append(&tabs, 0, |_, _| None));
+        assert_eq!((ws.tabs().len(), ws.active_index()), (5, 1));
     }
 
     #[test]

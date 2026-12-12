@@ -53,6 +53,10 @@ macro_rules! pages {
                 include_str!(concat!("../../docs/", $folder, "/tabs-and-panes.md")),
             ),
             (
+                "profiles-and-layouts.md",
+                include_str!(concat!("../../docs/", $folder, "/profiles-and-layouts.md")),
+            ),
+            (
                 "selection-and-clipboard.md",
                 include_str!(concat!(
                     "../../docs/",
@@ -96,11 +100,11 @@ macro_rules! pages {
     };
 }
 
-const EN: [Page; 16] = pages!("en");
-const FR: [Page; 16] = pages!("fr");
-const ES: [Page; 16] = pages!("es");
-const DE: [Page; 16] = pages!("de");
-const IT: [Page; 16] = pages!("it");
+const EN: [Page; 17] = pages!("en");
+const FR: [Page; 17] = pages!("fr");
+const ES: [Page; 17] = pages!("es");
+const DE: [Page; 17] = pages!("de");
+const IT: [Page; 17] = pages!("it");
 
 /// A language the guide is written in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

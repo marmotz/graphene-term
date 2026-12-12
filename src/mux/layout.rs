@@ -85,6 +85,7 @@ impl Layout {
                 tree: NodeSnapshot::Pane {
                     cwd: None,
                     font_offset: 0.0,
+                    profile: None,
                 },
                 active: 0,
                 zoomed: false,
@@ -134,6 +135,7 @@ mod tests {
         let pane = |cwd: &str| NodeSnapshot::Pane {
             cwd: Some(cwd.into()),
             font_offset: 0.0,
+            profile: None,
         };
         let window = WindowSnapshot {
             version: SESSION_VERSION,

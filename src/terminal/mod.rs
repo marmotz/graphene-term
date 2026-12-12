@@ -2,6 +2,8 @@
 //! multiplexing server ([`Host::Remote`]), so the programs outlive the window; or, when
 //! the server cannot be reached, in this process ([`Host::Local`]).
 
+pub mod appearance;
+pub mod context;
 pub mod layout;
 pub mod links;
 pub mod pane;
@@ -26,12 +28,13 @@ use alacritty_terminal::term::{Config, Term};
 use alacritty_terminal::tty;
 use winit::event_loop::EventLoopProxy;
 
+use crate::config::profiles::Profile;
 use crate::input::keyboard_protocol::ModifyOtherKeys;
 use crate::mux::client::{self, Connection, DirCache, Launcher, PaneOutput, ReplayGate};
 use crate::mux::layout::Layout;
 use crate::mux::protocol::{DetachedWindow, ServerPaneId, WindowId};
 use crate::renderer::graphics::ImageStore;
-use crate::state::session::WindowKind;
+use crate::state::session::{WindowKind, nearest_existing_dir};
 use crate::terminal::pty::{Msg, OutputReader, PtyLoop};
 use crate::timeline::Timeline;
 use crate::timeline::shell_integration;
@@ -350,6 +353,52 @@ pub fn pick_detached(
     }
 }
 
+/// What the process of a new pane is started with.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct SpawnSpec {
+    /// Starting directory; `None` for the one of the process that starts it.
+    pub cwd: Option<PathBuf>,
+    /// The program then its arguments; `None` for the user's shell.
+    pub program: Option<Vec<String>>,
+    /// Variables added to the environment.
+    pub env: Vec<(String, String)>,
+}
+
+impl SpawnSpec {
+    /// A new pane with `profile`: its command and variables, in its directory (or its
+    /// nearest parent still there) when it has one, else in `cwd`.
+    pub fn new(profile: Option<&Profile>, cwd: Option<PathBuf>, home: Option<PathBuf>) -> Self {
+        let Some(profile) = profile else {
+            return Self {
+                cwd,
+                ..Self::default()
+            };
+        };
+        Self {
+            cwd: profile
+                .cwd
+                .as_deref()
+                .and_then(|dir| nearest_existing_dir(dir, home))
+                .or(cwd),
+            program: profile.command.clone(),
+            env: profile.env.clone(),
+        }
+    }
+
+    /// A pane reopened with `profile` in the directory `saved` with it: the saved one
+    /// wins over the profile's.
+    pub fn reopened(
+        profile: Option<&Profile>,
+        saved: Option<PathBuf>,
+        home: Option<PathBuf>,
+    ) -> Self {
+        let saved = saved.and_then(|cwd| nearest_existing_dir(&cwd, home.clone()));
+        let mut spec = Self::new(profile, None, home);
+        spec.cwd = saved.or(spec.cwd);
+        spec
+    }
+}
+
 /// Where the PTY of a terminal lives.
 enum Backend {
     /// A PTY of this process, read by a [`PtyLoop`] thread.
@@ -366,6 +415,8 @@ enum Backend {
         shell_name: Option<String>,
         /// Current directory last read for the title.
         dir: Arc<DirCache>,
+        /// The foreground program last read for the rules.
+        foreground: Arc<crate::mux::client::ForegroundCache>,
         /// Wakes the pane when the title directory changes.
         proxy: EventProxy,
         /// Session token of the block signals, kept with the window layout so that the
@@ -385,30 +436,40 @@ pub struct Terminal {
     modify_other_keys: ModifyOtherKeys,
     backend: Backend,
     wakeup: WakeupGate,
+    /// Whether the shell integration runs in it, its prompts then being signaled.
+    integrated: bool,
 }
 
 impl Terminal {
-    /// Spawns the user's shell in a new PTY of `host`, in `cwd` when given (else the
-    /// current directory of the process that starts it). `program` (the program then its
-    /// arguments) runs instead of the shell when given.
+    /// Spawns the user's shell in a new PTY of `host`, in the directory of `spec` when
+    /// given (else the current directory of the process that starts it). Its program
+    /// runs instead of the shell when given, with its variables added.
     pub fn spawn(
         host: &Host,
         proxy: EventProxy,
         size: WindowSize,
         config: Config,
-        cwd: Option<PathBuf>,
-        program: Option<Vec<String>>,
+        spec: SpawnSpec,
     ) -> anyhow::Result<Self> {
+        let SpawnSpec {
+            cwd,
+            program,
+            env: extra_env,
+        } = spec;
         let mut env = HashMap::from([
             ("TERM".to_owned(), "xterm-256color".to_owned()),
             ("COLORTERM".to_owned(), "truecolor".to_owned()),
             ("TERM_PROGRAM".to_owned(), "graphene".to_owned()),
         ]);
+        env.extend(extra_env);
         // The hooks put this token in their block signals: a signal printed by a program
         // carries another one.
         let token = session_token();
+        let shell = program.is_none();
         let launch = launch(program, || shell_integration::prepare(&token))
             .inspect(|launch| env.extend(launch.env.iter().cloned()));
+
+        let integrated = shell && launch.is_some();
 
         let dims = TermSize::new(size.num_cols as usize, size.num_lines as usize);
         let timeline = Arc::new(Mutex::new(Timeline::new(config.scrolling_history)));
@@ -475,6 +536,7 @@ impl Terminal {
                     pane,
                     shell_name,
                     dir: Arc::default(),
+                    foreground: Arc::default(),
                     proxy,
                     token,
                 }
@@ -488,6 +550,7 @@ impl Terminal {
             modify_other_keys,
             backend,
             wakeup,
+            integrated,
         })
     }
 
@@ -532,10 +595,12 @@ impl Terminal {
                 pane: saved.pane,
                 shell_name: saved.shell_name.clone(),
                 dir: Arc::default(),
+                foreground: Arc::default(),
                 proxy,
                 token: saved.token.clone(),
             },
             wakeup,
+            integrated: false,
         }
     }
 
@@ -625,6 +690,12 @@ impl Terminal {
     /// the terminal.
     pub fn modify_other_keys(&self) -> u8 {
         self.modify_other_keys.level()
+    }
+
+    /// Whether the shell can read a command line: at a prompt it signaled, or at any
+    /// time when nothing signals them.
+    pub fn takes_a_line(&self) -> bool {
+        !self.integrated || pane::lock(&self.timeline).current().editing
     }
 
     /// Sends bytes to the shell.

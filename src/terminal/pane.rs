@@ -34,6 +34,7 @@ use crate::search;
 use crate::search::pane_search::{self, SearchState};
 use crate::search::selection::{self, ClickTracker, SelectionSnapshot};
 use crate::search::timeline_selection::{self, End, TimelineSelection};
+use crate::terminal::context::RuleContext;
 use crate::terminal::layout::{GridLayout, Hit};
 use crate::terminal::links::{self, Link};
 use crate::terminal::progress::{self, Progress};
@@ -42,11 +43,21 @@ use crate::timeline::block_actions::{self, Direction, Part};
 use crate::timeline::fold_animation::FoldAnimations;
 use crate::timeline::view::{self, Anchor, RowSource, ScrollTarget, ViewRow};
 use crate::timeline::{BlockId, Timeline};
-use crate::workspace::{FontOffsetSource, ProgressSource, TitleSource};
+use crate::workspace::{FontOffsetSource, ProfileSource, ProgressSource, TitleSource};
 
 /// How often a pane without OSC title has its fallback title (its directory) read
 /// again from `/proc`.
 pub const TITLE_REFRESH: Duration = Duration::from_secs(1);
+
+/// How long after some output the context is read, so that the program it announces has
+/// started.
+const CONTEXT_DELAY: Duration = Duration::from_millis(200);
+
+/// When to read a context last read at `read`, after output at `now`.
+fn context_due(read: Option<Instant>, now: Instant) -> Instant {
+    let soonest = now + CONTEXT_DELAY;
+    read.map_or(soonest, |read| soonest.max(read + TITLE_REFRESH))
+}
 
 /// What a pane does once its program ends (see `-E`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -94,6 +105,19 @@ pub struct Pane {
     /// Gap, in logical points, between the pane's font size and the configured one:
     /// `0.0` while the pane follows the configuration (see [`pane_font_size`]).
     pub font_offset: f32,
+    /// Name of the profile the pane was opened with.
+    pub profile: Option<String>,
+    /// Command line to type once the shell reads one (see [`Self::type_startup_line`]).
+    pub startup_line: Option<String>,
+    /// Profiles of the rules matching [`Self::context`], in the order of the rules; their
+    /// appearance goes over that of [`Self::profile`].
+    pub rule_profiles: Vec<String>,
+    /// What ran in the pane when the rules were last checked.
+    pub context: Option<RuleContext>,
+    /// When [`Self::context`] was last read.
+    context_read: Option<Instant>,
+    /// When it is to be read again.
+    context_due: Option<Instant>,
     /// Fractional lines accumulated from touchpad scrolling.
     scroll_accumulator: f64,
     click_tracker: ClickTracker,
@@ -166,6 +190,12 @@ impl TitleSource for Pane {
     }
 }
 
+impl ProfileSource for Pane {
+    fn profile(&self) -> Option<&str> {
+        self.profile.as_deref()
+    }
+}
+
 impl FontOffsetSource for Pane {
     fn font_offset(&self) -> f32 {
         self.font_offset
@@ -180,6 +210,12 @@ impl Pane {
             layout,
             title: None,
             font_offset,
+            profile: None,
+            startup_line: None,
+            rule_profiles: Vec::new(),
+            context: None,
+            context_read: None,
+            context_due: None,
             scroll_accumulator: 0.0,
             click_tracker: ClickTracker::default(),
             app_mouse: mouse::Reporter::default(),
@@ -199,6 +235,17 @@ impl Pane {
             hold: Hold::Off,
             search: None,
             sent_keys: SentKeys::default(),
+        }
+    }
+
+    /// Types [`Self::startup_line`] once, when the shell reads a line.
+    pub fn type_startup_line(&mut self) {
+        if self.startup_line.is_some()
+            && self.terminal.takes_a_line()
+            && let Some(mut line) = self.startup_line.take()
+        {
+            line.push('\r');
+            self.terminal.write(line.into_bytes());
         }
     }
 
@@ -286,6 +333,28 @@ impl Pane {
             self.title_checked = Some(now);
         }
         due
+    }
+
+    /// Notes that what runs in the pane may have changed at `now`: its context is read
+    /// again once [`CONTEXT_DELAY`] passed, and no more often than [`TITLE_REFRESH`].
+    pub fn expect_context_change(&mut self, now: Instant) {
+        self.context_due
+            .get_or_insert_with(|| context_due(self.context_read, now));
+    }
+
+    /// Whether the context is to be read at `now`; marks it read when it is.
+    pub fn take_context_due(&mut self, now: Instant) -> bool {
+        if self.context_due.is_none_or(|due| due > now) {
+            return false;
+        }
+        self.context_due = None;
+        self.context_read = Some(now);
+        true
+    }
+
+    /// When the context is to be read, if it is.
+    pub fn context_deadline(&self) -> Option<Instant> {
+        self.context_due
     }
 
     /// Places the pane in `layout`; the shell is resized only when its cell count
@@ -1230,6 +1299,15 @@ mod tests {
             height: 20.0,
         };
         GridLayout::new(Rect::from_size(width, height), cell, 8.0)
+    }
+
+    #[test]
+    fn the_context_is_read_shortly_after_output_and_not_too_often() {
+        let now = Instant::now();
+        assert_eq!(context_due(None, now), now + CONTEXT_DELAY);
+        assert_eq!(context_due(Some(now), now), now + TITLE_REFRESH);
+        let later = now + TITLE_REFRESH * 2;
+        assert_eq!(context_due(Some(now), later), later + CONTEXT_DELAY);
     }
 
     #[test]

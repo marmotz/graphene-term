@@ -195,7 +195,7 @@ impl ConfirmClose {
         match answer {
             Answer::Keep => Some(OnClose::Keep),
             Answer::Stop => Some(OnClose::Stop),
-            Answer::Cancel | Answer::Ssh(_) => None,
+            Answer::Cancel | Answer::Ssh(_) | Answer::Replace => None,
         }
     }
 
@@ -254,6 +254,21 @@ impl SshModeRequest {
     }
 }
 
+/// The question before a saved layout replaces one of the same name.
+pub struct ReplaceLayout;
+
+impl ReplaceLayout {
+    /// Handles `key`: `Enter` replaces, `Escape` cancels. `None` for a key that
+    /// answers nothing.
+    pub fn key(key: &Key) -> Option<Answer> {
+        match key {
+            Key::Named(NamedKey::Enter) => Some(Answer::Replace),
+            Key::Named(NamedKey::Escape) => Some(Answer::Cancel),
+            _ => None,
+        }
+    }
+}
+
 /// The user's answer to a dialog.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Answer {
@@ -264,6 +279,8 @@ pub enum Answer {
     Cancel,
     /// The integration mode chosen for an `ssh` host.
     Ssh(SshMode),
+    /// Replaces the layout file of the same name.
+    Replace,
 }
 
 /// A button of the dialog.
@@ -384,6 +401,31 @@ impl DialogLayout {
                 .map(|(mode, msg)| (Answer::Ssh(mode), i18n::text(lang, &msg)))
                 .into(),
             default: SshModeRequest::DEFAULT,
+            check: None,
+        };
+        Self::place(content, window, metrics, measure)
+    }
+
+    /// Lays out the question before the layout `name` is replaced, like [`Self::new`].
+    pub fn replace_layout(
+        name: &str,
+        lang: Lang,
+        window: Rect,
+        metrics: UiMetrics,
+        measure: impl FnMut(&str) -> f32,
+    ) -> Self {
+        let answers = [
+            (Answer::Cancel, Msg::Cancel),
+            (Answer::Replace, Msg::Replace),
+        ];
+        let content = Content {
+            title: i18n::text(lang, &Msg::ReplaceLayoutTitle(name.to_owned())),
+            message: i18n::text(lang, &Msg::ReplaceLayoutMessage),
+            secondary_message: true,
+            answers: answers
+                .map(|(answer, msg)| (answer, i18n::text(lang, &msg)))
+                .into(),
+            default: Answer::Replace,
             check: None,
         };
         Self::place(content, window, metrics, measure)
@@ -1033,5 +1075,32 @@ mod tests {
                 (Answer::Ssh(SshMode::Cache), "Keep cached", true),
             ]
         );
+    }
+
+    #[test]
+    fn replacing_a_layout_offers_cancel_and_replace() {
+        let key = |named| ReplaceLayout::key(&Key::Named(named));
+        assert_eq!(key(NamedKey::Enter), Some(Answer::Replace));
+        assert_eq!(key(NamedKey::Escape), Some(Answer::Cancel));
+        assert_eq!(key(NamedKey::Space), None);
+
+        let metrics = UiMetrics {
+            line_height: 18.0,
+            scale: 1.0,
+        };
+        let layout = DialogLayout::replace_layout(
+            "dev",
+            Lang::EnUs,
+            Rect::from_size(1000, 600),
+            metrics,
+            |text| text.chars().count() as f32 * 8.0,
+        );
+        let buttons: Vec<_> = layout
+            .buttons
+            .iter()
+            .map(|button| (button.answer, button.default))
+            .collect();
+        assert_eq!(buttons, [(Answer::Cancel, false), (Answer::Replace, true)]);
+        assert!(layout.title.to_string().contains("dev"));
     }
 }

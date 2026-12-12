@@ -661,6 +661,15 @@ pub struct DirCache {
     asked: AtomicBool,
 }
 
+/// The foreground program of a pane last read for its rules, refreshed in the
+/// background (see [`Connection::cached_foreground`]).
+#[derive(Default)]
+pub struct ForegroundCache {
+    /// `None` until the server first answered.
+    value: Mutex<(Option<Instant>, Option<Option<ForegroundProgram>>)>,
+    asked: AtomicBool,
+}
+
 /// A request waiting for its answer.
 enum Pending<L: EventListener> {
     /// The pane starts with this output; it is registered as soon as the server says
@@ -671,6 +680,11 @@ enum Pending<L: EventListener> {
     },
     Foreground(SyncSender<Option<ForegroundProgram>>),
     Cwd(SyncSender<Option<PathBuf>>),
+    /// A read for the rules: the cache is updated and the pane woken when it changed.
+    ForegroundCache {
+        cache: Arc<ForegroundCache>,
+        listener: L,
+    },
     /// A title refresh: the cache is updated and the pane woken when it changed.
     DirCache {
         cache: Arc<DirCache>,
@@ -963,6 +977,28 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
         self.inner.answer(request, &answer).flatten()
     }
 
+    /// The foreground program of `pane` last read into `cache`, without waiting, as
+    /// [`Connection::cached_dir`] does: `None` until the server answered, then
+    /// `Some(None)` when it is the shell.
+    pub fn cached_foreground(
+        &self,
+        pane: ServerPaneId,
+        cache: &Arc<ForegroundCache>,
+        listener: &L,
+    ) -> Option<Option<ForegroundProgram>> {
+        let (read_at, value) = lock(&cache.value).clone();
+        let stale = read_at.is_none_or(|at| at.elapsed() >= DIR_FRESHNESS);
+        if stale && !cache.asked.swap(true, Ordering::AcqRel) {
+            let request = self.inner.request(Pending::ForegroundCache {
+                cache: cache.clone(),
+                listener: listener.clone(),
+            });
+            self.inner
+                .send(&ClientMessage::QueryForeground { request, pane });
+        }
+        value
+    }
+
     /// The current directory of the program of `pane`, asked now.
     pub fn current_dir(&self, pane: ServerPaneId) -> Option<PathBuf> {
         let (reply, answer) = mpsc::sync_channel(1);
@@ -1204,12 +1240,28 @@ impl<L: EventListener + Clone> Inner<L> {
             }
             ServerMessage::Foreground { request, program } => {
                 let pending = lock(&self.pending).remove(&request);
-                if let Some(Pending::Foreground(reply)) = pending {
-                    #[expect(
-                        clippy::let_underscore_must_use,
-                        reason = "the requester may have given up after its timeout"
-                    )]
-                    let _ = reply.try_send(program);
+                match pending {
+                    Some(Pending::Foreground(reply)) => {
+                        #[expect(
+                            clippy::let_underscore_must_use,
+                            reason = "the requester may have given up after its timeout"
+                        )]
+                        let _ = reply.try_send(program);
+                    }
+                    Some(Pending::ForegroundCache { cache, listener }) => {
+                        let changed = {
+                            let mut value = lock(&cache.value);
+                            let program = Some(program);
+                            let changed = value.1 != program;
+                            *value = (Some(Instant::now()), program);
+                            changed
+                        };
+                        cache.asked.store(false, Ordering::Release);
+                        if changed {
+                            listener.send_event(Event::Wakeup);
+                        }
+                    }
+                    _ => {}
                 }
             }
             ServerMessage::Cwd { request, path } => {

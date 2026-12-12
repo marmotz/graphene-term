@@ -36,7 +36,7 @@ use cells::{CellRenderer, GlyphGroup};
 use effects::{
     EffectFrame, EffectPass, SceneTextures, ShaderEffect, ShaderError, WindowDraw, WindowPass,
 };
-pub use glyphs::{FontOptions, GlyphKey, Glyphs, GridSize, UiFont};
+pub use glyphs::{FamilyId, FontOptions, GlyphKey, Glyphs, GridFont, GridSize, UiFont};
 use images::ImageRenderer;
 pub use rects::RectInstance;
 use rects::RectRenderer;
@@ -53,6 +53,9 @@ pub struct UiLayer {
     pub texts: Vec<UiTextItem>,
     pub overlay_rects: Vec<RectInstance>,
     pub overlay_texts: Vec<UiTextItem>,
+    /// Color of the window behind the panes, which fill their own when it differs;
+    /// `None` takes that of the first pane.
+    pub background: Option<[f32; 4]>,
 }
 
 /// Records drawing over the window into the encoder and texture view of a frame, after
@@ -62,13 +65,13 @@ pub struct UiLayer {
 pub type ContentPainter<'a> =
     &'a mut dyn FnMut(&mut wgpu::CommandEncoder, &wgpu::TextureView, (u32, u32));
 
-/// One pane to draw: its frame, the layout placing its grid in the window and the size
-/// of its grid font, whose cell is the layout's.
+/// One pane to draw: its frame, the layout placing its grid in the window and its grid
+/// font, whose cell is the layout's.
 #[derive(Clone, Copy)]
 pub struct PaneFrame<'a> {
     pub frame: &'a Frame,
     pub layout: &'a GridLayout,
-    pub font_size: GridSize,
+    pub font: GridFont,
 }
 
 /// Clear color when there is no pane to take it from.
@@ -132,6 +135,8 @@ fn push_rects(rects: &mut Vec<RectInstance>, items: &[RectInstance]) -> Range<u3
 /// What [`Layers::prepare`] uploaded for one pane, as ranges of the rect buffer. Its
 /// glyphs are the glyph group of the same index.
 struct PreparedPane {
+    /// Background of a pane whose color is not the window's.
+    fill: std::ops::Range<u32>,
     /// Clip of everything the pane draws; `None` when the pane is off screen.
     scissor: Option<[u32; 4]>,
     under: Range<u32>,
@@ -314,7 +319,7 @@ impl Layers {
                 scene::build(
                     pane.frame,
                     pane.layout,
-                    pane.font_size,
+                    pane.font,
                     base_size,
                     self.srgb,
                     ligatures,
@@ -323,11 +328,25 @@ impl Layers {
             })
             .collect();
 
+        let window_color = ui
+            .background
+            .or_else(|| scenes.first().map(|scene| scene.clear))
+            .unwrap_or(NO_PANE_CLEAR);
         let mut rects = Vec::new();
         let prepared_panes: Vec<_> = panes
             .iter()
             .zip(&scenes)
             .map(|(pane, scene)| PreparedPane {
+                fill: push_rects(
+                    &mut rects,
+                    &pane_fill(
+                        pane.layout.rect,
+                        scene.clear,
+                        window_color,
+                        self.background_opacity,
+                        self.alpha_mode,
+                    ),
+                ),
                 scissor: scissor(pane.layout.rect, screen),
                 under: push_rects(&mut rects, &scene.under),
                 over: push_rects(&mut rects, &scene.over),
@@ -383,11 +402,7 @@ impl Layers {
         Prepared {
             window,
             effect,
-            clear: background_clear(
-                scenes.first().map_or(NO_PANE_CLEAR, |scene| scene.clear),
-                self.background_opacity,
-                self.alpha_mode,
-            ),
+            clear: background_clear(window_color, self.background_opacity, self.alpha_mode),
             screen,
             panes: prepared_panes,
             ui: ui_rects,
@@ -432,6 +447,7 @@ impl Layers {
                 continue;
             };
             pass.set_scissor_rect(x, y, width, height);
+            self.rects.render_replacing(&mut pass, pane.fill.clone());
             self.rects.render(&mut pass, pane.under.clone());
             self.images.render(&mut pass, index);
             self.cells.render(&mut pass, index);
@@ -623,6 +639,25 @@ fn presents_directly(opacity: f32, surface_fits: bool) -> bool {
 /// Applies opacity using the representation required by the surface. For `Inherit`,
 /// wgpu passes the mode to the native WSI when configuring the surface; winit has
 /// already requested an alpha-capable X11 visual or non-opaque Wayland surface.
+/// The rect filling a pane of color `color` over a window of color `window`, none when
+/// they match. It replaces the pixels, so it carries the opacity the clear color has.
+fn pane_fill(
+    rect: Rect,
+    color: [f32; 4],
+    window: [f32; 4],
+    opacity: f32,
+    alpha_mode: SurfaceAlphaMode,
+) -> Vec<RectInstance> {
+    if color == window {
+        return Vec::new();
+    }
+    vec![RectInstance::new(
+        [rect.x, rect.y],
+        [rect.width, rect.height],
+        background_clear(color, opacity, alpha_mode),
+    )]
+}
+
 fn background_clear(color: [f32; 4], opacity: f32, alpha_mode: SurfaceAlphaMode) -> [f32; 4] {
     match alpha_mode {
         SurfaceAlphaMode::Premultiplied | SurfaceAlphaMode::Inherit => {
@@ -929,9 +964,14 @@ impl Renderer {
         self.layers.glyphs.cell_size()
     }
 
-    /// Cell of the grid font at `size`, measured on first use.
-    pub fn cell_size_at(&mut self, size: GridSize) -> CellSize {
-        self.layers.glyphs.cell_size_at(size)
+    /// The id of the grid font family `name`, see [`Glyphs::family_id`].
+    pub fn family_id(&mut self, name: Option<&str>) -> FamilyId {
+        self.layers.glyphs.family_id(name)
+    }
+
+    /// Cell of the grid font `font`, measured on first use.
+    pub fn cell_size_at(&mut self, font: GridFont) -> CellSize {
+        self.layers.glyphs.cell_size_at(font)
     }
 
     /// Whether the surface is sRGB, so colors must be linearized for it (see
@@ -1249,11 +1289,11 @@ impl Headless {
 
     /// Prepares, draws and submits `frame` alone, without waiting for the GPU.
     pub fn render(&mut self, frame: &Frame, layout: &GridLayout) -> anyhow::Result<()> {
-        let font_size = self.layers.glyphs.font_size();
+        let font = self.layers.glyphs.font_size().into();
         let pane = PaneFrame {
             frame,
             layout,
-            font_size,
+            font,
         };
         self.render_panes(&[pane], &UiLayer::default())
     }
@@ -1296,11 +1336,11 @@ impl Headless {
     /// Draws `frame` and starts reading it back, without waiting for the GPU: the
     /// part of an X11 presentation a redraw runs.
     pub fn start_x11(&mut self, frame: &Frame, layout: &GridLayout) -> anyhow::Result<()> {
-        let font_size = self.layers.glyphs.font_size();
+        let font = self.layers.glyphs.font_size().into();
         let pane = PaneFrame {
             frame,
             layout,
-            font_size,
+            font,
         };
         let encoder = self.encode(&[pane], &UiLayer::default());
         self.target.start_read(&self.queue, encoder)
@@ -1452,6 +1492,25 @@ mod tests {
                 [color[0] * alpha, color[1] * alpha, color[2] * alpha, alpha]
             );
         }
+    }
+
+    #[test]
+    fn a_pane_of_the_window_color_needs_no_fill() {
+        let rect = Rect {
+            x: 1.0,
+            y: 2.0,
+            width: 3.0,
+            height: 4.0,
+        };
+        let red = [1.0, 0.0, 0.0, 1.0];
+        let black = [0.0, 0.0, 0.0, 1.0];
+        let mode = SurfaceAlphaMode::Premultiplied;
+        assert!(pane_fill(rect, red, red, 0.5, mode).is_empty());
+        let fill = pane_fill(rect, red, black, 0.5, mode);
+        assert_eq!(fill.len(), 1);
+        assert_eq!(fill[0].position, [1.0, 2.0]);
+        assert_eq!(fill[0].size, [3.0, 4.0]);
+        assert_eq!(fill[0].color, [0.5, 0.0, 0.0, 0.5]);
     }
 
     #[test]
@@ -1913,6 +1972,49 @@ mod tests {
         assert_eq!(red_at(&renderer.read_pixels(), SIZE / 2, SIZE / 2), 0);
     }
 
+    #[test]
+    fn a_pane_of_another_color_than_the_window_fills_its_own_background() {
+        let Some(mut renderer) =
+            Headless::new(SIZE, SIZE, Glyphs::new(&FontOptions::default(), 14.0))
+        else {
+            eprintln!("no GPU adapter available, skipped");
+            return;
+        };
+        let cell_size = renderer.cell_size();
+        let layout = GridLayout::new(Rect::from_size(SIZE / 2, SIZE / 2), cell_size, 0.0);
+        let mut frame = blank_frame(vec![vec![cell(' ')]]);
+        frame.background = WHITE;
+        frame.rows[0][0].bg = WHITE;
+        let ui = UiLayer {
+            background: Some(scene::gpu_color(BLACK, renderer.layers.srgb)),
+            ..UiLayer::default()
+        };
+        let font_size = renderer.layers.glyphs.font_size();
+        let pane = PaneFrame {
+            frame: &frame,
+            layout: &layout,
+            font: font_size.into(),
+        };
+        let prepared = renderer.layers.prepare(
+            &renderer.device,
+            &renderer.queue,
+            renderer.screen,
+            &[pane],
+            &ui,
+        );
+        let mut encoder = renderer
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
+        renderer
+            .layers
+            .draw(&mut encoder, &renderer.target.view, &prepared, None);
+        renderer.queue.submit(Some(encoder.finish()));
+        let pixels = renderer.read_pixels();
+        let red = |x: u32, y: u32| pixels[((y * SIZE + x) * 4) as usize];
+        assert_eq!(red(1, 1), 255, "inside the pane");
+        assert_eq!(red(SIZE - 2, SIZE - 2), 0, "beside the pane");
+    }
+
     /// Pixels of a pane filling the top left quarter of a white background, with white
     /// rects of the interface at the top right and of the overlay at the bottom right,
     /// drawn with the window effect `setup` sets.
@@ -1939,7 +2041,7 @@ mod tests {
         let pane = PaneFrame {
             frame: &frame,
             layout: &layout,
-            font_size,
+            font: font_size.into(),
         };
         renderer.render_panes(&[pane], &ui).unwrap();
         Some(renderer.read_pixels())
@@ -2246,12 +2348,12 @@ mod tests {
                     PaneFrame {
                         frame: &left_frame,
                         layout: &left,
-                        font_size: renderer.layers.glyphs.font_size(),
+                        font: renderer.layers.glyphs.font_size().into(),
                     },
                     PaneFrame {
                         frame: &right_frame,
                         layout: &right,
-                        font_size: renderer.layers.glyphs.font_size(),
+                        font: renderer.layers.glyphs.font_size().into(),
                     },
                 ],
                 &ui,
@@ -2304,7 +2406,7 @@ mod tests {
                 &[PaneFrame {
                     frame: &frame,
                     layout: &layout,
-                    font_size: renderer.layers.glyphs.font_size(),
+                    font: renderer.layers.glyphs.font_size().into(),
                 }],
                 &ui,
             )
@@ -2359,7 +2461,7 @@ mod tests {
                 &[PaneFrame {
                     frame: &frame,
                     layout: &layout,
-                    font_size: renderer.layers.glyphs.font_size(),
+                    font: renderer.layers.glyphs.font_size().into(),
                 }],
                 &ui,
             )

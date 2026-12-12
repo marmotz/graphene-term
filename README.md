@@ -41,6 +41,18 @@ uncomment the line below.
 - **Tabs and split panes**, drag panes to rearrange them, zoom a pane, type in several
   panes at once: [tabs and panes](docs/en/tabs-and-panes.md),
   [broadcast](docs/en/tabs-and-panes.md#broadcast).
+- **Profiles**: named sets of command, directory, environment, theme, colors and font for a pane, with a
+  default one: [profiles](docs/en/profiles-and-layouts.md). They and their rules are
+  [edited in the settings](docs/en/profiles-and-layouts.md#editing-in-the-settings).
+- **Automatic profile switching**: a pane changes colors and font by rules on the user, the ssh host, the
+  directory or the running command: [automatic switching](docs/en/profiles-and-layouts.md#automatic-switching).
+- **Layouts**: tabs, splits and what each pane starts, described in a file or captured from the window:
+  [layouts](docs/en/profiles-and-layouts.md#layout-files). Edit them
+  [in the settings](docs/en/profiles-and-layouts.md#editing-layouts-in-the-settings), on a scaled preview.
+- **Profiles and layouts one click away**: a menu next to `+`, command palette entries and your own
+  shortcuts: [shortcuts, palette and menu](docs/en/profiles-and-layouts.md#shortcuts-palette-and-menu).
+- **What opens at launch**: an empty window, the last session, a default layout or a list asking which, and
+  `graphene --layout <name>`: [opening at launch](docs/en/profiles-and-layouts.md#opening-at-launch).
 - **Session restore**: tabs, pane layout, directories and font sizes come back at the
   next launch: [configuration](docs/en/configuration.md#window).
 - **Programs that outlive the window**: they run in a background process. Close the
@@ -136,6 +148,9 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 | Split panes | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ |
 | Drag panes to rearrange | ✅ | ❌ | ✅ | ❌ | ✅ | ❌ |
 | Zoom a pane | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ |
+| Profiles (command, directory, colors, font per pane) | ✅ | ❌ | ⚠️¹² | ⚠️¹³ | ✅ | ⚠️¹⁴ |
+| Saved layouts (tabs, splits, what each pane starts) | ✅ | ❌ | ✅ | ⚠️¹⁵ | ✅ | ❌ |
+| Automatic profile switching by rules | ✅ | ❌ | ❌ | ⚠️¹⁶ | ❌ | ❌ |
 | Command palette (fuzzy) | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
 | Programs survive closing or a crash of the window | ✅ | ❌ | ❌ | ⚠️¹⁰ | ❌ | ❌ |
 | **Interaction** | | | | | | |
@@ -165,6 +180,13 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 10. WezTerm keeps the programs in its multiplexer server once a unix domain is
     configured and connected to.
 11. Kitty: with `kitten ssh` in place of `ssh`.
+12. Kitty has no named profiles: each `launch` command takes its own directory,
+    environment and colors.
+13. WezTerm launch menu entries set the command, directory and environment, not colors
+    or font.
+14. GNOME Terminal: one profile per tab or window, it has no split panes.
+15. WezTerm: written as a Lua script, without saving the current window.
+16. WezTerm: written as a Lua script, changing a whole window.
 
 ## Install
 

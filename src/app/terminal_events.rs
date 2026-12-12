@@ -55,9 +55,13 @@ impl Session {
                 if self.first_frame.output() {
                     perf::mark("first PTY output");
                 }
+                pane.type_startup_line();
                 pane.validate_selection();
                 pane.finish_extend();
                 let progress = pane.sync_progress();
+                if !self.rules.is_empty() {
+                    pane.expect_context_change(Instant::now());
+                }
                 // Without OSC title, the title follows the shell's directory.
                 let title = active && pane.title_refresh_due(Instant::now());
                 if progress {
@@ -117,8 +121,12 @@ impl Session {
                 pane.terminal.write(format(&text).into_bytes());
             }
             TermEvent::ColorRequest(index, format) => {
-                let color = pane.terminal.term.lock().colors()[index]
-                    .unwrap_or_else(|| self.palette.by_index(index));
+                let color = pane.terminal.term.lock().colors()[index].unwrap_or_else(|| {
+                    let appearance = self
+                        .appearances
+                        .of_layers(&pane.rule_profiles, pane.profile.as_deref());
+                    appearance.palette.by_index(index)
+                });
                 pane.terminal.write(format(color).into_bytes());
             }
             TermEvent::TextAreaSizeRequest(format) => {

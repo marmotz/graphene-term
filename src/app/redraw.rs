@@ -1,6 +1,7 @@
 //! Drawing a session window.
 
 use std::ops::RangeInclusive;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use alacritty_terminal::index::Point;
@@ -27,7 +28,7 @@ use crate::workspace::drop;
 
 use super::effects::EffectCursor;
 use super::egui::egui_area;
-use super::{Drag, Session, keyboard, refresh};
+use super::{Drag, Session, keyboard};
 
 /// What the frame of a pane is captured from, besides its terminal: the frame drawn
 /// last is drawn again while the key is the same.
@@ -36,7 +37,7 @@ pub(super) struct FrameKey {
     /// Revision of the pane in the workspace: its terminal, timeline and selection.
     revision: u64,
     rows: Vec<ViewRow>,
-    palette: Palette,
+    palette: Arc<Palette>,
     focused: bool,
     cursor_visible: bool,
     dimmed: bool,
@@ -136,7 +137,8 @@ impl Session {
     /// hidden or scrolled out of view.
     fn effect_cursor(&self, id: PaneId) -> Option<EffectCursor> {
         let frame = self.frames.get(id)?;
-        let layout = &self.workspace.pane(id)?.layout;
+        let pane = self.workspace.pane(id)?;
+        let layout = &pane.layout;
         let anchor = frame.anchor?;
         // The cursor is in the live block.
         let block = frame
@@ -148,7 +150,12 @@ impl Session {
             .block
             .map(|block| block.color)
             .or(frame.cursor.map(|cursor| cursor.color))
-            .unwrap_or(self.palette.cursor);
+            .unwrap_or_else(|| {
+                self.appearances
+                    .of_layers(&pane.rule_profiles, pane.profile.as_deref())
+                    .palette
+                    .cursor
+            });
         Some(EffectCursor {
             zone: layout.rect,
             rect: [
@@ -269,12 +276,16 @@ impl Session {
                 .workspace
                 .pane_progress(id)
                 .map(|progress| (self.progress_view(progress, now), progress_thickness));
+            let pane_palette = self
+                .appearances
+                .of_layers(&pane.rule_profiles, pane.profile.as_deref())
+                .palette;
             // A running fold animation changes the frame at each redraw.
             let animated = pane.fold_animations.borrow().deadline(now).is_some();
             let key = (!animated).then(|| FrameKey {
                 revision: self.workspace.revision(id),
                 rows: rows.clone(),
-                palette: self.palette.clone(),
+                palette: Arc::clone(&pane_palette),
                 focused,
                 cursor_visible,
                 dimmed,
@@ -285,7 +296,7 @@ impl Session {
                 search: pane.search.as_ref().map(SearchState::revision),
                 preedit: preedit.clone(),
             });
-            let palette = &self.palette;
+            let palette = &*pane_palette;
             let lang = self.lang;
             self.frames.update(id, key, || {
                 let mut frame = Frame::capture(
@@ -353,16 +364,19 @@ impl Session {
         let window = self.effects.window_frame(now, self.focused, cursor);
         self.renderer.set_window_frame(window);
         let search_bars = self.search_bars(&layout);
-        let (base, scale) = (self.font_size, self.window.scale_factor() as f32);
-        let panes: Vec<_> = shown
+        let fonts: Vec<_> = shown
             .iter()
-            .filter_map(|&id| {
+            .filter_map(|&id| Some((id, self.pane_font(id)?)))
+            .collect();
+        let panes: Vec<_> = fonts
+            .into_iter()
+            .filter_map(|(id, font)| {
                 let frame = self.frames.get(id)?;
                 let pane = self.workspace.pane(id)?;
                 Some(PaneFrame {
                     frame,
                     layout: &pane.layout,
-                    font_size: refresh::grid_size(base, pane.font_offset, scale),
+                    font,
                 })
             })
             .collect();
@@ -389,6 +403,7 @@ impl Session {
                 }
             }
             Some(chrome::ChromeButton::NewTab) => bar.new_tab_hovered = true,
+            Some(chrome::ChromeButton::NewTabMenu) => bar.new_tab_menu_hovered = true,
             None => {}
         }
         let highlight = match &self.drag {
@@ -408,6 +423,7 @@ impl Session {
             &self.palette.ui,
             self.renderer.is_srgb(),
         );
+        ui.background = Some(gpu_color(self.palette.background, self.renderer.is_srgb()));
         let error = self.progress_colors().error;
         for search_bar in &search_bars {
             chrome::scene::search_bar(
@@ -460,6 +476,7 @@ impl Session {
         }
         let mut links = Vec::new();
         let mut asked = crate::settings::HelpRequest::default();
+        let mut capture = None;
         let rendered = match self.egui.as_mut() {
             Some(layer) => {
                 let settings = &mut self.settings;
@@ -480,6 +497,7 @@ impl Session {
                 });
                 if let Some(settings) = settings.as_mut() {
                     asked = settings.write_shown();
+                    capture = settings.take_layout_capture();
                 }
                 // The size of the drawn texture, not of the window: right after a resize
                 // the window is already at its new size while the surface is not yet.
@@ -493,6 +511,12 @@ impl Session {
             None => self.renderer.render(&panes, &ui),
         };
         self.open_links(links);
+        if let Some(name) = capture {
+            self.write_layout(&name);
+            if let Some(settings) = self.settings.as_mut() {
+                settings.layouts_saved();
+            }
+        }
         self.after_help_frame();
         if let Some(field) = asked.setting {
             self.show_help_topic(&HelpTopic::Setting(field));

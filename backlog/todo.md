@@ -17,19 +17,19 @@ _tâches créées — voir [technical.md](features/ssh-shell-integration/technic
 
 ## Layouts et profils ·  [overview](features/layouts/overview.md)
 
-_tâches créées — voir [technical.md](features/layouts/technical.md)_ — 0/9 tasks done
+_terminé — voir [technical.md](features/layouts/technical.md)_ — 9/9 tasks done
 
 | Done | Issue                                                       | Title                                                          | Blocked by             |
 |------|-------------------------------------------------------------|----------------------------------------------------------------|------------------------|
-| [ ]  | [#379](https://github.com/marmotz/graphene-term/issues/379) | Profils : fichiers, profil par défaut et lancement d'un pane   | —                      |
-| [ ]  | [#380](https://github.com/marmotz/graphene-term/issues/380) | Profils : thème et couleurs par pane                           | #379                   |
-| [ ]  | [#381](https://github.com/marmotz/graphene-term/issues/381) | Profils : police par pane                                      | #380                   |
-| [ ]  | [#382](https://github.com/marmotz/graphene-term/issues/382) | Layouts : fichiers, ouverture à chaud et capture de la session | #379                   |
-| [ ]  | [#383](https://github.com/marmotz/graphene-term/issues/383) | Layouts : démarrage, option --layout et sélecteur              | #382                   |
-| [ ]  | [#384](https://github.com/marmotz/graphene-term/issues/384) | Profils et layouts : raccourcis, palette et menu du bouton +   | #379, #382             |
-| [ ]  | [#385](https://github.com/marmotz/graphene-term/issues/385) | Profils : changement automatique par règles                    | #380, #381             |
-| [ ]  | [#386](https://github.com/marmotz/graphene-term/issues/386) | Réglages : section Profils et règles                           | #379, #380, #381, #385 |
-| [ ]  | [#387](https://github.com/marmotz/graphene-term/issues/387) | Réglages : section Layouts et éditeur de structure             | #382                   |
+| [x]  | [#379](https://github.com/marmotz/graphene-term/issues/379) | Profils : fichiers, profil par défaut et lancement d'un pane   | —                      |
+| [x]  | [#380](https://github.com/marmotz/graphene-term/issues/380) | Profils : thème et couleurs par pane                           | #379                   |
+| [x]  | [#381](https://github.com/marmotz/graphene-term/issues/381) | Profils : police par pane                                      | #380                   |
+| [x]  | [#382](https://github.com/marmotz/graphene-term/issues/382) | Layouts : fichiers, ouverture à chaud et capture de la session | #379                   |
+| [x]  | [#383](https://github.com/marmotz/graphene-term/issues/383) | Layouts : démarrage, option --layout et sélecteur              | #382                   |
+| [x]  | [#384](https://github.com/marmotz/graphene-term/issues/384) | Profils et layouts : raccourcis, palette et menu du bouton +   | #379, #382             |
+| [x]  | [#385](https://github.com/marmotz/graphene-term/issues/385) | Profils : changement automatique par règles                    | #380, #381             |
+| [x]  | [#386](https://github.com/marmotz/graphene-term/issues/386) | Réglages : section Profils et règles                           | #379, #380, #381, #385 |
+| [x]  | [#387](https://github.com/marmotz/graphene-term/issues/387) | Réglages : section Layouts et éditeur de structure             | #382                   |
 
 ## Chemins de fichiers cliquables ·  [overview](features/clickable-file-paths/overview.md)
 

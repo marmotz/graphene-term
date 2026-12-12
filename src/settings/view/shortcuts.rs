@@ -8,17 +8,28 @@ use nucleo_matcher::chars;
 use winit::keyboard::{Key, ModifiersState, NamedKey, PhysicalKey};
 
 use super::{
-    ADD_MARK, CHIP_REMOVE, Capture, Conflict, FIELD_WIDTH, HIGHLIGHT, LABEL_SHARE, ROW_MARGIN,
-    SHORTCUTS_GAP, ShortcutFilter, View, chip, chip_width, column, square_button, warn_label,
+    ADD_MARK, CHIP_REMOVE, Capture, Conflict, FIELD_WIDTH, Group, HIGHLIGHT, LABEL_SHARE,
+    ROW_MARGIN, SHORTCUTS_GAP, ShortcutFilter, View, chip, chip_width, column, square_button,
+    warn_label,
 };
 use crate::i18n::{self, Lang, Msg, UiText};
-use crate::input::keybindings::Shortcut;
-use crate::input::{Action, ActionGroup};
+use crate::input::ActionGroup;
+use crate::input::keybindings::{Binding, Shortcut};
 use crate::renderer::egui_layer::text::{Style, Texts, with_arrow};
 use crate::settings::model::{Change, Input, SettingsModel};
 
-/// An action of the shortcuts list and its shortcuts.
-pub(super) type Row = (Action, Vec<Shortcut>);
+/// An action or a launch of the shortcuts list and its shortcuts.
+pub(super) type Row = (Binding, Vec<Shortcut>);
+
+/// Every row of the list: the actions, then the layouts and the profiles.
+pub(super) fn all_rows(model: &SettingsModel) -> Vec<Row> {
+    let actions = model.shortcut_rows().into_iter();
+    let launches = model.launch_rows().into_iter();
+    actions
+        .map(|(action, shortcuts)| (Binding::Action(action), shortcuts))
+        .chain(launches.map(|(launch, shortcuts)| (Binding::Launch(launch), shortcuts)))
+        .collect()
+}
 
 /// Widths shared by the rows of every group of the shortcuts list.
 struct Columns {
@@ -33,14 +44,19 @@ struct Columns {
     row_gap: f32,
 }
 
-/// The rows of `rows` by group, in the order of `ActionGroup::ALL`, each group keeping
-/// the order of its rows; a group without row is still listed.
-pub(super) fn grouped(rows: Vec<Row>) -> Vec<(ActionGroup, Vec<Row>)> {
-    let mut groups: Vec<_> = ActionGroup::ALL.map(|group| (group, Vec::new())).into();
+/// The rows of `rows` by group, in the order of `ActionGroup::ALL` then the launches,
+/// each group keeping the order of its rows; a group without row is still listed.
+pub(super) fn grouped(rows: Vec<Row>) -> Vec<(Group, Vec<Row>)> {
+    let mut groups: Vec<_> = ActionGroup::ALL
+        .map(Group::Actions)
+        .into_iter()
+        .chain([Group::Launches])
+        .map(|group| (group, Vec::new()))
+        .collect();
     for row in rows {
         // Every group is in `ActionGroup::ALL` (tested in `input`): no row is lost.
-        if let Some((_, group_rows)) = groups.iter_mut().find(|(group, _)| *group == row.0.group())
-        {
+        let of_row = Group::of(&row.0);
+        if let Some((_, group_rows)) = groups.iter_mut().find(|(group, _)| *group == of_row) {
             group_rows.push(row);
         }
     }
@@ -54,12 +70,12 @@ pub(super) fn filtered(rows: Vec<Row>, filter: &ShortcutFilter, lang: Lang) -> V
         ShortcutFilter::Text(text) => {
             let text = fold(text);
             rows.into_iter()
-                .filter(|(action, _)| fold(&i18n::text(lang, &action.label())).contains(&text))
+                .filter(|(binding, _)| fold(&i18n::text(lang, &binding.label())).contains(&text))
                 .collect()
         }
-        ShortcutFilter::Shortcut { actions, .. } => rows
+        ShortcutFilter::Shortcut { bindings, .. } => rows
             .into_iter()
-            .filter(|(action, _)| actions.contains(action))
+            .filter(|(binding, _)| bindings.contains(binding))
             .collect(),
     }
 }
@@ -84,7 +100,7 @@ impl View {
         physical: PhysicalKey,
         mods: ModifiersState,
     ) -> Vec<Change> {
-        let Some(capture) = self.capturing else {
+        let Some(capture) = self.capturing.clone() else {
             return Vec::new();
         };
         let locked = match capture {
@@ -99,33 +115,32 @@ impl View {
             return Vec::new();
         };
         self.capturing = None;
-        let action = match capture {
-            Capture::Bind(action) => action,
+        let binding = match capture {
+            Capture::Bind(binding) => binding,
             Capture::Field(field) => {
                 let mut changes = Vec::new();
                 self.write_input(model, field, Input::Text(shortcut.label()), &mut changes);
                 return changes;
             }
             Capture::Search => {
-                let actions: Vec<Action> = model
-                    .shortcut_rows()
+                let bindings: Vec<Binding> = all_rows(model)
                     .into_iter()
                     .filter(|(_, shortcuts)| shortcuts.contains(&shortcut))
-                    .map(|(action, _)| action)
+                    .map(|(binding, _)| binding)
                     .collect();
-                let kept = actions.clone();
-                self.set_filter(ShortcutFilter::Shortcut { shortcut, actions }, kept);
+                let kept = bindings.clone();
+                self.set_filter(ShortcutFilter::Shortcut { shortcut, bindings }, kept);
                 return Vec::new();
             }
         };
-        match model.add_shortcut(action, shortcut) {
+        match model.add_shortcut(binding.clone(), shortcut) {
             Ok(changes) => {
                 self.mark_added(shortcut);
                 changes
             }
             Err(other) => {
                 self.conflict = Some(Conflict {
-                    action,
+                    binding,
                     shortcut,
                     other,
                 });
@@ -142,9 +157,9 @@ impl View {
     fn filter_bar(&mut self, ui: &mut Ui, lang: Lang, model: &SettingsModel) {
         let label = |msg: Msg| i18n::text(lang, &msg);
         let kept = |filter: &ShortcutFilter| {
-            filtered(model.shortcut_rows(), filter, lang)
+            filtered(all_rows(model), filter, lang)
                 .into_iter()
-                .map(|(action, _)| action)
+                .map(|(binding, _)| binding)
         };
         let mut text = match &self.filter {
             ShortcutFilter::Text(text) => text.clone(),
@@ -174,7 +189,7 @@ impl View {
                         self.fold_all();
                     }
                     if ui.show_button(label(Msg::UnfoldAll)).clicked() {
-                        self.unfold_all(kept(&self.filter).map(Action::group));
+                        self.unfold_all(kept(&self.filter).map(|binding| Group::of(&binding)));
                     }
                 });
                 response
@@ -192,7 +207,7 @@ impl View {
             } else {
                 ShortcutFilter::Text(text)
             };
-            let kept: Vec<Action> = kept(&filter).collect();
+            let kept: Vec<Binding> = kept(&filter).collect();
             self.set_filter(filter, kept);
         }
         if response.lost_focus()
@@ -217,7 +232,7 @@ impl View {
         let label = |msg: Msg| i18n::text(lang, &msg);
         self.filter_bar(ui, lang, model);
         ui.add_space(ui.spacing().item_spacing.y);
-        let rows = model.shortcut_rows();
+        let rows = all_rows(model);
         let body = TextStyle::Body.resolve(ui.style());
         let width = |text: UiText, font: &FontId| {
             ui.painter()
@@ -228,7 +243,7 @@ impl View {
         let columns = Columns {
             label: rows
                 .iter()
-                .map(|(action, _)| width(label(action.label()), &body))
+                .map(|(binding, _)| width(label(binding.label()), &body))
                 .fold(0.0, f32::max),
             slot: rows
                 .iter()
@@ -262,9 +277,18 @@ impl View {
     /// The heading of `group`, which shows `count` actions: the arrow, the name and the
     /// count. A click folds or unfolds the group; a group without action is weak and
     /// cannot be clicked.
-    fn group_heading(&mut self, ui: &mut Ui, lang: Lang, group: ActionGroup, count: usize) {
-        let name = i18n::text(lang, &Msg::ActionGroup(group));
-        let heading = i18n::text(lang, &Msg::ActionGroupCount { group, count });
+    fn group_heading(&mut self, ui: &mut Ui, lang: Lang, group: Group, count: usize) {
+        let (name, heading) = match group {
+            Group::Actions(group) => (
+                i18n::text(lang, &Msg::ActionGroup(group)),
+                i18n::text(lang, &Msg::ActionGroupCount { group, count }),
+            ),
+            Group::Launches => {
+                let name = i18n::text(lang, &Msg::LayoutsAndProfiles);
+                let heading = UiText::user(format!("{} ({count})", &*name));
+                (name, heading)
+            }
+        };
         // The count follows the name with the spacing and punctuation of the language:
         // the heading cut after the name, drawn weak.
         let (name, counter) = match heading.strip_prefix(name.as_str()) {
@@ -335,7 +359,7 @@ impl View {
         ui: &mut Ui,
         lang: Lang,
         model: &SettingsModel,
-        (action, mut shortcuts): (Action, Vec<Shortcut>),
+        (binding, mut shortcuts): Row,
         odd: bool,
         columns: &Columns,
         changes: &mut Vec<Change>,
@@ -357,7 +381,7 @@ impl View {
                 let left = ui.max_rect().left() + columns.indent;
                 let mut bottom = column(ui, left, name_width, Layout::top_down(Align::Min), |ui| {
                     ui.add_space(text_offset);
-                    with_arrow(ui.add(Label::new(label(action.label())).wrap()));
+                    with_arrow(ui.add(Label::new(label(binding.label())).wrap()));
                 });
                 let slots = Layout::left_to_right(Align::Min).with_main_wrap(true);
                 bottom = bottom.max(column(
@@ -374,10 +398,10 @@ impl View {
                                 .clicked()
                             {
                                 self.conflict = None;
-                                changes.extend(model.remove_shortcut(action, shortcut));
+                                changes.extend(model.remove_shortcut(binding.clone(), shortcut));
                             }
                         }
-                        if self.capturing == Some(Capture::Bind(action)) {
+                        if self.capturing == Some(Capture::Bind(binding.clone())) {
                             if square_button(ui, CHIP_REMOVE)
                                 .on_hover_text(label(Msg::Cancel))
                                 .clicked()
@@ -388,12 +412,12 @@ impl View {
                             .on_hover_text(label(Msg::AddShortcutHint))
                             .clicked()
                         {
-                            self.capturing = Some(Capture::Bind(action));
+                            self.capturing = Some(Capture::Bind(binding.clone()));
                             self.conflict = None;
                         }
                     },
                 ));
-                if self.capturing == Some(Capture::Bind(action)) {
+                if self.capturing == Some(Capture::Bind(binding.clone())) {
                     let hint_top = bottom + row_gap;
                     let hint_rect = Rect::from_min_size(
                         Pos2::new(left + name_width + SHORTCUTS_GAP, hint_top),
@@ -416,7 +440,8 @@ impl View {
                     Pos2::new(left, top),
                     Pos2::new(left + total, bottom),
                 ));
-                if let Some(conflict) = self.conflict.filter(|c| c.action == action) {
+                let conflict = self.conflict.clone();
+                if let Some(conflict) = conflict.filter(|c| c.binding == binding) {
                     ui.horizontal(|ui| {
                         ui.add_space(columns.indent);
                         ui.vertical(|ui| self.conflict_row(ui, lang, model, conflict, changes));
@@ -424,8 +449,8 @@ impl View {
                 }
             });
         let rect = Rect::from_x_y_ranges(ui.max_rect().x_range(), row.response.rect.y_range());
-        let edited = self.capturing == Some(Capture::Bind(action))
-            || self.conflict.is_some_and(|c| c.action == action);
+        let edited = self.capturing == Some(Capture::Bind(binding.clone()))
+            || self.conflict.as_ref().is_some_and(|c| c.binding == binding);
         let visuals = ui.visuals();
         let fill = if edited || ui.rect_contains_pointer(rect) {
             visuals.selection.bg_fill.gamma_multiply(HIGHLIGHT)
@@ -478,7 +503,7 @@ impl View {
             if ui.show_button(label(Msg::Replace)).clicked() {
                 self.conflict = None;
                 self.mark_added(conflict.shortcut);
-                changes.extend(model.replace_shortcut(conflict.action, conflict.shortcut));
+                changes.extend(model.replace_shortcut(conflict.binding, conflict.shortcut));
             }
             if ui.show_button(label(Msg::Cancel)).clicked() {
                 self.conflict = None;

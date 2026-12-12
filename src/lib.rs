@@ -40,15 +40,17 @@ pub const VERSION: &str = env!("GRAPHENE_VERSION");
 /// window handed over by the launch that restored the session (`--restore-session`).
 /// `attach` is a detached window of the multiplexing server handed over by the launch
 /// that took back the most recent one (`--attach`): nothing opens when it is gone or
-/// already taken back.
+/// already taken back. `layout` (`--layout`) is the layout the window opens, instead of
+/// what `window.startup` says.
 pub fn run(
     program: Option<Program>,
     grid: GridSize,
     no_restore: bool,
     restore_session: Option<std::path::PathBuf>,
     attach: Option<u64>,
+    layout: Option<String>,
 ) -> anyhow::Result<()> {
-    app::run(program, grid, no_restore, restore_session, attach)
+    app::run(program, grid, no_restore, restore_session, attach, layout)
 }
 
 /// Runs the resident quick terminal process (`graphene --quick`), hidden at startup
@@ -166,7 +168,9 @@ pub mod bench {
     pub use crate::renderer::frame_cache::FrameCache;
     pub use crate::renderer::graphics::ImageStore;
     pub use crate::renderer::scene;
-    pub use crate::renderer::{FontOptions, GlyphKey, Glyphs, GridSize, Headless, pack_argb32};
+    pub use crate::renderer::{
+        FontOptions, GlyphKey, Glyphs, GridFont, GridSize, Headless, pack_argb32,
+    };
     pub use crate::search::{Query, Searcher};
     pub use crate::terminal::layout::{CellSize, GridLayout, Rect};
     pub use crate::terminal::pty::{Keyboard, OutputReader, process};

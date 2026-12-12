@@ -1,0 +1,22 @@
+type = "change"
+guide = "configuration.md#window"
+
+en = """
+The setting `window.startup` replaces `window.restore_session`; an existing configuration is updated at launch.
+"""
+
+fr = """
+Le réglage `window.startup` remplace `window.restore_session` ; une configuration existante est mise à jour au lancement.
+"""
+
+es = """
+El ajuste `window.startup` sustituye a `window.restore_session`; una configuración existente se actualiza al iniciar.
+"""
+
+de = """
+Die Einstellung `window.startup` ersetzt `window.restore_session`; eine vorhandene Konfiguration wird beim Start angepasst.
+"""
+
+it = """
+L'impostazione `window.startup` sostituisce `window.restore_session`; una configurazione esistente viene aggiornata all'avvio.
+"""

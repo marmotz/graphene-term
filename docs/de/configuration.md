@@ -86,7 +86,7 @@ Die Einstellungen sind der erste Tab des Fensters, das Schieberegler-Symbol am A
 Tableiste. Zeigen Sie ihn mit einem Klick auf das Symbol, `Ctrl+,`, **Einstellungen**
 in der [Befehlspalette](tabs-and-panes.md#befehlspalette) oder dem Kontextmenü an;
 verlassen Sie ihn mit einem Klick auf einen anderen Tab oder mit `Escape`. Er wird nie geschlossen. Er zeigt dieselben Abschnitte wie die Datei
-(Sprache, Schrift, Fenster, Verlauf, Cursor, Effekte, Auswahl, Tabs, Design, Tastatur,
+(Sprache, Schrift, Fenster, Verlauf, Cursor, Effekte, Auswahl, Tabs, Design, Profile, Tastatur,
 Benachrichtigungen, Quick terminal, Snippets, SSH, Aktualisierungen, Hilfe), und jede Änderung
 wird sofort in `config.toml` geschrieben, oder in `keybindings.toml` für die
 Tastenkürzel, unter Beibehaltung der Kommentare der Dateien, und dann wie eine
@@ -108,6 +108,10 @@ eigene Position, bis es geschlossen wird.
   mit ihren Tastenkürzeln. Klicken Sie auf
   **+** nach den Tastenkürzeln einer Aktion und drücken Sie das neue, um es
   hinzuzufügen (`Escape` bricht ab), oder entfernen Sie eines.
+- **Profile**: das Standardprofil, die Liste der Profile mit ihren Feldern und die Regeln,
+  die sie wechseln. Siehe [In den Einstellungen bearbeiten](profiles-and-layouts.md#in-den-einstellungen-bearbeiten).
+- **Layouts**: das Standard-Layout, die Liste der Layouts und eine Vorschau, in der ihre
+  Tabs und Bereiche bearbeitet werden. Siehe [Layouts in den Einstellungen bearbeiten](profiles-and-layouts.md#layouts-in-den-einstellungen-bearbeiten).
 - **Snippets**: der Schalter für die Projektordner, die Ordner, die Sie hinzufügen, und ein
   Editor für die Snippet-Dateien. Siehe [Snippets bearbeiten](snippets.md#snippets-bearbeiten).
 - Zahlen werden im Format der Sprache der Oberfläche angezeigt (`1,280` auf Englisch,
@@ -176,7 +180,7 @@ Das ist die vollständige Liste. Die angegebenen Werte sind die Standardwerte.
 | `padding`            | `8`         | Mindestabstand um den Text in logischen Pixeln (null oder mehr).                        |
 | `background_opacity` | `1.0`       | Von `0.0` (transparent) bis `1.0` (deckend). Siehe [Designs](themes.md#durchscheinender-hintergrund). |
 | `progress`           | `true`      | Zeigt den von Programmen gemeldeten Fortschritt (OSC 9;4) in Tabs, Bereichsleisten, Blöcken und der Taskleiste. `false` blendet ihn überall aus. |
-| `restore_session`    | `false`     | `true`: speichert das offene Fenster, solange es läuft (seine Tabs, deren Namen, die Anordnung der Bereiche, das Verzeichnis jeder Shell und die Schriftgröße jedes Bereichs), und öffnet es beim nächsten Start wieder, in seiner Größe und, auf demselben Bildschirm, an seiner Position. Fenster, die zusammen geschlossen wurden, innerhalb von 15 Sekunden vor dem letzten (Abmeldung, Herunterfahren, Absturz), kommen alle zurück, jedes in einem eigenen Fenster; ein lange vor den anderen geschlossenes Fenster nicht. Ein Start, während ein anderes Fenster offen ist, öffnet ein neues Fenster. Jeder Bereich startet eine neue Shell in seinem gespeicherten Verzeichnis oder, wenn es fehlt, in seinem nächsten noch vorhandenen übergeordneten Verzeichnis. Wird nur beim Start gelesen. Mit `-e`, `--columns`, `--lines` oder `--no-restore` gestartete Fenster bleiben außen vor. Das [Quick terminal](quick-terminal.md#wiederherstellung-der-sitzung) wird getrennt wiederhergestellt. Fenster, deren Programme einen Absturz überlebt haben oder im Hintergrund behalten wurden, kommen stattdessen zurück, mit diesen Programmen (siehe [Schließen](tabs-and-panes.md#schließen-und-bestätigung)). |
+| `startup`            | `"fresh"`   | `"fresh"`: ein Fenster mit einem Bereich. `"session"`: die letzte Sitzung (unten). `"layout"`: das Layout `layouts.default`. `"picker"`: eine Liste fragt, was geöffnet werden soll. Siehe [Öffnen beim Start](profiles-and-layouts.md#öffnen-beim-start). Jeder Wert speichert die Fenster, damit ein Wechsel zu `"session"` das letzte wiederfindet. Mit `"session"`: Graphene speichert das offene Fenster, solange es läuft (seine Tabs, deren Namen, die Anordnung der Bereiche, das Verzeichnis jeder Shell und die Schriftgröße jedes Bereichs), und öffnet es beim nächsten Start wieder, in seiner Größe und, auf demselben Bildschirm, an seiner Position. Fenster, die zusammen geschlossen wurden, innerhalb von 15 Sekunden vor dem letzten (Abmeldung, Herunterfahren, Absturz), kommen alle zurück, jedes in einem eigenen Fenster; ein lange vor den anderen geschlossenes Fenster nicht. Ein Start, während ein anderes Fenster offen ist, öffnet ein neues Fenster. Jeder Bereich startet eine neue Shell in seinem gespeicherten Verzeichnis oder, wenn es fehlt, in seinem nächsten noch vorhandenen übergeordneten Verzeichnis. Wird nur beim Start gelesen. Mit `-e`, `--columns`, `--lines` oder `--no-restore` gestartete Fenster bleiben außen vor. Das [Quick terminal](quick-terminal.md#wiederherstellung-der-sitzung) wird getrennt wiederhergestellt. Fenster, deren Programme einen Absturz überlebt haben oder im Hintergrund behalten wurden, kommen stattdessen zurück, mit diesen Programmen (siehe [Schließen](tabs-and-panes.md#schließen-und-bestätigung)). |
 | `on_close`           | `"ask"`     | Was das Schließen eines Fensters mit den darin noch laufenden Programmen macht: `"ask"` zeigt einen Dialog, `"keep"` behält sie im Hintergrund, damit der nächste Start sie übernimmt, `"stop"` beendet sie. Das Setzen von **Nicht mehr fragen** im Dialog schreibt die Antwort hierher. Laufen nur Shells, schließt sich das Fenster, und sie werden beendet, unabhängig vom Wert. Ein Fenster, das seine Programme selbst ausführt (siehe den Hinweis unter [Schließen](tabs-and-panes.md#schließen-und-bestätigung)), und das Quick terminal können sie nicht behalten: `"keep"` fragt dort. |
 
 ### `[scrollback]`
@@ -248,6 +252,19 @@ ganz ausgewählt wird.
 
 Sind `light` und `dark` beide gesetzt, folgt Graphene dem Erscheinungsbild des Systems,
 und `name` wird nicht verwendet. Siehe [Designs](themes.md).
+
+### `[layouts]`
+
+| Einstellung | Standard | Werte |
+|---|---|---|
+| `default` | nicht festgelegt | Layout, das bei `window.startup = "layout"` geöffnet wird: der Name einer Datei des Ordners `layouts` ohne `.toml`. Siehe [Öffnen beim Start](profiles-and-layouts.md#öffnen-beim-start). |
+
+### `[profiles]`
+
+| Einstellung | Standard | Werte |
+|---|---|---|
+| `default` | nicht gesetzt | Profil der Bereiche, die ohne Profil geöffnet werden: Name einer Datei des Ordners `profiles` ohne `.toml`. Siehe [Profile und Layouts](profiles-and-layouts.md#standardprofil). |
+| `rules` | keine | `[[profiles.rules]]`-Tabellen, die das Aussehen eines Bereichs danach ändern, was in ihm läuft. Siehe [Automatischer Wechsel](profiles-and-layouts.md#automatischer-wechsel). |
 
 ### Tastenkürzel
 
@@ -415,8 +432,8 @@ Die Programme laufen während des Neustarts weiter, da sie im
 Fenster, das *Die Programme dieses Fensters werden beim Schließen beendet* anzeigt (der
 Hinweis erscheint, sobald Sie jenen geschlossen haben), werden sie stattdessen beendet, und das Fenster startet nur über seinen eigenen Hinweis neu: Eine Bestätigung wird verlangt, wenn noch eines läuft, wie beim
 Schließen des Fensters ([`window.on_close`](#window) auf `"stop"` überspringt sie), dann
-öffnen sich die Tabs mit neuen Shells in ihren Verzeichnissen wieder, auch bei
-ausgeschaltetem `window.restore_session`.
+öffnen sich die Tabs mit neuen Shells in ihren Verzeichnissen wieder, unabhängig
+von `window.startup`.
 
 Sie können auch auf Abruf neu starten, ohne auf eine neuere Version zu warten: Führen Sie `graphene --restart` in einem beliebigen Terminal aus oder die Aktion **Graphene neu starten** der Befehlspalette (kein Standard-Tastenkürzel; weisen Sie der Aktion `restart` in den Tastenkürzeln eines zu). Der Hintergrundprozess geht an die aktuelle ausführbare Datei über, und jedes daran angebundene Fenster öffnet sich mit seinen Tabs, Bereichen und weiterlaufenden Programmen wieder; im Hintergrund gehaltene Fenster bleiben unverändert. `graphene --restart` öffnet kein Fenster und nimmt keine weitere Option an, außer `--help`: bei einer anderen gibt es einen Fehler aus und endet mit dem Code 2. Ohne Hintergrundprozess öffnet es ein Fenster, wie `graphene` allein; schlägt die Übergabe fehl, gibt es den Grund aus und endet mit dem Code 1. Aus der Palette öffnet sich ein Fenster, dessen Übergabe fehlschlägt, allein auf dem bestehenden Prozess wieder, die anderen bleiben offen. Ein Fenster, dessen Programme in seinem eigenen Prozess laufen, startet sich selbst neu, mit der oben beschriebenen Bestätigung, und `graphene --restart` rührt es nicht an.
 
@@ -431,8 +448,8 @@ Graphene behält einige Dateien zwischen Starts: die letzte Fenstergröße (für
 `startup_mode = "remember"`), das Ergebnis der letzten Suche nach Aktualisierungen, die
 zuletzt aus der Befehlspalette ausgeführten Aktionen, die Breite des
 [Hilfe-Panels](getting-started.md#das-hilfe-panel) und ob seine Willkommensseite schon
-gezeigt wurde. Mit
-`window.restore_session = true` enthält der Unterordner `sessions/` eine Datei pro
+gezeigt wurde. Der
+Unterordner `sessions/` enthält eine Datei pro
 offenem Fenster, die während seiner Laufzeit neu geschrieben und nach dem Schließen für
 den nächsten Start behalten wird.
 

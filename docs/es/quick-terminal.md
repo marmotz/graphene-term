@@ -143,7 +143,7 @@ mismo, oculto si lo estaba, en cuanto se abre una ventana de la nueva versión.
 
 ## Restauración de la sesión
 
-Con [`window.restore_session`](configuration.md#window) activado, el quick terminal
+Con [`window.startup = "session"`](configuration.md#window), el quick terminal
 guarda sus pestañas como una ventana normal, y las vuelve a abrir la próxima vez que se
 inicia su proceso, con `graphene --quick-toggle`, el atajo global o al iniciar sesión.
 Cada panel inicia un shell nuevo en su directorio guardado. Su posición y tamaño siguen

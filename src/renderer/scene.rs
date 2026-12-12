@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use alacritty_terminal::vte::ansi::{CursorShape, Rgb};
 
-use super::glyphs::{GlyphKey, GridSize};
+use super::glyphs::{GlyphKey, GridFont, GridSize};
 use super::progress_bar::progress_rects;
 use super::rects::RectInstance;
 use crate::i18n::{self, Msg};
@@ -44,8 +44,8 @@ pub struct TextRun {
     /// Width of a cell, in pixels: the cell `i` starts `i * advance` after `origin`.
     pub advance: f32,
     pub cells: Vec<RunCell>,
-    /// Size of the grid font of the pane.
-    pub size: GridSize,
+    /// Grid font of the pane.
+    pub font: GridFont,
     pub bold: bool,
     pub italic: bool,
     /// Cell of the terminal cursor, around which the ligatures are broken.
@@ -235,10 +235,13 @@ const HOST_SCALE: f32 = 0.8;
 fn host_labels(
     frame: &Frame,
     layout: &GridLayout,
-    font_size: GridSize,
+    font: GridFont,
     srgb_target: bool,
 ) -> Vec<GlyphInstance> {
-    let size = GridSize::new(font_size.pixels() * HOST_SCALE);
+    let font = GridFont {
+        size: GridSize::new(font.size.pixels() * HOST_SCALE),
+        ..font
+    };
     let advance = layout.cell.width * HOST_SCALE;
     let color = gpu_color(frame.block_colors.dim, srgb_target);
     let card_width = layout.card_right() - (layout.grid_left() - layout.card_pad);
@@ -266,7 +269,7 @@ fn host_labels(
         let y = top + (layout.cell.height * (1.0 - HOST_SCALE) / 2.0).round();
         glyphs.extend(label.iter().enumerate().map(|(index, &c)| GlyphInstance {
             origin: [x + index as f32 * advance, y],
-            key: GlyphKey::grid(c, size, false, false),
+            key: GlyphKey::grid(c, font, false, false),
             color,
         }));
     }
@@ -407,8 +410,8 @@ fn image_quad(
 /// How the grid text of a pane is drawn.
 #[derive(Debug, Clone, Copy)]
 struct GridText {
-    /// Size of the grid font of the pane.
-    size: GridSize,
+    /// Grid font of the pane.
+    font: GridFont,
     /// Width of a cell, in pixels.
     advance: f32,
     srgb_target: bool,
@@ -418,7 +421,7 @@ struct GridText {
 fn cell_glyph(c: &frame::FrameCell, origin: [f32; 2], text: GridText) -> GlyphInstance {
     GlyphInstance {
         origin,
-        key: GlyphKey::grid(c.c, text.size, c.bold, c.italic),
+        key: GlyphKey::grid(c.c, text.font, c.bold, c.italic),
         color: gpu_color(c.fg, text.srgb_target),
     }
 }
@@ -497,7 +500,7 @@ fn push_runs(
                     color: gpu_color(cell.fg, text.srgb_target),
                 })
                 .collect(),
-            size: text.size,
+            font: text.font,
             bold: c.bold,
             italic: c.italic,
             cursor: cursor
@@ -507,7 +510,7 @@ fn push_runs(
     }
 }
 
-/// The scene of `frame`, its grid drawn with the font size `font_size` and its banner
+/// The scene of `frame`, its grid drawn with the grid font `font` and its banner
 /// with the base size `base_size`. With `ligatures`, the grid cells are grouped into
 /// [`TextRun`]s shaped together; otherwise each cell is drawn on its own.
 /// Who draws the cursor of a pane.
@@ -524,7 +527,7 @@ pub enum CursorPaint {
 pub fn build(
     frame: &Frame,
     layout: &GridLayout,
-    font_size: GridSize,
+    font: GridFont,
     base_size: GridSize,
     srgb_target: bool,
     ligatures: bool,
@@ -538,7 +541,7 @@ pub fn build(
     };
     let cell = layout.cell;
     let text = GridText {
-        size: font_size,
+        font,
         advance: cell.width,
         srgb_target,
     };
@@ -587,7 +590,7 @@ pub fn build(
                     let x = layout.cell_x(column);
                     glyphs.push(GlyphInstance {
                         origin: [x, y],
-                        key: GlyphKey::grid(c, font_size, false, false),
+                        key: GlyphKey::grid(c, font, false, false),
                         color,
                     });
                 }
@@ -639,7 +642,7 @@ pub fn build(
     }
 
     over.extend(chevrons(frame, layout, srgb_target));
-    glyphs.extend(host_labels(frame, layout, font_size, srgb_target));
+    glyphs.extend(host_labels(frame, layout, font, srgb_target));
 
     if let Some(cursor) = frame.cursor.filter(|_| cursor_paint == CursorPaint::Scene) {
         let (x, y) = (
@@ -769,7 +772,7 @@ mod tests {
         build(
             frame,
             layout,
-            SIZE,
+            SIZE.into(),
             SIZE,
             srgb_target,
             ligatures,
@@ -1096,7 +1099,15 @@ mod tests {
     }
 
     fn paint(frame: &Frame, cursor_paint: CursorPaint) -> Scene {
-        build(frame, &layout(), SIZE, SIZE, false, false, cursor_paint)
+        build(
+            frame,
+            &layout(),
+            SIZE.into(),
+            SIZE,
+            false,
+            false,
+            cursor_paint,
+        )
     }
 
     #[test]
@@ -1204,12 +1215,22 @@ mod tests {
         });
         for ligatures in [false, true] {
             let paint = CursorPaint::Scene;
-            let scene = build(&f, &pane, large, SIZE, false, ligatures, paint);
+            let scene = build(&f, &pane, large.into(), SIZE, false, ligatures, paint);
             assert!(!scene.glyphs.is_empty());
-            assert!(scene.glyphs.iter().all(|glyph| glyph.key.size == large));
-            assert!(scene.runs.iter().all(|run| run.size == large));
+            assert!(
+                scene
+                    .glyphs
+                    .iter()
+                    .all(|glyph| glyph.key.font.size == large)
+            );
+            assert!(scene.runs.iter().all(|run| run.font.size == large));
             assert_eq!(scene.runs.is_empty(), !ligatures);
-            assert!(scene.overlay.iter().all(|glyph| glyph.key.size == SIZE));
+            assert!(
+                scene
+                    .overlay
+                    .iter()
+                    .all(|glyph| glyph.key.font.size == SIZE)
+            );
             let ok = &f.banner.as_ref().unwrap().layouts[0].texts[0];
             assert_eq!(
                 placed(&scene.overlay),
@@ -1387,7 +1408,7 @@ mod tests {
         let glyphs: Vec<_> = build_base(&f, &l, false, false)
             .glyphs
             .into_iter()
-            .filter(|glyph| glyph.key.size == small)
+            .filter(|glyph| glyph.key.font.size == small)
             .collect();
         assert!(
             glyphs

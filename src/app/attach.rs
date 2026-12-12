@@ -2,6 +2,7 @@
 //! panes replayed, the other detached windows reopened each in a process of its own;
 //! and the layout of a window kept up to date on the server for that.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -17,6 +18,7 @@ use crate::workspace::Workspace;
 
 use super::Session;
 use super::application::{App, spawn_window};
+use super::panes::launch_spec;
 
 /// How often the layout of a window is checked for changes to send to the server.
 pub(super) const LAYOUT_SYNC_INTERVAL: Duration = Duration::from_secs(1);
@@ -119,7 +121,7 @@ impl App {
         let workspace = Workspace::restore(
             &attaching.layout.window.tabs,
             attaching.layout.window.active_tab,
-            |id, _cwd, font_offset| {
+            |id, restored| {
                 let saved = attaching.pane(rank);
                 rank += 1;
                 let terminal = Terminal::attach(
@@ -129,7 +131,9 @@ impl App {
                     self.config.term_config(),
                     saved?,
                 );
-                Some(Pane::new(id, terminal, layout, font_offset))
+                let mut pane = Pane::new(id, terminal, layout, restored.font_offset);
+                pane.profile = restored.profile;
+                Some(pane)
             },
         );
         perf::mark("detached window rebuilt");
@@ -203,16 +207,23 @@ impl Session {
             self.runtime_refusal = config::runtime_dir_refusal();
         }
         let id = self.workspace.allocate_id();
+        let (spec, profile) = launch_spec(
+            config::config_dir().as_deref(),
+            None,
+            self.default_profile.as_deref(),
+            None,
+            std::env::var_os("HOME").map(PathBuf::from),
+        );
         let terminal = Terminal::spawn(
             &self.host,
             EventProxy::new(self.proxy.clone(), id),
             layout.window_size(),
             self.term_config.clone(),
-            None,
-            None,
+            spec,
         )?;
-        self.workspace
-            .new_tab(id, Pane::new(id, terminal, layout, 0.0));
+        let mut pane = Pane::new(id, terminal, layout, 0.0);
+        pane.profile = profile;
+        self.workspace.new_tab(id, pane);
         self.relayout();
         Ok(())
     }

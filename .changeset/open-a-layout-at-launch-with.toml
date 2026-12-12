@@ -1,0 +1,22 @@
+type = "feature"
+guide = "profiles-and-layouts.md#opening-at-launch"
+
+en = """
+Open a layout at launch with `graphene --layout <name>`, or choose what a launch opens: a default layout, a list asking which, the last session or an empty window.
+"""
+
+fr = """
+Ouvrez un layout au lancement avec `graphene --layout <nom>`, ou choisissez ce qu'ouvre un lancement : un layout par défaut, une liste qui demande, la dernière session ou une fenêtre vide.
+"""
+
+es = """
+Abra una disposición al iniciar con `graphene --layout <nombre>`, o elija qué abre un inicio: una disposición predeterminada, una lista que pregunta, la última sesión o una ventana vacía.
+"""
+
+de = """
+Öffnen Sie beim Start ein Layout mit `graphene --layout <name>`, oder wählen Sie, was ein Start öffnet: ein Standardlayout, eine Auswahlliste, die letzte Sitzung oder ein leeres Fenster.
+"""
+
+it = """
+Apri un layout all'avvio con `graphene --layout <nome>`, o scegli cosa apre un avvio: un layout predefinito, un elenco che chiede, l'ultima sessione o una finestra vuota.
+"""

@@ -28,10 +28,11 @@ use unic_langid::LanguageIdentifier;
 
 use crate::config::{
     BuiltinEffect, Config, CursorShape, Language, NotPrivateReason, OnClose, QuickTerminalEdge,
-    SshMode, StartupMode, TabPosition, UpdateInterval, WindowScope,
+    SshMode, StartupMode, TabPosition, UpdateInterval, WindowScope, WindowStartup,
 };
 use crate::help::shortcuts::{FixedGroup, SheetKey};
 use crate::help::tips::Tip;
+use crate::input::keybindings::Launch;
 use crate::input::{Action, ActionGroup};
 use crate::theme::{ColorGroup, ColorKey, NameError};
 use crate::update::changelog::ChangeType;
@@ -188,6 +189,8 @@ pub enum SettingsSection {
     Selection,
     Tabs,
     Theme,
+    Profiles,
+    Layouts,
     Keyboard,
     Notifications,
     QuickTerminal,
@@ -199,7 +202,7 @@ pub enum SettingsSection {
 
 impl SettingsSection {
     /// Every section, in sidebar order.
-    pub const ALL: [SettingsSection; 16] = [
+    pub const ALL: [SettingsSection; 18] = [
         SettingsSection::Language,
         SettingsSection::Font,
         SettingsSection::Window,
@@ -209,6 +212,8 @@ impl SettingsSection {
         SettingsSection::Selection,
         SettingsSection::Tabs,
         SettingsSection::Theme,
+        SettingsSection::Profiles,
+        SettingsSection::Layouts,
         SettingsSection::Keyboard,
         SettingsSection::Notifications,
         SettingsSection::QuickTerminal,
@@ -231,11 +236,14 @@ pub enum SettingsGroup {
     Display,
     Behavior,
     Hosts,
+    ProfileList,
+    Rules,
+    LayoutList,
 }
 
 impl SettingsGroup {
     #[cfg(test)]
-    pub const ALL: [SettingsGroup; 9] = [
+    pub const ALL: [SettingsGroup; 12] = [
         SettingsGroup::Startup,
         SettingsGroup::Appearance,
         SettingsGroup::Effects,
@@ -245,6 +253,9 @@ impl SettingsGroup {
         SettingsGroup::Display,
         SettingsGroup::Behavior,
         SettingsGroup::Hosts,
+        SettingsGroup::ProfileList,
+        SettingsGroup::Rules,
+        SettingsGroup::LayoutList,
     ];
 }
 
@@ -263,7 +274,8 @@ pub enum SettingsField {
     Padding,
     BackgroundOpacity,
     WindowProgress,
-    RestoreSession,
+    WindowStartup,
+    DefaultLayout,
     OnClose,
     ScrollbackLines,
     CursorShape,
@@ -300,12 +312,13 @@ pub enum SettingsField {
     QuickTerminalAutostart,
     SnippetsProject,
     SshIntegration,
+    DefaultProfile,
     HelpTips,
 }
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 48] = [
+    pub const ALL: [SettingsField; 50] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -317,7 +330,8 @@ impl SettingsField {
         SettingsField::Padding,
         SettingsField::BackgroundOpacity,
         SettingsField::WindowProgress,
-        SettingsField::RestoreSession,
+        SettingsField::WindowStartup,
+        SettingsField::DefaultLayout,
         SettingsField::OnClose,
         SettingsField::ScrollbackLines,
         SettingsField::CursorShape,
@@ -353,6 +367,7 @@ impl SettingsField {
         SettingsField::QuickTerminalAutostart,
         SettingsField::SnippetsProject,
         SettingsField::SshIntegration,
+        SettingsField::DefaultProfile,
         SettingsField::HelpTips,
     ];
 }
@@ -404,6 +419,28 @@ pub enum ConfigMsg {
     MustBeTable(String),
     /// The keyboard shortcuts of `config.toml` now live in this file.
     KeybindingsMoved(String),
+    /// `profiles.default` names a profile that has no file.
+    UnknownProfile(String),
+    /// A profile names a theme that does not exist.
+    UnknownProfileTheme(String),
+    /// There is no layout of this name.
+    UnknownLayout(String),
+    /// A pane of a layout names a profile that has no file.
+    UnknownLayoutProfile(String),
+    /// `window.startup` asks for the default layout, and none is set.
+    NoDefaultLayout,
+    /// No pane of the layout could be started.
+    LayoutNotOpened(String),
+    /// A layout cannot be named like this.
+    InvalidLayoutName(String),
+    /// The condition of a rule does not parse: the rule never applies.
+    InvalidRule {
+        path: String,
+        column: usize,
+        reason: RuleError,
+    },
+    /// A rule has no `profile` or no `when`.
+    RuleMissingKey { path: String, key: String },
     /// The value of the key `path` is rejected: the previous value stays.
     InvalidValue { path: String, reason: ValueError },
     /// The value of the key `path` is out of `min..=max`: `used` is used instead.
@@ -459,6 +496,25 @@ pub enum ConfigMsg {
     HotkeyFailed(String),
 }
 
+/// Why the condition of a rule of `[[profiles.rules]]` does not parse.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RuleError {
+    /// A test, `!` or `(` was expected.
+    ExpectedCondition,
+    /// The name compared is none of `user`, `host`, `dir`, `command`.
+    UnknownField(String),
+    /// `==`, `!=`, `~` or `!~` was expected.
+    ExpectedOperator,
+    /// A quoted string was expected.
+    ExpectedString,
+    UnterminatedString,
+    ExpectedParenthesis,
+    /// Something follows the end of the condition.
+    Unexpected(char),
+    /// Too many nested `!` and parentheses.
+    TooDeep,
+}
+
 /// Why the value of a configuration key is rejected ([`ConfigMsg::InvalidValue`]).
 #[derive(Debug, Clone, PartialEq)]
 pub enum ValueError {
@@ -469,6 +525,8 @@ pub enum ValueError {
     AtLeast(f64),
     GreaterThanZero,
     NotEmpty,
+    /// The value must be a string.
+    NotString,
     /// An OpenType feature of `font.features` that does not parse.
     InvalidFeature(String),
     /// `quick_terminal.screen` is empty.
@@ -488,6 +546,207 @@ pub enum ValueError {
     ColorNotString,
     /// A string that is not a `#rrggbb` color.
     NotAColor(String),
+    /// A name that cannot be an environment variable.
+    VariableName,
+    /// The `font.size` of a profile: points from `min` to `max`, or a signed string.
+    FontSize {
+        min: f64,
+        max: f64,
+    },
+    /// The `direction` of a split of a layout.
+    Direction,
+    /// The `ratio` of a split of a layout.
+    Ratio,
+    /// The `tab` key of a layout is not a list of tables.
+    TabTables,
+}
+
+/// Labels and hints of the layout editor of the settings tab.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LayoutMsg {
+    New,
+    SaveWindow,
+    NoLayouts,
+    Broken,
+    NameTaken,
+    AddTab,
+    RemoveTab,
+    MoveTabLeft,
+    MoveTabRight,
+    TabTitle,
+    TabTitleExample,
+    TabShown,
+    Hint,
+    SplitRight,
+    SplitDown,
+    RemovePane,
+    PaneProfile,
+    DefaultPaneProfile,
+    PaneActive,
+    Shell,
+}
+
+impl LayoutMsg {
+    #[cfg(test)]
+    pub const ALL: [LayoutMsg; 20] = [
+        LayoutMsg::New,
+        LayoutMsg::SaveWindow,
+        LayoutMsg::NoLayouts,
+        LayoutMsg::Broken,
+        LayoutMsg::NameTaken,
+        LayoutMsg::AddTab,
+        LayoutMsg::RemoveTab,
+        LayoutMsg::MoveTabLeft,
+        LayoutMsg::MoveTabRight,
+        LayoutMsg::TabTitle,
+        LayoutMsg::TabTitleExample,
+        LayoutMsg::TabShown,
+        LayoutMsg::Hint,
+        LayoutMsg::SplitRight,
+        LayoutMsg::SplitDown,
+        LayoutMsg::RemovePane,
+        LayoutMsg::PaneProfile,
+        LayoutMsg::DefaultPaneProfile,
+        LayoutMsg::PaneActive,
+        LayoutMsg::Shell,
+    ];
+
+    fn key(self) -> &'static str {
+        match self {
+            Self::New => "new",
+            Self::SaveWindow => "save-window",
+            Self::NoLayouts => "no-layouts",
+            Self::Broken => "broken",
+            Self::NameTaken => "name-taken",
+            Self::AddTab => "add-tab",
+            Self::RemoveTab => "remove-tab",
+            Self::MoveTabLeft => "move-tab-left",
+            Self::MoveTabRight => "move-tab-right",
+            Self::TabTitle => "tab-title",
+            Self::TabTitleExample => "tab-title-example",
+            Self::TabShown => "tab-shown",
+            Self::Hint => "hint",
+            Self::SplitRight => "split-right",
+            Self::SplitDown => "split-down",
+            Self::RemovePane => "remove-pane",
+            Self::PaneProfile => "pane-profile",
+            Self::DefaultPaneProfile => "default-pane-profile",
+            Self::PaneActive => "pane-active",
+            Self::Shell => "shell",
+        }
+    }
+}
+
+/// Labels and hints of the profile and rule editors of the settings tab.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProfileMsg {
+    Command,
+    CommandExample,
+    CommandUnterminated,
+    Directory,
+    DirectoryExample,
+    Environment,
+    VariableName,
+    VariableValue,
+    Theme,
+    WindowTheme,
+    FontFamily,
+    GlobalFont,
+    FontSize,
+    GlobalSize,
+    Points,
+    Relative,
+    SizeInvalid,
+    Colors,
+    AddColor,
+    RemoveValue,
+    Add,
+    New,
+    NewName,
+    NoProfiles,
+    RulesHint,
+    NoRules,
+    ConditionExample,
+    NewRule,
+    AddRule,
+    MoveUp,
+    MoveDown,
+    RemoveRule,
+}
+
+impl ProfileMsg {
+    #[cfg(test)]
+    pub const ALL: [ProfileMsg; 32] = [
+        ProfileMsg::Command,
+        ProfileMsg::CommandExample,
+        ProfileMsg::CommandUnterminated,
+        ProfileMsg::Directory,
+        ProfileMsg::DirectoryExample,
+        ProfileMsg::Environment,
+        ProfileMsg::VariableName,
+        ProfileMsg::VariableValue,
+        ProfileMsg::Theme,
+        ProfileMsg::WindowTheme,
+        ProfileMsg::FontFamily,
+        ProfileMsg::GlobalFont,
+        ProfileMsg::FontSize,
+        ProfileMsg::GlobalSize,
+        ProfileMsg::Points,
+        ProfileMsg::Relative,
+        ProfileMsg::SizeInvalid,
+        ProfileMsg::Colors,
+        ProfileMsg::AddColor,
+        ProfileMsg::RemoveValue,
+        ProfileMsg::Add,
+        ProfileMsg::New,
+        ProfileMsg::NewName,
+        ProfileMsg::NoProfiles,
+        ProfileMsg::RulesHint,
+        ProfileMsg::NoRules,
+        ProfileMsg::ConditionExample,
+        ProfileMsg::NewRule,
+        ProfileMsg::AddRule,
+        ProfileMsg::MoveUp,
+        ProfileMsg::MoveDown,
+        ProfileMsg::RemoveRule,
+    ];
+
+    fn key(self) -> &'static str {
+        match self {
+            Self::Command => "command",
+            Self::CommandExample => "command-example",
+            Self::CommandUnterminated => "command-unterminated",
+            Self::Directory => "directory",
+            Self::DirectoryExample => "directory-example",
+            Self::Environment => "environment",
+            Self::VariableName => "variable-name",
+            Self::VariableValue => "variable-value",
+            Self::Theme => "theme",
+            Self::WindowTheme => "window-theme",
+            Self::FontFamily => "font-family",
+            Self::GlobalFont => "global-font",
+            Self::FontSize => "font-size",
+            Self::GlobalSize => "global-size",
+            Self::Points => "points",
+            Self::Relative => "relative",
+            Self::SizeInvalid => "size-invalid",
+            Self::Colors => "colors",
+            Self::AddColor => "add-color",
+            Self::RemoveValue => "remove",
+            Self::Add => "add",
+            Self::New => "new",
+            Self::NewName => "new-name",
+            Self::NoProfiles => "no-profiles",
+            Self::RulesHint => "rules-hint",
+            Self::NoRules => "no-rules",
+            Self::ConditionExample => "condition-example",
+            Self::NewRule => "new-rule",
+            Self::AddRule => "add-rule",
+            Self::MoveUp => "move-up",
+            Self::MoveDown => "move-down",
+            Self::RemoveRule => "remove-rule",
+        }
+    }
 }
 
 /// A label of the snippet form of the settings tab.
@@ -646,6 +905,16 @@ pub enum Msg {
     InsertSnippet,
     /// Hint of the search field of the palette showing only the snippets.
     SnippetsPlaceholder,
+    /// Hint of the search field of the list asking what to open at launch.
+    StartupPlaceholder,
+    /// Entry of that list reopening the last session.
+    RestoreLastSession,
+    /// Entry of that list keeping the window with one pane.
+    EmptyWindow,
+    /// Right of a layout in that list.
+    LayoutTag,
+    /// Entry of the default layout choice that sets none.
+    NoLayout,
     /// Reminder of the keys of the popup filling a snippet in place.
     SnippetPopupKeys,
     /// Right of a snippet of the palette: it comes from the global folder.
@@ -692,6 +961,14 @@ pub enum Msg {
     SnippetsEmpty,
     /// Label of the snippet form.
     SnippetLabel(SnippetLabel),
+    /// A label of the profile and rule editors.
+    ProfileEditor(ProfileMsg),
+    LayoutEditor(LayoutMsg),
+    ConfirmDeleteLayout(String),
+    /// Asks to confirm the deletion of the profile of this name.
+    ConfirmDeleteProfile(String),
+    /// Why a profile name is refused.
+    ProfileNameError(NameError),
     /// Short help under a field of the snippet form.
     SnippetHint(SnippetHint),
     /// Button saving the snippet form.
@@ -711,6 +988,17 @@ pub enum Msg {
     DetachPane,
     /// The rename action, the tab menu entry and the heading of the rename box.
     RenameTab,
+    /// Heading of the box naming the layout the window is saved as.
+    SaveAsLayout,
+    /// Name of what opens a layout or a pane of a profile.
+    Launch(Launch),
+    /// The default profile in the menu of the new tab button.
+    DefaultProfileEntry(String),
+    /// Heading of the shortcuts of the layouts and the profiles.
+    LayoutsAndProfiles,
+    /// Question before a layout of the same name is replaced.
+    ReplaceLayoutTitle(String),
+    ReplaceLayoutMessage,
     /// The settings action.
     OpenSettings,
     Quit,
@@ -796,6 +1084,8 @@ pub enum Msg {
     ActiveScreen,
     /// Primary screen choice (`quick_terminal.screen = "primary"`).
     PrimaryScreen,
+    /// Profile choice that leaves `profiles.default` empty.
+    NoProfile,
     /// Heading of the unknown keys of the file.
     UnknownKeys,
     /// An unknown key of the file and its 1-based line.
@@ -1023,6 +1313,7 @@ pub enum ChoiceMsg {
     CursorShape(CursorShape),
     TabPosition(TabPosition),
     StartupMode(StartupMode),
+    WindowStartup(WindowStartup),
     UpdateInterval(UpdateInterval),
     QuickTerminalEdge(QuickTerminalEdge),
     OnClose(OnClose),
@@ -1046,6 +1337,7 @@ choice_from!(
     CursorShape,
     TabPosition,
     StartupMode,
+    WindowStartup,
     UpdateInterval,
     QuickTerminalEdge,
     OnClose,
@@ -1469,6 +1761,11 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::CommandPalette => "command-palette",
         Msg::InsertSnippet => "insert-snippet",
         Msg::SnippetsPlaceholder => "snippets-placeholder",
+        Msg::StartupPlaceholder => "startup-placeholder",
+        Msg::RestoreLastSession => "restore-last-session",
+        Msg::EmptyWindow => "empty-window",
+        Msg::LayoutTag => "layout-tag",
+        Msg::NoLayout => "no-layout",
         Msg::SnippetPopupKeys => "snippet-popup-keys",
         Msg::SnippetGlobal => "snippet-global",
         Msg::Add => "add",
@@ -1497,6 +1794,26 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             "snippets-confirm-delete"
         }
         Msg::SnippetsEmpty => "snippets-empty",
+        Msg::LayoutEditor(label) => {
+            args.set("label", label.key());
+            "layout-editor"
+        }
+        Msg::ConfirmDeleteLayout(name) => {
+            args.set("name", name.as_str());
+            "confirm-delete-layout"
+        }
+        Msg::ProfileEditor(label) => {
+            args.set("label", label.key());
+            "profile-editor"
+        }
+        Msg::ConfirmDeleteProfile(name) => {
+            args.set("name", name.clone());
+            "confirm-delete-profile"
+        }
+        Msg::ProfileNameError(error) => {
+            args.set("error", name_error_key(*error));
+            "profile-name-error"
+        }
         Msg::SnippetLabel(label) => {
             args.set("label", label.key());
             "snippet-label"
@@ -1520,6 +1837,28 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::EqualisePanes => "equalise-panes",
         Msg::DetachPane => "detach-pane",
         Msg::RenameTab => "rename-tab",
+        Msg::SaveAsLayout => "save-as-layout",
+        Msg::Launch(launch) => {
+            let (key, name) = match launch {
+                Launch::OpenLayout(name) => ("open-layout-named", name.as_str()),
+                Launch::NewTab(name) => ("new-tab-with-profile", name.as_str()),
+                Launch::SplitRight(name) => ("split-right-with-profile", name.as_str()),
+                Launch::SplitDown(name) => ("split-down-with-profile", name.as_str()),
+                Launch::SaveLayout => ("save-as-layout", ""),
+            };
+            args.set("name", name);
+            key
+        }
+        Msg::DefaultProfileEntry(name) => {
+            args.set("name", name.as_str());
+            "default-profile-entry"
+        }
+        Msg::LayoutsAndProfiles => "layouts-and-profiles",
+        Msg::ReplaceLayoutTitle(name) => {
+            args.set("name", name.as_str());
+            "replace-layout-title"
+        }
+        Msg::ReplaceLayoutMessage => "replace-layout-message",
         Msg::OpenSettings => "open-settings",
         Msg::Quit => "quit",
         Msg::QuitQuickTerminal => "quit-quick-terminal",
@@ -1603,6 +1942,7 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             "settings-field-hint"
         }
         Msg::SystemMonospace => "system-monospace",
+        Msg::NoProfile => "no-profile",
         Msg::ActiveScreen => "active-screen",
         Msg::PrimaryScreen => "primary-screen",
         Msg::UnknownKeys => "unknown-keys",
@@ -1861,6 +2201,18 @@ fn choice_fluent(choice: ChoiceMsg, args: &mut FluentArgs) -> &'static str {
             );
             "choice-startup-mode"
         }
+        ChoiceMsg::WindowStartup(mode) => {
+            args.set(
+                "mode",
+                match mode {
+                    WindowStartup::Session => "session",
+                    WindowStartup::Layout => "layout",
+                    WindowStartup::Picker => "picker",
+                    WindowStartup::Fresh => "fresh",
+                },
+            );
+            "choice-window-startup"
+        }
         ChoiceMsg::SshMode(mode) => {
             args.set("mode", mode.name());
             "choice-ssh-mode"
@@ -1958,6 +2310,60 @@ fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'stat
         ConfigMsg::MustBeTable(path) => {
             args.set("path", path.as_str());
             "config-must-be-table"
+        }
+        ConfigMsg::UnknownProfile(name) => {
+            args.set("name", name.as_str());
+            "config-unknown-profile"
+        }
+        ConfigMsg::UnknownProfileTheme(name) => {
+            args.set("name", name.as_str());
+            "config-unknown-profile-theme"
+        }
+        ConfigMsg::UnknownLayout(name) => {
+            args.set("name", name.as_str());
+            "config-unknown-layout"
+        }
+        ConfigMsg::UnknownLayoutProfile(name) => {
+            args.set("name", name.as_str());
+            "config-unknown-layout-profile"
+        }
+        ConfigMsg::NoDefaultLayout => "config-no-default-layout",
+        ConfigMsg::InvalidRule {
+            path,
+            column,
+            reason,
+        } => {
+            args.set("path", path.as_str());
+            args.set("column", column.to_string());
+            match reason {
+                RuleError::ExpectedCondition => "config-rule-expected-condition",
+                RuleError::UnknownField(name) => {
+                    args.set("name", name.as_str());
+                    "config-rule-unknown-field"
+                }
+                RuleError::ExpectedOperator => "config-rule-expected-operator",
+                RuleError::ExpectedString => "config-rule-expected-string",
+                RuleError::UnterminatedString => "config-rule-unterminated-string",
+                RuleError::ExpectedParenthesis => "config-rule-expected-parenthesis",
+                RuleError::Unexpected(character) => {
+                    args.set("character", character.to_string());
+                    "config-rule-unexpected"
+                }
+                RuleError::TooDeep => "config-rule-too-deep",
+            }
+        }
+        ConfigMsg::RuleMissingKey { path, key } => {
+            args.set("path", path.as_str());
+            args.set("key", key.as_str());
+            "config-rule-missing-key"
+        }
+        ConfigMsg::LayoutNotOpened(name) => {
+            args.set("name", name.as_str());
+            "config-layout-not-opened"
+        }
+        ConfigMsg::InvalidLayoutName(name) => {
+            args.set("name", name.as_str());
+            "config-invalid-layout-name"
         }
         ConfigMsg::KeybindingsMoved(file) => {
             args.set("file", file.as_str());
@@ -2084,6 +2490,10 @@ fn reason_fluent<'a>(reason: &'a ValueError, args: &mut FluentArgs<'a>) -> &'sta
         }
         ValueError::GreaterThanZero => "greater-than-zero",
         ValueError::NotEmpty => "not-empty",
+        ValueError::NotString => "not-string",
+        ValueError::Direction => "direction",
+        ValueError::Ratio => "ratio",
+        ValueError::TabTables => "tab-tables",
         ValueError::InvalidFeature(item) => {
             args.set("item", item.as_str());
             "invalid-feature"
@@ -2111,6 +2521,12 @@ fn reason_fluent<'a>(reason: &'a ValueError, args: &mut FluentArgs<'a>) -> &'sta
         ValueError::NotAColor(text) => {
             args.set("text", text.as_str());
             "not-a-color"
+        }
+        ValueError::VariableName => "variable-name",
+        ValueError::FontSize { min, max } => {
+            args.set("min", *min);
+            args.set("max", *max);
+            "font-size"
         }
     }
 }
@@ -2171,6 +2587,9 @@ fn group_key(group: SettingsGroup) -> &'static str {
         SettingsGroup::Display => "display",
         SettingsGroup::Behavior => "behavior",
         SettingsGroup::Hosts => "hosts",
+        SettingsGroup::ProfileList => "profile-list",
+        SettingsGroup::Rules => "rules",
+        SettingsGroup::LayoutList => "layout-list",
     }
 }
 
@@ -2185,6 +2604,8 @@ fn section_key(section: SettingsSection) -> &'static str {
         SettingsSection::Selection => "selection",
         SettingsSection::Tabs => "tabs",
         SettingsSection::Theme => "theme",
+        SettingsSection::Profiles => "profiles",
+        SettingsSection::Layouts => "layouts",
         SettingsSection::Keyboard => "keyboard",
         SettingsSection::Notifications => "notifications",
         SettingsSection::QuickTerminal => "quick-terminal",
@@ -2236,7 +2657,8 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::Padding => "padding",
         SettingsField::BackgroundOpacity => "background-opacity",
         SettingsField::WindowProgress => "window-progress",
-        SettingsField::RestoreSession => "restore-session",
+        SettingsField::WindowStartup => "window-startup",
+        SettingsField::DefaultLayout => "default-layout",
         SettingsField::OnClose => "on-close",
         SettingsField::ScrollbackLines => "scrollback-lines",
         SettingsField::CursorShape => "cursor-shape",
@@ -2272,6 +2694,7 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::QuickTerminalAutostart => "quick-terminal-autostart",
         SettingsField::SnippetsProject => "snippets-project",
         SettingsField::SshIntegration => "ssh-integration",
+        SettingsField::DefaultProfile => "default-profile",
         SettingsField::HelpTips => "help-tips",
     }
 }
@@ -2413,6 +2836,12 @@ mod tests {
             Msg::EqualisePanes => 28,
             Msg::DetachPane => 29,
             Msg::RenameTab => 100,
+            Msg::SaveAsLayout => 218,
+            Msg::Launch(_) => 226,
+            Msg::DefaultProfileEntry(_) => 227,
+            Msg::LayoutsAndProfiles => 228,
+            Msg::ReplaceLayoutTitle(_) => 219,
+            Msg::ReplaceLayoutMessage => 220,
             Msg::TabEntry { .. } => 30,
             Msg::PalettePlaceholder => 40,
             Msg::PaneEntry { .. } => 31,
@@ -2513,6 +2942,7 @@ mod tests {
             Msg::SshHostAdd => 212,
             Msg::SshHostRemove => 213,
             Msg::SshHostsEmpty => 214,
+            Msg::NoProfile => 217,
             Msg::SshHostsHint => 215,
             Msg::SshHostNew => 216,
             Msg::Reopen => 125,
@@ -2576,6 +3006,11 @@ mod tests {
             Msg::SnippetsConfirmDelete(_) => 185,
             Msg::SnippetsEmpty => 186,
             Msg::SnippetLabel(_) => 187,
+            Msg::ProfileEditor(_) => 229,
+            Msg::ConfirmDeleteProfile(_) => 230,
+            Msg::ProfileNameError(_) => 231,
+            Msg::LayoutEditor(_) => 232,
+            Msg::ConfirmDeleteLayout(_) => 233,
             Msg::SnippetSave => 188,
             Msg::Edit => 189,
             Msg::SnippetParamsHint => 190,
@@ -2590,9 +3025,14 @@ mod tests {
             Msg::SnippetsMove => 202,
             Msg::SnippetsWarnings => 203,
             Msg::SnippetPopupKeys => 204,
+            Msg::StartupPlaceholder => 221,
+            Msg::RestoreLastSession => 222,
+            Msg::EmptyWindow => 223,
+            Msg::LayoutTag => 224,
+            Msg::NoLayout => 225,
         }
     }
-    const VARIANT_COUNT: usize = 217;
+    const VARIANT_COUNT: usize = 234;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2605,6 +3045,7 @@ mod tests {
             list(&CursorShape::VALUES),
             list(&TabPosition::VALUES),
             list(&StartupMode::VALUES),
+            list(&WindowStartup::VALUES),
             list(&UpdateInterval::VALUES),
             list(&QuickTerminalEdge::VALUES),
             list(&OnClose::VALUES),
@@ -2625,12 +3066,13 @@ mod tests {
                 ChoiceMsg::CursorShape(_) => 1,
                 ChoiceMsg::TabPosition(_) => 2,
                 ChoiceMsg::StartupMode(_) => 3,
-                ChoiceMsg::UpdateInterval(_) => 4,
-                ChoiceMsg::QuickTerminalEdge(_) => 5,
-                ChoiceMsg::OnClose(_) => 6,
-                ChoiceMsg::SshMode(_) => 7,
-                ChoiceMsg::Effect(_) => 8,
-                ChoiceMsg::WindowScope(_) => 9,
+                ChoiceMsg::WindowStartup(_) => 4,
+                ChoiceMsg::UpdateInterval(_) => 5,
+                ChoiceMsg::QuickTerminalEdge(_) => 6,
+                ChoiceMsg::OnClose(_) => 7,
+                ChoiceMsg::SshMode(_) => 8,
+                ChoiceMsg::Effect(_) => 9,
+                ChoiceMsg::WindowScope(_) => 10,
             };
             assert_eq!(index, i);
         }
@@ -2664,9 +3106,18 @@ mod tests {
             ConfigMsg::EffectShader { .. } => 20,
             ConfigMsg::UnknownSshMode { .. } => 21,
             ConfigMsg::UnknownSshHostMode { .. } => 22,
+            ConfigMsg::UnknownProfile(_) => 23,
+            ConfigMsg::UnknownProfileTheme(_) => 24,
+            ConfigMsg::UnknownLayout(_) => 25,
+            ConfigMsg::UnknownLayoutProfile(_) => 26,
+            ConfigMsg::LayoutNotOpened(_) => 27,
+            ConfigMsg::InvalidLayoutName(_) => 28,
+            ConfigMsg::NoDefaultLayout => 29,
+            ConfigMsg::InvalidRule { .. } => 30,
+            ConfigMsg::RuleMissingKey { .. } => 31,
         }
     }
-    const CONFIG_COUNT: usize = 23;
+    const CONFIG_COUNT: usize = 32;
 
     /// Index of the reason, through an exhaustive match: a new variant fails to
     /// compile here until `reasons` covers it.
@@ -2686,19 +3137,29 @@ mod tests {
             ValueError::UnknownAction(_) => 11,
             ValueError::ColorNotString => 12,
             ValueError::NotAColor(_) => 13,
+            ValueError::VariableName => 14,
+            ValueError::FontSize { .. } => 15,
+            ValueError::Direction => 16,
+            ValueError::Ratio => 17,
+            ValueError::TabTables => 18,
+            ValueError::NotString => 19,
         }
     }
-    const REASON_COUNT: usize = 14;
+    const REASON_COUNT: usize = 20;
 
     /// Every reason of a rejected value.
     fn reasons() -> Vec<ValueError> {
         vec![
             ValueError::Detail("invalid type: string, expected a boolean".into()),
+            ValueError::Direction,
+            ValueError::Ratio,
+            ValueError::TabTables,
             ValueError::NotANumber,
             ValueError::NotNegative,
             ValueError::AtLeast(1.0),
             ValueError::GreaterThanZero,
             ValueError::NotEmpty,
+            ValueError::NotString,
             ValueError::InvalidFeature("liga=x".into()),
             ValueError::EmptyScreen,
             ValueError::UnknownModifier {
@@ -2713,6 +3174,11 @@ mod tests {
             ValueError::UnknownAction("fly".into()),
             ValueError::ColorNotString,
             ValueError::NotAColor("#12".into()),
+            ValueError::VariableName,
+            ValueError::FontSize {
+                min: 6.0,
+                max: 72.0,
+            },
         ]
     }
 
@@ -2724,6 +3190,13 @@ mod tests {
             ConfigMsg::CannotReadTheme("Permission denied (os error 13)".into()),
             ConfigMsg::CannotWrite("No space left on device (os error 28)".into()),
             ConfigMsg::NoConfigDir,
+            ConfigMsg::UnknownProfile("work".into()),
+            ConfigMsg::UnknownProfileTheme("neon".into()),
+            ConfigMsg::UnknownLayout("dev".into()),
+            ConfigMsg::UnknownLayoutProfile("prod".into()),
+            ConfigMsg::LayoutNotOpened("dev".into()),
+            ConfigMsg::NoDefaultLayout,
+            ConfigMsg::InvalidLayoutName("a/b".into()),
             ConfigMsg::UnknownKey("font.sise".into()),
             ConfigMsg::MustBeTable("font".into()),
             ConfigMsg::KeybindingsMoved("keybindings.toml".into()),
@@ -2774,7 +3247,30 @@ mod tests {
             ConfigMsg::HotkeyNoKey("Ctrl+€".into()),
             ConfigMsg::HotkeyTaken("Ctrl+`".into()),
             ConfigMsg::HotkeyFailed("no X11 connection".into()),
+            ConfigMsg::RuleMissingKey {
+                path: "profiles.rules[0]".into(),
+                key: "when".into(),
+            },
         ];
+        let rule_errors = [
+            RuleError::ExpectedCondition,
+            RuleError::UnknownField("uid".into()),
+            RuleError::ExpectedOperator,
+            RuleError::ExpectedString,
+            RuleError::UnterminatedString,
+            RuleError::ExpectedParenthesis,
+            RuleError::Unexpected('x'),
+            RuleError::TooDeep,
+        ];
+        messages.extend(
+            rule_errors
+                .into_iter()
+                .map(|reason| ConfigMsg::InvalidRule {
+                    path: "profiles.rules[0].when".into(),
+                    column: 6,
+                    reason,
+                }),
+        );
         messages.extend(reasons().into_iter().map(|reason| ConfigMsg::InvalidValue {
             path: "font.size".into(),
             reason,
@@ -2846,6 +3342,11 @@ mod tests {
             Msg::InsertSnippet,
             Msg::SnippetsPlaceholder,
             Msg::SnippetPopupKeys,
+            Msg::StartupPlaceholder,
+            Msg::RestoreLastSession,
+            Msg::EmptyWindow,
+            Msg::LayoutTag,
+            Msg::NoLayout,
             Msg::SnippetGlobal,
             Msg::Add,
             Msg::Remove,
@@ -2878,6 +3379,15 @@ mod tests {
             Msg::EqualisePanes,
             Msg::DetachPane,
             Msg::RenameTab,
+            Msg::SaveAsLayout,
+            Msg::Launch(Launch::OpenLayout("dev".into())),
+            Msg::Launch(Launch::NewTab("work".into())),
+            Msg::Launch(Launch::SplitRight("work".into())),
+            Msg::Launch(Launch::SplitDown("work".into())),
+            Msg::DefaultProfileEntry("work".into()),
+            Msg::LayoutsAndProfiles,
+            Msg::ReplaceLayoutTitle("dev".into()),
+            Msg::ReplaceLayoutMessage,
             Msg::OpenSettings,
             Msg::Quit,
             Msg::QuitQuickTerminal,
@@ -2952,6 +3462,7 @@ mod tests {
             Msg::LinesHidden(1),
             Msg::LinesHidden(42),
             Msg::SystemMonospace,
+            Msg::NoProfile,
             Msg::ActiveScreen,
             Msg::PrimaryScreen,
             Msg::UnknownKeys,
@@ -3049,6 +3560,13 @@ mod tests {
         messages.push(Msg::FixesCount(12));
         messages.extend(ColorKey::ALL.map(Msg::ThemeColor));
         messages.extend(SnippetLabel::ALL.map(Msg::SnippetLabel));
+        messages.extend(ProfileMsg::ALL.map(Msg::ProfileEditor));
+        messages.extend(LayoutMsg::ALL.map(Msg::LayoutEditor));
+        messages.push(Msg::ConfirmDeleteLayout("dev".into()));
+        messages.push(Msg::ConfirmDeleteProfile("work".into()));
+        messages.extend(
+            [NameError::Empty, NameError::Invalid, NameError::Taken].map(Msg::ProfileNameError),
+        );
         messages.extend(SnippetHint::ALL.map(Msg::SnippetHint));
         messages.extend(
             [NameError::Empty, NameError::Invalid, NameError::Taken].map(Msg::ThemeNameError),
@@ -3587,13 +4105,18 @@ mod tests {
             Msg::Section(SettingsSection::QuickTerminal),
             Msg::Section(SettingsSection::Snippets),
             Msg::Section(SettingsSection::Ssh),
+            Msg::Section(SettingsSection::Layouts),
+            Msg::SettingsGroup(SettingsGroup::LayoutList),
+            Msg::LayoutEditor(LayoutMsg::Shell),
             Msg::SnippetLabel(SnippetLabel::Description),
             Msg::SnippetLabel(SnippetLabel::Url),
             Msg::SnippetLabel(SnippetLabel::Mail),
             Msg::Field(SettingsField::FontLigatures),
             Msg::ActionGroup(ActionGroup::Application),
             Msg::TipViaPalette,
+            Msg::LayoutTag,
             Msg::SnippetGlobal,
+            Msg::ProfileEditor(ProfileMsg::Points),
             Msg::ActionGroupCount {
                 group: ActionGroup::Application,
                 count: 8,

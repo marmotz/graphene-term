@@ -23,6 +23,7 @@ sie zu ändern.
 | Aktion                                 | Mit                                              |
 |----------------------------------------|--------------------------------------------------|
 | Einen Tab öffnen                       | `Ctrl+Shift+T` oder Klick auf `+` in der Tableiste |
+| Einen Tab eines Profils oder ein Layout öffnen | Klick auf den Pfeil neben `+` ([Profile und Layouts](profiles-and-layouts.md#tastenkürzel-palette-und-menü)) |
 | Den Tab schließen                      | `Ctrl+Alt+W`, mittlerer Mausklick auf den Tab oder sein `×` |
 | Nächster / vorheriger Tab              | `Ctrl+PageDown` / `Ctrl+PageUp` |
 | Zu Tab 1 bis 9 gehen                   | `Alt+1` ... `Alt+9`                              |
@@ -209,7 +210,7 @@ kommen ebenfalls zurück, auch die aus einer temporären Datei oder gemeinsamem 
 wenn seine Datei noch da ist. Jedes abgestürzte Fenster öffnet sich in einem eigenen
 Fenster, und ein Bereich, dessen Programm inzwischen endete, wird weggelassen. Behaltene
 Programme leben so lange wie Ihre Desktop-Sitzung. Die gespeicherte
-Sitzung (`window.restore_session`) wird dann nicht wiederhergestellt. Ein Start mit `-e`
+Sitzung (`window.startup = "session"`) wird dann nicht wiederhergestellt. Ein Start mit `-e`
 öffnet immer ein neues Fenster.
 
 Eine Aktualisierung von Graphene behält sie ebenfalls: Das erste Fenster der neuen

@@ -34,10 +34,10 @@ impl Session {
         for index in 0..self.workspace.tabs().len() {
             for (id, rect) in self.workspace.layout(index, geometry).panes {
                 let (_, content) = pane_bar::split(rect, metrics);
-                let Some(offset) = self.workspace.pane(id).map(|pane| pane.font_offset) else {
+                let Some(font) = self.pane_font(id) else {
                     continue;
                 };
-                let cell = self.renderer.cell_size_at(self.grid_size(offset));
+                let cell = self.renderer.cell_size_at(font);
                 if let Some(pane) = self.workspace.pane_mut(id) {
                     pane.resize(GridLayout::new(content, cell, padding));
                 }
@@ -46,10 +46,34 @@ impl Session {
         self.window.request_redraw();
     }
 
-    /// Physical font size of the grid of a pane `offset` points away from the
-    /// configured size.
-    pub(super) fn grid_size(&self, offset: f32) -> renderer::GridSize {
-        grid_size(self.font_size, offset, self.window.scale_factor() as f32)
+    /// Grid font of the pane `id`: the family and size of its profile, its zoom on top,
+    /// at the scale of the window.
+    pub(super) fn pane_font(&mut self, id: PaneId) -> Option<renderer::GridFont> {
+        let pane = self.workspace.pane(id)?;
+        let font = self
+            .appearances
+            .of_layers(&pane.rule_profiles, pane.profile.as_deref())
+            .font;
+        Some(renderer::GridFont {
+            family: self.renderer.family_id(font.family.as_deref()),
+            size: grid_size(
+                font.base_size(self.font_size),
+                pane.font_offset,
+                self.window.scale_factor() as f32,
+            ),
+        })
+    }
+
+    /// Size in points of the pane `id` before its zoom: that of its profile, else
+    /// `font.size`.
+    pub(super) fn base_font_size(&self, id: PaneId) -> f32 {
+        let (rules, profile) = self.workspace.pane(id).map_or((&[][..], None), |pane| {
+            (&pane.rule_profiles[..], pane.profile.as_deref())
+        });
+        self.appearances
+            .of_layers(rules, profile)
+            .font
+            .base_size(self.font_size)
     }
 
     /// Sets the font offset of the pane `id` and lays the panes out again for it.
@@ -95,7 +119,7 @@ impl Session {
         let Some(offset) = self.workspace.pane(id).map(|pane| pane.font_offset) else {
             return;
         };
-        let offset = pane::stepped_font_offset(self.font_size, offset, steps);
+        let offset = pane::stepped_font_offset(self.base_font_size(id), offset, steps);
         self.set_pane_font_offset(id, offset);
     }
 
@@ -103,6 +127,7 @@ impl Session {
     /// edited in the settings tab.
     pub(super) fn preview_palette(&mut self, palette: &Palette) {
         palette.clone_into(&mut self.palette);
+        self.appearances.reset(palette.clone());
         if let Some(layer) = &self.egui {
             layer.recolor(palette);
         }
@@ -144,6 +169,8 @@ impl Session {
         self.window
             .set_transparent(window_transparent(new.window.background_opacity, true));
         self.palette = palette.clone();
+        // Profiles and theme files are read again too.
+        self.appearances.reset(palette.clone());
         if let Some(layer) = &self.egui {
             layer.recolor(palette);
         }
@@ -155,6 +182,9 @@ impl Session {
         self.lang = new.language.resolve(Lang::detect);
         self.notifications = new.notifications.clone();
         self.tab_position = new.tab_position.into();
+        self.default_profile.clone_from(&new.profiles.default);
+        self.rules.clone_from(&new.profiles.rules);
+        self.reapply_rules();
         if old.keyboard.ime != new.keyboard.ime {
             self.set_ime_allowed(new.keyboard.ime);
         }

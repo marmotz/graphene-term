@@ -18,10 +18,12 @@ mod egui;
 mod help_panel;
 mod hover;
 mod keyboard;
+mod layouts;
 mod overlays;
 mod pane_drag;
 mod pointer;
 mod redraw;
+mod rules;
 mod settings_tab;
 mod ssh;
 mod tips;
@@ -37,6 +39,7 @@ use winit::event_loop::EventLoopProxy;
 use winit::keyboard::ModifiersState;
 use winit::window::Window;
 
+use crate::config::rules::Rule;
 use crate::config::{
     NotPrivateDir, NotificationsConfig, OnClose, SnippetsConfig, SshConfig, ThemeConfig,
 };
@@ -67,6 +70,7 @@ use crate::search::selection::ClickTracker;
 use crate::settings::SettingsTab;
 use crate::snippets::Snippet;
 use crate::snippets::fill::SnippetFill;
+use crate::terminal::appearance::Appearances;
 use crate::terminal::links::{self, Link};
 use crate::terminal::pane::Pane;
 use crate::terminal::{Host, PaneId, UserEvent};
@@ -154,10 +158,15 @@ enum Overlay {
     /// The command palette, with the snippets its `Command::Snippet` entries index.
     Palette {
         palette: Box<CommandPalette>,
+        /// The layouts of the list asking what to open at launch; `None` for the
+        /// command palette.
+        picker: Option<Vec<String>>,
         snippets: Vec<Snippet>,
     },
-    /// The box renaming a tab.
+    /// The box renaming a tab, or naming the layout the window is saved as.
     RenameTab(RenameTab),
+    /// The question before the layout of this name is replaced.
+    ReplaceLayout(String),
     /// The form filling the parameters of a snippet.
     SnippetPopup(SnippetFill),
     /// A context menu.
@@ -212,6 +221,8 @@ struct Session {
     /// Box open over the window, taking the keyboard and the mouse.
     overlay: Option<Overlay>,
     palette: Palette,
+    /// Colors of the panes opened with a profile, over `palette`.
+    appearances: Appearances,
     /// The theme of the context menu previewed in the terminal.
     menu_theme: Option<MenuTheme>,
     /// Theme settings and system appearance used by the menu.
@@ -271,6 +282,10 @@ struct Session {
     ignored_tag: Option<String>,
     lang: Lang,
     /// Edge of the window the tab bar sits on.
+    /// `profiles.default`: the profile of the panes opened without one.
+    default_profile: Option<String>,
+    /// `[[profiles.rules]]`.
+    rules: Vec<Rule>,
     tab_position: TabBarPosition,
     /// Shortcuts of the application actions.
     keybindings: Keybindings,
@@ -366,6 +381,8 @@ struct Session {
     keep_programs: bool,
     /// The window closes for another process to reopen it, and how (see
     /// [`Session::restart`]).
+    /// The snapshot file of this window in the session folder, when it is saved.
+    session_file: Option<std::path::PathBuf>,
     restart: Option<restart::Reopen>,
     /// The multiplexing server closed the connection, and the window does not restart
     /// for it: its panes end (see [`Session::follow_server`]).

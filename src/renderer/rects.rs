@@ -8,7 +8,9 @@ use std::ops::Range;
 
 use bytemuck::{Pod, Zeroable};
 
-use super::pipeline::{InstanceBuffer, ScreenUniform, instanced_pipeline, uniform_entry};
+use super::pipeline::{
+    InstanceBuffer, ScreenUniform, blended_pipeline, instanced_pipeline, uniform_entry,
+};
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]
@@ -103,6 +105,8 @@ impl RectInstance {
 
 pub struct RectRenderer {
     pipeline: wgpu::RenderPipeline,
+    /// Writes its color over the pixels, translucency included.
+    replacing: wgpu::RenderPipeline,
     uniform_buffer: ScreenUniform,
     bind_group: wgpu::BindGroup,
     instance_buffer: InstanceBuffer<RectInstance>,
@@ -152,6 +156,15 @@ impl RectRenderer {
             ],
         };
 
+        let replacing = blended_pipeline(
+            device,
+            "replacing rect pipeline",
+            &pipeline_layout,
+            &shader,
+            format,
+            instance_layout.clone(),
+            wgpu::BlendState::REPLACE,
+        );
         let pipeline = instanced_pipeline(
             device,
             "rect pipeline",
@@ -165,6 +178,7 @@ impl RectRenderer {
 
         Self {
             pipeline,
+            replacing,
             uniform_buffer,
             bind_group,
             instance_buffer,
@@ -185,10 +199,24 @@ impl RectRenderer {
 
     /// Draws a range of the rectangles uploaded by [`Self::prepare`].
     pub fn render(&self, pass: &mut wgpu::RenderPass<'_>, range: Range<u32>) {
+        self.draw_with(&self.pipeline, pass, range);
+    }
+
+    /// [`Self::render`] replacing the pixels instead of blending over them.
+    pub fn render_replacing(&self, pass: &mut wgpu::RenderPass<'_>, range: Range<u32>) {
+        self.draw_with(&self.replacing, pass, range);
+    }
+
+    fn draw_with(
+        &self,
+        pipeline: &wgpu::RenderPipeline,
+        pass: &mut wgpu::RenderPass<'_>,
+        range: Range<u32>,
+    ) {
         if range.is_empty() {
             return;
         }
-        pass.set_pipeline(&self.pipeline);
+        pass.set_pipeline(pipeline);
         pass.set_bind_group(0, &self.bind_group, &[]);
         pass.set_vertex_buffer(0, self.instance_buffer.slice());
         pass.draw(0..4, range);

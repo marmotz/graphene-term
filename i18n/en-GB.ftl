@@ -37,6 +37,10 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [at-least] must be at least { $min }
     [greater-than-zero] must be greater than 0
     [not-empty] must not be empty
+    [not-string] must be a string
+    [direction] expected "right" or "down"
+    [ratio] expected a number between 0 and 1
+    [tab-tables] expected [[tab]] tables
     [invalid-feature] invalid feature "{ $item }", expected "tag", "+tag", "-tag" or "tag=N" with a tag of 4 ASCII characters
     [empty-screen] must not be empty, expected "active", "primary" or a screen name
     [unknown-modifier] unknown modifier "{ $modifier }" in "{ $shortcut }"
@@ -45,6 +49,8 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [unknown-action] unknown action "{ $action }"
     [color-not-string] expected a "#rrggbb" string
     [not-a-color] `{ $text }` is not a "#rrggbb" colour
+    [variable-name] not a variable name
+    [font-size] a size from { $min } to { $max }, or a signed string such as "+2"
    *[detail] { $detail }
 }
 

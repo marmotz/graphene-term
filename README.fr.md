@@ -44,6 +44,19 @@ décommenter la ligne ci-dessous.
 - **Onglets et panneaux**, déplacement des panneaux à la souris, zoom sur un panneau,
   saisie dans plusieurs panneaux à la fois : [onglets et panneaux](docs/fr/tabs-and-panes.md),
   [diffusion](docs/fr/tabs-and-panes.md#diffusion).
+- **Profils** : des jeux nommés (commande, répertoire, environnement, thème, couleurs, police) pour un panneau,
+  avec un profil par défaut : [profils](docs/fr/profiles-and-layouts.md). Eux et leurs règles se
+  [modifient dans les réglages](docs/fr/profiles-and-layouts.md#modifier-dans-les-réglages).
+- **Changement de profil automatique** : un panneau change de couleurs et de police selon des règles sur
+  l'utilisateur, l'hôte ssh, le répertoire ou la commande :
+  [changement automatique](docs/fr/profiles-and-layouts.md#changement-automatique).
+- **Layouts** : onglets, splits et ce que lance chaque panneau, décrits dans un fichier ou capturés depuis la fenêtre :
+  [layouts](docs/fr/profiles-and-layouts.md#fichiers-de-layout). Modifiez-les
+  [dans les réglages](docs/fr/profiles-and-layouts.md#modifier-les-layouts-dans-les-réglages), sur un aperçu à l'échelle.
+- **Profils et layouts à portée de main** : un menu à côté du `+`, des entrées dans la palette et vos
+  propres raccourcis : [raccourcis, palette et menu](docs/fr/profiles-and-layouts.md#raccourcis-palette-et-menu).
+- **Ce qui s'ouvre au lancement** : une fenêtre vide, la dernière session, un layout par défaut ou une liste qui demande, et
+  `graphene --layout <nom>` : [ouverture au lancement](docs/fr/profiles-and-layouts.md#ouverture-au-lancement).
 - **Restauration de session** : onglets, disposition des panneaux, répertoires et tailles
   de police reviennent au lancement suivant : [configuration](docs/fr/configuration.md#window).
 - **Des programmes qui survivent à la fenêtre** : ils tournent dans un processus
@@ -146,6 +159,9 @@ machine de test et la façon de les reproduire sont dans
 | Panneaux                                                                                    | ✅             | ❌               | ✅           | ✅               | ✅               | ❌                    |
 | Déplacer les panneaux à la souris                                                           | ✅             | ❌               | ✅           | ❌               | ✅               | ❌                    |
 | Zoom sur un panneau                                                                         | ✅             | ❌               | ✅           | ✅               | ✅               | ❌                    |
+| Profils (commande, répertoire, couleurs, police par panneau)                                | ✅             | ❌               | ⚠️¹²        | ⚠️¹³            | ✅               | ⚠️¹⁴                 |
+| Layouts enregistrés (onglets, splits, ce que lance chaque panneau)                          | ✅             | ❌               | ✅           | ⚠️¹⁵            | ✅               | ❌                    |
+| Changement de profil automatique par règles                                                 | ✅             | ❌               | ❌           | ⚠️¹⁶            | ❌               | ❌                    |
 | Palette de commandes (recherche approximative)                                              | ✅             | ❌               | ✅           | ✅               | ❌               | ❌                    |
 | Programmes qui survivent à la fermeture ou au plantage de la fenêtre                        | ✅             | ❌               | ❌           | ⚠️¹⁰             | ❌               | ❌                    |
 | **Interaction**                                                                             |                |                  |              |                  |                  |                       |
@@ -177,6 +193,13 @@ machine de test et la façon de les reproduire sont dans
 10. WezTerm garde les programmes dans son serveur de multiplexage une fois un domaine
     unix configuré et utilisé pour s'y connecter.
 11. Kitty : avec `kitten ssh` à la place de `ssh`.
+12. Kitty n’a pas de profils nommés : chaque commande `launch` prend son répertoire,
+    son environnement et ses couleurs.
+13. Les entrées du menu de lancement de WezTerm fixent la commande, le répertoire et
+    l’environnement, pas les couleurs ni la police.
+14. GNOME Terminal : un profil par onglet ou fenêtre, sans panneaux.
+15. WezTerm : à écrire en script Lua, sans enregistrement de la fenêtre courante.
+16. WezTerm : à écrire en script Lua, qui change toute une fenêtre.
 
 ## Installation
 

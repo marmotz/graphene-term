@@ -164,6 +164,9 @@ file](configuration.md#file-locations):
   `keybindings.toml` automatically at startup. Entries already in `keybindings.toml`
   win over the moved ones.
 
+The layouts and the profiles take shortcuts too, listed in their own group of the
+settings: see [Profiles and layouts](profiles-and-layouts.md#shortcuts-palette-and-menu).
+
 ### Writing a shortcut
 
 A shortcut is zero or more modifiers joined with `+`, then a key:
@@ -251,4 +254,8 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `restart`                                | Restart Graphene, keeping the programs (no default shortcut) |
 | `quit`                                   | Quit Graphene                                     |
 | `quit_quick_terminal`                    | Quit the quick terminal, from its own window only (no default shortcut) |
+| `open_layout:<name>` | Open the layout `<name>` in new tabs |
+| `new_tab_profile:<name>` | Open a tab with the profile `<name>` |
+| `split_right_profile:<name>`, `split_down_profile:<name>` | Split the pane, the new one with the profile `<name>` |
+| `save_layout` | Save the window as a layout |
 | `none`                                   | Remove the shortcut                               |

@@ -125,7 +125,7 @@ pub fn resolve_runs(
     for run in runs {
         text.clear();
         text.extend(run.cells.iter().map(|cell| cell.c));
-        let shaped = glyphs.shape_run(text, run.size, run.bold, run.italic);
+        let shaped = glyphs.shape_run(text, run.font, run.bold, run.italic);
         let broken = run.cursor.map_or(0..0, |cursor| {
             ligature_break(&shaped, run.cells.len(), cursor)
         });
@@ -145,7 +145,7 @@ pub fn resolve_runs(
         }
         for index in broken {
             let cell = &run.cells[index];
-            let key = GlyphKey::grid(cell.c, run.size, run.bold, run.italic);
+            let key = GlyphKey::grid(cell.c, run.font, run.bold, run.italic);
             if let Some(glyph) = glyphs.get(key) {
                 out.push(quad(glyph, origin(index), cell.color));
             }
@@ -498,7 +498,7 @@ mod tests {
             origin,
             advance,
             cells: text.chars().map(|c| RunCell { c, color: WHITE }).collect(),
-            size: SIZE,
+            font: SIZE.into(),
             bold: false,
             italic: false,
             cursor: None,
@@ -531,7 +531,7 @@ mod tests {
         let large = GridSize::new(FONT_SIZE * 2.0);
         let advance = glyphs.cell_size_at(large).width;
         let mut runs = [run("ab", [0.0, 0.0], advance)];
-        runs[0].size = large;
+        runs[0].font = large.into();
         let mut cells = Vec::new();
         let items = [
             GlyphInstance {
@@ -546,7 +546,7 @@ mod tests {
         resolve(&mut glyphs, &items, &mut cells);
         let quads = resolved_runs(&mut glyphs, &runs);
         assert_eq!(quads, cells);
-        runs[0].size = SIZE;
+        runs[0].font = SIZE.into();
         assert_ne!(resolved_runs(&mut glyphs, &runs), quads);
     }
 
@@ -556,7 +556,7 @@ mod tests {
         let mut arrow = run("->", [0.0, 0.0], 10.0);
         arrow.cells[1].color = RED;
         let quads = resolved_runs(&mut glyphs, &[arrow]);
-        let shaped = glyphs.shape_run("->", SIZE, false, false);
+        let shaped = glyphs.shape_run("->", SIZE.into(), false, false);
         let expected: Vec<_> = shaped
             .iter()
             .filter_map(|run_glyph| {
@@ -660,7 +660,7 @@ mod tests {
         cells: Range<usize>,
         advance: f32,
     ) -> Vec<CellInstance> {
-        let shaped = glyphs.shape_run(text, SIZE, false, false);
+        let shaped = glyphs.shape_run(text, SIZE.into(), false, false);
         shaped
             .iter()
             .filter(|run_glyph| cells.contains(&usize::from(run_glyph.cell)))
@@ -677,7 +677,7 @@ mod tests {
         let mut glyphs = Glyphs::with_test_font(&FontOptions::default(), FONT_SIZE);
         assert!(
             glyphs
-                .shape_run("-->", SIZE, false, false)
+                .shape_run("-->", SIZE.into(), false, false)
                 .iter()
                 .all(|g| g.ligated)
         );
@@ -691,7 +691,7 @@ mod tests {
     #[test]
     fn cells_out_of_the_broken_ligature_are_unchanged() {
         let mut glyphs = Glyphs::with_test_font(&FontOptions::default(), FONT_SIZE);
-        let shaped = glyphs.shape_run("->a->", SIZE, false, false);
+        let shaped = glyphs.shape_run("->a->", SIZE.into(), false, false);
         let ligated: Vec<_> = shaped.iter().map(|g| (g.cell, g.ligated)).collect();
         assert!(ligated.contains(&(0, true)) && ligated.contains(&(3, true)));
         assert!(ligated.contains(&(2, false)));

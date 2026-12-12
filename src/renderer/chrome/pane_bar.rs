@@ -12,6 +12,7 @@ use crate::input::mouse::Button;
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use crate::terminal::progress::{self, ProgressBar, ProgressColors, ProgressView};
+use crate::theme::palette::{Palette, UiColors};
 
 /// Height of a pane bar, in pixels: a line of interface text and its padding.
 pub fn height(metrics: UiMetrics) -> f32 {
@@ -78,9 +79,20 @@ pub struct PaneBarLayout {
     pub pill: Option<Pill>,
     /// Progress of the pane, on the bar's bottom edge.
     pub progress: Option<ProgressBar>,
+    /// Colors of the profile of the pane, `None` for those of the window.
+    pub colors: Option<UiColors>,
 }
 
 impl PaneBarLayout {
+    /// This bar in the colors of `palette`, its progress in `progress`.
+    pub fn with_palette(mut self, palette: &Palette, progress: ProgressColors) -> Self {
+        self.colors = Some(palette.ui);
+        if let Some(bar) = &mut self.progress {
+            bar.colors = progress;
+        }
+        self
+    }
+
     /// The bar of the pane `pane` laid out in `rect`, titled `title`.
     pub fn new(pane: PaneId, rect: Rect, title: String, active: bool, metrics: UiMetrics) -> Self {
         let (bar, _) = split(rect, metrics);
@@ -107,6 +119,7 @@ impl PaneBarLayout {
             badge: 0,
             pill: None,
             progress: None,
+            colors: None,
         }
     }
 

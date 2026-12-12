@@ -27,6 +27,7 @@ pub enum ChromeButton {
     TabClose(usize),
     PaneClose(PaneId),
     NewTab,
+    NewTabMenu,
 }
 
 /// The button under the pixel `(x, y)`: in the tab bar `tab_bar`, then in the bars of
@@ -41,6 +42,7 @@ pub fn button_at(
     match tab_bar.and_then(|bar| bar.hit(x, y)) {
         Some(TabBarHit::Close(index)) => return Some(ChromeButton::TabClose(index)),
         Some(TabBarHit::NewTab) => return Some(ChromeButton::NewTab),
+        Some(TabBarHit::NewTabMenu) => return Some(ChromeButton::NewTabMenu),
         Some(TabBarHit::Settings) => return Some(ChromeButton::Settings),
         _ => {}
     }

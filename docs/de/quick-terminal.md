@@ -156,7 +156,7 @@ neuen Version öffnet.
 
 ## Wiederherstellung der Sitzung
 
-Mit eingeschaltetem [`window.restore_session`](configuration.md#window) speichert das
+Mit [`window.startup = "session"`](configuration.md#window) speichert das
 Quick terminal seine Tabs wie ein gewöhnliches Fenster und öffnet sie beim nächsten
 Start seines Prozesses wieder, mit `graphene --quick-toggle`, dem globalen Tastenkürzel
 oder bei der Anmeldung. Jeder Bereich startet eine neue Shell in seinem gespeicherten

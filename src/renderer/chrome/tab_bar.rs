@@ -43,6 +43,9 @@ impl UiMetrics {
     }
 }
 
+/// Size of the chevron along the bar, as a share of a line.
+const CHEVRON_SHARE: f32 = 0.7;
+
 /// Whether a left click on a tab, `clicks` being its rank in its series (see
 /// [`crate::search::selection::ClickTracker`]), opens the tab's rename box rather than grabbing
 /// the tab: the second click of a double click.
@@ -71,6 +74,8 @@ pub enum TabBarHit {
     Tab(usize),
     Close(usize),
     NewTab,
+    /// The chevron next to the `+` button.
+    NewTabMenu,
 }
 
 /// One tab of the bar.
@@ -113,6 +118,11 @@ pub struct TabBarLayout {
     pub new_tab: Rect,
     /// Whether the mouse is over the `+` button.
     pub new_tab_hovered: bool,
+    /// Chevron after the `+` button, under it in a side bar: the menu of the profiles
+    /// and the layouts.
+    pub new_tab_menu: Rect,
+    /// Whether the mouse is over the chevron.
+    pub new_tab_menu_hovered: bool,
     /// Width of every tab.
     pub tab_width: f32,
     /// Height of every tab.
@@ -136,8 +146,9 @@ impl TabBarLayout {
         let thickness = thickness(position, window.width, metrics);
         let line = metrics.bar_height();
         let count = titles.len().max(1) as f32;
-        // The settings tab and the `+` button take a line each.
-        let buttons = 2.0 * line;
+        // The settings tab and the `+` button take a line each, the chevron less.
+        let chevron = (line * CHEVRON_SHARE).floor();
+        let buttons = 2.0 * line + chevron;
         let rect = match position {
             TabBarPosition::Top => Rect {
                 height: thickness,
@@ -181,6 +192,8 @@ impl TabBarLayout {
             tabs: Vec::with_capacity(titles.len()),
             new_tab: rect,
             new_tab_hovered: false,
+            new_tab_menu: rect,
+            new_tab_menu_hovered: false,
             tab_width,
             tab_height,
             vertical,
@@ -192,6 +205,19 @@ impl TabBarLayout {
             y,
             width: new_tab_size.0,
             height: new_tab_size.1,
+        };
+        layout.new_tab_menu = if vertical {
+            Rect {
+                y: y + new_tab_size.1,
+                height: chevron,
+                ..layout.new_tab
+            }
+        } else {
+            Rect {
+                x: x + new_tab_size.0,
+                width: chevron,
+                ..layout.new_tab
+            }
         };
         for (index, title) in titles.iter().enumerate() {
             let slot = layout.slot(layout.slot_start(index), title.clone(), index == active, 0);
@@ -323,6 +349,9 @@ impl TabBarLayout {
         }
         if self.new_tab.contains(x, y) {
             return Some(TabBarHit::NewTab);
+        }
+        if self.new_tab_menu.contains(x, y) {
+            return Some(TabBarHit::NewTabMenu);
         }
         self.tabs.iter().enumerate().find_map(|(index, tab)| {
             if tab.close.contains(x, y) {
@@ -556,9 +585,9 @@ mod tests {
         assert_eq!(wide.new_tab.x, 690.0);
         assert_eq!(wide.new_tab.width, wide.rect.height);
 
-        // Shrunk to fit: the settings tab, 4 tabs and the button in 460 px.
+        // Shrunk to fit: the settings tab, 4 tabs, the button and its chevron in 460 px.
         let narrow = top(460.0, &titles(4), 0, METRICS);
-        assert_eq!(narrow.tab_width, 100.0);
+        assert_eq!(narrow.tab_width, 94.0);
         assert!(narrow.new_tab.x + narrow.new_tab.width <= 460.0);
     }
 
@@ -791,7 +820,7 @@ mod tests {
     fn side_tabs_shrink_to_fit_the_height() {
         let window = Rect::from_size(1000, 360);
         let bar = TabBarLayout::new(window, TabBarPosition::Left, &titles(20), 0, METRICS);
-        assert_eq!(bar.tab_height, 15.0);
+        assert_eq!(bar.tab_height, 13.0);
         assert!(bar.new_tab.y + bar.new_tab.height <= 360.0);
     }
 
@@ -843,5 +872,27 @@ mod tests {
         assert_eq!(left.rect.height, 560.0);
         assert_eq!(left.settings.y, 40.0);
         assert_eq!(left.tabs[0].rect.y, 70.0);
+    }
+
+    #[test]
+    fn the_chevron_follows_the_new_tab_button() {
+        let bar = top(800.0, &titles(2), 0, METRICS);
+        let (plus, chevron) = (bar.new_tab, bar.new_tab_menu);
+        assert_eq!((chevron.x, chevron.y), (plus.x + plus.width, plus.y));
+        assert_eq!(chevron.height, plus.height);
+        assert!(chevron.width > 0.0 && chevron.width < plus.width);
+        let middle = |r: Rect| (r.x + r.width / 2.0, r.y + r.height / 2.0);
+        let (x, y) = middle(chevron);
+        assert_eq!(bar.hit(x, y), Some(TabBarHit::NewTabMenu));
+        // Full of tabs, it stays in the bar.
+        let bar = top(460.0, &titles(20), 0, METRICS);
+        assert!(bar.new_tab_menu.x + bar.new_tab_menu.width <= 460.0);
+        // In a side bar, it sits under the button.
+        let bar = bar_at(TabBarPosition::Left, 2);
+        let (plus, chevron) = (bar.new_tab, bar.new_tab_menu);
+        assert_eq!((chevron.x, chevron.y), (plus.x, plus.y + plus.height));
+        assert_eq!(chevron.width, plus.width);
+        let (x, y) = middle(chevron);
+        assert_eq!(bar.hit(x, y), Some(TabBarHit::NewTabMenu));
     }
 }

@@ -132,6 +132,27 @@ pub fn instanced_pipeline(
     format: wgpu::TextureFormat,
     instances: wgpu::VertexBufferLayout<'_>,
 ) -> wgpu::RenderPipeline {
+    blended_pipeline(
+        device,
+        label,
+        layout,
+        shader,
+        format,
+        instances,
+        wgpu::BlendState::ALPHA_BLENDING,
+    )
+}
+
+/// [`instanced_pipeline`] writing its fragments with `blend`.
+pub fn blended_pipeline(
+    device: &wgpu::Device,
+    label: &str,
+    layout: &wgpu::PipelineLayout,
+    shader: &wgpu::ShaderModule,
+    format: wgpu::TextureFormat,
+    instances: wgpu::VertexBufferLayout<'_>,
+    blend: wgpu::BlendState,
+) -> wgpu::RenderPipeline {
     device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
         label: Some(label),
         layout: Some(layout),
@@ -146,7 +167,7 @@ pub fn instanced_pipeline(
             entry_point: Some("fs_main"),
             targets: &[Some(wgpu::ColorTargetState {
                 format,
-                blend: Some(wgpu::BlendState::ALPHA_BLENDING),
+                blend: Some(blend),
                 write_mask: wgpu::ColorWrites::default(),
             })],
             compilation_options: wgpu::PipelineCompilationOptions::default(),

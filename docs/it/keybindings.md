@@ -173,6 +173,9 @@ a (0), e svuotare il filtro restituisce i gruppi espansi prima. Oppure modifica
   spostate automaticamente in `keybindings.toml` all'avvio. Le voci già presenti in
   `keybindings.toml` prevalgono su quelle spostate.
 
+Anche layout e profili hanno voci nella tavolozza e scorciatoie:
+vedi [Profili e layout](profiles-and-layouts.md#scorciatoie-tavolozza-e-menu).
+
 ### Scrivere una scorciatoia
 
 Una scorciatoia è zero o più modificatori uniti da `+`, poi un tasto:
@@ -262,4 +265,8 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `restart`                                | Riavviare Graphene tenendo i programmi (nessuna scorciatoia predefinita) |
 | `quit`                                   | Uscire da Graphene                                |
 | `quit_quick_terminal`                    | Uscire dal quick terminal, solo dalla sua finestra (nessuna scorciatoia predefinita) |
+| `open_layout:<name>` | Aprire il layout `<nome>` in nuove schede |
+| `new_tab_profile:<name>` | Aprire una scheda con il profilo `<nome>` |
+| `split_right_profile:<name>`, `split_down_profile:<name>` | Dividere il riquadro, il nuovo con il profilo `<nome>` |
+| `save_layout` | Salvare la finestra come layout |
 | `none`                                   | Rimuovere la scorciatoia                          |

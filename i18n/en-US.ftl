@@ -83,6 +83,10 @@ more-themes = More...
 command-palette = Command palette
 insert-snippet = Insert a snippet
 snippets-placeholder = Type a snippet
+startup-placeholder = Choose what to open
+restore-last-session = Restore the last session
+empty-window = Empty window
+layout-tag = Layout
 snippet-popup-keys = Tab: next value · Shift+Tab: previous · Enter: insert · Esc: cancel
 snippet-global = global
 # Settings tab, snippets section.
@@ -164,6 +168,8 @@ settings-section = { $section ->
     [help] Help
     [snippets] Snippets
     [ssh] SSH
+    [profiles] Profiles
+    [layouts] Layouts
    *[updates] Updates
 }
 settings-field = { $field ->
@@ -172,13 +178,14 @@ settings-field = { $field ->
     [font-size] Size
     [font-ligatures] Ligatures
     [font-features] OpenType features
-    [startup-mode] Startup mode
+    [startup-mode] Window size
+    [window-startup] At launch
+    [default-layout] Default layout
     [window-width] Width
     [window-height] Height
     [padding] Padding
     [background-opacity] Background opacity
     [window-progress] Show program progress
-    [restore-session] Restore the session at launch
     [on-close] When a window closes
     [scrollback-lines] Lines kept
     [cursor-shape] Shape
@@ -214,10 +221,14 @@ settings-field = { $field ->
     [help-tips] Welcome page and tips
     [snippets-project] Load the snippets of projects
     [ssh-integration] Integration
+    [default-profile] Default profile
    *[quick-terminal-autostart] Start with the session
 }
 # Title of a group of fields in a section of the settings tab.
 settings-group = { $group ->
+    [layout-list] Layouts
+    [profile-list] Profiles
+    [rules] Rules
     [startup] Startup
     [appearance] Appearance
     [effects] Effects
@@ -237,12 +248,13 @@ settings-field-hint = { $field ->
     [font-ligatures] Draws -> or === as one symbol, with the fonts that have ligatures. Default: on.
     [font-features] OpenType features of the font, such as zero or ss01. Default: none.
     [startup-mode] Size of a new window. Default: configured size.
+    [window-startup] What Graphene opens when it starts. Default: empty window.
+    [default-layout] Layout opened at launch when Window › At startup is set to a layout. Default: none.
     [window-width] Width of a new window, in pixels. Default: { $default }.
     [window-height] Height of a new window, in pixels. Default: { $default }.
     [padding] Space around the text, in pixels. Default: { $default }.
     [background-opacity] From 0 (transparent) to 1 (opaque). Default: { $default }.
     [window-progress] Program progress in tabs and taskbar. Default: on.
-    [restore-session] Reopens the tabs and panes of the last window at launch. Default: off.
     [on-close] What closing a window does to the programs still running. Default: ask.
     [scrollback-lines] History lines kept by each pane. Default: { $default }.
     [cursor-shape] Shape of the cursor; programs can change it. Default: block.
@@ -278,6 +290,7 @@ settings-field-hint = { $field ->
     [help-tips] Welcome page, then occasional tips. Default: on.
     [snippets-project] Reads .graphene/snippets here and above. Default: on.
     [ssh-integration] Command blocks on the hosts reached with ssh. Default: cached.
+    [default-profile] Profile of the panes opened without one, from the profiles folder. Default: none.
    *[quick-terminal-autostart] Starts it hidden when you log in. Default: off.
 }
 choice-effect = { $effect ->
@@ -295,6 +308,8 @@ effect-file = File…
 not-a-shader-file = Enter the path of a .wgsl file
 effects-guide = About effects and your own shaders in the guide
 system-monospace = System monospace
+no-profile = None
+no-layout = None
 active-screen = Screen under the mouse cursor
 primary-screen = Primary screen
 unknown-keys = Unknown keys
@@ -675,6 +690,8 @@ config-cannot-write = cannot write the file: { $detail }
 config-no-config-dir = cannot resolve the configuration file path
 config-unknown-key = unknown key `{ $path }`
 config-must-be-table = `{ $path }` must be a table
+config-unknown-profile = `profiles.default`: no profile named "{ $name }"
+config-unknown-profile-theme = no theme named "{ $name }": the colors of the window stay
 config-keybindings-moved = keyboard shortcuts moved to { $file }
 # $reason: why the value is rejected; the previous value is kept.
 config-invalid-value = invalid value for `{ $path }`: { $reason ->
@@ -683,6 +700,10 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [at-least] must be at least { $min }
     [greater-than-zero] must be greater than 0
     [not-empty] must not be empty
+    [not-string] must be a string
+    [direction] expected "right" or "down"
+    [ratio] expected a number between 0 and 1
+    [tab-tables] expected [[tab]] tables
     [invalid-feature] invalid feature "{ $item }", expected "tag", "+tag", "-tag" or "tag=N" with a tag of 4 ASCII characters
     [empty-screen] must not be empty, expected "active", "primary" or a screen name
     [unknown-modifier] unknown modifier "{ $modifier }" in "{ $shortcut }"
@@ -691,6 +712,8 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [unknown-action] unknown action "{ $action }"
     [color-not-string] expected a "#rrggbb" string
     [not-a-color] `{ $text }` is not a "#rrggbb" color
+    [variable-name] not a variable name
+    [font-size] a size from { $min } to { $max }, or a signed string such as "+2"
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }`: { $value } is out of { $min } to { $max }, using { $used }
@@ -732,6 +755,12 @@ choice-startup-mode = { $mode ->
     [maximized] Maximized
     [remember] Size of the last window
 }
+choice-window-startup = { $mode ->
+    [session] Last session
+    [layout] Default layout
+    [picker] Ask
+   *[fresh] Empty window
+}
 choice-on-close = { $choice ->
    *[ask] Ask
     [keep] Keep the programs in the background
@@ -758,3 +787,91 @@ ssh-host-add = Add
 ssh-host-remove = Remove this exception
 ssh-hosts-empty = No exception: every host follows the mode above.
 ssh-hosts-hint = Exceptions to the mode above. user@host wins over host.
+save-as-layout = Save as layout
+open-layout-named = Open layout: { $name }
+new-tab-with-profile = New tab: { $name }
+split-right-with-profile = Split right: { $name }
+split-down-with-profile = Split down: { $name }
+default-profile-entry = { $name } (default)
+layouts-and-profiles = Layouts and profiles
+replace-layout-title = Replace the layout "{ $name }"?
+replace-layout-message = Its file is rewritten with the tabs of this window.
+config-unknown-layout = no layout named "{ $name }"
+config-unknown-layout-profile = no profile named "{ $name }": the pane opens without it
+config-layout-not-opened = the layout "{ $name }" could not open any pane
+config-invalid-layout-name = "{ $name }" cannot name a layout: no /, \\, nor leading dot
+config-rule-expected-condition = { $path }, column { $column }: expected a condition. The rule is ignored
+config-rule-unknown-field = { $path }, column { $column }: unknown field "{ $name }": use user, host, dir or command. The rule is ignored
+config-rule-expected-operator = { $path }, column { $column }: expected ==, !=, ~ or !~. The rule is ignored
+config-rule-expected-string = { $path }, column { $column }: expected a string between double quotes. The rule is ignored
+config-rule-unterminated-string = { $path }, column { $column }: this string has no closing quote. The rule is ignored
+config-rule-expected-parenthesis = { $path }, column { $column }: expected ). The rule is ignored
+config-rule-unexpected = { $path }, column { $column }: unexpected "{ $character }". The rule is ignored
+config-rule-too-deep = { $path }, column { $column }: too many nested parentheses. The rule is ignored
+config-rule-missing-key = { $path }: the rule has no "{ $key }" and is ignored
+config-no-default-layout = no default layout is set
+
+layout-editor = { $label ->
+    [new] New layout
+    [save-window] Save window…
+    [no-layouts] No layout yet. Create one, or save the window you have open.
+    [broken] This file has errors: fix them by hand to edit it here.
+    [name-taken] A layout with this name already exists
+    [add-tab] Add tab
+    [remove-tab] Remove tab
+    [move-tab-left] Move tab left
+    [move-tab-right] Move tab right
+    [tab-title] Tab title
+    [tab-title-example] e.g. api
+    [tab-shown] Shown when the layout opens
+    [hint] Click a pane to edit it, drag a border to resize it.
+    [split-right] Split right
+    [split-down] Split down
+    [remove-pane] Remove pane
+    [pane-profile] Profile
+    [default-pane-profile] Default profile
+    [pane-active] Active pane
+   *[shell] Shell
+}
+confirm-delete-layout = Delete the layout "{ $name }"?
+
+profile-editor = { $label ->
+    [command] Command
+    [command-example] e.g. ssh prod
+    [command-unterminated] A quote is not closed
+    [directory] Directory
+    [directory-example] e.g. ~/work
+    [environment] Environment variables
+    [variable-name] Name
+    [variable-value] Value
+    [theme] Theme
+    [window-theme] Theme of the window
+    [font-family] Font family
+    [global-font] Font of the settings
+    [font-size] Font size
+    [global-size] Size of the settings
+    [points] Points
+    [relative] Relative to the size
+    [size-invalid] Enter a size from 6 to 72, or a change such as +2 or -1
+    [colors] Colors
+    [add-color] Add a color
+    [remove] Remove
+    [add] Add
+    [new] New profile
+    [new-name] Profile name
+    [no-profiles] No profile yet. Create one to choose what its panes start and look like.
+    [rules-hint] Change the look of a pane after what runs in it. Every matching rule applies; the higher one wins when two set the same value.
+    [no-rules] No rule.
+    [condition-example] e.g. user == "root"
+    [new-rule] New rule
+    [add-rule] Add
+    [move-up] Move up
+    [move-down] Move down
+   *[remove-rule] Remove this rule
+}
+confirm-delete-profile = Delete the profile "{ $name }"?
+profile-name-error = { $error ->
+    [empty] Enter a name
+    [invalid] A name cannot contain / or \ nor start with a dot
+   *[taken] A profile with this name already exists
+}

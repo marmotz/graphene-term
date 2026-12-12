@@ -23,6 +23,7 @@ Todos los atajos de abajo son los de por defecto; consulte
 | Hacer esto                             | Con                                              |
 |----------------------------------------|--------------------------------------------------|
 | Abrir una pestaña                      | `Ctrl+Shift+T`, o clic en `+` en la barra de pestañas |
+| Abrir una pestaña de un perfil, o una disposición | Clic en la flecha junto al `+` ([perfiles y disposiciones](profiles-and-layouts.md#atajos-paleta-y-menú)) |
 | Cerrar la pestaña                      | `Ctrl+Alt+W`, clic central en la pestaña, o su `×` |
 | Pestaña siguiente / anterior           | `Ctrl+PageDown` / `Ctrl+PageUp` |
 | Ir a la pestaña 1 a 9                  | `Alt+1` ... `Alt+9`                              |
@@ -203,7 +204,7 @@ compartida (`icat`); una impresa mientras no había ninguna ventana abierta solo
 si su archivo sigue ahí. Cada ventana que falló se abre en una ventana propia, y un
 panel cuyo programa terminó entretanto se deja fuera. Los programas conservados viven
 tanto como su sesión de escritorio. La sesión
-guardada (`window.restore_session`) no se restaura entonces. Un inicio con `-e` siempre
+guardada (`window.startup = "session"`) no se restaura entonces. Un inicio con `-e` siempre
 abre una ventana nueva.
 
 Actualizar Graphene también los conserva: la primera ventana de la nueva versión pasa el

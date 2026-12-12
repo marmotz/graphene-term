@@ -437,7 +437,23 @@ text is shaped as lines at free positions, not cells, but its glyphs go through 
 same cache and atlas as the grid (keys marked `ui`), so no second text renderer is
 needed.
 
+### `GridFont` rather than one `Glyphs` per family
+
+A profile can give its panes a font family. `Glyphs` keeps a table of families and its
+caches are keyed by `GridFont { family, size }`, `FamilyId(0)` being the family of
+`config.toml`. One `Glyphs` per family would multiply the atlas textures in GPU memory and
+duplicate the glyphs of the interface. Ligatures and `font.features` stay global.
+
 ## Input, selection and clipboard
+
+### Rules: a boolean expression
+
+`when` is one expression with `&&`, `||`, `!` and parentheses, read by a small recursive
+descent parser. Alternatives: a list as OR and keys as AND (no OR across criteria), or
+`any` / `all` tables (verbose). A test on a value the context lacks is false, `!=` and
+`!~` included, so that a rule never applies on a guess. Globs are matched in-house
+(`*`, `?`, `**`): no dependency for three tokens. `~` stands for the home of the context,
+hence of the host in an ssh session.
 
 ### Selection and copy
 
@@ -876,6 +892,15 @@ The sections list draws its icons from Phosphor Regular (MIT), reduced to the gl
 with the Python standard library alone. A crate such as `egui-phosphor` was left out: it
 embeds the whole font and ties its version to egui's. Drawing the icons with egui shapes,
 as in the version log, was left out too: more code and a less even look for so few icons.
+
+### Launches: a `Binding` next to `Action`
+
+Shortcuts and palette entries also open a layout or a pane of a profile, which are named
+after files. Giving `Action` a name would have cost it `Copy`, used everywhere. A shortcut
+maps instead to a `Binding`, an `Action` or a `Launch(String)` (`src/input/keybindings.rs`),
+and only the places that run launches see it: `Keybindings::action` still answers actions.
+A name without file is not a configuration error, the file may come later: it is reported
+when the shortcut is pressed.
 
 ## Configuration
 

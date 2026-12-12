@@ -139,7 +139,7 @@ does by itself, hidden if it was, as soon as a window of the new version opens.
 
 ## Session restore
 
-With [`window.restore_session`](configuration.md#window) on, the quick terminal saves its
+With [`window.startup = "session"`](configuration.md#window), the quick terminal saves its
 tabs like an ordinary window, and reopens them the next time its process starts, with
 `graphene --quick-toggle`, the global shortcut or at login. Each pane starts a new shell
 in its saved directory. Its place and size still come from the
