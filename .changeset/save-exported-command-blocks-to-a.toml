@@ -1,0 +1,22 @@
+type = "feature"
+guide = "command-blocks.md#exporting-blocks"
+
+en = """
+Save exported command blocks to a file from the export window.
+"""
+
+fr = """
+Enregistrez les blocs de commande exportés dans un fichier depuis la fenêtre d'export.
+"""
+
+es = """
+Guarde en un archivo los bloques de comando exportados desde la ventana de exportación.
+"""
+
+de = """
+Speichere exportierte Befehlsblöcke aus dem Exportfenster in einer Datei.
+"""
+
+it = """
+Salva in un file i blocchi di comando esportati dalla finestra di esportazione.
+"""

@@ -913,6 +913,12 @@ and only the places that run launches see it: `Keybindings::action` still answer
 A name without file is not a configuration error, the file may come later: it is reported
 when the shortcut is pressed.
 
+The export window saves through `rfd` (MIT), with its default features: the XDG desktop
+portal then `zenity` on Linux, `NSSavePanel` on macOS. Calling the portal and AppKit
+directly was rejected (two implementations to maintain), as was a path field in the
+window. Without a portal or `zenity`, `rfd` answers like a dismissed dialog and only logs
+the error, so Graphene cannot report it: the installation page states the need.
+
 ## Configuration
 
 ### Configuration parsed key by key

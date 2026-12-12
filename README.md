@@ -26,7 +26,7 @@ uncomment the line below.
 - **Command blocks**: each command and its output form a block with its exit status;
   select one or several, copy, fold and unfold them: [command blocks](docs/en/command-blocks.md).
 - **Block export**: copy the selected blocks as Markdown, HTML in colors, ANSI text or a
-  PNG image, from a window with a preview (`Ctrl+Shift+Alt+S`):
+  PNG image, or save them to a file, from a window with a preview (`Ctrl+Shift+Alt+S`):
   [exporting blocks](docs/en/command-blocks.md#exporting-blocks).
 - **History search** with `Ctrl+Shift+F`: every match highlighted, case, regex and
   whole-word toggles, command / output and exit status filters:

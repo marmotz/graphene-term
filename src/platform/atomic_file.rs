@@ -10,7 +10,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 /// Writes a complete replacement next to the target and atomically renames it into place.
-pub fn write_atomic(path: &Path, contents: &str) -> io::Result<()> {
+pub fn write_atomic(path: &Path, contents: impl AsRef<[u8]>) -> io::Result<()> {
     static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
 
     let parent = path.parent().unwrap_or_else(|| Path::new("."));
@@ -54,7 +54,7 @@ pub fn write_atomic(path: &Path, contents: &str) -> io::Result<()> {
         if let Some(metadata) = metadata {
             temp_file.set_permissions(metadata.permissions())?;
         }
-        temp_file.write_all(contents.as_bytes())?;
+        temp_file.write_all(contents.as_ref())?;
         temp_file.sync_all()?;
         drop(temp_file);
         fs::rename(&temp_path, path)?;
@@ -134,6 +134,16 @@ mod tests {
         write_atomic(&path, "new\n").unwrap();
         assert_eq!(fs::read_to_string(&path).unwrap(), "new\n");
         assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn atomic_writer_writes_bytes_that_are_not_text() {
+        let dir = temp_dir("bytes");
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("picture.png");
+        write_atomic(&path, vec![0x89, 0, 0xff]).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), [0x89, 0, 0xff]);
         fs::remove_dir_all(dir).unwrap();
     }
 

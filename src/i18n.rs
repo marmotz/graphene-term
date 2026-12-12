@@ -1141,6 +1141,9 @@ pub enum Msg {
     ExportTooLarge(u32),
     ExportPictureFailed(String),
     ExportCopyFailed(String),
+    /// Button of the export window saving to a file.
+    ExportSave,
+    ExportSaveFailed(String),
     /// Button setting the shortcut of an empty shortcut field.
     AddShortcut,
     /// Tooltip of the button adding a shortcut to an action.
@@ -2032,6 +2035,11 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::ExportCopyFailed(error) => {
             args.set("error", error.clone());
             "export-copy-failed"
+        }
+        Msg::ExportSave => "export-save",
+        Msg::ExportSaveFailed(error) => {
+            args.set("error", error.clone());
+            "export-save-failed"
         }
         Msg::AddShortcut => "add-shortcut",
         Msg::AddShortcutHint => "add-shortcut-hint",
@@ -2981,6 +2989,8 @@ mod tests {
             Msg::ExportTooLarge(_) => 239,
             Msg::ExportPictureFailed(_) => 240,
             Msg::ExportCopyFailed(_) => 241,
+            Msg::ExportSave => 242,
+            Msg::ExportSaveFailed(_) => 243,
             Msg::Config(_) => 118,
             Msg::MoreConfigErrors { .. } => 119,
             Msg::Choice(_) => 120,
@@ -3088,7 +3098,7 @@ mod tests {
             Msg::NoLayout => 225,
         }
     }
-    const VARIANT_COUNT: usize = 242;
+    const VARIANT_COUNT: usize = 244;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3554,6 +3564,8 @@ mod tests {
             Msg::ExportTooLarge(8192),
             Msg::ExportPictureFailed("lost".into()),
             Msg::ExportCopyFailed("busy".into()),
+            Msg::ExportSave,
+            Msg::ExportSaveFailed("denied".into()),
             Msg::AddShortcut,
             Msg::AddShortcutHint,
             Msg::ChangeShortcut,

@@ -651,6 +651,8 @@ export-too-large = L’immagine supererebbe i { $max } pixel che la scheda grafi
 # $error: what went wrong, from the system.
 export-picture-failed = Impossibile disegnare l’immagine: { $error }
 export-copy-failed = Copia non riuscita: { $error }
+export-save = Salva…
+export-save-failed = Impossibile salvare il file: { $error }
 
 ## Program run by -E
 

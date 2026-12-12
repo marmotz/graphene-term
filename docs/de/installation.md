@@ -184,6 +184,8 @@ Um an Graphene selbst zu arbeiten, siehe den
   Wayland, X11 und Tastatur (`libxkbcommon`), die Ihr Desktop bereits mitbringt.
 - Ein durchscheinender Hintergrund (`background_opacity`) braucht unter Linux einen
   Compositor.
+- Unter Linux öffnet das Speichern exportierter Blöcke den Dateidialog des
+  XDG-Desktop-Portals oder ohne Portal den von `zenity`; fehlt beides, öffnet sich nichts.
 
 ## Deinstallieren
 

@@ -28,7 +28,8 @@ décommenter la ligne ci-dessous.
   retour ; sélectionnez-en un ou plusieurs, copiez-les, repliez-les et dépliez-les :
   [blocs de commande](docs/fr/command-blocks.md).
 - **Export de blocs** : copiez les blocs sélectionnés en Markdown, en HTML en couleurs, en
-  texte ANSI ou en image PNG, depuis une fenêtre avec aperçu (`Ctrl+Shift+Alt+S`) :
+  texte ANSI ou en image PNG, ou enregistrez-les dans un fichier, depuis une fenêtre avec
+  aperçu (`Ctrl+Shift+Alt+S`) :
   [exporter des blocs](docs/fr/command-blocks.md#exporter-des-blocs).
 - **Recherche dans l'historique** avec `Ctrl+Shift+F` : toutes les occurrences
   surlignées, bascules casse, regex et mot entier, filtres commande / sortie et code de

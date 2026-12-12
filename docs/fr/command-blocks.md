@@ -139,8 +139,8 @@ Le texte part dans le presse-papiers, nettoyé comme pour toute copie (voir
 ## Exporter des blocs
 
 `Ctrl+Shift+Alt+S`, ou **Exporter le bloc…** dans le menu du clic droit, ouvre une
-fenêtre qui copie les blocs sélectionnés, ou le dernier terminé, dans l'ordre du
-terminal. Chaque bloc contient sa commande après un `$` (jamais l'invite), toute sa
+fenêtre qui copie ou enregistre les blocs sélectionnés, ou le dernier terminé, dans
+l'ordre du terminal. Chaque bloc contient sa commande après un `$` (jamais l'invite), toute sa
 sortie, son statut et sa durée. Une commande en cours ne s'exporte pas.
 
 | Format                                 | Ce qui part dans le presse-papiers                  |
@@ -150,10 +150,13 @@ sortie, son statut et sa durée. Une commande en cours ne s'exporte pas.
 | **Texte ANSI**                         | Le texte avec ses séquences de couleur              |
 | **Image PNG**                          | Une image des blocs aux couleurs du thème           |
 
-La fenêtre montre un aperçu du format choisi, et s'ouvre sur le dernier format copié,
-Markdown la première fois. **Copier** la ferme ; `Échap` ou **Fermer** laisse le
-presse-papiers tel quel. Une image trop grande pour la carte graphique n'est pas
-dessinée : exportez moins de blocs, ou choisissez un format texte.
+La fenêtre montre un aperçu du format choisi, et s'ouvre sur le dernier format copié ou
+enregistré, Markdown la première fois. **Copier** la ferme. **Enregistrer…** demande un
+fichier dans la boîte de dialogue du système, proposé sous le nom `graphene-export.md`,
+`.html`, `.ansi` ou `.png`, y écrit le format affiché et ferme la fenêtre ; un fichier
+impossible à écrire est signalé dans la fenêtre. `Échap` ou **Fermer** laisse le
+presse-papiers et vos fichiers tels quels. Une image trop grande pour la carte graphique
+n'est pas dessinée : exportez moins de blocs, ou choisissez un format texte.
 
 ## Replier
 

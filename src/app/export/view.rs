@@ -54,6 +54,8 @@ pub enum Preview {
 pub enum Request {
     Select(Format),
     Copy,
+    /// Write the shown format to a file chosen in the system dialog.
+    Save,
     Close,
 }
 
@@ -97,6 +99,9 @@ pub fn show(
                 ui.add_enabled_ui(copyable, |ui| {
                     if ui.show_button(i18n::text(lang, &Msg::Copy)).clicked() {
                         request = Some(Request::Copy);
+                    }
+                    if ui.show_button(i18n::text(lang, &Msg::ExportSave)).clicked() {
+                        request = Some(Request::Save);
                     }
                 });
                 if ui.show_button(i18n::text(lang, &Msg::Close)).clicked() {
@@ -312,7 +317,9 @@ mod tests {
             assert!(title.bottom() <= format.top(), "{screen}");
             assert!(format.bottom() <= line.top(), "{screen}");
             assert!(line.bottom() <= copy.top(), "{screen}");
-            assert!(close.right() < copy.left(), "{screen}");
+            let save = find(&texts, "Save…");
+            assert!(close.right() < save.left(), "{screen}");
+            assert!(save.right() < copy.left(), "{screen}");
             for format in ["HTML", "ANSI text", "PNG image"] {
                 find(&texts, format);
             }
@@ -333,6 +340,10 @@ mod tests {
         assert_eq!(
             click(&ctx, screen, &mut preview, at("Copy")),
             Some(Request::Copy)
+        );
+        assert_eq!(
+            click(&ctx, screen, &mut preview, at("Save…")),
+            Some(Request::Save)
         );
         assert_eq!(
             click(&ctx, screen, &mut preview, at("Close")),

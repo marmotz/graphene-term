@@ -1,18 +1,23 @@
 //! The export window of a session (`export_block`): the blocks copied when it opens,
-//! the preview of each format and the copy to the clipboard. Drawn by [`view`] in the
-//! egui layer, over the whole window.
+//! the preview of each format, the copy to the clipboard and the save to a file. Drawn
+//! by [`view`] in the egui layer, over the whole window.
 
 pub mod view;
 
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::thread;
 
 use alacritty_terminal::term::cell::Flags;
 use alacritty_terminal::term::color::Colors;
 use alacritty_terminal::vte::ansi::{Color, NamedColor, Rgb};
 use egui::{Color32, ColorImage};
-use winit::event_loop::ActiveEventLoop;
+use winit::event_loop::{ActiveEventLoop, EventLoopProxy};
+use winit::window::Window;
 
 use crate::i18n::{self, Lang, Msg, UiText};
+use crate::platform::atomic_file::write_atomic;
 use crate::platform::clipboard;
 use crate::renderer::GridFont;
 use crate::renderer::chrome::context_menu::BlockTarget;
@@ -20,7 +25,7 @@ use crate::renderer::export::ExportError;
 use crate::renderer::frame::Frame;
 use crate::renderer::graphics;
 use crate::state::export::{self as export_state, ExportState};
-use crate::terminal::pane;
+use crate::terminal::{UserEvent, pane};
 use crate::theme::palette::Palette;
 use crate::timeline::block_actions;
 use crate::timeline::export::{Document, ExportBlock, Format, ansi, html, markdown};
@@ -41,6 +46,10 @@ enum Payload {
     Picture(Vec<u8>),
 }
 
+/// Tells the export windows apart: the answer of a file dialog goes to the one that
+/// asked.
+static NEXT_WINDOW: AtomicU64 = AtomicU64::new(0);
+
 /// The open export window.
 pub(super) struct ExportWindow {
     document: Document,
@@ -57,8 +66,11 @@ pub(super) struct ExportWindow {
     /// The picture, drawn when its format is selected first; `Err` says why there is
     /// none.
     picture: Option<Result<Vec<u8>, UiText>>,
-    /// Why the last copy failed.
+    /// Why the last copy or save failed.
     error: Option<UiText>,
+    id: u64,
+    /// The format the open file dialog saves.
+    saving: Option<Format>,
 }
 
 impl ExportWindow {
@@ -81,6 +93,8 @@ impl ExportWindow {
             preview: Preview::Plain(Vec::new()),
             picture: None,
             error: None,
+            id: NEXT_WINDOW.fetch_add(1, Ordering::Relaxed),
+            saving: None,
         }
     }
 
@@ -196,7 +210,11 @@ impl ExportWindow {
 
     /// What copying the shown format puts in the clipboard; `None` without a picture.
     fn payload(&self, lang: Lang) -> Option<Payload> {
-        Some(match self.format {
+        self.payload_of(self.format, lang)
+    }
+
+    fn payload_of(&self, format: Format, lang: Lang) -> Option<Payload> {
+        Some(match format {
             Format::Markdown => Payload::Text(markdown::render(&self.document, lang)),
             Format::Ansi => Payload::Text(ansi::render(&self.document, lang)),
             Format::Html => Payload::Html {
@@ -205,6 +223,44 @@ impl ExportWindow {
             },
             Format::Png => Payload::Picture(self.picture.as_ref()?.as_ref().ok()?.clone()),
         })
+    }
+
+    /// What a file of `format` holds; `None` without a picture.
+    fn contents(&self, format: Format, lang: Lang) -> Option<Vec<u8>> {
+        Some(match self.payload_of(format, lang)? {
+            Payload::Text(text) => text.into_bytes(),
+            Payload::Html { html, .. } => html.into_bytes(),
+            Payload::Picture(png) => png,
+        })
+    }
+
+    /// The format a file dialog is now asked for; `None` while one is open or when
+    /// there is nothing to save.
+    fn start_saving(&mut self) -> Option<Format> {
+        if self.saving.is_some() || matches!(self.preview, Preview::Unavailable(_)) {
+            return None;
+        }
+        self.saving = Some(self.format);
+        self.error = None;
+        self.saving
+    }
+
+    /// The answer of the file dialog of the window `id`: the file written and its
+    /// format. `None` when the dialog was dismissed or belongs to another window, or
+    /// when writing failed, which then shows in the window.
+    fn save(&mut self, id: u64, path: Option<&Path>, lang: Lang) -> Option<Format> {
+        if id != self.id {
+            return None;
+        }
+        let format = self.saving.take()?;
+        let path = path?;
+        let contents = self.contents(format, lang)?;
+        if let Err(error) = write_atomic(path, contents) {
+            log::warn!("cannot write {}: {error}", path.display());
+            self.error = Some(i18n::text(lang, &Msg::ExportSaveFailed(error.to_string())));
+            return None;
+        }
+        Some(format)
     }
 
     /// One frame of the window.
@@ -217,6 +273,50 @@ impl ExportWindow {
             &mut self.preview,
             self.error.as_ref(),
         )
+    }
+}
+
+/// The name proposed for the file: never the command, which may hold a secret.
+fn file_name(format: Format) -> &'static str {
+    match format {
+        Format::Markdown => "graphene-export.md",
+        Format::Html => "graphene-export.html",
+        Format::Ansi => "graphene-export.ansi",
+        Format::Png => "graphene-export.png",
+    }
+}
+
+/// Opens the system save dialog over `parent` and sends its answer to the event loop.
+/// Must run on the main thread (macOS); the answer is waited for in a thread.
+fn ask_path(
+    parent: &Window,
+    format: Format,
+    window: u64,
+    proxy: EventLoopProxy<UserEvent>,
+) -> std::io::Result<()> {
+    let dialog = rfd::AsyncFileDialog::new()
+        .set_parent(parent)
+        .set_file_name(file_name(format))
+        .save_file();
+    thread::Builder::new()
+        .name("save-dialog".to_owned())
+        .spawn(move || {
+            let path: Option<PathBuf> = pollster::block_on(dialog).map(|file| file.path().into());
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "the event loop may already be closed during shutdown"
+            )]
+            let _ = proxy.send_event(UserEvent::ExportPath { window, path });
+        })
+        .map(drop)
+}
+
+/// Remembers the format of a copy or save that succeeded.
+fn remember(format: Format) {
+    if let Some(file) = export_state::path()
+        && let Err(error) = (ExportState { format }).save(&file)
+    {
+        log::warn!("cannot save {}: {error}", file.display());
     }
 }
 
@@ -339,6 +439,7 @@ impl Session {
         match request {
             Request::Select(format) => self.select_export_format(format),
             Request::Copy => self.copy_export(),
+            Request::Save => self.save_export(),
             Request::Close => self.close_export(),
         }
     }
@@ -363,12 +464,46 @@ impl Session {
             self.window.request_redraw();
             return;
         }
-        if let Some(file) = export_state::path()
-            && let Err(error) = (ExportState { format }).save(&file)
-        {
-            log::warn!("cannot save {}: {error}", file.display());
-        }
+        remember(format);
         self.close_export();
+    }
+
+    /// Asks for the file to write the shown format to, see [`Session::export_path`].
+    fn save_export(&mut self) {
+        let lang = self.lang;
+        let Some(Overlay::Export(window)) = &mut self.overlay else {
+            return;
+        };
+        let Some(format) = window.start_saving() else {
+            return;
+        };
+        if let Err(error) = ask_path(&self.window, format, window.id, self.proxy.clone()) {
+            log::warn!("cannot open the save dialog: {error}");
+            window.saving = None;
+            window.error = Some(i18n::text(lang, &Msg::ExportSaveFailed(error.to_string())));
+        }
+        self.window.request_redraw();
+    }
+
+    /// The answer of the save dialog of the export window `id`: a file written closes
+    /// the window, its format remembered. Ignored once that window is closed.
+    pub(super) fn export_path(&mut self, id: u64, path: Option<PathBuf>) {
+        let lang = self.lang;
+        let Some(Overlay::Export(window)) = &mut self.overlay else {
+            return;
+        };
+        match window.save(id, path.as_deref(), lang) {
+            Some(format) => {
+                remember(format);
+                self.close_export();
+            }
+            None => self.window.request_redraw(),
+        }
+    }
+
+    /// Whether the export window waits for the answer of its save dialog.
+    pub(super) fn export_saving(&self) -> bool {
+        matches!(&self.overlay, Some(Overlay::Export(window)) if window.saving.is_some())
     }
 
     pub(super) fn close_export(&mut self) {
@@ -496,5 +631,87 @@ mod tests {
             assert_eq!(*why, i18n::text(Lang::EnUs, &Msg::ExportTooLarge(8192)));
             assert_eq!(window.payload(Lang::EnUs), None);
         }
+    }
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("graphene-export-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn the_proposed_name_follows_the_format() {
+        assert_eq!(
+            Format::ALL.map(file_name),
+            [
+                "graphene-export.md",
+                "graphene-export.html",
+                "graphene-export.ansi",
+                "graphene-export.png",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_save_writes_the_format_asked_for() {
+        let dir = temp_dir("write");
+        let mut window = window(&mut shell(), true);
+        let bytes = png();
+        for format in Format::ALL {
+            window.select(format, Lang::EnUs, |_, _| Ok(bytes.clone()));
+            assert_eq!(window.start_saving(), Some(format));
+            // Another format shown while the dialog is open does not change the file.
+            window.select(Format::Markdown, Lang::EnUs, |_, _| Ok(bytes.clone()));
+            let path = dir.join(file_name(format));
+            let id = window.id;
+            assert_eq!(window.save(id, Some(&path), Lang::EnUs), Some(format));
+            assert_eq!(
+                Some(std::fs::read(&path).unwrap()),
+                window.contents(format, Lang::EnUs)
+            );
+        }
+        assert_eq!(
+            std::fs::read(dir.join("graphene-export.png")).unwrap(),
+            bytes
+        );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_dismissed_dialog_or_another_window_writes_nothing() {
+        let dir = temp_dir("ignored");
+        let path = dir.join("out.md");
+        let mut window = window(&mut shell(), true);
+        window.select(Format::Markdown, Lang::EnUs, |_, _| {
+            panic!("no picture asked")
+        });
+        assert_eq!(window.start_saving(), Some(Format::Markdown));
+        assert_eq!(window.start_saving(), None, "one dialog at a time");
+        let id = window.id;
+        assert_eq!(window.save(id + 1, Some(&path), Lang::EnUs), None);
+        assert_eq!(window.save(id, None, Lang::EnUs), None);
+        assert!(window.error.is_none());
+        assert_eq!(window.save(id, Some(&path), Lang::EnUs), None, "answered");
+        assert!(!path.exists());
+        assert_eq!(window.start_saving(), Some(Format::Markdown));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_failed_write_shows_in_the_window() {
+        let dir = temp_dir("failed");
+        let mut window = window(&mut shell(), true);
+        window.select(Format::Markdown, Lang::EnUs, |_, _| {
+            panic!("no picture asked")
+        });
+        window.start_saving();
+        let id = window.id;
+        let path = dir.join("missing").join("out.md");
+        assert_eq!(window.save(id, Some(&path), Lang::EnUs), None);
+        assert!(window.error.is_some());
+        assert_eq!(window.start_saving(), Some(Format::Markdown));
+        assert!(window.error.is_none());
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

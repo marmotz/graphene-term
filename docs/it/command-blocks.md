@@ -140,7 +140,8 @@ Il testo va negli appunti, ripulito come qualsiasi copia (vedi
 ## Esportare blocchi
 
 `Ctrl+Shift+Alt+S`, o **Esporta blocco…** nel menu del clic destro, apre una finestra che
-copia i blocchi selezionati, o l'ultimo terminato, nell'ordine del terminale. Ogni blocco
+copia o salva i blocchi selezionati, o l'ultimo terminato, nell'ordine del terminale.
+Ogni blocco
 contiene il suo comando dopo un `$` (mai il prompt), tutto il suo output, il suo stato e
 la sua durata. Un comando in esecuzione non si esporta.
 
@@ -151,10 +152,13 @@ la sua durata. Un comando in esecuzione non si esporta.
 | **Testo ANSI**                         | Il testo con le sue sequenze di colore              |
 | **Immagine PNG**                       | Un'immagine dei blocchi con i colori del tema       |
 
-La finestra mostra un'anteprima del formato scelto e si apre sull'ultimo formato copiato,
-Markdown la prima volta. **Copia** la chiude; `Escape` o **Chiudi** lascia gli appunti
-com'erano. Un'immagine troppo grande per la scheda grafica non viene disegnata: esporta
-meno blocchi o scegli un formato testuale.
+La finestra mostra un'anteprima del formato scelto e si apre sull'ultimo formato copiato
+o salvato, Markdown la prima volta. **Copia** la chiude. **Salva…** chiede un file nella
+finestra di dialogo del sistema, proposto come `graphene-export.md`, `.html`, `.ansi` o
+`.png`, vi scrive il formato mostrato e chiude la finestra; un file che non si può
+scrivere viene segnalato nella finestra. `Escape` o **Chiudi** lascia gli appunti e i tuoi
+file com'erano. Un'immagine troppo grande per la scheda grafica non viene disegnata:
+esporta meno blocchi o scegli un formato testuale.
 
 ## Compressione
 

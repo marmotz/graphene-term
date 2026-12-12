@@ -46,7 +46,7 @@ _tâches créées — voir [technical.md](features/block-bookmarks/technical.md)
 
 ## Export et partage d'un bloc ·  [overview](features/block-export-share/overview.md)
 
-_tâches créées — voir [technical.md](features/block-export-share/technical.md)_ — 5/6 tasks done
+_terminé — voir [technical.md](features/block-export-share/technical.md)_ — 6/6 tasks done
 
 | Done | Issue                                                       | Title                                                    | Blocked by             |
 |------|-------------------------------------------------------------|----------------------------------------------------------|------------------------|
@@ -55,7 +55,7 @@ _tâches créées — voir [technical.md](features/block-export-share/technical.
 | [x]  | [#355](https://github.com/marmotz/graphene-term/issues/355) | feat(export): render blocks as Markdown, HTML and ANSI   | #353                   |
 | [x]  | [#356](https://github.com/marmotz/graphene-term/issues/356) | feat(export): render blocks as a PNG image               | #355                   |
 | [x]  | [#357](https://github.com/marmotz/graphene-term/issues/357) | feat(export): export blocks from a window with a preview | #354, #355, #356, #399 |
-| [ ]  | [#358](https://github.com/marmotz/graphene-term/issues/358) | feat(export): save exported blocks to a file             | #357                   |
+| [x]  | [#358](https://github.com/marmotz/graphene-term/issues/358) | feat(export): save exported blocks to a file             | #357                   |
 
 ## Vue structurée d'une sortie ·  [overview](features/structured-output/overview.md)
 

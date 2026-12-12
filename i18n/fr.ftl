@@ -650,6 +650,8 @@ export-too-large = L’image dépasserait les { $max } pixels que la carte graph
 # $error: what went wrong, from the system.
 export-picture-failed = Impossible de dessiner l’image : { $error }
 export-copy-failed = Échec de la copie : { $error }
+export-save = Enregistrer…
+export-save-failed = Impossible d’enregistrer le fichier : { $error }
 
 ## Program run by -E
 

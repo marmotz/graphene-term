@@ -140,7 +140,8 @@ El texto va al portapapeles, limpiado como cualquier copia (consulte
 ## Exportar bloques
 
 `Ctrl+Shift+Alt+S`, o **Exportar bloque…** en el menú del clic derecho, abre una ventana
-que copia los bloques seleccionados, o el último terminado, en el orden del terminal.
+que copia o guarda los bloques seleccionados, o el último terminado, en el orden del
+terminal.
 Cada bloque contiene su comando tras un `$` (nunca el prompt), toda su salida, su estado
 y su duración. Un comando en ejecución no se exporta.
 
@@ -152,9 +153,12 @@ y su duración. Un comando en ejecución no se exporta.
 | **Imagen PNG**                         | Una imagen de los bloques con los colores del tema  |
 
 La ventana muestra una vista previa del formato elegido, y se abre con el último formato
-copiado, Markdown la primera vez. **Copiar** la cierra; `Escape` o **Cerrar** deja el
-portapapeles como estaba. Una imagen demasiado grande para la tarjeta gráfica no se
-dibuja: exporte menos bloques o elija un formato de texto.
+copiado o guardado, Markdown la primera vez. **Copiar** la cierra. **Guardar…** pide un
+archivo en el cuadro de diálogo del sistema, con el nombre propuesto `graphene-export.md`,
+`.html`, `.ansi` o `.png`, escribe en él el formato mostrado y cierra la ventana; un
+archivo que no se puede escribir se señala en la ventana. `Escape` o **Cerrar** deja el
+portapapeles y sus archivos como estaban. Una imagen demasiado grande para la tarjeta
+gráfica no se dibuja: exporte menos bloques o elija un formato de texto.
 
 ## Plegado
 

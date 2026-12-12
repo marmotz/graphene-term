@@ -105,7 +105,7 @@ src/
                      route of the window events between egui and the window (pure), events
                      handed to the shown egui views, area of the egui frame (pure)
     export/          export window (`Overlay::Export`): blocks captured at opening, preview of
-                     each format, picture drawn when first selected, copy (mod.rs); drawing in
+                     each format, picture drawn when first selected, copy and save (mod.rs); drawing in
                      the egui layer (view.rs, pure)
     geometry.rs      banner, tab bar, pane bars and what lies under the mouse
     help_panel.rs    help panel: placed right of the window below the banner, opened and
@@ -1356,6 +1356,11 @@ Renderer::render(pane frames, interface rects)
   cannot fit a picture), so what the terminal does next does not change it. Only the
   visible preview lines are laid out. A copy that succeeds closes it and writes
   `export.json`.
+  Save opens `rfd`'s `AsyncFileDialog::save_file` from the main thread (a macOS
+  requirement) with the window as parent; a `save-dialog` thread waits for it and sends
+  `UserEvent::ExportPath`, which carries the id of the export window so a closed or
+  reopened one ignores it. The file is written with `write_atomic`. A quick terminal does
+  not hide on focus loss while the dialog is open.
 - Block picture (`renderer/export`): `Frame::export` lays each block of the `Document` out
   as the command, the output rows of the block (reflowed to the pane's width), the status
   and a card, without cursor, selection, fold, scroll or host label, with the images of

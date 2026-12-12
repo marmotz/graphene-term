@@ -136,8 +136,8 @@ The text goes to the clipboard, cleaned like any copy (see
 ## Exporting blocks
 
 `Ctrl+Shift+Alt+S`, or **Export block…** in the right-click menu, opens a window that
-copies the selected blocks, or the last finished one, in the order of the terminal. Each
-block holds its command after a `$` (never the prompt), its whole output, its status and
+copies or saves the selected blocks, or the last finished one, in the order of the terminal.
+Each block holds its command after a `$` (never the prompt), its whole output, its status and
 how long it ran. A command still running is not exported.
 
 | Format                                 | What goes to the clipboard                          |
@@ -147,10 +147,12 @@ how long it ran. A command still running is not exported.
 | **ANSI text**                          | The text with its color sequences                   |
 | **PNG image**                          | A picture of the blocks in the colors of the theme  |
 
-The window shows a preview of the chosen format, and opens on the format copied last,
-Markdown the first time. **Copy** closes it; `Escape` or **Close** leaves the clipboard
-as it was. A picture too large for the graphics card is not drawn: export fewer blocks,
-or choose a text format.
+The window shows a preview of the chosen format, and opens on the format copied or saved
+last, Markdown the first time. **Copy** closes it. **Save…** asks for a file in the system
+dialog, proposed as `graphene-export.md`, `.html`, `.ansi` or `.png`, writes the shown
+format to it and closes the window; a file that cannot be written is reported in the
+window. `Escape` or **Close** leaves the clipboard and your files as they were. A picture
+too large for the graphics card is not drawn: export fewer blocks, or choose a text format.
 
 ## Folding
 

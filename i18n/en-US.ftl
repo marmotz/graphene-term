@@ -693,6 +693,8 @@ export-too-large = The picture would exceed the { $max } pixels the graphics car
 # $error: what went wrong, from the system.
 export-picture-failed = Could not draw the picture: { $error }
 export-copy-failed = Copy failed: { $error }
+export-save = Save…
+export-save-failed = Could not save the file: { $error }
 
 ## Program run by -E
 

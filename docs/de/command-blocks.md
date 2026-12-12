@@ -141,7 +141,8 @@ Der Text geht in die Zwischenablage, bereinigt wie jede Kopie (siehe
 ## Blöcke exportieren
 
 `Ctrl+Shift+Alt+S` oder **Block exportieren…** im Kontextmenü öffnet ein Fenster, das die
-ausgewählten Blöcke oder den letzten beendeten in der Reihenfolge des Terminals kopiert.
+ausgewählten Blöcke oder den letzten beendeten in der Reihenfolge des Terminals kopiert
+oder speichert.
 Jeder Block enthält seinen Befehl nach einem `$` (nie den Prompt), seine ganze Ausgabe,
 seinen Status und seine Laufzeit. Ein noch laufender Befehl wird nicht exportiert.
 
@@ -153,10 +154,13 @@ seinen Status und seine Laufzeit. Ein noch laufender Befehl wird nicht exportier
 | **PNG-Bild**                           | Ein Bild der Blöcke in den Farben des Designs       |
 
 Das Fenster zeigt eine Vorschau des gewählten Formats und öffnet sich mit dem zuletzt
-kopierten Format, beim ersten Mal mit Markdown. **Kopieren** schließt es; `Escape` oder
-**Schließen** lässt die Zwischenablage unverändert. Ein für die Grafikkarte zu großes
-Bild wird nicht gezeichnet: Exportieren Sie weniger Blöcke oder wählen Sie ein
-Textformat.
+kopierten oder gespeicherten Format, beim ersten Mal mit Markdown. **Kopieren** schließt
+es. **Speichern…** fragt im Systemdialog nach einer Datei, vorgeschlagen als
+`graphene-export.md`, `.html`, `.ansi` oder `.png`, schreibt das angezeigte Format hinein
+und schließt das Fenster; kann die Datei nicht geschrieben werden, meldet das Fenster es.
+`Escape` oder **Schließen** lässt die Zwischenablage und Ihre Dateien unverändert. Ein für
+die Grafikkarte zu großes Bild wird nicht gezeichnet: Exportieren Sie weniger Blöcke oder
+wählen Sie ein Textformat.
 
 ## Einklappen
 

@@ -173,6 +173,8 @@ To work on Graphene itself, see the [development guide](../dev/development.md).
 - On Linux, a Wayland or X11 desktop. Graphene loads the Wayland, X11 and keyboard
   (`libxkbcommon`) libraries your desktop already provides.
 - A translucent background (`background_opacity`) needs a compositor on Linux.
+- On Linux, saving exported blocks to a file opens the file dialog of the XDG desktop
+  portal, or of `zenity` without a portal; with neither, no dialog opens.
 
 ## Uninstall
 

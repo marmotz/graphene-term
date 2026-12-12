@@ -325,7 +325,7 @@ fn write_text(
     if let Some(parent) = file.parent() {
         fs::create_dir_all(parent).map_err(|error| write_error(file, &error))?;
     }
-    write_atomic(file, &edit.to_string()).map_err(|error| write_error(file, &error))
+    write_atomic(file, edit.to_string()).map_err(|error| write_error(file, &error))
 }
 
 /// Points the entries of `keybindings.toml` running one of the `from` launches to the
