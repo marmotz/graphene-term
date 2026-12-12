@@ -12,10 +12,12 @@ pub mod block_actions;
 pub mod fold_animation;
 pub mod shell_integration;
 pub mod signals;
+pub mod ssh;
 pub mod view;
 
 use std::collections::VecDeque;
 use std::mem;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use alacritty_terminal::event::{EventListener, VoidListener};
@@ -27,6 +29,7 @@ use alacritty_terminal::vte::ansi::Color;
 
 use crate::terminal::progress::Progress;
 use crate::timeline::signals::{Chunk, Notice, Signal};
+use crate::timeline::ssh::{Level, SshEvent};
 
 /// Identifier of a command block, increasing with time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -89,6 +92,8 @@ pub struct Block {
     /// block: replaying the output from there gives this block back, and the ones
     /// after it.
     pub opened: u64,
+    /// `user@host` of the remote shell the block was run in, `None` for a local one.
+    pub host: Option<Arc<str>>,
 }
 
 impl Block {
@@ -137,6 +142,8 @@ pub struct Current {
     /// Absolute offset in the pane's output where the block opened (see
     /// [`Block::opened`]).
     pub opened: u64,
+    /// See [`Block::host`].
+    pub host: Option<Arc<str>>,
 }
 
 impl Current {
@@ -154,6 +161,7 @@ impl Current {
             prompt_indented: false,
             started: None,
             opened,
+            host: None,
         }
     }
 
@@ -215,6 +223,10 @@ pub struct Timeline {
     trim: Option<u64>,
     /// Notices not yet collected by the UI thread, oldest first.
     notices: Vec<PaneNotice>,
+    /// The remote shells the pane is in, outermost first.
+    levels: Vec<Level>,
+    /// Events of the remote sessions not yet collected by the UI thread, oldest first.
+    ssh_events: Vec<SshEvent>,
     /// The OSC 9;4 progress last reported by a program; cleared when the command
     /// ends. Read by the UI thread, which also drops it once expired.
     pub progress: Option<Progress>,
@@ -234,6 +246,8 @@ impl Timeline {
             offset: 0,
             trim: None,
             notices: Vec::new(),
+            levels: Vec::new(),
+            ssh_events: Vec::new(),
             progress: None,
         }
     }
@@ -498,6 +512,27 @@ impl Timeline {
                 self.current.prompt_start = Some((line, cursor.column));
                 self.current.prompt_indented = indented;
             }
+            (Signal::Enter { id, host, home }, _) => {
+                let level = Level {
+                    id,
+                    host: host.into(),
+                    home,
+                    cwd: String::new(),
+                };
+                self.enter(term, level, offset);
+            }
+            (Signal::Leave { id, status }, _) => self.leave(term, id, status, offset),
+            (Signal::Cwd { path }, _) => {
+                if let Some(level) = self.levels.last_mut() {
+                    level.cwd = path;
+                }
+            }
+            (Signal::SshMode { id, host }, _) => {
+                self.ssh_events.push(SshEvent::ModeRequest { id, host });
+            }
+            (Signal::Unsupported { host, reason }, _) => {
+                self.ssh_events.push(SshEvent::Unsupported { host, reason });
+            }
             // A start while running (missed end), an end or a cancel at the prompt, a
             // prompt while running: ignored.
             _ => {}
@@ -525,7 +560,9 @@ impl Timeline {
     ) -> &mut Block {
         let id = BlockId(self.next_id);
         self.next_id += 1;
-        let current = mem::replace(&mut self.current, Current::new(id, offset));
+        let mut next = Current::new(id, offset);
+        next.host = self.levels.last().map(|level| level.host.clone());
+        let current = mem::replace(&mut self.current, next);
         let header = current.header.unwrap_or_else(|| empty_term(term.columns()));
         let index = self.blocks.len();
         self.blocks.push_back(Block {
@@ -538,6 +575,7 @@ impl Timeline {
             scroll: current.scroll,
             pin_top: current.pin_top,
             opened: current.opened,
+            host: current.host,
         });
         &mut self.blocks[index]
     }
@@ -812,6 +850,22 @@ pub(crate) mod testing {
     /// width of the prompt.
     pub fn prompt_indented() -> String {
         format!("\x1b]6973;{TOKEN};prompt;indented\x07")
+    }
+
+    pub fn signal(fields: &str) -> String {
+        format!("\x1b]6973;{TOKEN};{fields}\x07")
+    }
+
+    pub fn enter(id: u64, host: &str) -> String {
+        signal(&format!(
+            "enter;{id};{};{}",
+            base64(host.as_bytes()),
+            base64(b"/home/me")
+        ))
+    }
+
+    pub fn leave(id: u64, status: i32) -> String {
+        signal(&format!("leave;{id};{status}"))
     }
 
     pub fn cancel() -> String {

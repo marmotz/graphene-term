@@ -186,7 +186,9 @@ comme « Ne plus demander » du dialogue de fermeture.
   nouveau bloc s'ouvre en `Phase::Prompt`. Dans une autre phase, `enter` est ignoré.
 - `leave` dont l'`id` est celui du sommet : le bloc en cours se termine (en
   `Phase::Running`, par exemple `exit`, avec le statut de ssh ; en `Phase::Prompt`,
-  avec `Status::Empty`), puis le niveau est dépilé. Un `id` différent est ignoré. Le
+  avec `Status::Empty`), puis le niveau est dépilé. Un `id` situé plus bas dans la pile
+  ferme aussi les niveaux imbriqués au-dessus (leur `leave` est perdu quand la connexion
+  extérieure tombe) ; un `id` absent de la pile est ignoré. Le
   `end` local de la commande `ssh`, qui arrive ensuite en `Phase::Prompt`, est déjà
   ignoré (`src/timeline/mod.rs:490`).
 - `cwd` met à jour `cwd` du sommet ; sans niveau, il est ignoré.

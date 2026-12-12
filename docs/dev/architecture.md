@@ -414,6 +414,7 @@ src/
     block_actions.rs  target block, block navigation, copied block / command / output (pure)
     fold_animation.rs  fold chevron animations, per pane (pure, time passed in)
     shell_integration.rs  zsh / bash / fish integration: scripts written at startup, injection env
+    ssh.rs           remote sessions: levels pushed by the ssh signals, events for the UI thread (pure)
     signals.rs       incremental scanner of the private block signals, screen clears, OSC 9 / 777
                      notifications, OSC 9;4 progress and xterm modifyOtherKeys requests (pure)
     view.rs          view rows over the timeline: source grid and line of each row, caps, block and
@@ -1099,6 +1100,17 @@ Renderer::render(pane frames, interface rects)
   neutral card. The frozen rows are capped at the scrollback size, the oldest blocks
   dropped whole. Frozen blocks are reflowed for new columns only when the view shows
   them (`Timeline::reflow`, from `view::prepare`).
+- Remote sessions (`timeline/ssh.rs`): five more signals carry a session over `ssh`, with
+  the same token. `enter;<id>;<user@host>;<home>` ends the running block as a success,
+  without a `CommandFinished` notice, pushes a level (`Timeline::levels`, read by
+  `Timeline::remote`) and opens a block at the prompt. `leave;<id>;<status>` ends the
+  current block (with the status of `ssh` when a command runs, as empty at the prompt)
+  and pops the level of `id`, with the levels nested inside it; an `id` with no level is
+  ignored. `cwd;<path>` sets the directory of the innermost level. Each block records
+  the host of the level it was opened in (`Block::host`). `ssh-mode;<id>;<user@host>` and
+  `unsupported;<user@host>;<reason>` are queued as `SshEvent`s for the UI thread, which
+  only logs them so far; a journal replay rebuilds the levels and drops the events. Text
+  fields are base64, numbers decimal. No script sends these signals yet.
 - The integration scripts (`shell-integration/`, embedded in the binary) are written at
   startup to the `shell-integration/` folder of `config::runtime_dir` (see
   [Multiplexing server](#multiplexing-server)) and injected through each shell's

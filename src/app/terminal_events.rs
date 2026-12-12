@@ -12,6 +12,7 @@ use crate::platform::notifications::Notice;
 use crate::terminal::PaneId;
 use crate::terminal::pane::{self, HoldStep};
 use crate::timeline::PaneNotice;
+use crate::timeline::ssh::SshEvent;
 
 use super::Session;
 
@@ -34,12 +35,22 @@ impl Session {
             TermEvent::Wakeup => {
                 pane.terminal.wakeup_handled();
                 // A notice is always followed by a `Wakeup`: none is left behind.
-                notices.extend(
-                    pane::lock(&pane.terminal.timeline)
-                        .take_notices()
-                        .into_iter()
-                        .map(Notice::Pane),
-                );
+                let ssh_events = {
+                    let mut timeline = pane::lock(&pane.terminal.timeline);
+                    notices.extend(timeline.take_notices().into_iter().map(Notice::Pane));
+                    timeline.take_ssh_events()
+                };
+                // Not acted on yet: the mode dialog and the banner come next.
+                for event in ssh_events {
+                    match event {
+                        SshEvent::ModeRequest { id, host } => {
+                            log::debug!("ssh mode requested for {host} (connection {id})");
+                        }
+                        SshEvent::Unsupported { host, reason } => {
+                            log::debug!("no command blocks on {host}: {reason}");
+                        }
+                    }
+                }
                 if self.first_frame.output() {
                     perf::mark("first PTY output");
                 }
