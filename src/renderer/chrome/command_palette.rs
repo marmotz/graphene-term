@@ -57,7 +57,7 @@ pub(super) const MARGIN: f32 = 16.0;
 /// Top of the box, as a fraction of the window height.
 pub(super) const TOP: f32 = 0.15;
 /// Space between the box edges and its content, in logical pixels.
-pub(super) const PADDING: f32 = 8.0;
+pub(super) const PADDING: f32 = 20.0;
 /// Space above and below the text of a row, in logical pixels.
 pub(super) const ROW_PADDING: f32 = 4.0;
 /// Space left and right of the text of a row, in logical pixels.

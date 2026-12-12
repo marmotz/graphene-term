@@ -269,8 +269,8 @@ impl Effects {
             && self.effect == Some(ShaderEffect::Builtin(BuiltinEffect::Fade))
     }
 
-    /// Whether the cursor effect draws the cursor itself, in place of the pane or the
-    /// popup it goes over.
+    /// Whether the cursor effect draws the cursor itself, in place of the pane.
+    #[cfg(test)]
     pub(super) fn draws_cursor(&self) -> bool {
         self.effect.as_ref().is_some_and(ShaderEffect::draws_cursor)
     }
