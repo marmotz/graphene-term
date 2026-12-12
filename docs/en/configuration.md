@@ -345,6 +345,23 @@ shown.
 
 The global snippets are the `*.toml` files of the `snippets` folder of the configuration directory.
 
+### `[ssh]`
+
+| Setting       | Default   | Values |
+|---------------|-----------|--------|
+| `integration` | `"cache"` | `"cache"`, `"ephemeral"`, `"ask"` or `"off"`: shell integration of the hosts reached with `ssh`. `"cache"` copies the scripts once on the host, `"ephemeral"` sends them at each connection and leaves no file, `"ask"` asks at the first connection, `"off"` is a plain `ssh`. |
+
+`[ssh.hosts]` holds the exceptions: one `"user@hostname"` or `"hostname"` key per host, with one of the same values. `user@hostname` is looked up first, then `hostname`, then `integration`. An unknown value is reported: `integration` then means `"cache"`, a host entry is ignored.
+
+```toml
+[ssh]
+integration = "cache"
+
+[ssh.hosts]
+"deploy@prod.example.com" = "ephemeral"
+"backup.example.com" = "off" # every user of this host
+```
+
 ## Update check
 
 While `updates.check` is `true`, Graphene asks GitHub in the background whether a newer

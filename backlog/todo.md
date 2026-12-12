@@ -4,12 +4,12 @@
 
 ## Blocs et intégration shell via SSH ·  [overview](features/ssh-shell-integration/overview.md)
 
-_tâches créées — voir [technical.md](features/ssh-shell-integration/technical.md)_ — 1/6 tasks done
+_tâches créées — voir [technical.md](features/ssh-shell-integration/technical.md)_ — 2/6 tasks done
 
 | Done | Issue                                                       | Title                                                             | Blocked by       |
 |------|-------------------------------------------------------------|-------------------------------------------------------------------|------------------|
 | [x]  | [#431](https://github.com/marmotz/graphene-term/issues/431) | SSH : signaux et niveaux distants dans la timeline                | —                |
-| [ ]  | [#432](https://github.com/marmotz/graphene-term/issues/432) | SSH : section [ssh] de la configuration                           | —                |
+| [x]  | [#432](https://github.com/marmotz/graphene-term/issues/432) | SSH : section [ssh] de la configuration                           | —                |
 | [ ]  | [#436](https://github.com/marmotz/graphene-term/issues/436) | SSH : enveloppe ssh, amorceur distant et paquet d'intégration     | #431             |
 | [ ]  | [#437](https://github.com/marmotz/graphene-term/issues/437) | SSH : réponse au mode et dialogue « demander »                    | #431, #432       |
 | [ ]  | [#439](https://github.com/marmotz/graphene-term/issues/439) | SSH : étiquette d'hôte, titre distant et bannière d'avertissement | #431             |

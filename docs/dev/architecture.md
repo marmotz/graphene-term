@@ -134,6 +134,7 @@ src/
     files.rs         loading and reloading of the files: creation, completion, migration
     paths.rs         configuration, state and runtime directory locations
     reader.rs        reading of the tables, invalid and unknown keys reported
+    ssh.rs           the [ssh] section: mode of a host, entry of [ssh.hosts] written
     values.rs        values of the options that are not plain numbers or strings
     watcher.rs       config-watcher thread: notify on the config directory, themes/ and shaders/, debounced
     edit/

@@ -364,6 +364,23 @@ terminal.
 
 Die globalen Snippets sind die `*.toml`-Dateien im Ordner `snippets` des Konfigurationsverzeichnisses.
 
+### `[ssh]`
+
+| Einstellung   | Standard  | Werte |
+|---------------|-----------|-------|
+| `integration` | `"cache"` | `"cache"`, `"ephemeral"`, `"ask"` oder `"off"`: Shell-Integration der Hosts, die mit `ssh` erreicht werden. `"cache"` kopiert die Skripte einmal auf den Host, `"ephemeral"` sendet sie bei jeder Verbindung und hinterlässt keine Datei, `"ask"` fragt bei der ersten Verbindung, `"off"` ist ein reines `ssh`. |
+
+`[ssh.hosts]` enthält die Ausnahmen: je Host ein Schlüssel `"benutzer@host"` oder `"host"` mit einem dieser Werte. Zuerst wird `benutzer@host` gesucht, dann `host`, dann `integration`. Ein unbekannter Wert wird gemeldet: `integration` gilt dann als `"cache"`, ein Host-Eintrag wird ignoriert.
+
+```toml
+[ssh]
+integration = "cache"
+
+[ssh.hosts]
+"deploy@prod.example.com" = "ephemeral"
+"backup.example.com" = "off" # alle Benutzer dieses Hosts
+```
+
 ## Suche nach Aktualisierungen
 
 Solange `updates.check` `true` ist, fragt Graphene im Hintergrund bei GitHub nach, ob es

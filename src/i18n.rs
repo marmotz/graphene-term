@@ -424,6 +424,19 @@ pub enum ConfigMsg {
         value: String,
         expected: String,
     },
+    /// The ssh mode `value` is not one of `expected`: `used` is used.
+    UnknownSshMode {
+        path: String,
+        value: String,
+        expected: String,
+        used: String,
+    },
+    /// The ssh mode of a host is not one of `expected`: the entry is ignored.
+    UnknownSshHostMode {
+        path: String,
+        value: String,
+        expected: String,
+    },
     /// The configured theme does not exist: `fallback` is used.
     UnknownTheme { name: String, fallback: String },
     /// The theme edited does not exist.
@@ -1945,6 +1958,28 @@ fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'stat
             args.set("expected", expected.as_str());
             "config-unknown-effect"
         }
+        ConfigMsg::UnknownSshMode {
+            path,
+            value,
+            expected,
+            used,
+        } => {
+            args.set("path", path.as_str());
+            args.set("value", value.as_str());
+            args.set("expected", expected.as_str());
+            args.set("used", used.as_str());
+            "config-unknown-ssh-mode"
+        }
+        ConfigMsg::UnknownSshHostMode {
+            path,
+            value,
+            expected,
+        } => {
+            args.set("path", path.as_str());
+            args.set("value", value.as_str());
+            args.set("expected", expected.as_str());
+            "config-unknown-ssh-host-mode"
+        }
         ConfigMsg::UnknownTheme { name, fallback } => {
             args.set("name", name.as_str());
             args.set("fallback", fallback.as_str());
@@ -2554,9 +2589,11 @@ mod tests {
             ConfigMsg::NoConfigDir => 18,
             ConfigMsg::UnknownEffect { .. } => 19,
             ConfigMsg::EffectShader { .. } => 20,
+            ConfigMsg::UnknownSshMode { .. } => 21,
+            ConfigMsg::UnknownSshHostMode { .. } => 22,
         }
     }
-    const CONFIG_COUNT: usize = 21;
+    const CONFIG_COUNT: usize = 23;
 
     /// Index of the reason, through an exhaustive match: a new variant fails to
     /// compile here until `reasons` covers it.
@@ -2642,6 +2679,17 @@ mod tests {
                 path: "effects.cursor".into(),
                 value: "sparks".into(),
                 expected: "\"off\", \"glide\"".into(),
+            },
+            ConfigMsg::UnknownSshMode {
+                path: "ssh.integration".into(),
+                value: "always".into(),
+                expected: "\"cache\", \"off\"".into(),
+                used: "cache".into(),
+            },
+            ConfigMsg::UnknownSshHostMode {
+                path: "ssh.hosts.\"prod\"".into(),
+                value: "always".into(),
+                expected: "\"cache\", \"off\"".into(),
             },
             ConfigMsg::UnknownTheme {
                 name: "nope".into(),

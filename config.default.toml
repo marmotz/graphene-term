@@ -111,6 +111,11 @@
 ## Show the welcome page of the help once, at the first launch, and each tip once, when its feature becomes useful (true or false).
 # tips = true
 
+# [ssh]
+## Shell integration of the hosts reached with ssh: "cache" (the scripts are copied once on the host), "ephemeral" (sent at each connection, nothing left), "ask" (a dialog at the first connection) or "off".
+# integration = "cache"
+## Exceptions go in an [ssh.hosts] table after this section: one "user@hostname" or "hostname" key per host, with one of the same values.
+
 # [snippets]
 ## Load the snippets of the projects: the .graphene/snippets/ folder of the current directory and of each of its parents (true or false).
 # project = true

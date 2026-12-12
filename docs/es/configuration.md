@@ -359,6 +359,23 @@ quick terminal.
 
 Los snippets globales son los archivos `*.toml` de la carpeta `snippets` del directorio de configuración.
 
+### `[ssh]`
+
+| Ajuste        | Por defecto | Valores |
+|---------------|-------------|---------|
+| `integration` | `"cache"` | `"cache"`, `"ephemeral"`, `"ask"` u `"off"`: integración de shell de los hosts a los que se accede con `ssh`. `"cache"` copia los scripts una vez en el host, `"ephemeral"` los envía en cada conexión sin dejar ningún archivo, `"ask"` pregunta en la primera conexión, `"off"` es un `ssh` sin más. |
+
+`[ssh.hosts]` contiene las excepciones: una clave `"usuario@host"` o `"host"` por host, con uno de esos mismos valores. Primero se busca `usuario@host`, luego `host` y después `integration`. Un valor desconocido se señala: `integration` vale entonces `"cache"`, y una entrada de host se ignora.
+
+```toml
+[ssh]
+integration = "cache"
+
+[ssh.hosts]
+"deploy@prod.example.com" = "ephemeral"
+"backup.example.com" = "off" # todos los usuarios de este host
+```
+
 ## Comprobación de actualizaciones
 
 Mientras `updates.check` es `true`, Graphene pregunta a GitHub en segundo plano si
