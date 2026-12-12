@@ -161,6 +161,7 @@ settings-section = { $section ->
     [snippets] Snippets
     [ssh] SSH
     [profiles] Profile
+    [layouts] Layouts
    *[updates] Aktualisierungen
 }
 settings-field = { $field ->
@@ -217,6 +218,7 @@ settings-field = { $field ->
 }
 # Title of a group of fields in a section of the settings tab.
 settings-group = { $group ->
+    [layout-list] Layouts
     [profile-list] Profile
     [rules] Regeln
     [startup] Start
@@ -239,7 +241,7 @@ settings-field-hint = { $field ->
     [font-features] OpenType-Features der Schrift, etwa zero oder ss01. Standard: keine.
     [startup-mode] Größe eines neuen Fensters. Standard: konfigurierte Größe.
     [window-startup] Was Graphene beim Start öffnet. Standard: leeres Fenster.
-    [default-layout] Beim Start geöffnetes Layout, aus dem Ordner layouts.
+    [default-layout] Layout, das beim Start geöffnet wird, wenn Fenster › Beim Start ein Layout verlangt. Standard: keines.
     [window-width] Breite eines neuen Fensters, in Pixeln. Standard: { $default }.
     [window-height] Höhe eines neuen Fensters, in Pixeln. Standard: { $default }.
     [padding] Abstand um den Text, in Pixeln. Standard: { $default }.
@@ -761,6 +763,30 @@ config-rule-unexpected = { $path }, Spalte { $column }: unerwartetes „{ $chara
 config-rule-too-deep = { $path }, Spalte { $column }: zu viele verschachtelte Klammern. Die Regel wird ignoriert
 config-rule-missing-key = { $path }: der Regel fehlt „{ $key }“, sie wird ignoriert
 config-no-default-layout = kein Standardlayout festgelegt
+
+layout-editor = { $label ->
+    [new] Neues Layout
+    [save-window] Fenster speichern…
+    [no-layouts] Noch kein Layout. Erstellen Sie eines oder speichern Sie das geöffnete Fenster.
+    [broken] Diese Datei enthält Fehler: Korrigieren Sie sie von Hand, um sie hier zu bearbeiten.
+    [name-taken] Ein Layout mit diesem Namen existiert bereits
+    [add-tab] Tab hinzufügen
+    [remove-tab] Tab entfernen
+    [move-tab-left] Tab nach links verschieben
+    [move-tab-right] Tab nach rechts verschieben
+    [tab-title] Tab-Titel
+    [tab-title-example] z. B. api
+    [tab-shown] Beim Öffnen des Layouts angezeigt
+    [hint] Klicken Sie auf einen Bereich, um ihn zu bearbeiten, ziehen Sie einen Rand, um seine Größe zu ändern.
+    [split-right] Rechts teilen
+    [split-down] Unten teilen
+    [remove-pane] Bereich entfernen
+    [pane-profile] Profil
+    [default-pane-profile] Standardprofil
+    [pane-active] Aktiver Bereich
+   *[shell] Shell
+}
+confirm-delete-layout = Layout „{ $name }“ löschen?
 
 profile-editor = { $label ->
     [command] Befehl

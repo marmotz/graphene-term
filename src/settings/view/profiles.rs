@@ -755,7 +755,7 @@ impl ProfilesUi {
 
 /// A square button showing a triangle pointing up or down. The fonts of the window
 /// have no arrow, so it is drawn.
-fn arrow_button(ui: &mut Ui, up: bool) -> Response {
+pub(super) fn arrow_button(ui: &mut Ui, up: bool) -> Response {
     let response = square_button(ui, "");
     let center = response.rect.center();
     let (half_width, half_height) = ARROW;
@@ -805,7 +805,7 @@ fn family_list(
 
 /// A combo box of `names` after an entry `unset`, picked as an empty name; returns the
 /// name picked when it changed.
-fn name_list(
+pub(super) fn name_list(
     ui: &mut Ui,
     id: &str,
     current: &str,
@@ -896,7 +896,7 @@ fn color_id(key: ColorKey) -> String {
 }
 
 /// `text` as a value, an empty one removing the key.
-fn non_empty(text: String) -> Option<ProfileValue> {
+pub(super) fn non_empty(text: String) -> Option<ProfileValue> {
     (!text.is_empty()).then_some(ProfileValue::Text(text))
 }
 
@@ -915,7 +915,7 @@ fn size_value(text: &str, relative: bool) -> Option<ProfileValue> {
 /// The words of a command line. Single quotes keep everything, double quotes keep all
 /// but `\"`, and outside quotes a backslash only escapes a space or a quote, so that
 /// Windows paths stay as typed. `None` when a quote is not closed.
-fn split_command(line: &str) -> Option<Vec<String>> {
+pub(super) fn split_command(line: &str) -> Option<Vec<String>> {
     let mut words = Vec::new();
     let mut word: Option<String> = None;
     let mut chars = line.chars().peekable();
@@ -948,7 +948,7 @@ fn split_command(line: &str) -> Option<Vec<String>> {
 }
 
 /// The command line showing `words`, split back into them.
-fn join_command(words: &[String]) -> String {
+pub(super) fn join_command(words: &[String]) -> String {
     let quoted = |word: &String| {
         let plain = !word.is_empty()
             && !word.contains(|c: char| c.is_whitespace() || matches!(c, '\'' | '"'));

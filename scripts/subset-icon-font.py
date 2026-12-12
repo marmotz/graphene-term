@@ -24,6 +24,7 @@ CODE_POINTS = [
     0xE69A,  # selection
     0xE6A2,  # sparkle
     0xE6C8,  # palette
+    0xE6D6,  # layout
     0xE6EE,  # text-aa
     0xE778,  # tabs
     0xE7D8,  # cursor-text

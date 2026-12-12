@@ -151,6 +151,7 @@ src/
                        key and atomic write
       completion.rs    missing options added, commented, with their documentation
       migration.rs     shortcuts moved from config.toml to their own file
+      layouts.rs       tree operations of the layout editor (pure), writes of the layout files (LayoutOp)
       profiles.rs      writes of the profiles section: profile files, [[profiles.rules]] (ProfileOp)
       prune.rs         removal of the unknown keys, after confirmation
   easter_eggs/
@@ -379,6 +380,7 @@ src/
       shortcuts.rs     shortcuts section: capture of a key press, conflicts, list of bindings
       ssh.rs           SSH section: the [ssh.hosts] exceptions, under the mode field
       profiles.rs      profiles section: list of profiles, their fields, the ordered rules
+      layouts.rs       layouts section: default layout, list, tabs, scaled preview and pane fields
       snippets.rs      snippets section: switch, selector of the root, search, tree of categories
                        with their snippets (files are never shown), warnings, names, moves,
                        deletions and the snippet form
@@ -767,6 +769,16 @@ and HTTP code (`update::fetch_latest`) stay thin.
   reloads the configuration and reads the profiles again. A condition is parsed on each
   frame with `config::rules::Expr::parse`; the rule being added is written only once it
   parses. Command lines are split and joined by the view (quotes, no shell).
+- Layouts section (`settings/view/layouts.rs`): under the `layouts.default` field, the
+  list of layouts beside the editor of the selected one. The view edits a `LayoutDraft`
+  (`config::edit::layouts`) cloned from the model each frame, and asks for a write when it
+  differs. The preview lays the `LayoutNode` out as a `workspace::tree::Node` (same split
+  limits and divider rounding as the terminal). Clicks apply after the fields are read,
+  which belong to the pane selected before them. `LayoutOp::Write` regenerates the file
+  with `toml_edit` and carries the comments over, each tab remembering which one it comes
+  from; renaming also follows `layouts.default` and `keybindings.toml`. A file with errors
+  is not edited. Saving the window is asked to the app (`take_layout_capture`), which holds
+  the workspace.
 - Errors (`App.load_errors`: the configuration's and the theme's, kept apart): a value
   error under its field (by `ConfigError.key`), a key of a section with no field
   (`font = 3`, a keybinding) at the top of its section, theme errors in the Theme

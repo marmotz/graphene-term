@@ -51,7 +51,8 @@ décommenter la ligne ci-dessous.
   l'utilisateur, l'hôte ssh, le répertoire ou la commande :
   [changement automatique](docs/fr/profiles-and-layouts.md#changement-automatique).
 - **Layouts** : onglets, splits et ce que lance chaque panneau, décrits dans un fichier ou capturés depuis la fenêtre :
-  [layouts](docs/fr/profiles-and-layouts.md#fichiers-de-layout).
+  [layouts](docs/fr/profiles-and-layouts.md#fichiers-de-layout). Modifiez-les
+  [dans les réglages](docs/fr/profiles-and-layouts.md#modifier-les-layouts-dans-les-réglages), sur un aperçu à l'échelle.
 - **Profils et layouts à portée de main** : un menu à côté du `+`, des entrées dans la palette et vos
   propres raccourcis : [raccourcis, palette et menu](docs/fr/profiles-and-layouts.md#raccourcis-palette-et-menu).
 - **Ce qui s'ouvre au lancement** : une fenêtre vide, la dernière session, un layout par défaut ou une liste qui demande, et

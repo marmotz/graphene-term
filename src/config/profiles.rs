@@ -266,7 +266,7 @@ pub fn parse(text: &str, file: &Path, home: Option<&Path>) -> (Profile, Vec<Conf
 }
 
 /// `path` with a leading `~` replaced by `home`.
-pub(super) fn expand_home(path: &str, home: Option<&Path>) -> PathBuf {
+pub(crate) fn expand_home(path: &str, home: Option<&Path>) -> PathBuf {
     match (path.strip_prefix('~'), home) {
         (Some(""), Some(home)) => home.to_path_buf(),
         (Some(rest), Some(home)) if rest.starts_with('/') => home.join(&rest[1..]),

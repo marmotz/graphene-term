@@ -22,6 +22,7 @@ Ein **Layout** ist eine benannte Anordnung von Tabs und Teilungen, mit dem, was 
 - [Öffnen beim Start](#öffnen-beim-start)
 - [Tastenkürzel, Palette und Menü](#tastenkürzel-palette-und-menü)
 - [Das Fenster als Layout speichern](#das-fenster-als-layout-speichern)
+- [Layouts in den Einstellungen bearbeiten](#layouts-in-den-einstellungen-bearbeiten)
 
 ## Profildateien
 
@@ -237,7 +238,8 @@ kann, wird ausgelassen.
 ## Öffnen beim Start
 
 `window.startup` legt fest, was ein Start öffnet. Wählen Sie es im Abschnitt **Fenster**
-des [Einstellungen-Tabs](configuration.md#einstellungs-tab) oder in `config.toml`:
+des [Einstellungen-Tabs](configuration.md#einstellungs-tab) (das Standard-Layout in seinem
+Abschnitt **Layouts**) oder in `config.toml`:
 
 ```toml
 [window]
@@ -292,3 +294,23 @@ aktiver Tab und aktive Bereiche, Verzeichnis und Profil jedes Bereichs. Die lauf
 Programme werden nicht gespeichert: Ein Bereich startet wieder seine Shell oder den
 Befehl seines Profils. Bei einem vergebenen Namen wird vor dem Ersetzen der Datei
 nachgefragt.
+
+## Layouts in den Einstellungen bearbeiten
+
+Der Abschnitt **Layouts** des [Einstellungen-Tabs](configuration.md#einstellungs-tab)
+bearbeitet Layouts, ohne eine Datei zu öffnen:
+
+- **Standard-Layout**, ganz oben: das beim Start mit `window.startup = "layout"` geöffnete.
+- Links die Liste mit **Neues Layout**, **Fenster speichern…**, **Umbenennen** und
+  **Löschen**. Das Umbenennen eines Layouts aktualisiert das Standard-Layout und die
+  Tastenkürzel, die es öffnen.
+- Rechts die Tabs des Layouts: hinzufügen, umbenennen, verschieben, entfernen und den beim
+  Öffnen angezeigten wählen.
+- Darunter eine maßstäbliche Vorschau des Tabs. Klicken Sie auf einen Bereich, um sein
+  Profil, seinen Befehl, sein Verzeichnis, seine Variablen und ob er aktiv ist zu ändern;
+  teilen Sie ihn rechts oder unten oder entfernen Sie ihn; ziehen Sie einen Rand, um seine
+  Größe zu ändern.
+
+Änderungen werden sofort in die Datei geschrieben, Ihre Kommentare bleiben erhalten. Eine
+Datei mit einem Fehler wird mit ihren Fehlern angezeigt und nicht verändert, bis Sie ihn
+von Hand korrigieren.

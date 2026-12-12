@@ -10,6 +10,8 @@ use cosmic_text::fontdb;
 
 use super::snippets;
 use crate::config::edit::profiles::RuleEntry;
+use crate::config::layouts::{self, LayoutFile};
+use crate::config::profiles;
 use crate::config::profiles::Profile;
 use crate::config::{
     self, BuiltinEffect, Config, ConfigError, ConfigErrorKind, CursorShape, EffectSource, Language,
@@ -17,7 +19,6 @@ use crate::config::{
     MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE, OnClose, QuickTerminalEdge, QuickTerminalScreen,
     SshMode, StartupMode, TabPosition, UpdateInterval, WindowScope, WindowStartup,
 };
-use crate::config::{layouts, profiles};
 use crate::i18n::{
     self, ChoiceMsg, Lang, Msg, SettingsField as Field, SettingsGroup, SettingsSection as Section,
     UiText,
@@ -165,7 +166,7 @@ const SECTION_KEYS: [(&str, Section); 19] = [
     ("snippets", Section::Snippets),
     ("ssh", Section::Ssh),
     ("profiles", Section::Profiles),
-    ("layouts", Section::Window),
+    ("layouts", Section::Layouts),
     ("updates", Section::Updates),
     ("help", Section::Help),
 ];
@@ -178,12 +179,12 @@ pub type FieldGroup = (Option<SettingsGroup>, &'static [Field]);
 /// section, which the view draws without a box.
 pub fn section_groups(section: Section) -> &'static [FieldGroup] {
     match section {
+        Section::Layouts => &[(None, &[Field::DefaultLayout])],
         Section::Window => &[
             (
                 Some(SettingsGroup::Startup),
                 &[
                     Field::WindowStartup,
-                    Field::DefaultLayout,
                     Field::StartupMode,
                     Field::WindowWidth,
                     Field::WindowHeight,
@@ -270,9 +271,9 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::FontLigatures,
             Field::FontFeatures,
         ],
+        Section::Layouts => &[Field::DefaultLayout],
         Section::Window => &[
             Field::WindowStartup,
-            Field::DefaultLayout,
             Field::StartupMode,
             Field::WindowWidth,
             Field::WindowHeight,
@@ -607,6 +608,8 @@ pub struct SettingsModel {
     rules: Vec<RuleEntry>,
     /// Names of the files of the layouts folder.
     layout_choices: Vec<String>,
+    /// The layouts of those files, each with the errors of its file.
+    layout_files: BTreeMap<String, (LayoutFile, Vec<ConfigError>)>,
     font_families: Vec<String>,
     /// Names of the connected screens, offered by `quick_terminal.screen`.
     screens: Vec<String>,
@@ -651,7 +654,8 @@ impl SettingsModel {
             profile_choices: Vec::new(),
             profile_files: BTreeMap::new(),
             rules: Vec::new(),
-            layout_choices: dir.as_deref().map(layouts::list).unwrap_or_default(),
+            layout_choices: Vec::new(),
+            layout_files: BTreeMap::new(),
             font_families: Vec::new(),
             screens: Vec::new(),
             keybindings: Keybindings::new(&config.keybindings),
@@ -668,6 +672,7 @@ impl SettingsModel {
         model.reload_edited_theme();
         model.read_snippet_roots();
         model.read_profiles();
+        model.read_layouts();
         model
     }
 
@@ -714,6 +719,47 @@ impl SettingsModel {
             return Err(NameError::Invalid);
         }
         if self.profile_choices.iter().any(|taken| taken == name) {
+            return Err(NameError::Taken);
+        }
+        Ok(name.to_owned())
+    }
+
+    /// Reads the layout files from the disk again: after a change of them.
+    pub fn read_layouts(&mut self) {
+        let Some(dir) = self.dir.as_deref() else {
+            return;
+        };
+        let home = std::env::var_os("HOME").map(PathBuf::from);
+        self.layout_choices = layouts::list(dir);
+        self.layout_files = self
+            .layout_choices
+            .iter()
+            .filter_map(|name| Some((name.clone(), layouts::load(dir, name, home.as_deref())?)))
+            .collect();
+    }
+
+    /// Names of the layouts, sorted.
+    pub fn layout_names(&self) -> &[String] {
+        &self.layout_choices
+    }
+
+    /// The layout `name` and the errors of its file.
+    pub fn layout(&self, name: &str) -> Option<(&LayoutFile, &[ConfigError])> {
+        let (layout, errors) = self.layout_files.get(name)?;
+        Some((layout, errors))
+    }
+
+    /// `typed` as the name of a new layout, refused when it cannot name a file or is
+    /// taken.
+    pub fn new_layout_name(&self, typed: &str) -> Result<String, NameError> {
+        let name = typed.trim();
+        if name.is_empty() {
+            return Err(NameError::Empty);
+        }
+        if layouts::file(Path::new(""), name).is_none() {
+            return Err(NameError::Invalid);
+        }
+        if self.layout_choices.iter().any(|taken| taken == name) {
             return Err(NameError::Taken);
         }
         Ok(name.to_owned())
@@ -774,7 +820,7 @@ impl SettingsModel {
         self.reload_edited_theme();
         self.read_snippet_roots();
         self.read_profiles();
-        self.layout_choices = self.dir.as_deref().map(layouts::list).unwrap_or_default();
+        self.read_layouts();
     }
 
     /// Takes the configuration parsed from the file just written, before the reload
@@ -787,6 +833,7 @@ impl SettingsModel {
         self.reload_edited_theme();
         self.read_snippet_roots();
         self.read_profiles();
+        self.read_layouts();
     }
 
     /// The theme the configuration loads under the current appearance.
@@ -993,9 +1040,6 @@ impl SettingsModel {
     /// settings other than its switch are disabled while it is turned off.
     /// The area of the window effect is disabled without a window effect.
     pub fn field_enabled(&self, field: Field) -> bool {
-        if field == Field::DefaultLayout {
-            return self.config.window.startup == WindowStartup::Layout;
-        }
         if field == Field::EffectsWindowScope {
             return self.config.effects.window != EffectSource::Off;
         }
@@ -1556,8 +1600,8 @@ mod tests {
     }
 
     #[test]
-    fn the_default_layout_is_chosen_only_with_the_layout_startup() {
-        assert!(!model("").field_enabled(Field::DefaultLayout));
+    fn the_default_layout_can_be_chosen_ahead_of_the_layout_startup() {
+        assert!(model("").field_enabled(Field::DefaultLayout));
         let m = model("[window]\nstartup = \"layout\"\n");
         assert!(m.field_enabled(Field::DefaultLayout));
         assert_eq!(m.choices(Field::DefaultLayout)[0].value, "");

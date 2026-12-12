@@ -22,6 +22,7 @@ Un **layout** è una disposizione con un nome di schede e divisioni, con ciò ch
 - [Apertura all'avvio](#apertura-allavvio)
 - [Scorciatoie, tavolozza e menu](#scorciatoie-tavolozza-e-menu)
 - [Salvare la finestra come layout](#salvare-la-finestra-come-layout)
+- [Modificare i layout nelle impostazioni](#modificare-i-layout-nelle-impostazioni)
 
 ## File dei profili
 
@@ -237,7 +238,8 @@ tralasciato.
 ## Apertura all'avvio
 
 `window.startup` indica cosa apre un avvio. Sceglilo nella sezione **Finestra** della
-[scheda delle impostazioni](configuration.md#scheda-delle-impostazioni), o in `config.toml`:
+[scheda delle impostazioni](configuration.md#scheda-delle-impostazioni) (il layout
+predefinito nella sua sezione **Layout**), o in `config.toml`:
 
 ```toml
 [window]
@@ -292,3 +294,21 @@ La finestra è salvata così com'è: schede, divisioni e loro dimensioni, titoli
 e riquadri attivi, cartella e profilo di ogni riquadro. I programmi in esecuzione non
 sono salvati: un riquadro riavvia la sua shell, o il comando del suo profilo. Un nome
 già usato chiede conferma prima di sostituire il file.
+
+## Modificare i layout nelle impostazioni
+
+La sezione **Layout** della [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni)
+modifica i layout senza aprire un file:
+
+- **Layout predefinito**, in alto: quello aperto all'avvio con `window.startup = "layout"`.
+- L'elenco a sinistra, con **Nuovo layout**, **Salva la finestra…**, **Rinomina** ed
+  **Elimina**. Rinominare un layout aggiorna il layout predefinito e le scorciatoie che lo
+  aprono.
+- A destra, le schede del layout: aggiungile, rinominale, spostale, rimuovile e scegli
+  quella mostrata all'apertura.
+- Sotto, un'anteprima in scala della scheda. Fai clic su un riquadro per modificarne il
+  profilo, il comando, la cartella, le variabili e se è quello attivo; dividilo a destra o
+  in basso, o rimuovilo; trascina un bordo per ridimensionarlo.
+
+Le modifiche vengono scritte subito nel file, mantenendo i tuoi commenti. Un file con un
+errore è mostrato con i suoi errori e non viene toccato finché non lo correggi a mano.

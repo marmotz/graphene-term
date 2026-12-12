@@ -161,6 +161,7 @@ settings-section = { $section ->
     [snippets] Snippet
     [ssh] SSH
     [profiles] Profili
+    [layouts] Layout
    *[updates] Aggiornamenti
 }
 settings-field = { $field ->
@@ -217,6 +218,7 @@ settings-field = { $field ->
 }
 # Title of a group of fields in a section of the settings tab.
 settings-group = { $group ->
+    [layout-list] Layout
     [profile-list] Profili
     [rules] Regole
     [startup] Avvio
@@ -239,7 +241,7 @@ settings-field-hint = { $field ->
     [font-features] Funzionalità OpenType del carattere, come zero o ss01. Predefinito: nessuna.
     [startup-mode] Dimensione di una nuova finestra. Predefinito: dimensione configurata.
     [window-startup] Cosa apre Graphene all’avvio. Predefinito: finestra vuota.
-    [default-layout] Layout aperto all'avvio, preso dalla cartella layouts.
+    [default-layout] Layout aperto all’avvio se Finestra › All’avvio richiede un layout. Predefinito: nessuno.
     [window-width] Larghezza di una nuova finestra, in pixel. Predefinito: { $default }.
     [window-height] Altezza di una nuova finestra, in pixel. Predefinito: { $default }.
     [padding] Spazio intorno al testo, in pixel. Predefinito: { $default }.
@@ -761,6 +763,30 @@ config-rule-unexpected = { $path }, colonna { $column }: «{ $character }» inat
 config-rule-too-deep = { $path }, colonna { $column }: troppe parentesi annidate. La regola è ignorata
 config-rule-missing-key = { $path }: la regola non ha «{ $key }» ed è ignorata
 config-no-default-layout = nessun layout predefinito impostato
+
+layout-editor = { $label ->
+    [new] Nuovo layout
+    [save-window] Salva la finestra…
+    [no-layouts] Nessun layout. Creane uno o salva la finestra aperta.
+    [broken] Questo file contiene errori: correggili a mano per modificarlo qui.
+    [name-taken] Esiste già un layout con questo nome
+    [add-tab] Aggiungi scheda
+    [remove-tab] Rimuovi scheda
+    [move-tab-left] Sposta la scheda a sinistra
+    [move-tab-right] Sposta la scheda a destra
+    [tab-title] Titolo della scheda
+    [tab-title-example] es. api
+    [tab-shown] Mostrata all’apertura del layout
+    [hint] Fai clic su un riquadro per modificarlo, trascina un bordo per ridimensionarlo.
+    [split-right] Dividi a destra
+    [split-down] Dividi in basso
+    [remove-pane] Rimuovi riquadro
+    [pane-profile] Profilo
+    [default-pane-profile] Profilo predefinito
+    [pane-active] Riquadro attivo
+   *[shell] Shell
+}
+confirm-delete-layout = Eliminare il layout «{ $name }»?
 
 profile-editor = { $label ->
     [command] Comando

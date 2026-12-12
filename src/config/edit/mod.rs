@@ -13,6 +13,7 @@ use crate::i18n::ConfigMsg;
 use crate::platform::atomic_file::write_atomic;
 
 mod completion;
+pub mod layouts;
 mod migration;
 pub mod profiles;
 mod prune;

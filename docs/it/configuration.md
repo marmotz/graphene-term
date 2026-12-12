@@ -110,6 +110,8 @@ chiusura.
   annulla), o rimuovine una.
 - **Profili**: il profilo predefinito, l'elenco dei profili con i loro campi e le regole
   che li cambiano. Vedi [Modifica nelle impostazioni](profiles-and-layouts.md#modifica-nelle-impostazioni).
+- **Layout**: il layout predefinito, l'elenco dei layout e un'anteprima dove modificarne
+  schede e riquadri. Vedi [Modificare i layout nelle impostazioni](profiles-and-layouts.md#modificare-i-layout-nelle-impostazioni).
 - **Snippet**: l'interruttore delle cartelle di progetto, le cartelle che aggiungi e un
   editor dei file degli snippet. Vedi [Modificare gli snippet](snippets.md#modificare-gli-snippet).
 - I numeri sono mostrati nel formato della lingua dell'interfaccia (`1,280` in inglese,

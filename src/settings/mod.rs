@@ -17,6 +17,7 @@ use winit::keyboard::{Key, ModifiersState, NamedKey};
 use winit::window::Window;
 
 use crate::config::edit::ConfigEdit;
+use crate::config::edit::layouts::LayoutOp;
 use crate::config::edit::profiles::ProfileOp;
 use crate::config::{self, Config, ConfigError};
 use crate::i18n::{Lang, SettingsField, SettingsSection};
@@ -56,6 +57,8 @@ pub struct SettingsTab {
     shown: Edits,
     /// Whether the snippets section was shown at the last frame.
     snippets_shown: bool,
+    /// The layout name the window has to be saved under.
+    save_layout: Option<String>,
 }
 
 impl SettingsTab {
@@ -100,6 +103,7 @@ impl SettingsTab {
             preview: LivePreview::default(),
             shown: Edits::default(),
             snippets_shown: false,
+            save_layout: None,
         };
         settings.apply(lang, config, errors, appearance);
         settings
@@ -220,6 +224,10 @@ impl SettingsTab {
         }
         self.write_snippet_ops(&edits.snippet_ops);
         self.write_profile_ops(&edits.profile_ops);
+        self.write_layout_ops(&edits.layout_ops);
+        if let Some(name) = &edits.save_layout {
+            self.save_layout = Some(name.clone());
+        }
         if let Some(name) = &edits.edit_theme {
             self.model.edit_theme(name);
         }
@@ -264,6 +272,35 @@ impl SettingsTab {
         // Renames and rules also change `config.toml`.
         let (config, errors) = config::reload_from(&self.dir, self.model.config());
         self.model.written(config, errors);
+    }
+
+    /// Writes the changes of the layouts section, in order, up to the first that fails,
+    /// then reads the configuration and the layouts again.
+    fn write_layout_ops(&mut self, ops: &[LayoutOp]) {
+        if ops.is_empty() {
+            return;
+        }
+        for op in ops {
+            if let Err(error) = op.write(&self.dir) {
+                log::warn!("{}", error.text(Lang::EnUs));
+                self.model.write_failed(&error);
+                return self.model.read_layouts();
+            }
+        }
+        // Renames also change `config.toml` and the shortcuts.
+        let (config, errors) = config::reload_from(&self.dir, self.model.config());
+        self.model.written(config, errors);
+    }
+
+    /// The name the window is to be saved under, as asked by the layouts section.
+    pub fn take_layout_capture(&mut self) -> Option<String> {
+        self.save_layout.take()
+    }
+
+    /// Reads the layouts again: after the window was saved as one.
+    pub fn layouts_saved(&mut self) {
+        self.model.read_layouts();
+        self.window.request_redraw();
     }
 
     /// Whether the section shown needs the directories of the panes, which the window

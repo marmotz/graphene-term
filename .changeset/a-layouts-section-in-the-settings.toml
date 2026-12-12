@@ -1,0 +1,22 @@
+type = "feature"
+guide = "profiles-and-layouts.md#editing-layouts-in-the-settings"
+
+en = """
+A Layouts section in the settings creates, renames and edits layouts on a scaled preview, or saves the open window as one.
+"""
+
+fr = """
+Une section Layouts des réglages crée, renomme et modifie les layouts sur un aperçu à l'échelle, ou enregistre la fenêtre ouverte comme layout.
+"""
+
+es = """
+Una sección Diseños de los ajustes crea, renombra y edita las disposiciones en una vista previa a escala, o guarda la ventana abierta como disposición.
+"""
+
+de = """
+Ein Abschnitt Layouts in den Einstellungen erstellt, benennt und bearbeitet Layouts in einer maßstäblichen Vorschau oder speichert das geöffnete Fenster als Layout.
+"""
+
+it = """
+Una sezione Layout nelle impostazioni crea, rinomina e modifica i layout su un'anteprima in scala, o salva la finestra aperta come layout.
+"""

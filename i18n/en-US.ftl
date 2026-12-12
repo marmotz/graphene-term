@@ -169,6 +169,7 @@ settings-section = { $section ->
     [snippets] Snippets
     [ssh] SSH
     [profiles] Profiles
+    [layouts] Layouts
    *[updates] Updates
 }
 settings-field = { $field ->
@@ -225,6 +226,7 @@ settings-field = { $field ->
 }
 # Title of a group of fields in a section of the settings tab.
 settings-group = { $group ->
+    [layout-list] Layouts
     [profile-list] Profiles
     [rules] Rules
     [startup] Startup
@@ -247,7 +249,7 @@ settings-field-hint = { $field ->
     [font-features] OpenType features of the font, such as zero or ss01. Default: none.
     [startup-mode] Size of a new window. Default: configured size.
     [window-startup] What Graphene opens when it starts. Default: empty window.
-    [default-layout] Layout opened at launch, from the layouts folder.
+    [default-layout] Layout opened at launch when Window › At startup is set to a layout. Default: none.
     [window-width] Width of a new window, in pixels. Default: { $default }.
     [window-height] Height of a new window, in pixels. Default: { $default }.
     [padding] Space around the text, in pixels. Default: { $default }.
@@ -808,6 +810,30 @@ config-rule-unexpected = { $path }, column { $column }: unexpected "{ $character
 config-rule-too-deep = { $path }, column { $column }: too many nested parentheses. The rule is ignored
 config-rule-missing-key = { $path }: the rule has no "{ $key }" and is ignored
 config-no-default-layout = no default layout is set
+
+layout-editor = { $label ->
+    [new] New layout
+    [save-window] Save window…
+    [no-layouts] No layout yet. Create one, or save the window you have open.
+    [broken] This file has errors: fix them by hand to edit it here.
+    [name-taken] A layout with this name already exists
+    [add-tab] Add tab
+    [remove-tab] Remove tab
+    [move-tab-left] Move tab left
+    [move-tab-right] Move tab right
+    [tab-title] Tab title
+    [tab-title-example] e.g. api
+    [tab-shown] Shown when the layout opens
+    [hint] Click a pane to edit it, drag a border to resize it.
+    [split-right] Split right
+    [split-down] Split down
+    [remove-pane] Remove pane
+    [pane-profile] Profile
+    [default-pane-profile] Default profile
+    [pane-active] Active pane
+   *[shell] Shell
+}
+confirm-delete-layout = Delete the layout "{ $name }"?
 
 profile-editor = { $label ->
     [command] Command

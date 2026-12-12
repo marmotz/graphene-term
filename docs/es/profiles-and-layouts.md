@@ -22,6 +22,7 @@ Una **disposición** es una organización con nombre de pestañas y divisiones, 
 - [Apertura al iniciar](#apertura-al-iniciar)
 - [Atajos, paleta y menú](#atajos-paleta-y-menú)
 - [Guardar la ventana como disposición](#guardar-la-ventana-como-disposición)
+- [Editar las disposiciones en los ajustes](#editar-las-disposiciones-en-los-ajustes)
 
 ## Archivos de perfil
 
@@ -94,7 +95,8 @@ Guardar el perfil o la configuración cambia al momento la fuente de los paneles
 
 `profiles.default` indica el perfil de los paneles abiertos sin ninguno: el primer
 panel, las pestañas nuevas y las divisiones. Elíjalo en la sección **Perfiles** de la
-[pestaña de ajustes](configuration.md#pestaña-de-ajustes), o en `config.toml`:
+[pestaña de ajustes](configuration.md#pestaña-de-ajustes) (la disposición predeterminada en
+su sección **Diseños**), o en `config.toml`:
 
 ```toml
 [profiles]
@@ -287,3 +289,21 @@ La ventana se guarda tal como está: pestañas, divisiones y sus tamaños, títu
 pestaña y paneles activos, directorio y perfil de cada panel. Los programas en
 ejecución no se guardan: un panel vuelve a iniciar su shell, o la orden de su perfil.
 Un nombre ya usado pide confirmación antes de reemplazar el archivo.
+
+## Editar las disposiciones en los ajustes
+
+La sección **Diseños** de la [pestaña de ajustes](configuration.md#pestaña-de-ajustes)
+edita las disposiciones sin abrir ningún archivo:
+
+- **Disposición predeterminada**, arriba: la que se abre al iniciar con
+  `window.startup = "layout"`.
+- La lista a la izquierda, con **Nuevo diseño**, **Guardar la ventana…**, **Renombrar** y
+  **Eliminar**. Renombrar una disposición actualiza la predeterminada y los atajos que la abren.
+- A la derecha, las pestañas de la disposición: añádalas, cámbieles el nombre, muévalas,
+  quítelas y elija la que se muestra al abrirla.
+- Debajo, una vista previa a escala de la pestaña. Haga clic en un panel para editar su
+  perfil, su comando, su carpeta, sus variables y si es el activo; divídalo a la derecha o
+  abajo, o quítelo; arrastre un borde para cambiar su tamaño.
+
+Los cambios se escriben enseguida en el archivo y se conservan sus comentarios. Un archivo
+con un error se muestra con sus errores y no se modifica hasta que lo corrija a mano.

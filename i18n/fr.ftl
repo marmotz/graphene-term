@@ -160,6 +160,7 @@ settings-section = { $section ->
     [snippets] Snippets
     [ssh] SSH
     [profiles] Profils
+    [layouts] Layouts
    *[updates] Mises à jour
 }
 settings-field = { $field ->
@@ -216,6 +217,7 @@ settings-field = { $field ->
 }
 # Title of a group of fields in a section of the settings tab.
 settings-group = { $group ->
+    [layout-list] Layouts
     [profile-list] Profils
     [rules] Règles
     [startup] Démarrage
@@ -238,7 +240,7 @@ settings-field-hint = { $field ->
     [font-features] Fonctionnalités OpenType de la police, comme zero ou ss01. Par défaut : aucune.
     [startup-mode] Taille d'une nouvelle fenêtre. Par défaut : taille configurée.
     [window-startup] Ce que Graphene ouvre à son lancement. Par défaut : fenêtre vide.
-    [default-layout] Layout ouvert au lancement, pris dans le dossier layouts.
+    [default-layout] Layout ouvert au lancement si Fenêtre › Au démarrage demande un layout. Par défaut : aucun.
     [window-width] Largeur d'une nouvelle fenêtre, en pixels. Par défaut : { $default }.
     [window-height] Hauteur d'une nouvelle fenêtre, en pixels. Par défaut : { $default }.
     [padding] Espace autour du texte, en pixels. Par défaut : { $default }.
@@ -760,6 +762,30 @@ config-rule-unexpected = { $path }, colonne { $column } : « { $character } » i
 config-rule-too-deep = { $path }, colonne { $column } : trop de parenthèses imbriquées. La règle est ignorée
 config-rule-missing-key = { $path } : la règle n’a pas de « { $key } » et est ignorée
 config-no-default-layout = aucun layout par défaut n’est défini
+
+layout-editor = { $label ->
+    [new] Nouveau layout
+    [save-window] Enregistrer la fenêtre…
+    [no-layouts] Aucun layout. Créez-en un, ou enregistrez la fenêtre ouverte.
+    [broken] Ce fichier contient des erreurs : corrigez-les à la main pour le modifier ici.
+    [name-taken] Un layout porte déjà ce nom
+    [add-tab] Ajouter un onglet
+    [remove-tab] Supprimer l’onglet
+    [move-tab-left] Déplacer l’onglet à gauche
+    [move-tab-right] Déplacer l’onglet à droite
+    [tab-title] Titre de l’onglet
+    [tab-title-example] ex. : api
+    [tab-shown] Affiché à l’ouverture du layout
+    [hint] Cliquez sur un pane pour le modifier, glissez une bordure pour le redimensionner.
+    [split-right] Scinder à droite
+    [split-down] Scinder en bas
+    [remove-pane] Supprimer le pane
+    [pane-profile] Profil
+    [default-pane-profile] Profil par défaut
+    [pane-active] Pane actif
+   *[shell] Shell
+}
+confirm-delete-layout = Supprimer le layout « { $name } » ?
 
 profile-editor = { $label ->
     [command] Commande

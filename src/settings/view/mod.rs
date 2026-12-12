@@ -1,6 +1,7 @@
 //! egui drawing of the settings tab: the sections sidebar, the file problems at the
 //! top and the selected section's fields.
 
+mod layouts;
 mod profiles;
 mod shortcuts;
 mod snippets;
@@ -20,6 +21,7 @@ use egui::{
 
 use super::model::{self, Change, FILE_CHOICE, Input, InputError, SettingsModel, ThemeOp, Widget};
 use super::snippets::SnippetOp;
+use crate::config::edit::layouts::LayoutOp;
 use crate::config::edit::profiles::ProfileOp;
 use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsSection, UiText};
 #[cfg(test)]
@@ -115,6 +117,7 @@ pub struct View {
     new_host: ssh::NewHost,
     /// What is selected and pending in the profiles section.
     profiles: profiles::ProfilesUi,
+    layouts: layouts::LayoutsUi,
     /// Vertical scroll offset of the section, as drawn last.
     scroll: f32,
     /// Scroll offset to apply at the next frame.
@@ -148,6 +151,10 @@ pub struct Edits {
     pub snippet_ops: Vec<SnippetOp>,
     /// Changes to the profiles and the rules.
     pub profile_ops: Vec<ProfileOp>,
+    /// Changes to the layout files.
+    pub layout_ops: Vec<LayoutOp>,
+    /// The name the window is to be saved under, as a layout.
+    pub save_layout: Option<String>,
     /// The theme to show in the theme editor instead of the edited one.
     pub edit_theme: Option<String>,
     /// Whether to open the user themes folder.
@@ -167,6 +174,8 @@ impl Edits {
             && self.theme_ops.is_empty()
             && self.snippet_ops.is_empty()
             && self.profile_ops.is_empty()
+            && self.layout_ops.is_empty()
+            && self.save_layout.is_none()
             && self.edit_theme.is_none()
             && !self.open_themes_dir
     }
@@ -320,6 +329,7 @@ impl View {
         self.hex = None;
         self.new_host = ssh::NewHost::default();
         self.profiles.reset_inputs();
+        self.layouts.reset_inputs();
     }
 
     /// Whether the next key press is captured as a shortcut, so it must not reach egui.
@@ -334,6 +344,7 @@ impl View {
         self.conflict.take().is_some()
             || self.snippets.escape()
             || self.profiles.escape()
+            || self.layouts.escape()
             || self.naming.take().is_some()
             || std::mem::take(&mut self.confirm_delete)
     }
@@ -432,6 +443,7 @@ impl View {
         self.hex = None;
         self.snippets.clear();
         self.profiles.clear();
+        self.layouts.clear();
         self.filter = ShortcutFilter::None;
         self.focus_filter = section == SettingsSection::Keyboard;
         self.unfolded.clear();
@@ -508,6 +520,10 @@ impl View {
     }
 
     fn section_body(&mut self, ui: &mut Ui, lang: Lang, model: &SettingsModel, edits: &mut Edits) {
+        if self.section == SettingsSection::Layouts {
+            self.layouts_section(ui, lang, model, edits);
+            return;
+        }
         if self.section == SettingsSection::Profiles {
             self.profiles_section(ui, lang, model, edits);
             return;
@@ -1175,6 +1191,7 @@ fn section_icon(section: SettingsSection) -> char {
         SettingsSection::Tabs => '\u{e778}',          // tabs
         SettingsSection::Theme => '\u{e6c8}',         // palette
         SettingsSection::Profiles => '\u{e4c2}',      // user
+        SettingsSection::Layouts => '\u{e6d6}',       // layout
         SettingsSection::Keyboard => '\u{e2d8}',      // keyboard
         SettingsSection::Notifications => '\u{e0ce}', // bell
         SettingsSection::QuickTerminal => '\u{e2de}', // lightning

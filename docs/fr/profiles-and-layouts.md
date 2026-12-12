@@ -20,6 +20,7 @@ Un **layout** est une disposition nommée d'onglets et de splits, avec ce que ch
 - [Ouverture au lancement](#ouverture-au-lancement)
 - [Raccourcis, palette et menu](#raccourcis-palette-et-menu)
 - [Enregistrer la fenêtre comme layout](#enregistrer-la-fenêtre-comme-layout)
+- [Modifier les layouts dans les réglages](#modifier-les-layouts-dans-les-réglages)
 
 ## Fichiers de profil
 
@@ -234,7 +235,8 @@ est laissé de côté.
 ## Ouverture au lancement
 
 `window.startup` dit ce qu'un lancement ouvre. Choisissez-le dans la section **Fenêtre**
-de l'[onglet des paramètres](configuration.md#onglet-des-paramètres), ou dans `config.toml` :
+de l'[onglet des paramètres](configuration.md#onglet-des-paramètres) (le layout par défaut
+dans sa section **Layouts**), ou dans `config.toml` :
 
 ```toml
 [window]
@@ -290,3 +292,22 @@ titres, onglet et panneaux actifs, répertoire et profil de chaque panneau. Les
 programmes lancés dans les panneaux ne sont pas enregistrés : un panneau relance son
 shell, ou la commande de son profil. Un nom déjà pris demande confirmation avant de
 remplacer le fichier.
+
+## Modifier les layouts dans les réglages
+
+La section **Layouts** de l'[onglet des paramètres](configuration.md#onglet-des-paramètres)
+modifie les layouts sans ouvrir de fichier :
+
+- **Layout par défaut**, en haut : celui ouvert au lancement avec `window.startup = "layout"`.
+- La liste à gauche, avec **Nouveau layout**, **Enregistrer la fenêtre…**, **Renommer** et
+  **Supprimer**. Renommer un layout met à jour le layout par défaut et les raccourcis qui
+  l'ouvrent.
+- À droite, les onglets du layout : ajoutez-les, renommez-les, déplacez-les, supprimez-les et
+  choisissez celui affiché à l'ouverture.
+- En dessous, un aperçu à l'échelle de l'onglet. Cliquez sur un panneau pour modifier son
+  profil, sa commande, son répertoire, ses variables et dire s'il est actif ; scindez-le à
+  droite ou en bas, ou supprimez-le ; glissez une bordure pour le redimensionner.
+
+Les changements sont écrits aussitôt dans le fichier, vos commentaires sont conservés. Un
+fichier contenant une erreur est affiché avec ses erreurs et reste intact tant que vous ne
+l'avez pas corrigé à la main.

@@ -102,6 +102,8 @@ Each window keeps its own position until it is closed.
   action's shortcuts and press the new one to add it (`Escape` cancels), or remove one.
 - **Profiles**: the default profile, the list of profiles with their fields, and the
   rules switching them. See [Editing in the settings](profiles-and-layouts.md#editing-in-the-settings).
+- **Layouts**: the default layout, the list of layouts and a preview where their tabs and
+  panes are edited. See [Editing layouts in the settings](profiles-and-layouts.md#editing-layouts-in-the-settings).
 - **Snippets**: the switch for the project folders, the folders you add, and an editor
   for the snippet files. See [Editing snippets](snippets.md#editing-snippets).
 - Numbers are shown in the format of the interface language (`1,280` in English,

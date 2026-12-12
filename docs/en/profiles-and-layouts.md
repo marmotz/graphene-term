@@ -20,6 +20,7 @@ A **layout** is a named arrangement of tabs and splits, with what each of its pa
 - [Opening at launch](#opening-at-launch)
 - [Shortcuts, palette and menu](#shortcuts-palette-and-menu)
 - [Saving the window as a layout](#saving-the-window-as-a-layout)
+- [Editing layouts in the settings](#editing-layouts-in-the-settings)
 
 ## Profile files
 
@@ -226,7 +227,8 @@ Nothing is closed and no program stops. A pane that cannot start is left out.
 ## Opening at launch
 
 `window.startup` says what a launch opens. Choose it in the **Window** section of the
-[settings tab](configuration.md#settings-tab), or in `config.toml`:
+[settings tab](configuration.md#settings-tab) (the default layout in its **Layouts**
+section), or in `config.toml`:
 
 ```toml
 [window]
@@ -279,3 +281,20 @@ The window is saved as it is: tabs, splits and their sizes, titles, the active t
 and panes, the directory and the profile of each pane. The programs running in the
 panes are not saved: a pane starts its shell again, or the command of its profile.
 A name already taken asks before the file is replaced.
+
+## Editing layouts in the settings
+
+The **Layouts** section of the [settings tab](configuration.md#settings-tab) edits layouts
+without opening a file:
+
+- **Default layout**, at the top: the one opened at launch with `window.startup = "layout"`.
+- The list on the left, with **New layout**, **Save window…**, **Rename** and **Delete**.
+  Renaming a layout updates the default layout and the shortcuts opening it.
+- On the right, the tabs of the layout: add, rename, move and remove them, and choose the
+  one shown when it opens.
+- Below, a scaled preview of the tab. Click a pane to edit its profile, command, directory,
+  variables and whether it is the active one; split it to the right or down, or remove it;
+  drag a border to resize.
+
+Changes are written to the file at once, keeping your comments. A file with a mistake is
+shown with its errors and left untouched until you fix it by hand.

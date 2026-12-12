@@ -476,6 +476,7 @@ impl Session {
         }
         let mut links = Vec::new();
         let mut asked = crate::settings::HelpRequest::default();
+        let mut capture = None;
         let rendered = match self.egui.as_mut() {
             Some(layer) => {
                 let settings = &mut self.settings;
@@ -496,6 +497,7 @@ impl Session {
                 });
                 if let Some(settings) = settings.as_mut() {
                     asked = settings.write_shown();
+                    capture = settings.take_layout_capture();
                 }
                 // The size of the drawn texture, not of the window: right after a resize
                 // the window is already at its new size while the surface is not yet.
@@ -509,6 +511,12 @@ impl Session {
             None => self.renderer.render(&panes, &ui),
         };
         self.open_links(links);
+        if let Some(name) = capture {
+            self.write_layout(&name);
+            if let Some(settings) = self.settings.as_mut() {
+                settings.layouts_saved();
+            }
+        }
         self.after_help_frame();
         if let Some(field) = asked.setting {
             self.show_help_topic(&HelpTopic::Setting(field));

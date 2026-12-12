@@ -161,6 +161,7 @@ settings-section = { $section ->
     [snippets] Snippets
     [ssh] SSH
     [profiles] Perfiles
+    [layouts] Diseños
    *[updates] Actualizaciones
 }
 settings-field = { $field ->
@@ -217,6 +218,7 @@ settings-field = { $field ->
 }
 # Title of a group of fields in a section of the settings tab.
 settings-group = { $group ->
+    [layout-list] Diseños
     [profile-list] Perfiles
     [rules] Reglas
     [startup] Inicio
@@ -239,7 +241,7 @@ settings-field-hint = { $field ->
     [font-features] Funciones OpenType de la fuente, como zero o ss01. Predeterminado: ninguna.
     [startup-mode] Tamaño de una ventana nueva. Predeterminado: tamaño configurado.
     [window-startup] Lo que abre Graphene al iniciarse. Predeterminado: ventana vacía.
-    [default-layout] Disposición abierta al iniciar, de la carpeta layouts.
+    [default-layout] Diseño que se abre al iniciar si Ventana › Al iniciar pide un diseño. Predeterminado: ninguno.
     [window-width] Ancho de una ventana nueva, en píxeles. Predeterminado: { $default }.
     [window-height] Alto de una ventana nueva, en píxeles. Predeterminado: { $default }.
     [padding] Espacio alrededor del texto, en píxeles. Predeterminado: { $default }.
@@ -758,6 +760,30 @@ config-rule-unexpected = { $path }, columna { $column }: «{ $character }» ines
 config-rule-too-deep = { $path }, columna { $column }: demasiados paréntesis anidados. Se ignora la regla
 config-rule-missing-key = { $path }: la regla no tiene «{ $key }» y se ignora
 config-no-default-layout = no hay ninguna disposición predeterminada
+
+layout-editor = { $label ->
+    [new] Nuevo diseño
+    [save-window] Guardar la ventana…
+    [no-layouts] Todavía no hay ningún diseño. Crea uno o guarda la ventana abierta.
+    [broken] Este archivo contiene errores: corrígelos a mano para editarlo aquí.
+    [name-taken] Ya existe un diseño con este nombre
+    [add-tab] Añadir pestaña
+    [remove-tab] Quitar pestaña
+    [move-tab-left] Mover la pestaña a la izquierda
+    [move-tab-right] Mover la pestaña a la derecha
+    [tab-title] Título de la pestaña
+    [tab-title-example] p. ej. api
+    [tab-shown] Visible al abrir el diseño
+    [hint] Haz clic en un panel para editarlo, arrastra un borde para cambiar su tamaño.
+    [split-right] Dividir a la derecha
+    [split-down] Dividir abajo
+    [remove-pane] Quitar panel
+    [pane-profile] Perfil
+    [default-pane-profile] Perfil predeterminado
+    [pane-active] Panel activo
+   *[shell] Shell
+}
+confirm-delete-layout = ¿Eliminar el diseño «{ $name }»?
 
 profile-editor = { $label ->
     [command] Comando

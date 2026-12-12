@@ -17,7 +17,7 @@ _tâches créées — voir [technical.md](features/ssh-shell-integration/technic
 
 ## Layouts et profils ·  [overview](features/layouts/overview.md)
 
-_tâches créées — voir [technical.md](features/layouts/technical.md)_ — 8/9 tasks done
+_terminé — voir [technical.md](features/layouts/technical.md)_ — 9/9 tasks done
 
 | Done | Issue                                                       | Title                                                          | Blocked by             |
 |------|-------------------------------------------------------------|----------------------------------------------------------------|------------------------|
@@ -29,7 +29,7 @@ _tâches créées — voir [technical.md](features/layouts/technical.md)_ — 8/
 | [x]  | [#384](https://github.com/marmotz/graphene-term/issues/384) | Profils et layouts : raccourcis, palette et menu du bouton +   | #379, #382             |
 | [x]  | [#385](https://github.com/marmotz/graphene-term/issues/385) | Profils : changement automatique par règles                    | #380, #381             |
 | [x]  | [#386](https://github.com/marmotz/graphene-term/issues/386) | Réglages : section Profils et règles                           | #379, #380, #381, #385 |
-| [ ]  | [#387](https://github.com/marmotz/graphene-term/issues/387) | Réglages : section Layouts et éditeur de structure             | #382                   |
+| [x]  | [#387](https://github.com/marmotz/graphene-term/issues/387) | Réglages : section Layouts et éditeur de structure             | #382                   |
 
 ## Chemins de fichiers cliquables ·  [overview](features/clickable-file-paths/overview.md)
 

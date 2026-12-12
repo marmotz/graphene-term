@@ -110,6 +110,8 @@ sa fermeture.
   annule), ou supprimez-en un.
 - **Profils** : le profil par défaut, la liste des profils avec leurs champs et les règles
   qui les changent. Voir [Modifier dans les réglages](profiles-and-layouts.md#modifier-dans-les-réglages).
+- **Layouts** : le layout par défaut, la liste des layouts et un aperçu où modifier leurs
+  onglets et panneaux. Voir [Modifier les layouts dans les réglages](profiles-and-layouts.md#modifier-les-layouts-dans-les-réglages).
 - **Snippets** : l'interrupteur des dossiers de projet, les dossiers que vous ajoutez et un
   éditeur des fichiers de snippets. Voir [Modifier les snippets](snippets.md#modifier-les-snippets).
 - Les nombres s'affichent au format de la langue de l'interface (`1,280` en anglais,

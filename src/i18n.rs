@@ -190,6 +190,7 @@ pub enum SettingsSection {
     Tabs,
     Theme,
     Profiles,
+    Layouts,
     Keyboard,
     Notifications,
     QuickTerminal,
@@ -201,7 +202,7 @@ pub enum SettingsSection {
 
 impl SettingsSection {
     /// Every section, in sidebar order.
-    pub const ALL: [SettingsSection; 17] = [
+    pub const ALL: [SettingsSection; 18] = [
         SettingsSection::Language,
         SettingsSection::Font,
         SettingsSection::Window,
@@ -212,6 +213,7 @@ impl SettingsSection {
         SettingsSection::Tabs,
         SettingsSection::Theme,
         SettingsSection::Profiles,
+        SettingsSection::Layouts,
         SettingsSection::Keyboard,
         SettingsSection::Notifications,
         SettingsSection::QuickTerminal,
@@ -236,11 +238,12 @@ pub enum SettingsGroup {
     Hosts,
     ProfileList,
     Rules,
+    LayoutList,
 }
 
 impl SettingsGroup {
     #[cfg(test)]
-    pub const ALL: [SettingsGroup; 11] = [
+    pub const ALL: [SettingsGroup; 12] = [
         SettingsGroup::Startup,
         SettingsGroup::Appearance,
         SettingsGroup::Effects,
@@ -252,6 +255,7 @@ impl SettingsGroup {
         SettingsGroup::Hosts,
         SettingsGroup::ProfileList,
         SettingsGroup::Rules,
+        SettingsGroup::LayoutList,
     ];
 }
 
@@ -555,6 +559,82 @@ pub enum ValueError {
     Ratio,
     /// The `tab` key of a layout is not a list of tables.
     TabTables,
+}
+
+/// Labels and hints of the layout editor of the settings tab.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LayoutMsg {
+    New,
+    SaveWindow,
+    NoLayouts,
+    Broken,
+    NameTaken,
+    AddTab,
+    RemoveTab,
+    MoveTabLeft,
+    MoveTabRight,
+    TabTitle,
+    TabTitleExample,
+    TabShown,
+    Hint,
+    SplitRight,
+    SplitDown,
+    RemovePane,
+    PaneProfile,
+    DefaultPaneProfile,
+    PaneActive,
+    Shell,
+}
+
+impl LayoutMsg {
+    #[cfg(test)]
+    pub const ALL: [LayoutMsg; 20] = [
+        LayoutMsg::New,
+        LayoutMsg::SaveWindow,
+        LayoutMsg::NoLayouts,
+        LayoutMsg::Broken,
+        LayoutMsg::NameTaken,
+        LayoutMsg::AddTab,
+        LayoutMsg::RemoveTab,
+        LayoutMsg::MoveTabLeft,
+        LayoutMsg::MoveTabRight,
+        LayoutMsg::TabTitle,
+        LayoutMsg::TabTitleExample,
+        LayoutMsg::TabShown,
+        LayoutMsg::Hint,
+        LayoutMsg::SplitRight,
+        LayoutMsg::SplitDown,
+        LayoutMsg::RemovePane,
+        LayoutMsg::PaneProfile,
+        LayoutMsg::DefaultPaneProfile,
+        LayoutMsg::PaneActive,
+        LayoutMsg::Shell,
+    ];
+
+    fn key(self) -> &'static str {
+        match self {
+            Self::New => "new",
+            Self::SaveWindow => "save-window",
+            Self::NoLayouts => "no-layouts",
+            Self::Broken => "broken",
+            Self::NameTaken => "name-taken",
+            Self::AddTab => "add-tab",
+            Self::RemoveTab => "remove-tab",
+            Self::MoveTabLeft => "move-tab-left",
+            Self::MoveTabRight => "move-tab-right",
+            Self::TabTitle => "tab-title",
+            Self::TabTitleExample => "tab-title-example",
+            Self::TabShown => "tab-shown",
+            Self::Hint => "hint",
+            Self::SplitRight => "split-right",
+            Self::SplitDown => "split-down",
+            Self::RemovePane => "remove-pane",
+            Self::PaneProfile => "pane-profile",
+            Self::DefaultPaneProfile => "default-pane-profile",
+            Self::PaneActive => "pane-active",
+            Self::Shell => "shell",
+        }
+    }
 }
 
 /// Labels and hints of the profile and rule editors of the settings tab.
@@ -883,6 +963,8 @@ pub enum Msg {
     SnippetLabel(SnippetLabel),
     /// A label of the profile and rule editors.
     ProfileEditor(ProfileMsg),
+    LayoutEditor(LayoutMsg),
+    ConfirmDeleteLayout(String),
     /// Asks to confirm the deletion of the profile of this name.
     ConfirmDeleteProfile(String),
     /// Why a profile name is refused.
@@ -1712,6 +1794,14 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             "snippets-confirm-delete"
         }
         Msg::SnippetsEmpty => "snippets-empty",
+        Msg::LayoutEditor(label) => {
+            args.set("label", label.key());
+            "layout-editor"
+        }
+        Msg::ConfirmDeleteLayout(name) => {
+            args.set("name", name.as_str());
+            "confirm-delete-layout"
+        }
         Msg::ProfileEditor(label) => {
             args.set("label", label.key());
             "profile-editor"
@@ -2499,6 +2589,7 @@ fn group_key(group: SettingsGroup) -> &'static str {
         SettingsGroup::Hosts => "hosts",
         SettingsGroup::ProfileList => "profile-list",
         SettingsGroup::Rules => "rules",
+        SettingsGroup::LayoutList => "layout-list",
     }
 }
 
@@ -2514,6 +2605,7 @@ fn section_key(section: SettingsSection) -> &'static str {
         SettingsSection::Tabs => "tabs",
         SettingsSection::Theme => "theme",
         SettingsSection::Profiles => "profiles",
+        SettingsSection::Layouts => "layouts",
         SettingsSection::Keyboard => "keyboard",
         SettingsSection::Notifications => "notifications",
         SettingsSection::QuickTerminal => "quick-terminal",
@@ -2917,6 +3009,8 @@ mod tests {
             Msg::ProfileEditor(_) => 229,
             Msg::ConfirmDeleteProfile(_) => 230,
             Msg::ProfileNameError(_) => 231,
+            Msg::LayoutEditor(_) => 232,
+            Msg::ConfirmDeleteLayout(_) => 233,
             Msg::SnippetSave => 188,
             Msg::Edit => 189,
             Msg::SnippetParamsHint => 190,
@@ -2938,7 +3032,7 @@ mod tests {
             Msg::NoLayout => 225,
         }
     }
-    const VARIANT_COUNT: usize = 232;
+    const VARIANT_COUNT: usize = 234;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3467,6 +3561,8 @@ mod tests {
         messages.extend(ColorKey::ALL.map(Msg::ThemeColor));
         messages.extend(SnippetLabel::ALL.map(Msg::SnippetLabel));
         messages.extend(ProfileMsg::ALL.map(Msg::ProfileEditor));
+        messages.extend(LayoutMsg::ALL.map(Msg::LayoutEditor));
+        messages.push(Msg::ConfirmDeleteLayout("dev".into()));
         messages.push(Msg::ConfirmDeleteProfile("work".into()));
         messages.extend(
             [NameError::Empty, NameError::Invalid, NameError::Taken].map(Msg::ProfileNameError),
@@ -4009,6 +4105,9 @@ mod tests {
             Msg::Section(SettingsSection::QuickTerminal),
             Msg::Section(SettingsSection::Snippets),
             Msg::Section(SettingsSection::Ssh),
+            Msg::Section(SettingsSection::Layouts),
+            Msg::SettingsGroup(SettingsGroup::LayoutList),
+            Msg::LayoutEditor(LayoutMsg::Shell),
             Msg::SnippetLabel(SnippetLabel::Description),
             Msg::SnippetLabel(SnippetLabel::Url),
             Msg::SnippetLabel(SnippetLabel::Mail),
