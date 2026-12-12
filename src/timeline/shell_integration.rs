@@ -512,6 +512,8 @@ mod tests {
             output: Vec<u8>,
             /// Block signals (`start`, `end`), in order.
             signals: Vec<Signal>,
+            /// Each `duration`, with the number of `end` received before it.
+            durations: Vec<(usize, Duration)>,
             /// `prompt` signals received.
             prompt_signals: usize,
             /// Directories of the `cwd` signals, kept apart from `signals`.
@@ -659,6 +661,7 @@ mod tests {
                     pty: tty::new(&options, size, 0).unwrap(),
                     output: Vec::new(),
                     signals: Vec::new(),
+                    durations: Vec::new(),
                     prompt_signals: 0,
                     cwds: Vec::new(),
                     scanner: Scanner::new(TOKEN),
@@ -699,6 +702,16 @@ mod tests {
                             for chunk in self.scanner.split(read) {
                                 match chunk {
                                     Chunk::Signal(Signal::Cwd { path }) => self.cwds.push(path),
+                                    // Kept apart: its value changes from run to run.
+                                    // Always just before its `end`.
+                                    Chunk::Signal(Signal::Duration { duration }) => {
+                                        let ends = self
+                                            .signals
+                                            .iter()
+                                            .filter(|s| matches!(s, Signal::End { .. }))
+                                            .count();
+                                        self.durations.push((ends, duration));
+                                    }
                                     Chunk::Signal(Signal::Prompt { .. }) => {
                                         self.prompt_signals += 1
                                     }
@@ -794,6 +807,34 @@ mod tests {
             }
         }
 
+        /// Whether `shell` sends the duration of its commands.
+        fn times_commands(shell: &str) -> bool {
+            shell != "bash"
+                || (bash_rich_input_available()
+                    && Command::new(find("bash").expect("bash present"))
+                        .args(["-c", "((BASH_VERSINFO[0] >= 5))"])
+                        .status()
+                        .is_ok_and(|status| status.success()))
+        }
+
+        /// One `duration` just before each `end`, then a timed command.
+        fn check_durations(session: &mut Session, shell: &str) {
+            if !times_commands(shell) {
+                session.run("sleep 0.3");
+                assert_eq!(session.durations, [], "{shell}");
+                return;
+            }
+            let ends = session.ends();
+            let before: Vec<_> = session.durations.iter().map(|&(ends, _)| ends).collect();
+            assert_eq!(before, (0..ends).collect::<Vec<_>>(), "{shell}");
+            session.run("sleep 0.3");
+            let (_, duration) = session.durations[ends];
+            assert!(
+                duration >= Duration::from_millis(290) && duration < TIMEOUT,
+                "{shell}: {duration:?}"
+            );
+        }
+
         /// Runs `true`, an empty line, `false`, a command line holding `;` and quotes,
         /// then `probe`; checks one start (with the command line) and one end (with the
         /// status) per command, and that `probe` printed `expected`: the user's files
@@ -840,6 +881,7 @@ mod tests {
             );
             let output = String::from_utf8_lossy(&session.output);
             assert!(output.contains(expected), "{shell}: {output:?}");
+            check_durations(&mut session, shell);
             session
         }
 
@@ -1057,6 +1099,34 @@ mod tests {
                     end(0),
                 ]
             );
+        }
+
+        #[test]
+        fn bash_duration_with_a_comma_decimal_separator() {
+            if find("bash").is_none() || !times_commands("bash") {
+                eprintln!("Bash 5 with PS0 not available, skipped");
+                return;
+            }
+            let locales = Command::new("locale").arg("-a").output();
+            let Some(locale) = locales.ok().and_then(|output| {
+                String::from_utf8_lossy(&output.stdout)
+                    .lines()
+                    .find(|line| line.starts_with("fr_FR.") || line.starts_with("de_DE."))
+                    .map(str::to_owned)
+            }) else {
+                eprintln!("no locale with a decimal comma, skipped");
+                return;
+            };
+            let home = TempDir::new("bash-comma");
+            fs::write(
+                home.0.join(".bashrc"),
+                format!("export LC_ALL={locale}\nPS1='$ '\n{BASH_READY}"),
+            )
+            .unwrap();
+            let mut session = Session::spawn("bash", &home.0);
+            session.run("echo \"at:${EPOCHREALTIME//[0-9]/}:end\"");
+            assert!(String::from_utf8_lossy(&session.output).contains("at:,:end"));
+            check_durations(&mut session, "bash");
         }
 
         #[test]

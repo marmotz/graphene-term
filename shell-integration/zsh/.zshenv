@@ -31,6 +31,9 @@ if [[ -o interactive && -n $_graphene_token ]]; then
   # Set by zle-line-finish: the line editor returned a command line, maybe empty.
   # Ctrl+C at the prompt leaves it unset.
   typeset -gi _graphene_line_finished=0
+  # When the running command started, in seconds; 0 without zsh/datetime.
+  zmodload -F zsh/datetime p:EPOCHREALTIME 2>/dev/null
+  typeset -gF _graphene_started=0
 
   # Like fish: no command end for an empty command line, nor before the first prompt.
   # A command line abandoned with Ctrl+C sends `cancel` instead. Then `prompt`: the
@@ -40,6 +43,11 @@ if [[ -o interactive && -n $_graphene_token ]]; then
     local ret=$?
     if (( _graphene_command_ran )); then
       _graphene_command_ran=0
+      if (( _graphene_started > 0 )); then
+        local -i ms=$(( (EPOCHREALTIME - _graphene_started) * 1000 ))
+        _graphene_started=0
+        (( ms < 0 )) || builtin print -rn -- $'\e]6973;'"$_graphene_token;duration;$ms"$'\e\\'
+      fi
       builtin print -rn -- $'\e]6973;'"$_graphene_token;end;$ret"$'\e\\'
     elif (( _graphene_prompted && ! _graphene_line_finished )); then
       builtin print -rn -- $'\e]6973;'"$_graphene_token;cancel"$'\e\\'
@@ -63,6 +71,8 @@ if [[ -o interactive && -n $_graphene_token ]]; then
     local encoded
     encoded=$(builtin print -rn -- "$1" | command base64 -w0 2>/dev/null)
     builtin print -rn -- $'\e]6973;'"$_graphene_token;start;$encoded"$'\e\\'
+    # Last, so that the time spent in this hook does not count.
+    _graphene_started=${EPOCHREALTIME:-0}
   }
 
   # Rich input editor: Graphene sends private sequences (CSI <code> u, code points from

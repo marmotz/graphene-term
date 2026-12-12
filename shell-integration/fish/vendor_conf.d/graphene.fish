@@ -30,8 +30,11 @@ if status is-interactive; and test -n "$__graphene_token"
         printf '\e]6973;%s;start;%s\e\\' $__graphene_token "$encoded"
     end
 
+    # CMD_DURATION is in milliseconds.
     function __graphene_postexec --on-event fish_postexec
-        printf '\e]6973;%s;end;%s\e\\' $__graphene_token $status
+        set -l ret $status
+        printf '\e]6973;%s;duration;%s\e\\' $__graphene_token $CMD_DURATION
+        printf '\e]6973;%s;end;%s\e\\' $__graphene_token $ret
     end
 
     # The line editor is about to read a command line: the rich input editor of

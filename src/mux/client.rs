@@ -596,6 +596,7 @@ impl<L: EventListener> PaneOutput<L> {
             }
             self.reader.seek(from_offset);
             timeline.start_at(from_offset);
+            timeline.set_replaying(true);
         }
         let mut parsed = Parsed::default();
         for chunk in bytes.chunks(MAX_LOCKED_READ) {
@@ -618,6 +619,7 @@ impl<L: EventListener> PaneOutput<L> {
         {
             let _term = self.term.lock();
             let mut timeline = lock(&self.timeline);
+            timeline.set_replaying(false);
             timeline.take_notices();
             // Nothing waits for an answer to a replayed request any more.
             timeline.take_ssh_events();
@@ -1919,6 +1921,33 @@ mod tests {
         let mut timeline = lock(&replayed.timeline);
         assert!(timeline.take_ssh_events().is_empty());
         assert_eq!(timeline.current().host.as_deref(), Some("me@prod"));
+    }
+
+    #[test]
+    fn a_replayed_journal_times_commands_from_the_shell_only() {
+        use crate::timeline::testing::signal;
+
+        let timed = start("a") + &signal("duration;1500") + &end(0);
+        let untimed = start("b") + &end(0);
+        let stream = format!("{timed}{untimed}{}", start("c"));
+        let (mut replayed, _) = pane(100);
+        replayed.replay(0, false, stream.as_bytes());
+        // Started before the window came back, ended after.
+        replayed.parse(end(0).as_bytes());
+        // Run entirely live.
+        replayed.parse((start("d") + &end(0)).as_bytes());
+
+        let timeline = lock(&replayed.timeline);
+        let durations: Vec<_> = timeline
+            .blocks()
+            .iter()
+            .map(|block| block.duration)
+            .collect();
+        assert_eq!(
+            durations[..3],
+            [Some(Duration::from_millis(1500)), None, None]
+        );
+        assert!(durations[3].is_some());
     }
 
     #[test]

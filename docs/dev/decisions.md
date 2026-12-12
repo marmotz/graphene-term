@@ -348,6 +348,17 @@ signals are two private OSC sequences carrying a session token (`start` with the
 command line, `end` with the status), so the 133 marks of fish, powerlevel10k, a remote
 shell or a printed file never matter. The prompt is never wrapped or parsed.
 
+### Durations measured by the shell
+
+A window taken back replays the whole journal of a pane at once, so a command timed by
+Graphene would last zero there. The shell measures instead and sends a `duration` signal
+of its own just before `end`; the journal keeps it and the mux protocol does not change.
+A field added to `end` was rejected: an older window would read `0;1234` as an unknown
+status, while it ignores a signal it does not know. Timing by Graphene alone would be
+lost on a replay, and storing durations in the saved layout would miss the commands that
+ended with no window. Before Bash 5 there is no precise clock without a process, so no
+signal is sent and Graphene's own time is used while it is live.
+
 ### Card space always reserved
 
 The command blocks are drawn as cards: a margin for the status stripe and half a cell

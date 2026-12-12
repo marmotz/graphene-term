@@ -1191,6 +1191,13 @@ Renderer::render(pane frames, interface rects)
   Each detach hands the session a fresh grid, so a command can never redraw an older
   block. A frozen grid lives in a `Term<VoidListener>` sized to its content rows, so
   selection, `bounds_to_string` and reflow work on it unchanged.
+- A finished block keeps how long its command ran (`Block::duration`). The shell sends
+  `duration;<ms>` just before `end` (zsh and Bash 5 from `EPOCHREALTIME`, fish from
+  `CMD_DURATION`); an invalid value is ignored. Without it, the time between `start` and
+  `end` counts, except for a command whose `start` was replayed
+  (`Timeline::set_replaying`, set by `mux::client` while it parses the journal): a replay
+  runs in an instant, so the duration is then unknown. The `ssh` command ended by `enter`
+  and the blocks that ran nothing have none. `CommandFinished` uses the same value.
 - Signals received on the alternate screen wait until it is left. A screen clear on
   the main screen pins the current block at the top of the view (`pin_top`). Without
   signals (no hook, `ssh`), nothing is detached: the session is one block, drawn as one

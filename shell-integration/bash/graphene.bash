@@ -49,6 +49,8 @@ unset _graphene_login
 
 if [[ -n $_graphene_token ]]; then
   _graphene_command_ran=0
+  # When the running command started, in microseconds; 0 before Bash 5.
+  _graphene_started=0
   # HISTCMD at the prompt: it only moves when the command line is added to the history.
   _graphene_histcmd=$HISTCMD
 
@@ -63,6 +65,12 @@ if [[ -n $_graphene_token ]]; then
     fi
     if ((_graphene_command_ran)); then
       _graphene_command_ran=0
+      if ((_graphene_started)); then
+        # EPOCHREALTIME always has six decimals; its separator follows the locale.
+        local ms=$(((10#0${EPOCHREALTIME//[^0-9]/} - _graphene_started) / 1000))
+        _graphene_started=0
+        ((ms < 0)) || builtin printf '\e]6973;%s;duration;%s\e\\' "$_graphene_token" "$ms"
+      fi
       builtin printf '\e]6973;%s;end;%s\e\\' "$_graphene_token" "$ret"
     fi
     local cwd=
@@ -123,7 +131,13 @@ if [[ -n $_graphene_token ]]; then
   _graphene_rich_input=1
   if [[ ${GRAPHENE_BASH_DEBUG_FALLBACK-} != 1 ]] \
     && ((BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 4))); then
-    PS0="${PS0-}"'${_graphene_unset[_graphene_command_ran=1]-}$(_graphene_start)'
+    # The arithmetic of the subscript runs in the shell itself, not in the subshell
+    # of `_graphene_start`: it keeps the flag and, from Bash 5, the start time.
+    if ((BASH_VERSINFO[0] >= 5)); then
+      PS0="${PS0-}"'${_graphene_unset[_graphene_command_ran=1,_graphene_started=10#0${EPOCHREALTIME//[^0-9]/}]-}$(_graphene_start)'
+    else
+      PS0="${PS0-}"'${_graphene_unset[_graphene_command_ran=1]-}$(_graphene_start)'
+    fi
   else
     _graphene_rich_input=0
     _graphene_in_prompt=0
