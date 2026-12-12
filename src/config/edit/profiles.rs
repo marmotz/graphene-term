@@ -4,12 +4,13 @@
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
-use toml_edit::{ArrayOfTables, DocumentMut, Item, Table};
+use toml_edit::{ArrayOfTables, DocumentMut, Item, Table, TableLike};
 
-use super::{ConfigEdit, default_file_text, write, write_error, write_existing};
+use super::{ConfigEdit, default_file_text, rename_shortcuts, write, write_error, write_existing};
 use crate::config::error::{ConfigError, ConfigErrorKind};
-use crate::config::{CONFIG_FILE, profiles};
+use crate::config::{CONFIG_FILE, layouts, profiles};
 use crate::i18n::ConfigMsg;
+use crate::input::keybindings::Launch;
 
 /// A rule as written in `config.toml`; a key the rule lacks is empty.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -48,7 +49,8 @@ pub enum ProfileOp {
         from: String,
         to: String,
     },
-    /// Renames a profile file, and the default profile and the rules naming it.
+    /// Renames a profile file, and the default profile, the rules, the layouts and the
+    /// shortcuts naming it.
     Rename {
         from: String,
         to: String,
@@ -205,6 +207,15 @@ fn rename(dir: &Path, from: &str, to: &str) -> Result<(), ConfigError> {
         ));
     }
     std::fs::rename(&source, &target).map_err(|error| write_error(&source, &error))?;
+    rename_in_config(dir, from, to)?;
+    rename_in_layouts(dir, from, to)?;
+    let launches = [Launch::NewTab, Launch::SplitRight, Launch::SplitDown]
+        .map(|launch| (launch(from.to_owned()), launch(to.to_owned())));
+    rename_shortcuts(dir, &launches)
+}
+
+/// Points `profiles.default` and the rules naming `from` to `to`.
+fn rename_in_config(dir: &Path, from: &str, to: &str) -> Result<(), ConfigError> {
     let named_by_default = default_profile(dir).as_deref() == Some(from);
     let named_by_rules = read_rules(dir).iter().any(|rule| rule.profile == from);
     if !named_by_default && !named_by_rules {
@@ -226,6 +237,56 @@ fn rename(dir: &Path, from: &str, to: &str) -> Result<(), ConfigError> {
         }
         Ok(())
     })
+}
+
+/// Points the panes of the layouts using the profile `from` to `to`.
+fn rename_in_layouts(dir: &Path, from: &str, to: &str) -> Result<(), ConfigError> {
+    for name in layouts::list(dir) {
+        let Some(file) = layouts::file(dir, &name) else {
+            continue;
+        };
+        // An unreadable or faulty layout is left as it is; its errors are reported when
+        // it is opened.
+        let Some(mut edit) = std::fs::read_to_string(&file)
+            .ok()
+            .and_then(|text| ConfigEdit::parse(&text, &file).ok())
+        else {
+            continue;
+        };
+        if !rename_in_table(edit.document_mut().as_table_mut(), from, to) {
+            continue;
+        }
+        write_existing(&file, |edit| {
+            rename_in_table(edit.document_mut().as_table_mut(), from, to);
+            Ok(())
+        })?;
+    }
+    Ok(())
+}
+
+/// Replaces the `profile = from` keys of `table` and of the tables under it, except the
+/// variables of `env`; returns whether one was found.
+fn rename_in_table(table: &mut dyn TableLike, from: &str, to: &str) -> bool {
+    let mut found = false;
+    for (key, item) in table.iter_mut() {
+        if key.get() == "profile" && item.as_str() == Some(from) {
+            if let Some(value) = item.as_value_mut() {
+                let decor = value.decor().clone();
+                *value = to.into();
+                *value.decor_mut() = decor;
+                found = true;
+            }
+        } else if key.get() == "env" {
+            continue;
+        } else if let Some(tables) = item.as_array_of_tables_mut() {
+            for child in tables.iter_mut() {
+                found |= rename_in_table(child, from, to);
+            }
+        } else if let Some(child) = item.as_table_like_mut() {
+            found |= rename_in_table(child, from, to);
+        }
+    }
+    found
 }
 
 fn delete(dir: &Path, name: &str) -> Result<(), ConfigError> {
@@ -451,6 +512,42 @@ mod tests {
         assert!(!config(&dir).contains("default"), "{}", config(&dir));
         // The rule stays: its expression is the user's.
         assert_eq!(read_rules(&dir).len(), 1);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn renaming_a_profile_follows_the_layouts_and_the_shortcuts() {
+        let dir = temporary("rename-references");
+        ProfileOp::Create("a".into()).write(&dir).unwrap();
+        std::fs::create_dir_all(dir.join("layouts")).unwrap();
+        std::fs::write(
+            dir.join("layouts/dev.toml"),
+            "[[tab]]\n[tab.split]\ndirection = \"right\"\n\n[tab.split.first]\nprofile = \"a\" # kept\n\n[tab.split.second]\nprofile = \"other\"\nenv = { profile = \"a\" }\n\n[[tab]]\npane = { profile = \"a\" }\n",
+        )
+        .unwrap();
+        std::fs::write(dir.join("layouts/broken.toml"), "[[tab]\n").unwrap();
+        std::fs::write(
+            dir.join("keybindings.toml"),
+            "[keybindings]\n\"Ctrl+Alt+A\" = \"new_tab_profile:a\"\n\"Ctrl+Alt+B\" = \"split_right_profile:a\"\n\"Ctrl+Alt+C\" = \"split_down_profile:a\"\n\"Ctrl+Alt+D\" = \"open_layout:a\"\n",
+        )
+        .unwrap();
+        ProfileOp::Rename {
+            from: "a".into(),
+            to: "b".into(),
+        }
+        .write(&dir)
+        .unwrap();
+        let read = |name: &str| std::fs::read_to_string(dir.join(name)).unwrap();
+        let layout = read("layouts/dev.toml");
+        assert!(layout.contains("profile = \"b\" # kept"), "{layout}");
+        assert!(layout.contains("pane = { profile = \"b\" }"), "{layout}");
+        assert!(layout.contains("env = { profile = \"a\" }"), "{layout}");
+        assert_eq!(read("layouts/broken.toml"), "[[tab]\n");
+        let keys = read("keybindings.toml");
+        for action in ["new_tab", "split_right", "split_down"] {
+            assert!(keys.contains(&format!("{action}_profile:b")), "{keys}");
+        }
+        assert!(keys.contains("open_layout:a"), "{keys}");
         std::fs::remove_dir_all(dir).unwrap();
     }
 

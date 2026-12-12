@@ -7,12 +7,10 @@ use std::path::{Path, PathBuf};
 
 use toml_edit::{ArrayOfTables, DocumentMut, Item, Table};
 
-use super::{
-    ConfigEdit, default_file_text, default_keybindings_text, write, write_error, write_existing,
-};
+use super::{ConfigEdit, default_file_text, rename_shortcuts, write, write_error, write_existing};
+use crate::config::CONFIG_FILE;
 use crate::config::error::ConfigError;
 use crate::config::layouts::{self, LayoutFile, LayoutNode, LayoutTab, LeafSpec};
-use crate::config::{CONFIG_FILE, KEYBINDINGS_FILE};
 use crate::i18n::ConfigMsg;
 use crate::input::keybindings::Launch;
 use crate::terminal::PaneId;
@@ -258,43 +256,13 @@ fn rename(dir: &Path, from: &str, to: &str) -> Result<(), ConfigError> {
             edit.set(&["layouts", "default"], to)
         })?;
     }
-    rename_shortcuts(dir, from, to)
-}
-
-/// Points the entries of `keybindings.toml` opening the layout `from` to `to`.
-fn rename_shortcuts(dir: &Path, from: &str, to: &str) -> Result<(), ConfigError> {
-    let file = dir.join(KEYBINDINGS_FILE);
-    let old = Launch::OpenLayout(from.to_owned()).id();
-    let new = Launch::OpenLayout(to.to_owned()).id();
-    // A missing or faulty file has no shortcut; its errors are reported by the load.
-    let Some(edit) = std::fs::read_to_string(&file)
-        .ok()
-        .and_then(|text| ConfigEdit::parse(&text, &file).ok())
-    else {
-        return Ok(());
-    };
-    let mut edit = edit;
-    let keys: Vec<String> = edit
-        .document_mut()
-        .get("keybindings")
-        .and_then(Item::as_table_like)
-        .map(|table| {
-            table
-                .iter()
-                .filter(|(_, item)| item.as_str() == Some(old.as_str()))
-                .map(|(key, _)| key.to_owned())
-                .collect()
-        })
-        .unwrap_or_default();
-    if keys.is_empty() {
-        return Ok(());
-    }
-    write(&file, default_keybindings_text, |edit| {
-        for key in &keys {
-            edit.set(&["keybindings", key], new.as_str())?;
-        }
-        Ok(())
-    })
+    rename_shortcuts(
+        dir,
+        &[(
+            Launch::OpenLayout(from.to_owned()),
+            Launch::OpenLayout(to.to_owned()),
+        )],
+    )
 }
 
 fn delete(dir: &Path, name: &str) -> Result<(), ConfigError> {
@@ -367,6 +335,7 @@ fn copy_decor(old: &Table, new: &mut Table) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::KEYBINDINGS_FILE;
     use crate::workspace::tree::Axis;
 
     fn temporary(name: &str) -> PathBuf {

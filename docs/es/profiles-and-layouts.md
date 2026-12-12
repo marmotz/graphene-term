@@ -160,8 +160,8 @@ anterior sin abrir ningún archivo:
 - **Perfiles**: la lista a la izquierda, con **Perfil nuevo**, **Duplicar**, **Renombrar** y
   **Eliminar**; los campos del perfil seleccionado a la derecha. Una orden se escribe en una
   línea, con comillas alrededor de una palabra que contenga espacios; un campo vacío quita
-  su clave. Renombrar un perfil actualiza el perfil predeterminado y las reglas que lo
-  nombran.
+  su clave. Renombrar un perfil actualiza el perfil predeterminado, las reglas, las
+  disposiciones y los atajos que lo nombran.
 - **Reglas**: una fila cada una, con su perfil y su condición, comprobada mientras escribe.
   Las flechas cambian su prioridad. Una regla nueva se añade cuando su condición es válida.
 

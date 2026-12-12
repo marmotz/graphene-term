@@ -161,7 +161,8 @@ modifie tout ce qui précède sans ouvrir de fichier :
 - **Profils** : la liste à gauche, avec **Nouveau profil**, **Dupliquer**, **Renommer** et
   **Supprimer** ; les champs du profil sélectionné à droite. Une commande se saisit sur une
   ligne, avec des guillemets autour d'un mot contenant des espaces ; un champ vide retire sa
-  clé. Renommer un profil met à jour le profil par défaut et les règles qui le nomment.
+  clé. Renommer un profil met à jour le profil par défaut, les règles,
+  les layouts et les raccourcis qui le nomment.
 - **Règles** : une ligne chacune, avec son profil et sa condition, vérifiée pendant la
   saisie. Les flèches changent leur priorité. Une nouvelle règle s'ajoute une fois sa
   condition valide.

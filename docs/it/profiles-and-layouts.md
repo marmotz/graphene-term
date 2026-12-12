@@ -162,7 +162,8 @@ quanto sopra senza aprire alcun file:
 - **Profili**: l'elenco a sinistra, con **Nuovo profilo**, **Duplica**, **Rinomina** ed
   **Elimina**; a destra i campi del profilo selezionato. Un comando si scrive su una riga,
   con le virgolette attorno a una parola che contiene spazi; un campo vuoto rimuove la sua
-  chiave. Rinominare un profilo aggiorna il profilo predefinito e le regole che lo nominano.
+  chiave. Rinominare un profilo aggiorna il profilo predefinito, le regole, i layout e
+  le scorciatoie che lo nominano.
 - **Regole**: una riga ciascuna, con profilo e condizione, controllata mentre si scrive. Le
   frecce ne cambiano la priorità. Una nuova regola si aggiunge quando la condizione è
   valida.

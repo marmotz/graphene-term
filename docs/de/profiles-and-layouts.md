@@ -161,8 +161,8 @@ ohne eine Datei zu öffnen:
 - **Profile**: links die Liste mit **Neues Profil**, **Duplizieren**, **Umbenennen** und
   **Löschen**; rechts die Felder des gewählten Profils. Ein Befehl wird in einer Zeile
   eingegeben, mit Anführungszeichen um ein Wort mit Leerzeichen; ein leeres Feld entfernt
-  seinen Schlüssel. Beim Umbenennen eines Profils werden das Standardprofil und die Regeln,
-  die es nennen, angepasst.
+  seinen Schlüssel. Beim Umbenennen eines Profils werden das Standardprofil sowie die Regeln,
+  Layouts und Tastenkürzel, die es nennen, angepasst.
 - **Regeln**: je eine Zeile mit Profil und Bedingung, die beim Tippen geprüft wird. Die
   Pfeile ändern ihre Priorität. Eine neue Regel wird hinzugefügt, sobald ihre Bedingung
   gültig ist.

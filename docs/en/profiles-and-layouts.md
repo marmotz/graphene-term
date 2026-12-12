@@ -155,7 +155,8 @@ everything above without opening a file:
 - **Profiles**: the list on the left, with **New profile**, **Duplicate**, **Rename** and
   **Delete**; the fields of the selected profile on the right. A command is typed as one
   line, with quotes around a word holding spaces; an empty field removes its key. Renaming
-  a profile updates the default profile and the rules naming it.
+  a profile updates the default profile, the rules, the layouts and the shortcuts naming
+  it.
 - **Rules**: one row each, with its profile and its condition, checked as you type. The
   arrows change their priority. A new rule is added once its condition is valid.
 
