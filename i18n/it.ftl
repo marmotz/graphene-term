@@ -552,6 +552,12 @@ keep-in-background = Mantieni in background
 stop-all = Arresta tutto
 dont-ask-again = Non chiedere più
 
+ssh-dialog-title = Integrazione della shell su { $host }
+ssh-dialog-message = Blocchi di comando su questo host. La scelta viene ricordata; Esc connette senza.
+ssh-keep-cache = Conserva in cache
+ssh-no-trace = Senza tracce
+ssh-disable = Disattiva
+
 ## Icona delle finestre mantenute in background
 
 reopen = Riapri

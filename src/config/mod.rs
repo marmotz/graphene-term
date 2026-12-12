@@ -28,7 +28,6 @@ pub use self::paths::{
 };
 pub(crate) use self::reader::UnknownConfigKey;
 use self::reader::{Checked, Reader};
-#[expect(unused_imports, reason = "used by the ssh mode dialog (#437)")]
 pub use self::ssh::write_ssh_host;
 pub use self::ssh::{SshConfig, SshMode};
 pub use self::values::WindowScope;

@@ -575,6 +575,15 @@ stop-all = Stop all
 # Check box of the close dialog: its answer becomes the window.on_close setting.
 dont-ask-again = Don't ask again
 
+## Shell integration dialog of an ssh host
+
+# $host: the user@hostname ssh connects to.
+ssh-dialog-title = Shell integration on { $host }
+ssh-dialog-message = Command blocks on this host. Your choice is remembered; Esc connects without.
+ssh-keep-cache = Keep cached
+ssh-no-trace = Leave no trace
+ssh-disable = Disable
+
 ## Icon of the windows kept in the background
 
 # Entry of the menu of the icon, and action of its notification: opens Graphene, which

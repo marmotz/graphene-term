@@ -126,6 +126,8 @@ src/
     settings_tab.rs  settings tab: shown and left, egui layer created and dropped with it,
                      quit shortcuts while it has the keyboard
     terminal_events.rs  events sent by the terminals
+    ssh.rs           answers the mode asked by the ssh wrapper: from `[ssh]`, or through
+                     the mode dialog, its requests waiting their turn
     tips.rs          contextual tips of the session: triggers, bubble shown, laid out, clicked,
                      tips seen written to help.json
   config/
@@ -280,8 +282,8 @@ src/
       command_palette.rs  palette entries and their descriptions, fuzzy matching, keys, layout
                           with the foot, recent actions file (pure)
       context_menu.rs  pane and tab context menus: entries, submenus, keys, layout (pure)
-      dialog.rs        close confirmation: targeted panes, messages, box layout, hit-testing, keys
-                       (pure)
+      dialog.rs        close confirmation (targeted panes, messages) and ssh mode dialog:
+                       box layout, hit-testing, keys (pure)
       pane_bar.rs      pane title bar: bar / content split, title and close button layout,
                        hit-testing, press routing (pure)
       rename_tab.rs    tab rename box: keys, layout centered like the palette (pure)
@@ -1111,8 +1113,15 @@ Renderer::render(pane frames, interface rects)
   ignored. `cwd;<path>` sets the directory of the innermost level. Each block records
   the host of the level it was opened in (`Block::host`). `ssh-mode;<id>;<user@host>` and
   `unsupported;<user@host>;<reason>` are queued as `SshEvent`s for the UI thread, which
-  only logs them so far; a journal replay rebuilds the levels and drops the events. Text
-  fields are base64, numbers decimal.
+  answers the former (see below) and only logs the latter so far; a journal replay
+  rebuilds the levels and drops the events. Text fields are base64, numbers decimal.
+- `ssh-mode` is answered in `app/ssh.rs` by writing on the PTY of the pane the mode of
+  `[ssh]` for the host (`SshConfig::mode_for`). With `ask`, the request also joins a
+  per-window line and `Overlay::SshMode` shows the first one once no other overlay is
+  open: "Disable", "Leave no trace", "Keep cached" (`Enter`). The choice is written in
+  `[ssh.hosts]` and sent; `Escape` sends `off` and writes nothing. A request leaves the
+  line only when answered, so a dialog another overlay replaced comes back; the
+  requests of closed panes are dropped, and those a choice settles are answered at once.
 - Each hook script defines an `ssh` function, unless the user has one, which runs
   `shell-integration/ssh/graphene-ssh` (POSIX sh) with the session token and the folder
   of the scripts (`GRAPHENE_INTEGRATION_DIR`, kept like the token); `command ssh`
@@ -1123,7 +1132,7 @@ Renderer::render(pane frames, interface rects)
   `ssh-mode` and reads `ESC ] 6973 ; <id> ; <mode> ST` on the terminal, with `mode` among
   `cache`, `ephemeral`, `off` and `ask` (a dialog is open, the real answer follows). It
   waits 3 seconds for the first answer, without limit after `ask`; no answer or `off`
-  runs plain `ssh`. Graphene does not answer yet, so every connection is plain for now.
+  runs plain `ssh`.
   It then runs `ssh -t` with the remote command and sends `leave` with the status of
   `ssh`.
 - The remote command is one line, `exec sh -c '...'`, without `'`, `\` nor `!` so that

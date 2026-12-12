@@ -40,12 +40,11 @@ impl Session {
                     notices.extend(timeline.take_notices().into_iter().map(Notice::Pane));
                     timeline.take_ssh_events()
                 };
-                // Not acted on yet: the mode dialog and the banner come next.
+                let mut mode_requests = Vec::new();
                 for event in ssh_events {
                     match event {
-                        SshEvent::ModeRequest { id, host } => {
-                            log::debug!("ssh mode requested for {host} (connection {id})");
-                        }
+                        SshEvent::ModeRequest { id, host } => mode_requests.push((id, host)),
+                        // Not acted on yet: the banner comes next.
                         SshEvent::Unsupported { host, reason } => {
                             log::debug!("no command blocks on {host}: {reason}");
                         }
@@ -74,6 +73,9 @@ impl Session {
                 }
                 if title {
                     self.refresh_title();
+                }
+                for (connection, host) in mode_requests {
+                    self.ssh_mode_requested(id, connection, host);
                 }
             }
             TermEvent::MouseCursorDirty | TermEvent::CursorBlinkingChange => {

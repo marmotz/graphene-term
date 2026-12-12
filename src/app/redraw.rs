@@ -194,6 +194,8 @@ impl Session {
     /// Body of [`Self::redraw`].
     fn draw(&mut self) {
         self.sync_menu_theme();
+        // A request that waited behind another overlay.
+        self.open_ssh_dialog();
         let dialog = self.dialog_layout();
         let palette = self.palette_layout();
         let rename = self.rename_tab_layout();

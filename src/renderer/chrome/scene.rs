@@ -593,15 +593,20 @@ fn dialog(dialog: &DialogLayout, colors: &UiColors, srgb_target: bool, ui: &mut 
         DIALOG_BORDER,
         color(colors.pane_border),
     ));
-    for (line, y) in [
-        (&dialog.title, dialog.title_y),
-        (&dialog.message, dialog.message_y),
+    let message = if dialog.secondary_message {
+        color(colors.tab_inactive_text)
+    } else {
+        text
+    };
+    for (line, y, line_color) in [
+        (&dialog.title, dialog.title_y, text),
+        (&dialog.message, dialog.message_y, message),
     ] {
         ui.overlay_texts.push(UiTextItem {
             text: line.to_string(),
             x: dialog.text_x,
             y,
-            color: text,
+            color: line_color,
             max_width: dialog.text_width,
             font: UiFont::Chrome,
         });
@@ -1947,6 +1952,50 @@ mod tests {
                 ("Close", color(DIALOG_BACKGROUND)),
             ]
         );
+    }
+
+    #[test]
+    fn the_ssh_dialog_dims_its_explanation_and_highlights_the_default() {
+        use crate::i18n::Lang;
+        use crate::renderer::chrome::dialog::SshModeRequest;
+        let colors = UiColors {
+            palette_background: DIALOG_BACKGROUND,
+            palette_text: DIALOG_TEXT,
+            ..tab_colors()
+        };
+        let request = SshModeRequest {
+            pane: PaneId(1),
+            id: 1,
+            host: "deploy@prod".to_owned(),
+        };
+        let metrics = UiMetrics {
+            line_height: 18.0,
+            scale: 1.0,
+        };
+        let dialog = DialogLayout::ssh(
+            &request,
+            Lang::EnUs,
+            area(0.0, 0.0, 1400.0, 600.0),
+            metrics,
+            |t| t.chars().count() as f32 * 8.0,
+        );
+        let ui = build(
+            &two_columns(),
+            Some(PaneId(1)),
+            &[],
+            None,
+            Some(Overlay::Dialog(&dialog)),
+            &colors,
+            false,
+        );
+        let color = |c| gpu_color(c, false);
+        // Box and border, then the three buttons, the last one the default.
+        assert_eq!(ui.overlay_rects.len(), 5 + 3);
+        assert_eq!(ui.overlay_rects[5].color, color(BAR));
+        assert_eq!(ui.overlay_rects[7].color, color(ACCENT));
+        assert_eq!(ui.overlay_texts[0].color, color(DIALOG_TEXT));
+        assert_eq!(ui.overlay_texts[1].color, color(colors.tab_inactive_text));
+        assert_eq!(ui.overlay_texts.len(), 5);
     }
 
     #[test]

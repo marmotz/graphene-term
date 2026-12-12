@@ -67,10 +67,6 @@ pub struct SshConfig {
 impl SshConfig {
     /// The mode of `target`, a `user@hostname`: its own entry, then the one of its
     /// hostname, then `integration`.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "read by the ssh-mode reply (#437)")
-    )]
     pub fn mode_for(&self, target: &str) -> SshMode {
         let hostname = target.rsplit_once('@').map_or(target, |(_, host)| host);
         self.hosts
@@ -83,10 +79,6 @@ impl SshConfig {
 
 /// Writes `mode` as the `[ssh.hosts]` entry of `target` in the configuration `file`,
 /// keeping the rest of the file.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the ssh mode dialog (#437)")
-)]
 pub fn write_ssh_host(file: &Path, target: &str, mode: SshMode) -> Result<(), ConfigError> {
     edit::write(file, edit::default_file_text, |edit: &mut ConfigEdit| {
         edit.set(&["ssh", "hosts", target], mode.name())

@@ -40,26 +40,37 @@ use super::{Drag, MenuTheme, MenuThemeStep, Overlay, Session, menu_theme_step};
 impl Session {
     /// The open dialog laid out in the window.
     pub(super) fn dialog_layout(&mut self) -> Option<DialogLayout> {
-        let Some(Overlay::Confirm(confirm)) = &self.overlay else {
-            return None;
-        };
         let size = self.window.inner_size();
+        let window = Rect::from_size(size.width, size.height);
         let metrics = self.ui_metrics(UiFont::Chrome);
         let renderer = &mut self.renderer;
-        Some(DialogLayout::new(
-            confirm,
-            self.lang,
-            Rect::from_size(size.width, size.height),
-            metrics,
-            |text| renderer.ui_text_width(UiFont::Chrome, text),
-        ))
+        let measure = |text: &str| renderer.ui_text_width(UiFont::Chrome, text);
+        match &self.overlay {
+            Some(Overlay::Confirm(confirm)) => Some(DialogLayout::new(
+                confirm, self.lang, window, metrics, measure,
+            )),
+            Some(Overlay::SshMode(request)) => Some(DialogLayout::ssh(
+                request, self.lang, window, metrics, measure,
+            )),
+            _ => None,
+        }
     }
 
     /// Applies the user's `answer` to the open dialog and closes it. With "Don't ask
     /// again" checked, the answer becomes `window.on_close` in the configuration file.
     pub(super) fn answer_dialog(&mut self, answer: Answer, event_loop: &ActiveEventLoop) {
-        let Some(Overlay::Confirm(confirm)) = self.overlay.take() else {
-            return;
+        let confirm = match self.overlay.take() {
+            Some(Overlay::Confirm(confirm)) => confirm,
+            Some(Overlay::SshMode(request)) => {
+                self.window.request_redraw();
+                self.update_pointer();
+                self.answer_ssh(&request, answer);
+                return;
+            }
+            other => {
+                self.overlay = other;
+                return;
+            }
         };
         self.window.request_redraw();
         self.update_pointer();
@@ -69,7 +80,7 @@ impl Session {
         match answer {
             Answer::Keep => self.close_keeping(event_loop),
             Answer::Stop => self.close(&confirm.target, event_loop),
-            Answer::Cancel => {}
+            Answer::Cancel | Answer::Ssh(_) => {}
         }
     }
 

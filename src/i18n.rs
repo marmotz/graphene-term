@@ -934,6 +934,13 @@ pub enum Msg {
     StopAll,
     /// The box that makes the answer the `window.on_close` setting.
     DontAskAgain,
+    // Dialog asking how to integrate the shell of an `ssh` host.
+    /// Title, naming the `user@host`.
+    SshDialogTitle(String),
+    SshDialogMessage,
+    SshKeepCache,
+    SshNoTrace,
+    SshDisable,
     // Icon of the windows kept in the background.
     /// Entry of the menu of the icon, and action of its notification: opens Graphene,
     /// which takes the detached windows back.
@@ -1703,6 +1710,14 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::KeepInBackground => "keep-in-background",
         Msg::StopAll => "stop-all",
         Msg::DontAskAgain => "dont-ask-again",
+        Msg::SshDialogTitle(host) => {
+            args.set("host", host.as_str());
+            "ssh-dialog-title"
+        }
+        Msg::SshDialogMessage => "ssh-dialog-message",
+        Msg::SshKeepCache => "ssh-keep-cache",
+        Msg::SshNoTrace => "ssh-no-trace",
+        Msg::SshDisable => "ssh-disable",
         Msg::Reopen => "reopen",
         Msg::WindowsInBackground(count) => {
             args.set("count", *count);
@@ -2444,6 +2459,11 @@ mod tests {
             Msg::KeepInBackground => 122,
             Msg::StopAll => 123,
             Msg::DontAskAgain => 124,
+            Msg::SshDialogTitle(_) => 205,
+            Msg::SshDialogMessage => 206,
+            Msg::SshKeepCache => 207,
+            Msg::SshNoTrace => 208,
+            Msg::SshDisable => 209,
             Msg::Reopen => 125,
             Msg::WindowsInBackground(_) => 126,
             Msg::LocalProgramsRefused { .. } => 127,
@@ -2521,7 +2541,7 @@ mod tests {
             Msg::SnippetPopupKeys => 204,
         }
     }
-    const VARIANT_COUNT: usize = 205;
+    const VARIANT_COUNT: usize = 210;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2841,6 +2861,11 @@ mod tests {
             Msg::KeepInBackground,
             Msg::StopAll,
             Msg::DontAskAgain,
+            Msg::SshDialogTitle("deploy@prod".into()),
+            Msg::SshDialogMessage,
+            Msg::SshKeepCache,
+            Msg::SshNoTrace,
+            Msg::SshDisable,
             Msg::Reopen,
             Msg::WindowsInBackground(1),
             Msg::WindowsInBackground(3),

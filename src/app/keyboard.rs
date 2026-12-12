@@ -21,6 +21,8 @@ use crate::timeline::block_actions::{Direction, Part};
 use crate::workspace::RESIZE_STEP_CELLS;
 use crate::workspace::tree::Axis;
 
+use crate::renderer::chrome::dialog::SshModeRequest;
+
 use super::{Overlay, Session};
 
 impl Session {
@@ -158,6 +160,12 @@ impl Session {
                     Some(answer) => self.answer_dialog(answer, event_loop),
                     // "Don't ask again" may have been toggled.
                     None => self.window.request_redraw(),
+                }
+                return;
+            }
+            Some(Overlay::SshMode(_)) => {
+                if let Some(answer) = SshModeRequest::key(&event.logical_key) {
+                    self.answer_dialog(answer, event_loop);
                 }
                 return;
             }
