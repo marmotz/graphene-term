@@ -45,6 +45,8 @@ uncomment the line below.
   default one: [profiles](docs/en/profiles-and-layouts.md).
 - **Layouts**: tabs, splits and what each pane starts, described in a file or captured from the window:
   [layouts](docs/en/profiles-and-layouts.md#layout-files).
+- **Profiles and layouts one click away**: a menu next to `+`, command palette entries and your own
+  shortcuts: [shortcuts, palette and menu](docs/en/profiles-and-layouts.md#shortcuts-palette-and-menu).
 - **What opens at launch**: an empty window, the last session, a default layout or a list asking which, and
   `graphene --layout <name>`: [opening at launch](docs/en/profiles-and-layouts.md#opening-at-launch).
 - **Session restore**: tabs, pane layout, directories and font sizes come back at the

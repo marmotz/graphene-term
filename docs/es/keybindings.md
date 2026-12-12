@@ -171,6 +171,9 @@ recuento en (0), y borrar el filtro devuelve los grupos desplegados antes. O edi
   automáticamente a `keybindings.toml` al iniciar. Las entradas que ya están en
   `keybindings.toml` prevalecen sobre las movidas.
 
+Las disposiciones y los perfiles también tienen entradas en la paleta y atajos:
+vea [Perfiles y disposiciones](profiles-and-layouts.md#atajos-paleta-y-menú).
+
 ### Escribir un atajo
 
 Un atajo es cero o más modificadores unidos con `+`, y luego una tecla:
@@ -260,4 +263,8 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `restart`                                | Reiniciar Graphene conservando los programas (sin atajo por defecto) |
 | `quit`                                   | Salir de Graphene                                 |
 | `quit_quick_terminal`                    | Salir del quick terminal, solo desde su propia ventana (sin atajo por defecto) |
+| `open_layout:<name>` | Abrir la disposición `<nombre>` en pestañas nuevas |
+| `new_tab_profile:<name>` | Abrir una pestaña con el perfil `<nombre>` |
+| `split_right_profile:<name>`, `split_down_profile:<name>` | Dividir el panel, el nuevo con el perfil `<nombre>` |
+| `save_layout` | Guardar la ventana como disposición |
 | `none`                                   | Quitar el atajo                                   |

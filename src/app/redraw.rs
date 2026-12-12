@@ -395,6 +395,7 @@ impl Session {
                 }
             }
             Some(chrome::ChromeButton::NewTab) => bar.new_tab_hovered = true,
+            Some(chrome::ChromeButton::NewTabMenu) => bar.new_tab_menu_hovered = true,
             None => {}
         }
         let highlight = match &self.drag {

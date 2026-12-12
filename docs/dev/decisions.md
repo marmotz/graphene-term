@@ -884,6 +884,15 @@ with the Python standard library alone. A crate such as `egui-phosphor` was left
 embeds the whole font and ties its version to egui's. Drawing the icons with egui shapes,
 as in the version log, was left out too: more code and a less even look for so few icons.
 
+### Launches: a `Binding` next to `Action`
+
+Shortcuts and palette entries also open a layout or a pane of a profile, which are named
+after files. Giving `Action` a name would have cost it `Copy`, used everywhere. A shortcut
+maps instead to a `Binding`, an `Action` or a `Launch(String)` (`src/input/keybindings.rs`),
+and only the places that run launches see it: `Keybindings::action` still answers actions.
+A name without file is not a configuration error, the file may come later: it is reported
+when the shortcut is pressed.
+
 ## Configuration
 
 ### Configuration parsed key by key

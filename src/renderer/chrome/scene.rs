@@ -912,6 +912,33 @@ fn tabs(bar: &TabBarLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLay
         [stroke, arm],
         text,
     ));
+    chevron(bar, text, ui);
+}
+
+/// The chevron opening the new tab menu: a small triangle pointing down, its rows
+/// narrowing by a stroke on each side.
+fn chevron(bar: &TabBarLayout, text: [f32; 4], ui: &mut UiLayer) {
+    let slot = bar.new_tab_menu;
+    if bar.new_tab_menu_hovered {
+        button_hover(slot, text, ui);
+    }
+    let stroke = (bar.new_tab.height * PLUS_STROKE).round().max(1.0);
+    let rows = (slot.width.min(slot.height) / (4.0 * stroke))
+        .floor()
+        .max(2.0);
+    let (cx, cy) = (
+        (slot.x + slot.width / 2.0).round(),
+        (slot.y + slot.height / 2.0).round(),
+    );
+    let top = cy - (rows * stroke / 2.0).round();
+    for row in 0..rows as u8 {
+        let half = (rows - f32::from(row)) * stroke;
+        ui.rects.push(RectInstance::new(
+            [cx - half, top + f32::from(row) * stroke],
+            [2.0 * half, stroke],
+            text,
+        ));
+    }
 }
 
 /// The settings tab, first in the bar: a sliders icon, on the shown tab's background when
@@ -1278,12 +1305,18 @@ mod tests {
         // Only the shown tab (the second) gets a background.
         assert_eq!(ui.rects[2].position, [bar.tabs[1].rect.x, 0.0]);
         assert_eq!(ui.rects[2].color, color(ACTIVE_TAB));
-        // Then the two strokes of the `+` button, inside it.
-        assert_eq!(ui.rects.len(), 5);
+        // Then the two strokes of the `+` button, inside it, and the two rows of the
+        // chevron, inside it.
+        assert_eq!(ui.rects.len(), 7);
         assert!(
-            ui.rects[3..]
+            ui.rects[3..5]
                 .iter()
                 .all(|r| bar.new_tab.contains(r.position[0], r.position[1]))
+        );
+        assert!(
+            ui.rects[5..]
+                .iter()
+                .all(|r| bar.new_tab_menu.contains(r.position[0], r.position[1]))
         );
 
         let titles: Vec<(&str, [f32; 4])> = ui
@@ -1762,7 +1795,7 @@ mod tests {
         // is not shown: inactive text color), shown tab background, then the `+` strokes.
         let [r, g, b, _] = gpu_color(INACTIVE_TEXT, false);
         let close = bar.tabs[0].close;
-        assert_eq!(ui.rects.len(), 6);
+        assert_eq!(ui.rects.len(), 8);
         assert_eq!(
             drawn(&ui.rects[2..3]),
             vec![(
@@ -1787,7 +1820,7 @@ mod tests {
         // its strokes.
         let [r, g, b, _] = gpu_color(INACTIVE_TEXT, false);
         let plus = bar.new_tab;
-        assert_eq!(ui.rects.len(), 6);
+        assert_eq!(ui.rects.len(), 8);
         assert_eq!(
             drawn(&ui.rects[3..4]),
             vec![(
@@ -1836,7 +1869,7 @@ mod tests {
         let side = (slot.width.min(slot.height) * ICON_SIZE).round();
         assert_eq!(icon.size, [side, side]);
         assert!((icon.position[0] + side / 2.0 - (slot.x + slot.width / 2.0)).abs() <= 0.5);
-        assert_eq!(ui.rects.len(), 5);
+        assert_eq!(ui.rects.len(), 7);
     }
 
     #[test]

@@ -102,11 +102,16 @@ impl Session {
 
     /// Splits the active pane along `axis`; the new pane takes the focus.
     pub(super) fn split(&mut self, axis: Axis) {
+        self.split_with(axis, None);
+    }
+
+    /// [`Self::split`], the new pane running the profile `requested`.
+    pub(super) fn split_with(&mut self, axis: Axis, requested: Option<&str>) {
         let Some((cwd, layout, font_offset)) = self.new_pane_start(NewPane::Split) else {
             return;
         };
         let old = self.workspace.active_pane_id();
-        let spawn = self.pane_spawner(None, cwd, layout, font_offset);
+        let spawn = self.pane_spawner(requested, cwd, layout, font_offset);
         if self.workspace.split(axis, self.geometry(), spawn).is_some() {
             self.focus_changed(old);
             self.tips_split();
@@ -115,13 +120,18 @@ impl Session {
 
     /// Opens a tab after the last one and shows it.
     pub(super) fn new_tab(&mut self) {
+        self.new_tab_with(None);
+    }
+
+    /// [`Self::new_tab`], its pane running the profile `requested`.
+    pub(super) fn new_tab_with(&mut self, requested: Option<&str>) {
         self.leave_settings();
         let Some((cwd, layout, font_offset)) = self.new_pane_start(NewPane::Tab) else {
             return;
         };
         let old = self.workspace.active_pane_id();
         let id = self.workspace.allocate_id();
-        if let Some(pane) = self.pane_spawner(None, cwd, layout, font_offset)(id) {
+        if let Some(pane) = self.pane_spawner(requested, cwd, layout, font_offset)(id) {
             self.workspace.new_tab(id, pane);
             self.focus_changed(old);
             self.tips.tab_opened(self.workspace.tabs().len());

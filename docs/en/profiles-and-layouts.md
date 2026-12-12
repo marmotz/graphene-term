@@ -16,6 +16,7 @@ A **layout** is a named arrangement of tabs and splits, with what each of its pa
 - [Layout files](#layout-files)
 - [Opening a layout](#opening-a-layout)
 - [Opening at launch](#opening-at-launch)
+- [Shortcuts, palette and menu](#shortcuts-palette-and-menu)
 - [Saving the window as a layout](#saving-the-window-as-a-layout)
 
 ## Profile files
@@ -190,6 +191,28 @@ cannot be combined with `-e`, `-E`, `--quick` or `--restore-session`.
 A layout opened at launch takes the place of the empty pane of the window. The
 [quick terminal](quick-terminal.md), `-e`, `-E` and `--no-restore` open no layout and
 ask nothing.
+
+## Shortcuts, palette and menu
+
+Once profiles and layouts exist, run them from:
+
+- the chevron next to the `+` of the tab bar (under it when the bar is on a side): a new
+  tab of each profile, the default one first and marked, each layout, and **Save as
+  layout**;
+- the [command palette](tabs-and-panes.md#command-palette): **Open layout**, **New tab**,
+  **Split right** and **Split down** for each profile, and **Save as layout**;
+- a shortcut of yours, set in the **Layouts and profiles** group of the **Keyboard**
+  section of the [settings tab](configuration.md#settings-tab), or in
+  [`keybindings.toml`](keybindings.md#action-names):
+
+```toml
+[keybindings]
+"Ctrl+Alt+P" = "new_tab_profile:prod"
+"Ctrl+Alt+D" = "open_layout:dev"
+```
+
+A shortcut naming a profile or a layout that has no file is kept: pressing it says so in
+the banner.
 
 ## Saving the window as a layout
 

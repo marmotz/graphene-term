@@ -20,7 +20,7 @@ use crate::i18n::{
     UiText,
 };
 use crate::input::Action;
-use crate::input::keybindings::{self, Keybindings, NONE_ACTION, Shortcut};
+use crate::input::keybindings::{self, Binding, Keybindings, Launch, NONE_ACTION, Shortcut};
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
 use crate::theme::{self, ColorKey, NameError};
@@ -1316,49 +1316,62 @@ impl SettingsModel {
         self.keybindings.rows()
     }
 
+    /// The rows of the shortcuts opening the layouts and the panes of the profiles.
+    pub fn launch_rows(&self) -> Vec<(Launch, Vec<Shortcut>)> {
+        self.keybindings
+            .launch_rows(&self.profile_choices, &self.layout_choices)
+    }
+
     /// The action `shortcut` triggers now.
-    pub fn bound(&self, shortcut: Shortcut) -> Option<Action> {
+    pub fn bound(&self, shortcut: Shortcut) -> Option<Binding> {
         self.keybindings.bound(shortcut)
     }
 
     /// Binds `shortcut` to `action`; `Err` with the action it is already bound to, when
     /// another one (see [`Self::replace_shortcut`]).
-    pub fn add_shortcut(&self, action: Action, shortcut: Shortcut) -> Result<Vec<Change>, Action> {
+    pub fn add_shortcut(
+        &self,
+        binding: impl Into<Binding>,
+        shortcut: Shortcut,
+    ) -> Result<Vec<Change>, Binding> {
+        let binding = binding.into();
         match self.bound(shortcut) {
-            Some(bound) if bound == action => Ok(Vec::new()),
+            Some(bound) if bound == binding => Ok(Vec::new()),
             Some(other) => Err(other),
-            None => Ok(self.replace_shortcut(action, shortcut)),
+            None => Ok(self.replace_shortcut(binding, shortcut)),
         }
     }
 
     /// Binds `shortcut` to `action`, over any action it is bound to: the entries of the
     /// file naming it are replaced by `"<label>" = "<action>"`, or just removed when
     /// that is its default.
-    pub fn replace_shortcut(&self, action: Action, shortcut: Shortcut) -> Vec<Change> {
-        if self.bound(shortcut) == Some(action) {
+    pub fn replace_shortcut(&self, binding: impl Into<Binding>, shortcut: Shortcut) -> Vec<Change> {
+        let binding = binding.into();
+        if self.bound(shortcut).as_ref() == Some(&binding) {
             return Vec::new();
         }
         let label = shortcut.label();
         let mut changes = self.remove_entries(shortcut, &label);
-        if keybindings::default_action(shortcut) == Some(action) {
+        if is_default(shortcut, &binding) {
             if self.config.keybindings.contains_key(&label) {
                 changes.push(Change::Remove(keybinding(&label)));
             }
         } else {
-            changes.push(Change::Set(keybinding(&label), Value::Text(action.id())));
+            changes.push(Change::Set(keybinding(&label), Value::Text(binding.id())));
         }
         changes
     }
 
     /// Unbinds `shortcut` from `action`: its entries in the file are removed, and a
     /// default shortcut of `action` is set to `"none"`.
-    pub fn remove_shortcut(&self, action: Action, shortcut: Shortcut) -> Vec<Change> {
-        if self.bound(shortcut) != Some(action) {
+    pub fn remove_shortcut(&self, binding: impl Into<Binding>, shortcut: Shortcut) -> Vec<Change> {
+        let binding = binding.into();
+        if self.bound(shortcut).as_ref() != Some(&binding) {
             return Vec::new();
         }
         let label = shortcut.label();
         let mut changes = self.remove_entries(shortcut, &label);
-        if keybindings::default_action(shortcut) == Some(action) {
+        if is_default(shortcut, &binding) {
             changes.push(Change::Set(
                 keybinding(&label),
                 Value::Text(NONE_ACTION.to_owned()),
@@ -1388,6 +1401,14 @@ impl SettingsModel {
             )
         })
     }
+}
+
+/// Whether `shortcut` runs `binding` by default.
+fn is_default(shortcut: Shortcut, binding: &Binding) -> bool {
+    keybindings::default_action(shortcut)
+        .map(Binding::Action)
+        .as_ref()
+        == Some(binding)
 }
 
 /// Whether `error` was found in `keybindings.toml`.
@@ -2779,14 +2800,17 @@ per_second = 0.2
     fn a_shortcut_bound_to_another_action_is_a_conflict_until_replaced() {
         let m = model("");
         let taken = shortcut("Ctrl+Shift+T");
-        assert_eq!(m.add_shortcut(Action::NextTab, taken), Err(Action::NewTab));
+        assert_eq!(
+            m.add_shortcut(Action::NextTab, taken),
+            Err(Action::NewTab.into())
+        );
         let changes = m.replace_shortcut(Action::NextTab, taken);
         assert_eq!(
             changes,
             set(&["keybindings", "Ctrl+Shift+T"], text("next_tab"))
         );
         let (_, m) = apply("", &changes);
-        assert_eq!(m.bound(taken), Some(Action::NextTab));
+        assert_eq!(m.bound(taken), Some(Action::NextTab.into()));
         assert!(labels(&m, Action::NewTab).is_empty());
         assert_eq!(
             labels(&m, Action::NextTab),
@@ -3149,5 +3173,27 @@ per_second = 0.2
             )]
         );
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_launch_is_bound_and_unbound_like_an_action() {
+        let launch = Launch::NewTab("work".into());
+        let taken = shortcut("F9");
+        let m = model("");
+        let changes = m.add_shortcut(launch.clone(), taken).unwrap();
+        assert_eq!(
+            changes,
+            set(&["keybindings", "F9"], text("new_tab_profile:work"))
+        );
+        let m = model("[keybindings]\n\"F9\" = \"new_tab_profile:work\"\n");
+        assert!(m.launch_rows().contains(&(launch.clone(), vec![taken])));
+        assert_eq!(
+            m.add_shortcut(Action::Copy, taken),
+            Err(launch.clone().into())
+        );
+        assert_eq!(
+            m.remove_shortcut(launch, taken),
+            vec![Change::Remove(keybinding("F9"))]
+        );
     }
 }

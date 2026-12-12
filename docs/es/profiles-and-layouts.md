@@ -18,6 +18,7 @@ Una **disposición** es una organización con nombre de pestañas y divisiones, 
 - [Archivos de disposición](#archivos-de-disposición)
 - [Abrir una disposición](#abrir-una-disposición)
 - [Apertura al iniciar](#apertura-al-iniciar)
+- [Atajos, paleta y menú](#atajos-paleta-y-menú)
 - [Guardar la ventana como disposición](#guardar-la-ventana-como-disposición)
 
 ## Archivos de perfil
@@ -194,6 +195,29 @@ default = "dev"
 Una disposición abierta al iniciar ocupa el lugar del panel vacío de la ventana. El
 [quick terminal](quick-terminal.md), `-e`, `-E` y `--no-restore` no abren ninguna
 disposición ni preguntan nada.
+
+## Atajos, paleta y menú
+
+Una vez creados los perfiles y las disposiciones, ejecútelos desde:
+
+- la flecha junto al `+` de la barra de pestañas (debajo cuando la barra está en un lado):
+  una pestaña nueva de cada perfil, el predeterminado primero y señalado, cada
+  disposición y **Guardar como disposición**;
+- la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos): **Abrir la disposición**,
+  **Nueva pestaña**, **Dividir a la derecha** y **Dividir abajo** para cada perfil, y
+  **Guardar como disposición**;
+- un atajo propio, definido en el grupo **Disposiciones y perfiles** de la sección
+  **Teclado** de la [pestaña de ajustes](configuration.md#pestaña-de-ajustes), o en
+  [`keybindings.toml`](keybindings.md#nombres-de-las-acciones):
+
+```toml
+[keybindings]
+"Ctrl+Alt+P" = "new_tab_profile:prod"
+"Ctrl+Alt+D" = "open_layout:dev"
+```
+
+Un atajo que nombra un perfil o una disposición sin archivo se conserva: al pulsarlo se
+indica en el aviso superior.
 
 ## Guardar la ventana como disposición
 

@@ -30,7 +30,7 @@ use crate::easter_eggs::secrets::{self, Secret};
 use crate::help::HelpTopic;
 use crate::i18n::{self, Lang, Msg, UiText};
 use crate::input::Action;
-use crate::input::keybindings::Keybindings;
+use crate::input::keybindings::{Binding, Keybindings, Launch};
 use crate::renderer::UiFont;
 use crate::snippets::{Origin, Snippet};
 use crate::terminal::PaneId;
@@ -77,9 +77,11 @@ const KEY_GAP: f32 = 6.0;
 const HELP_KEY: &str = "F1";
 
 /// What an entry does when it is run.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     Action(Action),
+    /// Opens a layout or a pane of a profile, or saves the window as a layout.
+    Launch(Launch),
     /// Shows the tab of this index.
     Tab(usize),
     /// Shows the tab of this pane and focuses it.
@@ -372,6 +374,33 @@ pub fn entries<P: TitleSource>(
     entries
 }
 
+/// The entries opening a layout or a pane of a profile, then the one saving the window
+/// as a layout. The splits `allows` refuses are left out.
+pub fn launch_entries(
+    lang: Lang,
+    keybindings: &Keybindings,
+    profiles: &[String],
+    layouts: &[String],
+    allows: impl Fn(Action) -> bool,
+) -> Vec<Entry> {
+    Launch::all(profiles, layouts)
+        .into_iter()
+        .filter(|launch| match launch {
+            Launch::SplitRight(_) => allows(Action::SplitRight),
+            Launch::SplitDown(_) => allows(Action::SplitDown),
+            Launch::OpenLayout(_) | Launch::NewTab(_) | Launch::SaveLayout => true,
+        })
+        .map(|launch| Entry {
+            label: i18n::text(lang, &Binding::from(launch.clone()).label()),
+            shortcut: keybindings.label(launch.clone()),
+            command: Command::Launch(launch),
+            keywords: String::new(),
+            description: None,
+            topic: None,
+        })
+        .collect()
+}
+
 /// The entry of each of `snippets`, in their order: the name as label, the description
 /// and the tags as keywords, the origin at the right edge (`global`, or the folder of its
 /// level with `home` shortened to `~`). `Command::Snippet` holds the index in `snippets`.
@@ -560,7 +589,7 @@ impl CommandPalette {
     /// Runs the match `index`; `None` when there is no such match.
     pub fn choose(&self, index: usize) -> Option<Outcome> {
         let found = self.matches.get(index)?;
-        Some(Outcome::Run(self.entry(found).command))
+        Some(Outcome::Run(self.entry(found).command.clone()))
     }
 
     /// Scrolls the rows by `rows`, keeping the selection on a shown row.
@@ -590,10 +619,11 @@ impl CommandPalette {
 
     /// Rank of `entry` in the recent actions, `None` when it is not one.
     fn recent_rank(&self, entry: &Entry) -> Option<usize> {
-        let Command::Action(action) = entry.command else {
-            return None;
+        let id = match &entry.command {
+            Command::Action(action) => Binding::from(*action).id(),
+            Command::Launch(launch) => launch.id(),
+            _ => return None,
         };
-        let id = action.id();
         self.recent.iter().position(|recent| *recent == id)
     }
 
@@ -719,9 +749,9 @@ pub fn save_recent(file: &Path, recent: &[String]) -> io::Result<()> {
     std::fs::write(file, text)
 }
 
-/// `recent` with `action` moved, or added, to the front, at most [`MAX_RECENT`] long.
-pub fn remember(recent: &[String], action: Action) -> Vec<String> {
-    let id = action.id();
+/// `recent` with `binding` moved, or added, to the front, at most [`MAX_RECENT`] long.
+pub fn remember(recent: &[String], binding: impl Into<Binding>) -> Vec<String> {
+    let id = binding.into().id();
     std::iter::once(id.clone())
         .chain(recent.iter().filter(|recent| **recent != id).cloned())
         .take(MAX_RECENT)
@@ -1473,7 +1503,7 @@ mod tests {
         let kinds: Vec<&str> = found
             .iter()
             .map(|e| match e.command {
-                Command::Action(_) => "action",
+                Command::Action(_) | Command::Launch(_) => "action",
                 Command::Snippet(_) => "snippet",
                 Command::Tab(_) | Command::Pane(_) => "tab",
                 Command::Secret(_) => "secret",
@@ -1558,7 +1588,7 @@ mod tests {
         );
         let rest: Vec<(&str, Command, Option<&str>)> = entries[actions..]
             .iter()
-            .map(|e| (e.label.as_str(), e.command, e.shortcut.as_deref()))
+            .map(|e| (e.label.as_str(), e.command.clone(), e.shortcut.as_deref()))
             .collect();
         assert_eq!(
             rest,
@@ -2695,7 +2725,7 @@ mod tests {
         let commands = |session| {
             startup_entries(Lang::EnUs, session, &layouts)
                 .iter()
-                .map(|entry| entry.command)
+                .map(|entry| entry.command.clone())
                 .collect::<Vec<_>>()
         };
         let all = [
@@ -2715,6 +2745,53 @@ mod tests {
         assert_eq!(
             palette.key(&Key::Named(NamedKey::Enter), None),
             Some(Outcome::Run(Command::Startup(StartupChoice::Layout(0))))
+        );
+    }
+
+    #[test]
+    fn layouts_and_profiles_have_their_entries_and_shortcuts() {
+        let keys = Keybindings::new(&std::collections::BTreeMap::from([(
+            "Ctrl+Alt+W".to_owned(),
+            "new_tab_profile:work".to_owned(),
+        )]));
+        let entries = launch_entries(
+            Lang::EnUs,
+            &keys,
+            &["work".to_owned()],
+            &["dev".to_owned()],
+            |action| action != Action::SplitDown,
+        );
+        let found: Vec<(&str, Option<&str>)> = entries
+            .iter()
+            .map(|e| (e.label.as_str(), e.shortcut.as_deref()))
+            .collect();
+        assert_eq!(
+            found,
+            [
+                ("Open layout: dev", None),
+                ("New tab: work", Some("Ctrl+Alt+W")),
+                ("Split right: work", None),
+                ("Save as layout", None),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_recent_launch_comes_first() {
+        let launch = Launch::OpenLayout("dev".into());
+        let entries = launch_entries(
+            Lang::EnUs,
+            &Keybindings::default(),
+            &[],
+            &["abc".to_owned(), "dev".to_owned()],
+            |_| true,
+        );
+        let recent = remember(&[], launch.clone());
+        assert_eq!(recent, ["open_layout:dev"]);
+        let palette = CommandPalette::new(Lang::EnUs, entries, recent);
+        assert_eq!(
+            palette.entry(&palette.matches()[0]).command,
+            Command::Launch(launch)
         );
     }
 }

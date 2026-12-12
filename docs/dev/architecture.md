@@ -164,7 +164,7 @@ src/
                      committed text to the input targets (pure)
     input_editor.rs  rich input editor: rich mode, prompt shortcuts, private key sequences, buffer
                      distance, click moves, keyboard selection, selection replacement (pure)
-    keybindings.rs   default shortcut table, [keybindings] overrides, key event lookup, labels
+    keybindings.rs   default shortcut table, [keybindings] overrides, key event lookup, labels, launches
                      (pure)
     keyboard_protocol.rs  key -> bytes encoding: kitty keyboard protocol, xterm modifyOtherKeys,
                           legacy xterm (pure)

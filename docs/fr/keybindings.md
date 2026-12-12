@@ -178,6 +178,9 @@ entrées déjà présentes dans `keybindings.toml` l'emportent sur celles dépla
 - Un raccourci ou un nom d'action invalide est signalé dans le bandeau d'erreur et
   ignoré.
 
+Les layouts et les profils ont aussi leurs entrées dans la palette et leurs raccourcis :
+voir [Profils et layouts](profiles-and-layouts.md#raccourcis-palette-et-menu).
+
 ### Écrire un raccourci
 
 Un raccourci est composé de zéro, un ou plusieurs modificateurs reliés par `+`, puis
@@ -268,4 +271,8 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `restart`                                | Redémarrer Graphene en gardant les programmes (pas de raccourci par défaut) |
 | `quit`                                   | Quitter Graphene                                  |
 | `quit_quick_terminal`                    | Quitter le quick terminal, depuis sa propre fenêtre seulement (pas de raccourci par défaut) |
+| `open_layout:<name>` | Ouvrir le layout `<nom>` dans de nouveaux onglets |
+| `new_tab_profile:<name>` | Ouvrir un onglet avec le profil `<nom>` |
+| `split_right_profile:<name>`, `split_down_profile:<name>` | Scinder le panneau, le nouveau avec le profil `<nom>` |
+| `save_layout` | Enregistrer la fenêtre comme layout |
 | `none`                                   | Supprimer le raccourci                            |

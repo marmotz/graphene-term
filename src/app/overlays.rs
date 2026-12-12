@@ -6,11 +6,12 @@ use std::time::Instant;
 use winit::event_loop::ActiveEventLoop;
 
 use crate::config::edit::ConfigEdit;
-use crate::config::{self, ConfigError, OnClose};
+use crate::config::{self, ConfigError, ConfigErrorKind, OnClose, layouts, profiles};
 use crate::easter_eggs;
 use crate::easter_eggs::art::ArtLayout;
 use crate::easter_eggs::secrets::{self, Secret};
 use crate::i18n::{self, ConfigMsg, Lang, Msg};
+use crate::input::keybindings::{Binding, Launch};
 use crate::input::mouse;
 use crate::platform::clipboard;
 use crate::platform::opener;
@@ -34,6 +35,7 @@ use crate::terminal::PaneId;
 use crate::terminal::layout::{Hit, Rect};
 use crate::terminal::pane::{self, Pane};
 use crate::theme;
+use crate::workspace::tree::Axis;
 
 use super::{Drag, MenuTheme, MenuThemeStep, Overlay, Session, menu_theme_step};
 
@@ -184,7 +186,7 @@ impl Session {
         };
         let snippets = self.snippets_here();
         let home = std::env::var_os("HOME").map(PathBuf::from);
-        let entries = command_palette::entries(
+        let mut entries = command_palette::entries(
             &self.workspace,
             self.geometry(),
             &context,
@@ -193,6 +195,14 @@ impl Session {
             &snippets,
             home.as_deref(),
         );
+        let (profiles, layouts) = launch_names();
+        entries.extend(command_palette::launch_entries(
+            self.lang,
+            &self.keybindings,
+            &profiles,
+            &layouts,
+            |action| command_palette::available(action, &self.workspace, self.geometry(), &context),
+        ));
         self.overlay = Some(Overlay::Palette {
             picker: None,
             palette: Box::new(CommandPalette::new(self.lang, entries, recent)),
@@ -435,6 +445,7 @@ impl Session {
         };
         match command {
             MenuCommand::Action(action) => self.run_action(action, event_loop),
+            MenuCommand::Launch(launch) => self.run_launch(launch),
             MenuCommand::CloseTab(index) => {
                 if let Some(target) = Target::tab(&self.workspace, index) {
                     self.request_close(target, event_loop);
@@ -550,13 +561,12 @@ impl Session {
         };
         match command {
             Command::Action(action) => {
-                if let Some(path) = command_palette::recent_path() {
-                    let recent = command_palette::remember(palette.recent(), action);
-                    if let Err(error) = command_palette::save_recent(&path, &recent) {
-                        log::warn!("cannot write {}: {error}", path.display());
-                    }
-                }
+                remember_recent(palette.recent(), action);
                 self.run_action(action, event_loop);
+            }
+            Command::Launch(launch) => {
+                remember_recent(palette.recent(), launch.clone());
+                self.run_launch(launch);
             }
             Command::Tab(index) => self.change_tab(|workspace| workspace.select(index)),
             Command::Pane(id) => self.focus_pane(id),
@@ -572,6 +582,60 @@ impl Session {
                 self.run_startup_choice(choice, &picker.unwrap_or_default())
             }
         }
+    }
+
+    /// Opens or saves what `launch` asks for. A profile without a file shows in the
+    /// banner and opens nothing.
+    pub(super) fn run_launch(&mut self, launch: Launch) {
+        match launch {
+            Launch::OpenLayout(name) => self.open_layout(&name, false),
+            Launch::NewTab(name) => {
+                if self.profile_found(&name) {
+                    self.new_tab_with(Some(&name));
+                }
+            }
+            Launch::SplitRight(name) => {
+                if self.profile_found(&name) {
+                    self.split_with(Axis::Horizontal, Some(&name));
+                }
+            }
+            Launch::SplitDown(name) => {
+                if self.profile_found(&name) {
+                    self.split_with(Axis::Vertical, Some(&name));
+                }
+            }
+            Launch::SaveLayout => self.open_save_layout(),
+        }
+    }
+
+    /// Whether the profile `name` has a file; its absence shows in the banner.
+    fn profile_found(&mut self, name: &str) -> bool {
+        let dir = config::config_dir().unwrap_or_default();
+        if profiles::list(&dir).iter().any(|profile| profile == name) {
+            return true;
+        }
+        self.show_config_error(ConfigError {
+            file: dir.join(profiles::PROFILES_DIR),
+            line: None,
+            key: None,
+            kind: ConfigErrorKind::InvalidValue,
+            detail: Box::new(ConfigMsg::UnknownProfile(name.to_owned())),
+        });
+        false
+    }
+
+    /// Opens the menu of the button next to the `+` of the tab bar: the profiles, the
+    /// layouts and saving the window as one.
+    pub(super) fn open_new_tab_menu(&mut self) {
+        let (profiles, layouts) = launch_names();
+        let items = context_menu::new_tab_menu(
+            &profiles,
+            self.default_profile.as_deref(),
+            &layouts,
+            &self.keybindings,
+            self.lang,
+        );
+        self.open_menu(items);
     }
 
     /// Inserts `snippet` at the cursor of the prompt, as a paste; a snippet with
@@ -738,11 +802,30 @@ impl Session {
                 }
             }
             (mouse::Button::Left, TabBarHit::NewTab) => self.new_tab(),
+            (mouse::Button::Left, TabBarHit::NewTabMenu) => self.open_new_tab_menu(),
             (mouse::Button::Right, TabBarHit::Tab(index) | TabBarHit::Close(index)) => {
                 self.open_tab_menu(index);
             }
             _ => {}
         }
+    }
+}
+
+/// The names of the profiles and of the layouts, read from their folders.
+fn launch_names() -> (Vec<String>, Vec<String>) {
+    config::config_dir()
+        .map(|dir| (profiles::list(&dir), layouts::list(&dir)))
+        .unwrap_or_default()
+}
+
+/// Puts `binding` first in the palette's recent file; a failure is only logged.
+fn remember_recent(recent: &[String], binding: impl Into<Binding>) {
+    let Some(path) = command_palette::recent_path() else {
+        return;
+    };
+    let recent = command_palette::remember(recent, binding);
+    if let Err(error) = command_palette::save_recent(&path, &recent) {
+        log::warn!("cannot write {}: {error}", path.display());
     }
 }
 

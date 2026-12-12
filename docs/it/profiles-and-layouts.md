@@ -18,6 +18,7 @@ Un **layout** è una disposizione con un nome di schede e divisioni, con ciò ch
 - [File dei layout](#file-dei-layout)
 - [Aprire un layout](#aprire-un-layout)
 - [Apertura all'avvio](#apertura-allavvio)
+- [Scorciatoie, tavolozza e menu](#scorciatoie-tavolozza-e-menu)
 - [Salvare la finestra come layout](#salvare-la-finestra-come-layout)
 
 ## File dei profili
@@ -198,6 +199,29 @@ Non si può combinare con `-e`, `-E`, `--quick` o `--restore-session`.
 Un layout aperto all'avvio prende il posto del riquadro vuoto della finestra. Il
 [quick terminal](quick-terminal.md), `-e`, `-E` e `--no-restore` non aprono alcun layout
 e non chiedono nulla.
+
+## Scorciatoie, tavolozza e menu
+
+Una volta creati profili e layout, avviali da:
+
+- la freccia accanto al `+` della barra delle schede (sotto quando la barra è di lato):
+  una nuova scheda di ogni profilo, quello predefinito per primo e segnalato, ogni layout
+  e **Salva come layout**;
+- la [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi): **Apri il layout**,
+  **Nuova scheda**, **Dividi a destra** e **Dividi in basso** per ogni profilo, e
+  **Salva come layout**;
+- una tua scorciatoia, impostata nel gruppo **Layout e profili** della sezione
+  **Tastiera** della [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni),
+  o in [`keybindings.toml`](keybindings.md#nomi-delle-azioni):
+
+```toml
+[keybindings]
+"Ctrl+Alt+P" = "new_tab_profile:prod"
+"Ctrl+Alt+D" = "open_layout:dev"
+```
+
+Una scorciatoia che nomina un profilo o un layout senza file viene mantenuta: premerla lo
+segnala nel banner.
 
 ## Salvare la finestra come layout
 

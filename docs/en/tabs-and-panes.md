@@ -20,6 +20,7 @@ them.
 | Do this                                | With                                             |
 |----------------------------------------|--------------------------------------------------|
 | Open a tab                             | `Ctrl+Shift+T`, or click `+` in the tab bar      |
+| Open a tab of a profile, or a layout   | Click the chevron next to `+` ([profiles and layouts](profiles-and-layouts.md#shortcuts-palette-and-menu)) |
 | Close the tab                          | `Ctrl+Alt+W`, middle click on the tab, or its `×` |
 | Next / previous tab                    | `Ctrl+PageDown` / `Ctrl+PageUp` |
 | Go to tab 1 to 9                       | `Alt+1` ... `Alt+9`                              |
@@ -141,7 +142,8 @@ notifications stays visible above it.
 ## Command palette
 
 `Ctrl+Shift+P` opens the command palette: every action with its shortcut, **Insert a snippet**,
-then your [snippets](snippets.md), then the open tabs and panes, to jump to one.
+then your [snippets](snippets.md), then the open tabs and panes, to jump to one, then
+the [layouts and profiles](profiles-and-layouts.md#shortcuts-palette-and-menu).
 
 - Type to filter. The search is fuzzy (`spr` finds "Split right") and ignores case,
   unless you type an uppercase letter.

@@ -23,6 +23,7 @@ Tutte le scorciatoie qui sotto sono quelle predefinite; vedi
 | Per fare questo                        | Con                                              |
 |----------------------------------------|--------------------------------------------------|
 | Aprire una scheda                      | `Ctrl+Shift+T`, o clic su `+` nella barra delle schede |
+| Aprire una scheda di un profilo, o un layout | Clic sulla freccia accanto al `+` ([profili e layout](profiles-and-layouts.md#scorciatoie-tavolozza-e-menu)) |
 | Chiudere la scheda                     | `Ctrl+Alt+W`, clic centrale sulla scheda, o la sua `×` |
 | Scheda successiva / precedente         | `Ctrl+PageDown` / `Ctrl+PageUp` |
 | Andare alla scheda da 1 a 9            | `Alt+1` ... `Alt+9`                              |

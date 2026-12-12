@@ -233,10 +233,6 @@ impl Session {
     }
 
     /// Opens the box asking the name the window is saved under, as a layout.
-    #[expect(
-        dead_code,
-        reason = "reached from the palette and the shortcuts (#384)"
-    )]
     pub(super) fn open_save_layout(&mut self) {
         self.leave_settings();
         self.overlay = Some(Overlay::RenameTab(RenameTab::save_layout()));

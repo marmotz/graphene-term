@@ -176,6 +176,9 @@ Filters stellt die vorher ausgeklappten Gruppen wieder her. Oder bearbeiten Sie
   automatisch nach `keybindings.toml` verschoben. Einträge, die schon in
   `keybindings.toml` stehen, haben Vorrang vor den verschobenen.
 
+Layouts und Profile haben auch eigene Einträge in der Palette und Tastenkürzel:
+siehe [Profile und Layouts](profiles-and-layouts.md#tastenkürzel-palette-und-menü).
+
 ### Ein Tastenkürzel schreiben
 
 Ein Tastenkürzel besteht aus null oder mehr mit `+` verbundenen Modifikatoren, dann
@@ -266,4 +269,8 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `restart`                                | Graphene neu starten und die Programme behalten (kein Standard-Tastenkürzel) |
 | `quit`                                   | Graphene beenden                                  |
 | `quit_quick_terminal`                    | Das Quick terminal beenden, nur aus seinem eigenen Fenster (kein Standard-Tastenkürzel) |
+| `open_layout:<name>` | Das Layout `<name>` in neuen Tabs öffnen |
+| `new_tab_profile:<name>` | Einen Tab mit dem Profil `<name>` öffnen |
+| `split_right_profile:<name>`, `split_down_profile:<name>` | Den Bereich teilen, der neue mit dem Profil `<name>` |
+| `save_layout` | Das Fenster als Layout speichern |
 | `none`                                   | Das Tastenkürzel entfernen                        |

@@ -5,7 +5,7 @@ use winit::keyboard::{Key, NamedKey};
 use super::tab_bar::UiMetrics;
 use crate::i18n::{self, Lang, Msg, UiText};
 use crate::input::Action;
-use crate::input::keybindings::Keybindings;
+use crate::input::keybindings::{Binding, Keybindings, Launch};
 use crate::terminal::layout::Rect;
 use crate::timeline::BlockId;
 use crate::timeline::block_actions::Part;
@@ -21,6 +21,8 @@ const SEPARATOR_HEIGHT: f32 = 9.0;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     Action(Action),
+    /// Opens a layout or a pane of a profile, or saves the window as a layout.
+    Launch(Launch),
     CloseTab(usize),
     /// Opens the box renaming the tab of this index.
     RenameTab(usize),
@@ -263,6 +265,62 @@ pub fn tab_menu(
         ),
     ];
     items.extend(common_tail(context, lang));
+    items
+}
+
+/// Builds the menu of the button next to the `+` of the tab bar: a tab of each of the
+/// `profiles`, the `default` one first and marked, then each of the `layouts`, then
+/// saving the window as a layout.
+pub fn new_tab_menu(
+    profiles: &[String],
+    default: Option<&str>,
+    layouts: &[String],
+    keybindings: &Keybindings,
+    lang: Lang,
+) -> Vec<Item> {
+    let launch = |label: Msg, launch: Launch| {
+        entry(
+            label,
+            keybindings.label(launch.clone()),
+            true,
+            Command::Launch(launch),
+            lang,
+        )
+    };
+    let named = |name: &String| {
+        let item = Launch::NewTab(name.clone());
+        let label = if default == Some(name.as_str()) {
+            Msg::DefaultProfileEntry(name.clone())
+        } else {
+            Binding::from(item.clone()).label()
+        };
+        launch(label, item)
+    };
+    let is_default = |name: &&String| default == Some(name.as_str());
+    let profiles = profiles
+        .iter()
+        .filter(is_default)
+        .chain(profiles.iter().filter(|name| !is_default(name)))
+        .map(named)
+        .collect::<Vec<_>>();
+    let layouts = layouts
+        .iter()
+        .map(|name| {
+            let item = Launch::OpenLayout(name.clone());
+            launch(Binding::from(item.clone()).label(), item)
+        })
+        .collect::<Vec<_>>();
+    let save = vec![launch(Msg::SaveAsLayout, Launch::SaveLayout)];
+    let mut items = Vec::new();
+    for section in [profiles, layouts, save] {
+        if section.is_empty() {
+            continue;
+        }
+        if !items.is_empty() {
+            items.push(Item::Separator);
+        }
+        items.extend(section);
+    }
     items
 }
 
@@ -1383,5 +1441,41 @@ mod tests {
             }),
             Some(Outcome::Run(Command::Theme("Dark".into())))
         );
+    }
+
+    #[test]
+    fn the_new_tab_menu_lists_profiles_then_layouts_then_saving() {
+        let profiles = ["home".to_owned(), "work".to_owned()];
+        let layouts = ["dev".to_owned()];
+        let keys = Keybindings::default();
+        let commands = |items: Vec<Item>| {
+            items
+                .into_iter()
+                .map(|item| match item {
+                    Item::Entry { command, .. } => Some(command),
+                    Item::Separator | Item::Submenu { .. } => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        let launch = |launch| Some(Command::Launch(launch));
+        let items = new_tab_menu(&profiles, Some("work"), &layouts, &keys, Lang::EnUs);
+        assert!(matches!(
+            &items[0],
+            Item::Entry { label, .. } if label.contains("(default)")
+        ));
+        assert_eq!(
+            commands(items),
+            [
+                launch(Launch::NewTab("work".into())),
+                launch(Launch::NewTab("home".into())),
+                None,
+                launch(Launch::OpenLayout("dev".into())),
+                None,
+                launch(Launch::SaveLayout),
+            ]
+        );
+        // Without any file, only saving is offered.
+        let items = new_tab_menu(&[], None, &[], &keys, Lang::EnUs);
+        assert_eq!(commands(items), [launch(Launch::SaveLayout)]);
     }
 }

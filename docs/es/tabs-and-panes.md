@@ -23,6 +23,7 @@ Todos los atajos de abajo son los de por defecto; consulte
 | Hacer esto                             | Con                                              |
 |----------------------------------------|--------------------------------------------------|
 | Abrir una pestaña                      | `Ctrl+Shift+T`, o clic en `+` en la barra de pestañas |
+| Abrir una pestaña de un perfil, o una disposición | Clic en la flecha junto al `+` ([perfiles y disposiciones](profiles-and-layouts.md#atajos-paleta-y-menú)) |
 | Cerrar la pestaña                      | `Ctrl+Alt+W`, clic central en la pestaña, o su `×` |
 | Pestaña siguiente / anterior           | `Ctrl+PageDown` / `Ctrl+PageUp` |
 | Ir a la pestaña 1 a 9                  | `Alt+1` ... `Alt+9`                              |

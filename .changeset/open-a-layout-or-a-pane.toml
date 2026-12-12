@@ -1,0 +1,22 @@
+type = "feature"
+guide = "profiles-and-layouts.md#shortcuts-palette-and-menu"
+
+en = """
+Open a layout or a pane of a profile from the menu next to the + of the tab bar, the command palette or a shortcut of your own.
+"""
+
+fr = """
+Ouvrez un layout ou un panneau d'un profil depuis le menu à côté du + de la barre d'onglets, la palette de commandes ou un raccourci à vous.
+"""
+
+es = """
+Abra una disposición o un panel de un perfil desde el menú junto al + de la barra de pestañas, la paleta de comandos o un atajo propio.
+"""
+
+de = """
+Öffnen Sie ein Layout oder einen Bereich eines Profils über das Menü neben dem + der Tableiste, die Befehlspalette oder ein eigenes Tastenkürzel.
+"""
+
+it = """
+Apri un layout o un riquadro di un profilo dal menu accanto al + della barra delle schede, dalla tavolozza dei comandi o con una tua scorciatoia.
+"""

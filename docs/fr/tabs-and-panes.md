@@ -21,6 +21,7 @@ Tous les raccourcis ci-dessous sont ceux par défaut ; voir
 | Pour                                   | Utilisez                                         |
 |----------------------------------------|--------------------------------------------------|
 | Ouvrir un onglet                       | `Ctrl+Shift+T`, ou cliquez sur `+` dans la barre d'onglets |
+| Ouvrir un onglet d'un profil, ou un layout | Cliquez sur le chevron à côté du `+` ([profils et layouts](profiles-and-layouts.md#raccourcis-palette-et-menu)) |
 | Fermer l'onglet                        | `Ctrl+Alt+W`, clic du milieu sur l'onglet, ou son `×` |
 | Onglet suivant / précédent             | `Ctrl+PageDown` / `Ctrl+PageUp` |
 | Aller à l'onglet 1 à 9                 | `Alt+1` ... `Alt+9`                              |

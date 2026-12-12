@@ -32,6 +32,7 @@ use crate::config::{
 };
 use crate::help::shortcuts::{FixedGroup, SheetKey};
 use crate::help::tips::Tip;
+use crate::input::keybindings::Launch;
 use crate::input::{Action, ActionGroup};
 use crate::theme::{ColorGroup, ColorKey, NameError};
 use crate::update::changelog::ChangeType;
@@ -756,6 +757,12 @@ pub enum Msg {
     RenameTab,
     /// Heading of the box naming the layout the window is saved as.
     SaveAsLayout,
+    /// Name of what opens a layout or a pane of a profile.
+    Launch(Launch),
+    /// The default profile in the menu of the new tab button.
+    DefaultProfileEntry(String),
+    /// Heading of the shortcuts of the layouts and the profiles.
+    LayoutsAndProfiles,
     /// Question before a layout of the same name is replaced.
     ReplaceLayoutTitle(String),
     ReplaceLayoutMessage,
@@ -1578,6 +1585,22 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::DetachPane => "detach-pane",
         Msg::RenameTab => "rename-tab",
         Msg::SaveAsLayout => "save-as-layout",
+        Msg::Launch(launch) => {
+            let (key, name) = match launch {
+                Launch::OpenLayout(name) => ("open-layout-named", name.as_str()),
+                Launch::NewTab(name) => ("new-tab-with-profile", name.as_str()),
+                Launch::SplitRight(name) => ("split-right-with-profile", name.as_str()),
+                Launch::SplitDown(name) => ("split-down-with-profile", name.as_str()),
+                Launch::SaveLayout => ("save-as-layout", ""),
+            };
+            args.set("name", name);
+            key
+        }
+        Msg::DefaultProfileEntry(name) => {
+            args.set("name", name.as_str());
+            "default-profile-entry"
+        }
+        Msg::LayoutsAndProfiles => "layouts-and-profiles",
         Msg::ReplaceLayoutTitle(name) => {
             args.set("name", name.as_str());
             "replace-layout-title"
@@ -2527,6 +2550,9 @@ mod tests {
             Msg::DetachPane => 29,
             Msg::RenameTab => 100,
             Msg::SaveAsLayout => 218,
+            Msg::Launch(_) => 226,
+            Msg::DefaultProfileEntry(_) => 227,
+            Msg::LayoutsAndProfiles => 228,
             Msg::ReplaceLayoutTitle(_) => 219,
             Msg::ReplaceLayoutMessage => 220,
             Msg::TabEntry { .. } => 30,
@@ -2714,7 +2740,7 @@ mod tests {
             Msg::NoLayout => 225,
         }
     }
-    const VARIANT_COUNT: usize = 226;
+    const VARIANT_COUNT: usize = 229;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3035,6 +3061,12 @@ mod tests {
             Msg::DetachPane,
             Msg::RenameTab,
             Msg::SaveAsLayout,
+            Msg::Launch(Launch::OpenLayout("dev".into())),
+            Msg::Launch(Launch::NewTab("work".into())),
+            Msg::Launch(Launch::SplitRight("work".into())),
+            Msg::Launch(Launch::SplitDown("work".into())),
+            Msg::DefaultProfileEntry("work".into()),
+            Msg::LayoutsAndProfiles,
             Msg::ReplaceLayoutTitle("dev".into()),
             Msg::ReplaceLayoutMessage,
             Msg::OpenSettings,

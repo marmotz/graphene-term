@@ -23,6 +23,7 @@ sie zu ändern.
 | Aktion                                 | Mit                                              |
 |----------------------------------------|--------------------------------------------------|
 | Einen Tab öffnen                       | `Ctrl+Shift+T` oder Klick auf `+` in der Tableiste |
+| Einen Tab eines Profils oder ein Layout öffnen | Klick auf den Pfeil neben `+` ([Profile und Layouts](profiles-and-layouts.md#tastenkürzel-palette-und-menü)) |
 | Den Tab schließen                      | `Ctrl+Alt+W`, mittlerer Mausklick auf den Tab oder sein `×` |
 | Nächster / vorheriger Tab              | `Ctrl+PageDown` / `Ctrl+PageUp` |
 | Zu Tab 1 bis 9 gehen                   | `Alt+1` ... `Alt+9`                              |

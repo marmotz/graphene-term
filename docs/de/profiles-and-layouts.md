@@ -18,6 +18,7 @@ Ein **Layout** ist eine benannte Anordnung von Tabs und Teilungen, mit dem, was 
 - [Layoutdateien](#layoutdateien)
 - [Ein Layout öffnen](#ein-layout-öffnen)
 - [Öffnen beim Start](#öffnen-beim-start)
+- [Tastenkürzel, Palette und Menü](#tastenkürzel-palette-und-menü)
 - [Das Fenster als Layout speichern](#das-fenster-als-layout-speichern)
 
 ## Profildateien
@@ -197,6 +198,28 @@ Die Option lässt sich nicht mit `-e`, `-E`, `--quick` oder `--restore-session` 
 Ein beim Start geöffnetes Layout ersetzt den leeren Bereich des Fensters. Das
 [Quick terminal](quick-terminal.md), `-e`, `-E` und `--no-restore` öffnen kein Layout
 und fragen nichts.
+
+## Tastenkürzel, Palette und Menü
+
+Sobald Profile und Layouts vorhanden sind, starten Sie sie über:
+
+- den Pfeil neben dem `+` der Tableiste (darunter, wenn die Leiste an der Seite liegt):
+  ein neuer Tab je Profil, das Standardprofil zuerst und markiert, jedes Layout und
+  **Als Layout speichern**;
+- die [Befehlspalette](tabs-and-panes.md#befehlspalette): **Layout öffnen**, **Neuer Tab**,
+  **Rechts teilen** und **Unten teilen** je Profil sowie **Als Layout speichern**;
+- ein eigenes Tastenkürzel, festgelegt in der Gruppe **Layouts und Profile** des Abschnitts
+  **Tastatur** im [Einstellungs-Tab](configuration.md#einstellungs-tab) oder in
+  [`keybindings.toml`](keybindings.md#aktionsnamen):
+
+```toml
+[keybindings]
+"Ctrl+Alt+P" = "new_tab_profile:prod"
+"Ctrl+Alt+D" = "open_layout:dev"
+```
+
+Ein Tastenkürzel, das ein Profil oder Layout ohne Datei nennt, bleibt erhalten: Beim
+Drücken meldet es das im Hinweisbalken.
 
 ## Das Fenster als Layout speichern
 

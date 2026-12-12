@@ -16,6 +16,7 @@ Un **layout** est une disposition nommée d'onglets et de splits, avec ce que ch
 - [Fichiers de layout](#fichiers-de-layout)
 - [Ouvrir un layout](#ouvrir-un-layout)
 - [Ouverture au lancement](#ouverture-au-lancement)
+- [Raccourcis, palette et menu](#raccourcis-palette-et-menu)
 - [Enregistrer la fenêtre comme layout](#enregistrer-la-fenêtre-comme-layout)
 
 ## Fichiers de profil
@@ -194,6 +195,29 @@ L'option est refusée avec `-e`, `-E`, `--quick` ou `--restore-session`.
 Un layout ouvert au lancement prend la place du panneau vide de la fenêtre. Le
 [quick terminal](quick-terminal.md), `-e`, `-E` et `--no-restore` n'ouvrent aucun layout
 et ne demandent rien.
+
+## Raccourcis, palette et menu
+
+Une fois les profils et les layouts créés, lancez-les depuis :
+
+- le chevron à côté du `+` de la barre d'onglets (sous lui quand la barre est sur un côté) :
+  un nouvel onglet de chaque profil, celui par défaut en premier et signalé, chaque
+  layout, et **Enregistrer comme layout** ;
+- la [palette de commandes](tabs-and-panes.md#palette-de-commandes) : **Ouvrir le layout**,
+  **Nouvel onglet**, **Scinder à droite** et **Scinder en bas** pour chaque profil, et
+  **Enregistrer comme layout** ;
+- un raccourci à vous, réglé dans le groupe **Layouts et profils** de la section
+  **Clavier** de l'[onglet des paramètres](configuration.md#onglet-des-paramètres), ou dans
+  [`keybindings.toml`](keybindings.md#noms-des-actions) :
+
+```toml
+[keybindings]
+"Ctrl+Alt+P" = "new_tab_profile:prod"
+"Ctrl+Alt+D" = "open_layout:dev"
+```
+
+Un raccourci qui nomme un profil ou un layout sans fichier est conservé : l'appuyer le
+signale dans le bandeau.
 
 ## Enregistrer la fenêtre comme layout
 
