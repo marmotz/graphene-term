@@ -1,4 +1,4 @@
-//! Appearance of a pane: the colors of its profile over those of the window.
+//! Appearance of a pane: the colors and the font of its profile over those of the window.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -7,7 +7,8 @@ use std::sync::Arc;
 
 use alacritty_terminal::vte::ansi::Rgb;
 
-use crate::config::profiles;
+use crate::config::profiles::{self, FontSize, ProfileFont};
+use crate::config::{MAX_FONT_SIZE, MIN_FONT_SIZE};
 use crate::theme::palette::Palette;
 use crate::theme::{self, ColorKey};
 
@@ -17,6 +18,37 @@ pub struct Appearance {
     /// Colors of the grid and of the title bar of the pane. A pane that changes none of
     /// them shares the `Arc` of the window.
     pub palette: Arc<Palette>,
+    pub font: PaneFont,
+}
+
+/// The grid font of a pane, where it differs from that of the window.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PaneFont {
+    /// `None` is the family of `config.toml`.
+    pub family: Option<Arc<str>>,
+    size: Option<FontSize>,
+}
+
+impl PaneFont {
+    /// Size in points of the pane before its zoom, `configured` being `font.size`.
+    pub fn base_size(&self, configured: f32) -> f32 {
+        match self.size {
+            None => configured,
+            Some(FontSize::Absolute(size)) => size,
+            Some(FontSize::Relative(delta)) => {
+                (configured + delta).clamp(MIN_FONT_SIZE, MAX_FONT_SIZE)
+            }
+        }
+    }
+}
+
+impl From<ProfileFont> for PaneFont {
+    fn from(font: ProfileFont) -> Self {
+        Self {
+            family: font.family.map(Arc::from),
+            size: font.size,
+        }
+    }
 }
 
 /// `colors` over `theme`, else over `global`; `global` itself when both leave it as is.
@@ -83,6 +115,7 @@ impl Appearances {
     fn window(&self) -> Appearance {
         Appearance {
             palette: Arc::clone(&self.global),
+            font: PaneFont::default(),
         }
     }
 
@@ -97,6 +130,7 @@ impl Appearances {
         let theme = profile.theme.as_deref().and_then(|name| self.theme(name));
         Appearance {
             palette: resolve(&self.global, theme.as_ref(), &profile.colors),
+            font: profile.font.into(),
         }
     }
 
@@ -204,6 +238,35 @@ mod tests {
             &appearances.of(None).palette,
             &appearances.of(Some("prod")).palette
         ));
+    }
+
+    #[test]
+    fn a_pane_without_a_profile_font_has_the_font_of_the_window() {
+        let dir = temp_dir("font-none");
+        write_profile(&dir, "prod", "theme = \"gruvbox-dark\"\n");
+        let font = appearances(&dir).of(Some("prod")).font;
+        assert_eq!(font, PaneFont::default());
+        assert_eq!(font.base_size(14.0), 14.0);
+    }
+
+    #[test]
+    fn a_profile_gives_a_family_and_an_absolute_size() {
+        let dir = temp_dir("font-absolute");
+        write_profile(&dir, "prod", "[font]\nfamily = \"Iosevka\"\nsize = 18\n");
+        let font = appearances(&dir).of(Some("prod")).font;
+        assert_eq!(font.family.as_deref(), Some("Iosevka"));
+        assert_eq!(font.base_size(14.0), 18.0);
+        assert_eq!(font.base_size(30.0), 18.0);
+    }
+
+    #[test]
+    fn a_relative_size_is_added_to_the_configured_one_within_bounds() {
+        let dir = temp_dir("font-relative");
+        write_profile(&dir, "prod", "[font]\nsize = \"+2\"\n");
+        let font = appearances(&dir).of(Some("prod")).font;
+        assert_eq!(font.base_size(14.0), 16.0);
+        assert_eq!(font.base_size(20.0), 22.0);
+        assert_eq!(font.base_size(MAX_FONT_SIZE), MAX_FONT_SIZE);
     }
 
     #[test]

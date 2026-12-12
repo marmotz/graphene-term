@@ -28,7 +28,7 @@ use crate::workspace::drop;
 
 use super::effects::EffectCursor;
 use super::egui::egui_area;
-use super::{Drag, Session, keyboard, refresh};
+use super::{Drag, Session, keyboard};
 
 /// What the frame of a pane is captured from, besides its terminal: the frame drawn
 /// last is drawn again while the key is the same.
@@ -356,16 +356,19 @@ impl Session {
         let window = self.effects.window_frame(now, self.focused, cursor);
         self.renderer.set_window_frame(window);
         let search_bars = self.search_bars(&layout);
-        let (base, scale) = (self.font_size, self.window.scale_factor() as f32);
-        let panes: Vec<_> = shown
+        let fonts: Vec<_> = shown
             .iter()
-            .filter_map(|&id| {
+            .filter_map(|&id| Some((id, self.pane_font(id)?)))
+            .collect();
+        let panes: Vec<_> = fonts
+            .into_iter()
+            .filter_map(|(id, font)| {
                 let frame = self.frames.get(id)?;
                 let pane = self.workspace.pane(id)?;
                 Some(PaneFrame {
                     frame,
                     layout: &pane.layout,
-                    font_size: refresh::grid_size(base, pane.font_offset, scale),
+                    font,
                 })
             })
             .collect();

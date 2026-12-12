@@ -391,7 +391,7 @@ src/
                      timeline and session token, event proxy to the UI thread
     layout.rs        pixels <-> grid geometry, card margins, rows in half-lines, hit-testing
     links.rs         OSC 8 and detected URL under a point, hover / click / open rules (pure)
-    appearance.rs    palette of a pane: its profile over the theme of the window, cached
+    appearance.rs    palette and font of a pane: its profile over those of the window, cached
     pane.rs          Pane: one shell and its view state (layout, scroll, selection, blocks)
     process.rs       /proc lookups (proc_pidinfo, proc_name on macOS): foreground process group,
                      program name, current directory
@@ -525,6 +525,10 @@ and HTTP code (`update::fetch_latest`) stay thin.
   else that of the window, under its `[colors]`. A pane that changes nothing shares the
   `Arc` of the window. Profiles and themes are read once; a reload of the configuration
   or a theme preview calls `reset`.
+- `Appearance.font` (`PaneFont`) holds the family and size of the profile.
+  `Session::pane_font` turns them into the `GridFont` of the pane (`font.size`, then the
+  profile, then the zoom of the pane, at the window scale), used by `relayout` for the
+  cell and by `redraw` for the glyphs.
 - `Session::redraw` captures each frame with the palette of its pane (`FrameKey` holds
   it, so a change captures again); the title bar takes `PaneBarLayout.colors`, and OSC
   color queries are answered from the same palette.
@@ -1533,7 +1537,7 @@ GPU texture limit is not drawn.
 ### Glyphs
 
 A cell holds one character, so nothing is shaped per frame. `Glyphs` (`glyphs.rs`)
-resolves each `(char, bold, italic)` once, by shaping that single character with
+resolves each `(char, bold, italic)` once per `GridFont` (family and size), by shaping that single character with
 `Shaping::Advanced` (font fallback included), rasterizes it once and places it in the
 atlas (`atlas.rs`: an `R8Unorm` mask page and an RGBA color page for emoji).
 

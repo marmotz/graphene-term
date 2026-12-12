@@ -8,6 +8,7 @@ directory, its environment and its colors.
 - [Profile files](#profile-files)
 - [Keys of a profile](#keys-of-a-profile)
 - [Colors of a pane](#colors-of-a-pane)
+- [Font of a pane](#font-of-a-pane)
 - [Default profile](#default-profile)
 - [Saved sessions](#saved-sessions)
 
@@ -42,7 +43,7 @@ background = "#3b0000"
 | `cwd` | Starting directory, `~` for your home folder. Without it, the directory of the active pane. A directory that no longer exists gives its nearest parent. |
 | `[env]` | Variables added to the environment of the program. |
 | `theme` | Theme of the pane, by name: see [colors of a pane](#colors-of-a-pane). |
-| `[font]` | `family`, and `size`: points from 6 to 72, or `"+2"` / `"-1"` relative to `font.size`. Checked, not applied yet. |
+| `[font]` | `family`, and `size`: points from 6 to 72, or `"+2"` / `"-1"` relative to `font.size`. See [font of a pane](#font-of-a-pane). |
 | `[colors]`, `[ui]` | Colors replacing those of the theme, with the keys of a [theme file](themes.md). |
 
 A file is read key by key: a mistake is described in the banner at the top of the
@@ -63,6 +64,20 @@ menus, the dialogs and the settings keep the theme of the window.
   the window.
 
 Saving the profile, its theme file or the configuration recolors the open panes at once.
+
+## Font of a pane
+
+`[font]` changes the font of the grid of the panes of the profile. The title bars and the
+rest of the interface keep their font.
+
+- `family` names the font of the grid. Without it, the pane uses `font.family`.
+- `size` is a number of points, from 6 to 72, or a signed string such as `"+2"` or `"-1"`
+  added to `font.size`. Without it, the pane uses `font.size`.
+- The [zoom of the pane](keybindings.md#scrolling-and-font-size) applies on top, and
+  resetting it comes back to the size of the profile.
+- Ligatures and `font.features` are those of `config.toml` for every pane.
+
+Saving the profile or the configuration changes the font of the open panes at once.
 
 ## Default profile
 

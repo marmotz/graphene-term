@@ -10,6 +10,7 @@ inicia, su directorio, su entorno y sus colores.
 - [Archivos de perfil](#archivos-de-perfil)
 - [Claves de un perfil](#claves-de-un-perfil)
 - [Colores de un panel](#colores-de-un-panel)
+- [Fuente de un panel](#fuente-de-un-panel)
 - [Perfil predeterminado](#perfil-predeterminado)
 - [Sesiones guardadas](#sesiones-guardadas)
 
@@ -44,7 +45,7 @@ background = "#3b0000"
 | `cwd` | Directorio inicial, `~` para su carpeta personal. Sin ella, el directorio del panel activo. Un directorio que ya no existe da su antecesor más cercano. |
 | `[env]` | Variables añadidas al entorno del programa. |
 | `theme` | Tema del panel, por su nombre: véase [colores de un panel](#colores-de-un-panel). |
-| `[font]` | `family`, y `size`: puntos de 6 a 72, o `"+2"` / `"-1"` respecto a `font.size`. Se comprueba, aún no se aplica. |
+| `[font]` | `family`, y `size`: puntos de 6 a 72, o `"+2"` / `"-1"` respecto a `font.size`. Véase [fuente de un panel](#fuente-de-un-panel). |
 | `[colors]`, `[ui]` | Colores que sustituyen a los del tema, con las claves de un [archivo de tema](themes.md). |
 
 Un archivo se lee clave por clave: un error se describe en el aviso de la parte
@@ -65,6 +66,20 @@ los menús, los diálogos y los ajustes conservan el tema de la ventana.
 
 Guardar el perfil, su archivo de tema o la configuración cambia enseguida los colores de
 los paneles abiertos.
+
+## Fuente de un panel
+
+`[font]` cambia la fuente de la rejilla de los paneles del perfil. Las barras de título y
+el resto de la interfaz conservan la suya.
+
+- `family` nombra la fuente de la rejilla. Sin ella, el panel usa `font.family`.
+- `size` es un número de puntos, de 6 a 72, o una cadena con signo como `"+2"` o `"-1"`
+  que se suma a `font.size`. Sin ella, el panel usa `font.size`.
+- El [zoom del panel](keybindings.md#desplazamiento-y-tamaño-de-fuente) se aplica encima, y
+  restablecerlo vuelve al tamaño del perfil.
+- Las ligaduras y `font.features` son los de `config.toml` en todos los paneles.
+
+Guardar el perfil o la configuración cambia al momento la fuente de los paneles abiertos.
 
 ## Perfil predeterminado
 

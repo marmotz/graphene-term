@@ -44,7 +44,7 @@ décommenter la ligne ci-dessous.
 - **Onglets et panneaux**, déplacement des panneaux à la souris, zoom sur un panneau,
   saisie dans plusieurs panneaux à la fois : [onglets et panneaux](docs/fr/tabs-and-panes.md),
   [diffusion](docs/fr/tabs-and-panes.md#diffusion).
-- **Profils** : des jeux nommés (commande, répertoire, environnement, thème, couleurs) pour un panneau,
+- **Profils** : des jeux nommés (commande, répertoire, environnement, thème, couleurs, police) pour un panneau,
   avec un profil par défaut : [profils](docs/fr/profiles-and-layouts.md).
 - **Restauration de session** : onglets, disposition des panneaux, répertoires et tailles
   de police reviennent au lancement suivant : [configuration](docs/fr/configuration.md#window).

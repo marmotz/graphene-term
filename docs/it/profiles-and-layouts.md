@@ -10,6 +10,7 @@ che avvia, la sua cartella, il suo ambiente e i suoi colori.
 - [File dei profili](#file-dei-profili)
 - [Chiavi di un profilo](#chiavi-di-un-profilo)
 - [Colori di un riquadro](#colori-di-un-riquadro)
+- [Carattere di un riquadro](#carattere-di-un-riquadro)
 - [Profilo predefinito](#profilo-predefinito)
 - [Sessioni salvate](#sessioni-salvate)
 
@@ -44,7 +45,7 @@ background = "#3b0000"
 | `cwd` | Cartella di partenza, `~` per la cartella personale. Senza, la cartella del riquadro attivo. Una cartella che non esiste più dà la superiore più vicina. |
 | `[env]` | Variabili aggiunte all'ambiente del programma. |
 | `theme` | Tema del riquadro, per nome: vedi [colori di un riquadro](#colori-di-un-riquadro). |
-| `[font]` | `family`, e `size`: punti da 6 a 72, oppure `"+2"` / `"-1"` rispetto a `font.size`. Controllato, non ancora applicato. |
+| `[font]` | `family`, e `size`: punti da 6 a 72, oppure `"+2"` / `"-1"` rispetto a `font.size`. Vedi [carattere di un riquadro](#carattere-di-un-riquadro). |
 | `[colors]`, `[ui]` | Colori che sostituiscono quelli del tema, con le chiavi di un [file di tema](themes.md). |
 
 Un file viene letto chiave per chiave: un errore è descritto nel banner in cima alla
@@ -66,6 +67,20 @@ i menu, le finestre di dialogo e le impostazioni mantengono il tema della finest
 
 Salvare il profilo, il suo file di tema o la configurazione ricolora subito i riquadri
 aperti.
+
+## Carattere di un riquadro
+
+`[font]` cambia il carattere della griglia dei riquadri del profilo. Le barre del titolo
+e il resto dell'interfaccia mantengono il proprio.
+
+- `family` indica il carattere della griglia. Senza, il riquadro usa `font.family`.
+- `size` è un numero di punti, da 6 a 72, oppure una stringa con segno come `"+2"` o
+  `"-1"` sommata a `font.size`. Senza, il riquadro usa `font.size`.
+- Lo [zoom del riquadro](keybindings.md#scorrimento-e-dimensione-del-carattere) si applica
+  sopra, e azzerarlo riporta alla dimensione del profilo.
+- Legature e `font.features` sono quelli di `config.toml` per tutti i riquadri.
+
+Salvare il profilo o la configurazione cambia subito il carattere dei riquadri aperti.
 
 ## Profilo predefinito
 

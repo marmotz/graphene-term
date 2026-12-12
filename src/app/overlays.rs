@@ -149,6 +149,10 @@ impl Session {
         let recent = command_palette::recent_path()
             .map(|path| command_palette::load_recent(&path))
             .unwrap_or_default();
+        let base_font_size = self
+            .workspace
+            .active_pane_id()
+            .map_or(self.font_size, |id| self.base_font_size(id));
         let context = command_palette::Context {
             pane: self.workspace.active_pane().map(Pane::palette_context),
             paste: self
@@ -157,9 +161,9 @@ impl Session {
                 .and_then(|c| clipboard::text_or_log(c.get_text(), log::Level::Debug))
                 .is_some_and(|text| !text.is_empty()),
             font_size: self.workspace.active_pane().map_or(self.font_size, |pane| {
-                pane::pane_font_size(self.font_size, pane.font_offset)
+                pane::pane_font_size(base_font_size, pane.font_offset)
             }),
-            default_font_size: self.font_size,
+            default_font_size: base_font_size,
             any_pane_font_changed: self
                 .workspace
                 .panes()

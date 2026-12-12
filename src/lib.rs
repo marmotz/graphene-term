@@ -166,7 +166,9 @@ pub mod bench {
     pub use crate::renderer::frame_cache::FrameCache;
     pub use crate::renderer::graphics::ImageStore;
     pub use crate::renderer::scene;
-    pub use crate::renderer::{FontOptions, GlyphKey, Glyphs, GridSize, Headless, pack_argb32};
+    pub use crate::renderer::{
+        FontOptions, GlyphKey, Glyphs, GridFont, GridSize, Headless, pack_argb32,
+    };
     pub use crate::search::{Query, Searcher};
     pub use crate::terminal::layout::{CellSize, GridLayout, Rect};
     pub use crate::terminal::pty::{Keyboard, OutputReader, process};

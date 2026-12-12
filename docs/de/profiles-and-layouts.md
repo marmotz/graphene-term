@@ -10,6 +10,7 @@ Programm, das er startet, sein Verzeichnis, seine Umgebung und seine Farben.
 - [Profildateien](#profildateien)
 - [Schlüssel eines Profils](#schlüssel-eines-profils)
 - [Farben eines Bereichs](#farben-eines-bereichs)
+- [Schrift eines Bereichs](#schrift-eines-bereichs)
 - [Standardprofil](#standardprofil)
 - [Gespeicherte Sitzungen](#gespeicherte-sitzungen)
 
@@ -44,7 +45,7 @@ background = "#3b0000"
 | `cwd` | Startverzeichnis, `~` für Ihren persönlichen Ordner. Ohne diesen Schlüssel das Verzeichnis des aktiven Bereichs. Ein nicht mehr vorhandenes Verzeichnis ergibt das nächste übergeordnete. |
 | `[env]` | Variablen, die der Umgebung des Programms hinzugefügt werden. |
 | `theme` | Design des Bereichs, nach Name: siehe [Farben eines Bereichs](#farben-eines-bereichs). |
-| `[font]` | `family` und `size`: Punkte von 6 bis 72 oder `"+2"` / `"-1"` relativ zu `font.size`. Wird geprüft, noch nicht angewendet. |
+| `[font]` | `family` und `size`: Punkte von 6 bis 72 oder `"+2"` / `"-1"` relativ zu `font.size`. Siehe [Schrift eines Bereichs](#schrift-eines-bereichs). |
 | `[colors]`, `[ui]` | Farben, die die des Designs ersetzen, mit den Schlüsseln einer [Designdatei](themes.md). |
 
 Eine Datei wird Schlüssel für Schlüssel gelesen: Ein Fehler wird im Banner oben im
@@ -66,6 +67,20 @@ Menüs, Dialoge und Einstellungen behalten das Design des Fensters.
 
 Beim Speichern des Profils, seiner Designdatei oder der Konfiguration werden die offenen
 Bereiche sofort neu eingefärbt.
+
+## Schrift eines Bereichs
+
+`[font]` ändert die Schrift des Rasters der Bereiche des Profils. Titelleisten und die
+übrige Oberfläche behalten ihre Schrift.
+
+- `family` nennt die Schrift des Rasters. Ohne sie verwendet der Bereich `font.family`.
+- `size` ist eine Punktzahl von 6 bis 72 oder eine Zeichenkette mit Vorzeichen wie `"+2"`
+  oder `"-1"`, die zu `font.size` addiert wird. Ohne sie verwendet der Bereich `font.size`.
+- Der [Zoom des Bereichs](keybindings.md#blättern-und-schriftgröße) kommt obendrauf, und
+  das Zurücksetzen führt zur Größe des Profils zurück.
+- Ligaturen und `font.features` gelten aus `config.toml` für alle Bereiche.
+
+Das Speichern des Profils oder der Konfiguration ändert die Schrift offener Bereiche sofort.
 
 ## Standardprofil
 

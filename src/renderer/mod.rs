@@ -36,7 +36,7 @@ use cells::{CellRenderer, GlyphGroup};
 use effects::{
     EffectFrame, EffectPass, SceneTextures, ShaderEffect, ShaderError, WindowDraw, WindowPass,
 };
-pub use glyphs::{FontOptions, GlyphKey, Glyphs, GridSize, UiFont};
+pub use glyphs::{FamilyId, FontOptions, GlyphKey, Glyphs, GridFont, GridSize, UiFont};
 use images::ImageRenderer;
 pub use rects::RectInstance;
 use rects::RectRenderer;
@@ -65,13 +65,13 @@ pub struct UiLayer {
 pub type ContentPainter<'a> =
     &'a mut dyn FnMut(&mut wgpu::CommandEncoder, &wgpu::TextureView, (u32, u32));
 
-/// One pane to draw: its frame, the layout placing its grid in the window and the size
-/// of its grid font, whose cell is the layout's.
+/// One pane to draw: its frame, the layout placing its grid in the window and its grid
+/// font, whose cell is the layout's.
 #[derive(Clone, Copy)]
 pub struct PaneFrame<'a> {
     pub frame: &'a Frame,
     pub layout: &'a GridLayout,
-    pub font_size: GridSize,
+    pub font: GridFont,
 }
 
 /// Clear color when there is no pane to take it from.
@@ -319,7 +319,7 @@ impl Layers {
                 scene::build(
                     pane.frame,
                     pane.layout,
-                    pane.font_size,
+                    pane.font,
                     base_size,
                     self.srgb,
                     ligatures,
@@ -964,9 +964,14 @@ impl Renderer {
         self.layers.glyphs.cell_size()
     }
 
-    /// Cell of the grid font at `size`, measured on first use.
-    pub fn cell_size_at(&mut self, size: GridSize) -> CellSize {
-        self.layers.glyphs.cell_size_at(size)
+    /// The id of the grid font family `name`, see [`Glyphs::family_id`].
+    pub fn family_id(&mut self, name: Option<&str>) -> FamilyId {
+        self.layers.glyphs.family_id(name)
+    }
+
+    /// Cell of the grid font `font`, measured on first use.
+    pub fn cell_size_at(&mut self, font: GridFont) -> CellSize {
+        self.layers.glyphs.cell_size_at(font)
     }
 
     /// Whether the surface is sRGB, so colors must be linearized for it (see
@@ -1284,11 +1289,11 @@ impl Headless {
 
     /// Prepares, draws and submits `frame` alone, without waiting for the GPU.
     pub fn render(&mut self, frame: &Frame, layout: &GridLayout) -> anyhow::Result<()> {
-        let font_size = self.layers.glyphs.font_size();
+        let font = self.layers.glyphs.font_size().into();
         let pane = PaneFrame {
             frame,
             layout,
-            font_size,
+            font,
         };
         self.render_panes(&[pane], &UiLayer::default())
     }
@@ -1331,11 +1336,11 @@ impl Headless {
     /// Draws `frame` and starts reading it back, without waiting for the GPU: the
     /// part of an X11 presentation a redraw runs.
     pub fn start_x11(&mut self, frame: &Frame, layout: &GridLayout) -> anyhow::Result<()> {
-        let font_size = self.layers.glyphs.font_size();
+        let font = self.layers.glyphs.font_size().into();
         let pane = PaneFrame {
             frame,
             layout,
-            font_size,
+            font,
         };
         let encoder = self.encode(&[pane], &UiLayer::default());
         self.target.start_read(&self.queue, encoder)
@@ -1988,7 +1993,7 @@ mod tests {
         let pane = PaneFrame {
             frame: &frame,
             layout: &layout,
-            font_size,
+            font: font_size.into(),
         };
         let prepared = renderer.layers.prepare(
             &renderer.device,
@@ -2036,7 +2041,7 @@ mod tests {
         let pane = PaneFrame {
             frame: &frame,
             layout: &layout,
-            font_size,
+            font: font_size.into(),
         };
         renderer.render_panes(&[pane], &ui).unwrap();
         Some(renderer.read_pixels())
@@ -2343,12 +2348,12 @@ mod tests {
                     PaneFrame {
                         frame: &left_frame,
                         layout: &left,
-                        font_size: renderer.layers.glyphs.font_size(),
+                        font: renderer.layers.glyphs.font_size().into(),
                     },
                     PaneFrame {
                         frame: &right_frame,
                         layout: &right,
-                        font_size: renderer.layers.glyphs.font_size(),
+                        font: renderer.layers.glyphs.font_size().into(),
                     },
                 ],
                 &ui,
@@ -2401,7 +2406,7 @@ mod tests {
                 &[PaneFrame {
                     frame: &frame,
                     layout: &layout,
-                    font_size: renderer.layers.glyphs.font_size(),
+                    font: renderer.layers.glyphs.font_size().into(),
                 }],
                 &ui,
             )
@@ -2456,7 +2461,7 @@ mod tests {
                 &[PaneFrame {
                     frame: &frame,
                     layout: &layout,
-                    font_size: renderer.layers.glyphs.font_size(),
+                    font: renderer.layers.glyphs.font_size().into(),
                 }],
                 &ui,
             )
