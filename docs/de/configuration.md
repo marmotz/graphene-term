@@ -108,6 +108,8 @@ eigene Position, bis es geschlossen wird.
   mit ihren Tastenkürzeln. Klicken Sie auf
   **+** nach den Tastenkürzeln einer Aktion und drücken Sie das neue, um es
   hinzuzufügen (`Escape` bricht ab), oder entfernen Sie eines.
+- **Profile**: das Standardprofil, die Liste der Profile mit ihren Feldern und die Regeln,
+  die sie wechseln. Siehe [In den Einstellungen bearbeiten](profiles-and-layouts.md#in-den-einstellungen-bearbeiten).
 - **Snippets**: der Schalter für die Projektordner, die Ordner, die Sie hinzufügen, und ein
   Editor für die Snippet-Dateien. Siehe [Snippets bearbeiten](snippets.md#snippets-bearbeiten).
 - Zahlen werden im Format der Sprache der Oberfläche angezeigt (`1,280` auf Englisch,

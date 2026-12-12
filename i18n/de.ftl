@@ -217,6 +217,8 @@ settings-field = { $field ->
 }
 # Title of a group of fields in a section of the settings tab.
 settings-group = { $group ->
+    [profile-list] Profile
+    [rules] Regeln
     [startup] Start
     [appearance] Darstellung
     [effects] Effekte
@@ -759,3 +761,44 @@ config-rule-unexpected = { $path }, Spalte { $column }: unerwartetes „{ $chara
 config-rule-too-deep = { $path }, Spalte { $column }: zu viele verschachtelte Klammern. Die Regel wird ignoriert
 config-rule-missing-key = { $path }: der Regel fehlt „{ $key }“, sie wird ignoriert
 config-no-default-layout = kein Standardlayout festgelegt
+
+profile-editor = { $label ->
+    [command] Befehl
+    [command-example] z. B. ssh prod
+    [command-unterminated] Ein Anführungszeichen wird nicht geschlossen
+    [directory] Verzeichnis
+    [directory-example] z. B. ~/work
+    [environment] Umgebungsvariablen
+    [variable-name] Name
+    [variable-value] Wert
+    [theme] Theme
+    [window-theme] Theme des Fensters
+    [font-family] Schriftart
+    [global-font] Schrift der Einstellungen
+    [font-size] Schriftgröße
+    [global-size] Größe der Einstellungen
+    [points] Punkte
+    [relative] Relativ zur Größe
+    [size-invalid] Geben Sie eine Größe von 6 bis 72 oder eine Änderung wie +2 oder -1 ein
+    [colors] Farben
+    [add-color] Farbe hinzufügen
+    [remove] Entfernen
+    [add] Hinzufügen
+    [new] Neues Profil
+    [new-name] Profilname
+    [no-profiles] Noch kein Profil. Legen Sie eines an, um festzulegen, was seine Bereiche starten und wie sie aussehen.
+    [rules-hint] Ändern Sie das Aussehen eines Bereichs je nach dem, was darin läuft. Alle zutreffenden Regeln gelten; die höhere gewinnt, wenn zwei denselben Wert setzen.
+    [no-rules] Keine Regel.
+    [condition-example] z. B. user == "root"
+    [new-rule] Neue Regel
+    [add-rule] Hinzufügen
+    [move-up] Nach oben
+    [move-down] Nach unten
+   *[remove-rule] Diese Regel entfernen
+}
+confirm-delete-profile = Profil „{ $name }“ löschen?
+profile-name-error = { $error ->
+    [empty] Geben Sie einen Namen ein
+    [invalid] Ein Name darf weder / noch \ enthalten und nicht mit einem Punkt beginnen
+   *[taken] Ein Profil mit diesem Namen existiert bereits
+}

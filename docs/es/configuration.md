@@ -106,6 +106,8 @@ plegadas siguen plegadas. Cada ventana conserva su propia posición hasta que se
   acciones con sus atajos. Haga clic en **+**
   tras los atajos de una acción y pulse el nuevo para añadirlo (`Escape` cancela), o
   quite uno.
+- **Perfiles**: el perfil predeterminado, la lista de perfiles con sus campos y las reglas
+  que los cambian. Consulte [Editar en los ajustes](profiles-and-layouts.md#editar-en-los-ajustes).
 - **Snippets**: el interruptor de las carpetas de proyecto, las carpetas que añade y un
   editor de los archivos de snippets. Consulte [Editar los snippets](snippets.md#editar-los-snippets).
 - Los números se muestran en el formato del idioma de la interfaz (`1,280` en inglés,

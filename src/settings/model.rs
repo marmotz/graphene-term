@@ -2,12 +2,15 @@
 //! configuration, errors routed by key, the locked state of an unreadable file, and the
 //! changes an edit makes to `config.toml`. Pure; drawn by `view`.
 
-use std::path::PathBuf;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 
 use alacritty_terminal::vte::ansi::Rgb;
 use cosmic_text::fontdb;
 
 use super::snippets;
+use crate::config::edit::profiles::RuleEntry;
+use crate::config::profiles::Profile;
 use crate::config::{
     self, BuiltinEffect, Config, ConfigError, ConfigErrorKind, CursorShape, EffectSource, Language,
     MAX_FONT_SIZE, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES,
@@ -598,6 +601,10 @@ pub struct SettingsModel {
     theme_choices: Vec<String>,
     /// Names of the files of the profiles folder.
     profile_choices: Vec<String>,
+    /// The profiles of those files, their paths as written (`~` kept).
+    profile_files: BTreeMap<String, Profile>,
+    /// The rules of `config.toml`, faulty ones included, in the order of the file.
+    rules: Vec<RuleEntry>,
     /// Names of the files of the layouts folder.
     layout_choices: Vec<String>,
     font_families: Vec<String>,
@@ -641,7 +648,9 @@ impl SettingsModel {
             errors: errors.clone(),
             write_error: None,
             theme_choices: theme::available(dir.as_deref(), &config.theme.unlocked),
-            profile_choices: dir.as_deref().map(profiles::list).unwrap_or_default(),
+            profile_choices: Vec::new(),
+            profile_files: BTreeMap::new(),
+            rules: Vec::new(),
             layout_choices: dir.as_deref().map(layouts::list).unwrap_or_default(),
             font_families: Vec::new(),
             screens: Vec::new(),
@@ -658,7 +667,61 @@ impl SettingsModel {
         };
         model.reload_edited_theme();
         model.read_snippet_roots();
+        model.read_profiles();
         model
+    }
+
+    /// Reads the profile files and the rules from the disk again: after a change of
+    /// them.
+    pub fn read_profiles(&mut self) {
+        let Some(dir) = self.dir.as_deref() else {
+            return;
+        };
+        self.profile_choices = profiles::list(dir);
+        self.profile_files = self
+            .profile_choices
+            .iter()
+            .filter_map(|name| {
+                let (profile, _) = profiles::load(dir, name, None)?;
+                Some((name.clone(), profile))
+            })
+            .collect();
+        self.rules = crate::config::edit::profiles::read_rules(dir);
+    }
+
+    /// Names of the profiles, sorted.
+    pub fn profile_names(&self) -> &[String] {
+        &self.profile_choices
+    }
+
+    pub fn profile(&self, name: &str) -> Option<&Profile> {
+        self.profile_files.get(name)
+    }
+
+    /// The rules of `config.toml`, in the order of their priority.
+    pub fn rules(&self) -> &[RuleEntry] {
+        &self.rules
+    }
+
+    /// `typed` as the name of a new profile, refused when it cannot name a file or is
+    /// taken.
+    pub fn new_profile_name(&self, typed: &str) -> Result<String, NameError> {
+        let name = typed.trim();
+        if name.is_empty() {
+            return Err(NameError::Empty);
+        }
+        if profiles::file(Path::new(""), name).is_none() {
+            return Err(NameError::Invalid);
+        }
+        if self.profile_choices.iter().any(|taken| taken == name) {
+            return Err(NameError::Taken);
+        }
+        Ok(name.to_owned())
+    }
+
+    /// The monospaced font families offered.
+    pub fn font_families(&self) -> &[String] {
+        &self.font_families
     }
 
     /// Takes where the snippet roots come from, and reads the tree again.
@@ -710,7 +773,7 @@ impl SettingsModel {
         self.keybindings = Keybindings::new(&self.config.keybindings);
         self.reload_edited_theme();
         self.read_snippet_roots();
-        self.profile_choices = self.dir.as_deref().map(profiles::list).unwrap_or_default();
+        self.read_profiles();
         self.layout_choices = self.dir.as_deref().map(layouts::list).unwrap_or_default();
     }
 
@@ -723,6 +786,7 @@ impl SettingsModel {
         self.keybindings = Keybindings::new(&self.config.keybindings);
         self.reload_edited_theme();
         self.read_snippet_roots();
+        self.read_profiles();
     }
 
     /// The theme the configuration loads under the current appearance.
@@ -3172,6 +3236,50 @@ per_second = 0.2
                 Value::Text("work".to_owned())
             )]
         );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn profiles_and_rules_are_read_from_the_files_and_names_are_checked() {
+        let dir = std::env::temp_dir().join(format!(
+            "graphene-model-profile-files-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(dir.join("profiles")).unwrap();
+        std::fs::write(dir.join("profiles/work.toml"), "cwd = \"~/work\"\n").unwrap();
+        std::fs::write(
+            dir.join("config.toml"),
+            "[[profiles.rules]]\nprofile = \"work\"\nwhen = \"dir ~\"\n\n[[profiles.rules]]\nprofile = \"gone\"\n",
+        )
+        .unwrap();
+        let mut m = SettingsModel::new(
+            &Config::default(),
+            &LoadErrors::default(),
+            Some(dir.clone()),
+            Appearance::default(),
+        );
+        assert_eq!(m.profile_names(), ["work"]);
+        // Paths stay as written.
+        assert_eq!(
+            m.profile("work").and_then(|profile| profile.cwd.clone()),
+            Some(PathBuf::from("~/work"))
+        );
+        let rules: Vec<(&str, &str)> = m
+            .rules()
+            .iter()
+            .map(|rule| (rule.profile.as_str(), rule.when.as_str()))
+            .collect();
+        // Faulty rules are shown too, to be fixed or removed.
+        assert_eq!(rules, [("work", "dir ~"), ("gone", "")]);
+
+        assert_eq!(m.new_profile_name(" prod "), Ok("prod".to_owned()));
+        assert_eq!(m.new_profile_name("  "), Err(NameError::Empty));
+        assert_eq!(m.new_profile_name("a/b"), Err(NameError::Invalid));
+        assert_eq!(m.new_profile_name("work"), Err(NameError::Taken));
+
+        std::fs::write(dir.join("profiles/prod.toml"), "").unwrap();
+        m.written(Config::default(), Vec::new());
+        assert_eq!(m.profile_names(), ["prod", "work"]);
         std::fs::remove_dir_all(dir).unwrap();
     }
 

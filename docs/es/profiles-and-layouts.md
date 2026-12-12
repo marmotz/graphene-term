@@ -15,6 +15,7 @@ Una **disposición** es una organización con nombre de pestañas y divisiones, 
 - [Fuente de un panel](#fuente-de-un-panel)
 - [Perfil predeterminado](#perfil-predeterminado)
 - [Cambio automático](#cambio-automático)
+- [Editar en los ajustes](#editar-en-los-ajustes)
 - [Sesiones guardadas](#sesiones-guardadas)
 - [Archivos de disposición](#archivos-de-disposición)
 - [Abrir una disposición](#abrir-una-disposición)
@@ -147,6 +148,22 @@ Una condición mal escrita se señala en el aviso superior con su columna, y la 
 ignora. Los paneles se examinan poco después de mostrar salida, como mucho una vez por
 segundo. En macOS, un panel que no pasa por el servidor en segundo plano da su shell como
 `command`.
+
+## Editar en los ajustes
+
+La sección **Perfiles** de la [pestaña de ajustes](configuration.md#pestaña-de-ajustes) edita todo lo
+anterior sin abrir ningún archivo:
+
+- **Perfil predeterminado**, arriba.
+- **Perfiles**: la lista a la izquierda, con **Perfil nuevo**, **Duplicar**, **Renombrar** y
+  **Eliminar**; los campos del perfil seleccionado a la derecha. Una orden se escribe en una
+  línea, con comillas alrededor de una palabra que contenga espacios; un campo vacío quita
+  su clave. Renombrar un perfil actualiza el perfil predeterminado y las reglas que lo
+  nombran.
+- **Reglas**: una fila cada una, con su perfil y su condición, comprobada mientras escribe.
+  Las flechas cambian su prioridad. Una regla nueva se añade cuando su condición es válida.
+
+Los cambios se escriben enseguida en los archivos y conservan sus comentarios.
 
 ## Sesiones guardadas
 

@@ -13,6 +13,7 @@ A **layout** is a named arrangement of tabs and splits, with what each of its pa
 - [Font of a pane](#font-of-a-pane)
 - [Default profile](#default-profile)
 - [Automatic switching](#automatic-switching)
+- [Editing in the settings](#editing-in-the-settings)
 - [Saved sessions](#saved-sessions)
 - [Layout files](#layout-files)
 - [Opening a layout](#opening-a-layout)
@@ -143,6 +144,21 @@ A condition that does not parse is reported in the banner with its column, and t
 is ignored. Panes are checked shortly after they show output, at most once a second. On
 macOS, a pane that does not run through the background server gives your shell as
 `command`.
+
+## Editing in the settings
+
+The **Profiles** section of the [settings tab](configuration.md#settings-tab) edits
+everything above without opening a file:
+
+- **Default profile**, at the top.
+- **Profiles**: the list on the left, with **New profile**, **Duplicate**, **Rename** and
+  **Delete**; the fields of the selected profile on the right. A command is typed as one
+  line, with quotes around a word holding spaces; an empty field removes its key. Renaming
+  a profile updates the default profile and the rules naming it.
+- **Rules**: one row each, with its profile and its condition, checked as you type. The
+  arrows change their priority. A new rule is added once its condition is valid.
+
+Changes are written to the files at once, keeping your comments.
 
 ## Saved sessions
 

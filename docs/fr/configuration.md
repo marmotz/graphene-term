@@ -108,6 +108,8 @@ sa fermeture.
   action avec ses raccourcis. Cliquez sur **+**
   après les raccourcis d'une action puis appuyez sur le nouveau pour l'ajouter (`Échap`
   annule), ou supprimez-en un.
+- **Profils** : le profil par défaut, la liste des profils avec leurs champs et les règles
+  qui les changent. Voir [Modifier dans les réglages](profiles-and-layouts.md#modifier-dans-les-réglages).
 - **Snippets** : l'interrupteur des dossiers de projet, les dossiers que vous ajoutez et un
   éditeur des fichiers de snippets. Voir [Modifier les snippets](snippets.md#modifier-les-snippets).
 - Les nombres s'affichent au format de la langue de l'interface (`1,280` en anglais,

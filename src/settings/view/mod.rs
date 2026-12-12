@@ -1,6 +1,7 @@
 //! egui drawing of the settings tab: the sections sidebar, the file problems at the
 //! top and the selected section's fields.
 
+mod profiles;
 mod shortcuts;
 mod snippets;
 mod ssh;
@@ -19,6 +20,7 @@ use egui::{
 
 use super::model::{self, Change, FILE_CHOICE, Input, InputError, SettingsModel, ThemeOp, Widget};
 use super::snippets::SnippetOp;
+use crate::config::edit::profiles::ProfileOp;
 use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsSection, UiText};
 #[cfg(test)]
 use crate::input::Action;
@@ -111,6 +113,8 @@ pub struct View {
     snippets: snippets::SnippetsUi,
     /// The host exception being added in the SSH section.
     new_host: ssh::NewHost,
+    /// What is selected and pending in the profiles section.
+    profiles: profiles::ProfilesUi,
     /// Vertical scroll offset of the section, as drawn last.
     scroll: f32,
     /// Scroll offset to apply at the next frame.
@@ -142,6 +146,8 @@ pub struct Edits {
     pub theme_ops: Vec<(Vec<Change>, ThemeOp)>,
     /// Changes to the folders, files and snippets of the snippets section.
     pub snippet_ops: Vec<SnippetOp>,
+    /// Changes to the profiles and the rules.
+    pub profile_ops: Vec<ProfileOp>,
     /// The theme to show in the theme editor instead of the edited one.
     pub edit_theme: Option<String>,
     /// Whether to open the user themes folder.
@@ -160,6 +166,7 @@ impl Edits {
         self.changes.is_empty()
             && self.theme_ops.is_empty()
             && self.snippet_ops.is_empty()
+            && self.profile_ops.is_empty()
             && self.edit_theme.is_none()
             && !self.open_themes_dir
     }
@@ -312,6 +319,7 @@ impl View {
         self.shader_fields.clear();
         self.hex = None;
         self.new_host = ssh::NewHost::default();
+        self.profiles.reset_inputs();
     }
 
     /// Whether the next key press is captured as a shortcut, so it must not reach egui.
@@ -325,6 +333,7 @@ impl View {
     pub fn escape(&mut self) -> bool {
         self.conflict.take().is_some()
             || self.snippets.escape()
+            || self.profiles.escape()
             || self.naming.take().is_some()
             || std::mem::take(&mut self.confirm_delete)
     }
@@ -391,6 +400,11 @@ impl View {
                 self.restore_scroll = None;
             }
         });
+        // The sidebar, drawn first, may have left the section of the open picker.
+        // A discarded pass is drawn again, and its edits with it.
+        if self.section != SettingsSection::Profiles && !ui.ctx().will_discard() {
+            edits.profile_ops.extend(self.finish_profile_color());
+        }
         edits
     }
 
@@ -417,6 +431,7 @@ impl View {
         self.confirm_delete = false;
         self.hex = None;
         self.snippets.clear();
+        self.profiles.clear();
         self.filter = ShortcutFilter::None;
         self.focus_filter = section == SettingsSection::Keyboard;
         self.unfolded.clear();
@@ -493,6 +508,10 @@ impl View {
     }
 
     fn section_body(&mut self, ui: &mut Ui, lang: Lang, model: &SettingsModel, edits: &mut Edits) {
+        if self.section == SettingsSection::Profiles {
+            self.profiles_section(ui, lang, model, edits);
+            return;
+        }
         if self.section == SettingsSection::Snippets {
             for message in model.section_errors(self.section) {
                 error_label(ui, message);
@@ -535,11 +554,6 @@ impl View {
             let link = i18n::text(lang, &Msg::EffectsGuide).small();
             if ui.show_link(link).clicked() {
                 *guide = Some(("effects.md", "visual-effects"));
-            }
-        }
-        if self.section == SettingsSection::Profiles {
-            for message in model.profile_errors() {
-                error_label(ui, message);
             }
         }
         if self.section == SettingsSection::Theme {

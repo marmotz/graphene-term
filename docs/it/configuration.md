@@ -108,6 +108,8 @@ chiusura.
   tutte le azioni con le loro scorciatoie. Fai clic
   su **+** dopo le scorciatoie di un'azione e premi la nuova per aggiungerla (`Escape`
   annulla), o rimuovine una.
+- **Profili**: il profilo predefinito, l'elenco dei profili con i loro campi e le regole
+  che li cambiano. Vedi [Modifica nelle impostazioni](profiles-and-layouts.md#modifica-nelle-impostazioni).
 - **Snippet**: l'interruttore delle cartelle di progetto, le cartelle che aggiungi e un
   editor dei file degli snippet. Vedi [Modificare gli snippet](snippets.md#modificare-gli-snippet).
 - I numeri sono mostrati nel formato della lingua dell'interfaccia (`1,280` in inglese,

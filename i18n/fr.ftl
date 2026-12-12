@@ -216,6 +216,8 @@ settings-field = { $field ->
 }
 # Title of a group of fields in a section of the settings tab.
 settings-group = { $group ->
+    [profile-list] Profils
+    [rules] Règles
     [startup] Démarrage
     [appearance] Apparence
     [effects] Effets
@@ -758,3 +760,44 @@ config-rule-unexpected = { $path }, colonne { $column } : « { $character } » i
 config-rule-too-deep = { $path }, colonne { $column } : trop de parenthèses imbriquées. La règle est ignorée
 config-rule-missing-key = { $path } : la règle n’a pas de « { $key } » et est ignorée
 config-no-default-layout = aucun layout par défaut n’est défini
+
+profile-editor = { $label ->
+    [command] Commande
+    [command-example] ex. ssh prod
+    [command-unterminated] Un guillemet n’est pas fermé
+    [directory] Répertoire
+    [directory-example] ex. ~/work
+    [environment] Variables d’environnement
+    [variable-name] Nom
+    [variable-value] Valeur
+    [theme] Thème
+    [window-theme] Thème de la fenêtre
+    [font-family] Police
+    [global-font] Police des réglages
+    [font-size] Taille de police
+    [global-size] Taille des réglages
+    [points] Points
+    [relative] Relative à la taille
+    [size-invalid] Saisissez une taille de 6 à 72, ou un écart comme +2 ou -1
+    [colors] Couleurs
+    [add-color] Ajouter une couleur
+    [remove] Retirer
+    [add] Ajouter
+    [new] Nouveau profil
+    [new-name] Nom du profil
+    [no-profiles] Aucun profil. Créez-en un pour choisir ce que ses panneaux lancent et leur apparence.
+    [rules-hint] Changez l’apparence d’un panneau selon ce qui s’y exécute. Toutes les règles vérifiées s’appliquent ; la plus haute l’emporte quand deux posent la même valeur.
+    [no-rules] Aucune règle.
+    [condition-example] ex. user == "root"
+    [new-rule] Nouvelle règle
+    [add-rule] Ajouter
+    [move-up] Monter
+    [move-down] Descendre
+   *[remove-rule] Supprimer cette règle
+}
+confirm-delete-profile = Supprimer le profil « { $name } » ?
+profile-name-error = { $error ->
+    [empty] Saisissez un nom
+    [invalid] Un nom ne peut pas contenir / ou \ ni commencer par un point
+   *[taken] Un profil porte déjà ce nom
+}

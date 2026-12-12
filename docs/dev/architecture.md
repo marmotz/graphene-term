@@ -151,6 +151,7 @@ src/
                        key and atomic write
       completion.rs    missing options added, commented, with their documentation
       migration.rs     shortcuts moved from config.toml to their own file
+      profiles.rs      writes of the profiles section: profile files, [[profiles.rules]] (ProfileOp)
       prune.rs         removal of the unknown keys, after confirmation
   easter_eggs/
     mod.rs           hidden features
@@ -377,6 +378,7 @@ src/
       mod.rs           egui drawing: sections sidebar, file problems, section fields (thin)
       shortcuts.rs     shortcuts section: capture of a key press, conflicts, list of bindings
       ssh.rs           SSH section: the [ssh.hosts] exceptions, under the mode field
+      profiles.rs      profiles section: list of profiles, their fields, the ordered rules
       snippets.rs      snippets section: switch, selector of the root, search, tree of categories
                        with their snippets (files are never shown), warnings, names, moves,
                        deletions and the snippet form
@@ -756,6 +758,15 @@ and HTTP code (`update::fetch_latest`) stay thin.
   `En savoir plus` links of the section set `Edits.guide` (page and English anchor), which
   `HelpRequest.section` carries to the app: it opens `HelpTopic::Section` on the
   `snippet-editor.md` page, the heading being found in the language of the guide.
+- Profiles section (`settings/view/profiles.rs`): under the `profiles.default` field, the
+  list of profiles beside the fields of the selected one, then the rules. `SettingsModel`
+  holds the profiles (paths as written) and the rules read from `config.toml`, faulty ones
+  included, so that their indices are those of the file (`Config.profiles.rules` drops
+  some). The view only draws and fills `Edits.profile_ops` (`config::edit::profiles::
+  ProfileOp`), which `SettingsTab::write` runs in order up to the first failure, then
+  reloads the configuration and reads the profiles again. A condition is parsed on each
+  frame with `config::rules::Expr::parse`; the rule being added is written only once it
+  parses. Command lines are split and joined by the view (quotes, no shell).
 - Errors (`App.load_errors`: the configuration's and the theme's, kept apart): a value
   error under its field (by `ConfigError.key`), a key of a section with no field
   (`font = 3`, a keybinding) at the top of its section, theme errors in the Theme

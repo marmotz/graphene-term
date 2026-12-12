@@ -45,7 +45,8 @@ décommenter la ligne ci-dessous.
   saisie dans plusieurs panneaux à la fois : [onglets et panneaux](docs/fr/tabs-and-panes.md),
   [diffusion](docs/fr/tabs-and-panes.md#diffusion).
 - **Profils** : des jeux nommés (commande, répertoire, environnement, thème, couleurs, police) pour un panneau,
-  avec un profil par défaut : [profils](docs/fr/profiles-and-layouts.md).
+  avec un profil par défaut : [profils](docs/fr/profiles-and-layouts.md). Eux et leurs règles se
+  [modifient dans les réglages](docs/fr/profiles-and-layouts.md#modifier-dans-les-réglages).
 - **Changement de profil automatique** : un panneau change de couleurs et de police selon des règles sur
   l'utilisateur, l'hôte ssh, le répertoire ou la commande :
   [changement automatique](docs/fr/profiles-and-layouts.md#changement-automatique).

@@ -225,6 +225,8 @@ settings-field = { $field ->
 }
 # Title of a group of fields in a section of the settings tab.
 settings-group = { $group ->
+    [profile-list] Profiles
+    [rules] Rules
     [startup] Startup
     [appearance] Appearance
     [effects] Effects
@@ -806,3 +808,44 @@ config-rule-unexpected = { $path }, column { $column }: unexpected "{ $character
 config-rule-too-deep = { $path }, column { $column }: too many nested parentheses. The rule is ignored
 config-rule-missing-key = { $path }: the rule has no "{ $key }" and is ignored
 config-no-default-layout = no default layout is set
+
+profile-editor = { $label ->
+    [command] Command
+    [command-example] e.g. ssh prod
+    [command-unterminated] A quote is not closed
+    [directory] Directory
+    [directory-example] e.g. ~/work
+    [environment] Environment variables
+    [variable-name] Name
+    [variable-value] Value
+    [theme] Theme
+    [window-theme] Theme of the window
+    [font-family] Font family
+    [global-font] Font of the settings
+    [font-size] Font size
+    [global-size] Size of the settings
+    [points] Points
+    [relative] Relative to the size
+    [size-invalid] Enter a size from 6 to 72, or a change such as +2 or -1
+    [colors] Colors
+    [add-color] Add a color
+    [remove] Remove
+    [add] Add
+    [new] New profile
+    [new-name] Profile name
+    [no-profiles] No profile yet. Create one to choose what its panes start and look like.
+    [rules-hint] Change the look of a pane after what runs in it. Every matching rule applies; the higher one wins when two set the same value.
+    [no-rules] No rule.
+    [condition-example] e.g. user == "root"
+    [new-rule] New rule
+    [add-rule] Add
+    [move-up] Move up
+    [move-down] Move down
+   *[remove-rule] Remove this rule
+}
+confirm-delete-profile = Delete the profile "{ $name }"?
+profile-name-error = { $error ->
+    [empty] Enter a name
+    [invalid] A name cannot contain / or \ nor start with a dot
+   *[taken] A profile with this name already exists
+}

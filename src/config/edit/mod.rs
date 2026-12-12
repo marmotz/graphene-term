@@ -14,6 +14,7 @@ use crate::platform::atomic_file::write_atomic;
 
 mod completion;
 mod migration;
+pub mod profiles;
 mod prune;
 use self::completion::OptionLine;
 pub(crate) use self::completion::{

@@ -42,7 +42,8 @@ uncomment the line below.
   panes at once: [tabs and panes](docs/en/tabs-and-panes.md),
   [broadcast](docs/en/tabs-and-panes.md#broadcast).
 - **Profiles**: named sets of command, directory, environment, theme, colors and font for a pane, with a
-  default one: [profiles](docs/en/profiles-and-layouts.md).
+  default one: [profiles](docs/en/profiles-and-layouts.md). They and their rules are
+  [edited in the settings](docs/en/profiles-and-layouts.md#editing-in-the-settings).
 - **Automatic profile switching**: a pane changes colors and font by rules on the user, the ssh host, the
   directory or the running command: [automatic switching](docs/en/profiles-and-layouts.md#automatic-switching).
 - **Layouts**: tabs, splits and what each pane starts, described in a file or captured from the window:

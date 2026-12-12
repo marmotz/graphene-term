@@ -217,6 +217,8 @@ settings-field = { $field ->
 }
 # Title of a group of fields in a section of the settings tab.
 settings-group = { $group ->
+    [profile-list] Perfiles
+    [rules] Reglas
     [startup] Inicio
     [appearance] Apariencia
     [effects] Efectos
@@ -756,3 +758,44 @@ config-rule-unexpected = { $path }, columna { $column }: «{ $character }» ines
 config-rule-too-deep = { $path }, columna { $column }: demasiados paréntesis anidados. Se ignora la regla
 config-rule-missing-key = { $path }: la regla no tiene «{ $key }» y se ignora
 config-no-default-layout = no hay ninguna disposición predeterminada
+
+profile-editor = { $label ->
+    [command] Comando
+    [command-example] p. ej. ssh prod
+    [command-unterminated] Falta cerrar una comilla
+    [directory] Directorio
+    [directory-example] p. ej. ~/work
+    [environment] Variables de entorno
+    [variable-name] Nombre
+    [variable-value] Valor
+    [theme] Tema
+    [window-theme] Tema de la ventana
+    [font-family] Fuente
+    [global-font] Fuente de los ajustes
+    [font-size] Tamaño de fuente
+    [global-size] Tamaño de los ajustes
+    [points] Puntos
+    [relative] Relativo al tamaño
+    [size-invalid] Introduzca un tamaño de 6 a 72, o un cambio como +2 o -1
+    [colors] Colores
+    [add-color] Añadir un color
+    [remove] Quitar
+    [add] Añadir
+    [new] Perfil nuevo
+    [new-name] Nombre del perfil
+    [no-profiles] Todavía no hay perfiles. Cree uno para elegir qué inician sus paneles y qué aspecto tienen.
+    [rules-hint] Cambie el aspecto de un panel según lo que ejecuta. Se aplican todas las reglas que coinciden; la de más arriba gana si dos fijan el mismo valor.
+    [no-rules] No hay reglas.
+    [condition-example] p. ej. user == "root"
+    [new-rule] Regla nueva
+    [add-rule] Añadir
+    [move-up] Subir
+    [move-down] Bajar
+   *[remove-rule] Eliminar esta regla
+}
+confirm-delete-profile = ¿Eliminar el perfil «{ $name }»?
+profile-name-error = { $error ->
+    [empty] Introduzca un nombre
+    [invalid] Un nombre no puede contener / ni \ ni empezar por un punto
+   *[taken] Ya existe un perfil con este nombre
+}

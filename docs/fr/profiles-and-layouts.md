@@ -13,6 +13,7 @@ Un **layout** est une disposition nommée d'onglets et de splits, avec ce que ch
 - [Police d'un panneau](#police-dun-panneau)
 - [Profil par défaut](#profil-par-défaut)
 - [Changement automatique](#changement-automatique)
+- [Modifier dans les réglages](#modifier-dans-les-réglages)
 - [Sessions enregistrées](#sessions-enregistrées)
 - [Fichiers de layout](#fichiers-de-layout)
 - [Ouvrir un layout](#ouvrir-un-layout)
@@ -149,6 +150,22 @@ Une condition mal écrite est signalée dans la bannière avec sa colonne, et la
 ignorée. Les panneaux sont examinés peu après une sortie, au plus une fois par seconde.
 Sous macOS, un panneau qui ne passe pas par le serveur en arrière-plan donne votre shell
 comme `command`.
+
+## Modifier dans les réglages
+
+La section **Profils** de l'[onglet des paramètres](configuration.md#onglet-des-paramètres)
+modifie tout ce qui précède sans ouvrir de fichier :
+
+- **Profil par défaut**, en haut.
+- **Profils** : la liste à gauche, avec **Nouveau profil**, **Dupliquer**, **Renommer** et
+  **Supprimer** ; les champs du profil sélectionné à droite. Une commande se saisit sur une
+  ligne, avec des guillemets autour d'un mot contenant des espaces ; un champ vide retire sa
+  clé. Renommer un profil met à jour le profil par défaut et les règles qui le nomment.
+- **Règles** : une ligne chacune, avec son profil et sa condition, vérifiée pendant la
+  saisie. Les flèches changent leur priorité. Une nouvelle règle s'ajoute une fois sa
+  condition valide.
+
+Les changements sont écrits aussitôt dans les fichiers, vos commentaires sont conservés.
 
 ## Sessions enregistrées
 

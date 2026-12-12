@@ -15,6 +15,7 @@ Un **layout** è una disposizione con un nome di schede e divisioni, con ciò ch
 - [Carattere di un riquadro](#carattere-di-un-riquadro)
 - [Profilo predefinito](#profilo-predefinito)
 - [Cambio automatico](#cambio-automatico)
+- [Modifica nelle impostazioni](#modifica-nelle-impostazioni)
 - [Sessioni salvate](#sessioni-salvate)
 - [File dei layout](#file-dei-layout)
 - [Aprire un layout](#aprire-un-layout)
@@ -150,6 +151,22 @@ Una condizione scritta male è segnalata nel banner con la sua colonna, e la reg
 ignorata. I riquadri sono esaminati poco dopo un output, al massimo una volta al secondo.
 Su macOS, un riquadro che non passa dal server in background indica la shell come
 `command`.
+
+## Modifica nelle impostazioni
+
+La sezione **Profili** della [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni) modifica tutto
+quanto sopra senza aprire alcun file:
+
+- **Profilo predefinito**, in alto.
+- **Profili**: l'elenco a sinistra, con **Nuovo profilo**, **Duplica**, **Rinomina** ed
+  **Elimina**; a destra i campi del profilo selezionato. Un comando si scrive su una riga,
+  con le virgolette attorno a una parola che contiene spazi; un campo vuoto rimuove la sua
+  chiave. Rinominare un profilo aggiorna il profilo predefinito e le regole che lo nominano.
+- **Regole**: una riga ciascuna, con profilo e condizione, controllata mentre si scrive. Le
+  frecce ne cambiano la priorità. Una nuova regola si aggiunge quando la condizione è
+  valida.
+
+Le modifiche vengono scritte subito nei file, conservando i commenti.
 
 ## Sessioni salvate
 

@@ -17,6 +17,7 @@ use winit::keyboard::{Key, ModifiersState, NamedKey};
 use winit::window::Window;
 
 use crate::config::edit::ConfigEdit;
+use crate::config::edit::profiles::ProfileOp;
 use crate::config::{self, Config, ConfigError};
 use crate::i18n::{Lang, SettingsField, SettingsSection};
 use crate::platform::opener;
@@ -186,9 +187,12 @@ impl SettingsTab {
 
     /// Writes the color of a picker still open, before the tab is left.
     pub fn leave(&mut self) {
+        let mut edits = Edits::default();
+        edits.profile_ops.extend(self.view.finish_profile_color());
         if let Some(op) = self.view.finish_picking() {
-            let mut edits = Edits::default();
             edits.push_theme_op(&self.model, op);
+        }
+        if !edits.is_empty() {
             self.write(&edits);
         }
         // egui may have asked for the input method of a text field.
@@ -215,6 +219,7 @@ impl SettingsTab {
             }
         }
         self.write_snippet_ops(&edits.snippet_ops);
+        self.write_profile_ops(&edits.profile_ops);
         if let Some(name) = &edits.edit_theme {
             self.model.edit_theme(name);
         }
@@ -241,6 +246,24 @@ impl SettingsTab {
             }
         }
         self.model.read_snippet_roots();
+    }
+
+    /// Writes the changes of the profiles section, in order, up to the first that fails,
+    /// then reads the configuration and the profiles again.
+    fn write_profile_ops(&mut self, ops: &[ProfileOp]) {
+        if ops.is_empty() {
+            return;
+        }
+        for op in ops {
+            if let Err(error) = op.write(&self.dir) {
+                log::warn!("{}", error.text(Lang::EnUs));
+                self.model.write_failed(&error);
+                return self.model.read_profiles();
+            }
+        }
+        // Renames and rules also change `config.toml`.
+        let (config, errors) = config::reload_from(&self.dir, self.model.config());
+        self.model.written(config, errors);
     }
 
     /// Whether the section shown needs the directories of the panes, which the window

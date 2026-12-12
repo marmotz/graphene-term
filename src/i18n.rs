@@ -234,11 +234,13 @@ pub enum SettingsGroup {
     Display,
     Behavior,
     Hosts,
+    ProfileList,
+    Rules,
 }
 
 impl SettingsGroup {
     #[cfg(test)]
-    pub const ALL: [SettingsGroup; 9] = [
+    pub const ALL: [SettingsGroup; 11] = [
         SettingsGroup::Startup,
         SettingsGroup::Appearance,
         SettingsGroup::Effects,
@@ -248,6 +250,8 @@ impl SettingsGroup {
         SettingsGroup::Display,
         SettingsGroup::Behavior,
         SettingsGroup::Hosts,
+        SettingsGroup::ProfileList,
+        SettingsGroup::Rules,
     ];
 }
 
@@ -553,6 +557,118 @@ pub enum ValueError {
     TabTables,
 }
 
+/// Labels and hints of the profile and rule editors of the settings tab.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProfileMsg {
+    Command,
+    CommandExample,
+    CommandUnterminated,
+    Directory,
+    DirectoryExample,
+    Environment,
+    VariableName,
+    VariableValue,
+    Theme,
+    WindowTheme,
+    FontFamily,
+    GlobalFont,
+    FontSize,
+    GlobalSize,
+    Points,
+    Relative,
+    SizeInvalid,
+    Colors,
+    AddColor,
+    RemoveValue,
+    Add,
+    New,
+    NewName,
+    NoProfiles,
+    RulesHint,
+    NoRules,
+    ConditionExample,
+    NewRule,
+    AddRule,
+    MoveUp,
+    MoveDown,
+    RemoveRule,
+}
+
+impl ProfileMsg {
+    #[cfg(test)]
+    pub const ALL: [ProfileMsg; 32] = [
+        ProfileMsg::Command,
+        ProfileMsg::CommandExample,
+        ProfileMsg::CommandUnterminated,
+        ProfileMsg::Directory,
+        ProfileMsg::DirectoryExample,
+        ProfileMsg::Environment,
+        ProfileMsg::VariableName,
+        ProfileMsg::VariableValue,
+        ProfileMsg::Theme,
+        ProfileMsg::WindowTheme,
+        ProfileMsg::FontFamily,
+        ProfileMsg::GlobalFont,
+        ProfileMsg::FontSize,
+        ProfileMsg::GlobalSize,
+        ProfileMsg::Points,
+        ProfileMsg::Relative,
+        ProfileMsg::SizeInvalid,
+        ProfileMsg::Colors,
+        ProfileMsg::AddColor,
+        ProfileMsg::RemoveValue,
+        ProfileMsg::Add,
+        ProfileMsg::New,
+        ProfileMsg::NewName,
+        ProfileMsg::NoProfiles,
+        ProfileMsg::RulesHint,
+        ProfileMsg::NoRules,
+        ProfileMsg::ConditionExample,
+        ProfileMsg::NewRule,
+        ProfileMsg::AddRule,
+        ProfileMsg::MoveUp,
+        ProfileMsg::MoveDown,
+        ProfileMsg::RemoveRule,
+    ];
+
+    fn key(self) -> &'static str {
+        match self {
+            Self::Command => "command",
+            Self::CommandExample => "command-example",
+            Self::CommandUnterminated => "command-unterminated",
+            Self::Directory => "directory",
+            Self::DirectoryExample => "directory-example",
+            Self::Environment => "environment",
+            Self::VariableName => "variable-name",
+            Self::VariableValue => "variable-value",
+            Self::Theme => "theme",
+            Self::WindowTheme => "window-theme",
+            Self::FontFamily => "font-family",
+            Self::GlobalFont => "global-font",
+            Self::FontSize => "font-size",
+            Self::GlobalSize => "global-size",
+            Self::Points => "points",
+            Self::Relative => "relative",
+            Self::SizeInvalid => "size-invalid",
+            Self::Colors => "colors",
+            Self::AddColor => "add-color",
+            Self::RemoveValue => "remove",
+            Self::Add => "add",
+            Self::New => "new",
+            Self::NewName => "new-name",
+            Self::NoProfiles => "no-profiles",
+            Self::RulesHint => "rules-hint",
+            Self::NoRules => "no-rules",
+            Self::ConditionExample => "condition-example",
+            Self::NewRule => "new-rule",
+            Self::AddRule => "add-rule",
+            Self::MoveUp => "move-up",
+            Self::MoveDown => "move-down",
+            Self::RemoveRule => "remove-rule",
+        }
+    }
+}
+
 /// A label of the snippet form of the settings tab.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SnippetLabel {
@@ -765,6 +881,12 @@ pub enum Msg {
     SnippetsEmpty,
     /// Label of the snippet form.
     SnippetLabel(SnippetLabel),
+    /// A label of the profile and rule editors.
+    ProfileEditor(ProfileMsg),
+    /// Asks to confirm the deletion of the profile of this name.
+    ConfirmDeleteProfile(String),
+    /// Why a profile name is refused.
+    ProfileNameError(NameError),
     /// Short help under a field of the snippet form.
     SnippetHint(SnippetHint),
     /// Button saving the snippet form.
@@ -1590,6 +1712,18 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             "snippets-confirm-delete"
         }
         Msg::SnippetsEmpty => "snippets-empty",
+        Msg::ProfileEditor(label) => {
+            args.set("label", label.key());
+            "profile-editor"
+        }
+        Msg::ConfirmDeleteProfile(name) => {
+            args.set("name", name.clone());
+            "confirm-delete-profile"
+        }
+        Msg::ProfileNameError(error) => {
+            args.set("error", name_error_key(*error));
+            "profile-name-error"
+        }
         Msg::SnippetLabel(label) => {
             args.set("label", label.key());
             "snippet-label"
@@ -2363,6 +2497,8 @@ fn group_key(group: SettingsGroup) -> &'static str {
         SettingsGroup::Display => "display",
         SettingsGroup::Behavior => "behavior",
         SettingsGroup::Hosts => "hosts",
+        SettingsGroup::ProfileList => "profile-list",
+        SettingsGroup::Rules => "rules",
     }
 }
 
@@ -2778,6 +2914,9 @@ mod tests {
             Msg::SnippetsConfirmDelete(_) => 185,
             Msg::SnippetsEmpty => 186,
             Msg::SnippetLabel(_) => 187,
+            Msg::ProfileEditor(_) => 229,
+            Msg::ConfirmDeleteProfile(_) => 230,
+            Msg::ProfileNameError(_) => 231,
             Msg::SnippetSave => 188,
             Msg::Edit => 189,
             Msg::SnippetParamsHint => 190,
@@ -2799,7 +2938,7 @@ mod tests {
             Msg::NoLayout => 225,
         }
     }
-    const VARIANT_COUNT: usize = 229;
+    const VARIANT_COUNT: usize = 232;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3327,6 +3466,11 @@ mod tests {
         messages.push(Msg::FixesCount(12));
         messages.extend(ColorKey::ALL.map(Msg::ThemeColor));
         messages.extend(SnippetLabel::ALL.map(Msg::SnippetLabel));
+        messages.extend(ProfileMsg::ALL.map(Msg::ProfileEditor));
+        messages.push(Msg::ConfirmDeleteProfile("work".into()));
+        messages.extend(
+            [NameError::Empty, NameError::Invalid, NameError::Taken].map(Msg::ProfileNameError),
+        );
         messages.extend(SnippetHint::ALL.map(Msg::SnippetHint));
         messages.extend(
             [NameError::Empty, NameError::Invalid, NameError::Taken].map(Msg::ThemeNameError),
@@ -3873,6 +4017,7 @@ mod tests {
             Msg::TipViaPalette,
             Msg::LayoutTag,
             Msg::SnippetGlobal,
+            Msg::ProfileEditor(ProfileMsg::Points),
             Msg::ActionGroupCount {
                 group: ActionGroup::Application,
                 count: 8,

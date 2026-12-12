@@ -15,6 +15,7 @@ Ein **Layout** ist eine benannte Anordnung von Tabs und Teilungen, mit dem, was 
 - [Schrift eines Bereichs](#schrift-eines-bereichs)
 - [Standardprofil](#standardprofil)
 - [Automatischer Wechsel](#automatischer-wechsel)
+- [In den Einstellungen bearbeiten](#in-den-einstellungen-bearbeiten)
 - [Gespeicherte Sitzungen](#gespeicherte-sitzungen)
 - [Layoutdateien](#layoutdateien)
 - [Ein Layout öffnen](#ein-layout-öffnen)
@@ -149,6 +150,23 @@ Eine fehlerhafte Bedingung wird im Hinweisbanner mit ihrer Spalte gemeldet, und 
 wird ignoriert. Bereiche werden kurz nach einer Ausgabe geprüft, höchstens einmal pro
 Sekunde. Unter macOS liefert ein Bereich, der nicht über den Hintergrundserver läuft, Ihre
 Shell als `command`.
+
+## In den Einstellungen bearbeiten
+
+Der Abschnitt **Profile** im [Einstellungen-Tab](configuration.md#einstellungs-tab) bearbeitet all das,
+ohne eine Datei zu öffnen:
+
+- **Standardprofil**, ganz oben.
+- **Profile**: links die Liste mit **Neues Profil**, **Duplizieren**, **Umbenennen** und
+  **Löschen**; rechts die Felder des gewählten Profils. Ein Befehl wird in einer Zeile
+  eingegeben, mit Anführungszeichen um ein Wort mit Leerzeichen; ein leeres Feld entfernt
+  seinen Schlüssel. Beim Umbenennen eines Profils werden das Standardprofil und die Regeln,
+  die es nennen, angepasst.
+- **Regeln**: je eine Zeile mit Profil und Bedingung, die beim Tippen geprüft wird. Die
+  Pfeile ändern ihre Priorität. Eine neue Regel wird hinzugefügt, sobald ihre Bedingung
+  gültig ist.
+
+Änderungen werden sofort in die Dateien geschrieben, Ihre Kommentare bleiben erhalten.
 
 ## Gespeicherte Sitzungen
 

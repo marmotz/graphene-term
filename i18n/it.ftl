@@ -217,6 +217,8 @@ settings-field = { $field ->
 }
 # Title of a group of fields in a section of the settings tab.
 settings-group = { $group ->
+    [profile-list] Profili
+    [rules] Regole
     [startup] Avvio
     [appearance] Aspetto
     [effects] Effetti
@@ -759,3 +761,44 @@ config-rule-unexpected = { $path }, colonna { $column }: «{ $character }» inat
 config-rule-too-deep = { $path }, colonna { $column }: troppe parentesi annidate. La regola è ignorata
 config-rule-missing-key = { $path }: la regola non ha «{ $key }» ed è ignorata
 config-no-default-layout = nessun layout predefinito impostato
+
+profile-editor = { $label ->
+    [command] Comando
+    [command-example] es. ssh prod
+    [command-unterminated] Una virgoletta non è chiusa
+    [directory] Cartella
+    [directory-example] es. ~/work
+    [environment] Variabili d’ambiente
+    [variable-name] Nome
+    [variable-value] Valore
+    [theme] Tema
+    [window-theme] Tema della finestra
+    [font-family] Carattere
+    [global-font] Carattere delle impostazioni
+    [font-size] Dimensione del carattere
+    [global-size] Dimensione delle impostazioni
+    [points] Punti
+    [relative] Relativa alla dimensione
+    [size-invalid] Inserisci una dimensione da 6 a 72, o una variazione come +2 o -1
+    [colors] Colori
+    [add-color] Aggiungi un colore
+    [remove] Rimuovi
+    [add] Aggiungi
+    [new] Nuovo profilo
+    [new-name] Nome del profilo
+    [no-profiles] Ancora nessun profilo. Creane uno per scegliere cosa avviano i suoi pannelli e che aspetto hanno.
+    [rules-hint] Cambia l’aspetto di un pannello in base a ciò che vi è in esecuzione. Si applicano tutte le regole verificate; la più in alto prevale quando due impostano lo stesso valore.
+    [no-rules] Nessuna regola.
+    [condition-example] es. user == "root"
+    [new-rule] Nuova regola
+    [add-rule] Aggiungi
+    [move-up] Sposta su
+    [move-down] Sposta giù
+   *[remove-rule] Elimina questa regola
+}
+confirm-delete-profile = Eliminare il profilo «{ $name }»?
+profile-name-error = { $error ->
+    [empty] Inserisci un nome
+    [invalid] Un nome non può contenere / o \ né iniziare con un punto
+   *[taken] Esiste già un profilo con questo nome
+}
