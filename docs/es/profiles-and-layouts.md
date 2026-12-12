@@ -220,7 +220,7 @@ una `split`.
 | `direction` | `"right"` pone `first` a la izquierda, `"down"` lo pone arriba. |
 | `ratio` | Parte de `first`, entre 0 y 1, 0.5 de forma predeterminada. Un panel nunca es menor de 10 columnas por 3 líneas. |
 | `profile` | [Perfil](#archivos-de-perfil) del panel; si no, el predeterminado. |
-| `command`, `cwd`, `[env]` | Lo que inicia el panel, en lugar de lo que dice su perfil. Sin `cwd` aquí ni en el perfil, el directorio del panel activo; un directorio que ya no existe da su ancestro más cercano. |
+| `command`, `cwd`, `[env]` | Lo que inicia el panel, en lugar de lo que dice su perfil. `command` se escribe en su shell, que sigue abierto cuando termina. Sin `cwd` aquí ni en el perfil, el directorio del panel activo; un directorio que ya no existe da su ancestro más cercano. |
 | `focus` | El panel con el teclado en su pestaña; si no, el primero. |
 
 Un error se describe en el aviso al abrir la disposición, y el resto del archivo se

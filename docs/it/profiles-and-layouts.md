@@ -224,7 +224,7 @@ una `split`.
 | `direction` | `"right"` mette `first` a sinistra, `"down"` lo mette in alto. |
 | `ratio` | Quota di `first`, tra 0 e 1, 0.5 per impostazione predefinita. Un riquadro non è mai più piccolo di 10 colonne per 3 righe. |
 | `profile` | [Profilo](#file-dei-profili) del riquadro, altrimenti quello predefinito. |
-| `command`, `cwd`, `[env]` | Ciò che il riquadro avvia, al posto di quanto dice il suo profilo. Senza `cwd` né qui né nel profilo, la cartella del riquadro attivo; una cartella che non esiste più dà la più vicina cartella superiore. |
+| `command`, `cwd`, `[env]` | Ciò che il riquadro avvia, al posto di quanto dice il suo profilo. `command` viene digitato nella shell, che resta aperta quando termina. Senza `cwd` né qui né nel profilo, la cartella del riquadro attivo; una cartella che non esiste più dà la più vicina cartella superiore. |
 | `focus` | Il riquadro con la tastiera nella sua scheda, altrimenti il primo. |
 
 Un errore è descritto nel banner all'apertura del layout, e il resto del file si

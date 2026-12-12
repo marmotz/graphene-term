@@ -76,6 +76,9 @@ impl Session {
                     Ok(terminal) => {
                         let mut pane = Pane::new(id, terminal, pane_layout, saved.font_offset);
                         pane.profile = spawn.profile;
+                        pane.startup_line = spawn.line;
+                        // Without shell integration nothing tells when the shell reads.
+                        pane.type_startup_line();
                         Some(pane)
                     }
                     Err(error) => {
@@ -379,6 +382,8 @@ fn layout_error(file: PathBuf, detail: ConfigMsg) -> ConfigError {
 #[derive(Debug)]
 struct LeafSpawn {
     spec: SpawnSpec,
+    /// The command of the leaf, typed in the shell once it runs.
+    line: Option<String>,
     /// The base profile of the pane.
     profile: Option<String>,
     /// The profile the layout names and that has no file.
@@ -399,8 +404,11 @@ fn leaf_spawn(
     let (mut spec, found) = launch_spec(config_dir, requested, default, cwd, home.clone());
     // The default profile missing is not an error of the layout.
     let missing_profile = found.is_none().then(|| leaf.profile.clone()).flatten();
-    if let Some(command) = &leaf.command {
-        spec.program = Some(command.clone());
+    // The command of the leaf runs in the shell, which stays once it ends; it takes
+    // the place of the program of the profile.
+    let line = leaf.command.as_deref().map(command_line);
+    if line.is_some() {
+        spec.program = None;
     }
     if let Some(dir) = &leaf.cwd {
         spec.cwd = nearest_existing_dir(dir, home).or(spec.cwd);
@@ -410,10 +418,27 @@ fn leaf_spawn(
     spec.env.extend(leaf.env.iter().cloned());
     LeafSpawn {
         spec,
+        line,
         // Kept even without its file, which may come back.
         profile: found.or_else(|| leaf.profile.clone()),
         missing_profile,
     }
+}
+
+/// `command` as a line of a shell: the words it would change are quoted.
+fn command_line(command: &[String]) -> String {
+    let plain = |c: char| c.is_ascii_alphanumeric() || "_-./:=,@%+".contains(c);
+    let words: Vec<String> = command
+        .iter()
+        .map(|word| {
+            if !word.is_empty() && word.chars().all(plain) {
+                word.clone()
+            } else {
+                format!("'{}'", word.replace('\'', r"'\''"))
+            }
+        })
+        .collect();
+    words.join(" ")
 }
 
 #[cfg(test)]
@@ -479,7 +504,8 @@ mod tests {
             focus: false,
         };
         let spawn = leaf_spawn(Some(&dir), &leaf, None, Some("/".into()), None);
-        assert_eq!(spawn.spec.program, Some(vec!["htop".to_owned()]));
+        assert_eq!(spawn.spec.program, None);
+        assert_eq!(spawn.line.as_deref(), Some("htop"));
         // A directory that is gone gives its nearest parent.
         assert_eq!(spawn.spec.cwd.as_deref(), Some(dir.as_path()));
         assert_eq!(
@@ -508,6 +534,23 @@ mod tests {
         assert_eq!(spawn.spec.cwd, Some("/".into()));
         assert_eq!(spawn.profile.as_deref(), Some("work"));
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn the_command_of_a_leaf_is_a_line_of_the_shell() {
+        let line = |words: &[&str]| {
+            command_line(
+                &words
+                    .iter()
+                    .map(|word| (*word).to_owned())
+                    .collect::<Vec<_>>(),
+            )
+        };
+        assert_eq!(line(&["ssh", "user@host"]), "ssh user@host");
+        assert_eq!(
+            line(&["echo", "a b", "it's", "", "$HOME"]),
+            r"echo 'a b' 'it'\''s' '' '$HOME'"
+        );
     }
 
     #[test]

@@ -223,7 +223,7 @@ wiederum eine `split`.
 | `direction` | `"right"` setzt `first` nach links, `"down"` setzt ihn nach oben. |
 | `ratio` | Anteil von `first`, zwischen 0 und 1, standardmäßig 0.5. Ein Bereich ist nie kleiner als 10 Spalten mal 3 Zeilen. |
 | `profile` | [Profil](#profildateien) des Bereichs, sonst das Standardprofil. |
-| `command`, `cwd`, `[env]` | Was der Bereich startet, anstelle dessen, was sein Profil sagt. Ohne `cwd` hier oder im Profil das Verzeichnis des aktiven Bereichs; ein nicht mehr vorhandenes Verzeichnis ergibt sein nächstes übergeordnetes. |
+| `command`, `cwd`, `[env]` | Was der Bereich startet, anstelle dessen, was sein Profil sagt. `command` wird in Ihrer Shell eingegeben, die nach ihrem Ende offen bleibt. Ohne `cwd` hier oder im Profil das Verzeichnis des aktiven Bereichs; ein nicht mehr vorhandenes Verzeichnis ergibt sein nächstes übergeordnetes. |
 | `focus` | Der Bereich mit der Tastatur in seinem Tab, sonst der erste. |
 
 Ein Fehler wird beim Öffnen des Layouts im Banner beschrieben, der Rest der Datei

@@ -436,6 +436,8 @@ pub struct Terminal {
     modify_other_keys: ModifyOtherKeys,
     backend: Backend,
     wakeup: WakeupGate,
+    /// Whether the shell integration runs in it, its prompts then being signaled.
+    integrated: bool,
 }
 
 impl Terminal {
@@ -463,8 +465,11 @@ impl Terminal {
         // The hooks put this token in their block signals: a signal printed by a program
         // carries another one.
         let token = session_token();
+        let shell = program.is_none();
         let launch = launch(program, || shell_integration::prepare(&token))
             .inspect(|launch| env.extend(launch.env.iter().cloned()));
+
+        let integrated = shell && launch.is_some();
 
         let dims = TermSize::new(size.num_cols as usize, size.num_lines as usize);
         let timeline = Arc::new(Mutex::new(Timeline::new(config.scrolling_history)));
@@ -545,6 +550,7 @@ impl Terminal {
             modify_other_keys,
             backend,
             wakeup,
+            integrated,
         })
     }
 
@@ -594,6 +600,7 @@ impl Terminal {
                 token: saved.token.clone(),
             },
             wakeup,
+            integrated: false,
         }
     }
 
@@ -683,6 +690,12 @@ impl Terminal {
     /// the terminal.
     pub fn modify_other_keys(&self) -> u8 {
         self.modify_other_keys.level()
+    }
+
+    /// Whether the shell can read a command line: at a prompt it signaled, or at any
+    /// time when nothing signals them.
+    pub fn takes_a_line(&self) -> bool {
+        !self.integrated || pane::lock(&self.timeline).current().editing
     }
 
     /// Sends bytes to the shell.

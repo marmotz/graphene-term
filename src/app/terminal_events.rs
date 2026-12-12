@@ -55,6 +55,7 @@ impl Session {
                 if self.first_frame.output() {
                     perf::mark("first PTY output");
                 }
+                pane.type_startup_line();
                 pane.validate_selection();
                 pane.finish_extend();
                 let progress = pane.sync_progress();

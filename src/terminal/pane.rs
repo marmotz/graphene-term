@@ -107,6 +107,8 @@ pub struct Pane {
     pub font_offset: f32,
     /// Name of the profile the pane was opened with.
     pub profile: Option<String>,
+    /// Command line to type once the shell reads one (see [`Self::type_startup_line`]).
+    pub startup_line: Option<String>,
     /// Profiles of the rules matching [`Self::context`], in the order of the rules; their
     /// appearance goes over that of [`Self::profile`].
     pub rule_profiles: Vec<String>,
@@ -209,6 +211,7 @@ impl Pane {
             title: None,
             font_offset,
             profile: None,
+            startup_line: None,
             rule_profiles: Vec::new(),
             context: None,
             context_read: None,
@@ -232,6 +235,17 @@ impl Pane {
             hold: Hold::Off,
             search: None,
             sent_keys: SentKeys::default(),
+        }
+    }
+
+    /// Types [`Self::startup_line`] once, when the shell reads a line.
+    pub fn type_startup_line(&mut self) {
+        if self.startup_line.is_some()
+            && self.terminal.takes_a_line()
+            && let Some(mut line) = self.startup_line.take()
+        {
+            line.push('\r');
+            self.terminal.write(line.into_bytes());
         }
     }
 

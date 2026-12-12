@@ -214,7 +214,7 @@ and a `second` side, each being a pane or a `split` of its own.
 | `direction` | `"right"` puts `first` on the left, `"down"` puts it on top. |
 | `ratio` | Share of `first`, between 0 and 1, 0.5 by default. A pane is never smaller than 10 columns by 3 lines. |
 | `profile` | [Profile](#profile-files) of the pane, else the default one. |
-| `command`, `cwd`, `[env]` | What the pane starts, replacing what its profile says. Without `cwd` here nor in the profile, the directory of the active pane; a directory that no longer exists gives its nearest parent. |
+| `command`, `cwd`, `[env]` | What the pane starts, replacing what its profile says. `command` is typed into your shell, which stays open once it ends. Without `cwd` here nor in the profile, the directory of the active pane; a directory that no longer exists gives its nearest parent. |
 | `focus` | The pane with the keyboard in its tab, else the first one. |
 
 A mistake is described in the banner when the layout is opened, and the rest of the

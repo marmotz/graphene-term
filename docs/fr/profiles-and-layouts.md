@@ -221,7 +221,7 @@ côté `first` et un côté `second`, chacun étant un panneau ou un `split` à 
 | `direction` | `"right"` place `first` à gauche, `"down"` le place en haut. |
 | `ratio` | Part de `first`, entre 0 et 1, 0.5 par défaut. Un panneau n'est jamais plus petit que 10 colonnes sur 3 lignes. |
 | `profile` | [Profil](#fichiers-de-profil) du panneau, sinon le profil par défaut. |
-| `command`, `cwd`, `[env]` | Ce que le panneau lance, à la place de ce que dit son profil. Sans `cwd` ici ni dans le profil, le répertoire du panneau actif ; un dossier disparu donne son plus proche parent. |
+| `command`, `cwd`, `[env]` | Ce que le panneau lance, à la place de ce que dit son profil. `command` est saisie dans votre shell, qui reste ouvert quand elle se termine. Sans `cwd` ici ni dans le profil, le répertoire du panneau actif ; un dossier disparu donne son plus proche parent. |
 | `focus` | Le panneau qui a le clavier dans son onglet, sinon le premier. |
 
 Une erreur est décrite dans la bannière à l'ouverture du layout, et le reste du
