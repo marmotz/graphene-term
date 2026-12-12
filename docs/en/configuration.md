@@ -248,6 +248,7 @@ not used. See [Themes](themes.md).
 | Setting | Default | Values |
 |---|---|---|
 | `default` | not set | Profile of the panes opened without one: the name of a file of the `profiles` folder without `.toml`. See [Profiles and layouts](profiles-and-layouts.md#default-profile). |
+| `rules` | none | `[[profiles.rules]]` tables changing the look of a pane after what runs in it. See [Automatic switching](profiles-and-layouts.md#automatic-switching). |
 
 ### Keyboard shortcuts
 

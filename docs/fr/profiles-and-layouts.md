@@ -12,6 +12,7 @@ Un **layout** est une disposition nommée d'onglets et de splits, avec ce que ch
 - [Couleurs d'un panneau](#couleurs-dun-panneau)
 - [Police d'un panneau](#police-dun-panneau)
 - [Profil par défaut](#profil-par-défaut)
+- [Changement automatique](#changement-automatique)
 - [Sessions enregistrées](#sessions-enregistrées)
 - [Fichiers de layout](#fichiers-de-layout)
 - [Ouvrir un layout](#ouvrir-un-layout)
@@ -102,6 +103,52 @@ default = "work"
 Avec `graphene -e <programme>`, le programme est lancé dans le premier panneau à la
 place de la commande du profil, dans le répertoire d'où vous l'avez lancé ; les
 variables du profil s'appliquent toujours.
+
+## Changement automatique
+
+Des règles changent l'apparence d'un panneau selon ce qui y tourne : un fond rouge tant
+que vous êtes `root` ou sur un hôte de production, une police plus grande dans le dossier
+de vos présentations. Elles s'écrivent dans `config.toml`, chacune avec un `profile` et
+une condition `when` :
+
+```toml
+# config.toml
+[[profiles.rules]]
+profile = "danger"
+when = 'user == "root" || host ~ "prod*"'
+
+[[profiles.rules]]
+profile = "big"
+when = 'dir ~ "~/slides/**" && !(command == "vim")'
+```
+
+| Champ | Ce qu'il contient |
+|-------|-------------------|
+| `user` | L'utilisateur du programme au premier plan, `root` sous `sudo`. Dans une session ssh, celui avec lequel vous êtes connecté. |
+| `host` | L'hôte d'une [session ssh](command-blocks.md), sans l'utilisateur. Rempli seulement là. |
+| `dir` | Le répertoire courant, celui de l'hôte dans une session ssh. `~` au début désigne le répertoire personnel de cet endroit. |
+| `command` | Le programme au premier plan, votre shell à son invite. Dans une session ssh, seulement pendant qu'une commande tourne. |
+
+- `==` et `!=` comparent la valeur entière. `~` et `!~` la confrontent à un motif : `*`
+  vaut n'importe quel texte, `?` un caractère. Dans `dir`, `*` et `?` restent dans un
+  répertoire et `**` les traverse : `~/slides/**` désigne ce répertoire et tout ce qu'il
+  contient.
+- `&&`, `||`, `!` et les parenthèses combinent les tests ; `&&` l'emporte sur `||`. Les
+  chaînes sont entre guillemets doubles, `\"` et `\\` valant un guillemet et une barre
+  oblique inverse.
+- Un test sur une valeur que le panneau n'a pas est faux, `!=` et `!~` compris :
+  `host != "prod"` est faux sur votre machine, `!(host == "prod")` est vrai.
+- Seule l'apparence du profil s'applique : thème, couleurs et police. Un programme déjà
+  lancé garde sa commande, son répertoire et ses variables.
+- Quand plusieurs règles correspondent, elles se cumulent dans l'ordre du fichier : la
+  première qui fixe une valeur la garde, les suivantes fixent le reste, et le profil du
+  panneau passe en dernier.
+- Quand plus aucune règle ne correspond, le panneau reprend son apparence.
+
+Une condition mal écrite est signalée dans la bannière avec sa colonne, et la règle est
+ignorée. Les panneaux sont examinés peu après une sortie, au plus une fois par seconde.
+Sous macOS, un panneau qui ne passe pas par le serveur en arrière-plan donne votre shell
+comme `command`.
 
 ## Sessions enregistrées
 

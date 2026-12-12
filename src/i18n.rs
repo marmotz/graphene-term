@@ -425,6 +425,14 @@ pub enum ConfigMsg {
     LayoutNotOpened(String),
     /// A layout cannot be named like this.
     InvalidLayoutName(String),
+    /// The condition of a rule does not parse: the rule never applies.
+    InvalidRule {
+        path: String,
+        column: usize,
+        reason: RuleError,
+    },
+    /// A rule has no `profile` or no `when`.
+    RuleMissingKey { path: String, key: String },
     /// The value of the key `path` is rejected: the previous value stays.
     InvalidValue { path: String, reason: ValueError },
     /// The value of the key `path` is out of `min..=max`: `used` is used instead.
@@ -480,6 +488,25 @@ pub enum ConfigMsg {
     HotkeyFailed(String),
 }
 
+/// Why the condition of a rule of `[[profiles.rules]]` does not parse.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RuleError {
+    /// A test, `!` or `(` was expected.
+    ExpectedCondition,
+    /// The name compared is none of `user`, `host`, `dir`, `command`.
+    UnknownField(String),
+    /// `==`, `!=`, `~` or `!~` was expected.
+    ExpectedOperator,
+    /// A quoted string was expected.
+    ExpectedString,
+    UnterminatedString,
+    ExpectedParenthesis,
+    /// Something follows the end of the condition.
+    Unexpected(char),
+    /// Too many nested `!` and parentheses.
+    TooDeep,
+}
+
 /// Why the value of a configuration key is rejected ([`ConfigMsg::InvalidValue`]).
 #[derive(Debug, Clone, PartialEq)]
 pub enum ValueError {
@@ -490,6 +517,8 @@ pub enum ValueError {
     AtLeast(f64),
     GreaterThanZero,
     NotEmpty,
+    /// The value must be a string.
+    NotString,
     /// An OpenType feature of `font.features` that does not parse.
     InvalidFeature(String),
     /// `quick_terminal.screen` is empty.
@@ -2075,6 +2104,35 @@ fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'stat
             "config-unknown-layout-profile"
         }
         ConfigMsg::NoDefaultLayout => "config-no-default-layout",
+        ConfigMsg::InvalidRule {
+            path,
+            column,
+            reason,
+        } => {
+            args.set("path", path.as_str());
+            args.set("column", column.to_string());
+            match reason {
+                RuleError::ExpectedCondition => "config-rule-expected-condition",
+                RuleError::UnknownField(name) => {
+                    args.set("name", name.as_str());
+                    "config-rule-unknown-field"
+                }
+                RuleError::ExpectedOperator => "config-rule-expected-operator",
+                RuleError::ExpectedString => "config-rule-expected-string",
+                RuleError::UnterminatedString => "config-rule-unterminated-string",
+                RuleError::ExpectedParenthesis => "config-rule-expected-parenthesis",
+                RuleError::Unexpected(character) => {
+                    args.set("character", character.to_string());
+                    "config-rule-unexpected"
+                }
+                RuleError::TooDeep => "config-rule-too-deep",
+            }
+        }
+        ConfigMsg::RuleMissingKey { path, key } => {
+            args.set("path", path.as_str());
+            args.set("key", key.as_str());
+            "config-rule-missing-key"
+        }
         ConfigMsg::LayoutNotOpened(name) => {
             args.set("name", name.as_str());
             "config-layout-not-opened"
@@ -2208,6 +2266,7 @@ fn reason_fluent<'a>(reason: &'a ValueError, args: &mut FluentArgs<'a>) -> &'sta
         }
         ValueError::GreaterThanZero => "greater-than-zero",
         ValueError::NotEmpty => "not-empty",
+        ValueError::NotString => "not-string",
         ValueError::Direction => "direction",
         ValueError::Ratio => "ratio",
         ValueError::TabTables => "tab-tables",
@@ -2821,9 +2880,11 @@ mod tests {
             ConfigMsg::LayoutNotOpened(_) => 27,
             ConfigMsg::InvalidLayoutName(_) => 28,
             ConfigMsg::NoDefaultLayout => 29,
+            ConfigMsg::InvalidRule { .. } => 30,
+            ConfigMsg::RuleMissingKey { .. } => 31,
         }
     }
-    const CONFIG_COUNT: usize = 30;
+    const CONFIG_COUNT: usize = 32;
 
     /// Index of the reason, through an exhaustive match: a new variant fails to
     /// compile here until `reasons` covers it.
@@ -2848,9 +2909,10 @@ mod tests {
             ValueError::Direction => 16,
             ValueError::Ratio => 17,
             ValueError::TabTables => 18,
+            ValueError::NotString => 19,
         }
     }
-    const REASON_COUNT: usize = 19;
+    const REASON_COUNT: usize = 20;
 
     /// Every reason of a rejected value.
     fn reasons() -> Vec<ValueError> {
@@ -2864,6 +2926,7 @@ mod tests {
             ValueError::AtLeast(1.0),
             ValueError::GreaterThanZero,
             ValueError::NotEmpty,
+            ValueError::NotString,
             ValueError::InvalidFeature("liga=x".into()),
             ValueError::EmptyScreen,
             ValueError::UnknownModifier {
@@ -2951,7 +3014,30 @@ mod tests {
             ConfigMsg::HotkeyNoKey("Ctrl+€".into()),
             ConfigMsg::HotkeyTaken("Ctrl+`".into()),
             ConfigMsg::HotkeyFailed("no X11 connection".into()),
+            ConfigMsg::RuleMissingKey {
+                path: "profiles.rules[0]".into(),
+                key: "when".into(),
+            },
         ];
+        let rule_errors = [
+            RuleError::ExpectedCondition,
+            RuleError::UnknownField("uid".into()),
+            RuleError::ExpectedOperator,
+            RuleError::ExpectedString,
+            RuleError::UnterminatedString,
+            RuleError::ExpectedParenthesis,
+            RuleError::Unexpected('x'),
+            RuleError::TooDeep,
+        ];
+        messages.extend(
+            rule_errors
+                .into_iter()
+                .map(|reason| ConfigMsg::InvalidRule {
+                    path: "profiles.rules[0].when".into(),
+                    column: 6,
+                    reason,
+                }),
+        );
         messages.extend(reasons().into_iter().map(|reason| ConfigMsg::InvalidValue {
             path: "font.size".into(),
             reason,

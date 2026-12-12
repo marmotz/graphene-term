@@ -115,6 +115,7 @@ src/
     layouts.rs       opening a layout in new tabs, saving the window as one
     notices.rs       desktop notifications of the panes, unseen counts, window badge
     overlays.rs      dialog, command palette and context menus
+    rules.rs         automatic profile switching: reads the pane contexts, applies the rules
     pane_drag.rs     dragging a pane to another place of the workspace
     panes.rs         panes and tabs: focus, split, creation, closing
     pointer.rs       mouse buttons, moves and wheel
@@ -141,6 +142,7 @@ src/
     profiles.rs      profile files of profiles/ (pure parsing), resolution of the profile of a new
                      pane, errors of the folder
     reader.rs        reading of the tables, invalid and unknown keys reported
+    rules.rs         [[profiles.rules]]: parser of `when`, globs, evaluation on a context (pure)
     ssh.rs           the [ssh] section: mode of a host, entry of [ssh.hosts] written
     values.rs        values of the options that are not plain numbers or strings
     watcher.rs       config-watcher thread: notify on the config directory, themes/, shaders/, profiles/ and layouts/, debounced
@@ -394,7 +396,9 @@ src/
                      timeline and session token, event proxy to the UI thread
     layout.rs        pixels <-> grid geometry, card margins, rows in half-lines, hit-testing
     links.rs         OSC 8 and detected URL under a point, hover / click / open rules (pure)
-    appearance.rs    palette and font of a pane: its profile over those of the window, cached
+    appearance.rs    palette and font of a pane: the profiles of its matching rules and its own
+                     over those of the window, cached
+    context.rs       RuleContext: user, host, directory and command of a pane, for the rules
     pane.rs          Pane: one shell and its view state (layout, scroll, selection, blocks)
     process.rs       /proc lookups (proc_pidinfo, proc_name on macOS): foreground process group,
                      program name, current directory
@@ -550,6 +554,14 @@ and HTTP code (`update::fetch_latest`) stay thin.
 - The window is cleared with its own background (`UiLayer.background`); a pane of
   another color first fills its rectangle with a pipeline that replaces the pixels, so
   `window.background_opacity` applies to it too.
+- Automatic switching: output in a pane sets a deadline (`Pane::expect_context_change`,
+  200 ms later and at most once per `TITLE_REFRESH`) that `Session::rules_tick` serves from
+  `about_to_wait`. It reads a `RuleContext` (`Terminal::context`): from `/proc` for a local
+  pane, from the multiplexing server for a remote one (cached, never waited for, the pane
+  is woken when it changes), from the timeline in an ssh session. Only a changed context is
+  matched against the rules; `Pane.rule_profiles` then holds the profiles that match, and
+  `Appearances::of_layers` merges them over the profile of the pane, first setting wins. A
+  changed font lays the panes out again. Nothing is read while there is no rule.
 
 ## Context menus
 

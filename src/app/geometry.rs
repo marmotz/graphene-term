@@ -194,13 +194,10 @@ impl Session {
                 let mut bar = PaneBarLayout::new(id, rect, title, Some(id) == active, metrics)
                     .with_badge(unseen, metrics)
                     .with_progress(progress, colors, metrics);
-                let palette = self
-                    .appearances
-                    .of(self
-                        .workspace
-                        .pane(id)
-                        .and_then(|pane| pane.profile.as_deref()))
-                    .palette;
+                let (rules, profile) = self.workspace.pane(id).map_or((&[][..], None), |pane| {
+                    (&pane.rule_profiles[..], pane.profile.as_deref())
+                });
+                let palette = self.appearances.of_layers(rules, profile).palette;
                 if *palette != self.palette {
                     let colors = ProgressColors::resolve(&palette, &Colors::default());
                     bar = bar.with_palette(&palette, colors);

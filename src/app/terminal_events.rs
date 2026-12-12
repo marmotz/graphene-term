@@ -58,6 +58,9 @@ impl Session {
                 pane.validate_selection();
                 pane.finish_extend();
                 let progress = pane.sync_progress();
+                if !self.rules.is_empty() {
+                    pane.expect_context_change(Instant::now());
+                }
                 // Without OSC title, the title follows the shell's directory.
                 let title = active && pane.title_refresh_due(Instant::now());
                 if progress {
@@ -118,7 +121,9 @@ impl Session {
             }
             TermEvent::ColorRequest(index, format) => {
                 let color = pane.terminal.term.lock().colors()[index].unwrap_or_else(|| {
-                    let appearance = self.appearances.of(pane.profile.as_deref());
+                    let appearance = self
+                        .appearances
+                        .of_layers(&pane.rule_profiles, pane.profile.as_deref());
                     appearance.palette.by_index(index)
                 });
                 pane.terminal.write(format(color).into_bytes());

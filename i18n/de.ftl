@@ -650,6 +650,7 @@ config-invalid-value = ungültiger Wert für `{ $path }`: { $reason ->
     [at-least] muss mindestens { $min } sein
     [greater-than-zero] muss größer als 0 sein
     [not-empty] darf nicht leer sein
+    [not-string] muss eine Zeichenkette sein
     [direction] "right" oder "down" erwartet
     [ratio] Zahl zwischen 0 und 1 erwartet
     [tab-tables] [[tab]]-Tabellen erwartet
@@ -748,4 +749,13 @@ config-unknown-layout = kein Layout namens „{ $name }“
 config-unknown-layout-profile = kein Profil namens „{ $name }“: Der Bereich wird ohne es geöffnet
 config-layout-not-opened = das Layout „{ $name }“ konnte keinen Bereich öffnen
 config-invalid-layout-name = „{ $name }“ kann kein Layout benennen: kein /, kein \\, kein Punkt am Anfang
+config-rule-expected-condition = { $path }, Spalte { $column }: Bedingung erwartet. Die Regel wird ignoriert
+config-rule-unknown-field = { $path }, Spalte { $column }: unbekanntes Feld „{ $name }“: user, host, dir oder command. Die Regel wird ignoriert
+config-rule-expected-operator = { $path }, Spalte { $column }: ==, !=, ~ oder !~ erwartet. Die Regel wird ignoriert
+config-rule-expected-string = { $path }, Spalte { $column }: Zeichenkette in Anführungszeichen erwartet. Die Regel wird ignoriert
+config-rule-unterminated-string = { $path }, Spalte { $column }: schließendes Anführungszeichen fehlt. Die Regel wird ignoriert
+config-rule-expected-parenthesis = { $path }, Spalte { $column }: ) erwartet. Die Regel wird ignoriert
+config-rule-unexpected = { $path }, Spalte { $column }: unerwartetes „{ $character }“. Die Regel wird ignoriert
+config-rule-too-deep = { $path }, Spalte { $column }: zu viele verschachtelte Klammern. Die Regel wird ignoriert
+config-rule-missing-key = { $path }: der Regel fehlt „{ $key }“, sie wird ignoriert
 config-no-default-layout = kein Standardlayout festgelegt

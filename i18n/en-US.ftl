@@ -696,6 +696,7 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [at-least] must be at least { $min }
     [greater-than-zero] must be greater than 0
     [not-empty] must not be empty
+    [not-string] must be a string
     [direction] expected "right" or "down"
     [ratio] expected a number between 0 and 1
     [tab-tables] expected [[tab]] tables
@@ -795,4 +796,13 @@ config-unknown-layout = no layout named "{ $name }"
 config-unknown-layout-profile = no profile named "{ $name }": the pane opens without it
 config-layout-not-opened = the layout "{ $name }" could not open any pane
 config-invalid-layout-name = "{ $name }" cannot name a layout: no /, \\, nor leading dot
+config-rule-expected-condition = { $path }, column { $column }: expected a condition. The rule is ignored
+config-rule-unknown-field = { $path }, column { $column }: unknown field "{ $name }": use user, host, dir or command. The rule is ignored
+config-rule-expected-operator = { $path }, column { $column }: expected ==, !=, ~ or !~. The rule is ignored
+config-rule-expected-string = { $path }, column { $column }: expected a string between double quotes. The rule is ignored
+config-rule-unterminated-string = { $path }, column { $column }: this string has no closing quote. The rule is ignored
+config-rule-expected-parenthesis = { $path }, column { $column }: expected ). The rule is ignored
+config-rule-unexpected = { $path }, column { $column }: unexpected "{ $character }". The rule is ignored
+config-rule-too-deep = { $path }, column { $column }: too many nested parentheses. The rule is ignored
+config-rule-missing-key = { $path }: the rule has no "{ $key }" and is ignored
 config-no-default-layout = no default layout is set

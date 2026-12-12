@@ -14,6 +14,7 @@ Una **disposición** es una organización con nombre de pestañas y divisiones, 
 - [Colores de un panel](#colores-de-un-panel)
 - [Fuente de un panel](#fuente-de-un-panel)
 - [Perfil predeterminado](#perfil-predeterminado)
+- [Cambio automático](#cambio-automático)
 - [Sesiones guardadas](#sesiones-guardadas)
 - [Archivos de disposición](#archivos-de-disposición)
 - [Abrir una disposición](#abrir-una-disposición)
@@ -102,6 +103,50 @@ default = "work"
 Con `graphene -e <programa>`, el programa se ejecuta en el primer panel en lugar de la
 orden del perfil, en el directorio desde el que lo lanzó; las variables del perfil se
 siguen aplicando.
+
+## Cambio automático
+
+Las reglas cambian el aspecto de un panel según lo que se ejecuta en él: un fondo rojo
+mientras es `root` o está en un host de producción, una fuente más grande en la carpeta de
+sus presentaciones. Se escriben en `config.toml`, cada una con un `profile` y una
+condición `when`:
+
+```toml
+# config.toml
+[[profiles.rules]]
+profile = "danger"
+when = 'user == "root" || host ~ "prod*"'
+
+[[profiles.rules]]
+profile = "big"
+when = 'dir ~ "~/slides/**" && !(command == "vim")'
+```
+
+| Campo | Qué contiene |
+|-------|--------------|
+| `user` | El usuario del programa en primer plano, `root` bajo `sudo`. En una sesión ssh, aquel con el que se conectó. |
+| `host` | El host de una [sesión ssh](command-blocks.md), sin el usuario. Solo se rellena ahí. |
+| `dir` | El directorio actual, el del host en una sesión ssh. `~` al principio representa el directorio personal de ese lugar. |
+| `command` | El programa en primer plano, su shell cuando espera una orden. En una sesión ssh, solo mientras se ejecuta una orden. |
+
+- `==` y `!=` comparan el valor entero. `~` y `!~` lo comparan con un patrón: `*` es
+  cualquier texto, `?` un carácter. En `dir`, `*` y `?` no salen de un directorio y `**`
+  los atraviesa: `~/slides/**` es ese directorio y todo lo que contiene.
+- `&&`, `||`, `!` y los paréntesis combinan las pruebas; `&&` tiene prioridad sobre `||`.
+  Las cadenas van entre comillas dobles, `\"` y `\\` representan una comilla y una barra
+  invertida.
+- Una prueba sobre un valor que el panel no tiene es falsa, incluidas `!=` y `!~`:
+  `host != "prod"` es falsa en su máquina, `!(host == "prod")` es verdadera.
+- Solo se aplica el aspecto del perfil: tema, colores y fuente. Un programa ya iniciado
+  conserva su orden, su directorio y sus variables.
+- Cuando varias reglas coinciden, se suman en el orden del archivo: la primera que fija un
+  valor lo conserva, las siguientes fijan el resto, y el perfil del panel va al final.
+- Cuando ya no coincide ninguna regla, el panel recupera su aspecto.
+
+Una condición mal escrita se señala en el aviso superior con su columna, y la regla se
+ignora. Los paneles se examinan poco después de mostrar salida, como mucho una vez por
+segundo. En macOS, un panel que no pasa por el servidor en segundo plano da su shell como
+`command`.
 
 ## Sesiones guardadas
 

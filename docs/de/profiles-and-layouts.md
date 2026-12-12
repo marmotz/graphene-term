@@ -14,6 +14,7 @@ Ein **Layout** ist eine benannte Anordnung von Tabs und Teilungen, mit dem, was 
 - [Farben eines Bereichs](#farben-eines-bereichs)
 - [Schrift eines Bereichs](#schrift-eines-bereichs)
 - [Standardprofil](#standardprofil)
+- [Automatischer Wechsel](#automatischer-wechsel)
 - [Gespeicherte Sitzungen](#gespeicherte-sitzungen)
 - [Layoutdateien](#layoutdateien)
 - [Ein Layout öffnen](#ein-layout-öffnen)
@@ -103,6 +104,51 @@ default = "work"
 Mit `graphene -e <Programm>` läuft das Programm im ersten Bereich anstelle des Befehls
 des Profils, in dem Verzeichnis, aus dem Sie gestartet haben; die Variablen des Profils
 gelten weiterhin.
+
+## Automatischer Wechsel
+
+Regeln ändern das Aussehen eines Bereichs danach, was in ihm läuft: ein roter Hintergrund,
+solange Sie `root` sind oder auf einem Produktionsrechner arbeiten, eine größere Schrift in
+Ihrem Folienordner. Sie stehen in `config.toml`, jede mit einem `profile` und einer
+Bedingung `when`:
+
+```toml
+# config.toml
+[[profiles.rules]]
+profile = "danger"
+when = 'user == "root" || host ~ "prod*"'
+
+[[profiles.rules]]
+profile = "big"
+when = 'dir ~ "~/slides/**" && !(command == "vim")'
+```
+
+| Feld | Inhalt |
+|------|--------|
+| `user` | Der Benutzer des Programms im Vordergrund, `root` unter `sudo`. In einer ssh-Sitzung der, mit dem Sie verbunden sind. |
+| `host` | Der Rechner einer [ssh-Sitzung](command-blocks.md), ohne den Benutzer. Nur dort gesetzt. |
+| `dir` | Das aktuelle Verzeichnis, in einer ssh-Sitzung das auf dem Rechner. `~` am Anfang steht für das dortige Heimatverzeichnis. |
+| `command` | Das Programm im Vordergrund, am Prompt Ihre Shell. In einer ssh-Sitzung nur, während ein Befehl läuft. |
+
+- `==` und `!=` vergleichen den ganzen Wert. `~` und `!~` prüfen ein Muster: `*` steht für
+  beliebigen Text, `?` für ein Zeichen. In `dir` bleiben `*` und `?` in einem Verzeichnis,
+  `**` überschreitet sie: `~/slides/**` ist dieses Verzeichnis mit allem darunter.
+- `&&`, `||`, `!` und Klammern verknüpfen Tests; `&&` bindet stärker als `||`. Zeichenketten
+  stehen in doppelten Anführungszeichen, `\"` und `\\` stehen für ein Anführungszeichen
+  und einen umgekehrten Schrägstrich.
+- Ein Test auf einen Wert, den der Bereich nicht hat, ist falsch, auch `!=` und `!~`:
+  `host != "prod"` ist auf Ihrem Rechner falsch, `!(host == "prod")` ist wahr.
+- Nur das Aussehen des Profils gilt: Design, Farben und Schrift. Ein laufendes Programm
+  behält Befehl, Verzeichnis und Variablen.
+- Treffen mehrere Regeln zu, addieren sie sich in der Reihenfolge der Datei: Die erste, die
+  einen Wert setzt, behält ihn, die folgenden setzen den Rest, und das Profil des Bereichs
+  kommt zuletzt.
+- Trifft keine Regel mehr zu, erhält der Bereich sein eigenes Aussehen zurück.
+
+Eine fehlerhafte Bedingung wird im Hinweisbanner mit ihrer Spalte gemeldet, und die Regel
+wird ignoriert. Bereiche werden kurz nach einer Ausgabe geprüft, höchstens einmal pro
+Sekunde. Unter macOS liefert ein Bereich, der nicht über den Hintergrundserver läuft, Ihre
+Shell als `command`.
 
 ## Gespeicherte Sitzungen
 

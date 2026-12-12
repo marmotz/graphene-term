@@ -260,6 +260,7 @@ und `name` wird nicht verwendet. Siehe [Designs](themes.md).
 | Einstellung | Standard | Werte |
 |---|---|---|
 | `default` | nicht gesetzt | Profil der Bereiche, die ohne Profil geöffnet werden: Name einer Datei des Ordners `profiles` ohne `.toml`. Siehe [Profile und Layouts](profiles-and-layouts.md#standardprofil). |
+| `rules` | keine | `[[profiles.rules]]`-Tabellen, die das Aussehen eines Bereichs danach ändern, was in ihm läuft. Siehe [Automatischer Wechsel](profiles-and-layouts.md#automatischer-wechsel). |
 
 ### Tastenkürzel
 

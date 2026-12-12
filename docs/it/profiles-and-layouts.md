@@ -14,6 +14,7 @@ Un **layout** è una disposizione con un nome di schede e divisioni, con ciò ch
 - [Colori di un riquadro](#colori-di-un-riquadro)
 - [Carattere di un riquadro](#carattere-di-un-riquadro)
 - [Profilo predefinito](#profilo-predefinito)
+- [Cambio automatico](#cambio-automatico)
 - [Sessioni salvate](#sessioni-salvate)
 - [File dei layout](#file-dei-layout)
 - [Aprire un layout](#aprire-un-layout)
@@ -104,6 +105,51 @@ default = "work"
 Con `graphene -e <programma>`, il programma viene eseguito nel primo riquadro al posto
 del comando del profilo, nella cartella da cui l'hai avviato; le variabili del profilo
 si applicano comunque.
+
+## Cambio automatico
+
+Le regole cambiano l'aspetto di un riquadro in base a ciò che vi è in esecuzione: uno
+sfondo rosso finché si è `root` o su un host di produzione, un carattere più grande nella
+cartella delle presentazioni. Si scrivono in `config.toml`, ciascuna con un `profile` e
+una condizione `when`:
+
+```toml
+# config.toml
+[[profiles.rules]]
+profile = "danger"
+when = 'user == "root" || host ~ "prod*"'
+
+[[profiles.rules]]
+profile = "big"
+when = 'dir ~ "~/slides/**" && !(command == "vim")'
+```
+
+| Campo | Cosa contiene |
+|-------|---------------|
+| `user` | L'utente del programma in primo piano, `root` con `sudo`. In una sessione ssh, quello con cui ci si è connessi. |
+| `host` | L'host di una [sessione ssh](command-blocks.md), senza l'utente. Valorizzato solo lì. |
+| `dir` | La cartella corrente, quella sull'host in una sessione ssh. `~` all'inizio indica la cartella home di quel luogo. |
+| `command` | Il programma in primo piano, la shell quando attende un comando. In una sessione ssh, solo mentre un comando è in esecuzione. |
+
+- `==` e `!=` confrontano l'intero valore. `~` e `!~` lo confrontano con un modello: `*`
+  è un testo qualsiasi, `?` un carattere. In `dir`, `*` e `?` restano in una cartella e
+  `**` le attraversa: `~/slides/**` è quella cartella con tutto ciò che contiene.
+- `&&`, `||`, `!` e le parentesi combinano i test; `&&` ha la precedenza su `||`. Le
+  stringhe stanno tra virgolette doppie, `\"` e `\\` indicano una virgoletta e una barra
+  rovesciata.
+- Un test su un valore che il riquadro non ha è falso, `!=` e `!~` compresi:
+  `host != "prod"` è falso sul proprio computer, `!(host == "prod")` è vero.
+- Si applica solo l'aspetto del profilo: tema, colori e carattere. Un programma già avviato
+  mantiene comando, cartella e variabili.
+- Quando più regole corrispondono, si sommano nell'ordine del file: la prima che imposta un
+  valore lo mantiene, le successive impostano il resto, e il profilo del riquadro viene per
+  ultimo.
+- Quando nessuna regola corrisponde più, il riquadro riprende il suo aspetto.
+
+Una condizione scritta male è segnalata nel banner con la sua colonna, e la regola è
+ignorata. I riquadri sono esaminati poco dopo un output, al massimo una volta al secondo.
+Su macOS, un riquadro che non passa dal server in background indica la shell come
+`command`.
 
 ## Sessioni salvate
 

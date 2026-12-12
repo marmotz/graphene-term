@@ -46,6 +46,9 @@ décommenter la ligne ci-dessous.
   [diffusion](docs/fr/tabs-and-panes.md#diffusion).
 - **Profils** : des jeux nommés (commande, répertoire, environnement, thème, couleurs, police) pour un panneau,
   avec un profil par défaut : [profils](docs/fr/profiles-and-layouts.md).
+- **Changement de profil automatique** : un panneau change de couleurs et de police selon des règles sur
+  l'utilisateur, l'hôte ssh, le répertoire ou la commande :
+  [changement automatique](docs/fr/profiles-and-layouts.md#changement-automatique).
 - **Layouts** : onglets, splits et ce que lance chaque panneau, décrits dans un fichier ou capturés depuis la fenêtre :
   [layouts](docs/fr/profiles-and-layouts.md#fichiers-de-layout).
 - **Profils et layouts à portée de main** : un menu à côté du `+`, des entrées dans la palette et vos

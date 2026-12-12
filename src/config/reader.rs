@@ -9,6 +9,7 @@ use toml::Spanned;
 use toml::de::{DeValue, ValueDeserializer};
 
 use super::error::{ConfigError, ConfigErrorKind, key_path};
+use super::rules::Rule;
 use super::values::{
     EffectSource, FontFeatureList, QuickTerminalScreen, RateLimit, UpdateInterval,
 };
@@ -221,6 +222,7 @@ impl Reader<'_> {
             ("profiles", "default") => self.set(value, key_segments, path, &mut config.profiles.default, &previous.profiles.default, |name: String| {
                 Checked::Valid(Some(name).filter(|name| !name.is_empty()))
             }),
+            ("profiles", "rules") => self.read_rules(value, &mut config.profiles.rules, &previous.profiles.rules),
             ("layouts", "default") => self.set(value, key_segments, path, &mut config.layouts.default, &previous.layouts.default, |name: String| {
                 Checked::Valid(Some(name).filter(|name| !name.is_empty()))
             }),
@@ -307,6 +309,97 @@ impl Reader<'_> {
                 matches!(value.get_ref(), DeValue::Table(_)),
                 Some(key.span()),
             ),
+        }
+    }
+
+    /// Reads `[[profiles.rules]]`. A rule without its two keys is dropped; one whose
+    /// condition does not parse is kept, and never applies. Anything but an array keeps
+    /// `previous`.
+    fn read_rules(
+        &mut self,
+        value: &Spanned<DeValue<'_>>,
+        rules: &mut Vec<Rule>,
+        previous: &[Rule],
+    ) {
+        const PATH: &str = "profiles.rules";
+        let DeValue::Array(array) = value.get_ref() else {
+            self.error(
+                Some(value.span()),
+                Some(PATH.to_owned()),
+                ConfigErrorKind::InvalidValue,
+                ConfigMsg::MustBeTable(PATH.to_owned()),
+            );
+            rules.clear();
+            rules.extend_from_slice(previous);
+            return;
+        };
+        for (index, item) in array.iter().enumerate() {
+            let path = format!("{PATH}[{index}]");
+            let DeValue::Table(table) = item.get_ref() else {
+                self.error(
+                    Some(item.span()),
+                    Some(path.clone()),
+                    ConfigErrorKind::InvalidValue,
+                    ConfigMsg::MustBeTable(path),
+                );
+                continue;
+            };
+            let mut profile = None;
+            let mut when = None;
+            for (key, value) in table.iter() {
+                let name = key.get_ref().as_ref();
+                let target = match name {
+                    "profile" => &mut profile,
+                    "when" => &mut when,
+                    _ => {
+                        self.unknown_key(Some(PATH), name, false, Some(key.span()));
+                        continue;
+                    }
+                };
+                match value.get_ref() {
+                    DeValue::String(text) => *target = Some((text.to_string(), value.span())),
+                    _ => {
+                        let path = format!("{path}.{name}");
+                        self.error(
+                            Some(value.span()),
+                            Some(path.clone()),
+                            ConfigErrorKind::InvalidValue,
+                            ConfigMsg::InvalidValue {
+                                path,
+                                reason: ValueError::NotString,
+                            },
+                        );
+                    }
+                }
+            }
+            let (Some((profile, _)), Some((when, span))) = (&profile, &when) else {
+                let key = if profile.is_none() { "profile" } else { "when" };
+                self.error(
+                    Some(item.span()),
+                    Some(path.clone()),
+                    ConfigErrorKind::InvalidValue,
+                    ConfigMsg::RuleMissingKey {
+                        path,
+                        key: key.to_owned(),
+                    },
+                );
+                continue;
+            };
+            let rule = Rule::new(profile.clone(), when.clone());
+            if let Err(error) = &rule.expr {
+                let path = format!("{path}.when");
+                self.error(
+                    Some(span.clone()),
+                    Some(path.clone()),
+                    ConfigErrorKind::InvalidValue,
+                    ConfigMsg::InvalidRule {
+                        path,
+                        column: error.column,
+                        reason: error.reason.clone(),
+                    },
+                );
+            }
+            rules.push(rule);
         }
     }
 
@@ -565,5 +658,51 @@ pub(super) fn non_empty(name: String) -> Checked<String> {
         Checked::Invalid(ValueError::NotEmpty)
     } else {
         Checked::Valid(name)
+    }
+}
+
+#[cfg(test)]
+mod rule_tests {
+    use crate::config::Config;
+    use crate::config::rules::Rule;
+    use std::path::Path;
+
+    /// The line and key of an error.
+    type Place = (Option<usize>, Option<String>);
+
+    /// The rules read from `text`, and where the errors are.
+    fn read(text: &str) -> (Vec<Rule>, Vec<Place>) {
+        let (config, errors) = Config::parse(text, &Config::default(), Path::new("config.toml"));
+        let errors = errors
+            .into_iter()
+            .map(|error| (error.line, error.key))
+            .collect();
+        (config.profiles.rules, errors)
+    }
+
+    #[test]
+    fn rules_keep_their_order_and_a_broken_one_is_reported() {
+        let (rules, errors) = read(
+            "[[profiles.rules]]\nprofile = \"danger\"\nwhen = 'user == \"root\"'\n\n\
+             [[profiles.rules]]\nprofile = \"big\"\nwhen = \"dir ~\"\n",
+        );
+        assert_eq!(rules.len(), 2);
+        assert_eq!(rules[0].profile, "danger");
+        assert!(rules[0].expr.is_ok());
+        assert!(rules[1].expr.is_err());
+        assert_eq!(
+            errors,
+            [(Some(7), Some("profiles.rules[1].when".to_owned()))]
+        );
+    }
+
+    #[test]
+    fn a_rule_needs_its_two_keys_as_strings() {
+        let (rules, errors) = read("[[profiles.rules]]\nprofile = \"a\"\n");
+        assert!(rules.is_empty());
+        assert_eq!(errors, [(Some(1), Some("profiles.rules[0]".to_owned()))]);
+        let (rules, errors) = read("[profiles]\nrules = 3\n");
+        assert!(rules.is_empty());
+        assert_eq!(errors, [(Some(2), Some("profiles.rules".to_owned()))]);
     }
 }

@@ -12,6 +12,7 @@ A **layout** is a named arrangement of tabs and splits, with what each of its pa
 - [Colors of a pane](#colors-of-a-pane)
 - [Font of a pane](#font-of-a-pane)
 - [Default profile](#default-profile)
+- [Automatic switching](#automatic-switching)
 - [Saved sessions](#saved-sessions)
 - [Layout files](#layout-files)
 - [Opening a layout](#opening-a-layout)
@@ -100,6 +101,48 @@ default = "work"
 With `graphene -e <program>`, the program runs in the first pane instead of the
 command of the profile, in the directory you launched it from; the variables of the
 profile still apply.
+
+## Automatic switching
+
+Rules change the look of a pane after what runs in it: a red background while you are
+`root` or on a production host, a larger font in your slides folder. Write them in
+`config.toml`, each with a `profile` and a condition `when`:
+
+```toml
+# config.toml
+[[profiles.rules]]
+profile = "danger"
+when = 'user == "root" || host ~ "prod*"'
+
+[[profiles.rules]]
+profile = "big"
+when = 'dir ~ "~/slides/**" && !(command == "vim")'
+```
+
+| Field | What it holds |
+|-------|---------------|
+| `user` | Who the program in the foreground runs as, `root` under `sudo`. In an ssh session, the user you connected as. |
+| `host` | The host of an [ssh session](command-blocks.md), without the user. Only set there. |
+| `dir` | The current directory, on the host in an ssh session. `~` at the start stands for the home directory there. |
+| `command` | The program in the foreground, your shell at its prompt. In an ssh session, only while a command runs. |
+
+- `==` and `!=` compare the whole value. `~` and `!~` match a pattern: `*` is any text,
+  `?` one character. In `dir`, `*` and `?` stay within one directory and `**` crosses
+  them: `~/slides/**` is that directory and everything below.
+- `&&`, `||`, `!` and parentheses combine tests; `&&` binds tighter than `||`. Strings go
+  between double quotes, `\"` and `\\` standing for a quote and a backslash.
+- A test on a value the pane does not have is false, `!=` and `!~` included:
+  `host != "prod"` is false on your machine, `!(host == "prod")` is true.
+- Only the appearance of the profile applies: theme, colors and font. A program that
+  already runs keeps its command, directory and variables.
+- When several rules match, they add up in the order of the file: the first one setting a
+  value keeps it, the next ones set what is left, and the profile of the pane comes last.
+- When no rule matches any more, the pane takes its own look back.
+
+A condition that does not parse is reported in the banner with its column, and that rule
+is ignored. Panes are checked shortly after they show output, at most once a second. On
+macOS, a pane that does not run through the background server gives your shell as
+`command`.
 
 ## Saved sessions
 

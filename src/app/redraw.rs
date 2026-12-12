@@ -150,7 +150,12 @@ impl Session {
             .block
             .map(|block| block.color)
             .or(frame.cursor.map(|cursor| cursor.color))
-            .unwrap_or_else(|| self.appearances.of(pane.profile.as_deref()).palette.cursor);
+            .unwrap_or_else(|| {
+                self.appearances
+                    .of_layers(&pane.rule_profiles, pane.profile.as_deref())
+                    .palette
+                    .cursor
+            });
         Some(EffectCursor {
             zone: layout.rect,
             rect: [
@@ -271,7 +276,10 @@ impl Session {
                 .workspace
                 .pane_progress(id)
                 .map(|progress| (self.progress_view(progress, now), progress_thickness));
-            let pane_palette = self.appearances.of(pane.profile.as_deref()).palette;
+            let pane_palette = self
+                .appearances
+                .of_layers(&pane.rule_profiles, pane.profile.as_deref())
+                .palette;
             // A running fold animation changes the frame at each redraw.
             let animated = pane.fold_animations.borrow().deadline(now).is_some();
             let key = (!animated).then(|| FrameKey {

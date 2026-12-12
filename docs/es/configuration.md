@@ -257,6 +257,7 @@ usa. Consulte [Temas](themes.md).
 | Ajuste | Predeterminado | Valores |
 |---|---|---|
 | `default` | sin definir | Perfil de los paneles abiertos sin ninguno: el nombre de un archivo de la carpeta `profiles` sin `.toml`. Vea [Perfiles y disposiciones](profiles-and-layouts.md#perfil-predeterminado). |
+| `rules` | ninguna | Tablas `[[profiles.rules]]` que cambian el aspecto de un panel según lo que se ejecuta en él. Vea [Cambio automático](profiles-and-layouts.md#cambio-automático). |
 
 ### Atajos de teclado
 

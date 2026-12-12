@@ -649,6 +649,7 @@ config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [at-least] doit valoir au moins { $min }
     [greater-than-zero] doit être supérieur à 0
     [not-empty] ne doit pas être vide
+    [not-string] doit être une chaîne
     [direction] « right » ou « down » attendu
     [ratio] un nombre entre 0 et 1 attendu
     [tab-tables] des tables [[tab]] attendues
@@ -747,4 +748,13 @@ config-unknown-layout = aucun layout nommé « { $name } »
 config-unknown-layout-profile = aucun profil nommé « { $name } » : le panneau s'ouvre sans lui
 config-layout-not-opened = le layout « { $name } » n'a pu ouvrir aucun panneau
 config-invalid-layout-name = « { $name } » ne peut pas nommer un layout : ni /, ni \\, ni point au début
+config-rule-expected-condition = { $path }, colonne { $column } : condition attendue. La règle est ignorée
+config-rule-unknown-field = { $path }, colonne { $column } : champ « { $name } » inconnu : user, host, dir ou command. La règle est ignorée
+config-rule-expected-operator = { $path }, colonne { $column } : ==, !=, ~ ou !~ attendu. La règle est ignorée
+config-rule-expected-string = { $path }, colonne { $column } : chaîne entre guillemets attendue. La règle est ignorée
+config-rule-unterminated-string = { $path }, colonne { $column } : guillemet fermant manquant. La règle est ignorée
+config-rule-expected-parenthesis = { $path }, colonne { $column } : ) attendue. La règle est ignorée
+config-rule-unexpected = { $path }, colonne { $column } : « { $character } » inattendu. La règle est ignorée
+config-rule-too-deep = { $path }, colonne { $column } : trop de parenthèses imbriquées. La règle est ignorée
+config-rule-missing-key = { $path } : la règle n’a pas de « { $key } » et est ignorée
 config-no-default-layout = aucun layout par défaut n’est défini

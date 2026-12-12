@@ -650,6 +650,7 @@ config-invalid-value = valore non valido per `{ $path }`: { $reason ->
     [at-least] deve valere almeno { $min }
     [greater-than-zero] deve essere maggiore di 0
     [not-empty] non deve essere vuoto
+    [not-string] deve essere una stringa
     [direction] atteso "right" o "down"
     [ratio] atteso un numero tra 0 e 1
     [tab-tables] attese tabelle [[tab]]
@@ -748,4 +749,13 @@ config-unknown-layout = nessun layout chiamato «{ $name }»
 config-unknown-layout-profile = nessun profilo chiamato «{ $name }»: il riquadro si apre senza
 config-layout-not-opened = il layout «{ $name }» non ha potuto aprire alcun riquadro
 config-invalid-layout-name = «{ $name }» non può essere il nome di un layout: niente /, \\ né punto iniziale
+config-rule-expected-condition = { $path }, colonna { $column }: manca una condizione. La regola è ignorata
+config-rule-unknown-field = { $path }, colonna { $column }: campo «{ $name }» sconosciuto: user, host, dir o command. La regola è ignorata
+config-rule-expected-operator = { $path }, colonna { $column }: previsto ==, !=, ~ o !~. La regola è ignorata
+config-rule-expected-string = { $path }, colonna { $column }: prevista una stringa tra virgolette. La regola è ignorata
+config-rule-unterminated-string = { $path }, colonna { $column }: mancano le virgolette di chiusura. La regola è ignorata
+config-rule-expected-parenthesis = { $path }, colonna { $column }: prevista ). La regola è ignorata
+config-rule-unexpected = { $path }, colonna { $column }: «{ $character }» inatteso. La regola è ignorata
+config-rule-too-deep = { $path }, colonna { $column }: troppe parentesi annidate. La regola è ignorata
+config-rule-missing-key = { $path }: la regola non ha «{ $key }» ed è ignorata
 config-no-default-layout = nessun layout predefinito impostato

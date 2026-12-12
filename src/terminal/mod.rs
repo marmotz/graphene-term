@@ -3,6 +3,7 @@
 //! the server cannot be reached, in this process ([`Host::Local`]).
 
 pub mod appearance;
+pub mod context;
 pub mod layout;
 pub mod links;
 pub mod pane;
@@ -414,6 +415,8 @@ enum Backend {
         shell_name: Option<String>,
         /// Current directory last read for the title.
         dir: Arc<DirCache>,
+        /// The foreground program last read for the rules.
+        foreground: Arc<crate::mux::client::ForegroundCache>,
         /// Wakes the pane when the title directory changes.
         proxy: EventProxy,
         /// Session token of the block signals, kept with the window layout so that the
@@ -528,6 +531,7 @@ impl Terminal {
                     pane,
                     shell_name,
                     dir: Arc::default(),
+                    foreground: Arc::default(),
                     proxy,
                     token,
                 }
@@ -585,6 +589,7 @@ impl Terminal {
                 pane: saved.pane,
                 shell_name: saved.shell_name.clone(),
                 dir: Arc::default(),
+                foreground: Arc::default(),
                 proxy,
                 token: saved.token.clone(),
             },

@@ -108,6 +108,9 @@ pub struct DetachedWindow {
 pub struct ForegroundProgram {
     pub pid: i32,
     pub name: String,
+    /// Name of the user the program runs as; `None` from a server too old to tell.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user: Option<String>,
 }
 
 /// Message from a window to the server.
@@ -990,6 +993,7 @@ mod tests {
                 program: Some(ForegroundProgram {
                     pid: 42,
                     name: "vim".into(),
+                    user: Some("root".into()),
                 }),
             },
             ServerMessage::Foreground {
@@ -1010,6 +1014,13 @@ mod tests {
         let decoded = decoder.next_frame().unwrap().unwrap();
         assert_eq!(decoder.pending(), 0);
         decoded
+    }
+
+    #[test]
+    fn the_foreground_of_an_older_server_has_no_user() {
+        let program: ForegroundProgram = serde_json::from_str(r#"{"pid":1,"name":"vim"}"#).unwrap();
+        assert_eq!(program.user, None);
+        assert_eq!(program.name, "vim");
     }
 
     #[test]

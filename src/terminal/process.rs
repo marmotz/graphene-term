@@ -27,16 +27,82 @@ fn foreground_group(shell_pid: u32, tpgid: i32) -> Option<u32> {
 /// The name of the program running in the foreground of the shell's terminal, `None`
 /// when the shell itself is in the foreground or `/proc` cannot be read.
 pub fn foreground_program(shell_pid: u32) -> Option<String> {
+    program_name(foreground_pid(shell_pid)?)
+}
+
+/// The process group in the foreground of the shell's terminal, `None` when it is the
+/// shell itself or `/proc` cannot be read (Linux only).
+pub fn foreground_pid(shell_pid: u32) -> Option<u32> {
     #[cfg(target_os = "linux")]
     {
         let stat = fs::read_to_string(format!("/proc/{shell_pid}/stat")).ok()?;
-        let group = foreground_group(shell_pid, parse_tpgid(&stat)?)?;
-        program_name(group)
+        foreground_group(shell_pid, parse_tpgid(&stat)?)
     }
     #[cfg(not(target_os = "linux"))]
     {
         let _ = shell_pid;
         None
+    }
+}
+
+/// The effective user id from the content of `/proc/<pid>/status`, whose `Uid` line
+/// lists the real, effective, saved and filesystem ids.
+#[cfg(any(target_os = "linux", test))]
+fn parse_effective_uid(status: &str) -> Option<u32> {
+    let ids = status.lines().find_map(|line| line.strip_prefix("Uid:"))?;
+    ids.split_whitespace().nth(1)?.parse().ok()
+}
+
+/// Name of the user the process `pid` runs as (its effective one, so that `sudo` counts
+/// as root), `None` when it cannot be read. Linux only: elsewhere, the user of this
+/// process.
+pub fn process_user(pid: u32) -> Option<String> {
+    #[cfg(target_os = "linux")]
+    {
+        let status = fs::read_to_string(format!("/proc/{pid}/status")).ok()?;
+        user_name(parse_effective_uid(&status)?)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = pid;
+        current_user()
+    }
+}
+
+/// Name of the user this process runs as.
+pub fn current_user() -> Option<String> {
+    // SAFETY: `geteuid` cannot fail and takes no pointer.
+    user_name(unsafe { libc::geteuid() })
+}
+
+/// The name of `uid` in the password database.
+fn user_name(uid: u32) -> Option<String> {
+    let mut entry = std::mem::MaybeUninit::<libc::passwd>::uninit();
+    let mut buffer = vec![0 as libc::c_char; 1024];
+    loop {
+        let mut found = std::ptr::null_mut();
+        // SAFETY: `entry` and `found` are writable, and `buffer` holds `buffer.len()`
+        // bytes, the size passed to the call.
+        let status = unsafe {
+            libc::getpwuid_r(
+                uid,
+                entry.as_mut_ptr(),
+                buffer.as_mut_ptr(),
+                buffer.len(),
+                &mut found,
+            )
+        };
+        if status == libc::ERANGE && buffer.len() < 1 << 20 {
+            buffer.resize(buffer.len() * 2, 0);
+            continue;
+        }
+        if status != 0 || found.is_null() {
+            return None;
+        }
+        // SAFETY: the call succeeded, so `found` points to the filled `entry`, whose
+        // name is a nul-terminated string in `buffer`, both still alive.
+        let name = unsafe { std::ffi::CStr::from_ptr((*found).pw_name) };
+        return Some(name.to_string_lossy().into_owned());
     }
 }
 
@@ -157,6 +223,20 @@ mod tests {
         assert_eq!(parse_tpgid("1234 zsh S 1000 1234 1234 34816 5678"), None);
         assert_eq!(parse_tpgid("1234 (zsh) S 1000"), None);
         assert_eq!(parse_tpgid("1234 (zsh) S 1000 1234 1234 34816 abc"), None);
+    }
+
+    #[test]
+    fn the_effective_uid_is_the_second_of_the_uid_line() {
+        let status = "Name:\tsudo\nUid:\t1000\t0\t0\t0\nGid:\t1000\t1000\n";
+        assert_eq!(parse_effective_uid(status), Some(0));
+        assert_eq!(parse_effective_uid("Name:\tsh\n"), None);
+    }
+
+    #[test]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    fn own_process_has_a_user() {
+        assert_eq!(process_user(std::process::id()), current_user());
+        assert!(current_user().is_some());
     }
 
     #[test]

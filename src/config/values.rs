@@ -1,5 +1,6 @@
 //! Values of the configuration options that are not plain numbers or strings.
 
+use super::rules::Rule;
 use std::fmt;
 
 use alacritty_terminal::vte::ansi::CursorShape as TermCursorShape;
@@ -609,4 +610,6 @@ pub struct LayoutsConfig {
 pub struct ProfilesConfig {
     /// Profile of the panes opened without one, `None` for the global configuration.
     pub default: Option<String>,
+    /// `[[profiles.rules]]`, in the order of the file.
+    pub rules: Vec<Rule>,
 }

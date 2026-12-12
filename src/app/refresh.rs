@@ -50,7 +50,10 @@ impl Session {
     /// at the scale of the window.
     pub(super) fn pane_font(&mut self, id: PaneId) -> Option<renderer::GridFont> {
         let pane = self.workspace.pane(id)?;
-        let font = self.appearances.of(pane.profile.as_deref()).font;
+        let font = self
+            .appearances
+            .of_layers(&pane.rule_profiles, pane.profile.as_deref())
+            .font;
         Some(renderer::GridFont {
             family: self.renderer.family_id(font.family.as_deref()),
             size: grid_size(
@@ -64,11 +67,13 @@ impl Session {
     /// Size in points of the pane `id` before its zoom: that of its profile, else
     /// `font.size`.
     pub(super) fn base_font_size(&self, id: PaneId) -> f32 {
-        let profile = self
-            .workspace
-            .pane(id)
-            .and_then(|pane| pane.profile.as_deref());
-        self.appearances.of(profile).font.base_size(self.font_size)
+        let (rules, profile) = self.workspace.pane(id).map_or((&[][..], None), |pane| {
+            (&pane.rule_profiles[..], pane.profile.as_deref())
+        });
+        self.appearances
+            .of_layers(rules, profile)
+            .font
+            .base_size(self.font_size)
     }
 
     /// Sets the font offset of the pane `id` and lays the panes out again for it.
@@ -178,6 +183,8 @@ impl Session {
         self.notifications = new.notifications.clone();
         self.tab_position = new.tab_position.into();
         self.default_profile.clone_from(&new.profiles.default);
+        self.rules.clone_from(&new.profiles.rules);
+        self.reapply_rules();
         if old.keyboard.ime != new.keyboard.ime {
             self.set_ime_allowed(new.keyboard.ime);
         }

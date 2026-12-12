@@ -37,6 +37,7 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [at-least] must be at least { $min }
     [greater-than-zero] must be greater than 0
     [not-empty] must not be empty
+    [not-string] must be a string
     [direction] expected "right" or "down"
     [ratio] expected a number between 0 and 1
     [tab-tables] expected [[tab]] tables

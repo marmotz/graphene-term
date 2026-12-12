@@ -17,6 +17,7 @@ pub mod layouts;
 mod paths;
 pub mod profiles;
 mod reader;
+pub mod rules;
 mod ssh;
 mod values;
 pub mod watcher;
@@ -625,6 +626,10 @@ default = "dev"
 
 [profiles]
 default = "work"
+
+[[profiles.rules]]
+profile = "danger"
+when = 'user == "root"'
 "#;
         let (config, errors) = parse(text);
         assert_eq!(errors, Vec::new());
@@ -706,6 +711,10 @@ default = "work"
                 },
                 profiles: ProfilesConfig {
                     default: Some("work".to_owned()),
+                    rules: vec![rules::Rule::new(
+                        "danger".to_owned(),
+                        "user == \"root\"".to_owned(),
+                    )],
                 },
                 layouts: LayoutsConfig {
                     default: Some("dev".to_owned()),

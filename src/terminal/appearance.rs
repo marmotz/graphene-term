@@ -1,4 +1,5 @@
-//! Appearance of a pane: the colors and the font of its profile over those of the window.
+//! Appearance of a pane: the colors and the font of the profiles that apply to it, those
+//! of the matching rules then its own, over those of the window.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -76,6 +77,8 @@ pub struct Appearances {
     global: Arc<Palette>,
     themes: RefCell<HashMap<String, Arc<Palette>>>,
     profiles: RefCell<HashMap<String, Appearance>>,
+    /// Appearances of several profiles layered, by their names, first one first.
+    layered: RefCell<HashMap<Vec<String>, Appearance>>,
 }
 
 impl Appearances {
@@ -86,6 +89,7 @@ impl Appearances {
             global: Arc::new(global),
             themes: RefCell::default(),
             profiles: RefCell::default(),
+            layered: RefCell::default(),
         }
     }
 
@@ -94,6 +98,7 @@ impl Appearances {
         self.global = Arc::new(global);
         self.themes.get_mut().clear();
         self.profiles.get_mut().clear();
+        self.layered.get_mut().clear();
     }
 
     /// The appearance of a pane opened with `profile`. Without a profile, or with one
@@ -105,10 +110,32 @@ impl Appearances {
         if let Some(appearance) = self.profiles.borrow().get(name) {
             return appearance.clone();
         }
-        let appearance = self.load(name);
+        let appearance = self.load(&[name]);
         self.profiles
             .borrow_mut()
             .insert(name.to_owned(), appearance.clone());
+        appearance
+    }
+
+    /// The appearance of a pane opened with `base` while the rules naming `rules` match:
+    /// each setting comes from the first of those profiles that has it, then from
+    /// `base`, then from the window.
+    pub fn of_layers(&self, rules: &[String], base: Option<&str>) -> Appearance {
+        if rules.is_empty() {
+            return self.of(base);
+        }
+        let layers: Vec<String> = rules
+            .iter()
+            .map(String::as_str)
+            .chain(base)
+            .map(str::to_owned)
+            .collect();
+        if let Some(appearance) = self.layered.borrow().get(&layers) {
+            return appearance.clone();
+        }
+        let names: Vec<&str> = layers.iter().map(String::as_str).collect();
+        let appearance = self.load(&names);
+        self.layered.borrow_mut().insert(layers, appearance.clone());
         appearance
     }
 
@@ -119,18 +146,31 @@ impl Appearances {
         }
     }
 
-    fn load(&self, name: &str) -> Appearance {
-        let loaded = self
-            .config_dir
-            .as_deref()
-            .and_then(|dir| profiles::load(dir, name, self.home.as_deref()));
-        let Some((profile, _)) = loaded else {
+    /// The profiles `names` merged, the first one winning; one that cannot be read
+    /// changes nothing.
+    fn load(&self, names: &[&str]) -> Appearance {
+        let Some(dir) = self.config_dir.as_deref() else {
             return self.window();
         };
-        let theme = profile.theme.as_deref().and_then(|name| self.theme(name));
+        let mut theme = None;
+        let mut colors = Vec::new();
+        let mut font = ProfileFont::default();
+        for &name in names {
+            let Some((profile, _)) = profiles::load(dir, name, self.home.as_deref()) else {
+                continue;
+            };
+            theme = theme.or_else(|| profile.theme.as_deref().and_then(|name| self.theme(name)));
+            for (key, color) in profile.colors {
+                if !colors.iter().any(|&(set, _)| set == key) {
+                    colors.push((key, color));
+                }
+            }
+            font.family = font.family.or(profile.font.family);
+            font.size = font.size.or(profile.font.size);
+        }
         Appearance {
-            palette: resolve(&self.global, theme.as_ref(), &profile.colors),
-            font: profile.font.into(),
+            palette: resolve(&self.global, theme.as_ref(), &colors),
+            font: font.into(),
         }
     }
 
@@ -267,6 +307,44 @@ mod tests {
         assert_eq!(font.base_size(14.0), 16.0);
         assert_eq!(font.base_size(20.0), 22.0);
         assert_eq!(font.base_size(MAX_FONT_SIZE), MAX_FONT_SIZE);
+    }
+
+    #[test]
+    fn each_setting_comes_from_the_first_layer_that_has_it() {
+        let dir = temp_dir("layers");
+        write_profile(&dir, "danger", "[colors]\nbackground = \"#c80000\"\n");
+        write_profile(
+            &dir,
+            "big",
+            "[colors]\nbackground = \"#000000\"\nforeground = \"#c80000\"\n[font]\nsize = 20\n",
+        );
+        write_profile(
+            &dir,
+            "base",
+            "theme = \"gruvbox-dark\"\n[font]\nfamily = \"Iosevka\"\nsize = 9\n",
+        );
+        let appearances = appearances(&dir);
+        let rules = ["danger".to_owned(), "big".to_owned()];
+        let appearance = appearances.of_layers(&rules, Some("base"));
+        let mut expected = built_in("gruvbox-dark");
+        expected.background = RED;
+        expected.foreground = RED;
+        assert_eq!(*appearance.palette, expected);
+        assert_eq!(appearance.font.family.as_deref(), Some("Iosevka"));
+        assert_eq!(appearance.font.base_size(14.0), 20.0);
+    }
+
+    #[test]
+    fn without_a_matching_rule_the_pane_is_back_to_its_profile() {
+        let dir = temp_dir("back");
+        write_profile(&dir, "danger", "[colors]\nbackground = \"#c80000\"\n");
+        let appearances = appearances(&dir);
+        let rules = ["danger".to_owned()];
+        assert_eq!(appearances.of_layers(&rules, None).palette.background, RED);
+        assert!(Arc::ptr_eq(
+            &appearances.of(None).palette,
+            &appearances.of_layers(&[], None).palette
+        ));
     }
 
     #[test]

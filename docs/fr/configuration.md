@@ -259,6 +259,7 @@ Si `light` et `dark` sont tous deux définis, Graphene suit l'apparence du syst�
 | Paramètre | Défaut | Valeurs |
 |---|---|---|
 | `default` | non défini | Profil des panneaux ouverts sans profil : le nom d'un fichier du dossier `profiles` sans `.toml`. Voir [Profils et layouts](profiles-and-layouts.md#profil-par-défaut). |
+| `rules` | aucune | Tables `[[profiles.rules]]` changeant l'apparence d'un panneau selon ce qui y tourne. Voir [Changement automatique](profiles-and-layouts.md#changement-automatique). |
 
 ### Raccourcis clavier
 

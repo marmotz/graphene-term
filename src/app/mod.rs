@@ -23,6 +23,7 @@ mod overlays;
 mod pane_drag;
 mod pointer;
 mod redraw;
+mod rules;
 mod settings_tab;
 mod ssh;
 mod tips;
@@ -38,6 +39,7 @@ use winit::event_loop::EventLoopProxy;
 use winit::keyboard::ModifiersState;
 use winit::window::Window;
 
+use crate::config::rules::Rule;
 use crate::config::{
     NotPrivateDir, NotificationsConfig, OnClose, SnippetsConfig, SshConfig, ThemeConfig,
 };
@@ -282,6 +284,8 @@ struct Session {
     /// Edge of the window the tab bar sits on.
     /// `profiles.default`: the profile of the panes opened without one.
     default_profile: Option<String>,
+    /// `[[profiles.rules]]`.
+    rules: Vec<Rule>,
     tab_position: TabBarPosition,
     /// Shortcuts of the application actions.
     keybindings: Keybindings,

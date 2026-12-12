@@ -64,6 +64,7 @@
 # [profiles]
 ## Profile of the panes opened without one: a file name of the profiles folder without ".toml"; empty for none.
 # default = ""
+## Rules in [[profiles.rules]] tables change the look of a pane after what runs in it, with a profile and a condition "when" on user, host (ssh), dir and command, e.g. user == "root". See "Profiles and layouts" in the guide.
 
 # [theme]
 ## Theme name. Built-ins: graphene-night, graphene-day, solarized-dark, solarized-light, gruvbox-dark, gruvbox-light, catppuccin-mocha, catppuccin-latte; custom theme files are also supported.

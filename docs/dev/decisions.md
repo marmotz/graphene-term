@@ -446,6 +446,15 @@ duplicate the glyphs of the interface. Ligatures and `font.features` stay global
 
 ## Input, selection and clipboard
 
+### Rules: a boolean expression
+
+`when` is one expression with `&&`, `||`, `!` and parentheses, read by a small recursive
+descent parser. Alternatives: a list as OR and keys as AND (no OR across criteria), or
+`any` / `all` tables (verbose). A test on a value the context lacks is false, `!=` and
+`!~` included, so that a rule never applies on a guess. Globs are matched in-house
+(`*`, `?`, `**`): no dependency for three tokens. `~` stands for the home of the context,
+hence of the host in an ssh session.
+
 ### Selection and copy
 
 - The selection is `alacritty_terminal`'s `Term::selection`: it follows its text when

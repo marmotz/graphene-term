@@ -442,6 +442,7 @@ impl App {
             ignored_tag: None,
             lang,
             default_profile: self.config.profiles.default.clone(),
+            rules: self.config.profiles.rules.clone(),
             tab_position: self.config.tab_position.into(),
             keybindings: Keybindings::new(&self.config.keybindings),
             snippets: self.config.snippets.clone(),
@@ -909,6 +910,7 @@ impl ApplicationHandler<UserEvent> for App {
             let deadline = earliest(deadline, session.sync_layout(now));
             let deadline = earliest(deadline, session.tips_tick(now));
             let deadline = earliest(deadline, session.select_all_tick(now));
+            let deadline = earliest(deadline, session.rules_tick(now));
             session.flush_panes();
             deadline
         });

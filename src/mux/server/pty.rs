@@ -155,8 +155,14 @@ impl PanePty {
         // SAFETY: the descriptor is open; `tcgetpgrp` only reads it.
         let group = unsafe { libc::tcgetpgrp(self.fd()) };
         let group = foreground_group(self.pid, group)?;
-        let name = crate::terminal::process::program_name(u32::try_from(group).ok()?)?;
-        Some(ForegroundProgram { pid: group, name })
+        let pid = u32::try_from(group).ok()?;
+        let name = crate::terminal::process::program_name(pid)?;
+        let user = crate::terminal::process::process_user(pid);
+        Some(ForegroundProgram {
+            pid: group,
+            name,
+            user,
+        })
     }
 
     /// The current folder of the pane's process.

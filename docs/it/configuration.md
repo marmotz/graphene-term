@@ -259,6 +259,7 @@ non viene usato. Vedi [Temi](themes.md).
 | Impostazione | Predefinito | Valori |
 |---|---|---|
 | `default` | non impostato | Profilo dei riquadri aperti senza profilo: il nome di un file della cartella `profiles` senza `.toml`. Vedi [Profili e layout](profiles-and-layouts.md#profilo-predefinito). |
+| `rules` | nessuna | Tabelle `[[profiles.rules]]` che cambiano l'aspetto di un riquadro in base a ciò che vi è in esecuzione. Vedi [Cambio automatico](profiles-and-layouts.md#cambio-automatico). |
 
 ### Scorciatoie da tastiera
 

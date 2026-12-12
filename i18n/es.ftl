@@ -650,6 +650,7 @@ config-invalid-value = valor no válido para `{ $path }`: { $reason ->
     [at-least] debe ser al menos { $min }
     [greater-than-zero] debe ser mayor que 0
     [not-empty] no debe estar vacío
+    [not-string] debe ser una cadena
     [direction] se esperaba "right" o "down"
     [ratio] se esperaba un número entre 0 y 1
     [tab-tables] se esperaban tablas [[tab]]
@@ -745,4 +746,13 @@ config-unknown-layout = no hay ninguna disposición llamada «{ $name }»
 config-unknown-layout-profile = no hay ningún perfil llamado «{ $name }»: el panel se abre sin él
 config-layout-not-opened = la disposición «{ $name }» no pudo abrir ningún panel
 config-invalid-layout-name = «{ $name }» no puede nombrar una disposición: sin /, \\ ni punto inicial
+config-rule-expected-condition = { $path }, columna { $column }: se esperaba una condición. Se ignora la regla
+config-rule-unknown-field = { $path }, columna { $column }: campo «{ $name }» desconocido: user, host, dir o command. Se ignora la regla
+config-rule-expected-operator = { $path }, columna { $column }: se esperaba ==, !=, ~ o !~. Se ignora la regla
+config-rule-expected-string = { $path }, columna { $column }: se esperaba una cadena entre comillas. Se ignora la regla
+config-rule-unterminated-string = { $path }, columna { $column }: falta la comilla de cierre. Se ignora la regla
+config-rule-expected-parenthesis = { $path }, columna { $column }: se esperaba ). Se ignora la regla
+config-rule-unexpected = { $path }, columna { $column }: «{ $character }» inesperado. Se ignora la regla
+config-rule-too-deep = { $path }, columna { $column }: demasiados paréntesis anidados. Se ignora la regla
+config-rule-missing-key = { $path }: la regla no tiene «{ $key }» y se ignora
 config-no-default-layout = no hay ninguna disposición predeterminada
