@@ -390,6 +390,8 @@ dès que vous y revenez : *Graphene 0.6.0 est installé*. Il propose :
   onglets et ses panneaux ; les autres fenêtres et le quick terminal suivent ;
 - **×** : masque le bandeau jusqu'à l'installation d'une version encore plus récente.
 
+Plusieurs bandeaux peuvent s'afficher en même temps, empilés depuis le haut de la fenêtre : les erreurs de configuration, puis les programmes qui s'arrêtent avec la fenêtre, puis celui-ci, puis la vérification des mises à jour ci-dessus, qui écarte une version déjà installée. En fermer un laisse les autres.
+
 Les programmes continuent de tourner pendant le redémarrage, puisqu'ils tournent dans le
 [processus d'arrière-plan](tabs-and-panes.md#fermeture-et-confirmation). Dans une fenêtre qui
 indique *Les programmes de cette fenêtre s'arrêteront à sa fermeture* (le bandeau s'affiche

@@ -98,9 +98,9 @@ impl Banner {
     }
 }
 
-/// Which banner is shown: the configuration error banner first, then the one of the
-/// programs that stop with the window, then the one of a newer version installed, then
-/// the update banner.
+/// The banners shown, stacked from the top of the window in this order: the configuration
+/// error banner, the one of the programs that stop with the window, the one of a newer
+/// version installed, then the update banner.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Shown {
     Config(Banner),
@@ -110,30 +110,32 @@ pub enum Shown {
 }
 
 impl Shown {
-    /// `local` says that the programs of the window stop with it and the user did not
-    /// close that banner, `refusal` that it is because the runtime folder is refused.
-    /// A release already installed is not announced again by the update banner.
-    pub fn pick(
+    /// The banners to show, top to bottom. `local` says that the programs of the window
+    /// stop with it and the user did not close that banner, `refusal` that it is because
+    /// the runtime folder is refused. A release already installed is not announced again
+    /// by the update banner.
+    pub fn all(
         config: Option<&Banner>,
         local: bool,
         refusal: Option<&NotPrivateDir>,
         restart: &RestartBanner,
         update: &UpdateBanner,
         lang: Lang,
-    ) -> Option<Self> {
+    ) -> Vec<Self> {
+        let mut shown = Vec::with_capacity(4);
         if let Some(banner) = config {
-            return Some(Shown::Config(banner.clone()));
+            shown.push(Shown::Config(banner.clone()));
         }
         if local {
-            return Some(Shown::Local(Banner::local_programs(lang, refusal)));
+            shown.push(Shown::Local(Banner::local_programs(lang, refusal)));
         }
         if let Some(version) = restart.visible() {
-            return Some(Shown::Restart(Banner::restart(version, lang)));
+            shown.push(Shown::Restart(Banner::restart(version, lang)));
         }
-        update
-            .visible()
-            .filter(|release| !restart.covers(release))
-            .map(|release| Shown::Update(Banner::update(release, lang)))
+        if let Some(release) = update.visible().filter(|release| !restart.covers(release)) {
+            shown.push(Shown::Update(Banner::update(release, lang)));
+        }
+        shown
     }
 
     pub fn banner(&self) -> &Banner {
@@ -390,6 +392,35 @@ impl BannerLayout {
         cell.height + 2.0 * Self::margin(cell)
     }
 
+    /// This layout moved down by `dy` pixels: the banner below the ones above it.
+    #[must_use]
+    pub fn shifted(mut self, dy: f32) -> Self {
+        self.rect.y += dy;
+        for text in &mut self.texts {
+            text.y += dy;
+        }
+        for action in &mut self.actions {
+            action.y += dy;
+        }
+        self
+    }
+
+    /// The `banners` stacked from the top of a window `width` pixels wide, in order.
+    pub fn stack(banners: &[Banner], cell: CellSize, width: f32) -> Vec<Self> {
+        banners
+            .iter()
+            .enumerate()
+            .map(|(index, banner)| {
+                Self::new(banner, cell, width).shifted(index as f32 * Self::height(cell))
+            })
+            .collect()
+    }
+
+    /// Height of `count` banners stacked, drawn with `cell`.
+    pub fn stack_height(count: usize, cell: CellSize) -> f32 {
+        count as f32 * Self::height(cell)
+    }
+
     /// What the pixel (`x`, `y`) hits, `None` outside the banner.
     pub fn hit(&self, x: f32, y: f32) -> Option<BannerHit> {
         if !self.rect.contains(x, y) {
@@ -493,65 +524,53 @@ mod tests {
     }
 
     #[test]
-    fn config_banner_has_priority() {
+    fn the_banners_stack_in_priority_order() {
         let config = Banner::config_errors(&[error(2, "a")], Lang::EnUs).unwrap();
         let mut update = UpdateBanner::default();
-        update.set(Some(release("v0.2.0")));
+        update.set(Some(release("v0.7.0")));
+        let restart = installed("0.6.0");
+        let all = Shown::all(Some(&config), true, None, &restart, &update, Lang::EnUs);
         assert_eq!(
-            Shown::pick(
-                Some(&config),
-                true,
-                None,
-                &RestartBanner::default(),
-                &update,
-                Lang::EnUs
-            ),
-            Some(Shown::Config(config.clone()))
+            all,
+            vec![
+                Shown::Config(config.clone()),
+                Shown::Local(Banner::local_programs(Lang::EnUs, None)),
+                Shown::Restart(Banner::restart(&Version::new(0, 6, 0), Lang::EnUs)),
+                Shown::Update(Banner::update(&release("v0.7.0"), Lang::EnUs)),
+            ]
         );
-        // Once the error banner is gone, the update banner shows.
-        assert_eq!(
-            Shown::pick(
-                None,
-                false,
-                None,
-                &RestartBanner::default(),
-                &update,
-                Lang::EnUs
-            ),
-            Some(Shown::Update(Banner::update(
-                &release("v0.2.0"),
-                Lang::EnUs
-            )))
+        // Each one goes when its cause does.
+        let all = Shown::all(
+            None,
+            false,
+            None,
+            &RestartBanner::default(),
+            &update,
+            Lang::EnUs,
         );
         assert_eq!(
-            Shown::pick(
+            all,
+            vec![Shown::Update(Banner::update(
+                &release("v0.7.0"),
+                Lang::EnUs
+            ))]
+        );
+        assert!(
+            Shown::all(
                 None,
                 false,
                 None,
                 &RestartBanner::default(),
                 &UpdateBanner::default(),
                 Lang::EnUs
-            ),
-            None
+            )
+            .is_empty()
         );
     }
 
     #[test]
-    fn the_local_programs_banner_comes_before_the_update_banner() {
-        let mut update = UpdateBanner::default();
-        update.set(Some(release("v0.2.0")));
+    fn the_local_programs_banner_text_and_actions() {
         let local = Banner::local_programs(Lang::EnUs, None);
-        assert_eq!(
-            Shown::pick(
-                None,
-                true,
-                None,
-                &RestartBanner::default(),
-                &update,
-                Lang::EnUs
-            ),
-            Some(Shown::Local(local.clone()))
-        );
         assert_eq!(
             local.text,
             "Programs in this window will stop when it closes"
@@ -581,43 +600,39 @@ mod tests {
     }
 
     #[test]
-    fn the_restart_banner_comes_between_the_local_programs_and_the_update() {
-        let restart = installed("0.6.0");
+    fn the_update_banner_follows_the_installed_version() {
+        let mut restart = installed("0.7.0");
         let mut update = UpdateBanner::default();
-        update.set(Some(release("v0.7.0")));
-        let config = Banner::config_errors(&[error(2, "a")], Lang::EnUs).unwrap();
-        let pick = |config, local| Shown::pick(config, local, None, &restart, &update, Lang::EnUs);
-        assert_eq!(
-            pick(Some(&config), true),
-            Some(Shown::Config(config.clone()))
-        );
-        assert!(matches!(pick(None, true), Some(Shown::Local(_))));
-        assert_eq!(
-            pick(None, false),
-            Some(Shown::Restart(Banner::restart(
-                &Version::new(0, 6, 0),
-                Lang::EnUs
-            )))
-        );
-    }
-
-    #[test]
-    fn the_update_banner_does_not_announce_an_installed_release() {
-        let mut restart = installed("0.6.0");
-        assert!(!restart.press(1));
-        let mut update = UpdateBanner::default();
-        let pick = |restart: &RestartBanner, update: &UpdateBanner| {
-            Shown::pick(None, false, None, restart, update, Lang::EnUs)
+        let all = |restart: &RestartBanner, update: &UpdateBanner| {
+            Shown::all(None, false, None, restart, update, Lang::EnUs)
         };
-        update.set(Some(release("v0.6.0")));
-        assert_eq!(pick(&restart, &update), None);
-        // A release newer than the installed version is.
+        let kinds = |shown: Vec<Shown>| -> Vec<&'static str> {
+            shown
+                .iter()
+                .map(|shown| match shown {
+                    Shown::Config(_) => "config",
+                    Shown::Local(_) => "local",
+                    Shown::Restart(_) => "restart",
+                    Shown::Update(_) => "update",
+                })
+                .collect()
+        };
+        // The release is the installed version: the restart banner alone.
         update.set(Some(release("v0.7.0")));
-        assert!(matches!(pick(&restart, &update), Some(Shown::Update(_))));
-        // So is the same release once the installed version is rolled back.
-        update.set(Some(release("v0.6.0")));
+        assert_eq!(kinds(all(&restart, &update)), ["restart"]);
+        // The release is older than the installed version: still the restart banner alone.
+        update.set(Some(release("v0.6.5")));
+        assert_eq!(kinds(all(&restart, &update)), ["restart"]);
+        // The release is newer than the installed version: both, restart first.
+        update.set(Some(release("v0.7.1")));
+        assert_eq!(kinds(all(&restart, &update)), ["restart", "update"]);
+        // Closing the restart banner does not bring back an installed release.
+        update.set(Some(release("v0.7.0")));
+        assert!(!restart.press(1));
+        assert!(all(&restart, &update).is_empty());
+        // Without a newer version installed, the release shows alone.
         restart.set(None);
-        assert!(matches!(pick(&restart, &update), Some(Shown::Update(_))));
+        assert_eq!(kinds(all(&restart, &update)), ["update"]);
     }
 
     #[test]
@@ -700,41 +715,21 @@ mod tests {
         let update = UpdateBanner::default();
         let banner = Banner::local_programs(Lang::EnUs, Some(&refused));
         assert_eq!(banner.actions, vec![UiText::symbol(CLOSE_SYMBOL)]);
-        assert_eq!(
-            Shown::pick(
-                None,
-                true,
+        let all = |config, local| {
+            Shown::all(
+                config,
+                local,
                 Some(&refused),
                 &RestartBanner::default(),
                 &update,
-                Lang::EnUs
-            ),
-            Some(Shown::Local(banner))
-        );
+                Lang::EnUs,
+            )
+        };
+        assert_eq!(all(None, true), vec![Shown::Local(banner)]);
         // Closed by the user.
-        assert_eq!(
-            Shown::pick(
-                None,
-                false,
-                Some(&refused),
-                &RestartBanner::default(),
-                &update,
-                Lang::EnUs
-            ),
-            None
-        );
+        assert!(all(None, false).is_empty());
         let config = Banner::config_errors(&[error(2, "a")], Lang::EnUs).unwrap();
-        assert_eq!(
-            Shown::pick(
-                Some(&config),
-                true,
-                Some(&refused),
-                &RestartBanner::default(),
-                &update,
-                Lang::EnUs
-            ),
-            Some(Shown::Config(config.clone()))
-        );
+        assert_eq!(all(Some(&config), true).len(), 2);
     }
 
     #[test]
@@ -885,6 +880,48 @@ mod tests {
         assert_eq!(layout.actions[0].width, 60.0);
         assert_eq!(layout.actions[1].x, 120.0);
         assert_eq!(layout.actions[1].width, 30.0);
+    }
+
+    #[test]
+    fn stacked_banners_sit_one_under_the_other() {
+        let first = Banner {
+            text: UiText::user("abc"),
+            actions: vec![UiText::user("open"), UiText::user("x")],
+        };
+        let second = Banner {
+            text: UiText::user("def"),
+            actions: vec![UiText::user("x")],
+        };
+        let height = BannerLayout::height(CELL);
+        assert_eq!(height, 30.0);
+        let layouts = BannerLayout::stack(&[first.clone(), second.clone()], CELL, 800.0);
+        assert_eq!(layouts.len(), 2);
+        assert_eq!(layouts[0], BannerLayout::new(&first, CELL, 800.0));
+        assert_eq!(
+            layouts[1],
+            BannerLayout::new(&second, CELL, 800.0).shifted(height)
+        );
+        // The second one starts where the first ends, texts and targets included.
+        assert_eq!(layouts[1].rect.y, height);
+        assert!(layouts[1].texts.iter().all(|text| text.y > height));
+        assert!(layouts[1].actions.iter().all(|target| target.y == height));
+        // A click lands on one banner only.
+        assert_eq!(layouts[0].hit(30.0, height + 5.0), None);
+        assert_eq!(layouts[1].hit(30.0, height + 5.0), Some(BannerHit::Body));
+        assert_eq!(layouts[1].hit(30.0, 5.0), None);
+        let target = &layouts[1].actions[0];
+        assert_eq!(
+            layouts[1].hit(target.x + 1.0, target.y + 1.0),
+            Some(BannerHit::Action(0))
+        );
+        // The panes make room for all of them.
+        assert_eq!(BannerLayout::stack_height(0, CELL), 0.0);
+        assert_eq!(BannerLayout::stack_height(4, CELL), 4.0 * height);
+        let window = Rect::from_size(800, 600);
+        assert_eq!(
+            below_banner(window, BannerLayout::stack_height(2, CELL)).y,
+            2.0 * height
+        );
     }
 
     #[test]

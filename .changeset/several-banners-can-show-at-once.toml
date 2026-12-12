@@ -1,0 +1,22 @@
+type = "change"
+guide = "configuration.md#restart-after-an-update"
+
+en = """
+Several banners can show at once, stacked at the top of the window: a configuration error no longer hides the restart or update banner.
+"""
+
+fr = """
+Plusieurs bandeaux peuvent s'afficher en même temps, empilés en haut de la fenêtre : une erreur de configuration ne masque plus le bandeau de redémarrage ou de mise à jour.
+"""
+
+es = """
+Pueden mostrarse varios avisos a la vez, apilados en la parte superior de la ventana: un error de configuración ya no oculta el aviso de reinicio ni el de actualización.
+"""
+
+de = """
+Mehrere Hinweise können gleichzeitig erscheinen, oben im Fenster gestapelt: ein Konfigurationsfehler verdeckt den Neustart- oder Update-Hinweis nicht mehr.
+"""
+
+it = """
+Più avvisi possono comparire insieme, impilati in cima alla finestra: un errore di configurazione non nasconde più l'avviso di riavvio o di aggiornamento.
+"""

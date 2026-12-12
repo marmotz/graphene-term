@@ -207,8 +207,9 @@ impl Session {
         } else {
             None
         };
-        let mut banner = self.shown_banner().map(|shown| FrameBanner {
-            layout: self.banner_layout(&shown),
+        let layouts = self.banner_layouts(&self.shown_banners());
+        let mut banner = (!layouts.is_empty()).then_some(FrameBanner {
+            layouts,
             background: self.palette.ui.banner_background,
             text: self.palette.ui.banner_text,
         });

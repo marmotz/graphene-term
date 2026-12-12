@@ -53,10 +53,8 @@ impl Session {
     /// The window below the banner strip.
     pub(super) fn below_banner(&self) -> Rect {
         let size = self.window.inner_size();
-        let height = match self.shown_banner() {
-            Some(_) => BannerLayout::height(self.renderer.cell_size()),
-            None => 0.0,
-        };
+        let height =
+            BannerLayout::stack_height(self.shown_banners().len(), self.renderer.cell_size());
         banner::below_banner(Rect::from_size(size.width, size.height), height)
     }
 

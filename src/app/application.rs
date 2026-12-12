@@ -520,11 +520,10 @@ impl App {
         // A single tab: no tab bar. A configuration error banner, or the one of programs
         // that stop with the window, is already shown; the update banner only comes
         // later, from the check thread.
-        let banner_height = if self.config_banner.is_some() || host.is_local() {
-            BannerLayout::height(glyphs.cell_size())
-        } else {
-            0.0
-        };
+        let banner_height = BannerLayout::stack_height(
+            usize::from(self.config_banner.is_some()) + usize::from(host.is_local()),
+            glyphs.cell_size(),
+        );
         let ui = UiMetrics {
             line_height: glyphs.ui_line_height(UiFont::Chrome),
             scale,

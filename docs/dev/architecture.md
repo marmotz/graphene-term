@@ -1331,12 +1331,15 @@ same glyph cache and atlas as the grid, under keys marked with their `UiFont`.
 
 ### Banner
 
-`Frame.banner` holds a `BannerLayout` (from `renderer/banner.rs`) and its theme colors
-(`ui.banner_background`, `ui.banner_text`). It covers the top of the window, over the
-grid (the grid does not move), in the frame of the active pane: its rect goes to the
-scene's overlay rects and its text to its overlay glyphs (one character per cell
-width), drawn after every pane and the interface, unclipped, under the dialog. The layout gives the pixel rect of each action,
-and `Session::left_press` hit-tests the banner before starting a selection. A message too
+`Frame.banner` holds one `BannerLayout` per banner shown (from `renderer/banner.rs`,
+stacked by `BannerLayout::stack`, each shifted down by the height of the ones above) and
+the theme colors (`ui.banner_background`, `ui.banner_text`). They cover the top of the
+window, over the grid (the grid does not move), in the frame of the active pane: their
+rects go to the scene's overlay rects and their text to its overlay glyphs (one
+character per cell width), drawn after every pane and the interface, unclipped, under
+the dialog. A layout gives the pixel rect of each action, and `Session::banner_press`
+hit-tests every banner before starting a selection. The panes, the tab bar and the help
+panel start under all of them (`BannerLayout::stack_height`). A message too
 long for the window is cut with `…`, so that the actions stay in it.
 
 The configuration error banner shows the first error of `config.toml` and the theme
@@ -1344,10 +1347,11 @@ file, with the count of the others when there are several (`Msg::MoreConfigError
 plural), in the interface language; every error is also logged, in English. A click
 hides it.
 
-`Shown::pick` orders the banners: configuration errors, then the one of a window whose
+`Shown::all` returns the banners to stack, top to bottom: configuration errors, then the one of a window whose
 programs run in it rather than in the multiplexing server (`Shown::Local`, closed by
 its "×"), then the one of a newer version installed (`Shown::Restart`), then the update
-banner, which leaves out a release already installed. When `config::runtime_dir_refusal` tells that the
+banner, which leaves out a release already installed (at most four, one per kind; closing
+one leaves the others). When `config::runtime_dir_refusal` tells that the
 runtime folder is refused (`Session.runtime_refusal`), the second one names the folder
 and the reason (`Msg::LocalProgramsRefused`), the path last since the end is what a
 narrow window cuts.
