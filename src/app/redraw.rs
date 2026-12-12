@@ -1,6 +1,7 @@
 //! Drawing a session window.
 
 use std::ops::RangeInclusive;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use alacritty_terminal::index::Point;
@@ -36,7 +37,7 @@ pub(super) struct FrameKey {
     /// Revision of the pane in the workspace: its terminal, timeline and selection.
     revision: u64,
     rows: Vec<ViewRow>,
-    palette: Palette,
+    palette: Arc<Palette>,
     focused: bool,
     cursor_visible: bool,
     dimmed: bool,
@@ -136,7 +137,8 @@ impl Session {
     /// hidden or scrolled out of view.
     fn effect_cursor(&self, id: PaneId) -> Option<EffectCursor> {
         let frame = self.frames.get(id)?;
-        let layout = &self.workspace.pane(id)?.layout;
+        let pane = self.workspace.pane(id)?;
+        let layout = &pane.layout;
         let anchor = frame.anchor?;
         // The cursor is in the live block.
         let block = frame
@@ -148,7 +150,7 @@ impl Session {
             .block
             .map(|block| block.color)
             .or(frame.cursor.map(|cursor| cursor.color))
-            .unwrap_or(self.palette.cursor);
+            .unwrap_or_else(|| self.appearances.of(pane.profile.as_deref()).palette.cursor);
         Some(EffectCursor {
             zone: layout.rect,
             rect: [
@@ -269,12 +271,13 @@ impl Session {
                 .workspace
                 .pane_progress(id)
                 .map(|progress| (self.progress_view(progress, now), progress_thickness));
+            let pane_palette = self.appearances.of(pane.profile.as_deref()).palette;
             // A running fold animation changes the frame at each redraw.
             let animated = pane.fold_animations.borrow().deadline(now).is_some();
             let key = (!animated).then(|| FrameKey {
                 revision: self.workspace.revision(id),
                 rows: rows.clone(),
-                palette: self.palette.clone(),
+                palette: Arc::clone(&pane_palette),
                 focused,
                 cursor_visible,
                 dimmed,
@@ -285,7 +288,7 @@ impl Session {
                 search: pane.search.as_ref().map(SearchState::revision),
                 preedit: preedit.clone(),
             });
-            let palette = &self.palette;
+            let palette = &*pane_palette;
             let lang = self.lang;
             self.frames.update(id, key, || {
                 let mut frame = Frame::capture(
@@ -408,6 +411,7 @@ impl Session {
             &self.palette.ui,
             self.renderer.is_srgb(),
         );
+        ui.background = Some(gpu_color(self.palette.background, self.renderer.is_srgb()));
         let error = self.progress_colors().error;
         for search_bar in &search_bars {
             chrome::scene::search_bar(

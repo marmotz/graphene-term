@@ -2,6 +2,7 @@
 //! multiplexing server ([`Host::Remote`]), so the programs outlive the window; or, when
 //! the server cannot be reached, in this process ([`Host::Local`]).
 
+pub mod appearance;
 pub mod layout;
 pub mod links;
 pub mod pane;

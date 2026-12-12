@@ -119,7 +119,17 @@ pub fn check(config_dir: &Path, default: Option<&str>, home: Option<&Path>) -> V
     let names = list(config_dir);
     for name in &names {
         match load(config_dir, name, home) {
-            Some((_, found)) => errors.extend(found),
+            Some((profile, found)) => {
+                errors.extend(found);
+                if let Some(theme) = profile.theme.as_deref() {
+                    for error in check_theme(config_dir, name, theme) {
+                        // Two profiles may name the same faulty theme.
+                        if !errors.contains(&error) {
+                            errors.push(error);
+                        }
+                    }
+                }
+            }
             None => {
                 if let Some(file) = file(config_dir, name) {
                     errors.push(ConfigError::read(file, ConfigMsg::CannotRead(name.clone())));
@@ -137,6 +147,24 @@ pub fn check(config_dir: &Path, default: Option<&str>, home: Option<&Path>) -> V
         });
     }
     errors
+}
+
+/// The errors of the theme `name` uses: those of its file, or the one of a theme that
+/// does not exist.
+fn check_theme(config_dir: &Path, profile: &str, name: &str) -> Vec<ConfigError> {
+    if theme::exists(name, Some(config_dir)) {
+        return theme::load(name, Some(config_dir)).1;
+    }
+    file(config_dir, profile)
+        .into_iter()
+        .map(|file| ConfigError {
+            file,
+            line: None,
+            key: Some("theme".to_owned()),
+            kind: ConfigErrorKind::InvalidValue,
+            detail: Box::new(ConfigMsg::UnknownProfileTheme(name.to_owned())),
+        })
+        .collect()
 }
 
 /// Parses a profile file. An invalid or unknown key is reported and ignored, the rest
@@ -566,6 +594,29 @@ nope = "#000000"
         let errors = check(&dir, Some("gone"), None);
         assert_eq!(keys(&errors), ["nope", "profiles.default"]);
         assert_eq!(check(&dir, Some("work"), None).len(), 1);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn check_reports_an_unknown_theme_and_the_errors_of_a_theme_once() {
+        let dir = temp_dir("check-theme");
+        let profiles = dir.join(PROFILES_DIR);
+        std::fs::write(profiles.join("a.toml"), "theme = \"nope\"").unwrap();
+        std::fs::write(profiles.join("b.toml"), "theme = \"mine\"").unwrap();
+        std::fs::write(profiles.join("c.toml"), "theme = \"mine\"").unwrap();
+        std::fs::write(profiles.join("d.toml"), "theme = \"gruvbox-dark\"").unwrap();
+        std::fs::create_dir_all(dir.join("themes")).unwrap();
+        std::fs::write(
+            dir.join("themes/mine.toml"),
+            "[colors]\nbackground = \"red\"",
+        )
+        .unwrap();
+
+        let errors = check(&dir, None, None);
+
+        assert_eq!(keys(&errors), ["theme", "colors.background"]);
+        assert_eq!(errors[0].file, profiles.join("a.toml"));
+        assert_eq!(errors[1].file, dir.join("themes/mine.toml"));
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

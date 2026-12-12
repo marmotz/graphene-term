@@ -350,6 +350,14 @@ pub fn user_file(config_dir: &Path, name: &str) -> Option<PathBuf> {
     is_plain(name).then(|| config_dir.join(THEMES_DIR).join(format!("{name}.toml")))
 }
 
+/// Whether `name` is a theme of the themes directory or a built-in one.
+pub fn exists(name: &str, config_dir: Option<&Path>) -> bool {
+    config_dir
+        .and_then(|dir| user_file(dir, name))
+        .is_some_and(|file| file.is_file())
+        || (is_plain(name) && built_in(name).is_some())
+}
+
 /// The `graphene-night` palette, parsed once.
 pub fn default_palette() -> &'static Palette {
     static DEFAULT: OnceLock<Palette> = OnceLock::new();

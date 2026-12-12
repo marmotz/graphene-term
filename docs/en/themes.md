@@ -32,6 +32,9 @@ Any of these switches the theme at once:
 
 The menu and the settings tab write the same setting to the configuration file.
 
+A [profile](profiles-and-layouts.md#colors-of-a-pane) can give some panes a theme of
+their own.
+
 ## Built-in themes
 
 | Name               | Kind  |

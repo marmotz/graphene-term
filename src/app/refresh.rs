@@ -103,6 +103,7 @@ impl Session {
     /// edited in the settings tab.
     pub(super) fn preview_palette(&mut self, palette: &Palette) {
         palette.clone_into(&mut self.palette);
+        self.appearances.reset(palette.clone());
         if let Some(layer) = &self.egui {
             layer.recolor(palette);
         }
@@ -144,6 +145,8 @@ impl Session {
         self.window
             .set_transparent(window_transparent(new.window.background_opacity, true));
         self.palette = palette.clone();
+        // Profiles and theme files are read again too.
+        self.appearances.reset(palette.clone());
         if let Some(layer) = &self.egui {
             layer.recolor(palette);
         }

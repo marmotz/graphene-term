@@ -956,7 +956,7 @@ pub fn panes(
     ui: &mut UiLayer,
 ) {
     for bar in pane_bars {
-        pane_bar(bar, colors, srgb_target, ui);
+        pane_bar(bar, bar.colors.as_ref().unwrap_or(colors), srgb_target, ui);
     }
     if layout.panes.len() < 2 {
         return;
@@ -1102,6 +1102,7 @@ mod tests {
     use crate::renderer::chrome::tab_bar::UiMetrics;
     use crate::renderer::chrome::tip::CLOSE_GLYPH;
     use crate::terminal::progress::{ProgressState, ProgressView};
+    use crate::theme::palette::Palette;
     use crate::workspace::TabBarPosition;
     use crate::workspace::tree::{Axis, Branch, Divider};
 
@@ -1514,6 +1515,33 @@ mod tests {
         g: 100,
         b: 0,
     };
+
+    #[test]
+    fn a_pane_bar_of_a_profile_takes_its_own_colors() {
+        let layout = two_columns();
+        let colors = tab_colors();
+        let mut palette = Palette::blank();
+        palette.ui = UiColors {
+            palette_match: WARM,
+            ..tab_colors()
+        };
+        let mut bars = pane_bars_of(&layout, Some(PaneId(2)));
+        bars[1] = bars[1].clone().with_palette(
+            &palette,
+            ProgressColors::resolve(&palette, &Default::default()),
+        );
+
+        let ui = build(&layout, Some(PaneId(2)), &bars, None, None, &colors, false);
+
+        let color = |c| gpu_color(c, false);
+        assert_eq!(
+            ui.rects[0].color,
+            color(blend(BAR, ACCENT, INACTIVE_PANE_BAR))
+        );
+        assert_eq!(ui.rects[1].color, color(WARM));
+        // The active border stays in the colors of the window.
+        assert_eq!(ui.rects.last().unwrap().color, color(ACCENT));
+    }
 
     #[test]
     fn a_broadcast_pane_bar_uses_the_broadcast_color() {

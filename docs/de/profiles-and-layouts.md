@@ -5,10 +5,11 @@
 # Profile und Layouts
 
 Ein **Profil** ist ein benannter Satz von Einstellungen für einen Bereich: das
-Programm, das er startet, sein Verzeichnis und seine Umgebung.
+Programm, das er startet, sein Verzeichnis, seine Umgebung und seine Farben.
 
 - [Profildateien](#profildateien)
 - [Schlüssel eines Profils](#schlüssel-eines-profils)
+- [Farben eines Bereichs](#farben-eines-bereichs)
 - [Standardprofil](#standardprofil)
 - [Gespeicherte Sitzungen](#gespeicherte-sitzungen)
 
@@ -42,13 +43,29 @@ background = "#3b0000"
 | `command` | Programm, das anstelle Ihrer Shell läuft, gefolgt von seinen Argumenten. Ohne diesen Schlüssel startet Ihre Shell mit ihrer Integration. |
 | `cwd` | Startverzeichnis, `~` für Ihren persönlichen Ordner. Ohne diesen Schlüssel das Verzeichnis des aktiven Bereichs. Ein nicht mehr vorhandenes Verzeichnis ergibt das nächste übergeordnete. |
 | `[env]` | Variablen, die der Umgebung des Programms hinzugefügt werden. |
-| `theme` | Name eines Designs. Wird geprüft, noch nicht angewendet. |
+| `theme` | Design des Bereichs, nach Name: siehe [Farben eines Bereichs](#farben-eines-bereichs). |
 | `[font]` | `family` und `size`: Punkte von 6 bis 72 oder `"+2"` / `"-1"` relativ zu `font.size`. Wird geprüft, noch nicht angewendet. |
-| `[colors]`, `[ui]` | Farben, die die des Designs ersetzen, mit den Schlüsseln einer [Designdatei](themes.md). Werden geprüft, noch nicht angewendet. |
+| `[colors]`, `[ui]` | Farben, die die des Designs ersetzen, mit den Schlüsseln einer [Designdatei](themes.md). |
 
 Eine Datei wird Schlüssel für Schlüssel gelesen: Ein Fehler wird im Banner oben im
 Fenster beschrieben, mit Datei, Zeile und Schlüssel, und der Rest des Profils gilt.
-Beim Speichern wird ein Profil neu gelesen: Es gilt für die danach geöffneten Bereiche.
+Beim Speichern wird ein Profil neu gelesen: Seine Farben gelten sofort für die offenen
+Bereiche, Befehl, Verzeichnis und Variablen für die danach geöffneten.
+
+## Farben eines Bereichs
+
+`theme` und `[colors]` / `[ui]` ändern das Raster und die Titelleiste der Bereiche des
+Profils: zum Beispiel ein roter Hintergrund für die Produktion. Tab-Leiste, Banner,
+Menüs, Dialoge und Einstellungen behalten das Design des Fensters.
+
+- `theme` nennt ein eingebautes Design oder [ein eigenes](themes.md). Ohne den Schlüssel
+  geht das Profil vom Design des Fensters aus.
+- `[colors]` und `[ui]` ersetzen einzelne Farben dieses Designs, die übrigen bleiben.
+- Ein Design, das es nicht gibt, wird im Banner gemeldet, und der Bereich behält das
+  Design des Fensters.
+
+Beim Speichern des Profils, seiner Designdatei oder der Konfiguration werden die offenen
+Bereiche sofort neu eingefärbt.
 
 ## Standardprofil
 

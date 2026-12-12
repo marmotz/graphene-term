@@ -1,0 +1,22 @@
+type = "feature"
+guide = "profiles-and-layouts.md#colors-of-a-pane"
+
+en = """
+Profiles can set a theme and colors of their own: their panes take them, for instance a red background for production.
+"""
+
+fr = """
+Les profils peuvent définir un thème et des couleurs à eux : leurs panneaux les prennent, par exemple un fond rouge pour la production.
+"""
+
+es = """
+Los perfiles pueden definir un tema y colores propios: sus paneles los toman, por ejemplo un fondo rojo para producción.
+"""
+
+de = """
+Profile können ein eigenes Design und eigene Farben festlegen: Ihre Bereiche übernehmen sie, zum Beispiel einen roten Hintergrund für die Produktion.
+"""
+
+it = """
+I profili possono definire un tema e colori propri: i loro riquadri li adottano, per esempio uno sfondo rosso per la produzione.
+"""

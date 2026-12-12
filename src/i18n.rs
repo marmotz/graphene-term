@@ -410,6 +410,8 @@ pub enum ConfigMsg {
     KeybindingsMoved(String),
     /// `profiles.default` names a profile that has no file.
     UnknownProfile(String),
+    /// A profile names a theme that does not exist.
+    UnknownProfileTheme(String),
     /// The value of the key `path` is rejected: the previous value stays.
     InvalidValue { path: String, reason: ValueError },
     /// The value of the key `path` is out of `min..=max`: `used` is used instead.
@@ -1979,6 +1981,10 @@ fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'stat
             args.set("name", name.as_str());
             "config-unknown-profile"
         }
+        ConfigMsg::UnknownProfileTheme(name) => {
+            args.set("name", name.as_str());
+            "config-unknown-profile-theme"
+        }
         ConfigMsg::KeybindingsMoved(file) => {
             args.set("file", file.as_str());
             "config-keybindings-moved"
@@ -2694,9 +2700,10 @@ mod tests {
             ConfigMsg::UnknownSshMode { .. } => 21,
             ConfigMsg::UnknownSshHostMode { .. } => 22,
             ConfigMsg::UnknownProfile(_) => 23,
+            ConfigMsg::UnknownProfileTheme(_) => 24,
         }
     }
-    const CONFIG_COUNT: usize = 24;
+    const CONFIG_COUNT: usize = 25;
 
     /// Index of the reason, through an exhaustive match: a new variant fails to
     /// compile here until `reasons` covers it.
@@ -2762,6 +2769,7 @@ mod tests {
             ConfigMsg::CannotWrite("No space left on device (os error 28)".into()),
             ConfigMsg::NoConfigDir,
             ConfigMsg::UnknownProfile("work".into()),
+            ConfigMsg::UnknownProfileTheme("neon".into()),
             ConfigMsg::UnknownKey("font.sise".into()),
             ConfigMsg::MustBeTable("font".into()),
             ConfigMsg::KeybindingsMoved("keybindings.toml".into()),

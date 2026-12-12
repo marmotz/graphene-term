@@ -391,6 +391,7 @@ src/
                      timeline and session token, event proxy to the UI thread
     layout.rs        pixels <-> grid geometry, card margins, rows in half-lines, hit-testing
     links.rs         OSC 8 and detected URL under a point, hover / click / open rules (pure)
+    appearance.rs    palette of a pane: its profile over the theme of the window, cached
     pane.rs          Pane: one shell and its view state (layout, scroll, selection, blocks)
     process.rs       /proc lookups (proc_pidinfo, proc_name on macOS): foreground process group,
                      program name, current directory
@@ -515,6 +516,21 @@ and HTTP code (`update::fetch_latest`) stay thin.
   replaces the program and keeps the launch directory (`panes::with_program`). A pane
   keeps the name of its profile (`Pane.profile`), saved in `NodeSnapshot::Pane`, and is
   restored with its command and variables in its saved directory.
+
+## Appearance per pane
+
+- `Session.palette` is the palette of the window: tab bar, banner, overlays, settings.
+- `terminal::appearance::Appearances` (`Session.appearances`) gives the palette of the
+  grid and title bar of a pane from the name of its profile: the theme of the profile,
+  else that of the window, under its `[colors]`. A pane that changes nothing shares the
+  `Arc` of the window. Profiles and themes are read once; a reload of the configuration
+  or a theme preview calls `reset`.
+- `Session::redraw` captures each frame with the palette of its pane (`FrameKey` holds
+  it, so a change captures again); the title bar takes `PaneBarLayout.colors`, and OSC
+  color queries are answered from the same palette.
+- The window is cleared with its own background (`UiLayer.background`); a pane of
+  another color first fills its rectangle with a pipeline that replaces the pixels, so
+  `window.background_opacity` applies to it too.
 
 ## Context menus
 

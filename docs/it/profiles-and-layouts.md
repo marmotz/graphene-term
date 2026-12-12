@@ -5,10 +5,11 @@
 # Profili e layout
 
 Un **profilo** è un insieme di impostazioni con un nome per un riquadro: il programma
-che avvia, la sua cartella e il suo ambiente.
+che avvia, la sua cartella, il suo ambiente e i suoi colori.
 
 - [File dei profili](#file-dei-profili)
 - [Chiavi di un profilo](#chiavi-di-un-profilo)
+- [Colori di un riquadro](#colori-di-un-riquadro)
 - [Profilo predefinito](#profilo-predefinito)
 - [Sessioni salvate](#sessioni-salvate)
 
@@ -42,13 +43,29 @@ background = "#3b0000"
 | `command` | Programma eseguito al posto della shell, seguito dai suoi argomenti. Senza, la shell si avvia con la sua integrazione. |
 | `cwd` | Cartella di partenza, `~` per la cartella personale. Senza, la cartella del riquadro attivo. Una cartella che non esiste più dà la superiore più vicina. |
 | `[env]` | Variabili aggiunte all'ambiente del programma. |
-| `theme` | Nome di un tema. Controllato, non ancora applicato. |
+| `theme` | Tema del riquadro, per nome: vedi [colori di un riquadro](#colori-di-un-riquadro). |
 | `[font]` | `family`, e `size`: punti da 6 a 72, oppure `"+2"` / `"-1"` rispetto a `font.size`. Controllato, non ancora applicato. |
-| `[colors]`, `[ui]` | Colori che sostituiscono quelli del tema, con le chiavi di un [file di tema](themes.md). Controllati, non ancora applicati. |
+| `[colors]`, `[ui]` | Colori che sostituiscono quelli del tema, con le chiavi di un [file di tema](themes.md). |
 
 Un file viene letto chiave per chiave: un errore è descritto nel banner in cima alla
 finestra, con file, riga e chiave, e il resto del profilo si applica. Salvando un
-profilo lo si rilegge: vale per i riquadri aperti in seguito.
+profilo lo si rilegge: i colori valgono subito per i riquadri aperti, comando, cartella e
+variabili per quelli aperti in seguito.
+
+## Colori di un riquadro
+
+`theme` e `[colors]` / `[ui]` cambiano la griglia e la barra del titolo dei riquadri del
+profilo: per esempio uno sfondo rosso per la produzione. La barra delle schede, l'avviso,
+i menu, le finestre di dialogo e le impostazioni mantengono il tema della finestra.
+
+- `theme` indica un tema incluso o [un tema tuo](themes.md). Senza, il profilo parte dal
+  tema della finestra.
+- `[colors]` e `[ui]` sostituiscono alcuni colori di quel tema, gli altri restano.
+- Un tema inesistente viene segnalato nell'avviso, e il riquadro mantiene il tema della
+  finestra.
+
+Salvare il profilo, il suo file di tema o la configurazione ricolora subito i riquadri
+aperti.
 
 ## Profilo predefinito
 

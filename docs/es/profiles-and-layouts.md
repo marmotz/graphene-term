@@ -5,10 +5,11 @@
 # Perfiles y disposiciones
 
 Un **perfil** es un conjunto de ajustes con nombre para un panel: el programa que
-inicia, su directorio y su entorno.
+inicia, su directorio, su entorno y sus colores.
 
 - [Archivos de perfil](#archivos-de-perfil)
 - [Claves de un perfil](#claves-de-un-perfil)
+- [Colores de un panel](#colores-de-un-panel)
 - [Perfil predeterminado](#perfil-predeterminado)
 - [Sesiones guardadas](#sesiones-guardadas)
 
@@ -42,13 +43,28 @@ background = "#3b0000"
 | `command` | Programa que se ejecuta en lugar de su shell, seguido de sus argumentos. Sin ella, su shell arranca con su integración. |
 | `cwd` | Directorio inicial, `~` para su carpeta personal. Sin ella, el directorio del panel activo. Un directorio que ya no existe da su antecesor más cercano. |
 | `[env]` | Variables añadidas al entorno del programa. |
-| `theme` | Nombre de un tema. Se comprueba, aún no se aplica. |
+| `theme` | Tema del panel, por su nombre: véase [colores de un panel](#colores-de-un-panel). |
 | `[font]` | `family`, y `size`: puntos de 6 a 72, o `"+2"` / `"-1"` respecto a `font.size`. Se comprueba, aún no se aplica. |
-| `[colors]`, `[ui]` | Colores que sustituyen a los del tema, con las claves de un [archivo de tema](themes.md). Se comprueban, aún no se aplican. |
+| `[colors]`, `[ui]` | Colores que sustituyen a los del tema, con las claves de un [archivo de tema](themes.md). |
 
 Un archivo se lee clave por clave: un error se describe en el aviso de la parte
 superior de la ventana, con el archivo, la línea y la clave, y el resto del perfil se
-aplica. Al guardar un perfil se vuelve a leer: vale para los paneles abiertos después.
+aplica. Al guardar un perfil se vuelve a leer: sus colores valen enseguida para
+los paneles abiertos; su orden, directorio y variables, para los abiertos después.
+
+## Colores de un panel
+
+`theme` y `[colors]` / `[ui]` cambian la cuadrícula y la barra de título de los paneles
+del perfil: un fondo rojo para producción, por ejemplo. La barra de pestañas, el aviso,
+los menús, los diálogos y los ajustes conservan el tema de la ventana.
+
+- `theme` nombra un tema incluido o [un tema propio](themes.md). Sin él, el perfil parte
+  del tema de la ventana.
+- `[colors]` y `[ui]` sustituyen algunos colores de ese tema, los demás se mantienen.
+- Un tema inexistente se indica en el aviso, y el panel conserva el tema de la ventana.
+
+Guardar el perfil, su archivo de tema o la configuración cambia enseguida los colores de
+los paneles abiertos.
 
 ## Perfil predeterminado
 

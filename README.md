@@ -41,7 +41,7 @@ uncomment the line below.
 - **Tabs and split panes**, drag panes to rearrange them, zoom a pane, type in several
   panes at once: [tabs and panes](docs/en/tabs-and-panes.md),
   [broadcast](docs/en/tabs-and-panes.md#broadcast).
-- **Profiles**: named sets of command, directory and environment for a pane, with a
+- **Profiles**: named sets of command, directory, environment, theme and colors for a pane, with a
   default one: [profiles](docs/en/profiles-and-layouts.md).
 - **Session restore**: tabs, pane layout, directories and font sizes come back at the
   next launch: [configuration](docs/en/configuration.md#window).

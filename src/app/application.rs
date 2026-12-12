@@ -41,6 +41,7 @@ use crate::settings::{LoadErrors, SettingsTab};
 use crate::state::help::{self as help_state, HelpState};
 use crate::state::session::{SessionSaver, WindowKind, WindowSnapshot};
 use crate::state::window_state::{self, WindowState};
+use crate::terminal::appearance::Appearances;
 use crate::terminal::layout::{CellSize, GridLayout, Rect};
 use crate::terminal::pane::{Hold, Pane};
 use crate::terminal::{EventProxy, Host, SpawnSpec, Terminal, UserEvent};
@@ -403,6 +404,11 @@ impl App {
             drag: None,
             overlay: None,
             palette: self.palette.clone(),
+            appearances: Appearances::new(
+                self.palette.clone(),
+                config::config_dir(),
+                std::env::var_os("HOME").map(PathBuf::from),
+            ),
             menu_theme: None,
             theme: self.config.theme.clone(),
             appearance: self.appearance,
@@ -1149,7 +1155,12 @@ pub(super) fn with_theme(
     let all: Vec<ConfigError> = errors
         .iter()
         .chain(&theme_errors)
-        .chain(&profile_errors)
+        // A profile may use the theme of the window.
+        .chain(
+            profile_errors
+                .iter()
+                .filter(|error| !theme_errors.contains(error)),
+        )
         .cloned()
         .collect();
     for error in &all {

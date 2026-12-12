@@ -634,6 +634,7 @@ config-no-config-dir = impossible de trouver le chemin du fichier de configurati
 config-unknown-key = clé inconnue `{ $path }`
 config-must-be-table = `{ $path }` doit être une table
 config-unknown-profile = `profiles.default` : aucun profil nommé « { $name } »
+config-unknown-profile-theme = aucun thème nommé « { $name } » : les couleurs de la fenêtre restent
 config-keybindings-moved = raccourcis clavier déplacés dans { $file }
 config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [not-a-number] ce n'est pas un nombre

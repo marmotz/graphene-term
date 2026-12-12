@@ -35,6 +35,9 @@ Ognuno di questi cambia subito il tema:
 Il menu e la scheda delle impostazioni scrivono la stessa impostazione nel file di
 configurazione.
 
+Un [profilo](profiles-and-layouts.md#colori-di-un-riquadro) può dare ad alcuni
+riquadri un tema proprio.
+
 ## Temi integrati
 
 | Nome               | Tipo   |

@@ -117,8 +117,10 @@ impl Session {
                 pane.terminal.write(format(&text).into_bytes());
             }
             TermEvent::ColorRequest(index, format) => {
-                let color = pane.terminal.term.lock().colors()[index]
-                    .unwrap_or_else(|| self.palette.by_index(index));
+                let color = pane.terminal.term.lock().colors()[index].unwrap_or_else(|| {
+                    let appearance = self.appearances.of(pane.profile.as_deref());
+                    appearance.palette.by_index(index)
+                });
                 pane.terminal.write(format(color).into_bytes());
             }
             TermEvent::TextAreaSizeRequest(format) => {

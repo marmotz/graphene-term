@@ -3,10 +3,11 @@
 # Profils et layouts
 
 Un **profil** est un jeu de réglages nommé pour un panneau : le programme qu'il lance,
-son répertoire et son environnement.
+son répertoire, son environnement et ses couleurs.
 
 - [Fichiers de profil](#fichiers-de-profil)
 - [Clés d'un profil](#clés-dun-profil)
+- [Couleurs d'un panneau](#couleurs-dun-panneau)
 - [Profil par défaut](#profil-par-défaut)
 - [Sessions enregistrées](#sessions-enregistrées)
 
@@ -40,13 +41,29 @@ background = "#3b0000"
 | `command` | Programme lancé à la place de votre shell, puis ses arguments. Sans elle, votre shell démarre avec son intégration. |
 | `cwd` | Répertoire de départ, `~` pour votre dossier personnel. Sans elle, le répertoire du panneau actif. Un répertoire disparu donne son parent le plus proche. |
 | `[env]` | Variables ajoutées à l'environnement du programme. |
-| `theme` | Nom d'un thème. Vérifié, pas encore appliqué. |
+| `theme` | Thème du panneau, par son nom : voir [couleurs d'un panneau](#couleurs-dun-panneau). |
 | `[font]` | `family`, et `size` : des points de 6 à 72, ou `"+2"` / `"-1"` par rapport à `font.size`. Vérifié, pas encore appliqué. |
-| `[colors]`, `[ui]` | Couleurs remplaçant celles du thème, avec les clés d'un [fichier de thème](themes.md). Vérifié, pas encore appliqué. |
+| `[colors]`, `[ui]` | Couleurs remplaçant celles du thème, avec les clés d'un [fichier de thème](themes.md). |
 
 Un fichier est lu clé par clé : une erreur est décrite dans la bannière en haut de la
 fenêtre, avec le fichier, la ligne et la clé, et le reste du profil s'applique.
-Enregistrer un profil le relit : il vaut pour les panneaux ouverts ensuite.
+Enregistrer un profil le relit : ses couleurs valent aussitôt pour les panneaux ouverts, sa
+commande, son répertoire et ses variables pour les panneaux ouverts ensuite.
+
+## Couleurs d'un panneau
+
+`theme` et `[colors]` / `[ui]` changent la grille et la barre de titre des panneaux du
+profil : un fond rouge pour la production, par exemple. La barre d'onglets, la bannière,
+les menus, les dialogues et les paramètres gardent le thème de la fenêtre.
+
+- `theme` nomme un thème intégré ou [un thème à vous](themes.md). Sans lui, le profil
+  part du thème de la fenêtre.
+- `[colors]` et `[ui]` remplacent certaines couleurs de ce thème, les autres restent.
+- Un thème inexistant est signalé dans la bannière, et le panneau garde le thème de la
+  fenêtre.
+
+Enregistrer le profil, son fichier de thème ou la configuration recolore aussitôt les
+panneaux ouverts.
 
 ## Profil par défaut
 

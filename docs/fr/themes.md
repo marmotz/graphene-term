@@ -33,6 +33,9 @@ Chacun de ces moyens change le thème aussitôt :
 Le menu et l'onglet des paramètres écrivent ce même paramètre dans le fichier de
 configuration.
 
+Un [profil](profiles-and-layouts.md#couleurs-dun-panneau) peut donner à certains
+panneaux un thème à eux.
+
 ## Thèmes intégrés
 
 | Nom                | Type   |

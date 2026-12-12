@@ -3,10 +3,11 @@
 # Profiles and layouts
 
 A **profile** is a named set of settings for a pane: the program it starts, its
-directory and its environment.
+directory, its environment and its colors.
 
 - [Profile files](#profile-files)
 - [Keys of a profile](#keys-of-a-profile)
+- [Colors of a pane](#colors-of-a-pane)
 - [Default profile](#default-profile)
 - [Saved sessions](#saved-sessions)
 
@@ -40,13 +41,28 @@ background = "#3b0000"
 | `command` | Program run instead of your shell, then its arguments. Without it, your shell starts with its integration. |
 | `cwd` | Starting directory, `~` for your home folder. Without it, the directory of the active pane. A directory that no longer exists gives its nearest parent. |
 | `[env]` | Variables added to the environment of the program. |
-| `theme` | Name of a theme. Checked, not applied yet. |
+| `theme` | Theme of the pane, by name: see [colors of a pane](#colors-of-a-pane). |
 | `[font]` | `family`, and `size`: points from 6 to 72, or `"+2"` / `"-1"` relative to `font.size`. Checked, not applied yet. |
-| `[colors]`, `[ui]` | Colors replacing those of the theme, with the keys of a [theme file](themes.md). Checked, not applied yet. |
+| `[colors]`, `[ui]` | Colors replacing those of the theme, with the keys of a [theme file](themes.md). |
 
 A file is read key by key: a mistake is described in the banner at the top of the
 window, with the file, the line and the key, and the rest of the profile applies.
-Saving a profile reads it again: it applies to the panes opened afterwards.
+Saving a profile reads it again: its colors apply at once to the open panes, its command,
+directory and variables to the panes opened afterwards.
+
+## Colors of a pane
+
+`theme` and `[colors]` / `[ui]` change the grid and the title bar of the panes of the
+profile: a red background for production, for instance. The tab bar, the banner, the
+menus, the dialogs and the settings keep the theme of the window.
+
+- `theme` names a built-in theme or a [theme of your own](themes.md#custom-themes).
+  Without it, the profile starts from the theme of the window.
+- `[colors]` and `[ui]` replace some colors of that theme, the others stay.
+- A theme that does not exist is reported in the banner, and the pane keeps the theme of
+  the window.
+
+Saving the profile, its theme file or the configuration recolors the open panes at once.
 
 ## Default profile
 

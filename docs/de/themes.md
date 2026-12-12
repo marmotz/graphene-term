@@ -35,6 +35,9 @@ Jede dieser Möglichkeiten wechselt das Design sofort:
 Das Menü und der Einstellungs-Tab schreiben dieselbe Einstellung in die
 Konfigurationsdatei.
 
+Ein [Profil](profiles-and-layouts.md#farben-eines-bereichs) kann einzelnen Bereichen
+ein eigenes Design geben.
+
 ## Integrierte Designs
 
 | Name               | Art    |

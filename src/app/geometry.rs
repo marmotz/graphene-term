@@ -194,6 +194,17 @@ impl Session {
                 let mut bar = PaneBarLayout::new(id, rect, title, Some(id) == active, metrics)
                     .with_badge(unseen, metrics)
                     .with_progress(progress, colors, metrics);
+                let palette = self
+                    .appearances
+                    .of(self
+                        .workspace
+                        .pane(id)
+                        .and_then(|pane| pane.profile.as_deref()))
+                    .palette;
+                if *palette != self.palette {
+                    let colors = ProgressColors::resolve(&palette, &Colors::default());
+                    bar = bar.with_palette(&palette, colors);
+                }
                 if self.workspace.is_broadcast(id) {
                     bar.broadcast = Some(
                         self.workspace

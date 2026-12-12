@@ -67,6 +67,7 @@ use crate::search::selection::ClickTracker;
 use crate::settings::SettingsTab;
 use crate::snippets::Snippet;
 use crate::snippets::fill::SnippetFill;
+use crate::terminal::appearance::Appearances;
 use crate::terminal::links::{self, Link};
 use crate::terminal::pane::Pane;
 use crate::terminal::{Host, PaneId, UserEvent};
@@ -212,6 +213,8 @@ struct Session {
     /// Box open over the window, taking the keyboard and the mouse.
     overlay: Option<Overlay>,
     palette: Palette,
+    /// Colors of the panes opened with a profile, over `palette`.
+    appearances: Appearances,
     /// The theme of the context menu previewed in the terminal.
     menu_theme: Option<MenuTheme>,
     /// Theme settings and system appearance used by the menu.
