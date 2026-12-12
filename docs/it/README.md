@@ -25,7 +25,7 @@ in [Configurazione](configuration.md#generale).
 | [Blocchi di comando](command-blocks.md)                    | Integrazione con la shell, sessioni SSH, blocchi di comando, colori di stato, copia, compressione, ricerca nella cronologia |
 | [Editor di input](input-editor.md)                         | Modificare la riga di comando con il mouse e con le scorciatoie da editor, metodi di input (IME) |
 | [Schede e riquadri](tabs-and-panes.md)                     | Schede, riquadri divisi, zoom, riordino trascinando, broadcast, avanzamento, tavolozza dei comandi |
-| [Profili e layout](profiles-and-layouts.md) | Profili: comando, cartella e ambiente di un riquadro, profilo predefinito |
+| [Profili e layout](profiles-and-layouts.md) | Profili: comando, cartella e ambiente di un riquadro, profilo predefinito; disposizioni di schede e divisioni |
 | [Selezione e appunti](selection-and-clipboard.md)          | Selezione con il mouse, selezione rettangolare, copia, incolla             |
 | [Immagini e link](images-and-links.md)                     | Immagini nel terminale (kitty graphics, sixel), link cliccabili            |
 | [Snippet](snippets.md)                                     | Comandi salvati in file, inseriti dalla tavolozza dei comandi              |

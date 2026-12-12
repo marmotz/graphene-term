@@ -18,6 +18,7 @@ mod egui;
 mod help_panel;
 mod hover;
 mod keyboard;
+mod layouts;
 mod overlays;
 mod pane_drag;
 mod pointer;
@@ -157,8 +158,10 @@ enum Overlay {
         palette: Box<CommandPalette>,
         snippets: Vec<Snippet>,
     },
-    /// The box renaming a tab.
+    /// The box renaming a tab, or naming the layout the window is saved as.
     RenameTab(RenameTab),
+    /// The question before the layout of this name is replaced.
+    ReplaceLayout(String),
     /// The form filling the parameters of a snippet.
     SnippetPopup(SnippetFill),
     /// A context menu.

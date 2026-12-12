@@ -46,6 +46,8 @@ décommenter la ligne ci-dessous.
   [diffusion](docs/fr/tabs-and-panes.md#diffusion).
 - **Profils** : des jeux nommés (commande, répertoire, environnement, thème, couleurs, police) pour un panneau,
   avec un profil par défaut : [profils](docs/fr/profiles-and-layouts.md).
+- **Layouts** : onglets, splits et ce que lance chaque panneau, décrits dans un fichier ou capturés depuis la fenêtre :
+  [layouts](docs/fr/profiles-and-layouts.md#fichiers-de-layout).
 - **Restauration de session** : onglets, disposition des panneaux, répertoires et tailles
   de police reviennent au lancement suivant : [configuration](docs/fr/configuration.md#window).
 - **Des programmes qui survivent à la fenêtre** : ils tournent dans un processus

@@ -5,12 +5,17 @@
 Un **profil** est un jeu de réglages nommé pour un panneau : le programme qu'il lance,
 son répertoire, son environnement et ses couleurs.
 
+Un **layout** est une disposition nommée d'onglets et de splits, avec ce que chacun de ses panneaux lance.
+
 - [Fichiers de profil](#fichiers-de-profil)
 - [Clés d'un profil](#clés-dun-profil)
 - [Couleurs d'un panneau](#couleurs-dun-panneau)
 - [Police d'un panneau](#police-dun-panneau)
 - [Profil par défaut](#profil-par-défaut)
 - [Sessions enregistrées](#sessions-enregistrées)
+- [Fichiers de layout](#fichiers-de-layout)
+- [Ouvrir un layout](#ouvrir-un-layout)
+- [Enregistrer la fenêtre comme layout](#enregistrer-la-fenêtre-comme-layout)
 
 ## Fichiers de profil
 
@@ -101,3 +106,69 @@ variables du profil s'appliquent toujours.
 Un panneau retient son profil : la [restauration de session](configuration.md#window)
 relance sa commande et ses variables, dans le répertoire où était le panneau. Une
 fenêtre reprise avec ses programmes les garde tels quels.
+
+## Fichiers de layout
+
+Chaque layout est un fichier du dossier `layouts`, à côté de `config.toml`
+(`~/.config/graphene/layouts/` sous Linux). Son nom est celui du fichier sans
+`.toml`. Il liste les onglets dans des tables `[[tab]]` :
+
+```toml
+# layouts/dev.toml
+[[tab]]
+title = "api"
+active = true
+
+[tab.split]
+direction = "right"
+ratio = 0.6
+
+[tab.split.first]
+profile = "server"
+
+[tab.split.second.split]
+direction = "down"
+
+[tab.split.second.split.first]
+command = ["npm", "run", "dev"]
+cwd = "~/work/api/front"
+
+[tab.split.second.split.second]
+profile = "prod"
+focus = true
+
+[[tab]]
+title = "notes"
+[tab.pane]
+cwd = "~/notes"
+```
+
+Un onglet contient un panneau, `[tab.pane]`, ou un split, `[tab.split]`. Un split a un
+côté `first` et un côté `second`, chacun étant un panneau ou un `split` à son tour.
+
+| Clé | Effet |
+|-----|--------------|
+| `title` | Titre de l'onglet. Sans elle, le titre automatique. |
+| `active` | L'onglet montré une fois le layout ouvert, sinon le premier. |
+| `direction` | `"right"` place `first` à gauche, `"down"` le place en haut. |
+| `ratio` | Part de `first`, entre 0 et 1, 0.5 par défaut. Un panneau n'est jamais plus petit que 10 colonnes sur 3 lignes. |
+| `profile` | [Profil](#fichiers-de-profil) du panneau, sinon le profil par défaut. |
+| `command`, `cwd`, `[env]` | Ce que le panneau lance, à la place de ce que dit son profil. Sans `cwd` ici ni dans le profil, le répertoire du panneau actif ; un dossier disparu donne son plus proche parent. |
+| `focus` | Le panneau qui a le clavier dans son onglet, sinon le premier. |
+
+Une erreur est décrite dans la bannière à l'ouverture du layout, et le reste du
+fichier s'applique.
+
+## Ouvrir un layout
+
+Ses onglets sont ajoutés après le dernier de la fenêtre, qui montre l'onglet actif.
+Rien n'est fermé et aucun programme ne s'arrête. Un panneau qui ne peut pas démarrer
+est laissé de côté.
+
+## Enregistrer la fenêtre comme layout
+
+La fenêtre est enregistrée telle qu'elle est : onglets, splits et leurs tailles,
+titres, onglet et panneaux actifs, répertoire et profil de chaque panneau. Les
+programmes lancés dans les panneaux ne sont pas enregistrés : un panneau relance son
+shell, ou la commande de son profil. Un nom déjà pris demande confirmation avant de
+remplacer le fichier.

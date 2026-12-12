@@ -7,12 +7,17 @@
 Un **perfil** es un conjunto de ajustes con nombre para un panel: el programa que
 inicia, su directorio, su entorno y sus colores.
 
+Una **disposición** es una organización con nombre de pestañas y divisiones, con lo que inicia cada uno de sus paneles.
+
 - [Archivos de perfil](#archivos-de-perfil)
 - [Claves de un perfil](#claves-de-un-perfil)
 - [Colores de un panel](#colores-de-un-panel)
 - [Fuente de un panel](#fuente-de-un-panel)
 - [Perfil predeterminado](#perfil-predeterminado)
 - [Sesiones guardadas](#sesiones-guardadas)
+- [Archivos de disposición](#archivos-de-disposición)
+- [Abrir una disposición](#abrir-una-disposición)
+- [Guardar la ventana como disposición](#guardar-la-ventana-como-disposición)
 
 ## Archivos de perfil
 
@@ -101,3 +106,68 @@ siguen aplicando.
 Un panel recuerda su perfil: la [restauración de sesión](configuration.md#window)
 vuelve a iniciar su orden y sus variables, en el directorio en el que estaba el panel.
 Una ventana recuperada con sus programas los conserva tal cual.
+
+## Archivos de disposición
+
+Cada disposición es un archivo de la carpeta `layouts`, junto a `config.toml`
+(`~/.config/graphene/layouts/` en Linux). Su nombre es el del archivo sin `.toml`.
+Enumera las pestañas en tablas `[[tab]]`:
+
+```toml
+# layouts/dev.toml
+[[tab]]
+title = "api"
+active = true
+
+[tab.split]
+direction = "right"
+ratio = 0.6
+
+[tab.split.first]
+profile = "server"
+
+[tab.split.second.split]
+direction = "down"
+
+[tab.split.second.split.first]
+command = ["npm", "run", "dev"]
+cwd = "~/work/api/front"
+
+[tab.split.second.split.second]
+profile = "prod"
+focus = true
+
+[[tab]]
+title = "notes"
+[tab.pane]
+cwd = "~/notes"
+```
+
+Una pestaña contiene un panel, `[tab.pane]`, o una división, `[tab.split]`. Una
+división tiene un lado `first` y un lado `second`, y cada uno es un panel o a su vez
+una `split`.
+
+| Clave | Efecto |
+|-----|--------------|
+| `title` | Título de la pestaña. Sin ella, el título automático. |
+| `active` | La pestaña que se muestra al abrir la disposición; si no, la primera. |
+| `direction` | `"right"` pone `first` a la izquierda, `"down"` lo pone arriba. |
+| `ratio` | Parte de `first`, entre 0 y 1, 0.5 de forma predeterminada. Un panel nunca es menor de 10 columnas por 3 líneas. |
+| `profile` | [Perfil](#archivos-de-perfil) del panel; si no, el predeterminado. |
+| `command`, `cwd`, `[env]` | Lo que inicia el panel, en lugar de lo que dice su perfil. Sin `cwd` aquí ni en el perfil, el directorio del panel activo; un directorio que ya no existe da su ancestro más cercano. |
+| `focus` | El panel con el teclado en su pestaña; si no, el primero. |
+
+Un error se describe en el aviso al abrir la disposición, y el resto del archivo se
+aplica.
+
+## Abrir una disposición
+
+Sus pestañas se añaden después de la última de la ventana, que muestra la activa. No
+se cierra nada ni se detiene ningún programa. Un panel que no puede iniciarse se omite.
+
+## Guardar la ventana como disposición
+
+La ventana se guarda tal como está: pestañas, divisiones y sus tamaños, títulos,
+pestaña y paneles activos, directorio y perfil de cada panel. Los programas en
+ejecución no se guardan: un panel vuelve a iniciar su shell, o la orden de su perfil.
+Un nombre ya usado pide confirmación antes de reemplazar el archivo.

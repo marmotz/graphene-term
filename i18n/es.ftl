@@ -643,6 +643,9 @@ config-invalid-value = valor no válido para `{ $path }`: { $reason ->
     [at-least] debe ser al menos { $min }
     [greater-than-zero] debe ser mayor que 0
     [not-empty] no debe estar vacío
+    [direction] se esperaba "right" o "down"
+    [ratio] se esperaba un número entre 0 y 1
+    [tab-tables] se esperaban tablas [[tab]]
     [invalid-feature] función no válida "{ $item }", se espera "tag", "+tag", "-tag" o "tag=N" con un tag de 4 caracteres ASCII
     [empty-screen] no debe estar vacío, se espera "active", "primary" o un nombre de pantalla
     [unknown-modifier] modificador desconocido "{ $modifier }" en "{ $shortcut }"
@@ -716,3 +719,10 @@ ssh-host-add = Añadir
 ssh-host-remove = Eliminar esta excepción
 ssh-hosts-empty = Ninguna excepción: todos los hosts siguen el modo de arriba.
 ssh-hosts-hint = Excepciones al modo de arriba. usuario@host prevalece sobre host.
+save-as-layout = Guardar como disposición
+replace-layout-title = ¿Reemplazar la disposición «{ $name }»?
+replace-layout-message = Su archivo se reescribe con las pestañas de esta ventana.
+config-unknown-layout = no hay ninguna disposición llamada «{ $name }»
+config-unknown-layout-profile = no hay ningún perfil llamado «{ $name }»: el panel se abre sin él
+config-layout-not-opened = la disposición «{ $name }» no pudo abrir ningún panel
+config-invalid-layout-name = «{ $name }» no puede nombrar una disposición: sin /, \\ ni punto inicial

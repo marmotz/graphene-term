@@ -43,6 +43,8 @@ uncomment the line below.
   [broadcast](docs/en/tabs-and-panes.md#broadcast).
 - **Profiles**: named sets of command, directory, environment, theme, colors and font for a pane, with a
   default one: [profiles](docs/en/profiles-and-layouts.md).
+- **Layouts**: tabs, splits and what each pane starts, described in a file or captured from the window:
+  [layouts](docs/en/profiles-and-layouts.md#layout-files).
 - **Session restore**: tabs, pane layout, directories and font sizes come back at the
   next launch: [configuration](docs/en/configuration.md#window).
 - **Programs that outlive the window**: they run in a background process. Close the

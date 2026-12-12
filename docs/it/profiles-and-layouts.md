@@ -7,12 +7,17 @@
 Un **profilo** è un insieme di impostazioni con un nome per un riquadro: il programma
 che avvia, la sua cartella, il suo ambiente e i suoi colori.
 
+Un **layout** è una disposizione con un nome di schede e divisioni, con ciò che avvia ognuno dei suoi riquadri.
+
 - [File dei profili](#file-dei-profili)
 - [Chiavi di un profilo](#chiavi-di-un-profilo)
 - [Colori di un riquadro](#colori-di-un-riquadro)
 - [Carattere di un riquadro](#carattere-di-un-riquadro)
 - [Profilo predefinito](#profilo-predefinito)
 - [Sessioni salvate](#sessioni-salvate)
+- [File dei layout](#file-dei-layout)
+- [Aprire un layout](#aprire-un-layout)
+- [Salvare la finestra come layout](#salvare-la-finestra-come-layout)
 
 ## File dei profili
 
@@ -104,3 +109,69 @@ Un riquadro ricorda il suo profilo: il
 [ripristino della sessione](configuration.md#window) riavvia il suo comando e le sue
 variabili, nella cartella in cui si trovava il riquadro. Una finestra ripresa con i
 suoi programmi li conserva così come sono.
+
+## File dei layout
+
+Ogni layout è un file della cartella `layouts`, accanto a `config.toml`
+(`~/.config/graphene/layouts/` su Linux). Il suo nome è quello del file senza
+`.toml`. Elenca le schede in tabelle `[[tab]]`:
+
+```toml
+# layouts/dev.toml
+[[tab]]
+title = "api"
+active = true
+
+[tab.split]
+direction = "right"
+ratio = 0.6
+
+[tab.split.first]
+profile = "server"
+
+[tab.split.second.split]
+direction = "down"
+
+[tab.split.second.split.first]
+command = ["npm", "run", "dev"]
+cwd = "~/work/api/front"
+
+[tab.split.second.split.second]
+profile = "prod"
+focus = true
+
+[[tab]]
+title = "notes"
+[tab.pane]
+cwd = "~/notes"
+```
+
+Una scheda contiene un riquadro, `[tab.pane]`, o una divisione, `[tab.split]`. Una
+divisione ha un lato `first` e un lato `second`, ciascuno un riquadro o a sua volta
+una `split`.
+
+| Chiave | Effetto |
+|-----|--------------|
+| `title` | Titolo della scheda. Senza, il titolo automatico. |
+| `active` | La scheda mostrata all'apertura del layout, altrimenti la prima. |
+| `direction` | `"right"` mette `first` a sinistra, `"down"` lo mette in alto. |
+| `ratio` | Quota di `first`, tra 0 e 1, 0.5 per impostazione predefinita. Un riquadro non è mai più piccolo di 10 colonne per 3 righe. |
+| `profile` | [Profilo](#file-dei-profili) del riquadro, altrimenti quello predefinito. |
+| `command`, `cwd`, `[env]` | Ciò che il riquadro avvia, al posto di quanto dice il suo profilo. Senza `cwd` né qui né nel profilo, la cartella del riquadro attivo; una cartella che non esiste più dà la più vicina cartella superiore. |
+| `focus` | Il riquadro con la tastiera nella sua scheda, altrimenti il primo. |
+
+Un errore è descritto nel banner all'apertura del layout, e il resto del file si
+applica.
+
+## Aprire un layout
+
+Le sue schede sono aggiunte dopo l'ultima della finestra, che mostra quella attiva.
+Nulla viene chiuso e nessun programma si ferma. Un riquadro che non può avviarsi è
+tralasciato.
+
+## Salvare la finestra come layout
+
+La finestra è salvata così com'è: schede, divisioni e loro dimensioni, titoli, scheda
+e riquadri attivi, cartella e profilo di ogni riquadro. I programmi in esecuzione non
+sono salvati: un riquadro riavvia la sua shell, o il comando del suo profilo. Un nome
+già usato chiede conferma prima di sostituire il file.

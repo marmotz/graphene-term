@@ -37,6 +37,9 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [at-least] must be at least { $min }
     [greater-than-zero] must be greater than 0
     [not-empty] must not be empty
+    [direction] expected "right" or "down"
+    [ratio] expected a number between 0 and 1
+    [tab-tables] expected [[tab]] tables
     [invalid-feature] invalid feature "{ $item }", expected "tag", "+tag", "-tag" or "tag=N" with a tag of 4 ASCII characters
     [empty-screen] must not be empty, expected "active", "primary" or a screen name
     [unknown-modifier] unknown modifier "{ $modifier }" in "{ $shortcut }"

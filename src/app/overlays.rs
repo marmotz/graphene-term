@@ -52,6 +52,9 @@ impl Session {
             Some(Overlay::SshMode(request)) => Some(DialogLayout::ssh(
                 request, self.lang, window, metrics, measure,
             )),
+            Some(Overlay::ReplaceLayout(name)) => Some(DialogLayout::replace_layout(
+                name, self.lang, window, metrics, measure,
+            )),
             _ => None,
         }
     }
@@ -67,6 +70,14 @@ impl Session {
                 self.answer_ssh(&request, answer);
                 return;
             }
+            Some(Overlay::ReplaceLayout(name)) => {
+                self.window.request_redraw();
+                self.update_pointer();
+                if answer == Answer::Replace {
+                    self.write_layout(&name);
+                }
+                return;
+            }
             other => {
                 self.overlay = other;
                 return;
@@ -80,7 +91,7 @@ impl Session {
         match answer {
             Answer::Keep => self.close_keeping(event_loop),
             Answer::Stop => self.close(&confirm.target, event_loop),
-            Answer::Cancel | Answer::Ssh(_) => {}
+            Answer::Cancel | Answer::Ssh(_) | Answer::Replace => {}
         }
     }
 
@@ -263,11 +274,16 @@ impl Session {
         self.overlay = None;
         self.window.request_redraw();
         self.update_pointer();
-        if let RenameOutcome::Rename { pane, title } = outcome
-            && let Some(index) = self.workspace.tab_of(pane)
-            && self.workspace.rename_tab(index, &title)
-        {
-            self.refresh_title();
+        match outcome {
+            RenameOutcome::Rename { pane, title } => {
+                if let Some(index) = self.workspace.tab_of(pane)
+                    && self.workspace.rename_tab(index, &title)
+                {
+                    self.refresh_title();
+                }
+            }
+            RenameOutcome::SaveLayout { name } => self.save_layout(&name),
+            RenameOutcome::Cancel => {}
         }
     }
 

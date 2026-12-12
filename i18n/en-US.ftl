@@ -689,6 +689,9 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [at-least] must be at least { $min }
     [greater-than-zero] must be greater than 0
     [not-empty] must not be empty
+    [direction] expected "right" or "down"
+    [ratio] expected a number between 0 and 1
+    [tab-tables] expected [[tab]] tables
     [invalid-feature] invalid feature "{ $item }", expected "tag", "+tag", "-tag" or "tag=N" with a tag of 4 ASCII characters
     [empty-screen] must not be empty, expected "active", "primary" or a screen name
     [unknown-modifier] unknown modifier "{ $modifier }" in "{ $shortcut }"
@@ -766,3 +769,10 @@ ssh-host-add = Add
 ssh-host-remove = Remove this exception
 ssh-hosts-empty = No exception: every host follows the mode above.
 ssh-hosts-hint = Exceptions to the mode above. user@host wins over host.
+save-as-layout = Save as layout
+replace-layout-title = Replace the layout "{ $name }"?
+replace-layout-message = Its file is rewritten with the tabs of this window.
+config-unknown-layout = no layout named "{ $name }"
+config-unknown-layout-profile = no profile named "{ $name }": the pane opens without it
+config-layout-not-opened = the layout "{ $name }" could not open any pane
+config-invalid-layout-name = "{ $name }" cannot name a layout: no /, \\, nor leading dot

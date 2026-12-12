@@ -1,5 +1,5 @@
-//! Box renaming a tab (pure, no GPU access): its text field, prefilled with the shown
-//! title, the keys it reacts to and where it sits, centered like the command palette.
+//! Box asking for a name (pure, no GPU access), to rename a tab or to save the window
+//! as a layout: its text field, the keys it reacts to and where it sits, centered like the command palette.
 
 use winit::keyboard::{Key, NamedKey};
 
@@ -16,15 +16,18 @@ pub enum RenameOutcome {
     /// Close the box and give the tab holding the pane `pane` this title, trimmed; an
     /// empty one goes back to the automatic title.
     Rename { pane: PaneId, title: String },
+    /// Close the box and save the window as the layout `name`, trimmed.
+    SaveLayout { name: String },
     /// Close the box and leave the title alone.
     Cancel,
 }
 
-/// The open rename box of a tab, known by one of its panes so that it stays the same
+/// The open box. A renamed tab is known by one of its panes so that it stays the same
 /// tab when another one closes meanwhile.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RenameTab {
-    pane: PaneId,
+    /// The pane of the renamed tab; `None` when the box names a layout.
+    pane: Option<PaneId>,
     field: TextField,
 }
 
@@ -32,8 +35,16 @@ impl RenameTab {
     /// A box renaming the tab holding `pane`, its field holding `title`, all selected.
     pub fn new(pane: PaneId, title: &str) -> Self {
         Self {
-            pane,
+            pane: Some(pane),
             field: TextField::with_selected(title),
+        }
+    }
+
+    /// A box asking the name the window is saved under, as a layout.
+    pub fn save_layout() -> Self {
+        Self {
+            pane: None,
+            field: TextField::with_selected(""),
         }
     }
 
@@ -41,15 +52,18 @@ impl RenameTab {
         &self.field
     }
 
-    /// Handles a key: `Enter` renames, `Escape` cancels, the other keys edit the field
+    /// Handles a key: `Enter` gives the name, `Escape` cancels, the other keys edit the field
     /// (see [`TextField::key`]). `None` while the box stays open.
     pub fn key(&mut self, key: &Key, text: Option<&str>) -> Option<RenameOutcome> {
         match key {
             Key::Named(NamedKey::Escape) => Some(RenameOutcome::Cancel),
-            Key::Named(NamedKey::Enter) => Some(RenameOutcome::Rename {
-                pane: self.pane,
-                title: self.field.text().trim().to_owned(),
-            }),
+            Key::Named(NamedKey::Enter) => {
+                let text = self.field.text().trim().to_owned();
+                Some(match self.pane {
+                    Some(pane) => RenameOutcome::Rename { pane, title: text },
+                    None => RenameOutcome::SaveLayout { name: text },
+                })
+            }
             _ => {
                 self.field.key(key, text);
                 None
@@ -136,7 +150,13 @@ impl RenameTabLayout {
                 width,
                 height: 2.0 * row_height + 2.0 * padding,
             },
-            heading: i18n::text(lang, &Msg::RenameTab),
+            heading: i18n::text(
+                lang,
+                &match rename.pane {
+                    Some(_) => Msg::RenameTab,
+                    None => Msg::SaveAsLayout,
+                },
+            ),
             heading_x,
             heading_y,
             input,
@@ -190,6 +210,22 @@ mod tests {
             Some(RenameOutcome::Rename {
                 pane: PaneId(0),
                 title: String::new()
+            })
+        );
+    }
+
+    #[test]
+    fn a_layout_box_gives_the_name_under_its_own_heading() {
+        let mut save = RenameTab::save_layout();
+        typed(&mut save, " dev ");
+        assert_eq!(
+            layout(&save, Rect::from_size(1000, 600)).heading,
+            "Save as layout"
+        );
+        assert_eq!(
+            named(&mut save, NamedKey::Enter),
+            Some(RenameOutcome::SaveLayout {
+                name: "dev".to_owned()
             })
         );
     }

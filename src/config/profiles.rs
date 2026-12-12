@@ -261,7 +261,7 @@ pub fn parse(text: &str, file: &Path, home: Option<&Path>) -> (Profile, Vec<Conf
 }
 
 /// `path` with a leading `~` replaced by `home`.
-fn expand_home(path: &str, home: Option<&Path>) -> PathBuf {
+pub(super) fn expand_home(path: &str, home: Option<&Path>) -> PathBuf {
     match (path.strip_prefix('~'), home) {
         (Some(""), Some(home)) => home.to_path_buf(),
         (Some(rest), Some(home)) if rest.starts_with('/') => home.join(&rest[1..]),
@@ -270,7 +270,7 @@ fn expand_home(path: &str, home: Option<&Path>) -> PathBuf {
 }
 
 /// Reports the value of the key `segments` as rejected with `detail`.
-fn invalid(
+pub(super) fn invalid(
     reader: &mut Reader<'_>,
     value: &Spanned<DeValue<'_>>,
     segments: &[&str],
@@ -285,7 +285,7 @@ fn invalid(
 }
 
 /// The string of `value`, else an error for the key `segments`.
-fn string(
+pub(super) fn string(
     reader: &mut Reader<'_>,
     value: &Spanned<DeValue<'_>>,
     segments: &[&str],
@@ -303,7 +303,11 @@ fn string(
     }
 }
 
-fn read_env(reader: &mut Reader<'_>, table: &DeTable<'_>, env: &mut Vec<(String, String)>) {
+pub(super) fn read_env(
+    reader: &mut Reader<'_>,
+    table: &DeTable<'_>,
+    env: &mut Vec<(String, String)>,
+) {
     for (key, value) in table.iter() {
         let name = key.get_ref().as_ref();
         let segments = ["env", name];

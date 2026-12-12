@@ -21,7 +21,7 @@ use crate::timeline::block_actions::{Direction, Part};
 use crate::workspace::RESIZE_STEP_CELLS;
 use crate::workspace::tree::Axis;
 
-use crate::renderer::chrome::dialog::SshModeRequest;
+use crate::renderer::chrome::dialog::{ReplaceLayout, SshModeRequest};
 
 use super::{Overlay, Session};
 
@@ -173,6 +173,12 @@ impl Session {
                 match palette.key(&event.logical_key, event.text.as_deref()) {
                     Some(outcome) => self.palette_outcome(outcome, event_loop),
                     None => self.window.request_redraw(),
+                }
+                return;
+            }
+            Some(Overlay::ReplaceLayout(_)) => {
+                if let Some(answer) = ReplaceLayout::key(&event.logical_key) {
+                    self.answer_dialog(answer, event_loop);
                 }
                 return;
             }

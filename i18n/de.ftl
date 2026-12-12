@@ -643,6 +643,9 @@ config-invalid-value = ungültiger Wert für `{ $path }`: { $reason ->
     [at-least] muss mindestens { $min } sein
     [greater-than-zero] muss größer als 0 sein
     [not-empty] darf nicht leer sein
+    [direction] "right" oder "down" erwartet
+    [ratio] Zahl zwischen 0 und 1 erwartet
+    [tab-tables] [[tab]]-Tabellen erwartet
     [invalid-feature] ungültige Funktion "{ $item }", erwartet "tag", "+tag", "-tag" oder "tag=N" mit einem Tag aus 4 ASCII-Zeichen
     [empty-screen] darf nicht leer sein, erwartet "active", "primary" oder einen Bildschirmnamen
     [unknown-modifier] unbekannte Modifikatortaste "{ $modifier }" in "{ $shortcut }"
@@ -719,3 +722,10 @@ ssh-host-add = Hinzufügen
 ssh-host-remove = Diese Ausnahme entfernen
 ssh-hosts-empty = Keine Ausnahme: Alle Hosts folgen dem Modus oben.
 ssh-hosts-hint = Ausnahmen vom Modus oben. benutzer@host hat Vorrang vor host.
+save-as-layout = Als Layout speichern
+replace-layout-title = Layout „{ $name }“ ersetzen?
+replace-layout-message = Seine Datei wird mit den Tabs dieses Fensters neu geschrieben.
+config-unknown-layout = kein Layout namens „{ $name }“
+config-unknown-layout-profile = kein Profil namens „{ $name }“: Der Bereich wird ohne es geöffnet
+config-layout-not-opened = das Layout „{ $name }“ konnte keinen Bereich öffnen
+config-invalid-layout-name = „{ $name }“ kann kein Layout benennen: kein /, kein \\, kein Punkt am Anfang

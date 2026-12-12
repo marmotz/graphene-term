@@ -642,6 +642,9 @@ config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [at-least] doit valoir au moins { $min }
     [greater-than-zero] doit être supérieur à 0
     [not-empty] ne doit pas être vide
+    [direction] « right » ou « down » attendu
+    [ratio] un nombre entre 0 et 1 attendu
+    [tab-tables] des tables [[tab]] attendues
     [invalid-feature] fonctionnalité invalide "{ $item }", attendu "tag", "+tag", "-tag" ou "tag=N" avec un tag de 4 caractères ASCII
     [empty-screen] ne doit pas être vide, attendu "active", "primary" ou un nom d'écran
     [unknown-modifier] modificateur inconnu "{ $modifier }" dans "{ $shortcut }"
@@ -718,3 +721,10 @@ ssh-host-add = Ajouter
 ssh-host-remove = Supprimer cette exception
 ssh-hosts-empty = Aucune exception : tous les hôtes suivent le mode ci-dessus.
 ssh-hosts-hint = Exceptions au mode ci-dessus. utilisateur@hôte l'emporte sur hôte.
+save-as-layout = Enregistrer comme layout
+replace-layout-title = Remplacer le layout « { $name } » ?
+replace-layout-message = Son fichier est réécrit avec les onglets de cette fenêtre.
+config-unknown-layout = aucun layout nommé « { $name } »
+config-unknown-layout-profile = aucun profil nommé « { $name } » : le panneau s'ouvre sans lui
+config-layout-not-opened = le layout « { $name } » n'a pu ouvrir aucun panneau
+config-invalid-layout-name = « { $name } » ne peut pas nommer un layout : ni /, ni \\, ni point au début

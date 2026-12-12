@@ -643,6 +643,9 @@ config-invalid-value = valore non valido per `{ $path }`: { $reason ->
     [at-least] deve valere almeno { $min }
     [greater-than-zero] deve essere maggiore di 0
     [not-empty] non deve essere vuoto
+    [direction] atteso "right" o "down"
+    [ratio] atteso un numero tra 0 e 1
+    [tab-tables] attese tabelle [[tab]]
     [invalid-feature] funzionalità non valida "{ $item }", atteso "tag", "+tag", "-tag" o "tag=N" con un tag di 4 caratteri ASCII
     [empty-screen] non deve essere vuoto, atteso "active", "primary" o il nome di uno schermo
     [unknown-modifier] modificatore sconosciuto "{ $modifier }" in "{ $shortcut }"
@@ -719,3 +722,10 @@ ssh-host-add = Aggiungi
 ssh-host-remove = Rimuovi questa eccezione
 ssh-hosts-empty = Nessuna eccezione: tutti gli host seguono la modalità qui sopra.
 ssh-hosts-hint = Eccezioni alla modalità qui sopra. utente@host prevale su host.
+save-as-layout = Salva come layout
+replace-layout-title = Sostituire il layout «{ $name }»?
+replace-layout-message = Il suo file viene riscritto con le schede di questa finestra.
+config-unknown-layout = nessun layout chiamato «{ $name }»
+config-unknown-layout-profile = nessun profilo chiamato «{ $name }»: il riquadro si apre senza
+config-layout-not-opened = il layout «{ $name }» non ha potuto aprire alcun riquadro
+config-invalid-layout-name = «{ $name }» non può essere il nome di un layout: niente /, \\ né punto iniziale

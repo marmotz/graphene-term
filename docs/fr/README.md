@@ -23,7 +23,7 @@ paramètres) sont ceux de l'interface en français : voir le paramètre `languag
 | [Blocs de commande](command-blocks.md)                     | Intégration shell, sessions SSH, blocs de commande, couleurs d'état, copie, repli, recherche dans l'historique |
 | [Éditeur de saisie](input-editor.md)                       | Modifier la ligne de commande à la souris et avec des raccourcis d'éditeur, méthodes de saisie (IME) |
 | [Onglets et panneaux](tabs-and-panes.md)                   | Onglets, panneaux, zoom, réorganisation à la souris, diffusion, progression, palette de commandes |
-| [Profils et layouts](profiles-and-layouts.md) | Profils : commande, répertoire et environnement d'un panneau, profil par défaut |
+| [Profils et layouts](profiles-and-layouts.md) | Profils : commande, répertoire et environnement d'un panneau, profil par défaut; dispositions d'onglets et de splits |
 | [Sélection et presse-papiers](selection-and-clipboard.md)  | Sélection à la souris, sélection rectangulaire, copier, coller            |
 | [Images et liens](images-and-links.md)                     | Images dans le terminal (kitty graphics, sixel), liens cliquables         |
 | [Snippets](snippets.md)                                     | Commandes enregistrées dans des fichiers, insérées depuis la palette de commandes |

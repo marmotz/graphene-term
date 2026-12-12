@@ -412,6 +412,14 @@ pub enum ConfigMsg {
     UnknownProfile(String),
     /// A profile names a theme that does not exist.
     UnknownProfileTheme(String),
+    /// There is no layout of this name.
+    UnknownLayout(String),
+    /// A pane of a layout names a profile that has no file.
+    UnknownLayoutProfile(String),
+    /// No pane of the layout could be started.
+    LayoutNotOpened(String),
+    /// A layout cannot be named like this.
+    InvalidLayoutName(String),
     /// The value of the key `path` is rejected: the previous value stays.
     InvalidValue { path: String, reason: ValueError },
     /// The value of the key `path` is out of `min..=max`: `used` is used instead.
@@ -503,6 +511,12 @@ pub enum ValueError {
         min: f64,
         max: f64,
     },
+    /// The `direction` of a split of a layout.
+    Direction,
+    /// The `ratio` of a split of a layout.
+    Ratio,
+    /// The `tab` key of a layout is not a list of tables.
+    TabTables,
 }
 
 /// A label of the snippet form of the settings tab.
@@ -726,6 +740,11 @@ pub enum Msg {
     DetachPane,
     /// The rename action, the tab menu entry and the heading of the rename box.
     RenameTab,
+    /// Heading of the box naming the layout the window is saved as.
+    SaveAsLayout,
+    /// Question before a layout of the same name is replaced.
+    ReplaceLayoutTitle(String),
+    ReplaceLayoutMessage,
     /// The settings action.
     OpenSettings,
     Quit,
@@ -1537,6 +1556,12 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::EqualisePanes => "equalise-panes",
         Msg::DetachPane => "detach-pane",
         Msg::RenameTab => "rename-tab",
+        Msg::SaveAsLayout => "save-as-layout",
+        Msg::ReplaceLayoutTitle(name) => {
+            args.set("name", name.as_str());
+            "replace-layout-title"
+        }
+        Msg::ReplaceLayoutMessage => "replace-layout-message",
         Msg::OpenSettings => "open-settings",
         Msg::Quit => "quit",
         Msg::QuitQuickTerminal => "quit-quick-terminal",
@@ -1985,6 +2010,22 @@ fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'stat
             args.set("name", name.as_str());
             "config-unknown-profile-theme"
         }
+        ConfigMsg::UnknownLayout(name) => {
+            args.set("name", name.as_str());
+            "config-unknown-layout"
+        }
+        ConfigMsg::UnknownLayoutProfile(name) => {
+            args.set("name", name.as_str());
+            "config-unknown-layout-profile"
+        }
+        ConfigMsg::LayoutNotOpened(name) => {
+            args.set("name", name.as_str());
+            "config-layout-not-opened"
+        }
+        ConfigMsg::InvalidLayoutName(name) => {
+            args.set("name", name.as_str());
+            "config-invalid-layout-name"
+        }
         ConfigMsg::KeybindingsMoved(file) => {
             args.set("file", file.as_str());
             "config-keybindings-moved"
@@ -2110,6 +2151,9 @@ fn reason_fluent<'a>(reason: &'a ValueError, args: &mut FluentArgs<'a>) -> &'sta
         }
         ValueError::GreaterThanZero => "greater-than-zero",
         ValueError::NotEmpty => "not-empty",
+        ValueError::Direction => "direction",
+        ValueError::Ratio => "ratio",
+        ValueError::TabTables => "tab-tables",
         ValueError::InvalidFeature(item) => {
             args.set("item", item.as_str());
             "invalid-feature"
@@ -2447,6 +2491,9 @@ mod tests {
             Msg::EqualisePanes => 28,
             Msg::DetachPane => 29,
             Msg::RenameTab => 100,
+            Msg::SaveAsLayout => 218,
+            Msg::ReplaceLayoutTitle(_) => 219,
+            Msg::ReplaceLayoutMessage => 220,
             Msg::TabEntry { .. } => 30,
             Msg::PalettePlaceholder => 40,
             Msg::PaneEntry { .. } => 31,
@@ -2627,7 +2674,7 @@ mod tests {
             Msg::SnippetPopupKeys => 204,
         }
     }
-    const VARIANT_COUNT: usize = 218;
+    const VARIANT_COUNT: usize = 221;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2701,9 +2748,13 @@ mod tests {
             ConfigMsg::UnknownSshHostMode { .. } => 22,
             ConfigMsg::UnknownProfile(_) => 23,
             ConfigMsg::UnknownProfileTheme(_) => 24,
+            ConfigMsg::UnknownLayout(_) => 25,
+            ConfigMsg::UnknownLayoutProfile(_) => 26,
+            ConfigMsg::LayoutNotOpened(_) => 27,
+            ConfigMsg::InvalidLayoutName(_) => 28,
         }
     }
-    const CONFIG_COUNT: usize = 25;
+    const CONFIG_COUNT: usize = 29;
 
     /// Index of the reason, through an exhaustive match: a new variant fails to
     /// compile here until `reasons` covers it.
@@ -2725,14 +2776,20 @@ mod tests {
             ValueError::NotAColor(_) => 13,
             ValueError::VariableName => 14,
             ValueError::FontSize { .. } => 15,
+            ValueError::Direction => 16,
+            ValueError::Ratio => 17,
+            ValueError::TabTables => 18,
         }
     }
-    const REASON_COUNT: usize = 16;
+    const REASON_COUNT: usize = 19;
 
     /// Every reason of a rejected value.
     fn reasons() -> Vec<ValueError> {
         vec![
             ValueError::Detail("invalid type: string, expected a boolean".into()),
+            ValueError::Direction,
+            ValueError::Ratio,
+            ValueError::TabTables,
             ValueError::NotANumber,
             ValueError::NotNegative,
             ValueError::AtLeast(1.0),
@@ -2770,6 +2827,10 @@ mod tests {
             ConfigMsg::NoConfigDir,
             ConfigMsg::UnknownProfile("work".into()),
             ConfigMsg::UnknownProfileTheme("neon".into()),
+            ConfigMsg::UnknownLayout("dev".into()),
+            ConfigMsg::UnknownLayoutProfile("prod".into()),
+            ConfigMsg::LayoutNotOpened("dev".into()),
+            ConfigMsg::InvalidLayoutName("a/b".into()),
             ConfigMsg::UnknownKey("font.sise".into()),
             ConfigMsg::MustBeTable("font".into()),
             ConfigMsg::KeybindingsMoved("keybindings.toml".into()),
@@ -2924,6 +2985,9 @@ mod tests {
             Msg::EqualisePanes,
             Msg::DetachPane,
             Msg::RenameTab,
+            Msg::SaveAsLayout,
+            Msg::ReplaceLayoutTitle("dev".into()),
+            Msg::ReplaceLayoutMessage,
             Msg::OpenSettings,
             Msg::Quit,
             Msg::QuitQuickTerminal,

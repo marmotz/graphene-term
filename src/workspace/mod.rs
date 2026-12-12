@@ -331,14 +331,28 @@ impl<P> Workspace<P> {
     pub fn restore(
         tabs: &[TabSnapshot],
         active_tab: usize,
-        mut spawn: impl FnMut(PaneId, SavedPane) -> Option<P>,
+        spawn: impl FnMut(PaneId, SavedPane) -> Option<P>,
     ) -> Self {
         let mut workspace = Self::new();
+        workspace.append(tabs, active_tab, spawn);
+        workspace
+    }
+
+    /// Opens `tabs` after the last one, their panes created by `spawn` like those of
+    /// [`Workspace::restore`], and shows the tab `active_tab` of them, else their first
+    /// one. Returns `false`, nothing changed, when no pane could be created.
+    pub fn append(
+        &mut self,
+        tabs: &[TabSnapshot],
+        active_tab: usize,
+        mut spawn: impl FnMut(PaneId, SavedPane) -> Option<P>,
+    ) -> bool {
+        let first = self.tabs.len();
         let mut shown = None;
         for (index, saved) in tabs.iter().enumerate() {
             // Ids of the panes created, by rank among the saved leaves.
             let mut ranks = Vec::new();
-            let Some(tree) = workspace.restore_node(&saved.tree, &mut spawn, &mut ranks) else {
+            let Some(tree) = self.restore_node(&saved.tree, &mut spawn, &mut ranks) else {
                 continue;
             };
             let active = ranks.get(saved.active).copied().flatten();
@@ -347,9 +361,9 @@ impl<P> Workspace<P> {
                 None => (tree.leaves()[0], false),
             };
             if index == active_tab {
-                shown = Some(workspace.tabs.len());
+                shown = Some(self.tabs.len());
             }
-            workspace.tabs.push(Tab {
+            self.tabs.push(Tab {
                 tree,
                 active,
                 zoomed,
@@ -357,8 +371,11 @@ impl<P> Workspace<P> {
                 custom_title: saved.title.clone(),
             });
         }
-        workspace.active = shown.unwrap_or(0);
-        workspace
+        let opened = self.tabs.len() > first;
+        if opened {
+            self.active = shown.unwrap_or(first);
+        }
+        opened
     }
 
     /// The tree of `saved`, its panes created by `spawn`; `None` when none could be.
@@ -1893,6 +1910,35 @@ mod tests {
         let tab = &restored.tabs()[0];
         assert_eq!(tab.active, tab.tree.leaves()[0]);
         assert!(!tab.zoomed);
+    }
+
+    #[test]
+    fn append_adds_the_tabs_after_the_open_ones() {
+        let (tabs, _) = workspace(&[2, 1]).snapshot();
+        let mut ws = workspace(&[1, 1]);
+        let before = ws.tabs()[..]
+            .iter()
+            .map(|tab| tab.active)
+            .collect::<Vec<_>>();
+        assert!(ws.append(&tabs, 1, |_, _| Some(Fake::default())));
+        assert_eq!(ws.tabs().len(), 4);
+        assert_eq!(ws.active_index(), 3);
+        assert_eq!(ws.panes().count(), 5);
+        assert_eq!([ws.tabs()[0].active, ws.tabs()[1].active], before[..]);
+
+        // The asked tab cannot open: the first appended one is shown.
+        let mut rank = 0;
+        ws.select(0);
+        assert!(ws.append(&tabs, 1, |_, _| {
+            rank += 1;
+            (rank < 3).then(Fake::default)
+        }));
+        assert_eq!((ws.tabs().len(), ws.active_index()), (5, 4));
+
+        // Nothing opens: nothing changes.
+        ws.select(1);
+        assert!(!ws.append(&tabs, 0, |_, _| None));
+        assert_eq!((ws.tabs().len(), ws.active_index()), (5, 1));
     }
 
     #[test]

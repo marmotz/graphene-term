@@ -112,6 +112,7 @@ src/
                      entry
     hover.rs         pointer shape, hovered links and tooltips
     keyboard.rs      key presses, the actions they run, key fan-out to the broadcast targets
+    layouts.rs       opening a layout in new tabs, saving the window as one
     notices.rs       desktop notifications of the panes, unseen counts, window badge
     overlays.rs      dialog, command palette and context menus
     pane_drag.rs     dragging a pane to another place of the workspace
@@ -134,13 +135,15 @@ src/
     mod.rs           Config: the model of config.toml, key-by-key parsing and validation
     error.rs         errors found in the files, with their place and key path
     files.rs         loading and reloading of the files: creation, completion, migration
+    layouts.rs       layout files of layouts/: reading, writing, conversion from and to the trees
+                     of a saved session (pure but for load and save)
     paths.rs         configuration, state and runtime directory locations
     profiles.rs      profile files of profiles/ (pure parsing), resolution of the profile of a new
                      pane, errors of the folder
     reader.rs        reading of the tables, invalid and unknown keys reported
     ssh.rs           the [ssh] section: mode of a host, entry of [ssh.hosts] written
     values.rs        values of the options that are not plain numbers or strings
-    watcher.rs       config-watcher thread: notify on the config directory, themes/, shaders/ and profiles/, debounced
+    watcher.rs       config-watcher thread: notify on the config directory, themes/, shaders/, profiles/ and layouts/, debounced
     edit/
       mod.rs           text-preserving config.toml edits (toml_edit): ConfigEdit set / remove of one
                        key and atomic write
@@ -516,6 +519,18 @@ and HTTP code (`update::fetch_latest`) stay thin.
   replaces the program and keeps the launch directory (`panes::with_program`). A pane
   keeps the name of its profile (`Pane.profile`), saved in `NodeSnapshot::Pane`, and is
   restored with its command and variables in its saved directory.
+
+## Layouts
+
+- `config::layouts::LayoutFile` is a list of tabs, each a tree shaped like
+  `NodeSnapshot` whose leaves also carry `command` and `env` (`LeafSpec`).
+- `Session::open_layout` turns it into `TabSnapshot`s plus one `LeafSpec` per leaf, depth
+  first, and appends them with `Workspace::append`, the path of session restore. Each leaf
+  starts from its profile (else the default one) under its own command, directory and
+  variables. Layouts are read when opened, nothing is cached.
+- `Session::save_layout` captures `Workspace::snapshot` into a `LayoutFile` and writes it
+  with `toml_edit`, after a dialog when the name is taken. The name is typed in the rename
+  box (`chrome::rename_tab`).
 
 ## Appearance per pane
 
@@ -1019,10 +1034,10 @@ Renderer::render(pane frames, interface rects)
   the answer holds for all of them (`Session.server_lost`).
 
 - The `config-watcher` thread (`src/config/watcher.rs`, started in `app::run` when the config
-  directory exists) watches that directory, its `themes/`, `shaders/` and `profiles/` with `notify`,
+  directory exists) watches that directory, its `themes/`, `shaders/`, `profiles/` and `layouts/` with `notify`,
   non-recursively: the directory, not the file, since editors save through a rename
   that replaces the watched inode. Creations, changes and removals of `config.toml` or
-  of a `themes/*.toml` or `profiles/*.toml` are debounced (100 ms after the last one) and sent as
+  of a `themes/*.toml`, `profiles/*.toml` or `layouts/*.toml` are debounced (100 ms after the last one) and sent as
   `UserEvent::ConfigChanged`; reads are ignored, so the reload does not trigger itself.
   `App::reload_config` parses `config.toml` with the applied configuration as
   `previous` (an invalid value keeps its previous value, a syntax error the whole

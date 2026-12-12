@@ -5,12 +5,17 @@
 A **profile** is a named set of settings for a pane: the program it starts, its
 directory, its environment and its colors.
 
+A **layout** is a named arrangement of tabs and splits, with what each of its panes starts.
+
 - [Profile files](#profile-files)
 - [Keys of a profile](#keys-of-a-profile)
 - [Colors of a pane](#colors-of-a-pane)
 - [Font of a pane](#font-of-a-pane)
 - [Default profile](#default-profile)
 - [Saved sessions](#saved-sessions)
+- [Layout files](#layout-files)
+- [Opening a layout](#opening-a-layout)
+- [Saving the window as a layout](#saving-the-window-as-a-layout)
 
 ## Profile files
 
@@ -99,3 +104,67 @@ profile still apply.
 A pane remembers its profile: [session restore](configuration.md#window) starts its
 command and variables again, in the directory the pane was in. A window taken back
 with its programs keeps them as they are.
+
+## Layout files
+
+Each layout is one file of the `layouts` folder, next to `config.toml`
+(`~/.config/graphene/layouts/` on Linux). Its name is the name of the file without
+`.toml`. It lists the tabs as `[[tab]]` tables:
+
+```toml
+# layouts/dev.toml
+[[tab]]
+title = "api"
+active = true
+
+[tab.split]
+direction = "right"
+ratio = 0.6
+
+[tab.split.first]
+profile = "server"
+
+[tab.split.second.split]
+direction = "down"
+
+[tab.split.second.split.first]
+command = ["npm", "run", "dev"]
+cwd = "~/work/api/front"
+
+[tab.split.second.split.second]
+profile = "prod"
+focus = true
+
+[[tab]]
+title = "notes"
+[tab.pane]
+cwd = "~/notes"
+```
+
+A tab holds one pane, `[tab.pane]`, or a split, `[tab.split]`. A split has a `first`
+and a `second` side, each being a pane or a `split` of its own.
+
+| Key | What it does |
+|-----|--------------|
+| `title` | Title of the tab. Without it, the automatic title. |
+| `active` | The tab shown once the layout is open, else the first one. |
+| `direction` | `"right"` puts `first` on the left, `"down"` puts it on top. |
+| `ratio` | Share of `first`, between 0 and 1, 0.5 by default. A pane is never smaller than 10 columns by 3 lines. |
+| `profile` | [Profile](#profile-files) of the pane, else the default one. |
+| `command`, `cwd`, `[env]` | What the pane starts, replacing what its profile says. Without `cwd` here nor in the profile, the directory of the active pane; a directory that no longer exists gives its nearest parent. |
+| `focus` | The pane with the keyboard in its tab, else the first one. |
+
+A mistake is described in the banner when the layout is opened, and the rest of the
+file applies.
+
+## Opening a layout
+
+Its tabs are added after the last one of the window, which shows the active one.
+Nothing is closed and no program stops. A pane that cannot start is left out.
+
+## Saving the window as a layout
+
+The window is saved as it is: tabs, splits and their sizes, titles, the active tab
+and panes, the directory and the profile of each pane. The programs running in the
+panes are not saved: a pane starts its shell again, or the command of its profile.
+A name already taken asks before the file is replaced.

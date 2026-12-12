@@ -7,12 +7,17 @@
 Ein **Profil** ist ein benannter Satz von Einstellungen für einen Bereich: das
 Programm, das er startet, sein Verzeichnis, seine Umgebung und seine Farben.
 
+Ein **Layout** ist eine benannte Anordnung von Tabs und Teilungen, mit dem, was jeder seiner Bereiche startet.
+
 - [Profildateien](#profildateien)
 - [Schlüssel eines Profils](#schlüssel-eines-profils)
 - [Farben eines Bereichs](#farben-eines-bereichs)
 - [Schrift eines Bereichs](#schrift-eines-bereichs)
 - [Standardprofil](#standardprofil)
 - [Gespeicherte Sitzungen](#gespeicherte-sitzungen)
+- [Layoutdateien](#layoutdateien)
+- [Ein Layout öffnen](#ein-layout-öffnen)
+- [Das Fenster als Layout speichern](#das-fenster-als-layout-speichern)
 
 ## Profildateien
 
@@ -103,3 +108,70 @@ Ein Bereich merkt sich sein Profil: Die
 [Sitzungswiederherstellung](configuration.md#window) startet seinen Befehl und seine
 Variablen erneut, in dem Verzeichnis, in dem der Bereich war. Ein Fenster, das mit
 seinen Programmen zurückgeholt wird, behält sie unverändert.
+
+## Layoutdateien
+
+Jedes Layout ist eine Datei im Ordner `layouts` neben `config.toml`
+(`~/.config/graphene/layouts/` unter Linux). Sein Name ist der Dateiname ohne
+`.toml`. Es führt die Tabs als `[[tab]]`-Tabellen auf:
+
+```toml
+# layouts/dev.toml
+[[tab]]
+title = "api"
+active = true
+
+[tab.split]
+direction = "right"
+ratio = 0.6
+
+[tab.split.first]
+profile = "server"
+
+[tab.split.second.split]
+direction = "down"
+
+[tab.split.second.split.first]
+command = ["npm", "run", "dev"]
+cwd = "~/work/api/front"
+
+[tab.split.second.split.second]
+profile = "prod"
+focus = true
+
+[[tab]]
+title = "notes"
+[tab.pane]
+cwd = "~/notes"
+```
+
+Ein Tab enthält einen Bereich, `[tab.pane]`, oder eine Teilung, `[tab.split]`. Eine
+Teilung hat eine Seite `first` und eine Seite `second`, jede ein Bereich oder
+wiederum eine `split`.
+
+| Schlüssel | Wirkung |
+|-----|--------------|
+| `title` | Titel des Tabs. Ohne ihn der automatische Titel. |
+| `active` | Der Tab, der nach dem Öffnen des Layouts gezeigt wird, sonst der erste. |
+| `direction` | `"right"` setzt `first` nach links, `"down"` setzt ihn nach oben. |
+| `ratio` | Anteil von `first`, zwischen 0 und 1, standardmäßig 0.5. Ein Bereich ist nie kleiner als 10 Spalten mal 3 Zeilen. |
+| `profile` | [Profil](#profildateien) des Bereichs, sonst das Standardprofil. |
+| `command`, `cwd`, `[env]` | Was der Bereich startet, anstelle dessen, was sein Profil sagt. Ohne `cwd` hier oder im Profil das Verzeichnis des aktiven Bereichs; ein nicht mehr vorhandenes Verzeichnis ergibt sein nächstes übergeordnetes. |
+| `focus` | Der Bereich mit der Tastatur in seinem Tab, sonst der erste. |
+
+Ein Fehler wird beim Öffnen des Layouts im Banner beschrieben, der Rest der Datei
+gilt.
+
+## Ein Layout öffnen
+
+Seine Tabs werden nach dem letzten des Fensters angefügt, das den aktiven zeigt.
+Nichts wird geschlossen und kein Programm beendet. Ein Bereich, der nicht starten
+kann, wird ausgelassen.
+
+## Das Fenster als Layout speichern
+
+Das Fenster wird so gespeichert, wie es ist: Tabs, Teilungen und ihre Größen, Titel,
+aktiver Tab und aktive Bereiche, Verzeichnis und Profil jedes Bereichs. Die laufenden
+Programme werden nicht gespeichert: Ein Bereich startet wieder seine Shell oder den
+Befehl seines Profils. Bei einem vergebenen Namen wird vor dem Ersetzen der Datei
+nachgefragt.

@@ -1,5 +1,5 @@
 //! Hot reload: watches the configuration directory and reports changes to
-//! `config.toml`, the user themes, profiles and shaders.
+//! `config.toml`, the user themes, profiles, layouts and shaders.
 //!
 //! The directory is watched rather than the file: editors save through a rename, which
 //! replaces the watched inode. Bursts of events (an editor writes a temporary file,
@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 use notify::event::{Event, EventKind};
 use notify::{RecursiveMode, Watcher};
 
+use crate::config::layouts::LAYOUTS_DIR;
 use crate::config::profiles::PROFILES_DIR;
 use crate::config::{CONFIG_FILE, KEYBINDINGS_FILE};
 use crate::theme::THEMES_DIR;
@@ -67,10 +68,11 @@ fn watch(dir: &Path, on_change: impl Fn()) -> notify::Result<()> {
         dir.join(THEMES_DIR),
         dir.join(SHADERS_DIR),
         dir.join(PROFILES_DIR),
+        dir.join(LAYOUTS_DIR),
     ];
     let mut debounce = Debounce::new(DEBOUNCE);
     loop {
-        // `themes/`, `shaders/` and `profiles/` may be created after startup: watch them
+        // `themes/`, `shaders/`, `profiles/` and `layouts/` may be created after startup: watch them
         // as soon as they exist.
         missing.retain(|folder| {
             if !folder.is_dir() {
@@ -103,8 +105,8 @@ fn watch(dir: &Path, on_change: impl Fn()) -> notify::Result<()> {
 }
 
 /// Whether `event` may change the configuration in `dir`: a creation, a change or a
-/// removal of `config.toml`, of a `.toml` file of `themes/` or `profiles/` or of a
-/// shader of `shaders/`. Reads are not: the
+/// removal of `config.toml`, of a `.toml` file of `themes/`, `profiles/` or `layouts/`
+/// or of a shader of `shaders/`. Reads are not: the
 /// reload reading the files would otherwise trigger the next one.
 fn is_relevant(event: &Event, dir: &Path) -> bool {
     let changes = matches!(
@@ -114,8 +116,8 @@ fn is_relevant(event: &Event, dir: &Path) -> bool {
     changes && event.paths.iter().any(|path| watched_file(path, dir))
 }
 
-/// Whether `path` is `config.toml`, `keybindings.toml`, a theme, a profile or a shader
-/// of `dir`.
+/// Whether `path` is `config.toml`, `keybindings.toml`, a theme, a profile, a layout or a
+/// shader of `dir`.
 fn watched_file(path: &Path, dir: &Path) -> bool {
     if path == dir.join(CONFIG_FILE) || path == dir.join(KEYBINDINGS_FILE) {
         return true;
@@ -129,6 +131,7 @@ fn watched_file(path: &Path, dir: &Path) -> bool {
     in_folder(THEMES_DIR, "toml")
         || in_folder(SHADERS_DIR, "wgsl")
         || in_folder(PROFILES_DIR, "toml")
+        || in_folder(LAYOUTS_DIR, "toml")
 }
 
 /// Merges a burst of events into one: fires `delay` after the last one.
@@ -190,6 +193,7 @@ mod tests {
         assert!(watched_file(&dir.join("themes/mine.toml"), dir));
         assert!(watched_file(&dir.join("shaders/glow.wgsl"), dir));
         assert!(watched_file(&dir.join("profiles/prod.toml"), dir));
+        assert!(watched_file(&dir.join("layouts/dev.toml"), dir));
     }
 
     #[test]

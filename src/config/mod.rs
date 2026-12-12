@@ -13,6 +13,7 @@ use crate::i18n::ConfigMsg;
 pub mod edit;
 mod error;
 mod files;
+pub mod layouts;
 mod paths;
 pub mod profiles;
 mod reader;
