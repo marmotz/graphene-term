@@ -32,7 +32,7 @@ Funktion.
 
 | Tasten                              | Aktion                                                     |
 |-------------------------------------|------------------------------------------------------------|
-| `Shift+PageUp` / `Shift+PageDown`   | Eine Seite nach oben / unten blättern (der ausgewählte Block oder der Verlauf) |
+| `Shift+PageUp` / `Shift+PageDown`   | Eine Seite nach oben / unten blättern (der zuletzt angeklickte Block oder der Verlauf) |
 | `Shift+Home` / `Shift+End`          | Anfang / Ende des Verlaufs                                 |
 | `Ctrl+=` oder `Ctrl++`              | Größere Schrift im aktiven Bereich                         |
 | `Ctrl+-` oder `Ctrl+_`              | Kleinere Schrift im aktiven Bereich                        |
@@ -51,9 +51,9 @@ Am Prompt wählen `Shift+Home` und `Shift+End` stattdessen in der Befehlszeile a
 | Tasten                                    | Aktion                                              |
 |-------------------------------------------|-----------------------------------------------------|
 | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown` | Den vorherigen / nächsten Befehlsblock auswählen  |
-| `Ctrl+Shift+Alt+C`                        | Den Befehl des ausgewählten (oder letzten) Blocks kopieren |
-| `Ctrl+Shift+Alt+O`                        | Die Ausgabe des ausgewählten (oder letzten) Blocks kopieren |
-| `Ctrl+Shift+Z`                            | Den ausgewählten (oder letzten) Block ein- / ausklappen |
+| `Ctrl+Shift+Alt+C`                        | Den Befehl der ausgewählten (oder des letzten) Blöcke kopieren |
+| `Ctrl+Shift+Alt+O`                        | Die Ausgabe der ausgewählten (oder des letzten) Blöcke kopieren |
+| `Ctrl+Shift+Z`                            | Die ausgewählten (oder den letzten) Blöcke ein- / ausklappen|
 | `Ctrl+Shift+Alt+Z`                        | Alle beendeten Blöcke einklappen oder alle ausklappen |
 
 Siehe [Befehlsblöcke](command-blocks.md).

@@ -429,7 +429,8 @@ src/
     palette.rs       Palette (terminal, selection and UI colors), 256-color table, color resolution
   timeline/
     mod.rs           command blocks: finished blocks frozen in their own Term, current block (pure)
-    block_actions.rs  target block, block navigation, copied block / command / output (pure)
+    block_actions.rs  target blocks, block navigation, copied block / command / output (pure)
+    block_selection.rs  selected blocks of a pane: range anchor and last block targeted (pure)
     fold_animation.rs  fold chevron animations, per pane (pure, time passed in)
     shell_integration.rs  zsh / bash / fish integration: scripts written at startup, injection env
     ssh.rs           remote sessions: levels pushed by the ssh signals, events for the UI thread (pure)
@@ -488,7 +489,7 @@ and HTTP code (`update::fetch_latest`) stay thin.
   binary split tree (`workspace::tree::Node`) whose leaves are `PaneId`s, with its
   active pane and zoom flag.
 - `Pane` owns everything about one shell: its `Terminal`, its `GridLayout` (the pane's
-  rectangle), its scroll anchor, selection, selected block, mouse reporting state and
+  rectangle), its scroll anchor, selection, block selection, mouse reporting state and
   title. It never touches the window: it raises a redraw flag and hands the text for
   the primary selection back, which `Session::flush_panes` applies after each event.
 - Every terminal event carries the `PaneId` of its pane
@@ -1332,17 +1333,25 @@ Renderer::render(pane frames, interface rects)
   the live grid only; a selection reaching the live grid is dropped when that grid is
   detached into a block.
 - Block actions (`block_actions`): the selectable blocks are the finished ones, then
-  the current one (`Timeline::contains`). The target block is the selected one,
-  otherwise the last finished block. A margin click or `Ctrl+Shift+PageUp/PageDown`
-  (neighbour block, the current block coming after the last finished one; without a
-  selection, `PageUp` gives the last finished block and `PageDown` the current one;
-  scrolled into view by `view::reveal`) select a block: the session keeps it as
-  `selected_block`, its card is `selected` (`card_selected` color), and its text
-  (`block_actions::block_text`: command line, then output) goes to the primary
-  selection and to `Ctrl+Shift+C`. `Ctrl+Shift+Alt+C` / `O` copy the command (the
-  signal's command line, or the last header row) / the output; an empty part leaves the
-  clipboard untouched. The current block has a command once it runs (from `Current`),
-  none at the prompt, and never an output (frozen only at `end`).
+  the current one (`Timeline::contains`). The session keeps a `BlockSelection`
+  (`block_selection`, pure): a set of ids, in terminal order since ids increase with
+  time, the anchor of a range and the last block targeted. A margin click selects one
+  block, `Shift` + click the range from the anchor, `Ctrl` + click adds or removes one.
+  The targets (`block_actions::targets`) are the selected blocks still there, otherwise
+  the last finished block. `Ctrl+Shift+PageUp/PageDown` selects, alone, the neighbour of
+  the last block targeted (the current block coming after the last finished one; without
+  a selection, `PageUp` gives the last finished block and `PageDown` the current one;
+  scrolled into view by `view::reveal`), and `Shift+PageUp/PageDown` scrolls that block.
+  Selected cards are `selected` (`card_selected` color), and the whole texts of the
+  selection (`block_actions::blocks_text`: command line, then output, of each block) go
+  to the primary selection and to `Ctrl+Shift+C`. `Ctrl+Shift+Alt+C` / `O` copy the
+  commands (the signal's command line, or the last header row) / the outputs, one after
+  the other; an empty part is skipped, and nothing to copy leaves the clipboard
+  untouched. Folding folds every target when one is unfolded, otherwise unfolds them.
+  A right click on a selected block applies the menu to the selection
+  (`context_menu::BlockTarget`), elsewhere to the clicked block alone. The current block
+  has a command once it runs (from `Current`), none at the prompt, and never an output
+  (frozen only at `end`).
 - Copy with images (`Pane::copy_content`, `platform/clipboard/`): copied text never holds the
   image placeholders (`clean_copied_text` strips `U+10EEEE` and its diacritics). When
   the text selection covers exactly one image placement
@@ -1745,7 +1754,7 @@ is reset with the glyph cache, and the frame is resolved again.
 - A left press in the margin (`layout::hit` gives `Hit::Margin`, the status stripe) or
   on a chevron (`Hit::Chevron`) is checked first and is always Graphene's, even
   under mouse reporting: the chevron toggles the fold of a card that has one, the
-  margin selects the block of its row (see Command blocks), elsewhere it is ignored. A left press on a fold summary unfolds its block instead of selecting.
+  margin selects the block of its row (`Shift` and `Ctrl` select several, see Command blocks), elsewhere it is ignored. A left press on a fold summary unfolds its block instead of selecting.
 
 ### Links
 

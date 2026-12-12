@@ -1,0 +1,22 @@
+type = "feature"
+guide = "command-blocks.md#selecting-a-block"
+
+en = """
+Select several command blocks with Shift or Ctrl + click on their status bars, then copy or fold them together.
+"""
+
+fr = """
+Sélectionnez plusieurs blocs de commande avec Maj ou Ctrl + clic sur leur barre d'état, puis copiez-les ou repliez-les ensemble.
+"""
+
+es = """
+Seleccione varios bloques de comando con Shift o Ctrl + clic en sus barras de estado y cópielos o pliéguelos juntos.
+"""
+
+de = """
+Wählen Sie mit Shift oder Ctrl + Klick auf die Statusbalken mehrere Befehlsblöcke aus und kopieren oder klappen Sie sie gemeinsam ein.
+"""
+
+it = """
+Seleziona più blocchi di comando con Shift o Ctrl + clic sulle barre di stato, poi copiali o comprimili insieme.
+"""

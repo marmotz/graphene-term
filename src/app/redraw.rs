@@ -306,7 +306,7 @@ impl Session {
                     palette,
                     focused,
                     cursor_visible,
-                    pane.selected_block,
+                    &pane.block_selection,
                 );
                 frame.attach_images(&graphics::lock(&pane.terminal.images));
                 if let Some((view, thickness)) = progress {

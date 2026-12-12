@@ -129,7 +129,7 @@ impl Session {
         if button == mouse::Button::Left {
             match hit {
                 Hit::Margin { row } => {
-                    pane.margin_press(row);
+                    pane.margin_press(row, modifiers);
                     return;
                 }
                 Hit::Chevron { row } if pane.chevron_press(row) => return,

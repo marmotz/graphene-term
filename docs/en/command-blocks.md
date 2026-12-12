@@ -100,6 +100,8 @@ split into blocks.
 | Do this                                | With                                                |
 |----------------------------------------|-----------------------------------------------------|
 | Select a block                         | Click its status bar                                |
+| Select a range of blocks               | `Shift` + click a status bar                        |
+| Add or remove a block                  | `Ctrl` + click a status bar                         |
 | Select the previous / next block       | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`         |
 
 The current block, the last one of the pane (the running command or the prompt waiting
@@ -109,8 +111,17 @@ block, `Ctrl+Shift+PageDown` does nothing more. While its command runs, its comm
 be copied, but its output only once the command has finished. At the prompt, it has
 nothing to copy.
 
-The selected block is the one the copy and fold shortcuts act on. Without a selected
-block, they act on the last finished block.
+`Shift` + click selects every block from the last one clicked (without `Shift`) to this
+one. `Ctrl` + click adds a block to the selection, or removes it. A plain click selects
+one block again, and so does a navigation shortcut, which starts from the last block
+clicked.
+
+The copy and fold shortcuts act on the selected blocks. Without a selected block, they
+act on the last finished block. With several blocks, their copied texts are put one
+after the other, from the oldest to the most recent, and folding folds them all, or
+unfolds them all when none is left to fold. Right-clicking a selected block applies the
+menu to the whole selection; right-clicking another block applies it to that block
+alone.
 
 ## Copying a command or its output
 

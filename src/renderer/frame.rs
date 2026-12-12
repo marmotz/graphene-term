@@ -25,6 +25,7 @@ use crate::renderer::graphics::placeholder::{self, PLACEHOLDER};
 use crate::renderer::graphics::{ImageCell, ImageStore, Pixels, SourceRect};
 use crate::terminal::progress::{ProgressColors, ProgressView};
 use crate::theme::palette::{Palette, UiColors};
+use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::view::{self, RowSource, ViewRow};
 use crate::timeline::{BlockId, Phase, Status, Timeline};
 
@@ -255,7 +256,7 @@ pub struct Frame {
 impl Frame {
     /// Captures the rows shown by `view` (see [`crate::timeline::view::rows`]): frozen rows from
     /// their block's grid in `timeline`, live rows and the cursor from `live`, the
-    /// session's terminal. The card of `selected_block` is `selected`. A focused cursor
+    /// session's terminal. The cards of the blocks of `selection` are `selected`. A focused cursor
     /// is hidden when `cursor_visible` is false (the hidden phase of a blink).
     pub fn capture<T: EventListener>(
         live: &Term<T>,
@@ -264,9 +265,8 @@ impl Frame {
         palette: &Palette,
         focused: bool,
         cursor_visible: bool,
-        selected_block: Option<BlockId>,
+        selection: &BlockSelection,
     ) -> Self {
-        let selected_block = selected_block.filter(|id| timeline.contains(*id));
         let content = live.renderable_content();
         let overrides = content.colors;
         let columns = live.columns();
@@ -356,10 +356,10 @@ impl Frame {
         };
 
         let (decorations, mut cards) = marks(live, timeline, view);
-        if let Some(id) = selected_block {
-            for card in &mut cards {
-                card.selected = view[card.rows.start].block == Some(id);
-            }
+        for card in &mut cards {
+            card.selected = view[card.rows.start]
+                .block
+                .is_some_and(|id| selection.contains(id));
         }
         Self {
             rows,
@@ -929,6 +929,11 @@ mod tests {
     }
 
     fn capture_selected(session: &Session, selected_block: Option<BlockId>) -> Frame {
+        let selection = selected_block.map_or_else(BlockSelection::default, BlockSelection::single);
+        capture_selection(session, &selection)
+    }
+
+    fn capture_selection(session: &Session, selection: &BlockSelection) -> Frame {
         let rows = view_rows(session);
         Frame::capture(
             &session.term,
@@ -937,7 +942,7 @@ mod tests {
             &Palette::default(),
             true,
             true,
-            selected_block,
+            selection,
         )
     }
 
@@ -950,7 +955,7 @@ mod tests {
             palette,
             focused,
             true,
-            None,
+            &BlockSelection::default(),
         )
     }
 
@@ -1158,7 +1163,7 @@ mod tests {
             &Palette::default(),
             focused,
             cursor_visible,
-            None,
+            &BlockSelection::default(),
         )
     }
 
@@ -1646,6 +1651,22 @@ mod tests {
                 .flatten()
                 .all(|cell| cell.bg != p.selection_background)
         );
+    }
+
+    #[test]
+    fn every_block_of_the_selection_has_a_selected_card() {
+        let mut session = Session::sized(20, 10, 1000);
+        session.command("a", &["1"], 0);
+        session.command("b", &["2"], 0);
+        session.command("c", &["3"], 0);
+        session.feed("$ ");
+        let mut selection = BlockSelection::default();
+        for id in [0, 2] {
+            selection.press(&session.timeline, BlockId(id), false, true);
+        }
+        let frame = capture_selection(&session, &selection);
+        let selected: Vec<bool> = frame.cards.iter().map(|card| card.selected).collect();
+        assert_eq!(selected, [true, false, true, false]);
     }
 
     #[test]

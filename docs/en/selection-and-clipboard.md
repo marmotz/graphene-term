@@ -23,7 +23,7 @@
   [configuration](configuration.md#selection). By default a URL or a `host:port` is one
   word.
 - To select a whole [command block](command-blocks.md#selecting-a-block), click its
-  status bar.
+  status bar; `Shift` or `Ctrl` + click selects several.
 - The selection stays while the program redraws the same text; it is cleared when you
   type, when you paste, or when the selected text changes.
 

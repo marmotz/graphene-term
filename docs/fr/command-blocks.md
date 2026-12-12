@@ -104,6 +104,8 @@ leur écran n'est pas découpé en blocs.
 | Pour                                   | Utilisez                                            |
 |----------------------------------------|-----------------------------------------------------|
 | Sélectionner un bloc                   | Cliquez sur sa barre d'état                         |
+| Sélectionner une suite de blocs        | `Maj` + clic sur une barre d’état                   |
+| Ajouter ou retirer un bloc             | `Ctrl` + clic sur une barre d’état                  |
 | Sélectionner le bloc précédent / suivant | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`       |
 
 Le bloc en cours, le dernier du pane (la commande qui tourne ou l'invite en attente de
@@ -113,8 +115,16 @@ terminé, et le sélectionne directement quand aucun bloc ne l'est. Sur le bloc 
 copie, mais sa sortie seulement une fois la commande terminée. À l'invite, il n'a rien à
 copier.
 
-Le bloc sélectionné est celui sur lequel agissent les raccourcis de copie et de repli.
-Sans bloc sélectionné, ils agissent sur le dernier bloc terminé.
+`Maj` + clic sélectionne tous les blocs depuis le dernier cliqué (sans `Maj`) jusqu'à
+celui-ci. `Ctrl` + clic ajoute un bloc à la sélection, ou l'en retire. Un clic simple
+revient à un seul bloc, tout comme un raccourci de navigation, qui part du dernier bloc
+cliqué.
+
+Les raccourcis de copie et de repli agissent sur les blocs sélectionnés. Sans bloc
+sélectionné, ils agissent sur le dernier bloc terminé. Avec plusieurs blocs, les textes
+copiés sont mis bout à bout, du plus ancien au plus récent, et le repli les replie tous,
+ou les déplie tous quand il n'y en a plus à replier. Un clic droit sur un bloc
+sélectionné applique le menu à toute la sélection ; sur un autre bloc, à ce bloc seul.
 
 ## Copier une commande ou sa sortie
 

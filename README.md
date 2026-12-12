@@ -24,7 +24,7 @@ uncomment the line below.
 - **GPU rendering** with truecolor, and a translucent background:
   [themes](docs/en/themes.md#translucent-background).
 - **Command blocks**: each command and its output form a block with its exit status;
-  select, copy, fold and unfold it: [command blocks](docs/en/command-blocks.md).
+  select one or several, copy, fold and unfold them: [command blocks](docs/en/command-blocks.md).
 - **History search** with `Ctrl+Shift+F`: every match highlighted, case, regex and
   whole-word toggles, command / output and exit status filters:
   [history search](docs/en/command-blocks.md#searching-the-history).

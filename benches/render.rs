@@ -41,9 +41,9 @@ use alacritty_terminal::term::{Config, Term};
 use alacritty_terminal::vte::ansi::Processor;
 use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_main};
 use graphene::bench::{
-    CellSize, FontOptions, Frame, FrameCache, GlyphKey, Glyphs, GridLayout, GridSize, Headless,
-    ImageStore, Keyboard, OutputReader, Palette, Query, Rect, Scanner, Searcher, Timeline,
-    pack_argb32, process, scene, scroll_block, view_rows,
+    BlockSelection, CellSize, FontOptions, Frame, FrameCache, GlyphKey, Glyphs, GridLayout,
+    GridSize, Headless, ImageStore, Keyboard, OutputReader, Palette, Query, Rect, Scanner,
+    Searcher, Timeline, pack_argb32, process, scene, scroll_block, view_rows,
 };
 
 /// Terminal size of the recordings.
@@ -181,7 +181,7 @@ fn capture(session: &Session, palette: &Palette) -> Frame {
         palette,
         true,
         true,
-        None,
+        &BlockSelection::default(),
     )
 }
 
@@ -343,7 +343,7 @@ fn frame_panes(c: &mut Criterion) {
                         &palette,
                         true,
                         true,
-                        None,
+                        &BlockSelection::default(),
                     )
                 });
             }

@@ -105,6 +105,8 @@ nicht in Blöcke geteilt.
 | Aktion                                 | Mit                                                 |
 |----------------------------------------|-----------------------------------------------------|
 | Einen Block auswählen                  | Klick auf seinen Statusbalken                       |
+| Eine Reihe von Blöcken auswählen       | `Shift` + Klick auf einen Statusbalken              |
+| Einen Block hinzufügen oder entfernen  | `Ctrl` + Klick auf einen Statusbalken               |
 | Den vorherigen / nächsten Block auswählen | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`      |
 
 Der aktuelle Block, der letzte des Bereichs (der laufende Befehl oder der Prompt, der auf
@@ -114,8 +116,17 @@ ist. Auf dem aktuellen Block tut `Ctrl+Shift+PageDown` nichts weiter. Während s
 läuft, kann der Befehl kopiert werden, seine Ausgabe aber erst, wenn der Befehl beendet
 ist. Am Prompt gibt es nichts zu kopieren.
 
-Der ausgewählte Block ist der, auf den die Tastenkürzel zum Kopieren und Einklappen
-wirken. Ohne ausgewählten Block wirken sie auf den letzten beendeten Block.
+`Shift` + Klick wählt alle Blöcke vom zuletzt (ohne `Shift`) angeklickten bis zu diesem
+aus. `Ctrl` + Klick fügt einen Block der Auswahl hinzu oder entfernt ihn. Ein einfacher
+Klick wählt wieder nur einen Block aus, ebenso ein Navigationskürzel, das vom zuletzt
+angeklickten Block ausgeht.
+
+Die Tastenkürzel zum Kopieren und Einklappen wirken auf die ausgewählten Blöcke. Ohne
+ausgewählten Block wirken sie auf den letzten beendeten Block. Bei mehreren Blöcken
+werden die kopierten Texte aneinandergehängt, vom ältesten zum neuesten, und das
+Einklappen klappt alle ein, oder alle aus, wenn keiner mehr einzuklappen ist. Ein
+Rechtsklick auf einen ausgewählten Block wendet das Menü auf die ganze Auswahl an, auf
+einen anderen Block nur auf diesen.
 
 ## Einen Befehl oder seine Ausgabe kopieren
 

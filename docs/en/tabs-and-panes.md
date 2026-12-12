@@ -83,7 +83,7 @@ The pane menu, also opened by a right click inside the pane, offers copy and pas
 split, close, zoom, new tab, close tab, settings, themes and quit (and, in the
 [quick terminal](quick-terminal.md#quit-the-quick-terminal), quitting it). Right-clicked on a
 finished [command block](command-blocks.md), it also offers to copy its command or
-output and to fold it. Where a program uses the mouse (see
+output and to fold it, for the whole block selection when the clicked block is part of it. Where a program uses the mouse (see
 [Selection and clipboard](selection-and-clipboard.md#when-a-program-uses-the-mouse)),
 hold `Shift` while right-clicking inside the pane.
 

@@ -88,7 +88,7 @@ Il menu del riquadro, aperto anche da un clic destro dentro il riquadro, offre c
 incolla, dividi, chiudi, zoom, nuova scheda, chiudi la scheda, impostazioni, temi ed
 esci (e, nel [quick terminal](quick-terminal.md#uscire-dal-quick-terminal), l'uscita da
 esso). Con il clic destro su un [blocco di comando](command-blocks.md) terminato, offre
-anche di copiarne il comando o l'output e di comprimerlo. Dove un programma usa il mouse
+anche di copiarne il comando o l'output e di comprimerlo, per tutta la selezione di blocchi quando il blocco cliccato ne fa parte. Dove un programma usa il mouse
 (vedi
 [Selezione e appunti](selection-and-clipboard.md#quando-un-programma-usa-il-mouse)),
 tieni premuto `Shift` facendo clic destro dentro il riquadro.

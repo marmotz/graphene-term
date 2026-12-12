@@ -26,9 +26,18 @@ pub enum Command {
     CloseTab(usize),
     /// Opens the box renaming the tab of this index.
     RenameTab(usize),
-    BlockCopy(BlockId, Part),
-    BlockFold(BlockId),
+    BlockCopy(BlockTarget, Part),
+    BlockFold(BlockTarget),
     Theme(String),
+}
+
+/// Blocks a block command of the menu acts on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BlockTarget {
+    /// The selected blocks of the pane.
+    Selection,
+    /// The clicked block alone, outside the selection.
+    One(BlockId),
 }
 
 /// A selectable line, a submenu or a section divider.
@@ -47,10 +56,10 @@ pub enum Item {
     Separator,
 }
 
-/// State for the finished block under a pane-menu click.
+/// State for the blocks targeted by a pane-menu click on a finished block.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BlockState {
-    pub id: BlockId,
+    pub target: BlockTarget,
     pub command_copyable: bool,
     pub output_copyable: bool,
     pub folded: bool,
@@ -166,14 +175,14 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
                 Msg::CopyCommand,
                 None,
                 block.command_copyable,
-                Command::BlockCopy(block.id, Part::Command),
+                Command::BlockCopy(block.target, Part::Command),
                 lang,
             ),
             entry(
                 Msg::CopyOutput,
                 None,
                 block.output_copyable,
-                Command::BlockCopy(block.id, Part::Output),
+                Command::BlockCopy(block.target, Part::Output),
                 lang,
             ),
         ]);
@@ -185,7 +194,7 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
             },
             None,
             true,
-            Command::BlockFold(block.id),
+            Command::BlockFold(block.target),
             lang,
         ));
         items.push(Item::Separator);
@@ -982,7 +991,7 @@ mod tests {
         ));
 
         ctx.block = Some(BlockState {
-            id: BlockId(9),
+            target: BlockTarget::One(BlockId(9)),
             command_copyable: false,
             output_copyable: true,
             folded: true,

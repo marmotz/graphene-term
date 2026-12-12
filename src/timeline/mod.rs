@@ -9,6 +9,7 @@
 //! block. Without signals nothing is detached: the current block keeps growing.
 
 pub mod block_actions;
+pub mod block_selection;
 pub mod fold_animation;
 pub mod shell_integration;
 pub mod signals;
@@ -430,6 +431,16 @@ impl Timeline {
             self.current.folded = !self.current.folded;
         } else if let Some(block) = self.block_mut(id) {
             block.folded = !block.folded;
+        }
+    }
+
+    /// Folds the blocks `ids` when any of them is unfolded, otherwise unfolds them.
+    pub fn toggle_fold_blocks(&mut self, ids: &[BlockId]) {
+        let fold = ids.iter().any(|id| !self.is_folded(*id));
+        for &id in ids {
+            if self.is_folded(id) != fold {
+                self.toggle_fold(id);
+            }
         }
     }
 

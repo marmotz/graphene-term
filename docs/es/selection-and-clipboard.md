@@ -25,7 +25,7 @@
   [configuración](configuration.md#selection). Por defecto una URL o un `host:port` es
   una sola palabra.
 - Para seleccionar un [bloque de comando](command-blocks.md#seleccionar-un-bloque)
-  entero, haga clic en su barra de estado.
+  entero, haga clic en su barra de estado; `Shift` o `Ctrl` + clic selecciona varios.
 - La selección se mantiene mientras el programa vuelve a dibujar el mismo texto; se
   borra cuando escribe, cuando pega, o cuando cambia el texto seleccionado.
 

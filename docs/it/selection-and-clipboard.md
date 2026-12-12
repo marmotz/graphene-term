@@ -25,7 +25,7 @@
   [configurazione](configuration.md#selection). Per impostazione predefinita un URL o
   un `host:port` è una sola parola.
 - Per selezionare un [blocco di comando](command-blocks.md#selezionare-un-blocco)
-  intero, fai clic sulla sua barra di stato.
+  intero, fai clic sulla sua barra di stato; `Shift` o `Ctrl` + clic ne seleziona più di uno.
 - La selezione resta mentre il programma ridisegna lo stesso testo; viene annullata
   quando digiti, quando incolli, o quando il testo selezionato cambia.
 

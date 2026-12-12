@@ -25,7 +25,7 @@ décommenter la ligne ci-dessous.
 - **Rendu GPU** en truecolor, avec un fond translucide :
   [thèmes](docs/fr/themes.md#fond-translucide).
 - **Blocs de commande** : chaque commande et sa sortie forment un bloc avec son code de
-  retour ; sélectionnez-le, copiez-le, repliez-le et dépliez-le :
+  retour ; sélectionnez-en un ou plusieurs, copiez-les, repliez-les et dépliez-les :
   [blocs de commande](docs/fr/command-blocks.md).
 - **Recherche dans l'historique** avec `Ctrl+Shift+F` : toutes les occurrences
   surlignées, bascules casse, regex et mot entier, filtres commande / sortie et code de

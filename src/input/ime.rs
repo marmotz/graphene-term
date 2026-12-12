@@ -193,6 +193,7 @@ impl CursorArea {
 mod tests {
     use super::*;
     use crate::terminal::layout::{CellSize, Rect};
+    use crate::timeline::block_selection::BlockSelection;
     use crate::workspace::DIVIDER_THICKNESS;
     use crate::workspace::tree::{Axis, Geometry};
 
@@ -461,7 +462,7 @@ mod tests {
             &Palette::default(),
             true,
             true,
-            None,
+            &BlockSelection::default(),
         )
     }
 
