@@ -488,6 +488,7 @@ action-description = { $action ->
     [paste] Colle le texte du presse-papiers dans le panneau.
     [copy-command] Copie la commande du bloc sélectionné, ou du dernier.
     [copy-output] Copie la sortie du bloc sélectionné, ou du dernier.
+    [export-block] Ouvre une fenêtre pour copier les blocs sélectionnés, ou le dernier, en Markdown, HTML, texte ANSI ou image.
     [previous-block] Sélectionne le bloc de commande au-dessus.
     [next-block] Sélectionne le bloc de commande en dessous.
     [toggle-fold] Replie la sortie du bloc sélectionné (ou du dernier), ou la déplie.
@@ -626,6 +627,31 @@ duration-hours = { $min ->
     [0] { $h } h
    *[other] { $h } h { $min } min
 }
+export-succeeded = Réussie
+export-failed = Échouée (code { $code })
+
+## Export window
+
+export-block = Exporter le bloc…
+# $count: blocks exported.
+export-title = { $count ->
+    [one] Exporter un bloc
+   *[other] Exporter { $count } blocs
+}
+# $format: what the blocks are exported as.
+export-format = { $format ->
+    [html] HTML
+    [ansi] Texte ANSI
+    [png] Image PNG
+   *[markdown] Markdown
+}
+# $max: longest side of a picture, in pixels.
+export-too-large = L’image dépasserait les { $max } pixels que la carte graphique sait dessiner. Exportez moins de blocs, ou choisissez un format texte.
+# $error: what went wrong, from the system.
+export-picture-failed = Impossible de dessiner l’image : { $error }
+export-copy-failed = Échec de la copie : { $error }
+export-save = Enregistrer…
+export-save-failed = Impossible d’enregistrer le fichier : { $error }
 
 ## Program run by -E
 

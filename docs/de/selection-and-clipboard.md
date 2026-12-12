@@ -25,7 +25,7 @@
   [Konfiguration](configuration.md#selection) fest. Standardmäßig ist eine URL oder ein
   `host:port` ein Wort.
 - Um einen ganzen [Befehlsblock](command-blocks.md#einen-block-auswählen) auszuwählen,
-  klicken Sie auf seinen Statusbalken.
+  klicken Sie auf seinen Statusbalken; `Shift` oder `Ctrl` + Klick wählt mehrere aus.
 - Die Auswahl bleibt, solange das Programm denselben Text neu zeichnet; sie wird
   aufgehoben, wenn Sie tippen, wenn Sie einfügen oder wenn sich der ausgewählte Text
   ändert.
@@ -45,6 +45,9 @@ kann daher keinen Befehl versehentlich unterbrechen.
 
 Einige Wayland-Desktops unterstützen die primäre Auswahl nicht; die Zwischenablage
 funktioniert trotzdem.
+
+Um einen ganzen Befehlsblock mit seinen Farben oder als Bild einzufügen, verwenden Sie
+das [Exportfenster](command-blocks.md#blöcke-exportieren).
 
 ## Was kopiert wird
 

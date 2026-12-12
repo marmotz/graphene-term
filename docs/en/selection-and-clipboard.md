@@ -23,7 +23,7 @@
   [configuration](configuration.md#selection). By default a URL or a `host:port` is one
   word.
 - To select a whole [command block](command-blocks.md#selecting-a-block), click its
-  status bar.
+  status bar; `Shift` or `Ctrl` + click selects several.
 - The selection stays while the program redraws the same text; it is cleared when you
   type, when you paste, or when the selected text changes.
 
@@ -41,6 +41,9 @@ At the prompt, you can also select your command line with the keyboard: see
 cannot interrupt a command by mistake.
 
 Some Wayland desktops do not support the primary selection; the clipboard still works.
+
+To paste a whole command block with its colors, or as a picture, use the
+[export window](command-blocks.md#exporting-blocks).
 
 ## What gets copied
 

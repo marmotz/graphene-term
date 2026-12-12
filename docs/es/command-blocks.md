@@ -104,6 +104,8 @@ costumbre; su pantalla no se divide en bloques.
 | Hacer esto                             | Con                                                 |
 |----------------------------------------|-----------------------------------------------------|
 | Seleccionar un bloque                  | Clic en su barra de estado                          |
+| Seleccionar un rango de bloques        | `Shift` + clic en una barra de estado               |
+| Añadir o quitar un bloque              | `Ctrl` + clic en una barra de estado                |
 | Seleccionar el bloque anterior / siguiente | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`     |
 
 El bloque actual, el último del panel (el comando en ejecución o el prompt que espera
@@ -113,8 +115,17 @@ seleccionado. En el bloque actual, `Ctrl+Shift+PageDown` no hace nada más. Mien
 comando se ejecuta, se puede copiar su comando, pero su salida solo cuando el comando
 ha terminado. En el prompt, no tiene nada que copiar.
 
-El bloque seleccionado es aquel sobre el que actúan los atajos de copia y plegado. Sin
-bloque seleccionado, actúan sobre el último bloque terminado.
+`Shift` + clic selecciona todos los bloques desde el último en el que se hizo clic (sin
+`Shift`) hasta este. `Ctrl` + clic añade un bloque a la selección, o lo quita. Un clic
+simple vuelve a un solo bloque, igual que un atajo de navegación, que parte del último
+bloque en el que se hizo clic.
+
+Los atajos de copia y plegado actúan sobre los bloques seleccionados. Sin bloque
+seleccionado, actúan sobre el último bloque terminado. Con varios bloques, los textos
+copiados se colocan uno tras otro, del más antiguo al más reciente, y el plegado los
+pliega todos, o los despliega todos cuando no queda ninguno por plegar. Un clic derecho
+en un bloque seleccionado aplica el menú a toda la selección; en otro bloque, solo a ese
+bloque.
 
 ## Copiar un comando o su salida
 
@@ -125,6 +136,29 @@ bloque seleccionado, actúan sobre el último bloque terminado.
 
 El texto va al portapapeles, limpiado como cualquier copia (consulte
 [Selección y portapapeles](selection-and-clipboard.md#qué-se-copia)).
+
+## Exportar bloques
+
+`Ctrl+Shift+Alt+S`, o **Exportar bloque…** en el menú del clic derecho, abre una ventana
+que copia o guarda los bloques seleccionados, o el último terminado, en el orden del
+terminal.
+Cada bloque contiene su comando tras un `$` (nunca el prompt), toda su salida, su estado
+y su duración. Un comando en ejecución no se exporta.
+
+| Formato                                | Lo que va al portapapeles                           |
+|----------------------------------------|-----------------------------------------------------|
+| **Markdown**                           | El texto en bloques de código                       |
+| **HTML**                               | Texto enriquecido con los colores del tema; un editor de texto recibe el texto plano |
+| **Texto ANSI**                         | El texto con sus secuencias de color                |
+| **Imagen PNG**                         | Una imagen de los bloques con los colores del tema  |
+
+La ventana muestra una vista previa del formato elegido, y se abre con el último formato
+copiado o guardado, Markdown la primera vez. **Copiar** la cierra. **Guardar…** pide un
+archivo en el cuadro de diálogo del sistema, con el nombre propuesto `graphene-export.md`,
+`.html`, `.ansi` o `.png`, escribe en él el formato mostrado y cierra la ventana; un
+archivo que no se puede escribir se señala en la ventana. `Escape` o **Cerrar** deja el
+portapapeles y sus archivos como estaban. Una imagen demasiado grande para la tarjeta
+gráfica no se dibuja: exporte menos bloques o elija un formato de texto.
 
 ## Plegado
 

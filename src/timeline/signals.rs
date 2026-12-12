@@ -6,10 +6,12 @@
 //!
 //! ```text
 //! ESC ] 6973 ; <token> ; start ; <command line, base64> ST
+//! ESC ] 6973 ; <token> ; duration ; <milliseconds> ST
 //! ESC ] 6973 ; <token> ; end ; <exit status> ST
 //! ESC ] 6973 ; <token> ; prompt [; indented] ST
 //! ```
 //!
+//! `duration` comes just before `end`, when the shell can time its commands.
 //! `prompt` is sent before each prompt: the shell's line editor is about to read a
 //! command line, with Graphene's editor key bindings installed. `indented` says the
 //! shell indents the next lines of a command by the width of the prompt (fish).
@@ -27,6 +29,8 @@
 //! `alacritty_terminal` does not implement them. The scanner is incremental (a
 //! sequence split across reads is still found) and never consumes bytes: every byte, signals included, comes back as
 //! [`Chunk::Bytes`] so the `vte` parser still sees the whole stream.
+
+use std::time::Duration;
 
 use crate::terminal::progress::{ProgressReport, parse_progress};
 use crate::timeline::ssh;
@@ -65,6 +69,8 @@ pub enum Signal {
     /// A command starts. `command` is empty when the hook could not send it (too long,
     /// not valid base64).
     Start { command: String },
+    /// How long the command ran, as measured by the shell. Sent just before `end`.
+    Duration { duration: Duration },
     /// The command ended, with its exit status when given.
     End { status: Option<i32> },
     /// The command line was abandoned (Ctrl+C) without running anything. Sent just
@@ -416,6 +422,12 @@ fn parse(rest: &[u8], overflowed: bool) -> Option<Signal> {
             };
             Some(Signal::Start { command })
         }
+        b"duration" if !overflowed => {
+            let millis = std::str::from_utf8(value).ok()?.parse().ok()?;
+            Some(Signal::Duration {
+                duration: Duration::from_millis(millis),
+            })
+        }
         b"end" if !overflowed => {
             let status = std::str::from_utf8(value)
                 .ok()
@@ -595,6 +607,26 @@ mod tests {
 
     fn ended(status: Option<i32>) -> Seen {
         Seen::Signal(Signal::End { status })
+    }
+
+    #[test]
+    fn duration_is_read_in_milliseconds_and_an_invalid_one_ignored() {
+        assert_eq!(
+            parse(b"duration;1234", false),
+            Some(Signal::Duration {
+                duration: Duration::from_millis(1234)
+            })
+        );
+        for invalid in [
+            "duration",
+            "duration;",
+            "duration;-1",
+            "duration;1.5",
+            "duration;x",
+        ] {
+            assert_eq!(parse(invalid.as_bytes(), false), None, "{invalid}");
+        }
+        assert_eq!(parse(b"duration;1", true), None);
     }
 
     #[test]

@@ -32,7 +32,7 @@ funzione.
 
 | Tasti                               | Azione                                                     |
 |-------------------------------------|------------------------------------------------------------|
-| `Shift+PageUp` / `Shift+PageDown`   | Scorrere su / giù di una pagina (il blocco selezionato, o la cronologia) |
+| `Shift+PageUp` / `Shift+PageDown`   | Scorrere su / giù di una pagina (l'ultimo blocco cliccato, o la cronologia) |
 | `Shift+Home` / `Shift+End`          | Inizio / fine della cronologia                             |
 | `Ctrl+=` o `Ctrl++`                 | Carattere più grande nel riquadro attivo                   |
 | `Ctrl+-` o `Ctrl+_`                 | Carattere più piccolo nel riquadro attivo                  |
@@ -51,9 +51,10 @@ Al prompt, `Shift+Home` e `Shift+End` selezionano invece nella riga di comando (
 | Tasti                                     | Azione                                              |
 |-------------------------------------------|-----------------------------------------------------|
 | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown` | Selezionare il blocco di comando precedente / successivo |
-| `Ctrl+Shift+Alt+C`                        | Copiare il comando del blocco selezionato (o dell'ultimo) |
-| `Ctrl+Shift+Alt+O`                        | Copiare l'output del blocco selezionato (o dell'ultimo) |
-| `Ctrl+Shift+Z`                            | Comprimere / espandere il blocco selezionato (o l'ultimo) |
+| `Ctrl+Shift+Alt+C`                        | Copiare il comando dei blocchi selezionati (o dell'ultimo)|
+| `Ctrl+Shift+Alt+O`                        | Copiare l'output dei blocchi selezionati (o dell'ultimo)|
+| `Ctrl+Shift+Alt+S`                        | Esportare i blocchi selezionati (o l'ultimo)           |
+| `Ctrl+Shift+Z`                            | Comprimere / espandere i blocchi selezionati (o l'ultimo)|
 | `Ctrl+Shift+Alt+Z`                        | Comprimere tutti i blocchi terminati, o espanderli tutti |
 
 Vedi [Blocchi di comando](command-blocks.md).
@@ -241,6 +242,7 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Dimensione del carattere |
 | `previous_block`, `next_block`           | Selezionare il blocco di comando precedente / successivo |
 | `copy_command`, `copy_output`            | Copiare il comando / l'output di un blocco        |
+| `export_block`                           | Aprire la finestra di esportazione                |
 | `toggle_fold`, `toggle_fold_all`         | Comprimere un blocco / tutti i blocchi            |
 | `open_search`                            | Aprire la barra di ricerca nella cronologia       |
 | `split_right`, `split_down`              | Dividere il riquadro                              |

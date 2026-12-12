@@ -15,6 +15,8 @@
 //! `id` is a number the wrapper draws for each connection: it pairs `enter` and
 //! `leave`, so a connection that never opened a level cannot close the one below it.
 
+use std::time::Instant;
+
 use std::sync::Arc;
 
 use alacritty_terminal::event::EventListener;
@@ -131,6 +133,7 @@ impl Timeline {
         id: u64,
         status: Option<i32>,
         offset: u64,
+        now: Instant,
     ) {
         let Some(depth) = self.levels.iter().rposition(|level| level.id == id) else {
             return;
@@ -138,6 +141,8 @@ impl Timeline {
         self.levels.truncate(depth);
         self.progress = None;
         if self.current.phase == Phase::Running {
+            // The remote shell exited without its `end`: only Graphene timed it.
+            self.current.duration = self.current.duration.or_else(|| self.current.measured(now));
             let output = detach(term, self.scrollback);
             self.finish(term, output, Status::from_signal(status), offset);
             self.evict();
@@ -301,6 +306,20 @@ mod tests {
         assert_eq!(exit.command, "exit");
         assert_eq!(exit.status, Status::Failure(3));
         assert_eq!(remote_host(&session), None);
+    }
+
+    #[test]
+    fn only_a_command_ended_by_the_connection_is_timed() {
+        let mut session = connected();
+        // The `ssh` command goes on: not a duration to show.
+        assert_eq!(session.timeline.blocks()[0].duration, None);
+        session.feed(&format!("$ sleep\r\n{}", start("sleep")));
+        session.now += std::time::Duration::from_secs(4);
+        session.feed(&leave(1, 255));
+        assert_eq!(
+            session.timeline.blocks()[1].duration,
+            Some(std::time::Duration::from_secs(4))
+        );
     }
 
     #[test]

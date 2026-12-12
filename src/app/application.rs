@@ -758,6 +758,8 @@ impl App {
         if session.settings.is_some() {
             return;
         }
+        // Never both on screen.
+        session.close_export();
         let Some(dir) = config::config_dir() else {
             log::warn!("neither XDG_CONFIG_HOME nor HOME is set: no settings tab");
             return;
@@ -956,7 +958,10 @@ impl ApplicationHandler<UserEvent> for App {
                 }
                 return;
             }
-            UserEvent::Terminal(..) | UserEvent::Update(_) | UserEvent::NotificationClicked(_) => {}
+            UserEvent::Terminal(..)
+            | UserEvent::Update(_)
+            | UserEvent::NotificationClicked(_)
+            | UserEvent::ExportPath { .. } => {}
         }
         let Some(session) = self.session.as_mut() else {
             return;
@@ -980,6 +985,7 @@ impl ApplicationHandler<UserEvent> for App {
                 session.relayout();
             }
             UserEvent::NotificationClicked(pane) => session.notification_clicked(pane),
+            UserEvent::ExportPath { window, path } => session.export_path(window, path),
             UserEvent::ConfigChanged
             | UserEvent::Appearance(_)
             | UserEvent::Quick(_)

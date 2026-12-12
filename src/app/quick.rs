@@ -529,7 +529,8 @@ impl App {
         now: Instant,
     ) -> Option<Instant> {
         let state = state_of(&mut self.mode)?;
-        if state.blur_due(now) {
+        // The save dialog of the export window takes the focus: stay under it.
+        if state.blur_due(now) && !self.session.as_ref().is_some_and(Session::export_saving) {
             self.hide_quick(event_loop);
         }
         let state = state_of(&mut self.mode)?;

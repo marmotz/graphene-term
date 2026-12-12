@@ -797,7 +797,7 @@ mod tests {
 
     #[test]
     fn a_long_command_wraps_by_columns_and_keeps_its_line_breaks() {
-        // Inside the box 760 - 16 - 24 = 720 pixels: 90 columns.
+        // Inside the box 760 - 40 - 24 = 696 pixels: 87 columns.
         let long = "x".repeat(100);
         let fill = SnippetFill::new(&snippet(
             &format!("{long}\nend {{{{p}}}}"),
@@ -811,8 +811,8 @@ mod tests {
             .map(|run| (run.y, run.text.chars().count()))
             .collect();
         assert_eq!(lines.len(), 3);
-        assert_eq!(lines[0].1, 90);
-        assert_eq!(lines[1].1, 10, "the rest goes on the next line");
+        assert_eq!(lines[0].1, 87);
+        assert_eq!(lines[1].1, 13, "the rest goes on the next line");
         assert!(lines[0].0 < lines[1].0 && lines[1].0 < lines[2].0);
         assert_eq!(layout.command.height, 3.0 * 16.0 + 8.0);
         // The value is on the third line.
@@ -821,19 +821,19 @@ mod tests {
 
     #[test]
     fn wide_characters_take_two_columns() {
-        // 90 columns: 45 wide characters fill a line, the 46th goes on the next one.
-        let wide = "日".repeat(46);
+        // 87 columns: 43 wide characters fill a line, the 44th goes on the next one.
+        let wide = "日".repeat(44);
         let fill = SnippetFill::new(&snippet(&wide, &[]));
         let layout = laid_out(&fill, None, WINDOW());
         assert_eq!(layout.runs.len(), 2);
-        assert_eq!(layout.runs[0].text.chars().count(), 45);
+        assert_eq!(layout.runs[0].text.chars().count(), 43);
         assert_eq!(layout.runs[1].text.chars().count(), 1);
     }
 
     #[test]
     fn a_value_cut_by_the_wrapping_has_a_tag_on_each_line() {
         let fill = SnippetFill::new(&snippet(
-            &format!("{} {{{{p}}}}", "x".repeat(86)),
+            &format!("{} {{{{p}}}}", "x".repeat(83)),
             &[("p", "abcdefgh", "")],
         ));
         let layout = laid_out(&fill, None, WINDOW());

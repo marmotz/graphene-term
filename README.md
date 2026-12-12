@@ -24,7 +24,10 @@ uncomment the line below.
 - **GPU rendering** with truecolor, and a translucent background:
   [themes](docs/en/themes.md#translucent-background).
 - **Command blocks**: each command and its output form a block with its exit status;
-  select, copy, fold and unfold it: [command blocks](docs/en/command-blocks.md).
+  select one or several, copy, fold and unfold them: [command blocks](docs/en/command-blocks.md).
+- **Block export**: copy the selected blocks as Markdown, HTML in colors, ANSI text or a
+  PNG image, or save them to a file, from a window with a preview (`Ctrl+Shift+Alt+S`):
+  [exporting blocks](docs/en/command-blocks.md#exporting-blocks).
 - **History search** with `Ctrl+Shift+F`: every match highlighted, case, regex and
   whole-word toggles, command / output and exit status filters:
   [history search](docs/en/command-blocks.md#searching-the-history).
@@ -140,6 +143,7 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 | Command blocks with exit status | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Fold / unfold outputs | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Copy a command or its output | ✅ | ❌ | ⚠️³ | ⚠️⁴ | ❌ | ❌ |
+| Export a command and its output (Markdown, HTML, ANSI, image) | ✅ | ❌ | ⚠️¹⁷ | ❌ | ❌ | ⚠️¹⁸ |
 | Automatic shell integration (zsh, bash, fish) without editing dotfiles | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
 | Shell integration over SSH, nothing to install on the host | ✅ | ❌ | ⚠️¹¹ | ❌ | ❌ | ❌ |
 | Rich prompt editor (mouse cursor, selection, editor shortcuts) | ✅ | ❌ | ⚠️⁵ | ❌ | ❌ | ❌ |
@@ -187,6 +191,8 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 14. GNOME Terminal: one profile per tab or window, it has no split panes.
 15. WezTerm: written as a Lua script, without saving the current window.
 16. WezTerm: written as a Lua script, changing a whole window.
+17. Kitty: the last command's output only, as ANSI text, with `kitten @ get-text`.
+18. GNOME Terminal copies a selection made by hand as HTML.
 
 ## Install
 

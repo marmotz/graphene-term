@@ -29,7 +29,7 @@ Shortcuts that only work while editing the command line are on the
 
 | Keys                                | Action                                                     |
 |-------------------------------------|------------------------------------------------------------|
-| `Shift+PageUp` / `Shift+PageDown`   | Scroll up / down a page (the selected block, or the history) |
+| `Shift+PageUp` / `Shift+PageDown`   | Scroll up / down a page (the last block clicked, or the history) |
 | `Shift+Home` / `Shift+End`          | Top / bottom of the history                                |
 | `Ctrl+=` or `Ctrl++`                | Bigger font in the active pane                             |
 | `Ctrl+-` or `Ctrl+_`                | Smaller font in the active pane                            |
@@ -48,9 +48,10 @@ At the prompt, `Shift+Home` and `Shift+End` select in the command line instead (
 | Keys                                      | Action                                              |
 |-------------------------------------------|-----------------------------------------------------|
 | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown` | Select the previous / next command block          |
-| `Ctrl+Shift+Alt+C`                        | Copy the command of the selected (or last) block    |
-| `Ctrl+Shift+Alt+O`                        | Copy the output of the selected (or last) block     |
-| `Ctrl+Shift+Z`                            | Fold / unfold the selected (or last) block          |
+| `Ctrl+Shift+Alt+C`                        | Copy the command of the selected (or last) blocks   |
+| `Ctrl+Shift+Alt+O`                        | Copy the output of the selected (or last) blocks    |
+| `Ctrl+Shift+Alt+S`                        | Export the selected (or last) blocks                |
+| `Ctrl+Shift+Z`                            | Fold / unfold the selected (or last) blocks         |
 | `Ctrl+Shift+Alt+Z`                        | Fold all finished blocks, or unfold them all        |
 
 See [Command blocks](command-blocks.md).
@@ -230,6 +231,7 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Font size |
 | `previous_block`, `next_block`           | Select the previous / next command block          |
 | `copy_command`, `copy_output`            | Copy a block's command / output                   |
+| `export_block`                           | Open the export window                            |
 | `toggle_fold`, `toggle_fold_all`         | Fold a block / all blocks                         |
 | `open_search`                            | Open the history search bar                       |
 | `split_right`, `split_down`              | Split the pane                                    |

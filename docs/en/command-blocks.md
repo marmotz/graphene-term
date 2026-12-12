@@ -100,6 +100,8 @@ split into blocks.
 | Do this                                | With                                                |
 |----------------------------------------|-----------------------------------------------------|
 | Select a block                         | Click its status bar                                |
+| Select a range of blocks               | `Shift` + click a status bar                        |
+| Add or remove a block                  | `Ctrl` + click a status bar                         |
 | Select the previous / next block       | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`         |
 
 The current block, the last one of the pane (the running command or the prompt waiting
@@ -109,8 +111,17 @@ block, `Ctrl+Shift+PageDown` does nothing more. While its command runs, its comm
 be copied, but its output only once the command has finished. At the prompt, it has
 nothing to copy.
 
-The selected block is the one the copy and fold shortcuts act on. Without a selected
-block, they act on the last finished block.
+`Shift` + click selects every block from the last one clicked (without `Shift`) to this
+one. `Ctrl` + click adds a block to the selection, or removes it. A plain click selects
+one block again, and so does a navigation shortcut, which starts from the last block
+clicked.
+
+The copy and fold shortcuts act on the selected blocks. Without a selected block, they
+act on the last finished block. With several blocks, their copied texts are put one
+after the other, from the oldest to the most recent, and folding folds them all, or
+unfolds them all when none is left to fold. Right-clicking a selected block applies the
+menu to the whole selection; right-clicking another block applies it to that block
+alone.
 
 ## Copying a command or its output
 
@@ -121,6 +132,27 @@ block, they act on the last finished block.
 
 The text goes to the clipboard, cleaned like any copy (see
 [Selection and clipboard](selection-and-clipboard.md#what-gets-copied)).
+
+## Exporting blocks
+
+`Ctrl+Shift+Alt+S`, or **Export block…** in the right-click menu, opens a window that
+copies or saves the selected blocks, or the last finished one, in the order of the terminal.
+Each block holds its command after a `$` (never the prompt), its whole output, its status and
+how long it ran. A command still running is not exported.
+
+| Format                                 | What goes to the clipboard                          |
+|----------------------------------------|-----------------------------------------------------|
+| **Markdown**                           | The text in code blocks                             |
+| **HTML**                               | Rich text in the colors of the theme; a text editor gets the plain text |
+| **ANSI text**                          | The text with its color sequences                   |
+| **PNG image**                          | A picture of the blocks in the colors of the theme  |
+
+The window shows a preview of the chosen format, and opens on the format copied or saved
+last, Markdown the first time. **Copy** closes it. **Save…** asks for a file in the system
+dialog, proposed as `graphene-export.md`, `.html`, `.ansi` or `.png`, writes the shown
+format to it and closes the window; a file that cannot be written is reported in the
+window. `Escape` or **Close** leaves the clipboard and your files as they were. A picture
+too large for the graphics card is not drawn: export fewer blocks, or choose a text format.
 
 ## Folding
 

@@ -89,7 +89,7 @@ Kopieren und Einfügen, Teilen, Schließen, Zoom, neuer Tab, Tab schließen,
 Einstellungen, Designs und Beenden (und im
 [Quick terminal](quick-terminal.md#das-quick-terminal-beenden) dessen Beenden). Bei
 einem Rechtsklick auf einen beendeten [Befehlsblock](command-blocks.md) bietet es auch
-an, seinen Befehl oder seine Ausgabe zu kopieren und ihn einzuklappen. Wo ein Programm
+an, seinen Befehl oder seine Ausgabe zu kopieren, ihn zu exportieren und ihn einzuklappen, für die ganze Blockauswahl, wenn der angeklickte Block dazugehört. Wo ein Programm
 die Maus verwendet (siehe
 [Auswahl und Zwischenablage](selection-and-clipboard.md#wenn-ein-programm-die-maus-verwendet)),
 halten Sie beim Rechtsklick in den Bereich `Shift` gedrückt.

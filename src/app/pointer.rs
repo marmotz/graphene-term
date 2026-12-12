@@ -129,7 +129,7 @@ impl Session {
         if button == mouse::Button::Left {
             match hit {
                 Hit::Margin { row } => {
-                    pane.margin_press(row);
+                    pane.margin_press(row, modifiers);
                     return;
                 }
                 Hit::Chevron { row } if pane.chevron_press(row) => return,
@@ -440,6 +440,11 @@ impl Session {
         if let (Some(Overlay::Menu(menu)), Some(layout)) = (&mut self.overlay, menu_layout) {
             menu.hover_at(&layout, position.x as f32, position.y as f32);
             self.window.request_redraw();
+            self.update_pointer();
+            return;
+        }
+        // Nothing under the export window follows the pointer.
+        if self.export_open() {
             self.update_pointer();
             return;
         }

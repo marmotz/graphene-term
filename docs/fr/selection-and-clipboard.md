@@ -23,7 +23,7 @@
   la [configuration](configuration.md#selection). Par défaut, une URL ou un
   `hôte:port` forme un seul mot.
 - Pour sélectionner tout un [bloc de commande](command-blocks.md#sélectionner-un-bloc),
-  cliquez sur sa barre d'état.
+  cliquez sur sa barre d'état ; `Maj` ou `Ctrl` + clic en sélectionne plusieurs.
 - La sélection reste tant que le programme redessine le même texte ; elle est effacée
   quand vous tapez, quand vous collez, ou quand le texte sélectionné change.
 
@@ -42,6 +42,9 @@ donc pas interrompre une commande par erreur.
 
 Certains bureaux Wayland ne gèrent pas la sélection primaire ; le presse-papiers
 fonctionne quand même.
+
+Pour coller un bloc de commande entier avec ses couleurs, ou en image, utilisez la
+[fenêtre d'export](command-blocks.md#exporter-des-blocs).
 
 ## Ce qui est copié
 

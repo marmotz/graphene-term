@@ -1,10 +1,12 @@
 //! The egui layer of a session (`renderer::egui_layer`): created while one of its views
-//! is shown (the settings tab, the help panel), drawn over the window's frame, and given
+//! is shown (the settings tab, the help panel, the export window), drawn over the window's frame, and given
 //! the events of the window that fall on it.
 
 use winit::event::{ElementState, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
+use winit::keyboard::{Key, NamedKey};
 
+use crate::renderer::egui_layer::EguiLayer;
 use crate::settings;
 use crate::terminal::layout::Rect;
 
@@ -104,6 +106,37 @@ pub(super) fn egui_area(settings: Option<Rect>, help: Option<Rect>) -> Rect {
 }
 
 impl Session {
+    /// Creates the egui layer of the window, for a view about to be shown.
+    pub(super) fn ensure_egui(&mut self, event_loop: &ActiveEventLoop) {
+        if self.egui.is_some() {
+            return;
+        }
+        // The database cosmic-text builds: the egui text is in its sans-serif family.
+        let system = cosmic_text::FontSystem::new();
+        self.egui = Some(EguiLayer::new(
+            event_loop,
+            self.renderer.gpu(),
+            self.renderer.format(),
+            self.window.clone(),
+            system.db(),
+            &self.palette,
+        ));
+    }
+
+    /// Drops the egui layer, with its GPU resources, once none of its views is shown:
+    /// also the export window replaced by another box.
+    pub(super) fn drop_unused_egui(&mut self) {
+        if self.egui.is_some()
+            && !self.settings_shown()
+            && !self.help.is_open()
+            && !self.export_open()
+        {
+            self.egui = None;
+            self.window.set_ime_allowed(self.ime_allowed);
+            self.ime_area = None;
+        }
+    }
+
     /// Hands `event` to the egui layer when it exists and takes it (see
     /// [`egui_route`]). Returns whether the window handles the event too.
     pub(super) fn egui_window_event(
@@ -111,8 +144,14 @@ impl Session {
         event: &WindowEvent,
         event_loop: &ActiveEventLoop,
     ) -> bool {
+        self.drop_unused_egui();
         if self.egui.is_none() {
             return true;
+        }
+        let export = self.export_open();
+        if export && is_escape_press(event) {
+            self.close_export();
+            return false;
         }
         if let Some(action) = self.settings_shortcut(event) {
             self.run_action(action, event_loop);
@@ -135,17 +174,21 @@ impl Session {
             return true;
         };
         let (x, y) = self.mouse_pixel();
+        // The export window is an overlay drawn by egui: it takes what the others take
+        // from the window, over the whole of it.
         let state = EguiState {
-            overlay: self.overlay.is_some(),
-            over_egui: (self.settings_shown() && self.settings_area().contains(x, y))
+            overlay: self.overlay.is_some() && !export,
+            over_egui: export
+                || (self.settings_shown() && self.settings_area().contains(x, y))
                 || self.over_help(x, y),
-            keyboard: self.settings_shown() || self.help.focused || layer.has_focus(),
+            keyboard: export || self.settings_shown() || self.help.focused || layer.has_focus(),
         };
         let route = egui_route(EventKind::of(event), state);
         if route.egui {
             self.egui_event(event);
         }
-        route.window
+        // A key held when the window opened still owes the program its release.
+        route.window || (export && is_key_release(event))
     }
 
     /// Hands `event` to the settings tab when shown, which gives the egui layer what it
@@ -166,6 +209,22 @@ impl Session {
             self.leave_settings();
         }
     }
+}
+
+fn is_escape_press(event: &WindowEvent) -> bool {
+    matches!(
+        event,
+        WindowEvent::KeyboardInput { event, is_synthetic: false, .. }
+            if event.state == ElementState::Pressed
+                && event.logical_key == Key::Named(NamedKey::Escape)
+    )
+}
+
+fn is_key_release(event: &WindowEvent) -> bool {
+    matches!(
+        event,
+        WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Released
+    )
 }
 
 #[cfg(test)]

@@ -64,6 +64,11 @@ pub enum UserEvent {
         allow(dead_code, reason = "sent by the OS notification backends")
     )]
     NotificationClicked(PaneId),
+    /// The answer of the save dialog of an export window: `None` when dismissed.
+    ExportPath {
+        window: u64,
+        path: Option<std::path::PathBuf>,
+    },
     /// A command of the quick terminal socket.
     Quick(crate::quick_terminal::QuickCommand),
 }

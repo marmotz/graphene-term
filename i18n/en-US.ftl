@@ -505,6 +505,7 @@ action-description = { $action ->
     [paste] Pastes the text of the clipboard into the pane.
     [copy-command] Copies the command of the selected block, or of the last one.
     [copy-output] Copies the output of the selected block, or of the last one.
+    [export-block] Opens a window to copy the selected blocks, or the last one, as Markdown, HTML, ANSI text or an image.
     [previous-block] Selects the command block above.
     [next-block] Selects the command block below.
     [toggle-fold] Folds the output of the selected (or last) block, or unfolds it.
@@ -668,6 +669,32 @@ duration-hours = { $min ->
     [0] { $h } h
    *[other] { $h } h { $min } min
 }
+# Status of a command in an exported block. $code: exit code.
+export-succeeded = Succeeded
+export-failed = Failed (code { $code })
+
+## Export window
+
+export-block = Export block…
+# $count: blocks exported.
+export-title = { $count ->
+    [one] Export one block
+   *[other] Export { $count } blocks
+}
+# $format: what the blocks are exported as.
+export-format = { $format ->
+    [html] HTML
+    [ansi] ANSI text
+    [png] PNG image
+   *[markdown] Markdown
+}
+# $max: longest side of a picture, in pixels.
+export-too-large = The picture would exceed the { $max } pixels the graphics card can draw. Export fewer blocks, or choose a text format.
+# $error: what went wrong, from the system.
+export-picture-failed = Could not draw the picture: { $error }
+export-copy-failed = Copy failed: { $error }
+export-save = Save…
+export-save-failed = Could not save the file: { $error }
 
 ## Program run by -E
 

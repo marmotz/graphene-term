@@ -13,6 +13,7 @@ use crate::input::keybindings::Binding;
 use crate::input::keyboard_protocol::{KeyInput, SentKeys};
 use crate::input::{self, Action, Delivery, input_editor};
 use crate::platform::clipboard;
+use crate::renderer::chrome::context_menu::BlockTarget;
 use crate::renderer::chrome::dialog::Target;
 use crate::renderer::chrome::search_field::SearchField;
 use crate::search::pane_search::{self, BarKey};
@@ -139,6 +140,7 @@ impl Session {
             Action::FontSizeResetAll => self.reset_all_pane_fonts(),
             Action::CopyCommand => self.copy_block_part(Part::Command),
             Action::CopyOutput => self.copy_block_part(Part::Output),
+            Action::ExportBlock => self.open_export(BlockTarget::Selection, event_loop),
             _ => {
                 if let Some(pane) = self.workspace.active_pane_mut() {
                     run_pane_action(pane, action);
@@ -215,6 +217,8 @@ impl Session {
                 }
                 return;
             }
+            // Its keys go to the egui layer: see `egui_window_event`.
+            Some(Overlay::Export(_)) => return,
             None => {}
         }
         // While a pane is dragged, `Escape` cancels the drag and no other key acts, so
@@ -686,6 +690,7 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::FontSizeResetAll
         | Action::CopyCommand
         | Action::CopyOutput
+        | Action::ExportBlock
         | Action::SplitRight
         | Action::SplitDown
         | Action::ClosePane

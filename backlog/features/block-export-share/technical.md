@@ -159,7 +159,7 @@ la fenêtre (liés au format de sa surface, qui varie selon la plateforme).
   les réglages (`src/app/redraw.rs:353`). Les deux ne s'affichent jamais
   ensemble. Le panneau de l'assistant, lui, peut être ouvert : la fenêtre d'export se peint
   après lui et prend les événements avant lui.
-- **Accès** : `Action::ExportBlock` (`export_block`), `Ctrl+Shift+S`, libre dans `DEFAULTS`
+- **Accès** : `Action::ExportBlock` (`export_block`), `Ctrl+Shift+Alt+S` (`Ctrl+Shift+S` insère désormais un snippet), dans `DEFAULTS`
   (`src/input/keybindings.rs:97`). Elle figure aussi dans la palette et dans le menu
   contextuel d'un bloc terminé.
 - **Dernier format** : `export.json` dans le dossier d'état, sur le modèle de

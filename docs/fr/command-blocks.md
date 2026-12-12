@@ -104,6 +104,8 @@ leur écran n'est pas découpé en blocs.
 | Pour                                   | Utilisez                                            |
 |----------------------------------------|-----------------------------------------------------|
 | Sélectionner un bloc                   | Cliquez sur sa barre d'état                         |
+| Sélectionner une suite de blocs        | `Maj` + clic sur une barre d’état                   |
+| Ajouter ou retirer un bloc             | `Ctrl` + clic sur une barre d’état                  |
 | Sélectionner le bloc précédent / suivant | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`       |
 
 Le bloc en cours, le dernier du pane (la commande qui tourne ou l'invite en attente de
@@ -113,8 +115,16 @@ terminé, et le sélectionne directement quand aucun bloc ne l'est. Sur le bloc 
 copie, mais sa sortie seulement une fois la commande terminée. À l'invite, il n'a rien à
 copier.
 
-Le bloc sélectionné est celui sur lequel agissent les raccourcis de copie et de repli.
-Sans bloc sélectionné, ils agissent sur le dernier bloc terminé.
+`Maj` + clic sélectionne tous les blocs depuis le dernier cliqué (sans `Maj`) jusqu'à
+celui-ci. `Ctrl` + clic ajoute un bloc à la sélection, ou l'en retire. Un clic simple
+revient à un seul bloc, tout comme un raccourci de navigation, qui part du dernier bloc
+cliqué.
+
+Les raccourcis de copie et de repli agissent sur les blocs sélectionnés. Sans bloc
+sélectionné, ils agissent sur le dernier bloc terminé. Avec plusieurs blocs, les textes
+copiés sont mis bout à bout, du plus ancien au plus récent, et le repli les replie tous,
+ou les déplie tous quand il n'y en a plus à replier. Un clic droit sur un bloc
+sélectionné applique le menu à toute la sélection ; sur un autre bloc, à ce bloc seul.
 
 ## Copier une commande ou sa sortie
 
@@ -125,6 +135,28 @@ Sans bloc sélectionné, ils agissent sur le dernier bloc terminé.
 
 Le texte part dans le presse-papiers, nettoyé comme pour toute copie (voir
 [Sélection et presse-papiers](selection-and-clipboard.md#ce-qui-est-copié)).
+
+## Exporter des blocs
+
+`Ctrl+Shift+Alt+S`, ou **Exporter le bloc…** dans le menu du clic droit, ouvre une
+fenêtre qui copie ou enregistre les blocs sélectionnés, ou le dernier terminé, dans
+l'ordre du terminal. Chaque bloc contient sa commande après un `$` (jamais l'invite), toute sa
+sortie, son statut et sa durée. Une commande en cours ne s'exporte pas.
+
+| Format                                 | Ce qui part dans le presse-papiers                  |
+|----------------------------------------|-----------------------------------------------------|
+| **Markdown**                           | Le texte dans des blocs de code                     |
+| **HTML**                               | Du texte enrichi aux couleurs du thème ; un éditeur de texte reçoit le texte brut |
+| **Texte ANSI**                         | Le texte avec ses séquences de couleur              |
+| **Image PNG**                          | Une image des blocs aux couleurs du thème           |
+
+La fenêtre montre un aperçu du format choisi, et s'ouvre sur le dernier format copié ou
+enregistré, Markdown la première fois. **Copier** la ferme. **Enregistrer…** demande un
+fichier dans la boîte de dialogue du système, proposé sous le nom `graphene-export.md`,
+`.html`, `.ansi` ou `.png`, y écrit le format affiché et ferme la fenêtre ; un fichier
+impossible à écrire est signalé dans la fenêtre. `Échap` ou **Fermer** laisse le
+presse-papiers et vos fichiers tels quels. Une image trop grande pour la carte graphique
+n'est pas dessinée : exportez moins de blocs, ou choisissez un format texte.
 
 ## Replier
 

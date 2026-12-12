@@ -6,14 +6,13 @@ use std::time::{Duration, Instant};
 
 use alacritty_terminal::index::Point;
 use alacritty_terminal::term::Term;
-use alacritty_terminal::vte::ansi::{CursorShape, Rgb};
 use winit::dpi::PhysicalSize;
 
 use crate::help::HelpTopic;
 use crate::i18n::Lang;
 use crate::input::ime::Preedit;
 use crate::perf;
-use crate::renderer::chrome::snippet_popup::{PopupColors, SnippetPopupLayout};
+use crate::renderer::chrome::snippet_popup::PopupColors;
 use crate::renderer::egui_layer::rect_in_points;
 use crate::renderer::frame::{Frame, FrameBanner, INACTIVE_PANE_DIM};
 use crate::renderer::scene::{card_rect, gpu_color};
@@ -28,7 +27,8 @@ use crate::workspace::drop;
 
 use super::effects::EffectCursor;
 use super::egui::egui_area;
-use super::{Drag, Session, keyboard};
+use super::{Drag, Overlay, Session, keyboard};
+use crate::terminal::layout::Rect;
 
 /// What the frame of a pane is captured from, besides its terminal: the frame drawn
 /// last is drawn again while the key is the same.
@@ -171,21 +171,6 @@ impl Session {
         })
     }
 
-    /// The text cursor of the snippet popup, as an effect sees it: the box is its zone and
-    /// the caret its cursor, a bar in the color of the text. It follows the blink of the
-    /// terminal.
-    fn popup_effect_cursor(&self, popup: &SnippetPopupLayout, color: Rgb) -> EffectCursor {
-        let caret = popup.caret;
-        EffectCursor {
-            zone: popup.rect,
-            rect: [caret.x, caret.y, caret.width, caret.height],
-            color: gpu_color(color, self.renderer.is_srgb()),
-            block: None,
-            shape: CursorShape::Beam,
-            visible: self.cursor_blink.visible(),
-        }
-    }
-
     /// Requests the redraw put off until the renderer takes a new frame, once due.
     /// Returns when it is due, `None` when no redraw is put off.
     pub(super) fn deferred_redraw(&mut self, now: Instant) -> Option<Instant> {
@@ -200,6 +185,7 @@ impl Session {
 
     /// Body of [`Self::redraw`].
     fn draw(&mut self) {
+        self.drop_unused_egui();
         self.sync_menu_theme();
         // A request that waited behind another overlay.
         self.open_ssh_dialog();
@@ -306,7 +292,7 @@ impl Session {
                     palette,
                     focused,
                     cursor_visible,
-                    pane.selected_block,
+                    &pane.block_selection,
                 );
                 frame.attach_images(&graphics::lock(&pane.terminal.images));
                 if let Some((view, thickness)) = progress {
@@ -333,30 +319,20 @@ impl Session {
                 frame
             });
         }
-        // While the input method composes, the scene draws its caret. The popup takes the
-        // cursor effect from the pane: it is the text cursor in use.
+        // While the input method composes, the scene draws its caret.
         let popup_colors = PopupColors::of(&self.palette);
-        let cursor = match &popup {
-            Some(popup) => Some(self.popup_effect_cursor(popup, popup_colors.text)),
-            None => active
-                .filter(|id| composing.as_ref().is_none_or(|(owner, _)| owner != id))
-                .and_then(|id| self.effect_cursor(id)),
-        };
+        let cursor = active
+            .filter(|id| composing.as_ref().is_none_or(|(owner, _)| owner != id))
+            .and_then(|id| self.effect_cursor(id));
         let effect = self.effects.frame(now, self.focused, cursor);
         self.renderer.set_effect_frame(effect);
-        self.renderer
-            .set_popup(popup.as_ref().map(|popup| popup.rect));
-        // An effect that draws the cursor leaves the caret to it, while it paints.
-        let popup_caret = !(effect.is_some() && self.effects.draws_cursor());
         let overlay = match (&dialog, &palette, &rename, &popup, &menu, &art) {
             (Some(dialog), ..) => Some(chrome::scene::Overlay::Dialog(dialog)),
             (_, Some(palette), ..) => Some(chrome::scene::Overlay::Palette(palette)),
             (_, _, Some(rename), ..) => Some(chrome::scene::Overlay::RenameTab(rename)),
-            (_, _, _, Some(popup), ..) => Some(chrome::scene::Overlay::SnippetPopup(
-                popup,
-                popup_colors,
-                popup_caret,
-            )),
+            (_, _, _, Some(popup), ..) => {
+                Some(chrome::scene::Overlay::SnippetPopup(popup, popup_colors))
+            }
             (_, _, _, _, Some(menu), _) => Some(chrome::scene::Overlay::Menu(menu)),
             (.., Some(art)) => Some(chrome::scene::Overlay::Art(art)),
             _ => None,
@@ -456,7 +432,12 @@ impl Session {
         }
         let settings_area = self.settings_shown().then(|| self.settings_area());
         let help_area = self.help_area();
-        let area = egui_area(settings_area, help_area);
+        // The export window is drawn over everything.
+        let export_area = self.export_open().then(|| {
+            let size = self.window.inner_size();
+            Rect::from_size(size.width, size.height)
+        });
+        let area = export_area.unwrap_or_else(|| egui_area(settings_area, help_area));
         let scale = self.window.scale_factor() as f32;
         let lang = self.lang;
         let gpu = self.renderer.gpu().clone();
@@ -477,10 +458,15 @@ impl Session {
         let mut links = Vec::new();
         let mut asked = crate::settings::HelpRequest::default();
         let mut capture = None;
+        let mut export_request = None;
         let rendered = match self.egui.as_mut() {
             Some(layer) => {
                 let settings = &mut self.settings;
                 let help = &mut self.help;
+                let mut export = match &mut self.overlay {
+                    Some(Overlay::Export(window)) => Some(window),
+                    _ => None,
+                };
                 let keys = &self.keybindings;
                 links = layer.prepare(&gpu, area, |ui| {
                     if let Some(settings) = settings.as_mut()
@@ -493,6 +479,9 @@ impl Session {
                     }
                     if let Some(rect) = help_area {
                         help.show(ui, rect_in_points(rect, scale), lang, keys);
+                    }
+                    if let Some(window) = export.as_mut() {
+                        export_request = export_request.or(window.show(ui, lang));
                     }
                 });
                 if let Some(settings) = settings.as_mut() {
@@ -518,6 +507,9 @@ impl Session {
             }
         }
         self.after_help_frame();
+        if let Some(request) = export_request {
+            self.export_request(request);
+        }
         if let Some(field) = asked.setting {
             self.show_help_topic(&HelpTopic::Setting(field));
         }
@@ -528,7 +520,7 @@ impl Session {
             self.show_help_topic(&HelpTopic::WhatsNew(None));
         }
         // The egui frame gave the pointer shape it wants.
-        if self.settings_shown() || self.help.is_open() {
+        if self.settings_shown() || self.help.is_open() || self.export_open() {
             self.update_pointer();
         }
         match rendered {

@@ -28,6 +28,7 @@ use crate::input::mouse;
 use crate::platform::clipboard::{self, Content};
 use crate::platform::notifications::limit::Outbox;
 use crate::renderer::chrome::command_palette::PaneContext;
+use crate::renderer::chrome::context_menu::{BlockState, BlockTarget};
 use crate::renderer::frame;
 use crate::renderer::graphics;
 use crate::search;
@@ -40,6 +41,8 @@ use crate::terminal::links::{self, Link};
 use crate::terminal::progress::{self, Progress};
 use crate::terminal::{EventProxy, PaneId, Terminal};
 use crate::timeline::block_actions::{self, Direction, Part};
+use crate::timeline::block_selection::BlockSelection;
+use crate::timeline::export;
 use crate::timeline::fold_animation::FoldAnimations;
 use crate::timeline::view::{self, Anchor, RowSource, ScrollTarget, ViewRow};
 use crate::timeline::{BlockId, Timeline};
@@ -133,7 +136,7 @@ pub struct Pane {
     pub selection: Option<TimelineSelection>,
     /// Block selected whole by a margin click or a block navigation, shown as a
     /// highlighted card instead of highlighted cells.
-    pub selected_block: Option<BlockId>,
+    pub block_selection: BlockSelection,
     /// What the view looked like at the last frame, to keep it still while output
     /// arrives.
     pub anchor: Cell<Anchor>,
@@ -223,7 +226,7 @@ impl Pane {
             extend_pending: None,
             select_all_wait: None,
             selection: None,
-            selected_block: None,
+            block_selection: BlockSelection::default(),
             anchor: Cell::default(),
             fold_animations: RefCell::default(),
             title_checked: None,
@@ -469,7 +472,7 @@ impl Pane {
     /// cursor without one), extended once the shell moved its cursor (see
     /// [`Pane::finish_extend`]).
     fn start_extend(&mut self) {
-        self.selected_block = None;
+        self.block_selection = BlockSelection::default();
         let text = {
             let mut term = self.terminal.term.lock();
             let mut timeline = lock(&self.terminal.timeline);
@@ -636,7 +639,7 @@ impl Pane {
             let term = self.terminal.term.lock();
             let timeline = lock(&self.terminal.timeline);
             let lines = term.screen_lines();
-            view::page_target(self.selected_block, |id| {
+            view::page_target(self.block_selection.focus(&timeline), |id| {
                 view::can_scroll(&timeline, &*term, id, lines)
             })
         };
@@ -665,18 +668,16 @@ impl Pane {
         self.layout.lines as isize
     }
 
-    /// Changes the folds with `change`, given the selected block, then redraws.
-    pub fn change_folds(&mut self, change: impl FnOnce(&mut Timeline, Option<BlockId>)) {
-        change(&mut lock(&self.terminal.timeline), self.selected_block);
+    /// Changes the folds with `change`, given the block selection, then redraws.
+    pub fn change_folds(&mut self, change: impl FnOnce(&mut Timeline, &BlockSelection)) {
+        change(&mut lock(&self.terminal.timeline), &self.block_selection);
         self.request_redraw();
     }
 
-    /// Folds or unfolds the target block.
+    /// Folds the target blocks when one of them is unfolded, otherwise unfolds them.
     pub fn toggle_fold(&mut self) {
-        self.change_folds(|timeline, selected| {
-            if let Some(id) = block_actions::target(timeline, selected) {
-                timeline.toggle_fold(id);
-            }
+        self.change_folds(|timeline, selection| {
+            timeline.toggle_fold_blocks(&block_actions::targets(timeline, selection));
         });
     }
 
@@ -783,22 +784,23 @@ impl Pane {
         self.terminal.write(bytes);
     }
 
-    /// Cleaned text of the selected block, or of the text selection.
+    /// Cleaned text of the selected blocks, or of the text selection.
     pub fn selected_text(&self) -> Option<String> {
         let term = self.terminal.term.lock();
         let timeline = lock(&self.terminal.timeline);
-        if let Some(id) = self.selected_block {
-            return block_actions::block_text(&timeline, id);
+        let blocks = self.block_selection.present(&timeline);
+        if !blocks.is_empty() {
+            return block_actions::blocks_text(&timeline, &blocks);
         }
         self.selection.as_ref()?;
         timeline_selection::text(&*term, &timeline)
     }
 
     /// What a copy offers: the selected text, with the selected image when there is
-    /// exactly one (see [`clipboard::content`]). A selected block copies its text only.
+    /// exactly one (see [`clipboard::content`]). Selected blocks copy their text only.
     pub fn copy_content(&self) -> Option<Content> {
         let text = self.selected_text();
-        let images = if self.selected_block.is_none() && self.selection.is_some() {
+        let images = if self.block_selection.is_empty() && self.selection.is_some() {
             let term = self.terminal.term.lock();
             let timeline = lock(&self.terminal.timeline);
             timeline_selection::images(&*term, &timeline)
@@ -819,16 +821,21 @@ impl Pane {
         PaneContext::read(
             &timeline,
             &*term,
-            self.selected_block,
+            &self.block_selection,
             self.selection.is_some(),
         )
     }
 
-    /// Text of one part of the target block.
+    /// Text of one part of the target blocks.
     pub fn block_part_text(&self, part: Part) -> Option<String> {
         let timeline = lock(&self.terminal.timeline);
-        block_actions::target(&timeline, self.selected_block)
-            .and_then(|id| block_actions::text(&timeline, id, part))
+        let targets = block_actions::targets(&timeline, &self.block_selection);
+        block_actions::joined_text(&timeline, &targets, part)
+    }
+
+    /// The block entries of the context menu opened on finished block `id`.
+    pub fn block_menu_state(&self, id: BlockId) -> Option<BlockState> {
+        block_menu_state(&lock(&self.terminal.timeline), &self.block_selection, id)
     }
 
     /// Text of `part` from finished block `id`, without changing either selection.
@@ -847,25 +854,29 @@ impl Pane {
         changed
     }
 
-    /// Selects the neighbour block in `direction` and scrolls it into view.
+    /// Selects the neighbour, in `direction`, of the last block targeted, alone, and
+    /// scrolls it into view.
     pub fn navigate_block(&mut self, direction: Direction) {
         let selected = {
             let term = self.terminal.term.lock();
             let mut timeline = lock(&self.terminal.timeline);
-            block_actions::neighbour(&timeline, self.selected_block, direction).map(|id| {
+            let from = self.block_selection.focus(&timeline);
+            block_actions::neighbour(&timeline, from, direction).map(|id| {
                 view::reveal(&mut timeline, &term, term.screen_lines(), id);
                 (id, block_actions::block_text(&timeline, id))
             })
         };
         if let Some((id, text)) = selected {
-            self.select_block(id, text);
+            self.select_blocks(BlockSelection::single(id), text);
         }
     }
 
-    /// Left press in the margin on view row `row`: selects the block of a block row,
-    /// finished or current, ignored elsewhere.
-    pub fn margin_press(&mut self, row: usize) {
-        let selected = {
+    /// Left press in the margin on view row `row`: on a block row, finished or current,
+    /// selects its block, extends the selection (`Shift`) or adds and removes it
+    /// (`Ctrl`). Ignored elsewhere.
+    pub fn margin_press(&mut self, row: usize, modifiers: ModifiersState) {
+        let mut blocks = self.block_selection.clone();
+        let pressed = {
             let term = self.terminal.term.lock();
             let mut timeline = lock(&self.terminal.timeline);
             let rows = shown_rows(&self.anchor, &term, &mut timeline);
@@ -873,18 +884,26 @@ impl Pane {
             rows.get(row)
                 .and_then(|row| row.block)
                 .filter(|id| timeline.contains(*id))
-                .map(|id| (id, block_actions::block_text(&timeline, id)))
+                .map(|id| {
+                    blocks.press(
+                        &timeline,
+                        id,
+                        modifiers.shift_key(),
+                        modifiers.control_key(),
+                    );
+                    block_actions::blocks_text(&timeline, &blocks.present(&timeline))
+                })
         };
-        if let Some((id, text)) = selected {
-            self.select_block(id, text);
+        if let Some(text) = pressed {
+            self.select_blocks(blocks, text);
         }
     }
 
-    /// Selects block `id` whole, shown as a highlighted card instead of highlighted
-    /// cells, then writes `text` to the primary selection, as a mouse release does.
-    fn select_block(&mut self, id: BlockId, text: Option<String>) {
+    /// Selects `blocks` whole, shown as highlighted cards instead of highlighted cells,
+    /// then writes `text` to the primary selection, as a mouse release does.
+    fn select_blocks(&mut self, blocks: BlockSelection, text: Option<String>) {
         self.clear_selection();
-        self.selected_block = Some(id);
+        self.block_selection = blocks;
         self.request_redraw();
         if let Some(text) = text.filter(|t| !t.is_empty()) {
             self.set_primary(text);
@@ -922,12 +941,12 @@ impl Pane {
         shown_rows(&self.anchor, term, timeline)
     }
 
-    /// Clears the text selection and the selected block.
+    /// Clears the text selection and the selected blocks.
     pub fn clear_selection(&mut self) {
         self.selection_snapshot = None;
         self.extend_pending = None;
         self.select_all_wait = None;
-        let had_block = self.selected_block.take().is_some();
+        let had_block = !std::mem::take(&mut self.block_selection).is_empty();
         let had_text = self.selection.take().is_some() && {
             let mut term = self.terminal.term.lock();
             let mut timeline = lock(&self.terminal.timeline);
@@ -1044,7 +1063,7 @@ impl Pane {
         self.selection_snapshot = None;
         self.extend_pending = None;
         self.select_all_wait = None;
-        if self.selected_block.take().is_some() {
+        if !std::mem::take(&mut self.block_selection).is_empty() {
             self.request_redraw();
         }
         let mut term = self.terminal.term.lock();
@@ -1202,6 +1221,29 @@ fn block_for_hit(hit: &Hit, rows: &[ViewRow], timeline: &Timeline) -> Option<Blo
 
 fn block_text_of(timeline: &Timeline, id: BlockId, part: Part) -> Option<String> {
     block_actions::text(timeline, id, part)
+}
+
+/// A click on a block of the selection targets the whole selection, elsewhere the
+/// clicked block alone. `None` unless `id` is a finished block.
+fn block_menu_state(
+    timeline: &Timeline,
+    selection: &BlockSelection,
+    id: BlockId,
+) -> Option<BlockState> {
+    timeline.block(id)?;
+    let (target, ids) = if selection.contains(id) {
+        (BlockTarget::Selection, selection.present(timeline))
+    } else {
+        (BlockTarget::One(id), vec![id])
+    };
+    let copyable = |part| block_actions::joined_text(timeline, &ids, part).is_some();
+    Some(BlockState {
+        target,
+        command_copyable: copyable(Part::Command),
+        output_copyable: copyable(Part::Output),
+        folded: ids.iter().all(|id| timeline.is_folded(*id)),
+        exportable: export::exportable(timeline, &ids),
+    })
 }
 
 fn toggle_fold_of(timeline: &mut Timeline, id: BlockId) -> bool {
@@ -1478,6 +1520,39 @@ mod tests {
         assert!(toggle_fold_of(&mut session.timeline, BlockId(0)));
         assert!(session.timeline.is_folded(BlockId(0)));
         assert_eq!(selection, before);
+    }
+
+    #[test]
+    fn menu_targets_the_selection_only_from_one_of_its_blocks() {
+        let mut session = TimelineSession::sized(40, 10, 1000);
+        session.command("a", &["1"], 0);
+        session.command("b", &[], 0);
+        session.command("c", &["3"], 0);
+        let mut selection = BlockSelection::single(BlockId(0));
+        selection.press(&session.timeline, BlockId(1), false, true);
+        session.timeline.toggle_fold(BlockId(0));
+
+        let state = block_menu_state(&session.timeline, &selection, BlockId(1)).unwrap();
+        assert_eq!(state.target, BlockTarget::Selection);
+        // One block of the two printed something, one of the two is unfolded.
+        assert!(state.command_copyable && state.output_copyable && !state.folded);
+
+        let other = block_menu_state(&session.timeline, &selection, BlockId(2)).unwrap();
+        assert_eq!(other.target, BlockTarget::One(BlockId(2)));
+        assert!(block_menu_state(&session.timeline, &selection, BlockId(42)).is_none());
+    }
+
+    #[test]
+    fn folding_several_blocks_folds_all_then_unfolds_all() {
+        let mut session = TimelineSession::sized(40, 10, 1000);
+        session.command("a", &["1"], 0);
+        session.command("b", &["2"], 0);
+        let ids = [BlockId(0), BlockId(1)];
+        session.timeline.toggle_fold(BlockId(0));
+        session.timeline.toggle_fold_blocks(&ids);
+        assert!(ids.iter().all(|id| session.timeline.is_folded(*id)));
+        session.timeline.toggle_fold_blocks(&ids);
+        assert!(ids.iter().all(|id| !session.timeline.is_folded(*id)));
     }
 
     fn exit_term() -> Term<alacritty_terminal::event::VoidListener> {

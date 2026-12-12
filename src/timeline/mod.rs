@@ -1,14 +1,16 @@
 //! Command blocks as a timeline: finished blocks, each frozen in a terminal of its own,
 //! and the current block, whose content lives in the session's grid.
 //!
-//! The shell hooks send `start` when a command starts and `end` when it ends
-//! ([`crate::timeline::signals`]). On `start`, the live grid (prompt and typed command) is
+//! The shell hooks send `start` when a command starts and `end` when it ends, preceded
+//! by its `duration` ([`crate::timeline::signals`]). On `start`, the live grid (prompt and typed command) is
 //! detached into the current block's header; on `end`, the live grid (the command's
 //! output) is detached into its output and the block joins the finished ones. Each
 //! detach hands the session a fresh grid, so a command can only ever redraw its own
 //! block. Without signals nothing is detached: the current block keeps growing.
 
 pub mod block_actions;
+pub mod block_selection;
+pub mod export;
 pub mod fold_animation;
 pub mod shell_integration;
 pub mod signals;
@@ -83,6 +85,10 @@ pub struct Block {
     /// The command line from the `start` signal, empty when the hook sent none.
     pub command: String,
     pub status: Status,
+    /// How long the command ran: as measured by the shell, else by Graphene. `None`
+    /// when no command ran, or when it started during a replay and the shell gave no
+    /// duration.
+    pub duration: Option<Duration>,
     pub folded: bool,
     /// Output rows hidden below, 0 = bottom.
     pub scroll: usize,
@@ -139,6 +145,10 @@ pub struct Current {
     prompt_indented: bool,
     /// When the command started (`start` signal). `None` at the prompt.
     started: Option<Instant>,
+    /// The command started during a replay: `started` says nothing about it.
+    replayed: bool,
+    /// Duration sent by the shell (`duration` signal).
+    duration: Option<Duration>,
     /// Absolute offset in the pane's output where the block opened (see
     /// [`Block::opened`]).
     pub opened: u64,
@@ -160,9 +170,19 @@ impl Current {
             prompt_start: None,
             prompt_indented: false,
             started: None,
+            replayed: false,
+            duration: None,
             opened,
             host: None,
         }
+    }
+
+    /// Time since the command started, as seen live: `None` at the prompt or when it
+    /// started during a replay.
+    fn measured(&self, now: Instant) -> Option<Duration> {
+        self.started
+            .filter(|_| !self.replayed)
+            .map(|started| now.saturating_duration_since(started))
     }
 
     /// Whether the shell indents the next lines of the command by the width of the
@@ -197,7 +217,8 @@ pub enum PaneNotice {
         command: String,
         /// [`Status::Success`], [`Status::Failure`] or [`Status::Unknown`].
         status: Status,
-        /// Time between the `start` and `end` signals.
+        /// Duration sent by the shell, else time between the `start` and `end`
+        /// signals.
         duration: Duration,
     },
 }
@@ -213,8 +234,10 @@ pub struct Timeline {
     /// Cap on the frozen rows, and history size of the live grid.
     scrollback: usize,
     /// Signals received on the alternate screen, applied once it is left, each with
-    /// the offset of its end.
-    pending: Vec<(Signal, u64)>,
+    /// the offset of its end and whether it was replayed.
+    pending: Vec<(Signal, u64, bool)>,
+    /// The bytes being applied are a replay of the pane's output.
+    replaying: bool,
     /// Absolute offset in the pane's output of the end of the bytes being applied: the
     /// end of a signal they hold (see [`crate::terminal::pty::OutputReader`]).
     offset: u64,
@@ -243,6 +266,7 @@ impl Timeline {
             scroll: 0,
             scrollback,
             pending: Vec::new(),
+            replaying: false,
             offset: 0,
             trim: None,
             notices: Vec::new(),
@@ -263,6 +287,12 @@ impl Timeline {
     /// the end of any signal they hold.
     pub fn set_offset(&mut self, offset: u64) {
         self.offset = offset;
+    }
+
+    /// Says whether the bytes about to be applied are a replay of past output, whose
+    /// commands cannot be timed.
+    pub fn set_replaying(&mut self, replaying: bool) {
+        self.replaying = replaying;
     }
 
     /// The offset from which the output must be kept to give back the blocks left,
@@ -405,6 +435,16 @@ impl Timeline {
         }
     }
 
+    /// Folds the blocks `ids` when any of them is unfolded, otherwise unfolds them.
+    pub fn toggle_fold_blocks(&mut self, ids: &[BlockId]) {
+        let fold = ids.iter().any(|id| !self.is_folded(*id));
+        for &id in ids {
+            if self.is_folded(id) != fold {
+                self.toggle_fold(id);
+            }
+        }
+    }
+
     /// Reflows block `id` (or the current header) when it was frozen with other columns
     /// than `columns`. Returns whether it changed.
     pub fn reflow(&mut self, id: BlockId, columns: usize) -> bool {
@@ -439,14 +479,18 @@ impl Timeline {
     pub fn apply<L: EventListener>(&mut self, term: &mut Term<L>, chunk: Chunk<'_>, now: Instant) {
         let alt = term.mode().contains(TermMode::ALT_SCREEN);
         if !alt && !self.pending.is_empty() {
-            for (signal, offset) in mem::take(&mut self.pending) {
-                self.signal(term, signal, offset, now);
+            for (signal, offset, replayed) in mem::take(&mut self.pending) {
+                self.signal(term, signal, offset, replayed, now);
             }
         }
         match chunk {
             Chunk::Bytes(_) => {}
-            Chunk::Signal(signal) if alt => self.pending.push((signal, self.offset)),
-            Chunk::Signal(signal) => self.signal(term, signal, self.offset, now),
+            Chunk::Signal(signal) if alt => {
+                self.pending.push((signal, self.offset, self.replaying));
+            }
+            Chunk::Signal(signal) => {
+                self.signal(term, signal, self.offset, self.replaying, now);
+            }
             Chunk::Clear if alt => {}
             Chunk::Clear => self.clear(term),
             Chunk::Notify(notice) => self.notices.push(PaneNotice::Program(notice)),
@@ -466,6 +510,7 @@ impl Timeline {
         term: &mut Term<L>,
         signal: Signal,
         offset: u64,
+        replayed: bool,
         now: Instant,
     ) {
         match (signal, self.current.phase) {
@@ -475,17 +520,21 @@ impl Timeline {
                 self.current.phase = Phase::Running;
                 self.current.editing = false;
                 self.current.started = Some(now);
+                self.current.replayed = replayed;
+            }
+            (Signal::Duration { duration }, Phase::Running) => {
+                self.current.duration = Some(duration);
             }
             (Signal::End { status }, Phase::Running) => {
                 let status = Status::from_signal(status);
-                let duration = self.current.started.map_or(Duration::ZERO, |started| {
-                    now.saturating_duration_since(started)
-                });
+                // The notice of a replayed command is dropped: zero is never shown.
+                let duration = self.current.duration.or_else(|| self.current.measured(now));
+                self.current.duration = duration;
                 self.progress = None;
                 self.notices.push(PaneNotice::CommandFinished {
                     command: self.current.command.clone(),
                     status,
-                    duration,
+                    duration: duration.unwrap_or_default(),
                 });
                 let output = detach(term, self.scrollback);
                 let block = self.finish(term, output, status, offset);
@@ -521,7 +570,7 @@ impl Timeline {
                 };
                 self.enter(term, level, offset);
             }
-            (Signal::Leave { id, status }, _) => self.leave(term, id, status, offset),
+            (Signal::Leave { id, status }, _) => self.leave(term, id, status, offset, now),
             (Signal::Cwd { path }, _) => {
                 if let Some(level) = self.levels.last_mut() {
                     level.cwd = path;
@@ -571,6 +620,7 @@ impl Timeline {
             output,
             command: current.command,
             status,
+            duration: current.duration,
             folded: current.folded,
             scroll: current.scroll,
             pin_top: current.pin_top,
@@ -1331,6 +1381,77 @@ mod tests {
             status,
             duration: Duration::from_secs(seconds),
         }
+    }
+
+    fn last_duration(session: &Session) -> Option<Duration> {
+        session.timeline.blocks().back().unwrap().duration
+    }
+
+    /// `name` starts, then ends `seconds` later with the shell's `duration`.
+    fn timed(session: &mut Session, name: &str, seconds: u64, duration: Option<u64>) {
+        session.feed(&format!("$ {name}\r\n{}", start(name)));
+        session.now += Duration::from_secs(seconds);
+        if let Some(millis) = duration {
+            session.feed(&signal(&format!("duration;{millis}")));
+        }
+        session.feed(&end(0));
+    }
+
+    #[test]
+    fn a_block_keeps_the_shell_duration_else_the_measured_one() {
+        let mut session = Session::new(100);
+        timed(&mut session, "make", 5, Some(1234));
+        assert_eq!(last_duration(&session), Some(Duration::from_millis(1234)));
+        assert!(matches!(
+            session.timeline.take_notices()[..],
+            [PaneNotice::CommandFinished { duration, .. }] if duration.as_millis() == 1234
+        ));
+        // The duration of a command is not carried to the next one.
+        timed(&mut session, "ls", 5, None);
+        assert_eq!(last_duration(&session), Some(Duration::from_secs(5)));
+        // An invalid value is ignored.
+        session.feed(&format!("$ x\r\n{}", start("x")));
+        session.now += Duration::from_secs(2);
+        session.feed(&format!("{}{}", signal("duration;abc"), end(0)));
+        assert_eq!(last_duration(&session), Some(Duration::from_secs(2)));
+    }
+
+    #[test]
+    fn a_replayed_command_has_the_shell_duration_or_none() {
+        let mut session = Session::new(100);
+        session.timeline.set_replaying(true);
+        timed(&mut session, "old", 0, None);
+        assert_eq!(last_duration(&session), None);
+        timed(&mut session, "timed", 0, Some(700));
+        assert_eq!(last_duration(&session), Some(Duration::from_millis(700)));
+        // Started during the replay, ended live: the chronometer says nothing.
+        session.feed(&format!("$ long\r\n{}", start("long")));
+        session.timeline.set_replaying(false);
+        session.now += Duration::from_secs(9);
+        session.feed(&end(0));
+        assert_eq!(last_duration(&session), None);
+        timed(&mut session, "live", 3, None);
+        assert_eq!(last_duration(&session), Some(Duration::from_secs(3)));
+    }
+
+    #[test]
+    fn a_duration_on_the_alternate_screen_waits_with_the_end() {
+        let mut session = Session::new(100);
+        session.feed(&format!("$ vim\r\n{}\x1b[?1049h", start("vim")));
+        session.now += Duration::from_secs(1);
+        session.feed(&format!("{}{}", signal("duration;40"), end(0)));
+        assert!(session.timeline.blocks().is_empty());
+        session.now += Duration::from_secs(1);
+        session.feed("\x1b[?1049l");
+        assert_eq!(last_duration(&session), Some(Duration::from_millis(40)));
+    }
+
+    #[test]
+    fn a_prompt_without_a_command_has_no_duration() {
+        let mut session = Session::new(100);
+        session.feed(&format!("{}$ {}", prompt(), signal("duration;5")));
+        session.feed(&format!("{}{}$ ", cancel(), prompt()));
+        assert_eq!(last_duration(&session), None);
     }
 
     #[test]

@@ -55,7 +55,7 @@ pub fn duplicate(config_dir: &Path, from: &str, to: &str) -> Result<(), ConfigEr
     if let Some(parent) = target.parent() {
         fs::create_dir_all(parent).map_err(|error| config::edit::write_error(&target, &error))?;
     }
-    atomic_file::write_atomic(&target, &edit.to_string())
+    atomic_file::write_atomic(&target, edit.to_string())
         .map_err(|error| config::edit::write_error(&target, &error))
 }
 

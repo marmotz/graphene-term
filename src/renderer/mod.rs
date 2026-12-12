@@ -7,6 +7,7 @@ pub mod chrome;
 pub mod cursor_blink;
 pub mod effects;
 pub mod egui_layer;
+pub mod export;
 pub mod frame;
 pub mod frame_cache;
 mod glyphs;
@@ -120,9 +121,6 @@ struct Layers {
     window_frame: Option<(EffectFrame, bool)>,
     /// Textures the scene goes through, only while a window effect is drawn.
     scene: Option<SceneTextures>,
-    /// Box of the snippet popup while it is open. The effects then go over it: the window
-    /// effect covers it as a zone of its own, the cursor effect follows its caret.
-    popup: Option<Rect>,
 }
 
 /// Appends `items` to `rects` and returns the range they take.
@@ -156,8 +154,6 @@ struct Prepared {
     banner: Range<u32>,
     /// Overlay rects (dialog), last; their glyphs are the last glyph group.
     overlay: Range<u32>,
-    /// Whether the snippet popup is open, the effects then go over the overlay.
-    popup: bool,
     /// Zone of the cursor effect, `None` when it paints nothing.
     effect: Option<[u32; 4]>,
     /// How the window effect is drawn, `None` without one.
@@ -184,7 +180,6 @@ impl Layers {
             window_scope: WindowScope::default(),
             window_frame: None,
             scene: None,
-            popup: None,
         }
     }
 
@@ -274,12 +269,7 @@ impl Layers {
             _ => SceneTextures::new(device, self.format, screen),
         };
         let zones: Vec<_> = match self.window_scope {
-            WindowScope::Terminal => panes
-                .iter()
-                .filter_map(|pane| pane.scissor)
-                // Last, so that it is drawn over the panes it covers.
-                .chain(self.popup.and_then(|popup| scissor(popup, screen)))
-                .collect(),
+            WindowScope::Terminal => panes.iter().filter_map(|pane| pane.scissor).collect(),
             WindowScope::Interface | WindowScope::Window => vec![[0, 0, screen.0, screen.1]],
         };
         let (frame, reduced_motion) = self.window_frame.unwrap_or_default();
@@ -408,7 +398,6 @@ impl Layers {
             ui: ui_rects,
             banner,
             overlay,
-            popup: self.popup.is_some(),
         }
     }
 
@@ -453,23 +442,14 @@ impl Layers {
             self.cells.render(&mut pass, index);
             self.rects.render(&mut pass, pane.over.clone());
         }
-        // Over the popup, the cursor effect goes after the overlay.
-        if !prepared.popup
-            && let Some(((_, effect), zone)) = self.cursor_effect.as_ref().zip(prepared.effect)
-        {
+        if let Some(((_, effect), zone)) = self.cursor_effect.as_ref().zip(prepared.effect) {
             effect.render(&mut pass, zone, prepared.screen);
         }
-        // With the popup open, the window effect covers the overlay, whatever its scope.
-        let scope = if prepared.popup {
-            WindowScope::Window
-        } else {
-            self.window_scope
-        };
         // Ends the pass, draws the window effect and goes on over its result.
         macro_rules! apply_at {
             ($scope:expr) => {
                 if let Some((effect, draw, scene)) = window
-                    && scope == $scope
+                    && self.window_scope == $scope
                 {
                     drop(pass);
                     effect.render(encoder, scene, draw);
@@ -493,11 +473,6 @@ impl Layers {
         }
         self.rects.render(&mut pass, prepared.overlay.clone());
         self.cells.render(&mut pass, prepared.panes.len() + 2);
-        if prepared.popup
-            && let Some(((_, effect), zone)) = self.cursor_effect.as_ref().zip(prepared.effect)
-        {
-            effect.render(&mut pass, zone, prepared.screen);
-        }
         apply_at!(WindowScope::Window);
         drop(pass);
         if let Some((_, draw, _)) = window {
@@ -1016,11 +991,6 @@ impl Renderer {
         self.layers.set_cursor_effect(&self.gpu.device, effect)
     }
 
-    /// The box of the snippet popup while it is open, `None` otherwise.
-    pub fn set_popup(&mut self, popup: Option<Rect>) {
-        self.layers.popup = popup;
-    }
-
     /// What the cursor effect paints the next frames with, `None` for nothing.
     pub fn set_effect_frame(&mut self, frame: Option<EffectFrame>) {
         self.layers.effect_frame = frame;
@@ -1106,6 +1076,32 @@ impl Renderer {
         }
 
         self.render_surface(&prepared, content)
+    }
+
+    /// PNG of `frame` (see [`Frame::export`]) in the grid font `font`, drawn on the
+    /// GPU of the window with layers of its own.
+    pub fn export_png(
+        &mut self,
+        frame: &Frame,
+        font: GridFont,
+    ) -> Result<Vec<u8>, export::ExportError> {
+        let cell = self.layers.glyphs.cell_size_at(font);
+        let max = self.gpu.device.limits().max_texture_dimension_2d;
+        let layout = export::layout(frame, cell, max)?;
+        let glyphs = self.layers.glyphs.detached();
+        export::render(
+            &self.gpu.device,
+            &self.gpu.queue,
+            glyphs,
+            frame,
+            &layout,
+            font,
+        )
+    }
+
+    /// Longest side of a picture the GPU draws, in pixels.
+    pub fn max_picture_side(&self) -> u32 {
+        self.gpu.device.limits().max_texture_dimension_2d
     }
 
     /// Format of the textures frames are drawn into.
@@ -2077,74 +2073,6 @@ mod tests {
                 .map(|(column, row)| quarter_differs(&plain, &crt, column, row));
             assert_eq!(actual, changed, "{scope:?}");
         }
-    }
-
-    #[test]
-    fn the_popup_is_covered_by_the_window_effect_whatever_its_scope() {
-        let Some(plain) = window_pixels(|_, _| {}) else {
-            return;
-        };
-        let half = SIZE as f32 / 2.0;
-        let popup = Rect {
-            x: half,
-            y: half,
-            width: half,
-            height: half,
-        };
-        for scope in [WindowScope::Terminal, WindowScope::Interface] {
-            let crt = window_pixels(|layers, device| {
-                layers.window_scope = scope;
-                layers.popup = Some(popup);
-                layers.set_window_effect(device, Some(&CRT), true).unwrap();
-            })
-            .unwrap();
-            // Pane, interface, then the overlay holding the popup: the interface is
-            // covered by the scope `interface` only.
-            let actual = [(0, 0), (1, 0), (1, 1)]
-                .map(|(column, row)| quarter_differs(&plain, &crt, column, row));
-            let interface = scope == WindowScope::Interface;
-            assert_eq!(actual, [true, interface, true], "{scope:?}");
-        }
-    }
-
-    #[test]
-    fn the_cursor_effect_goes_over_the_popup() {
-        let black = ShaderEffect::User(
-            "fn effect(uv: vec2<f32>) -> vec4<f32> { return vec4<f32>(0.0, 0.0, 0.0, 1.0); }"
-                .to_owned(),
-        );
-        let half = SIZE as f32 / 2.0;
-        let popup = Rect {
-            x: half,
-            y: half,
-            width: half,
-            height: half,
-        };
-        let pixels = |open: bool| {
-            window_pixels(|layers, device| {
-                layers.set_cursor_effect(device, Some(&black)).unwrap();
-                layers.effect_frame = Some(EffectFrame {
-                    zone: popup,
-                    cursor: [4.0, 4.0, 2.0, 16.0],
-                    previous_cursor: [4.0, 4.0, 2.0, 16.0],
-                    color: [1.0; 4],
-                    block: [popup.x, popup.y, popup.width, popup.height],
-                    shape: CursorShape::Beam,
-                    opacity: 1.0,
-                    time: 1.0,
-                    cursor_changed: 1.0,
-                    last_key: 1.0,
-                });
-                layers.popup = open.then_some(popup);
-            })
-        };
-        let (Some(closed), Some(open)) = (pixels(false), pixels(true)) else {
-            return;
-        };
-        let at = SIZE * 3 / 4;
-        // The overlay is white. A pane covers the effect, the popup does not.
-        assert_eq!(red_at(&closed, at, at), 255);
-        assert_eq!(red_at(&open, at, at), 0);
     }
 
     #[test]

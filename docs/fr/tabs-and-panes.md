@@ -87,7 +87,7 @@ Le menu du panneau, qui s'ouvre aussi par un clic droit dans le panneau, propose
 copier et coller, diviser, fermer, agrandir, ouvrir un nouvel onglet, fermer l'onglet,
 les paramètres, les thèmes et quitter (et, dans le
 [quick terminal](quick-terminal.md#quitter-le-quick-terminal), le quitter). Ouvert sur un [bloc de commande](command-blocks.md)
-terminé, il propose aussi de copier sa commande ou sa sortie et de le replier. Là où un
+terminé, il propose aussi de copier sa commande ou sa sortie, de l'exporter et de le replier, pour toute la sélection de blocs quand le bloc cliqué en fait partie. Là où un
 programme utilise la souris (voir
 [Sélection et presse-papiers](selection-and-clipboard.md#quand-un-programme-utilise-la-souris)),
 maintenez `Shift` pendant le clic droit dans le panneau.

@@ -104,6 +104,8 @@ loro schermo non è diviso in blocchi.
 | Per fare questo                        | Con                                                 |
 |----------------------------------------|-----------------------------------------------------|
 | Selezionare un blocco                  | Clic sulla sua barra di stato                       |
+| Selezionare un intervallo di blocchi   | `Shift` + clic su una barra di stato                |
+| Aggiungere o togliere un blocco        | `Ctrl` + clic su una barra di stato                 |
 | Selezionare il blocco precedente / successivo | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`  |
 
 Anche il blocco corrente, l'ultimo del riquadro (il comando in esecuzione o il prompt
@@ -113,8 +115,17 @@ selezionato. Sul blocco corrente, `Ctrl+Shift+PageDown` non fa altro. Mentre il 
 comando è in esecuzione, il comando può essere copiato, ma il suo output solo quando il
 comando è terminato. Al prompt, non c'è nulla da copiare.
 
-Il blocco selezionato è quello su cui agiscono le scorciatoie di copia e compressione.
-Senza un blocco selezionato, agiscono sull'ultimo blocco terminato.
+`Shift` + clic seleziona tutti i blocchi dall'ultimo cliccato (senza `Shift`) fino a
+questo. `Ctrl` + clic aggiunge un blocco alla selezione, o lo toglie. Un clic semplice
+torna a un solo blocco, come una scorciatoia di navigazione, che parte dall'ultimo
+blocco cliccato.
+
+Le scorciatoie di copia e compressione agiscono sui blocchi selezionati. Senza un blocco
+selezionato, agiscono sull'ultimo blocco terminato. Con più blocchi, i testi copiati
+vengono messi uno dopo l'altro, dal più vecchio al più recente, e la compressione li
+comprime tutti, o li espande tutti quando non ne resta nessuno da comprimere. Un clic
+destro su un blocco selezionato applica il menu a tutta la selezione; su un altro
+blocco, solo a quello.
 
 ## Copiare un comando o il suo output
 
@@ -125,6 +136,29 @@ Senza un blocco selezionato, agiscono sull'ultimo blocco terminato.
 
 Il testo va negli appunti, ripulito come qualsiasi copia (vedi
 [Selezione e appunti](selection-and-clipboard.md#cosa-viene-copiato)).
+
+## Esportare blocchi
+
+`Ctrl+Shift+Alt+S`, o **Esporta blocco…** nel menu del clic destro, apre una finestra che
+copia o salva i blocchi selezionati, o l'ultimo terminato, nell'ordine del terminale.
+Ogni blocco
+contiene il suo comando dopo un `$` (mai il prompt), tutto il suo output, il suo stato e
+la sua durata. Un comando in esecuzione non si esporta.
+
+| Formato                                | Cosa va negli appunti                               |
+|----------------------------------------|-----------------------------------------------------|
+| **Markdown**                           | Il testo in blocchi di codice                       |
+| **HTML**                               | Testo formattato con i colori del tema; un editor di testo riceve il testo semplice |
+| **Testo ANSI**                         | Il testo con le sue sequenze di colore              |
+| **Immagine PNG**                       | Un'immagine dei blocchi con i colori del tema       |
+
+La finestra mostra un'anteprima del formato scelto e si apre sull'ultimo formato copiato
+o salvato, Markdown la prima volta. **Copia** la chiude. **Salva…** chiede un file nella
+finestra di dialogo del sistema, proposto come `graphene-export.md`, `.html`, `.ansi` o
+`.png`, vi scrive il formato mostrato e chiude la finestra; un file che non si può
+scrivere viene segnalato nella finestra. `Escape` o **Chiudi** lascia gli appunti e i tuoi
+file com'erano. Un'immagine troppo grande per la scheda grafica non viene disegnata:
+esporta meno blocchi o scegli un formato testuale.
 
 ## Compressione
 

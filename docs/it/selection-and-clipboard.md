@@ -25,7 +25,7 @@
   [configurazione](configuration.md#selection). Per impostazione predefinita un URL o
   un `host:port` è una sola parola.
 - Per selezionare un [blocco di comando](command-blocks.md#selezionare-un-blocco)
-  intero, fai clic sulla sua barra di stato.
+  intero, fai clic sulla sua barra di stato; `Shift` o `Ctrl` + clic ne seleziona più di uno.
 - La selezione resta mentre il programma ridisegna lo stesso testo; viene annullata
   quando digiti, quando incolli, o quando il testo selezionato cambia.
 
@@ -44,6 +44,9 @@ quindi non può interrompere un comando per errore.
 
 Alcuni desktop Wayland non supportano la selezione primaria; gli appunti funzionano
 comunque.
+
+Per incollare un intero blocco di comando con i suoi colori, o come immagine, usa la
+[finestra di esportazione](command-blocks.md#esportare-blocchi).
 
 ## Cosa viene copiato
 

@@ -12,6 +12,7 @@
 
 use std::sync::LazyLock;
 
+use crate::timeline::export::Format;
 use fluent_bundle::concurrent::FluentBundle;
 use fluent_bundle::memoizer::MemoizerKind;
 use fluent_bundle::{FluentArgs, FluentError, FluentResource, FluentValue};
@@ -1127,6 +1128,22 @@ pub enum Msg {
         hours: u64,
         minutes: u64,
     },
+    /// Status of an exported command that succeeded.
+    ExportSucceeded,
+    /// Status of an exported command that failed, by its exit code.
+    ExportFailed(i32),
+    /// The action opening the export window, and its menu entry.
+    ExportBlock,
+    /// Title of the export window, by the number of blocks.
+    ExportTitle(usize),
+    ExportFormat(Format),
+    /// Why there is no picture: over the `max` pixels of the graphics card.
+    ExportTooLarge(u32),
+    ExportPictureFailed(String),
+    ExportCopyFailed(String),
+    /// Button of the export window saving to a file.
+    ExportSave,
+    ExportSaveFailed(String),
     /// Button setting the shortcut of an empty shortcut field.
     AddShortcut,
     /// Tooltip of the button adding a shortcut to an action.
@@ -1984,6 +2001,45 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             args.set("h", *hours);
             args.set("min", *minutes);
             "duration-hours"
+        }
+        Msg::ExportSucceeded => "export-succeeded",
+        Msg::ExportFailed(code) => {
+            args.set("code", *code);
+            "export-failed"
+        }
+        Msg::ExportBlock => "export-block",
+        Msg::ExportTitle(count) => {
+            args.set("count", *count);
+            "export-title"
+        }
+        Msg::ExportFormat(format) => {
+            args.set(
+                "format",
+                match format {
+                    Format::Markdown => "markdown",
+                    Format::Html => "html",
+                    Format::Ansi => "ansi",
+                    Format::Png => "png",
+                },
+            );
+            "export-format"
+        }
+        Msg::ExportTooLarge(max) => {
+            args.set("max", *max);
+            "export-too-large"
+        }
+        Msg::ExportPictureFailed(error) => {
+            args.set("error", error.clone());
+            "export-picture-failed"
+        }
+        Msg::ExportCopyFailed(error) => {
+            args.set("error", error.clone());
+            "export-copy-failed"
+        }
+        Msg::ExportSave => "export-save",
+        Msg::ExportSaveFailed(error) => {
+            args.set("error", error.clone());
+            "export-save-failed"
         }
         Msg::AddShortcut => "add-shortcut",
         Msg::AddShortcutHint => "add-shortcut-hint",
@@ -2925,6 +2981,16 @@ mod tests {
             Msg::DurationSeconds(_) => 115,
             Msg::DurationMinutes { .. } => 116,
             Msg::DurationHours { .. } => 117,
+            Msg::ExportSucceeded => 234,
+            Msg::ExportFailed(_) => 235,
+            Msg::ExportBlock => 236,
+            Msg::ExportTitle(_) => 237,
+            Msg::ExportFormat(_) => 238,
+            Msg::ExportTooLarge(_) => 239,
+            Msg::ExportPictureFailed(_) => 240,
+            Msg::ExportCopyFailed(_) => 241,
+            Msg::ExportSave => 242,
+            Msg::ExportSaveFailed(_) => 243,
             Msg::Config(_) => 118,
             Msg::MoreConfigErrors { .. } => 119,
             Msg::Choice(_) => 120,
@@ -3032,7 +3098,7 @@ mod tests {
             Msg::NoLayout => 225,
         }
     }
-    const VARIANT_COUNT: usize = 234;
+    const VARIANT_COUNT: usize = 244;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3490,6 +3556,16 @@ mod tests {
                 hours: 1,
                 minutes: 5,
             },
+            Msg::ExportSucceeded,
+            Msg::ExportFailed(2),
+            Msg::ExportBlock,
+            Msg::ExportTitle(1),
+            Msg::ExportTitle(3),
+            Msg::ExportTooLarge(8192),
+            Msg::ExportPictureFailed("lost".into()),
+            Msg::ExportCopyFailed("busy".into()),
+            Msg::ExportSave,
+            Msg::ExportSaveFailed("denied".into()),
             Msg::AddShortcut,
             Msg::AddShortcutHint,
             Msg::ChangeShortcut,
@@ -3547,6 +3623,7 @@ mod tests {
         messages.extend(FixedGroup::ALL.map(Msg::HelpSheetGroup));
         messages.extend(SheetKey::ALL.map(Msg::HelpSheetKey));
         messages.extend(Action::ALL.map(Msg::ActionDescription));
+        messages.extend(Format::ALL.map(Msg::ExportFormat));
         messages.push(Msg::PaletteHelp);
         messages.push(Msg::TipBadge);
         messages.extend(Tip::ALL.map(Msg::TipTitle));
@@ -4292,6 +4369,8 @@ mod tests {
         // Names that are the same in every language.
         let same = [
             Msg::SecretGraphene,
+            Msg::ExportFormat(Format::Markdown),
+            Msg::ExportFormat(Format::Html),
             Msg::Section(SettingsSection::Notifications),
             Msg::Section(SettingsSection::QuickTerminal),
             Msg::Section(SettingsSection::Snippets),

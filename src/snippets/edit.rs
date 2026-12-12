@@ -618,7 +618,7 @@ fn load(file: &Path) -> Result<ConfigEdit, ConfigError> {
 }
 
 fn store(file: &Path, edit: &ConfigEdit) -> Result<(), ConfigError> {
-    write_atomic(file, &edit.to_string()).map_err(|error| write_error(file, &error))
+    write_atomic(file, edit.to_string()).map_err(|error| write_error(file, &error))
 }
 
 #[cfg(test)]

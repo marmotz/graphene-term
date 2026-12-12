@@ -101,9 +101,12 @@ src/
                      reopened with --attach, the layout kept on the server
     copy_paste.rs    clipboard and primary selection, paste fan-out to the broadcast targets
     effects.rs       Effects: what the cursor effect paints and when its next frame is due
-    egui.rs          egui layer of the session: route of the window events between egui and
-                     the window (pure), events handed to the shown egui views, area of the
-                     egui frame (pure)
+    egui.rs          egui layer of the session: created for a view and dropped without any,
+                     route of the window events between egui and the window (pure), events
+                     handed to the shown egui views, area of the egui frame (pure)
+    export/          export window (`Overlay::Export`): blocks captured at opening, preview of
+                     each format, picture drawn when first selected, copy and save (mod.rs); drawing in
+                     the egui layer (view.rs, pure)
     geometry.rs      banner, tab bar, pane bars and what lies under the mouse
     help_panel.rs    help panel: placed right of the window below the banner, opened and
                      closed, egui layer created and dropped with it, keyboard focus and keys
@@ -268,6 +271,7 @@ src/
     glyphs.rs        font system, cell metrics, glyph cache (char, bold, italic, ui) -> atlas slot,
                      interface font shaping
     image.wgsl       shader for images
+    export.rs        PNG of exported blocks, drawn off screen on the window's GPU
     images.rs        textured image quad pipeline, one texture per image frame
     offscreen.rs     offscreen target read back without waiting, pixel packing for X11
     pipeline.rs      shared pipeline building blocks; screen uniform and instance buffers that skip
@@ -393,6 +397,7 @@ src/
                      save, heartbeat), start (pick and adopt the snapshot to reopen, GRACE)
     window_state.rs  window.json state file: last window size and maximized state
                      (window.startup_mode)
+    export.rs        export.json state file: format of the last export
     help.rs          help.json state file: help panel width and shade, welcome page and tips seen,
                      merged with the file on each save (the quick terminal writes it too)
   terminal/
@@ -429,7 +434,14 @@ src/
     palette.rs       Palette (terminal, selection and UI colors), 256-color table, color resolution
   timeline/
     mod.rs           command blocks: finished blocks frozen in their own Term, current block (pure)
-    block_actions.rs  target block, block navigation, copied block / command / output (pure)
+    block_actions.rs  target blocks, block navigation, copied block / command / output (pure)
+    block_selection.rs  selected blocks of a pane: range anchor and last block targeted (pure)
+    export/          exported blocks (pure)
+      mod.rs         Document::capture: command, status, duration and styled lines of the
+                     finished blocks; unstyled text
+      markdown.rs    Markdown, a `console` code block per command
+      html.rs        HTML with inline styles, colors of the active theme
+      ansi.rs        text with SGR sequences, from the colors the program set
     fold_animation.rs  fold chevron animations, per pane (pure, time passed in)
     shell_integration.rs  zsh / bash / fish integration: scripts written at startup, injection env
     ssh.rs           remote sessions: levels pushed by the ssh signals, events for the UI thread (pure)
@@ -469,7 +481,7 @@ Pure modules (`config/mod`, `config/reader`, `config/values`, `i18n`, `input/ime
 `search/pane_search`, `search/selection`, `settings/model`, `renderer/egui_layer/visuals`,
 `terminal/layout`, `terminal/links`, `theme/mod`, `theme/palette`,
 `timeline/block_actions`, `timeline/fold_animation`, `timeline/mod`, `timeline/signals`,
-`timeline/view`, `update`, `workspace`) hold the logic and are unit tested. GPU, window
+`timeline/view`, `timeline/export`, `update`, `workspace`) hold the logic and are unit tested. GPU, window
 and HTTP code (`update::fetch_latest`) stay thin.
 
 ## Session and panes
@@ -488,7 +500,7 @@ and HTTP code (`update::fetch_latest`) stay thin.
   binary split tree (`workspace::tree::Node`) whose leaves are `PaneId`s, with its
   active pane and zoom flag.
 - `Pane` owns everything about one shell: its `Terminal`, its `GridLayout` (the pane's
-  rectangle), its scroll anchor, selection, selected block, mouse reporting state and
+  rectangle), its scroll anchor, selection, block selection, mouse reporting state and
   title. It never touches the window: it raises a redraw flag and hands the text for
   the primary selection back, which `Session::flush_panes` applies after each event.
 - Every terminal event carries the `PaneId` of its pane
@@ -1191,6 +1203,13 @@ Renderer::render(pane frames, interface rects)
   Each detach hands the session a fresh grid, so a command can never redraw an older
   block. A frozen grid lives in a `Term<VoidListener>` sized to its content rows, so
   selection, `bounds_to_string` and reflow work on it unchanged.
+- A finished block keeps how long its command ran (`Block::duration`). The shell sends
+  `duration;<ms>` just before `end` (zsh and Bash 5 from `EPOCHREALTIME`, fish from
+  `CMD_DURATION`); an invalid value is ignored. Without it, the time between `start` and
+  `end` counts, except for a command whose `start` was replayed
+  (`Timeline::set_replaying`, set by `mux::client` while it parses the journal): a replay
+  runs in an instant, so the duration is then unknown. The `ssh` command ended by `enter`
+  and the blocks that ran nothing have none. `CommandFinished` uses the same value.
 - Signals received on the alternate screen wait until it is left. A screen clear on
   the main screen pins the current block at the top of the view (`pin_top`). Without
   signals (no hook, `ssh`), nothing is detached: the session is one block, drawn as one
@@ -1324,18 +1343,52 @@ Renderer::render(pane frames, interface rects)
   parts with a line break, then `clean_copied_text`. The `SelectionSnapshot` applies to
   the live grid only; a selection reaching the live grid is dropped when that grid is
   detached into a block.
+- Block export (`timeline/export`, pure): `Document::capture` copies the `Success`,
+  `Failure` and `Unknown` blocks, so output that goes on or an evicted block does not
+  change an export in progress. The command is the one the shell sent, never the header
+  row (it holds the prompt); rows cut by the width (`WRAPLINE`) are joined. Markdown and
+  ANSI keep the colors the program set, HTML resolves them with `Palette::cell_colors`.
+  Status and duration labels are `Msg` texts.
+- Export window (`app/export`): an overlay drawn in the window's egui layer over the whole
+  window. It takes the keyboard, the presses and the wheel before the terminal and the help
+  panel (key releases still reach the window), `Escape` closes it. It works on copies taken
+  when it opens (`Document`, colors, and the picture's `Frame` unless the lines alone
+  cannot fit a picture), so what the terminal does next does not change it. Only the
+  visible preview lines are laid out. A copy that succeeds closes it and writes
+  `export.json`.
+  Save opens `rfd`'s `AsyncFileDialog::save_file` from the main thread (a macOS
+  requirement) with the window as parent; a `save-dialog` thread waits for it and sends
+  `UserEvent::ExportPath`, which carries the id of the export window so a closed or
+  reopened one ignores it. The file is written with `write_atomic`. A quick terminal does
+  not hide on focus loss while the dialog is open.
+- Block picture (`renderer/export`): `Frame::export` lays each block of the `Document` out
+  as the command, the output rows of the block (reflowed to the pane's width), the status
+  and a card, without cursor, selection, fold, scroll or host label, with the images of
+  the output. It is captured with the `Document`. `Renderer::export_png` draws it on the
+  window's device with layers of its own in `Rgba8UnormSrgb` (the window's follow its
+  surface format) and fonts copied from the window's (`Glyphs::detached`), reads it back
+  through `OffscreenTarget` and encodes it. A side over
+  `max_texture_dimension_2d` is refused (`ExportError::TooLarge`) before any allocation.
 - Block actions (`block_actions`): the selectable blocks are the finished ones, then
-  the current one (`Timeline::contains`). The target block is the selected one,
-  otherwise the last finished block. A margin click or `Ctrl+Shift+PageUp/PageDown`
-  (neighbour block, the current block coming after the last finished one; without a
-  selection, `PageUp` gives the last finished block and `PageDown` the current one;
-  scrolled into view by `view::reveal`) select a block: the session keeps it as
-  `selected_block`, its card is `selected` (`card_selected` color), and its text
-  (`block_actions::block_text`: command line, then output) goes to the primary
-  selection and to `Ctrl+Shift+C`. `Ctrl+Shift+Alt+C` / `O` copy the command (the
-  signal's command line, or the last header row) / the output; an empty part leaves the
-  clipboard untouched. The current block has a command once it runs (from `Current`),
-  none at the prompt, and never an output (frozen only at `end`).
+  the current one (`Timeline::contains`). The session keeps a `BlockSelection`
+  (`block_selection`, pure): a set of ids, in terminal order since ids increase with
+  time, the anchor of a range and the last block targeted. A margin click selects one
+  block, `Shift` + click the range from the anchor, `Ctrl` + click adds or removes one.
+  The targets (`block_actions::targets`) are the selected blocks still there, otherwise
+  the last finished block. `Ctrl+Shift+PageUp/PageDown` selects, alone, the neighbour of
+  the last block targeted (the current block coming after the last finished one; without
+  a selection, `PageUp` gives the last finished block and `PageDown` the current one;
+  scrolled into view by `view::reveal`), and `Shift+PageUp/PageDown` scrolls that block.
+  Selected cards are `selected` (`card_selected` color), and the whole texts of the
+  selection (`block_actions::blocks_text`: command line, then output, of each block) go
+  to the primary selection and to `Ctrl+Shift+C`. `Ctrl+Shift+Alt+C` / `O` copy the
+  commands (the signal's command line, or the last header row) / the outputs, one after
+  the other; an empty part is skipped, and nothing to copy leaves the clipboard
+  untouched. Folding folds every target when one is unfolded, otherwise unfolds them.
+  A right click on a selected block applies the menu to the selection
+  (`context_menu::BlockTarget`), elsewhere to the clicked block alone. The current block
+  has a command once it runs (from `Current`), none at the prompt, and never an output
+  (frozen only at `end`).
 - Copy with images (`Pane::copy_content`, `platform/clipboard/`): copied text never holds the
   image placeholders (`clean_copied_text` strips `U+10EEEE` and its diacritics). When
   the text selection covers exactly one image placement
@@ -1447,10 +1500,6 @@ Renderer::render(pane frames, interface rects)
    in the frame while the blink hides it, and the scene shows it at the blink opacity.
    The `block` of the uniform, for user shaders, is the card of
    the captured frame holding the cursor line (`scene::card_rect`), the pane without one.
-   While the snippet popup is open, the cursor effect belongs to it: the uniform comes
-   from the popup (`Session::popup_effect_cursor`: zone = its box, cursor = its caret,
-   a beam), `Layers::draw` records its pass after the overlay instead of after the
-   panes, and the popup leaves its caret out while a `glide` or `fade` paints.
 6. With a window effect (`effects.window`, or else the effect of the shown theme,
    `easter_eggs::window_effect`), `Layers::draw` goes through two textures of the size of
    the window, which exist only then. Pass A draws the scene into the first one up to the
@@ -1463,10 +1512,6 @@ Renderer::render(pane frames, interface rects)
    the target. The window prefix adds the scene and `sample_scene` to `effect.wgsl`. Only
    a user window shader is told the clock and the cursor (`Effects::window_frame`) and
    may be animated; `crt` and the theme effect are still and never wake the window up.
-   While the snippet popup is open (`Layers::popup`), the effect is applied after the
-   overlay whatever its scope, and for `terminal` the box of the popup is added last to
-   the zones: the effect treats it as a screen of its own. The other dialogs do not
-   change.
 
 The interface text (`renderer/ui_text.rs`) uses its own font: sans-serif, at a size
 per `UiFont` (`Chrome`: `UI_FONT_SIZE`, 13 px, for the tab bar and the dialog;
@@ -1738,7 +1783,7 @@ is reset with the glyph cache, and the frame is resolved again.
 - A left press in the margin (`layout::hit` gives `Hit::Margin`, the status stripe) or
   on a chevron (`Hit::Chevron`) is checked first and is always Graphene's, even
   under mouse reporting: the chevron toggles the fold of a card that has one, the
-  margin selects the block of its row (see Command blocks), elsewhere it is ignored. A left press on a fold summary unfolds its block instead of selecting.
+  margin selects the block of its row (`Shift` and `Ctrl` select several, see Command blocks), elsewhere it is ignored. A left press on a fold summary unfolds its block instead of selecting.
 
 ### Links
 

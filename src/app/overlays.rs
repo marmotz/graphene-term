@@ -21,7 +21,7 @@ use crate::renderer::chrome::command_palette::{
     self, Command, CommandPalette, Outcome, PaletteHit, PaletteLayout,
 };
 use crate::renderer::chrome::context_menu::{
-    self, BlockState, Command as MenuCommand, ContextMenu, MenuContext, MenuHit, MenuLayout,
+    self, BlockTarget, Command as MenuCommand, ContextMenu, MenuContext, MenuHit, MenuLayout,
 };
 use crate::renderer::chrome::dialog::{Answer, DialogHit, DialogLayout, Target};
 use crate::renderer::chrome::rename_tab::{RenameOutcome, RenameTab, RenameTabLayout};
@@ -345,26 +345,7 @@ impl Session {
         let Some(pane) = self.workspace.pane(pane_id) else {
             return;
         };
-        let block = pane.block_at(&hit).and_then(|id| {
-            let timeline = pane::lock(&pane.terminal.timeline);
-            let block = timeline.block(id)?;
-            Some(BlockState {
-                id,
-                command_copyable: crate::timeline::block_actions::text(
-                    &timeline,
-                    id,
-                    crate::timeline::block_actions::Part::Command,
-                )
-                .is_some(),
-                output_copyable: crate::timeline::block_actions::text(
-                    &timeline,
-                    id,
-                    crate::timeline::block_actions::Part::Output,
-                )
-                .is_some(),
-                folded: block.folded,
-            })
-        });
+        let block = pane.block_at(&hit).and_then(|id| pane.block_menu_state(id));
         let items = {
             let tab = self.workspace.tabs().get(tab_index);
             let themes = theme::available(config::config_dir().as_deref(), &self.theme.unlocked);
@@ -452,18 +433,24 @@ impl Session {
                 }
             }
             MenuCommand::RenameTab(index) => self.open_rename_tab(index),
-            MenuCommand::BlockCopy(id, part) => {
-                let text = self
-                    .workspace
-                    .active_pane()
-                    .and_then(|pane| pane.block_text_of(id, part));
+            MenuCommand::BlockCopy(target, part) => {
+                let text = self.workspace.active_pane().and_then(|pane| match target {
+                    BlockTarget::Selection => pane.block_part_text(part),
+                    BlockTarget::One(id) => pane.block_text_of(id, part),
+                });
                 self.set_clipboard(text);
             }
-            MenuCommand::BlockFold(id) => {
+            MenuCommand::BlockFold(target) => {
                 if let Some(pane) = self.workspace.active_pane_mut() {
-                    pane.toggle_fold_of(id);
+                    match target {
+                        BlockTarget::Selection => pane.toggle_fold(),
+                        BlockTarget::One(id) => {
+                            pane.toggle_fold_of(id);
+                        }
+                    }
                 }
             }
+            MenuCommand::BlockExport(target) => self.open_export(target, event_loop),
             MenuCommand::Theme(name) => {
                 if self.write_theme(&name) {
                     // The previewed colors stay until the reload shows the same ones.

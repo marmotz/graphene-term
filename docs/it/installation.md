@@ -178,6 +178,9 @@ Per lavorare su Graphene stesso, vedi la
 - Su Linux, un desktop Wayland o X11. Graphene carica le librerie di Wayland, X11 e
   tastiera (`libxkbcommon`) che il tuo desktop già fornisce.
 - Uno sfondo traslucido (`background_opacity`) richiede un compositor su Linux.
+- Su Linux, il salvataggio in un file dei blocchi esportati apre la finestra di dialogo
+  del portale desktop XDG, o di `zenity` senza portale; senza nessuno dei due non si apre
+  nulla.
 
 ## Disinstallare
 

@@ -7,6 +7,7 @@ use alacritty_terminal::index::{Column, Line, Point};
 use alacritty_terminal::term::Term;
 
 use crate::search::selection::clean_copied_text;
+use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::{BlockId, Phase, Timeline};
 
 /// Direction of a block navigation.
@@ -32,10 +33,30 @@ fn last_finished(timeline: &Timeline) -> Option<BlockId> {
     timeline.blocks().back().map(|block| block.id)
 }
 
-/// Block an action applies to: the selected block (the current one included),
-/// otherwise the last finished block.
-pub fn target(timeline: &Timeline, selected: Option<BlockId>) -> Option<BlockId> {
-    selectable(timeline, selected).or_else(|| last_finished(timeline))
+/// Blocks an action applies to, in terminal order: the selected blocks still there (the
+/// current one included), otherwise the last finished block.
+pub fn targets(timeline: &Timeline, selection: &BlockSelection) -> Vec<BlockId> {
+    let selected = selection.present(timeline);
+    if selected.is_empty() {
+        last_finished(timeline).into_iter().collect()
+    } else {
+        selected
+    }
+}
+
+/// The non-empty `part` texts of the blocks `ids`, one after the other.
+pub fn joined_text(timeline: &Timeline, ids: &[BlockId], part: Part) -> Option<String> {
+    join(ids.iter().filter_map(|id| text(timeline, *id, part)))
+}
+
+/// The non-empty whole texts of the blocks `ids`, one after the other.
+pub fn blocks_text(timeline: &Timeline, ids: &[BlockId]) -> Option<String> {
+    join(ids.iter().filter_map(|id| block_text(timeline, *id)))
+}
+
+fn join(texts: impl Iterator<Item = String>) -> Option<String> {
+    let texts: Vec<String> = texts.collect();
+    (!texts.is_empty()).then(|| texts.join("\n"))
 }
 
 /// Block selected by a navigation through the finished blocks then the current one:
@@ -140,39 +161,71 @@ mod tests {
     #[test]
     fn target_is_the_last_finished_block_without_selection() {
         let session = three_blocks();
-        assert_eq!(target(&session.timeline, None), Some(BlockId(2)));
+        assert_eq!(
+            targets(&session.timeline, &BlockSelection::default()),
+            [BlockId(2)]
+        );
+    }
+
+    fn selected(ids: &[u64], timeline: &Timeline) -> BlockSelection {
+        let mut selection = BlockSelection::default();
+        for id in ids {
+            selection.press(timeline, BlockId(*id), false, true);
+        }
+        selection
     }
 
     #[test]
-    fn selected_current_block_is_the_target() {
+    fn selected_current_block_is_a_target() {
         let mut session = Session::new(1000);
         session.command("ls", &["out"], 0);
         session.feed(&format!("$ make\r\n{}", start("make")));
+        let timeline = &session.timeline;
         // Without a selection, the running block is not the target.
-        assert_eq!(target(&session.timeline, None), Some(BlockId(0)));
-        let current = session.timeline.current().id;
-        assert_eq!(target(&session.timeline, Some(current)), Some(current));
+        assert_eq!(targets(timeline, &BlockSelection::default()), [BlockId(0)]);
+        let current = timeline.current().id;
+        assert_eq!(
+            targets(timeline, &BlockSelection::single(current)),
+            [current]
+        );
     }
 
     #[test]
-    fn target_is_the_selected_block() {
-        let session = three_blocks();
+    fn targets_are_the_selected_blocks_in_terminal_order() {
+        let timeline = &three_blocks().timeline;
         assert_eq!(
-            target(&session.timeline, Some(BlockId(1))),
-            Some(BlockId(1))
+            targets(timeline, &selected(&[1, 0], timeline)),
+            [BlockId(0), BlockId(1)]
         );
         // A block no longer in the timeline is not selected any more.
+        assert_eq!(targets(timeline, &selected(&[42], timeline)), [BlockId(2)]);
+    }
+
+    #[test]
+    fn copies_of_several_blocks_are_joined_without_empty_texts() {
+        let timeline = &three_blocks().timeline;
+        let ids = [BlockId(0), BlockId(1), BlockId(2)];
         assert_eq!(
-            target(&session.timeline, Some(BlockId(42))),
-            Some(BlockId(2))
+            joined_text(timeline, &ids, Part::Command).as_deref(),
+            Some("one\ntwo\nthree")
         );
+        // Block 2 printed nothing.
+        assert_eq!(
+            joined_text(timeline, &ids, Part::Output).as_deref(),
+            Some("1\n2a\n2b")
+        );
+        assert_eq!(
+            blocks_text(timeline, &ids).as_deref(),
+            Some("one\n1\ntwo\n2a\n2b\nthree")
+        );
+        assert_eq!(joined_text(timeline, &[BlockId(2)], Part::Output), None);
     }
 
     #[test]
     fn no_target_without_blocks() {
         let mut session = Session::new(1000);
         session.feed("plain shell\r\n");
-        assert_eq!(target(&session.timeline, None), None);
+        assert!(targets(&session.timeline, &BlockSelection::default()).is_empty());
     }
 
     #[test]

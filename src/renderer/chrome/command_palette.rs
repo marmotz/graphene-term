@@ -35,9 +35,11 @@ use crate::renderer::UiFont;
 use crate::snippets::{Origin, Snippet};
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
+use crate::timeline::Timeline;
 use crate::timeline::block_actions::{self, Direction as BlockDirection, Part};
+use crate::timeline::block_selection::BlockSelection;
+use crate::timeline::export;
 use crate::timeline::view::{self, ScrollTarget};
-use crate::timeline::{BlockId, Timeline};
 use crate::workspace::tree::{Axis, Geometry};
 use crate::workspace::{RESIZE_STEP_CELLS, TitleSource, Workspace};
 
@@ -55,7 +57,7 @@ pub(super) const MARGIN: f32 = 16.0;
 /// Top of the box, as a fraction of the window height.
 pub(super) const TOP: f32 = 0.15;
 /// Space between the box edges and its content, in logical pixels.
-pub(super) const PADDING: f32 = 8.0;
+pub(super) const PADDING: f32 = 20.0;
 /// Space above and below the text of a row, in logical pixels.
 pub(super) const ROW_PADDING: f32 = 4.0;
 /// Space left and right of the text of a row, in logical pixels.
@@ -157,6 +159,8 @@ pub struct PaneContext {
     pub copy: bool,
     pub copy_command: bool,
     pub copy_output: bool,
+    /// A finished block to export.
+    pub export: bool,
     pub previous_block: bool,
     pub next_block: bool,
     pub toggle_fold: bool,
@@ -170,26 +174,28 @@ pub struct PaneContext {
 }
 
 impl PaneContext {
-    /// What a pane showing `timeline` over `live` allows, `selected` being its selected
-    /// block and `has_selection` whether it holds a text selection.
+    /// What a pane showing `timeline` over `live` allows, `selection` being its block
+    /// selection and `has_selection` whether it holds a text selection.
     pub fn read<L>(
         timeline: &Timeline,
         live: &Term<L>,
-        selected: Option<BlockId>,
+        selection: &BlockSelection,
         has_selection: bool,
     ) -> Self {
         let lines = live.screen_lines();
-        let target = block_actions::target(timeline, selected);
-        let part = |part| target.and_then(|id| block_actions::text(timeline, id, part));
-        // A navigation at either end selects the selected block again.
+        let targets = block_actions::targets(timeline, selection);
+        let part = |part| block_actions::joined_text(timeline, &targets, part);
+        let focus = selection.focus(timeline);
+        // A navigation at either end selects the focused block again, which changes
+        // something only when it was not alone.
         let moves = |direction| {
-            block_actions::neighbour(timeline, selected, direction)
-                .is_some_and(|id| Some(id) != selected)
+            block_actions::neighbour(timeline, focus, direction)
+                .is_some_and(|id| Some(id) != focus || selection.len() > 1)
         };
         let max_timeline = view::max_timeline_scroll(timeline, live, lines);
         let timeline_scroll = timeline.scroll.min(max_timeline);
         let (page_up, page_down) =
-            match view::page_target(selected, |id| view::can_scroll(timeline, live, id, lines)) {
+            match view::page_target(focus, |id| view::can_scroll(timeline, live, id, lines)) {
                 ScrollTarget::Block(id) => {
                     let max = view::max_block_scroll(timeline, live, id, lines);
                     let scroll = if id == timeline.current().id {
@@ -207,12 +213,13 @@ impl PaneContext {
             };
         Self {
             copy: has_selection
-                || selected.is_some_and(|id| block_actions::block_text(timeline, id).is_some()),
+                || block_actions::blocks_text(timeline, &selection.present(timeline)).is_some(),
             copy_command: part(Part::Command).is_some(),
             copy_output: part(Part::Output).is_some(),
+            export: export::exportable(timeline, &targets),
             previous_block: moves(BlockDirection::Previous),
             next_block: moves(BlockDirection::Next),
-            toggle_fold: target.is_some(),
+            toggle_fold: !targets.is_empty(),
             toggle_fold_all: !timeline.blocks().is_empty(),
             scroll_page_up: page_up,
             scroll_page_down: page_down,
@@ -289,6 +296,7 @@ pub fn available<P>(
         Action::Copy => pane.copy,
         Action::CopyCommand => pane.copy_command,
         Action::CopyOutput => pane.copy_output,
+        Action::ExportBlock => pane.export,
         Action::PreviousBlock => pane.previous_block,
         Action::NextBlock => pane.next_block,
         Action::ToggleFold => pane.toggle_fold,
@@ -1141,6 +1149,7 @@ mod tests {
     use super::*;
     use crate::i18n::Direction;
     use crate::terminal::layout::CellSize;
+    use crate::timeline::BlockId;
     use crate::timeline::testing::{Session, start};
     use crate::workspace::DIVIDER_THICKNESS;
 
@@ -1857,6 +1866,7 @@ mod tests {
             copy: true,
             copy_command: true,
             copy_output: true,
+            export: true,
             previous_block: true,
             next_block: true,
             toggle_fold: true,
@@ -1907,9 +1917,19 @@ mod tests {
             next_block: true,
             ..PaneContext::default()
         };
-        let context = PaneContext::read(&session.timeline, &session.term, None, false);
+        let context = PaneContext::read(
+            &session.timeline,
+            &session.term,
+            &BlockSelection::default(),
+            false,
+        );
         assert_eq!(context, search);
-        let context = PaneContext::read(&session.timeline, &session.term, None, true);
+        let context = PaneContext::read(
+            &session.timeline,
+            &session.term,
+            &BlockSelection::default(),
+            true,
+        );
         assert_eq!(
             context,
             PaneContext {
@@ -1919,7 +1939,12 @@ mod tests {
         );
         // Once selected, it stays selected either way.
         let current = Some(session.timeline.current().id);
-        let context = PaneContext::read(&session.timeline, &session.term, current, false);
+        let context = PaneContext::read(
+            &session.timeline,
+            &session.term,
+            &current.map_or_else(BlockSelection::default, BlockSelection::single),
+            false,
+        );
         assert!(!context.previous_block && !context.next_block);
     }
 
@@ -1927,7 +1952,12 @@ mod tests {
     fn pane_context_has_no_search_on_the_alternate_screen() {
         let mut session = Session::new(1000);
         session.feed("\x1b[?1049h");
-        let pane = PaneContext::read(&session.timeline, &session.term, None, false);
+        let pane = PaneContext::read(
+            &session.timeline,
+            &session.term,
+            &BlockSelection::default(),
+            false,
+        );
         assert!(!pane.search);
         let full = Context {
             pane: Some(pane),
@@ -1951,21 +1981,21 @@ mod tests {
         let first = timeline.blocks()[0].id;
         let last = timeline.blocks()[1].id;
 
-        let none = PaneContext::read(timeline, term, None, false);
+        let none = PaneContext::read(timeline, term, &BlockSelection::default(), false);
         assert!(!none.copy);
         assert!(none.copy_command && none.copy_output);
         assert!(none.toggle_fold && none.toggle_fold_all);
         // Without a selected block, a navigation selects the last one.
         assert!(none.previous_block && none.next_block);
 
-        let on_last = PaneContext::read(timeline, term, Some(last), false);
+        let on_last = PaneContext::read(timeline, term, &BlockSelection::single(last), false);
         assert!(on_last.copy);
         // The current block comes after the last finished one.
         assert!(on_last.previous_block && on_last.next_block);
-        let on_first = PaneContext::read(timeline, term, Some(first), false);
+        let on_first = PaneContext::read(timeline, term, &BlockSelection::single(first), false);
         assert!(!on_first.previous_block && on_first.next_block);
         let current = timeline.current().id;
-        let on_current = PaneContext::read(timeline, term, Some(current), false);
+        let on_current = PaneContext::read(timeline, term, &BlockSelection::single(current), false);
         assert!(on_current.previous_block && !on_current.next_block);
         // At the prompt, the current block has nothing to copy but folds.
         assert!(!on_current.copy_command && !on_current.copy_output);
@@ -1979,7 +2009,7 @@ mod tests {
         session.feed(&format!("$ make\r\n{}building\r\n", start("make")));
         let (timeline, term) = (&session.timeline, &session.term);
         let current = timeline.current().id;
-        let running = PaneContext::read(timeline, term, Some(current), false);
+        let running = PaneContext::read(timeline, term, &BlockSelection::single(current), false);
         assert!(running.copy_command && !running.copy_output);
         assert!(running.toggle_fold);
     }
@@ -1991,19 +2021,51 @@ mod tests {
             session.command(name, &["1", "2", "3"], 0);
         }
         session.feed("$ ");
-        let at_rest = PaneContext::read(&session.timeline, &session.term, None, false);
+        let at_rest = PaneContext::read(
+            &session.timeline,
+            &session.term,
+            &BlockSelection::default(),
+            false,
+        );
         assert!(at_rest.scroll_page_up && at_rest.scroll_to_top);
         assert!(!at_rest.scroll_page_down && !at_rest.scroll_to_bottom);
 
         session.timeline.scroll = 2;
-        let scrolled = PaneContext::read(&session.timeline, &session.term, None, false);
+        let scrolled = PaneContext::read(
+            &session.timeline,
+            &session.term,
+            &BlockSelection::default(),
+            false,
+        );
         assert!(scrolled.scroll_page_up && scrolled.scroll_to_top);
         assert!(scrolled.scroll_page_down && scrolled.scroll_to_bottom);
 
         session.timeline.scroll = usize::MAX;
-        let at_top = PaneContext::read(&session.timeline, &session.term, None, false);
+        let at_top = PaneContext::read(
+            &session.timeline,
+            &session.term,
+            &BlockSelection::default(),
+            false,
+        );
         assert!(!at_top.scroll_page_up && !at_top.scroll_to_top);
         assert!(at_top.scroll_page_down && at_top.scroll_to_bottom);
+    }
+
+    #[test]
+    fn pane_context_reads_several_selected_blocks() {
+        let mut session = Session::sized(20, 10, 1000);
+        session.command("a", &[], 0);
+        session.command("b", &["2"], 0);
+        session.command("c", &[], 0);
+        session.feed("$ ");
+        let mut selection = BlockSelection::default();
+        for id in [0, 1] {
+            selection.press(&session.timeline, BlockId(id), false, true);
+        }
+        let context = PaneContext::read(&session.timeline, &session.term, &selection, false);
+        // One of the two has an output; the navigation goes back to one block.
+        assert!(context.copy && context.copy_command && context.copy_output);
+        assert!(context.previous_block && context.next_block);
     }
 
     #[test]
@@ -2016,7 +2078,12 @@ mod tests {
         let id = session.timeline.blocks()[0].id;
         assert!(view::can_scroll(&session.timeline, &session.term, id, 5));
 
-        let at_bottom = PaneContext::read(&session.timeline, &session.term, Some(id), false);
+        let at_bottom = PaneContext::read(
+            &session.timeline,
+            &session.term,
+            &BlockSelection::single(id),
+            false,
+        );
         assert!(at_bottom.scroll_page_up);
         assert!(!at_bottom.scroll_page_down);
 
@@ -2025,7 +2092,12 @@ mod tests {
             .block_mut(id)
             .expect("finished block")
             .scroll = usize::MAX;
-        let at_top = PaneContext::read(&session.timeline, &session.term, Some(id), false);
+        let at_top = PaneContext::read(
+            &session.timeline,
+            &session.term,
+            &BlockSelection::single(id),
+            false,
+        );
         assert!(!at_top.scroll_page_up);
         assert!(at_top.scroll_page_down);
     }
