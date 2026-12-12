@@ -88,6 +88,48 @@ pub enum Command {
     Snippet(usize),
     /// A hidden entry, shown only when the query is its keyword.
     Secret(Secret),
+    /// What the list shown at launch opens.
+    Startup(StartupChoice),
+}
+
+/// An entry of the list asking what to open at launch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StartupChoice {
+    LastSession,
+    /// The layout of this index in the layouts the list was opened with.
+    Layout(usize),
+    EmptyWindow,
+}
+
+/// The entries of the list asking what to open at launch: the last session when there
+/// is one, the `layouts`, then the empty window.
+pub fn startup_entries(lang: Lang, session: bool, layouts: &[String]) -> Vec<Entry> {
+    let entry = |choice, label, shortcut| Entry {
+        command: Command::Startup(choice),
+        label,
+        shortcut,
+        keywords: String::new(),
+        description: None,
+        topic: None,
+    };
+    let session = session.then(|| {
+        let label = i18n::text(lang, &Msg::RestoreLastSession);
+        entry(StartupChoice::LastSession, label, None)
+    });
+    let tag = i18n::text(lang, &Msg::LayoutTag).to_string();
+    let layouts = layouts.iter().enumerate().map(|(index, name)| {
+        entry(
+            StartupChoice::Layout(index),
+            UiText::user(name.clone()),
+            Some(tag.clone()),
+        )
+    });
+    let empty = i18n::text(lang, &Msg::EmptyWindow);
+    session
+        .into_iter()
+        .chain(layouts)
+        .chain([entry(StartupChoice::EmptyWindow, empty, None)])
+        .collect()
 }
 
 /// A line of the palette.
@@ -1435,6 +1477,7 @@ mod tests {
                 Command::Snippet(_) => "snippet",
                 Command::Tab(_) | Command::Pane(_) => "tab",
                 Command::Secret(_) => "secret",
+                Command::Startup(_) => "startup",
             })
             .collect();
         let first_snippet = kinds.iter().position(|k| *k == "snippet").expect("listed");
@@ -2644,5 +2687,34 @@ mod tests {
         );
         assert_eq!(palette.recent_rank(palette.entry(found)), None);
         assert_eq!(palette.recent(), ["copy"]);
+    }
+
+    #[test]
+    fn the_startup_list_holds_the_session_the_layouts_and_the_empty_window() {
+        let layouts = ["dev".to_owned(), "ops".to_owned()];
+        let commands = |session| {
+            startup_entries(Lang::EnUs, session, &layouts)
+                .iter()
+                .map(|entry| entry.command)
+                .collect::<Vec<_>>()
+        };
+        let all = [
+            StartupChoice::LastSession,
+            StartupChoice::Layout(0),
+            StartupChoice::Layout(1),
+            StartupChoice::EmptyWindow,
+        ]
+        .map(Command::Startup);
+        assert_eq!(commands(true), all);
+        assert_eq!(commands(false), all[1..]);
+        let mut palette = CommandPalette::new(
+            Lang::EnUs,
+            startup_entries(Lang::EnUs, false, &layouts),
+            Vec::new(),
+        );
+        assert_eq!(
+            palette.key(&Key::Named(NamedKey::Enter), None),
+            Some(Outcome::Run(Command::Startup(StartupChoice::Layout(0))))
+        );
     }
 }

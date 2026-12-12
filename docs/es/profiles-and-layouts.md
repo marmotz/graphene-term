@@ -17,6 +17,7 @@ Una **disposición** es una organización con nombre de pestañas y divisiones, 
 - [Sesiones guardadas](#sesiones-guardadas)
 - [Archivos de disposición](#archivos-de-disposición)
 - [Abrir una disposición](#abrir-una-disposición)
+- [Apertura al iniciar](#apertura-al-iniciar)
 - [Guardar la ventana como disposición](#guardar-la-ventana-como-disposición)
 
 ## Archivos de perfil
@@ -164,6 +165,35 @@ aplica.
 
 Sus pestañas se añaden después de la última de la ventana, que muestra la activa. No
 se cierra nada ni se detiene ningún programa. Un panel que no puede iniciarse se omite.
+
+## Apertura al iniciar
+
+`window.startup` indica qué abre un inicio. Elíjalo en la sección **Ventana** de la
+[pestaña de ajustes](configuration.md#pestaña-de-ajustes), o en `config.toml`:
+
+```toml
+[window]
+startup = "layout"
+
+[layouts]
+default = "dev"
+```
+
+- `"fresh"` (predeterminado): una ventana con un solo panel.
+- `"session"`: las ventanas de la última sesión, consulte la
+  [restauración de la sesión](configuration.md#window).
+- `"layout"`: la disposición nombrada en `layouts.default`. Si no está definida o no se
+  puede leer, la ventana se abre con un solo panel y el aviso explica por qué.
+- `"picker"`: una lista pregunta qué abrir: la última sesión si la hay, una disposición
+  o una ventana vacía. Se busca como en la paleta de comandos; `Esc` conserva la ventana
+  vacía. Sin sesión ni disposición, no se pregunta nada.
+
+`graphene --layout <nombre>` abre la disposición `<nombre>`, diga lo que diga
+`window.startup`. No se puede combinar con `-e`, `-E`, `--quick` ni `--restore-session`.
+
+Una disposición abierta al iniciar ocupa el lugar del panel vacío de la ventana. El
+[quick terminal](quick-terminal.md), `-e`, `-E` y `--no-restore` no abren ninguna
+disposición ni preguntan nada.
 
 ## Guardar la ventana como disposición
 

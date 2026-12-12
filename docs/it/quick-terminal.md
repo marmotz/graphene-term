@@ -147,7 +147,7 @@ nascosto se lo era, appena si apre una finestra della nuova versione.
 
 ## Ripristino della sessione
 
-Con [`window.restore_session`](configuration.md#window) attivo, il quick terminal salva
+Con [`window.startup = "session"`](configuration.md#window), il quick terminal salva
 le sue schede come una finestra normale, e le riapre al successivo avvio del suo
 processo, con `graphene --quick-toggle`, la scorciatoia globale o all'accesso. Ogni
 riquadro avvia una nuova shell nella sua directory salvata. La sua posizione e

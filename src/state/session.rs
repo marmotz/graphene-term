@@ -1,6 +1,6 @@
 //! The saved session: what each window shows (tabs, split trees, current directories),
 //! written to `<state_dir>/sessions/<instance>.json` while it runs, so that a later
-//! launch can reopen it (`window.restore_session`).
+//! launch can reopen it (`window.startup`).
 //!
 //! Each participating instance also holds an exclusive `flock` on
 //! `sessions/<instance>.lock` for its whole life: an instance is alive while its lock
@@ -221,46 +221,7 @@ pub fn start(
 ) -> io::Result<(Instance, Option<WindowSnapshot>)> {
     fs::create_dir_all(dir)?;
     let _restoring = lock(&dir.join(RESTORE_LOCK))?;
-    let mut live = Vec::new();
-    let mut files = Vec::new();
-    for entry in fs::read_dir(dir)? {
-        let path = entry?.path();
-        let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
-            continue;
-        };
-        if name == RESTORE_LOCK || name.starts_with(PENDING_PREFIX) {
-            continue;
-        }
-        match path.extension().and_then(|extension| extension.to_str()) {
-            Some("lock") if is_alive(&path) => live.push(live_kind(&path.with_extension("json"))),
-            // The lock of an instance that died: its snapshot, if any, is read below.
-            Some("lock") => remove(&path),
-            Some("json") => files.push(path),
-            _ => {}
-        }
-    }
-    if live.contains(&kind) {
-        // An instance of the same kind runs: this window opens fresh and leaves the
-        // snapshots alone.
-        files.clear();
-    }
-    let mut candidates = Vec::new();
-    for file in files {
-        if is_alive(&file.with_extension("lock")) {
-            continue;
-        }
-        let Ok(modified) = fs::metadata(&file).and_then(|metadata| metadata.modified()) else {
-            continue;
-        };
-        let Some(snapshot) = WindowSnapshot::load(&file) else {
-            continue;
-        };
-        if snapshot.kind == kind {
-            let end = ended_at(&snapshot, modified);
-            candidates.push(((file, snapshot), end));
-        }
-    }
-    let (kept, dropped) = select(candidates);
+    let (kept, dropped) = select(ended_windows(dir, kind, None)?);
     for (file, _) in &dropped {
         remove(file);
     }
@@ -289,6 +250,112 @@ pub fn start(
         }
     }
     Ok((instance, restored))
+}
+
+/// A saved window and when it ended.
+type Ended = ((PathBuf, WindowSnapshot), SystemTime);
+
+/// The saved windows of `kind` that no process shows, with when they ended: none while
+/// an instance of `kind` runs, other than the one of the lock file `own`. Removes the
+/// locks of the instances that died and the unreadable files. Called under
+/// [`RESTORE_LOCK`].
+fn ended_windows(dir: &Path, kind: WindowKind, own: Option<&Path>) -> io::Result<Vec<Ended>> {
+    let mut live = Vec::new();
+    let mut files = Vec::new();
+    for entry in fs::read_dir(dir)? {
+        let path = entry?.path();
+        let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+            continue;
+        };
+        if name == RESTORE_LOCK || name.starts_with(PENDING_PREFIX) || Some(path.as_path()) == own {
+            continue;
+        }
+        match path.extension().and_then(|extension| extension.to_str()) {
+            Some("lock") if is_alive(&path) => live.push(live_kind(&path.with_extension("json"))),
+            // The lock of an instance that died: its snapshot, if any, is read below.
+            Some("lock") => remove(&path),
+            Some("json") => files.push(path),
+            _ => {}
+        }
+    }
+    if live.contains(&kind) {
+        // An instance of the same kind runs: the snapshots are left alone.
+        return Ok(Vec::new());
+    }
+    let own_snapshot = own.map(|lock| lock.with_extension("json"));
+    let mut candidates = Vec::new();
+    for file in files {
+        if Some(&file) == own_snapshot.as_ref() || is_alive(&file.with_extension("lock")) {
+            continue;
+        }
+        let Ok(modified) = fs::metadata(&file).and_then(|metadata| metadata.modified()) else {
+            continue;
+        };
+        let Some(snapshot) = WindowSnapshot::load(&file) else {
+            continue;
+        };
+        if snapshot.kind == kind {
+            let end = ended_at(&snapshot, modified);
+            candidates.push(((file, snapshot), end));
+        }
+    }
+    Ok(candidates)
+}
+
+/// Takes the place of this process in the session folder `dir`, as a window of `kind`
+/// that restores nothing. The saved windows that the next restoring launch would drop
+/// are removed, so that they do not pile up; the last ones stay for it.
+pub fn start_unrestored(dir: &Path, kind: WindowKind) -> io::Result<Instance> {
+    fs::create_dir_all(dir)?;
+    let _restoring = lock(&dir.join(RESTORE_LOCK))?;
+    let (_, dropped) = select(ended_windows(dir, kind, None)?);
+    for (file, _) in &dropped {
+        remove(file);
+    }
+    Instance::claim(dir)
+}
+
+/// Whether there is a last session of `kind` for [`reopen_last`], `own` being the
+/// snapshot file of this process.
+pub fn has_last(dir: &Path, kind: WindowKind, own: &Path) -> bool {
+    let found = lock(&dir.join(RESTORE_LOCK))
+        .and_then(|_restoring| ended_windows(dir, kind, Some(&own.with_extension("lock"))));
+    match found {
+        Ok(candidates) => !candidates.is_empty(),
+        Err(error) => {
+            log::warn!("cannot read {}: {error}", dir.display());
+            false
+        }
+    }
+}
+
+/// Takes the last session of `kind` for a process already in the session folder `dir`,
+/// with the snapshot file `own`: the latest window is returned, to be opened by this
+/// process, and each other one handed to `reopen`, as [`start`] does.
+pub fn reopen_last(
+    dir: &Path,
+    kind: WindowKind,
+    own: &Path,
+    mut reopen: impl FnMut(&Path) -> io::Result<()>,
+) -> io::Result<Option<WindowSnapshot>> {
+    let _restoring = lock(&dir.join(RESTORE_LOCK))?;
+    let candidates = ended_windows(dir, kind, Some(&own.with_extension("lock")))?;
+    let (kept, dropped) = select(candidates);
+    for (file, _) in &dropped {
+        remove(file);
+    }
+    let mut kept = kept.into_iter();
+    let restored = kept.next().map(|(file, snapshot)| {
+        remove(&file);
+        snapshot
+    });
+    for file in park(dir, kept.map(|(file, _)| file)) {
+        if let Err(error) = reopen(&file) {
+            log::warn!("cannot reopen {}: {error}", file.display());
+            remove(&file);
+        }
+    }
+    Ok(restored)
 }
 
 /// Renames each of `files` to a free `pending-<n>.json` of `dir`, for another process
@@ -341,7 +408,7 @@ pub fn give_back(file: &Path) -> io::Result<PathBuf> {
 }
 
 /// Reads then removes `file`, a window handed over (`--restore-session`) to a launch that
-/// does not save its own: `window.restore_session` is off. `None`, a fresh window, when it
+/// does not save its own. `None`, a fresh window, when it
 /// cannot be read or is not a `pending-<n>.json` of `dir`.
 pub fn take(dir: &Path, file: &Path) -> Option<WindowSnapshot> {
     if !is_pending(dir, file) {
@@ -450,17 +517,12 @@ pub fn sessions_dir() -> Option<PathBuf> {
     config::state_dir().map(|dir| dir.join(SESSIONS_DIR))
 }
 
-/// Whether a launch takes part in the session (saves its window): only when
-/// `restore_session` is on, for a window, ordinary or the quick terminal, that neither
-/// runs a program (`-e`), nor is sized in cells (`--columns`, `--lines`), nor was
-/// started with `--no-restore`.
-pub fn participates(
-    restore_session: bool,
-    program: bool,
-    sized_by_grid: bool,
-    no_restore: bool,
-) -> bool {
-    restore_session && !program && !sized_by_grid && !no_restore
+/// Whether a launch takes part in the session (saves its window): a window, ordinary or
+/// the quick terminal, that neither runs a program (`-e`), nor is sized in cells
+/// (`--columns`, `--lines`), nor was started with `--no-restore`. Every value of
+/// `window.startup` saves; only `session` restores.
+pub fn participates(program: bool, sized_by_grid: bool, no_restore: bool) -> bool {
+    !program && !sized_by_grid && !no_restore
 }
 
 /// Whether the instance whose lock file is `lock` is alive: its lock is held by an
@@ -800,12 +862,11 @@ mod tests {
     #[test]
     fn only_windows_launched_plainly_take_part() {
         // Ordinary windows and the quick terminal alike.
-        assert!(participates(true, false, false, false));
-        assert!(!participates(false, false, false, false));
+        assert!(participates(false, false, false));
         // `-e`, `--columns`/`--lines`, `--no-restore`.
-        assert!(!participates(true, true, false, false));
-        assert!(!participates(true, false, true, false));
-        assert!(!participates(true, false, false, true));
+        assert!(!participates(true, false, false));
+        assert!(!participates(false, true, false));
+        assert!(!participates(false, false, true));
     }
 
     #[test]
@@ -1288,5 +1349,37 @@ mod tests {
     fn unix_seconds_counts_from_the_epoch() {
         assert_eq!(unix_seconds(UNIX_EPOCH + Duration::from_secs(42)), 42);
         assert_eq!(unix_seconds(UNIX_EPOCH - Duration::from_secs(1)), 0);
+    }
+
+    #[test]
+    fn a_launch_that_restores_nothing_keeps_only_the_last_sessions() {
+        let dir = TempDir::new("unrestored");
+        let now = SystemTime::now();
+        let old = saved(&dir.0, "old", WindowKind::Normal, None, now - GRACE * 3);
+        let recent = now - Duration::from_secs(1);
+        let last = saved(&dir.0, "last", WindowKind::Normal, None, recent);
+        let instance = start_unrestored(&dir.0, WindowKind::Normal).unwrap();
+        assert!(!old.exists() && last.exists());
+        assert!(has_last(&dir.0, WindowKind::Normal, instance.file()));
+    }
+
+    #[test]
+    fn the_last_session_is_reopened_in_a_running_process() {
+        let dir = TempDir::new("reopen-last");
+        let now = SystemTime::now();
+        let recent = |seconds| now - Duration::from_secs(seconds);
+        let first = saved(&dir.0, "a", WindowKind::Normal, None, recent(1));
+        let second = saved(&dir.0, "b", WindowKind::Normal, None, recent(2));
+        let instance = Instance::claim(&dir.0).unwrap();
+        let mut reopened = Vec::new();
+        let restored = reopen_last(&dir.0, WindowKind::Normal, instance.file(), |file| {
+            reopened.push(file.to_path_buf());
+            Ok(())
+        })
+        .unwrap();
+        assert!(restored.is_some());
+        assert_eq!(reopened.len(), 1);
+        assert!(!first.exists() && !second.exists());
+        assert!(!has_last(&dir.0, WindowKind::Normal, instance.file()));
     }
 }

@@ -83,6 +83,10 @@ more-themes = More...
 command-palette = Command palette
 insert-snippet = Insert a snippet
 snippets-placeholder = Type a snippet
+startup-placeholder = Choose what to open
+restore-last-session = Restore the last session
+empty-window = Empty window
+layout-tag = Layout
 snippet-popup-keys = Tab: next value · Shift+Tab: previous · Enter: insert · Esc: cancel
 snippet-global = global
 # Settings tab, snippets section.
@@ -173,13 +177,14 @@ settings-field = { $field ->
     [font-size] Size
     [font-ligatures] Ligatures
     [font-features] OpenType features
-    [startup-mode] Startup mode
+    [startup-mode] Window size
+    [window-startup] At launch
+    [default-layout] Default layout
     [window-width] Width
     [window-height] Height
     [padding] Padding
     [background-opacity] Background opacity
     [window-progress] Show program progress
-    [restore-session] Restore the session at launch
     [on-close] When a window closes
     [scrollback-lines] Lines kept
     [cursor-shape] Shape
@@ -239,12 +244,13 @@ settings-field-hint = { $field ->
     [font-ligatures] Draws -> or === as one symbol, with the fonts that have ligatures. Default: on.
     [font-features] OpenType features of the font, such as zero or ss01. Default: none.
     [startup-mode] Size of a new window. Default: configured size.
+    [window-startup] What Graphene opens when it starts. Default: empty window.
+    [default-layout] Layout opened at launch, from the layouts folder.
     [window-width] Width of a new window, in pixels. Default: { $default }.
     [window-height] Height of a new window, in pixels. Default: { $default }.
     [padding] Space around the text, in pixels. Default: { $default }.
     [background-opacity] From 0 (transparent) to 1 (opaque). Default: { $default }.
     [window-progress] Program progress in tabs and taskbar. Default: on.
-    [restore-session] Reopens the tabs and panes of the last window at launch. Default: off.
     [on-close] What closing a window does to the programs still running. Default: ask.
     [scrollback-lines] History lines kept by each pane. Default: { $default }.
     [cursor-shape] Shape of the cursor; programs can change it. Default: block.
@@ -299,6 +305,7 @@ not-a-shader-file = Enter the path of a .wgsl file
 effects-guide = About effects and your own shaders in the guide
 system-monospace = System monospace
 no-profile = None
+no-layout = None
 active-screen = Screen under the mouse cursor
 primary-screen = Primary screen
 unknown-keys = Unknown keys
@@ -743,6 +750,12 @@ choice-startup-mode = { $mode ->
     [maximized] Maximized
     [remember] Size of the last window
 }
+choice-window-startup = { $mode ->
+    [session] Last session
+    [layout] Default layout
+    [picker] Ask
+   *[fresh] Empty window
+}
 choice-on-close = { $choice ->
    *[ask] Ask
     [keep] Keep the programs in the background
@@ -776,3 +789,4 @@ config-unknown-layout = no layout named "{ $name }"
 config-unknown-layout-profile = no profile named "{ $name }": the pane opens without it
 config-layout-not-opened = the layout "{ $name }" could not open any pane
 config-invalid-layout-name = "{ $name }" cannot name a layout: no /, \\, nor leading dot
+config-no-default-layout = no default layout is set

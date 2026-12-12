@@ -270,6 +270,11 @@ fn collapse_home(path: &Path, home: Option<&Path>) -> String {
     }
 }
 
+/// Names of the layouts of `config_dir`, sorted. The folder is optional.
+pub fn list(config_dir: &Path) -> Vec<String> {
+    super::profiles::toml_names(&config_dir.join(LAYOUTS_DIR))
+}
+
 /// File of the layout `name`, `<config_dir>/layouts/<name>.toml`; `None` for a name
 /// that would point outside the layouts directory.
 pub fn file(config_dir: &Path, name: &str) -> Option<PathBuf> {

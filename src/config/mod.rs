@@ -32,7 +32,6 @@ pub(crate) use self::reader::UnknownConfigKey;
 use self::reader::{Checked, Reader};
 pub use self::ssh::write_ssh_host;
 pub use self::ssh::{SshConfig, SshMode};
-pub use self::values::ProfilesConfig;
 pub use self::values::WindowScope;
 pub use self::values::{BuiltinEffect, EffectSource};
 use self::values::{CursorConfig, KeyboardConfig};
@@ -40,8 +39,9 @@ pub use self::values::{
     CursorShape, EffectsConfig, FontConfig, FontFeatureList, HelpConfig, Language,
     NotificationsConfig, OnClose, QuickTerminalConfig, QuickTerminalEdge, QuickTerminalScreen,
     RateLimit, SnippetsConfig, StartupMode, TabPosition, ThemeConfig, UpdateInterval,
-    UpdatesConfig, WindowConfig,
+    UpdatesConfig, WindowConfig, WindowStartup,
 };
+pub use self::values::{LayoutsConfig, ProfilesConfig};
 
 /// The fully commented default configuration, written on first launch.
 pub const DEFAULT_CONFIG: &str = include_str!("../../config.default.toml");
@@ -96,6 +96,7 @@ pub struct Config {
     pub effects: EffectsConfig,
     pub ssh: SshConfig,
     pub profiles: ProfilesConfig,
+    pub layouts: LayoutsConfig,
 }
 
 impl Default for Config {
@@ -115,7 +116,7 @@ impl Default for Config {
                 padding: 8.0,
                 background_opacity: 1.0,
                 progress: true,
-                restore_session: false,
+                startup: WindowStartup::Fresh,
                 on_close: OnClose::Ask,
             },
             scrollback_lines: 10_000,
@@ -166,6 +167,7 @@ impl Default for Config {
             effects: EffectsConfig::default(),
             ssh: SshConfig::default(),
             profiles: ProfilesConfig::default(),
+            layouts: LayoutsConfig::default(),
         }
     }
 }
@@ -225,7 +227,7 @@ impl Config {
                 ),
                 "font" | "window" | "scrollback" | "cursor" | "keyboard" | "selection" | "tabs"
                 | "theme" | "updates" | "notifications" | "quick_terminal" | "help"
-                | "snippets" | "effects" | "ssh" | "profiles" => {
+                | "snippets" | "effects" | "ssh" | "profiles" | "layouts" => {
                     let DeValue::Table(table) = value.get_ref() else {
                         reader.error(
                             Some(value.span()),
@@ -549,7 +551,7 @@ height = 800
 padding = 4
 background_opacity = 0.8
 progress = false
-restore_session = true
+startup = "layout"
 on_close = "keep"
 
 [scrollback]
@@ -618,6 +620,9 @@ integration = "ask"
 [ssh.hosts]
 "deploy@prod" = "ephemeral"
 
+[layouts]
+default = "dev"
+
 [profiles]
 default = "work"
 "#;
@@ -644,7 +649,7 @@ default = "work"
                     padding: 4.0,
                     background_opacity: 0.8,
                     progress: false,
-                    restore_session: true,
+                    startup: WindowStartup::Layout,
                     on_close: OnClose::Keep,
                 },
                 scrollback_lines: 5000,
@@ -701,6 +706,9 @@ default = "work"
                 },
                 profiles: ProfilesConfig {
                     default: Some("work".to_owned()),
+                },
+                layouts: LayoutsConfig {
+                    default: Some("dev".to_owned()),
                 },
                 ssh: SshConfig {
                     integration: SshMode::Ask,
@@ -1186,24 +1194,26 @@ default = "work"
     }
 
     #[test]
-    fn window_restore_session_defaults_to_false() {
+    fn window_startup_defaults_to_fresh_and_reads_every_mode() {
         let (config, errors) = parse("");
         assert!(errors.is_empty());
-        assert!(!config.window.restore_session);
-        let (config, errors) = parse("[window]\nrestore_session = true\n");
-        assert!(errors.is_empty());
-        assert!(config.window.restore_session);
+        assert_eq!(config.window.startup, WindowStartup::Fresh);
+        assert_eq!(config.layouts.default, None);
+        for (name, mode) in WindowStartup::VALUES {
+            let (config, errors) = parse(&format!("[window]\nstartup = \"{name}\"\n"));
+            assert!(errors.is_empty(), "{name}");
+            assert_eq!(config.window.startup, mode);
+        }
     }
 
     #[test]
-    fn invalid_window_restore_session_keeps_the_previous_value() {
+    fn invalid_window_startup_keeps_the_previous_value() {
         let mut previous = Config::default();
-        previous.window.restore_session = true;
-        let (config, errors) =
-            Config::parse("[window]\nrestore_session = \"yes\"\n", &previous, &file());
-        assert!(config.window.restore_session);
+        previous.window.startup = WindowStartup::Session;
+        let (config, errors) = Config::parse("[window]\nstartup = \"never\"\n", &previous, &file());
+        assert_eq!(config.window.startup, WindowStartup::Session);
         assert_eq!(errors.len(), 1);
-        assert_eq!(errors[0].key.as_deref(), Some("window.restore_session"));
+        assert_eq!(errors[0].key.as_deref(), Some("window.startup"));
     }
 
     #[test]

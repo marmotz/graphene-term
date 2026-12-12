@@ -146,6 +146,7 @@ impl Session {
         let palette = CommandPalette::new(self.lang, entries, Vec::new())
             .with_placeholder(Msg::SnippetsPlaceholder);
         self.overlay = Some(Overlay::Palette {
+            picker: None,
             palette: Box::new(palette),
             snippets,
         });
@@ -193,6 +194,7 @@ impl Session {
             home.as_deref(),
         );
         self.overlay = Some(Overlay::Palette {
+            picker: None,
             palette: Box::new(CommandPalette::new(self.lang, entries, recent)),
             snippets,
         });
@@ -527,7 +529,12 @@ impl Session {
     /// chosen entry or opens the help panel on the topic asked. An action run is
     /// remembered in the recent file.
     pub(super) fn palette_outcome(&mut self, outcome: Outcome, event_loop: &ActiveEventLoop) {
-        let Some(Overlay::Palette { palette, snippets }) = self.overlay.take() else {
+        let Some(Overlay::Palette {
+            palette,
+            snippets,
+            picker,
+        }) = self.overlay.take()
+        else {
             return;
         };
         self.window.request_redraw();
@@ -561,6 +568,9 @@ impl Session {
             Command::Secret(Secret::Answer) => opener::open(secrets::answer_url(self.lang)),
             Command::Secret(Secret::Author) => opener::open(secrets::AUTHOR_URL),
             Command::Secret(Secret::Graphene) => self.open_art(),
+            Command::Startup(choice) => {
+                self.run_startup_choice(choice, &picker.unwrap_or_default())
+            }
         }
     }
 

@@ -48,6 +48,8 @@ décommenter la ligne ci-dessous.
   avec un profil par défaut : [profils](docs/fr/profiles-and-layouts.md).
 - **Layouts** : onglets, splits et ce que lance chaque panneau, décrits dans un fichier ou capturés depuis la fenêtre :
   [layouts](docs/fr/profiles-and-layouts.md#fichiers-de-layout).
+- **Ce qui s'ouvre au lancement** : une fenêtre vide, la dernière session, un layout par défaut ou une liste qui demande, et
+  `graphene --layout <nom>` : [ouverture au lancement](docs/fr/profiles-and-layouts.md#ouverture-au-lancement).
 - **Restauration de session** : onglets, disposition des panneaux, répertoires et tailles
   de police reviennent au lancement suivant : [configuration](docs/fr/configuration.md#window).
 - **Des programmes qui survivent à la fenêtre** : ils tournent dans un processus

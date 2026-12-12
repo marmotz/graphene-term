@@ -19,7 +19,7 @@ use self::completion::OptionLine;
 pub(crate) use self::completion::{
     complete_defaults, complete_keybindings_defaults, default_file_text, default_keybindings_text,
 };
-pub(crate) use self::migration::migrate_keybindings;
+pub(crate) use self::migration::{migrate_keybindings, migrate_restore_session};
 pub(crate) use self::prune::prune_config;
 
 fn option_lines() -> Vec<OptionLine> {

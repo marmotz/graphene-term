@@ -66,11 +66,12 @@ fn dispatch(command: Command) -> anyhow::Result<()> {
             no_restore,
             restore_session,
             attach,
+            layout,
         } => {
             graphene::start_perf_clock();
             env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn"))
                 .init();
-            graphene::run(program, grid, no_restore, restore_session, attach)
+            graphene::run(program, grid, no_restore, restore_session, attach, layout)
         }
     }
 }
@@ -87,6 +88,7 @@ fn restart_next(result: Result<RestartOutcome, String>) -> Result<Option<Command
             no_restore: false,
             restore_session: None,
             attach: None,
+            layout: None,
         })),
     }
 }
@@ -137,13 +139,15 @@ enum Command {
     /// launch that restored the session, reopened by this one. `attach` (`--attach
     /// <window>`, internal, left out of the help) is a detached window of the
     /// multiplexing server handed over by the launch that took back the most recent one;
-    /// nothing opens when it is gone or already taken back.
+    /// nothing opens when it is gone or already taken back. `layout` (`--layout <name>`)
+    /// is the layout the window opens, instead of what `window.startup` says.
     Run {
         program: Option<Program>,
         grid: GridSize,
         no_restore: bool,
         restore_session: Option<PathBuf>,
         attach: Option<u64>,
+        layout: Option<String>,
     },
 }
 
@@ -155,6 +159,8 @@ Options:
   --columns <n>             Size the window to <n> columns
   --lines <n>               Size the window to <n> lines
   --no-restore              Open a new window outside the saved session
+  --layout <name>           Open the layout <name> (not with -e, -E, --quick nor
+                            --restore-session)
   --restore-session <file>  Reopen the window saved in <file>
   --quick-toggle            Show or hide the quick terminal, starting it if needed
   --quick-quit              Quit the quick terminal if it runs
@@ -194,7 +200,7 @@ const FLAGS: [&str; 9] = [
 const HIDDEN: [&str; 1] = ["--mux"];
 
 /// Options followed by a value, checked by `count` and `value`.
-const VALUED: [&str; 3] = ["--columns", "--lines", "--restore-session"];
+const VALUED: [&str; 4] = ["--columns", "--lines", "--restore-session", "--layout"];
 
 /// Internal options followed by a value, left out of the help.
 const HIDDEN_VALUED: [&str; 2] = ["--attach", "--resume"];
@@ -239,6 +245,15 @@ fn command(args: &[String]) -> Result<Command, String> {
             Err("--restart cannot be combined with other options".to_owned())
         };
     }
+    let layout = layout(options)?;
+    if layout.is_some()
+        && (program.is_some()
+            || options
+                .iter()
+                .any(|arg| arg == "--quick" || arg == "--restore-session"))
+    {
+        return Err("--layout cannot be combined with -e, -E, --quick or --restore-session".into());
+    }
     Ok(if options.iter().any(|arg| arg == "--version") {
         Command::Version
     } else if options.iter().any(|arg| arg == "--mux") {
@@ -269,8 +284,20 @@ fn command(args: &[String]) -> Result<Command, String> {
             no_restore: options.iter().any(|arg| arg == "--no-restore"),
             restore_session: session_file(options)?,
             attach: window(options)?,
+            layout,
         }
     })
+}
+
+/// The layout given to `--layout`.
+fn layout(options: &[String]) -> Result<Option<String>, String> {
+    let Some(index) = options.iter().position(|arg| arg == "--layout") else {
+        return Ok(None);
+    };
+    match options.get(index + 1) {
+        Some(name) if !name.starts_with('-') => Ok(Some(name.clone())),
+        _ => Err("--layout requires the name of a layout".to_owned()),
+    }
 }
 
 /// Value of the option `name`, given as the next argument.
@@ -354,6 +381,7 @@ mod tests {
             no_restore: false,
             restore_session: None,
             attach: None,
+            layout: None,
         }
     }
 
@@ -379,7 +407,8 @@ mod tests {
                 grid: GridSize::default(),
                 no_restore: false,
                 restore_session: None,
-                attach: None
+                attach: None,
+                layout: None,
             })
         );
     }
@@ -467,6 +496,7 @@ mod tests {
                 no_restore: false,
                 restore_session: None,
                 attach: Some(12),
+                layout: None,
             })
         );
         for option in HIDDEN_VALUED {
@@ -535,7 +565,8 @@ mod tests {
                 grid: GridSize::default(),
                 no_restore: false,
                 restore_session: None,
-                attach: None
+                attach: None,
+                layout: None,
             })
         );
     }
@@ -549,7 +580,8 @@ mod tests {
                 grid: GridSize::default(),
                 no_restore: false,
                 restore_session: None,
-                attach: None
+                attach: None,
+                layout: None,
             })
         );
     }
@@ -563,7 +595,8 @@ mod tests {
                 grid: GridSize::default(),
                 no_restore: false,
                 restore_session: None,
-                attach: None
+                attach: None,
+                layout: None,
             })
         );
     }
@@ -609,7 +642,8 @@ mod tests {
                 },
                 no_restore: false,
                 restore_session: None,
-                attach: None
+                attach: None,
+                layout: None,
             })
         );
     }
@@ -642,7 +676,8 @@ mod tests {
                 grid: GridSize::default(),
                 no_restore: false,
                 restore_session: None,
-                attach: None
+                attach: None,
+                layout: None,
             })
         );
     }
@@ -671,7 +706,8 @@ mod tests {
                 },
                 no_restore: false,
                 restore_session: None,
-                attach: None
+                attach: None,
+                layout: None,
             })
         );
         assert_eq!(
@@ -684,7 +720,8 @@ mod tests {
                 },
                 no_restore: false,
                 restore_session: None,
-                attach: None
+                attach: None,
+                layout: None,
             })
         );
     }
@@ -698,7 +735,8 @@ mod tests {
                 grid: GridSize::default(),
                 no_restore: true,
                 restore_session: None,
-                attach: None
+                attach: None,
+                layout: None,
             })
         );
         // After `-e`, it belongs to the program.
@@ -709,9 +747,34 @@ mod tests {
                 grid: GridSize::default(),
                 no_restore: false,
                 restore_session: None,
-                attach: None
+                attach: None,
+                layout: None,
             })
         );
+    }
+
+    #[test]
+    fn layout_takes_the_name_of_a_layout() {
+        let Ok(Command::Run { layout, .. }) = command(&args(&["--layout", "dev"])) else {
+            panic!("--layout is a launch");
+        };
+        assert_eq!(layout.as_deref(), Some("dev"));
+        assert!(command(&args(&["--layout"])).is_err());
+        assert!(command(&args(&["--layout", "--no-restore"])).is_err());
+    }
+
+    #[test]
+    fn layout_is_refused_with_what_opens_something_else() {
+        for refused in [
+            &["--layout", "dev", "-e", "vim"][..],
+            &["--layout", "dev", "-E", "vim"],
+            &["--layout", "dev", "--quick"],
+            &["--layout", "dev", "--restore-session", "file"],
+        ] {
+            assert!(command(&args(refused)).is_err(), "{refused:?}");
+        }
+        // After `-e`, it belongs to the program.
+        assert!(command(&args(&["-e", "vim", "--layout", "dev"])).is_ok());
     }
 
     #[test]
@@ -726,7 +789,8 @@ mod tests {
                 grid: GridSize::default(),
                 no_restore: false,
                 restore_session: Some(PathBuf::from("/state/sessions/pending-0.json")),
-                attach: None
+                attach: None,
+                layout: None,
             })
         );
         assert!(command(&args(&["--restore-session"])).is_err());
@@ -739,7 +803,8 @@ mod tests {
                 grid: GridSize::default(),
                 no_restore: false,
                 restore_session: None,
-                attach: None
+                attach: None,
+                layout: None,
             })
         );
     }
@@ -767,7 +832,8 @@ mod tests {
                 grid: GridSize::default(),
                 no_restore: false,
                 restore_session: None,
-                attach: None
+                attach: None,
+                layout: None,
             })
         );
     }
@@ -835,7 +901,8 @@ mod tests {
                 grid: GridSize::default(),
                 no_restore: false,
                 restore_session: None,
-                attach: None
+                attach: None,
+                layout: None,
             }))
         );
     }

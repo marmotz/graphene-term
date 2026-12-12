@@ -150,7 +150,8 @@ desactiva la página de bienvenida.
 | `graphene -e <programa> [args...]` | Abre una ventana cuyo primer panel ejecuta `<programa>` en lugar del shell |
 | `graphene -E <programa> [args...]` | Como `-e`, pero la ventana sigue abierta cuando `<programa>` termina, hasta que se pulse una tecla |
 | `graphene --columns <n> --lines <n>` | Abre la ventana con el tamaño justo para mostrar una cuadrícula de `<n>` columnas y `<n>` líneas |
-| `graphene --no-restore`            | Abre una ventana nueva sin restaurar la sesión guardada, y la deja fuera de la sesión (consulte `window.restore_session` en [Configuración](configuration.md#window)) |
+| `graphene --layout <nombre>`       | Abre una ventana con la disposición `<nombre>` (consulte [Apertura al iniciar](profiles-and-layouts.md#apertura-al-iniciar)) |
+| `graphene --no-restore`            | Abre una ventana nueva sin restaurar la sesión guardada, y la deja fuera de la sesión (consulte `window.startup` en [Configuración](configuration.md#window)) |
 | `graphene --restore-session <archivo>` | Abre la ventana guardada en `<archivo>`. Graphene la usa él mismo para reabrir cada ventana de una sesión restaurada, o para reiniciarse tras una actualización; no necesita usarla a mano |
 | `graphene --quick-toggle`          | Muestra u oculta el quick terminal, iniciándolo si hace falta (consulte [Quick terminal](quick-terminal.md#mostrarlo-y-ocultarlo)) |
 | `graphene --quick-quit`            | Cierra el quick terminal si está en ejecución (consulte [Quick terminal](quick-terminal.md#salir-del-quick-terminal)) |

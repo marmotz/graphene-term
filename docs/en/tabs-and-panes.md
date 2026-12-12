@@ -190,7 +190,7 @@ from a temporary file or shared memory (`icat`) included; one printed while no w
 was open comes back only if its file is still there. Each window that crashed opens in
 a window of its own, and a pane whose program ended meanwhile is left out. Kept programs
 live as long as your desktop session. The saved
-session (`window.restore_session`) is then not restored. A launch with `-e` always opens
+session (`window.startup = "session"`) is then not restored. A launch with `-e` always opens
 a new window.
 
 Updating Graphene keeps them as well: the first window of the new version moves the

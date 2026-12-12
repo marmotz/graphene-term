@@ -179,7 +179,7 @@ impl Reader<'_> {
                 }
             }),
             ("window", "progress") => self.set(value, key_segments, path, &mut config.window.progress, &previous.window.progress, Checked::Valid),
-            ("window", "restore_session") => self.set(value, key_segments, path, &mut config.window.restore_session, &previous.window.restore_session, Checked::Valid),
+            ("window", "startup") => self.set(value, key_segments, path, &mut config.window.startup, &previous.window.startup, Checked::Valid),
             ("window", "background_opacity") => self.set(value, key_segments, path, &mut config.window.background_opacity, &previous.window.background_opacity, |opacity: f32| {
                 if !opacity.is_finite() {
                     Checked::Invalid(ValueError::NotANumber)
@@ -219,6 +219,9 @@ impl Reader<'_> {
             ("keyboard", "ime") => self.set(value, key_segments, path, &mut config.keyboard.ime, &previous.keyboard.ime, Checked::Valid),
             ("selection", "word_separators") => self.set(value, key_segments, path, &mut config.word_separators, &previous.word_separators, Checked::Valid),
             ("profiles", "default") => self.set(value, key_segments, path, &mut config.profiles.default, &previous.profiles.default, |name: String| {
+                Checked::Valid(Some(name).filter(|name| !name.is_empty()))
+            }),
+            ("layouts", "default") => self.set(value, key_segments, path, &mut config.layouts.default, &previous.layouts.default, |name: String| {
                 Checked::Valid(Some(name).filter(|name| !name.is_empty()))
             }),
             ("tabs", "position") => self.set(value, key_segments, path, &mut config.tab_position, &previous.tab_position, Checked::Valid),

@@ -209,7 +209,7 @@ kommen ebenfalls zurück, auch die aus einer temporären Datei oder gemeinsamem 
 wenn seine Datei noch da ist. Jedes abgestürzte Fenster öffnet sich in einem eigenen
 Fenster, und ein Bereich, dessen Programm inzwischen endete, wird weggelassen. Behaltene
 Programme leben so lange wie Ihre Desktop-Sitzung. Die gespeicherte
-Sitzung (`window.restore_session`) wird dann nicht wiederhergestellt. Ein Start mit `-e`
+Sitzung (`window.startup = "session"`) wird dann nicht wiederhergestellt. Ein Start mit `-e`
 öffnet immer ein neues Fenster.
 
 Eine Aktualisierung von Graphene behält sie ebenfalls: Das erste Fenster der neuen

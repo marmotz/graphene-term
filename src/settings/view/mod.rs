@@ -2349,7 +2349,7 @@ mod tests {
     #[test]
     fn the_close_setting_shows_its_choice_in_the_window_section_below_the_session_switch() {
         let label = i18n::text(Lang::Fr, &Msg::Field(Field::OnClose));
-        let session = i18n::text(Lang::Fr, &Msg::Field(Field::RestoreSession));
+        let session = i18n::text(Lang::Fr, &Msg::Field(Field::WindowStartup));
         let keep = i18n::text(Lang::Fr, &Msg::Choice(crate::config::OnClose::Keep.into()));
         let config = "[window]\non_close = \"keep\"\n";
         let (texts, _) = section_texts(View::default(), SettingsSection::Window, config);

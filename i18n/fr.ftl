@@ -80,6 +80,10 @@ more-themes = Plus...
 command-palette = Palette de commandes
 insert-snippet = Insérer un snippet
 snippets-placeholder = Saisir un snippet
+startup-placeholder = Choisir quoi ouvrir
+restore-last-session = Restaurer la dernière session
+empty-window = Fenêtre vide
+layout-tag = Layout
 snippet-popup-keys = Tab : valeur suivante · Maj+Tab : précédente · Entrée : insérer · Échap : annuler
 snippet-global = global
 add = Ajouter
@@ -164,13 +168,14 @@ settings-field = { $field ->
     [font-size] Taille
     [font-ligatures] Ligatures
     [font-features] Fonctionnalités OpenType
-    [startup-mode] Mode au démarrage
+    [startup-mode] Taille de la fenêtre
+    [window-startup] Au démarrage
+    [default-layout] Layout par défaut
     [window-width] Largeur
     [window-height] Hauteur
     [padding] Marge intérieure
     [background-opacity] Opacité du fond
     [window-progress] Afficher la progression des programmes
-    [restore-session] Restaurer la session au lancement
     [on-close] À la fermeture d'une fenêtre
     [scrollback-lines] Lignes conservées
     [cursor-shape] Forme
@@ -230,12 +235,13 @@ settings-field-hint = { $field ->
     [font-ligatures] -> ou === en un seul symbole, si la police le permet. Par défaut : activé.
     [font-features] Fonctionnalités OpenType de la police, comme zero ou ss01. Par défaut : aucune.
     [startup-mode] Taille d'une nouvelle fenêtre. Par défaut : taille configurée.
+    [window-startup] Ce que Graphene ouvre à son lancement. Par défaut : fenêtre vide.
+    [default-layout] Layout ouvert au lancement, pris dans le dossier layouts.
     [window-width] Largeur d'une nouvelle fenêtre, en pixels. Par défaut : { $default }.
     [window-height] Hauteur d'une nouvelle fenêtre, en pixels. Par défaut : { $default }.
     [padding] Espace autour du texte, en pixels. Par défaut : { $default }.
     [background-opacity] De 0 (transparent) à 1 (opaque). Par défaut : { $default }.
     [window-progress] Progression dans les onglets et la barre des tâches. Par défaut : activé.
-    [restore-session] Rouvre les onglets et panneaux précédents. Par défaut : désactivé.
     [on-close] Ce que la fermeture d'une fenêtre fait des programmes encore lancés. Par défaut : demander.
     [scrollback-lines] Lignes d'historique gardées par chaque panneau. Par défaut : { $default }.
     [cursor-shape] Forme du curseur ; les programmes peuvent la changer. Par défaut : bloc.
@@ -290,6 +296,7 @@ not-a-shader-file = Saisissez le chemin d'un fichier .wgsl
 effects-guide = Les effets et vos shaders dans le guide
 system-monospace = Monospace du système
 no-profile = Aucun
+no-layout = Aucun
 active-screen = Écran sous le pointeur de la souris
 primary-screen = Écran principal
 unknown-keys = Clés inconnues
@@ -695,6 +702,12 @@ choice-startup-mode = { $mode ->
     [maximized] Maximisée
     [remember] Taille de la dernière fenêtre
 }
+choice-window-startup = { $mode ->
+    [session] Dernière session
+    [layout] Layout par défaut
+    [picker] Demander
+   *[fresh] Fenêtre vide
+}
 choice-on-close = { $choice ->
    *[ask] Demander
     [keep] Garder les programmes en arrière-plan
@@ -728,3 +741,4 @@ config-unknown-layout = aucun layout nommé « { $name } »
 config-unknown-layout-profile = aucun profil nommé « { $name } » : le panneau s'ouvre sans lui
 config-layout-not-opened = le layout « { $name } » n'a pu ouvrir aucun panneau
 config-invalid-layout-name = « { $name } » ne peut pas nommer un layout : ni /, ni \\, ni point au début
+config-no-default-layout = aucun layout par défaut n’est défini

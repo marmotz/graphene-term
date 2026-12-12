@@ -15,6 +15,7 @@ A **layout** is a named arrangement of tabs and splits, with what each of its pa
 - [Saved sessions](#saved-sessions)
 - [Layout files](#layout-files)
 - [Opening a layout](#opening-a-layout)
+- [Opening at launch](#opening-at-launch)
 - [Saving the window as a layout](#saving-the-window-as-a-layout)
 
 ## Profile files
@@ -161,6 +162,34 @@ file applies.
 
 Its tabs are added after the last one of the window, which shows the active one.
 Nothing is closed and no program stops. A pane that cannot start is left out.
+
+## Opening at launch
+
+`window.startup` says what a launch opens. Choose it in the **Window** section of the
+[settings tab](configuration.md#settings-tab), or in `config.toml`:
+
+```toml
+[window]
+startup = "layout"
+
+[layouts]
+default = "dev"
+```
+
+- `"fresh"` (the default): a window with one pane.
+- `"session"`: the windows of the last session, see [session restore](configuration.md#window).
+- `"layout"`: the layout named by `layouts.default`. When it is not set, or cannot be
+  read, the window opens with one pane and the banner says why.
+- `"picker"`: a list asks what to open: the last session when there is one, a layout or
+  an empty window. It is searched like the command palette; `Escape` keeps the empty
+  window. With neither a session nor a layout, nothing is asked.
+
+`graphene --layout <name>` opens the layout `<name>`, whatever `window.startup` says. It
+cannot be combined with `-e`, `-E`, `--quick` or `--restore-session`.
+
+A layout opened at launch takes the place of the empty pane of the window. The
+[quick terminal](quick-terminal.md), `-e`, `-E` and `--no-restore` open no layout and
+ask nothing.
 
 ## Saving the window as a layout
 

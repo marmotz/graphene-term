@@ -81,6 +81,10 @@ more-themes = Más...
 command-palette = Paleta de comandos
 insert-snippet = Insertar un snippet
 snippets-placeholder = Escribe un snippet
+startup-placeholder = Elige qué abrir
+restore-last-session = Restaurar la última sesión
+empty-window = Ventana vacía
+layout-tag = Disposición
 snippet-popup-keys = Tab: siguiente valor · Mayús+Tab: anterior · Intro: insertar · Esc: cancelar
 snippet-global = global
 add = Añadir
@@ -165,13 +169,14 @@ settings-field = { $field ->
     [font-size] Tamaño
     [font-ligatures] Ligaduras
     [font-features] Funciones OpenType
-    [startup-mode] Modo de inicio
+    [startup-mode] Tamaño de la ventana
+    [window-startup] Al iniciar
+    [default-layout] Disposición predeterminada
     [window-width] Ancho
     [window-height] Alto
     [padding] Margen interior
     [background-opacity] Opacidad del fondo
     [window-progress] Mostrar el progreso de los programas
-    [restore-session] Restaurar la sesión al iniciar
     [on-close] Al cerrar una ventana
     [scrollback-lines] Líneas conservadas
     [cursor-shape] Forma
@@ -231,12 +236,13 @@ settings-field-hint = { $field ->
     [font-ligatures] -> o === como un solo símbolo, si la fuente lo permite. Predeterminado: activado.
     [font-features] Funciones OpenType de la fuente, como zero o ss01. Predeterminado: ninguna.
     [startup-mode] Tamaño de una ventana nueva. Predeterminado: tamaño configurado.
+    [window-startup] Lo que abre Graphene al iniciarse. Predeterminado: ventana vacía.
+    [default-layout] Disposición abierta al iniciar, de la carpeta layouts.
     [window-width] Ancho de una ventana nueva, en píxeles. Predeterminado: { $default }.
     [window-height] Alto de una ventana nueva, en píxeles. Predeterminado: { $default }.
     [padding] Espacio alrededor del texto, en píxeles. Predeterminado: { $default }.
     [background-opacity] De 0 (transparente) a 1 (opaco). Predeterminado: { $default }.
     [window-progress] Progreso en las pestañas y la barra de tareas. Predeterminado: activado.
-    [restore-session] Reabre las pestañas y paneles anteriores. Predeterminado: desactivado.
     [on-close] Qué hace el cierre de una ventana con los programas aún en marcha. Predeterminado: preguntar.
     [scrollback-lines] Líneas de historial que guarda cada panel. Predeterminado: { $default }.
     [cursor-shape] Forma del cursor; los programas pueden cambiarla. Predeterminado: bloque.
@@ -291,6 +297,7 @@ not-a-shader-file = Escribe la ruta de un archivo .wgsl
 effects-guide = Los efectos y tus shaders en la guía
 system-monospace = Monoespaciada del sistema
 no-profile = Ninguno
+no-layout = Ninguna
 active-screen = Pantalla bajo el puntero del ratón
 primary-screen = Pantalla principal
 unknown-keys = Claves desconocidas
@@ -693,6 +700,12 @@ choice-startup-mode = { $mode ->
     [maximized] Maximizada
     [remember] Tamaño de la última ventana
 }
+choice-window-startup = { $mode ->
+    [session] Última sesión
+    [layout] Disposición predeterminada
+    [picker] Preguntar
+   *[fresh] Ventana vacía
+}
 choice-on-close = { $choice ->
    *[ask] Preguntar
     [keep] Mantener los programas en segundo plano
@@ -726,3 +739,4 @@ config-unknown-layout = no hay ninguna disposición llamada «{ $name }»
 config-unknown-layout-profile = no hay ningún perfil llamado «{ $name }»: el panel se abre sin él
 config-layout-not-opened = la disposición «{ $name }» no pudo abrir ningún panel
 config-invalid-layout-name = «{ $name }» no puede nombrar una disposición: sin /, \\ ni punto inicial
+config-no-default-layout = no hay ninguna disposición predeterminada

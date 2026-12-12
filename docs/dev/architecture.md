@@ -1083,7 +1083,17 @@ Renderer::render(pane frames, interface rects)
   of a maximized window is the screen. `ApplicationHandler::exiting` saves it with
   `window.is_maximized()` to `window.json` whatever the mode, so every exit path (window
   closed, last shell exited) is covered. The position is not saved.
-- With `window.restore_session` (read at launch), `run_app` claims an `Instance` in
+- `window.startup` (read at launch) decides what the window opens. `opening` (pure,
+  `app/layouts.rs`) picks a layout (`--layout`, else `layouts.default` with `layout`) or
+  the picker, applied at the end of `create_session`: `Session::open_layout` replaces the
+  unused single pane, `open_startup_picker` is a `CommandPalette` of `startup_entries`
+  (`session::has_last`, `layouts::list`). The quick terminal, `-e`, `--no-restore` and a
+  window reopened or taken back ask nothing. Its "last session" entry runs
+  `session::reopen_last`, which works like `session::start` for a process already in the
+  folder. Nothing is saved while the picker is open: closing it leaves the last session.
+  `window.restore_session`, the old switch, is rewritten as `window.startup` at load
+  (`migrate_restore_session`).
+- Every launch of an ordinary window or of the quick terminal claims an `Instance` in
   `<state_dir>/sessions/`: a `flock(LOCK_EX | LOCK_NB)` on `<pid>-<start ns>.lock` held
   for the life of the process, so an instance is alive while its lock cannot be taken
   (`session::is_alive`). `about_to_wait` hands `Session::window_snapshot` to
@@ -1092,9 +1102,10 @@ Renderer::render(pane frames, interface rects)
   `HEARTBEAT` (10 s) to date a crash. `exiting` writes the final snapshot with
   `closed_at`; a window whose last shell exited saves no tab. The quick terminal and
   launches with `-e`, `--columns`/`--lines` or `--no-restore` take no part
-  (`session::participates`): no file, no lock. With `restore_session` off, a launch given
-  `--restore-session <file>` (a restart) still reopens it, and removes it
-  (`session::take`).
+  (`session::participates`): no file, no lock; a restart still reopens the window of
+  such a launch and removes its file (`session::take`). When `startup` is not `session`,
+  `session::start_unrestored` claims the instance without restoring, removing the
+  snapshots the next restoration would drop so that they do not pile up.
 - Restoration (`session::start`, from `run_app`): under the blocking
   `sessions/.restore.lock`, an alive instance of the same `WindowKind` (read from its
   JSON, `Normal` when missing or unreadable) means a fresh window. Else the dead

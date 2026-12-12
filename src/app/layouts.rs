@@ -3,26 +3,29 @@
 use std::path::{Path, PathBuf};
 
 use crate::config::layouts::{self, LayoutFile, LeafSpec};
-use crate::config::{self, ConfigError, ConfigErrorKind};
-use crate::i18n::{ConfigMsg, Lang};
+use crate::config::{self, Config, ConfigError, ConfigErrorKind, WindowStartup, profiles};
+use crate::i18n::{ConfigMsg, Lang, Msg};
 use crate::renderer::banner::Banner;
+use crate::renderer::chrome::command_palette::{self, CommandPalette, StartupChoice};
 use crate::renderer::chrome::rename_tab::RenameTab;
-use crate::state::session::nearest_existing_dir;
+use crate::state::session::{self, WindowKind, nearest_existing_dir};
+use crate::terminal::PaneId;
+use crate::terminal::layout::GridLayout;
 use crate::terminal::pane::Pane;
-use crate::terminal::{EventProxy, SpawnSpec, Terminal};
+use crate::terminal::{EventProxy, Host, SpawnSpec, Terminal};
+use crate::workspace::SavedPane;
+use alacritty_terminal::term::Config as TermConfig;
 
+use super::application::spawn_restored_window;
 use super::panes::{NewPane, launch_spec};
 use super::{Overlay, Session};
 
 impl Session {
     /// Opens the layout `name` in new tabs after the last one, and shows its active
-    /// tab. Nothing is closed. A pane that cannot start is left out; what goes wrong
-    /// shows in the banner.
-    #[expect(
-        dead_code,
-        reason = "reached from --layout (#383), the palette and the shortcuts (#384)"
-    )]
-    pub(super) fn open_layout(&mut self, name: &str) {
+    /// tab. With `replace_fresh`, a window still holding its single unused pane loses
+    /// it; nothing else is closed. A pane that cannot start is left out; what goes
+    /// wrong shows in the banner.
+    pub(super) fn open_layout(&mut self, name: &str, replace_fresh: bool) {
         let config_dir = config::config_dir();
         let home = std::env::var_os("HOME").map(PathBuf::from);
         let Some((layout, mut errors)) = config_dir
@@ -45,6 +48,7 @@ impl Session {
         let opened = layout.open();
         let mut leaves = opened.leaves.into_iter();
         let old = self.workspace.active_pane_id();
+        let fresh = replace_fresh.then(|| self.fresh_pane()).flatten();
         let (proxy, term_config, host) = (&self.proxy, &self.term_config, &self.host);
         let default = self.default_profile.as_deref();
         let added = self
@@ -88,7 +92,143 @@ impl Session {
         self.show_layout_errors(&errors);
         if added {
             self.focus_changed(old);
+            self.close_fresh_pane(fresh);
             self.tips.tab_opened(self.workspace.tabs().len());
+        }
+    }
+
+    /// The pane of a window that holds only it, with no command run yet.
+    fn fresh_pane(&self) -> Option<PaneId> {
+        let [tab] = self.workspace.tabs() else {
+            return None;
+        };
+        let id = tab.active;
+        let unused = tab.is_single()
+            && self.workspace.pane(id).is_some_and(|pane| {
+                crate::terminal::pane::lock(&pane.terminal.timeline)
+                    .blocks()
+                    .is_empty()
+            });
+        unused.then_some(id)
+    }
+
+    /// Closes the pane `fresh`, replaced by the tabs just opened.
+    fn close_fresh_pane(&mut self, fresh: Option<PaneId>) {
+        // Other tabs exist: the workspace cannot end up empty.
+        if let Some(id) = fresh
+            && self.workspace.close_pane(id).is_ok()
+        {
+            self.relayout();
+            self.window.request_redraw();
+        }
+    }
+
+    /// Says in the banner that `window.startup` asks for a layout, and none is set.
+    pub(super) fn show_no_default_layout(&mut self) {
+        let file = config::config_file().unwrap_or_default();
+        self.show_layout_errors(&[ConfigError {
+            key: Some("layouts.default".into()),
+            ..layout_error(file, ConfigMsg::NoDefaultLayout)
+        }]);
+    }
+
+    /// Opens the list asking what to open: the last session, a layout or nothing. With
+    /// neither a session nor a layout, there is nothing to ask.
+    pub(super) fn open_startup_picker(&mut self) {
+        let layouts = config::config_dir()
+            .map(|dir| layouts::list(&dir))
+            .unwrap_or_default();
+        let session = self
+            .session_file
+            .as_deref()
+            .zip(session::sessions_dir())
+            .is_some_and(|(own, dir)| session::has_last(&dir, self.window_kind(), own));
+        if !session && layouts.is_empty() {
+            return;
+        }
+        let entries = command_palette::startup_entries(self.lang, session, &layouts);
+        let palette = CommandPalette::new(self.lang, entries, Vec::new())
+            .with_placeholder(Msg::StartupPlaceholder);
+        self.overlay = Some(Overlay::Palette {
+            palette: Box::new(palette),
+            snippets: Vec::new(),
+            picker: Some(layouts),
+        });
+        self.window.request_redraw();
+        self.update_pointer();
+    }
+
+    /// Whether the list asking what to open at launch is shown.
+    pub(super) fn picker_open(&self) -> bool {
+        matches!(
+            self.overlay,
+            Some(Overlay::Palette {
+                picker: Some(_),
+                ..
+            })
+        )
+    }
+
+    /// Opens what was chosen in that list, its layouts being `layouts`.
+    pub(super) fn run_startup_choice(&mut self, choice: StartupChoice, layouts: &[String]) {
+        match choice {
+            StartupChoice::LastSession => self.restore_last_session(),
+            StartupChoice::Layout(index) => {
+                if let Some(name) = layouts.get(index) {
+                    self.open_layout(name, true);
+                }
+            }
+            StartupChoice::EmptyWindow => {}
+        }
+    }
+
+    fn window_kind(&self) -> WindowKind {
+        if self.quick {
+            WindowKind::Quick
+        } else {
+            WindowKind::Normal
+        }
+    }
+
+    /// Reopens the last session in this window, in place of its unused pane, and starts
+    /// a process for each of its other windows.
+    fn restore_last_session(&mut self) {
+        let Some((own, dir)) = self.session_file.clone().zip(session::sessions_dir()) else {
+            return;
+        };
+        let snapshot =
+            match session::reopen_last(&dir, self.window_kind(), &own, spawn_restored_window) {
+                Ok(Some(snapshot)) => snapshot,
+                Ok(None) => return,
+                Err(error) => {
+                    log::warn!("cannot restore the session of {}: {error}", dir.display());
+                    return;
+                }
+            };
+        let Some((_, pane_layout, _)) = self.new_pane_start(NewPane::Tab) else {
+            return;
+        };
+        let home = std::env::var_os("HOME").map(PathBuf::from);
+        let old = self.workspace.active_pane_id();
+        let fresh = self.fresh_pane();
+        let (proxy, term_config, host) = (&self.proxy, &self.term_config, &self.host);
+        let added = self
+            .workspace
+            .append(&snapshot.tabs, snapshot.active_tab, |id, saved| {
+                restored_pane(
+                    host,
+                    EventProxy::new(proxy.clone(), id),
+                    pane_layout,
+                    term_config.clone(),
+                    home.clone(),
+                    id,
+                    saved,
+                )
+            });
+        if added {
+            self.focus_changed(old);
+            self.close_fresh_pane(fresh);
+            self.relayout();
         }
     }
 
@@ -159,6 +299,75 @@ impl Session {
     }
 }
 
+/// The pane `id` of a saved window, its shell started in its saved directory (or its
+/// nearest parent still there) with `layout`, resized once the window lays it out. A
+/// shell that fails is logged.
+pub(super) fn restored_pane(
+    host: &Host,
+    events: EventProxy,
+    layout: GridLayout,
+    term_config: TermConfig,
+    home: Option<PathBuf>,
+    id: PaneId,
+    saved: SavedPane,
+) -> Option<Pane> {
+    let found = profiles::resolve(
+        config::config_dir().as_deref(),
+        saved.profile.as_deref(),
+        None,
+        home.as_deref(),
+    );
+    let spec = SpawnSpec::reopened(found.as_ref().map(|(_, profile)| profile), saved.cwd, home);
+    match Terminal::spawn(host, events, layout.window_size(), term_config, spec) {
+        Ok(terminal) => {
+            let mut pane = Pane::new(id, terminal, layout, saved.font_offset);
+            // Kept even without its file, which may come back.
+            pane.profile = saved.profile;
+            Some(pane)
+        }
+        Err(error) => {
+            log::error!("cannot start a shell of the restored session: {error:#}");
+            None
+        }
+    }
+}
+
+/// What a window opens once it exists, instead of its single pane.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(super) enum Opening {
+    #[default]
+    Fresh,
+    /// The layout of this name; `None` when the default one is asked for and unset.
+    Layout(Option<String>),
+    /// The list asking what to open.
+    Picker,
+}
+
+/// What the window of `kind` opens: the layout `requested` (`--layout`), else what
+/// `window.startup` says. The quick terminal, a launch that asks for something else
+/// (`own_content`: `-e`, `--no-restore`) and a window reopened by another one
+/// (`reopened`) only open what they were asked for. The `session` value is handled
+/// before the window exists.
+pub(super) fn opening(
+    config: &Config,
+    requested: Option<String>,
+    kind: WindowKind,
+    own_content: bool,
+    reopened: bool,
+) -> Opening {
+    if let Some(name) = requested {
+        return Opening::Layout(Some(name));
+    }
+    if kind == WindowKind::Quick || own_content || reopened {
+        return Opening::Fresh;
+    }
+    match config.window.startup {
+        WindowStartup::Layout => Opening::Layout(config.layouts.default.clone()),
+        WindowStartup::Picker => Opening::Picker,
+        WindowStartup::Session | WindowStartup::Fresh => Opening::Fresh,
+    }
+}
+
 /// An error about the layout of `file`.
 fn layout_error(file: PathBuf, detail: ConfigMsg) -> ConfigError {
     ConfigError {
@@ -225,6 +434,42 @@ mod tests {
         )
         .unwrap();
         dir
+    }
+
+    #[test]
+    fn the_startup_setting_decides_what_a_window_opens() {
+        let opening_of = |startup| {
+            let mut config = Config::default();
+            config.window.startup = startup;
+            config.layouts.default = Some("dev".into());
+            opening(&config, None, WindowKind::Normal, false, false)
+        };
+        assert_eq!(opening_of(WindowStartup::Fresh), Opening::Fresh);
+        assert_eq!(opening_of(WindowStartup::Session), Opening::Fresh);
+        assert_eq!(
+            opening_of(WindowStartup::Layout),
+            Opening::Layout(Some("dev".into()))
+        );
+        assert_eq!(opening_of(WindowStartup::Picker), Opening::Picker);
+    }
+
+    #[test]
+    fn a_requested_layout_wins_and_other_launches_ask_nothing() {
+        let mut config = Config::default();
+        config.window.startup = WindowStartup::Picker;
+        let requested = opening(&config, Some("ops".into()), WindowKind::Normal, true, false);
+        assert_eq!(requested, Opening::Layout(Some("ops".into())));
+        for (kind, own_content, reopened) in [
+            (WindowKind::Quick, false, false),
+            (WindowKind::Normal, true, false),
+            (WindowKind::Normal, false, true),
+        ] {
+            let found = opening(&config, None, kind, own_content, reopened);
+            assert_eq!(found, Opening::Fresh, "{kind:?} {own_content} {reopened}");
+        }
+        config.window.startup = WindowStartup::Layout;
+        let unset = opening(&config, None, WindowKind::Normal, false, false);
+        assert_eq!(unset, Opening::Layout(None));
     }
 
     #[test]

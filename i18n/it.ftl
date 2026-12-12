@@ -81,6 +81,10 @@ more-themes = Altro...
 command-palette = Tavolozza dei comandi
 insert-snippet = Inserisci uno snippet
 snippets-placeholder = Digita uno snippet
+startup-placeholder = Scegli cosa aprire
+restore-last-session = Ripristina l'ultima sessione
+empty-window = Finestra vuota
+layout-tag = Layout
 snippet-popup-keys = Tab: valore successivo · Maiusc+Tab: precedente · Invio: inserisci · Esc: annulla
 snippet-global = globale
 add = Aggiungi
@@ -165,13 +169,14 @@ settings-field = { $field ->
     [font-size] Dimensione
     [font-ligatures] Legature
     [font-features] Funzionalità OpenType
-    [startup-mode] Modalità di avvio
+    [startup-mode] Dimensione della finestra
+    [window-startup] All'avvio
+    [default-layout] Layout predefinito
     [window-width] Larghezza
     [window-height] Altezza
     [padding] Margine interno
     [background-opacity] Opacità dello sfondo
     [window-progress] Mostra l'avanzamento dei programmi
-    [restore-session] Ripristina la sessione all'avvio
     [on-close] Alla chiusura di una finestra
     [scrollback-lines] Righe conservate
     [cursor-shape] Forma
@@ -231,12 +236,13 @@ settings-field-hint = { $field ->
     [font-ligatures] -> o === come un solo simbolo, se il carattere lo permette. Predefinito: attivo.
     [font-features] Funzionalità OpenType del carattere, come zero o ss01. Predefinito: nessuna.
     [startup-mode] Dimensione di una nuova finestra. Predefinito: dimensione configurata.
+    [window-startup] Cosa apre Graphene all’avvio. Predefinito: finestra vuota.
+    [default-layout] Layout aperto all'avvio, preso dalla cartella layouts.
     [window-width] Larghezza di una nuova finestra, in pixel. Predefinito: { $default }.
     [window-height] Altezza di una nuova finestra, in pixel. Predefinito: { $default }.
     [padding] Spazio intorno al testo, in pixel. Predefinito: { $default }.
     [background-opacity] Da 0 (trasparente) a 1 (opaco). Predefinito: { $default }.
     [window-progress] Avanzamento nelle schede e nella barra. Predefinito: attivo.
-    [restore-session] Riapre all'avvio le schede e i riquadri dell'ultima finestra. Predefinito: disattivo.
     [on-close] Cosa fa la chiusura di una finestra ai programmi ancora in esecuzione. Predefinito: chiedi.
     [scrollback-lines] Righe di cronologia tenute da ogni riquadro. Predefinito: { $default }.
     [cursor-shape] Forma del cursore; i programmi possono cambiarla. Predefinito: blocco.
@@ -291,6 +297,7 @@ not-a-shader-file = Inserisci il percorso di un file .wgsl
 effects-guide = Effetti e shader personali nella guida
 system-monospace = Monospazio di sistema
 no-profile = Nessuno
+no-layout = Nessuno
 active-screen = Schermo sotto il puntatore del mouse
 primary-screen = Schermo principale
 unknown-keys = Chiavi sconosciute
@@ -696,6 +703,12 @@ choice-startup-mode = { $mode ->
     [maximized] Massimizzata
     [remember] Dimensione dell'ultima finestra
 }
+choice-window-startup = { $mode ->
+    [session] Ultima sessione
+    [layout] Layout predefinito
+    [picker] Chiedi
+   *[fresh] Finestra vuota
+}
 choice-on-close = { $choice ->
    *[ask] Chiedi
     [keep] Mantieni i programmi in background
@@ -729,3 +742,4 @@ config-unknown-layout = nessun layout chiamato «{ $name }»
 config-unknown-layout-profile = nessun profilo chiamato «{ $name }»: il riquadro si apre senza
 config-layout-not-opened = il layout «{ $name }» non ha potuto aprire alcun riquadro
 config-invalid-layout-name = «{ $name }» non può essere il nome di un layout: niente /, \\ né punto iniziale
+config-no-default-layout = nessun layout predefinito impostato

@@ -28,7 +28,7 @@ use unic_langid::LanguageIdentifier;
 
 use crate::config::{
     BuiltinEffect, Config, CursorShape, Language, NotPrivateReason, OnClose, QuickTerminalEdge,
-    SshMode, StartupMode, TabPosition, UpdateInterval, WindowScope,
+    SshMode, StartupMode, TabPosition, UpdateInterval, WindowScope, WindowStartup,
 };
 use crate::help::shortcuts::{FixedGroup, SheetKey};
 use crate::help::tips::Tip;
@@ -265,7 +265,8 @@ pub enum SettingsField {
     Padding,
     BackgroundOpacity,
     WindowProgress,
-    RestoreSession,
+    WindowStartup,
+    DefaultLayout,
     OnClose,
     ScrollbackLines,
     CursorShape,
@@ -308,7 +309,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 49] = [
+    pub const ALL: [SettingsField; 50] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -320,7 +321,8 @@ impl SettingsField {
         SettingsField::Padding,
         SettingsField::BackgroundOpacity,
         SettingsField::WindowProgress,
-        SettingsField::RestoreSession,
+        SettingsField::WindowStartup,
+        SettingsField::DefaultLayout,
         SettingsField::OnClose,
         SettingsField::ScrollbackLines,
         SettingsField::CursorShape,
@@ -416,6 +418,8 @@ pub enum ConfigMsg {
     UnknownLayout(String),
     /// A pane of a layout names a profile that has no file.
     UnknownLayoutProfile(String),
+    /// `window.startup` asks for the default layout, and none is set.
+    NoDefaultLayout,
     /// No pane of the layout could be started.
     LayoutNotOpened(String),
     /// A layout cannot be named like this.
@@ -675,6 +679,16 @@ pub enum Msg {
     InsertSnippet,
     /// Hint of the search field of the palette showing only the snippets.
     SnippetsPlaceholder,
+    /// Hint of the search field of the list asking what to open at launch.
+    StartupPlaceholder,
+    /// Entry of that list reopening the last session.
+    RestoreLastSession,
+    /// Entry of that list keeping the window with one pane.
+    EmptyWindow,
+    /// Right of a layout in that list.
+    LayoutTag,
+    /// Entry of the default layout choice that sets none.
+    NoLayout,
     /// Reminder of the keys of the popup filling a snippet in place.
     SnippetPopupKeys,
     /// Right of a snippet of the palette: it comes from the global folder.
@@ -1059,6 +1073,7 @@ pub enum ChoiceMsg {
     CursorShape(CursorShape),
     TabPosition(TabPosition),
     StartupMode(StartupMode),
+    WindowStartup(WindowStartup),
     UpdateInterval(UpdateInterval),
     QuickTerminalEdge(QuickTerminalEdge),
     OnClose(OnClose),
@@ -1082,6 +1097,7 @@ choice_from!(
     CursorShape,
     TabPosition,
     StartupMode,
+    WindowStartup,
     UpdateInterval,
     QuickTerminalEdge,
     OnClose,
@@ -1505,6 +1521,11 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::CommandPalette => "command-palette",
         Msg::InsertSnippet => "insert-snippet",
         Msg::SnippetsPlaceholder => "snippets-placeholder",
+        Msg::StartupPlaceholder => "startup-placeholder",
+        Msg::RestoreLastSession => "restore-last-session",
+        Msg::EmptyWindow => "empty-window",
+        Msg::LayoutTag => "layout-tag",
+        Msg::NoLayout => "no-layout",
         Msg::SnippetPopupKeys => "snippet-popup-keys",
         Msg::SnippetGlobal => "snippet-global",
         Msg::Add => "add",
@@ -1904,6 +1925,18 @@ fn choice_fluent(choice: ChoiceMsg, args: &mut FluentArgs) -> &'static str {
             );
             "choice-startup-mode"
         }
+        ChoiceMsg::WindowStartup(mode) => {
+            args.set(
+                "mode",
+                match mode {
+                    WindowStartup::Session => "session",
+                    WindowStartup::Layout => "layout",
+                    WindowStartup::Picker => "picker",
+                    WindowStartup::Fresh => "fresh",
+                },
+            );
+            "choice-window-startup"
+        }
         ChoiceMsg::SshMode(mode) => {
             args.set("mode", mode.name());
             "choice-ssh-mode"
@@ -2018,6 +2051,7 @@ fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'stat
             args.set("name", name.as_str());
             "config-unknown-layout-profile"
         }
+        ConfigMsg::NoDefaultLayout => "config-no-default-layout",
         ConfigMsg::LayoutNotOpened(name) => {
             args.set("name", name.as_str());
             "config-layout-not-opened"
@@ -2313,7 +2347,8 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::Padding => "padding",
         SettingsField::BackgroundOpacity => "background-opacity",
         SettingsField::WindowProgress => "window-progress",
-        SettingsField::RestoreSession => "restore-session",
+        SettingsField::WindowStartup => "window-startup",
+        SettingsField::DefaultLayout => "default-layout",
         SettingsField::OnClose => "on-close",
         SettingsField::ScrollbackLines => "scrollback-lines",
         SettingsField::CursorShape => "cursor-shape",
@@ -2672,9 +2707,14 @@ mod tests {
             Msg::SnippetsMove => 202,
             Msg::SnippetsWarnings => 203,
             Msg::SnippetPopupKeys => 204,
+            Msg::StartupPlaceholder => 221,
+            Msg::RestoreLastSession => 222,
+            Msg::EmptyWindow => 223,
+            Msg::LayoutTag => 224,
+            Msg::NoLayout => 225,
         }
     }
-    const VARIANT_COUNT: usize = 221;
+    const VARIANT_COUNT: usize = 226;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -2687,6 +2727,7 @@ mod tests {
             list(&CursorShape::VALUES),
             list(&TabPosition::VALUES),
             list(&StartupMode::VALUES),
+            list(&WindowStartup::VALUES),
             list(&UpdateInterval::VALUES),
             list(&QuickTerminalEdge::VALUES),
             list(&OnClose::VALUES),
@@ -2707,12 +2748,13 @@ mod tests {
                 ChoiceMsg::CursorShape(_) => 1,
                 ChoiceMsg::TabPosition(_) => 2,
                 ChoiceMsg::StartupMode(_) => 3,
-                ChoiceMsg::UpdateInterval(_) => 4,
-                ChoiceMsg::QuickTerminalEdge(_) => 5,
-                ChoiceMsg::OnClose(_) => 6,
-                ChoiceMsg::SshMode(_) => 7,
-                ChoiceMsg::Effect(_) => 8,
-                ChoiceMsg::WindowScope(_) => 9,
+                ChoiceMsg::WindowStartup(_) => 4,
+                ChoiceMsg::UpdateInterval(_) => 5,
+                ChoiceMsg::QuickTerminalEdge(_) => 6,
+                ChoiceMsg::OnClose(_) => 7,
+                ChoiceMsg::SshMode(_) => 8,
+                ChoiceMsg::Effect(_) => 9,
+                ChoiceMsg::WindowScope(_) => 10,
             };
             assert_eq!(index, i);
         }
@@ -2752,9 +2794,10 @@ mod tests {
             ConfigMsg::UnknownLayoutProfile(_) => 26,
             ConfigMsg::LayoutNotOpened(_) => 27,
             ConfigMsg::InvalidLayoutName(_) => 28,
+            ConfigMsg::NoDefaultLayout => 29,
         }
     }
-    const CONFIG_COUNT: usize = 29;
+    const CONFIG_COUNT: usize = 30;
 
     /// Index of the reason, through an exhaustive match: a new variant fails to
     /// compile here until `reasons` covers it.
@@ -2830,6 +2873,7 @@ mod tests {
             ConfigMsg::UnknownLayout("dev".into()),
             ConfigMsg::UnknownLayoutProfile("prod".into()),
             ConfigMsg::LayoutNotOpened("dev".into()),
+            ConfigMsg::NoDefaultLayout,
             ConfigMsg::InvalidLayoutName("a/b".into()),
             ConfigMsg::UnknownKey("font.sise".into()),
             ConfigMsg::MustBeTable("font".into()),
@@ -2953,6 +2997,11 @@ mod tests {
             Msg::InsertSnippet,
             Msg::SnippetsPlaceholder,
             Msg::SnippetPopupKeys,
+            Msg::StartupPlaceholder,
+            Msg::RestoreLastSession,
+            Msg::EmptyWindow,
+            Msg::LayoutTag,
+            Msg::NoLayout,
             Msg::SnippetGlobal,
             Msg::Add,
             Msg::Remove,
@@ -3704,6 +3753,7 @@ mod tests {
             Msg::Field(SettingsField::FontLigatures),
             Msg::ActionGroup(ActionGroup::Application),
             Msg::TipViaPalette,
+            Msg::LayoutTag,
             Msg::SnippetGlobal,
             Msg::ActionGroupCount {
                 group: ActionGroup::Application,

@@ -208,7 +208,7 @@ o dalla memoria condivisa (`icat`); una stampata mentre nessuna finestra era ape
 torna solo se il suo file è ancora lì. Ogni finestra andata in crash si apre in una
 finestra propria, e un riquadro il cui programma è terminato nel frattempo viene
 escluso. I programmi conservati vivono quanto la tua sessione desktop. La sessione
-salvata (`window.restore_session`) non viene allora ripristinata. Un avvio con `-e`
+salvata (`window.startup = "session"`) non viene allora ripristinata. Un avvio con `-e`
 apre sempre una nuova finestra.
 
 Anche l'aggiornamento di Graphene li conserva: la prima finestra della nuova versione

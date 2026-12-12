@@ -203,7 +203,7 @@ compartida (`icat`); una impresa mientras no había ninguna ventana abierta solo
 si su archivo sigue ahí. Cada ventana que falló se abre en una ventana propia, y un
 panel cuyo programa terminó entretanto se deja fuera. Los programas conservados viven
 tanto como su sesión de escritorio. La sesión
-guardada (`window.restore_session`) no se restaura entonces. Un inicio con `-e` siempre
+guardada (`window.startup = "session"`) no se restaura entonces. Un inicio con `-e` siempre
 abre una ventana nueva.
 
 Actualizar Graphene también los conserva: la primera ventana de la nueva versión pasa el

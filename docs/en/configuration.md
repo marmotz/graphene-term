@@ -166,7 +166,7 @@ This is the complete list. Values shown are the defaults.
 | `padding`            | `8`         | Minimum space around the text, in logical pixels (zero or more).                           |
 | `background_opacity` | `1.0`       | From `0.0` (transparent) to `1.0` (opaque). See [Themes](themes.md#translucent-background). |
 | `progress`           | `true`      | Shows the progress reported by programs (OSC 9;4) in tabs, pane bars, blocks and the taskbar. `false` hides it everywhere. |
-| `restore_session`    | `false`     | `true`: saves the open window while it runs (its tabs, their names, the layout of the panes, the directory of each shell and the font size of each pane) and reopens it at the next launch, at its size and, on the same screen, its place. Windows that closed together, within 15 seconds of the last one (logout, shutdown, crash), all come back, each in its own window; a window closed long before the others does not. A launch while another window is open opens a new window. Each pane starts a new shell, in its saved directory or, when it is gone, its nearest parent still there. Read at launch only. Windows started with `-e`, `--columns`, `--lines` or `--no-restore` are left out. The [quick terminal](quick-terminal.md#session-restore) is restored apart. Windows whose programs survived a crash or were kept in the background come back instead, with those programs (see [Closing](tabs-and-panes.md#closing-and-confirmation)). |
+| `startup`            | `"fresh"`   | `"fresh"`: a window with one pane. `"session"`: the last session (below). `"layout"`: the layout `layouts.default`. `"picker"`: a list asks what to open. See [Opening at launch](profiles-and-layouts.md#opening-at-launch). Every value saves the windows, so that switching to `"session"` finds the last one again. With `"session"`, Graphene saves the open window while it runs (its tabs, their names, the layout of the panes, the directory of each shell and the font size of each pane) and reopens it at the next launch, at its size and, on the same screen, its place. Windows that closed together, within 15 seconds of the last one (logout, shutdown, crash), all come back, each in its own window; a window closed long before the others does not. A launch while another window is open opens a new window. Each pane starts a new shell, in its saved directory or, when it is gone, its nearest parent still there. Read at launch only. Windows started with `-e`, `--columns`, `--lines` or `--no-restore` are left out. The [quick terminal](quick-terminal.md#session-restore) is restored apart. Windows whose programs survived a crash or were kept in the background come back instead, with those programs (see [Closing](tabs-and-panes.md#closing-and-confirmation)). |
 | `on_close`           | `"ask"`     | What closing a window does to the programs still running in it: `"ask"` shows a dialog, `"keep"` keeps them in the background for the next launch to take back, `"stop"` stops them. Checking **Don't ask again** in the dialog writes the answer here. When only shells are running, the window closes and they stop, whatever the value. A window that runs its programs itself (see the banner in [Closing](tabs-and-panes.md#closing-and-confirmation)) and the quick terminal cannot keep them: `"keep"` asks there. |
 
 ### `[scrollback]`
@@ -236,6 +236,12 @@ word_separators = ",│`|\"' ()[]{}<>\t"
 
 With both `light` and `dark` set, Graphene follows the system appearance and `name` is
 not used. See [Themes](themes.md).
+
+### `[layouts]`
+
+| Setting | Default | Values |
+|---|---|---|
+| `default` | not set | Layout opened when `window.startup` is `"layout"`: the name of a file of the `layouts` folder without `.toml`. See [Opening at launch](profiles-and-layouts.md#opening-at-launch). |
 
 ### `[profiles]`
 
@@ -399,7 +405,7 @@ The programs keep running through the restart, since they run in the
 *Programs in this window will stop when it closes* (the banner shows once you closed that
 one), they stop instead, and the window only restarts from its own banner: a confirmation is asked when one still runs, as when you close the
 window ([`window.on_close`](#window) set to `"stop"` skips it), then the tabs reopen with
-new shells in their directories, even with `window.restore_session` off.
+new shells in their directories, whatever `window.startup` says.
 
 You can also restart on demand, without waiting for a newer version: run `graphene --restart` from any terminal, or the **Restart Graphene** action of the command palette (no default shortcut; give one to the action `restart` in the keybindings). The background process is handed over to the current executable, and every window attached to it reopens with its tabs, panes and programs still running; windows kept in the background stay as they are. `graphene --restart` opens no window and takes no other option, apart from `--help`: with another one it prints an error and exits with code 2. Without a background process it opens a window, like `graphene` alone; if the handover fails it prints the reason and exits with code 1. From the palette, a window whose handover fails reopens alone on the existing process and the others stay open. A window whose programs run in its own process restarts itself, with the confirmation described above, and `graphene --restart` does not touch it.
 
@@ -412,7 +418,7 @@ and neither is an older version put back.
 Graphene keeps a few files between launches: the last window size (for
 `startup_mode = "remember"`), the result of the last update check, the actions
 recently run from the command palette, the width of the
-[help panel](getting-started.md#the-help-panel) and whether its welcome page was shown. With `window.restore_session = true`, the
+[help panel](getting-started.md#the-help-panel) and whether its welcome page was shown. The
 `sessions/` subfolder holds one file per open window, rewritten while it runs and kept
 after it closes for the next launch.
 

@@ -17,6 +17,7 @@ Ein **Layout** ist eine benannte Anordnung von Tabs und Teilungen, mit dem, was 
 - [Gespeicherte Sitzungen](#gespeicherte-sitzungen)
 - [Layoutdateien](#layoutdateien)
 - [Ein Layout öffnen](#ein-layout-öffnen)
+- [Öffnen beim Start](#öffnen-beim-start)
 - [Das Fenster als Layout speichern](#das-fenster-als-layout-speichern)
 
 ## Profildateien
@@ -167,6 +168,35 @@ gilt.
 Seine Tabs werden nach dem letzten des Fensters angefügt, das den aktiven zeigt.
 Nichts wird geschlossen und kein Programm beendet. Ein Bereich, der nicht starten
 kann, wird ausgelassen.
+
+## Öffnen beim Start
+
+`window.startup` legt fest, was ein Start öffnet. Wählen Sie es im Abschnitt **Fenster**
+des [Einstellungen-Tabs](configuration.md#einstellungs-tab) oder in `config.toml`:
+
+```toml
+[window]
+startup = "layout"
+
+[layouts]
+default = "dev"
+```
+
+- `"fresh"` (Standard): ein Fenster mit einem Bereich.
+- `"session"`: die Fenster der letzten Sitzung, siehe
+  [Wiederherstellung der Sitzung](configuration.md#window).
+- `"layout"`: das in `layouts.default` genannte Layout. Ist es nicht festgelegt oder
+  nicht lesbar, öffnet sich das Fenster mit einem Bereich, und der Hinweis nennt den Grund.
+- `"picker"`: Eine Liste fragt, was geöffnet werden soll: die letzte Sitzung, falls
+  vorhanden, ein Layout oder ein leeres Fenster. Gesucht wird wie in der Befehlspalette;
+  `Esc` behält das leere Fenster. Ohne Sitzung und Layout wird nichts gefragt.
+
+`graphene --layout <name>` öffnet das Layout `<name>`, unabhängig von `window.startup`.
+Die Option lässt sich nicht mit `-e`, `-E`, `--quick` oder `--restore-session` verbinden.
+
+Ein beim Start geöffnetes Layout ersetzt den leeren Bereich des Fensters. Das
+[Quick terminal](quick-terminal.md), `-e`, `-E` und `--no-restore` öffnen kein Layout
+und fragen nichts.
 
 ## Das Fenster als Layout speichern
 

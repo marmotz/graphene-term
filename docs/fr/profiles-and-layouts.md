@@ -15,6 +15,7 @@ Un **layout** est une disposition nommée d'onglets et de splits, avec ce que ch
 - [Sessions enregistrées](#sessions-enregistrées)
 - [Fichiers de layout](#fichiers-de-layout)
 - [Ouvrir un layout](#ouvrir-un-layout)
+- [Ouverture au lancement](#ouverture-au-lancement)
 - [Enregistrer la fenêtre comme layout](#enregistrer-la-fenêtre-comme-layout)
 
 ## Fichiers de profil
@@ -164,6 +165,35 @@ fichier s'applique.
 Ses onglets sont ajoutés après le dernier de la fenêtre, qui montre l'onglet actif.
 Rien n'est fermé et aucun programme ne s'arrête. Un panneau qui ne peut pas démarrer
 est laissé de côté.
+
+## Ouverture au lancement
+
+`window.startup` dit ce qu'un lancement ouvre. Choisissez-le dans la section **Fenêtre**
+de l'[onglet des paramètres](configuration.md#onglet-des-paramètres), ou dans `config.toml` :
+
+```toml
+[window]
+startup = "layout"
+
+[layouts]
+default = "dev"
+```
+
+- `"fresh"` (par défaut) : une fenêtre avec un seul panneau.
+- `"session"` : les fenêtres de la dernière session, voir la
+  [restauration de session](configuration.md#window).
+- `"layout"` : le layout nommé par `layouts.default`. S'il n'est pas défini ou ne peut
+  pas être lu, la fenêtre s'ouvre avec un seul panneau et la bannière dit pourquoi.
+- `"picker"` : une liste demande quoi ouvrir : la dernière session s'il y en a une, un
+  layout ou une fenêtre vide. On y cherche comme dans la palette de commandes ; `Échap`
+  garde la fenêtre vide. Sans session ni layout, rien n'est demandé.
+
+`graphene --layout <nom>` ouvre le layout `<nom>`, quoi que dise `window.startup`.
+L'option est refusée avec `-e`, `-E`, `--quick` ou `--restore-session`.
+
+Un layout ouvert au lancement prend la place du panneau vide de la fenêtre. Le
+[quick terminal](quick-terminal.md), `-e`, `-E` et `--no-restore` n'ouvrent aucun layout
+et ne demandent rien.
 
 ## Enregistrer la fenêtre comme layout
 

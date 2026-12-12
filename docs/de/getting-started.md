@@ -153,7 +153,8 @@ schaltet auch die Willkommensseite aus.
 | `graphene -e <programm> [args...]` | Öffnet ein Fenster, dessen erster Bereich `<programm>` statt der Shell ausführt |
 | `graphene -E <programm> [args...]` | Wie `-e`, aber das Fenster bleibt nach dem Ende von `<programm>` offen, bis eine Taste gedrückt wird |
 | `graphene --columns <n> --lines <n>` | Öffnet das Fenster in der Größe für ein Raster aus `<n>` Spalten und `<n>` Zeilen |
-| `graphene --no-restore`            | Öffnet ein neues Fenster, ohne die gespeicherte Sitzung wiederherzustellen, und hält es aus der Sitzung heraus (siehe `window.restore_session` unter [Konfiguration](configuration.md#window)) |
+| `graphene --layout <name>`         | Öffnet ein Fenster mit dem Layout `<name>` (siehe [Öffnen beim Start](profiles-and-layouts.md#öffnen-beim-start)) |
+| `graphene --no-restore`            | Öffnet ein neues Fenster, ohne die gespeicherte Sitzung wiederherzustellen, und hält es aus der Sitzung heraus (siehe `window.startup` unter [Konfiguration](configuration.md#window)) |
 | `graphene --restore-session <datei>` | Öffnet das in `<datei>` gespeicherte Fenster. Graphene ruft es selbst auf, um jedes Fenster einer wiederhergestellten Sitzung erneut zu öffnen oder nach einer Aktualisierung neu zu starten; Sie brauchen es nicht von Hand |
 | `graphene --quick-toggle`          | Blendet das Quick terminal ein oder aus und startet es bei Bedarf (siehe [Quick terminal](quick-terminal.md#anzeigen-und-ausblenden)) |
 | `graphene --quick-quit`            | Beendet das Quick terminal, falls es läuft (siehe [Quick terminal](quick-terminal.md#das-quick-terminal-beenden)) |

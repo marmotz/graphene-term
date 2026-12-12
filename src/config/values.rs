@@ -158,6 +158,32 @@ impl StartupMode {
     ];
 }
 
+/// `window.startup`: what a launch opens. Every mode saves the windows, so that
+/// switching to `session` finds the last one again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum WindowStartup {
+    /// The windows of the last session.
+    Session,
+    /// The layout named by `layouts.default`.
+    Layout,
+    /// A list asking what to open.
+    Picker,
+    /// A window with one pane.
+    #[default]
+    Fresh,
+}
+
+impl WindowStartup {
+    /// Accepted values, in the order shown to the user.
+    pub const VALUES: [(&'static str, WindowStartup); 4] = [
+        ("fresh", WindowStartup::Fresh),
+        ("session", WindowStartup::Session),
+        ("layout", WindowStartup::Layout),
+        ("picker", WindowStartup::Picker),
+    ];
+}
+
 /// `window.on_close`: what closing a window does to the programs still running in it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -270,9 +296,8 @@ pub struct WindowConfig {
     /// Shows the progress reported by programs (OSC 9;4) in the tabs, panes, blocks and
     /// taskbar.
     pub progress: bool,
-    /// Saves the windows, their tabs and panes, and reopens them at the next launch.
-    /// Read at launch only.
-    pub restore_session: bool,
+    /// What a launch opens. Read at launch only.
+    pub startup: WindowStartup,
     /// What closing the window does to the programs still running in it.
     pub on_close: OnClose,
 }
@@ -570,6 +595,13 @@ impl ThemeConfig {
             &["theme", "name"]
         }
     }
+}
+
+/// The `[layouts]` section.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LayoutsConfig {
+    /// Layout opened when `window.startup` is `"layout"`, `None` when none is set.
+    pub default: Option<String>,
 }
 
 /// The `[profiles]` section.

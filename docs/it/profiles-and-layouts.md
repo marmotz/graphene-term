@@ -17,6 +17,7 @@ Un **layout** è una disposizione con un nome di schede e divisioni, con ciò ch
 - [Sessioni salvate](#sessioni-salvate)
 - [File dei layout](#file-dei-layout)
 - [Aprire un layout](#aprire-un-layout)
+- [Apertura all'avvio](#apertura-allavvio)
 - [Salvare la finestra come layout](#salvare-la-finestra-come-layout)
 
 ## File dei profili
@@ -168,6 +169,35 @@ applica.
 Le sue schede sono aggiunte dopo l'ultima della finestra, che mostra quella attiva.
 Nulla viene chiuso e nessun programma si ferma. Un riquadro che non può avviarsi è
 tralasciato.
+
+## Apertura all'avvio
+
+`window.startup` indica cosa apre un avvio. Sceglilo nella sezione **Finestra** della
+[scheda delle impostazioni](configuration.md#scheda-delle-impostazioni), o in `config.toml`:
+
+```toml
+[window]
+startup = "layout"
+
+[layouts]
+default = "dev"
+```
+
+- `"fresh"` (predefinito): una finestra con un solo riquadro.
+- `"session"`: le finestre dell'ultima sessione, vedi il
+  [ripristino della sessione](configuration.md#window).
+- `"layout"`: il layout indicato da `layouts.default`. Se non è impostato o non si può
+  leggere, la finestra si apre con un solo riquadro e l'avviso spiega perché.
+- `"picker"`: un elenco chiede cosa aprire: l'ultima sessione se c'è, un layout o una
+  finestra vuota. Si cerca come nella tavolozza dei comandi; `Esc` mantiene la finestra
+  vuota. Senza sessione né layout, non viene chiesto nulla.
+
+`graphene --layout <nome>` apre il layout `<nome>`, qualunque cosa dica `window.startup`.
+Non si può combinare con `-e`, `-E`, `--quick` o `--restore-session`.
+
+Un layout aperto all'avvio prende il posto del riquadro vuoto della finestra. Il
+[quick terminal](quick-terminal.md), `-e`, `-E` e `--no-restore` non aprono alcun layout
+e non chiedono nulla.
 
 ## Salvare la finestra come layout
 

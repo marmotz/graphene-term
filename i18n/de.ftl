@@ -81,6 +81,10 @@ more-themes = Mehr...
 command-palette = Befehlspalette
 insert-snippet = Snippet einfügen
 snippets-placeholder = Snippet eingeben
+startup-placeholder = Auswählen, was geöffnet wird
+restore-last-session = Letzte Sitzung wiederherstellen
+empty-window = Leeres Fenster
+layout-tag = Layout
 snippet-popup-keys = Tab: nächster Wert · Umschalt+Tab: vorheriger · Eingabe: einfügen · Esc: abbrechen
 snippet-global = global
 add = Hinzufügen
@@ -165,13 +169,14 @@ settings-field = { $field ->
     [font-size] Größe
     [font-ligatures] Ligaturen
     [font-features] OpenType-Funktionen
-    [startup-mode] Startmodus
+    [startup-mode] Fenstergröße
+    [window-startup] Beim Start
+    [default-layout] Standardlayout
     [window-width] Breite
     [window-height] Höhe
     [padding] Innenabstand
     [background-opacity] Deckkraft des Hintergrunds
     [window-progress] Fortschritt der Programme anzeigen
-    [restore-session] Sitzung beim Start wiederherstellen
     [on-close] Beim Schließen eines Fensters
     [scrollback-lines] Behaltene Zeilen
     [cursor-shape] Form
@@ -231,12 +236,13 @@ settings-field-hint = { $field ->
     [font-ligatures] Zeichnet -> oder === als ein Symbol, bei Schriften mit Ligaturen. Standard: an.
     [font-features] OpenType-Features der Schrift, etwa zero oder ss01. Standard: keine.
     [startup-mode] Größe eines neuen Fensters. Standard: konfigurierte Größe.
+    [window-startup] Was Graphene beim Start öffnet. Standard: leeres Fenster.
+    [default-layout] Beim Start geöffnetes Layout, aus dem Ordner layouts.
     [window-width] Breite eines neuen Fensters, in Pixeln. Standard: { $default }.
     [window-height] Höhe eines neuen Fensters, in Pixeln. Standard: { $default }.
     [padding] Abstand um den Text, in Pixeln. Standard: { $default }.
     [background-opacity] Von 0 (durchsichtig) bis 1 (deckend). Standard: { $default }.
     [window-progress] Fortschritt in Tabs und Taskleiste. Standard: an.
-    [restore-session] Öffnet beim Start die Tabs und Bereiche des letzten Fensters wieder. Standard: aus.
     [on-close] Was das Schließen eines Fensters mit noch laufenden Programmen macht. Standard: fragen.
     [scrollback-lines] Verlaufszeilen, die jeder Bereich behält. Standard: { $default }.
     [cursor-shape] Form des Cursors; Programme können sie ändern. Standard: Block.
@@ -291,6 +297,7 @@ not-a-shader-file = Gib den Pfad einer .wgsl-Datei ein
 effects-guide = Effekte und eigene Shader im Handbuch
 system-monospace = Monospace-Schrift des Systems
 no-profile = Keines
+no-layout = Keines
 active-screen = Bildschirm unter dem Mauszeiger
 primary-screen = Hauptbildschirm
 unknown-keys = Unbekannte Schlüssel
@@ -696,6 +703,12 @@ choice-startup-mode = { $mode ->
     [maximized] Maximiert
     [remember] Größe des letzten Fensters
 }
+choice-window-startup = { $mode ->
+    [session] Letzte Sitzung
+    [layout] Standardlayout
+    [picker] Nachfragen
+   *[fresh] Leeres Fenster
+}
 choice-on-close = { $choice ->
    *[ask] Fragen
     [keep] Programme im Hintergrund behalten
@@ -729,3 +742,4 @@ config-unknown-layout = kein Layout namens „{ $name }“
 config-unknown-layout-profile = kein Profil namens „{ $name }“: Der Bereich wird ohne es geöffnet
 config-layout-not-opened = das Layout „{ $name }“ konnte keinen Bereich öffnen
 config-invalid-layout-name = „{ $name }“ kann kein Layout benennen: kein /, kein \\, kein Punkt am Anfang
+config-no-default-layout = kein Standardlayout festgelegt

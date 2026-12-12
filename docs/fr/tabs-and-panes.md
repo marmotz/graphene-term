@@ -206,7 +206,7 @@ image affichée pendant qu'aucune fenêtre n'était ouverte ne revient que si so
 existe encore. Chaque fenêtre qui a planté s'ouvre dans sa
 propre fenêtre, et un panneau dont le programme s'est terminé entre-temps est retiré.
 Les programmes gardés vivent aussi longtemps que votre session de bureau.
-La session sauvegardée (`window.restore_session`) n'est alors pas restaurée. Un
+La session sauvegardée (`window.startup = "session"`) n'est alors pas restaurée. Un
 lancement avec `-e` ouvre toujours une nouvelle fenêtre.
 
 Une mise à jour de Graphene les garde aussi : la première fenêtre de la nouvelle version

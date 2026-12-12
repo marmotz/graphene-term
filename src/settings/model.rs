@@ -8,13 +8,13 @@ use alacritty_terminal::vte::ansi::Rgb;
 use cosmic_text::fontdb;
 
 use super::snippets;
-use crate::config::profiles;
 use crate::config::{
     self, BuiltinEffect, Config, ConfigError, ConfigErrorKind, CursorShape, EffectSource, Language,
     MAX_FONT_SIZE, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES,
     MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE, OnClose, QuickTerminalEdge, QuickTerminalScreen,
-    SshMode, StartupMode, TabPosition, UpdateInterval, WindowScope,
+    SshMode, StartupMode, TabPosition, UpdateInterval, WindowScope, WindowStartup,
 };
+use crate::config::{layouts, profiles};
 use crate::i18n::{
     self, ChoiceMsg, Lang, Msg, SettingsField as Field, SettingsGroup, SettingsSection as Section,
     UiText,
@@ -145,7 +145,7 @@ impl InputError {
 }
 
 /// Section of the file holding the keys of each settings section.
-const SECTION_KEYS: [(&str, Section); 18] = [
+const SECTION_KEYS: [(&str, Section); 19] = [
     ("language", Section::Language),
     ("font", Section::Font),
     ("window", Section::Window),
@@ -162,6 +162,7 @@ const SECTION_KEYS: [(&str, Section); 18] = [
     ("snippets", Section::Snippets),
     ("ssh", Section::Ssh),
     ("profiles", Section::Profiles),
+    ("layouts", Section::Window),
     ("updates", Section::Updates),
     ("help", Section::Help),
 ];
@@ -178,10 +179,11 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
             (
                 Some(SettingsGroup::Startup),
                 &[
+                    Field::WindowStartup,
+                    Field::DefaultLayout,
                     Field::StartupMode,
                     Field::WindowWidth,
                     Field::WindowHeight,
-                    Field::RestoreSession,
                 ],
             ),
             (
@@ -266,10 +268,11 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::FontFeatures,
         ],
         Section::Window => &[
+            Field::WindowStartup,
+            Field::DefaultLayout,
             Field::StartupMode,
             Field::WindowWidth,
             Field::WindowHeight,
-            Field::RestoreSession,
             Field::Padding,
             Field::BackgroundOpacity,
             Field::WindowProgress,
@@ -344,7 +347,8 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
         Field::Padding => &["window", "padding"],
         Field::BackgroundOpacity => &["window", "background_opacity"],
         Field::WindowProgress => &["window", "progress"],
-        Field::RestoreSession => &["window", "restore_session"],
+        Field::WindowStartup => &["window", "startup"],
+        Field::DefaultLayout => &["layouts", "default"],
         Field::OnClose => &["window", "on_close"],
         Field::ScrollbackLines => &["scrollback", "lines"],
         Field::CursorShape => &["cursor", "shape"],
@@ -411,6 +415,8 @@ pub fn widget(field: Field) -> Widget {
         Field::Language
         | Field::FontFamily
         | Field::StartupMode
+        | Field::WindowStartup
+        | Field::DefaultLayout
         | Field::OnClose
         | Field::CursorShape
         | Field::EffectsCursor
@@ -471,7 +477,6 @@ pub fn widget(field: Field) -> Widget {
         | Field::UpdatesCheck
         | Field::UpdatesWhatsNew
         | Field::WindowProgress
-        | Field::RestoreSession
         | Field::ThemeFollow
         | Field::NotificationsProgram
         | Field::NotificationsCommandFinished
@@ -593,6 +598,8 @@ pub struct SettingsModel {
     theme_choices: Vec<String>,
     /// Names of the files of the profiles folder.
     profile_choices: Vec<String>,
+    /// Names of the files of the layouts folder.
+    layout_choices: Vec<String>,
     font_families: Vec<String>,
     /// Names of the connected screens, offered by `quick_terminal.screen`.
     screens: Vec<String>,
@@ -635,6 +642,7 @@ impl SettingsModel {
             write_error: None,
             theme_choices: theme::available(dir.as_deref(), &config.theme.unlocked),
             profile_choices: dir.as_deref().map(profiles::list).unwrap_or_default(),
+            layout_choices: dir.as_deref().map(layouts::list).unwrap_or_default(),
             font_families: Vec::new(),
             screens: Vec::new(),
             keybindings: Keybindings::new(&config.keybindings),
@@ -703,6 +711,7 @@ impl SettingsModel {
         self.reload_edited_theme();
         self.read_snippet_roots();
         self.profile_choices = self.dir.as_deref().map(profiles::list).unwrap_or_default();
+        self.layout_choices = self.dir.as_deref().map(layouts::list).unwrap_or_default();
     }
 
     /// Takes the configuration parsed from the file just written, before the reload
@@ -920,6 +929,9 @@ impl SettingsModel {
     /// settings other than its switch are disabled while it is turned off.
     /// The area of the window effect is disabled without a window effect.
     pub fn field_enabled(&self, field: Field) -> bool {
+        if field == Field::DefaultLayout {
+            return self.config.window.startup == WindowStartup::Layout;
+        }
         if field == Field::EffectsWindowScope {
             return self.config.effects.window != EffectSource::Off;
         }
@@ -960,7 +972,8 @@ impl SettingsModel {
             Field::Padding => Value::Float(f64::from(c.window.padding)),
             Field::BackgroundOpacity => Value::Float(f64::from(c.window.background_opacity)),
             Field::WindowProgress => Value::Bool(c.window.progress),
-            Field::RestoreSession => Value::Bool(c.window.restore_session),
+            Field::WindowStartup => text(name_of(&WindowStartup::VALUES, c.window.startup)),
+            Field::DefaultLayout => text(c.layouts.default.as_deref().unwrap_or_default()),
             Field::OnClose => text(name_of(&OnClose::VALUES, c.window.on_close)),
             Field::ScrollbackLines => Value::Integer(c.scrollback_lines as i64),
             Field::CursorShape => text(name_of(&CursorShape::VALUES, c.cursor.shape)),
@@ -1119,6 +1132,15 @@ impl SettingsModel {
                 choices
             }
             Field::StartupMode => names(&StartupMode::VALUES),
+            Field::WindowStartup => names(&WindowStartup::VALUES),
+            Field::DefaultLayout => {
+                let mut choices = vec![Choice {
+                    value: String::new(),
+                    label: Some(Msg::NoLayout),
+                }];
+                choices.extend(named(&self.layout_choices));
+                choices
+            }
             Field::OnClose => names(&OnClose::VALUES),
             Field::SshIntegration => names(&SshMode::VALUES),
             Field::DefaultProfile => {
@@ -1449,6 +1471,18 @@ mod tests {
     }
 
     #[test]
+    fn the_default_layout_is_chosen_only_with_the_layout_startup() {
+        assert!(!model("").field_enabled(Field::DefaultLayout));
+        let m = model("[window]\nstartup = \"layout\"\n");
+        assert!(m.field_enabled(Field::DefaultLayout));
+        assert_eq!(m.choices(Field::DefaultLayout)[0].value, "");
+        assert_eq!(
+            m.edit(Field::DefaultLayout, Input::Choice("dev".to_owned())),
+            Ok(set(&["layouts", "default"], Value::Text("dev".into())))
+        );
+    }
+
+    #[test]
     fn the_groups_of_a_section_are_its_fields_in_order() {
         for section in Section::ALL {
             let grouped: Vec<Field> = section_groups(section)
@@ -1602,7 +1636,7 @@ per_second = 0.2
         assert!(m.on(Field::UpdatesCheck));
         assert!(m.on(Field::UpdatesWhatsNew));
         assert!(m.on(Field::WindowProgress));
-        assert!(!m.on(Field::RestoreSession));
+        assert_eq!(m.text(Field::WindowStartup), "fresh");
         assert_eq!(m.text(Field::OnClose), "ask");
         assert!(m.on(Field::KeyboardIme));
         assert!(m.on(Field::NotificationsProgram));
@@ -2059,8 +2093,8 @@ per_second = 0.2
             Ok(set(&["window", "progress"], Value::Bool(false)))
         );
         assert_eq!(
-            m.edit(Field::RestoreSession, Input::Toggle(true)),
-            Ok(set(&["window", "restore_session"], Value::Bool(true)))
+            m.edit(Field::WindowStartup, Input::Choice("session".into())),
+            Ok(set(&["window", "startup"], text("session")))
         );
         assert_eq!(
             m.edit(Field::WordSeparators, Input::Text(" ;".into())),

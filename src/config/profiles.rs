@@ -58,8 +58,13 @@ pub fn file(config_dir: &Path, name: &str) -> Option<PathBuf> {
 
 /// Names of the profiles of `config_dir`, sorted. The folder is optional.
 pub fn list(config_dir: &Path) -> Vec<String> {
-    let dir = config_dir.join(PROFILES_DIR);
-    let entries = match std::fs::read_dir(&dir) {
+    toml_names(&config_dir.join(PROFILES_DIR))
+}
+
+/// Names of the `.toml` files of `dir`, without their extension, sorted; hidden files
+/// are left out, and a missing folder holds none.
+pub(super) fn toml_names(dir: &Path) -> Vec<String> {
+    let entries = match std::fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(error) => {
             if error.kind() != std::io::ErrorKind::NotFound {

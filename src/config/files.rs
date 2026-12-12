@@ -78,6 +78,7 @@ pub(super) fn reload_keybindings_file(
 
 pub(super) fn load_from(dir: &Path) -> (Config, Vec<ConfigError>) {
     let (merged_keybindings, mut errors) = migrate_keybindings_section(dir);
+    errors.extend(migrate_window_startup(dir));
     let (mut config, config_errors) = load_config_file(dir);
     errors.extend(config_errors);
     let (keybindings, keybinding_errors) = load_keybindings_file(dir, merged_keybindings);
@@ -139,6 +140,25 @@ pub(super) fn migrate_keybindings_section(dir: &Path) -> (Option<String>, Vec<Co
         Vec::new()
     };
     (migration.keybindings, errors)
+}
+
+/// Rewrites the old `window.restore_session` of `config.toml` as `window.startup`.
+fn migrate_window_startup(dir: &Path) -> Vec<ConfigError> {
+    let file = dir.join(CONFIG_FILE);
+    let Ok(text) = std::fs::read_to_string(&file) else {
+        // Reading it again reports the error.
+        return Vec::new();
+    };
+    let Some(text) = crate::config::edit::migrate_restore_session(&text) else {
+        return Vec::new();
+    };
+    match crate::platform::atomic_file::write_atomic(&file, &text) {
+        Ok(()) => Vec::new(),
+        Err(error) => {
+            log::warn!("cannot write {}: {error}", file.display());
+            vec![crate::config::edit::write_error(&file, &error)]
+        }
+    }
 }
 
 pub(super) fn load_config_file(dir: &Path) -> (Config, Vec<ConfigError>) {

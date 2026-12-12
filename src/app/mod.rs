@@ -156,6 +156,9 @@ enum Overlay {
     /// The command palette, with the snippets its `Command::Snippet` entries index.
     Palette {
         palette: Box<CommandPalette>,
+        /// The layouts of the list asking what to open at launch; `None` for the
+        /// command palette.
+        picker: Option<Vec<String>>,
         snippets: Vec<Snippet>,
     },
     /// The box renaming a tab, or naming the layout the window is saved as.
@@ -374,6 +377,8 @@ struct Session {
     keep_programs: bool,
     /// The window closes for another process to reopen it, and how (see
     /// [`Session::restart`]).
+    /// The snapshot file of this window in the session folder, when it is saved.
+    session_file: Option<std::path::PathBuf>,
     restart: Option<restart::Reopen>,
     /// The multiplexing server closed the connection, and the window does not restart
     /// for it: its panes end (see [`Session::follow_server`]).
