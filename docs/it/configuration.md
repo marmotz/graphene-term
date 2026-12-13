@@ -66,6 +66,11 @@ applicano alle finestre aperte senza riavvio, con alcune eccezioni:
 - `window.width`, `window.height` e `window.startup_mode` riguardano solo le finestre
   aperte in seguito.
 
+Questi file possono essere collegamenti simbolici, per esempio a un repository di
+dotfiles: Graphene scrive nella destinazione del collegamento, che resta un collegamento,
+e ricarica il file quando la destinazione cambia. Lo stesso vale per i file di tema,
+shader, profilo, layout e snippet.
+
 Un errore nel file non ferma Graphene. Un avviso in cima alla finestra descrive ogni
 problema (fai clic su di esso per nasconderlo):
 

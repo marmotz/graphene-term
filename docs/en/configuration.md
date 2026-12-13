@@ -62,6 +62,10 @@ without restarting, with a few exceptions:
 - `window.width`, `window.height` and `window.startup_mode` only affect windows opened
   afterwards.
 
+These files can be symbolic links, to a dotfiles repository for instance: Graphene
+writes to the target of the link, which stays a link, and reloads the file when the
+target changes. The same goes for theme, shader, profile, layout and snippet files.
+
 A mistake in the file does not stop Graphene. A banner at the top of the window
 describes each problem (click it to hide it):
 
