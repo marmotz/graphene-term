@@ -66,6 +66,11 @@ gelten ohne Neustart für die offenen Fenster, mit einigen Ausnahmen:
 - `window.width`, `window.height` und `window.startup_mode` betreffen nur danach
   geöffnete Fenster.
 
+Diese Dateien können symbolische Verknüpfungen sein, etwa in ein Dotfiles-Repository:
+Graphene schreibt in das Ziel der Verknüpfung, die eine Verknüpfung bleibt, und lädt die
+Datei neu, wenn sich das Ziel ändert. Dasselbe gilt für Design-, Shader-, Profil-,
+Layout- und Snippet-Dateien.
+
 Ein Fehler in der Datei hält Graphene nicht an. Ein Hinweis oben im Fenster beschreibt
 jedes Problem (klicken Sie darauf, um ihn auszublenden):
 

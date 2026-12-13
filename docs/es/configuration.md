@@ -66,6 +66,11 @@ aplican a las ventanas abiertas sin reiniciar, con algunas excepciones:
 - `window.width`, `window.height` y `window.startup_mode` solo afectan a las ventanas
   abiertas después.
 
+Estos archivos pueden ser enlaces simbólicos, por ejemplo a un repositorio de dotfiles:
+Graphene escribe en el destino del enlace, que sigue siendo un enlace, y recarga el
+archivo cuando el destino cambia. Lo mismo ocurre con los archivos de tema, shader,
+perfil, disposición y snippets.
+
 Un error en el archivo no detiene Graphene. Un aviso arriba de la ventana describe cada
 problema (haga clic en él para ocultarlo):
 

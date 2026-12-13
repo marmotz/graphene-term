@@ -3,16 +3,42 @@
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
+/// The file `path` points to: `path` itself unless it is a symbolic link, whose chain
+/// is followed to its end, existing or not.
+pub fn resolve_links(path: &Path) -> io::Result<PathBuf> {
+    /// The limit of Linux on the links followed to resolve a path.
+    const MAX_LINKS: usize = 40;
+
+    let mut resolved = path.to_path_buf();
+    for _ in 0..=MAX_LINKS {
+        match fs::symlink_metadata(&resolved) {
+            Ok(metadata) if metadata.is_symlink() => {
+                let target = fs::read_link(&resolved)?;
+                // A relative target starts from the folder of the link.
+                resolved.pop();
+                resolved.push(target);
+            }
+            Ok(_) => return Ok(resolved),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(resolved),
+            Err(error) => return Err(error),
+        }
+    }
+    Err(io::Error::other("too many levels of symbolic links"))
+}
+
 /// Writes a complete replacement next to the target and atomically renames it into place.
 pub fn write_atomic(path: &Path, contents: impl AsRef<[u8]>) -> io::Result<()> {
     static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
 
+    // A rename over a symbolic link would replace the link: write to its target.
+    let target = resolve_links(path)?;
+    let path = target.as_path();
     let parent = path.parent().unwrap_or_else(|| Path::new("."));
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let metadata = match fs::metadata(path) {
@@ -160,6 +186,58 @@ mod tests {
         write_atomic(&path, "new\n").unwrap();
         let mode = fs::metadata(&path).unwrap().permissions().mode();
         assert_eq!(mode & 0o777, 0o600);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn atomic_writer_writes_through_symbolic_links() {
+        use std::os::unix::fs::symlink;
+
+        let dir = temp_dir("symlink");
+        fs::create_dir_all(dir.join("dotfiles")).unwrap();
+        let target = dir.join("dotfiles/config.toml");
+        fs::write(&target, "old").unwrap();
+        // A chain of relative links.
+        let middle = dir.join("middle.toml");
+        symlink("dotfiles/config.toml", &middle).unwrap();
+        let link = dir.join("config.toml");
+        symlink("middle.toml", &link).unwrap();
+
+        write_atomic(&link, "new\n").unwrap();
+
+        assert_eq!(fs::read_to_string(&target).unwrap(), "new\n");
+        assert!(fs::symlink_metadata(&link).unwrap().is_symlink());
+        assert!(fs::symlink_metadata(&middle).unwrap().is_symlink());
+        assert_eq!(fs::read_dir(dir.join("dotfiles")).unwrap().count(), 1);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn atomic_writer_creates_the_missing_target_of_a_link() {
+        let dir = temp_dir("dangling");
+        fs::create_dir_all(&dir).unwrap();
+        let link = dir.join("config.toml");
+        std::os::unix::fs::symlink("real.toml", &link).unwrap();
+
+        write_atomic(&link, "new\n").unwrap();
+
+        assert_eq!(fs::read_to_string(dir.join("real.toml")).unwrap(), "new\n");
+        assert!(fs::symlink_metadata(&link).unwrap().is_symlink());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn atomic_writer_refuses_a_loop_of_links() {
+        let dir = temp_dir("loop");
+        fs::create_dir_all(&dir).unwrap();
+        let link = dir.join("config.toml");
+        std::os::unix::fs::symlink("config.toml", &link).unwrap();
+
+        assert!(write_atomic(&link, "new\n").is_err());
+        assert!(fs::symlink_metadata(&link).unwrap().is_symlink());
         fs::remove_dir_all(dir).unwrap();
     }
 

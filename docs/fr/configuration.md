@@ -65,6 +65,11 @@ exceptions près :
 - `window.width`, `window.height` et `window.startup_mode` ne concernent que les
   fenêtres ouvertes ensuite.
 
+Ces fichiers peuvent être des liens symboliques, vers un dépôt de dotfiles par
+exemple : Graphene écrit dans la cible du lien, qui reste un lien, et recharge le fichier
+quand la cible change. Il en va de même des fichiers de thème, de shader, de profil, de
+layout et de snippets.
+
 Une erreur dans le fichier n'arrête pas Graphene. Un bandeau en haut de la fenêtre
 décrit chaque problème (cliquez dessus pour le masquer) :
 

@@ -209,7 +209,7 @@ src/
                          mux-server
   platform/
     mod.rs           declarations only
-    atomic_file.rs   files replaced atomically: written next to their target, then renamed over it
+    atomic_file.rs   files replaced atomically: written next to their target (symbolic links followed), then renamed over it
     cli_output.rs    output of the command-line options, the only module that prints
     clock.rs         local date (`LocalDate`) and time left until midnight, from `localtime_r`
     opener.rs        opens a URI with xdg-open (open on macOS) from a detached thread
@@ -1086,6 +1086,9 @@ Renderer::render(pane frames, interface rects)
   that replaces the watched inode. Creations, changes and removals of `config.toml` or
   of a `themes/*.toml`, `profiles/*.toml` or `layouts/*.toml` are debounced (100 ms after the last one) and sent as
   `UserEvent::ConfigChanged`; reads are ignored, so the reload does not trigger itself.
+  A watched file that is a symbolic link has its target watched too (the target's folder,
+  the file itself on macOS where the watcher polls), and the links are read again before
+  each reload.
   `App::reload_config` parses `config.toml` with the applied configuration as
   `previous` (an invalid value keeps its previous value, a syntax error the whole
   previous configuration), loads its theme, replaces the banner, then
