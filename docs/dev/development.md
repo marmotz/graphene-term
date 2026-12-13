@@ -425,6 +425,15 @@ scripts/build-arch-package.sh v0.1.0-dev.20261113205256
 sudo pacman -U dist/arch/graphene-term-bin-*.pkg.tar.zst
 ```
 
+With `--source`, the script packages the working tree instead, uncommitted changes
+included (needs `cargo` and `makepkg`): it runs `cargo build --release --locked`, makes
+the same tarball as a release, and takes the version from `graphene --version`, so a dev
+build gives `<version>.r<timestamp>`. A revision can follow. It writes no `aur/` files.
+
+```bash
+scripts/build-arch-package.sh --source
+```
+
 `scripts/publish-aur.sh <directory>` publishes those files on the AUR
 (`ssh://aur@aur.archlinux.org/graphene-term-bin.git`). It clones the AUR repository,
 compares the version-revision (`pkgver-pkgrel`) of the two `.SRCINFO` files with

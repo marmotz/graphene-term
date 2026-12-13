@@ -1,6 +1,6 @@
 //! Runs `scripts/build-arch-package.sh` against a local fake release (file:// URLs)
 //! with a stubbed `makepkg`, and checks the resolved tag, the rendered PKGBUILD and the
-//! files written for the AUR.
+//! files written for the AUR. The `--source` mode runs with a stubbed `cargo`.
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -67,14 +67,33 @@ impl Sandbox {
         .unwrap();
     }
 
+    /// Writes a `cargo` stub that logs its arguments and "builds" a `graphene` binary
+    /// printing `version_output`.
+    fn cargo_stub(&self, version_output: &str) {
+        let release = self.dir.join("target/release");
+        write_executable(
+            &self.dir.join("cargo"),
+            &format!(
+                "#!/usr/bin/env bash\n\
+                 echo \"$*\" >> '{log}'\n\
+                 echo compiling\n\
+                 mkdir -p '{release}'\n\
+                 printf '#!/usr/bin/env bash\\necho \"{version_output}\"\\n' > '{release}/graphene'\n\
+                 chmod +x '{release}/graphene'\n",
+                log = self.dir.join("cargo.log").display(),
+                release = release.display(),
+            ),
+        );
+    }
+
     /// Runs the script; the `makepkg` stub logs its arguments, copies the PKGBUILD it
     /// was given next to the sandbox, prints a package path for `--packagelist` and the
     /// version for `--printsrcinfo`.
     fn run(&self, args: &[&str]) -> Output {
         let makepkg = self.dir.join("makepkg");
-        fs::write(
+        write_executable(
             &makepkg,
-            format!(
+            &format!(
                 "#!/usr/bin/env bash\n\
                  echo \"$*\" >> '{log}'\n\
                  if [[ $1 == --packagelist ]]; then echo \"$PKGDEST/pkg.tar.zst\"; exit; fi\n\
@@ -83,13 +102,14 @@ impl Sandbox {
                    printf 'pkgbase = %s\\n\\tpkgver = %s\\n\\tpkgrel = %s\\n' \"$pkgname\" \"$pkgver\" \"$pkgrel\"\n\
                    exit\n\
                  fi\n\
-                 cp PKGBUILD '{pkgbuild}'\n",
+                 cp PKGBUILD '{pkgbuild}'\n\
+                 for f in *.tar.gz; do [[ -f $f ]] && cp \"$f\" '{sandbox}'; done\n\
+                 true\n",
+                sandbox = self.dir.display(),
                 log = self.dir.join("makepkg.log").display(),
                 pkgbuild = self.dir.join("PKGBUILD").display()
             ),
-        )
-        .unwrap();
-        fs::set_permissions(&makepkg, fs::Permissions::from_mode(0o755)).unwrap();
+        );
 
         Command::new("bash")
             .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/build-arch-package.sh"))
@@ -103,6 +123,8 @@ impl Sandbox {
                 format!("file://{}", self.dir.join("releases").display()),
             )
             .env("MAKEPKG", makepkg)
+            .env("CARGO", self.dir.join("cargo"))
+            .env("CARGO_TARGET_DIR", self.dir.join("target"))
             .env("DIST_DIR", self.dir.join("dist"))
             .output()
             .expect("run build-arch-package.sh")
@@ -135,6 +157,11 @@ impl Drop for Sandbox {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.dir);
     }
+}
+
+fn write_executable(path: &Path, content: &str) {
+    fs::write(path, content).unwrap();
+    fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
 }
 
 fn assert_success(output: &Output) {
@@ -423,4 +450,111 @@ fn declares_the_libraries_loaded_at_run_time() {
         pkgbuild.contains("optdepends=('vulkan-icd-loader: Vulkan rendering backend')\n"),
         "{pkgbuild}"
     );
+}
+
+#[test]
+fn builds_the_source_code() {
+    let sandbox = Sandbox::new();
+    sandbox.cargo_stub("graphene 0.2.0-dev.20261113205256");
+
+    let output = sandbox.run(&["--source"]);
+    assert_success(&output);
+
+    assert_eq!(
+        fs::read_to_string(sandbox.dir.join("cargo.log")).unwrap(),
+        "build --release --locked\n"
+    );
+    let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
+    assert!(stdout.ends_with("/dist/pkg.tar.zst\n"), "{stdout}");
+    assert_eq!(stdout.lines().count(), 1, "{stdout}");
+    assert!(
+        stderr(&output)
+            .contains("building graphene-term-bin 0.2.0.r20261113205256-1 from the source code"),
+        "{}",
+        stderr(&output)
+    );
+
+    let archive = "graphene-v0.2.0-dev.20261113205256-x86_64-linux-gnu.tar.gz";
+    let sha = Command::new("sha256sum")
+        .arg(sandbox.dir.join(archive))
+        .output()
+        .unwrap();
+    let sha = String::from_utf8(sha.stdout).unwrap();
+    let sha = sha.split(' ').next().unwrap();
+    let pkgbuild = sandbox.pkgbuild();
+    assert!(
+        pkgbuild.contains(&format!("source=(\"{archive}\")\n")),
+        "{pkgbuild}"
+    );
+    assert!(
+        pkgbuild.contains(&format!("sha256sums=('{sha}')")),
+        "{pkgbuild}"
+    );
+
+    // Every file installed by the PKGBUILD is in the archive.
+    let listing = Command::new("tar")
+        .arg("-tzf")
+        .arg(sandbox.dir.join(archive))
+        .output()
+        .unwrap();
+    let listing = String::from_utf8(listing.stdout).unwrap();
+    for line in pkgbuild.lines() {
+        if let Some(install) = line.trim().strip_prefix("install -Dm") {
+            let file = install.split(' ').nth(1).unwrap();
+            let entry = format!("graphene-v0.2.0-dev.20261113205256-x86_64-linux-gnu/{file}");
+            assert!(listing.lines().any(|l| l == entry), "{entry}: {listing}");
+        }
+    }
+
+    assert!(!sandbox.dir.join("dist/aur").exists());
+    assert!(!sandbox.dir.join("dist/build").exists());
+}
+
+#[test]
+fn builds_the_source_code_with_the_requested_revision() {
+    let sandbox = Sandbox::new();
+    sandbox.cargo_stub("graphene 0.2.0");
+
+    let output = sandbox.run(&["--source", "3"]);
+    assert_success(&output);
+
+    let pkgbuild = sandbox.pkgbuild();
+    assert!(pkgbuild.contains("pkgver=0.2.0\n"), "{pkgbuild}");
+    assert!(pkgbuild.contains("pkgrel=3\n"), "{pkgbuild}");
+}
+
+#[test]
+fn rejects_invalid_arguments_of_the_source_mode_before_building() {
+    for (args, message) in [
+        (&["--source", "0"][..], "invalid revision"),
+        (&["--source", ""], "invalid revision"),
+        (&["--source", "1", "2"], "usage:"),
+    ] {
+        let sandbox = Sandbox::new();
+        sandbox.cargo_stub("graphene 0.2.0");
+
+        let output = sandbox.run(args);
+        assert!(!output.status.success(), "{args:?} was accepted");
+        assert!(
+            stderr(&output).contains(message),
+            "{args:?}: {}",
+            stderr(&output)
+        );
+        assert!(!sandbox.dir.join("cargo.log").exists(), "{args:?}");
+    }
+}
+
+#[test]
+fn fails_on_an_unexpected_version_of_the_built_binary() {
+    let sandbox = Sandbox::new();
+    sandbox.cargo_stub("something else");
+
+    let output = sandbox.run(&["--source"]);
+    assert!(!output.status.success());
+    assert!(
+        stderr(&output).contains("--version' output: something else"),
+        "{}",
+        stderr(&output)
+    );
+    assert!(sandbox.makepkg_log().is_empty());
 }
