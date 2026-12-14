@@ -40,7 +40,8 @@ pub fn decoration(month: u32, day: u32) -> Option<Decoration> {
         // English in every language: the pun does not translate.
         (5, 4) => Some(Decoration::Suffix("May the fourth...")),
         (10, 31) => Some(Decoration::Prefix("🎃")),
-        (12, 25) => Some(Decoration::Prefix("🎄")),
+        // The whole month of December.
+        (12, _) => Some(Decoration::Prefix("🎄")),
         _ => None,
     }
 }
@@ -68,7 +69,15 @@ mod tests {
             Some(Decoration::Suffix("May the fourth..."))
         );
         assert_eq!(decoration(10, 31), Some(Decoration::Prefix("🎃")));
-        assert_eq!(decoration(12, 25), Some(Decoration::Prefix("🎄")));
+    }
+
+    #[test]
+    fn the_whole_of_december_is_decorated() {
+        for day in 1..=31 {
+            assert_eq!(decoration(12, day), Some(Decoration::Prefix("🎄")));
+        }
+        assert_eq!(decoration(11, 30), None);
+        assert_eq!(decoration(1, 2), None);
     }
 
     #[test]
