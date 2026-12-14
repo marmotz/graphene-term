@@ -2,6 +2,35 @@
 
 _Ce fichier est généré depuis `changelog.toml` : ne le modifiez pas à la main._
 
+## 0.8.0 - 2026-12-14
+
+### Nouveautés
+
+- Les blocs de commande et l'éditeur de saisie fonctionnent désormais dans les sessions SSH, sans rien installer sur l'hôte distant. Le mode et les exceptions par hôte se règlent dans la section SSH des réglages. ([#501](https://github.com/marmotz/graphene-term/pull/501))
+- Une section Layouts des réglages crée, renomme et modifie les layouts sur un aperçu à l'échelle, ou enregistre la fenêtre ouverte comme layout. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Modifiez les profils et leurs règles de changement automatique dans les réglages : créez, dupliquez, renommez et supprimez des profils, réglez leur commande, répertoire, variables, thème, police et couleurs, et ordonnez les règles. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Layouts : décrivez des onglets, des splits et ce que lance chaque panneau dans un fichier du dossier `layouts`, à ouvrir en nouveaux onglets ou à capturer depuis la fenêtre. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Ouvrez un layout au lancement avec `graphene --layout <nom>`, ou choisissez ce qu'ouvre un lancement : un layout par défaut, une liste qui demande, la dernière session ou une fenêtre vide. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Ouvrez un layout ou un panneau d'un profil depuis le menu à côté du + de la barre d'onglets, la palette de commandes ou un raccourci à vous. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Les profils peuvent définir un thème et des couleurs à eux : leurs panneaux les prennent, par exemple un fond rouge pour la production. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Profils : nommez une commande, un répertoire et des variables d'environnement dans un fichier du dossier `profiles`, et choisissez dans les paramètres celui des nouveaux panneaux. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Les profils peuvent définir une police et une taille à eux : leurs panneaux les utilisent, et le zoom d'un panneau s'ajoute par-dessus. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Des règles peuvent changer d'elles-mêmes les couleurs et la police d'un panneau, selon l'utilisateur, l'hôte ssh, le répertoire ou la commande en cours : par exemple un fond rouge tant que vous êtes root. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Exportez les blocs de commande sélectionnés, ou le dernier, en Markdown, HTML en couleurs, texte ANSI ou image PNG, depuis une fenêtre avec aperçu (Ctrl+Shift+Alt+S ou le menu du clic droit). ([#504](https://github.com/marmotz/graphene-term/pull/504))
+- Enregistrez les blocs de commande exportés dans un fichier depuis la fenêtre d'export. ([#504](https://github.com/marmotz/graphene-term/pull/504))
+- Sélectionnez plusieurs blocs de commande avec Maj ou Ctrl + clic sur leur barre d'état, puis copiez-les ou repliez-les ensemble. ([#504](https://github.com/marmotz/graphene-term/pull/504))
+
+### Changements
+
+- Plusieurs bandeaux peuvent s'afficher en même temps, empilés en haut de la fenêtre : une erreur de configuration ne masque plus le bandeau de redémarrage ou de mise à jour. ([#499](https://github.com/marmotz/graphene-term/pull/499))
+- Le réglage `window.startup` remplace `window.restore_session` ; une configuration existante est mise à jour au lancement. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- La palette de commandes et le popup des snippets ont des marges plus larges, et les effets visuels ne déforment plus le popup des snippets. ([#504](https://github.com/marmotz/graphene-term/pull/504))
+
+### Correctifs
+
+- Corrige certains libellés de groupes des paramètres en anglais (Royaume-Uni). ([#503](https://github.com/marmotz/graphene-term/pull/503))
+- Les fichiers de configuration qui sont des liens symboliques, vers un dépôt de dotfiles par exemple, restent des liens quand Graphene les enregistre, et sont rechargés quand leur cible change. ([#505](https://github.com/marmotz/graphene-term/pull/505))
+
 ## 0.7.0 - 2026-12-11
 
 ### Nouveautés

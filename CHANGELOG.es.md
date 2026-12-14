@@ -2,6 +2,35 @@
 
 _Este archivo se genera desde `changelog.toml`: no lo edite a mano._
 
+## 0.8.0 - 2026-12-14
+
+### Novedades
+
+- Los bloques de comando y el editor de entrada ahora funcionan en las sesiones SSH, sin instalar nada en el host remoto. El modo y las excepciones por host se ajustan en la sección SSH de los ajustes. ([#501](https://github.com/marmotz/graphene-term/pull/501))
+- Una sección Diseños de los ajustes crea, renombra y edita las disposiciones en una vista previa a escala, o guarda la ventana abierta como disposición. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Edite los perfiles y sus reglas de cambio automático en los ajustes: cree, duplique, renombre y elimine perfiles, defina su comando, directorio, variables, tema, fuente y colores, y ordene las reglas. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Disposiciones: describa pestañas, divisiones y lo que inicia cada panel en un archivo de la carpeta `layouts`, para abrirlas en pestañas nuevas o capturarlas de la ventana. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Abra una disposición al iniciar con `graphene --layout <nombre>`, o elija qué abre un inicio: una disposición predeterminada, una lista que pregunta, la última sesión o una ventana vacía. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Abra una disposición o un panel de un perfil desde el menú junto al + de la barra de pestañas, la paleta de comandos o un atajo propio. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Los perfiles pueden definir un tema y colores propios: sus paneles los toman, por ejemplo un fondo rojo para producción. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Perfiles: defina una orden, un directorio y variables de entorno en un archivo de la carpeta `profiles`, y elija en los ajustes el de los paneles nuevos. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Los perfiles pueden definir una fuente y un tamaño propios: sus paneles los usan, y el zoom de un panel se aplica encima. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Las reglas pueden cambiar solas los colores y la fuente de un panel según el usuario, el host ssh, el directorio o la orden en ejecución: por ejemplo un fondo rojo mientras es root. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Exporte los bloques de comando seleccionados, o el último, como Markdown, HTML en color, texto ANSI o imagen PNG, desde una ventana con vista previa (Ctrl+Shift+Alt+S o el menú del clic derecho). ([#504](https://github.com/marmotz/graphene-term/pull/504))
+- Guarde en un archivo los bloques de comando exportados desde la ventana de exportación. ([#504](https://github.com/marmotz/graphene-term/pull/504))
+- Seleccione varios bloques de comando con Shift o Ctrl + clic en sus barras de estado y cópielos o pliéguelos juntos. ([#504](https://github.com/marmotz/graphene-term/pull/504))
+
+### Cambios
+
+- Pueden mostrarse varios avisos a la vez, apilados en la parte superior de la ventana: un error de configuración ya no oculta el aviso de reinicio ni el de actualización. ([#499](https://github.com/marmotz/graphene-term/pull/499))
+- El ajuste `window.startup` sustituye a `window.restore_session`; una configuración existente se actualiza al iniciar. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- La paleta de comandos y la ventana emergente de fragmentos tienen márgenes más amplios, y los efectos visuales ya no deforman la ventana de fragmentos. ([#504](https://github.com/marmotz/graphene-term/pull/504))
+
+### Correcciones
+
+- Corrige algunas etiquetas de grupos de Ajustes en inglés (Reino Unido). ([#503](https://github.com/marmotz/graphene-term/pull/503))
+- Los archivos de configuración que son enlaces simbólicos, por ejemplo a un repositorio de dotfiles, siguen siendo enlaces cuando Graphene los guarda, y se recargan cuando cambia su destino. ([#505](https://github.com/marmotz/graphene-term/pull/505))
+
 ## 0.7.0 - 2026-12-11
 
 ### Novedades

@@ -1259,7 +1259,7 @@ dependencies = [
 
 [[package]]
 name = "graphene"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "alacritty_terminal",
  "anyhow",

@@ -1,4 +1,186 @@
 [[versions]]
+version = "0.8.0"
+date = "2026-12-14"
+
+[[versions.entries]]
+type = "change"
+pr = 499
+guide = "configuration.md#restart-after-an-update"
+en = "Several banners can show at once, stacked at the top of the window: a configuration error no longer hides the restart or update banner."
+fr = "Plusieurs bandeaux peuvent s'afficher en même temps, empilés en haut de la fenêtre : une erreur de configuration ne masque plus le bandeau de redémarrage ou de mise à jour."
+es = "Pueden mostrarse varios avisos a la vez, apilados en la parte superior de la ventana: un error de configuración ya no oculta el aviso de reinicio ni el de actualización."
+de = "Mehrere Hinweise können gleichzeitig erscheinen, oben im Fenster gestapelt: ein Konfigurationsfehler verdeckt den Neustart- oder Update-Hinweis nicht mehr."
+it = "Più avvisi possono comparire insieme, impilati in cima alla finestra: un errore di configurazione non nasconde più l'avviso di riavvio o di aggiornamento."
+
+[[versions.entries]]
+type = "feature"
+pr = 501
+guide = "command-blocks.md#ssh-sessions"
+en = "Command blocks and the input editor now work in SSH sessions, with nothing to install on the remote host. The mode and the exceptions per host are set in the SSH section of the settings."
+fr = "Les blocs de commande et l'éditeur de saisie fonctionnent désormais dans les sessions SSH, sans rien installer sur l'hôte distant. Le mode et les exceptions par hôte se règlent dans la section SSH des réglages."
+es = "Los bloques de comando y el editor de entrada ahora funcionan en las sesiones SSH, sin instalar nada en el host remoto. El modo y las excepciones por host se ajustan en la sección SSH de los ajustes."
+de = "Befehlsblöcke und der Eingabeeditor funktionieren jetzt auch in SSH-Sitzungen, ohne auf dem entfernten Host etwas zu installieren. Modus und Ausnahmen je Host werden im Abschnitt SSH der Einstellungen festgelegt."
+it = "I blocchi di comando e l'editor di input ora funzionano nelle sessioni SSH, senza installare nulla sull'host remoto. La modalità e le eccezioni per host si impostano nella sezione SSH delle impostazioni."
+
+[[versions.entries]]
+type = "feature"
+pr = 502
+guide = "profiles-and-layouts.md#editing-layouts-in-the-settings"
+en = "A Layouts section in the settings creates, renames and edits layouts on a scaled preview, or saves the open window as one."
+fr = "Une section Layouts des réglages crée, renomme et modifie les layouts sur un aperçu à l'échelle, ou enregistre la fenêtre ouverte comme layout."
+es = "Una sección Diseños de los ajustes crea, renombra y edita las disposiciones en una vista previa a escala, o guarda la ventana abierta como disposición."
+de = "Ein Abschnitt Layouts in den Einstellungen erstellt, benennt und bearbeitet Layouts in einer maßstäblichen Vorschau oder speichert das geöffnete Fenster als Layout."
+it = "Una sezione Layout nelle impostazioni crea, rinomina e modifica i layout su un'anteprima in scala, o salva la finestra aperta come layout."
+
+[[versions.entries]]
+type = "feature"
+pr = 502
+guide = "profiles-and-layouts.md#editing-in-the-settings"
+en = "Edit profiles and their automatic switching rules in the settings: create, copy, rename and delete profiles, set their command, directory, variables, theme, font and colors, and order the rules."
+fr = "Modifiez les profils et leurs règles de changement automatique dans les réglages : créez, dupliquez, renommez et supprimez des profils, réglez leur commande, répertoire, variables, thème, police et couleurs, et ordonnez les règles."
+es = "Edite los perfiles y sus reglas de cambio automático en los ajustes: cree, duplique, renombre y elimine perfiles, defina su comando, directorio, variables, tema, fuente y colores, y ordene las reglas."
+de = "Bearbeiten Sie Profile und ihre Regeln für den automatischen Wechsel in den Einstellungen: Profile anlegen, duplizieren, umbenennen und löschen, Befehl, Verzeichnis, Variablen, Theme, Schrift und Farben festlegen und die Regeln ordnen."
+it = "Modifica i profili e le loro regole di cambio automatico nelle impostazioni: crea, duplica, rinomina ed elimina profili, imposta comando, cartella, variabili, tema, carattere e colori, e ordina le regole."
+
+[[versions.entries]]
+type = "feature"
+pr = 502
+guide = "profiles-and-layouts.md#layout-files"
+en = "Layouts: describe tabs, splits and what each pane starts in a file of the `layouts` folder, to open as new tabs or to capture from the current window."
+fr = "Layouts : décrivez des onglets, des splits et ce que lance chaque panneau dans un fichier du dossier `layouts`, à ouvrir en nouveaux onglets ou à capturer depuis la fenêtre."
+es = "Disposiciones: describa pestañas, divisiones y lo que inicia cada panel en un archivo de la carpeta `layouts`, para abrirlas en pestañas nuevas o capturarlas de la ventana."
+de = "Layouts: Beschreiben Sie Tabs, Teilungen und was jeder Bereich startet in einer Datei des Ordners `layouts`, um sie in neuen Tabs zu öffnen oder aus dem Fenster zu erfassen."
+it = "Layout: descrivi schede, divisioni e ciò che avvia ogni riquadro in un file della cartella `layouts`, da aprire in nuove schede o da catturare dalla finestra."
+
+[[versions.entries]]
+type = "feature"
+pr = 502
+guide = "profiles-and-layouts.md#opening-at-launch"
+en = "Open a layout at launch with `graphene --layout <name>`, or choose what a launch opens: a default layout, a list asking which, the last session or an empty window."
+fr = "Ouvrez un layout au lancement avec `graphene --layout <nom>`, ou choisissez ce qu'ouvre un lancement : un layout par défaut, une liste qui demande, la dernière session ou une fenêtre vide."
+es = "Abra una disposición al iniciar con `graphene --layout <nombre>`, o elija qué abre un inicio: una disposición predeterminada, una lista que pregunta, la última sesión o una ventana vacía."
+de = "Öffnen Sie beim Start ein Layout mit `graphene --layout <name>`, oder wählen Sie, was ein Start öffnet: ein Standardlayout, eine Auswahlliste, die letzte Sitzung oder ein leeres Fenster."
+it = "Apri un layout all'avvio con `graphene --layout <nome>`, o scegli cosa apre un avvio: un layout predefinito, un elenco che chiede, l'ultima sessione o una finestra vuota."
+
+[[versions.entries]]
+type = "feature"
+pr = 502
+guide = "profiles-and-layouts.md#shortcuts-palette-and-menu"
+en = "Open a layout or a pane of a profile from the menu next to the + of the tab bar, the command palette or a shortcut of your own."
+fr = "Ouvrez un layout ou un panneau d'un profil depuis le menu à côté du + de la barre d'onglets, la palette de commandes ou un raccourci à vous."
+es = "Abra una disposición o un panel de un perfil desde el menú junto al + de la barra de pestañas, la paleta de comandos o un atajo propio."
+de = "Öffnen Sie ein Layout oder einen Bereich eines Profils über das Menü neben dem + der Tableiste, die Befehlspalette oder ein eigenes Tastenkürzel."
+it = "Apri un layout o un riquadro di un profilo dal menu accanto al + della barra delle schede, dalla tavolozza dei comandi o con una tua scorciatoia."
+
+[[versions.entries]]
+type = "feature"
+pr = 502
+guide = "profiles-and-layouts.md#colors-of-a-pane"
+en = "Profiles can set a theme and colors of their own: their panes take them, for instance a red background for production."
+fr = "Les profils peuvent définir un thème et des couleurs à eux : leurs panneaux les prennent, par exemple un fond rouge pour la production."
+es = "Los perfiles pueden definir un tema y colores propios: sus paneles los toman, por ejemplo un fondo rojo para producción."
+de = "Profile können ein eigenes Design und eigene Farben festlegen: Ihre Bereiche übernehmen sie, zum Beispiel einen roten Hintergrund für die Produktion."
+it = "I profili possono definire un tema e colori propri: i loro riquadri li adottano, per esempio uno sfondo rosso per la produzione."
+
+[[versions.entries]]
+type = "feature"
+pr = 502
+guide = "profiles-and-layouts.md"
+en = "Profiles: name a command, a directory and environment variables in a file of the `profiles` folder, and pick the default one of new panes in the settings."
+fr = "Profils : nommez une commande, un répertoire et des variables d'environnement dans un fichier du dossier `profiles`, et choisissez dans les paramètres celui des nouveaux panneaux."
+es = "Perfiles: defina una orden, un directorio y variables de entorno en un archivo de la carpeta `profiles`, y elija en los ajustes el de los paneles nuevos."
+de = "Profile: Benennen Sie Befehl, Verzeichnis und Umgebungsvariablen in einer Datei des Ordners `profiles` und wählen Sie in den Einstellungen das Profil neuer Bereiche."
+it = "Profili: definisci un comando, una cartella e variabili d'ambiente in un file della cartella `profiles`, e scegli nelle impostazioni quello dei nuovi riquadri."
+
+[[versions.entries]]
+type = "feature"
+pr = 502
+guide = "profiles-and-layouts.md#font-of-a-pane"
+en = "Profiles can set a font family and size of their own: their panes use them, and the zoom of a pane applies on top."
+fr = "Les profils peuvent définir une police et une taille à eux : leurs panneaux les utilisent, et le zoom d'un panneau s'ajoute par-dessus."
+es = "Los perfiles pueden definir una fuente y un tamaño propios: sus paneles los usan, y el zoom de un panel se aplica encima."
+de = "Profile können eine eigene Schrift und Größe festlegen: Ihre Bereiche verwenden sie, und der Zoom eines Bereichs kommt obendrauf."
+it = "I profili possono definire un carattere e una dimensione propri: i loro riquadri li usano, e lo zoom di un riquadro si applica sopra."
+
+[[versions.entries]]
+type = "feature"
+pr = 502
+guide = "profiles-and-layouts.md#automatic-switching"
+en = "Rules can switch the colors and font of a pane on their own, after the user, the ssh host, the directory or the running command: for instance a red background while you are root."
+fr = "Des règles peuvent changer d'elles-mêmes les couleurs et la police d'un panneau, selon l'utilisateur, l'hôte ssh, le répertoire ou la commande en cours : par exemple un fond rouge tant que vous êtes root."
+es = "Las reglas pueden cambiar solas los colores y la fuente de un panel según el usuario, el host ssh, el directorio o la orden en ejecución: por ejemplo un fondo rojo mientras es root."
+de = "Regeln können Farben und Schrift eines Bereichs selbst umschalten, je nach Benutzer, ssh-Rechner, Verzeichnis oder laufendem Befehl: zum Beispiel ein roter Hintergrund, solange Sie root sind."
+it = "Le regole possono cambiare da sole i colori e il carattere di un riquadro secondo l'utente, l'host ssh, la cartella o il comando in esecuzione: per esempio uno sfondo rosso finché si è root."
+
+[[versions.entries]]
+type = "change"
+pr = 502
+guide = "configuration.md#window"
+en = "The setting `window.startup` replaces `window.restore_session`; an existing configuration is updated at launch."
+fr = "Le réglage `window.startup` remplace `window.restore_session` ; une configuration existante est mise à jour au lancement."
+es = "El ajuste `window.startup` sustituye a `window.restore_session`; una configuración existente se actualiza al iniciar."
+de = "Die Einstellung `window.startup` ersetzt `window.restore_session`; eine vorhandene Konfiguration wird beim Start angepasst."
+it = "L'impostazione `window.startup` sostituisce `window.restore_session`; una configurazione esistente viene aggiornata all'avvio."
+
+[[versions.entries]]
+type = "fix"
+pr = 503
+en = "Fix some English (UK) Settings group labels."
+fr = "Corrige certains libellés de groupes des paramètres en anglais (Royaume-Uni)."
+es = "Corrige algunas etiquetas de grupos de Ajustes en inglés (Reino Unido)."
+de = "Korrigiert einige Gruppenbezeichnungen in den Einstellungen auf britischem Englisch."
+it = "Corregge alcune etichette dei gruppi delle impostazioni in inglese britannico."
+
+[[versions.entries]]
+type = "feature"
+pr = 504
+guide = "command-blocks.md#exporting-blocks"
+en = "Export the selected command blocks, or the last one, as Markdown, HTML in colors, ANSI text or a PNG image, from a window with a preview (Ctrl+Shift+Alt+S or the right-click menu)."
+fr = "Exportez les blocs de commande sélectionnés, ou le dernier, en Markdown, HTML en couleurs, texte ANSI ou image PNG, depuis une fenêtre avec aperçu (Ctrl+Shift+Alt+S ou le menu du clic droit)."
+es = "Exporte los bloques de comando seleccionados, o el último, como Markdown, HTML en color, texto ANSI o imagen PNG, desde una ventana con vista previa (Ctrl+Shift+Alt+S o el menú del clic derecho)."
+de = "Exportiere die ausgewählten Befehlsblöcke oder den letzten als Markdown, farbiges HTML, ANSI-Text oder PNG-Bild aus einem Fenster mit Vorschau (Ctrl+Shift+Alt+S oder Kontextmenü)."
+it = "Esporta i blocchi di comando selezionati, o l'ultimo, come Markdown, HTML a colori, testo ANSI o immagine PNG, da una finestra con anteprima (Ctrl+Shift+Alt+S o il menu del clic destro)."
+
+[[versions.entries]]
+type = "feature"
+pr = 504
+guide = "command-blocks.md#exporting-blocks"
+en = "Save exported command blocks to a file from the export window."
+fr = "Enregistrez les blocs de commande exportés dans un fichier depuis la fenêtre d'export."
+es = "Guarde en un archivo los bloques de comando exportados desde la ventana de exportación."
+de = "Speichere exportierte Befehlsblöcke aus dem Exportfenster in einer Datei."
+it = "Salva in un file i blocchi di comando esportati dalla finestra di esportazione."
+
+[[versions.entries]]
+type = "feature"
+pr = 504
+guide = "command-blocks.md#selecting-a-block"
+en = "Select several command blocks with Shift or Ctrl + click on their status bars, then copy or fold them together."
+fr = "Sélectionnez plusieurs blocs de commande avec Maj ou Ctrl + clic sur leur barre d'état, puis copiez-les ou repliez-les ensemble."
+es = "Seleccione varios bloques de comando con Shift o Ctrl + clic en sus barras de estado y cópielos o pliéguelos juntos."
+de = "Wählen Sie mit Shift oder Ctrl + Klick auf die Statusbalken mehrere Befehlsblöcke aus und kopieren oder klappen Sie sie gemeinsam ein."
+it = "Seleziona più blocchi di comando con Shift o Ctrl + clic sulle barre di stato, poi copiali o comprimili insieme."
+
+[[versions.entries]]
+type = "change"
+pr = 504
+en = "The command palette and the snippet popup have wider margins, and visual effects no longer distort the snippet popup."
+fr = "La palette de commandes et le popup des snippets ont des marges plus larges, et les effets visuels ne déforment plus le popup des snippets."
+es = "La paleta de comandos y la ventana emergente de fragmentos tienen márgenes más amplios, y los efectos visuales ya no deforman la ventana de fragmentos."
+de = "Die Befehlspalette und das Snippet-Popup haben breitere Ränder, und visuelle Effekte verzerren das Snippet-Popup nicht mehr."
+it = "La palette dei comandi e il popup degli snippet hanno margini più ampi, e gli effetti visivi non deformano più il popup degli snippet."
+
+[[versions.entries]]
+type = "fix"
+pr = 505
+guide = "configuration.md#live-reload-and-errors"
+en = "Configuration files that are symbolic links, to a dotfiles repository for instance, stay links when Graphene saves them, and are reloaded when their target changes."
+fr = "Les fichiers de configuration qui sont des liens symboliques, vers un dépôt de dotfiles par exemple, restent des liens quand Graphene les enregistre, et sont rechargés quand leur cible change."
+es = "Los archivos de configuración que son enlaces simbólicos, por ejemplo a un repositorio de dotfiles, siguen siendo enlaces cuando Graphene los guarda, y se recargan cuando cambia su destino."
+de = "Konfigurationsdateien, die symbolische Verknüpfungen sind, etwa in ein Dotfiles-Repository, bleiben beim Speichern durch Graphene Verknüpfungen und werden neu geladen, wenn sich ihr Ziel ändert."
+it = "I file di configurazione che sono collegamenti simbolici, per esempio a un repository di dotfiles, restano collegamenti quando Graphene li salva, e vengono ricaricati quando cambia la loro destinazione."
+
+[[versions]]
 version = "0.7.0"
 date = "2026-12-11"
 

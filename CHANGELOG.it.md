@@ -2,6 +2,35 @@
 
 _Questo file è generato da `changelog.toml`: non modificarlo a mano._
 
+## 0.8.0 - 2026-12-14
+
+### Novità
+
+- I blocchi di comando e l'editor di input ora funzionano nelle sessioni SSH, senza installare nulla sull'host remoto. La modalità e le eccezioni per host si impostano nella sezione SSH delle impostazioni. ([#501](https://github.com/marmotz/graphene-term/pull/501))
+- Una sezione Layout nelle impostazioni crea, rinomina e modifica i layout su un'anteprima in scala, o salva la finestra aperta come layout. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Modifica i profili e le loro regole di cambio automatico nelle impostazioni: crea, duplica, rinomina ed elimina profili, imposta comando, cartella, variabili, tema, carattere e colori, e ordina le regole. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Layout: descrivi schede, divisioni e ciò che avvia ogni riquadro in un file della cartella `layouts`, da aprire in nuove schede o da catturare dalla finestra. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Apri un layout all'avvio con `graphene --layout <nome>`, o scegli cosa apre un avvio: un layout predefinito, un elenco che chiede, l'ultima sessione o una finestra vuota. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Apri un layout o un riquadro di un profilo dal menu accanto al + della barra delle schede, dalla tavolozza dei comandi o con una tua scorciatoia. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- I profili possono definire un tema e colori propri: i loro riquadri li adottano, per esempio uno sfondo rosso per la produzione. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Profili: definisci un comando, una cartella e variabili d'ambiente in un file della cartella `profiles`, e scegli nelle impostazioni quello dei nuovi riquadri. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- I profili possono definire un carattere e una dimensione propri: i loro riquadri li usano, e lo zoom di un riquadro si applica sopra. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Le regole possono cambiare da sole i colori e il carattere di un riquadro secondo l'utente, l'host ssh, la cartella o il comando in esecuzione: per esempio uno sfondo rosso finché si è root. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Esporta i blocchi di comando selezionati, o l'ultimo, come Markdown, HTML a colori, testo ANSI o immagine PNG, da una finestra con anteprima (Ctrl+Shift+Alt+S o il menu del clic destro). ([#504](https://github.com/marmotz/graphene-term/pull/504))
+- Salva in un file i blocchi di comando esportati dalla finestra di esportazione. ([#504](https://github.com/marmotz/graphene-term/pull/504))
+- Seleziona più blocchi di comando con Shift o Ctrl + clic sulle barre di stato, poi copiali o comprimili insieme. ([#504](https://github.com/marmotz/graphene-term/pull/504))
+
+### Modifiche
+
+- Più avvisi possono comparire insieme, impilati in cima alla finestra: un errore di configurazione non nasconde più l'avviso di riavvio o di aggiornamento. ([#499](https://github.com/marmotz/graphene-term/pull/499))
+- L'impostazione `window.startup` sostituisce `window.restore_session`; una configurazione esistente viene aggiornata all'avvio. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- La palette dei comandi e il popup degli snippet hanno margini più ampi, e gli effetti visivi non deformano più il popup degli snippet. ([#504](https://github.com/marmotz/graphene-term/pull/504))
+
+### Correzioni
+
+- Corregge alcune etichette dei gruppi delle impostazioni in inglese britannico. ([#503](https://github.com/marmotz/graphene-term/pull/503))
+- I file di configurazione che sono collegamenti simbolici, per esempio a un repository di dotfiles, restano collegamenti quando Graphene li salva, e vengono ricaricati quando cambia la loro destinazione. ([#505](https://github.com/marmotz/graphene-term/pull/505))
+
 ## 0.7.0 - 2026-12-11
 
 ### Novità

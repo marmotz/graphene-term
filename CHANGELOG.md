@@ -2,6 +2,35 @@
 
 _This file is generated from `changelog.toml`: do not edit it by hand._
 
+## 0.8.0 - 2026-12-14
+
+### Features
+
+- Command blocks and the input editor now work in SSH sessions, with nothing to install on the remote host. The mode and the exceptions per host are set in the SSH section of the settings. ([#501](https://github.com/marmotz/graphene-term/pull/501))
+- A Layouts section in the settings creates, renames and edits layouts on a scaled preview, or saves the open window as one. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Edit profiles and their automatic switching rules in the settings: create, copy, rename and delete profiles, set their command, directory, variables, theme, font and colors, and order the rules. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Layouts: describe tabs, splits and what each pane starts in a file of the `layouts` folder, to open as new tabs or to capture from the current window. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Open a layout at launch with `graphene --layout <name>`, or choose what a launch opens: a default layout, a list asking which, the last session or an empty window. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Open a layout or a pane of a profile from the menu next to the + of the tab bar, the command palette or a shortcut of your own. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Profiles can set a theme and colors of their own: their panes take them, for instance a red background for production. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Profiles: name a command, a directory and environment variables in a file of the `profiles` folder, and pick the default one of new panes in the settings. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Profiles can set a font family and size of their own: their panes use them, and the zoom of a pane applies on top. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Rules can switch the colors and font of a pane on their own, after the user, the ssh host, the directory or the running command: for instance a red background while you are root. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Export the selected command blocks, or the last one, as Markdown, HTML in colors, ANSI text or a PNG image, from a window with a preview (Ctrl+Shift+Alt+S or the right-click menu). ([#504](https://github.com/marmotz/graphene-term/pull/504))
+- Save exported command blocks to a file from the export window. ([#504](https://github.com/marmotz/graphene-term/pull/504))
+- Select several command blocks with Shift or Ctrl + click on their status bars, then copy or fold them together. ([#504](https://github.com/marmotz/graphene-term/pull/504))
+
+### Changes
+
+- Several banners can show at once, stacked at the top of the window: a configuration error no longer hides the restart or update banner. ([#499](https://github.com/marmotz/graphene-term/pull/499))
+- The setting `window.startup` replaces `window.restore_session`; an existing configuration is updated at launch. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- The command palette and the snippet popup have wider margins, and visual effects no longer distort the snippet popup. ([#504](https://github.com/marmotz/graphene-term/pull/504))
+
+### Fixes
+
+- Fix some English (UK) Settings group labels. ([#503](https://github.com/marmotz/graphene-term/pull/503))
+- Configuration files that are symbolic links, to a dotfiles repository for instance, stay links when Graphene saves them, and are reloaded when their target changes. ([#505](https://github.com/marmotz/graphene-term/pull/505))
+
 ## 0.7.0 - 2026-12-11
 
 ### Features

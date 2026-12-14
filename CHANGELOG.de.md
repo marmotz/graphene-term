@@ -2,6 +2,35 @@
 
 _Diese Datei wird aus `changelog.toml` erzeugt: bitte nicht von Hand bearbeiten._
 
+## 0.8.0 - 2026-12-14
+
+### Neuerungen
+
+- Befehlsblöcke und der Eingabeeditor funktionieren jetzt auch in SSH-Sitzungen, ohne auf dem entfernten Host etwas zu installieren. Modus und Ausnahmen je Host werden im Abschnitt SSH der Einstellungen festgelegt. ([#501](https://github.com/marmotz/graphene-term/pull/501))
+- Ein Abschnitt Layouts in den Einstellungen erstellt, benennt und bearbeitet Layouts in einer maßstäblichen Vorschau oder speichert das geöffnete Fenster als Layout. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Bearbeiten Sie Profile und ihre Regeln für den automatischen Wechsel in den Einstellungen: Profile anlegen, duplizieren, umbenennen und löschen, Befehl, Verzeichnis, Variablen, Theme, Schrift und Farben festlegen und die Regeln ordnen. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Layouts: Beschreiben Sie Tabs, Teilungen und was jeder Bereich startet in einer Datei des Ordners `layouts`, um sie in neuen Tabs zu öffnen oder aus dem Fenster zu erfassen. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Öffnen Sie beim Start ein Layout mit `graphene --layout <name>`, oder wählen Sie, was ein Start öffnet: ein Standardlayout, eine Auswahlliste, die letzte Sitzung oder ein leeres Fenster. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Öffnen Sie ein Layout oder einen Bereich eines Profils über das Menü neben dem + der Tableiste, die Befehlspalette oder ein eigenes Tastenkürzel. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Profile können ein eigenes Design und eigene Farben festlegen: Ihre Bereiche übernehmen sie, zum Beispiel einen roten Hintergrund für die Produktion. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Profile: Benennen Sie Befehl, Verzeichnis und Umgebungsvariablen in einer Datei des Ordners `profiles` und wählen Sie in den Einstellungen das Profil neuer Bereiche. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Profile können eine eigene Schrift und Größe festlegen: Ihre Bereiche verwenden sie, und der Zoom eines Bereichs kommt obendrauf. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Regeln können Farben und Schrift eines Bereichs selbst umschalten, je nach Benutzer, ssh-Rechner, Verzeichnis oder laufendem Befehl: zum Beispiel ein roter Hintergrund, solange Sie root sind. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Exportiere die ausgewählten Befehlsblöcke oder den letzten als Markdown, farbiges HTML, ANSI-Text oder PNG-Bild aus einem Fenster mit Vorschau (Ctrl+Shift+Alt+S oder Kontextmenü). ([#504](https://github.com/marmotz/graphene-term/pull/504))
+- Speichere exportierte Befehlsblöcke aus dem Exportfenster in einer Datei. ([#504](https://github.com/marmotz/graphene-term/pull/504))
+- Wählen Sie mit Shift oder Ctrl + Klick auf die Statusbalken mehrere Befehlsblöcke aus und kopieren oder klappen Sie sie gemeinsam ein. ([#504](https://github.com/marmotz/graphene-term/pull/504))
+
+### Änderungen
+
+- Mehrere Hinweise können gleichzeitig erscheinen, oben im Fenster gestapelt: ein Konfigurationsfehler verdeckt den Neustart- oder Update-Hinweis nicht mehr. ([#499](https://github.com/marmotz/graphene-term/pull/499))
+- Die Einstellung `window.startup` ersetzt `window.restore_session`; eine vorhandene Konfiguration wird beim Start angepasst. ([#502](https://github.com/marmotz/graphene-term/pull/502))
+- Die Befehlspalette und das Snippet-Popup haben breitere Ränder, und visuelle Effekte verzerren das Snippet-Popup nicht mehr. ([#504](https://github.com/marmotz/graphene-term/pull/504))
+
+### Fehlerbehebungen
+
+- Korrigiert einige Gruppenbezeichnungen in den Einstellungen auf britischem Englisch. ([#503](https://github.com/marmotz/graphene-term/pull/503))
+- Konfigurationsdateien, die symbolische Verknüpfungen sind, etwa in ein Dotfiles-Repository, bleiben beim Speichern durch Graphene Verknüpfungen und werden neu geladen, wenn sich ihr Ziel ändert. ([#505](https://github.com/marmotz/graphene-term/pull/505))
+
 ## 0.7.0 - 2026-12-11
 
 ### Neuerungen
