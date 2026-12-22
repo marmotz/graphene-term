@@ -952,6 +952,13 @@ reloads the whole configuration), and adding fields to `start` (an older window 
 longer decode the command line). Without the integration, the environment of Graphene is
 the fallback.
 
+### Opening a file: command lines without a shell
+
+The command of a rule, `VISUAL` or `EDITOR` is split with `shlex` and `{file}`, `{line}`
+and `{column}` are replaced in each word afterwards, so a file name shown by a program
+cannot run anything. The line syntax of the editors known by name is built in; an unknown
+one gets the file only. Rejected: running the command through `sh -c`.
+
 ## Project tooling
 
 ### Changesets: own Node.js script

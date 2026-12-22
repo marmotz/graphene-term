@@ -5,6 +5,7 @@ pub mod atomic_file;
 pub mod cli_output;
 pub mod clipboard;
 pub mod clock;
+pub mod editor;
 pub mod hotkey;
 pub mod notifications;
 pub mod opener;

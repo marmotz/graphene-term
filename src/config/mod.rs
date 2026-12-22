@@ -44,10 +44,6 @@ pub use self::values::{
     UpdatesConfig, WindowConfig, WindowStartup,
 };
 pub use self::values::{LayoutsConfig, ProfilesConfig};
-#[cfg_attr(
-    not(test),
-    expect(unused_imports, reason = "used when the links are opened and edited")
-)]
 pub use self::values::{OpenMode, OpenRule};
 
 /// The fully commented default configuration, written on first launch.
