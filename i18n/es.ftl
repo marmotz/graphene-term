@@ -34,6 +34,9 @@ lines-hidden = { $rows ->
 ## Search bar
 
 open-search = Buscar en el historial
+hints = Etiquetar los objetivos en pantalla
+hint-open = Abrir
+hint-insert = Insertar
 search-placeholder = Buscar
 invalid-regex = Expresión regular no válida
 search-zone-both = Todo
@@ -503,6 +506,7 @@ action-description = { $action ->
     [toggle-fold] Pliega la salida del bloque seleccionado (o del último), o la despliega.
     [toggle-fold-all] Pliega todos los bloques terminados, o los despliega todos.
     [open-search] Busca un texto en el historial del panel.
+    [hints] Etiqueta las URL, identificadores y números en pantalla, para copiarlos, abrirlos o insertarlos.
     [scroll-page-up] Sube una página, en el bloque seleccionado o el historial.
     [scroll-page-down] Baja una página, en el bloque seleccionado o el historial.
     [scroll-to-top] Va al principio del historial.

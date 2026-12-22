@@ -306,6 +306,7 @@ pub fn available<P>(
         Action::ScrollToTop => pane.scroll_to_top,
         Action::ScrollToBottom => pane.scroll_to_bottom,
         Action::OpenSearch => pane.search,
+        Action::Hints => context.pane.is_some(),
     }
 }
 
@@ -1695,6 +1696,7 @@ mod tests {
                 Action::ClosePane,
                 Action::SplitRight,
                 Action::SplitDown,
+                Action::Hints,
                 Action::FontSizeIncrease,
                 Action::FontSizeDecrease,
                 Action::OpenSettings,

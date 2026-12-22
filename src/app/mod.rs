@@ -17,6 +17,7 @@ mod effects;
 mod egui;
 mod export;
 mod help_panel;
+mod hints;
 mod hover;
 mod keyboard;
 mod layouts;
@@ -40,8 +41,8 @@ use winit::event_loop::EventLoopProxy;
 use winit::keyboard::ModifiersState;
 use winit::window::Window;
 
-use crate::config::LinksConfig;
 use crate::config::rules::Rule;
+use crate::config::{HintsConfig, LinksConfig};
 use crate::config::{
     NotPrivateDir, NotificationsConfig, OnClose, SnippetsConfig, SshConfig, ThemeConfig,
 };
@@ -263,6 +264,10 @@ struct Session {
     lookup: PathLookup,
     /// Whether paths are detected, and the rules opening files.
     links: LinksConfig,
+    /// The `[hints]` settings, taken by the next hint mode.
+    hints: HintsConfig,
+    /// The pane and targets of the open action menu of the hint mode.
+    hint_menu: Option<(PaneId, Vec<hints::Target>)>,
     /// Left press on a link, until its release.
     link_press: Option<LinkPress>,
     /// Clicks on the pane bars, per pane: a double click on a title toggles the zoom.

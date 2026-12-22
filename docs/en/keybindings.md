@@ -24,6 +24,7 @@ Shortcuts that only work while editing the command line are on the
 |---------------------------------------|--------------------------------------------|
 | `Ctrl+Shift+C`, `Copy` key            | Copy the selection to the clipboard        |
 | `Ctrl+Shift+V`, `Shift+Insert`, `Paste` key | Paste                                |
+| `Ctrl+Shift+Space`                    | Label the targets on screen ([hints](hints.md)) |
 
 ### Scrolling and font size
 
@@ -226,6 +227,7 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 |------------------------------------------|---------------------------------------------------|
 | `copy`                                   | Copy the selection to the clipboard               |
 | `paste`                                  | Paste from the clipboard                          |
+| `hints`                                  | Label the targets on screen                       |
 | `scroll_page_up`, `scroll_page_down`     | Scroll a page                                     |
 | `scroll_to_top`, `scroll_to_bottom`      | Top / bottom of the history                       |
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Font size |

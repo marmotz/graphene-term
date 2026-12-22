@@ -33,6 +33,9 @@ lines-hidden = { $rows ->
 ## Search bar
 
 open-search = Rechercher dans l'historique
+hints = Étiqueter les cibles à l'écran
+hint-open = Ouvrir
+hint-insert = Insérer
 search-placeholder = Rechercher
 invalid-regex = Regex invalide
 search-zone-both = Tout
@@ -502,6 +505,7 @@ action-description = { $action ->
     [toggle-fold] Replie la sortie du bloc sélectionné (ou du dernier), ou la déplie.
     [toggle-fold-all] Replie tous les blocs terminés, ou les déplie tous.
     [open-search] Cherche un texte dans l'historique du panneau.
+    [hints] Étiquette les URL, identifiants et nombres à l'écran, pour les copier, les ouvrir ou les insérer.
     [scroll-page-up] Remonte d'une page, dans le bloc sélectionné ou l'historique.
     [scroll-page-down] Descend d'une page, dans le bloc sélectionné ou l'historique.
     [scroll-to-top] Va tout en haut de l'historique.

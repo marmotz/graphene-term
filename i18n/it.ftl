@@ -34,6 +34,9 @@ lines-hidden = { $rows ->
 ## Search bar
 
 open-search = Cerca nella cronologia
+hints = Etichetta gli elementi a schermo
+hint-open = Apri
+hint-insert = Inserisci
 search-placeholder = Cerca
 invalid-regex = Espressione regolare non valida
 search-zone-both = Tutto
@@ -503,6 +506,7 @@ action-description = { $action ->
     [toggle-fold] Piega l'output del blocco selezionato (o dell'ultimo), o lo dispiega.
     [toggle-fold-all] Piega tutti i blocchi terminati, o li dispiega tutti.
     [open-search] Cerca un testo nella cronologia del riquadro.
+    [hints] Etichetta URL, identificatori e numeri a schermo, per copiarli, aprirli o inserirli.
     [scroll-page-up] Scorre su di una pagina, nel blocco selezionato o nella cronologia.
     [scroll-page-down] Scorre giù di una pagina, nel blocco selezionato o nella cronologia.
     [scroll-to-top] Va all'inizio della cronologia.

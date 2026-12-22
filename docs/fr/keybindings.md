@@ -29,6 +29,7 @@ Les touches sont écrites comme dans le fichier de configuration : `Shift` pour 
 |---------------------------------------|--------------------------------------------|
 | `Ctrl+Shift+C`, touche `Copy`         | Copier la sélection dans le presse-papiers |
 | `Ctrl+Shift+V`, `Shift+Insert`, touche `Paste` | Coller                            |
+| `Ctrl+Shift+Space`                    | Étiqueter les cibles à l'écran ([hints](hints.md)) |
 
 ### Défilement et taille de police
 
@@ -243,6 +244,7 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 |------------------------------------------|---------------------------------------------------|
 | `copy`                                   | Copier la sélection dans le presse-papiers        |
 | `paste`                                  | Coller depuis le presse-papiers                   |
+| `hints`                                  | Étiqueter les cibles à l'écran                    |
 | `scroll_page_up`, `scroll_page_down`     | Défiler d'une page                                |
 | `scroll_to_top`, `scroll_to_bottom`      | Haut / bas de l'historique                        |
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Taille de police |

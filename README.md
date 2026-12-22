@@ -90,6 +90,9 @@ uncomment the line below.
 - **Clickable file paths**: `src/main.rs:12:5` in the output of a compiler or `grep -n`
   opens at its line in your editor, in a split pane for a terminal editor, with your own
   rules by extension: [file paths](docs/en/images-and-links.md#file-paths).
+- **Hints**: `Ctrl+Shift+Space` labels the URLs, identifiers, numbers and your own
+  patterns on screen, to copy, open or insert one or several from the keyboard:
+  [hints](docs/en/hints.md).
 - **Mouse selection**, including rectangular selection, and mouse reporting to
   applications: [selection and clipboard](docs/en/selection-and-clipboard.md).
 - **Remappable keybindings**: [keyboard shortcuts](docs/en/keybindings.md).
@@ -162,6 +165,7 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 | Programs survive closing or a crash of the window | ✅ | ❌ | ❌ | ⚠️¹⁰ | ❌ | ❌ |
 | **Interaction** | | | | | | |
 | Clickable links (OSC 8 and detected URLs) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Keyboard hints: label URLs on screen to copy or open them | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
 | Open a file path in the editor at its line, with a click | ✅ | ❌ | ⚠️¹⁹ | ❌ | ❌ | ❌ |
 | Rectangular selection | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Mouse reporting to applications | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |

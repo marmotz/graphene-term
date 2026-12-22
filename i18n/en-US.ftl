@@ -35,6 +35,9 @@ lines-hidden = { $rows ->
 ## Search bar
 
 open-search = Search the history
+hints = Label the targets on screen
+hint-open = Open
+hint-insert = Insert
 search-placeholder = Search
 invalid-regex = Invalid regex
 search-zone-both = All
@@ -519,6 +522,7 @@ action-description = { $action ->
     [toggle-fold] Folds the output of the selected (or last) block, or unfolds it.
     [toggle-fold-all] Folds every finished block, or unfolds them all.
     [open-search] Searches the history of the pane for a text.
+    [hints] Labels the URLs, identifiers and numbers on screen, to copy, open or insert them.
     [scroll-page-up] Scrolls up a page, in the selected block or the history.
     [scroll-page-down] Scrolls down a page, in the selected block or the history.
     [scroll-to-top] Goes to the top of the history.

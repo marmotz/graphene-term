@@ -904,6 +904,9 @@ pub enum Msg {
     ToggleFoldAll,
     /// The action opening the search bar of a pane.
     OpenSearch,
+    Hints,
+    HintOpen,
+    HintInsert,
     /// Placeholder of the empty search field.
     SearchPlaceholder,
     /// Counter of the search bar when its query is not a valid regex.
@@ -1792,6 +1795,9 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::ToggleFold => "toggle-fold",
         Msg::ToggleFoldAll => "toggle-fold-all",
         Msg::OpenSearch => "open-search",
+        Msg::Hints => "hints",
+        Msg::HintOpen => "hint-open",
+        Msg::HintInsert => "hint-insert",
         Msg::SearchPlaceholder => "search-placeholder",
         Msg::InvalidRegex => "invalid-regex",
         Msg::SearchZoneBoth => "search-zone-both",
@@ -3213,9 +3219,12 @@ mod tests {
             Msg::OpenRuleNeedsExtensions => 251,
             Msg::OpenRuleNeedsCommand => 252,
             Msg::OpenRuleOpenQuote => 253,
+            Msg::Hints => 254,
+            Msg::HintOpen => 255,
+            Msg::HintInsert => 256,
         }
     }
-    const VARIANT_COUNT: usize = 254;
+    const VARIANT_COUNT: usize = 257;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3526,6 +3535,9 @@ mod tests {
             Msg::ToggleFold,
             Msg::ToggleFoldAll,
             Msg::OpenSearch,
+            Msg::Hints,
+            Msg::HintOpen,
+            Msg::HintInsert,
             Msg::SearchPlaceholder,
             Msg::InvalidRegex,
             Msg::SearchZoneBoth,

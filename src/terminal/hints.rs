@@ -61,10 +61,6 @@ pub enum Kind {
 }
 
 /// Something on screen that a label can be put on.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "read by the hint mode once it lands")
-)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Target {
     /// The grid the target is in; never [`RowSource::Summary`].
@@ -131,10 +127,6 @@ struct Span {
 /// The targets on the view rows `rows` of `timeline` and `live`, the session's terminal,
 /// top to bottom then left to right. No two share a cell: the longest wins, then OSC 8,
 /// URL, path, the `patterns` in their order, UUID, IP, hash and number.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "called by the hint mode once it lands")
-)]
 pub fn targets<L>(
     timeline: &Timeline,
     live: &Term<L>,
@@ -359,10 +351,6 @@ fn resolve(mut found: Vec<Candidate>) -> Vec<Target> {
     found.into_iter().map(|c| c.target).collect()
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the hint mode once it lands")
-)]
 /// Labels for `count` targets written with the letters of `alphabet`, the shortest
 /// first. None is the prefix of another: the last letters open the longer labels, as
 /// many as needed, and the first ones stay single.
@@ -398,10 +386,6 @@ pub fn labels(count: usize, alphabet: &str) -> Vec<String> {
         .collect()
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the hint mode once it lands")
-)]
 /// A key press, as the hint mode reads it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HintKey {
@@ -412,10 +396,6 @@ pub enum HintKey {
     Escape,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the hint mode once it lands")
-)]
 /// What a key asks of the application.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HintOutcome {
@@ -429,10 +409,6 @@ pub enum HintOutcome {
     Close,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the hint mode once it lands")
-)]
 /// Where the mode is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Phase {
@@ -463,10 +439,6 @@ pub struct HintView {
     pub labels: Vec<HintLabel>,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the hint mode once it lands")
-)]
 /// The hint mode of a pane, over a screen frozen as it was on entry.
 #[derive(Debug, Clone)]
 pub struct HintMode {
@@ -488,10 +460,6 @@ pub struct HintMode {
     revision: u64,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the hint mode once it lands")
-)]
 impl HintMode {
     /// A mode showing its labels at once. `targets` come from [`targets`].
     pub fn new(base: Frame, rows: Vec<ViewRow>, targets: Vec<Target>, alphabet: &str) -> Self {
@@ -513,6 +481,7 @@ impl HintMode {
     }
 
     /// A mode showing no label until [`Self::resolve`], due at `deadline`.
+    #[cfg_attr(not(test), expect(dead_code, reason = "used once paths are looked up"))]
     pub fn waiting(
         base: Frame,
         rows: Vec<ViewRow>,
@@ -525,6 +494,7 @@ impl HintMode {
         mode
     }
 
+    #[cfg_attr(not(test), expect(dead_code, reason = "used once paths are looked up"))]
     /// Ends the wait with the final `targets`, in view order, then replays the keys
     /// pressed meanwhile. Does nothing once the labels are shown: they never move.
     pub fn resolve(&mut self, targets: Vec<Target>) -> HintOutcome {
@@ -556,10 +526,12 @@ impl HintMode {
         self.targets = targets;
     }
 
+    #[cfg_attr(not(test), expect(dead_code, reason = "used once paths are looked up"))]
     pub fn targets(&self) -> &[Target] {
         &self.targets
     }
 
+    #[cfg_attr(not(test), expect(dead_code, reason = "used once paths are looked up"))]
     pub fn phase(&self) -> Phase {
         self.phase
     }

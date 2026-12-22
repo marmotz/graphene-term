@@ -1,0 +1,22 @@
+type = "feature"
+guide = "hints.md#entering-the-mode"
+
+en = """
+Label the URLs, identifiers, numbers and your own patterns on screen with Ctrl+Shift+Space, then copy, open or insert one or several from the keyboard.
+"""
+
+fr = """
+Étiquetez les URL, identifiants, nombres et vos propres motifs à l'écran avec Ctrl+Shift+Space, puis copiez, ouvrez ou insérez-en un ou plusieurs au clavier.
+"""
+
+es = """
+Etiqueta las URL, identificadores, números y tus propios patrones en pantalla con Ctrl+Shift+Space y copia, abre o inserta uno o varios desde el teclado.
+"""
+
+de = """
+Beschrifte URLs, Kennungen, Zahlen und eigene Muster auf dem Bildschirm mit Ctrl+Shift+Space und kopiere, öffne oder füge eines oder mehrere per Tastatur ein.
+"""
+
+it = """
+Etichetta URL, identificatori, numeri e i tuoi modelli a schermo con Ctrl+Shift+Space, poi copiane, aprine o inseriscine uno o più dalla tastiera.
+"""

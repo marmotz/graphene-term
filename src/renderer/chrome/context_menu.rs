@@ -31,6 +31,16 @@ pub enum Command {
     /// Opens the export window.
     BlockExport(BlockTarget),
     Theme(String),
+    /// An action on the targets chosen in hint mode.
+    Hint(HintAction),
+}
+
+/// What the menu of the hint mode does with the chosen targets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HintAction {
+    Copy,
+    Open,
+    Insert,
 }
 
 /// Blocks a block command of the menu acts on.

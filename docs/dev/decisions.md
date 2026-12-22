@@ -36,6 +36,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Inactive panes dimmed in the frame](#inactive-panes-dimmed-in-the-frame)
   - [Interface font separate from the terminal font](#interface-font-separate-from-the-terminal-font)
 - [Input, selection and clipboard](#input-selection-and-clipboard)
+  - [Hint mode: a frozen screen](#hint-mode-a-frozen-screen)
   - [Selection and copy](#selection-and-copy)
   - [Copy with an image: own clipboard offers next to `arboard`](#copy-with-an-image-own-clipboard-offers-next-to-arboard)
   - [IME composition drawn in the frame](#ime-composition-drawn-in-the-frame)
@@ -456,6 +457,15 @@ caches are keyed by `GridFont { family, size }`, `FamilyId(0)` being the family 
 duplicate the glyphs of the interface. Ligatures and `font.features` stay global.
 
 ## Input, selection and clipboard
+
+### Hint mode: a frozen screen
+
+The hint mode draws its labels over the frame captured when it was entered, not over the
+live screen: output arriving meanwhile would move the targets under the labels already
+read. The PTY is still read, so nothing is delayed, and the real frame comes back on
+exit. Labels are drawn into the cells of a copy of that frame rather than as an overlay,
+which would have to place each cell in pixels again. The actions use the text read at
+detection, so they act on what was seen even if the grid changed since.
 
 ### Rules: a boolean expression
 

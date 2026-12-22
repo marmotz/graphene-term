@@ -108,6 +108,7 @@ src/
                      each format, picture drawn when first selected, copy and save (mod.rs); drawing in
                      the egui layer (view.rs, pure)
     geometry.rs      banner, tab bar, pane bars and what lies under the mouse
+    hints.rs         entering the hint mode, its keys, its action menu and what the menu does
     help_panel.rs    help panel: placed right of the window below the banner, opened and
                      closed, egui layer created and dropped with it, keyboard focus and keys
                      (pure), links clicked, width and shade saved to help.json
@@ -1470,7 +1471,10 @@ Renderer::render(pane frames, interface rects)
     - glyph instances: one per drawn cell (spaces and wide-char spacers skipped),
       anchored at the cell origin, plus the fold summaries (one character per cell);
     - overlay rects and glyph instances at pixel positions (banner).
-3. `Session::redraw` captures one frame per pane shown by the active tab, through its
+3. A pane in hint mode is not captured: its frame is the one taken on entry
+   (`HintMode::base`) with `Frame::with_hints` over it, keyed by the mode's revision, so
+   the screen stays still while the PTY goes on being read.
+4. `Session::redraw` captures one frame per pane shown by the active tab, through its
    `FrameCache`: a pane's frame is captured again only when its `FrameKey` changed (the
    pane's `Workspace::revision`, raised by every `pane_mut`/`panes_mut`, by `touch` for
    changes behind a lock or a cell, and for a pane with a pending redraw; the view rows,
@@ -1514,7 +1518,7 @@ Renderer::render(pane frames, interface rects)
    the window height) goes to the overlay rects and texts of the layer. The link
    tooltip (`chrome::tooltip::TooltipLayout`, added by `chrome::scene::tooltip`) comes
    last in the overlay.
-4. `Renderer::render` builds the scene of each pane with its own `GridLayout`, resolves
+5. `Renderer::render` builds the scene of each pane with its own `GridLayout`, resolves
    the glyph instances through the glyph cache (one group per pane, then the interface
    text, the banner, the overlay text), uploads the newly rasterized glyphs, then draws
    in one pass: clear; for each pane, clipped to its rect by a scissor, `under` rects,
@@ -1522,7 +1526,7 @@ Renderer::render(pane frames, interface rects)
    text, the banner rects and glyphs, and the overlay rects and text, so the dialog
    or the palette covers everything, and the link tooltip covers them in turn. Colors are linearized when the surface
    format is sRGB.
-5. With `effects.cursor`, the cursor effect is drawn after the panes and before the
+6. With `effects.cursor`, the cursor effect is drawn after the panes and before the
    interface, in the same pass, with a viewport and scissor of the active pane and
    premultiplied alpha blending. `app::effects::Effects` gives it its uniform at each
    redraw from `EffectClock` (cursor cell of the captured frame, previous cell, ages of
@@ -1538,7 +1542,7 @@ Renderer::render(pane frames, interface rects)
    in the frame while the blink hides it, and the scene shows it at the blink opacity.
    The `block` of the uniform, for user shaders, is the card of
    the captured frame holding the cursor line (`scene::card_rect`), the pane without one.
-6. With a window effect (`effects.window`, or else the effect of the shown theme,
+7. With a window effect (`effects.window`, or else the effect of the shown theme,
    `easter_eggs::window_effect`), `Layers::draw` goes through two textures of the size of
    the window, which exist only then. Pass A draws the scene into the first one up to the
    point of `effects.window_scope`: after the panes and the cursor effect (`terminal`),
@@ -1721,6 +1725,15 @@ is reset with the glyph cache, and the frame is resolved again.
   clear the selection or scroll. The set is emptied when a key event finds the program
   out of that mode, and for every pane when the window loses the focus. Repeats are
   presses with `KeyEventKind::Repeat`.
+- Hint mode: `Ctrl+Shift+Space` (`hints`) freezes the active pane and labels its targets
+  (`Pane::hints`, a `terminal::hints::HintMode`; `app::hints`). `key_press` hands it
+  every key after the overlays and before the search bar, so none reaches the program or
+  a shortcut, and the input method composes nothing. A label opens the action menu
+  (`Overlay::Menu` with accelerator keys, `Session::hint_menu` keeping its pane and
+  targets), where `Space` checks the target instead. The mode ends on `Escape`, on any
+  press, when the pane is resized or closed (`Pane::resize`), when another pane, tab or
+  the settings are shown (`Session::sync_hints`, at each draw) and when the window loses
+  the focus. The wheel does nothing over the frozen pane.
 - Any input scrolls the view back to the bottom.
 - Rich input editor (`input_editor`): active while the current block is at an editing
   prompt (`timeline::Current::editing`, set by the `prompt` signal, cleared when the

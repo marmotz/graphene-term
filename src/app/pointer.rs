@@ -44,6 +44,8 @@ impl Session {
             self.overlay_press(button, event_loop);
             return;
         }
+        // Any press leaves the hint mode, then acts as usual.
+        self.close_hints();
         // The other buttons do nothing while a pane is dragged.
         if self.pane_dragging() {
             return;
@@ -553,6 +555,14 @@ impl Session {
             return;
         }
         if self.overlay.is_some() {
+            return;
+        }
+        // The screen is frozen in hint mode: scrolling under it would show nothing.
+        if self
+            .pane_under_mouse()
+            .and_then(|id| self.workspace.pane(id))
+            .is_some_and(|pane| pane.hints.is_some())
+        {
             return;
         }
         let (position, modifiers) = (self.mouse_position, self.modifiers);

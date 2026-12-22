@@ -400,6 +400,7 @@ impl Session {
     }
 
     pub(super) fn open_menu(&mut self, items: Vec<context_menu::Item>) {
+        self.close_hints();
         let (x, y) = self.mouse_pixel();
         let active_theme = self.theme.active(self.appearance).to_owned();
         self.overlay = Some(Overlay::Menu(
@@ -421,11 +422,20 @@ impl Session {
         self.overlay = None;
         self.window.request_redraw();
         self.update_pointer();
+        let hint = self.hint_menu.take();
         let context_menu::Outcome::Run(command) = outcome else {
+            if let Some((id, _)) = hint {
+                self.back_to_hints(id);
+            }
             return;
         };
         match command {
             MenuCommand::Action(action) => self.run_action(action, event_loop),
+            MenuCommand::Hint(action) => {
+                if let Some((id, targets)) = hint {
+                    self.run_hint_action(id, action, &targets);
+                }
+            }
             MenuCommand::Launch(launch) => self.run_launch(launch),
             MenuCommand::CloseTab(index) => {
                 if let Some(target) = Target::tab(&self.workspace, index) {
@@ -716,6 +726,11 @@ impl Session {
             let hit = self
                 .menu_layout()
                 .map_or(MenuHit::Outside, |layout| layout.hit(x, y));
+            // A press beside the menu of the hint mode leaves the mode.
+            if hit == MenuHit::Outside && self.hint_menu.is_some() {
+                self.close_hints();
+                return;
+            }
             let outcome = match &self.overlay {
                 Some(Overlay::Menu(menu))
                     if button == mouse::Button::Left || hit == MenuHit::Outside =>

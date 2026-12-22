@@ -34,6 +34,9 @@ lines-hidden = { $rows ->
 ## Search bar
 
 open-search = Im Verlauf suchen
+hints = Ziele auf dem Bildschirm beschriften
+hint-open = Öffnen
+hint-insert = Einfügen
 search-placeholder = Suchen
 invalid-regex = Ungültiger regulärer Ausdruck
 search-zone-both = Alles
@@ -503,6 +506,7 @@ action-description = { $action ->
     [toggle-fold] Klappt die Ausgabe des ausgewählten (oder letzten) Blocks ein oder aus.
     [toggle-fold-all] Klappt alle beendeten Blöcke ein, oder alle aus.
     [open-search] Sucht einen Text im Verlauf des Bereichs.
+    [hints] Beschriftet URLs, Kennungen und Zahlen auf dem Bildschirm, um sie zu kopieren, zu öffnen oder einzufügen.
     [scroll-page-up] Blättert eine Seite nach oben, im ausgewählten Block oder im Verlauf.
     [scroll-page-down] Blättert eine Seite nach unten, im ausgewählten Block oder im Verlauf.
     [scroll-to-top] Springt an den Anfang des Verlaufs.

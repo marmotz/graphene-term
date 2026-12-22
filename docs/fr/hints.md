@@ -1,0 +1,59 @@
+[English](../en/hints.md) · [Español](../es/hints.md) · [Deutsch](../de/hints.md) · [Italiano](../it/hints.md)
+
+# Hints
+
+Le mode hints étiquette les URL, identifiants et nombres affichés à l'écran, pour en
+copier, ouvrir ou insérer un sans la souris.
+
+## Entrer dans le mode
+
+Appuyez sur `Ctrl+Shift+Space`, ou choisissez **Étiqueter les cibles à l'écran** dans la
+[palette de commandes](tabs-and-panes.md#palette-de-commandes). L'écran du panneau actif
+est figé pendant le mode : les programmes continuent, et leur sortie s'affiche à la
+sortie du mode. Entre-temps, aucune touche n'atteint le programme ni ne déclenche de
+raccourci.
+
+`Échap` quitte le mode. Un clic, un changement de panneau ou d'onglet, un
+redimensionnement ou la perte du focus de la fenêtre le quittent aussi. Rien ne se passe
+quand il n'y a rien à étiqueter, ni dans l'onglet des réglages.
+
+## Choisir une cible
+
+Tapez les lettres d'une étiquette. Les étiquettes qui ne correspondent plus
+disparaissent, et `Retour arrière` efface une lettre. Les cibles les plus basses à
+l'écran reçoivent les étiquettes les plus courtes. Une fois l'étiquette tapée en entier,
+le menu d'action s'ouvre sous sa cible.
+
+Les lettres des étiquettes se règlent avec `alphabet` dans la
+[section `[hints]`](configuration.md#hints), leurs couleurs avec le
+[thème](themes.md).
+
+## Le menu d'action
+
+| Touche   | Entrée  | Effet                                                                        |
+|----------|---------|------------------------------------------------------------------------------|
+| `c`      | Copier  | Copie le texte dans le presse-papiers et la sélection primaire               |
+| `o`      | Ouvrir  | Ouvre liens et URL ; affichée seulement si toutes les cibles peuvent l'être  |
+| `i`      | Insérer | Colle le texte dans le seul panneau actif, même en diffusion                 |
+
+`Entrée` copie. Les flèches parcourent le menu, et `Échap` revient aux étiquettes.
+
+## Sélectionner plusieurs cibles
+
+Tapez une étiquette, puis `Espace` dans le menu : le menu se ferme et la cible reste
+cochée. `Espace` après la même étiquette la décoche. `Entrée` ouvre le menu pour toutes
+les cibles cochées ; une étiquette tapée en entier leur ajoute aussi sa cible. Les textes
+sont copiés ou insérés séparés par une espace.
+
+## Ce qui est détecté
+
+| Cible     | Exemples                                                              |
+|-----------|-----------------------------------------------------------------------|
+| Liens     | Hyperliens posés par un programme (OSC 8) et URL du texte             |
+| UUID      | `123e4567-e89b-12d3-a456-426614174000`                                |
+| Adresses  | IPv4, avec ou sans port, et IPv6                                      |
+| Hashs git | 7 à 40 chiffres hexadécimaux avec au moins une lettre                 |
+| Nombres   | 4 chiffres ou plus                                                    |
+| Les vôtres | Les `patterns` de [`[hints]`](configuration.md#hints)                |
+
+Seules les lignes à l'écran sont parcourues, sorties repliées exclues.

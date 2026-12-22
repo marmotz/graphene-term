@@ -27,6 +27,7 @@ Funktion.
 |---------------------------------------|--------------------------------------------|
 | `Ctrl+Shift+C`, Taste `Copy`          | Die Auswahl in die Zwischenablage kopieren |
 | `Ctrl+Shift+V`, `Shift+Insert`, Taste `Paste` | Einfügen                           |
+| `Ctrl+Shift+Space`                    | Ziele auf dem Bildschirm beschriften ([Hints](hints.md)) |
 
 ### Blättern und Schriftgröße
 
@@ -241,6 +242,7 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 |------------------------------------------|---------------------------------------------------|
 | `copy`                                   | Die Auswahl in die Zwischenablage kopieren        |
 | `paste`                                  | Aus der Zwischenablage einfügen                   |
+| `hints`                                  | Ziele auf dem Bildschirm beschriften              |
 | `scroll_page_up`, `scroll_page_down`     | Eine Seite blättern                               |
 | `scroll_to_top`, `scroll_to_bottom`      | Anfang / Ende des Verlaufs                        |
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Schriftgröße |

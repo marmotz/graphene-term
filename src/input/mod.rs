@@ -35,6 +35,8 @@ pub enum Action {
     ToggleFoldAll,
     /// Opens the search bar of the active pane, or gives it the keyboard back.
     OpenSearch,
+    /// Labels the URLs, identifiers and numbers on screen.
+    Hints,
     /// Splits the active pane, the new one on its right.
     SplitRight,
     /// Splits the active pane, the new one below it.
@@ -89,7 +91,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 48] = [
+    pub const ALL: [Action; 49] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -122,6 +124,7 @@ impl Action {
         Action::ToggleFold,
         Action::ToggleFoldAll,
         Action::OpenSearch,
+        Action::Hints,
         Action::ScrollPageUp,
         Action::ScrollPageDown,
         Action::ScrollToTop,
@@ -169,6 +172,7 @@ impl Action {
             Action::ToggleFold => "toggle_fold",
             Action::ToggleFoldAll => "toggle_fold_all",
             Action::OpenSearch => "open_search",
+            Action::Hints => "hints",
             Action::SplitRight => "split_right",
             Action::SplitDown => "split_down",
             Action::ClosePane => "close_pane",
@@ -237,6 +241,7 @@ impl Action {
             Action::ToggleFold => Msg::ToggleFold,
             Action::ToggleFoldAll => Msg::ToggleFoldAll,
             Action::OpenSearch => Msg::OpenSearch,
+            Action::Hints => Msg::Hints,
             Action::SplitRight => Msg::SplitRight,
             Action::SplitDown => Msg::SplitDown,
             Action::ClosePane => Msg::ClosePane,
@@ -322,9 +327,11 @@ impl Action {
             | Action::ToggleBroadcastAll
             | Action::EqualisePanes
             | Action::DetachPane => ActionGroup::Panes,
-            Action::Copy | Action::Paste | Action::CopyCommand | Action::CopyOutput => {
-                ActionGroup::Clipboard
-            }
+            Action::Copy
+            | Action::Paste
+            | Action::Hints
+            | Action::CopyCommand
+            | Action::CopyOutput => ActionGroup::Clipboard,
             Action::PreviousBlock
             | Action::ExportBlock
             | Action::NextBlock

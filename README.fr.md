@@ -100,6 +100,9 @@ décommenter la ligne ci-dessous.
   de `grep -n` s'ouvre à sa ligne dans votre éditeur, dans un panneau divisé pour un
   éditeur de terminal, avec vos règles par extension :
   [chemins de fichiers](docs/fr/images-and-links.md#chemins-de-fichiers).
+- **Hints** : `Ctrl+Shift+Space` étiquette les URL, identifiants, nombres et vos propres
+  motifs à l'écran, pour en copier, ouvrir ou insérer un ou plusieurs au clavier :
+  [hints](docs/fr/hints.md).
 - **Sélection à la souris**, y compris rectangulaire, et transmission de la souris aux
   applications : [sélection et presse-papiers](docs/fr/selection-and-clipboard.md).
 - **Raccourcis clavier modifiables** : [raccourcis clavier](docs/fr/keybindings.md).
@@ -175,6 +178,7 @@ machine de test et la façon de les reproduire sont dans
 | Programmes qui survivent à la fermeture ou au plantage de la fenêtre                        | ✅             | ❌               | ❌           | ⚠️¹⁰             | ❌               | ❌                    |
 | **Interaction**                                                                             |                |                  |              |                  |                  |                       |
 | Liens cliquables (OSC 8 et URL détectées)                                                   | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |
+| Hints au clavier : étiquettes sur les URL à l'écran pour les copier ou les ouvrir | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
 | Ouvrir d'un clic un chemin de fichier à sa ligne dans l'éditeur                             | ✅             | ❌               | ⚠️¹⁹        | ❌               | ❌               | ❌                    |
 | Sélection rectangulaire                                                                     | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |
 | Transmission de la souris aux applications                                                  | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |

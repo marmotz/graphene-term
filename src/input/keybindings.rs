@@ -119,6 +119,7 @@ const DEFAULTS: &[(&str, Action)] = &[
     ("Ctrl+Shift+Z", Action::ToggleFold),
     ("Ctrl+Shift+Alt+Z", Action::ToggleFoldAll),
     ("Ctrl+Shift+F", Action::OpenSearch),
+    ("Ctrl+Shift+Space", Action::Hints),
     ("Ctrl+Shift+E", Action::SplitRight),
     ("Ctrl+Shift+O", Action::SplitDown),
     ("Ctrl+Shift+W", Action::ClosePane),

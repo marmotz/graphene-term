@@ -27,6 +27,7 @@ funzione.
 |---------------------------------------|--------------------------------------------|
 | `Ctrl+Shift+C`, tasto `Copy`          | Copiare la selezione negli appunti         |
 | `Ctrl+Shift+V`, `Shift+Insert`, tasto `Paste` | Incollare                          |
+| `Ctrl+Shift+Space`                    | Etichettare gli elementi a schermo ([hints](hints.md)) |
 
 ### Scorrimento e dimensione del carattere
 
@@ -237,6 +238,7 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 |------------------------------------------|---------------------------------------------------|
 | `copy`                                   | Copiare la selezione negli appunti                |
 | `paste`                                  | Incollare dagli appunti                           |
+| `hints`                                  | Etichettare gli elementi a schermo                |
 | `scroll_page_up`, `scroll_page_down`     | Scorrere di una pagina                            |
 | `scroll_to_top`, `scroll_to_bottom`      | Inizio / fine della cronologia                    |
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Dimensione del carattere |

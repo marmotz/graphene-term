@@ -430,6 +430,8 @@ impl App {
             path_hover: None,
             lookup: PathLookup::spawn(self.proxy.clone()),
             links: self.config.links.clone(),
+            hints: self.config.hints.clone(),
+            hint_menu: None,
             link_press: None,
             pane_bar_clicks: ClickTracker::default(),
             tab_bar_clicks: ClickTracker::default(),
@@ -1098,6 +1100,7 @@ impl App {
                 session.focused = focused;
                 if !focused {
                     session.cancel_pane_drag();
+                    session.close_hints();
                     session.clear_composition();
                     session.forget_sent_keys();
                 }
