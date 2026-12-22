@@ -166,6 +166,7 @@ settings-section = { $section ->
     [profiles] Perfiles
     [layouts] Diseños
     [links] Enlaces
+    [hints] Hints
    *[updates] Actualizaciones
 }
 settings-field = { $field ->
@@ -219,6 +220,7 @@ settings-field = { $field ->
     [ssh-integration] Integración
     [default-profile] Perfil predeterminado
     [file-paths] Rutas de archivos clicables
+    [hint-alphabet] Letras de las etiquetas
    *[quick-terminal-autostart] Iniciar con la sesión
 }
 # Title of a group of fields in a section of the settings tab.
@@ -235,6 +237,7 @@ settings-group = { $group ->
     [display] Visualización
     [hosts] Hosts
     [open-rules] Reglas de apertura
+    [hint-patterns] Patrones propios
    *[behavior] Comportamiento
 }
 # Línea bajo cada campo de la pestaña de ajustes: su efecto y su valor predeterminado.
@@ -290,6 +293,7 @@ settings-field-hint = { $field ->
     [ssh-integration] Bloques de comandos en los hosts alcanzados por ssh. Predeterminado: en caché.
     [default-profile] Perfil de los paneles abiertos sin ninguno, de la carpeta profiles. Predeterminado: ninguno.
     [file-paths] Las rutas de archivos existentes en la salida se abren en su editor, en la línea indicada. Activado por defecto.
+    [hint-alphabet] Letras de las etiquetas, al menos dos, todas distintas. Predeterminado: primero las teclas de la fila central.
    *[quick-terminal-autostart] Lo inicia oculto al abrir la sesión. Predeterminado: desactivado.
 }
 choice-effect = { $effect ->
@@ -786,6 +790,17 @@ open-rule-remove = Eliminar esta regla
 open-rule-needs-extensions = No guardada: indique al menos una extensión.
 open-rule-needs-command = No guardada: indique un comando.
 open-rule-open-quote = No guardada: hay una comilla sin cerrar.
+hint-patterns-hint = El texto que coincide con un patrón también recibe una etiqueta. La misma sintaxis que la búsqueda con expresiones regulares.
+hint-patterns-empty = Sin patrones: solo los objetivos integrados reciben una etiqueta.
+hint-pattern-name = Nombre
+hint-pattern-regex = Expresión regular
+hint-pattern-add = Añadir patrón
+hint-pattern-remove = Quitar patrón
+hint-pattern-needs-name = Ponga un nombre al patrón.
+hint-pattern-needs-regex = Ponga una expresión regular al patrón.
+hint-pattern-invalid = Expresión regular no válida.
+hint-pattern-matches-empty = Esta expresión acepta un texto vacío.
+hint-alphabet-invalid = Al menos dos letras, todas distintas, sin espacios.
 choice-open-mode = { $mode ->
     [pane] En un panel dividido
     [external] Fuera de Graphene

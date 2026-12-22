@@ -424,6 +424,8 @@ patterns = [
 ]
 ```
 
+Both keys can also be edited in the **Hints** section of the settings: the label letters, then a table with one row per pattern. A row is written once it has a name and a valid regex. Editing the table rewrites the list: comments inside it and patterns ignored as invalid are removed.
+
 ## Update check
 
 While `updates.check` is `true`, Graphene asks GitHub in the background whether a newer

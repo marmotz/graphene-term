@@ -165,6 +165,7 @@ settings-section = { $section ->
     [profiles] Profils
     [layouts] Layouts
     [links] Liens
+    [hints] Hints
    *[updates] Mises à jour
 }
 settings-field = { $field ->
@@ -218,6 +219,7 @@ settings-field = { $field ->
     [ssh-integration] Intégration
     [default-profile] Profil par défaut
     [file-paths] Chemins de fichiers cliquables
+    [hint-alphabet] Lettres des étiquettes
    *[quick-terminal-autostart] Démarrer avec la session
 }
 # Title of a group of fields in a section of the settings tab.
@@ -234,6 +236,7 @@ settings-group = { $group ->
     [display] Affichage
     [hosts] Hôtes
     [open-rules] Règles d’ouverture
+    [hint-patterns] Motifs personnalisés
    *[behavior] Comportement
 }
 # Ligne sous chaque champ de l'onglet réglages : son effet et sa valeur par défaut.
@@ -289,6 +292,7 @@ settings-field-hint = { $field ->
     [ssh-integration] Blocs de commande sur les hôtes joints par ssh. Par défaut : en cache.
     [default-profile] Profil des panes ouverts sans profil, pris dans le dossier profiles. Par défaut : aucun.
     [file-paths] Les chemins de fichiers existants affichés s’ouvrent dans votre éditeur, à la bonne ligne. Activé par défaut.
+    [hint-alphabet] Lettres des étiquettes, au moins deux, toutes différentes. Défaut : les touches de la rangée de repos d’abord.
    *[quick-terminal-autostart] Le lance masqué à l'ouverture de la session. Par défaut : désactivé.
 }
 choice-effect = { $effect ->
@@ -788,6 +792,17 @@ open-rule-remove = Supprimer cette règle
 open-rule-needs-extensions = Non enregistrée : indiquez au moins une extension.
 open-rule-needs-command = Non enregistrée : indiquez une commande.
 open-rule-open-quote = Non enregistrée : un guillemet n’est pas fermé.
+hint-patterns-hint = Le texte reconnu par un motif reçoit aussi une étiquette. Même syntaxe que la recherche par expression régulière.
+hint-patterns-empty = Aucun motif : seules les cibles intégrées reçoivent une étiquette.
+hint-pattern-name = Nom
+hint-pattern-regex = Expression régulière
+hint-pattern-add = Ajouter un motif
+hint-pattern-remove = Supprimer le motif
+hint-pattern-needs-name = Donnez un nom au motif.
+hint-pattern-needs-regex = Donnez une expression régulière au motif.
+hint-pattern-invalid = Expression régulière non valide.
+hint-pattern-matches-empty = Cette expression accepte un texte vide.
+hint-alphabet-invalid = Au moins deux lettres, toutes différentes, sans espace.
 choice-open-mode = { $mode ->
     [pane] Dans un panneau
     [external] Hors de Graphene

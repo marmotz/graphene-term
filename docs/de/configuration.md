@@ -444,6 +444,8 @@ patterns = [
 ]
 ```
 
+Beide Schlüssel lassen sich auch im Bereich **Hints** der Einstellungen bearbeiten: die Buchstaben der Marken, darunter eine Tabelle mit einer Zeile je Muster. Eine Zeile wird geschrieben, sobald sie einen Namen und einen gültigen Ausdruck hat. Das Bearbeiten der Tabelle schreibt die Liste neu: Kommentare darin und als ungültig ignorierte Muster werden entfernt.
+
 ## Suche nach Aktualisierungen
 
 Solange `updates.check` `true` ist, fragt Graphene im Hintergrund bei GitHub nach, ob es

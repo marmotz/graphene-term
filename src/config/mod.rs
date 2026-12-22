@@ -29,8 +29,8 @@ pub use self::paths::{
     NotPrivateDir, NotPrivateReason, config_dir, release_runtime_dir, runtime_dir,
     runtime_dir_refusal, state_dir,
 };
-pub(crate) use self::reader::UnknownConfigKey;
 use self::reader::{Checked, Reader};
+pub(crate) use self::reader::{UnknownConfigKey, check_hint_pattern, is_hint_alphabet};
 pub use self::ssh::write_ssh_host;
 pub use self::ssh::{SshConfig, SshMode};
 pub use self::values::HintPattern;

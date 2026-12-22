@@ -3,6 +3,7 @@
 
 use egui::{ComboBox, Grid, TextEdit, Ui, Vec2};
 
+use super::rows::{Rows, TableRow};
 use super::{HINT_GAP, ROW_GAP, View, error_label, group, square_button};
 use crate::config::{OpenMode, OpenRule};
 use crate::i18n::{self, ChoiceMsg, Lang, Msg, SettingsGroup, UiText};
@@ -23,29 +24,26 @@ const COMMAND_WIDTH: f32 = 160.0;
 const EXTENSIONS_EXAMPLE: &str = "png, jpg";
 const COMMAND_EXAMPLE: &str = "gimp {file}";
 
-/// The rows of the table, which hold a rule being typed until it can be written.
-#[derive(Debug, Default)]
-pub(super) struct OpenRulesUi {
-    rows: Vec<Row>,
-    /// The rules of the file the rows were last matched with.
-    seen: Option<Vec<OpenRule>>,
-    /// The rules last asked to be written: their reload keeps the rows as typed.
-    pending: Option<Vec<OpenRule>>,
-    next_id: u64,
-}
+pub(super) type OpenRulesUi = Rows<RuleRow>;
 
-#[derive(Debug)]
-struct Row {
-    id: u64,
+#[derive(Debug, Default)]
+pub(super) struct RuleRow {
     extensions: String,
     command: String,
     mode: OpenMode,
-    /// The last valid rule of the row, the one in the file; `None` for a row never
-    /// written.
-    saved: Option<OpenRule>,
 }
 
-impl Row {
+impl TableRow for RuleRow {
+    type Item = OpenRule;
+
+    fn from_item(rule: &OpenRule) -> Self {
+        Self {
+            extensions: rule.extensions.join(", "),
+            command: rule.command.clone(),
+            mode: rule.mode,
+        }
+    }
+
     fn parse(&self) -> Result<OpenRule, Msg> {
         parse_open_rule(&self.extensions, &self.command, self.mode)
     }
@@ -53,60 +51,9 @@ impl Row {
     fn is_blank(&self) -> bool {
         self.extensions.trim().is_empty() && self.command.trim().is_empty()
     }
-}
 
-impl OpenRulesUi {
-    /// Matches the rows with `rules`, the ones of the file: an outside change rebuilds
-    /// them, keeping those never written.
-    fn sync(&mut self, rules: &[OpenRule]) {
-        if self.seen.as_deref() == Some(rules) {
-            return;
-        }
-        if self.pending.take().as_deref() != Some(rules) {
-            let unsaved: Vec<Row> = self
-                .rows
-                .drain(..)
-                .filter(|row| row.saved.is_none())
-                .collect();
-            for rule in rules {
-                let row = Row {
-                    id: self.next_id,
-                    extensions: rule.extensions.join(", "),
-                    command: rule.command.clone(),
-                    mode: rule.mode,
-                    saved: Some(rule.clone()),
-                };
-                self.next_id += 1;
-                self.rows.push(row);
-            }
-            self.rows.extend(unsaved);
-        }
-        self.seen = Some(rules.to_vec());
-    }
-
-    fn add(&mut self) {
-        self.rows.push(Row {
-            id: self.next_id,
-            extensions: String::new(),
-            command: String::new(),
-            mode: OpenMode::default(),
-            saved: None,
-        });
-        self.next_id += 1;
-    }
-
-    /// The change writing the rows: a row that cannot be written keeps its rule of the
-    /// file, or is left out when it has none.
-    fn commit(&mut self, model: &SettingsModel) -> Option<Change> {
-        for row in &mut self.rows {
-            if let Ok(rule) = row.parse() {
-                row.saved = Some(rule);
-            }
-        }
-        let rules: Vec<OpenRule> = self.rows.iter().filter_map(|r| r.saved.clone()).collect();
-        let change = model.set_open_rules(&rules)?;
-        self.pending = Some(rules);
-        Some(change)
+    fn write(model: &SettingsModel, rules: &[OpenRule]) -> Option<Change> {
+        model.set_open_rules(rules)
     }
 }
 
@@ -148,21 +95,22 @@ impl View {
                         ui.show_label(label(Msg::OpenRuleMode).small());
                         ui.end_row();
                         for (index, row) in table.rows.iter_mut().enumerate() {
+                            let id = row.id;
                             let size = Vec2::new(EXTENSIONS_WIDTH, height);
                             let extensions = ui.add_sized(
                                 size,
                                 TextEdit::singleline(&mut row.extensions)
-                                    .id_salt(("open_rule_extensions", row.id))
+                                    .id_salt(("open_rule_extensions", id))
                                     .hint_text(UiText::user(EXTENSIONS_EXAMPLE.to_owned())),
                             );
                             let command = ui.add_sized(
                                 Vec2::new(command_width, height),
                                 TextEdit::singleline(&mut row.command)
-                                    .id_salt(("open_rule_command", row.id))
+                                    .id_salt(("open_rule_command", id))
                                     .hint_text(UiText::user(COMMAND_EXAMPLE.to_owned())),
                             );
                             commit |= extensions.lost_focus() || command.lost_focus();
-                            if let Some(mode) = mode_list(ui, lang, row.id, row.mode) {
+                            if let Some(mode) = mode_list(ui, lang, id, row.mode) {
                                 row.mode = mode;
                                 commit = true;
                             }

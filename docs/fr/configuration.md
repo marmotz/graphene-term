@@ -444,6 +444,8 @@ patterns = [
 ]
 ```
 
+Les deux clés se modifient aussi dans la section **Hints** des réglages : les lettres des étiquettes, puis un tableau avec une ligne par motif. Une ligne est écrite dès qu’elle a un nom et une expression valide. Modifier le tableau réécrit la liste : les commentaires qu’elle contient et les motifs ignorés car non valides sont retirés.
+
 ## Recherche de mises à jour
 
 Tant que `updates.check` vaut `true`, Graphene demande en arrière-plan à GitHub si une

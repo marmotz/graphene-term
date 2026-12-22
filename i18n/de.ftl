@@ -166,6 +166,7 @@ settings-section = { $section ->
     [profiles] Profile
     [layouts] Layouts
     [links] Links
+    [hints] Hints
    *[updates] Aktualisierungen
 }
 settings-field = { $field ->
@@ -219,6 +220,7 @@ settings-field = { $field ->
     [ssh-integration] Integration
     [default-profile] Standardprofil
     [file-paths] Anklickbare Dateipfade
+    [hint-alphabet] Buchstaben der Marken
    *[quick-terminal-autostart] Mit der Sitzung starten
 }
 # Title of a group of fields in a section of the settings tab.
@@ -235,6 +237,7 @@ settings-group = { $group ->
     [display] Anzeige
     [hosts] Hosts
     [open-rules] Öffnungsregeln
+    [hint-patterns] Eigene Muster
    *[behavior] Verhalten
 }
 # Zeile unter jedem Feld des Einstellungs-Tabs: seine Wirkung und sein Standardwert.
@@ -290,6 +293,7 @@ settings-field-hint = { $field ->
     [ssh-integration] Befehlsblöcke auf den per ssh erreichten Hosts. Standard: im Cache.
     [default-profile] Profil der Bereiche, die ohne Profil geöffnet werden, aus dem Ordner profiles. Standard: keines.
     [file-paths] Pfade vorhandener Dateien in der Ausgabe öffnen sich in Ihrem Editor, in der richtigen Zeile. Standardmäßig an.
+    [hint-alphabet] Buchstaben der Hinweismarken, mindestens zwei, alle verschieden. Standard: zuerst die Tasten der Grundreihe.
    *[quick-terminal-autostart] Startet es verborgen bei der Anmeldung. Standard: aus.
 }
 choice-effect = { $effect ->
@@ -789,6 +793,17 @@ open-rule-remove = Diese Regel entfernen
 open-rule-needs-extensions = Nicht gespeichert: Geben Sie mindestens eine Endung an.
 open-rule-needs-command = Nicht gespeichert: Geben Sie einen Befehl an.
 open-rule-open-quote = Nicht gespeichert: Ein Anführungszeichen ist nicht geschlossen.
+hint-patterns-hint = Auch Text, auf den ein Muster passt, erhält eine Marke. Gleiche Syntax wie die Suche mit regulären Ausdrücken.
+hint-patterns-empty = Kein Muster: Nur die eingebauten Ziele erhalten eine Marke.
+hint-pattern-name = Name
+hint-pattern-regex = Regulärer Ausdruck
+hint-pattern-add = Muster hinzufügen
+hint-pattern-remove = Muster entfernen
+hint-pattern-needs-name = Geben Sie dem Muster einen Namen.
+hint-pattern-needs-regex = Geben Sie dem Muster einen regulären Ausdruck.
+hint-pattern-invalid = Ungültiger regulärer Ausdruck.
+hint-pattern-matches-empty = Dieser Ausdruck passt auf leeren Text.
+hint-alphabet-invalid = Mindestens zwei Buchstaben, alle verschieden, ohne Leerzeichen.
 choice-open-mode = { $mode ->
     [pane] In einem geteilten Bereich
     [external] Außerhalb von Graphene

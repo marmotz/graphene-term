@@ -737,19 +737,46 @@ fn open_rule<'a, 'de>(
     })
 }
 
-/// The labels need two letters at least, all different whatever their case.
-fn hint_alphabet(alphabet: String) -> Checked<String> {
+/// Whether `alphabet` can make labels: two letters at least, all different whatever
+/// their case, without spaces.
+pub(crate) fn is_hint_alphabet(alphabet: &str) -> bool {
     let mut seen = std::collections::HashSet::new();
     let distinct = alphabet.chars().all(|letter| {
         !letter.is_whitespace()
             && !letter.is_control()
             && seen.insert(letter.to_lowercase().to_string())
     });
-    if distinct && seen.len() >= 2 {
+    distinct && seen.len() >= 2
+}
+
+fn hint_alphabet(alphabet: String) -> Checked<String> {
+    if is_hint_alphabet(&alphabet) {
         Checked::Valid(alphabet)
     } else {
         Checked::Invalid(ValueError::HintAlphabet)
     }
+}
+
+/// The pattern of `name` and `regex`, or why it cannot be one: an empty name, a regex
+/// the search refuses or one that matches an empty text.
+pub(crate) fn check_hint_pattern(name: &str, regex: &str) -> Result<HintPattern, HintPatternError> {
+    if name.trim().is_empty() {
+        return Err(HintPatternError::Name);
+    }
+    if RegexSearch::new(regex).is_err() {
+        return Err(HintPatternError::Regex);
+    }
+    let shortest = regex_syntax::parse(regex)
+        .map_err(|_| HintPatternError::Regex)?
+        .properties()
+        .minimum_len();
+    if shortest == Some(0) {
+        return Err(HintPatternError::MatchesEmpty);
+    }
+    Ok(HintPattern {
+        name: name.to_owned(),
+        regex: regex.to_owned(),
+    })
 }
 
 /// The key at fault, its value and why the pattern is rejected.
@@ -760,27 +787,13 @@ fn hint_pattern<'a, 'de>(
     regex: &'a Spanned<DeValue<'de>>,
 ) -> Result<HintPattern, RejectedPattern<'a, 'de>> {
     let name_text = match name.get_ref() {
-        DeValue::String(text) if !text.trim().is_empty() => text.to_string(),
+        DeValue::String(text) if !text.trim().is_empty() => text.as_ref(),
         _ => return Err(("name", name, HintPatternError::Name)),
     };
-    let invalid = || ("regex", regex, HintPatternError::Regex);
     let DeValue::String(text) = regex.get_ref() else {
-        return Err(invalid());
+        return Err(("regex", regex, HintPatternError::Regex));
     };
-    if RegexSearch::new(text).is_err() {
-        return Err(invalid());
-    }
-    let shortest = regex_syntax::parse(text)
-        .map_err(|_| invalid())?
-        .properties()
-        .minimum_len();
-    if shortest == Some(0) {
-        return Err(("regex", regex, HintPatternError::MatchesEmpty));
-    }
-    Ok(HintPattern {
-        name: name_text,
-        regex: text.to_string(),
-    })
+    check_hint_pattern(name_text, text).map_err(|reason| ("regex", regex, reason))
 }
 
 /// Result of validating a value read from the file.

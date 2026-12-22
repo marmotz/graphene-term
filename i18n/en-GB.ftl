@@ -11,6 +11,7 @@ settings-group = { $group ->
     [layout-list] Layouts
     [profile-list] Profiles
     [open-rules] Open rules
+    [hint-patterns] Custom patterns
     [rules] Rules
     [startup] Startup
     [appearance] Appearance

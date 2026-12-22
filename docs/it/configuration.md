@@ -441,6 +441,8 @@ patterns = [
 ]
 ```
 
+Entrambe le chiavi si possono modificare anche nella sezione **Hints** delle impostazioni: le lettere delle etichette, poi una tabella con una riga per modello. Una riga viene scritta appena ha un nome e un’espressione valida. Modificare la tabella riscrive l’elenco: i commenti al suo interno e i modelli ignorati perché non validi vengono rimossi.
+
 ## Controllo degli aggiornamenti
 
 Finché `updates.check` è `true`, Graphene chiede a GitHub in background se esiste una

@@ -439,6 +439,8 @@ patterns = [
 ]
 ```
 
+Las dos claves también se pueden editar en la sección **Hints** de los ajustes: las letras de las etiquetas y, después, una tabla con una fila por patrón. Una fila se escribe en cuanto tiene un nombre y una expresión válida. Editar la tabla reescribe la lista: se eliminan los comentarios que contiene y los patrones ignorados por no ser válidos.
+
 ## Comprobación de actualizaciones
 
 Mientras `updates.check` es `true`, Graphene pregunta a GitHub en segundo plano si

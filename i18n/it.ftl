@@ -166,6 +166,7 @@ settings-section = { $section ->
     [profiles] Profili
     [layouts] Layout
     [links] Collegamenti
+    [hints] Hints
    *[updates] Aggiornamenti
 }
 settings-field = { $field ->
@@ -219,6 +220,7 @@ settings-field = { $field ->
     [ssh-integration] Integrazione
     [default-profile] Profilo predefinito
     [file-paths] Percorsi di file cliccabili
+    [hint-alphabet] Lettere delle etichette
    *[quick-terminal-autostart] Avvia con la sessione
 }
 # Title of a group of fields in a section of the settings tab.
@@ -235,6 +237,7 @@ settings-group = { $group ->
     [display] Visualizzazione
     [hosts] Host
     [open-rules] Regole di apertura
+    [hint-patterns] Modelli personalizzati
    *[behavior] Comportamento
 }
 # Riga sotto ogni campo della scheda impostazioni: il suo effetto e il suo valore predefinito.
@@ -290,6 +293,7 @@ settings-field-hint = { $field ->
     [ssh-integration] Blocchi dei comandi sugli host raggiunti con ssh. Predefinito: in cache.
     [default-profile] Profilo dei riquadri aperti senza profilo, preso dalla cartella profiles. Predefinito: nessuno.
     [file-paths] I percorsi di file esistenti nell’output si aprono nel suo editor, alla riga indicata. Attivo per impostazione predefinita.
+    [hint-alphabet] Lettere delle etichette, almeno due, tutte diverse. Predefinito: prima i tasti della fila centrale.
    *[quick-terminal-autostart] Lo avvia nascosto all'accesso. Predefinito: disattivo.
 }
 choice-effect = { $effect ->
@@ -789,6 +793,17 @@ open-rule-remove = Rimuovi questa regola
 open-rule-needs-extensions = Non salvata: indichi almeno un’estensione.
 open-rule-needs-command = Non salvata: indichi un comando.
 open-rule-open-quote = Non salvata: una virgoletta non è chiusa.
+hint-patterns-hint = Anche il testo che corrisponde a un modello riceve un’etichetta. Stessa sintassi della ricerca con espressioni regolari.
+hint-patterns-empty = Nessun modello: solo gli obiettivi integrati ricevono un’etichetta.
+hint-pattern-name = Nome
+hint-pattern-regex = Espressione regolare
+hint-pattern-add = Aggiungi modello
+hint-pattern-remove = Rimuovi modello
+hint-pattern-needs-name = Dai un nome al modello.
+hint-pattern-needs-regex = Dai al modello un’espressione regolare.
+hint-pattern-invalid = Espressione regolare non valida.
+hint-pattern-matches-empty = Questa espressione accetta un testo vuoto.
+hint-alphabet-invalid = Almeno due lettere, tutte diverse, senza spazi.
 choice-open-mode = { $mode ->
     [pane] In un pannello diviso
     [external] Fuori da Graphene

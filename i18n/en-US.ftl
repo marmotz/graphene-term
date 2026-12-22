@@ -174,6 +174,7 @@ settings-section = { $section ->
     [profiles] Profiles
     [layouts] Layouts
     [links] Links
+    [hints] Hints
    *[updates] Updates
 }
 settings-field = { $field ->
@@ -227,6 +228,7 @@ settings-field = { $field ->
     [ssh-integration] Integration
     [default-profile] Default profile
     [file-paths] Clickable file paths
+    [hint-alphabet] Label letters
    *[quick-terminal-autostart] Start with the session
 }
 # Title of a group of fields in a section of the settings tab.
@@ -243,6 +245,7 @@ settings-group = { $group ->
     [display] Display
     [hosts] Hosts
     [open-rules] Open rules
+    [hint-patterns] Custom patterns
    *[behavior] Behavior
 }
 # Line under each field of the settings tab: what it does and its default.
@@ -298,6 +301,7 @@ settings-field-hint = { $field ->
     [ssh-integration] Command blocks on the hosts reached with ssh. Default: cached.
     [default-profile] Profile of the panes opened without one, from the profiles folder. Default: none.
     [file-paths] Paths of existing files in the output open in your editor, at their line. On by default.
+    [hint-alphabet] Letters of the hint labels, at least two, all different. Default: the keys of the home row first.
    *[quick-terminal-autostart] Starts it hidden when you log in. Default: off.
 }
 choice-effect = { $effect ->
@@ -837,6 +841,17 @@ open-rule-remove = Remove this rule
 open-rule-needs-extensions = Not saved: enter at least one extension.
 open-rule-needs-command = Not saved: enter a command.
 open-rule-open-quote = Not saved: a quote is not closed.
+hint-patterns-hint = Text matching a pattern also gets a label. Same syntax as the regex search.
+hint-patterns-empty = No pattern: only the built-in targets get a label.
+hint-pattern-name = Name
+hint-pattern-regex = Regular expression
+hint-pattern-add = Add pattern
+hint-pattern-remove = Remove pattern
+hint-pattern-needs-name = Give the pattern a name.
+hint-pattern-needs-regex = Give the pattern a regular expression.
+hint-pattern-invalid = Invalid regular expression.
+hint-pattern-matches-empty = This expression matches an empty text.
+hint-alphabet-invalid = Use at least two letters, all different, without spaces.
 choice-open-mode = { $mode ->
     [pane] In a split pane
     [external] Outside Graphene

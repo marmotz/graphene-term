@@ -29,7 +29,7 @@ _tâches créées — voir [technical.md](features/hints-quick-select/technical.
 | [x]  | [#374](https://github.com/marmotz/graphene-term/issues/374) | Étiquettes et état du mode hints                  | #373                   |
 | [x]  | [#375](https://github.com/marmotz/graphene-term/issues/375) | Couleurs et dessin des étiquettes                 | #374                   |
 | [x]  | [#376](https://github.com/marmotz/graphene-term/issues/376) | Mode hints : raccourci, menu et actions           | #372, #374, #375       |
-| [ ]  | [#377](https://github.com/marmotz/graphene-term/issues/377) | Section « Hints » des réglages                    | #371, #365             |
+| [x]  | [#377](https://github.com/marmotz/graphene-term/issues/377) | Section « Hints » des réglages                    | #371, #365             |
 | [ ]  | [#378](https://github.com/marmotz/graphene-term/issues/378) | Chemins de fichiers dans les hints                | #376, #361, #362, #364 |
 
 ## Signets sur des blocs ·  [overview](features/block-bookmarks/overview.md)

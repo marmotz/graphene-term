@@ -14,15 +14,15 @@ use crate::config::layouts::{self, LayoutFile};
 use crate::config::profiles;
 use crate::config::profiles::Profile;
 use crate::config::{
-    self, BuiltinEffect, Config, ConfigError, ConfigErrorKind, CursorShape, EffectSource, Language,
-    MAX_FONT_SIZE, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES,
-    MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE, OnClose, OpenMode, OpenRule, QuickTerminalEdge,
-    QuickTerminalScreen, SshMode, StartupMode, TabPosition, UpdateInterval, WindowScope,
-    WindowStartup,
+    self, BuiltinEffect, Config, ConfigError, ConfigErrorKind, CursorShape, EffectSource,
+    HintPattern, HintsConfig, Language, MAX_FONT_SIZE, MAX_QUICK_TERMINAL_ANIMATION_MS,
+    MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES, MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE, OnClose,
+    OpenMode, OpenRule, QuickTerminalEdge, QuickTerminalScreen, SshMode, StartupMode, TabPosition,
+    UpdateInterval, WindowScope, WindowStartup,
 };
 use crate::i18n::{
-    self, ChoiceMsg, Lang, Msg, SettingsField as Field, SettingsGroup, SettingsSection as Section,
-    UiText,
+    self, ChoiceMsg, HintPatternError, Lang, Msg, SettingsField as Field, SettingsGroup,
+    SettingsSection as Section, UiText,
 };
 use crate::input::Action;
 use crate::input::keybindings::{self, Binding, Keybindings, Launch, NONE_ACTION, Shortcut};
@@ -94,6 +94,8 @@ pub enum Value {
     List(Vec<String>),
     /// The rules of `links.open`, written as inline tables, one per line.
     Rules(Vec<OpenRule>),
+    /// The patterns of `hints.patterns`, written as inline tables, one per line.
+    HintPatterns(Vec<HintPattern>),
 }
 
 impl From<Value> for toml_edit::Value {
@@ -105,24 +107,43 @@ impl From<Value> for toml_edit::Value {
             Value::Text(value) => value.into(),
             Value::List(items) => toml_edit::Value::Array(items.into_iter().collect()),
             Value::Rules(rules) => toml_edit::Value::Array(rules_array(rules)),
+            Value::HintPatterns(patterns) => toml_edit::Value::Array(patterns_array(patterns)),
         }
     }
 }
 
 /// `rules` as an array of inline tables, one per line, without the default mode.
 fn rules_array(rules: Vec<OpenRule>) -> toml_edit::Array {
-    let mut array: toml_edit::Array = rules
-        .into_iter()
-        .map(|rule| {
-            let mut table = toml_edit::InlineTable::new();
-            let extensions: toml_edit::Array = rule.extensions.into_iter().collect();
-            table.insert("extensions", extensions.into());
-            table.insert("command", rule.command.into());
-            if rule.mode != OpenMode::Auto
-                && let Some(&(name, _)) = OpenMode::VALUES.iter().find(|(_, m)| *m == rule.mode)
-            {
-                table.insert("mode", name.into());
-            }
+    let tables = rules.into_iter().map(|rule| {
+        let mut table = toml_edit::InlineTable::new();
+        let extensions: toml_edit::Array = rule.extensions.into_iter().collect();
+        table.insert("extensions", extensions.into());
+        table.insert("command", rule.command.into());
+        if rule.mode != OpenMode::Auto
+            && let Some(&(name, _)) = OpenMode::VALUES.iter().find(|(_, m)| *m == rule.mode)
+        {
+            table.insert("mode", name.into());
+        }
+        table
+    });
+    lines_array(tables)
+}
+
+/// `patterns` as an array of inline tables, one per line.
+fn patterns_array(patterns: Vec<HintPattern>) -> toml_edit::Array {
+    let tables = patterns.into_iter().map(|pattern| {
+        let mut table = toml_edit::InlineTable::new();
+        table.insert("name", pattern.name.into());
+        table.insert("regex", pattern.regex.into());
+        table
+    });
+    lines_array(tables)
+}
+
+/// `tables` as an array written one table per line.
+fn lines_array(tables: impl Iterator<Item = toml_edit::InlineTable>) -> toml_edit::Array {
+    let mut array: toml_edit::Array = tables
+        .map(|table| {
             let mut value = toml_edit::Value::InlineTable(table);
             value.decor_mut().set_prefix("\n  ");
             value
@@ -162,6 +183,20 @@ pub fn parse_open_rule(extensions: &str, command: &str, mode: OpenMode) -> Resul
     })
 }
 
+/// The pattern typed in a row of the patterns table. The error says what keeps it from
+/// being written.
+pub fn parse_hint_pattern(name: &str, regex: &str) -> Result<HintPattern, Msg> {
+    if regex.is_empty() && !name.trim().is_empty() {
+        return Err(Msg::HintPatternNeedsRegex);
+    }
+    config::check_hint_pattern(name.trim(), regex).map_err(|reason| match reason {
+        HintPatternError::Name => Msg::HintPatternNeedsName,
+        HintPatternError::MissingKey(_) => Msg::HintPatternNeedsRegex,
+        HintPatternError::Regex => Msg::HintPatternInvalid,
+        HintPatternError::MatchesEmpty => Msg::HintPatternMatchesEmpty,
+    })
+}
+
 /// A change to `config.toml`, by raw key segments (`["font", "size"]`).
 #[derive(Debug, Clone, PartialEq)]
 pub enum Change {
@@ -191,6 +226,7 @@ pub enum InputError {
     AtLeast(f64),
     AtMost(f64),
     NotAShaderFile,
+    HintAlphabet,
 }
 
 impl InputError {
@@ -201,12 +237,13 @@ impl InputError {
             InputError::AtLeast(min) => Msg::AtLeast(*min),
             InputError::AtMost(max) => Msg::AtMost(*max),
             InputError::NotAShaderFile => Msg::NotAShaderFile,
+            InputError::HintAlphabet => Msg::HintAlphabetInvalid,
         }
     }
 }
 
 /// Section of the file holding the keys of each settings section.
-const SECTION_KEYS: [(&str, Section); 20] = [
+const SECTION_KEYS: [(&str, Section); 21] = [
     ("language", Section::Language),
     ("font", Section::Font),
     ("window", Section::Window),
@@ -215,6 +252,7 @@ const SECTION_KEYS: [(&str, Section); 20] = [
     ("effects", Section::Effects),
     ("selection", Section::Selection),
     ("links", Section::Links),
+    ("hints", Section::Hints),
     ("tabs", Section::Tabs),
     ("theme", Section::Theme),
     ("keyboard", Section::Keyboard),
@@ -310,6 +348,7 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
         Section::Effects => const { &[(None, section_fields(Section::Effects))] },
         Section::Selection => const { &[(None, section_fields(Section::Selection))] },
         Section::Links => const { &[(None, section_fields(Section::Links))] },
+        Section::Hints => const { &[(None, section_fields(Section::Hints))] },
         Section::Tabs => const { &[(None, section_fields(Section::Tabs))] },
         Section::Theme => const { &[(None, section_fields(Section::Theme))] },
         Section::Keyboard => const { &[(None, section_fields(Section::Keyboard))] },
@@ -358,6 +397,7 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
         ],
         Section::Selection => &[Field::WordSeparators],
         Section::Links => &[Field::FilePaths],
+        Section::Hints => &[Field::HintAlphabet],
         Section::Tabs => &[Field::TabPosition],
         Section::Language => &[Field::Language],
         Section::Theme => &[
@@ -425,6 +465,7 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
         Field::KeyboardIme => &["keyboard", "ime"],
         Field::WordSeparators => &["selection", "word_separators"],
         Field::FilePaths => &["links", "file_paths"],
+        Field::HintAlphabet => &["hints", "alphabet"],
         Field::TabPosition => &["tabs", "position"],
         Field::ThemeFollow => return None,
         Field::ThemeName => &["theme", "name"],
@@ -552,7 +593,7 @@ pub fn widget(field: Field) -> Widget {
         | Field::SnippetsProject
         | Field::HelpTips
         | Field::FilePaths => Widget::Toggle,
-        Field::WordSeparators | Field::FontFeatures => Widget::Text,
+        Field::WordSeparators | Field::FontFeatures | Field::HintAlphabet => Widget::Text,
         Field::QuickTerminalHotkey => Widget::Shortcut,
     }
 }
@@ -1162,6 +1203,7 @@ impl SettingsModel {
             Field::KeyboardIme => Value::Bool(c.keyboard.ime),
             Field::WordSeparators => text(&c.word_separators),
             Field::FilePaths => Value::Bool(c.links.file_paths),
+            Field::HintAlphabet => text(&c.hints.alphabet),
             Field::TabPosition => text(name_of(&TabPosition::VALUES, c.tab_position)),
             Field::ThemeFollow => Value::Bool(c.theme.follows_appearance()),
             Field::ThemeName => text(&c.theme.name),
@@ -1212,7 +1254,9 @@ impl SettingsModel {
                 let shown = (n as f32).to_string().parse().unwrap_or(n);
                 i18n::format_number(self.lang, shown)
             }
-            Value::Bool(_) | Value::List(_) | Value::Rules(_) => String::new(),
+            Value::Bool(_) | Value::List(_) | Value::Rules(_) | Value::HintPatterns(_) => {
+                String::new()
+            }
         }
     }
 
@@ -1270,6 +1314,25 @@ impl SettingsModel {
         })
     }
 
+    /// The valid patterns of `hints.patterns`, in the order of the file.
+    pub fn hint_patterns(&self) -> &[HintPattern] {
+        &self.config.hints.patterns
+    }
+
+    /// The change writing `patterns` as `hints.patterns`, `None` when they are the
+    /// current ones. An empty list removes the key.
+    pub fn set_hint_patterns(&self, patterns: &[HintPattern]) -> Option<Change> {
+        if self.config.hints.patterns == patterns {
+            return None;
+        }
+        let path = owned(&["hints", "patterns"]);
+        Some(if patterns.is_empty() {
+            Change::Remove(path)
+        } else {
+            Change::Set(path, Value::HintPatterns(patterns.to_vec()))
+        })
+    }
+
     /// State of a toggle field.
     pub fn on(&self, field: Field) -> bool {
         self.value(field) == Value::Bool(true)
@@ -1280,7 +1343,11 @@ impl SettingsModel {
         match self.value(field) {
             Value::Float(n) => n,
             Value::Integer(n) => n as f64,
-            Value::Bool(_) | Value::Text(_) | Value::List(_) | Value::Rules(_) => 0.0,
+            Value::Bool(_)
+            | Value::Text(_)
+            | Value::List(_)
+            | Value::Rules(_)
+            | Value::HintPatterns(_) => 0.0,
         }
     }
 
@@ -1408,6 +1475,22 @@ impl SettingsModel {
             }
             _ => return Ok(Vec::new()),
         };
+        if field == Field::HintAlphabet
+            && let Value::Text(alphabet) = &new
+        {
+            // An emptied field gives the default alphabet back.
+            if alphabet.is_empty() {
+                let default = HintsConfig::default().alphabet;
+                return Ok(if self.config.hints.alphabet == default {
+                    Vec::new()
+                } else {
+                    vec![Change::Remove(owned(path))]
+                });
+            }
+            if !config::is_hint_alphabet(alphabet) {
+                return Err(InputError::HintAlphabet);
+            }
+        }
         if same(&self.value(field), &new) {
             return Ok(Vec::new());
         }
@@ -2942,6 +3025,54 @@ per_second = 0.2
             let (text, m) = apply(&text, &[change]);
             assert!(m.open_rules().is_empty(), "{text}");
         }
+    }
+
+    #[test]
+    fn hint_patterns_are_written_as_inline_tables_and_read_back() {
+        let patterns = vec![HintPattern {
+            name: "ticket".to_owned(),
+            regex: "[A-Z]+-\\d+".to_owned(),
+        }];
+        let change = model("").set_hint_patterns(&patterns).unwrap();
+        let Change::Set(path, value) = change else {
+            panic!("{change:?}");
+        };
+        let mut document = toml_edit::DocumentMut::new();
+        document["hints"] = toml_edit::table();
+        document["hints"][path[1].as_str()] = toml_edit::Item::Value(value.into());
+        let text = document.to_string();
+        assert!(
+            text.contains("patterns = [\n  { name = \"ticket\""),
+            "{text}"
+        );
+        let m = model(&text);
+        assert_eq!(m.hint_patterns(), patterns, "{text}");
+        assert!(m.set_hint_patterns(&patterns).is_none());
+    }
+
+    #[test]
+    fn the_hint_alphabet_is_checked_and_emptying_it_removes_the_key() {
+        let m = model("[hints]\nalphabet = \"asdf\"\n");
+        let edit = |typed: &str| m.edit(Field::HintAlphabet, Input::Text(typed.to_owned()));
+        assert_eq!(m.text(Field::HintAlphabet), "asdf");
+        assert_eq!(edit("a"), Err(InputError::HintAlphabet));
+        assert_eq!(edit("aA"), Err(InputError::HintAlphabet));
+        assert_eq!(edit("asdf"), Ok(Vec::new()));
+        assert_eq!(edit("jkl"), Ok(set(&["hints", "alphabet"], text("jkl"))));
+        assert_eq!(
+            edit(""),
+            Ok(vec![Change::Remove(vec![
+                "hints".to_owned(),
+                "alphabet".to_owned()
+            ])])
+        );
+    }
+
+    #[test]
+    fn invalid_hint_patterns_are_reported_in_the_hints_section() {
+        let m = model("[hints]\npatterns = [{ name = \"a\", regex = \"[\" }]\n");
+        assert_eq!(m.section_errors(Section::Hints).len(), 1);
+        assert!(m.hint_patterns().is_empty());
     }
 
     #[test]

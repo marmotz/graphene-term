@@ -19,6 +19,7 @@ CODE_POINTS = [
     0xE2DE,  # lightning
     0xE2E2,  # link
     0xE3E8,  # question
+    0xE478,  # tag
     0xE4A2,  # translate
     0xE4C2,  # user
     0xE5DA,  # app-window

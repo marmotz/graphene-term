@@ -190,6 +190,7 @@ pub enum SettingsSection {
     Effects,
     Selection,
     Links,
+    Hints,
     Tabs,
     Theme,
     Profiles,
@@ -205,7 +206,7 @@ pub enum SettingsSection {
 
 impl SettingsSection {
     /// Every section, in sidebar order.
-    pub const ALL: [SettingsSection; 19] = [
+    pub const ALL: [SettingsSection; 20] = [
         SettingsSection::Language,
         SettingsSection::Font,
         SettingsSection::Window,
@@ -214,6 +215,7 @@ impl SettingsSection {
         SettingsSection::Effects,
         SettingsSection::Selection,
         SettingsSection::Links,
+        SettingsSection::Hints,
         SettingsSection::Tabs,
         SettingsSection::Theme,
         SettingsSection::Profiles,
@@ -241,6 +243,7 @@ pub enum SettingsGroup {
     Behavior,
     Hosts,
     OpenRules,
+    HintPatterns,
     ProfileList,
     Rules,
     LayoutList,
@@ -248,7 +251,7 @@ pub enum SettingsGroup {
 
 impl SettingsGroup {
     #[cfg(test)]
-    pub const ALL: [SettingsGroup; 13] = [
+    pub const ALL: [SettingsGroup; 14] = [
         SettingsGroup::Startup,
         SettingsGroup::Appearance,
         SettingsGroup::Effects,
@@ -259,6 +262,7 @@ impl SettingsGroup {
         SettingsGroup::Behavior,
         SettingsGroup::Hosts,
         SettingsGroup::OpenRules,
+        SettingsGroup::HintPatterns,
         SettingsGroup::ProfileList,
         SettingsGroup::Rules,
         SettingsGroup::LayoutList,
@@ -295,6 +299,7 @@ pub enum SettingsField {
     WordSeparators,
     /// Whether the paths of existing files are clickable.
     FilePaths,
+    HintAlphabet,
     TabPosition,
     /// "Follow the system appearance": sets or removes `theme.light` and `theme.dark`.
     ThemeFollow,
@@ -326,7 +331,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 51] = [
+    pub const ALL: [SettingsField; 52] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -352,6 +357,7 @@ impl SettingsField {
         SettingsField::KeyboardIme,
         SettingsField::WordSeparators,
         SettingsField::FilePaths,
+        SettingsField::HintAlphabet,
         SettingsField::TabPosition,
         SettingsField::ThemeFollow,
         SettingsField::ThemeName,
@@ -1317,6 +1323,17 @@ pub enum Msg {
     OpenRuleNeedsExtensions,
     OpenRuleNeedsCommand,
     OpenRuleOpenQuote,
+    HintPatternsHint,
+    HintPatternsEmpty,
+    HintPatternName,
+    HintPatternRegex,
+    HintPatternAdd,
+    HintPatternRemove,
+    HintPatternNeedsName,
+    HintPatternNeedsRegex,
+    HintPatternInvalid,
+    HintPatternMatchesEmpty,
+    HintAlphabetInvalid,
     /// Banner of an `ssh` host without command blocks. `reason` is the code sent by the
     /// bootstrap script, `detail` its argument (the shell name).
     SshUnsupported {
@@ -2213,6 +2230,17 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::OpenRuleNeedsExtensions => "open-rule-needs-extensions",
         Msg::OpenRuleNeedsCommand => "open-rule-needs-command",
         Msg::OpenRuleOpenQuote => "open-rule-open-quote",
+        Msg::HintPatternsHint => "hint-patterns-hint",
+        Msg::HintPatternsEmpty => "hint-patterns-empty",
+        Msg::HintPatternName => "hint-pattern-name",
+        Msg::HintPatternRegex => "hint-pattern-regex",
+        Msg::HintPatternAdd => "hint-pattern-add",
+        Msg::HintPatternRemove => "hint-pattern-remove",
+        Msg::HintPatternNeedsName => "hint-pattern-needs-name",
+        Msg::HintPatternNeedsRegex => "hint-pattern-needs-regex",
+        Msg::HintPatternInvalid => "hint-pattern-invalid",
+        Msg::HintPatternMatchesEmpty => "hint-pattern-matches-empty",
+        Msg::HintAlphabetInvalid => "hint-alphabet-invalid",
         Msg::SshUnsupported {
             host,
             reason,
@@ -2750,6 +2778,7 @@ fn group_key(group: SettingsGroup) -> &'static str {
         SettingsGroup::Behavior => "behavior",
         SettingsGroup::Hosts => "hosts",
         SettingsGroup::OpenRules => "open-rules",
+        SettingsGroup::HintPatterns => "hint-patterns",
         SettingsGroup::ProfileList => "profile-list",
         SettingsGroup::Rules => "rules",
         SettingsGroup::LayoutList => "layout-list",
@@ -2766,6 +2795,7 @@ fn section_key(section: SettingsSection) -> &'static str {
         SettingsSection::Effects => "effects",
         SettingsSection::Selection => "selection",
         SettingsSection::Links => "links",
+        SettingsSection::Hints => "hints",
         SettingsSection::Tabs => "tabs",
         SettingsSection::Theme => "theme",
         SettingsSection::Profiles => "profiles",
@@ -2835,6 +2865,7 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::KeyboardIme => "keyboard-ime",
         SettingsField::WordSeparators => "word-separators",
         SettingsField::FilePaths => "file-paths",
+        SettingsField::HintAlphabet => "hint-alphabet",
         SettingsField::TabPosition => "tab-position",
         SettingsField::ThemeFollow => "theme-follow",
         SettingsField::ThemeName => "theme-name",
@@ -3219,12 +3250,23 @@ mod tests {
             Msg::OpenRuleNeedsExtensions => 251,
             Msg::OpenRuleNeedsCommand => 252,
             Msg::OpenRuleOpenQuote => 253,
+            Msg::HintPatternsHint => 257,
+            Msg::HintPatternsEmpty => 258,
+            Msg::HintPatternName => 259,
+            Msg::HintPatternRegex => 260,
+            Msg::HintPatternAdd => 261,
+            Msg::HintPatternRemove => 262,
+            Msg::HintPatternNeedsName => 263,
+            Msg::HintPatternNeedsRegex => 264,
+            Msg::HintPatternInvalid => 265,
+            Msg::HintPatternMatchesEmpty => 266,
+            Msg::HintAlphabetInvalid => 267,
             Msg::Hints => 254,
             Msg::HintOpen => 255,
             Msg::HintInsert => 256,
         }
     }
-    const VARIANT_COUNT: usize = 257;
+    const VARIANT_COUNT: usize = 268;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3681,6 +3723,17 @@ mod tests {
             Msg::OpenRuleNeedsExtensions,
             Msg::OpenRuleNeedsCommand,
             Msg::OpenRuleOpenQuote,
+            Msg::HintPatternsHint,
+            Msg::HintPatternsEmpty,
+            Msg::HintPatternName,
+            Msg::HintPatternRegex,
+            Msg::HintPatternAdd,
+            Msg::HintPatternRemove,
+            Msg::HintPatternNeedsName,
+            Msg::HintPatternNeedsRegex,
+            Msg::HintPatternInvalid,
+            Msg::HintPatternMatchesEmpty,
+            Msg::HintAlphabetInvalid,
             ssh_unsupported("shell"),
             ssh_unsupported("base64"),
             ssh_unsupported("write"),
@@ -4555,6 +4608,7 @@ mod tests {
             Msg::SnippetLabel(SnippetLabel::Url),
             Msg::SnippetLabel(SnippetLabel::Mail),
             Msg::Field(SettingsField::FontLigatures),
+            Msg::Section(SettingsSection::Hints),
             Msg::ActionGroup(ActionGroup::Application),
             Msg::TipViaPalette,
             Msg::LayoutTag,
