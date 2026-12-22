@@ -16,7 +16,7 @@ use winit::keyboard::ModifiersState;
 
 /// URLs detected in plain text: the four opened schemes, then every character that is
 /// not a control, a blank, or a delimiter commonly put around a URL.
-const URL_PATTERN: &str =
+pub(super) const URL_PATTERN: &str =
     "(https?://|file:|mailto:)[^\u{0000}-\u{001F}\u{007F}-\u{009F}<>\"\\s{|}\\\\^⟨⟩`]+";
 
 /// Characters trimmed from the end of a detected URL: sentence punctuation and quotes.
@@ -81,7 +81,7 @@ pub(super) fn in_grid<L>(term: &Term<L>, point: Point) -> bool {
 
 /// OSC 8 hyperlink of the cell at `point`. The spacer of a wide character carries the
 /// hyperlink of the character.
-fn hyperlink<L>(term: &Term<L>, point: Point) -> Option<Hyperlink> {
+pub(super) fn hyperlink<L>(term: &Term<L>, point: Point) -> Option<Hyperlink> {
     let cell = &term.grid()[point];
     if cell.flags.contains(Flags::WIDE_CHAR_SPACER) && point.column.0 > 0 {
         return term.grid()[Point::new(point.line, point.column - 1)].hyperlink();
@@ -116,7 +116,7 @@ pub(super) fn next<L>(term: &Term<L>, point: Point) -> Option<Point> {
 
 /// The OSC 8 link `link` covering `point`, over every adjacent cell with the same id
 /// and URI.
-fn explicit<L>(term: &Term<L>, point: Point, link: &Hyperlink) -> Link {
+pub(super) fn explicit<L>(term: &Term<L>, point: Point, link: &Hyperlink) -> Link {
     let same = |p: Point| {
         hyperlink(term, p).is_some_and(|other| other.id() == link.id() && other.uri() == link.uri())
     };
@@ -184,7 +184,7 @@ pub(super) fn trim_end<T>(chars: &mut Vec<T>, of: impl Fn(&T) -> char) {
 
 /// The detected URL over `range`, without its trailing punctuation and unbalanced
 /// closing brackets. `None` when nothing is left after the scheme.
-fn trimmed<L>(term: &Term<L>, range: RangeInclusive<Point>) -> Option<Link> {
+pub(super) fn trimmed<L>(term: &Term<L>, range: RangeInclusive<Point>) -> Option<Link> {
     // The characters of the range with their cell, wide character spacers skipped.
     let mut chars = Vec::new();
     let mut point = *range.start();

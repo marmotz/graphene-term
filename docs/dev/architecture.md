@@ -62,7 +62,7 @@ its family is its `mod.rs` (`terminal::Terminal` is in `src/terminal/mod.rs`).
 | `search`    | History search and text selection                                             |
 | `snippets`  | Snippet files: format, `{{name}}` parameters, discovery from a directory      |
 | `state`     | State kept between two launches: saved session, window size, help             |
-| `terminal`  | A shell and its pane: PTY, processes, progress, grid geometry, links          |
+| `terminal`  | A shell and its pane: PTY, processes, progress, grid geometry, links, hints   |
 | `theme`     | Theme files, palette, system appearance                                       |
 | `timeline`  | Command blocks: block signals, shell integration, view rows, block actions    |
 
@@ -407,6 +407,7 @@ src/
                      timeline and session token, event proxy to the UI thread
     layout.rs        pixels <-> grid geometry, card margins, rows in half-lines, hit-testing
     links.rs         OSC 8 and detected URL under a point, hover / click / open rules (pure)
+    hints.rs         targets of the hint mode on the visible lines: OSC 8, URL, identifiers, numbers, user patterns (pure)
     paths.rs         file paths that may cover a cell, with their line and column, and
                      commands that open a remote session (pure)
     path_lookup.rs   what to look up under the pointer, and the path-lookup thread: files

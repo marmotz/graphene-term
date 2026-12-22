@@ -33,10 +33,6 @@ pub(crate) use self::reader::UnknownConfigKey;
 use self::reader::{Checked, Reader};
 pub use self::ssh::write_ssh_host;
 pub use self::ssh::{SshConfig, SshMode};
-#[cfg_attr(
-    not(test),
-    expect(unused_imports, reason = "read by the hint mode once it lands")
-)]
 pub use self::values::HintPattern;
 pub use self::values::HintsConfig;
 pub use self::values::LinksConfig;
