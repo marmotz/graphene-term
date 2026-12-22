@@ -788,6 +788,10 @@ config-rule-expected-parenthesis = { $path }, Spalte { $column }: ) erwartet. Di
 config-rule-unexpected = { $path }, Spalte { $column }: unerwartetes „{ $character }“. Die Regel wird ignoriert
 config-rule-too-deep = { $path }, Spalte { $column }: zu viele verschachtelte Klammern. Die Regel wird ignoriert
 config-rule-missing-key = { $path }: der Regel fehlt „{ $key }“, sie wird ignoriert
+config-open-rule-extensions = `{ $path }`: eine nicht leere Liste von Dateiendungen wird erwartet; die Regel wird ignoriert
+config-open-rule-command = `{ $path }`: ein Befehl wird erwartet; die Regel wird ignoriert
+config-open-rule-quote = `{ $path }`: ein Anführungszeichen ist nicht geschlossen; die Regel wird ignoriert
+config-open-rule-mode = `{ $path }`: ungültiger Wert „{ $value }“, erwartet wird { $expected }; die Regel wird ignoriert
 config-no-default-layout = kein Standardlayout festgelegt
 
 layout-editor = { $label ->

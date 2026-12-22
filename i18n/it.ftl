@@ -788,6 +788,10 @@ config-rule-expected-parenthesis = { $path }, colonna { $column }: prevista ). L
 config-rule-unexpected = { $path }, colonna { $column }: «{ $character }» inatteso. La regola è ignorata
 config-rule-too-deep = { $path }, colonna { $column }: troppe parentesi annidate. La regola è ignorata
 config-rule-missing-key = { $path }: la regola non ha «{ $key }» ed è ignorata
+config-open-rule-extensions = `{ $path }`: è richiesto un elenco non vuoto di estensioni di file; la regola è ignorata
+config-open-rule-command = `{ $path }`: è richiesto un comando; la regola è ignorata
+config-open-rule-quote = `{ $path }`: una virgoletta non è chiusa; la regola è ignorata
+config-open-rule-mode = `{ $path }`: valore «{ $value }» non valido, previsto { $expected }; la regola è ignorata
 config-no-default-layout = nessun layout predefinito impostato
 
 layout-editor = { $label ->

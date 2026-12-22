@@ -836,6 +836,10 @@ config-rule-expected-parenthesis = { $path }, column { $column }: expected ). Th
 config-rule-unexpected = { $path }, column { $column }: unexpected "{ $character }". The rule is ignored
 config-rule-too-deep = { $path }, column { $column }: too many nested parentheses. The rule is ignored
 config-rule-missing-key = { $path }: the rule has no "{ $key }" and is ignored
+config-open-rule-extensions = `{ $path }`: expected a non-empty list of file extensions; the rule is ignored
+config-open-rule-command = `{ $path }`: expected a command; the rule is ignored
+config-open-rule-quote = `{ $path }`: a quote is not closed; the rule is ignored
+config-open-rule-mode = `{ $path }`: invalid value "{ $value }", expected one of { $expected }; the rule is ignored
 config-no-default-layout = no default layout is set
 
 layout-editor = { $label ->

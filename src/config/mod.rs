@@ -33,6 +33,7 @@ pub(crate) use self::reader::UnknownConfigKey;
 use self::reader::{Checked, Reader};
 pub use self::ssh::write_ssh_host;
 pub use self::ssh::{SshConfig, SshMode};
+pub use self::values::LinksConfig;
 pub use self::values::WindowScope;
 pub use self::values::{BuiltinEffect, EffectSource};
 use self::values::{CursorConfig, KeyboardConfig};
@@ -43,6 +44,11 @@ pub use self::values::{
     UpdatesConfig, WindowConfig, WindowStartup,
 };
 pub use self::values::{LayoutsConfig, ProfilesConfig};
+#[cfg_attr(
+    not(test),
+    expect(unused_imports, reason = "used when the links are opened and edited")
+)]
+pub use self::values::{OpenMode, OpenRule};
 
 /// The fully commented default configuration, written on first launch.
 pub const DEFAULT_CONFIG: &str = include_str!("../../config.default.toml");
@@ -98,6 +104,7 @@ pub struct Config {
     pub ssh: SshConfig,
     pub profiles: ProfilesConfig,
     pub layouts: LayoutsConfig,
+    pub links: LinksConfig,
 }
 
 impl Default for Config {
@@ -169,6 +176,7 @@ impl Default for Config {
             ssh: SshConfig::default(),
             profiles: ProfilesConfig::default(),
             layouts: LayoutsConfig::default(),
+            links: LinksConfig::default(),
         }
     }
 }
@@ -228,7 +236,7 @@ impl Config {
                 ),
                 "font" | "window" | "scrollback" | "cursor" | "keyboard" | "selection" | "tabs"
                 | "theme" | "updates" | "notifications" | "quick_terminal" | "help"
-                | "snippets" | "effects" | "ssh" | "profiles" | "layouts" => {
+                | "snippets" | "effects" | "ssh" | "profiles" | "layouts" | "links" => {
                     let DeValue::Table(table) = value.get_ref() else {
                         reader.error(
                             Some(value.span()),
@@ -527,6 +535,130 @@ mod tests {
         assert_eq!(parse(&text), (Config::default(), Vec::new()));
     }
 
+    fn rule(extensions: &[&str], command: &str, mode: OpenMode) -> OpenRule {
+        OpenRule {
+            extensions: extensions.iter().map(|&e| e.to_owned()).collect(),
+            command: command.to_owned(),
+            mode,
+        }
+    }
+
+    #[test]
+    fn links_defaults() {
+        assert_eq!(
+            Config::default().links,
+            LinksConfig {
+                file_paths: true,
+                open: Vec::new()
+            }
+        );
+    }
+
+    #[test]
+    fn open_rules_are_read_in_both_forms() {
+        let expected = [
+            rule(&["png", "jpg"], "gimp {file}", OpenMode::External),
+            rule(&["md"], "nvim +{line} {file}", OpenMode::Auto),
+        ];
+        let inline = r#"
+[links]
+open = [
+  { extensions = [".png", "jpg"], command = "gimp {file}", mode = "external" },
+  { extensions = ["md"], command = "nvim +{line} {file}" },
+]
+"#;
+        let tables = r#"
+[[links.open]]
+extensions = [".png", "jpg"]
+command = "gimp {file}"
+mode = "external"
+
+[[links.open]]
+extensions = ["md"]
+command = "nvim +{line} {file}"
+"#;
+        for text in [inline, tables] {
+            let (config, errors) = parse(text);
+            assert_eq!(errors, Vec::new());
+            assert_eq!(config.links.open, expected);
+        }
+    }
+
+    #[test]
+    fn an_invalid_open_rule_is_reported_with_its_line_and_ignored() {
+        for (item, key) in [
+            (
+                r#"{ extensions = [], command = "a" }"#,
+                "links.open[0].extensions",
+            ),
+            (
+                r#"{ extensions = ["."], command = "a" }"#,
+                "links.open[0].extensions",
+            ),
+            (
+                r#"{ extensions = "md", command = "a" }"#,
+                "links.open[0].extensions",
+            ),
+            (
+                r#"{ extensions = [1], command = "a" }"#,
+                "links.open[0].extensions",
+            ),
+            (
+                r#"{ extensions = ["md"], command = " " }"#,
+                "links.open[0].command",
+            ),
+            (
+                r#"{ extensions = ["md"], command = 1 }"#,
+                "links.open[0].command",
+            ),
+            (
+                r#"{ extensions = ["md"], command = "a 'b" }"#,
+                "links.open[0].command",
+            ),
+            (
+                r#"{ extensions = ["md"], command = "a", mode = "tab" }"#,
+                "links.open[0].mode",
+            ),
+            (
+                r#"{ extensions = ["md"], command = "a", mode = 1 }"#,
+                "links.open[0].mode",
+            ),
+            (r#"{ command = "a" }"#, "links.open[0]"),
+            (r#"{ extensions = ["md"] }"#, "links.open[0]"),
+            ("1", "links.open[0]"),
+        ] {
+            let text = format!(
+                "[links]\nopen = [\n  {item},\n  {{ extensions = [\"rs\"], command = \"vim\" }},\n]\n"
+            );
+            let (config, errors) = parse(&text);
+            assert_eq!(errors.len(), 1, "{item}: {errors:?}");
+            assert_eq!(errors[0].line, Some(3), "{item}");
+            assert_eq!(errors[0].key.as_deref(), Some(key), "{item}");
+            assert_eq!(config.links.open, [rule(&["rs"], "vim", OpenMode::Auto)]);
+        }
+    }
+
+    #[test]
+    fn an_unknown_key_of_an_open_rule_keeps_the_rule() {
+        let text = "[[links.open]]\nextensions = [\"rs\"]\ncommand = \"vim\"\nwhen = 1\n";
+        let (config, errors, unknown) =
+            Config::parse_with_unknown_keys(text, &Config::default(), Path::new("config.toml"));
+        assert_eq!(config.links.open.len(), 1);
+        assert_eq!(errors[0].kind, ConfigErrorKind::UnknownKey);
+        assert_eq!(errors[0].line, Some(4));
+        assert!(unknown.is_empty());
+    }
+
+    #[test]
+    fn open_that_is_not_a_list_keeps_the_previous_rules() {
+        let mut previous = Config::default();
+        previous.links.open = vec![rule(&["rs"], "vim", OpenMode::Pane)];
+        let (config, errors) =
+            Config::parse("[links]\nopen = 1\n", &previous, Path::new("config.toml"));
+        assert_eq!(errors.len(), 1);
+        assert_eq!(config.links, previous.links);
+    }
+
     #[test]
     fn theme_unlocked_keeps_hidden_themes_and_drops_unknown_names_silently() {
         let (config, errors) = parse("[theme]\nunlocked = [\"phosphor-crt\", \"nonexistent\"]\n");
@@ -629,6 +761,10 @@ integration = "ask"
 [layouts]
 default = "dev"
 
+[links]
+file_paths = false
+open = [{ extensions = ["md"], command = "nvim {file}", mode = "pane" }]
+
 [profiles]
 default = "work"
 
@@ -713,6 +849,14 @@ when = 'user == "root"'
                     window_scope: WindowScope::Interface,
                     animated: true,
                     reduced_motion: true,
+                },
+                links: LinksConfig {
+                    file_paths: false,
+                    open: vec![OpenRule {
+                        extensions: vec!["md".to_owned()],
+                        command: "nvim {file}".to_owned(),
+                        mode: OpenMode::Pane,
+                    }],
                 },
                 profiles: ProfilesConfig {
                     default: Some("work".to_owned()),

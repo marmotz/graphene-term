@@ -442,6 +442,8 @@ pub enum ConfigMsg {
     },
     /// A rule has no `profile` or no `when`.
     RuleMissingKey { path: String, key: String },
+    /// A rule of `links.open` is ignored because of the value of the key `path`.
+    InvalidOpenRule { path: String, reason: OpenRuleError },
     /// The value of the key `path` is rejected: the previous value stays.
     InvalidValue { path: String, reason: ValueError },
     /// The value of the key `path` is out of `min..=max`: `used` is used instead.
@@ -514,6 +516,20 @@ pub enum RuleError {
     Unexpected(char),
     /// Too many nested `!` and parentheses.
     TooDeep,
+}
+
+/// Why a rule of `links.open` is rejected ([`ConfigMsg::InvalidOpenRule`]).
+#[derive(Debug, Clone, PartialEq)]
+pub enum OpenRuleError {
+    /// `extensions` is not a non-empty list of extensions.
+    Extensions,
+    /// `command` is not a non-empty text.
+    Command,
+    UnclosedQuote,
+    Mode {
+        value: String,
+        expected: String,
+    },
 }
 
 /// Why the value of a configuration key is rejected ([`ConfigMsg::InvalidValue`]).
@@ -2413,6 +2429,19 @@ fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'stat
             args.set("key", key.as_str());
             "config-rule-missing-key"
         }
+        ConfigMsg::InvalidOpenRule { path, reason } => {
+            args.set("path", path.as_str());
+            match reason {
+                OpenRuleError::Extensions => "config-open-rule-extensions",
+                OpenRuleError::Command => "config-open-rule-command",
+                OpenRuleError::UnclosedQuote => "config-open-rule-quote",
+                OpenRuleError::Mode { value, expected } => {
+                    args.set("value", value.as_str());
+                    args.set("expected", expected.as_str());
+                    "config-open-rule-mode"
+                }
+            }
+        }
         ConfigMsg::LayoutNotOpened(name) => {
             args.set("name", name.as_str());
             "config-layout-not-opened"
@@ -3181,9 +3210,10 @@ mod tests {
             ConfigMsg::NoDefaultLayout => 29,
             ConfigMsg::InvalidRule { .. } => 30,
             ConfigMsg::RuleMissingKey { .. } => 31,
+            ConfigMsg::InvalidOpenRule { .. } => 32,
         }
     }
-    const CONFIG_COUNT: usize = 32;
+    const CONFIG_COUNT: usize = 33;
 
     /// Index of the reason, through an exhaustive match: a new variant fails to
     /// compile here until `reasons` covers it.
@@ -3318,6 +3348,21 @@ mod tests {
                 key: "when".into(),
             },
         ];
+        messages.extend(
+            [
+                OpenRuleError::Extensions,
+                OpenRuleError::Command,
+                OpenRuleError::UnclosedQuote,
+                OpenRuleError::Mode {
+                    value: "tab".into(),
+                    expected: "\"auto\", \"pane\"".into(),
+                },
+            ]
+            .map(|reason| ConfigMsg::InvalidOpenRule {
+                path: "links.open[0].mode".into(),
+                reason,
+            }),
+        );
         let rule_errors = [
             RuleError::ExpectedCondition,
             RuleError::UnknownField("uid".into()),

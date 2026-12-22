@@ -11,13 +11,14 @@ use toml::de::{DeValue, ValueDeserializer};
 use super::error::{ConfigError, ConfigErrorKind, key_path};
 use super::rules::Rule;
 use super::values::{
-    EffectSource, FontFeatureList, QuickTerminalScreen, RateLimit, UpdateInterval,
+    EffectSource, FontFeatureList, OpenMode, OpenRule, QuickTerminalScreen, RateLimit,
+    UpdateInterval,
 };
 use super::{
     Config, MAX_FONT_SIZE, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE,
     MAX_SCROLLBACK_LINES, MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE, SshMode,
 };
-use crate::i18n::{ConfigMsg, ValueError};
+use crate::i18n::{ConfigMsg, OpenRuleError, ValueError};
 use crate::input::keybindings;
 
 pub(super) struct Reader<'a> {
@@ -226,6 +227,8 @@ impl Reader<'_> {
             ("layouts", "default") => self.set(value, key_segments, path, &mut config.layouts.default, &previous.layouts.default, |name: String| {
                 Checked::Valid(Some(name).filter(|name| !name.is_empty()))
             }),
+            ("links", "file_paths") => self.set(value, key_segments, path, &mut config.links.file_paths, &previous.links.file_paths, Checked::Valid),
+            ("links", "open") => self.read_open_rules(value, &mut config.links.open, &previous.links.open),
             ("tabs", "position") => self.set(value, key_segments, path, &mut config.tab_position, &previous.tab_position, Checked::Valid),
             ("theme", "name") => self.set(value, key_segments, path, &mut config.theme.name, &previous.theme.name, non_empty),
             ("theme", "light") => self.set(value, key_segments, path, &mut config.theme.light, &previous.theme.light, |name: String| non_empty(name).map(Some)),
@@ -403,6 +406,89 @@ impl Reader<'_> {
         }
     }
 
+    /// Reads `links.open`, written as inline tables or as `[[links.open]]`: an invalid
+    /// rule is reported and ignored. Anything but an array keeps `previous`.
+    fn read_open_rules(
+        &mut self,
+        value: &Spanned<DeValue<'_>>,
+        rules: &mut Vec<OpenRule>,
+        previous: &[OpenRule],
+    ) {
+        const PATH: &str = "links.open";
+        let DeValue::Array(array) = value.get_ref() else {
+            self.error(
+                Some(value.span()),
+                Some(PATH.to_owned()),
+                ConfigErrorKind::InvalidValue,
+                ConfigMsg::MustBeTable(PATH.to_owned()),
+            );
+            rules.clear();
+            rules.extend_from_slice(previous);
+            return;
+        };
+        for (index, item) in array.iter().enumerate() {
+            let path = format!("{PATH}[{index}]");
+            let DeValue::Table(table) = item.get_ref() else {
+                self.error(
+                    Some(item.span()),
+                    Some(path.clone()),
+                    ConfigErrorKind::InvalidValue,
+                    ConfigMsg::MustBeTable(path),
+                );
+                continue;
+            };
+            let mut extensions = None;
+            let mut command = None;
+            let mut mode = None;
+            for (key, value) in table.iter() {
+                match key.get_ref().as_ref() {
+                    "extensions" => extensions = Some(value),
+                    "command" => command = Some(value),
+                    "mode" => mode = Some(value),
+                    // Not listed in `unknown_keys`: `--prune-config` cannot edit an array.
+                    name => {
+                        let key_path = format!("{path}.{name}");
+                        self.error(
+                            Some(key.span()),
+                            Some(key_path.clone()),
+                            ConfigErrorKind::UnknownKey,
+                            ConfigMsg::UnknownKey(key_path),
+                        );
+                    }
+                }
+            }
+            let (Some(extensions), Some(command)) = (extensions, command) else {
+                let key = if extensions.is_none() {
+                    "extensions"
+                } else {
+                    "command"
+                };
+                self.error(
+                    Some(item.span()),
+                    Some(path.clone()),
+                    ConfigErrorKind::InvalidValue,
+                    ConfigMsg::RuleMissingKey {
+                        path,
+                        key: key.to_owned(),
+                    },
+                );
+                continue;
+            };
+            match open_rule(extensions, command, mode) {
+                Ok(rule) => rules.push(rule),
+                Err((name, value, reason)) => {
+                    let path = format!("{path}.{name}");
+                    self.error(
+                        Some(value.span()),
+                        Some(path.clone()),
+                        ConfigErrorKind::InvalidValue,
+                        ConfigMsg::InvalidOpenRule { path, reason },
+                    );
+                }
+            }
+        }
+    }
+
     /// Reads `[ssh.hosts]`: an unknown mode drops the entry, so the host takes
     /// `ssh.integration`. Anything but a table keeps `previous`.
     fn read_ssh_hosts(
@@ -511,6 +597,60 @@ impl Reader<'_> {
             }
         }
     }
+}
+
+/// The key at fault, its value and why the rule is rejected.
+type RejectedRule<'a, 'de> = (&'static str, &'a Spanned<DeValue<'de>>, OpenRuleError);
+
+fn open_rule<'a, 'de>(
+    extensions: &'a Spanned<DeValue<'de>>,
+    command: &'a Spanned<DeValue<'de>>,
+    mode: Option<&'a Spanned<DeValue<'de>>>,
+) -> Result<OpenRule, RejectedRule<'a, 'de>> {
+    let invalid = || ("extensions", extensions, OpenRuleError::Extensions);
+    let DeValue::Array(items) = extensions.get_ref() else {
+        return Err(invalid());
+    };
+    let extensions_list = items
+        .iter()
+        .map(|item| match item.get_ref() {
+            DeValue::String(text) => {
+                let extension = text.strip_prefix('.').unwrap_or(text);
+                (!extension.is_empty()).then(|| extension.to_owned())
+            }
+            _ => None,
+        })
+        .collect::<Option<Vec<_>>>()
+        .filter(|list| !list.is_empty())
+        .ok_or_else(invalid)?;
+    let command_text = match command.get_ref() {
+        DeValue::String(text) if !text.trim().is_empty() => text.to_string(),
+        _ => return Err(("command", command, OpenRuleError::Command)),
+    };
+    if shlex::split(&command_text).is_none() {
+        return Err(("command", command, OpenRuleError::UnclosedQuote));
+    }
+    let mode = match mode {
+        None => OpenMode::default(),
+        Some(value) => {
+            let name = match value.get_ref() {
+                DeValue::String(text) => Some(text.as_ref()),
+                _ => None,
+            };
+            name.and_then(OpenMode::parse).ok_or_else(|| {
+                let reason = OpenRuleError::Mode {
+                    value: name.unwrap_or_default().to_owned(),
+                    expected: OpenMode::expected(),
+                };
+                ("mode", value, reason)
+            })?
+        }
+    };
+    Ok(OpenRule {
+        extensions: extensions_list,
+        command: command_text,
+        mode,
+    })
 }
 
 /// Result of validating a value read from the file.

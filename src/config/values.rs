@@ -598,6 +598,69 @@ impl ThemeConfig {
     }
 }
 
+/// Where the editor of a matching open rule runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum OpenMode {
+    /// A known graphical editor runs outside, anything else in a split pane.
+    #[default]
+    Auto,
+    Pane,
+    External,
+}
+
+impl OpenMode {
+    /// Accepted values, in the order shown to the user.
+    pub const VALUES: [(&'static str, OpenMode); 3] = [
+        ("auto", OpenMode::Auto),
+        ("pane", OpenMode::Pane),
+        ("external", OpenMode::External),
+    ];
+
+    pub fn parse(value: &str) -> Option<Self> {
+        Self::VALUES
+            .iter()
+            .find(|(name, _)| *name == value)
+            .map(|&(_, mode)| mode)
+    }
+
+    /// The accepted values, as listed in an error message.
+    pub(super) fn expected() -> String {
+        let names: Vec<_> = Self::VALUES
+            .iter()
+            .map(|(name, _)| format!("\"{name}\""))
+            .collect();
+        names.join(", ")
+    }
+}
+
+/// A rule of `links.open`: how the files with these extensions are opened.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OpenRule {
+    /// Extensions without their leading dot, matched whatever their case.
+    pub extensions: Vec<String>,
+    /// Command line, split without a shell.
+    pub command: String,
+    pub mode: OpenMode,
+}
+
+/// The `[links]` section.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LinksConfig {
+    /// The paths of existing files are clickable.
+    pub file_paths: bool,
+    /// Rules of `links.open`, in the order of the file: the first match wins.
+    pub open: Vec<OpenRule>,
+}
+
+impl Default for LinksConfig {
+    fn default() -> Self {
+        Self {
+            file_paths: true,
+            open: Vec::new(),
+        }
+    }
+}
+
 /// The `[layouts]` section.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct LayoutsConfig {

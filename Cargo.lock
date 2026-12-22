@@ -1299,6 +1299,7 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
+ "shlex",
  "sys-locale",
  "toml",
  "toml_edit",
