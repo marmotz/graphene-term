@@ -1072,6 +1072,10 @@ impl Server {
                 continue;
             };
             self.drain_pane(pane);
+            if libc::WIFSIGNALED(status) {
+                let signal = libc::WTERMSIG(status);
+                log::warn!("pane {pane:?}: process {pid} ended by signal {signal}");
+            }
             if let Some(client) = self.registry.client_of_pane(pane) {
                 self.send(
                     client,

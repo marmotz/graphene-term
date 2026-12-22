@@ -109,6 +109,11 @@ impl Drop for Server {
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
+        // A failure that only happens on CI is explained by what the server logged.
+        if std::thread::panicking() {
+            let log = std::fs::read_to_string(self.root.join("server.log")).unwrap_or_default();
+            eprintln!("server log:\n{log}");
+        }
         let _ = std::fs::remove_dir_all(&self.root);
     }
 }
@@ -123,7 +128,7 @@ fn spawn_server(root: &Path) -> Child {
         .env("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
+        .stderr(std::fs::File::create(root.join("server.log")).unwrap())
         .spawn()
         .unwrap()
 }
@@ -701,6 +706,23 @@ fn a_server_handed_over_to_a_new_binary_keeps_its_programs() {
     let next = second.create_window();
     assert_ne!(next, window);
     assert_ne!(second.spawn(next, "sh", &[]), pane);
+}
+
+#[test]
+fn a_pane_ended_by_a_signal_is_logged_with_it() {
+    let server = Server::start();
+    let mut client = server.connect();
+    let window = client.create_window();
+    let pane = client.spawn(window, "sh", &["-c", "kill -KILL $$"]);
+    match client.recv_control() {
+        ServerMessage::PaneExited {
+            pane: ended,
+            status: None,
+        } => assert_eq!(ended, pane),
+        other => panic!("expected PaneExited, got {other:?}"),
+    }
+    let log = std::fs::read_to_string(server.root.join("server.log")).unwrap();
+    assert!(log.contains("ended by signal 9"), "{log}");
 }
 
 #[test]
