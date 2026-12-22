@@ -605,6 +605,16 @@ impl HintMode {
         &self.targets
     }
 
+    /// Whether the open menu follows a label, whose target `Space` checks.
+    pub fn can_check(&self) -> bool {
+        self.chosen.is_some()
+    }
+
+    /// How many targets are checked.
+    pub fn checked(&self) -> usize {
+        self.checked.len()
+    }
+
     pub fn phase(&self) -> Phase {
         self.phase
     }

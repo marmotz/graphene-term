@@ -38,7 +38,9 @@ open-search = Search the history
 hints = Label the targets on screen
 hint-open = Open
 hint-insert = Insert
-hint-help = Type the letters of a label, then c copy · o open · i insert · Space select several · Esc quit
+hint-help = Hint mode · Type a label, then c copy · o open · i insert · Space select several · Esc quit
+hint-check = Check / uncheck
+hint-checked = Hint mode · { $count } checked · Type another label then Space, or Enter to act on them · Esc quit
 search-placeholder = Search
 invalid-regex = Invalid regex
 search-zone-both = All
@@ -553,6 +555,7 @@ tip-title = { $tip ->
     [long] Every command is a block
     [tabs] Go straight to a tab
     [search] Search instead of scrolling
+    [hints] Hint mode
    *[palette] Every action in one place
 }
 tip-text = { $tip ->
@@ -561,6 +564,7 @@ tip-text = { $tip ->
     [long] Its output is kept apart: jump from block to block, fold a long output out of the way, or copy just what the command printed.
     [tabs] Each of the first nine tabs has its own shortcut. The command palette also finds a tab or a pane by its name.
     [search] The search finds any text in the history of the pane, highlights every match and takes you from one to the next.
+    [hints] Every address, path, identifier or number on screen has a letter. Type it, then choose: c to copy, o to open, i to insert. Space checks several. Esc leaves. This note shows only once.
    *[palette] The command palette lists every action with its shortcut: type a few letters to find one and run it.
 }
 # Before the keys of the command palette, for an action without a shortcut of its own.

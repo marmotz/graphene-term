@@ -137,6 +137,7 @@ chiudi con **×** o ne segui il link.
 | Vai direttamente a una scheda    | apri una terza scheda                                                               |
 | Cerca invece di scorrere         | scorri verso l'alto per più di tre pagine di fila                                   |
 | Tutte le azioni in un solo posto | usi dieci scorciatoie senza aprire la tavolozza dei comandi                         |
+| Modalità etichette               | entri nella [modalità etichette](hints.md) per la prima volta                       |
 
 Un suggerimento attende finché la tavolozza dei comandi, una finestra di dialogo, la
 scheda delle impostazioni o la pagina di benvenuto è aperta, e appare quando viene

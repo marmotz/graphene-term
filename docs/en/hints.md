@@ -18,8 +18,9 @@ settings tab.
 
 ## Choosing a target
 
-Each label is written in front of its target, never over it: the end of the line moves
-to the right while the mode is on. The rest of the screen is dimmed.
+Labels are small tags drawn over the screen, which does not move: each one sits in the free
+space before its target, or in the margin, and covers the first characters only when text
+is glued to it. The rest of the screen is dimmed. The first time, a tip explains the mode.
 
 Type the letters of a label. The labels that no longer match disappear, and `Backspace`
 erases a letter. Once a label is
@@ -43,10 +44,11 @@ The colors of the mode are set by the
 
 ## Selecting several targets
 
-Type a label, then `Space` in the menu: the menu closes and the target stays checked.
-`Space` after its label again unchecks it. Press `Enter` to open the menu for every
-checked target; a label typed in full also adds its target to them. The texts are copied
-or inserted separated by a space.
+Type a label, then `Space` in the menu (or its **Check** entry): the menu closes, the target
+and its label turn green and the line over the tab bar counts the checked ones. Type the next
+label and `Space` again. `Space` after a checked label unchecks it. Press `Enter` to open the
+menu for every checked target; a label typed in full also adds its target to them. The texts
+are copied or inserted separated by a space.
 
 ## What is detected
 

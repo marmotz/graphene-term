@@ -19,8 +19,10 @@ quand il n'y a rien à étiqueter, ni dans l'onglet des réglages.
 
 ## Choisir une cible
 
-Chaque étiquette s'écrit devant sa cible, jamais par-dessus : la fin de la ligne se
-décale vers la droite pendant le mode. Le reste de l'écran est estompé.
+Les étiquettes sont de petites pastilles posées sur l'écran, qui ne bouge pas : chacune se
+place dans l'espace libre avant sa cible, ou dans la marge, et ne couvre les premiers
+caractères que si du texte y est collé. Le reste de l'écran est estompé. La première fois,
+une astuce explique le mode.
 
 Tapez les lettres d'une étiquette. Les étiquettes qui ne correspondent plus
 disparaissent, et `Retour arrière` efface une lettre. Une fois l'étiquette tapée en entier,
@@ -44,10 +46,11 @@ Les couleurs du mode se règlent avec le
 
 ## Sélectionner plusieurs cibles
 
-Tapez une étiquette, puis `Espace` dans le menu : le menu se ferme et la cible reste
-cochée. `Espace` après la même étiquette la décoche. `Entrée` ouvre le menu pour toutes
-les cibles cochées ; une étiquette tapée en entier leur ajoute aussi sa cible. Les textes
-sont copiés ou insérés séparés par une espace.
+Tapez une étiquette, puis `Espace` dans le menu (ou son entrée **Cocher**) : le menu se ferme,
+la cible et son étiquette passent au vert et la ligne sur la barre d'onglets compte les cibles
+cochées. Tapez l'étiquette suivante puis `Espace` à nouveau. `Espace` après une étiquette
+cochée la décoche. `Entrée` ouvre le menu pour toutes les cibles cochées ; une étiquette tapée
+en entier leur ajoute aussi sa cible. Les textes sont copiés ou insérés séparés par une espace.
 
 ## Ce qui est détecté
 

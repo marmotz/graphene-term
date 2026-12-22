@@ -59,6 +59,7 @@ mod tests {
             b: 0,
         };
         Frame {
+            badges: Vec::new(),
             rows: Vec::new(),
             decorations: Vec::new(),
             cards: Vec::new(),

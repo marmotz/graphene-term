@@ -467,11 +467,13 @@ exit. Labels are drawn into the cells of a copy of that frame rather than as an 
 which would have to place each cell in pixels again. The actions use the text read at
 detection, so they act on what was seen even if the grid changed since.
 
-A label is inserted before its target and pushes the rest of the row to the right: written
-over the target, it hid the first characters and read as part of the word. The frozen
-screen makes moving the text safe. The text out of the targets is dimmed, the labels keep
-the same amber in every theme that sets none, and a strip in the pane says which keys the
-mode takes.
+A label is a badge drawn over the frame (`HintBadge`), never in its cells: moving the text
+broke the columns of tables and TUI, and writing over the target hid its first characters.
+It takes the blank cells before the target, the margin counting as one, and covers the
+target only when text is glued to it. A checked target is told by the color of its badge.
+The text out of the targets is dimmed, the labels keep the same amber in every theme that
+sets none, a strip over the tab bar says which keys the mode takes, and a tip explains the
+mode the first time.
 
 Paths need the disk, checked on the `path-lookup` thread. The mode waits for the answer at
 most 150 ms before showing any label, then does without the paths: adding them when a late

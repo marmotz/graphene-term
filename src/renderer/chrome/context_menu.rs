@@ -38,6 +38,8 @@ pub enum Command {
 /// What the menu of the hint mode does with the chosen targets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HintAction {
+    /// Checks or unchecks the labelled target, to act on several at once.
+    Check,
     Copy,
     Open,
     Insert,

@@ -139,6 +139,7 @@ schließen oder seinem Link folgen.
 | Direkt zu einem Tab          | Sie einen dritten Tab öffnen                                                        |
 | Suchen statt scrollen        | Sie mehr als drei Seiten am Stück nach oben scrollen                                |
 | Alle Aktionen an einem Ort   | Sie zehn Tastenkürzel benutzen, ohne die Befehlspalette zu öffnen                   |
+| Hinweismodus                 | Sie zum ersten Mal den [Hinweismodus](hints.md) aufrufen                            |
 
 Ein Tipp wartet, solange die Befehlspalette, ein Dialog, der Einstellungs-Tab oder die
 Willkommensseite offen ist, und erscheint, sobald sie geschlossen sind. Schalten Sie die

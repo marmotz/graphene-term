@@ -38,7 +38,13 @@ impl Session {
         if matches!(pane.hints.as_ref()?.phase(), Phase::Waiting { .. }) {
             return None;
         }
-        let text = i18n::text(self.lang, &Msg::HintHelp).to_string();
+        let checked = pane.hints.as_ref()?.checked();
+        let msg = if checked == 0 {
+            Msg::HintHelp
+        } else {
+            Msg::HintChecked(checked)
+        };
+        let text = i18n::text(self.lang, &msg).to_string();
         if bar.width >= bar.height {
             return Some(vec![text]);
         }
@@ -66,6 +72,7 @@ impl Session {
             .of_layers(&pane.rule_profiles, pane.profile.as_deref())
             .palette;
         self.hint_entries += 1;
+        self.tips.hints_entered();
         let key = BatchKey {
             pane: id,
             entry: self.hint_entries,
@@ -294,7 +301,12 @@ impl Session {
             return;
         };
         let anchor = menu_anchor(&pane.layout, &mode.rows, first);
-        let items = menu_items(&targets, opener::hostname().as_deref(), self.lang);
+        let items = menu_items(
+            &targets,
+            opener::hostname().as_deref(),
+            mode.can_check(),
+            self.lang,
+        );
         let mut menu = ContextMenu::new(anchor, items);
         // `Enter` copies.
         menu.hovered = Some(0);
@@ -316,6 +328,10 @@ impl Session {
 
     /// Leaves the mode and does `action` with `targets`, shown by the pane `id`.
     pub(super) fn run_hint_action(&mut self, id: PaneId, action: HintAction, targets: &[Target]) {
+        if action == HintAction::Check {
+            self.send_hint_key(id, HintKey::Space);
+            return;
+        }
         self.close_hints();
         match action {
             HintAction::Copy => {
@@ -330,6 +346,7 @@ impl Session {
                     }
                 }
             }
+            HintAction::Check => {}
             // The active pane only, even while input is broadcast.
             HintAction::Insert => {
                 if let Some(pane) = self.workspace.pane_mut(id) {
@@ -385,7 +402,12 @@ fn link_of(target: &Target) -> Option<Link> {
 
 /// The entries of the menu for `targets`: "Open" only when all of them may be opened on
 /// the host `hostname`.
-fn menu_items(targets: &[Target], hostname: Option<&str>, lang: Lang) -> Vec<Item> {
+fn menu_items(
+    targets: &[Target],
+    hostname: Option<&str>,
+    checkable: bool,
+    lang: Lang,
+) -> Vec<Item> {
     let entry = |label: Msg, accelerator: char, action: HintAction| Item::Entry {
         label: i18n::text(lang, &label),
         shortcut: None,
@@ -401,6 +423,15 @@ fn menu_items(targets: &[Target], hostname: Option<&str>, lang: Lang) -> Vec<Ite
         items.push(entry(Msg::HintOpen, 'o', HintAction::Open));
     }
     items.push(entry(Msg::HintInsert, 'i', HintAction::Insert));
+    if checkable {
+        items.push(Item::Entry {
+            label: i18n::text(lang, &Msg::HintCheck),
+            shortcut: Some("Space".to_owned()),
+            accelerator: None,
+            enabled: true,
+            command: Command::Hint(HintAction::Check),
+        });
+    }
     items
 }
 
@@ -469,7 +500,7 @@ mod tests {
     }
 
     fn actions(targets: &[Target]) -> Vec<Command> {
-        menu_items(targets, Some("here"), Lang::EnUs)
+        menu_items(targets, Some("here"), false, Lang::EnUs)
             .into_iter()
             .filter_map(|item| match item {
                 Item::Entry { command, .. } => Some(command),
@@ -489,6 +520,18 @@ mod tests {
     ];
 
     #[test]
+    fn a_labelled_target_can_be_checked_from_the_menu() {
+        let items = menu_items(&[url("a")], None, true, Lang::EnUs);
+        assert!(matches!(
+            items.last(),
+            Some(Item::Entry {
+                command: Command::Hint(HintAction::Check),
+                ..
+            })
+        ));
+    }
+
+    #[test]
     fn urls_and_links_are_offered_to_open() {
         let explicit = target(
             "the docs",
@@ -497,7 +540,7 @@ mod tests {
             },
         );
         assert_eq!(actions(&[url("https://example.com"), explicit]), ALL);
-        let items = menu_items(&[url("http://a.example")], None, Lang::EnUs);
+        let items = menu_items(&[url("http://a.example")], None, false, Lang::EnUs);
         assert_eq!(
             labels(&items),
             [

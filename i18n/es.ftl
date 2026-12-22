@@ -37,7 +37,9 @@ open-search = Buscar en el historial
 hints = Etiquetar los objetivos en pantalla
 hint-open = Abrir
 hint-insert = Insertar
-hint-help = Escribe las letras de una etiqueta y luego c copiar · o abrir · i insertar · Espacio marcar varias · Esc salir
+hint-help = Modo de etiquetas · Escribe una etiqueta y luego c copiar · o abrir · i insertar · Espacio marcar varias · Esc salir
+hint-check = Marcar / desmarcar
+hint-checked = Modo de etiquetas · { $count } marcada(s) · Escribe otra etiqueta y Espacio, o Intro para actuar · Esc salir
 search-placeholder = Buscar
 invalid-regex = Expresión regular no válida
 search-zone-both = Todo
@@ -536,6 +538,7 @@ tip-title = { $tip ->
     [long] Cada comando es un bloque
     [tabs] Ve directamente a una pestaña
     [search] Busca en lugar de desplazarte
+    [hints] Modo de etiquetas
    *[palette] Todas las acciones en un solo lugar
 }
 tip-text = { $tip ->
@@ -544,6 +547,7 @@ tip-text = { $tip ->
     [long] Su salida queda aparte: salta de un bloque a otro, pliega una salida larga que estorba, o copia solo lo que mostró el comando.
     [tabs] Las nueve primeras pestañas tienen cada una su atajo. La paleta de comandos también encuentra una pestaña o un panel por su nombre.
     [search] La búsqueda encuentra cualquier texto en el historial del panel, resalta cada coincidencia y te lleva de una a otra.
+    [hints] Cada dirección, ruta, identificador o número en pantalla tiene una letra. Escríbela y elige: c copiar, o abrir, i insertar. Espacio marca varias. Esc sale. Este aviso solo se muestra una vez.
    *[palette] La paleta de comandos lista todas las acciones con su atajo: escribe unas letras para encontrar una y ejecutarla.
 }
 # Antes de las teclas de la paleta de comandos, para una acción sin atajo propio.

@@ -44,8 +44,6 @@ impl Session {
             self.overlay_press(button, event_loop);
             return;
         }
-        // Any press leaves the hint mode, then acts as usual.
-        self.close_hints();
         // The other buttons do nothing while a pane is dragged.
         if self.pane_dragging() {
             return;
@@ -60,6 +58,8 @@ impl Session {
             }
             return;
         }
+        // Any other press leaves the hint mode, then acts as usual.
+        self.close_hints();
         let (x, y) = self.mouse_pixel();
         let bar = self.tab_bar();
         if bar.rect.contains(x, y) {

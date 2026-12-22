@@ -37,7 +37,9 @@ open-search = Cerca nella cronologia
 hints = Etichetta gli elementi a schermo
 hint-open = Apri
 hint-insert = Inserisci
-hint-help = Digita le lettere di un'etichetta, poi c copia · o apri · i inserisci · Spazio seleziona più voci · Esc esci
+hint-help = Modalità etichette · Digita un'etichetta, poi c copia · o apri · i inserisci · Spazio seleziona più voci · Esc esci
+hint-check = Seleziona / deseleziona
+hint-checked = Modalità etichette · { $count } selezionate · Digita un'altra etichetta e Spazio, o Invio per agire · Esc esci
 search-placeholder = Cerca
 invalid-regex = Espressione regolare non valida
 search-zone-both = Tutto
@@ -536,6 +538,7 @@ tip-title = { $tip ->
     [long] Ogni comando è un blocco
     [tabs] Vai direttamente a una scheda
     [search] Cerca invece di scorrere
+    [hints] Modalità etichette
    *[palette] Tutte le azioni in un solo posto
 }
 tip-text = { $tip ->
@@ -544,6 +547,7 @@ tip-text = { $tip ->
     [long] Il suo output resta a parte: passa da un blocco all'altro, comprimi un output lungo che ingombra, o copia solo ciò che il comando ha stampato.
     [tabs] Le prime nove schede hanno ciascuna la propria scorciatoia. La tavolozza dei comandi trova anche una scheda o un riquadro dal nome.
     [search] La ricerca trova qualsiasi testo nella cronologia del riquadro, evidenzia ogni corrispondenza e ti porta dall'una all'altra.
+    [hints] Ogni indirizzo, percorso, identificatore o numero a schermo ha una lettera. Digitala e scegli: c copia, o apri, i inserisci. Spazio ne seleziona più di una. Esc esce. Questo avviso compare una sola volta.
    *[palette] La tavolozza dei comandi elenca ogni azione con la sua scorciatoia: digita qualche lettera per trovarne una ed eseguirla.
 }
 # Prima dei tasti della tavolozza dei comandi, per un'azione senza scorciatoia propria.

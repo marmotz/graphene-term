@@ -133,6 +133,7 @@ vous la fermiez avec **×** ou suiviez son lien.
 | Allez directement à un onglet      | vous ouvrez un troisième onglet                                                       |
 | Cherchez plutôt que défiler        | vous remontez de plus de trois pages d'affilée                                        |
 | Toutes les actions au même endroit | vous utilisez dix raccourcis sans ouvrir la palette de commandes                      |
+| Mode hints                         | vous entrez dans le [mode hints](hints.md) pour la première fois                      |
 
 Une astuce attend tant que la palette de commandes, un dialogue, l'onglet des paramètres
 ou la page d'accueil est ouvert, et s'affiche une fois fermé. Désactivez les astuces avec

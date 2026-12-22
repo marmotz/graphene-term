@@ -42,17 +42,20 @@ pub enum Tip {
     Search,
     /// Many shortcuts used without the command palette: the palette.
     Palette,
+    /// The hint mode was entered: what it does and its keys.
+    Hints,
 }
 
 impl Tip {
     /// Every tip.
-    pub const ALL: [Tip; 6] = [
+    pub const ALL: [Tip; 7] = [
         Tip::CreateSplit,
         Tip::Split,
         Tip::Long,
         Tip::Tabs,
         Tip::Search,
         Tip::Palette,
+        Tip::Hints,
     ];
 
     /// Stable name of the tip: in `tips_seen` of `help.json` and in the Fluent
@@ -65,6 +68,7 @@ impl Tip {
             Tip::Tabs => "tabs",
             Tip::Search => "search",
             Tip::Palette => "palette",
+            Tip::Hints => "hints",
         }
     }
 
@@ -86,6 +90,7 @@ impl Tip {
             Tip::Tabs => &[Action::GoToTab(1), Action::NextTab, Action::CommandPalette],
             Tip::Search => &[Action::OpenSearch],
             Tip::Palette => &[Action::CommandPalette],
+            Tip::Hints => &[Action::Hints],
         }
     }
 
@@ -100,6 +105,10 @@ impl Tip {
             Tip::Tabs => HelpTopic::Action(Action::NewTab),
             Tip::Search => HelpTopic::Action(Action::OpenSearch),
             Tip::Palette => HelpTopic::Action(Action::CommandPalette),
+            Tip::Hints => HelpTopic::Page {
+                page: "hints.md",
+                anchor: None,
+            },
         }
     }
 }
@@ -211,6 +220,11 @@ impl Tips {
         } else {
             Vec::new()
         }
+    }
+
+    /// The hint mode was entered.
+    pub fn hints_entered(&mut self) {
+        self.trigger(Tip::Hints);
     }
 
     /// A tab was opened: `tabs` are open now.

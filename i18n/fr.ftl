@@ -36,7 +36,9 @@ open-search = Rechercher dans l'historique
 hints = Étiqueter les cibles à l'écran
 hint-open = Ouvrir
 hint-insert = Insérer
-hint-help = Tapez les lettres d'une étiquette, puis c copier · o ouvrir · i insérer · Espace en cocher plusieurs · Échap quitter
+hint-help = Mode hints · Tapez une étiquette, puis c copier · o ouvrir · i insérer · Espace en cocher plusieurs · Échap quitter
+hint-check = Cocher / décocher
+hint-checked = Mode hints · { $count } cochée(s) · Tapez une autre étiquette puis Espace, ou Entrée pour agir · Échap quitter
 search-placeholder = Rechercher
 invalid-regex = Regex invalide
 search-zone-both = Tout
@@ -535,6 +537,7 @@ tip-title = { $tip ->
     [long] Chaque commande est un bloc
     [tabs] Allez directement à un onglet
     [search] Cherchez plutôt que défiler
+    [hints] Mode hints
    *[palette] Toutes les actions au même endroit
 }
 tip-text = { $tip ->
@@ -543,6 +546,7 @@ tip-text = { $tip ->
     [long] Sa sortie est mise à part : passez d'un bloc à l'autre, repliez une longue sortie qui gêne, ou copiez seulement ce que la commande a affiché.
     [tabs] Les neuf premiers onglets ont chacun leur raccourci. La palette de commandes trouve aussi un onglet ou un panneau par son nom.
     [search] La recherche trouve n'importe quel texte dans l'historique du panneau, surligne chaque résultat et vous mène de l'un à l'autre.
+    [hints] Chaque adresse, chemin, identifiant ou nombre à l'écran a une lettre. Tapez-la, puis choisissez : c copier, o ouvrir, i insérer. Espace en coche plusieurs. Échap quitte. Cette bulle ne s'affiche qu'une fois.
    *[palette] La palette de commandes liste toutes les actions avec leur raccourci : tapez quelques lettres pour en trouver une et la lancer.
 }
 # Avant les touches de la palette de commandes, pour une action sans raccourci à elle.

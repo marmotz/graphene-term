@@ -20,8 +20,10 @@ im Einstellungs-Tab geschieht nichts.
 
 ## Ein Ziel wählen
 
-Jede Beschriftung steht vor ihrem Ziel, nie darüber: Das Zeilenende rückt im Modus nach
-rechts. Der übrige Bildschirm ist abgeblendet.
+Die Beschriftungen sind kleine Marken über dem Bildschirm, der sich nicht bewegt: Jede steht
+im freien Platz vor ihrem Ziel oder im Rand und verdeckt die ersten Zeichen nur, wenn Text
+direkt anschließt. Der übrige Bildschirm ist abgeblendet. Beim ersten Mal erklärt ein Tipp
+den Modus.
 
 Tippe die Buchstaben einer Beschriftung. Nicht mehr passende Beschriftungen verschwinden,
 `Backspace` löscht einen Buchstaben. Ist eine Beschriftung vollständig, öffnet sich das Aktionsmenü unter
@@ -46,10 +48,12 @@ Beschriftungen zurück.
 
 ## Mehrere Ziele auswählen
 
-Tippe eine Beschriftung und dann `Leertaste` im Menü: Das Menü schließt sich und das Ziel
-bleibt markiert. `Leertaste` nach derselben Beschriftung hebt die Markierung auf. `Enter`
-öffnet das Menü für alle markierten Ziele; eine vollständig getippte Beschriftung fügt ihr
-Ziel hinzu. Die Texte werden durch ein Leerzeichen getrennt kopiert oder eingefügt.
+Tippe eine Beschriftung und dann `Leertaste` im Menü (oder den Eintrag **Markieren**): Das Menü
+schließt sich, Ziel und Beschriftung werden grün, und die Zeile über der Tableiste zählt die
+markierten. Tippe die nächste Beschriftung und wieder `Leertaste`. `Leertaste` nach einer
+markierten Beschriftung hebt die Markierung auf. `Enter` öffnet das Menü für alle markierten
+Ziele; eine vollständig getippte Beschriftung fügt ihr Ziel hinzu. Die Texte werden durch ein
+Leerzeichen getrennt kopiert oder eingefügt.
 
 ## Was erkannt wird
 

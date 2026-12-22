@@ -37,7 +37,9 @@ open-search = Im Verlauf suchen
 hints = Ziele auf dem Bildschirm beschriften
 hint-open = Öffnen
 hint-insert = Einfügen
-hint-help = Buchstaben eines Etiketts tippen, dann c kopieren · o öffnen · i einfügen · Leertaste mehrere wählen · Esc beenden
+hint-help = Hinweismodus · Etikett tippen, dann c kopieren · o öffnen · i einfügen · Leertaste mehrere wählen · Esc beenden
+hint-check = Markieren / aufheben
+hint-checked = Hinweismodus · { $count } markiert · Weiteres Etikett und Leertaste, oder Eingabe zum Ausführen · Esc beenden
 search-placeholder = Suchen
 invalid-regex = Ungültiger regulärer Ausdruck
 search-zone-both = Alles
@@ -536,6 +538,7 @@ tip-title = { $tip ->
     [long] Jeder Befehl ist ein Block
     [tabs] Direkt zu einem Tab
     [search] Suchen statt scrollen
+    [hints] Hinweismodus
    *[palette] Alle Aktionen an einem Ort
 }
 tip-text = { $tip ->
@@ -544,6 +547,7 @@ tip-text = { $tip ->
     [long] Seine Ausgabe bleibt für sich: springe von Block zu Block, klappe eine lange Ausgabe weg oder kopiere nur, was der Befehl ausgegeben hat.
     [tabs] Die ersten neun Tabs haben jeweils ein eigenes Tastenkürzel. Die Befehlspalette findet einen Tab oder Bereich auch über seinen Namen.
     [search] Die Suche findet jeden Text im Verlauf des Bereichs, hebt jeden Treffer hervor und führt dich von einem zum nächsten.
+    [hints] Jede Adresse, jeder Pfad, jede Kennung oder Zahl auf dem Bildschirm hat einen Buchstaben. Tippe ihn und wähle: c kopieren, o öffnen, i einfügen. Die Leertaste markiert mehrere. Esc beendet. Dieser Hinweis erscheint nur einmal.
    *[palette] Die Befehlspalette listet jede Aktion mit ihrem Tastenkürzel: Tippe ein paar Buchstaben, um eine zu finden und auszuführen.
 }
 # Vor den Tasten der Befehlspalette, für eine Aktion ohne eigenes Tastenkürzel.

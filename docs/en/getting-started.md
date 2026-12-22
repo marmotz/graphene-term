@@ -122,6 +122,7 @@ quick terminal; it stays until you close it with **×** or follow its link.
 | Go straight to a tab        | you open a third tab                                                  |
 | Search instead of scrolling | you scroll up more than three pages in a row                          |
 | Every action in one place   | you use ten shortcuts without opening the command palette             |
+| Hint mode                   | you enter the [hint mode](hints.md) for the first time                |
 
 A tip waits while the command palette, a dialog, the settings tab or the welcome page is
 open, and shows once it is closed. Turn the tips off with `help.tips = false` (see

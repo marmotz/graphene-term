@@ -20,8 +20,10 @@ ni en la pestaña de ajustes.
 
 ## Elegir un objetivo
 
-Cada etiqueta se escribe delante de su objetivo, nunca encima: el final de la línea se
-desplaza a la derecha durante el modo. El resto de la pantalla se atenúa.
+Las etiquetas son pequeñas marcas dibujadas sobre la pantalla, que no se mueve: cada una se
+coloca en el espacio libre antes de su objetivo, o en el margen, y solo cubre los primeros
+caracteres cuando hay texto pegado. El resto de la pantalla se atenúa. La primera vez, un
+consejo explica el modo.
 
 Escribe las letras de una etiqueta. Las etiquetas que ya no coinciden desaparecen y
 `Backspace` borra una letra. Con la etiqueta completa, el menú de acciones se abre bajo su objetivo.
@@ -44,10 +46,12 @@ Los colores del modo se ajustan con el
 
 ## Seleccionar varios objetivos
 
-Escribe una etiqueta y después `Espacio` en el menú: el menú se cierra y el objetivo
-queda marcado. `Espacio` después de la misma etiqueta lo desmarca. `Enter` abre el menú
-para todos los objetivos marcados; una etiqueta escrita entera añade también su objetivo.
-Los textos se copian o insertan separados por un espacio.
+Escribe una etiqueta y después `Espacio` en el menú (o su entrada **Marcar**): el menú se
+cierra, el objetivo y su etiqueta se vuelven verdes y la línea sobre la barra de pestañas
+cuenta los marcados. Escribe la etiqueta siguiente y `Espacio` otra vez. `Espacio` después de
+una etiqueta marcada la desmarca. `Enter` abre el menú para todos los objetivos marcados; una
+etiqueta escrita entera añade también su objetivo. Los textos se copian o insertan separados
+por un espacio.
 
 ## Qué se detecta
 

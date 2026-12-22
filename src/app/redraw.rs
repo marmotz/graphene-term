@@ -16,7 +16,7 @@ use crate::renderer::chrome::snippet_popup::PopupColors;
 use crate::renderer::egui_layer::rect_in_points;
 use crate::renderer::frame::{Frame, FrameBanner, INACTIVE_PANE_DIM};
 use crate::renderer::scene::{card_rect, gpu_color};
-use crate::renderer::{PaneFrame, UiFont, chrome, graphics};
+use crate::renderer::{PaneFrame, UiFont, UiLayer, chrome, graphics};
 use crate::search::pane_search::SearchState;
 use crate::terminal::PaneId;
 use crate::terminal::pane::{self, Pane};
@@ -477,7 +477,16 @@ impl Session {
             );
         }
         if let Some(tip) = &tip {
-            chrome::scene::tip(tip, &self.palette.ui, self.renderer.is_srgb(), &mut ui);
+            let mut card = UiLayer::default();
+            chrome::scene::tip(tip, &self.palette.ui, self.renderer.is_srgb(), &mut card);
+            // In the hint mode the bubble goes on the top layer, over the labels.
+            if hint_help.is_some() {
+                ui.overlay_rects.append(&mut card.rects);
+                ui.overlay_texts.append(&mut card.texts);
+            } else {
+                ui.rects.append(&mut card.rects);
+                ui.texts.append(&mut card.texts);
+            }
         }
         self.tip_drawn = tip;
         if let Some(tooltip) = &tooltip {

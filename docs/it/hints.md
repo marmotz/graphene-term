@@ -20,8 +20,10 @@ niente da etichettare, né nella scheda delle impostazioni.
 
 ## Scegliere un elemento
 
-Ogni etichetta è scritta davanti al suo elemento, mai sopra: la fine della riga si
-sposta a destra durante la modalità. Il resto dello schermo è attenuato.
+Le etichette sono piccoli contrassegni sopra lo schermo, che non si muove: ciascuna sta nello
+spazio libero prima del suo elemento, o nel margine, e copre i primi caratteri solo se c'è
+testo attaccato. Il resto dello schermo è attenuato. La prima volta, un suggerimento spiega
+la modalità.
 
 Digita le lettere di un'etichetta. Le etichette che non corrispondono più scompaiono e
 `Backspace` cancella una lettera. Completata l'etichetta, il menu delle azioni si apre sotto il suo elemento.
@@ -44,10 +46,12 @@ I colori della modalità si impostano con il
 
 ## Selezionare più elementi
 
-Digita un'etichetta, poi `Spazio` nel menu: il menu si chiude e l'elemento resta
-spuntato. `Spazio` dopo la stessa etichetta toglie la spunta. `Enter` apre il menu per
-tutti gli elementi spuntati; un'etichetta digitata per intero aggiunge anche il suo. I
-testi vengono copiati o inseriti separati da uno spazio.
+Digita un'etichetta, poi `Spazio` nel menu (o la voce **Seleziona**): il menu si chiude,
+l'elemento e la sua etichetta diventano verdi e la riga sulla barra delle schede conta quelli
+spuntati. Digita l'etichetta successiva e di nuovo `Spazio`. `Spazio` dopo un'etichetta
+spuntata toglie la spunta. `Enter` apre il menu per tutti gli elementi spuntati; un'etichetta
+digitata per intero aggiunge anche il suo. I testi vengono copiati o inseriti separati da uno
+spazio.
 
 ## Cosa viene rilevato
 

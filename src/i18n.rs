@@ -909,6 +909,8 @@ pub enum Msg {
     Hints,
     HintOpen,
     HintHelp,
+    HintCheck,
+    HintChecked(usize),
     HintInsert,
     /// Placeholder of the empty search field.
     SearchPlaceholder,
@@ -1811,6 +1813,11 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::Hints => "hints",
         Msg::HintOpen => "hint-open",
         Msg::HintHelp => "hint-help",
+        Msg::HintCheck => "hint-check",
+        Msg::HintChecked(count) => {
+            args.set("count", *count);
+            "hint-checked"
+        }
         Msg::HintInsert => "hint-insert",
         Msg::SearchPlaceholder => "search-placeholder",
         Msg::InvalidRegex => "invalid-regex",
@@ -3258,9 +3265,11 @@ mod tests {
             Msg::HintOpen => 255,
             Msg::HintInsert => 256,
             Msg::HintHelp => 267,
+            Msg::HintCheck => 268,
+            Msg::HintChecked(_) => 269,
         }
     }
-    const VARIANT_COUNT: usize = 268;
+    const VARIANT_COUNT: usize = 270;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3572,6 +3581,8 @@ mod tests {
             Msg::Hints,
             Msg::HintOpen,
             Msg::HintHelp,
+            Msg::HintCheck,
+            Msg::HintChecked(2),
             Msg::HintInsert,
             Msg::SearchPlaceholder,
             Msg::InvalidRegex,

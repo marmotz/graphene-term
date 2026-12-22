@@ -222,8 +222,22 @@ impl BlockColors {
     }
 }
 
+/// A label of the hint mode, over the frame.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HintBadge {
+    /// Row of [`Frame::rows`] it is on.
+    pub row: usize,
+    /// Its first column; -1 is the margin left of the grid.
+    pub column: isize,
+    /// Its characters and their colors, one per cell.
+    pub text: Vec<(char, Rgb)>,
+    pub background: Rgb,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Frame {
+    /// The labels of the hint mode, drawn over the cells.
+    pub badges: Vec<HintBadge>,
     /// Visible rows, top to bottom.
     pub rows: Vec<Vec<FrameCell>>,
     /// Block marks of each row of `rows`.
@@ -364,6 +378,7 @@ impl Frame {
                 .is_some_and(|id| selection.contains(id));
         }
         Self {
+            badges: Vec::new(),
             rows,
             decorations,
             cards,
@@ -435,6 +450,7 @@ impl Frame {
             });
         }
         let mut frame = Self {
+            badges: Vec::new(),
             decorations: vec![RowDecoration::default(); rows.len()],
             rows,
             cards,
@@ -870,8 +886,94 @@ pub const INACTIVE_PANE_DIM: f32 = 0.3;
 /// How far the letters of a hint label already typed move toward its background.
 const HINT_TYPED_DIM: f32 = 0.55;
 
+/// Background of the badge of a checked target: green, the labels being amber.
+const HINT_CHECKED_BADGE: Rgb = Rgb {
+    r: 0x4c,
+    g: 0xd9,
+    b: 0x7b,
+};
+
+/// Mark of the badge of a checked target.
+const HINT_CHECK: char = '✓';
+
 /// How much the text that is no target fades into its background in the hint mode.
 const HINT_OTHER_DIM: f32 = 0.55;
+
+/// The badge of `hint`, on the first row of `view` its target is on. It goes in the
+/// blank cells just before the target, the margin left of the first column counting as
+/// one, so that it covers no character; over the start of the target for what does not
+/// fit there. `taken` are the badges already placed.
+fn hint_badge(
+    view: &[ViewRow],
+    original: &[Vec<FrameCell>],
+    taken: &[HintBadge],
+    hint: &HintLabel,
+    colors: &UiColors,
+) -> Option<HintBadge> {
+    let (start, end) = (*hint.range.start(), *hint.range.end());
+    let (row, view_row) = view.iter().enumerate().find(|(_, view_row)| {
+        view_row.source == hint.source && view_row.line >= start.line && view_row.line <= end.line
+    })?;
+    let cells = original.get(row)?;
+    let column = if view_row.line == start.line {
+        start.column.0
+    } else {
+        0
+    };
+    let background = if hint.checked {
+        HINT_CHECKED_BADGE
+    } else {
+        colors.hint_label_background
+    };
+    let typed_fg = blend(colors.hint_label_foreground, background, HINT_TYPED_DIM);
+    // A checked target whose label is filtered out keeps a mark; with its label, the
+    // color of the badge says it, without another cell over the text.
+    let check = (hint.checked && hint.label.is_none())
+        .then_some((HINT_CHECK, colors.hint_label_foreground));
+    let label = hint.label.as_deref().unwrap_or_default();
+    let text: Vec<(char, Rgb)> = check
+        .into_iter()
+        .chain(label.chars().enumerate().map(|(index, c)| {
+            let typed = index < hint.typed;
+            (
+                c,
+                if typed {
+                    typed_fg
+                } else {
+                    colors.hint_label_foreground
+                },
+            )
+        }))
+        .collect();
+    if text.is_empty() {
+        return None;
+    }
+    let taken_end = taken
+        .iter()
+        .filter(|badge| badge.row == row)
+        .map(|badge| badge.column + badge.text.len() as isize)
+        .max()
+        .unwrap_or(-1);
+    let mut first = column as isize;
+    while column as isize - first < text.len() as isize && first > taken_end {
+        let before = first - 1;
+        let blank = before < 0
+            || cells
+                .get(before as usize)
+                .is_some_and(|cell| cell.c == ' ' && !cell.spacer);
+        if !blank {
+            break;
+        }
+        first = before;
+    }
+    let last = cells.len() as isize - text.len() as isize;
+    Some(HintBadge {
+        row,
+        column: first.min(last),
+        text,
+        background,
+    })
+}
 
 impl Frame {
     /// Underlines the cells of `range` in the grid of `source`, the link under the
@@ -908,9 +1010,8 @@ impl Frame {
     }
 
     /// Draws the hint mode over the frame: the text out of the targets is dimmed, the
-    /// targets get their background, and each label is inserted before its target,
-    /// which moves the rest of the row to the right so no character is covered. What no
-    /// longer fits in the row is cut. The cursor is hidden.
+    /// targets get their background, and each label is a badge over the frame (see
+    /// [`HintBadge`]): no cell moves. The cursor is hidden.
     pub fn with_hints(&mut self, view: &[ViewRow], hints: &HintView, colors: &UiColors) {
         self.cursor = None;
         let original = self.rows.clone();
@@ -947,83 +1048,13 @@ impl Frame {
                 }
             }
         }
-        // From the right, so that an insertion leaves the columns before it in place.
-        for hint in hints.labels.iter().rev() {
-            if let Some(label) = &hint.label {
-                self.hint_label(view, &original, hint, label, colors);
+        let mut badges: Vec<HintBadge> = Vec::new();
+        for hint in &hints.labels {
+            if let Some(badge) = hint_badge(view, &original, &badges, hint, colors) {
+                badges.push(badge);
             }
         }
-    }
-
-    /// Inserts `label` and a blank cell before the first cell of its target that is in
-    /// the view, moved left when the row ends before the label does. The blank cell
-    /// has the background the target had in `original`, the rows before the mode.
-    fn hint_label(
-        &mut self,
-        view: &[ViewRow],
-        original: &[Vec<FrameCell>],
-        hint: &HintLabel,
-        label: &str,
-        colors: &UiColors,
-    ) {
-        let (start, end) = (*hint.range.start(), *hint.range.end());
-        let rows = self.rows.iter_mut().zip(original).zip(view);
-        let Some(((row, old), view_row)) = rows.into_iter().find(|(_, view_row)| {
-            view_row.source == hint.source
-                && view_row.line >= start.line
-                && view_row.line <= end.line
-        }) else {
-            return;
-        };
-        let column = if view_row.line == start.line {
-            start.column.0
-        } else {
-            0
-        };
-        let width = row.len();
-        let length = label.chars().count();
-        let first = column.min(width.saturating_sub(length));
-        let typed_fg = blend(
-            colors.hint_label_foreground,
-            colors.hint_label_background,
-            HINT_TYPED_DIM,
-        );
-        let mut cells: Vec<FrameCell> = label
-            .chars()
-            .enumerate()
-            .map(|(index, c)| FrameCell {
-                c,
-                fg: if index < hint.typed {
-                    typed_fg
-                } else {
-                    colors.hint_label_foreground
-                },
-                bg: colors.hint_label_background,
-                bold: true,
-                italic: false,
-                underline: false,
-                strikeout: false,
-                spacer: false,
-                image: None,
-            })
-            .collect();
-        if let Some(cell) = old.get(column.min(width.saturating_sub(1))) {
-            cells.push(FrameCell {
-                c: ' ',
-                bg: cell.bg,
-                underline: false,
-                strikeout: false,
-                spacer: false,
-                image: None,
-                ..*cells.last().unwrap_or(cell)
-            });
-        }
-        row.splice(first..first, cells);
-        // A wide character cut in two by the end of the row is left blank.
-        if row.get(width).is_some_and(|cell| cell.spacer) {
-            row[width - 1].c = ' ';
-        }
-        row.truncate(width);
+        self.badges = badges;
     }
 
     /// Calls `paint` on each cell of `range` in the grid of `source`.
@@ -1768,12 +1799,11 @@ mod tests {
         frame
     }
 
-    /// Each cell: `l` a label, `t` a target, `c` a checked one, `.` otherwise.
+    /// Each cell: `t` a target, `c` a checked one, `.` otherwise.
     fn hinted(frame: &Frame) -> String {
         frame.rows[0]
             .iter()
             .map(|c| match c.bg {
-                LABEL_BG => 'l',
                 TARGET_BG => 't',
                 CHECKED_BG => 'c',
                 _ => '.',
@@ -1785,30 +1815,46 @@ mod tests {
         frame.rows[0].iter().map(|c| c.c).collect()
     }
 
+    /// Column and text of each badge.
+    fn badges(frame: &Frame) -> Vec<(isize, String)> {
+        frame
+            .badges
+            .iter()
+            .map(|b| (b.column, b.text.iter().map(|&(c, _)| c).collect()))
+            .collect()
+    }
+
     #[test]
-    fn a_hint_label_is_inserted_before_its_target() {
-        let frame = with_labels("ab 12345", vec![hint(3, 7, Some("as"), 0)]);
-        assert_eq!(text_of(&frame), "ab as 1234");
-        assert_eq!(hinted(&frame), "...ll.tttt");
-        let cell = &frame.rows[0][3];
-        assert!(cell.bold);
-        assert_eq!(cell.fg, LABEL_FG);
+    fn a_hint_label_goes_before_its_target_without_moving_the_text() {
+        let frame = with_labels("ab 12345", vec![hint(3, 7, Some("a"), 0)]);
+        assert_eq!(text_of(&frame), "ab 12345  ");
+        assert_eq!(hinted(&frame), "...ttttt..");
+        assert_eq!(badges(&frame), [(2, "a".to_owned())]);
+        assert_eq!(frame.badges[0].background, LABEL_BG);
         assert_eq!(frame.cursor, None);
     }
 
     #[test]
-    fn each_hint_label_of_a_row_pushes_what_follows_it() {
-        let labels = vec![hint(0, 1, Some("a"), 0), hint(3, 4, Some("sd"), 0)];
-        let frame = with_labels("12 34 z", labels);
-        assert_eq!(text_of(&frame), "a 12 sd 34");
-        assert_eq!(hinted(&frame), "l.tt.ll.tt");
+    fn a_hint_label_takes_the_margin_or_else_covers_its_target() {
+        // The margin counts as a blank cell.
+        let frame = with_labels("12345", vec![hint(0, 4, Some("a"), 0)]);
+        assert_eq!(badges(&frame), [(-1, "a".to_owned())]);
+        // Two letters after one blank cell: one of them on the target.
+        let frame = with_labels("x 12345", vec![hint(2, 6, Some("ab"), 0)]);
+        assert_eq!(badges(&frame), [(1, "ab".to_owned())]);
+        // Text glued to the target: the label covers its start.
+        let frame = with_labels("(12345", vec![hint(1, 5, Some("a"), 0)]);
+        assert_eq!(badges(&frame), [(1, "a".to_owned())]);
     }
 
     #[test]
-    fn a_hint_label_at_the_end_of_a_row_is_moved_left_to_fit() {
-        let frame = with_labels("123456789x", vec![hint(9, 9, Some("as"), 0)]);
-        assert_eq!(text_of(&frame), "12345678as");
-        assert_eq!(frame.rows[0].len(), 10);
+    fn hint_labels_of_a_row_do_not_overlap() {
+        let labels = vec![hint(0, 1, Some("ab"), 0), hint(3, 4, Some("cd"), 0)];
+        let frame = with_labels("12 34", labels);
+        assert_eq!(
+            badges(&frame),
+            [(-1, "ab".to_owned()), (2, "cd".to_owned())]
+        );
     }
 
     #[test]
@@ -1826,27 +1872,21 @@ mod tests {
     #[test]
     fn typed_hint_letters_are_dimmed() {
         let frame = with_labels("12345", vec![hint(0, 4, Some("as"), 1)]);
-        let [typed, left] = [frame.rows[0][0].fg, frame.rows[0][1].fg];
+        let [typed, left] = [frame.badges[0].text[0].1, frame.badges[0].text[1].1];
         assert_eq!(typed, blend(LABEL_FG, LABEL_BG, HINT_TYPED_DIM));
         assert_eq!(left, LABEL_FG);
     }
 
     #[test]
-    fn a_checked_target_has_its_own_background_with_or_without_a_label() {
-        let mut labelled = hint(0, 4, Some("a"), 0);
+    fn a_checked_target_is_marked_with_or_without_a_label() {
+        let mut labelled = hint(2, 4, Some("a"), 0);
         labelled.checked = true;
-        let mut unlabelled = hint(6, 9, None, 0);
+        let mut unlabelled = hint(7, 9, None, 0);
         unlabelled.checked = true;
-        let frame = with_labels("12345 6789", vec![labelled, unlabelled]);
-        assert_eq!(hinted(&frame), "l.ccccc.cc");
-        assert_eq!(text_of(&frame), "a 12345 67");
-    }
-
-    #[test]
-    fn a_hint_label_keeps_wide_characters_whole() {
-        let frame = with_labels("世界", vec![hint(0, 3, Some("a"), 0)]);
-        assert!(text_of(&frame).starts_with("a 世"));
-        assert!(frame.rows[0][3].spacer);
+        let frame = with_labels("  345  890", vec![labelled, unlabelled]);
+        assert_eq!(hinted(&frame), "..ccc..ccc");
+        assert_eq!(badges(&frame), [(1, "a".to_owned()), (6, "✓".to_owned())]);
+        assert_eq!(frame.badges[0].background, HINT_CHECKED_BADGE);
     }
 
     #[test]
@@ -1863,7 +1903,7 @@ mod tests {
             },
             &hint_colors(),
         );
-        assert_eq!(frame.rows[0][0].c, 'a');
+        assert_eq!((frame.badges[0].row, frame.badges[0].column), (0, -1));
     }
 
     #[test]
@@ -1871,8 +1911,8 @@ mod tests {
         let mut label = hint(0, 2, Some("a"), 0);
         label.source = RowSource::Output(BlockId(0));
         let frame = with_labels("123", vec![label]);
-        assert_eq!(text_of(&frame), "123       ");
         assert_eq!(hinted(&frame), "..........");
+        assert!(frame.badges.is_empty());
     }
 
     #[test]
