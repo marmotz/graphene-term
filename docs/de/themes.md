@@ -177,9 +177,9 @@ banner_background = "#5c2a30"
 banner_text = "#f2f4f8"
 search_match_background = "#4a3f1c"    # scrollback search matches
 search_current_background = "#7a5400"  # current scrollback search match
-hint_label_foreground = "#d7dae0"      # hint labels, then their targets
-hint_label_background = "#7a5400"
-hint_target_background = "#4a3f1c"
+hint_label_foreground = "#101010"      # hint labels, then their targets
+hint_label_background = "#ffc82e"
+hint_target_background = "#3e361e"
 hint_checked_background = "#33508a"    # checked hint targets
 ```
 
@@ -188,8 +188,9 @@ Hintergrund der Treffer der [Suche im Verlauf](command-blocks.md#im-verlauf-such
 des aktuellen Treffers; der Text behält seine eigene Farbe.
 
 Die vier `hint_*`-Schlüssel färben die Marken des Hinweismodus, ihre Ziele und die
-markierten Ziele. Ein Theme ohne sie übernimmt sie aus seinen eigenen `foreground`,
-`search_current_background`, `search_match_background` und `selection_background`.
+markierten Ziele. Ein Theme ohne sie bekommt dunkle Marken auf Bernstein, Ziele, die mit
+diesem Bernstein über seinem `background` getönt sind, und markierte Ziele in seiner
+`selection_background`.
 
 Ein Design, das nur den
 Hintergrund ändert:

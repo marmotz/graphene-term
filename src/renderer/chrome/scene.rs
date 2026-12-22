@@ -13,6 +13,7 @@ use super::rename_tab::RenameTabLayout;
 use super::search_bar::SearchBarLayout;
 use super::snippet_popup::{Line, PopupColors, RunStyle, SnippetPopupLayout};
 use super::tab_bar::TabBarLayout;
+use super::tab_bar::UiMetrics;
 use super::tip::{CAP_RADIUS as TIP_CAP_RADIUS, RADIUS as TIP_RADIUS, TextLine, TipHit, TipLayout};
 use super::tooltip::TooltipLayout;
 use crate::easter_eggs::art::ArtLayout;
@@ -496,6 +497,50 @@ fn snippet_popup(
     }
     ui.overlay_texts
         .push(line(&popup.keys, dim, UiFont::Chrome));
+}
+
+/// The help of the hint mode: a strip over `area`, with a line of the accent color on
+/// the side of the rows, saying which keys the mode takes.
+pub fn hint_bar(
+    area: Rect,
+    text: String,
+    at_top: bool,
+    metrics: UiMetrics,
+    colors: &UiColors,
+    srgb_target: bool,
+    ui: &mut UiLayer,
+) {
+    let color = |c| gpu_color(c, srgb_target);
+    let height = metrics.bar_height().min(area.height);
+    let strip = Rect {
+        y: if at_top {
+            area.y
+        } else {
+            area.y + area.height - height
+        },
+        height,
+        ..area
+    };
+    let edge = Rect {
+        y: if at_top {
+            strip.y + strip.height - ACTIVE_BORDER
+        } else {
+            strip.y
+        },
+        height: ACTIVE_BORDER,
+        ..strip
+    };
+    ui.rects.push(rect(strip, color(colors.palette_background)));
+    ui.rects
+        .push(rect(edge, color(colors.hint_label_background)));
+    ui.texts.push(UiTextItem {
+        text,
+        x: strip.x + metrics.padding(),
+        y: strip.y + ((strip.height - metrics.line_height) / 2.0).round(),
+        color: color(colors.palette_text),
+        max_width: (strip.width - 2.0 * metrics.padding()).max(0.0),
+        font: UiFont::Chrome,
+    });
 }
 
 /// The search bar of a pane, over its rows and under the overlay: its box and border
@@ -2757,6 +2802,41 @@ mod tests {
             .find(|t| t.text == CLOSE_GLYPH)
             .unwrap();
         assert_eq!(glyph.color, gpu_color(DIALOG_TEXT, false));
+    }
+
+    #[test]
+    fn the_hint_bar_sits_at_the_bottom_or_the_top_of_its_pane() {
+        let area = Rect {
+            x: 10.0,
+            y: 20.0,
+            width: 400.0,
+            height: 300.0,
+        };
+        let metrics = UiMetrics {
+            line_height: 20.0,
+            scale: 1.0,
+        };
+        let colors = UiColors::uniform(Rgb { r: 0, g: 0, b: 0 });
+        for at_top in [false, true] {
+            let mut ui = UiLayer::default();
+            hint_bar(
+                area,
+                "help".into(),
+                at_top,
+                metrics,
+                &colors,
+                false,
+                &mut ui,
+            );
+            let y = if at_top {
+                area.y
+            } else {
+                area.y + area.height - metrics.bar_height()
+            };
+            assert_eq!(ui.rects[0].position, [area.x, y]);
+            assert_eq!(ui.rects[0].size, [area.width, metrics.bar_height()]);
+            assert_eq!(ui.texts[0].text, "help");
+        }
     }
 
     #[test]

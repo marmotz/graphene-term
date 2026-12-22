@@ -870,6 +870,9 @@ pub const INACTIVE_PANE_DIM: f32 = 0.3;
 /// How far the letters of a hint label already typed move toward its background.
 const HINT_TYPED_DIM: f32 = 0.55;
 
+/// How much the text that is no target fades into its background in the hint mode.
+const HINT_OTHER_DIM: f32 = 0.55;
+
 impl Frame {
     /// Underlines the cells of `range` in the grid of `source`, the link under the
     /// pointer. `view` is the view the frame was captured from.
@@ -904,31 +907,68 @@ impl Frame {
         }
     }
 
-    /// Draws the hint mode over a frame captured from `view`: the background of each
-    /// target, then its label over its first visible cells. The cursor is hidden, so
-    /// that it covers no label. A target whose source is not in `view` changes nothing.
+    /// Draws the hint mode over the frame: the text out of the targets is dimmed, the
+    /// targets get their background, and each label is inserted before its target,
+    /// which moves the rest of the row to the right so no character is covered. What no
+    /// longer fits in the row is cut. The cursor is hidden.
     pub fn with_hints(&mut self, view: &[ViewRow], hints: &HintView, colors: &UiColors) {
         self.cursor = None;
+        let original = self.rows.clone();
+        for cell in self.rows.iter_mut().flatten() {
+            cell.fg = blend(cell.fg, cell.bg, HINT_OTHER_DIM);
+        }
         for hint in &hints.labels {
             let bg = if hint.checked {
                 colors.hint_checked_background
             } else {
                 colors.hint_target_background
             };
-            self.cells_in(view, hint.source, &hint.range, |cell| cell.bg = bg);
+            // The dimmed cells of a target take their own color back.
+            let (start, end) = (*hint.range.start(), *hint.range.end());
+            for ((row, old), view_row) in self.rows.iter_mut().zip(&original).zip(view) {
+                let line = view_row.line;
+                if view_row.source != hint.source || line < start.line || line > end.line {
+                    continue;
+                }
+                let first = if line == start.line {
+                    start.column.0
+                } else {
+                    0
+                };
+                let last = if line == end.line {
+                    end.column.0
+                } else {
+                    usize::MAX
+                };
+                let cells = row.iter_mut().zip(old).take(last.saturating_add(1));
+                for (cell, old) in cells.skip(first) {
+                    cell.fg = old.fg;
+                    cell.bg = bg;
+                }
+            }
         }
-        for hint in &hints.labels {
+        // From the right, so that an insertion leaves the columns before it in place.
+        for hint in hints.labels.iter().rev() {
             if let Some(label) = &hint.label {
-                self.hint_label(view, hint, label, colors);
+                self.hint_label(view, &original, hint, label, colors);
             }
         }
     }
 
-    /// Writes `label` from the first cell of its target that is in the view, moved
-    /// left when the row ends before the label does.
-    fn hint_label(&mut self, view: &[ViewRow], hint: &HintLabel, label: &str, colors: &UiColors) {
+    /// Inserts `label` and a blank cell before the first cell of its target that is in
+    /// the view, moved left when the row ends before the label does. The blank cell
+    /// has the background the target had in `original`, the rows before the mode.
+    fn hint_label(
+        &mut self,
+        view: &[ViewRow],
+        original: &[Vec<FrameCell>],
+        hint: &HintLabel,
+        label: &str,
+        colors: &UiColors,
+    ) {
         let (start, end) = (*hint.range.start(), *hint.range.end());
-        let Some((row, view_row)) = self.rows.iter_mut().zip(view).find(|(_, view_row)| {
+        let rows = self.rows.iter_mut().zip(original).zip(view);
+        let Some(((row, old), view_row)) = rows.into_iter().find(|(_, view_row)| {
             view_row.source == hint.source
                 && view_row.line >= start.line
                 && view_row.line <= end.line
@@ -940,23 +980,18 @@ impl Frame {
         } else {
             0
         };
+        let width = row.len();
         let length = label.chars().count();
-        let first = column.min(row.len().saturating_sub(length));
-        // The other half of a wide character cut by the label is left blank.
-        if first > 0 && row.get(first).is_some_and(|cell| cell.spacer) {
-            row[first - 1].c = ' ';
-        }
-        if let Some(cell) = row.get_mut(first + length).filter(|cell| cell.spacer) {
-            cell.spacer = false;
-            cell.c = ' ';
-        }
+        let first = column.min(width.saturating_sub(length));
         let typed_fg = blend(
             colors.hint_label_foreground,
             colors.hint_label_background,
             HINT_TYPED_DIM,
         );
-        for (index, (cell, c)) in row.iter_mut().skip(first).zip(label.chars()).enumerate() {
-            *cell = FrameCell {
+        let mut cells: Vec<FrameCell> = label
+            .chars()
+            .enumerate()
+            .map(|(index, c)| FrameCell {
                 c,
                 fg: if index < hint.typed {
                     typed_fg
@@ -970,8 +1005,25 @@ impl Frame {
                 strikeout: false,
                 spacer: false,
                 image: None,
-            };
+            })
+            .collect();
+        if let Some(cell) = old.get(column.min(width.saturating_sub(1))) {
+            cells.push(FrameCell {
+                c: ' ',
+                bg: cell.bg,
+                underline: false,
+                strikeout: false,
+                spacer: false,
+                image: None,
+                ..*cells.last().unwrap_or(cell)
+            });
         }
+        row.splice(first..first, cells);
+        // A wide character cut in two by the end of the row is left blank.
+        if row.get(width).is_some_and(|cell| cell.spacer) {
+            row[width - 1].c = ' ';
+        }
+        row.truncate(width);
     }
 
     /// Calls `paint` on each cell of `range` in the grid of `source`.
@@ -1734,10 +1786,10 @@ mod tests {
     }
 
     #[test]
-    fn a_hint_label_covers_the_first_cells_of_its_target() {
+    fn a_hint_label_is_inserted_before_its_target() {
         let frame = with_labels("ab 12345", vec![hint(3, 7, Some("as"), 0)]);
-        assert_eq!(text_of(&frame), "ab as345  ");
-        assert_eq!(hinted(&frame), "...llttt..");
+        assert_eq!(text_of(&frame), "ab as 1234");
+        assert_eq!(hinted(&frame), "...ll.tttt");
         let cell = &frame.rows[0][3];
         assert!(cell.bold);
         assert_eq!(cell.fg, LABEL_FG);
@@ -1745,16 +1797,30 @@ mod tests {
     }
 
     #[test]
-    fn a_hint_label_longer_than_its_target_overflows_on_the_row() {
-        let frame = with_labels("a 1 bcd", vec![hint(2, 2, Some("asd"), 0)]);
-        assert_eq!(text_of(&frame), "a asdcd   ");
-        assert_eq!(hinted(&frame), "..lll.....");
+    fn each_hint_label_of_a_row_pushes_what_follows_it() {
+        let labels = vec![hint(0, 1, Some("a"), 0), hint(3, 4, Some("sd"), 0)];
+        let frame = with_labels("12 34 z", labels);
+        assert_eq!(text_of(&frame), "a 12 sd 34");
+        assert_eq!(hinted(&frame), "l.tt.ll.tt");
     }
 
     #[test]
     fn a_hint_label_at_the_end_of_a_row_is_moved_left_to_fit() {
         let frame = with_labels("123456789x", vec![hint(9, 9, Some("as"), 0)]);
         assert_eq!(text_of(&frame), "12345678as");
+        assert_eq!(frame.rows[0].len(), 10);
+    }
+
+    #[test]
+    fn the_text_out_of_the_hint_targets_is_dimmed() {
+        let session = session_with("ab 12345");
+        let rows = view_rows(&session);
+        let plain = capture(&session, &Palette::default(), true);
+        let mut frame = plain.clone();
+        let labels = vec![hint(3, 7, None, 0)];
+        frame.with_hints(&rows, &HintView { labels }, &hint_colors());
+        assert_ne!(frame.rows[0][0].fg, plain.rows[0][0].fg);
+        assert_eq!(frame.rows[0][3].fg, plain.rows[0][3].fg);
     }
 
     #[test]
@@ -1772,15 +1838,15 @@ mod tests {
         let mut unlabelled = hint(6, 9, None, 0);
         unlabelled.checked = true;
         let frame = with_labels("12345 6789", vec![labelled, unlabelled]);
-        assert_eq!(hinted(&frame), "lcccc.cccc");
-        assert_eq!(text_of(&frame), "a2345 6789");
+        assert_eq!(hinted(&frame), "l.ccccc.cc");
+        assert_eq!(text_of(&frame), "a 12345 67");
     }
 
     #[test]
-    fn a_hint_label_on_a_wide_character_leaves_its_other_half_blank() {
+    fn a_hint_label_keeps_wide_characters_whole() {
         let frame = with_labels("世界", vec![hint(0, 3, Some("a"), 0)]);
-        assert_eq!(text_of(&frame).trim_end(), "a 界");
-        assert!(!frame.rows[0][1].spacer);
+        assert!(text_of(&frame).starts_with("a 世"));
+        assert!(frame.rows[0][3].spacer);
     }
 
     #[test]

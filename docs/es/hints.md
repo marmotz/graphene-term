@@ -20,6 +20,10 @@ ni en la pestaña de ajustes.
 
 ## Elegir un objetivo
 
+Cada etiqueta se escribe delante de su objetivo, nunca encima: el final de la línea se
+desplaza a la derecha durante el modo. El resto de la pantalla se atenúa, y una línea en
+la parte inferior del panel (arriba cuando hay objetivos abajo) recuerda las teclas.
+
 Escribe las letras de una etiqueta. Las etiquetas que ya no coinciden desaparecen y
 `Backspace` borra una letra. Los objetivos más bajos de la pantalla reciben las etiquetas
 más cortas. Con la etiqueta completa, el menú de acciones se abre bajo su objetivo.

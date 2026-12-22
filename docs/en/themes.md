@@ -170,9 +170,9 @@ banner_background = "#5c2a30"
 banner_text = "#f2f4f8"
 search_match_background = "#4a3f1c"    # scrollback search matches
 search_current_background = "#7a5400"  # current scrollback search match
-hint_label_foreground = "#d7dae0"      # hint labels, then their targets
-hint_label_background = "#7a5400"
-hint_target_background = "#4a3f1c"
+hint_label_foreground = "#101010"      # hint labels, then their targets
+hint_label_background = "#ffc82e"
+hint_target_background = "#3e361e"
 hint_checked_background = "#33508a"    # checked hint targets
 ```
 
@@ -181,8 +181,8 @@ These are the values of `graphene-night`. The two `search_*` keys color the back
 match; the text keeps its own color.
 
 The four `hint_*` keys color the labels of the hint mode, their targets and the checked
-targets. A theme that leaves them out takes them from its own `foreground`,
-`search_current_background`, `search_match_background` and `selection_background`.
+targets. A theme that leaves them out gets dark labels on amber, targets tinted with
+that amber over its `background`, and checked targets in its `selection_background`.
 
 A theme that only changes the background:
 

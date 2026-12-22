@@ -1477,7 +1477,7 @@ Renderer::render(pane frames, interface rects)
       anchored at the cell origin, plus the fold summaries (one character per cell);
     - overlay rects and glyph instances at pixel positions (banner).
 3. A pane in hint mode is not captured: its frame is the one taken on entry
-   (`HintMode::base`) with `Frame::with_hints` over it, keyed by the mode's revision, so
+   (`HintMode::base`) with `Frame::with_hints` over it, keyed by the mode's revision (the labels inserted in the rows, the rest dimmed; the help strip is `chrome::scene::hint_bar`), so
    the screen stays still while the PTY goes on being read.
 4. `Session::redraw` captures one frame per pane shown by the active tab, through its
    `FrameCache`: a pane's frame is captured again only when its `FrameKey` changed (the

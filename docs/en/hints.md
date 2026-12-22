@@ -18,6 +18,10 @@ settings tab.
 
 ## Choosing a target
 
+Each label is written in front of its target, never over it: the end of the line moves
+to the right while the mode is on. The rest of the screen is dimmed, and a line at the
+bottom of the pane (at the top when targets are down there) recalls the keys.
+
 Type the letters of a label. The labels that no longer match disappear, and `Backspace`
 erases a letter. The targets lowest on screen get the shortest labels. Once a label is
 typed in full, the action menu opens under its target.

@@ -37,6 +37,7 @@ open-search = Cerca nella cronologia
 hints = Etichetta gli elementi a schermo
 hint-open = Apri
 hint-insert = Inserisci
+hint-help = Digita le lettere di un'etichetta, poi c copia · o apri · i inserisci · Spazio seleziona più voci · Esc esci
 search-placeholder = Cerca
 invalid-regex = Espressione regolare non valida
 search-zone-both = Tutto

@@ -175,9 +175,9 @@ banner_background = "#5c2a30"
 banner_text = "#f2f4f8"
 search_match_background = "#4a3f1c"    # scrollback search matches
 search_current_background = "#7a5400"  # current scrollback search match
-hint_label_foreground = "#d7dae0"      # hint labels, then their targets
-hint_label_background = "#7a5400"
-hint_target_background = "#4a3f1c"
+hint_label_foreground = "#101010"      # hint labels, then their targets
+hint_label_background = "#ffc82e"
+hint_target_background = "#3e361e"
 hint_checked_background = "#33508a"    # checked hint targets
 ```
 
@@ -186,8 +186,9 @@ de las coincidencias de la [búsqueda en el historial](command-blocks.md#buscar-
 y de la coincidencia actual; el texto conserva su propio color.
 
 Las cuatro claves `hint_*` colorean las etiquetas del modo de sugerencias, sus objetivos y
-los objetivos marcados. Un tema que las omite las toma de sus propios `foreground`,
-`search_current_background`, `search_match_background` y `selection_background`.
+los objetivos marcados. Un tema que las omite tiene etiquetas oscuras sobre ámbar,
+objetivos teñidos de ese ámbar sobre su `background`, y objetivos marcados en su
+`selection_background`.
 
 Un tema que solo cambia
 el fondo:

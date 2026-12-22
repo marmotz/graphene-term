@@ -19,6 +19,7 @@ use toml::de::{DeTable, DeValue};
 
 use crate::config::{CONFIG_FILE, ConfigError, ConfigErrorKind};
 use crate::i18n::{ConfigMsg, ValueError};
+use crate::renderer::frame::blend;
 use crate::theme::palette::{Palette, build_indexed};
 
 /// Theme used when the configured one cannot be found.
@@ -486,18 +487,31 @@ pub fn load(name: &str, config_dir: Option<&Path>) -> (Palette, Vec<ConfigError>
     )
 }
 
-/// Gives the hint colors a theme file does not set the values that follow its own
-/// search and selection colors.
+/// Label colors of a theme file that sets none: black on amber stands out from the
+/// background and the text of every palette.
+const HINT_LABEL_FOREGROUND: Rgb = Rgb {
+    r: 0x10,
+    g: 0x10,
+    b: 0x10,
+};
+const HINT_LABEL_BACKGROUND: Rgb = Rgb {
+    r: 0xff,
+    g: 0xc8,
+    b: 0x2e,
+};
+
+/// Share of the label color in the background of the targets.
+const HINT_TARGET_TINT: f32 = 0.18;
+
+/// Gives the hint colors a theme file does not set their values: fixed label colors,
+/// targets tinted with them, checked targets in the selection color.
 fn derive_hint_colors(palette: &mut Palette, set: &[ColorKey]) {
     let defaults = [
-        (ColorKey::HintLabelForeground, palette.foreground),
-        (
-            ColorKey::HintLabelBackground,
-            palette.ui.search_current_background,
-        ),
+        (ColorKey::HintLabelForeground, HINT_LABEL_FOREGROUND),
+        (ColorKey::HintLabelBackground, HINT_LABEL_BACKGROUND),
         (
             ColorKey::HintTargetBackground,
-            palette.ui.search_match_background,
+            blend(palette.background, HINT_LABEL_BACKGROUND, HINT_TARGET_TINT),
         ),
         (
             ColorKey::HintCheckedBackground,
@@ -1011,16 +1025,19 @@ banner_background = "#123456"
     }
 
     #[test]
-    fn a_theme_without_hint_colors_takes_them_from_its_search_colors() {
+    fn a_theme_without_hint_colors_gets_readable_labels() {
         let (p, errors) = parse_on_default(
             "[colors]\nforeground = \"#111111\"\nselection_background = \"#222222\"\n\
              [ui]\nsearch_match_background = \"#333333\"\n\
              search_current_background = \"#444444\"\n",
         );
         assert_eq!(errors, Vec::new());
-        assert_eq!(p.ui.hint_label_foreground, rgb(0x111111));
-        assert_eq!(p.ui.hint_label_background, rgb(0x444444));
-        assert_eq!(p.ui.hint_target_background, rgb(0x333333));
+        assert_eq!(p.ui.hint_label_foreground, HINT_LABEL_FOREGROUND);
+        assert_eq!(p.ui.hint_label_background, HINT_LABEL_BACKGROUND);
+        assert_eq!(
+            p.ui.hint_target_background,
+            blend(p.background, HINT_LABEL_BACKGROUND, HINT_TARGET_TINT)
+        );
         assert_eq!(p.ui.hint_checked_background, rgb(0x222222));
     }
 

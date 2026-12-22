@@ -38,6 +38,7 @@ open-search = Search the history
 hints = Label the targets on screen
 hint-open = Open
 hint-insert = Insert
+hint-help = Type the letters of a label, then c copy · o open · i insert · Space select several · Esc quit
 search-placeholder = Search
 invalid-regex = Invalid regex
 search-zone-both = All

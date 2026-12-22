@@ -9,7 +9,7 @@ use alacritty_terminal::term::Term;
 use winit::dpi::PhysicalSize;
 
 use crate::help::HelpTopic;
-use crate::i18n::Lang;
+use crate::i18n::{self, Lang, Msg};
 use crate::input::ime::Preedit;
 use crate::perf;
 use crate::renderer::chrome::snippet_popup::PopupColors;
@@ -380,6 +380,8 @@ impl Session {
         let window = self.effects.window_frame(now, self.focused, cursor);
         self.renderer.set_window_frame(window);
         let search_bars = self.search_bars(&layout);
+        let hint_bars = self.hint_bars(&layout);
+        let chrome_metrics = self.ui_metrics(UiFont::Chrome);
         let fonts: Vec<_> = shown
             .iter()
             .filter_map(|&id| Some((id, self.pane_font(id)?)))
@@ -446,6 +448,17 @@ impl Session {
                 search_bar,
                 &self.palette.ui,
                 error,
+                self.renderer.is_srgb(),
+                &mut ui,
+            );
+        }
+        for &(area, at_top) in &hint_bars {
+            chrome::scene::hint_bar(
+                area,
+                i18n::text(self.lang, &Msg::HintHelp).to_string(),
+                at_top,
+                chrome_metrics,
+                &self.palette.ui,
                 self.renderer.is_srgb(),
                 &mut ui,
             );

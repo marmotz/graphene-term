@@ -37,6 +37,7 @@ open-search = Im Verlauf suchen
 hints = Ziele auf dem Bildschirm beschriften
 hint-open = Öffnen
 hint-insert = Einfügen
+hint-help = Buchstaben eines Etiketts tippen, dann c kopieren · o öffnen · i einfügen · Leertaste mehrere wählen · Esc beenden
 search-placeholder = Suchen
 invalid-regex = Ungültiger regulärer Ausdruck
 search-zone-both = Alles

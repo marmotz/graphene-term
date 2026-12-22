@@ -20,6 +20,10 @@ im Einstellungs-Tab geschieht nichts.
 
 ## Ein Ziel wählen
 
+Jede Beschriftung steht vor ihrem Ziel, nie darüber: Das Zeilenende rückt im Modus nach
+rechts. Der übrige Bildschirm ist abgeblendet, und eine Zeile unten im Bereich (oben,
+wenn unten Ziele liegen) erinnert an die Tasten.
+
 Tippe die Buchstaben einer Beschriftung. Nicht mehr passende Beschriftungen verschwinden,
 `Backspace` löscht einen Buchstaben. Die untersten Ziele bekommen die kürzesten
 Beschriftungen. Ist eine Beschriftung vollständig, öffnet sich das Aktionsmenü unter

@@ -10,16 +10,19 @@ use winit::keyboard::{Key, ModifiersState, NamedKey};
 
 use crate::i18n::{self, Lang, Msg};
 use crate::platform::opener;
+use crate::renderer::UiFont;
 use crate::renderer::chrome::context_menu::{Command, ContextMenu, HintAction, Item};
+use crate::renderer::chrome::pane_bar;
 use crate::renderer::frame::Frame;
 use crate::renderer::graphics;
 use crate::terminal::PaneId;
-use crate::terminal::hints::{self, HintKey, HintMode, HintOutcome, Kind, Phase};
-use crate::terminal::layout::GridLayout;
+use crate::terminal::hints::{self, HintKey, HintLabel, HintMode, HintOutcome, Kind, Phase};
+use crate::terminal::layout::{GridLayout, Rect};
 use crate::terminal::links::{self, Link};
 use crate::terminal::pane;
 use crate::terminal::path_lookup::{self, BatchKey, FoundPath};
 use crate::timeline::view::{RowSource, ViewRow};
+use crate::workspace::tree::Layout;
 
 use super::{Overlay, Session, redraw};
 
@@ -28,7 +31,28 @@ pub(super) use crate::terminal::hints::{Detection, Target};
 /// How long the labels wait for the paths on screen to be checked.
 const PATH_WAIT: Duration = Duration::from_millis(150);
 
+/// Rows at the bottom of a pane that its help would cover.
+const HELP_ROWS: usize = 2;
+
 impl Session {
+    /// Where the panes of `layout` in the hint mode show its help: the area of their
+    /// rows, and whether the help is at its top.
+    pub(super) fn hint_bars(&mut self, layout: &Layout) -> Vec<(Rect, bool)> {
+        let metrics = self.ui_metrics(UiFont::Chrome);
+        layout
+            .panes
+            .iter()
+            .filter_map(|&(id, rect)| {
+                let mode = self.workspace.pane(id)?.hints.as_ref()?;
+                if matches!(mode.phase(), Phase::Waiting { .. }) {
+                    return None;
+                }
+                let (_, content) = pane_bar::split(rect, metrics);
+                Some((content, help_at_top(&mode.rows, &mode.view().labels)))
+            })
+            .collect()
+    }
+
     /// Freezes the screen of the active pane and labels its targets. Nothing happens in
     /// the settings tab, or with nothing to label.
     pub(super) fn open_hints(&mut self) {
@@ -395,6 +419,19 @@ fn joined_text(targets: &[Target]) -> String {
 }
 
 /// Where the menu goes: under the first cell of `target` shown by `rows`.
+/// Whether the help of the mode goes to the top of the pane, a label being in the last
+/// rows of `rows`, under where the help would be.
+fn help_at_top(rows: &[ViewRow], labels: &[HintLabel]) -> bool {
+    let bottom = &rows[rows.len().saturating_sub(HELP_ROWS)..];
+    bottom.iter().any(|row| {
+        labels.iter().any(|hint| {
+            row.source == hint.source
+                && row.line >= hint.range.start().line
+                && row.line <= hint.range.end().line
+        })
+    })
+}
+
 fn menu_anchor(layout: &GridLayout, rows: &[ViewRow], target: &Target) -> (f32, f32) {
     let (start, end) = (*target.range.start(), *target.range.end());
     let Some(row) = rows
@@ -421,7 +458,7 @@ mod tests {
     use alacritty_terminal::index::{Column, Line, Point};
 
     use super::*;
-    use crate::terminal::layout::{CellSize, Rect};
+    use crate::terminal::layout::CellSize;
     use crate::timeline::view::RowSource;
 
     fn target(text: &str, kind: Kind) -> Target {
@@ -468,6 +505,29 @@ mod tests {
         Command::Hint(HintAction::Copy),
         Command::Hint(HintAction::Insert),
     ];
+
+    #[test]
+    fn the_help_leaves_the_bottom_rows_to_their_labels() {
+        let rows: Vec<_> = (0..5)
+            .map(|line| ViewRow {
+                source: RowSource::Live,
+                block: None,
+                line: Line(line),
+                hidden: 0,
+                top: 0,
+                gap_before: false,
+            })
+            .collect();
+        let label = |line| HintLabel {
+            source: RowSource::Live,
+            range: Point::new(Line(line), Column(0))..=Point::new(Line(line), Column(2)),
+            label: Some("a".to_owned()),
+            typed: 0,
+            checked: false,
+        };
+        assert!(!help_at_top(&rows, &[label(2)]));
+        assert!(help_at_top(&rows, &[label(2), label(4)]));
+    }
 
     #[test]
     fn urls_and_links_are_offered_to_open() {

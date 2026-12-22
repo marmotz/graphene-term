@@ -37,6 +37,7 @@ open-search = Buscar en el historial
 hints = Etiquetar los objetivos en pantalla
 hint-open = Abrir
 hint-insert = Insertar
+hint-help = Escribe las letras de una etiqueta y luego c copiar · o abrir · i insertar · Espacio marcar varias · Esc salir
 search-placeholder = Buscar
 invalid-regex = Expresión regular no válida
 search-zone-both = Todo
