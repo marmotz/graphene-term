@@ -453,10 +453,11 @@ impl Session {
                 &mut ui,
             );
         }
-        if let Some(lines) = &hint_help {
+        if let Some((lines, fade)) = &hint_help {
             chrome::scene::hint_bar(
                 tab_bar_rect,
                 lines,
+                *fade,
                 chrome_metrics,
                 &self.palette.ui,
                 self.renderer.is_srgb(),

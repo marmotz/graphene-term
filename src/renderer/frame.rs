@@ -926,9 +926,8 @@ fn hint_badge(
         colors.hint_label_background
     };
     let typed_fg = blend(colors.hint_label_foreground, background, HINT_TYPED_DIM);
-    // A checked target whose label is filtered out keeps a mark; with its label, the
-    // color of the badge says it, without another cell over the text.
-    let check = (hint.checked && hint.label.is_none())
+    let check = hint
+        .checked
         .then_some((HINT_CHECK, colors.hint_label_foreground));
     let label = hint.label.as_deref().unwrap_or_default();
     let text: Vec<(char, Rgb)> = check
@@ -1885,7 +1884,7 @@ mod tests {
         unlabelled.checked = true;
         let frame = with_labels("  345  890", vec![labelled, unlabelled]);
         assert_eq!(hinted(&frame), "..ccc..ccc");
-        assert_eq!(badges(&frame), [(1, "a".to_owned()), (6, "✓".to_owned())]);
+        assert_eq!(badges(&frame), [(0, "✓a".to_owned()), (6, "✓".to_owned())]);
         assert_eq!(frame.badges[0].background, HINT_CHECKED_BADGE);
     }
 

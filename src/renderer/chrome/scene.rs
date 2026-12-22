@@ -501,10 +501,11 @@ fn snippet_popup(
 
 /// The help of the hint mode, over the tab bar, which the mode leaves unused: one line
 /// over a horizontal bar; over a side bar, `lines` wrapped to its width, at its bottom.
-/// The terminal rows are never covered.
+/// The terminal rows are never covered. `fade` goes from 0 to 1 as it appears.
 pub fn hint_bar(
     bar: Rect,
     lines: &[String],
+    fade: f32,
     metrics: UiMetrics,
     colors: &UiColors,
     srgb_target: bool,
@@ -523,8 +524,16 @@ pub fn hint_bar(
             ..bar
         }
     };
-    ui.overlay_rects
-        .push(rect(strip, color(colors.palette_background)));
+    // The first half turns the strip to the label color, the second one back, the text
+    // appearing: the eye is drawn to it.
+    let flash = (1.0 - (2.0 * fade - 1.0).abs()).clamp(0.0, 1.0);
+    let background = blend(
+        colors.palette_background,
+        colors.hint_label_background,
+        flash,
+    );
+    let shown = (2.0 * fade - 1.0).clamp(0.0, 1.0);
+    ui.overlay_rects.push(rect(strip, color(background)));
     ui.overlay_rects.extend(border(
         strip,
         ACTIVE_BORDER,
@@ -536,7 +545,7 @@ pub fn hint_bar(
             text: line.clone(),
             x: strip.x + padding,
             y: strip.y + top + index as f32 * metrics.line_height,
-            color: color(colors.palette_text),
+            color: color(blend(background, colors.palette_text, shown)),
             max_width: (strip.width - 2.0 * padding).max(0.0),
             font: UiFont::Chrome,
         });
@@ -2813,7 +2822,7 @@ mod tests {
         let colors = UiColors::uniform(Rgb { r: 0, g: 0, b: 0 });
         let drawn = |bar: Rect, lines: &[String]| {
             let mut ui = UiLayer::default();
-            hint_bar(bar, lines, metrics, &colors, false, &mut ui);
+            hint_bar(bar, lines, 1.0, metrics, &colors, false, &mut ui);
             assert!(
                 ui.rects.is_empty() && ui.texts.is_empty(),
                 "under the tab titles"
@@ -2838,6 +2847,34 @@ mod tests {
         assert_eq!(position[1] + size[1], side.height);
         assert!(size[1] >= 2.0 * metrics.line_height && size[1] < side.height);
         assert_eq!(texts, 2);
+    }
+
+    #[test]
+    fn the_hint_bar_flashes_in_the_label_color_before_its_text_appears() {
+        let mut colors = UiColors::uniform(Rgb { r: 0, g: 0, b: 0 });
+        colors.hint_label_background = Rgb { r: 255, g: 0, b: 0 };
+        colors.palette_text = Rgb { r: 0, g: 255, b: 0 };
+        let bar = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 800.0,
+            height: 30.0,
+        };
+        let metrics = UiMetrics {
+            line_height: 20.0,
+            scale: 1.0,
+        };
+        let drawn = |fade| {
+            let mut ui = UiLayer::default();
+            let lines = ["help".to_owned()];
+            hint_bar(bar, &lines, fade, metrics, &colors, false, &mut ui);
+            (ui.overlay_rects[0].color, ui.overlay_texts[0].color)
+        };
+        let black = gpu_color(Rgb { r: 0, g: 0, b: 0 }, false);
+        let red = gpu_color(colors.hint_label_background, false);
+        assert_eq!(drawn(0.0), (black, black));
+        assert_eq!(drawn(0.5), (red, red));
+        assert_eq!(drawn(1.0), (black, gpu_color(colors.palette_text, false)));
     }
 
     #[test]

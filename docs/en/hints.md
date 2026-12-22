@@ -45,12 +45,15 @@ The colors of the mode are set by the
 ## Selecting several targets
 
 Type a label, then `Space` in the menu (or its **Check** entry): the menu closes, the target
-and its label turn green and the line over the tab bar counts the checked ones. Type the next
+and its label turn green with a ✓ and the line over the tab bar counts the checked ones. Type the next
 label and `Space` again. `Space` after a checked label unchecks it. Press `Enter` to open the
 menu for every checked target; a label typed in full also adds its target to them. The texts
 are copied or inserted separated by a space.
 
 ## What is detected
+
+Nothing is labelled on a prompt: of a command already run, only what you typed; of the
+prompt being edited, nothing. This needs the [shell integration](command-blocks.md).
 
 | Target    | Examples                                                         |
 |-----------|------------------------------------------------------------------|

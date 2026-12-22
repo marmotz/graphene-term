@@ -272,6 +272,10 @@ struct Session {
     hint_lookup: Option<(BatchKey, hints::Detection)>,
     /// The pane and targets of the open action menu of the hint mode.
     hint_menu: Option<(PaneId, Vec<hints::Target>)>,
+    /// When the help of the hint mode started to appear.
+    hint_help_since: Option<Instant>,
+    /// Whether that appearance still redraws.
+    hint_help_fading: bool,
     /// Left press on a link, until its release.
     link_press: Option<LinkPress>,
     /// Clicks on the pane bars, per pane: a double click on a title toggles the zoom.

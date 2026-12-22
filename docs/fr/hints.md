@@ -47,12 +47,15 @@ Les couleurs du mode se règlent avec le
 ## Sélectionner plusieurs cibles
 
 Tapez une étiquette, puis `Espace` dans le menu (ou son entrée **Cocher**) : le menu se ferme,
-la cible et son étiquette passent au vert et la ligne sur la barre d'onglets compte les cibles
+la cible et son étiquette passent au vert avec un ✓ et la ligne sur la barre d'onglets compte les cibles
 cochées. Tapez l'étiquette suivante puis `Espace` à nouveau. `Espace` après une étiquette
 cochée la décoche. `Entrée` ouvre le menu pour toutes les cibles cochées ; une étiquette tapée
 en entier leur ajoute aussi sa cible. Les textes sont copiés ou insérés séparés par une espace.
 
 ## Ce qui est détecté
+
+Rien n'est étiqueté sur un prompt : d'une commande déjà lancée, seul ce que vous avez tapé ;
+du prompt en cours, rien. Cela demande l'[intégration shell](command-blocks.md).
 
 | Cible     | Exemples                                                              |
 |-----------|-----------------------------------------------------------------------|

@@ -432,6 +432,8 @@ impl App {
             links: self.config.links.clone(),
             hints: self.config.hints.clone(),
             hint_menu: None,
+            hint_help_since: None,
+            hint_help_fading: false,
             hint_entries: 0,
             hint_lookup: None,
             link_press: None,

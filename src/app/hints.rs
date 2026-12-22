@@ -30,10 +30,16 @@ pub(super) use crate::terminal::hints::{Detection, Target};
 /// How long the labels wait for the paths on screen to be checked.
 const PATH_WAIT: Duration = Duration::from_millis(150);
 
+/// How long the help takes to appear, half to flash and half to show its text.
+const HELP_FADE: Duration = Duration::from_millis(400);
+
+/// Time between two steps of the appearance of the help.
+const HELP_FRAME: Duration = Duration::from_millis(16);
+
 impl Session {
     /// The lines of the help to draw over the tab bar `bar`, when the active pane is in
     /// the hint mode.
-    pub(super) fn hint_help(&mut self, bar: Rect) -> Option<Vec<String>> {
+    pub(super) fn hint_help(&mut self, bar: Rect) -> Option<(Vec<String>, f32)> {
         let pane = self.workspace.pane(self.workspace.active_pane_id()?)?;
         if matches!(pane.hints.as_ref()?.phase(), Phase::Waiting { .. }) {
             return None;
@@ -45,14 +51,28 @@ impl Session {
             Msg::HintChecked(checked)
         };
         let text = i18n::text(self.lang, &msg).to_string();
+        let fade = self.help_fade(Instant::now());
         if bar.width >= bar.height {
-            return Some(vec![text]);
+            return Some((vec![text], fade));
         }
         let width = bar.width - 2.0 * self.ui_metrics(UiFont::Chrome).padding();
         let renderer = &mut self.renderer;
-        Some(tip::wrap(&text, width, |line| {
+        let lines = tip::wrap(&text, width, |line| {
             renderer.ui_text_width(UiFont::Chrome, line)
-        }))
+        });
+        Some((lines, fade))
+    }
+
+    /// How far the help has appeared at `now`, from 0 to 1; starts its appearance.
+    fn help_fade(&mut self, now: Instant) -> f32 {
+        if self.effects.reduced_motion() {
+            return 1.0;
+        }
+        let since = *self.hint_help_since.get_or_insert_with(|| {
+            self.hint_help_fading = true;
+            now
+        });
+        (now.duration_since(since).as_secs_f32() / HELP_FADE.as_secs_f32()).min(1.0)
     }
 
     /// Freezes the screen of the active pane and labels its targets. Nothing happens in
@@ -154,8 +174,24 @@ impl Session {
         }
     }
 
-    /// Puts the labels without the paths once the wait is over. Returns when it is.
+    /// Moves the appearance of the help on, and puts the labels without the paths once
+    /// their wait is over. Returns when to come back.
     pub(super) fn hint_tick(&mut self, now: Instant) -> Option<Instant> {
+        // One more draw at the end of the appearance, to show it complete.
+        let step = self
+            .hint_help_since
+            .filter(|_| self.hint_help_fading)
+            .map(|since| {
+                self.window.request_redraw();
+                self.hint_help_fading = now < since + HELP_FADE;
+                now + HELP_FRAME
+            });
+        let wait = self.path_wait_tick(now);
+        step.into_iter().chain(wait).min()
+    }
+
+    /// Puts the labels without the paths once their wait is over. Returns when it is.
+    fn path_wait_tick(&mut self, now: Instant) -> Option<Instant> {
         let (key, _) = self.hint_lookup.as_ref()?;
         let phase = self.workspace.pane(key.pane)?.hints.as_ref()?.phase();
         let Phase::Waiting { deadline } = phase else {
@@ -187,6 +223,8 @@ impl Session {
     /// Leaves the hint mode without acting, with its menu.
     pub(super) fn close_hints(&mut self) {
         self.hint_lookup = None;
+        self.hint_help_since = None;
+        self.hint_help_fading = false;
         let mut closed = false;
         for (_, pane) in self.workspace.panes_mut() {
             closed |= pane.hints.take().is_some();

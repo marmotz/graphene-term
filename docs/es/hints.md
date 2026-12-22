@@ -47,13 +47,16 @@ Los colores del modo se ajustan con el
 ## Seleccionar varios objetivos
 
 Escribe una etiqueta y después `Espacio` en el menú (o su entrada **Marcar**): el menú se
-cierra, el objetivo y su etiqueta se vuelven verdes y la línea sobre la barra de pestañas
+cierra, el objetivo y su etiqueta se vuelven verdes con un ✓ y la línea sobre la barra de pestañas
 cuenta los marcados. Escribe la etiqueta siguiente y `Espacio` otra vez. `Espacio` después de
 una etiqueta marcada la desmarca. `Enter` abre el menú para todos los objetivos marcados; una
 etiqueta escrita entera añade también su objetivo. Los textos se copian o insertan separados
 por un espacio.
 
 ## Qué se detecta
+
+Nada se etiqueta en un prompt: de una orden ya ejecutada, solo lo que escribiste; del prompt
+en edición, nada. Requiere la [integración con el shell](command-blocks.md).
 
 | Objetivo    | Ejemplos                                                           |
 |-------------|--------------------------------------------------------------------|

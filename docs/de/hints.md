@@ -49,13 +49,16 @@ Beschriftungen zurück.
 ## Mehrere Ziele auswählen
 
 Tippe eine Beschriftung und dann `Leertaste` im Menü (oder den Eintrag **Markieren**): Das Menü
-schließt sich, Ziel und Beschriftung werden grün, und die Zeile über der Tableiste zählt die
+schließt sich, Ziel und Beschriftung werden grün mit einem ✓, und die Zeile über der Tableiste zählt die
 markierten. Tippe die nächste Beschriftung und wieder `Leertaste`. `Leertaste` nach einer
 markierten Beschriftung hebt die Markierung auf. `Enter` öffnet das Menü für alle markierten
 Ziele; eine vollständig getippte Beschriftung fügt ihr Ziel hinzu. Die Texte werden durch ein
 Leerzeichen getrennt kopiert oder eingefügt.
 
 ## Was erkannt wird
+
+Auf einem Prompt wird nichts beschriftet: bei einem ausgeführten Befehl nur das Getippte, beim
+aktuellen Prompt nichts. Dafür ist die [Shell-Integration](command-blocks.md) nötig.
 
 | Ziel       | Beispiele                                                          |
 |------------|--------------------------------------------------------------------|

@@ -160,6 +160,11 @@ pub(super) struct Effects {
 }
 
 impl Effects {
+    /// Whether `effects.reduced_motion` is on.
+    pub(super) fn reduced_motion(&self) -> bool {
+        self.reduced_motion
+    }
+
     /// No effect, until [`load`] applies the configuration.
     pub(super) fn new(now: Instant) -> Self {
         Self {

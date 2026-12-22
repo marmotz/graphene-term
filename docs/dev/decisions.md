@@ -475,6 +475,10 @@ The text out of the targets is dimmed, the labels keep the same amber in every t
 sets none, a strip over the tab bar says which keys the mode takes, and a tip explains the
 mode the first time.
 
+Prompts are not labelled. The shell signals where a prompt starts, not where typing does, so
+a header keeps the targets found inside the writing of its command line (from the `start`
+signal) and the prompt being edited keeps none.
+
 Paths need the disk, checked on the `path-lookup` thread. The mode waits for the answer at
 most 150 ms before showing any label, then does without the paths: adding them when a late
 answer arrives would move labels being typed.

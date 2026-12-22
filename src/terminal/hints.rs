@@ -5,6 +5,7 @@
 //! view shows are scanned, a line wrapped over the edge of the view being taken whole.
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::collections::{BTreeSet, HashSet};
 use std::net::Ipv6Addr;
 use std::ops::RangeInclusive;
@@ -22,6 +23,7 @@ use crate::renderer::frame::Frame;
 use crate::search::{find_in, is_whole_word};
 use crate::terminal::links;
 use crate::terminal::path_lookup::{FoundPath, PathWord};
+use crate::timeline::BlockId;
 use crate::timeline::Timeline;
 use crate::timeline::view::{RowSource, ViewRow, frozen_term};
 
@@ -163,6 +165,85 @@ impl Detection {
     }
 }
 
+impl Detection {
+    /// Drops what is on a prompt: only the typed command of a header keeps its targets,
+    /// and the prompt being edited none. Without shell integration there is no prompt
+    /// to know of, and everything stays.
+    fn keep_typed<L>(&mut self, timeline: &Timeline, live: &Term<L>) {
+        let current = timeline.current();
+        let prompt = (current.phase == crate::timeline::Phase::Prompt)
+            .then(|| current.prompt_start(live))
+            .flatten();
+        let mut typed: HashMap<BlockId, Vec<RangeInclusive<Point>>> = HashMap::new();
+        let mut allowed = |target: &Target| match target.source {
+            RowSource::Live => prompt.is_none_or(|start| *target.range.start() < start),
+            RowSource::Header(id) => typed
+                .entry(id)
+                .or_insert_with(|| {
+                    let command = match timeline.block(id) {
+                        Some(block) => &block.command,
+                        None => &current.command,
+                    };
+                    frozen_term(timeline, target.source)
+                        .map_or_else(Vec::new, |term| command_ranges(term, command))
+                })
+                .iter()
+                .any(|range| {
+                    range.contains(target.range.start()) && range.contains(target.range.end())
+                }),
+            RowSource::Output(_) | RowSource::Summary(_) => true,
+        };
+        self.found.retain(|candidate| allowed(&candidate.target));
+        self.paths.retain(|candidate| allowed(&candidate.target));
+    }
+}
+
+/// Where the lines of `command` are written in the grid `term` of a header, each one
+/// after the one before; the last writing of the first line, after the prompt. Empty when
+/// the command is unknown or not found.
+fn command_ranges<L>(term: &Term<L>, command: &str) -> Vec<RangeInclusive<Point>> {
+    // The characters of the grid and their points, wrapped rows joined.
+    let mut text: Vec<(char, Point)> = Vec::new();
+    let mut line = term.topmost_line();
+    while line <= term.bottommost_line() {
+        let row = &term.grid()[line];
+        for column in 0..term.columns() {
+            let cell = &row[Column(column)];
+            if !cell.flags.contains(Flags::WIDE_CHAR_SPACER) {
+                text.push((cell.c, Point::new(line, Column(column))));
+            }
+        }
+        if !row[term.last_column()].flags.contains(Flags::WRAPLINE) {
+            text.push(('\n', Point::new(line, term.last_column())));
+        }
+        line += 1;
+    }
+    let mut ranges = Vec::new();
+    let mut from = 0;
+    for (index, wanted) in command.lines().map(str::trim).enumerate() {
+        let wanted: Vec<char> = wanted.chars().collect();
+        if wanted.is_empty() {
+            continue;
+        }
+        let matches = |at: &usize| {
+            text.get(*at..*at + wanted.len())
+                .is_some_and(|cells| cells.iter().map(|&(c, _)| c).eq(wanted.iter().copied()))
+        };
+        let mut starts = from..text.len();
+        let found = if index == 0 {
+            starts.rev().find(matches)
+        } else {
+            starts.find(matches)
+        };
+        let Some(start) = found else {
+            break;
+        };
+        from = start + wanted.len();
+        ranges.push(text[start].1..=text[from - 1].1);
+    }
+    ranges
+}
+
 /// Reads the view rows `rows` of `timeline` and `live`, the session's terminal. `words`
 /// gives the words that may be paths on the lines of one grid.
 pub fn detect<L>(
@@ -206,6 +287,7 @@ pub fn detect<L>(
             }
             detection.words.extend(words);
         }
+        detection.keep_typed(timeline, live);
         detection
     })
 }
@@ -1123,6 +1205,35 @@ mod tests {
 
         assert_eq!(waiting().key(HintKey::Escape), HintOutcome::Close);
         assert_eq!(waiting().resolve(Vec::new()), HintOutcome::Close);
+    }
+
+    #[test]
+    fn a_header_keeps_only_the_targets_of_its_typed_command() {
+        let mut session = session(80);
+        session.feed(&crate::timeline::testing::prompt());
+        session.feed("~/a 5489 at 12:00 $ echo 1234");
+        session.feed(&start("echo 1234"));
+        session.feed("\r\n5678\r\n");
+        assert_eq!(texts(&found(&session)), ["1234", "5678"]);
+    }
+
+    #[test]
+    fn a_right_prompt_is_left_out_of_the_command_line() {
+        let mut session = session(80);
+        session.feed(&crate::timeline::testing::prompt());
+        session.feed("$ echo 1234      at 5489");
+        session.feed(&start("echo 1234"));
+        session.feed("\r\n");
+        assert_eq!(texts(&found(&session)), ["1234"]);
+    }
+
+    #[test]
+    fn the_prompt_being_edited_has_no_target() {
+        let mut session = session(80);
+        session.feed("5678\r\n");
+        session.feed(&crate::timeline::testing::prompt());
+        session.feed("~/a 5489 $ echo 1234");
+        assert_eq!(texts(&found(&session)), ["5678"]);
     }
 
     #[test]
