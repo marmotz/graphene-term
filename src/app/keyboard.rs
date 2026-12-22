@@ -201,7 +201,7 @@ impl Session {
                 return;
             }
             Some(Overlay::Menu(menu)) => {
-                if let Some(outcome) = menu.key(&event.logical_key) {
+                if let Some(outcome) = menu.key(&event.logical_key, event.text.as_deref()) {
                     self.menu_outcome(outcome, event_loop);
                 } else {
                     self.window.request_redraw();

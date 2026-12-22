@@ -2547,6 +2547,7 @@ mod tests {
             vec![Item::Entry {
                 label: UiText::user("Copy"),
                 shortcut: Some("Ctrl+C".into()),
+                accelerator: None,
                 enabled: true,
                 command: Command::Action(Action::Copy),
             }],
