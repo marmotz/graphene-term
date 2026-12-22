@@ -186,7 +186,7 @@ src/
     journal.rs       per-pane journal of the server: raw output ring in absolute offsets, trim, 64
                      MiB cap cut at a newline, patch (pure)
     layout.rs        layout blob of a window kept by the server: saved window and, per pane, its
-                     server pane, block token and folds (pure)
+                     server pane, block token, folds and editor (pure)
     protocol.rs      window <-> `graphene --mux` server protocol: frames, JSON control messages, raw
                      pane streams, incremental FrameDecoder (pure)
     server/
@@ -990,6 +990,15 @@ Renderer::render(pane frames, interface rects)
   every mouse press (its buttons and its box); the wheel is ignored. A checked box writes
   the answer as `window.on_close` with `config::edit` (`overlays::write_on_close`).
   `Answer::Keep` sets `Session::keep_programs` then ends the window.
+- Editor panes: `Session::open_editor` starts an `editor::Launch` as the program of a
+  pane, in its directory and with its `PATH`, next to a given pane.
+  `Workspace::open_beside` splits that pane to the right when it is wider than tall, else
+  below; a split refused for lack of room is tried along the other axis, then the editor
+  gets a new tab (a program that fails to start is only logged). The editor is the pane's
+  own process, which the foreground program ignores, so the `Terminal` keeps its name
+  and `foreground_program` returns it when nothing else runs: closing asks as for any
+  program. `PaneLayout::editor` keeps the name when a window takes the pane back. A
+  restored session opens a shell there instead.
 - The PTY thread (`src/terminal/pty.rs`) is Graphene's own, with the structure of alacritty's
   `EventLoop`: one `polling::Poller` for the PTY, the child exit and the channel;
   `Msg::{Input, Resize, Shutdown}` sent through `pty::Sender` (mpsc + `poller.notify()`);

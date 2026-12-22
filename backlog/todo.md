@@ -4,7 +4,7 @@
 
 ## Chemins de fichiers cliquables ·  [overview](features/clickable-file-paths/overview.md)
 
-_tâches créées — voir [technical.md](features/clickable-file-paths/technical.md)_ — 5/8 tasks done
+_tâches créées — voir [technical.md](features/clickable-file-paths/technical.md)_ — 6/8 tasks done
 
 | Done | Issue                                                       | Title                                                            | Blocked by                   |
 |------|-------------------------------------------------------------|------------------------------------------------------------------|------------------------------|
@@ -13,7 +13,7 @@ _tâches créées — voir [technical.md](features/clickable-file-paths/technica
 | [x]  | [#360](https://github.com/marmotz/graphene-term/issues/360) | feat(config): add the links settings and the open rules          | —                            |
 | [x]  | [#361](https://github.com/marmotz/graphene-term/issues/361) | feat(links): find the file paths of a terminal line              | —                            |
 | [x]  | [#362](https://github.com/marmotz/graphene-term/issues/362) | feat(editor): choose the application that opens a file           | #360                         |
-| [ ]  | [#363](https://github.com/marmotz/graphene-term/issues/363) | feat(panes): run an editor in a split pane                       | —                            |
+| [x]  | [#363](https://github.com/marmotz/graphene-term/issues/363) | feat(panes): run an editor in a split pane                       | —                            |
 | [ ]  | [#364](https://github.com/marmotz/graphene-term/issues/364) | feat(links): open file paths in the editor with a click          | #359, #360, #361, #362, #363 |
 | [ ]  | [#365](https://github.com/marmotz/graphene-term/issues/365) | feat(settings): edit the links settings and the open rules       | #360, #364                   |
 

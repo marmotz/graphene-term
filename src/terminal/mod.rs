@@ -165,6 +165,12 @@ fn launch(
     }
 }
 
+/// What a pane counts as running: the `foreground` program, else the `editor` the pane
+/// was started on, which is its own process and so is not seen as a foreground one.
+fn running_program(foreground: Option<String>, editor: Option<&str>) -> Option<String> {
+    foreground.or_else(|| editor.map(str::to_owned))
+}
+
 /// Where the panes of a window run their programs, chosen once when the window opens.
 #[derive(Clone)]
 pub enum Host {
@@ -444,6 +450,8 @@ pub struct Terminal {
     wakeup: WakeupGate,
     /// Whether the shell integration runs in it, its prompts then being signaled.
     integrated: bool,
+    /// Name of the editor this pane was started on instead of a shell.
+    editor: Option<String>,
 }
 
 impl Terminal {
@@ -557,6 +565,7 @@ impl Terminal {
             backend,
             wakeup,
             integrated,
+            editor: None,
         })
     }
 
@@ -607,6 +616,7 @@ impl Terminal {
             },
             wakeup,
             integrated: false,
+            editor: saved.editor.clone(),
         }
     }
 
@@ -638,6 +648,7 @@ impl Terminal {
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .folded_offsets(),
+                editor: self.editor.clone(),
             }),
         }
     }
@@ -681,15 +692,21 @@ impl Terminal {
         }
     }
 
+    /// Records that the program of this pane is the editor `name`, not a shell.
+    pub fn runs_editor(&mut self, name: String) {
+        self.editor = Some(name);
+    }
+
     /// The program running in the foreground of this terminal, `None` when it is the
-    /// shell itself or it cannot be read.
+    /// shell itself or it cannot be read. A pane started on an editor gives its name.
     pub fn foreground_program(&self) -> Option<String> {
-        match &self.backend {
+        let foreground = match &self.backend {
             Backend::Local { shell_pid, .. } => process::foreground_program(*shell_pid),
             Backend::Remote {
                 connection, pane, ..
             } => connection.foreground(*pane).map(|program| program.name),
-        }
+        };
+        running_program(foreground, self.editor.as_deref())
     }
 
     /// The modifyOtherKeys level (0, 1 or 2) set by the program, read without locking
@@ -911,6 +928,14 @@ impl Drop for Terminal {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_editor_pane_counts_as_running_its_editor() {
+        let vim = || Some("vim".to_owned());
+        assert_eq!(running_program(None, Some("vim")), vim());
+        assert_eq!(running_program(vim(), Some("nano")), vim());
+        assert_eq!(running_program(None, None), None);
+    }
 
     /// The detached window `id`, its layout one of `kind`; without layout for `None`.
     fn detached(id: u64, kind: Option<WindowKind>) -> DetachedWindow {

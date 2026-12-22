@@ -26,6 +26,8 @@ pub struct PaneLayout {
     pub shell_name: Option<String>,
     /// Offsets of the blocks folded (see [`crate::timeline::Block::opened`]).
     pub folded: Vec<u64>,
+    /// Name of the editor the pane was started on, closing it then asking first.
+    pub editor: Option<String>,
 }
 
 /// The layout blob.
@@ -164,6 +166,7 @@ mod tests {
                     token: "0123456789abcdef0123456789abcdef".into(),
                     shell_name: Some("zsh".into()),
                     folded: vec![120, 4096],
+                    editor: Some("vim".into()),
                 }),
                 None,
             ],
@@ -174,6 +177,13 @@ mod tests {
     fn a_layout_comes_back_from_its_blob() {
         let layout = layout();
         assert_eq!(Layout::from_blob(&layout.to_blob()), Some(layout));
+    }
+
+    #[test]
+    fn a_pane_layout_without_editor_is_still_read() {
+        let pane: PaneLayout = serde_json::from_str(r#"{"token":"t","folded":[1]}"#).unwrap();
+        assert_eq!(pane.editor, None);
+        assert_eq!(pane.folded, [1]);
     }
 
     #[test]
