@@ -940,6 +940,18 @@ Wayland, so the appearance comes from the XDG desktop portal
 thread only runs when the configuration sets both `theme.light` and `theme.dark`; with
 no portal or no preference, `dark` is used.
 
+### Editor context from the shell hooks: raw `env` signals
+
+Opening a clicked path needs the `PATH`, `VISUAL` and `EDITOR` of the shell that ran the
+command, and the directory it ended in (`cd x && ...`). The hooks send them in the pane's
+output (`env`, and a second `cwd` before `end`), so a reattached window gets them back
+from the journal, with no change to the protocol, and older windows ignore them. The
+values are raw, not base64, to start no process per command; one holding a control
+character is not sent. Rejected: starting an interactive shell to read `$EDITOR` (slow,
+reloads the whole configuration), and adding fields to `start` (an older window would no
+longer decode the command line). Without the integration, the environment of Graphene is
+the fallback.
+
 ## Project tooling
 
 ### Changesets: own Node.js script

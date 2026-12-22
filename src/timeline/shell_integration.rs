@@ -457,7 +457,7 @@ mod tests {
     /// is not installed.
     mod shells {
         use super::*;
-        use crate::timeline::signals::{Chunk, Scanner, Signal};
+        use crate::timeline::signals::{Chunk, EnvName, Scanner, Signal};
         use alacritty_terminal::event::WindowSize;
         use alacritty_terminal::event::{Event, EventListener};
         use alacritty_terminal::term::test::TermSize;
@@ -522,6 +522,12 @@ mod tests {
             start_dirs: Vec<Option<String>>,
             /// The last signal read was a `cwd`.
             after_cwd: bool,
+            /// The `env` signals, kept apart from `signals`.
+            envs: Vec<(EnvName, String)>,
+            /// For each `end`, the directory of a `cwd` received since its `start`.
+            end_dirs: Vec<Option<String>>,
+            /// `cwd` signals received when the last `start` came.
+            cwds_at_start: usize,
             scanner: Scanner,
             /// Primary device attributes queries answered so far.
             answered: usize,
@@ -670,6 +676,9 @@ mod tests {
                     cwds: Vec::new(),
                     start_dirs: Vec::new(),
                     after_cwd: false,
+                    envs: Vec::new(),
+                    end_dirs: Vec::new(),
+                    cwds_at_start: 0,
                     scanner: Scanner::new(TOKEN),
                     answered: 0,
                     term,
@@ -710,11 +719,19 @@ mod tests {
                                     if matches!(signal, Signal::Start { .. }) {
                                         let dir = self.cwds.last().filter(|_| self.after_cwd);
                                         self.start_dirs.push(dir.cloned());
+                                        self.cwds_at_start = self.cwds.len();
+                                    }
+                                    if matches!(signal, Signal::End { .. }) {
+                                        let dir = self.cwds.get(self.cwds_at_start..);
+                                        self.end_dirs.push(dir.and_then(<[_]>::last).cloned());
                                     }
                                     self.after_cwd = matches!(signal, Signal::Cwd { .. });
                                 }
                                 match chunk {
                                     Chunk::Signal(Signal::Cwd { path }) => self.cwds.push(path),
+                                    Chunk::Signal(Signal::Env { name, value }) => {
+                                        self.envs.push((name, value))
+                                    }
                                     // Kept apart: its value changes from run to run.
                                     // Always just before its `end`.
                                     Chunk::Signal(Signal::Duration { duration }) => {
@@ -887,6 +904,80 @@ mod tests {
                 ],
                 "{shell}"
             );
+        }
+
+        /// A command that leaves its directory sends the new one before its end; each
+        /// command sends `PATH`, `VISUAL` and `EDITOR`, the raw values, empty when unset.
+        fn check_end_context(shell: &str) {
+            if find(shell).is_none() {
+                eprintln!("{shell} not installed, skipped");
+                return;
+            }
+            let home = TempDir::new(&format!("{shell}-env"));
+            let folder = home.0.join("x");
+            fs::create_dir_all(&folder).unwrap();
+            let editor = "my é;ed -w";
+            if shell == "zsh" {
+                fs::write(
+                    home.0.join(".zshrc"),
+                    format!("EDITOR='{editor}'\nunset VISUAL\nPS1='%# '\n{ZSH_READY}"),
+                )
+                .unwrap();
+            } else if shell == "bash" {
+                fs::write(
+                    home.0.join(".bashrc"),
+                    format!("EDITOR='{editor}'\nunset VISUAL\nPS1='$ '\n{BASH_READY}"),
+                )
+                .unwrap();
+            } else {
+                let dir = home.0.join(".config").join("fish");
+                fs::create_dir_all(&dir).unwrap();
+                fs::write(
+                    dir.join("config.fish"),
+                    format!(
+                        "set -g EDITOR '{editor}'\nset -e VISUAL\nfunction fish_prompt; echo -n '> '; end\n{FISH_READY}"
+                    ),
+                )
+                .unwrap();
+            }
+            let mut session = Session::spawn(shell, &home.0);
+            session.run("cd x && true");
+            session.run("true");
+
+            let ends: Vec<_> = session
+                .end_dirs
+                .iter()
+                .map(|dir| dir.as_ref().and_then(|dir| fs::canonicalize(dir).ok()))
+                .collect();
+            assert_eq!(ends, [fs::canonicalize(&folder).ok(), None], "{shell}");
+            let last = |name| {
+                session
+                    .envs
+                    .iter()
+                    .rev()
+                    .find(|(n, _)| *n == name)
+                    .map(|(_, value)| value.as_str())
+            };
+            assert_eq!(last(EnvName::Editor), Some(editor), "{shell}");
+            assert_eq!(last(EnvName::Visual), Some(""), "{shell}");
+            let path = last(EnvName::Path).expect("PATH sent");
+            assert!(path.contains(':'), "{shell}: {path}");
+            assert_eq!(session.envs.len(), 6, "{shell}");
+        }
+
+        #[test]
+        fn zsh_end_directory_and_variables() {
+            check_end_context("zsh");
+        }
+
+        #[test]
+        fn bash_end_directory_and_variables() {
+            check_end_context("bash");
+        }
+
+        #[test]
+        fn fish_end_directory_and_variables() {
+            check_end_context("fish");
         }
 
         #[test]

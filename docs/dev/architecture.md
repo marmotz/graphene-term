@@ -1226,8 +1226,8 @@ Renderer::render(pane frames, interface rects)
   current block (with the status of `ssh` when a command runs, as empty at the prompt)
   and pops the level of `id`, with the levels nested inside it; an `id` with no level is
   ignored. `cwd;<path>` (at most 4096 bytes) sets the directory of the innermost level
-  and, at the prompt, of the current block (`Block::directory`, ignored while the
-  command runs). Each block records
+  and of the current block: `Block::directory` at the prompt, `Block::end_directory`
+  while the command runs. Each block records
   the host of the level it was opened in (`Block::host`). `ssh-mode;<id>;<user@host>` and
   `unsupported;<user@host>;<reason>` are queued as `SshEvent`s for the UI thread, which
   answers the former (see below) and shows a banner for the latter; a journal replay
@@ -1248,7 +1248,13 @@ Renderer::render(pane frames, interface rects)
   `shell-integration/ssh/graphene-ssh` (POSIX sh) with the session token and the folder
   of the scripts (`GRAPHENE_INTEGRATION_DIR`, kept like the token); `command ssh`
   bypasses it. The hooks also send `cwd` before each `prompt` and
-  before each `start`, so that a block keeps the directory its command ran in.
+  before each `start`, so that a block keeps the directory its command ran in, and again
+  before `end` when the command left the directory of the prompt (remembered in the
+  prompt hook: under bash, `PS0` runs in a subshell). Before `start` they also send
+  `env;<NAME>=<raw value>` for `PATH`, `VISUAL` and `EDITOR`, empty when unset and not
+  sent with a control character. `Timeline::shell_env` keeps the last values of the local
+  shell (those received inside a remote level are ignored). Both signals are part of the
+  pane's output, so a journal replay restores them.
 - `graphene-ssh` hands anything but an interactive shell to `ssh` untouched: no terminal,
   options such as `-N`, `-T` or `-W`, a remote command, or a `remotecommand` /
   `requesttty no` in `ssh -G`. Otherwise it resolves `user@hostname` with `ssh -G`, sends

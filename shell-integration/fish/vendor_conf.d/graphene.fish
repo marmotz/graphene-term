@@ -30,9 +30,22 @@ if status is-interactive; and test -n "$__graphene_token"
         printf '\e]6973;%s;cwd;%s\e\\' $__graphene_token "$cwd"
     end
 
+    # PATH and the editor variables, before each command: Graphene starts the editor
+    # of a clicked path with them. Raw values, no process per command; empty when
+    # unset, and not sent with a control character. Quoting joins PATH with `:`.
+    function __graphene_env
+        for name in PATH VISUAL EDITOR
+            set -l value "$$name"
+            if not string match -qr '[[:cntrl:]]' -- $value
+                printf '\e]6973;%s;env;%s=%s\e\\' $__graphene_token $name $value
+            end
+        end
+    end
+
     # $argv is the command line. Not emitted for an empty one.
     function __graphene_preexec --on-event fish_preexec
         set -l encoded (printf '%s' $argv | command base64 -w0 2>/dev/null)
+        __graphene_env
         __graphene_cwd
         printf '\e]6973;%s;start;%s\e\\' $__graphene_token "$encoded"
     end
@@ -40,6 +53,10 @@ if status is-interactive; and test -n "$__graphene_token"
     # CMD_DURATION is in milliseconds.
     function __graphene_postexec --on-event fish_postexec
         set -l ret $status
+        # The command left the directory of the prompt.
+        if test "$PWD" != "$__graphene_prompt_pwd"
+            __graphene_cwd
+        end
         printf '\e]6973;%s;duration;%s\e\\' $__graphene_token $CMD_DURATION
         printf '\e]6973;%s;end;%s\e\\' $__graphene_token $ret
     end
@@ -48,6 +65,7 @@ if status is-interactive; and test -n "$__graphene_token"
     # Graphene may send its key sequences. `indented`: fish indents the next lines of a
     # command by the width of the prompt, blanks that are not part of the command.
     function __graphene_prompt --on-event fish_prompt
+        set -g __graphene_prompt_pwd $PWD
         __graphene_cwd
         printf '\e]6973;%s;prompt;indented\e\\' $__graphene_token
     end
