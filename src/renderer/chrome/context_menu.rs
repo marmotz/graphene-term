@@ -733,9 +733,10 @@ impl MenuLayout {
         let scale = metrics.scale;
         let pad = PADDING * scale;
         let row_height = row_height(metrics);
+        // Rounded up: a fraction of a pixel less would cut the longest label.
         let width = menu_width(&menu.items, &mut measure, scale)
             .min(window.width)
-            .round();
+            .ceil();
         let height = (menu_height(&menu.items, row_height, scale) + 2.0 * pad)
             .min(window.height)
             .round();
@@ -779,7 +780,7 @@ impl MenuLayout {
             let parent_y = parent_row.rect.y;
             let sub_width = menu_width(entries, &mut measure, scale)
                 .min(window.width)
-                .round();
+                .ceil();
             let sub_height =
                 (menu_height(entries, row_height, scale) + 2.0 * pad).min(window.height);
             let mut sub_x = parent_rect.x + parent_rect.width;
@@ -1032,6 +1033,29 @@ mod tests {
         line_height: 20.0,
         scale: 1.0,
     };
+
+    #[test]
+    fn no_label_is_cut_when_texts_measure_fractions_of_pixels() {
+        let measure = |text: &str| text.chars().count() as f32 * 7.3;
+        let entry = |label: &str| Item::Entry {
+            label: UiText::user(label),
+            shortcut: Some("Space".to_owned()),
+            accelerator: None,
+            enabled: true,
+            command: Command::Hint(HintAction::Check),
+        };
+        for label in [
+            "a",
+            "Check / uncheck",
+            "Cocher / décocher",
+            "Markieren / aufheben",
+        ] {
+            let menu = ContextMenu::new((0.0, 0.0), vec![entry(label)]);
+            let window = Rect::from_size(800, 600);
+            let layout = MenuLayout::new(&menu, window, METRICS, measure);
+            assert!(layout.rows[0].max_width >= measure(label), "{label}");
+        }
+    }
 
     #[test]
     fn pane_menu_has_context_sensitive_block_zoom_and_close_entries() {

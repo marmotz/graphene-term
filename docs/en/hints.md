@@ -44,11 +44,11 @@ The colors of the mode are set by the
 
 ## Selecting several targets
 
-Type a label, then `Space` in the menu (or its **Check** entry): the menu closes, the target
-and its label turn green with a ✓ and the line over the tab bar counts the checked ones. Type the next
+A typed target turns green at once, and its menu opens under it. Type a label, then `Space` in the menu (or its **Check** entry): the menu closes, the target
+and its label get a ✓ and the line over the tab bar counts the checked ones. Type the next
 label and `Space` again. `Space` after a checked label unchecks it. Press `Enter` to open the
 menu for every checked target; a label typed in full also adds its target to them. The texts
-are copied or inserted separated by a space.
+are copied or inserted separated by a space. Once a target is checked, the next ones typed get the ✓ at once.
 
 ## What is detected
 

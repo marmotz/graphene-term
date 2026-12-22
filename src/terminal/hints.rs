@@ -593,7 +593,10 @@ pub struct HintLabel {
     pub label: Option<String>,
     /// Letters of `label` already typed.
     pub typed: usize,
+    /// Taken by the next action: checked, or the one the open menu follows.
     pub checked: bool,
+    /// Carries the check mark: checked, or typed with others checked.
+    pub marked: bool,
 }
 
 /// What the frame draws of the mode. Targets ruled out and not checked are not listed.
@@ -685,6 +688,11 @@ impl HintMode {
     #[cfg(test)]
     fn targets(&self) -> &[Target] {
         &self.targets
+    }
+
+    /// The target of the label the open menu follows.
+    pub fn chosen(&self) -> Option<&Target> {
+        self.targets.get(self.chosen?)
     }
 
     /// Whether the open menu follows a label, whose target `Space` checks.
@@ -811,7 +819,10 @@ impl HintMode {
             .enumerate()
             .filter_map(|(index, (target, label))| {
                 let remaining = label.starts_with(&self.typed);
-                let checked = self.checked.contains(&index);
+                let kept = self.checked.contains(&index);
+                let chosen = self.phase == Phase::Menu && self.chosen == Some(index);
+                let checked = kept || chosen;
+                let marked = kept || (chosen && !self.checked.is_empty());
                 (remaining || checked).then(|| HintLabel {
                     source: target.source,
                     range: target.range.clone(),
@@ -822,6 +833,7 @@ impl HintMode {
                         0
                     },
                     checked,
+                    marked,
                 })
             })
             .collect();
@@ -1157,6 +1169,25 @@ mod tests {
         typed(&mut mode, "c");
         mode.key(HintKey::Space);
         assert_eq!(mode.key(HintKey::Enter), HintOutcome::None);
+    }
+
+    #[test]
+    fn a_typed_target_is_taken_at_once_and_marked_with_others_checked() {
+        let mut mode = mode();
+        let states = |mode: &HintMode| {
+            mode.view()
+                .labels
+                .iter()
+                .map(|l| (l.checked, l.marked))
+                .collect::<Vec<_>>()
+        };
+        typed(&mut mode, "c");
+        assert_eq!(states(&mode), [(true, false)]);
+        assert_eq!(mode.chosen().map(|t| t.text.as_str()), Some("333333"));
+        mode.key(HintKey::Space);
+        typed(&mut mode, "b");
+        assert_eq!(states(&mode), [(true, true), (true, true)]);
+        assert_eq!(mode.chosen().map(|t| t.text.as_str()), Some("222222"));
     }
 
     #[test]

@@ -46,12 +46,12 @@ I colori della modalità si impostano con il
 
 ## Selezionare più elementi
 
-Digita un'etichetta, poi `Spazio` nel menu (o la voce **Seleziona**): il menu si chiude,
-l'elemento e la sua etichetta diventano verdi con un ✓ e la riga sulla barra delle schede conta quelli
+Un elemento digitato diventa subito verde e il suo menu si apre sotto. Digita un'etichetta, poi `Spazio` nel menu (o la voce **Seleziona**): il menu si chiude,
+l'elemento e la sua etichetta ricevono un ✓ e la riga sulla barra delle schede conta quelli
 spuntati. Digita l'etichetta successiva e di nuovo `Spazio`. `Spazio` dopo un'etichetta
 spuntata toglie la spunta. `Enter` apre il menu per tutti gli elementi spuntati; un'etichetta
 digitata per intero aggiunge anche il suo. I testi vengono copiati o inseriti separati da uno
-spazio.
+spazio. Con un elemento già spuntato, i successivi ricevono il ✓ appena digitati.
 
 ## Cosa viene rilevato
 

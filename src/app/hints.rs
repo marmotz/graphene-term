@@ -338,7 +338,9 @@ impl Session {
         let (Some(mode), Some(first)) = (&pane.hints, targets.first()) else {
             return;
         };
-        let anchor = menu_anchor(&pane.layout, &mode.rows, first);
+        // Under the label just typed, or the first target without one.
+        let anchored = mode.chosen().unwrap_or(first);
+        let anchor = menu_anchor(&pane.layout, &mode.rows, anchored);
         let items = menu_items(
             &targets,
             opener::hostname().as_deref(),

@@ -48,12 +48,12 @@ Beschriftungen zurück.
 
 ## Mehrere Ziele auswählen
 
-Tippe eine Beschriftung und dann `Leertaste` im Menü (oder den Eintrag **Markieren**): Das Menü
-schließt sich, Ziel und Beschriftung werden grün mit einem ✓, und die Zeile über der Tableiste zählt die
+Ein getipptes Ziel wird sofort grün, und sein Menü öffnet sich darunter. Tippe eine Beschriftung und dann `Leertaste` im Menü (oder den Eintrag **Markieren**): Das Menü
+schließt sich, Ziel und Beschriftung bekommen ein ✓, und die Zeile über der Tableiste zählt die
 markierten. Tippe die nächste Beschriftung und wieder `Leertaste`. `Leertaste` nach einer
 markierten Beschriftung hebt die Markierung auf. `Enter` öffnet das Menü für alle markierten
 Ziele; eine vollständig getippte Beschriftung fügt ihr Ziel hinzu. Die Texte werden durch ein
-Leerzeichen getrennt kopiert oder eingefügt.
+Leerzeichen getrennt kopiert oder eingefügt. Ist ein Ziel markiert, bekommen die nächsten das ✓ schon beim Tippen.
 
 ## Was erkannt wird
 

@@ -46,11 +46,11 @@ Les couleurs du mode se règlent avec le
 
 ## Sélectionner plusieurs cibles
 
-Tapez une étiquette, puis `Espace` dans le menu (ou son entrée **Cocher**) : le menu se ferme,
-la cible et son étiquette passent au vert avec un ✓ et la ligne sur la barre d'onglets compte les cibles
+Une cible tapée passe au vert aussitôt, et son menu s'ouvre sous elle. Tapez une étiquette, puis `Espace` dans le menu (ou son entrée **Cocher**) : le menu se ferme,
+la cible et son étiquette reçoivent un ✓ et la ligne sur la barre d'onglets compte les cibles
 cochées. Tapez l'étiquette suivante puis `Espace` à nouveau. `Espace` après une étiquette
 cochée la décoche. `Entrée` ouvre le menu pour toutes les cibles cochées ; une étiquette tapée
-en entier leur ajoute aussi sa cible. Les textes sont copiés ou insérés séparés par une espace.
+en entier leur ajoute aussi sa cible. Les textes sont copiés ou insérés séparés par une espace. Dès qu'une cible est cochée, les suivantes reçoivent le ✓ dès la saisie.
 
 ## Ce qui est détecté
 

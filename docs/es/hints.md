@@ -46,12 +46,12 @@ Los colores del modo se ajustan con el
 
 ## Seleccionar varios objetivos
 
-Escribe una etiqueta y después `Espacio` en el menú (o su entrada **Marcar**): el menú se
-cierra, el objetivo y su etiqueta se vuelven verdes con un ✓ y la línea sobre la barra de pestañas
+Un objetivo escrito se vuelve verde al momento y su menú se abre debajo. Escribe una etiqueta y después `Espacio` en el menú (o su entrada **Marcar**): el menú se
+cierra, el objetivo y su etiqueta reciben un ✓ y la línea sobre la barra de pestañas
 cuenta los marcados. Escribe la etiqueta siguiente y `Espacio` otra vez. `Espacio` después de
 una etiqueta marcada la desmarca. `Enter` abre el menú para todos los objetivos marcados; una
 etiqueta escrita entera añade también su objetivo. Los textos se copian o insertan separados
-por un espacio.
+por un espacio. Con un objetivo ya marcado, los siguientes reciben el ✓ al escribirlos.
 
 ## Qué se detecta
 

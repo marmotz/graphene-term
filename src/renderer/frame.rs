@@ -927,7 +927,7 @@ fn hint_badge(
     };
     let typed_fg = blend(colors.hint_label_foreground, background, HINT_TYPED_DIM);
     let check = hint
-        .checked
+        .marked
         .then_some((HINT_CHECK, colors.hint_label_foreground));
     let label = hint.label.as_deref().unwrap_or_default();
     let mut text: Vec<(char, Rgb)> = label
@@ -1799,6 +1799,7 @@ mod tests {
             label: label.map(str::to_owned),
             typed,
             checked: false,
+            marked: false,
         }
     }
 
@@ -1892,8 +1893,10 @@ mod tests {
     fn a_checked_target_is_marked_with_or_without_a_label() {
         let mut labelled = hint(2, 4, Some("a"), 0);
         labelled.checked = true;
+        labelled.marked = true;
         let mut unlabelled = hint(7, 9, None, 0);
         unlabelled.checked = true;
+        unlabelled.marked = true;
         let frame = with_labels("  345  890", vec![labelled, unlabelled]);
         assert_eq!(hinted(&frame), "..ccc..ccc");
         assert_eq!(badges(&frame), [(0, "✓a".to_owned()), (6, "✓".to_owned())]);
@@ -1908,6 +1911,8 @@ mod tests {
             let plain = with_labels(text, vec![label.clone()]);
             assert_eq!(badges(&plain), [(column, "a".to_owned())], "{text}");
             label.checked = true;
+            label.marked = true;
+            label.marked = true;
             let checked = with_labels(text, vec![label]);
             assert_eq!(badges(&checked), [(column - 1, "✓a".to_owned())], "{text}");
         }
