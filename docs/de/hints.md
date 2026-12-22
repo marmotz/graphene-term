@@ -4,7 +4,7 @@
 
 # Hints
 
-Der Hinweismodus beschriftet die URLs, Kennungen und Zahlen auf dem Bildschirm, damit
+Der Hinweismodus beschriftet die URLs, Dateipfade, Kennungen und Zahlen auf dem Bildschirm, damit
 man eines ohne Maus kopieren, öffnen oder einfügen kann.
 
 ## Den Modus aufrufen
@@ -33,7 +33,7 @@ Die Buchstaben legt `alphabet` im
 | Taste    | Eintrag   | Wirkung                                                                    |
 |----------|-----------|----------------------------------------------------------------------------|
 | `c`      | Kopieren  | Kopiert den Text in die Zwischenablage und die primäre Auswahl             |
-| `o`      | Öffnen    | Öffnet Links und URLs; nur sichtbar, wenn alle Ziele geöffnet werden können |
+| `o`      | Öffnen    | Öffnet Links, URLs, Dateien; nur sichtbar, wenn alles geöffnet werden kann  |
 | `i`      | Einfügen  | Fügt den Text nur in den aktiven Bereich ein, auch bei Eingabeverteilung   |
 
 `Enter` kopiert. Die Pfeiltasten bewegen sich im Menü, `Escape` führt zu den
@@ -51,6 +51,7 @@ Ziel hinzu. Die Texte werden durch ein Leerzeichen getrennt kopiert oder eingef�
 | Ziel       | Beispiele                                                          |
 |------------|--------------------------------------------------------------------|
 | Links      | Von Programmen gesetzte Hyperlinks (OSC 8) und URLs im Text        |
+| Pfade      | Vorhandene Dateien, mit oder ohne `:Zeile:Spalte`                  |
 | UUIDs      | `123e4567-e89b-12d3-a456-426614174000`                             |
 | Adressen   | IPv4, mit oder ohne Port, und IPv6                                 |
 | Git-Hashes | 7 bis 40 Hexadezimalziffern mit mindestens einem Buchstaben        |
@@ -58,3 +59,9 @@ Ziel hinzu. Die Texte werden durch ein Leerzeichen getrennt kopiert oder eingef�
 | Eigene     | Die `patterns` von [`[hints]`](configuration.md#hints)             |
 
 Nur die Zeilen auf dem Bildschirm werden durchsucht, ohne eingeklappte Ausgaben.
+
+Pfade werden wie die [anklickbaren Dateipfade](images-and-links.md#dateipfade) erkannt:
+Nur vorhandene Dateien werden beschriftet, keine in einer entfernten Sitzung oder auf dem
+gerade getippten Befehl, und **Öffnen** öffnet sie wie ein Klick an ihrer Zeile. Die
+Beschriftungen warten höchstens 150 ms auf die Festplatte: Danach erscheinen sie ohne die
+noch nicht geprüften Pfade.

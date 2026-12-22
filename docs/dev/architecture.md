@@ -973,8 +973,9 @@ Renderer::render(pane frames, interface rects)
 
 - The `path-lookup` thread of a window (`terminal::path_lookup`) is the only one that
   touches the files shown in a pane, so a stalled network mount cannot freeze the window.
-  It gets lookups and clicks on a channel, handles every click and only the last lookup,
-  and answers with `UserEvent::PathFound` and `UserEvent::OpenFile`.
+  It gets lookups, hint mode batches and clicks on a channel, handles every click, the
+  last lookup and the last batch (neither replaces the other), and answers with
+  `UserEvent::PathFound`, `UserEvent::PathsFound` and `UserEvent::OpenFile`.
 - In a window connected to the multiplexing server, the `mux reader` thread of
   `mux::client` takes the place of the PTY threads: it parses the output of every pane
   of the window with the same `pty::OutputReader`, and `Terminal::write` / `resize`
@@ -1737,7 +1738,10 @@ is reset with the glyph cache, and the frame is resolved again.
   targets), where `Space` checks the target instead. The mode ends on `Escape`, on any
   press, when the pane is resized or closed (`Pane::resize`), when another pane, tab or
   the settings are shown (`Session::sync_hints`, at each draw) and when the window loses
-  the focus. The wheel does nothing over the frozen pane.
+  the focus. The wheel does nothing over the frozen pane. With words that may be paths
+  on screen, the labels wait for the `PathsFound` of the entry (`BatchKey`) at most
+  150 ms (`Session::hint_tick`, `ControlFlow::WaitUntil`), keys being kept and replayed;
+  a late or stale answer is dropped.
 - Any input scrolls the view back to the bottom.
 - Rich input editor (`input_editor`): active while the current block is at an editing
   prompt (`timeline::Current::editing`, set by the `prompt` signal, cleared when the

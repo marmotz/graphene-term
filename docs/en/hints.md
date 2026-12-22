@@ -2,7 +2,7 @@
 
 # Hints
 
-The hint mode labels the URLs, identifiers and numbers shown on screen, so that you can
+The hint mode labels the URLs, file paths, identifiers and numbers shown on screen, so that you can
 copy, open or insert one without the mouse.
 
 ## Entering the mode
@@ -31,7 +31,7 @@ The letters of the labels are set by `alphabet` in the
 | Key      | Entry  | What it does                                                              |
 |----------|--------|---------------------------------------------------------------------------|
 | `c`      | Copy   | Copies the text to the clipboard and the primary selection                |
-| `o`      | Open   | Opens links and URLs; shown only when every chosen target can be opened   |
+| `o`      | Open   | Opens links, URLs and files; shown only when every target can be opened   |
 | `i`      | Insert | Pastes the text into the active pane only, even while input is broadcast  |
 
 `Enter` copies. The arrows move in the menu, and `Escape` goes back to the labels.
@@ -48,6 +48,7 @@ or inserted separated by a space.
 | Target    | Examples                                                         |
 |-----------|------------------------------------------------------------------|
 | Links     | Hyperlinks set by a program (OSC 8), and URLs in the text        |
+| Paths     | Existing files, with or without `:line:column`                   |
 | UUIDs     | `123e4567-e89b-12d3-a456-426614174000`                           |
 | Addresses | IPv4, with or without a port, and IPv6                           |
 | Git hashes | 7 to 40 hexadecimal digits with at least one letter             |
@@ -55,3 +56,8 @@ or inserted separated by a space.
 | Yours     | The `patterns` of [`[hints]`](configuration.md#hints)            |
 
 Only the lines on screen are searched, folded output excluded.
+
+Paths are detected like the [clickable file paths](images-and-links.md#file-paths): only
+files that exist are labelled, none in a remote session or on the command being typed,
+and **Open** opens them as a click does, at their line. The labels wait for the disk at
+most 150 ms: past that, they are shown without the paths not checked yet.

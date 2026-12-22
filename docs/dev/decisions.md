@@ -467,6 +467,10 @@ exit. Labels are drawn into the cells of a copy of that frame rather than as an 
 which would have to place each cell in pixels again. The actions use the text read at
 detection, so they act on what was seen even if the grid changed since.
 
+Paths need the disk, checked on the `path-lookup` thread. The mode waits for the answer at
+most 150 ms before showing any label, then does without the paths: adding them when a late
+answer arrives would move labels being typed.
+
 ### Rules: a boolean expression
 
 `when` is one expression with `&&`, `||`, `!` and parentheses, read by a small recursive

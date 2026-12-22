@@ -90,7 +90,7 @@ uncomment the line below.
 - **Clickable file paths**: `src/main.rs:12:5` in the output of a compiler or `grep -n`
   opens at its line in your editor, in a split pane for a terminal editor, with your own
   rules by extension: [file paths](docs/en/images-and-links.md#file-paths).
-- **Hints**: `Ctrl+Shift+Space` labels the URLs, identifiers, numbers and your own
+- **Hints**: `Ctrl+Shift+Space` labels the URLs, file paths, identifiers, numbers and your own
   patterns on screen, to copy, open or insert one or several from the keyboard:
   [hints](docs/en/hints.md).
 - **Mouse selection**, including rectangular selection, and mouse reporting to

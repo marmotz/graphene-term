@@ -100,7 +100,7 @@ décommenter la ligne ci-dessous.
   de `grep -n` s'ouvre à sa ligne dans votre éditeur, dans un panneau divisé pour un
   éditeur de terminal, avec vos règles par extension :
   [chemins de fichiers](docs/fr/images-and-links.md#chemins-de-fichiers).
-- **Hints** : `Ctrl+Shift+Space` étiquette les URL, identifiants, nombres et vos propres
+- **Hints** : `Ctrl+Shift+Space` étiquette les URL, chemins de fichiers, identifiants, nombres et vos propres
   motifs à l'écran, pour en copier, ouvrir ou insérer un ou plusieurs au clavier :
   [hints](docs/fr/hints.md).
 - **Sélection à la souris**, y compris rectangulaire, et transmission de la souris aux

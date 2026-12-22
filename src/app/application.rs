@@ -432,6 +432,8 @@ impl App {
             links: self.config.links.clone(),
             hints: self.config.hints.clone(),
             hint_menu: None,
+            hint_entries: 0,
+            hint_lookup: None,
             link_press: None,
             pane_bar_clicks: ClickTracker::default(),
             tab_bar_clicks: ClickTracker::default(),
@@ -919,6 +921,7 @@ impl ApplicationHandler<UserEvent> for App {
             let deadline = earliest(deadline, session.tips_tick(now));
             let deadline = earliest(deadline, session.select_all_tick(now));
             let deadline = earliest(deadline, session.rules_tick(now));
+            let deadline = earliest(deadline, session.hint_tick(now));
             session.flush_panes();
             deadline
         });
@@ -966,6 +969,7 @@ impl ApplicationHandler<UserEvent> for App {
             }
             UserEvent::Terminal(..)
             | UserEvent::PathFound { .. }
+            | UserEvent::PathsFound { .. }
             | UserEvent::OpenFile { .. }
             | UserEvent::Update(_)
             | UserEvent::NotificationClicked(_)
@@ -995,6 +999,7 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::NotificationClicked(pane) => session.notification_clicked(pane),
             UserEvent::ExportPath { window, path } => session.export_path(window, path),
             UserEvent::PathFound { key, found } => session.path_found(&key, found),
+            UserEvent::PathsFound { key, found } => session.paths_found(key, &found),
             UserEvent::OpenFile { pane, plan } => session.open_planned(pane, plan),
             UserEvent::ConfigChanged
             | UserEvent::Appearance(_)

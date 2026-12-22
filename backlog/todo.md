@@ -19,7 +19,7 @@ _terminé — voir [technical.md](features/clickable-file-paths/technical.md)_ �
 
 ## Hints / quick select ·  [overview](features/hints-quick-select/overview.md)
 
-_tâches créées — voir [technical.md](features/hints-quick-select/technical.md)_ — 6/8 tasks done
+_terminé — voir [technical.md](features/hints-quick-select/technical.md)_ — 8/8 tasks done
 
 | Done | Issue                                                       | Title                                             | Blocked by             |
 |------|-------------------------------------------------------------|---------------------------------------------------|------------------------|
@@ -30,7 +30,7 @@ _tâches créées — voir [technical.md](features/hints-quick-select/technical.
 | [x]  | [#375](https://github.com/marmotz/graphene-term/issues/375) | Couleurs et dessin des étiquettes                 | #374                   |
 | [x]  | [#376](https://github.com/marmotz/graphene-term/issues/376) | Mode hints : raccourci, menu et actions           | #372, #374, #375       |
 | [x]  | [#377](https://github.com/marmotz/graphene-term/issues/377) | Section « Hints » des réglages                    | #371, #365             |
-| [ ]  | [#378](https://github.com/marmotz/graphene-term/issues/378) | Chemins de fichiers dans les hints                | #376, #361, #362, #364 |
+| [x]  | [#378](https://github.com/marmotz/graphene-term/issues/378) | Chemins de fichiers dans les hints                | #376, #361, #362, #364 |
 
 ## Signets sur des blocs ·  [overview](features/block-bookmarks/overview.md)
 

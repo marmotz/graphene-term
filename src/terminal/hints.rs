@@ -21,6 +21,7 @@ use crate::config::HintPattern;
 use crate::renderer::frame::Frame;
 use crate::search::{find_in, is_whole_word};
 use crate::terminal::links;
+use crate::terminal::path_lookup::{FoundPath, PathWord};
 use crate::timeline::Timeline;
 use crate::timeline::view::{RowSource, ViewRow, frozen_term};
 
@@ -46,7 +47,6 @@ pub enum Kind {
     /// A URL written in the text.
     Url,
     /// A file shown as a path.
-    #[expect(dead_code, reason = "paths are not detected yet")]
     Path {
         path: PathBuf,
         line: Option<u32>,
@@ -73,6 +73,7 @@ pub struct Target {
 }
 
 /// A target before the overlaps are resolved.
+#[derive(Clone)]
 struct Candidate {
     target: Target,
     /// Index of the source in the view, top to bottom.
@@ -124,15 +125,53 @@ struct Span {
     last: Line,
 }
 
-/// The targets on the view rows `rows` of `timeline` and `live`, the session's terminal,
-/// top to bottom then left to right. No two share a cell: the longest wins, then OSC 8,
-/// URL, path, the `patterns` in their order, UUID, IP, hash and number.
-pub fn targets<L>(
+/// What is read from the screen on entering the mode: the targets found at once, and the
+/// words that may be paths, their texts read before the grid changes.
+pub struct Detection {
+    found: Vec<Candidate>,
+    words: Vec<PathWord>,
+    /// The candidates of `words` as targets, each waiting to be told that it is a file.
+    paths: Vec<Candidate>,
+}
+
+impl Detection {
+    /// The words to look up on disk.
+    pub fn words(&self) -> &[PathWord] {
+        &self.words
+    }
+
+    /// The targets, `files` being the words that are files, top to bottom then left to
+    /// right. No two share a cell: the longest wins, then OSC 8, URL, path, the user
+    /// patterns in their order, UUID, IP, hash and number.
+    pub fn targets(&self, files: &[(RowSource, FoundPath)]) -> Vec<Target> {
+        let mut found = self.found.clone();
+        for (source, file) in files {
+            let path = self.paths.iter().find(|candidate| {
+                candidate.target.source == *source && candidate.target.range == file.range
+            });
+            if let Some(candidate) = path {
+                let mut candidate = candidate.clone();
+                candidate.target.kind = Kind::Path {
+                    path: file.path.clone(),
+                    line: file.line,
+                    column: file.column,
+                };
+                found.push(candidate);
+            }
+        }
+        resolve(found)
+    }
+}
+
+/// Reads the view rows `rows` of `timeline` and `live`, the session's terminal. `words`
+/// gives the words that may be paths on the lines of one grid.
+pub fn detect<L>(
     timeline: &Timeline,
     live: &Term<L>,
     rows: &[ViewRow],
     patterns: &[HintPattern],
-) -> Vec<Target> {
+    mut words: impl FnMut(RowSource, (Line, Line)) -> Vec<PathWord>,
+) -> Detection {
     let mut user: Vec<(&str, RegexSearch)> = patterns
         .iter()
         .filter_map(|pattern| {
@@ -148,19 +187,66 @@ pub fn targets<L>(
         if builtins.is_none() {
             *builtins = Builtins::new();
         }
-        let Some(builtins) = builtins.as_mut() else {
-            return Vec::new();
+        let mut detection = Detection {
+            found: Vec::new(),
+            words: Vec::new(),
+            paths: Vec::new(),
         };
-        let mut found = Vec::new();
+        let Some(builtins) = builtins.as_mut() else {
+            return detection;
+        };
         for (order, span) in spans(rows).iter().enumerate() {
+            let words = words(span.source, (span.first, span.last));
             if span.source == RowSource::Live {
-                scan(live, span, order, builtins, &mut user, &mut found);
+                scan(live, span, order, builtins, &mut user, &mut detection.found);
+                path_candidates(live, order, &words, &mut detection.paths);
             } else if let Some(term) = frozen_term(timeline, span.source) {
-                scan(term, span, order, builtins, &mut user, &mut found);
+                scan(term, span, order, builtins, &mut user, &mut detection.found);
+                path_candidates(term, order, &words, &mut detection.paths);
             }
+            detection.words.extend(words);
         }
-        resolve(found)
+        detection
     })
+}
+
+/// The targets the candidates of `words` would be if their files exist.
+fn path_candidates<L>(
+    term: &Term<L>,
+    order: usize,
+    words: &[PathWord],
+    paths: &mut Vec<Candidate>,
+) {
+    for word in words {
+        for path in &word.candidates {
+            let target = Target {
+                source: word.source,
+                range: path.range.clone(),
+                text: text(term, &path.range),
+                // Replaced by the file found.
+                kind: Kind::Path {
+                    path: PathBuf::new(),
+                    line: None,
+                    column: None,
+                },
+            };
+            paths.push(candidate(term, order, target, (2, 0)));
+        }
+    }
+}
+
+fn candidate<L>(term: &Term<L>, order: usize, target: Target, rank: (u8, usize)) -> Candidate {
+    let (start, end) = (*target.range.start(), *target.range.end());
+    let columns = term.columns();
+    let lines = (end.line.0 - start.line.0) as usize;
+    let length = lines * columns + end.column.0 + 1 - start.column.0;
+    Candidate {
+        target,
+        order,
+        length,
+        columns,
+        rank,
+    }
 }
 
 /// The visible lines of each grid of `rows`, top to bottom. Summary rows show no grid.
@@ -201,21 +287,13 @@ fn scan<L>(
         if range.end().line < span.first || range.start().line > span.last {
             return;
         }
-        let lines = (range.end().line.0 - range.start().line.0) as usize;
-        let columns = term.columns();
-        let length = lines * columns + range.end().column.0 + 1 - range.start().column.0;
-        found.push(Candidate {
-            target: Target {
-                source: span.source,
-                range,
-                text,
-                kind,
-            },
-            order,
-            length,
-            columns,
-            rank,
-        });
+        let target = Target {
+            source: span.source,
+            range,
+            text,
+            kind,
+        };
+        found.push(candidate(term, order, target, rank));
     };
 
     // OSC 8 hyperlinks.
@@ -481,7 +559,6 @@ impl HintMode {
     }
 
     /// A mode showing no label until [`Self::resolve`], due at `deadline`.
-    #[cfg_attr(not(test), expect(dead_code, reason = "used once paths are looked up"))]
     pub fn waiting(
         base: Frame,
         rows: Vec<ViewRow>,
@@ -494,7 +571,6 @@ impl HintMode {
         mode
     }
 
-    #[cfg_attr(not(test), expect(dead_code, reason = "used once paths are looked up"))]
     /// Ends the wait with the final `targets`, in view order, then replays the keys
     /// pressed meanwhile. Does nothing once the labels are shown: they never move.
     pub fn resolve(&mut self, targets: Vec<Target>) -> HintOutcome {
@@ -526,12 +602,11 @@ impl HintMode {
         self.targets = targets;
     }
 
-    #[cfg_attr(not(test), expect(dead_code, reason = "used once paths are looked up"))]
-    pub fn targets(&self) -> &[Target] {
+    #[cfg(test)]
+    fn targets(&self) -> &[Target] {
         &self.targets
     }
 
-    #[cfg_attr(not(test), expect(dead_code, reason = "used once paths are looked up"))]
     pub fn phase(&self) -> Phase {
         self.phase
     }
@@ -676,6 +751,16 @@ mod tests {
 
     fn session(columns: usize) -> Session {
         Session::sized(columns, LINES, 1000)
+    }
+
+    /// The targets without the paths.
+    fn targets<L>(
+        timeline: &Timeline,
+        live: &Term<L>,
+        rows: &[ViewRow],
+        patterns: &[HintPattern],
+    ) -> Vec<Target> {
+        detect(timeline, live, rows, patterns, |_, _| Vec::new()).targets(&[])
     }
 
     fn found_with(session: &Session, lines: usize, patterns: &[HintPattern]) -> Vec<Target> {
@@ -1034,5 +1119,52 @@ mod tests {
 
         assert_eq!(waiting().key(HintKey::Escape), HintOutcome::Close);
         assert_eq!(waiting().resolve(Vec::new()), HintOutcome::Close);
+    }
+
+    #[test]
+    fn existing_paths_become_targets_ranked_after_urls() {
+        let mut session = session(80);
+        session.feed("src/main.rs:12 1234 http://a.io/x\r\n");
+        let rows = view::rows(&session.timeline, &session.term, LINES);
+        let detection = detect(
+            &session.timeline,
+            &session.term,
+            &rows,
+            &[],
+            |source, (first, last)| {
+                crate::terminal::paths::candidates_in(&session.term, first, last)
+                    .into_iter()
+                    .map(|candidates| PathWord {
+                        source,
+                        candidates,
+                        directories: Vec::new(),
+                    })
+                    .collect()
+            },
+        );
+        // Every word answered as a file, its longest candidate.
+        let files: Vec<(RowSource, FoundPath)> = detection
+            .words()
+            .iter()
+            .map(|word| {
+                let candidate = &word.candidates[0];
+                let found = FoundPath {
+                    range: candidate.range.clone(),
+                    path: PathBuf::from("/work").join(&candidate.path),
+                    line: candidate.line,
+                    column: candidate.column,
+                };
+                (word.source, found)
+            })
+            .collect();
+        let without: Vec<Kind> = detection.targets(&[]).into_iter().map(|t| t.kind).collect();
+        assert_eq!(without, [Kind::Number, Kind::Url]);
+
+        let targets = detection.targets(&files);
+        assert_eq!(texts(&targets), ["src/main.rs:12", "1234", "http://a.io/x"]);
+        assert!(matches!(&targets[0].kind, Kind::Path { .. }));
+        // A file named like a number wins over it, not over a URL.
+        assert!(matches!(&targets[1].kind, Kind::Path { .. }));
+        assert_eq!(targets[2].kind, Kind::Url);
     }
 }

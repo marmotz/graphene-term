@@ -79,6 +79,11 @@ pub enum UserEvent {
         key: Box<path_lookup::PathKey>,
         found: Option<path_lookup::FoundPath>,
     },
+    /// The files among the words the hint mode asked about.
+    PathsFound {
+        key: path_lookup::BatchKey,
+        found: Vec<(crate::timeline::view::RowSource, path_lookup::FoundPath)>,
+    },
     /// How to open the file clicked in a pane.
     OpenFile {
         pane: PaneId,

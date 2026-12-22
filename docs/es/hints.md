@@ -4,7 +4,7 @@
 
 # Hints
 
-El modo de etiquetas marca las URL, identificadores y números que se ven en pantalla,
+El modo de etiquetas marca las URL, rutas de archivos, identificadores y números que se ven en pantalla,
 para copiar, abrir o insertar uno sin el ratón.
 
 ## Entrar en el modo
@@ -32,7 +32,7 @@ Las letras de las etiquetas se ajustan con `alphabet` en la
 | Tecla    | Entrada  | Qué hace                                                                  |
 |----------|----------|---------------------------------------------------------------------------|
 | `c`      | Copiar   | Copia el texto al portapapeles y a la selección primaria                  |
-| `o`      | Abrir    | Abre enlaces y URL; solo aparece si todos los objetivos se pueden abrir   |
+| `o`      | Abrir    | Abre enlaces, URL y archivos; solo aparece si todo se puede abrir         |
 | `i`      | Insertar | Pega el texto solo en el panel activo, incluso con la entrada difundida   |
 
 `Enter` copia. Las flechas recorren el menú y `Escape` vuelve a las etiquetas.
@@ -49,6 +49,7 @@ Los textos se copian o insertan separados por un espacio.
 | Objetivo    | Ejemplos                                                           |
 |-------------|--------------------------------------------------------------------|
 | Enlaces     | Hipervínculos de un programa (OSC 8) y URL del texto               |
+| Rutas       | Archivos existentes, con o sin `:línea:columna`                    |
 | UUID        | `123e4567-e89b-12d3-a456-426614174000`                             |
 | Direcciones | IPv4, con o sin puerto, e IPv6                                     |
 | Hashes git  | De 7 a 40 cifras hexadecimales con al menos una letra              |
@@ -56,3 +57,9 @@ Los textos se copian o insertan separados por un espacio.
 | Los tuyos   | Los `patterns` de [`[hints]`](configuration.md#hints)              |
 
 Solo se recorren las líneas en pantalla, sin las salidas plegadas.
+
+Las rutas se detectan como las [rutas clicables](images-and-links.md#rutas-de-archivos):
+solo se etiquetan los archivos que existen, ninguno en una sesión remota ni en la orden
+que se está escribiendo, y **Abrir** los abre como un clic, en su línea. Las etiquetas
+esperan al disco como máximo 150 ms: pasado ese plazo, aparecen sin las rutas aún no
+comprobadas.

@@ -76,7 +76,7 @@ use crate::snippets::fill::SnippetFill;
 use crate::terminal::appearance::Appearances;
 use crate::terminal::links::{self, Link};
 use crate::terminal::pane::Pane;
-use crate::terminal::path_lookup::{FoundPath, PathKey, PathLookup};
+use crate::terminal::path_lookup::{BatchKey, FoundPath, PathKey, PathLookup};
 use crate::terminal::{Host, PaneId, UserEvent};
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
@@ -266,6 +266,10 @@ struct Session {
     links: LinksConfig,
     /// The `[hints]` settings, taken by the next hint mode.
     hints: HintsConfig,
+    /// Number of the last entry in the hint mode, which keys its path lookup.
+    hint_entries: u64,
+    /// What the hint mode waiting for its paths read from the screen.
+    hint_lookup: Option<(BatchKey, hints::Detection)>,
     /// The pane and targets of the open action menu of the hint mode.
     hint_menu: Option<(PaneId, Vec<hints::Target>)>,
     /// Left press on a link, until its release.

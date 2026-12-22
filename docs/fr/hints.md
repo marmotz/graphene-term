@@ -2,7 +2,7 @@
 
 # Hints
 
-Le mode hints étiquette les URL, identifiants et nombres affichés à l'écran, pour en
+Le mode hints étiquette les URL, chemins de fichiers, identifiants et nombres affichés à l'écran, pour en
 copier, ouvrir ou insérer un sans la souris.
 
 ## Entrer dans le mode
@@ -33,7 +33,7 @@ Les lettres des étiquettes se règlent avec `alphabet` dans la
 | Touche   | Entrée  | Effet                                                                        |
 |----------|---------|------------------------------------------------------------------------------|
 | `c`      | Copier  | Copie le texte dans le presse-papiers et la sélection primaire               |
-| `o`      | Ouvrir  | Ouvre liens et URL ; affichée seulement si toutes les cibles peuvent l'être  |
+| `o`      | Ouvrir  | Ouvre liens, URL et fichiers ; affichée seulement si tout peut l'être        |
 | `i`      | Insérer | Colle le texte dans le seul panneau actif, même en diffusion                 |
 
 `Entrée` copie. Les flèches parcourent le menu, et `Échap` revient aux étiquettes.
@@ -50,6 +50,7 @@ sont copiés ou insérés séparés par une espace.
 | Cible     | Exemples                                                              |
 |-----------|-----------------------------------------------------------------------|
 | Liens     | Hyperliens posés par un programme (OSC 8) et URL du texte             |
+| Chemins   | Fichiers existants, avec ou sans `:ligne:colonne`                     |
 | UUID      | `123e4567-e89b-12d3-a456-426614174000`                                |
 | Adresses  | IPv4, avec ou sans port, et IPv6                                      |
 | Hashs git | 7 à 40 chiffres hexadécimaux avec au moins une lettre                 |
@@ -57,3 +58,9 @@ sont copiés ou insérés séparés par une espace.
 | Les vôtres | Les `patterns` de [`[hints]`](configuration.md#hints)                |
 
 Seules les lignes à l'écran sont parcourues, sorties repliées exclues.
+
+Les chemins sont détectés comme les
+[chemins cliquables](images-and-links.md#chemins-de-fichiers) : seuls les fichiers
+existants sont étiquetés, aucun dans une session distante ni sur la commande en cours de
+saisie, et **Ouvrir** les ouvre comme un clic, à leur ligne. Les étiquettes attendent le
+disque au plus 150 ms : passé ce délai, elles s'affichent sans les chemins non vérifiés.

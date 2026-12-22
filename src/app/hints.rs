@@ -3,6 +3,8 @@
 //!
 //! The mode itself, its labels and its keys are in [`crate::terminal::hints`].
 
+use std::time::{Duration, Instant};
+
 use winit::event::KeyEvent;
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 
@@ -12,15 +14,19 @@ use crate::renderer::chrome::context_menu::{Command, ContextMenu, HintAction, It
 use crate::renderer::frame::Frame;
 use crate::renderer::graphics;
 use crate::terminal::PaneId;
-use crate::terminal::hints::{self, HintKey, HintMode, HintOutcome, Kind};
+use crate::terminal::hints::{self, HintKey, HintMode, HintOutcome, Kind, Phase};
 use crate::terminal::layout::GridLayout;
 use crate::terminal::links::{self, Link};
 use crate::terminal::pane;
-use crate::timeline::view::ViewRow;
+use crate::terminal::path_lookup::{self, BatchKey, FoundPath};
+use crate::timeline::view::{RowSource, ViewRow};
 
 use super::{Overlay, Session, redraw};
 
-pub(super) use crate::terminal::hints::Target;
+pub(super) use crate::terminal::hints::{Detection, Target};
+
+/// How long the labels wait for the paths on screen to be checked.
+const PATH_WAIT: Duration = Duration::from_millis(150);
 
 impl Session {
     /// Freezes the screen of the active pane and labels its targets. Nothing happens in
@@ -39,13 +45,39 @@ impl Session {
             .appearances
             .of_layers(&pane.rule_profiles, pane.profile.as_deref())
             .palette;
-        let mode = {
+        self.hint_entries += 1;
+        let key = BatchKey {
+            pane: id,
+            entry: self.hint_entries,
+        };
+        let (mode, lookup) = {
             // Lock order: `term`, then `timeline`.
             let term = pane.terminal.term.lock();
             let mut timeline = pane::lock(&pane.terminal.timeline);
             let rows = pane::shown_rows(&pane.anchor, &term, &mut timeline);
-            let targets = hints::targets(&timeline, &*term, &rows, &self.hints.patterns);
-            if targets.is_empty() {
+            let detection = hints::detect(
+                &timeline,
+                &*term,
+                &rows,
+                &self.hints.patterns,
+                |source, lines| {
+                    path_lookup::words(
+                        &term,
+                        &timeline,
+                        source,
+                        lines,
+                        || pane.terminal.foreground_program(),
+                        || pane.terminal.title_dir(),
+                    )
+                },
+            );
+            let paths = !detection.words().is_empty();
+            let targets = if paths {
+                Vec::new()
+            } else {
+                detection.targets(&[])
+            };
+            if !paths && targets.is_empty() {
                 return;
             }
             let mut frame = Frame::capture(
@@ -62,8 +94,19 @@ impl Session {
                 let (matches, current) = redraw::search_highlights(search, &rows, &*term);
                 frame.highlight_matches(&rows, &matches, current, &palette.ui);
             }
-            HintMode::new(frame, rows, targets, &self.hints.alphabet)
+            let alphabet = &self.hints.alphabet;
+            if paths {
+                let deadline = Instant::now() + PATH_WAIT;
+                let mode = HintMode::waiting(frame, rows, targets, alphabet, deadline);
+                (mode, Some(detection))
+            } else {
+                (HintMode::new(frame, rows, targets, alphabet), None)
+            }
         };
+        if let Some(detection) = &lookup {
+            self.lookup.find_all(key, detection.words().to_vec());
+        }
+        self.hint_lookup = lookup.map(|detection| (key, detection));
         self.clear_composition();
         self.hovered_link = None;
         if let Some(pane) = self.workspace.pane_mut(id) {
@@ -74,8 +117,50 @@ impl Session {
         self.window.request_redraw();
     }
 
+    /// The answer of the lookup thread: dropped unless it is the one still waited for.
+    pub(super) fn paths_found(&mut self, key: BatchKey, files: &[(RowSource, FoundPath)]) {
+        if self
+            .hint_lookup
+            .as_ref()
+            .is_some_and(|(waited, _)| *waited == key)
+        {
+            self.label_hints(files);
+        }
+    }
+
+    /// Puts the labels without the paths once the wait is over. Returns when it is.
+    pub(super) fn hint_tick(&mut self, now: Instant) -> Option<Instant> {
+        let (key, _) = self.hint_lookup.as_ref()?;
+        let phase = self.workspace.pane(key.pane)?.hints.as_ref()?.phase();
+        let Phase::Waiting { deadline } = phase else {
+            return None;
+        };
+        if now < deadline {
+            return Some(deadline);
+        }
+        self.label_hints(&[]);
+        None
+    }
+
+    /// Ends the wait of the mode, `files` being the paths that exist.
+    fn label_hints(&mut self, files: &[(RowSource, FoundPath)]) {
+        let Some((key, detection)) = self.hint_lookup.take() else {
+            return;
+        };
+        let Some(mode) = self
+            .workspace
+            .pane_mut(key.pane)
+            .and_then(|pane| pane.hints.as_mut())
+        else {
+            return;
+        };
+        let outcome = mode.resolve(detection.targets(files));
+        self.apply_hint_outcome(key.pane, outcome);
+    }
+
     /// Leaves the hint mode without acting, with its menu.
     pub(super) fn close_hints(&mut self) {
+        self.hint_lookup = None;
         let mut closed = false;
         for (_, pane) in self.workspace.panes_mut() {
             closed |= pane.hints.take().is_some();
@@ -161,13 +246,20 @@ impl Session {
         else {
             return;
         };
-        match mode.key(key) {
+        let outcome = mode.key(key);
+        self.apply_hint_outcome(id, outcome);
+    }
+
+    fn apply_hint_outcome(&mut self, id: PaneId, outcome: HintOutcome) {
+        match outcome {
             HintOutcome::None => {}
             HintOutcome::OpenMenu(targets) => self.open_hint_menu(id, targets),
+            // Keys replayed after the wait may close a menu that was never opened.
             HintOutcome::CloseMenu => {
-                self.hint_menu = None;
-                self.overlay = None;
-                self.update_pointer();
+                if self.hint_menu.take().is_some() {
+                    self.overlay = None;
+                    self.update_pointer();
+                }
             }
             HintOutcome::Close => self.close_hints(),
         }
@@ -324,6 +416,8 @@ fn menu_anchor(layout: &GridLayout, rows: &[ViewRow], target: &Target) -> (f32, 
 
 #[cfg(test)]
 mod tests {
+    use std::path::PathBuf;
+
     use alacritty_terminal::index::{Column, Line, Point};
 
     use super::*;
@@ -406,6 +500,27 @@ mod tests {
             },
         );
         assert_eq!(actions(&[elsewhere]), NO_OPEN);
+    }
+
+    #[test]
+    fn paths_are_offered_to_open_with_their_position() {
+        let path = target(
+            "src/main.rs:12",
+            Kind::Path {
+                path: PathBuf::from("/work/src/main.rs"),
+                line: Some(12),
+                column: None,
+            },
+        );
+        assert_eq!(actions(std::slice::from_ref(&path)), ALL);
+        assert_eq!(
+            link_of(&path).map(|link| link.target),
+            Some(links::Target::File {
+                path: PathBuf::from("/work/src/main.rs"),
+                line: Some(12),
+                column: None,
+            })
+        );
     }
 
     #[test]

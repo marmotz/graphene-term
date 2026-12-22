@@ -4,7 +4,7 @@
 
 # Hints
 
-La modalità etichette contrassegna le URL, gli identificatori e i numeri a schermo, per
+La modalità etichette contrassegna le URL, i percorsi di file, gli identificatori e i numeri a schermo, per
 copiarne, aprirne o inserirne uno senza il mouse.
 
 ## Entrare nella modalità
@@ -32,7 +32,7 @@ Le lettere delle etichette si impostano con `alphabet` nella
 | Tasto    | Voce      | Cosa fa                                                                   |
 |----------|-----------|---------------------------------------------------------------------------|
 | `c`      | Copia     | Copia il testo negli appunti e nella selezione primaria                   |
-| `o`      | Apri      | Apre link e URL; visibile solo se tutti gli elementi si possono aprire    |
+| `o`      | Apri      | Apre link, URL e file; visibile solo se tutto si può aprire               |
 | `i`      | Inserisci | Incolla il testo solo nel riquadro attivo, anche con l'input trasmesso    |
 
 `Enter` copia. Le frecce scorrono il menu ed `Escape` torna alle etichette.
@@ -49,6 +49,7 @@ testi vengono copiati o inseriti separati da uno spazio.
 | Elemento  | Esempi                                                              |
 |-----------|---------------------------------------------------------------------|
 | Link      | Collegamenti impostati da un programma (OSC 8) e URL nel testo      |
+| Percorsi  | File esistenti, con o senza `:riga:colonna`                         |
 | UUID      | `123e4567-e89b-12d3-a456-426614174000`                              |
 | Indirizzi | IPv4, con o senza porta, e IPv6                                     |
 | Hash git  | Da 7 a 40 cifre esadecimali con almeno una lettera                  |
@@ -56,3 +57,9 @@ testi vengono copiati o inseriti separati da uno spazio.
 | I tuoi    | I `patterns` di [`[hints]`](configuration.md#hints)                 |
 
 Vengono esaminate solo le righe a schermo, senza gli output compressi.
+
+I percorsi vengono rilevati come i
+[percorsi cliccabili](images-and-links.md#percorsi-di-file): si etichettano solo i file
+esistenti, nessuno in una sessione remota né nel comando che si sta digitando, e **Apri**
+li apre come un clic, alla loro riga. Le etichette aspettano il disco al massimo 150 ms:
+oltre, compaiono senza i percorsi non ancora verificati.
