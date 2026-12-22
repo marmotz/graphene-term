@@ -175,11 +175,21 @@ banner_background = "#5c2a30"
 banner_text = "#f2f4f8"
 search_match_background = "#4a3f1c"    # scrollback search matches
 search_current_background = "#7a5400"  # current scrollback search match
+hint_label_foreground = "#d7dae0"      # hint labels, then their targets
+hint_label_background = "#7a5400"
+hint_target_background = "#4a3f1c"
+hint_checked_background = "#33508a"    # checked hint targets
 ```
 
 Estos son los valores de `graphene-night`. Las dos claves `search_*` colorean el fondo
 de las coincidencias de la [búsqueda en el historial](command-blocks.md#buscar-en-el-historial)
-y de la coincidencia actual; el texto conserva su propio color. Un tema que solo cambia
+y de la coincidencia actual; el texto conserva su propio color.
+
+Las cuatro claves `hint_*` colorean las etiquetas del modo de sugerencias, sus objetivos y
+los objetivos marcados. Un tema que las omite las toma de sus propios `foreground`,
+`search_current_background`, `search_match_background` y `selection_background`.
+
+Un tema que solo cambia
 el fondo:
 
 ```toml

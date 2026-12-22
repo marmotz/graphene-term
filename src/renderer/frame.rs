@@ -23,6 +23,7 @@ use crate::input::ime::Preedit;
 use crate::renderer::banner::BannerLayout;
 use crate::renderer::graphics::placeholder::{self, PLACEHOLDER};
 use crate::renderer::graphics::{ImageCell, ImageStore, Pixels, SourceRect};
+use crate::terminal::hints::{HintLabel, HintView};
 use crate::terminal::progress::{ProgressColors, ProgressView};
 use crate::theme::palette::{Palette, UiColors};
 use crate::timeline::block_selection::BlockSelection;
@@ -866,6 +867,9 @@ fn is_selected(range: &SelectionRange, point: Point, flags: Flags) -> bool {
 /// shows several panes.
 pub const INACTIVE_PANE_DIM: f32 = 0.3;
 
+/// How far the letters of a hint label already typed move toward its background.
+const HINT_TYPED_DIM: f32 = 0.55;
+
 impl Frame {
     /// Underlines the cells of `range` in the grid of `source`, the link under the
     /// pointer. `view` is the view the frame was captured from.
@@ -897,6 +901,76 @@ impl Frame {
                 colors.search_match_background
             };
             self.cells_in(view, *source, range, |cell| cell.bg = bg);
+        }
+    }
+
+    /// Draws the hint mode over a frame captured from `view`: the background of each
+    /// target, then its label over its first visible cells. The cursor is hidden, so
+    /// that it covers no label. A target whose source is not in `view` changes nothing.
+    pub fn with_hints(&mut self, view: &[ViewRow], hints: &HintView, colors: &UiColors) {
+        self.cursor = None;
+        for hint in &hints.labels {
+            let bg = if hint.checked {
+                colors.hint_checked_background
+            } else {
+                colors.hint_target_background
+            };
+            self.cells_in(view, hint.source, &hint.range, |cell| cell.bg = bg);
+        }
+        for hint in &hints.labels {
+            if let Some(label) = &hint.label {
+                self.hint_label(view, hint, label, colors);
+            }
+        }
+    }
+
+    /// Writes `label` from the first cell of its target that is in the view, moved
+    /// left when the row ends before the label does.
+    fn hint_label(&mut self, view: &[ViewRow], hint: &HintLabel, label: &str, colors: &UiColors) {
+        let (start, end) = (*hint.range.start(), *hint.range.end());
+        let Some((row, view_row)) = self.rows.iter_mut().zip(view).find(|(_, view_row)| {
+            view_row.source == hint.source
+                && view_row.line >= start.line
+                && view_row.line <= end.line
+        }) else {
+            return;
+        };
+        let column = if view_row.line == start.line {
+            start.column.0
+        } else {
+            0
+        };
+        let length = label.chars().count();
+        let first = column.min(row.len().saturating_sub(length));
+        // The other half of a wide character cut by the label is left blank.
+        if first > 0 && row.get(first).is_some_and(|cell| cell.spacer) {
+            row[first - 1].c = ' ';
+        }
+        if let Some(cell) = row.get_mut(first + length).filter(|cell| cell.spacer) {
+            cell.spacer = false;
+            cell.c = ' ';
+        }
+        let typed_fg = blend(
+            colors.hint_label_foreground,
+            colors.hint_label_background,
+            HINT_TYPED_DIM,
+        );
+        for (index, (cell, c)) in row.iter_mut().skip(first).zip(label.chars()).enumerate() {
+            *cell = FrameCell {
+                c,
+                fg: if index < hint.typed {
+                    typed_fg
+                } else {
+                    colors.hint_label_foreground
+                },
+                bg: colors.hint_label_background,
+                bold: true,
+                italic: false,
+                underline: false,
+                strikeout: false,
+                spacer: false,
+                image: None,
+            };
         }
     }
 
@@ -1592,6 +1666,147 @@ mod tests {
 
     fn span(line: i32, first: usize, last: usize) -> RangeInclusive<Point> {
         Point::new(Line(line), Column(first))..=Point::new(Line(line), Column(last))
+    }
+
+    const LABEL_FG: Rgb = Rgb {
+        r: 200,
+        g: 200,
+        b: 200,
+    };
+    const LABEL_BG: Rgb = Rgb {
+        r: 10,
+        g: 20,
+        b: 30,
+    };
+    const TARGET_BG: Rgb = Rgb {
+        r: 11,
+        g: 21,
+        b: 31,
+    };
+    const CHECKED_BG: Rgb = Rgb {
+        r: 12,
+        g: 22,
+        b: 32,
+    };
+
+    fn hint_colors() -> UiColors {
+        let mut colors = UiColors::uniform(Rgb { r: 9, g: 9, b: 9 });
+        colors.hint_label_foreground = LABEL_FG;
+        colors.hint_label_background = LABEL_BG;
+        colors.hint_target_background = TARGET_BG;
+        colors.hint_checked_background = CHECKED_BG;
+        colors
+    }
+
+    fn hint(first: usize, last: usize, label: Option<&str>, typed: usize) -> HintLabel {
+        HintLabel {
+            source: RowSource::Live,
+            range: span(0, first, last),
+            label: label.map(str::to_owned),
+            typed,
+            checked: false,
+        }
+    }
+
+    fn with_labels(text: &str, labels: Vec<HintLabel>) -> Frame {
+        let session = session_with(text);
+        let rows = view_rows(&session);
+        let mut frame = capture(&session, &Palette::default(), true);
+        frame.with_hints(&rows, &HintView { labels }, &hint_colors());
+        frame
+    }
+
+    /// Each cell: `l` a label, `t` a target, `c` a checked one, `.` otherwise.
+    fn hinted(frame: &Frame) -> String {
+        frame.rows[0]
+            .iter()
+            .map(|c| match c.bg {
+                LABEL_BG => 'l',
+                TARGET_BG => 't',
+                CHECKED_BG => 'c',
+                _ => '.',
+            })
+            .collect()
+    }
+
+    fn text_of(frame: &Frame) -> String {
+        frame.rows[0].iter().map(|c| c.c).collect()
+    }
+
+    #[test]
+    fn a_hint_label_covers_the_first_cells_of_its_target() {
+        let frame = with_labels("ab 12345", vec![hint(3, 7, Some("as"), 0)]);
+        assert_eq!(text_of(&frame), "ab as345  ");
+        assert_eq!(hinted(&frame), "...llttt..");
+        let cell = &frame.rows[0][3];
+        assert!(cell.bold);
+        assert_eq!(cell.fg, LABEL_FG);
+        assert_eq!(frame.cursor, None);
+    }
+
+    #[test]
+    fn a_hint_label_longer_than_its_target_overflows_on_the_row() {
+        let frame = with_labels("a 1 bcd", vec![hint(2, 2, Some("asd"), 0)]);
+        assert_eq!(text_of(&frame), "a asdcd   ");
+        assert_eq!(hinted(&frame), "..lll.....");
+    }
+
+    #[test]
+    fn a_hint_label_at_the_end_of_a_row_is_moved_left_to_fit() {
+        let frame = with_labels("123456789x", vec![hint(9, 9, Some("as"), 0)]);
+        assert_eq!(text_of(&frame), "12345678as");
+    }
+
+    #[test]
+    fn typed_hint_letters_are_dimmed() {
+        let frame = with_labels("12345", vec![hint(0, 4, Some("as"), 1)]);
+        let [typed, left] = [frame.rows[0][0].fg, frame.rows[0][1].fg];
+        assert_eq!(typed, blend(LABEL_FG, LABEL_BG, HINT_TYPED_DIM));
+        assert_eq!(left, LABEL_FG);
+    }
+
+    #[test]
+    fn a_checked_target_has_its_own_background_with_or_without_a_label() {
+        let mut labelled = hint(0, 4, Some("a"), 0);
+        labelled.checked = true;
+        let mut unlabelled = hint(6, 9, None, 0);
+        unlabelled.checked = true;
+        let frame = with_labels("12345 6789", vec![labelled, unlabelled]);
+        assert_eq!(hinted(&frame), "lcccc.cccc");
+        assert_eq!(text_of(&frame), "a2345 6789");
+    }
+
+    #[test]
+    fn a_hint_label_on_a_wide_character_leaves_its_other_half_blank() {
+        let frame = with_labels("世界", vec![hint(0, 3, Some("a"), 0)]);
+        assert_eq!(text_of(&frame).trim_end(), "a 界");
+        assert!(!frame.rows[0][1].spacer);
+    }
+
+    #[test]
+    fn a_target_starting_above_the_view_is_labelled_on_its_first_visible_row() {
+        let session = session_with("x");
+        let rows = view_rows(&session);
+        let mut frame = capture(&session, &Palette::default(), true);
+        let mut label = hint(5, 0, Some("a"), 0);
+        label.range = Point::new(Line(-1), Column(5))..=Point::new(Line(0), Column(0));
+        frame.with_hints(
+            &rows,
+            &HintView {
+                labels: vec![label],
+            },
+            &hint_colors(),
+        );
+        assert_eq!(frame.rows[0][0].c, 'a');
+    }
+
+    #[test]
+    fn a_hint_of_a_source_missing_from_the_view_changes_nothing() {
+        let mut label = hint(0, 2, Some("a"), 0);
+        label.source = RowSource::Output(BlockId(0));
+        let frame = with_labels("123", vec![label]);
+        assert_eq!(text_of(&frame), "123       ");
+        assert_eq!(hinted(&frame), "..........");
     }
 
     #[test]

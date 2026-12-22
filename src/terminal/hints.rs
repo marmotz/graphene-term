@@ -445,10 +445,6 @@ pub enum Phase {
     Menu,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the hint mode once it lands")
-)]
 /// What the frame draws for one target.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HintLabel {
@@ -461,10 +457,6 @@ pub struct HintLabel {
     pub checked: bool,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the hint mode once it lands")
-)]
 /// What the frame draws of the mode. Targets ruled out and not checked are not listed.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct HintView {

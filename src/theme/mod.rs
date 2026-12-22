@@ -116,6 +116,12 @@ macro_rules! color_slot {
             ColorKey::SearchCurrentBackground => {
                 Some($($r)+ palette.ui.search_current_background)
             }
+            ColorKey::HintLabelForeground => Some($($r)+ palette.ui.hint_label_foreground),
+            ColorKey::HintLabelBackground => Some($($r)+ palette.ui.hint_label_background),
+            ColorKey::HintTargetBackground => Some($($r)+ palette.ui.hint_target_background),
+            ColorKey::HintCheckedBackground => {
+                Some($($r)+ palette.ui.hint_checked_background)
+            }
         }
     }};
 }
@@ -160,11 +166,15 @@ pub enum ColorKey {
     BannerText,
     SearchMatchBackground,
     SearchCurrentBackground,
+    HintLabelForeground,
+    HintLabelBackground,
+    HintTargetBackground,
+    HintCheckedBackground,
 }
 
 impl ColorKey {
     /// Every key, in theme file order: terminal colors, normal ANSI, bright ANSI, UI.
-    pub const ALL: [ColorKey; 36] = [
+    pub const ALL: [ColorKey; 40] = [
         Self::Foreground,
         Self::Background,
         Self::Cursor,
@@ -201,6 +211,10 @@ impl ColorKey {
         Self::BannerText,
         Self::SearchMatchBackground,
         Self::SearchCurrentBackground,
+        Self::HintLabelForeground,
+        Self::HintLabelBackground,
+        Self::HintTargetBackground,
+        Self::HintCheckedBackground,
     ];
 
     /// Key path in a theme file, e.g. `["colors", "normal", "red"]`.
@@ -242,6 +256,10 @@ impl ColorKey {
             Self::BannerText => &["ui", "banner_text"],
             Self::SearchMatchBackground => &["ui", "search_match_background"],
             Self::SearchCurrentBackground => &["ui", "search_current_background"],
+            Self::HintLabelForeground => &["ui", "hint_label_foreground"],
+            Self::HintLabelBackground => &["ui", "hint_label_background"],
+            Self::HintTargetBackground => &["ui", "hint_target_background"],
+            Self::HintCheckedBackground => &["ui", "hint_checked_background"],
         }
     }
 
@@ -468,6 +486,31 @@ pub fn load(name: &str, config_dir: Option<&Path>) -> (Palette, Vec<ConfigError>
     )
 }
 
+/// Gives the hint colors a theme file does not set the values that follow its own
+/// search and selection colors.
+fn derive_hint_colors(palette: &mut Palette, set: &[ColorKey]) {
+    let defaults = [
+        (ColorKey::HintLabelForeground, palette.foreground),
+        (
+            ColorKey::HintLabelBackground,
+            palette.ui.search_current_background,
+        ),
+        (
+            ColorKey::HintTargetBackground,
+            palette.ui.search_match_background,
+        ),
+        (
+            ColorKey::HintCheckedBackground,
+            palette.selection_background,
+        ),
+    ];
+    for (key, color) in defaults {
+        if !set.contains(&key) {
+            key.set(palette, Some(color));
+        }
+    }
+}
+
 /// Parses a theme file on top of `base`: every color found replaces the one of `base`,
 /// a missing or invalid one keeps it. A TOML syntax error returns `base` unchanged.
 pub fn parse(text: &str, base: &Palette, file: &Path) -> (Palette, Vec<ConfigError>) {
@@ -490,6 +533,7 @@ pub fn parse(text: &str, base: &Palette, file: &Path) -> (Palette, Vec<ConfigErr
     };
 
     let mut palette = base.clone();
+    let mut hint_keys = Vec::new();
     for (key, value) in root.iter() {
         let name = key.get_ref().as_ref();
         let Some(table) = reader.table(name, value) else {
@@ -523,11 +567,13 @@ pub fn parse(text: &str, base: &Palette, file: &Path) -> (Palette, Vec<ConfigErr
                 for (key, value) in table.iter() {
                     let name = key.get_ref().as_ref();
                     reader.key_color(&mut palette, &["ui", name], key, value);
+                    hint_keys.extend(ColorKey::from_path(&["ui", name]));
                 }
             }
             _ => reader.unknown(key, name),
         }
     }
+    derive_hint_colors(&mut palette, &hint_keys);
     #[expect(
         clippy::expect_used,
         reason = "a slice of 16 colors converts to an array of 16"
@@ -948,6 +994,37 @@ banner_background = "#123456"
     }
 
     #[test]
+    fn hint_colors_are_read_from_the_ui_table() {
+        let (p, errors) = parse_on_default(
+            "[ui]\nhint_label_foreground = \"#010203\"\nhint_label_background = \"#040506\"\n\
+             hint_target_background = \"#070809\"\nhint_checked_background = \"#0a0b0c\"\n",
+        );
+        assert_eq!(errors, Vec::new());
+        assert_eq!(p.ui.hint_label_foreground, rgb(0x010203));
+        assert_eq!(p.ui.hint_label_background, rgb(0x040506));
+        assert_eq!(p.ui.hint_target_background, rgb(0x070809));
+        assert_eq!(p.ui.hint_checked_background, rgb(0x0a0b0c));
+        assert_eq!(
+            ColorKey::HintCheckedBackground.group(),
+            ColorGroup::Interface
+        );
+    }
+
+    #[test]
+    fn a_theme_without_hint_colors_takes_them_from_its_search_colors() {
+        let (p, errors) = parse_on_default(
+            "[colors]\nforeground = \"#111111\"\nselection_background = \"#222222\"\n\
+             [ui]\nsearch_match_background = \"#333333\"\n\
+             search_current_background = \"#444444\"\n",
+        );
+        assert_eq!(errors, Vec::new());
+        assert_eq!(p.ui.hint_label_foreground, rgb(0x111111));
+        assert_eq!(p.ui.hint_label_background, rgb(0x444444));
+        assert_eq!(p.ui.hint_target_background, rgb(0x333333));
+        assert_eq!(p.ui.hint_checked_background, rgb(0x222222));
+    }
+
+    #[test]
     fn theme_without_search_colors_keeps_the_base_ones() {
         let (p, errors) = parse_on_default("[ui]\nbanner_text = \"#123456\"\n");
         assert_eq!(errors, Vec::new());
@@ -1263,7 +1340,7 @@ banner = "#000000"
         assert_eq!(count(ColorGroup::Terminal), 6);
         assert_eq!(count(ColorGroup::Normal), 8);
         assert_eq!(count(ColorGroup::Bright), 8);
-        assert_eq!(count(ColorGroup::Interface), 14);
+        assert_eq!(count(ColorGroup::Interface), 18);
         assert_eq!(ColorKey::BrightRed.group(), ColorGroup::Bright);
         assert_eq!(ColorKey::SelectionForeground.group(), ColorGroup::Terminal);
     }

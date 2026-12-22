@@ -404,6 +404,10 @@ theme-color = { $key ->
     [banner-background] Fond du bandeau
     [banner-text] Texte du bandeau
     [search-match-background] Occurrences de la recherche
+    [hint-label-foreground] Texte des étiquettes
+    [hint-label-background] Fond des étiquettes
+    [hint-target-background] Fond des cibles
+    [hint-checked-background] Fond des cibles cochées
    *[search-current-background] Occurrence courante de la recherche
 }
 theme-name-error = { $error ->

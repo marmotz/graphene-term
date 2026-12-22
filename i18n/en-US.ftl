@@ -417,6 +417,10 @@ theme-color = { $key ->
     [banner-background] Banner background
     [banner-text] Banner text
     [search-match-background] Search matches
+    [hint-label-foreground] Hint label text
+    [hint-label-background] Hint label background
+    [hint-target-background] Hint target background
+    [hint-checked-background] Checked hint target
    *[search-current-background] Current search match
 }
 theme-name-error = { $error ->

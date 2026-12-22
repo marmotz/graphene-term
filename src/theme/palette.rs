@@ -46,6 +46,14 @@ pub struct UiColors {
     pub search_match_background: Rgb,
     /// Background of the current scrollback search match.
     pub search_current_background: Rgb,
+    /// Text of the labels of the hint mode.
+    pub hint_label_foreground: Rgb,
+    /// Background of the labels of the hint mode.
+    pub hint_label_background: Rgb,
+    /// Background of a hint target, behind what its label leaves visible.
+    pub hint_target_background: Rgb,
+    /// Background of a checked hint target.
+    pub hint_checked_background: Rgb,
 }
 
 impl UiColors {
@@ -66,6 +74,10 @@ impl UiColors {
             banner_text: color,
             search_match_background: color,
             search_current_background: color,
+            hint_label_foreground: color,
+            hint_label_background: color,
+            hint_target_background: color,
+            hint_checked_background: color,
         }
     }
 }

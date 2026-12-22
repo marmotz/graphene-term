@@ -405,6 +405,10 @@ theme-color = { $key ->
     [banner-background] Fondo del banner
     [banner-text] Texto del banner
     [search-match-background] Coincidencias de la búsqueda
+    [hint-label-foreground] Texto de las etiquetas de sugerencia
+    [hint-label-background] Fondo de las etiquetas de sugerencia
+    [hint-target-background] Fondo de los objetivos
+    [hint-checked-background] Fondo de los objetivos marcados
    *[search-current-background] Coincidencia actual de la búsqueda
 }
 theme-name-error = { $error ->

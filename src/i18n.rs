@@ -2920,6 +2920,10 @@ fn color_key(key: ColorKey) -> &'static str {
         ColorKey::BannerText => "banner-text",
         ColorKey::SearchMatchBackground => "search-match-background",
         ColorKey::SearchCurrentBackground => "search-current-background",
+        ColorKey::HintLabelForeground => "hint-label-foreground",
+        ColorKey::HintLabelBackground => "hint-label-background",
+        ColorKey::HintTargetBackground => "hint-target-background",
+        ColorKey::HintCheckedBackground => "hint-checked-background",
     }
 }
 
