@@ -1,18 +1,35 @@
 //! Pointer shape, hovered links and tooltips of a session.
 
+use alacritty_terminal::index::Point;
 use alacritty_terminal::term::TermMode;
 
 use crate::input::mouse;
+use crate::platform::editor::{self, Plan};
 use crate::platform::opener;
 use crate::renderer::chrome::search_bar::SearchBarHit;
 use crate::renderer::chrome::tip::TipHit;
 use crate::renderer::chrome::tooltip::TooltipLayout;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::{UiFont, chrome};
+use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
-use crate::terminal::links;
+use crate::terminal::links::{self, Link, Target};
+use crate::terminal::path_lookup::{self, FoundPath, OpenRequest, OpenTarget, PathKey};
+use crate::timeline::view::RowSource;
 
-use super::{Drag, HoveredLink, LinkPress, Session};
+use super::{Drag, HoveredLink, LinkPress, PathHover, Session};
+
+fn path_link(found: &FoundPath) -> Link {
+    Link {
+        range: found.range.clone(),
+        target: Target::File {
+            path: found.path.clone(),
+            line: found.line,
+            column: found.column,
+        },
+        explicit: false,
+    }
+}
 
 impl Session {
     /// Hand over a fold chevron or an active link, arrow while the application captures
@@ -147,18 +164,78 @@ impl Session {
             return;
         }
         self.hovered_cell = cell;
+        // A press on a path keeps its lookup: the pointer may move during the gesture.
+        if cell.is_none() && self.drag.is_none() {
+            self.path_hover = None;
+        }
         let hovered = cell.and_then(|(id, source, point)| {
-            let link = self.workspace.pane(id)?.link_at(source, point)?;
+            let link = match self.workspace.pane(id)?.link_at(source, point) {
+                Some(link) => Some(link),
+                None => self.look_up_path(id, source, point),
+            }?;
             Some(HoveredLink {
                 pane: id,
                 source,
                 link,
             })
         });
+        self.set_hovered_link(hovered);
+    }
+
+    fn set_hovered_link(&mut self, hovered: Option<HoveredLink>) {
         if hovered != self.hovered_link {
             self.hovered_link = hovered;
             self.window.request_redraw();
         }
+    }
+
+    /// The lookup of the cell, `None` where no path is detected.
+    fn path_key(&self, id: PaneId, source: RowSource, point: Point) -> Option<PathKey> {
+        if !self.links.file_paths {
+            return None;
+        }
+        self.workspace.pane(id)?.path_request(source, point)
+    }
+
+    /// The path link of the cell when its lookup is answered; else asks for it, once per
+    /// key.
+    fn look_up_path(&mut self, id: PaneId, source: RowSource, point: Point) -> Option<Link> {
+        let Some(key) = self.path_key(id, source, point) else {
+            self.path_hover = None;
+            return None;
+        };
+        if self
+            .path_hover
+            .as_ref()
+            .is_none_or(|hover| hover.key != key)
+        {
+            self.lookup.find(key.clone());
+            self.path_hover = Some(PathHover { key, found: None });
+        }
+        let found = self.path_hover.as_ref()?.found.as_ref()?;
+        Some(path_link(found))
+    }
+
+    /// The answer of the lookup thread: dropped unless its key is still the hovered one.
+    pub(super) fn path_found(&mut self, key: &PathKey, found: Option<FoundPath>) {
+        let Some(hover) = self.path_hover.as_mut().filter(|hover| hover.key == *key) else {
+            return;
+        };
+        hover.found = found;
+        self.update_hover(true);
+        self.update_pointer();
+    }
+
+    /// The link at a cell: a URI, else the path already found there.
+    pub(super) fn link_under(&self, id: PaneId, source: RowSource, point: Point) -> Option<Link> {
+        if let Some(link) = self.workspace.pane(id)?.link_at(source, point) {
+            return Some(link);
+        }
+        let hover = self.path_hover.as_ref()?;
+        let found = hover.found.as_ref()?;
+        let same = found.range.contains(&point)
+            && self.path_key(id, source, point).as_ref() == Some(&hover.key);
+        same.then(|| path_link(found))
     }
 
     /// The link under the mouse when it is Graphene's (see [`links::active`]): pointed
@@ -173,7 +250,10 @@ impl Session {
     /// wheel hid the tooltip since the mouse last moved.
     pub(super) fn tooltip_uri(&self) -> Option<&str> {
         let hovered = self.active_link()?;
-        (hovered.link.explicit && !self.tooltip_hidden).then_some(hovered.link.uri.as_str())
+        hovered
+            .link
+            .uri()
+            .filter(|_| hovered.link.explicit && !self.tooltip_hidden)
     }
 
     /// The link tooltip laid out near the mouse, `None` while no tooltip is shown.
@@ -210,20 +290,53 @@ impl Session {
         if self.pane_under_mouse() != Some(press.pane) {
             return;
         }
-        let Some(pane) = self.workspace.pane(press.pane) else {
+        let Some(cell) = self
+            .workspace
+            .pane(press.pane)
+            .and_then(|pane| pane.cell_under(self.mouse_position))
+        else {
             return;
         };
-        let Some(cell) = pane.cell_under(self.mouse_position) else {
-            return;
-        };
-        let same = pane.link_at(cell.0, cell.1).as_ref() == Some(&press.link);
+        let same = self.link_under(press.pane, cell.0, cell.1).as_ref() == Some(&press.link);
         if !links::click_opens(&press.press, &cell, same) {
             return;
         }
         if links::may_open(&press.link, opener::hostname().as_deref()) {
-            opener::open(&press.link.uri);
+            self.open_link(press.pane, cell.0, press.link);
         } else {
-            log::warn!("not opening {}: a file on another host", press.link.uri);
+            log::warn!(
+                "not opening {}: a file on another host",
+                press.link.uri().unwrap_or_default()
+            );
+        }
+    }
+
+    /// Opens a clicked link: a file goes to the lookup thread, which chooses the
+    /// application; anything else to the desktop.
+    fn open_link(&mut self, id: PaneId, source: RowSource, link: Link) {
+        let target = match link.target {
+            Target::File { path, line, column } => OpenTarget::File { path, line, column },
+            Target::Uri(uri) if path_lookup::file_of_uri(&uri).is_some() => OpenTarget::Uri(uri),
+            Target::Uri(uri) => return opener::open(&uri),
+        };
+        let Some(pane) = self.workspace.pane(id) else {
+            return;
+        };
+        self.lookup.open(OpenRequest {
+            pane: id,
+            target,
+            rules: self.links.open.clone(),
+            variables: pane.editor_variables(),
+            directories: pane.directories_of(source),
+        });
+    }
+
+    /// Opens a file as the lookup thread chose.
+    pub(super) fn open_planned(&mut self, beside: PaneId, plan: Plan) {
+        match plan {
+            Plan::Desktop(path) => opener::open(&path),
+            Plan::External(launch) => editor::launch_external(launch),
+            Plan::Pane(launch) => self.open_editor(beside, launch),
         }
     }
 

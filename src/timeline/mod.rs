@@ -19,6 +19,7 @@ pub mod view;
 
 use std::collections::VecDeque;
 use std::mem;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -30,7 +31,7 @@ use alacritty_terminal::term::{Config, Term, TermMode};
 use alacritty_terminal::vte::ansi::Color;
 
 use crate::terminal::progress::Progress;
-use crate::timeline::signals::{Chunk, Notice, Signal};
+use crate::timeline::signals::{Chunk, EnvName, Notice, Signal};
 use crate::timeline::ssh::{Level, SshEvent};
 
 /// Identifier of a command block, increasing with time.
@@ -84,6 +85,12 @@ pub struct Block {
     pub output: Term<VoidListener>,
     /// The command line from the `start` signal, empty when the hook sent none.
     pub command: String,
+    /// Directory the command ran in (`cwd` signal), on `host` for a remote block.
+    /// `None` without the signal: no shell integration, or a shell started before it.
+    pub directory: Option<PathBuf>,
+    /// Directory the command left the shell in, when it differs from `directory`
+    /// (`cwd` signal sent before `end`).
+    pub end_directory: Option<PathBuf>,
     pub status: Status,
     /// How long the command ran: as measured by the shell, else by Graphene. `None`
     /// when no command ran, or when it started during a replay and the shell gave no
@@ -128,6 +135,10 @@ pub struct Current {
     /// Prompt and typed command, frozen once the command runs.
     pub header: Option<Term<VoidListener>>,
     pub command: String,
+    /// The last directory received at the prompt, see [`Block::directory`].
+    pub directory: Option<PathBuf>,
+    /// See [`Block::end_directory`].
+    pub end_directory: Option<PathBuf>,
     pub folded: bool,
     /// Output rows hidden below, 0 = bottom.
     pub scroll: usize,
@@ -163,6 +174,8 @@ impl Current {
             phase: Phase::Prompt,
             header: None,
             command: String::new(),
+            directory: None,
+            end_directory: None,
             folded: false,
             scroll: 0,
             pin_top: false,
@@ -223,6 +236,15 @@ pub enum PaneNotice {
     },
 }
 
+/// The last variables received from the local shell. `None` until the shell sends one,
+/// empty when it is unset there.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ShellEnv {
+    pub path: Option<String>,
+    pub visual: Option<String>,
+    pub editor: Option<String>,
+}
+
 /// The blocks of a session.
 pub struct Timeline {
     /// Finished blocks, oldest first.
@@ -248,6 +270,8 @@ pub struct Timeline {
     notices: Vec<PaneNotice>,
     /// The remote shells the pane is in, outermost first.
     levels: Vec<Level>,
+    /// See [`Timeline::shell_env`].
+    env: ShellEnv,
     /// Events of the remote sessions not yet collected by the UI thread, oldest first.
     ssh_events: Vec<SshEvent>,
     /// The OSC 9;4 progress last reported by a program; cleared when the command
@@ -271,9 +295,15 @@ impl Timeline {
             trim: None,
             notices: Vec::new(),
             levels: Vec::new(),
+            env: ShellEnv::default(),
             ssh_events: Vec::new(),
             progress: None,
         }
+    }
+
+    /// The `PATH`, `VISUAL` and `EDITOR` of the local shell.
+    pub fn shell_env(&self) -> &ShellEnv {
+        &self.env
     }
 
     /// Starts the timeline at the absolute offset `offset` of the pane's output, the
@@ -571,10 +601,26 @@ impl Timeline {
                 self.enter(term, level, offset);
             }
             (Signal::Leave { id, status }, _) => self.leave(term, id, status, offset, now),
-            (Signal::Cwd { path }, _) => {
+            (Signal::Cwd { path }, phase) => {
+                // While a command runs, the directory stays the one it started in: a
+                // `cwd` then says where the command left the shell.
+                let directory = Some(PathBuf::from(&path));
+                match phase {
+                    Phase::Prompt => self.current.directory = directory,
+                    Phase::Running => self.current.end_directory = directory,
+                }
                 if let Some(level) = self.levels.last_mut() {
                     level.cwd = path;
                 }
+            }
+            // The variables of a remote shell say nothing about local files.
+            (Signal::Env { name, value }, _) if self.levels.is_empty() => {
+                let slot = match name {
+                    EnvName::Path => &mut self.env.path,
+                    EnvName::Visual => &mut self.env.visual,
+                    EnvName::Editor => &mut self.env.editor,
+                };
+                *slot = Some(value);
             }
             (Signal::SshMode { id, host }, _) => {
                 self.ssh_events.push(SshEvent::ModeRequest { id, host });
@@ -619,6 +665,8 @@ impl Timeline {
             header,
             output,
             command: current.command,
+            directory: current.directory,
+            end_directory: current.end_directory,
             status,
             duration: current.duration,
             folded: current.folded,
@@ -1267,6 +1315,147 @@ mod tests {
         assert_eq!(current.phase, Phase::Running);
         assert_eq!(texts(current.header.as_ref().unwrap()), ["$ top"]);
         assert_eq!(session.live()[0], "progress");
+    }
+
+    fn cwd(path: &str) -> String {
+        signal(&format!("cwd;{}", base64(path.as_bytes())))
+    }
+
+    #[test]
+    fn each_block_keeps_the_directory_it_ran_in() {
+        let mut session = Session::new(100);
+        session.feed(&format!("{}$ a{}", cwd("/tmp/é d"), start("a")));
+        // The command moves: the block keeps where it started.
+        session.feed(&format!("{}{}", cwd("/elsewhere"), end(0)));
+        session.feed(&format!("$ b{}{}", start("b"), end(0)));
+
+        let blocks = session.timeline.blocks();
+        assert_eq!(
+            blocks[0].directory.as_deref(),
+            Some(std::path::Path::new("/tmp/é d"))
+        );
+        // Without the signal (older shell), no directory is carried over.
+        assert_eq!(blocks[1].directory, None);
+    }
+
+    #[test]
+    fn invalid_or_foreign_cwd_signals_give_no_directory() {
+        let mut session = Session::new(100);
+        let foreign = format!("\x1b]6973;{};cwd;{}\x07", "f".repeat(32), base64(b"/x"));
+        let long = "/a".repeat(ssh::MAX_DIRECTORY_LEN);
+        session.feed(&format!("{foreign}{}{}", cwd(&long), signal("cwd;!!")));
+        assert_eq!(session.timeline.current().directory, None);
+    }
+
+    #[test]
+    fn cwd_on_the_alternate_screen_waits_like_the_other_signals() {
+        let mut session = Session::new(100);
+        session.feed("\x1b[?1049h");
+        session.feed(&format!("{}{}", cwd("/tmp"), start("vim")));
+        assert_eq!(session.timeline.current().directory, None);
+
+        session.feed("\x1b[?1049l");
+
+        assert_eq!(session.timeline.current().phase, Phase::Running);
+        assert_eq!(
+            session.timeline.current().directory.as_deref(),
+            Some(std::path::Path::new("/tmp"))
+        );
+    }
+
+    #[test]
+    fn a_command_that_changes_directory_keeps_both() {
+        let mut session = Session::new(100);
+        session.feed(&format!("{}$ a{}", cwd("/a"), start("cd x && a")));
+        session.feed(&format!("{}{}", cwd("/a/x"), end(0)));
+        session.feed(&format!("$ b{}{}", start("b"), end(0)));
+
+        let blocks = session.timeline.blocks();
+        assert_eq!(
+            blocks[0].directory.as_deref(),
+            Some(std::path::Path::new("/a"))
+        );
+        assert_eq!(
+            blocks[0].end_directory.as_deref(),
+            Some(std::path::Path::new("/a/x"))
+        );
+        assert_eq!(blocks[1].end_directory, None);
+    }
+
+    fn env(assignment: &str) -> String {
+        signal(&format!("env;{assignment}"))
+    }
+
+    #[test]
+    fn keeps_the_last_variables_of_the_shell() {
+        let mut session = Session::new(100);
+        assert_eq!(*session.timeline.shell_env(), ShellEnv::default());
+
+        session.feed(&format!(
+            "{}{}{}",
+            env("PATH=/usr/bin:/a;b=c"),
+            env("VISUAL="),
+            env("EDITOR=vim")
+        ));
+        session.feed(&format!("{}{}", env("EDITOR=code -w"), env("HOME=/x")));
+
+        assert_eq!(
+            *session.timeline.shell_env(),
+            ShellEnv {
+                path: Some("/usr/bin:/a;b=c".to_owned()),
+                visual: Some(String::new()),
+                editor: Some("code -w".to_owned()),
+            }
+        );
+    }
+
+    #[test]
+    fn invalid_or_foreign_env_signals_are_ignored() {
+        let mut session = Session::new(100);
+        let foreign = format!("\x1b]6973;{};env;EDITOR=vim\x07", "f".repeat(32));
+        let long = "x".repeat(2 * crate::timeline::signals::MAX_COMMAND_LEN);
+        session.feed(&format!(
+            "{foreign}{}{}{}",
+            env("EDITOR"),
+            env("EDITOR=a\tb"),
+            env(&format!("PATH={long}"))
+        ));
+
+        assert_eq!(*session.timeline.shell_env(), ShellEnv::default());
+    }
+
+    #[test]
+    fn env_on_the_alternate_screen_waits_like_the_other_signals() {
+        let mut session = Session::new(100);
+        session.feed("\x1b[?1049h");
+        session.feed(&env("EDITOR=vim"));
+        assert_eq!(session.timeline.shell_env().editor, None);
+
+        session.feed("\x1b[?1049l");
+
+        assert_eq!(session.timeline.shell_env().editor.as_deref(), Some("vim"));
+    }
+
+    #[test]
+    fn a_replay_of_the_output_restores_the_variables_and_directories() {
+        let output = format!(
+            "{}{}$ a{}{}{}",
+            env("EDITOR=vim"),
+            cwd("/a"),
+            start("a"),
+            cwd("/b"),
+            end(0)
+        );
+        let mut session = Session::new(100);
+        session.timeline.start_at(10);
+        session.feed(&output);
+
+        let block = &session.timeline.blocks()[0];
+        assert_eq!(
+            block.end_directory.as_deref(),
+            Some(std::path::Path::new("/b"))
+        );
+        assert_eq!(session.timeline.shell_env().editor.as_deref(), Some("vim"));
     }
 
     #[test]

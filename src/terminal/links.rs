@@ -5,6 +5,7 @@
 
 use std::cell::RefCell;
 use std::ops::RangeInclusive;
+use std::path::PathBuf;
 
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Point};
@@ -31,9 +32,31 @@ thread_local! {
 pub struct Link {
     /// Cells of the link in the grid it was found in, wrapped lines included.
     pub range: RangeInclusive<Point>,
-    pub uri: String,
+    pub target: Target,
     /// Set by the application with OSC 8, rather than detected in the text.
     pub explicit: bool,
+}
+
+/// What a link opens.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Target {
+    Uri(String),
+    /// A file shown as a path, checked to exist.
+    File {
+        path: PathBuf,
+        line: Option<u32>,
+        column: Option<u32>,
+    },
+}
+
+impl Link {
+    /// The URI of an OSC 8 link or a detected URL.
+    pub fn uri(&self) -> Option<&str> {
+        match &self.target {
+            Target::Uri(uri) => Some(uri),
+            Target::File { .. } => None,
+        }
+    }
 }
 
 /// The link covering `point` of `term`: the OSC 8 hyperlink of its cell, extended over
@@ -50,7 +73,7 @@ pub fn link_at<L>(term: &Term<L>, point: Point) -> Option<Link> {
 }
 
 /// Whether `point` is a cell of `term`.
-fn in_grid<L>(term: &Term<L>, point: Point) -> bool {
+pub(super) fn in_grid<L>(term: &Term<L>, point: Point) -> bool {
     point.line >= term.topmost_line()
         && point.line <= term.bottommost_line()
         && point.column <= term.last_column()
@@ -67,7 +90,7 @@ fn hyperlink<L>(term: &Term<L>, point: Point) -> Option<Hyperlink> {
 }
 
 /// The cell before `point` on its logical line.
-fn previous<L>(term: &Term<L>, point: Point) -> Option<Point> {
+pub(super) fn previous<L>(term: &Term<L>, point: Point) -> Option<Point> {
     if point.column.0 > 0 {
         return Some(Point::new(point.line, point.column - 1));
     }
@@ -80,7 +103,7 @@ fn previous<L>(term: &Term<L>, point: Point) -> Option<Point> {
 }
 
 /// The cell after `point` on its logical line.
-fn next<L>(term: &Term<L>, point: Point) -> Option<Point> {
+pub(super) fn next<L>(term: &Term<L>, point: Point) -> Option<Point> {
     if point.column < term.last_column() {
         return Some(Point::new(point.line, point.column + 1));
     }
@@ -107,7 +130,7 @@ fn explicit<L>(term: &Term<L>, point: Point, link: &Hyperlink) -> Link {
     }
     Link {
         range: start..=end,
-        uri: link.uri().to_owned(),
+        target: Target::Uri(link.uri().to_owned()),
         explicit: true,
     }
 }
@@ -145,6 +168,20 @@ fn detected<L>(term: &Term<L>, point: Point) -> Option<Link> {
     })
 }
 
+/// Removes from the end of `chars` the sentence punctuation, quotes and unbalanced
+/// closing brackets that commonly follow a URL or a path.
+pub(super) fn trim_end<T>(chars: &mut Vec<T>, of: impl Fn(&T) -> char) {
+    while let Some(last) = chars.last().map(&of) {
+        let count = |wanted: char| chars.iter().filter(|item| of(item) == wanted).count();
+        let unbalanced = |open: char, close: char| last == close && count(close) > count(open);
+        if TRAILING_PUNCTUATION.contains(&last) || unbalanced('(', ')') || unbalanced('[', ']') {
+            chars.pop();
+        } else {
+            break;
+        }
+    }
+}
+
 /// The detected URL over `range`, without its trailing punctuation and unbalanced
 /// closing brackets. `None` when nothing is left after the scheme.
 fn trimmed<L>(term: &Term<L>, range: RangeInclusive<Point>) -> Option<Link> {
@@ -164,18 +201,7 @@ fn trimmed<L>(term: &Term<L>, range: RangeInclusive<Point>) -> Option<Link> {
         }
         point = next(term, point)?;
     }
-    while let Some(&(_, last)) = chars.last() {
-        let unbalanced = |open: char, close: char| {
-            last == close
-                && chars.iter().filter(|(_, c)| *c == close).count()
-                    > chars.iter().filter(|(_, c)| *c == open).count()
-        };
-        if TRAILING_PUNCTUATION.contains(&last) || unbalanced('(', ')') || unbalanced('[', ']') {
-            chars.pop();
-        } else {
-            break;
-        }
-    }
+    trim_end(&mut chars, |&(_, c)| c);
     let uri: String = chars.iter().map(|(_, c)| c).collect();
     let scheme = uri.find(':')? + 1;
     let after = uri[scheme..].trim_start_matches('/');
@@ -191,7 +217,7 @@ fn trimmed<L>(term: &Term<L>, range: RangeInclusive<Point>) -> Option<Link> {
     };
     Some(Link {
         range: first..=last,
-        uri,
+        target: Target::Uri(uri),
         explicit: false,
     })
 }
@@ -235,7 +261,10 @@ pub fn click_opens<C: PartialEq>(press: &Press<C>, release: &C, same_link: bool)
 /// only with the four detected schemes; `file` URIs only on this machine (empty host,
 /// `localhost` or the local host name).
 pub fn may_open(link: &Link, hostname: Option<&str>) -> bool {
-    let lower = link.uri.to_ascii_lowercase();
+    let Some(uri) = link.uri() else {
+        return true;
+    };
+    let lower = uri.to_ascii_lowercase();
     if !link.explicit
         && !["http://", "https://", "file:", "mailto:"]
             .iter()
@@ -286,7 +315,7 @@ mod tests {
             link,
             Link {
                 range: p(0, 3)..=p(0, 6),
-                uri: "https://x.y/z".into(),
+                target: Target::Uri("https://x.y/z".into()),
                 explicit: true,
             }
         );
@@ -297,7 +326,10 @@ mod tests {
     #[test]
     fn osc8_with_any_scheme_is_kept_as_given() {
         let s = term(20, &osc8("", "ssh://host", "x"));
-        assert_eq!(link_at(&s.term, p(0, 0)).expect("link").uri, "ssh://host");
+        assert_eq!(
+            link_at(&s.term, p(0, 0)).expect("link").uri().expect("uri"),
+            "ssh://host"
+        );
     }
 
     #[test]
@@ -345,7 +377,7 @@ mod tests {
         ] {
             let s = term(60, &format!("see {url} now"));
             let link = link_at(&s.term, p(0, 6)).unwrap_or_else(|| panic!("{url}"));
-            assert_eq!(link.uri, url);
+            assert_eq!(link.uri().expect("uri"), url);
             assert_eq!(link.range, p(0, 4)..=p(0, 3 + url.len()));
             assert!(!link.explicit);
         }
@@ -374,7 +406,7 @@ mod tests {
             let s = term(80, text);
             let column = text.find("https").expect("url") + 2;
             assert_eq!(
-                link_at(&s.term, p(0, column)).map(|link| link.uri),
+                link_at(&s.term, p(0, column)).map(|link| link.uri().expect("uri").to_owned()),
                 Some(url.to_owned()),
                 "{text}"
             );
@@ -399,15 +431,21 @@ mod tests {
     fn detected_url_follows_wrapped_lines() {
         let s = term(10, "x https://a.io/long/path y");
         let link = link_at(&s.term, p(1, 3)).expect("link");
-        assert_eq!(link.uri, "https://a.io/long/path");
+        assert_eq!(link.uri().expect("uri"), "https://a.io/long/path");
         assert_eq!(link.range, p(0, 2)..=p(2, 3));
     }
 
     #[test]
     fn the_url_under_the_point_is_chosen_among_several() {
         let s = term(60, "https://a.io and https://b.io");
-        assert_eq!(link_at(&s.term, p(0, 20)).expect("b").uri, "https://b.io");
-        assert_eq!(link_at(&s.term, p(0, 2)).expect("a").uri, "https://a.io");
+        assert_eq!(
+            link_at(&s.term, p(0, 20)).expect("b").uri().expect("uri"),
+            "https://b.io"
+        );
+        assert_eq!(
+            link_at(&s.term, p(0, 2)).expect("a").uri().expect("uri"),
+            "https://a.io"
+        );
         assert_eq!(link_at(&s.term, p(0, 14)), None);
     }
 
@@ -490,7 +528,7 @@ mod tests {
     fn link(uri: &str, explicit: bool) -> Link {
         Link {
             range: p(0, 0)..=p(0, 0),
-            uri: uri.to_owned(),
+            target: Target::Uri(uri.to_owned()),
             explicit,
         }
     }

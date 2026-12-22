@@ -398,6 +398,30 @@ integration = "cache"
 "backup.example.com" = "off" # todos los usuarios de este host
 ```
 
+### `[links]`
+
+| Ajuste       | Por defecto | Valores |
+|--------------|-------------|---------|
+| `file_paths` | `true`      | `true` o `false`: las [rutas de archivos](images-and-links.md#rutas-de-archivos) mostradas en la salida son clicables. Los enlaces `file:` no se ven afectados. |
+| `open`       | `[]`        | Reglas que eligen cómo se abren los archivos según su extensión. Gana la primera que coincide. |
+
+Una regla tiene `extensions` (una lista, sin el punto, sin distinguir mayúsculas),
+`command` y un `mode` opcional: `"auto"` (por defecto: un panel para los editores de
+terminal, si no, aparte), `"pane"` o `"external"`. En `command`, `{file}`, `{line}` y
+`{column}` se sustituyen (línea y columna valen 1 si se desconocen). El comando no se
+ejecuta mediante un shell. Sin `{file}`, el archivo se añade al final, con la línea para
+los editores que Graphene conoce. Una regla no válida se señala y se ignora.
+
+Ambas claves también se editan en la sección **Enlaces** de los ajustes: el interruptor y después una tabla con una fila por regla. Una fila se guarda en cuanto tiene una extensión y un comando. Al modificar la tabla se reescribe la lista: se eliminan sus comentarios y las reglas ignoradas por no ser válidas.
+
+```toml
+[links]
+open = [
+  { extensions = ["png", "jpg"], command = "gimp {file}", mode = "external" },
+  { extensions = ["md"], command = "nvim +{line} {file}" },
+]
+```
+
 ## Comprobación de actualizaciones
 
 Mientras `updates.check` es `true`, Graphene pregunta a GitHub en segundo plano si

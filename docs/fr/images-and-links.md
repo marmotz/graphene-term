@@ -4,6 +4,7 @@
 
 - [Images dans le terminal](#images-dans-le-terminal)
 - [Liens cliquables](#liens-cliquables)
+- [Chemins de fichiers](#chemins-de-fichiers)
 
 ## Images dans le terminal
 
@@ -56,11 +57,48 @@ Un lien sous le pointeur de la souris est souligné.
 | Sélectionner du texte dans un lien          | Glisser, double ou triple clic, ou `Shift` + clic |
 
 Les liens s'ouvrent avec l'application par défaut de votre bureau : votre navigateur
-pour les liens web, votre messagerie pour `mailto:`, votre gestionnaire de fichiers ou
-l'application correspondante pour `file:`.
+pour les liens web, votre messagerie pour `mailto:`. Un lien `file:` vers un fichier
+s'ouvre comme un [chemin de fichier](#chemins-de-fichiers) ; vers un dossier, il s'ouvre
+dans votre gestionnaire de fichiers.
 
 Par sécurité, un lien `file://` qui désigne une autre machine (`file://autre-hote/...`)
 n'est pas ouvert : seuls les fichiers de votre propre machine le sont. Les liens définis
 par les programmes peuvent utiliser n'importe quel autre schéma (`ssh:`, `vscode:`...),
 du moment que votre bureau sait l'ouvrir ; les URL détectées se limitent aux quatre
 schémas ci-dessus.
+
+## Chemins de fichiers
+
+Le chemin d'un fichier existant affiché dans une sortie, comme `src/main.rs:12:5` dans le
+message d'un compilateur, d'un linter, d'un test ou de `grep -n`, est lui aussi
+cliquable : il est souligné sous le pointeur et s'ouvre à sa ligne. Les mêmes clics que
+pour les liens s'appliquent.
+
+- Un chemin avec ou sans `:ligne` ou `:ligne:colonne` est reconnu. Pas les dossiers.
+- Un chemin relatif est cherché dans le dossier où la commande a commencé, puis dans celui
+  où elle s'est terminée (pour `cd x && make`). Sans
+  l'[intégration shell](command-blocks.md#intégration-shell), dans le dossier actuel du
+  shell.
+- Un chemin avec espaces est reconnu entre guillemets, ou avec ses espaces échappés par
+  `\`.
+- Rien n'est détecté dans une session SSH (`ssh`, `mosh`...), où le chemin désigne un
+  fichier d'une autre machine, ni dans la ligne de commande que vous tapez.
+- D'autres formes comme `fichier(12,5)` ouvrent le fichier sans aller à la ligne.
+
+Graphene choisit l'application dans cet ordre, pour les chemins et les liens `file:` :
+
+1. votre règle pour l'extension du fichier (voir la
+   [configuration](configuration.md#links)) ;
+2. pour un fichier qui n'est pas du texte (image, PDF, archive) : l'application par défaut
+   de votre bureau ;
+3. pour un fichier texte : `$VISUAL`, sinon `$EDITOR`, tels que définis dans le shell du
+   panneau ;
+4. sans aucun des deux : l'application par défaut de votre bureau, sans aller à la ligne.
+
+Les éditeurs avec leur propre fenêtre (VS Code, Zed, JetBrains, Kate, Sublime Text,
+Emacs...) se lancent seuls. Les autres (Vim, Neovim, nano, Helix, micro, Kakoune...)
+s'ouvrent dans un nouveau panneau, à droite d'un panneau large ou sous un panneau haut.
+Quand le panneau est trop petit, l'autre côté est essayé, puis un nouvel onglet. Le
+panneau se ferme quand l'éditeur se termine, et le fermer demande confirmation comme pour
+tout programme en cours. Pour couper la détection, mettez
+[`links.file_paths`](configuration.md#links) à `false`. Vous pouvez aussi la désactiver, et modifier les règles, dans la section **Liens** des réglages.

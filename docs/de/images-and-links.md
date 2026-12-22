@@ -6,6 +6,7 @@
 
 - [Bilder im Terminal](#bilder-im-terminal)
 - [Anklickbare Links](#anklickbare-links)
+- [Dateipfade](#dateipfade)
 
 ## Bilder im Terminal
 
@@ -58,11 +59,45 @@ Ein Link unter dem Mauszeiger wird unterstrichen.
 | Text in einem Link auswählen               | Ziehen, Doppel- oder Dreifachklick oder `Shift` + Klick |
 
 Links öffnen sich mit der Standardanwendung Ihres Desktops dafür: Ihrem Browser für
-Weblinks, Ihrem E-Mail-Programm für `mailto:`, Ihrem Dateimanager oder der passenden
-Anwendung für `file:`.
+Weblinks, Ihrem E-Mail-Programm für `mailto:`. Ein `file:`-Link auf eine Datei öffnet sich
+wie ein [Dateipfad](#dateipfade), einer auf einen Ordner in Ihrem Dateimanager.
 
 Aus Sicherheitsgründen wird ein `file://`-Link, der einen anderen Rechner nennt
 (`file://other-host/...`), nicht geöffnet: Nur Dateien auf Ihrem eigenen Rechner werden
 geöffnet. Von Programmen gesetzte Links können jedes andere Schema verwenden (`ssh:`,
 `vscode:`...), sofern Ihr Desktop es öffnen kann; erkannte URLs sind auf die vier
 obigen Schemata beschränkt.
+
+## Dateipfade
+
+Der Pfad einer vorhandenen Datei in der Ausgabe, etwa `src/main.rs:12:5` in der Meldung
+eines Compilers, Linters, Tests oder von `grep -n`, ist ebenfalls anklickbar: Er wird
+unter dem Mauszeiger unterstrichen und öffnet sich in seiner Zeile. Es gelten dieselben
+Klicks wie bei Links.
+
+- Erkannt wird ein Pfad mit oder ohne `:Zeile` oder `:Zeile:Spalte`. Ordner nicht.
+- Ein relativer Pfad wird im Ordner gesucht, in dem der Befehl begann, dann in dem, in dem
+  er endete (für `cd x && make`). Ohne die
+  [Shell-Integration](command-blocks.md#shell-integration) im aktuellen Ordner der Shell.
+- Ein Pfad mit Leerzeichen wird in Anführungszeichen erkannt oder mit durch `\`
+  maskierten Leerzeichen.
+- In einer SSH-Sitzung (`ssh`, `mosh`...), wo der Pfad eine Datei eines anderen Rechners
+  nennt, und in der Befehlszeile, die Sie tippen, wird nichts erkannt.
+- Andere Formen wie `datei(12,5)` öffnen die Datei, ohne zur Zeile zu springen.
+
+Graphene wählt die Anwendung in dieser Reihenfolge, für Pfade und `file:`-Links:
+
+1. Ihre Regel für die Endung der Datei (siehe [Konfiguration](configuration.md#links));
+2. bei einer Datei, die kein Text ist (Bild, PDF, Archiv): die Standardanwendung Ihres
+   Desktops;
+3. bei einer Textdatei: `$VISUAL`, sonst `$EDITOR`, wie in der Shell des Bereichs
+   gesetzt;
+4. ohne beide: die Standardanwendung Ihres Desktops, ohne zur Zeile zu springen.
+
+Editoren mit eigenem Fenster (VS Code, Zed, JetBrains, Kate, Sublime Text, Emacs...)
+starten für sich. Andere (Vim, Neovim, nano, Helix, micro, Kakoune...) öffnen sich in
+einem neuen Bereich, rechts neben einem breiten oder unter einem hohen. Ist der Bereich zu
+klein, wird die andere Seite versucht, dann ein neuer Tab. Der Bereich schließt sich, wenn
+der Editor endet, und das Schließen fragt wie bei jedem laufenden Programm nach
+Bestätigung. Um die Erkennung abzuschalten, setzen Sie
+[`links.file_paths`](configuration.md#links) auf `false`. Sie lässt sich auch im Abschnitt **Links** der Einstellungen abschalten, wo Sie die Regeln bearbeiten.

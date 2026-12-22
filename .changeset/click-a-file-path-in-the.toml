@@ -1,0 +1,22 @@
+type = "feature"
+guide = "images-and-links.md#file-paths"
+
+en = """
+Click a file path in the output, such as `src/main.rs:12:5`, to open it at its line in your editor, in a split pane for a terminal editor.
+"""
+
+fr = """
+Cliquez sur un chemin de fichier dans une sortie, comme `src/main.rs:12:5`, pour l'ouvrir à sa ligne dans votre éditeur, dans un panneau divisé pour un éditeur de terminal.
+"""
+
+es = """
+Haga clic en una ruta de archivo de la salida, como `src/main.rs:12:5`, para abrirla en su línea en su editor, en un panel dividido para un editor de terminal.
+"""
+
+de = """
+Klicken Sie auf einen Dateipfad in der Ausgabe, etwa `src/main.rs:12:5`, um ihn in seiner Zeile in Ihrem Editor zu öffnen, bei einem Terminal-Editor in einem geteilten Bereich.
+"""
+
+it = """
+Fai clic su un percorso di file nell'output, come `src/main.rs:12:5`, per aprirlo alla sua riga nel tuo editor, in un riquadro diviso per un editor di terminale.
+"""

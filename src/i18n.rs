@@ -28,8 +28,9 @@ use intl_memoizer::concurrent::IntlLangMemoizer;
 use unic_langid::LanguageIdentifier;
 
 use crate::config::{
-    BuiltinEffect, Config, CursorShape, Language, NotPrivateReason, OnClose, QuickTerminalEdge,
-    SshMode, StartupMode, TabPosition, UpdateInterval, WindowScope, WindowStartup,
+    BuiltinEffect, Config, CursorShape, Language, NotPrivateReason, OnClose, OpenMode,
+    QuickTerminalEdge, SshMode, StartupMode, TabPosition, UpdateInterval, WindowScope,
+    WindowStartup,
 };
 use crate::help::shortcuts::{FixedGroup, SheetKey};
 use crate::help::tips::Tip;
@@ -188,6 +189,7 @@ pub enum SettingsSection {
     Cursor,
     Effects,
     Selection,
+    Links,
     Tabs,
     Theme,
     Profiles,
@@ -203,7 +205,7 @@ pub enum SettingsSection {
 
 impl SettingsSection {
     /// Every section, in sidebar order.
-    pub const ALL: [SettingsSection; 18] = [
+    pub const ALL: [SettingsSection; 19] = [
         SettingsSection::Language,
         SettingsSection::Font,
         SettingsSection::Window,
@@ -211,6 +213,7 @@ impl SettingsSection {
         SettingsSection::Cursor,
         SettingsSection::Effects,
         SettingsSection::Selection,
+        SettingsSection::Links,
         SettingsSection::Tabs,
         SettingsSection::Theme,
         SettingsSection::Profiles,
@@ -237,6 +240,7 @@ pub enum SettingsGroup {
     Display,
     Behavior,
     Hosts,
+    OpenRules,
     ProfileList,
     Rules,
     LayoutList,
@@ -244,7 +248,7 @@ pub enum SettingsGroup {
 
 impl SettingsGroup {
     #[cfg(test)]
-    pub const ALL: [SettingsGroup; 12] = [
+    pub const ALL: [SettingsGroup; 13] = [
         SettingsGroup::Startup,
         SettingsGroup::Appearance,
         SettingsGroup::Effects,
@@ -254,6 +258,7 @@ impl SettingsGroup {
         SettingsGroup::Display,
         SettingsGroup::Behavior,
         SettingsGroup::Hosts,
+        SettingsGroup::OpenRules,
         SettingsGroup::ProfileList,
         SettingsGroup::Rules,
         SettingsGroup::LayoutList,
@@ -288,6 +293,8 @@ pub enum SettingsField {
     EffectsReducedMotion,
     KeyboardIme,
     WordSeparators,
+    /// Whether the paths of existing files are clickable.
+    FilePaths,
     TabPosition,
     /// "Follow the system appearance": sets or removes `theme.light` and `theme.dark`.
     ThemeFollow,
@@ -319,7 +326,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 50] = [
+    pub const ALL: [SettingsField; 51] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -344,6 +351,7 @@ impl SettingsField {
         SettingsField::EffectsReducedMotion,
         SettingsField::KeyboardIme,
         SettingsField::WordSeparators,
+        SettingsField::FilePaths,
         SettingsField::TabPosition,
         SettingsField::ThemeFollow,
         SettingsField::ThemeName,
@@ -442,6 +450,8 @@ pub enum ConfigMsg {
     },
     /// A rule has no `profile` or no `when`.
     RuleMissingKey { path: String, key: String },
+    /// A rule of `links.open` is ignored because of the value of the key `path`.
+    InvalidOpenRule { path: String, reason: OpenRuleError },
     /// The value of the key `path` is rejected: the previous value stays.
     InvalidValue { path: String, reason: ValueError },
     /// The value of the key `path` is out of `min..=max`: `used` is used instead.
@@ -514,6 +524,20 @@ pub enum RuleError {
     Unexpected(char),
     /// Too many nested `!` and parentheses.
     TooDeep,
+}
+
+/// Why a rule of `links.open` is rejected ([`ConfigMsg::InvalidOpenRule`]).
+#[derive(Debug, Clone, PartialEq)]
+pub enum OpenRuleError {
+    /// `extensions` is not a non-empty list of extensions.
+    Extensions,
+    /// `command` is not a non-empty text.
+    Command,
+    UnclosedQuote,
+    Mode {
+        value: String,
+        expected: String,
+    },
 }
 
 /// Why the value of a configuration key is rejected ([`ConfigMsg::InvalidValue`]).
@@ -1260,6 +1284,16 @@ pub enum Msg {
     SshHostRemove,
     SshHostsEmpty,
     SshHostsHint,
+    OpenRulesHint,
+    OpenRulesEmpty,
+    OpenRuleExtensions,
+    OpenRuleCommand,
+    OpenRuleMode,
+    OpenRuleAdd,
+    OpenRuleRemove,
+    OpenRuleNeedsExtensions,
+    OpenRuleNeedsCommand,
+    OpenRuleOpenQuote,
     /// Banner of an `ssh` host without command blocks. `reason` is the code sent by the
     /// bootstrap script, `detail` its argument (the shell name).
     SshUnsupported {
@@ -1335,6 +1369,7 @@ pub enum ChoiceMsg {
     QuickTerminalEdge(QuickTerminalEdge),
     OnClose(OnClose),
     SshMode(SshMode),
+    OpenMode(OpenMode),
     /// A built-in effect, `None` for no effect.
     Effect(Option<BuiltinEffect>),
     WindowScope(WindowScope),
@@ -1359,6 +1394,7 @@ choice_from!(
     QuickTerminalEdge,
     OnClose,
     SshMode,
+    OpenMode,
     WindowScope
 );
 
@@ -2141,6 +2177,16 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::SshHostRemove => "ssh-host-remove",
         Msg::SshHostsEmpty => "ssh-hosts-empty",
         Msg::SshHostsHint => "ssh-hosts-hint",
+        Msg::OpenRulesHint => "open-rules-hint",
+        Msg::OpenRulesEmpty => "open-rules-empty",
+        Msg::OpenRuleExtensions => "open-rule-extensions",
+        Msg::OpenRuleCommand => "open-rule-command",
+        Msg::OpenRuleMode => "open-rule-mode",
+        Msg::OpenRuleAdd => "open-rule-add",
+        Msg::OpenRuleRemove => "open-rule-remove",
+        Msg::OpenRuleNeedsExtensions => "open-rule-needs-extensions",
+        Msg::OpenRuleNeedsCommand => "open-rule-needs-command",
+        Msg::OpenRuleOpenQuote => "open-rule-open-quote",
         Msg::SshUnsupported {
             host,
             reason,
@@ -2272,6 +2318,14 @@ fn choice_fluent(choice: ChoiceMsg, args: &mut FluentArgs) -> &'static str {
         ChoiceMsg::SshMode(mode) => {
             args.set("mode", mode.name());
             "choice-ssh-mode"
+        }
+        ChoiceMsg::OpenMode(mode) => {
+            let name = OpenMode::VALUES
+                .iter()
+                .find(|(_, value)| *value == mode)
+                .map_or("", |(name, _)| name);
+            args.set("mode", name);
+            "choice-open-mode"
         }
         ChoiceMsg::OnClose(choice) => {
             args.set(
@@ -2412,6 +2466,19 @@ fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'stat
             args.set("path", path.as_str());
             args.set("key", key.as_str());
             "config-rule-missing-key"
+        }
+        ConfigMsg::InvalidOpenRule { path, reason } => {
+            args.set("path", path.as_str());
+            match reason {
+                OpenRuleError::Extensions => "config-open-rule-extensions",
+                OpenRuleError::Command => "config-open-rule-command",
+                OpenRuleError::UnclosedQuote => "config-open-rule-quote",
+                OpenRuleError::Mode { value, expected } => {
+                    args.set("value", value.as_str());
+                    args.set("expected", expected.as_str());
+                    "config-open-rule-mode"
+                }
+            }
         }
         ConfigMsg::LayoutNotOpened(name) => {
             args.set("name", name.as_str());
@@ -2643,6 +2710,7 @@ fn group_key(group: SettingsGroup) -> &'static str {
         SettingsGroup::Display => "display",
         SettingsGroup::Behavior => "behavior",
         SettingsGroup::Hosts => "hosts",
+        SettingsGroup::OpenRules => "open-rules",
         SettingsGroup::ProfileList => "profile-list",
         SettingsGroup::Rules => "rules",
         SettingsGroup::LayoutList => "layout-list",
@@ -2658,6 +2726,7 @@ fn section_key(section: SettingsSection) -> &'static str {
         SettingsSection::Cursor => "cursor",
         SettingsSection::Effects => "effects",
         SettingsSection::Selection => "selection",
+        SettingsSection::Links => "links",
         SettingsSection::Tabs => "tabs",
         SettingsSection::Theme => "theme",
         SettingsSection::Profiles => "profiles",
@@ -2726,6 +2795,7 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::EffectsReducedMotion => "effects-reduced-motion",
         SettingsField::KeyboardIme => "keyboard-ime",
         SettingsField::WordSeparators => "word-separators",
+        SettingsField::FilePaths => "file-paths",
         SettingsField::TabPosition => "tab-position",
         SettingsField::ThemeFollow => "theme-follow",
         SettingsField::ThemeName => "theme-name",
@@ -3096,9 +3166,19 @@ mod tests {
             Msg::EmptyWindow => 223,
             Msg::LayoutTag => 224,
             Msg::NoLayout => 225,
+            Msg::OpenRulesHint => 244,
+            Msg::OpenRulesEmpty => 245,
+            Msg::OpenRuleExtensions => 246,
+            Msg::OpenRuleCommand => 247,
+            Msg::OpenRuleMode => 248,
+            Msg::OpenRuleAdd => 249,
+            Msg::OpenRuleRemove => 250,
+            Msg::OpenRuleNeedsExtensions => 251,
+            Msg::OpenRuleNeedsCommand => 252,
+            Msg::OpenRuleOpenQuote => 253,
         }
     }
-    const VARIANT_COUNT: usize = 244;
+    const VARIANT_COUNT: usize = 254;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3116,6 +3196,7 @@ mod tests {
             list(&QuickTerminalEdge::VALUES),
             list(&OnClose::VALUES),
             list(&SshMode::VALUES),
+            list(&OpenMode::VALUES),
             [
                 None,
                 Some(BuiltinEffect::Glide),
@@ -3137,8 +3218,9 @@ mod tests {
                 ChoiceMsg::QuickTerminalEdge(_) => 6,
                 ChoiceMsg::OnClose(_) => 7,
                 ChoiceMsg::SshMode(_) => 8,
-                ChoiceMsg::Effect(_) => 9,
-                ChoiceMsg::WindowScope(_) => 10,
+                ChoiceMsg::OpenMode(_) => 9,
+                ChoiceMsg::Effect(_) => 10,
+                ChoiceMsg::WindowScope(_) => 11,
             };
             assert_eq!(index, i);
         }
@@ -3181,9 +3263,10 @@ mod tests {
             ConfigMsg::NoDefaultLayout => 29,
             ConfigMsg::InvalidRule { .. } => 30,
             ConfigMsg::RuleMissingKey { .. } => 31,
+            ConfigMsg::InvalidOpenRule { .. } => 32,
         }
     }
-    const CONFIG_COUNT: usize = 32;
+    const CONFIG_COUNT: usize = 33;
 
     /// Index of the reason, through an exhaustive match: a new variant fails to
     /// compile here until `reasons` covers it.
@@ -3318,6 +3401,21 @@ mod tests {
                 key: "when".into(),
             },
         ];
+        messages.extend(
+            [
+                OpenRuleError::Extensions,
+                OpenRuleError::Command,
+                OpenRuleError::UnclosedQuote,
+                OpenRuleError::Mode {
+                    value: "tab".into(),
+                    expected: "\"auto\", \"pane\"".into(),
+                },
+            ]
+            .map(|reason| ConfigMsg::InvalidOpenRule {
+                path: "links.open[0].mode".into(),
+                reason,
+            }),
+        );
         let rule_errors = [
             RuleError::ExpectedCondition,
             RuleError::UnknownField("uid".into()),
@@ -3509,6 +3607,16 @@ mod tests {
             Msg::SshHostsEmpty,
             Msg::SshHostsHint,
             Msg::SshHostNew,
+            Msg::OpenRulesHint,
+            Msg::OpenRulesEmpty,
+            Msg::OpenRuleExtensions,
+            Msg::OpenRuleCommand,
+            Msg::OpenRuleMode,
+            Msg::OpenRuleAdd,
+            Msg::OpenRuleRemove,
+            Msg::OpenRuleNeedsExtensions,
+            Msg::OpenRuleNeedsCommand,
+            Msg::OpenRuleOpenQuote,
             ssh_unsupported("shell"),
             ssh_unsupported("base64"),
             ssh_unsupported("write"),
@@ -4376,6 +4484,7 @@ mod tests {
             Msg::Section(SettingsSection::Snippets),
             Msg::Section(SettingsSection::Ssh),
             Msg::Section(SettingsSection::Layouts),
+            Msg::OpenRuleExtensions,
             Msg::SettingsGroup(SettingsGroup::LayoutList),
             Msg::LayoutEditor(LayoutMsg::Shell),
             Msg::SnippetLabel(SnippetLabel::Description),

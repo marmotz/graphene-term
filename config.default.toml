@@ -61,6 +61,12 @@
 ## Layout opened when window.startup is "layout": a file name of the layouts folder without ".toml"; empty for none.
 # default = ""
 
+# [links]
+## Make the paths of existing files clickable (true or false).
+# file_paths = true
+## How files open by extension, as a list of tables such as { extensions = ["png"], command = "gimp {file}", mode = "external" }. "mode" is "auto", "pane" or "external"; the first matching rule wins.
+# open = []
+
 # [profiles]
 ## Profile of the panes opened without one: a file name of the profiles folder without ".toml"; empty for none.
 # default = ""

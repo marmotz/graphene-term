@@ -175,7 +175,7 @@ scorciatoia, vedi [Scorciatoie da tastiera](keybindings.md#cambiare-le-scorciato
 ## Chiusura e conferma
 
 Chiudere un riquadro, una scheda o la finestra mentre vi è in esecuzione un programma
-diverso dalla shell (un editor, `ssh`, una compilazione...) chiede conferma e nomina il
+diverso dalla shell (un editor, compreso quello [aperto da un percorso](images-and-links.md#percorsi-di-file), `ssh`, una compilazione...) chiede conferma e nomina il
 programma. Quando è in esecuzione solo la shell, si chiude subito. Su macOS, la
 chiusura chiede solo in una finestra senza l'avviso descritto sotto; in una finestra con
 esso, la chiusura non chiede mai.

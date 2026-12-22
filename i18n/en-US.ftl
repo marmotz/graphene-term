@@ -170,6 +170,7 @@ settings-section = { $section ->
     [ssh] SSH
     [profiles] Profiles
     [layouts] Layouts
+    [links] Links
    *[updates] Updates
 }
 settings-field = { $field ->
@@ -222,6 +223,7 @@ settings-field = { $field ->
     [snippets-project] Load the snippets of projects
     [ssh-integration] Integration
     [default-profile] Default profile
+    [file-paths] Clickable file paths
    *[quick-terminal-autostart] Start with the session
 }
 # Title of a group of fields in a section of the settings tab.
@@ -237,6 +239,7 @@ settings-group = { $group ->
     [limits] Limits
     [display] Display
     [hosts] Hosts
+    [open-rules] Open rules
    *[behavior] Behavior
 }
 # Line under each field of the settings tab: what it does and its default.
@@ -291,6 +294,7 @@ settings-field-hint = { $field ->
     [snippets-project] Reads .graphene/snippets here and above. Default: on.
     [ssh-integration] Command blocks on the hosts reached with ssh. Default: cached.
     [default-profile] Profile of the panes opened without one, from the profiles folder. Default: none.
+    [file-paths] Paths of existing files in the output open in your editor, at their line. On by default.
    *[quick-terminal-autostart] Starts it hidden when you log in. Default: off.
 }
 choice-effect = { $effect ->
@@ -814,6 +818,21 @@ ssh-host-add = Add
 ssh-host-remove = Remove this exception
 ssh-hosts-empty = No exception: every host follows the mode above.
 ssh-hosts-hint = Exceptions to the mode above. user@host wins over host.
+open-rules-hint = Command opening a file by its extension, the first match wins. {"{file}"}, {"{line}"} and {"{column}"} are replaced.
+open-rules-empty = No rule: Graphene chooses the application.
+open-rule-extensions = Extensions
+open-rule-command = Command
+open-rule-mode = Where
+open-rule-add = Add a rule
+open-rule-remove = Remove this rule
+open-rule-needs-extensions = Not saved: enter at least one extension.
+open-rule-needs-command = Not saved: enter a command.
+open-rule-open-quote = Not saved: a quote is not closed.
+choice-open-mode = { $mode ->
+    [pane] In a split pane
+    [external] Outside Graphene
+   *[auto] Automatic
+}
 save-as-layout = Save as layout
 open-layout-named = Open layout: { $name }
 new-tab-with-profile = New tab: { $name }
@@ -836,6 +855,10 @@ config-rule-expected-parenthesis = { $path }, column { $column }: expected ). Th
 config-rule-unexpected = { $path }, column { $column }: unexpected "{ $character }". The rule is ignored
 config-rule-too-deep = { $path }, column { $column }: too many nested parentheses. The rule is ignored
 config-rule-missing-key = { $path }: the rule has no "{ $key }" and is ignored
+config-open-rule-extensions = `{ $path }`: expected a non-empty list of file extensions; the rule is ignored
+config-open-rule-command = `{ $path }`: expected a command; the rule is ignored
+config-open-rule-quote = `{ $path }`: a quote is not closed; the rule is ignored
+config-open-rule-mode = `{ $path }`: invalid value "{ $value }", expected one of { $expected }; the rule is ignored
 config-no-default-layout = no default layout is set
 
 layout-editor = { $label ->

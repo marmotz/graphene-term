@@ -34,6 +34,27 @@ if [[ -o interactive && -n $_graphene_token ]]; then
   # When the running command started, in seconds; 0 without zsh/datetime.
   zmodload -F zsh/datetime p:EPOCHREALTIME 2>/dev/null
   typeset -gF _graphene_started=0
+  # The directory at the last prompt: a command that leaves it sends `cwd` again.
+  typeset -g _graphene_prompt_pwd=$PWD
+
+  # The current directory, before each prompt and each command.
+  _graphene_cwd() {
+    local cwd
+    cwd=$(builtin print -rn -- "$PWD" | command base64 2>/dev/null | command tr -d '\r\n')
+    builtin print -rn -- $'\e]6973;'"$_graphene_token;cwd;$cwd"$'\e\\'
+  }
+
+  # PATH and the editor variables, before each command: Graphene starts the editor of
+  # a clicked path with them. Raw values, no process per command; empty when unset, and
+  # not sent with a control character.
+  _graphene_env() {
+    local name value
+    for name in PATH VISUAL EDITOR; do
+      value=${(P)name-}
+      [[ $value == *[[:cntrl:]]* ]] \
+        || builtin print -rn -- $'\e]6973;'"$_graphene_token;env;$name=$value"$'\e\\'
+    done
+  }
 
   # Like fish: no command end for an empty command line, nor before the first prompt.
   # A command line abandoned with Ctrl+C sends `cancel` instead. Then `prompt`: the
@@ -43,6 +64,7 @@ if [[ -o interactive && -n $_graphene_token ]]; then
     local ret=$?
     if (( _graphene_command_ran )); then
       _graphene_command_ran=0
+      [[ $PWD == $_graphene_prompt_pwd ]] || _graphene_cwd
       if (( _graphene_started > 0 )); then
         local -i ms=$(( (EPOCHREALTIME - _graphene_started) * 1000 ))
         _graphene_started=0
@@ -54,9 +76,8 @@ if [[ -o interactive && -n $_graphene_token ]]; then
     fi
     _graphene_prompted=1
     _graphene_line_finished=0
-    local cwd
-    cwd=$(builtin print -rn -- "$PWD" | command base64 2>/dev/null | command tr -d '\r\n')
-    builtin print -rn -- $'\e]6973;'"$_graphene_token;cwd;$cwd"$'\e\\'
+    _graphene_prompt_pwd=$PWD
+    _graphene_cwd
     builtin print -rn -- $'\e]6973;'"$_graphene_token;prompt"$'\e\\'
     return $ret
   }
@@ -70,6 +91,8 @@ if [[ -o interactive && -n $_graphene_token ]]; then
     _graphene_command_ran=1
     local encoded
     encoded=$(builtin print -rn -- "$1" | command base64 -w0 2>/dev/null)
+    _graphene_env
+    _graphene_cwd
     builtin print -rn -- $'\e]6973;'"$_graphene_token;start;$encoded"$'\e\\'
     # Last, so that the time spent in this hook does not count.
     _graphene_started=${EPOCHREALTIME:-0}

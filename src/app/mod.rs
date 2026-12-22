@@ -40,6 +40,7 @@ use winit::event_loop::EventLoopProxy;
 use winit::keyboard::ModifiersState;
 use winit::window::Window;
 
+use crate::config::LinksConfig;
 use crate::config::rules::Rule;
 use crate::config::{
     NotPrivateDir, NotificationsConfig, OnClose, SnippetsConfig, SshConfig, ThemeConfig,
@@ -74,6 +75,7 @@ use crate::snippets::fill::SnippetFill;
 use crate::terminal::appearance::Appearances;
 use crate::terminal::links::{self, Link};
 use crate::terminal::pane::Pane;
+use crate::terminal::path_lookup::{FoundPath, PathKey, PathLookup};
 use crate::terminal::{Host, PaneId, UserEvent};
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
@@ -141,6 +143,12 @@ struct HoveredLink {
     pane: PaneId,
     source: RowSource,
     link: Link,
+}
+
+/// The path lookup of the word under the pointer, and its answer once received.
+struct PathHover {
+    key: PathKey,
+    found: Option<FoundPath>,
 }
 
 /// A left press on a link, waiting for its release to decide whether it opens.
@@ -249,6 +257,12 @@ struct Session {
     hovered_cell: Option<HoverCell>,
     /// Link under the mouse, Graphene's or not (see [`Session::active_link`]).
     hovered_link: Option<HoveredLink>,
+    /// Lookup of the path under the pointer, kept during a press on it.
+    path_hover: Option<PathHover>,
+    /// The `path-lookup` thread of the window.
+    lookup: PathLookup,
+    /// Whether paths are detected, and the rules opening files.
+    links: LinksConfig,
     /// Left press on a link, until its release.
     link_press: Option<LinkPress>,
     /// Clicks on the pane bars, per pane: a double click on a title toggles the zoom.

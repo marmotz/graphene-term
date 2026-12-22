@@ -7,6 +7,7 @@ use winit::event_loop::ActiveEventLoop;
 
 use crate::config::{self, profiles};
 use crate::input::mouse;
+use crate::platform::editor::Launch;
 use crate::renderer::chrome::dialog::{Answer, CloseRequest, Target};
 use crate::state::session::{Placement, SESSION_VERSION, WindowKind, WindowSnapshot};
 use crate::state::window_state::{self, WindowState};
@@ -115,6 +116,49 @@ impl Session {
         if self.workspace.split(axis, self.geometry(), spawn).is_some() {
             self.focus_changed(old);
             self.tips_split();
+        }
+    }
+
+    /// Runs the editor of `launch` next to the pane `beside` (see
+    /// [`Workspace::open_beside`]); the pane closes when the editor ends.
+    pub(super) fn open_editor(&mut self, beside: PaneId, launch: Launch) {
+        let Some((spec, name)) = editor_spec(launch) else {
+            return;
+        };
+        let Some((layout, font_offset)) = self
+            .workspace
+            .pane(beside)
+            .map(|pane| (pane.layout, NewPane::Split.font_offset(pane.font_offset)))
+        else {
+            return;
+        };
+        self.leave_settings();
+        let (proxy, config) = (self.proxy.clone(), self.term_config.clone());
+        let host = self.host.clone();
+        let spawn = move |id| match Terminal::spawn(
+            &host,
+            EventProxy::new(proxy, id),
+            layout.window_size(),
+            config,
+            spec,
+        ) {
+            Ok(mut terminal) => {
+                terminal.runs_editor(name);
+                Some(Pane::new(id, terminal, layout, font_offset))
+            }
+            Err(error) => {
+                log::warn!("cannot start the editor {name}: {error:#}");
+                None
+            }
+        };
+        let old = self.workspace.active_pane_id();
+        let geometry = self.geometry();
+        if self
+            .workspace
+            .open_beside(beside, geometry, spawn)
+            .is_some()
+        {
+            self.focus_changed(old);
         }
     }
 
@@ -321,6 +365,36 @@ pub(super) fn with_program(mut spec: SpawnSpec, program: Option<Vec<String>>) ->
     spec
 }
 
+/// What the pane of an editor is spawned with, and the name of the editor. `None`,
+/// logged, when the command cannot be passed to a terminal, which takes UTF-8 only.
+fn editor_spec(launch: Launch) -> Option<(SpawnSpec, String)> {
+    let words = std::iter::once(launch.program.into_os_string())
+        .chain(launch.args)
+        .map(std::ffi::OsString::into_string)
+        .collect::<Result<Vec<_>, _>>();
+    let program = match words {
+        Ok(program) => program,
+        Err(word) => {
+            log::warn!(
+                "cannot start the editor {} in a pane: {} is not valid UTF-8",
+                launch.name,
+                word.display()
+            );
+            return None;
+        }
+    };
+    let spec = SpawnSpec {
+        cwd: launch.directory,
+        program: Some(program),
+        env: launch
+            .path
+            .map(|path| ("PATH".to_owned(), path))
+            .into_iter()
+            .collect(),
+    };
+    Some((spec, launch.name))
+}
+
 /// Where a new pane goes, which decides the font size it starts with.
 #[derive(Debug, Clone, Copy)]
 pub(super) enum NewPane {
@@ -347,6 +421,38 @@ mod tests {
     use super::*;
 
     /// A config directory holding the profile `work`.
+    fn launch(file: std::ffi::OsString) -> Launch {
+        Launch {
+            program: "/usr/bin/vim".into(),
+            args: vec!["+3".into(), file],
+            name: "vim".into(),
+            path: Some("/opt/bin:/usr/bin".into()),
+            directory: Some("/work".into()),
+        }
+    }
+
+    #[test]
+    fn an_editor_pane_runs_the_command_in_its_directory_with_its_path() {
+        let (spec, name) = editor_spec(launch("/work/a b.rs".into())).unwrap();
+        assert_eq!(name, "vim");
+        assert_eq!(
+            spec.program.unwrap(),
+            ["/usr/bin/vim", "+3", "/work/a b.rs"]
+        );
+        assert_eq!(spec.cwd, Some(PathBuf::from("/work")));
+        assert_eq!(
+            spec.env,
+            [("PATH".to_owned(), "/opt/bin:/usr/bin".to_owned())]
+        );
+    }
+
+    #[test]
+    fn an_editor_command_that_is_not_utf8_is_not_run() {
+        use std::os::unix::ffi::OsStringExt;
+        let file = std::ffi::OsString::from_vec(vec![b'/', 0xff]);
+        assert!(editor_spec(launch(file)).is_none());
+    }
+
     fn config_dir(name: &str) -> PathBuf {
         let dir =
             std::env::temp_dir().join(format!("graphene-launch-{name}-{}", std::process::id()));

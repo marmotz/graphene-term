@@ -17,6 +17,7 @@ CODE_POINTS = [
     0xE1BC,  # code
     0xE2D8,  # keyboard
     0xE2DE,  # lightning
+    0xE2E2,  # link
     0xE3E8,  # question
     0xE4A2,  # translate
     0xE4C2,  # user

@@ -10,6 +10,7 @@
 settings-group = { $group ->
     [layout-list] Layouts
     [profile-list] Profiles
+    [open-rules] Open rules
     [rules] Rules
     [startup] Startup
     [appearance] Appearance

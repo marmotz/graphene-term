@@ -170,7 +170,7 @@ atajo, consulte [Atajos de teclado](keybindings.md#cambiar-los-atajos)).
 ## Cierre y confirmación
 
 Cerrar un panel, una pestaña o la ventana mientras en ella se ejecuta un programa
-distinto del shell (un editor, `ssh`, una compilación...) pide confirmación y nombra el
+distinto del shell (un editor, incluido el [abierto desde una ruta](images-and-links.md#rutas-de-archivos), `ssh`, una compilación...) pide confirmación y nombra el
 programa. Cuando solo se ejecuta el shell, se cierra al instante. En macOS, el cierre
 solo pregunta en una ventana sin el aviso descrito abajo; en una ventana con él, el
 cierre nunca pregunta.

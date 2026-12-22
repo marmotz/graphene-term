@@ -161,6 +161,7 @@ settings-section = { $section ->
     [ssh] SSH
     [profiles] Profils
     [layouts] Layouts
+    [links] Liens
    *[updates] Mises à jour
 }
 settings-field = { $field ->
@@ -213,6 +214,7 @@ settings-field = { $field ->
     [snippets-project] Charger les snippets des projets
     [ssh-integration] Intégration
     [default-profile] Profil par défaut
+    [file-paths] Chemins de fichiers cliquables
    *[quick-terminal-autostart] Démarrer avec la session
 }
 # Title of a group of fields in a section of the settings tab.
@@ -228,6 +230,7 @@ settings-group = { $group ->
     [limits] Limites
     [display] Affichage
     [hosts] Hôtes
+    [open-rules] Règles d’ouverture
    *[behavior] Comportement
 }
 # Ligne sous chaque champ de l'onglet réglages : son effet et sa valeur par défaut.
@@ -282,6 +285,7 @@ settings-field-hint = { $field ->
     [snippets-project] Lit .graphene/snippets ici et au-dessus. Par défaut : activé.
     [ssh-integration] Blocs de commande sur les hôtes joints par ssh. Par défaut : en cache.
     [default-profile] Profil des panes ouverts sans profil, pris dans le dossier profiles. Par défaut : aucun.
+    [file-paths] Les chemins de fichiers existants affichés s’ouvrent dans votre éditeur, à la bonne ligne. Activé par défaut.
    *[quick-terminal-autostart] Le lance masqué à l'ouverture de la session. Par défaut : désactivé.
 }
 choice-effect = { $effect ->
@@ -765,6 +769,21 @@ ssh-host-add = Ajouter
 ssh-host-remove = Supprimer cette exception
 ssh-hosts-empty = Aucune exception : tous les hôtes suivent le mode ci-dessus.
 ssh-hosts-hint = Exceptions au mode ci-dessus. utilisateur@hôte l'emporte sur hôte.
+open-rules-hint = Commande qui ouvre un fichier selon son extension, la première règle qui correspond gagne. {"{file}"}, {"{line}"} et {"{column}"} sont remplacés.
+open-rules-empty = Aucune règle : Graphene choisit l’application.
+open-rule-extensions = Extensions
+open-rule-command = Commande
+open-rule-mode = Où
+open-rule-add = Ajouter une règle
+open-rule-remove = Supprimer cette règle
+open-rule-needs-extensions = Non enregistrée : indiquez au moins une extension.
+open-rule-needs-command = Non enregistrée : indiquez une commande.
+open-rule-open-quote = Non enregistrée : un guillemet n’est pas fermé.
+choice-open-mode = { $mode ->
+    [pane] Dans un panneau
+    [external] Hors de Graphene
+   *[auto] Automatique
+}
 save-as-layout = Enregistrer comme layout
 open-layout-named = Ouvrir le layout { $name }
 new-tab-with-profile = Nouvel onglet : { $name }
@@ -787,6 +806,10 @@ config-rule-expected-parenthesis = { $path }, colonne { $column } : ) attendue. 
 config-rule-unexpected = { $path }, colonne { $column } : « { $character } » inattendu. La règle est ignorée
 config-rule-too-deep = { $path }, colonne { $column } : trop de parenthèses imbriquées. La règle est ignorée
 config-rule-missing-key = { $path } : la règle n’a pas de « { $key } » et est ignorée
+config-open-rule-extensions = `{ $path }` : une liste non vide d’extensions de fichier est attendue ; la règle est ignorée
+config-open-rule-command = `{ $path }` : une commande est attendue ; la règle est ignorée
+config-open-rule-quote = `{ $path }` : un guillemet n’est pas fermé ; la règle est ignorée
+config-open-rule-mode = `{ $path }` : valeur « { $value } » non valide, attendu : { $expected } ; la règle est ignorée
 config-no-default-layout = aucun layout par défaut n’est défini
 
 layout-editor = { $label ->

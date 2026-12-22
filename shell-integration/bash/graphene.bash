@@ -53,6 +53,28 @@ if [[ -n $_graphene_token ]]; then
   _graphene_started=0
   # HISTCMD at the prompt: it only moves when the command line is added to the history.
   _graphene_histcmd=$HISTCMD
+  # The directory at the last prompt: a command that leaves it sends `cwd` again. Kept
+  # here: `_graphene_start` runs in a subshell and cannot remember anything.
+  _graphene_prompt_pwd=$PWD
+
+  # The current directory, before each prompt and each command.
+  _graphene_cwd() {
+    local cwd=
+    cwd=$(builtin printf '%s' "$PWD" | command base64 2>/dev/null | command tr -d '\r\n')
+    builtin printf '\e]6973;%s;cwd;%s\e\\' "$_graphene_token" "$cwd"
+  }
+
+  # PATH and the editor variables, before each command: Graphene starts the editor of
+  # a clicked path with them. Raw values, no process per command; empty when unset, and
+  # not sent with a control character.
+  _graphene_env() {
+    local name value
+    for name in PATH VISUAL EDITOR; do
+      value=${!name-}
+      [[ $value == *[[:cntrl:]]* ]] \
+        || builtin printf '\e]6973;%s;env;%s=%s\e\\' "$_graphene_token" "$name" "$value"
+    done
+  }
 
   # First PROMPT_COMMAND entry: reports the status of the command that just ended. Like
   # fish: no command end for an empty command line, nor before the first prompt. Then
@@ -65,6 +87,7 @@ if [[ -n $_graphene_token ]]; then
     fi
     if ((_graphene_command_ran)); then
       _graphene_command_ran=0
+      [[ $PWD == "$_graphene_prompt_pwd" ]] || _graphene_cwd
       if ((_graphene_started)); then
         # EPOCHREALTIME always has six decimals; its separator follows the locale.
         local ms=$(((10#0${EPOCHREALTIME//[^0-9]/} - _graphene_started) / 1000))
@@ -73,9 +96,8 @@ if [[ -n $_graphene_token ]]; then
       fi
       builtin printf '\e]6973;%s;end;%s\e\\' "$_graphene_token" "$ret"
     fi
-    local cwd=
-    cwd=$(builtin printf '%s' "$PWD" | command base64 2>/dev/null | command tr -d '\r\n')
-    builtin printf '\e]6973;%s;cwd;%s\e\\' "$_graphene_token" "$cwd"
+    _graphene_prompt_pwd=$PWD
+    _graphene_cwd
     if [[ $_graphene_rich_input == 1 ]]; then
       builtin printf '\e]6973;%s;prompt\e\\' "$_graphene_token"
     fi
@@ -98,11 +120,15 @@ if [[ -n $_graphene_token ]]; then
       fi
       encoded=$(builtin printf '%s' "$entry" | command base64 2>/dev/null | command tr -d '\r\n')
     fi
+    _graphene_env
+    _graphene_cwd
     builtin printf '\e]6973;%s;start;%s\e\\' "$_graphene_token" "$encoded"
   }
   _graphene_start_text() {
     local encoded=
     encoded=$(builtin printf '%s' "$1" | command base64 2>/dev/null | command tr -d '\r\n')
+    _graphene_env
+    _graphene_cwd
     builtin printf '\e]6973;%s;start;%s\e\\' "$_graphene_token" "$encoded"
   }
 

@@ -2,6 +2,7 @@
 //! top and the selected section's fields.
 
 mod layouts;
+mod open_rules;
 mod profiles;
 mod shortcuts;
 mod snippets;
@@ -70,6 +71,8 @@ const GROUP_GAP: f32 = 12.0;
 
 /// Switches of the effects section, drawn under its lists.
 const EFFECT_SWITCHES: [Field; 2] = [Field::EffectsAnimated, Field::EffectsReducedMotion];
+/// Switches heading their section, above the rest and outside the boxes.
+const HEAD_SWITCHES: [Field; 2] = [Field::QuickTerminalEnabled, Field::FilePaths];
 /// Path shown in the empty field of a user shader.
 const SHADER_EXAMPLE: &str = "shaders/effect.wgsl";
 
@@ -113,6 +116,8 @@ pub struct View {
     version_clicks: Vec<Instant>,
     /// What is pending in the snippets section: a name, a deletion, a snippet form.
     snippets: snippets::SnippetsUi,
+    /// The rows of the open rules table of the links section.
+    open_rules: open_rules::OpenRulesUi,
     /// The host exception being added in the SSH section.
     new_host: ssh::NewHost,
     /// What is selected and pending in the profiles section.
@@ -562,6 +567,9 @@ impl View {
             return;
         }
         self.field_groups(ui, lang, model, changes, help);
+        if self.section == SettingsSection::Links {
+            self.open_rules(ui, lang, model, changes);
+        }
         if self.section == SettingsSection::Ssh {
             self.ssh_hosts(ui, lang, model, changes);
         }
@@ -598,9 +606,11 @@ impl View {
     ) {
         let label_width = label_width(ui, lang, model, self.section);
         for (index, &(title, fields)) in model::section_groups(self.section).iter().enumerate() {
-            if fields == [Field::QuickTerminalEnabled] {
-                // It governs the boxes under it: above them, outside.
-                self.switch(ui, lang, model, Field::QuickTerminalEnabled, changes, help);
+            if let [field] = *fields
+                && HEAD_SWITCHES.contains(&field)
+            {
+                // It governs what is under it: above, outside the boxes.
+                self.switch(ui, lang, model, field, changes, help);
                 ui.add_space(GROUP_GAP);
                 continue;
             }
@@ -970,7 +980,7 @@ fn label_width(ui: &Ui, lang: Lang, model: &SettingsModel, section: SettingsSect
         .iter()
         .filter(|&&field| {
             model.visible(field)
-                && field != Field::QuickTerminalEnabled
+                && !HEAD_SWITCHES.contains(&field)
                 && !EFFECT_SWITCHES.contains(&field)
         })
         .map(|&field| {
@@ -1188,6 +1198,7 @@ fn section_icon(section: SettingsSection) -> char {
         SettingsSection::Cursor => '\u{e7d8}',        // cursor-text
         SettingsSection::Effects => '\u{e6a2}',       // sparkle
         SettingsSection::Selection => '\u{e69a}',     // selection
+        SettingsSection::Links => '\u{e2e2}',         // link
         SettingsSection::Tabs => '\u{e778}',          // tabs
         SettingsSection::Theme => '\u{e6c8}',         // palette
         SettingsSection::Profiles => '\u{e4c2}',      // user
@@ -1286,6 +1297,7 @@ fn version_label(ui: &mut Ui) -> egui::Response {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::OpenMode;
 
     use egui::Shape;
     use winit::keyboard::{Key, KeyCode, ModifiersState, NamedKey, PhysicalKey};
@@ -2129,6 +2141,78 @@ mod tests {
     }
 
     #[test]
+    fn the_file_paths_switch_heads_the_open_rules_which_stay_editable_when_off() {
+        let french = |msg| i18n::text(Lang::Fr, &msg).into_string();
+        let toml = "[links]\nfile_paths = false\n\
+                    open = [{ extensions = [\"md\"], command = \"nvim {file}\" }]\n";
+        let (texts, _) = section_texts(View::default(), SettingsSection::Links, toml);
+        let switch = rect_of(&texts, &french(Msg::Field(Field::FilePaths)));
+        let explained = rect_of(&texts, &french(Msg::FieldHint(Field::FilePaths)));
+        let title = rect_of(
+            &texts,
+            &french(Msg::SettingsGroup(SettingsGroup::OpenRules)),
+        );
+        let add = rect_of(&texts, &french(Msg::OpenRuleAdd));
+        assert!(switch.bottom() <= explained.top());
+        assert!(explained.bottom() < title.top());
+        for header in [
+            Msg::OpenRuleExtensions,
+            Msg::OpenRuleCommand,
+            Msg::OpenRuleMode,
+        ] {
+            let header = rect_of(&texts, &french(header));
+            assert!(title.bottom() <= header.top() && header.bottom() < add.top());
+        }
+        let extensions = rect_of(&texts, "md");
+        let command = rect_of(&texts, "nvim {file}");
+        let mode = rect_of(&texts, &french(Msg::Choice(OpenMode::Auto.into())));
+        let remove = rect_of(&texts, "\u{d7}");
+        for cell in [command, mode, remove] {
+            assert!(
+                (cell.center().y - extensions.center().y).abs() <= 2.0,
+                "one line per rule: {extensions:?} vs {cell:?}"
+            );
+        }
+        assert!(extensions.right() < command.left() && command.right() < mode.left());
+        assert!(mode.right() < remove.left());
+        assert_eq!(count(&texts, &french(Msg::OpenRulesEmpty)), 0);
+    }
+
+    #[test]
+    fn the_open_rules_fit_the_default_window_in_every_language() {
+        let toml = "[links]\n\
+                    open = [{ extensions = [\"md\"], command = \"nvim {file}\" }]\n";
+        for lang in i18n::LANGS {
+            let model = model(toml);
+            let mut view = View {
+                section: SettingsSection::Links,
+                ..View::default()
+            };
+            let ctx = context();
+            let size = Config::default().window;
+            let screen =
+                Rect::from_min_size(Pos2::ZERO, Vec2::new(size.width as f32, size.height as f32));
+            let input = egui::RawInput {
+                screen_rect: Some(screen),
+                ..egui::RawInput::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                view.show(ui, lang, &model);
+            });
+            output.textures_delta.clear();
+            let remove = rect_of(&drawn_texts(&output), "\u{d7}");
+            assert!(remove.right() < screen.right(), "{lang:?}: {remove:?}");
+        }
+    }
+
+    #[test]
+    fn a_links_section_without_rules_says_so() {
+        let empty = i18n::text(Lang::Fr, &Msg::OpenRulesEmpty).into_string();
+        let (texts, _) = section_texts(View::default(), SettingsSection::Links, "");
+        assert_eq!(count(&texts, &empty), 1);
+    }
+
+    #[test]
     fn the_quick_terminal_switch_heads_its_section_above_its_hint() {
         let switch = i18n::text(Lang::Fr, &Msg::Field(Field::QuickTerminalEnabled));
         let hint = i18n::text(Lang::Fr, &Msg::QuickTerminalDisabled);
@@ -2197,7 +2281,7 @@ mod tests {
                     .copied()
                     .filter(|&field| {
                         model.visible(field)
-                            && field != Field::QuickTerminalEnabled
+                            && !HEAD_SWITCHES.contains(&field)
                             && field != Field::SnippetsProject
                             && !EFFECT_SWITCHES.contains(&field)
                     })
@@ -2210,6 +2294,7 @@ mod tests {
                 let switch = match section {
                     SettingsSection::QuickTerminal => 1,
                     SettingsSection::Snippets => 1,
+                    SettingsSection::Links => 1,
                     SettingsSection::Effects => EFFECT_SWITCHES.len(),
                     _ => 0,
                 };

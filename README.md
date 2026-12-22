@@ -87,6 +87,9 @@ uncomment the line below.
   [version log](docs/en/getting-started.md#the-version-log).
 - **Inline images** (kitty graphics protocol with animations, sixel) and **clickable
   links** (OSC 8 and detected URLs): [images and links](docs/en/images-and-links.md).
+- **Clickable file paths**: `src/main.rs:12:5` in the output of a compiler or `grep -n`
+  opens at its line in your editor, in a split pane for a terminal editor, with your own
+  rules by extension: [file paths](docs/en/images-and-links.md#file-paths).
 - **Mouse selection**, including rectangular selection, and mouse reporting to
   applications: [selection and clipboard](docs/en/selection-and-clipboard.md).
 - **Remappable keybindings**: [keyboard shortcuts](docs/en/keybindings.md).
@@ -159,6 +162,7 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 | Programs survive closing or a crash of the window | ✅ | ❌ | ❌ | ⚠️¹⁰ | ❌ | ❌ |
 | **Interaction** | | | | | | |
 | Clickable links (OSC 8 and detected URLs) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Open a file path in the editor at its line, with a click | ✅ | ❌ | ⚠️¹⁹ | ❌ | ❌ | ❌ |
 | Rectangular selection | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Mouse reporting to applications | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Remappable keybindings | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -193,6 +197,7 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 16. WezTerm: written as a Lua script, changing a whole window.
 17. Kitty: the last command's output only, as ANSI text, with `kitten @ get-text`.
 18. GNOME Terminal copies a selection made by hand as HTML.
+19. Kitty: from the keyboard (`Ctrl+Shift+P`, then `N`), not with a click.
 
 ## Install
 

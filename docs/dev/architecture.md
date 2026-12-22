@@ -186,7 +186,7 @@ src/
     journal.rs       per-pane journal of the server: raw output ring in absolute offsets, trim, 64
                      MiB cap cut at a newline, patch (pure)
     layout.rs        layout blob of a window kept by the server: saved window and, per pane, its
-                     server pane, block token and folds (pure)
+                     server pane, block token, folds and editor (pure)
     protocol.rs      window <-> `graphene --mux` server protocol: frames, JSON control messages, raw
                      pane streams, incremental FrameDecoder (pure)
     server/
@@ -212,6 +212,8 @@ src/
     atomic_file.rs   files replaced atomically: written next to their target (symbolic links followed), then renamed over it
     cli_output.rs    output of the command-line options, the only module that prints
     clock.rs         local date (`LocalDate`) and time left until midnight, from `localtime_r`
+    editor.rs        application opening a file (rule, desktop, VISUAL/EDITOR) and its command line,
+                     syntax of the known editors
     opener.rs        opens a URI with xdg-open (open on macOS) from a detached thread
     x11_window.rs    X11 _NET_WM_STATE (maximized, quick terminal) written on the hidden window
                      before it is mapped, cursor position (QueryPointer), keyboard focus of the
@@ -405,6 +407,10 @@ src/
                      timeline and session token, event proxy to the UI thread
     layout.rs        pixels <-> grid geometry, card margins, rows in half-lines, hit-testing
     links.rs         OSC 8 and detected URL under a point, hover / click / open rules (pure)
+    paths.rs         file paths that may cover a cell, with their line and column, and
+                     commands that open a remote session (pure)
+    path_lookup.rs   what to look up under the pointer, and the path-lookup thread: files
+                     found on disk, application chosen for a click
     appearance.rs    palette and font of a pane: the profiles of its matching rules and its own
                      over those of the window, cached
     context.rs       RuleContext: user, host, directory and command of a pane, for the rules
@@ -791,6 +797,12 @@ and HTTP code (`update::fetch_latest`) stay thin.
   from; renaming also follows `layouts.default` and `keybindings.toml`. A file with errors
   is not edited. Saving the window is asked to the app (`take_layout_capture`), which holds
   the workspace.
+- Links section (`settings/view/open_rules.rs`): under the `links.file_paths` switch, a
+  table of the rules of `links.open`. The view keeps the typed rows: a row is written once
+  `parse_open_rule` accepts it, and keeps its last valid rule in the file until then. Its
+  own write leaves the rows as typed; an outside change rebuilds them, keeping the rows
+  never written. The whole list is written as inline tables (`Value::Rules`), so rules
+  ignored as invalid are dropped.
 - Errors (`App.load_errors`: the configuration's and the theme's, kept apart): a value
   error under its field (by `ConfigError.key`), a key of a section with no field
   (`font = 3`, a keybinding) at the top of its section, theme errors in the Theme
@@ -953,6 +965,10 @@ RedrawRequested, for each pane shown by the active tab:
 Renderer::render(pane frames, interface rects)
 ```
 
+- The `path-lookup` thread of a window (`terminal::path_lookup`) is the only one that
+  touches the files shown in a pane, so a stalled network mount cannot freeze the window.
+  It gets lookups and clicks on a channel, handles every click and only the last lookup,
+  and answers with `UserEvent::PathFound` and `UserEvent::OpenFile`.
 - In a window connected to the multiplexing server, the `mux reader` thread of
   `mux::client` takes the place of the PTY threads: it parses the output of every pane
   of the window with the same `pty::OutputReader`, and `Terminal::write` / `resize`
@@ -986,6 +1002,15 @@ Renderer::render(pane frames, interface rects)
   every mouse press (its buttons and its box); the wheel is ignored. A checked box writes
   the answer as `window.on_close` with `config::edit` (`overlays::write_on_close`).
   `Answer::Keep` sets `Session::keep_programs` then ends the window.
+- Editor panes: `Session::open_editor` starts an `editor::Launch` as the program of a
+  pane, in its directory and with its `PATH`, next to a given pane.
+  `Workspace::open_beside` splits that pane to the right when it is wider than tall, else
+  below; a split refused for lack of room is tried along the other axis, then the editor
+  gets a new tab (a program that fails to start is only logged). The editor is the pane's
+  own process, which the foreground program ignores, so the `Terminal` keeps its name
+  and `foreground_program` returns it when nothing else runs: closing asks as for any
+  program. `PaneLayout::editor` keeps the name when a window takes the pane back. A
+  restored session opens a shell there instead.
 - The PTY thread (`src/terminal/pty.rs`) is Graphene's own, with the structure of alacritty's
   `EventLoop`: one `polling::Poller` for the PTY, the child exit and the channel;
   `Msg::{Input, Resize, Shutdown}` sent through `pty::Sender` (mpsc + `poller.notify()`);
@@ -1225,7 +1250,9 @@ Renderer::render(pane frames, interface rects)
   `Timeline::remote`) and opens a block at the prompt. `leave;<id>;<status>` ends the
   current block (with the status of `ssh` when a command runs, as empty at the prompt)
   and pops the level of `id`, with the levels nested inside it; an `id` with no level is
-  ignored. `cwd;<path>` sets the directory of the innermost level. Each block records
+  ignored. `cwd;<path>` (at most 4096 bytes) sets the directory of the innermost level
+  and of the current block: `Block::directory` at the prompt, `Block::end_directory`
+  while the command runs. Each block records
   the host of the level it was opened in (`Block::host`). `ssh-mode;<id>;<user@host>` and
   `unsupported;<user@host>;<reason>` are queued as `SshEvent`s for the UI thread, which
   answers the former (see below) and shows a banner for the latter; a journal replay
@@ -1245,7 +1272,14 @@ Renderer::render(pane frames, interface rects)
 - Each hook script defines an `ssh` function, unless the user has one, which runs
   `shell-integration/ssh/graphene-ssh` (POSIX sh) with the session token and the folder
   of the scripts (`GRAPHENE_INTEGRATION_DIR`, kept like the token); `command ssh`
-  bypasses it. The hooks also send `cwd` before each `prompt`.
+  bypasses it. The hooks also send `cwd` before each `prompt` and
+  before each `start`, so that a block keeps the directory its command ran in, and again
+  before `end` when the command left the directory of the prompt (remembered in the
+  prompt hook: under bash, `PS0` runs in a subshell). Before `start` they also send
+  `env;<NAME>=<raw value>` for `PATH`, `VISUAL` and `EDITOR`, empty when unset and not
+  sent with a control character. `Timeline::shell_env` keeps the last values of the local
+  shell (those received inside a remote level are ignored). Both signals are part of the
+  pane's output, so a journal replay restores them.
 - `graphene-ssh` hands anything but an interactive shell to `ssh` untouched: no terminal,
   options such as `-N`, `-T` or `-W`, a remote command, or a `remotecommand` /
   `requesttty no` in `ssh -G`. Otherwise it resolves `user@hostname` with `ssh -G`, sends
@@ -1796,7 +1830,15 @@ is reset with the glyph cache, and the frame is resolved again.
   same id and URI across wrapped lines; otherwise a URL found by a `RegexSearch` over
   the logical line (`line_search_left` / `line_search_right`) for `http`, `https`,
   `file` and `mailto`, trailing punctuation and unbalanced `)` / `]` trimmed. A `Link`
-  carries its cell range, its URI and `explicit` (OSC 8).
+  carries its cell range, its `Target` (a URI, or a file path with its line and column)
+  and `explicit` (OSC 8).
+- File paths, when the cell has no URI and `links.file_paths` is on:
+  `path_lookup::request` gives the `paths::candidates_at` of the cell and the directories
+  to resolve them in (the block's start and end directories, else `Terminal::title_dir`),
+  or nothing on a header, a fold summary, the prompt being edited, a remote block or a
+  command running `ssh` and the like. `Session` sends that `PathKey` to the lookup thread
+  once, keeps it in `path_hover`, and drops an answer whose key is no longer the hovered
+  one. The priority is OSC 8, URL, then path.
 - Hover: `Session::update_hover` looks the link up again when the cell under the mouse
   changes (`CursorMoved`, wheel, release) and always on a `Wakeup` of the hovered pane,
   and keeps `hovered_link`; none while an overlay is open or a gesture is in progress.
@@ -1810,7 +1852,12 @@ is reset with the glyph cache, and the frame is resolved again.
   captures the mouse, a `Ctrl` + press on a link is consumed by Graphene (never
   reported). The release opens the link when `links::click_opens` allows it (same
   cell, same link, simple click without `Shift`, or the consumed `Ctrl` + click) and
-  `links::may_open` too, through `opener::open`.
+  `links::may_open` too. A press and its release read the link with
+  `Session::link_under`, which takes the found path from `path_hover`. A URI goes to
+  `opener::open`; a path, and a `file:` URI, go to the lookup thread, which reads the
+  file (`platform::editor::plan`) and answers with the desktop, a program of its own or a
+  pane (`Session::open_editor`). A `file:` URI naming a folder or nothing stays with the
+  desktop.
 - Tooltip: while the active link is an OSC 8 one (`explicit`), `Session::tooltip_layout`
   places its URI in a box (`chrome::tooltip::TooltipLayout`: below and right of the
   pointer, moved left to stay in the window, above the pointer near the bottom edge,

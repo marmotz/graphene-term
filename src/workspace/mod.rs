@@ -820,6 +820,39 @@ impl<P> Workspace<P> {
         Some(id)
     }
 
+    /// Opens a pane built by `spawn` next to the pane `target`, showing its tab and
+    /// focusing the new pane: to the right when `target` is wider than tall, else
+    /// below. A split too small along that axis is tried along the other one, then the
+    /// pane gets a new tab. `None` when `target` is unknown or `spawn` fails, which
+    /// does not try another place.
+    pub fn open_beside(
+        &mut self,
+        target: PaneId,
+        geometry: Geometry,
+        spawn: impl FnOnce(PaneId) -> Option<P>,
+    ) -> Option<PaneId> {
+        if !self.focus(target) {
+            return None;
+        }
+        let layout = self.active_tab()?.tree.layout(geometry);
+        let (_, rect) = layout.panes.iter().find(|(id, _)| *id == target)?;
+        let axes = if rect.width > rect.height {
+            [Axis::Horizontal, Axis::Vertical]
+        } else {
+            [Axis::Vertical, Axis::Horizontal]
+        };
+        if let Some(axis) = axes
+            .into_iter()
+            .find(|&axis| self.can_split(axis, geometry))
+        {
+            return self.split(axis, geometry, spawn);
+        }
+        let id = self.allocate_id();
+        let pane = spawn(id)?;
+        self.new_tab(id, pane);
+        Some(id)
+    }
+
     /// The pane next to the active one of the shown tab in `direction`, as the panes
     /// are laid out without zoom.
     pub fn neighbour(&self, direction: Direction, geometry: Geometry) -> Option<PaneId> {
@@ -1056,6 +1089,69 @@ mod tests {
         assert_eq!(title("/home/me/src"), "me@prod:~/src");
         assert_eq!(title("/etc"), "me@prod:/etc");
         assert_eq!(title(""), "me@prod");
+    }
+
+    /// Opens a pane beside the active one of a single pane workspace in an area of
+    /// `width` by `height`, giving the workspace and the new pane.
+    fn open_in(width: u32, height: u32) -> (Workspace<Fake>, PaneId) {
+        let geometry = Geometry {
+            area: Rect::from_size(width, height),
+            ..geometry()
+        };
+        let mut ws = workspace(&[1]);
+        let target = ws.active_pane_id().unwrap();
+        let id = ws
+            .open_beside(target, geometry, |_| Some(Fake::default()))
+            .unwrap();
+        (ws, id)
+    }
+
+    fn split_axis(ws: &Workspace<Fake>) -> Option<Axis> {
+        match ws.tabs()[0].tree {
+            Node::Split { axis, .. } => Some(axis),
+            Node::Leaf(_) => None,
+        }
+    }
+
+    #[test]
+    fn a_pane_opens_on_the_longer_side_of_its_neighbour() {
+        let (wide, id) = open_in(800, 600);
+        assert_eq!(split_axis(&wide), Some(Axis::Horizontal));
+        assert_eq!(wide.active_pane_id(), Some(id));
+        let (tall, _) = open_in(600, 800);
+        assert_eq!(split_axis(&tall), Some(Axis::Vertical));
+    }
+
+    #[test]
+    fn a_refused_split_tries_the_other_axis_then_a_tab() {
+        // Wider than tall, but too narrow for two columns of panes.
+        let (stacked, _) = open_in(150, 140);
+        assert_eq!(split_axis(&stacked), Some(Axis::Vertical));
+        assert_eq!(stacked.tabs().len(), 1);
+        // Taller than wide, but too low for two rows of panes.
+        let (side, _) = open_in(300, 100);
+        assert_eq!(split_axis(&side), Some(Axis::Horizontal));
+        let (tabbed, id) = open_in(150, 70);
+        assert_eq!(tabbed.tabs().len(), 2);
+        assert_eq!(tabbed.active_pane_id(), Some(id));
+    }
+
+    #[test]
+    fn a_failed_spawn_opens_nothing_anywhere_else() {
+        let mut ws = workspace(&[1]);
+        let target = ws.active_pane_id().unwrap();
+        let mut calls = 0;
+        let opened = ws.open_beside(target, geometry(), |_| {
+            calls += 1;
+            None
+        });
+        assert_eq!((opened, calls), (None, 1));
+        assert_eq!(ws.tabs().len(), 1);
+        assert_eq!(split_axis(&ws), None);
+        assert_eq!(
+            ws.open_beside(PaneId(99), geometry(), |_| Some(Fake::default())),
+            None
+        );
     }
 
     #[test]

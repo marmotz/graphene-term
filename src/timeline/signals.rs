@@ -86,10 +86,21 @@ pub enum Signal {
     Enter { id: u64, host: String, home: String },
     /// The connection `id` ended, with the exit status of `ssh` when given.
     Leave { id: u64, status: Option<i32> },
-    /// The current directory of the shell, sent before each prompt.
+    /// The current directory of the shell, sent before each prompt and each command.
     Cwd { path: String },
+    /// A variable of the shell, sent before each command; `value` is empty when the
+    /// variable is unset.
+    Env { name: EnvName, value: String },
     /// No command blocks on `host`, for `reason`.
     Unsupported { host: String, reason: String },
+}
+
+/// The variables the hooks report in `env` signals.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EnvName {
+    Path,
+    Visual,
+    Editor,
 }
 
 /// A desktop notification requested by a program.
@@ -438,9 +449,24 @@ fn parse(rest: &[u8], overflowed: bool) -> Option<Signal> {
         b"prompt" if !overflowed => Some(Signal::Prompt {
             indented: value == b"indented",
         }),
+        b"env" if !overflowed => parse_env(value),
         kind if !overflowed => ssh::parse(kind, value),
         _ => None,
     }
+}
+
+/// Parses `<NAME>=<raw value>`; `None` for another name or a value holding a control
+/// character.
+fn parse_env(field: &[u8]) -> Option<Signal> {
+    let mut parts = field.splitn(2, |&b| b == b'=');
+    let name = match parts.next()? {
+        b"PATH" => EnvName::Path,
+        b"VISUAL" => EnvName::Visual,
+        b"EDITOR" => EnvName::Editor,
+        _ => return None,
+    };
+    let value = String::from_utf8_lossy(parts.next()?).into_owned();
+    (!value.chars().any(char::is_control)).then_some(Signal::Env { name, value })
 }
 
 /// Parses an OSC payload as a notification: `9;<text>` or

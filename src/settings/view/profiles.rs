@@ -974,6 +974,7 @@ mod tests {
     use crate::i18n::SettingsSection;
     use crate::renderer::egui_layer::fonts;
     use crate::settings::model::LoadErrors;
+    use crate::settings::view::SIDEBAR_WIDTH;
     use crate::theme::appearance::Appearance;
 
     /// A config directory with the profiles `prod` and `work` and two rules, the second
@@ -1090,8 +1091,14 @@ mod tests {
                 .unwrap_or_else(|| panic!("no {wanted:?} text in {:?}", self.texts))
         }
 
+        /// The label `msg` of the section, not the sidebar name that reads the same.
         fn label(&self, msg: ProfileMsg) -> Rect {
-            self.rect(&i18n::text(Lang::EnUs, &Msg::ProfileEditor(msg)).into_string())
+            let wanted = i18n::text(Lang::EnUs, &Msg::ProfileEditor(msg)).into_string();
+            self.texts
+                .iter()
+                .find(|(text, rect)| *text == wanted && rect.left() > SIDEBAR_WIDTH)
+                .map(|(_, rect)| *rect)
+                .unwrap_or_else(|| panic!("no {wanted:?} text in {:?}", self.texts))
         }
 
         /// Clicks the middle of the first text `wanted`.

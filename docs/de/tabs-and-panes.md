@@ -176,7 +176,7 @@ ein Tastenkürzel, siehe [Tastenkürzel](keybindings.md#tastenkürzel-ändern)).
 ## Schließen und Bestätigung
 
 Das Schließen eines Bereichs, eines Tabs oder des Fensters, während darin ein anderes
-Programm als die Shell läuft (ein Editor, `ssh`, ein Build...), fragt nach Bestätigung
+Programm als die Shell läuft (ein Editor, auch der [aus einem Pfad geöffnete](images-and-links.md#dateipfade), `ssh`, ein Build...), fragt nach Bestätigung
 und nennt das Programm. Läuft nur die Shell, schließt es sofort. Unter macOS fragt das
 Schließen nur in einem Fenster ohne den unten beschriebenen Hinweis; in einem Fenster
 mit ihm fragt das Schließen nie.
