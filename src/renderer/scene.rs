@@ -706,9 +706,12 @@ pub fn build(
         };
         let x = layout.cell_x(0) + badge.column as f32 * cell.width;
         let y = layout.row_top(units);
+        // A cell reaching out of the pane is pushed back inside, under the next one.
+        let left = layout.rect.x;
+        let end = x + badge.text.len() as f32 * cell.width;
         overlay_rects.push(RectInstance::new(
-            [x, y],
-            [badge.text.len() as f32 * cell.width, cell.height],
+            [x.max(left), y],
+            [end - x.max(left), cell.height],
             gpu_color(badge.background, srgb_target),
         ));
         overlay.extend(
@@ -717,7 +720,7 @@ pub fn build(
                 .iter()
                 .enumerate()
                 .map(|(index, &(c, color))| GlyphInstance {
-                    origin: [x + index as f32 * cell.width, y],
+                    origin: [(x + index as f32 * cell.width).max(left), y],
                     key: GlyphKey::grid(c, font.size, true, false),
                     color: gpu_color(color, srgb_target),
                 }),
@@ -1187,7 +1190,8 @@ mod tests {
         }];
         let layout = layout();
         let scene = build_base(&f, &layout, false, false);
-        let x = layout.cell_x(0) - layout.cell.width;
+        // This layout has no margin: the badge is pushed back inside the pane.
+        let x = (layout.cell_x(0) - layout.cell.width).max(layout.rect.x);
         assert_eq!(scene.overlay_rects[0].position, [x, layout.row_top(0)]);
         assert_eq!(placed(&scene.overlay), [([x, layout.row_top(0)], 's')]);
         assert_eq!(placed(&scene.glyphs), [([0.0, 0.0], 'a')]);

@@ -499,6 +499,9 @@ fn snippet_popup(
         .push(line(&popup.keys, dim, UiFont::Chrome));
 }
 
+/// Share of the appearance of the help of the hint mode spent reaching its color.
+const HINT_FLASH: f32 = 1.0 / 3.0;
+
 /// The help of the hint mode, over the tab bar, which the mode leaves unused: one line
 /// over a horizontal bar; over a side bar, `lines` wrapped to its width, at its bottom.
 /// The terminal rows are never covered. `fade` goes from 0 to 1 as it appears.
@@ -524,15 +527,20 @@ pub fn hint_bar(
             ..bar
         }
     };
-    // The first half turns the strip to the label color, the second one back, the text
+    // The first third turns the strip to the label color, the rest back, the text
     // appearing: the eye is drawn to it.
-    let flash = (1.0 - (2.0 * fade - 1.0).abs()).clamp(0.0, 1.0);
+    let flash = if fade < HINT_FLASH {
+        fade / HINT_FLASH
+    } else {
+        (1.0 - fade) / (1.0 - HINT_FLASH)
+    }
+    .clamp(0.0, 1.0);
     let background = blend(
         colors.palette_background,
         colors.hint_label_background,
         flash,
     );
-    let shown = (2.0 * fade - 1.0).clamp(0.0, 1.0);
+    let shown = ((fade - HINT_FLASH) / (1.0 - HINT_FLASH)).clamp(0.0, 1.0);
     ui.overlay_rects.push(rect(strip, color(background)));
     ui.overlay_rects.extend(border(
         strip,
@@ -2873,7 +2881,7 @@ mod tests {
         let black = gpu_color(Rgb { r: 0, g: 0, b: 0 }, false);
         let red = gpu_color(colors.hint_label_background, false);
         assert_eq!(drawn(0.0), (black, black));
-        assert_eq!(drawn(0.5), (red, red));
+        assert_eq!(drawn(HINT_FLASH), (red, red));
         assert_eq!(drawn(1.0), (black, gpu_color(colors.palette_text, false)));
     }
 

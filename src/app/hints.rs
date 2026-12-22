@@ -30,8 +30,8 @@ pub(super) use crate::terminal::hints::{Detection, Target};
 /// How long the labels wait for the paths on screen to be checked.
 const PATH_WAIT: Duration = Duration::from_millis(150);
 
-/// How long the help takes to appear, half to flash and half to show its text.
-const HELP_FADE: Duration = Duration::from_millis(400);
+/// How long the help takes to appear: a short flash, then its text.
+const HELP_FADE: Duration = Duration::from_millis(300);
 
 /// Time between two steps of the appearance of the help.
 const HELP_FRAME: Duration = Duration::from_millis(16);

@@ -227,7 +227,7 @@ impl BlockColors {
 pub struct HintBadge {
     /// Row of [`Frame::rows`] it is on.
     pub row: usize,
-    /// Its first column; -1 is the margin left of the grid.
+    /// Its first column; negative in the margin left of the grid.
     pub column: isize,
     /// Its characters and their colors, one per cell.
     pub text: Vec<(char, Rgb)>,
@@ -930,9 +930,10 @@ fn hint_badge(
         .checked
         .then_some((HINT_CHECK, colors.hint_label_foreground));
     let label = hint.label.as_deref().unwrap_or_default();
-    let text: Vec<(char, Rgb)> = check
-        .into_iter()
-        .chain(label.chars().enumerate().map(|(index, c)| {
+    let mut text: Vec<(char, Rgb)> = label
+        .chars()
+        .enumerate()
+        .map(|(index, c)| {
             let typed = index < hint.typed;
             (
                 c,
@@ -942,8 +943,14 @@ fn hint_badge(
                     colors.hint_label_foreground
                 },
             )
-        }))
+        })
         .collect();
+    // The mark goes left of the label, which stays where it is unchecked; alone, it
+    // takes the place of the label.
+    let mut mark = check;
+    if text.is_empty() {
+        text.extend(mark.take());
+    }
     if text.is_empty() {
         return None;
     }
@@ -966,9 +973,14 @@ fn hint_badge(
         first = before;
     }
     let last = cells.len() as isize - text.len() as isize;
+    let mut column = first.min(last);
+    if let Some(mark) = mark {
+        text.insert(0, mark);
+        column -= 1;
+    }
     Some(HintBadge {
         row,
-        column: first.min(last),
+        column,
         text,
         background,
     })
@@ -1886,6 +1898,19 @@ mod tests {
         assert_eq!(hinted(&frame), "..ccc..ccc");
         assert_eq!(badges(&frame), [(0, "✓a".to_owned()), (6, "✓".to_owned())]);
         assert_eq!(frame.badges[0].background, HINT_CHECKED_BADGE);
+    }
+
+    #[test]
+    fn checking_a_target_leaves_its_label_in_place() {
+        // One blank cell before the target, then none before the margin.
+        for (text, first, column) in [("x(12", 2, 2), ("12", 0, -1)] {
+            let mut label = hint(first, first + 1, Some("a"), 0);
+            let plain = with_labels(text, vec![label.clone()]);
+            assert_eq!(badges(&plain), [(column, "a".to_owned())], "{text}");
+            label.checked = true;
+            let checked = with_labels(text, vec![label]);
+            assert_eq!(badges(&checked), [(column - 1, "✓a".to_owned())], "{text}");
+        }
     }
 
     #[test]
