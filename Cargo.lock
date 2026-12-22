@@ -1296,6 +1296,7 @@ dependencies = [
  "polling",
  "pollster",
  "pulldown-cmark",
+ "regex-syntax",
  "rfd",
  "semver",
  "serde",

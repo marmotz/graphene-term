@@ -424,6 +424,23 @@ open = [
 ]
 ```
 
+### `[hints]`
+
+| Impostazione | Predefinito | Valori |
+|--------------|-------------|--------|
+| `alphabet`   | `"asdfghjklqwertyuiopzxcvbnm"` | Lettere delle etichette: almeno due, tutte diverse (senza distinguere le maiuscole) e senza spazi. |
+| `patterns`   | `[]` | I tuoi obiettivi, come tabelle con un `name` e una `regex`. |
+
+`regex` usa la sintassi della ricerca con espressioni regolari. Un modello con nome vuoto, espressione non valida o che accetta un testo vuoto viene segnalato e ignorato; gli altri restano. Un `alphabet` non valido viene segnalato e si usa quello predefinito. Le modifiche valgono dalla successiva visualizzazione delle etichette.
+
+```toml
+[hints]
+alphabet = "asdfghjkl"
+patterns = [
+  { name = "ticket", regex = "[A-Z]+-[0-9]+" },
+]
+```
+
 ## Controllo degli aggiornamenti
 
 Finché `updates.check` è `true`, Graphene chiede a GitHub in background se esiste una

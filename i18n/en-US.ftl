@@ -745,6 +745,7 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [not-a-color] `{ $text }` is not a "#rrggbb" color
     [variable-name] not a variable name
     [font-size] a size from { $min } to { $max }, or a signed string such as "+2"
+    [hint-alphabet] at least two letters, all different, without spaces
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }`: { $value } is out of { $min } to { $max }, using { $used }
@@ -859,6 +860,10 @@ config-open-rule-extensions = `{ $path }`: expected a non-empty list of file ext
 config-open-rule-command = `{ $path }`: expected a command; the rule is ignored
 config-open-rule-quote = `{ $path }`: a quote is not closed; the rule is ignored
 config-open-rule-mode = `{ $path }`: invalid value "{ $value }", expected one of { $expected }; the rule is ignored
+config-hint-pattern-missing-key = { $path }: the pattern has no "{ $key }" and is ignored
+config-hint-pattern-name = `{ $path }`: expected a name; the pattern is ignored
+config-hint-pattern-regex = `{ $path }`: invalid regular expression; the pattern is ignored
+config-hint-pattern-empty = `{ $path }`: the regular expression matches an empty text; the pattern is ignored
 config-no-default-layout = no default layout is set
 
 layout-editor = { $label ->

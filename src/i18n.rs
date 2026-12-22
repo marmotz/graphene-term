@@ -452,6 +452,11 @@ pub enum ConfigMsg {
     RuleMissingKey { path: String, key: String },
     /// A rule of `links.open` is ignored because of the value of the key `path`.
     InvalidOpenRule { path: String, reason: OpenRuleError },
+    /// A pattern of `hints.patterns` is ignored because of the key or table `path`.
+    InvalidHintPattern {
+        path: String,
+        reason: HintPatternError,
+    },
     /// The value of the key `path` is rejected: the previous value stays.
     InvalidValue { path: String, reason: ValueError },
     /// The value of the key `path` is out of `min..=max`: `used` is used instead.
@@ -540,6 +545,19 @@ pub enum OpenRuleError {
     },
 }
 
+/// Why a pattern of `hints.patterns` is rejected ([`ConfigMsg::InvalidHintPattern`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum HintPatternError {
+    /// `name` or `regex` is absent.
+    MissingKey(String),
+    /// `name` is not a non-empty text.
+    Name,
+    /// `regex` is not a text the regex search accepts.
+    Regex,
+    /// `regex` matches the empty text.
+    MatchesEmpty,
+}
+
 /// Why the value of a configuration key is rejected ([`ConfigMsg::InvalidValue`]).
 #[derive(Debug, Clone, PartialEq)]
 pub enum ValueError {
@@ -552,6 +570,8 @@ pub enum ValueError {
     NotEmpty,
     /// The value must be a string.
     NotString,
+    /// `hints.alphabet` has fewer than two letters, a repeated one or a space.
+    HintAlphabet,
     /// An OpenType feature of `font.features` that does not parse.
     InvalidFeature(String),
     /// `quick_terminal.screen` is empty.
@@ -2480,6 +2500,18 @@ fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'stat
                 }
             }
         }
+        ConfigMsg::InvalidHintPattern { path, reason } => {
+            args.set("path", path.as_str());
+            match reason {
+                HintPatternError::MissingKey(key) => {
+                    args.set("key", key.as_str());
+                    "config-hint-pattern-missing-key"
+                }
+                HintPatternError::Name => "config-hint-pattern-name",
+                HintPatternError::Regex => "config-hint-pattern-regex",
+                HintPatternError::MatchesEmpty => "config-hint-pattern-empty",
+            }
+        }
         ConfigMsg::LayoutNotOpened(name) => {
             args.set("name", name.as_str());
             "config-layout-not-opened"
@@ -2614,6 +2646,7 @@ fn reason_fluent<'a>(reason: &'a ValueError, args: &mut FluentArgs<'a>) -> &'sta
         ValueError::GreaterThanZero => "greater-than-zero",
         ValueError::NotEmpty => "not-empty",
         ValueError::NotString => "not-string",
+        ValueError::HintAlphabet => "hint-alphabet",
         ValueError::Direction => "direction",
         ValueError::Ratio => "ratio",
         ValueError::TabTables => "tab-tables",
@@ -3264,9 +3297,10 @@ mod tests {
             ConfigMsg::InvalidRule { .. } => 30,
             ConfigMsg::RuleMissingKey { .. } => 31,
             ConfigMsg::InvalidOpenRule { .. } => 32,
+            ConfigMsg::InvalidHintPattern { .. } => 33,
         }
     }
-    const CONFIG_COUNT: usize = 33;
+    const CONFIG_COUNT: usize = 34;
 
     /// Index of the reason, through an exhaustive match: a new variant fails to
     /// compile here until `reasons` covers it.
@@ -3292,9 +3326,10 @@ mod tests {
             ValueError::Ratio => 17,
             ValueError::TabTables => 18,
             ValueError::NotString => 19,
+            ValueError::HintAlphabet => 20,
         }
     }
-    const REASON_COUNT: usize = 20;
+    const REASON_COUNT: usize = 21;
 
     /// Every reason of a rejected value.
     fn reasons() -> Vec<ValueError> {
@@ -3309,6 +3344,7 @@ mod tests {
             ValueError::GreaterThanZero,
             ValueError::NotEmpty,
             ValueError::NotString,
+            ValueError::HintAlphabet,
             ValueError::InvalidFeature("liga=x".into()),
             ValueError::EmptyScreen,
             ValueError::UnknownModifier {
@@ -3413,6 +3449,18 @@ mod tests {
             ]
             .map(|reason| ConfigMsg::InvalidOpenRule {
                 path: "links.open[0].mode".into(),
+                reason,
+            }),
+        );
+        messages.extend(
+            [
+                HintPatternError::MissingKey("regex".into()),
+                HintPatternError::Name,
+                HintPatternError::Regex,
+                HintPatternError::MatchesEmpty,
+            ]
+            .map(|reason| ConfigMsg::InvalidHintPattern {
+                path: "hints.patterns[0]".into(),
                 reason,
             }),
         );

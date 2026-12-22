@@ -698,6 +698,7 @@ config-invalid-value = ungültiger Wert für `{ $path }`: { $reason ->
     [not-a-color] `{ $text }` ist keine Farbe "#rrggbb"
     [variable-name] kein Variablenname
     [font-size] eine Größe von { $min } bis { $max } oder eine Zeichenkette mit Vorzeichen wie "+2"
+    [hint-alphabet] mindestens zwei verschiedene Buchstaben ohne Leerzeichen
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }`: { $value } liegt außerhalb von { $min } bis { $max }, { $used } wird verwendet
@@ -811,6 +812,10 @@ config-open-rule-extensions = `{ $path }`: eine nicht leere Liste von Dateiendun
 config-open-rule-command = `{ $path }`: ein Befehl wird erwartet; die Regel wird ignoriert
 config-open-rule-quote = `{ $path }`: ein Anführungszeichen ist nicht geschlossen; die Regel wird ignoriert
 config-open-rule-mode = `{ $path }`: ungültiger Wert „{ $value }“, erwartet wird { $expected }; die Regel wird ignoriert
+config-hint-pattern-missing-key = { $path }: dem Muster fehlt „{ $key }“, es wird ignoriert
+config-hint-pattern-name = `{ $path }`: ein Name wird erwartet; das Muster wird ignoriert
+config-hint-pattern-regex = `{ $path }`: ungültiger regulärer Ausdruck; das Muster wird ignoriert
+config-hint-pattern-empty = `{ $path }`: der reguläre Ausdruck passt auf leeren Text; das Muster wird ignoriert
 config-no-default-layout = kein Standardlayout festgelegt
 
 layout-editor = { $label ->

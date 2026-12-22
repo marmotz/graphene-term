@@ -33,6 +33,12 @@ pub(crate) use self::reader::UnknownConfigKey;
 use self::reader::{Checked, Reader};
 pub use self::ssh::write_ssh_host;
 pub use self::ssh::{SshConfig, SshMode};
+#[cfg_attr(
+    not(test),
+    expect(unused_imports, reason = "read by the hint mode once it lands")
+)]
+pub use self::values::HintPattern;
+pub use self::values::HintsConfig;
 pub use self::values::LinksConfig;
 pub use self::values::WindowScope;
 pub use self::values::{BuiltinEffect, EffectSource};
@@ -101,6 +107,7 @@ pub struct Config {
     pub profiles: ProfilesConfig,
     pub layouts: LayoutsConfig,
     pub links: LinksConfig,
+    pub hints: HintsConfig,
 }
 
 impl Default for Config {
@@ -173,6 +180,7 @@ impl Default for Config {
             profiles: ProfilesConfig::default(),
             layouts: LayoutsConfig::default(),
             links: LinksConfig::default(),
+            hints: HintsConfig::default(),
         }
     }
 }
@@ -232,7 +240,7 @@ impl Config {
                 ),
                 "font" | "window" | "scrollback" | "cursor" | "keyboard" | "selection" | "tabs"
                 | "theme" | "updates" | "notifications" | "quick_terminal" | "help"
-                | "snippets" | "effects" | "ssh" | "profiles" | "layouts" | "links" => {
+                | "snippets" | "effects" | "ssh" | "profiles" | "layouts" | "links" | "hints" => {
                     let DeValue::Table(table) = value.get_ref() else {
                         reader.error(
                             Some(value.span()),
@@ -539,6 +547,121 @@ mod tests {
         }
     }
 
+    fn hint_pattern(name: &str, regex: &str) -> HintPattern {
+        HintPattern {
+            name: name.to_owned(),
+            regex: regex.to_owned(),
+        }
+    }
+
+    #[test]
+    fn hints_defaults() {
+        assert_eq!(
+            Config::default().hints,
+            HintsConfig {
+                alphabet: "asdfghjklqwertyuiopzxcvbnm".to_owned(),
+                patterns: Vec::new(),
+            }
+        );
+    }
+
+    #[test]
+    fn reads_hints_as_inline_tables_and_as_table_arrays() {
+        let expected = [
+            hint_pattern("ticket", "[A-Z]+-[0-9]+"),
+            hint_pattern("sha", "sha256:[0-9a-f]+"),
+        ];
+        for text in [
+            r#"[hints]
+alphabet = "jk"
+patterns = [
+  { name = "ticket", regex = "[A-Z]+-[0-9]+" },
+  { name = "sha", regex = "sha256:[0-9a-f]+" },
+]
+"#,
+            r#"[hints]
+alphabet = "jk"
+[[hints.patterns]]
+name = "ticket"
+regex = "[A-Z]+-[0-9]+"
+[[hints.patterns]]
+name = "sha"
+regex = "sha256:[0-9a-f]+"
+"#,
+        ] {
+            let (config, errors) = parse(text);
+            assert_eq!(errors, []);
+            assert_eq!(config.hints.alphabet, "jk");
+            assert_eq!(config.hints.patterns, expected);
+        }
+    }
+
+    #[test]
+    fn an_invalid_alphabet_gives_the_default_one() {
+        let mut previous = Config::default();
+        previous.hints.alphabet = "qw".to_owned();
+        for value in ["\"\"", "\"a\"", "\"abca\"", "\"aA\"", "\"a b\"", "3"] {
+            let (config, errors) = Config::parse(
+                &format!("[hints]\nalphabet = {value}\n"),
+                &previous,
+                Path::new("config.toml"),
+            );
+            assert_eq!(
+                config.hints.alphabet,
+                HintsConfig::default().alphabet,
+                "{value}"
+            );
+            assert_eq!(errors.len(), 1, "{value}");
+            assert_eq!(errors[0].key.as_deref(), Some("hints.alphabet"));
+            assert_eq!(errors[0].line, Some(2));
+        }
+    }
+
+    #[test]
+    fn an_invalid_hint_pattern_is_reported_and_ignored() {
+        for (item, key) in [
+            (r#"{ name = "", regex = "a" }"#, "hints.patterns[0].name"),
+            (r#"{ name = 1, regex = "a" }"#, "hints.patterns[0].name"),
+            (r#"{ name = "x", regex = "(" }"#, "hints.patterns[0].regex"),
+            (r#"{ name = "x", regex = "a*" }"#, "hints.patterns[0].regex"),
+            (r#"{ name = "x", regex = "" }"#, "hints.patterns[0].regex"),
+            (r#"{ name = "x", regex = 1 }"#, "hints.patterns[0].regex"),
+            (r#"{ regex = "a" }"#, "hints.patterns[0]"),
+            (r#"{ name = "x" }"#, "hints.patterns[0]"),
+            ("1", "hints.patterns[0]"),
+        ] {
+            let text = format!(
+                "[hints]\npatterns = [\n  {item},\n  {{ name = \"ok\", regex = \"b+\" }},\n]\n"
+            );
+            let (config, errors) = parse(&text);
+            assert_eq!(config.hints.patterns, [hint_pattern("ok", "b+")], "{item}");
+            assert_eq!(errors.len(), 1, "{item}");
+            assert_eq!(errors[0].key.as_deref(), Some(key), "{item}");
+            assert_eq!(errors[0].line, Some(3), "{item}");
+        }
+    }
+
+    #[test]
+    fn an_unknown_key_of_a_hint_pattern_keeps_the_pattern() {
+        let (config, errors) =
+            parse("[[hints.patterns]]\nname = \"x\"\nregex = \"a\"\ncolor = 1\n");
+        assert_eq!(config.hints.patterns, [hint_pattern("x", "a")]);
+        assert_eq!(errors[0].key.as_deref(), Some("hints.patterns[0].color"));
+    }
+
+    #[test]
+    fn hint_patterns_that_are_not_an_array_keep_the_previous_ones() {
+        let mut previous = Config::default();
+        previous.hints.patterns = vec![hint_pattern("x", "a")];
+        let (config, errors) = Config::parse(
+            "[hints]\npatterns = 1\n",
+            &previous,
+            Path::new("config.toml"),
+        );
+        assert_eq!(config.hints, previous.hints);
+        assert_eq!(errors.len(), 1);
+    }
+
     #[test]
     fn links_defaults() {
         assert_eq!(
@@ -754,6 +877,10 @@ integration = "ask"
 [ssh.hosts]
 "deploy@prod" = "ephemeral"
 
+[hints]
+alphabet = "jkl"
+patterns = [{ name = "ticket", regex = "[A-Z]+-[0-9]+" }]
+
 [layouts]
 default = "dev"
 
@@ -867,6 +994,10 @@ when = 'user == "root"'
                 ssh: SshConfig {
                     integration: SshMode::Ask,
                     hosts: BTreeMap::from([("deploy@prod".to_owned(), SshMode::Ephemeral)]),
+                },
+                hints: HintsConfig {
+                    alphabet: "jkl".to_owned(),
+                    patterns: vec![hint_pattern("ticket", "[A-Z]+-[0-9]+")],
                 },
             }
         );

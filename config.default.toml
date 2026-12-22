@@ -67,6 +67,12 @@
 ## How files open by extension, as a list of tables such as { extensions = ["png"], command = "gimp {file}", mode = "external" }. "mode" is "auto", "pane" or "external"; the first matching rule wins.
 # open = []
 
+# [hints]
+## Letters of the hint labels: at least two, all different.
+# alphabet = "asdfghjklqwertyuiopzxcvbnm"
+## Your own hint targets, as a list of tables such as { name = "ticket", regex = "[A-Z]+-[0-9]+" }, in the syntax of the regex search. A regex that matches an empty text is rejected.
+# patterns = []
+
 # [profiles]
 ## Profile of the panes opened without one: a file name of the profiles folder without ".toml"; empty for none.
 # default = ""

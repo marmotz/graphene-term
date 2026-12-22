@@ -697,6 +697,7 @@ config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [not-a-color] `{ $text }` n'est pas une couleur "#rrggbb"
     [variable-name] n'est pas un nom de variable
     [font-size] une taille de { $min } à { $max }, ou une chaîne signée comme "+2"
+    [hint-alphabet] au moins deux lettres, toutes différentes, sans espace
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }` : { $value } est hors de l'intervalle { $min } à { $max }, { $used } est utilisé
@@ -810,6 +811,10 @@ config-open-rule-extensions = `{ $path }` : une liste non vide d’extensions de
 config-open-rule-command = `{ $path }` : une commande est attendue ; la règle est ignorée
 config-open-rule-quote = `{ $path }` : un guillemet n’est pas fermé ; la règle est ignorée
 config-open-rule-mode = `{ $path }` : valeur « { $value } » non valide, attendu : { $expected } ; la règle est ignorée
+config-hint-pattern-missing-key = { $path } : le motif n’a pas de « { $key } » et il est ignoré
+config-hint-pattern-name = `{ $path }` : un nom est attendu ; le motif est ignoré
+config-hint-pattern-regex = `{ $path }` : expression régulière non valide ; le motif est ignoré
+config-hint-pattern-empty = `{ $path }` : l’expression régulière accepte un texte vide ; le motif est ignoré
 config-no-default-layout = aucun layout par défaut n’est défini
 
 layout-editor = { $label ->

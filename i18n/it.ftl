@@ -698,6 +698,7 @@ config-invalid-value = valore non valido per `{ $path }`: { $reason ->
     [not-a-color] `{ $text }` non è un colore "#rrggbb"
     [variable-name] non è un nome di variabile
     [font-size] una dimensione da { $min } a { $max }, o una stringa con segno come "+2"
+    [hint-alphabet] almeno due lettere, tutte diverse e senza spazi
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }`: { $value } è fuori dall'intervallo da { $min } a { $max }, si usa { $used }
@@ -811,6 +812,10 @@ config-open-rule-extensions = `{ $path }`: è richiesto un elenco non vuoto di e
 config-open-rule-command = `{ $path }`: è richiesto un comando; la regola è ignorata
 config-open-rule-quote = `{ $path }`: una virgoletta non è chiusa; la regola è ignorata
 config-open-rule-mode = `{ $path }`: valore «{ $value }» non valido, previsto { $expected }; la regola è ignorata
+config-hint-pattern-missing-key = { $path }: il modello non ha «{ $key }» ed è ignorato
+config-hint-pattern-name = `{ $path }`: è previsto un nome; il modello è ignorato
+config-hint-pattern-regex = `{ $path }`: espressione regolare non valida; il modello è ignorato
+config-hint-pattern-empty = `{ $path }`: l’espressione regolare accetta un testo vuoto; il modello è ignorato
 config-no-default-layout = nessun layout predefinito impostato
 
 layout-editor = { $label ->

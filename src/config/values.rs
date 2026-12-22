@@ -661,6 +661,32 @@ impl Default for LinksConfig {
     }
 }
 
+/// A pattern of `hints.patterns`: the text its regex matches gets a hint label.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HintPattern {
+    pub name: String,
+    /// Same syntax as the regex search; never matches the empty text.
+    pub regex: String,
+}
+
+/// The `[hints]` section.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HintsConfig {
+    /// Letters of the labels, at least two, all different.
+    pub alphabet: String,
+    /// `hints.patterns`, in the order of the file.
+    pub patterns: Vec<HintPattern>,
+}
+
+impl Default for HintsConfig {
+    fn default() -> Self {
+        Self {
+            alphabet: "asdfghjklqwertyuiopzxcvbnm".to_owned(),
+            patterns: Vec::new(),
+        }
+    }
+}
+
 /// The `[layouts]` section.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct LayoutsConfig {
