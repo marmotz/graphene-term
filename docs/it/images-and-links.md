@@ -99,4 +99,4 @@ aprono in un nuovo riquadro, a destra di un riquadro largo o sotto uno alto. Se 
 riquadro è troppo piccolo, si prova l'altro lato, poi una nuova scheda. Il riquadro si
 chiude quando l'editor termina, e chiuderlo chiede conferma come per ogni programma in
 esecuzione. Per disattivare il rilevamento, imposta
-[`links.file_paths`](configuration.md#links) a `false`.
+[`links.file_paths`](configuration.md#links) a `false`. Puoi anche disattivarlo, e modificare le regole, nella sezione **Collegamenti** delle impostazioni.

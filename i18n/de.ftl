@@ -162,6 +162,7 @@ settings-section = { $section ->
     [ssh] SSH
     [profiles] Profile
     [layouts] Layouts
+    [links] Links
    *[updates] Aktualisierungen
 }
 settings-field = { $field ->
@@ -214,6 +215,7 @@ settings-field = { $field ->
     [snippets-project] Snippets der Projekte laden
     [ssh-integration] Integration
     [default-profile] Standardprofil
+    [file-paths] Anklickbare Dateipfade
    *[quick-terminal-autostart] Mit der Sitzung starten
 }
 # Title of a group of fields in a section of the settings tab.
@@ -229,6 +231,7 @@ settings-group = { $group ->
     [limits] Grenzen
     [display] Anzeige
     [hosts] Hosts
+    [open-rules] Öffnungsregeln
    *[behavior] Verhalten
 }
 # Zeile unter jedem Feld des Einstellungs-Tabs: seine Wirkung und sein Standardwert.
@@ -283,6 +286,7 @@ settings-field-hint = { $field ->
     [snippets-project] Liest .graphene/snippets hier und darüber. Standard: an.
     [ssh-integration] Befehlsblöcke auf den per ssh erreichten Hosts. Standard: im Cache.
     [default-profile] Profil der Bereiche, die ohne Profil geöffnet werden, aus dem Ordner profiles. Standard: keines.
+    [file-paths] Pfade vorhandener Dateien in der Ausgabe öffnen sich in Ihrem Editor, in der richtigen Zeile. Standardmäßig an.
    *[quick-terminal-autostart] Startet es verborgen bei der Anmeldung. Standard: aus.
 }
 choice-effect = { $effect ->
@@ -766,6 +770,21 @@ ssh-host-add = Hinzufügen
 ssh-host-remove = Diese Ausnahme entfernen
 ssh-hosts-empty = Keine Ausnahme: Alle Hosts folgen dem Modus oben.
 ssh-hosts-hint = Ausnahmen vom Modus oben. benutzer@host hat Vorrang vor host.
+open-rules-hint = Befehl, der eine Datei nach ihrer Endung öffnet; die erste passende Regel gewinnt. {"{file}"}, {"{line}"} und {"{column}"} werden ersetzt.
+open-rules-empty = Keine Regel: Graphene wählt die Anwendung.
+open-rule-extensions = Endungen
+open-rule-command = Befehl
+open-rule-mode = Wo
+open-rule-add = Regel hinzufügen
+open-rule-remove = Diese Regel entfernen
+open-rule-needs-extensions = Nicht gespeichert: Geben Sie mindestens eine Endung an.
+open-rule-needs-command = Nicht gespeichert: Geben Sie einen Befehl an.
+open-rule-open-quote = Nicht gespeichert: Ein Anführungszeichen ist nicht geschlossen.
+choice-open-mode = { $mode ->
+    [pane] In einem geteilten Bereich
+    [external] Außerhalb von Graphene
+   *[auto] Automatisch
+}
 save-as-layout = Als Layout speichern
 open-layout-named = Layout öffnen: { $name }
 new-tab-with-profile = Neuer Tab: { $name }

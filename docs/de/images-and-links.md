@@ -100,4 +100,4 @@ einem neuen Bereich, rechts neben einem breiten oder unter einem hohen. Ist der 
 klein, wird die andere Seite versucht, dann ein neuer Tab. Der Bereich schließt sich, wenn
 der Editor endet, und das Schließen fragt wie bei jedem laufenden Programm nach
 Bestätigung. Um die Erkennung abzuschalten, setzen Sie
-[`links.file_paths`](configuration.md#links) auf `false`.
+[`links.file_paths`](configuration.md#links) auf `false`. Sie lässt sich auch im Abschnitt **Links** der Einstellungen abschalten, wo Sie die Regeln bearbeiten.

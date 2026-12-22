@@ -162,6 +162,7 @@ settings-section = { $section ->
     [ssh] SSH
     [profiles] Profili
     [layouts] Layout
+    [links] Collegamenti
    *[updates] Aggiornamenti
 }
 settings-field = { $field ->
@@ -214,6 +215,7 @@ settings-field = { $field ->
     [snippets-project] Carica gli snippet dei progetti
     [ssh-integration] Integrazione
     [default-profile] Profilo predefinito
+    [file-paths] Percorsi di file cliccabili
    *[quick-terminal-autostart] Avvia con la sessione
 }
 # Title of a group of fields in a section of the settings tab.
@@ -229,6 +231,7 @@ settings-group = { $group ->
     [limits] Limiti
     [display] Visualizzazione
     [hosts] Host
+    [open-rules] Regole di apertura
    *[behavior] Comportamento
 }
 # Riga sotto ogni campo della scheda impostazioni: il suo effetto e il suo valore predefinito.
@@ -283,6 +286,7 @@ settings-field-hint = { $field ->
     [snippets-project] Legge .graphene/snippets qui e più in alto. Predefinito: attivo.
     [ssh-integration] Blocchi dei comandi sugli host raggiunti con ssh. Predefinito: in cache.
     [default-profile] Profilo dei riquadri aperti senza profilo, preso dalla cartella profiles. Predefinito: nessuno.
+    [file-paths] I percorsi di file esistenti nell’output si aprono nel suo editor, alla riga indicata. Attivo per impostazione predefinita.
    *[quick-terminal-autostart] Lo avvia nascosto all'accesso. Predefinito: disattivo.
 }
 choice-effect = { $effect ->
@@ -766,6 +770,21 @@ ssh-host-add = Aggiungi
 ssh-host-remove = Rimuovi questa eccezione
 ssh-hosts-empty = Nessuna eccezione: tutti gli host seguono la modalità qui sopra.
 ssh-hosts-hint = Eccezioni alla modalità qui sopra. utente@host prevale su host.
+open-rules-hint = Comando che apre un file in base all’estensione; vince la prima regola corrispondente. {"{file}"}, {"{line}"} e {"{column}"} vengono sostituiti.
+open-rules-empty = Nessuna regola: Graphene sceglie l’applicazione.
+open-rule-extensions = Estensioni
+open-rule-command = Comando
+open-rule-mode = Dove
+open-rule-add = Aggiungi una regola
+open-rule-remove = Rimuovi questa regola
+open-rule-needs-extensions = Non salvata: indichi almeno un’estensione.
+open-rule-needs-command = Non salvata: indichi un comando.
+open-rule-open-quote = Non salvata: una virgoletta non è chiusa.
+choice-open-mode = { $mode ->
+    [pane] In un pannello diviso
+    [external] Fuori da Graphene
+   *[auto] Automatico
+}
 save-as-layout = Salva come layout
 open-layout-named = Apri il layout { $name }
 new-tab-with-profile = Nuova scheda: { $name }

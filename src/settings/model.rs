@@ -16,8 +16,9 @@ use crate::config::profiles::Profile;
 use crate::config::{
     self, BuiltinEffect, Config, ConfigError, ConfigErrorKind, CursorShape, EffectSource, Language,
     MAX_FONT_SIZE, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES,
-    MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE, OnClose, QuickTerminalEdge, QuickTerminalScreen,
-    SshMode, StartupMode, TabPosition, UpdateInterval, WindowScope, WindowStartup,
+    MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE, OnClose, OpenMode, OpenRule, QuickTerminalEdge,
+    QuickTerminalScreen, SshMode, StartupMode, TabPosition, UpdateInterval, WindowScope,
+    WindowStartup,
 };
 use crate::i18n::{
     self, ChoiceMsg, Lang, Msg, SettingsField as Field, SettingsGroup, SettingsSection as Section,
@@ -91,6 +92,8 @@ pub enum Value {
     Text(String),
     /// An array of strings.
     List(Vec<String>),
+    /// The rules of `links.open`, written as inline tables, one per line.
+    Rules(Vec<OpenRule>),
 }
 
 impl From<Value> for toml_edit::Value {
@@ -101,8 +104,62 @@ impl From<Value> for toml_edit::Value {
             Value::Float(value) => value.into(),
             Value::Text(value) => value.into(),
             Value::List(items) => toml_edit::Value::Array(items.into_iter().collect()),
+            Value::Rules(rules) => toml_edit::Value::Array(rules_array(rules)),
         }
     }
+}
+
+/// `rules` as an array of inline tables, one per line, without the default mode.
+fn rules_array(rules: Vec<OpenRule>) -> toml_edit::Array {
+    let mut array: toml_edit::Array = rules
+        .into_iter()
+        .map(|rule| {
+            let mut table = toml_edit::InlineTable::new();
+            let extensions: toml_edit::Array = rule.extensions.into_iter().collect();
+            table.insert("extensions", extensions.into());
+            table.insert("command", rule.command.into());
+            if rule.mode != OpenMode::Auto
+                && let Some(&(name, _)) = OpenMode::VALUES.iter().find(|(_, m)| *m == rule.mode)
+            {
+                table.insert("mode", name.into());
+            }
+            let mut value = toml_edit::Value::InlineTable(table);
+            value.decor_mut().set_prefix("\n  ");
+            value
+        })
+        .collect();
+    if !array.is_empty() {
+        array.set_trailing("\n");
+        array.set_trailing_comma(true);
+    }
+    array
+}
+
+/// The rule typed in a row of the rules table: extensions separated by commas or
+/// spaces, a command and a mode. The error says what keeps it from being written.
+pub fn parse_open_rule(extensions: &str, command: &str, mode: OpenMode) -> Result<OpenRule, Msg> {
+    let extensions = extensions
+        .split(|c: char| c == ',' || c.is_whitespace())
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            let extension = part.strip_prefix('.').unwrap_or(part);
+            (!extension.is_empty()).then(|| extension.to_owned())
+        })
+        .collect::<Option<Vec<_>>>()
+        .filter(|list| !list.is_empty())
+        .ok_or(Msg::OpenRuleNeedsExtensions)?;
+    let command = command.trim();
+    if command.is_empty() {
+        return Err(Msg::OpenRuleNeedsCommand);
+    }
+    if shlex::split(command).is_none() {
+        return Err(Msg::OpenRuleOpenQuote);
+    }
+    Ok(OpenRule {
+        extensions,
+        command: command.to_owned(),
+        mode,
+    })
 }
 
 /// A change to `config.toml`, by raw key segments (`["font", "size"]`).
@@ -149,7 +206,7 @@ impl InputError {
 }
 
 /// Section of the file holding the keys of each settings section.
-const SECTION_KEYS: [(&str, Section); 19] = [
+const SECTION_KEYS: [(&str, Section); 20] = [
     ("language", Section::Language),
     ("font", Section::Font),
     ("window", Section::Window),
@@ -157,6 +214,7 @@ const SECTION_KEYS: [(&str, Section); 19] = [
     ("cursor", Section::Cursor),
     ("effects", Section::Effects),
     ("selection", Section::Selection),
+    ("links", Section::Links),
     ("tabs", Section::Tabs),
     ("theme", Section::Theme),
     ("keyboard", Section::Keyboard),
@@ -251,6 +309,7 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
         Section::Scrollback => const { &[(None, section_fields(Section::Scrollback))] },
         Section::Effects => const { &[(None, section_fields(Section::Effects))] },
         Section::Selection => const { &[(None, section_fields(Section::Selection))] },
+        Section::Links => const { &[(None, section_fields(Section::Links))] },
         Section::Tabs => const { &[(None, section_fields(Section::Tabs))] },
         Section::Theme => const { &[(None, section_fields(Section::Theme))] },
         Section::Keyboard => const { &[(None, section_fields(Section::Keyboard))] },
@@ -298,6 +357,7 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::EffectsReducedMotion,
         ],
         Section::Selection => &[Field::WordSeparators],
+        Section::Links => &[Field::FilePaths],
         Section::Tabs => &[Field::TabPosition],
         Section::Language => &[Field::Language],
         Section::Theme => &[
@@ -364,6 +424,7 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
         Field::EffectsReducedMotion => &["effects", "reduced_motion"],
         Field::KeyboardIme => &["keyboard", "ime"],
         Field::WordSeparators => &["selection", "word_separators"],
+        Field::FilePaths => &["links", "file_paths"],
         Field::TabPosition => &["tabs", "position"],
         Field::ThemeFollow => return None,
         Field::ThemeName => &["theme", "name"],
@@ -489,7 +550,8 @@ pub fn widget(field: Field) -> Widget {
         | Field::QuickTerminalHideOnFocusLoss
         | Field::QuickTerminalAutostart
         | Field::SnippetsProject
-        | Field::HelpTips => Widget::Toggle,
+        | Field::HelpTips
+        | Field::FilePaths => Widget::Toggle,
         Field::WordSeparators | Field::FontFeatures => Widget::Text,
         Field::QuickTerminalHotkey => Widget::Shortcut,
     }
@@ -1099,6 +1161,7 @@ impl SettingsModel {
             Field::EffectsReducedMotion => Value::Bool(c.effects.reduced_motion),
             Field::KeyboardIme => Value::Bool(c.keyboard.ime),
             Field::WordSeparators => text(&c.word_separators),
+            Field::FilePaths => Value::Bool(c.links.file_paths),
             Field::TabPosition => text(name_of(&TabPosition::VALUES, c.tab_position)),
             Field::ThemeFollow => Value::Bool(c.theme.follows_appearance()),
             Field::ThemeName => text(&c.theme.name),
@@ -1149,7 +1212,7 @@ impl SettingsModel {
                 let shown = (n as f32).to_string().parse().unwrap_or(n);
                 i18n::format_number(self.lang, shown)
             }
-            Value::Bool(_) | Value::List(_) => String::new(),
+            Value::Bool(_) | Value::List(_) | Value::Rules(_) => String::new(),
         }
     }
 
@@ -1188,6 +1251,25 @@ impl SettingsModel {
         Change::Remove(owned(&["ssh", "hosts", host]))
     }
 
+    /// The valid rules of `links.open`, in the order of the file.
+    pub fn open_rules(&self) -> &[OpenRule] {
+        &self.config.links.open
+    }
+
+    /// The change writing `rules` as `links.open`, `None` when they are the current
+    /// ones. An empty list removes the key.
+    pub fn set_open_rules(&self, rules: &[OpenRule]) -> Option<Change> {
+        if self.config.links.open == rules {
+            return None;
+        }
+        let path = owned(&["links", "open"]);
+        Some(if rules.is_empty() {
+            Change::Remove(path)
+        } else {
+            Change::Set(path, Value::Rules(rules.to_vec()))
+        })
+    }
+
     /// State of a toggle field.
     pub fn on(&self, field: Field) -> bool {
         self.value(field) == Value::Bool(true)
@@ -1198,7 +1280,7 @@ impl SettingsModel {
         match self.value(field) {
             Value::Float(n) => n,
             Value::Integer(n) => n as f64,
-            Value::Bool(_) | Value::Text(_) | Value::List(_) => 0.0,
+            Value::Bool(_) | Value::Text(_) | Value::List(_) | Value::Rules(_) => 0.0,
         }
     }
 
@@ -2815,6 +2897,70 @@ per_second = 0.2
             .find(|(a, _)| *a == action)
             .map(|(_, shortcuts)| shortcuts.into_iter().map(Shortcut::label).collect())
             .unwrap_or_default()
+    }
+
+    #[test]
+    fn the_file_paths_switch_shows_and_writes_its_key() {
+        let m = model("");
+        assert_eq!(widget(Field::FilePaths), Widget::Toggle);
+        assert!(m.on(Field::FilePaths));
+        assert_eq!(
+            m.edit(Field::FilePaths, Input::Toggle(false)),
+            Ok(set(&["links", "file_paths"], Value::Bool(false)))
+        );
+        assert!(!model("[links]\nfile_paths = false\n").on(Field::FilePaths));
+    }
+
+    #[test]
+    fn the_open_rules_are_written_as_inline_tables_and_read_back() {
+        let rules = vec![
+            OpenRule {
+                extensions: vec!["png".into(), "jpg".into()],
+                command: "gimp \"{file}\"".into(),
+                mode: OpenMode::External,
+            },
+            OpenRule {
+                extensions: vec!["md".into()],
+                command: "nvim +{line} {file}".into(),
+                mode: OpenMode::Auto,
+            },
+        ];
+        for before in [
+            "",
+            "[links]\nfile_paths = false\nopen = []\n",
+            "[[links.open]]\nextensions = [\"rs\"]\ncommand = \"hx\"\n\n[font]\nsize = 12\n",
+            "[links]\nfile_paths = false\n\n[[links.open]]\nextensions = [\"rs\"]\ncommand = \"hx\"\n",
+        ] {
+            let change = model(before).set_open_rules(&rules).unwrap();
+            let (text, m) = apply(before, &[change]);
+            assert_eq!(m.open_rules(), rules, "{text}");
+            assert_eq!(text.matches("extensions").count(), 2, "{text}");
+            assert_eq!(text.matches("mode").count(), 1, "{text}");
+            assert!(m.set_open_rules(&rules).is_none());
+
+            let change = m.set_open_rules(&[]).unwrap();
+            let (text, m) = apply(&text, &[change]);
+            assert!(m.open_rules().is_empty(), "{text}");
+        }
+    }
+
+    #[test]
+    fn invalid_open_rules_are_reported_in_the_links_section() {
+        let m = model("[links]\nopen = [{ extensions = [\"md\"], command = \"\" }]\n");
+        assert_eq!(m.section_errors(Section::Links).len(), 1);
+        assert!(m.open_rules().is_empty());
+    }
+
+    #[test]
+    fn a_typed_open_rule_says_what_it_lacks() {
+        let parse = |extensions, command| parse_open_rule(extensions, command, OpenMode::Auto);
+        assert_eq!(parse(" , ", "vim"), Err(Msg::OpenRuleNeedsExtensions));
+        assert_eq!(parse(".", "vim"), Err(Msg::OpenRuleNeedsExtensions));
+        assert_eq!(parse("md", "  "), Err(Msg::OpenRuleNeedsCommand));
+        assert_eq!(parse("md", "vim 'a"), Err(Msg::OpenRuleOpenQuote));
+        let rule = parse(".md txt,rs", " vim ").unwrap();
+        assert_eq!(rule.extensions, ["md", "txt", "rs"]);
+        assert_eq!(rule.command, "vim");
     }
 
     #[test]

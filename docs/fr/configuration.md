@@ -417,6 +417,8 @@ facultatif : `"auto"` (défaut : un panneau pour les éditeurs de terminal, sino
 shell. Sans `{file}`, le fichier est ajouté à la fin, avec la ligne pour les éditeurs que
 Graphene connaît. Une règle invalide est signalée et ignorée.
 
+Les deux clés se modifient aussi dans la section **Liens** des réglages : l'interrupteur, puis un tableau avec une ligne par règle. Une ligne est enregistrée dès qu'elle a une extension et une commande. Modifier le tableau réécrit la liste : les commentaires qu'elle contient et les règles ignorées car invalides sont supprimés.
+
 ```toml
 [links]
 open = [

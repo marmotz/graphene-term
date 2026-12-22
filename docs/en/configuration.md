@@ -397,6 +397,8 @@ are 1 when unknown). The command is not run by a shell. Without `{file}`, the fi
 at the end, with the line for the editors Graphene knows. An invalid rule is reported and
 ignored.
 
+Both keys can also be edited in the **Links** section of the settings: the switch, then a table with one row per rule. A row is written once it has an extension and a command. Editing the table rewrites the list: comments inside it and rules ignored as invalid are removed.
+
 ```toml
 [links]
 open = [

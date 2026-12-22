@@ -412,6 +412,8 @@ terminal, si no, aparte), `"pane"` o `"external"`. En `command`, `{file}`, `{lin
 ejecuta mediante un shell. Sin `{file}`, el archivo se añade al final, con la línea para
 los editores que Graphene conoce. Una regla no válida se señala y se ignora.
 
+Ambas claves también se editan en la sección **Enlaces** de los ajustes: el interruptor y después una tabla con una fila por regla. Una fila se guarda en cuanto tiene una extensión y un comando. Al modificar la tabla se reescribe la lista: se eliminan sus comentarios y las reglas ignoradas por no ser válidas.
+
 ```toml
 [links]
 open = [

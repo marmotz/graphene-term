@@ -414,6 +414,8 @@ vengono sostituiti (riga e colonna valgono 1 se sconosciute). Il comando non è 
 una shell. Senza `{file}`, il file è aggiunto in fondo, con la riga per gli editor che
 Graphene conosce. Una regola non valida viene segnalata e ignorata.
 
+Le due chiavi si modificano anche nella sezione **Collegamenti** delle impostazioni: l'interruttore, poi una tabella con una riga per regola. Una riga viene salvata appena ha un'estensione e un comando. Modificare la tabella riscrive l'elenco: i commenti al suo interno e le regole ignorate perché non valide vengono rimossi.
+
 ```toml
 [links]
 open = [

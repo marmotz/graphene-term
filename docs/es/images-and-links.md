@@ -101,4 +101,4 @@ panel nuevo, a la derecha de un panel ancho o debajo de uno alto. Si el panel es
 pequeño, se prueba el otro lado y después una pestaña nueva. El panel se cierra cuando
 termina el editor, y cerrarlo pide confirmación como con cualquier programa en ejecución.
 Para desactivar la detección, ponga [`links.file_paths`](configuration.md#links) en
-`false`.
+`false`. También puede desactivarla, y editar las reglas, en la sección **Enlaces** de los ajustes.

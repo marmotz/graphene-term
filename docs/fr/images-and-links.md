@@ -101,4 +101,4 @@ s'ouvrent dans un nouveau panneau, à droite d'un panneau large ou sous un panne
 Quand le panneau est trop petit, l'autre côté est essayé, puis un nouvel onglet. Le
 panneau se ferme quand l'éditeur se termine, et le fermer demande confirmation comme pour
 tout programme en cours. Pour couper la détection, mettez
-[`links.file_paths`](configuration.md#links) à `false`.
+[`links.file_paths`](configuration.md#links) à `false`. Vous pouvez aussi la désactiver, et modifier les règles, dans la section **Liens** des réglages.

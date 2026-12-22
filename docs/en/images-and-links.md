@@ -91,4 +91,4 @@ start by themselves. Other editors (Vim, Neovim, nano, Helix, micro, Kakoune...)
 a new pane, to the right of a wide pane or below a tall one. When the pane is too small,
 the other side is tried, then a new tab. The pane closes when the editor ends, and closing
 it asks for confirmation like any running program. To turn the detection off, set
-[`links.file_paths`](configuration.md#links) to `false`.
+[`links.file_paths`](configuration.md#links) to `false`. You can also switch it off, and edit the rules, in the **Links** section of the settings.

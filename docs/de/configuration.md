@@ -417,6 +417,8 @@ sonst für sich), `"pane"` oder `"external"`. In `command` werden `{file}`, `{li
 eine Shell ausgeführt. Ohne `{file}` wird die Datei angehängt, mit der Zeile bei den
 Editoren, die Graphene kennt. Eine ungültige Regel wird gemeldet und ignoriert.
 
+Beide Schlüssel lassen sich auch im Abschnitt **Links** der Einstellungen bearbeiten: der Schalter, dann eine Tabelle mit einer Zeile pro Regel. Eine Zeile wird gespeichert, sobald sie eine Endung und einen Befehl hat. Beim Bearbeiten der Tabelle wird die Liste neu geschrieben: Kommentare darin und als ungültig ignorierte Regeln werden entfernt.
+
 ```toml
 [links]
 open = [

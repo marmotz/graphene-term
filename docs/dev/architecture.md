@@ -797,6 +797,12 @@ and HTTP code (`update::fetch_latest`) stay thin.
   from; renaming also follows `layouts.default` and `keybindings.toml`. A file with errors
   is not edited. Saving the window is asked to the app (`take_layout_capture`), which holds
   the workspace.
+- Links section (`settings/view/open_rules.rs`): under the `links.file_paths` switch, a
+  table of the rules of `links.open`. The view keeps the typed rows: a row is written once
+  `parse_open_rule` accepts it, and keeps its last valid rule in the file until then. Its
+  own write leaves the rows as typed; an outside change rebuilds them, keeping the rows
+  never written. The whole list is written as inline tables (`Value::Rules`), so rules
+  ignored as invalid are dropped.
 - Errors (`App.load_errors`: the configuration's and the theme's, kept apart): a value
   error under its field (by `ConfigError.key`), a key of a section with no field
   (`font = 3`, a keybinding) at the top of its section, theme errors in the Theme
