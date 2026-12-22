@@ -7,6 +7,7 @@ pub mod context;
 pub mod layout;
 pub mod links;
 pub mod pane;
+pub mod path_lookup;
 pub mod paths;
 pub mod process;
 pub mod progress;
@@ -72,6 +73,16 @@ pub enum UserEvent {
     },
     /// A command of the quick terminal socket.
     Quick(crate::quick_terminal::QuickCommand),
+    /// The answer of the `path-lookup` thread for the path under the pointer.
+    PathFound {
+        key: Box<path_lookup::PathKey>,
+        found: Option<path_lookup::FoundPath>,
+    },
+    /// How to open the file clicked in a pane.
+    OpenFile {
+        pane: PaneId,
+        plan: crate::platform::editor::Plan,
+    },
 }
 
 /// Lets at most one `Wakeup` of a pane wait in the event loop: the PTY thread sends one

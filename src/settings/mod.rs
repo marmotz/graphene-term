@@ -233,7 +233,7 @@ impl SettingsTab {
         }
         if edits.open_themes_dir {
             match themes_dir(&self.dir) {
-                Ok(dir) => opener::open(&dir.to_string_lossy()),
+                Ok(dir) => opener::open(&dir),
                 Err(error) => log::warn!("cannot create {}: {error}", theme::THEMES_DIR),
             }
         }

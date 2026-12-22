@@ -121,7 +121,6 @@ impl Session {
 
     /// Runs the editor of `launch` next to the pane `beside` (see
     /// [`Workspace::open_beside`]); the pane closes when the editor ends.
-    #[expect(dead_code, reason = "used by the clickable paths (#364)")]
     pub(super) fn open_editor(&mut self, beside: PaneId, launch: Launch) {
         let Some((spec, name)) = editor_spec(launch) else {
             return;

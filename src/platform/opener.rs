@@ -1,14 +1,15 @@
 //! Opens a URI with the platform's default handler. Shared by every feature that opens a
 //! link: the update banner and the terminal links.
 
-use std::ffi::CStr;
+use std::ffi::{CStr, OsStr};
 use std::process::Command;
 
 /// Opens `uri` without blocking: `xdg-open` runs from a detached thread that waits for it,
 /// so no zombie process is left. Failures are only logged.
-pub fn open(uri: &str) {
+pub fn open(uri: impl AsRef<OsStr>) {
+    let uri = uri.as_ref();
     let mut command = command(uri);
-    let uri = uri.to_owned();
+    let uri = uri.to_string_lossy().into_owned();
     let opener = command.get_program().to_string_lossy().into_owned();
     let thread_opener = opener.clone();
     let spawned = std::thread::Builder::new()
@@ -40,7 +41,7 @@ pub fn hostname() -> Option<String> {
 }
 
 /// The command opening `uri`. The URI is a single argument, never parsed by a shell.
-fn command(uri: &str) -> Command {
+fn command(uri: impl AsRef<OsStr>) -> Command {
     #[cfg(target_os = "macos")]
     let program = "open";
     #[cfg(not(target_os = "macos"))]
@@ -52,8 +53,6 @@ fn command(uri: &str) -> Command {
 
 #[cfg(test)]
 mod tests {
-    use std::ffi::OsStr;
-
     use super::*;
 
     #[test]

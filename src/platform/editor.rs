@@ -61,10 +61,6 @@ pub enum Plan {
 
 /// The first rule of the file's extension, the desktop for a file that is not text,
 /// `VISUAL` or `EDITOR`, and the desktop when neither is set.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the clickable paths (#364)")
-)]
 pub fn plan(rules: &[OpenRule], target: FileTarget<'_>, variables: Variables<'_>) -> Plan {
     let desktop = || Plan::Desktop(target.file.to_path_buf());
     if let Some(rule) = matching_rule(rules, target.file) {
@@ -82,7 +78,6 @@ pub fn plan(rules: &[OpenRule], target: FileTarget<'_>, variables: Variables<'_>
 }
 
 /// Starts a program with its own window, without blocking. Failures are only logged.
-#[expect(dead_code, reason = "used by the clickable paths (#364)")]
 pub fn launch_external(launch: Launch) {
     let mut command = command(&launch);
     let name = launch.name;

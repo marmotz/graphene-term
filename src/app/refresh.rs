@@ -192,6 +192,8 @@ impl Session {
         self.on_close = new.window.on_close;
         self.ssh = new.ssh.clone();
         self.tips.set_enabled(new.help.tips);
+        self.links.clone_from(&new.links);
+        self.update_hover(true);
         self.config_banner = banner;
         // A changed cursor style shows at once, visible.
         self.reset_blink();

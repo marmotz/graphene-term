@@ -19,6 +19,7 @@ use winit::dpi::PhysicalPosition;
 use winit::event::MouseScrollDelta;
 use winit::keyboard::{ModifiersState, PhysicalKey};
 
+use super::path_lookup::{self, PathKey};
 use crate::config::{MAX_FONT_SIZE, MIN_FONT_SIZE};
 use crate::i18n::{self, Lang, Msg};
 use crate::input;
@@ -40,6 +41,7 @@ use crate::terminal::layout::{GridLayout, Hit};
 use crate::terminal::links::{self, Link};
 use crate::terminal::progress::{self, Progress};
 use crate::terminal::{EventProxy, PaneId, Terminal};
+use crate::timeline::ShellEnv;
 use crate::timeline::block_actions::{self, Direction, Part};
 use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::export;
@@ -588,6 +590,57 @@ impl Pane {
             RowSource::Live => links::link_at(&*term, point),
             source => view::frozen_term(&timeline, source).and_then(|t| links::link_at(t, point)),
         }
+    }
+
+    /// The path lookup of the cell at `point` of the grid shown by `source` (see
+    /// [`path_lookup::request`]).
+    pub fn path_request(&self, source: RowSource, point: Point) -> Option<PathKey> {
+        let term = self.terminal.term.lock();
+        let timeline = lock(&self.terminal.timeline);
+        let (candidates, directories) = path_lookup::request(
+            &term,
+            &timeline,
+            source,
+            point,
+            || self.terminal.foreground_program(),
+            || self.terminal.title_dir(),
+        )?;
+        Some(PathKey {
+            pane: self.id,
+            source,
+            candidates,
+            directories,
+        })
+    }
+
+    /// The directories of the block shown by `source`, else the shell's current one.
+    pub fn directories_of(&self, source: RowSource) -> Vec<PathBuf> {
+        let timeline = lock(&self.terminal.timeline);
+        let block = match source {
+            RowSource::Header(id) | RowSource::Output(id) | RowSource::Summary(id) => {
+                timeline.block(id)
+            }
+            RowSource::Live => None,
+        };
+        let known = block.map_or_else(
+            || timeline.current().directory.clone(),
+            |block| block.directory.clone(),
+        );
+        drop(timeline);
+        known
+            .or_else(|| self.terminal.title_dir())
+            .into_iter()
+            .collect()
+    }
+
+    /// The variables of the pane's shell that choose an editor, those of Graphene for
+    /// the ones the shell never sent.
+    pub fn editor_variables(&self) -> ShellEnv {
+        let mut variables = lock(&self.terminal.timeline).shell_env().clone();
+        let of_graphene = |name| std::env::var(name).ok();
+        variables.visual = variables.visual.or_else(|| of_graphene("VISUAL"));
+        variables.editor = variables.editor.or_else(|| of_graphene("EDITOR"));
+        variables
     }
 
     /// Whether the application captures the mouse over the rows of `source`: it

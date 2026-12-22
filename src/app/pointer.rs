@@ -119,10 +119,13 @@ impl Session {
                 ..
             } if button == mouse::Button::Left => {
                 let point = Point::new(line, alacritty_terminal::index::Column(column));
-                pane.link_at(source, point)
+                self.link_under(target, source, point)
                     .map(|link| (source, point, link))
             }
             _ => None,
+        };
+        let Some(pane) = self.workspace.pane_mut(target) else {
+            return;
         };
         // The margin, the chevrons and the gaps are outside the application's grid:
         // always Graphene's.
@@ -200,7 +203,7 @@ impl Session {
     /// pane or reporting it to the application. `false` when the press goes on as usual.
     pub(super) fn broadcast_press(&mut self, target: PaneId) -> bool {
         let (position, modifiers) = (self.mouse_position, self.modifiers);
-        let Some(pane) = self.workspace.pane_mut(target) else {
+        let Some(pane) = self.workspace.pane(target) else {
             return false;
         };
         let (hit, _) = pane.pointer_hit(position);
@@ -213,7 +216,7 @@ impl Session {
                 ..
             } => {
                 let point = Point::new(line, alacritty_terminal::index::Column(column));
-                (pane.link_at(source, point).is_some(), true)
+                (self.link_under(target, source, point).is_some(), true)
             }
             Hit::Blank => (false, true),
             Hit::Margin { .. } | Hit::Chevron { .. } | Hit::Gap => (false, false),

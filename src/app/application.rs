@@ -45,6 +45,7 @@ use crate::state::window_state::{self, WindowState};
 use crate::terminal::appearance::Appearances;
 use crate::terminal::layout::{CellSize, GridLayout, Rect};
 use crate::terminal::pane::{Hold, Pane};
+use crate::terminal::path_lookup::PathLookup;
 use crate::terminal::{EventProxy, Host, Terminal, UserEvent};
 use crate::theme;
 use crate::theme::appearance::{self, Appearance};
@@ -426,6 +427,9 @@ impl App {
             mouse_position: PhysicalPosition::default(),
             hovered_cell: None,
             hovered_link: None,
+            path_hover: None,
+            lookup: PathLookup::spawn(self.proxy.clone()),
+            links: self.config.links.clone(),
             link_press: None,
             pane_bar_clicks: ClickTracker::default(),
             tab_bar_clicks: ClickTracker::default(),
@@ -959,6 +963,8 @@ impl ApplicationHandler<UserEvent> for App {
                 return;
             }
             UserEvent::Terminal(..)
+            | UserEvent::PathFound { .. }
+            | UserEvent::OpenFile { .. }
             | UserEvent::Update(_)
             | UserEvent::NotificationClicked(_)
             | UserEvent::ExportPath { .. } => {}
@@ -986,6 +992,8 @@ impl ApplicationHandler<UserEvent> for App {
             }
             UserEvent::NotificationClicked(pane) => session.notification_clicked(pane),
             UserEvent::ExportPath { window, path } => session.export_path(window, path),
+            UserEvent::PathFound { key, found } => session.path_found(&key, found),
+            UserEvent::OpenFile { pane, plan } => session.open_planned(pane, plan),
             UserEvent::ConfigChanged
             | UserEvent::Appearance(_)
             | UserEvent::Quick(_)

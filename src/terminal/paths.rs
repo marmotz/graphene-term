@@ -41,10 +41,6 @@ struct Glyph {
 /// The paths that may cover `point` of `term`, the longest first, at most
 /// [`MAX_CANDIDATES`]: the quoted text around it, then the blank-delimited word, whole,
 /// without its surrounding punctuation, and cut before its line and column.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the clickable paths (#364)")
-)]
 pub fn candidates_at<L>(term: &Term<L>, point: Point) -> Vec<PathCandidate> {
     if !links::in_grid(term, point) {
         return Vec::new();
@@ -318,20 +314,12 @@ const PREFIXES: &[(&str, &[&str])] = &[
 ];
 
 /// Whether `program`, a name or a path, opens a remote session.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the clickable paths (#364)")
-)]
 pub fn is_remote_program(program: &str) -> bool {
     let name = program.rsplit('/').next().unwrap_or(program);
     REMOTE_PROGRAMS.contains(&name)
 }
 
 /// Whether one of the commands chained in `command` opens a remote session.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the clickable paths (#364)")
-)]
 pub fn runs_remote_session(command: &str) -> bool {
     commands(command).iter().any(|words| {
         let mut words = words.iter().map(String::as_str).peekable();
