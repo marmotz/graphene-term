@@ -59,7 +59,6 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [not-a-color] `{ $text }` is not a "#rrggbb" colour
     [variable-name] not a variable name
     [font-size] a size from { $min } to { $max }, or a signed string such as "+2"
-    [hint-alphabet] at least two letters, all different, without spaces
    *[detail] { $detail }
 }
 

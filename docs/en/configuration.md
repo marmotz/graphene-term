@@ -411,14 +411,12 @@ open = [
 
 | Setting    | Default | Values |
 |------------|---------|--------|
-| `alphabet` | `"asdfghjklqwertyuiopzxcvbnm"` | Letters of the hint labels: at least two, all different (case ignored), without spaces. |
 | `patterns` | `[]` | Your own hint targets, as tables with a `name` and a `regex`. |
 
 `regex` uses the syntax of the regex search. A pattern with an empty name, an invalid regex or a regex that matches an empty text is reported and ignored; the others are kept. An invalid `alphabet` is reported and the default one is used. Changes apply the next time hint labels are shown.
 
 ```toml
 [hints]
-alphabet = "asdfghjkl"
 patterns = [
   { name = "ticket", regex = "[A-Z]+-[0-9]+" },
 ]

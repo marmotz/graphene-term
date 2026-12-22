@@ -221,7 +221,6 @@ settings-field = { $field ->
     [ssh-integration] Integration
     [default-profile] Standardprofil
     [file-paths] Anklickbare Dateipfade
-    [hint-alphabet] Buchstaben der Marken
    *[quick-terminal-autostart] Mit der Sitzung starten
 }
 # Title of a group of fields in a section of the settings tab.
@@ -294,7 +293,6 @@ settings-field-hint = { $field ->
     [ssh-integration] Befehlsblöcke auf den per ssh erreichten Hosts. Standard: im Cache.
     [default-profile] Profil der Bereiche, die ohne Profil geöffnet werden, aus dem Ordner profiles. Standard: keines.
     [file-paths] Pfade vorhandener Dateien in der Ausgabe öffnen sich in Ihrem Editor, in der richtigen Zeile. Standardmäßig an.
-    [hint-alphabet] Buchstaben der Hinweismarken, mindestens zwei, alle verschieden. Standard: zuerst die Tasten der Grundreihe.
    *[quick-terminal-autostart] Startet es verborgen bei der Anmeldung. Standard: aus.
 }
 choice-effect = { $effect ->
@@ -711,7 +709,6 @@ config-invalid-value = ungültiger Wert für `{ $path }`: { $reason ->
     [not-a-color] `{ $text }` ist keine Farbe "#rrggbb"
     [variable-name] kein Variablenname
     [font-size] eine Größe von { $min } bis { $max } oder eine Zeichenkette mit Vorzeichen wie "+2"
-    [hint-alphabet] mindestens zwei verschiedene Buchstaben ohne Leerzeichen
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }`: { $value } liegt außerhalb von { $min } bis { $max }, { $used } wird verwendet
@@ -804,7 +801,6 @@ hint-pattern-needs-name = Geben Sie dem Muster einen Namen.
 hint-pattern-needs-regex = Geben Sie dem Muster einen regulären Ausdruck.
 hint-pattern-invalid = Ungültiger regulärer Ausdruck.
 hint-pattern-matches-empty = Dieser Ausdruck passt auf leeren Text.
-hint-alphabet-invalid = Mindestens zwei Buchstaben, alle verschieden, ohne Leerzeichen.
 choice-open-mode = { $mode ->
     [pane] In einem geteilten Bereich
     [external] Außerhalb von Graphene

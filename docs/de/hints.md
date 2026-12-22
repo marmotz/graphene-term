@@ -21,16 +21,17 @@ im Einstellungs-Tab geschieht nichts.
 ## Ein Ziel wählen
 
 Jede Beschriftung steht vor ihrem Ziel, nie darüber: Das Zeilenende rückt im Modus nach
-rechts. Der übrige Bildschirm ist abgeblendet, und eine Zeile unten im Bereich (oben,
-wenn unten Ziele liegen) erinnert an die Tasten.
+rechts. Der übrige Bildschirm ist abgeblendet.
 
 Tippe die Buchstaben einer Beschriftung. Nicht mehr passende Beschriftungen verschwinden,
-`Backspace` löscht einen Buchstaben. Die untersten Ziele bekommen die kürzesten
-Beschriftungen. Ist eine Beschriftung vollständig, öffnet sich das Aktionsmenü unter
+`Backspace` löscht einen Buchstaben. Ist eine Beschriftung vollständig, öffnet sich das Aktionsmenü unter
 ihrem Ziel.
 
-Die Buchstaben legt `alphabet` im
-[Abschnitt `[hints]`](configuration.md#hints) fest, die Farben das [Theme](themes.md).
+Die Beschriftungen folgen von oben nach unten dem Alphabet (`a`, `b`, `c`...), bei mehr als 26
+Zielen haben die letzten zwei Buchstaben. Eine Zeile über der Tableiste erinnert an die Tasten.
+
+Die Farben des Modus legt das
+[Theme](themes.md) fest.
 
 ## Das Aktionsmenü
 

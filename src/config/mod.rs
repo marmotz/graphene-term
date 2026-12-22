@@ -30,7 +30,7 @@ pub use self::paths::{
     runtime_dir_refusal, state_dir,
 };
 use self::reader::{Checked, Reader};
-pub(crate) use self::reader::{UnknownConfigKey, check_hint_pattern, is_hint_alphabet};
+pub(crate) use self::reader::{UnknownConfigKey, check_hint_pattern};
 pub use self::ssh::write_ssh_host;
 pub use self::ssh::{SshConfig, SshMode};
 pub use self::values::HintPattern;
@@ -555,7 +555,6 @@ mod tests {
         assert_eq!(
             Config::default().hints,
             HintsConfig {
-                alphabet: "asdfghjklqwertyuiopzxcvbnm".to_owned(),
                 patterns: Vec::new(),
             }
         );
@@ -569,14 +568,12 @@ mod tests {
         ];
         for text in [
             r#"[hints]
-alphabet = "jk"
 patterns = [
   { name = "ticket", regex = "[A-Z]+-[0-9]+" },
   { name = "sha", regex = "sha256:[0-9a-f]+" },
 ]
 "#,
             r#"[hints]
-alphabet = "jk"
 [[hints.patterns]]
 name = "ticket"
 regex = "[A-Z]+-[0-9]+"
@@ -587,29 +584,7 @@ regex = "sha256:[0-9a-f]+"
         ] {
             let (config, errors) = parse(text);
             assert_eq!(errors, []);
-            assert_eq!(config.hints.alphabet, "jk");
             assert_eq!(config.hints.patterns, expected);
-        }
-    }
-
-    #[test]
-    fn an_invalid_alphabet_gives_the_default_one() {
-        let mut previous = Config::default();
-        previous.hints.alphabet = "qw".to_owned();
-        for value in ["\"\"", "\"a\"", "\"abca\"", "\"aA\"", "\"a b\"", "3"] {
-            let (config, errors) = Config::parse(
-                &format!("[hints]\nalphabet = {value}\n"),
-                &previous,
-                Path::new("config.toml"),
-            );
-            assert_eq!(
-                config.hints.alphabet,
-                HintsConfig::default().alphabet,
-                "{value}"
-            );
-            assert_eq!(errors.len(), 1, "{value}");
-            assert_eq!(errors[0].key.as_deref(), Some("hints.alphabet"));
-            assert_eq!(errors[0].line, Some(2));
         }
     }
 
@@ -874,7 +849,6 @@ integration = "ask"
 "deploy@prod" = "ephemeral"
 
 [hints]
-alphabet = "jkl"
 patterns = [{ name = "ticket", regex = "[A-Z]+-[0-9]+" }]
 
 [layouts]
@@ -992,7 +966,6 @@ when = 'user == "root"'
                     hosts: BTreeMap::from([("deploy@prod".to_owned(), SshMode::Ephemeral)]),
                 },
                 hints: HintsConfig {
-                    alphabet: "jkl".to_owned(),
                     patterns: vec![hint_pattern("ticket", "[A-Z]+-[0-9]+")],
                 },
             }

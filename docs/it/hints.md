@@ -21,15 +21,16 @@ niente da etichettare, né nella scheda delle impostazioni.
 ## Scegliere un elemento
 
 Ogni etichetta è scritta davanti al suo elemento, mai sopra: la fine della riga si
-sposta a destra durante la modalità. Il resto dello schermo è attenuato, e una riga in
-fondo al riquadro (in alto quando ci sono elementi in basso) ricorda i tasti.
+sposta a destra durante la modalità. Il resto dello schermo è attenuato.
 
 Digita le lettere di un'etichetta. Le etichette che non corrispondono più scompaiono e
-`Backspace` cancella una lettera. Gli elementi più in basso ricevono le etichette più
-corte. Completata l'etichetta, il menu delle azioni si apre sotto il suo elemento.
+`Backspace` cancella una lettera. Completata l'etichetta, il menu delle azioni si apre sotto il suo elemento.
 
-Le lettere delle etichette si impostano con `alphabet` nella
-[sezione `[hints]`](configuration.md#hints), i colori con il [tema](themes.md).
+Le etichette seguono l'alfabeto dall'alto in basso (`a`, `b`, `c`...), con due lettere per le
+ultime oltre i 26 elementi. Una riga sulla barra delle schede ricorda i tasti.
+
+I colori della modalità si impostano con il
+[tema](themes.md).
 
 ## Il menu delle azioni
 

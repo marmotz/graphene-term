@@ -2214,17 +2214,15 @@ mod tests {
     }
 
     #[test]
-    fn the_alphabet_heads_the_hint_patterns_table() {
+    fn the_hint_patterns_table_has_one_line_per_pattern() {
         let french = |msg| i18n::text(Lang::Fr, &msg).into_string();
         let toml = "[hints]\npatterns = [{ name = \"ref\", regex = \"R[0-9]+\" }]\n";
         let (texts, _) = section_texts(View::default(), SettingsSection::Hints, toml);
-        let alphabet = rect_of(&texts, &french(Msg::FieldHint(Field::HintAlphabet)));
         let title = rect_of(
             &texts,
             &french(Msg::SettingsGroup(SettingsGroup::HintPatterns)),
         );
         let add = rect_of(&texts, &french(Msg::HintPatternAdd));
-        assert!(alphabet.bottom() < title.top());
         for header in [Msg::HintPatternName, Msg::HintPatternRegex] {
             let header = rect_of(&texts, &french(header));
             assert!(title.bottom() <= header.top() && header.bottom() < add.top());

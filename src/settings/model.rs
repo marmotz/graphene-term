@@ -15,10 +15,10 @@ use crate::config::profiles;
 use crate::config::profiles::Profile;
 use crate::config::{
     self, BuiltinEffect, Config, ConfigError, ConfigErrorKind, CursorShape, EffectSource,
-    HintPattern, HintsConfig, Language, MAX_FONT_SIZE, MAX_QUICK_TERMINAL_ANIMATION_MS,
-    MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES, MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE, OnClose,
-    OpenMode, OpenRule, QuickTerminalEdge, QuickTerminalScreen, SshMode, StartupMode, TabPosition,
-    UpdateInterval, WindowScope, WindowStartup,
+    HintPattern, Language, MAX_FONT_SIZE, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE,
+    MAX_SCROLLBACK_LINES, MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE, OnClose, OpenMode, OpenRule,
+    QuickTerminalEdge, QuickTerminalScreen, SshMode, StartupMode, TabPosition, UpdateInterval,
+    WindowScope, WindowStartup,
 };
 use crate::i18n::{
     self, ChoiceMsg, HintPatternError, Lang, Msg, SettingsField as Field, SettingsGroup,
@@ -226,7 +226,6 @@ pub enum InputError {
     AtLeast(f64),
     AtMost(f64),
     NotAShaderFile,
-    HintAlphabet,
 }
 
 impl InputError {
@@ -237,7 +236,6 @@ impl InputError {
             InputError::AtLeast(min) => Msg::AtLeast(*min),
             InputError::AtMost(max) => Msg::AtMost(*max),
             InputError::NotAShaderFile => Msg::NotAShaderFile,
-            InputError::HintAlphabet => Msg::HintAlphabetInvalid,
         }
     }
 }
@@ -397,7 +395,7 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
         ],
         Section::Selection => &[Field::WordSeparators],
         Section::Links => &[Field::FilePaths],
-        Section::Hints => &[Field::HintAlphabet],
+        Section::Hints => &[],
         Section::Tabs => &[Field::TabPosition],
         Section::Language => &[Field::Language],
         Section::Theme => &[
@@ -465,7 +463,6 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
         Field::KeyboardIme => &["keyboard", "ime"],
         Field::WordSeparators => &["selection", "word_separators"],
         Field::FilePaths => &["links", "file_paths"],
-        Field::HintAlphabet => &["hints", "alphabet"],
         Field::TabPosition => &["tabs", "position"],
         Field::ThemeFollow => return None,
         Field::ThemeName => &["theme", "name"],
@@ -593,7 +590,7 @@ pub fn widget(field: Field) -> Widget {
         | Field::SnippetsProject
         | Field::HelpTips
         | Field::FilePaths => Widget::Toggle,
-        Field::WordSeparators | Field::FontFeatures | Field::HintAlphabet => Widget::Text,
+        Field::WordSeparators | Field::FontFeatures => Widget::Text,
         Field::QuickTerminalHotkey => Widget::Shortcut,
     }
 }
@@ -1203,7 +1200,6 @@ impl SettingsModel {
             Field::KeyboardIme => Value::Bool(c.keyboard.ime),
             Field::WordSeparators => text(&c.word_separators),
             Field::FilePaths => Value::Bool(c.links.file_paths),
-            Field::HintAlphabet => text(&c.hints.alphabet),
             Field::TabPosition => text(name_of(&TabPosition::VALUES, c.tab_position)),
             Field::ThemeFollow => Value::Bool(c.theme.follows_appearance()),
             Field::ThemeName => text(&c.theme.name),
@@ -1475,22 +1471,6 @@ impl SettingsModel {
             }
             _ => return Ok(Vec::new()),
         };
-        if field == Field::HintAlphabet
-            && let Value::Text(alphabet) = &new
-        {
-            // An emptied field gives the default alphabet back.
-            if alphabet.is_empty() {
-                let default = HintsConfig::default().alphabet;
-                return Ok(if self.config.hints.alphabet == default {
-                    Vec::new()
-                } else {
-                    vec![Change::Remove(owned(path))]
-                });
-            }
-            if !config::is_hint_alphabet(alphabet) {
-                return Err(InputError::HintAlphabet);
-            }
-        }
         if same(&self.value(field), &new) {
             return Ok(Vec::new());
         }
@@ -3048,24 +3028,6 @@ per_second = 0.2
         let m = model(&text);
         assert_eq!(m.hint_patterns(), patterns, "{text}");
         assert!(m.set_hint_patterns(&patterns).is_none());
-    }
-
-    #[test]
-    fn the_hint_alphabet_is_checked_and_emptying_it_removes_the_key() {
-        let m = model("[hints]\nalphabet = \"asdf\"\n");
-        let edit = |typed: &str| m.edit(Field::HintAlphabet, Input::Text(typed.to_owned()));
-        assert_eq!(m.text(Field::HintAlphabet), "asdf");
-        assert_eq!(edit("a"), Err(InputError::HintAlphabet));
-        assert_eq!(edit("aA"), Err(InputError::HintAlphabet));
-        assert_eq!(edit("asdf"), Ok(Vec::new()));
-        assert_eq!(edit("jkl"), Ok(set(&["hints", "alphabet"], text("jkl"))));
-        assert_eq!(
-            edit(""),
-            Ok(vec![Change::Remove(vec![
-                "hints".to_owned(),
-                "alphabet".to_owned()
-            ])])
-        );
     }
 
     #[test]

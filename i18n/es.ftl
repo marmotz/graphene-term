@@ -221,7 +221,6 @@ settings-field = { $field ->
     [ssh-integration] Integración
     [default-profile] Perfil predeterminado
     [file-paths] Rutas de archivos clicables
-    [hint-alphabet] Letras de las etiquetas
    *[quick-terminal-autostart] Iniciar con la sesión
 }
 # Title of a group of fields in a section of the settings tab.
@@ -294,7 +293,6 @@ settings-field-hint = { $field ->
     [ssh-integration] Bloques de comandos en los hosts alcanzados por ssh. Predeterminado: en caché.
     [default-profile] Perfil de los paneles abiertos sin ninguno, de la carpeta profiles. Predeterminado: ninguno.
     [file-paths] Las rutas de archivos existentes en la salida se abren en su editor, en la línea indicada. Activado por defecto.
-    [hint-alphabet] Letras de las etiquetas, al menos dos, todas distintas. Predeterminado: primero las teclas de la fila central.
    *[quick-terminal-autostart] Lo inicia oculto al abrir la sesión. Predeterminado: desactivado.
 }
 choice-effect = { $effect ->
@@ -711,7 +709,6 @@ config-invalid-value = valor no válido para `{ $path }`: { $reason ->
     [not-a-color] `{ $text }` no es un color "#rrggbb"
     [variable-name] no es un nombre de variable
     [font-size] un tamaño de { $min } a { $max }, o una cadena con signo como "+2"
-    [hint-alphabet] al menos dos letras, todas distintas y sin espacios
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }`: { $value } está fuera del intervalo de { $min } a { $max }, se usa { $used }
@@ -801,7 +798,6 @@ hint-pattern-needs-name = Ponga un nombre al patrón.
 hint-pattern-needs-regex = Ponga una expresión regular al patrón.
 hint-pattern-invalid = Expresión regular no válida.
 hint-pattern-matches-empty = Esta expresión acepta un texto vacío.
-hint-alphabet-invalid = Al menos dos letras, todas distintas, sin espacios.
 choice-open-mode = { $mode ->
     [pane] En un panel dividido
     [external] Fuera de Graphene

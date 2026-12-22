@@ -499,48 +499,48 @@ fn snippet_popup(
         .push(line(&popup.keys, dim, UiFont::Chrome));
 }
 
-/// The help of the hint mode: a strip over `area`, with a line of the accent color on
-/// the side of the rows, saying which keys the mode takes.
+/// The help of the hint mode, over the tab bar, which the mode leaves unused: one line
+/// over a horizontal bar; over a side bar, `lines` wrapped to its width, at its bottom.
+/// The terminal rows are never covered.
 pub fn hint_bar(
-    area: Rect,
-    text: String,
-    at_top: bool,
+    bar: Rect,
+    lines: &[String],
     metrics: UiMetrics,
     colors: &UiColors,
     srgb_target: bool,
     ui: &mut UiLayer,
 ) {
     let color = |c| gpu_color(c, srgb_target);
-    let height = metrics.bar_height().min(area.height);
-    let strip = Rect {
-        y: if at_top {
-            area.y
-        } else {
-            area.y + area.height - height
-        },
-        height,
-        ..area
+    let padding = metrics.padding();
+    let needed = lines.len() as f32 * metrics.line_height + 2.0 * padding;
+    let strip = if bar.width >= bar.height {
+        bar
+    } else {
+        let height = needed.min(bar.height);
+        Rect {
+            y: bar.y + bar.height - height,
+            height,
+            ..bar
+        }
     };
-    let edge = Rect {
-        y: if at_top {
-            strip.y + strip.height - ACTIVE_BORDER
-        } else {
-            strip.y
-        },
-        height: ACTIVE_BORDER,
-        ..strip
-    };
-    ui.rects.push(rect(strip, color(colors.palette_background)));
-    ui.rects
-        .push(rect(edge, color(colors.hint_label_background)));
-    ui.texts.push(UiTextItem {
-        text,
-        x: strip.x + metrics.padding(),
-        y: strip.y + ((strip.height - metrics.line_height) / 2.0).round(),
-        color: color(colors.palette_text),
-        max_width: (strip.width - 2.0 * metrics.padding()).max(0.0),
-        font: UiFont::Chrome,
-    });
+    ui.overlay_rects
+        .push(rect(strip, color(colors.palette_background)));
+    ui.overlay_rects.extend(border(
+        strip,
+        ACTIVE_BORDER,
+        color(colors.hint_label_background),
+    ));
+    let top = ((strip.height - lines.len() as f32 * metrics.line_height) / 2.0).round();
+    for (index, line) in lines.iter().enumerate() {
+        ui.overlay_texts.push(UiTextItem {
+            text: line.clone(),
+            x: strip.x + padding,
+            y: strip.y + top + index as f32 * metrics.line_height,
+            color: color(colors.palette_text),
+            max_width: (strip.width - 2.0 * padding).max(0.0),
+            font: UiFont::Chrome,
+        });
+    }
 }
 
 /// The search bar of a pane, over its rows and under the overlay: its box and border
@@ -2805,38 +2805,39 @@ mod tests {
     }
 
     #[test]
-    fn the_hint_bar_sits_at_the_bottom_or_the_top_of_its_pane() {
-        let area = Rect {
-            x: 10.0,
-            y: 20.0,
-            width: 400.0,
-            height: 300.0,
-        };
+    fn the_hint_bar_covers_a_horizontal_tab_bar_and_the_bottom_of_a_side_one() {
         let metrics = UiMetrics {
             line_height: 20.0,
             scale: 1.0,
         };
         let colors = UiColors::uniform(Rgb { r: 0, g: 0, b: 0 });
-        for at_top in [false, true] {
+        let drawn = |bar: Rect, lines: &[String]| {
             let mut ui = UiLayer::default();
-            hint_bar(
-                area,
-                "help".into(),
-                at_top,
-                metrics,
-                &colors,
-                false,
-                &mut ui,
+            hint_bar(bar, lines, metrics, &colors, false, &mut ui);
+            assert!(
+                ui.rects.is_empty() && ui.texts.is_empty(),
+                "under the tab titles"
             );
-            let y = if at_top {
-                area.y
-            } else {
-                area.y + area.height - metrics.bar_height()
-            };
-            assert_eq!(ui.rects[0].position, [area.x, y]);
-            assert_eq!(ui.rects[0].size, [area.width, metrics.bar_height()]);
-            assert_eq!(ui.texts[0].text, "help");
-        }
+            let strip = &ui.overlay_rects[0];
+            (strip.position, strip.size, ui.overlay_texts.len())
+        };
+        let top = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 800.0,
+            height: 30.0,
+        };
+        assert_eq!(drawn(top, &["help".into()]), ([0.0, 0.0], [800.0, 30.0], 1));
+        let side = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 150.0,
+            height: 600.0,
+        };
+        let (position, size, texts) = drawn(side, &["a".into(), "b".into()]);
+        assert_eq!(position[1] + size[1], side.height);
+        assert!(size[1] >= 2.0 * metrics.line_height && size[1] < side.height);
+        assert_eq!(texts, 2);
     }
 
     #[test]

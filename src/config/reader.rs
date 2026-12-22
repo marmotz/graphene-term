@@ -12,8 +12,8 @@ use toml::de::{DeValue, ValueDeserializer};
 use super::error::{ConfigError, ConfigErrorKind, key_path};
 use super::rules::Rule;
 use super::values::{
-    EffectSource, FontFeatureList, HintPattern, HintsConfig, OpenMode, OpenRule,
-    QuickTerminalScreen, RateLimit, UpdateInterval,
+    EffectSource, FontFeatureList, HintPattern, OpenMode, OpenRule, QuickTerminalScreen, RateLimit,
+    UpdateInterval,
 };
 use super::{
     Config, MAX_FONT_SIZE, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE,
@@ -230,11 +230,6 @@ impl Reader<'_> {
             }),
             ("links", "file_paths") => self.set(value, key_segments, path, &mut config.links.file_paths, &previous.links.file_paths, Checked::Valid),
             ("links", "open") => self.read_open_rules(value, &mut config.links.open, &previous.links.open),
-            ("hints", "alphabet") => {
-                // An invalid alphabet gives the default one, not the previous one.
-                let default = HintsConfig::default().alphabet;
-                self.set(value, key_segments, path, &mut config.hints.alphabet, &default, hint_alphabet);
-            }
             ("hints", "patterns") => self.read_hint_patterns(value, &mut config.hints.patterns, &previous.hints.patterns),
             ("tabs", "position") => self.set(value, key_segments, path, &mut config.tab_position, &previous.tab_position, Checked::Valid),
             ("theme", "name") => self.set(value, key_segments, path, &mut config.theme.name, &previous.theme.name, non_empty),
@@ -735,26 +730,6 @@ fn open_rule<'a, 'de>(
         command: command_text,
         mode,
     })
-}
-
-/// Whether `alphabet` can make labels: two letters at least, all different whatever
-/// their case, without spaces.
-pub(crate) fn is_hint_alphabet(alphabet: &str) -> bool {
-    let mut seen = std::collections::HashSet::new();
-    let distinct = alphabet.chars().all(|letter| {
-        !letter.is_whitespace()
-            && !letter.is_control()
-            && seen.insert(letter.to_lowercase().to_string())
-    });
-    distinct && seen.len() >= 2
-}
-
-fn hint_alphabet(alphabet: String) -> Checked<String> {
-    if is_hint_alphabet(&alphabet) {
-        Checked::Valid(alphabet)
-    } else {
-        Checked::Invalid(ValueError::HintAlphabet)
-    }
 }
 
 /// The pattern of `name` and `regex`, or why it cannot be one: an empty name, a regex

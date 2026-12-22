@@ -68,8 +68,6 @@
 # open = []
 
 # [hints]
-## Letters of the hint labels: at least two, all different.
-# alphabet = "asdfghjklqwertyuiopzxcvbnm"
 ## Your own hint targets, as a list of tables such as { name = "ticket", regex = "[A-Z]+-[0-9]+" }, in the syntax of the regex search. A regex that matches an empty text is rejected.
 # patterns = []
 

@@ -805,7 +805,7 @@ and HTTP code (`update::fetch_latest`) stay thin.
   own write leaves the rows as typed; an outside change rebuilds them, keeping the rows
   never written. The whole list is written as inline tables (`Value::Rules`), so rules
   ignored as invalid are dropped.
-- Hints section (`settings/view/hint_patterns.rs`): under the `hints.alphabet` field, a
+- Hints section (`settings/view/hint_patterns.rs`): a
   table with one row per pattern (`Value::HintPatterns`, written as inline tables). It shares
   with the open rules the row state of `settings/view/rows.rs`: a row being typed is kept
   until it can be written.

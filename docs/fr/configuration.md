@@ -431,14 +431,12 @@ open = [
 
 | Paramètre  | Défaut | Valeurs |
 |------------|--------|---------|
-| `alphabet` | `"asdfghjklqwertyuiopzxcvbnm"` | Lettres des étiquettes : au moins deux, toutes différentes (sans tenir compte de la casse), sans espace. |
 | `patterns` | `[]` | Vos propres cibles, sous forme de tables avec un `name` et une `regex`. |
 
 `regex` suit la syntaxe de la recherche par expression régulière. Un motif au nom vide, à l’expression non valide ou qui accepte un texte vide est signalé et ignoré ; les autres sont gardés. Un `alphabet` non valide est signalé et celui par défaut est utilisé. Les changements s’appliquent à l’affichage suivant des étiquettes.
 
 ```toml
 [hints]
-alphabet = "asdfghjkl"
 patterns = [
   { name = "ticket", regex = "[A-Z]+-[0-9]+" },
 ]

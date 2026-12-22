@@ -299,7 +299,6 @@ pub enum SettingsField {
     WordSeparators,
     /// Whether the paths of existing files are clickable.
     FilePaths,
-    HintAlphabet,
     TabPosition,
     /// "Follow the system appearance": sets or removes `theme.light` and `theme.dark`.
     ThemeFollow,
@@ -331,7 +330,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 52] = [
+    pub const ALL: [SettingsField; 51] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -357,7 +356,6 @@ impl SettingsField {
         SettingsField::KeyboardIme,
         SettingsField::WordSeparators,
         SettingsField::FilePaths,
-        SettingsField::HintAlphabet,
         SettingsField::TabPosition,
         SettingsField::ThemeFollow,
         SettingsField::ThemeName,
@@ -576,8 +574,6 @@ pub enum ValueError {
     NotEmpty,
     /// The value must be a string.
     NotString,
-    /// `hints.alphabet` has fewer than two letters, a repeated one or a space.
-    HintAlphabet,
     /// An OpenType feature of `font.features` that does not parse.
     InvalidFeature(String),
     /// `quick_terminal.screen` is empty.
@@ -1334,7 +1330,6 @@ pub enum Msg {
     HintPatternNeedsRegex,
     HintPatternInvalid,
     HintPatternMatchesEmpty,
-    HintAlphabetInvalid,
     /// Banner of an `ssh` host without command blocks. `reason` is the code sent by the
     /// bootstrap script, `detail` its argument (the shell name).
     SshUnsupported {
@@ -2242,7 +2237,6 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::HintPatternNeedsRegex => "hint-pattern-needs-regex",
         Msg::HintPatternInvalid => "hint-pattern-invalid",
         Msg::HintPatternMatchesEmpty => "hint-pattern-matches-empty",
-        Msg::HintAlphabetInvalid => "hint-alphabet-invalid",
         Msg::SshUnsupported {
             host,
             reason,
@@ -2682,7 +2676,6 @@ fn reason_fluent<'a>(reason: &'a ValueError, args: &mut FluentArgs<'a>) -> &'sta
         ValueError::GreaterThanZero => "greater-than-zero",
         ValueError::NotEmpty => "not-empty",
         ValueError::NotString => "not-string",
-        ValueError::HintAlphabet => "hint-alphabet",
         ValueError::Direction => "direction",
         ValueError::Ratio => "ratio",
         ValueError::TabTables => "tab-tables",
@@ -2867,7 +2860,6 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::KeyboardIme => "keyboard-ime",
         SettingsField::WordSeparators => "word-separators",
         SettingsField::FilePaths => "file-paths",
-        SettingsField::HintAlphabet => "hint-alphabet",
         SettingsField::TabPosition => "tab-position",
         SettingsField::ThemeFollow => "theme-follow",
         SettingsField::ThemeName => "theme-name",
@@ -3262,14 +3254,13 @@ mod tests {
             Msg::HintPatternNeedsRegex => 264,
             Msg::HintPatternInvalid => 265,
             Msg::HintPatternMatchesEmpty => 266,
-            Msg::HintAlphabetInvalid => 267,
             Msg::Hints => 254,
             Msg::HintOpen => 255,
             Msg::HintInsert => 256,
-            Msg::HintHelp => 268,
+            Msg::HintHelp => 267,
         }
     }
-    const VARIANT_COUNT: usize = 269;
+    const VARIANT_COUNT: usize = 268;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3384,10 +3375,9 @@ mod tests {
             ValueError::Ratio => 17,
             ValueError::TabTables => 18,
             ValueError::NotString => 19,
-            ValueError::HintAlphabet => 20,
         }
     }
-    const REASON_COUNT: usize = 21;
+    const REASON_COUNT: usize = 20;
 
     /// Every reason of a rejected value.
     fn reasons() -> Vec<ValueError> {
@@ -3402,7 +3392,6 @@ mod tests {
             ValueError::GreaterThanZero,
             ValueError::NotEmpty,
             ValueError::NotString,
-            ValueError::HintAlphabet,
             ValueError::InvalidFeature("liga=x".into()),
             ValueError::EmptyScreen,
             ValueError::UnknownModifier {
@@ -3737,7 +3726,6 @@ mod tests {
             Msg::HintPatternNeedsRegex,
             Msg::HintPatternInvalid,
             Msg::HintPatternMatchesEmpty,
-            Msg::HintAlphabetInvalid,
             ssh_unsupported("shell"),
             ssh_unsupported("base64"),
             ssh_unsupported("write"),

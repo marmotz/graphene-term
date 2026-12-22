@@ -431,14 +431,12 @@ open = [
 
 | Einstellung | Standard | Werte |
 |-------------|----------|-------|
-| `alphabet`  | `"asdfghjklqwertyuiopzxcvbnm"` | Buchstaben der Hinweismarken: mindestens zwei, alle verschieden (Groß-/Kleinschreibung egal), ohne Leerzeichen. |
 | `patterns`  | `[]` | Eigene Ziele als Tabellen mit `name` und `regex`. |
 
 `regex` verwendet die Syntax der Suche mit regulären Ausdrücken. Ein Muster mit leerem Namen, ungültigem Ausdruck oder einem Ausdruck, der auf leeren Text passt, wird gemeldet und ignoriert; die anderen bleiben. Ein ungültiges `alphabet` wird gemeldet und das Standardalphabet verwendet. Änderungen gelten beim nächsten Anzeigen der Marken.
 
 ```toml
 [hints]
-alphabet = "asdfghjkl"
 patterns = [
   { name = "ticket", regex = "[A-Z]+-[0-9]+" },
 ]

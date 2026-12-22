@@ -670,21 +670,10 @@ pub struct HintPattern {
 }
 
 /// The `[hints]` section.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct HintsConfig {
-    /// Letters of the labels, at least two, all different.
-    pub alphabet: String,
     /// `hints.patterns`, in the order of the file.
     pub patterns: Vec<HintPattern>,
-}
-
-impl Default for HintsConfig {
-    fn default() -> Self {
-        Self {
-            alphabet: "asdfghjklqwertyuiopzxcvbnm".to_owned(),
-            patterns: Vec::new(),
-        }
-    }
 }
 
 /// The `[layouts]` section.

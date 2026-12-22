@@ -21,15 +21,16 @@ ni en la pestaña de ajustes.
 ## Elegir un objetivo
 
 Cada etiqueta se escribe delante de su objetivo, nunca encima: el final de la línea se
-desplaza a la derecha durante el modo. El resto de la pantalla se atenúa, y una línea en
-la parte inferior del panel (arriba cuando hay objetivos abajo) recuerda las teclas.
+desplaza a la derecha durante el modo. El resto de la pantalla se atenúa.
 
 Escribe las letras de una etiqueta. Las etiquetas que ya no coinciden desaparecen y
-`Backspace` borra una letra. Los objetivos más bajos de la pantalla reciben las etiquetas
-más cortas. Con la etiqueta completa, el menú de acciones se abre bajo su objetivo.
+`Backspace` borra una letra. Con la etiqueta completa, el menú de acciones se abre bajo su objetivo.
 
-Las letras de las etiquetas se ajustan con `alphabet` en la
-[sección `[hints]`](configuration.md#hints), y sus colores con el [tema](themes.md).
+Las etiquetas siguen el alfabeto de arriba abajo (`a`, `b`, `c`...), con dos letras para las
+últimas cuando hay más de 26 objetivos. Una línea sobre la barra de pestañas recuerda las teclas.
+
+Los colores del modo se ajustan con el
+[tema](themes.md).
 
 ## El menú de acciones
 

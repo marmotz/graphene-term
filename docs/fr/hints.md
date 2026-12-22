@@ -20,16 +20,16 @@ quand il n'y a rien à étiqueter, ni dans l'onglet des réglages.
 ## Choisir une cible
 
 Chaque étiquette s'écrit devant sa cible, jamais par-dessus : la fin de la ligne se
-décale vers la droite pendant le mode. Le reste de l'écran est estompé, et une ligne en
-bas du panneau (en haut quand des cibles sont en bas) rappelle les touches.
+décale vers la droite pendant le mode. Le reste de l'écran est estompé.
 
 Tapez les lettres d'une étiquette. Les étiquettes qui ne correspondent plus
-disparaissent, et `Retour arrière` efface une lettre. Les cibles les plus basses à
-l'écran reçoivent les étiquettes les plus courtes. Une fois l'étiquette tapée en entier,
+disparaissent, et `Retour arrière` efface une lettre. Une fois l'étiquette tapée en entier,
 le menu d'action s'ouvre sous sa cible.
 
-Les lettres des étiquettes se règlent avec `alphabet` dans la
-[section `[hints]`](configuration.md#hints), leurs couleurs avec le
+Les étiquettes suivent l'alphabet de haut en bas (`a`, `b`, `c`...), avec deux lettres pour les
+dernières au-delà de 26 cibles. Une ligne sur la barre d'onglets rappelle les touches.
+
+Les couleurs du mode se règlent avec le
 [thème](themes.md).
 
 ## Le menu d'action

@@ -429,15 +429,18 @@ fn resolve(mut found: Vec<Candidate>) -> Vec<Target> {
     found.into_iter().map(|c| c.target).collect()
 }
 
-/// Labels for `count` targets written with the letters of `alphabet`, the shortest
-/// first. None is the prefix of another: the last letters open the longer labels, as
-/// many as needed, and the first ones stay single.
-pub fn labels(count: usize, alphabet: &str) -> Vec<String> {
+/// Letters of the labels, in the order the targets get them.
+const ALPHABET: &str = "abcdefghijklmnopqrstuvwxyz";
+
+/// Labels for `count` targets, in alphabetical order. None is the prefix of another:
+/// the last letters open the longer labels, as many as needed, and the first ones stay
+/// single.
+pub fn labels(count: usize) -> Vec<String> {
+    labels_of(count, ALPHABET)
+}
+
+fn labels_of(count: usize, alphabet: &str) -> Vec<String> {
     let letters: Vec<char> = alphabet.chars().collect();
-    // The configuration refuses shorter alphabets.
-    if letters.len() < 2 {
-        return Vec::new();
-    }
     // Leaves of the tree of labels, as letter indices, one list per length.
     let mut short: Vec<Vec<usize>> = (0..letters.len()).map(|letter| vec![letter]).collect();
     let mut long: Vec<Vec<usize>> = Vec::new();
@@ -524,7 +527,6 @@ pub struct HintMode {
     pub base: Frame,
     /// The view rows of `base`.
     pub rows: Vec<ViewRow>,
-    alphabet: String,
     targets: Vec<Target>,
     /// The label of each target, in the order of `targets`.
     labels: Vec<String>,
@@ -540,11 +542,10 @@ pub struct HintMode {
 
 impl HintMode {
     /// A mode showing its labels at once. `targets` come from [`targets`].
-    pub fn new(base: Frame, rows: Vec<ViewRow>, targets: Vec<Target>, alphabet: &str) -> Self {
+    pub fn new(base: Frame, rows: Vec<ViewRow>, targets: Vec<Target>) -> Self {
         let mut mode = Self {
             base,
             rows,
-            alphabet: alphabet.to_owned(),
             targets: Vec::new(),
             labels: Vec::new(),
             typed: String::new(),
@@ -563,10 +564,9 @@ impl HintMode {
         base: Frame,
         rows: Vec<ViewRow>,
         targets: Vec<Target>,
-        alphabet: &str,
         deadline: Instant,
     ) -> Self {
-        let mut mode = Self::new(base, rows, targets, alphabet);
+        let mut mode = Self::new(base, rows, targets);
         mode.phase = Phase::Waiting { deadline };
         mode
     }
@@ -594,11 +594,9 @@ impl HintMode {
         outcome
     }
 
-    /// Numbers the targets from the bottom up and right to left, so that the latest
-    /// ones get the shortest labels.
+    /// Labels the targets in reading order: `a` for the topmost.
     fn label(&mut self, targets: Vec<Target>) {
-        self.labels = labels(targets.len(), &self.alphabet);
-        self.labels.reverse();
+        self.labels = labels(targets.len());
         self.targets = targets;
     }
 
@@ -666,7 +664,7 @@ impl HintMode {
     /// opens the menu.
     fn letter(&mut self, letter: char) -> HintOutcome {
         let lower = |c: char| c.to_lowercase().next();
-        let Some(letter) = self.alphabet.chars().find(|&c| lower(c) == lower(letter)) else {
+        let Some(letter) = ALPHABET.chars().find(|&c| lower(c) == lower(letter)) else {
             return HintOutcome::None;
         };
         let mut typed = self.typed.clone();
@@ -945,8 +943,8 @@ mod tests {
         assert_eq!(targets[CAP - 1].text, "10549");
     }
 
-    /// Three targets, `111111` at the top: labels `d`, `s`, `a` over the alphabet "asdf".
-    fn mode_of(output: &str, alphabet: &str) -> HintMode {
+    /// Three targets, `111111` at the top: labels `a`, `b`, `c` in reading order.
+    fn mode_of(output: &str) -> HintMode {
         let mut session = session(80);
         session.feed(output);
         let rows = view::rows(&session.timeline, &session.term, LINES);
@@ -960,11 +958,11 @@ mod tests {
             &BlockSelection::default(),
         );
         let targets = targets(&session.timeline, &session.term, &rows, &[]);
-        HintMode::new(frame, rows, targets, alphabet)
+        HintMode::new(frame, rows, targets)
     }
 
     fn mode() -> HintMode {
-        mode_of("111111\r\n222222 333333\r\n", "asdf")
+        mode_of("111111\r\n222222 333333\r\n")
     }
 
     fn typed(mode: &mut HintMode, letters: &str) -> HintOutcome {
@@ -997,23 +995,25 @@ mod tests {
 
     #[test]
     fn labels_are_single_letters_while_there_are_enough() {
-        assert_eq!(labels(0, "asdf"), Vec::<String>::new());
-        assert_eq!(labels(1, "asdf"), ["a"]);
-        assert_eq!(labels(4, "asdf"), ["a", "s", "d", "f"]);
+        assert_eq!(labels_of(0, "asdf"), Vec::<String>::new());
+        assert_eq!(labels_of(1, "asdf"), ["a"]);
+        assert_eq!(labels_of(4, "asdf"), ["a", "s", "d", "f"]);
     }
 
     #[test]
     fn the_last_letters_open_two_then_three_letter_labels() {
-        assert_eq!(labels(5, "asdf"), ["a", "s", "d", "fa", "fs"]);
-        let sixteen = labels(16, "asdf");
+        assert_eq!(labels_of(5, "asdf"), ["a", "s", "d", "fa", "fs"]);
+        let sixteen = labels_of(16, "asdf");
         assert!(sixteen.iter().all(|label| label.len() == 2));
-        let seventeen = labels(17, "asdf");
+        let seventeen = labels_of(17, "asdf");
         assert_eq!(seventeen.iter().filter(|l| l.len() == 3).count(), 2);
         for count in [1, 4, 5, 17, 100, CAP] {
-            for alphabet in ["as", "asdf", "asdfghjklqwertyuiopzxcvbnm"] {
-                let labels = labels(count, alphabet);
+            for alphabet in ["as", "asdf", ALPHABET] {
+                let labels = labels_of(count, alphabet);
                 assert_eq!(labels.len(), count);
-                assert!(labels.is_sorted_by_key(String::len));
+                if alphabet == ALPHABET {
+                    assert!(labels.is_sorted());
+                }
                 for (i, a) in labels.iter().enumerate() {
                     for (j, b) in labels.iter().enumerate() {
                         assert!(i == j || !b.starts_with(a.as_str()), "{a} opens {b}");
@@ -1024,14 +1024,14 @@ mod tests {
     }
 
     #[test]
-    fn the_lowest_then_rightmost_target_gets_the_first_label() {
+    fn the_targets_get_their_labels_in_reading_order() {
         let mode = mode();
         assert_eq!(
             drawn(&mode),
             [
-                shown("d", 0, false),
-                shown("s", 0, false),
-                shown("a", 0, false)
+                shown("a", 0, false),
+                shown("b", 0, false),
+                shown("c", 0, false)
             ]
         );
         assert_eq!(texts(mode.targets()), ["111111", "222222", "333333"]);
@@ -1040,7 +1040,7 @@ mod tests {
     #[test]
     fn a_full_label_opens_the_menu_and_escape_returns() {
         let mut mode = mode();
-        assert_eq!(opened(mode.key(HintKey::Char('A'))), ["333333"]);
+        assert_eq!(opened(mode.key(HintKey::Char('C'))), ["333333"]);
         assert_eq!(mode.phase(), Phase::Menu);
         assert_eq!(mode.key(HintKey::Char('s')), HintOutcome::None);
         assert_eq!(mode.key(HintKey::Escape), HintOutcome::CloseMenu);
@@ -1054,15 +1054,15 @@ mod tests {
         let mut mode = mode();
         assert_eq!(mode.key(HintKey::Enter), HintOutcome::None);
         assert_eq!(mode.key(HintKey::Space), HintOutcome::None);
-        typed(&mut mode, "a");
+        typed(&mut mode, "c");
         assert_eq!(mode.key(HintKey::Space), HintOutcome::CloseMenu);
-        assert_eq!(drawn(&mode)[2], shown("a", 0, true));
+        assert_eq!(drawn(&mode)[2], shown("c", 0, true));
         // A label typed with others checked acts on all of them, top to bottom.
-        assert_eq!(opened(typed(&mut mode, "d")), ["111111", "333333"]);
+        assert_eq!(opened(typed(&mut mode, "a")), ["111111", "333333"]);
         mode.back();
         assert_eq!(opened(mode.key(HintKey::Enter)), ["333333"]);
         mode.back();
-        typed(&mut mode, "a");
+        typed(&mut mode, "c");
         mode.key(HintKey::Space);
         assert_eq!(mode.key(HintKey::Enter), HintOutcome::None);
     }
@@ -1070,7 +1070,8 @@ mod tests {
     #[test]
     fn typing_narrows_the_labels_and_backspace_widens_them() {
         // Three targets over two letters: "a", "sa" and "ss".
-        let mut mode = mode_of("111111\r\n222222 333333\r\n", "as");
+        let mut mode = mode();
+        mode.labels = labels_of(3, "as");
         typed(&mut mode, "a");
         mode.key(HintKey::Space);
         let revision = mode.revision();
@@ -1080,15 +1081,15 @@ mod tests {
         assert_eq!(
             drawn(&mode),
             [
-                shown("ss", 1, false),
+                (None, 0, true),
                 shown("sa", 1, false),
-                (None, 0, true)
+                shown("ss", 1, false)
             ]
         );
         assert_eq!(mode.key(HintKey::Enter), HintOutcome::None);
         assert!(mode.revision() > revision);
         mode.key(HintKey::Backspace);
-        assert_eq!(drawn(&mode)[2], shown("a", 0, true));
+        assert_eq!(drawn(&mode)[0], shown("a", 0, true));
     }
 
     #[test]
@@ -1096,21 +1097,14 @@ mod tests {
         let ready = mode();
         let targets = ready.targets().to_vec();
         let deadline = Instant::now();
-        let waiting = || {
-            HintMode::waiting(
-                ready.base.clone(),
-                ready.rows.clone(),
-                Vec::new(),
-                "asdf",
-                deadline,
-            )
-        };
+        let waiting =
+            || HintMode::waiting(ready.base.clone(), ready.rows.clone(), Vec::new(), deadline);
 
         let mut mode = waiting();
         assert_eq!(mode.phase(), Phase::Waiting { deadline });
-        assert_eq!(typed(&mut mode, "a"), HintOutcome::None);
+        assert_eq!(typed(&mut mode, "c"), HintOutcome::None);
         assert_eq!(mode.key(HintKey::Space), HintOutcome::None);
-        assert_eq!(typed(&mut mode, "s"), HintOutcome::None);
+        assert_eq!(typed(&mut mode, "b"), HintOutcome::None);
         assert_eq!(mode.view(), HintView::default());
         assert_eq!(opened(mode.resolve(targets.clone())), ["222222", "333333"]);
         // A late answer changes nothing.

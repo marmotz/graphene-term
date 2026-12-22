@@ -19,15 +19,16 @@ settings tab.
 ## Choosing a target
 
 Each label is written in front of its target, never over it: the end of the line moves
-to the right while the mode is on. The rest of the screen is dimmed, and a line at the
-bottom of the pane (at the top when targets are down there) recalls the keys.
+to the right while the mode is on. The rest of the screen is dimmed.
 
 Type the letters of a label. The labels that no longer match disappear, and `Backspace`
-erases a letter. The targets lowest on screen get the shortest labels. Once a label is
+erases a letter. Once a label is
 typed in full, the action menu opens under its target.
 
-The letters of the labels are set by `alphabet` in the
-[`[hints]` section](configuration.md#hints), and their colors by the
+Labels follow the alphabet from top to bottom (`a`, `b`, `c`...), with two letters for the last
+ones when there are more than 26 targets. A line over the tab bar recalls the keys.
+
+The colors of the mode are set by the
 [theme](themes.md).
 
 ## The action menu

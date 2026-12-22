@@ -426,14 +426,12 @@ open = [
 
 | Ajuste     | Predeterminado | Valores |
 |------------|----------------|---------|
-| `alphabet` | `"asdfghjklqwertyuiopzxcvbnm"` | Letras de las etiquetas: al menos dos, todas distintas (sin distinguir mayúsculas) y sin espacios. |
 | `patterns` | `[]` | Sus propios objetivos, como tablas con un `name` y una `regex`. |
 
 `regex` usa la sintaxis de la búsqueda con expresiones regulares. Un patrón con el nombre vacío, una expresión no válida o que acepte un texto vacío se señala y se ignora; los demás se conservan. Un `alphabet` no válido se señala y se usa el predeterminado. Los cambios se aplican la próxima vez que se muestren las etiquetas.
 
 ```toml
 [hints]
-alphabet = "asdfghjkl"
 patterns = [
   { name = "ticket", regex = "[A-Z]+-[0-9]+" },
 ]
