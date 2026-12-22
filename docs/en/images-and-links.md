@@ -4,6 +4,7 @@
 
 - [Inline images](#inline-images)
 - [Clickable links](#clickable-links)
+- [File paths](#file-paths)
 
 ## Inline images
 
@@ -53,10 +54,41 @@ A link under the mouse pointer is underlined.
 | Select text inside a link                  | Drag, double or triple click, or `Shift` + click |
 
 Links open with your desktop's default application for them: your browser for web
-links, your mail program for `mailto:`, your file manager or the matching application
-for `file:`.
+links, your mail program for `mailto:`. A `file:` link to a file opens like a
+[file path](#file-paths); one to a folder opens in your file manager.
 
 For safety, a `file://` link naming another machine (`file://other-host/...`) is not
 opened: only files on your own machine are. Links set by programs may use any other
 scheme (`ssh:`, `vscode:`...), as long as your desktop knows how to open it; detected
 URLs are limited to the four schemes above.
+
+## File paths
+
+The path of an existing file shown in the output, such as `src/main.rs:12:5` in the
+message of a compiler, a linter, a test or `grep -n`, is clickable too: it is underlined
+under the pointer and opens at its line. The same clicks as for links apply.
+
+- A path with or without `:line` or `:line:column` is recognized. Folders are not.
+- A relative path is looked up in the folder the command started in, then in the folder
+  it ended in (for `cd x && make`). Without the
+  [shell integration](command-blocks.md#shell-integration), in the current folder of the
+  shell.
+- A path with spaces is recognized between quotes, or with its spaces escaped by `\`.
+- Nothing is detected in an SSH session (`ssh`, `mosh`...), where the path names a file
+  of another machine, nor in the command line you are typing.
+- Other forms such as `file(12,5)` open the file without going to the line.
+
+Graphene chooses the application in this order, for paths and `file:` links:
+
+1. your rule for the extension of the file (see [configuration](configuration.md#links));
+2. for a file that is not text (image, PDF, archive): the default application of your
+   desktop;
+3. for a text file: `$VISUAL`, else `$EDITOR`, as set in the shell of the pane;
+4. with neither: the default application of your desktop, without going to the line.
+
+Editors with their own window (VS Code, Zed, JetBrains, Kate, Sublime Text, Emacs...)
+start by themselves. Other editors (Vim, Neovim, nano, Helix, micro, Kakoune...) open in
+a new pane, to the right of a wide pane or below a tall one. When the pane is too small,
+the other side is tried, then a new tab. The pane closes when the editor ends, and closing
+it asks for confirmation like any running program. To turn the detection off, set
+[`links.file_paths`](configuration.md#links) to `false`.

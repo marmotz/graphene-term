@@ -383,6 +383,28 @@ integration = "cache"
 "backup.example.com" = "off" # every user of this host
 ```
 
+### `[links]`
+
+| Setting      | Default | Values |
+|--------------|---------|--------|
+| `file_paths` | `true`  | `true` or `false`: [file paths](images-and-links.md#file-paths) shown in the output are clickable. `file:` links are not affected. |
+| `open`       | `[]`    | Rules choosing how files open by extension. The first matching rule wins. |
+
+A rule has `extensions` (a list, without the dot, case ignored), `command` and an optional
+`mode`: `"auto"` (default: a pane for terminal editors, else on its own), `"pane"` or
+`"external"`. In `command`, `{file}`, `{line}` and `{column}` are replaced (line and column
+are 1 when unknown). The command is not run by a shell. Without `{file}`, the file is added
+at the end, with the line for the editors Graphene knows. An invalid rule is reported and
+ignored.
+
+```toml
+[links]
+open = [
+  { extensions = ["png", "jpg"], command = "gimp {file}", mode = "external" },
+  { extensions = ["md"], command = "nvim +{line} {file}" },
+]
+```
+
 ## Update check
 
 While `updates.check` is `true`, Graphene asks GitHub in the background whether a newer

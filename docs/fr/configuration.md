@@ -403,6 +403,28 @@ integration = "cache"
 "backup.example.com" = "off" # tous les utilisateurs de cet hôte
 ```
 
+### `[links]`
+
+| Paramètre    | Défaut | Valeurs |
+|--------------|--------|---------|
+| `file_paths` | `true` | `true` ou `false` : les [chemins de fichiers](images-and-links.md#chemins-de-fichiers) affichés dans les sorties sont cliquables. Les liens `file:` ne sont pas concernés. |
+| `open`       | `[]`   | Règles choisissant comment les fichiers s'ouvrent selon leur extension. La première règle qui correspond l'emporte. |
+
+Une règle a `extensions` (une liste, sans le point, casse ignorée), `command` et un `mode`
+facultatif : `"auto"` (défaut : un panneau pour les éditeurs de terminal, sinon à part),
+`"pane"` ou `"external"`. Dans `command`, `{file}`, `{line}` et `{column}` sont remplacés
+(ligne et colonne valent 1 si elles sont inconnues). La commande n'est pas exécutée par un
+shell. Sans `{file}`, le fichier est ajouté à la fin, avec la ligne pour les éditeurs que
+Graphene connaît. Une règle invalide est signalée et ignorée.
+
+```toml
+[links]
+open = [
+  { extensions = ["png", "jpg"], command = "gimp {file}", mode = "external" },
+  { extensions = ["md"], command = "nvim +{line} {file}" },
+]
+```
+
 ## Recherche de mises à jour
 
 Tant que `updates.check` vaut `true`, Graphene demande en arrière-plan à GitHub si une

@@ -409,6 +409,8 @@ src/
     links.rs         OSC 8 and detected URL under a point, hover / click / open rules (pure)
     paths.rs         file paths that may cover a cell, with their line and column, and
                      commands that open a remote session (pure)
+    path_lookup.rs   what to look up under the pointer, and the path-lookup thread: files
+                     found on disk, application chosen for a click
     appearance.rs    palette and font of a pane: the profiles of its matching rules and its own
                      over those of the window, cached
     context.rs       RuleContext: user, host, directory and command of a pane, for the rules
@@ -957,6 +959,10 @@ RedrawRequested, for each pane shown by the active tab:
 Renderer::render(pane frames, interface rects)
 ```
 
+- The `path-lookup` thread of a window (`terminal::path_lookup`) is the only one that
+  touches the files shown in a pane, so a stalled network mount cannot freeze the window.
+  It gets lookups and clicks on a channel, handles every click and only the last lookup,
+  and answers with `UserEvent::PathFound` and `UserEvent::OpenFile`.
 - In a window connected to the multiplexing server, the `mux reader` thread of
   `mux::client` takes the place of the PTY threads: it parses the output of every pane
   of the window with the same `pty::OutputReader`, and `Terminal::write` / `resize`
@@ -1818,7 +1824,15 @@ is reset with the glyph cache, and the frame is resolved again.
   same id and URI across wrapped lines; otherwise a URL found by a `RegexSearch` over
   the logical line (`line_search_left` / `line_search_right`) for `http`, `https`,
   `file` and `mailto`, trailing punctuation and unbalanced `)` / `]` trimmed. A `Link`
-  carries its cell range, its URI and `explicit` (OSC 8).
+  carries its cell range, its `Target` (a URI, or a file path with its line and column)
+  and `explicit` (OSC 8).
+- File paths, when the cell has no URI and `links.file_paths` is on:
+  `path_lookup::request` gives the `paths::candidates_at` of the cell and the directories
+  to resolve them in (the block's start and end directories, else `Terminal::title_dir`),
+  or nothing on a header, a fold summary, the prompt being edited, a remote block or a
+  command running `ssh` and the like. `Session` sends that `PathKey` to the lookup thread
+  once, keeps it in `path_hover`, and drops an answer whose key is no longer the hovered
+  one. The priority is OSC 8, URL, then path.
 - Hover: `Session::update_hover` looks the link up again when the cell under the mouse
   changes (`CursorMoved`, wheel, release) and always on a `Wakeup` of the hovered pane,
   and keeps `hovered_link`; none while an overlay is open or a gesture is in progress.
@@ -1832,7 +1846,12 @@ is reset with the glyph cache, and the frame is resolved again.
   captures the mouse, a `Ctrl` + press on a link is consumed by Graphene (never
   reported). The release opens the link when `links::click_opens` allows it (same
   cell, same link, simple click without `Shift`, or the consumed `Ctrl` + click) and
-  `links::may_open` too, through `opener::open`.
+  `links::may_open` too. A press and its release read the link with
+  `Session::link_under`, which takes the found path from `path_hover`. A URI goes to
+  `opener::open`; a path, and a `file:` URI, go to the lookup thread, which reads the
+  file (`platform::editor::plan`) and answers with the desktop, a program of its own or a
+  pane (`Session::open_editor`). A `file:` URI naming a folder or nothing stays with the
+  desktop.
 - Tooltip: while the active link is an OSC 8 one (`explicit`), `Session::tooltip_layout`
   places its URI in a box (`chrome::tooltip::TooltipLayout`: below and right of the
   pointer, moved left to stay in the window, above the pointer near the bottom edge,

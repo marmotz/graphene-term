@@ -6,6 +6,7 @@
 
 - [Imágenes en el terminal](#imágenes-en-el-terminal)
 - [Enlaces clicables](#enlaces-clicables)
+- [Rutas de archivos](#rutas-de-archivos)
 
 ## Imágenes en el terminal
 
@@ -58,10 +59,46 @@ Un enlace bajo el puntero del ratón aparece subrayado.
 | Seleccionar texto dentro de un enlace      | Arrastrar, doble o triple clic, o `Shift` + clic |
 
 Los enlaces se abren con la aplicación por defecto de su escritorio: su navegador para
-los enlaces web, su programa de correo para `mailto:`, su gestor de archivos o la
-aplicación correspondiente para `file:`.
+los enlaces web, su programa de correo para `mailto:`. Un enlace `file:` a un archivo se
+abre como una [ruta de archivo](#rutas-de-archivos); a una carpeta, en su gestor de
+archivos.
 
 Por seguridad, un enlace `file://` que nombra otra máquina (`file://other-host/...`) no
 se abre: solo se abren los archivos de su propia máquina. Los enlaces definidos por los
 programas pueden usar cualquier otro esquema (`ssh:`, `vscode:`...), siempre que su
 escritorio sepa abrirlo; las URL detectadas se limitan a los cuatro esquemas de arriba.
+
+## Rutas de archivos
+
+La ruta de un archivo existente mostrada en la salida, como `src/main.rs:12:5` en el
+mensaje de un compilador, un linter, una prueba o `grep -n`, también es clicable: aparece
+subrayada bajo el puntero y se abre en su línea. Se usan los mismos clics que para los
+enlaces.
+
+- Se reconoce una ruta con o sin `:línea` o `:línea:columna`. Las carpetas no.
+- Una ruta relativa se busca en la carpeta donde empezó el comando y luego en la carpeta
+  donde terminó (para `cd x && make`). Sin la
+  [integración con el shell](command-blocks.md#integración-con-el-shell), en la carpeta
+  actual del shell.
+- Una ruta con espacios se reconoce entre comillas, o con sus espacios escapados con `\`.
+- No se detecta nada en una sesión SSH (`ssh`, `mosh`...), donde la ruta nombra un archivo
+  de otra máquina, ni en la línea de comandos que está escribiendo.
+- Otras formas como `archivo(12,5)` abren el archivo sin ir a la línea.
+
+Graphene elige la aplicación en este orden, para las rutas y los enlaces `file:`:
+
+1. su regla para la extensión del archivo (consulte la
+   [configuración](configuration.md#links));
+2. para un archivo que no es de texto (imagen, PDF, archivo comprimido): la aplicación por
+   defecto de su escritorio;
+3. para un archivo de texto: `$VISUAL`, o si no `$EDITOR`, tal como estén en el shell del
+   panel;
+4. sin ninguno de los dos: la aplicación por defecto de su escritorio, sin ir a la línea.
+
+Los editores con ventana propia (VS Code, Zed, JetBrains, Kate, Sublime Text, Emacs...) se
+inician solos. Los demás (Vim, Neovim, nano, Helix, micro, Kakoune...) se abren en un
+panel nuevo, a la derecha de un panel ancho o debajo de uno alto. Si el panel es demasiado
+pequeño, se prueba el otro lado y después una pestaña nueva. El panel se cierra cuando
+termina el editor, y cerrarlo pide confirmación como con cualquier programa en ejecución.
+Para desactivar la detección, ponga [`links.file_paths`](configuration.md#links) en
+`false`.

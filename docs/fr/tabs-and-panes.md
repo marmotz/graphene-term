@@ -172,7 +172,7 @@ raccourci, voir [Raccourcis clavier](keybindings.md#modifier-les-raccourcis)).
 ## Fermeture et confirmation
 
 Fermer un panneau, un onglet ou la fenêtre pendant qu'un programme autre que le shell
-y tourne (un éditeur, `ssh`, une compilation...) demande confirmation et nomme le
+y tourne (un éditeur, celui [ouvert depuis un chemin](images-and-links.md#chemins-de-fichiers) compris, `ssh`, une compilation...) demande confirmation et nomme le
 programme. Quand seul le shell tourne, la fermeture est immédiate. Sous macOS, la
 fermeture ne demande confirmation que dans une fenêtre sans le bandeau ci-dessous ;
 dans une fenêtre qui l'affiche, elle ne demande jamais confirmation.

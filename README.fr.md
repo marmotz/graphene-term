@@ -96,6 +96,10 @@ décommenter la ligne ci-dessous.
 - **Images dans le terminal** (protocole graphique de kitty avec animations, sixel) et **liens cliquables** (OSC 8 et
   URL détectées) :
   [images et liens](docs/fr/images-and-links.md).
+- **Chemins de fichiers cliquables** : `src/main.rs:12:5` dans la sortie d'un compilateur ou
+  de `grep -n` s'ouvre à sa ligne dans votre éditeur, dans un panneau divisé pour un
+  éditeur de terminal, avec vos règles par extension :
+  [chemins de fichiers](docs/fr/images-and-links.md#chemins-de-fichiers).
 - **Sélection à la souris**, y compris rectangulaire, et transmission de la souris aux
   applications : [sélection et presse-papiers](docs/fr/selection-and-clipboard.md).
 - **Raccourcis clavier modifiables** : [raccourcis clavier](docs/fr/keybindings.md).
@@ -171,6 +175,7 @@ machine de test et la façon de les reproduire sont dans
 | Programmes qui survivent à la fermeture ou au plantage de la fenêtre                        | ✅             | ❌               | ❌           | ⚠️¹⁰             | ❌               | ❌                    |
 | **Interaction**                                                                             |                |                  |              |                  |                  |                       |
 | Liens cliquables (OSC 8 et URL détectées)                                                   | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |
+| Ouvrir d'un clic un chemin de fichier à sa ligne dans l'éditeur                             | ✅             | ❌               | ⚠️¹⁹        | ❌               | ❌               | ❌                    |
 | Sélection rectangulaire                                                                     | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |
 | Transmission de la souris aux applications                                                  | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |
 | Raccourcis clavier modifiables                                                              | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |
@@ -207,6 +212,7 @@ machine de test et la façon de les reproduire sont dans
 16. WezTerm : à écrire en script Lua, qui change toute une fenêtre.
 17. Kitty : la sortie de la dernière commande seulement, en texte ANSI, avec `kitten @ get-text`.
 18. GNOME Terminal copie en HTML une sélection faite à la main.
+19. Kitty : au clavier (`Ctrl+Shift+P`, puis `N`), pas au clic.
 
 ## Installation
 

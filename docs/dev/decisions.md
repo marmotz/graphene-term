@@ -959,6 +959,14 @@ and `{column}` are replaced in each word afterwards, so a file name shown by a p
 cannot run anything. The line syntax of the editors known by name is built in; an unknown
 one gets the file only. Rejected: running the command through `sh -c`.
 
+### Paths checked on a thread of their own
+
+A path is underlined only when it names a file, which takes a `stat`. It runs on the
+`path-lookup` thread, for the hovered word only, and the underline appears with the
+answer. Rejected: `stat` in `Session::update_hover`, fast on a local disk but freezing the
+window on a broken network mount. Also rejected: checking the whole screen, which would
+read the disk on every output.
+
 ## Project tooling
 
 ### Changesets: own Node.js script

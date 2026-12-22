@@ -162,7 +162,7 @@ Actions without a default shortcut, such as **Equalise panes** and
 ## Closing and confirmation
 
 Closing a pane, a tab or the window while a program other than the shell is running in
-it (an editor, `ssh`, a build...) asks for confirmation and names the program. When
+it (an editor, the one [opened from a path](images-and-links.md#file-paths) included, `ssh`, a build...) asks for confirmation and names the program. When
 only the shell is running, it closes at once. On macOS, closing asks only in a window
 without the banner below; in a window with it, closing never asks.
 

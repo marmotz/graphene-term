@@ -403,6 +403,28 @@ integration = "cache"
 "backup.example.com" = "off" # alle Benutzer dieses Hosts
 ```
 
+### `[links]`
+
+| Einstellung  | Standard | Werte |
+|--------------|----------|-------|
+| `file_paths` | `true`   | `true` oder `false`: In der Ausgabe gezeigte [Dateipfade](images-and-links.md#dateipfade) sind anklickbar. `file:`-Links sind nicht betroffen. |
+| `open`       | `[]`     | Regeln, die je nach Endung wählen, wie Dateien geöffnet werden. Die erste passende Regel gewinnt. |
+
+Eine Regel hat `extensions` (eine Liste, ohne Punkt, Groß- und Kleinschreibung egal),
+`command` und optional `mode`: `"auto"` (Standard: ein Bereich für Terminal-Editoren,
+sonst für sich), `"pane"` oder `"external"`. In `command` werden `{file}`, `{line}` und
+`{column}` ersetzt (Zeile und Spalte sind 1, wenn unbekannt). Der Befehl wird nicht durch
+eine Shell ausgeführt. Ohne `{file}` wird die Datei angehängt, mit der Zeile bei den
+Editoren, die Graphene kennt. Eine ungültige Regel wird gemeldet und ignoriert.
+
+```toml
+[links]
+open = [
+  { extensions = ["png", "jpg"], command = "gimp {file}", mode = "external" },
+  { extensions = ["md"], command = "nvim +{line} {file}" },
+]
+```
+
 ## Suche nach Aktualisierungen
 
 Solange `updates.check` `true` ist, fragt Graphene im Hintergrund bei GitHub nach, ob es

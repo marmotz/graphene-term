@@ -6,6 +6,7 @@
 
 - [Immagini nel terminale](#immagini-nel-terminale)
 - [Link cliccabili](#link-cliccabili)
+- [Percorsi di file](#percorsi-di-file)
 
 ## Immagini nel terminale
 
@@ -57,10 +58,45 @@ Un link sotto il puntatore del mouse è sottolineato.
 | Selezionare del testo dentro un link       | Trascinare, doppio o triplo clic, o `Shift` + clic |
 
 I link si aprono con l'applicazione predefinita del tuo desktop: il browser per i link
-web, il programma di posta per `mailto:`, il gestore di file o l'applicazione
-corrispondente per `file:`.
+web, il programma di posta per `mailto:`. Un link `file:` a un file si apre come un
+[percorso di file](#percorsi-di-file); a una cartella, nel gestore di file.
 
 Per sicurezza, un link `file://` che nomina un'altra macchina (`file://other-host/...`)
 non viene aperto: si aprono solo i file della tua macchina. I link impostati dai
 programmi possono usare qualsiasi altro schema (`ssh:`, `vscode:`...), purché il tuo
 desktop sappia aprirlo; gli URL rilevati sono limitati ai quattro schemi di sopra.
+
+## Percorsi di file
+
+Il percorso di un file esistente mostrato nell'output, come `src/main.rs:12:5` nel
+messaggio di un compilatore, di un linter, di un test o di `grep -n`, è anch'esso
+cliccabile: è sottolineato sotto il puntatore e si apre alla sua riga. Valgono gli stessi
+clic dei link.
+
+- È riconosciuto un percorso con o senza `:riga` o `:riga:colonna`. Le cartelle no.
+- Un percorso relativo è cercato nella cartella in cui il comando è iniziato, poi in quella
+  in cui è terminato (per `cd x && make`). Senza
+  l'[integrazione con la shell](command-blocks.md#integrazione-con-la-shell), nella
+  cartella corrente della shell.
+- Un percorso con spazi è riconosciuto tra virgolette, o con gli spazi preceduti da `\`.
+- Non viene rilevato nulla in una sessione SSH (`ssh`, `mosh`...), dove il percorso indica
+  un file di un'altra macchina, né nella riga di comando che stai scrivendo.
+- Altre forme come `file(12,5)` aprono il file senza andare alla riga.
+
+Graphene sceglie l'applicazione in quest'ordine, per i percorsi e i link `file:`:
+
+1. la tua regola per l'estensione del file (vedi la
+   [configurazione](configuration.md#links));
+2. per un file che non è di testo (immagine, PDF, archivio): l'applicazione predefinita del
+   desktop;
+3. per un file di testo: `$VISUAL`, altrimenti `$EDITOR`, come impostati nella shell del
+   riquadro;
+4. senza nessuno dei due: l'applicazione predefinita del desktop, senza andare alla riga.
+
+Gli editor con una finestra propria (VS Code, Zed, JetBrains, Kate, Sublime Text,
+Emacs...) si avviano da soli. Gli altri (Vim, Neovim, nano, Helix, micro, Kakoune...) si
+aprono in un nuovo riquadro, a destra di un riquadro largo o sotto uno alto. Se il
+riquadro è troppo piccolo, si prova l'altro lato, poi una nuova scheda. Il riquadro si
+chiude quando l'editor termina, e chiuderlo chiede conferma come per ogni programma in
+esecuzione. Per disattivare il rilevamento, imposta
+[`links.file_paths`](configuration.md#links) a `false`.

@@ -27,7 +27,7 @@ Einstellungen) sind die der deutschen Oberfläche: siehe die Einstellung `langua
 | [Tabs und Bereiche](tabs-and-panes.md)                     | Tabs, geteilte Bereiche, Zoom, Umordnen per Ziehen, Broadcast, Fortschritt, Befehlspalette |
 | [Profile und Layouts](profiles-and-layouts.md) | Profile: Befehl, Verzeichnis und Umgebung eines Bereichs, Standardprofil; Anordnungen von Tabs und Teilungen |
 | [Auswahl und Zwischenablage](selection-and-clipboard.md)   | Auswahl mit der Maus, rechteckige Auswahl, Kopieren, Einfügen              |
-| [Bilder und Links](images-and-links.md)                    | Bilder im Terminal (kitty graphics, sixel), anklickbare Links              |
+| [Bilder und Links](images-and-links.md)                    | Bilder im Terminal (kitty graphics, sixel), anklickbare Links und Dateipfade |
 | [Snippets](snippets.md)                                    | In Dateien gespeicherte Befehle, über die Befehlspalette eingefügt         |
 | [Snippet-Editor](snippet-editor.md)                        | Snippets im Einstellungs-Tab anlegen und bearbeiten |
 | [Quick terminal](quick-terminal.md)                        | Ein residentes Terminal an einem Bildschirmrand, per Befehl eingeblendet   |
