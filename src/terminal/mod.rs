@@ -7,6 +7,7 @@ pub mod context;
 pub mod layout;
 pub mod links;
 pub mod pane;
+pub mod paths;
 pub mod process;
 pub mod progress;
 pub mod pty;

@@ -405,6 +405,8 @@ src/
                      timeline and session token, event proxy to the UI thread
     layout.rs        pixels <-> grid geometry, card margins, rows in half-lines, hit-testing
     links.rs         OSC 8 and detected URL under a point, hover / click / open rules (pure)
+    paths.rs         file paths that may cover a cell, with their line and column, and
+                     commands that open a remote session (pure)
     appearance.rs    palette and font of a pane: the profiles of its matching rules and its own
                      over those of the window, cached
     context.rs       RuleContext: user, host, directory and command of a pane, for the rules

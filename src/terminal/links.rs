@@ -50,7 +50,7 @@ pub fn link_at<L>(term: &Term<L>, point: Point) -> Option<Link> {
 }
 
 /// Whether `point` is a cell of `term`.
-fn in_grid<L>(term: &Term<L>, point: Point) -> bool {
+pub(super) fn in_grid<L>(term: &Term<L>, point: Point) -> bool {
     point.line >= term.topmost_line()
         && point.line <= term.bottommost_line()
         && point.column <= term.last_column()
@@ -67,7 +67,7 @@ fn hyperlink<L>(term: &Term<L>, point: Point) -> Option<Hyperlink> {
 }
 
 /// The cell before `point` on its logical line.
-fn previous<L>(term: &Term<L>, point: Point) -> Option<Point> {
+pub(super) fn previous<L>(term: &Term<L>, point: Point) -> Option<Point> {
     if point.column.0 > 0 {
         return Some(Point::new(point.line, point.column - 1));
     }
@@ -80,7 +80,7 @@ fn previous<L>(term: &Term<L>, point: Point) -> Option<Point> {
 }
 
 /// The cell after `point` on its logical line.
-fn next<L>(term: &Term<L>, point: Point) -> Option<Point> {
+pub(super) fn next<L>(term: &Term<L>, point: Point) -> Option<Point> {
     if point.column < term.last_column() {
         return Some(Point::new(point.line, point.column + 1));
     }
@@ -145,6 +145,20 @@ fn detected<L>(term: &Term<L>, point: Point) -> Option<Link> {
     })
 }
 
+/// Removes from the end of `chars` the sentence punctuation, quotes and unbalanced
+/// closing brackets that commonly follow a URL or a path.
+pub(super) fn trim_end<T>(chars: &mut Vec<T>, of: impl Fn(&T) -> char) {
+    while let Some(last) = chars.last().map(&of) {
+        let count = |wanted: char| chars.iter().filter(|item| of(item) == wanted).count();
+        let unbalanced = |open: char, close: char| last == close && count(close) > count(open);
+        if TRAILING_PUNCTUATION.contains(&last) || unbalanced('(', ')') || unbalanced('[', ']') {
+            chars.pop();
+        } else {
+            break;
+        }
+    }
+}
+
 /// The detected URL over `range`, without its trailing punctuation and unbalanced
 /// closing brackets. `None` when nothing is left after the scheme.
 fn trimmed<L>(term: &Term<L>, range: RangeInclusive<Point>) -> Option<Link> {
@@ -164,18 +178,7 @@ fn trimmed<L>(term: &Term<L>, range: RangeInclusive<Point>) -> Option<Link> {
         }
         point = next(term, point)?;
     }
-    while let Some(&(_, last)) = chars.last() {
-        let unbalanced = |open: char, close: char| {
-            last == close
-                && chars.iter().filter(|(_, c)| *c == close).count()
-                    > chars.iter().filter(|(_, c)| *c == open).count()
-        };
-        if TRAILING_PUNCTUATION.contains(&last) || unbalanced('(', ')') || unbalanced('[', ']') {
-            chars.pop();
-        } else {
-            break;
-        }
-    }
+    trim_end(&mut chars, |&(_, c)| c);
     let uri: String = chars.iter().map(|(_, c)| c).collect();
     let scheme = uri.find(':')? + 1;
     let after = uri[scheme..].trim_start_matches('/');

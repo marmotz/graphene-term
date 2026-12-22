@@ -11,7 +11,7 @@ _tâches créées — voir [technical.md](features/clickable-file-paths/technica
 | [x]  | [#341](https://github.com/marmotz/graphene-term/issues/341) | feat(shell): keep the directory each command ran in              | —                            |
 | [x]  | [#359](https://github.com/marmotz/graphene-term/issues/359) | feat(shell): keep the end directory and the editor of each shell | #341                         |
 | [x]  | [#360](https://github.com/marmotz/graphene-term/issues/360) | feat(config): add the links settings and the open rules          | —                            |
-| [ ]  | [#361](https://github.com/marmotz/graphene-term/issues/361) | feat(links): find the file paths of a terminal line              | —                            |
+| [x]  | [#361](https://github.com/marmotz/graphene-term/issues/361) | feat(links): find the file paths of a terminal line              | —                            |
 | [ ]  | [#362](https://github.com/marmotz/graphene-term/issues/362) | feat(editor): choose the application that opens a file           | #360                         |
 | [ ]  | [#363](https://github.com/marmotz/graphene-term/issues/363) | feat(panes): run an editor in a split pane                       | —                            |
 | [ ]  | [#364](https://github.com/marmotz/graphene-term/issues/364) | feat(links): open file paths in the editor with a click          | #359, #360, #361, #362, #363 |
