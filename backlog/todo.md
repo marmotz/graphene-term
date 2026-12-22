@@ -19,14 +19,14 @@ _terminé — voir [technical.md](features/clickable-file-paths/technical.md)_ �
 
 ## Hints / quick select ·  [overview](features/hints-quick-select/overview.md)
 
-_tâches créées — voir [technical.md](features/hints-quick-select/technical.md)_ — 3/8 tasks done
+_tâches créées — voir [technical.md](features/hints-quick-select/technical.md)_ — 4/8 tasks done
 
 | Done | Issue                                                       | Title                                             | Blocked by             |
 |------|-------------------------------------------------------------|---------------------------------------------------|------------------------|
 | [x]  | [#371](https://github.com/marmotz/graphene-term/issues/371) | Configuration [hints]                             | —                      |
 | [x]  | [#372](https://github.com/marmotz/graphene-term/issues/372) | Touches accélératrices dans les menus contextuels | —                      |
 | [x]  | [#373](https://github.com/marmotz/graphene-term/issues/373) | Détection des cibles des hints                    | #371                   |
-| [ ]  | [#374](https://github.com/marmotz/graphene-term/issues/374) | Étiquettes et état du mode hints                  | #373                   |
+| [x]  | [#374](https://github.com/marmotz/graphene-term/issues/374) | Étiquettes et état du mode hints                  | #373                   |
 | [ ]  | [#375](https://github.com/marmotz/graphene-term/issues/375) | Couleurs et dessin des étiquettes                 | #374                   |
 | [ ]  | [#376](https://github.com/marmotz/graphene-term/issues/376) | Mode hints : raccourci, menu et actions           | #372, #374, #375       |
 | [ ]  | [#377](https://github.com/marmotz/graphene-term/issues/377) | Section « Hints » des réglages                    | #371, #365             |

@@ -5,10 +5,11 @@
 //! view shows are scanned, a line wrapped over the edge of the view being taken whole.
 
 use std::cell::RefCell;
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::net::Ipv6Addr;
 use std::ops::RangeInclusive;
 use std::path::PathBuf;
+use std::time::Instant;
 
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Line, Point};
@@ -17,6 +18,7 @@ use alacritty_terminal::term::cell::Flags;
 use alacritty_terminal::term::search::RegexSearch;
 
 use crate::config::HintPattern;
+use crate::renderer::frame::Frame;
 use crate::search::{find_in, is_whole_word};
 use crate::terminal::links;
 use crate::timeline::Timeline;
@@ -357,9 +359,352 @@ fn resolve(mut found: Vec<Candidate>) -> Vec<Target> {
     found.into_iter().map(|c| c.target).collect()
 }
 
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the hint mode once it lands")
+)]
+/// Labels for `count` targets written with the letters of `alphabet`, the shortest
+/// first. None is the prefix of another: the last letters open the longer labels, as
+/// many as needed, and the first ones stay single.
+pub fn labels(count: usize, alphabet: &str) -> Vec<String> {
+    let letters: Vec<char> = alphabet.chars().collect();
+    // The configuration refuses shorter alphabets.
+    if letters.len() < 2 {
+        return Vec::new();
+    }
+    // Leaves of the tree of labels, as letter indices, one list per length.
+    let mut short: Vec<Vec<usize>> = (0..letters.len()).map(|letter| vec![letter]).collect();
+    let mut long: Vec<Vec<usize>> = Vec::new();
+    while short.len() + long.len() < count {
+        if short.is_empty() {
+            short = std::mem::take(&mut long);
+            short.sort();
+        }
+        let Some(prefix) = short.pop() else {
+            break;
+        };
+        long.extend((0..letters.len()).map(|letter| {
+            let mut label = prefix.clone();
+            label.push(letter);
+            label
+        }));
+    }
+    long.sort();
+    short
+        .into_iter()
+        .chain(long)
+        .take(count)
+        .map(|label| label.into_iter().map(|letter| letters[letter]).collect())
+        .collect()
+}
+
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the hint mode once it lands")
+)]
+/// A key press, as the hint mode reads it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HintKey {
+    Char(char),
+    Space,
+    Backspace,
+    Enter,
+    Escape,
+}
+
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the hint mode once it lands")
+)]
+/// What a key asks of the application.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum HintOutcome {
+    /// Nothing to do beyond drawing the new [`HintMode::revision`].
+    None,
+    /// Open the action menu for these targets, top to bottom.
+    OpenMenu(Vec<Target>),
+    /// Close the action menu: the mode is back to the labels.
+    CloseMenu,
+    /// Leave the mode without acting.
+    Close,
+}
+
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the hint mode once it lands")
+)]
+/// Where the mode is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Phase {
+    /// The paths on screen are being checked: no label is shown yet, keys are kept.
+    Waiting {
+        deadline: Instant,
+    },
+    Labels,
+    /// The action menu is open.
+    Menu,
+}
+
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the hint mode once it lands")
+)]
+/// What the frame draws for one target.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HintLabel {
+    pub source: RowSource,
+    pub range: RangeInclusive<Point>,
+    /// `None` on a checked target whose label the typed letters ruled out.
+    pub label: Option<String>,
+    /// Letters of `label` already typed.
+    pub typed: usize,
+    pub checked: bool,
+}
+
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the hint mode once it lands")
+)]
+/// What the frame draws of the mode. Targets ruled out and not checked are not listed.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct HintView {
+    pub labels: Vec<HintLabel>,
+}
+
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the hint mode once it lands")
+)]
+/// The hint mode of a pane, over a screen frozen as it was on entry.
+#[derive(Debug, Clone)]
+pub struct HintMode {
+    /// The frame captured on entry, drawn under the labels.
+    pub base: Frame,
+    /// The view rows of `base`.
+    pub rows: Vec<ViewRow>,
+    alphabet: String,
+    targets: Vec<Target>,
+    /// The label of each target, in the order of `targets`.
+    labels: Vec<String>,
+    typed: String,
+    checked: BTreeSet<usize>,
+    /// The target whose label opened the menu, which a space then checks.
+    chosen: Option<usize>,
+    phase: Phase,
+    /// Keys pressed while waiting.
+    pending: Vec<HintKey>,
+    revision: u64,
+}
+
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the hint mode once it lands")
+)]
+impl HintMode {
+    /// A mode showing its labels at once. `targets` come from [`targets`].
+    pub fn new(base: Frame, rows: Vec<ViewRow>, targets: Vec<Target>, alphabet: &str) -> Self {
+        let mut mode = Self {
+            base,
+            rows,
+            alphabet: alphabet.to_owned(),
+            targets: Vec::new(),
+            labels: Vec::new(),
+            typed: String::new(),
+            checked: BTreeSet::new(),
+            chosen: None,
+            phase: Phase::Labels,
+            pending: Vec::new(),
+            revision: 0,
+        };
+        mode.label(targets);
+        mode
+    }
+
+    /// A mode showing no label until [`Self::resolve`], due at `deadline`.
+    pub fn waiting(
+        base: Frame,
+        rows: Vec<ViewRow>,
+        targets: Vec<Target>,
+        alphabet: &str,
+        deadline: Instant,
+    ) -> Self {
+        let mut mode = Self::new(base, rows, targets, alphabet);
+        mode.phase = Phase::Waiting { deadline };
+        mode
+    }
+
+    /// Ends the wait with the final `targets`, in view order, then replays the keys
+    /// pressed meanwhile. Does nothing once the labels are shown: they never move.
+    pub fn resolve(&mut self, targets: Vec<Target>) -> HintOutcome {
+        if !matches!(self.phase, Phase::Waiting { .. }) {
+            return HintOutcome::None;
+        }
+        self.label(targets);
+        self.phase = Phase::Labels;
+        self.revision += 1;
+        if self.targets.is_empty() {
+            return HintOutcome::Close;
+        }
+        let mut outcome = HintOutcome::None;
+        for key in std::mem::take(&mut self.pending) {
+            match self.key(key) {
+                HintOutcome::None => {}
+                HintOutcome::Close => return HintOutcome::Close,
+                next => outcome = next,
+            }
+        }
+        outcome
+    }
+
+    /// Numbers the targets from the bottom up and right to left, so that the latest
+    /// ones get the shortest labels.
+    fn label(&mut self, targets: Vec<Target>) {
+        self.labels = labels(targets.len(), &self.alphabet);
+        self.labels.reverse();
+        self.targets = targets;
+    }
+
+    pub fn targets(&self) -> &[Target] {
+        &self.targets
+    }
+
+    pub fn phase(&self) -> Phase {
+        self.phase
+    }
+
+    /// Changes each time what the frame shows of the mode does.
+    pub fn revision(&self) -> u64 {
+        self.revision
+    }
+
+    pub fn key(&mut self, key: HintKey) -> HintOutcome {
+        match self.phase {
+            Phase::Waiting { .. } if key == HintKey::Escape => HintOutcome::Close,
+            Phase::Waiting { .. } => {
+                self.pending.push(key);
+                HintOutcome::None
+            }
+            Phase::Labels => self.label_key(key),
+            Phase::Menu => match key {
+                HintKey::Space => self.check_chosen(),
+                HintKey::Escape => {
+                    self.back();
+                    HintOutcome::CloseMenu
+                }
+                _ => HintOutcome::None,
+            },
+        }
+    }
+
+    /// Back from the menu to the labels, the checked targets kept.
+    pub fn back(&mut self) {
+        if self.phase == Phase::Menu {
+            self.phase = Phase::Labels;
+            self.typed.clear();
+            self.chosen = None;
+            self.revision += 1;
+        }
+    }
+
+    fn label_key(&mut self, key: HintKey) -> HintOutcome {
+        match key {
+            HintKey::Char(letter) => self.letter(letter),
+            HintKey::Backspace => {
+                if self.typed.pop().is_some() {
+                    self.revision += 1;
+                }
+                HintOutcome::None
+            }
+            HintKey::Enter if self.typed.is_empty() && !self.checked.is_empty() => {
+                self.open_menu(None)
+            }
+            HintKey::Escape => HintOutcome::Close,
+            HintKey::Space | HintKey::Enter => HintOutcome::None,
+        }
+    }
+
+    /// Types `letter`, ignored when no label goes on with it. A label typed in full
+    /// opens the menu.
+    fn letter(&mut self, letter: char) -> HintOutcome {
+        let lower = |c: char| c.to_lowercase().next();
+        let Some(letter) = self.alphabet.chars().find(|&c| lower(c) == lower(letter)) else {
+            return HintOutcome::None;
+        };
+        let mut typed = self.typed.clone();
+        typed.push(letter);
+        if !self.labels.iter().any(|label| label.starts_with(&typed)) {
+            return HintOutcome::None;
+        }
+        self.typed = typed;
+        self.revision += 1;
+        match self.labels.iter().position(|label| *label == self.typed) {
+            Some(index) => self.open_menu(Some(index)),
+            None => HintOutcome::None,
+        }
+    }
+
+    /// Opens the menu for the checked targets and `chosen`.
+    fn open_menu(&mut self, chosen: Option<usize>) -> HintOutcome {
+        let mut indices = self.checked.clone();
+        indices.extend(chosen);
+        self.chosen = chosen;
+        self.phase = Phase::Menu;
+        self.revision += 1;
+        HintOutcome::OpenMenu(
+            indices
+                .into_iter()
+                .filter_map(|index| self.targets.get(index).cloned())
+                .collect(),
+        )
+    }
+
+    /// A space after a label: checks or unchecks its target instead of acting.
+    fn check_chosen(&mut self) -> HintOutcome {
+        let Some(index) = self.chosen else {
+            return HintOutcome::None;
+        };
+        if !self.checked.remove(&index) {
+            self.checked.insert(index);
+        }
+        self.back();
+        HintOutcome::CloseMenu
+    }
+
+    /// What the frame draws; nothing while waiting.
+    pub fn view(&self) -> HintView {
+        if matches!(self.phase, Phase::Waiting { .. }) {
+            return HintView::default();
+        }
+        let labels = self
+            .targets
+            .iter()
+            .zip(&self.labels)
+            .enumerate()
+            .filter_map(|(index, (target, label))| {
+                let remaining = label.starts_with(&self.typed);
+                let checked = self.checked.contains(&index);
+                (remaining || checked).then(|| HintLabel {
+                    source: target.source,
+                    range: target.range.clone(),
+                    label: remaining.then(|| label.clone()),
+                    typed: if remaining {
+                        self.typed.chars().count()
+                    } else {
+                        0
+                    },
+                    checked,
+                })
+            })
+            .collect();
+        HintView { labels }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::theme::palette::Palette;
+    use crate::timeline::block_selection::BlockSelection;
     use crate::timeline::testing::{Session, start};
     use crate::timeline::view;
 
@@ -549,5 +894,181 @@ mod tests {
         assert_eq!(targets.len(), CAP);
         assert_eq!(targets[0].text, "10050");
         assert_eq!(targets[CAP - 1].text, "10549");
+    }
+
+    /// Three targets, `111111` at the top: labels `d`, `s`, `a` over the alphabet "asdf".
+    fn mode_of(output: &str, alphabet: &str) -> HintMode {
+        let mut session = session(80);
+        session.feed(output);
+        let rows = view::rows(&session.timeline, &session.term, LINES);
+        let frame = Frame::capture(
+            &session.term,
+            &session.timeline,
+            &rows,
+            &Palette::default(),
+            true,
+            true,
+            &BlockSelection::default(),
+        );
+        let targets = targets(&session.timeline, &session.term, &rows, &[]);
+        HintMode::new(frame, rows, targets, alphabet)
+    }
+
+    fn mode() -> HintMode {
+        mode_of("111111\r\n222222 333333\r\n", "asdf")
+    }
+
+    fn typed(mode: &mut HintMode, letters: &str) -> HintOutcome {
+        letters
+            .chars()
+            .map(|c| mode.key(HintKey::Char(c)))
+            .last()
+            .unwrap_or(HintOutcome::None)
+    }
+
+    fn opened(outcome: HintOutcome) -> Vec<String> {
+        match outcome {
+            HintOutcome::OpenMenu(targets) => targets.into_iter().map(|t| t.text).collect(),
+            other => panic!("no menu: {other:?}"),
+        }
+    }
+
+    /// Label, typed letters and checked state of each target drawn.
+    fn drawn(mode: &HintMode) -> Vec<(Option<String>, usize, bool)> {
+        mode.view()
+            .labels
+            .into_iter()
+            .map(|l| (l.label, l.typed, l.checked))
+            .collect()
+    }
+
+    fn shown(label: &str, typed: usize, checked: bool) -> (Option<String>, usize, bool) {
+        (Some(label.to_owned()), typed, checked)
+    }
+
+    #[test]
+    fn labels_are_single_letters_while_there_are_enough() {
+        assert_eq!(labels(0, "asdf"), Vec::<String>::new());
+        assert_eq!(labels(1, "asdf"), ["a"]);
+        assert_eq!(labels(4, "asdf"), ["a", "s", "d", "f"]);
+    }
+
+    #[test]
+    fn the_last_letters_open_two_then_three_letter_labels() {
+        assert_eq!(labels(5, "asdf"), ["a", "s", "d", "fa", "fs"]);
+        let sixteen = labels(16, "asdf");
+        assert!(sixteen.iter().all(|label| label.len() == 2));
+        let seventeen = labels(17, "asdf");
+        assert_eq!(seventeen.iter().filter(|l| l.len() == 3).count(), 2);
+        for count in [1, 4, 5, 17, 100, CAP] {
+            for alphabet in ["as", "asdf", "asdfghjklqwertyuiopzxcvbnm"] {
+                let labels = labels(count, alphabet);
+                assert_eq!(labels.len(), count);
+                assert!(labels.is_sorted_by_key(String::len));
+                for (i, a) in labels.iter().enumerate() {
+                    for (j, b) in labels.iter().enumerate() {
+                        assert!(i == j || !b.starts_with(a.as_str()), "{a} opens {b}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_lowest_then_rightmost_target_gets_the_first_label() {
+        let mode = mode();
+        assert_eq!(
+            drawn(&mode),
+            [
+                shown("d", 0, false),
+                shown("s", 0, false),
+                shown("a", 0, false)
+            ]
+        );
+        assert_eq!(texts(mode.targets()), ["111111", "222222", "333333"]);
+    }
+
+    #[test]
+    fn a_full_label_opens_the_menu_and_escape_returns() {
+        let mut mode = mode();
+        assert_eq!(opened(mode.key(HintKey::Char('A'))), ["333333"]);
+        assert_eq!(mode.phase(), Phase::Menu);
+        assert_eq!(mode.key(HintKey::Char('s')), HintOutcome::None);
+        assert_eq!(mode.key(HintKey::Escape), HintOutcome::CloseMenu);
+        assert_eq!(mode.phase(), Phase::Labels);
+        assert_eq!(drawn(&mode).len(), 3);
+        assert_eq!(mode.key(HintKey::Escape), HintOutcome::Close);
+    }
+
+    #[test]
+    fn a_space_checks_the_labelled_target() {
+        let mut mode = mode();
+        assert_eq!(mode.key(HintKey::Enter), HintOutcome::None);
+        assert_eq!(mode.key(HintKey::Space), HintOutcome::None);
+        typed(&mut mode, "a");
+        assert_eq!(mode.key(HintKey::Space), HintOutcome::CloseMenu);
+        assert_eq!(drawn(&mode)[2], shown("a", 0, true));
+        // A label typed with others checked acts on all of them, top to bottom.
+        assert_eq!(opened(typed(&mut mode, "d")), ["111111", "333333"]);
+        mode.back();
+        assert_eq!(opened(mode.key(HintKey::Enter)), ["333333"]);
+        mode.back();
+        typed(&mut mode, "a");
+        mode.key(HintKey::Space);
+        assert_eq!(mode.key(HintKey::Enter), HintOutcome::None);
+    }
+
+    #[test]
+    fn typing_narrows_the_labels_and_backspace_widens_them() {
+        // Three targets over two letters: "a", "sa" and "ss".
+        let mut mode = mode_of("111111\r\n222222 333333\r\n", "as");
+        typed(&mut mode, "a");
+        mode.key(HintKey::Space);
+        let revision = mode.revision();
+        assert_eq!(typed(&mut mode, "x"), HintOutcome::None);
+        assert_eq!(mode.revision(), revision);
+        assert_eq!(typed(&mut mode, "s"), HintOutcome::None);
+        assert_eq!(
+            drawn(&mode),
+            [
+                shown("ss", 1, false),
+                shown("sa", 1, false),
+                (None, 0, true)
+            ]
+        );
+        assert_eq!(mode.key(HintKey::Enter), HintOutcome::None);
+        assert!(mode.revision() > revision);
+        mode.key(HintKey::Backspace);
+        assert_eq!(drawn(&mode)[2], shown("a", 0, true));
+    }
+
+    #[test]
+    fn keys_pressed_while_waiting_are_replayed() {
+        let ready = mode();
+        let targets = ready.targets().to_vec();
+        let deadline = Instant::now();
+        let waiting = || {
+            HintMode::waiting(
+                ready.base.clone(),
+                ready.rows.clone(),
+                Vec::new(),
+                "asdf",
+                deadline,
+            )
+        };
+
+        let mut mode = waiting();
+        assert_eq!(mode.phase(), Phase::Waiting { deadline });
+        assert_eq!(typed(&mut mode, "a"), HintOutcome::None);
+        assert_eq!(mode.key(HintKey::Space), HintOutcome::None);
+        assert_eq!(typed(&mut mode, "s"), HintOutcome::None);
+        assert_eq!(mode.view(), HintView::default());
+        assert_eq!(opened(mode.resolve(targets.clone())), ["222222", "333333"]);
+        // A late answer changes nothing.
+        assert_eq!(mode.resolve(Vec::new()), HintOutcome::None);
+        assert_eq!(mode.targets().len(), 3);
+
+        assert_eq!(waiting().key(HintKey::Escape), HintOutcome::Close);
+        assert_eq!(waiting().resolve(Vec::new()), HintOutcome::Close);
     }
 }
