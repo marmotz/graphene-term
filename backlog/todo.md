@@ -4,11 +4,11 @@
 
 ## Chemins de fichiers cliquables ·  [overview](features/clickable-file-paths/overview.md)
 
-_tâches créées — voir [technical.md](features/clickable-file-paths/technical.md)_ — 0/8 tasks done
+_tâches créées — voir [technical.md](features/clickable-file-paths/technical.md)_ — 1/8 tasks done
 
 | Done | Issue                                                       | Title                                                            | Blocked by                   |
 |------|-------------------------------------------------------------|------------------------------------------------------------------|------------------------------|
-| [ ]  | [#341](https://github.com/marmotz/graphene-term/issues/341) | feat(shell): keep the directory each command ran in              | —                            |
+| [x]  | [#341](https://github.com/marmotz/graphene-term/issues/341) | feat(shell): keep the directory each command ran in              | —                            |
 | [ ]  | [#359](https://github.com/marmotz/graphene-term/issues/359) | feat(shell): keep the end directory and the editor of each shell | #341                         |
 | [ ]  | [#360](https://github.com/marmotz/graphene-term/issues/360) | feat(config): add the links settings and the open rules          | —                            |
 | [ ]  | [#361](https://github.com/marmotz/graphene-term/issues/361) | feat(links): find the file paths of a terminal line              | —                            |

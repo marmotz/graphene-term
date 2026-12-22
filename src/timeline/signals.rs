@@ -86,7 +86,7 @@ pub enum Signal {
     Enter { id: u64, host: String, home: String },
     /// The connection `id` ended, with the exit status of `ssh` when given.
     Leave { id: u64, status: Option<i32> },
-    /// The current directory of the shell, sent before each prompt.
+    /// The current directory of the shell, sent before each prompt and each command.
     Cwd { path: String },
     /// No command blocks on `host`, for `reason`.
     Unsupported { host: String, reason: String },

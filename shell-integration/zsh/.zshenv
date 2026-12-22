@@ -35,6 +35,13 @@ if [[ -o interactive && -n $_graphene_token ]]; then
   zmodload -F zsh/datetime p:EPOCHREALTIME 2>/dev/null
   typeset -gF _graphene_started=0
 
+  # The current directory, before each prompt and each command.
+  _graphene_cwd() {
+    local cwd
+    cwd=$(builtin print -rn -- "$PWD" | command base64 2>/dev/null | command tr -d '\r\n')
+    builtin print -rn -- $'\e]6973;'"$_graphene_token;cwd;$cwd"$'\e\\'
+  }
+
   # Like fish: no command end for an empty command line, nor before the first prompt.
   # A command line abandoned with Ctrl+C sends `cancel` instead. Then `prompt`: the
   # line editor is about to read a command line, the rich input editor of Graphene
@@ -54,9 +61,7 @@ if [[ -o interactive && -n $_graphene_token ]]; then
     fi
     _graphene_prompted=1
     _graphene_line_finished=0
-    local cwd
-    cwd=$(builtin print -rn -- "$PWD" | command base64 2>/dev/null | command tr -d '\r\n')
-    builtin print -rn -- $'\e]6973;'"$_graphene_token;cwd;$cwd"$'\e\\'
+    _graphene_cwd
     builtin print -rn -- $'\e]6973;'"$_graphene_token;prompt"$'\e\\'
     return $ret
   }
@@ -70,6 +75,7 @@ if [[ -o interactive && -n $_graphene_token ]]; then
     _graphene_command_ran=1
     local encoded
     encoded=$(builtin print -rn -- "$1" | command base64 -w0 2>/dev/null)
+    _graphene_cwd
     builtin print -rn -- $'\e]6973;'"$_graphene_token;start;$encoded"$'\e\\'
     # Last, so that the time spent in this hook does not count.
     _graphene_started=${EPOCHREALTIME:-0}

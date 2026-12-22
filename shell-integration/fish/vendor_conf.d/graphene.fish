@@ -24,9 +24,16 @@ if set -q GRAPHENE_INTEGRATION_DIR
 end
 
 if status is-interactive; and test -n "$__graphene_token"
+    # The current directory, before each prompt and each command.
+    function __graphene_cwd
+        set -l cwd (printf '%s' $PWD | command base64 2>/dev/null | command tr -d '\r\n')
+        printf '\e]6973;%s;cwd;%s\e\\' $__graphene_token "$cwd"
+    end
+
     # $argv is the command line. Not emitted for an empty one.
     function __graphene_preexec --on-event fish_preexec
         set -l encoded (printf '%s' $argv | command base64 -w0 2>/dev/null)
+        __graphene_cwd
         printf '\e]6973;%s;start;%s\e\\' $__graphene_token "$encoded"
     end
 
@@ -41,8 +48,7 @@ if status is-interactive; and test -n "$__graphene_token"
     # Graphene may send its key sequences. `indented`: fish indents the next lines of a
     # command by the width of the prompt, blanks that are not part of the command.
     function __graphene_prompt --on-event fish_prompt
-        set -l cwd (printf '%s' $PWD | command base64 2>/dev/null | command tr -d '\r\n')
-        printf '\e]6973;%s;cwd;%s\e\\' $__graphene_token "$cwd"
+        __graphene_cwd
         printf '\e]6973;%s;prompt;indented\e\\' $__graphene_token
     end
 

@@ -518,6 +518,10 @@ mod tests {
             prompt_signals: usize,
             /// Directories of the `cwd` signals, kept apart from `signals`.
             cwds: Vec<String>,
+            /// For each `start`, the directory of the `cwd` just before it.
+            start_dirs: Vec<Option<String>>,
+            /// The last signal read was a `cwd`.
+            after_cwd: bool,
             scanner: Scanner,
             /// Primary device attributes queries answered so far.
             answered: usize,
@@ -664,6 +668,8 @@ mod tests {
                     durations: Vec::new(),
                     prompt_signals: 0,
                     cwds: Vec::new(),
+                    start_dirs: Vec::new(),
+                    after_cwd: false,
                     scanner: Scanner::new(TOKEN),
                     answered: 0,
                     term,
@@ -700,6 +706,13 @@ mod tests {
                         Ok(n) => {
                             let read = &buf[..n];
                             for chunk in self.scanner.split(read) {
+                                if let Chunk::Signal(signal) = &chunk {
+                                    if matches!(signal, Signal::Start { .. }) {
+                                        let dir = self.cwds.last().filter(|_| self.after_cwd);
+                                        self.start_dirs.push(dir.cloned());
+                                    }
+                                    self.after_cwd = matches!(signal, Signal::Cwd { .. });
+                                }
                                 match chunk {
                                     Chunk::Signal(Signal::Cwd { path }) => self.cwds.push(path),
                                     // Kept apart: its value changes from run to run.
@@ -833,6 +846,62 @@ mod tests {
                 duration >= Duration::from_millis(290) && duration < TIMEOUT,
                 "{shell}: {duration:?}"
             );
+        }
+
+        /// Each command sends its directory just before its `start`, with a space and a
+        /// non ASCII character too.
+        fn check_directories(shell: &str) {
+            if find(shell).is_none() {
+                eprintln!("{shell} not installed, skipped");
+                return;
+            }
+            let home = TempDir::new(&format!("{shell}-cwd"));
+            let folder = home.0.join("é d");
+            fs::create_dir_all(&folder).unwrap();
+            if shell == "zsh" {
+                fs::write(home.0.join(".zshrc"), format!("PS1='%# '\n{ZSH_READY}")).unwrap();
+            } else if shell == "bash" {
+                fs::write(home.0.join(".bashrc"), format!("PS1='$ '\n{BASH_READY}")).unwrap();
+            } else {
+                let dir = home.0.join(".config").join("fish");
+                fs::create_dir_all(&dir).unwrap();
+                fs::write(
+                    dir.join("config.fish"),
+                    format!("function fish_prompt; echo -n '> '; end\n{FISH_READY}"),
+                )
+                .unwrap();
+            }
+            let mut session = Session::spawn(shell, &home.0);
+            session.run("cd 'é d'");
+            session.run("true");
+            let dirs: Vec<_> = session
+                .start_dirs
+                .iter()
+                .map(|dir| dir.as_ref().and_then(|dir| fs::canonicalize(dir).ok()))
+                .collect();
+            assert_eq!(
+                dirs,
+                [
+                    fs::canonicalize(&home.0).ok(),
+                    fs::canonicalize(&folder).ok()
+                ],
+                "{shell}"
+            );
+        }
+
+        #[test]
+        fn zsh_directory_before_each_command() {
+            check_directories("zsh");
+        }
+
+        #[test]
+        fn bash_directory_before_each_command() {
+            check_directories("bash");
+        }
+
+        #[test]
+        fn fish_directory_before_each_command() {
+            check_directories("fish");
         }
 
         /// Runs `true`, an empty line, `false`, a command line holding `;` and quotes,

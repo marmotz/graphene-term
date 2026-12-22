@@ -54,6 +54,13 @@ if [[ -n $_graphene_token ]]; then
   # HISTCMD at the prompt: it only moves when the command line is added to the history.
   _graphene_histcmd=$HISTCMD
 
+  # The current directory, before each prompt and each command.
+  _graphene_cwd() {
+    local cwd=
+    cwd=$(builtin printf '%s' "$PWD" | command base64 2>/dev/null | command tr -d '\r\n')
+    builtin printf '\e]6973;%s;cwd;%s\e\\' "$_graphene_token" "$cwd"
+  }
+
   # First PROMPT_COMMAND entry: reports the status of the command that just ended. Like
   # fish: no command end for an empty command line, nor before the first prompt. Then
   # `prompt`: readline is about to read a command line, the rich input editor of
@@ -73,9 +80,7 @@ if [[ -n $_graphene_token ]]; then
       fi
       builtin printf '\e]6973;%s;end;%s\e\\' "$_graphene_token" "$ret"
     fi
-    local cwd=
-    cwd=$(builtin printf '%s' "$PWD" | command base64 2>/dev/null | command tr -d '\r\n')
-    builtin printf '\e]6973;%s;cwd;%s\e\\' "$_graphene_token" "$cwd"
+    _graphene_cwd
     if [[ $_graphene_rich_input == 1 ]]; then
       builtin printf '\e]6973;%s;prompt\e\\' "$_graphene_token"
     fi
@@ -98,11 +103,13 @@ if [[ -n $_graphene_token ]]; then
       fi
       encoded=$(builtin printf '%s' "$entry" | command base64 2>/dev/null | command tr -d '\r\n')
     fi
+    _graphene_cwd
     builtin printf '\e]6973;%s;start;%s\e\\' "$_graphene_token" "$encoded"
   }
   _graphene_start_text() {
     local encoded=
     encoded=$(builtin printf '%s' "$1" | command base64 2>/dev/null | command tr -d '\r\n')
+    _graphene_cwd
     builtin printf '\e]6973;%s;start;%s\e\\' "$_graphene_token" "$encoded"
   }
 

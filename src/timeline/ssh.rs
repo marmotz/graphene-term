@@ -25,6 +25,10 @@ use alacritty_terminal::term::Term;
 use crate::timeline::signals::{Signal, decode_base64};
 use crate::timeline::{Phase, Status, Timeline, detach};
 
+/// Longest directory carried by a `cwd` signal, in bytes (`PATH_MAX` on Linux); a
+/// longer one is ignored.
+pub(super) const MAX_DIRECTORY_LEN: usize = 4096;
+
 /// A remote shell the pane is in.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Level {
@@ -70,7 +74,8 @@ pub(super) fn parse(kind: &[u8], value: &[u8]) -> Option<Signal> {
             status: field().and_then(number),
         }),
         b"cwd" => Some(Signal::Cwd {
-            path: text(field()?).filter(|path| !path.is_empty())?,
+            path: text(field()?)
+                .filter(|path| !path.is_empty() && path.len() <= MAX_DIRECTORY_LEN)?,
         }),
         b"unsupported" => Some(Signal::Unsupported {
             host: host(field()?)?,

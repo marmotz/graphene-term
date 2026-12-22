@@ -19,6 +19,7 @@ pub mod view;
 
 use std::collections::VecDeque;
 use std::mem;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -84,6 +85,9 @@ pub struct Block {
     pub output: Term<VoidListener>,
     /// The command line from the `start` signal, empty when the hook sent none.
     pub command: String,
+    /// Directory the command ran in (`cwd` signal), on `host` for a remote block.
+    /// `None` without the signal: no shell integration, or a shell started before it.
+    pub directory: Option<PathBuf>,
     pub status: Status,
     /// How long the command ran: as measured by the shell, else by Graphene. `None`
     /// when no command ran, or when it started during a replay and the shell gave no
@@ -128,6 +132,8 @@ pub struct Current {
     /// Prompt and typed command, frozen once the command runs.
     pub header: Option<Term<VoidListener>>,
     pub command: String,
+    /// The last directory received at the prompt, see [`Block::directory`].
+    pub directory: Option<PathBuf>,
     pub folded: bool,
     /// Output rows hidden below, 0 = bottom.
     pub scroll: usize,
@@ -163,6 +169,7 @@ impl Current {
             phase: Phase::Prompt,
             header: None,
             command: String::new(),
+            directory: None,
             folded: false,
             scroll: 0,
             pin_top: false,
@@ -571,7 +578,11 @@ impl Timeline {
                 self.enter(term, level, offset);
             }
             (Signal::Leave { id, status }, _) => self.leave(term, id, status, offset, now),
-            (Signal::Cwd { path }, _) => {
+            (Signal::Cwd { path }, phase) => {
+                // While a command runs, the directory stays the one it started in.
+                if phase == Phase::Prompt {
+                    self.current.directory = Some(PathBuf::from(&path));
+                }
                 if let Some(level) = self.levels.last_mut() {
                     level.cwd = path;
                 }
@@ -619,6 +630,7 @@ impl Timeline {
             header,
             output,
             command: current.command,
+            directory: current.directory,
             status,
             duration: current.duration,
             folded: current.folded,
@@ -1267,6 +1279,52 @@ mod tests {
         assert_eq!(current.phase, Phase::Running);
         assert_eq!(texts(current.header.as_ref().unwrap()), ["$ top"]);
         assert_eq!(session.live()[0], "progress");
+    }
+
+    fn cwd(path: &str) -> String {
+        signal(&format!("cwd;{}", base64(path.as_bytes())))
+    }
+
+    #[test]
+    fn each_block_keeps_the_directory_it_ran_in() {
+        let mut session = Session::new(100);
+        session.feed(&format!("{}$ a{}", cwd("/tmp/é d"), start("a")));
+        // The command moves: the block keeps where it started.
+        session.feed(&format!("{}{}", cwd("/elsewhere"), end(0)));
+        session.feed(&format!("$ b{}{}", start("b"), end(0)));
+
+        let blocks = session.timeline.blocks();
+        assert_eq!(
+            blocks[0].directory.as_deref(),
+            Some(std::path::Path::new("/tmp/é d"))
+        );
+        // Without the signal (older shell), no directory is carried over.
+        assert_eq!(blocks[1].directory, None);
+    }
+
+    #[test]
+    fn invalid_or_foreign_cwd_signals_give_no_directory() {
+        let mut session = Session::new(100);
+        let foreign = format!("\x1b]6973;{};cwd;{}\x07", "f".repeat(32), base64(b"/x"));
+        let long = "/a".repeat(ssh::MAX_DIRECTORY_LEN);
+        session.feed(&format!("{foreign}{}{}", cwd(&long), signal("cwd;!!")));
+        assert_eq!(session.timeline.current().directory, None);
+    }
+
+    #[test]
+    fn cwd_on_the_alternate_screen_waits_like_the_other_signals() {
+        let mut session = Session::new(100);
+        session.feed("\x1b[?1049h");
+        session.feed(&format!("{}{}", cwd("/tmp"), start("vim")));
+        assert_eq!(session.timeline.current().directory, None);
+
+        session.feed("\x1b[?1049l");
+
+        assert_eq!(session.timeline.current().phase, Phase::Running);
+        assert_eq!(
+            session.timeline.current().directory.as_deref(),
+            Some(std::path::Path::new("/tmp"))
+        );
     }
 
     #[test]
