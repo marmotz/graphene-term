@@ -14,6 +14,7 @@ seleccionar, copiar y plegar.
 - [Seleccionar un bloque](#seleccionar-un-bloque)
 - [Copiar un comando o su salida](#copiar-un-comando-o-su-salida)
 - [Plegado](#plegado)
+- [Marcadores](#marcadores)
 - [Desplazamiento](#desplazamiento)
 - [Buscar en el historial](#buscar-en-el-historial)
 
@@ -172,6 +173,29 @@ Un bloque plegado oculta su salida tras una sola línea "n líneas ocultas".
 
 Una salida más alta que la ventana se pliega automáticamente cuando su comando termina.
 Despliéguela para leerla.
+
+## Marcadores
+
+Ponga un marcador a un bloque para encontrarlo en un historial largo y conservarlo cuando el historial está lleno.
+
+| Para                                   | Con                                                 |
+|----------------------------------------|-----------------------------------------------------|
+| Marcar un bloque o quitar su marcador  | Clic en el icono de cinta a la izquierda del chevron, `Ctrl+Shift+M`, o **Marcar el bloque** / **Quitar el marcador** en el menú del clic derecho |
+| Seleccionar el bloque marcado anterior / siguiente | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown` |
+| Listar los bloques marcados                        | `Ctrl+Alt+B`                            |
+| Nombrar un marcador | **Nombrar el marcador** en el menú del clic derecho o la paleta de comandos, o doble clic en el nombre |
+
+La lista muestra los bloques marcados del panel, el más reciente primero: el nombre,
+o el comando, con su estado. Escribe para filtrar por el nombre o el comando y pulsa
+`Enter` para ir al bloque.
+
+El icono aparece en la tarjeta bajo el puntero y permanece, relleno, en un bloque marcado. Sin bloque seleccionado, `Ctrl+Shift+M` actúa sobre el último bloque terminado. El comando en curso se marca con su icono o una vez seleccionado; su marcador permanece cuando termina. Un prompt vacío no tiene nada que marcar.
+
+Sin bloque seleccionado, `Ctrl+Alt+PageUp` selecciona el bloque marcado más reciente. En el último bloque marcado en una dirección, el atajo no hace nada.
+
+Los bloques marcados no cuentan en el historial: tienen su propio límite, igual a [`scrollback.lines`](configuration.md#scrollback), así que una salida grande no puede expulsarlos. Pasado ese límite, se descarta el bloque marcado más antiguo. Quitar un marcador no descarta nada en el momento. Los marcadores, sus nombres y sus bloques vuelven cuando se recupera una ventana (véase [Pestañas y paneles](tabs-and-panes.md)) y desaparecen con su panel. Un marcador puesto menos de un segundo antes de un fallo puede perderse, al igual que los bloques marcados más antiguos de un panel a partir de 32 MiB de salida (sobre todo imágenes) y una imagen enviada primero en un bloque eliminado.
+
+Un marcador puede llevar un nombre, opcional: marcar nunca lo pide. El nombre se escribe en un cuadro como el de renombrar una pestaña y aparece arriba a la derecha de la tarjeta, junto al icono, también en un bloque plegado; se corta con `…` si falta sitio. Nombrar un bloque sin marcar lo marca. Un nombre vacío deja el marcador sin nombre, y quitar el marcador lo borra.
 
 ## Desplazamiento
 

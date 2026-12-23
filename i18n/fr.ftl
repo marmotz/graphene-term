@@ -25,6 +25,13 @@ toggle-fold = Replier / déplier le bloc
 toggle-fold-all = Replier / déplier tous les blocs
 fold-block = Replier le bloc
 unfold-block = Déplier le bloc
+toggle-bookmark = Marquer le bloc / retirer le signet
+name-bookmark = Nommer le signet
+previous-bookmark = Signet précédent
+next-bookmark = Signet suivant
+list-bookmarks = Liste des signets
+bookmark-block = Marquer le bloc
+remove-bookmark = Retirer le signet
 lines-hidden = { $rows ->
     [one] { $rows } ligne masquée
    *[other] { $rows } lignes masquées
@@ -86,6 +93,7 @@ more-themes = Plus...
 command-palette = Palette de commandes
 insert-snippet = Insérer un snippet
 snippets-placeholder = Saisir un snippet
+bookmarks-placeholder = Saisir un signet ou une commande
 startup-placeholder = Choisir quoi ouvrir
 restore-last-session = Restaurer la dernière session
 empty-window = Fenêtre vide
@@ -509,6 +517,11 @@ action-description = { $action ->
     [next-block] Sélectionne le bloc de commande en dessous.
     [toggle-fold] Replie la sortie du bloc sélectionné (ou du dernier), ou la déplie.
     [toggle-fold-all] Replie tous les blocs terminés, ou les déplie tous.
+    [toggle-bookmark] Marque le bloc sélectionné (ou le dernier), ou retire son signet. Les blocs marqués restent quand l'historique est plein.
+    [name-bookmark] Nomme le signet du bloc sélectionné (ou du dernier), en le marquant au besoin.
+    [previous-bookmark] Sélectionne le bloc marqué au-dessus.
+    [next-bookmark] Sélectionne le bloc marqué en dessous.
+    [list-bookmarks] Liste les blocs marqués du volet, pour aller à l’un d’eux.
     [open-search] Cherche un texte dans l'historique du panneau.
     [hints] Étiquette les URL, identifiants et nombres à l'écran, pour les copier, les ouvrir ou les insérer.
     [scroll-page-up] Remonte d'une page, dans le bloc sélectionné ou l'historique.

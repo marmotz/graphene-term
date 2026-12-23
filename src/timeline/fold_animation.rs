@@ -105,6 +105,7 @@ mod tests {
                 clipped_top: false,
                 status: None,
                 chevron: Some(fold),
+                bookmark: None,
                 fold_progress: 1.0,
                 selected: false,
                 scroll: None,

@@ -1,0 +1,22 @@
+type = "feature"
+guide = "command-blocks.md#bookmarks"
+
+en = """
+List the bookmarked blocks of a pane with Ctrl+Alt+B or the command palette, filter them and jump to one.
+"""
+
+fr = """
+Listez les blocs marqués d'un panneau avec Ctrl+Alt+B ou la palette de commandes, filtrez-les et allez à l'un d'eux.
+"""
+
+es = """
+Lista los bloques marcados de un panel con Ctrl+Alt+B o la paleta de comandos, fíltralos y salta a uno.
+"""
+
+de = """
+Die markierten Blöcke eines Bereichs mit Ctrl+Alt+B oder der Befehlspalette auflisten, filtern und anspringen.
+"""
+
+it = """
+Elenca i blocchi contrassegnati di un riquadro con Ctrl+Alt+B o la tavolozza dei comandi, filtrali e salta a uno.
+"""

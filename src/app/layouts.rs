@@ -7,7 +7,7 @@ use crate::config::{self, Config, ConfigError, ConfigErrorKind, WindowStartup, p
 use crate::i18n::{ConfigMsg, Lang, Msg};
 use crate::renderer::banner::Banner;
 use crate::renderer::chrome::command_palette::{self, CommandPalette, StartupChoice};
-use crate::renderer::chrome::rename_tab::RenameTab;
+use crate::renderer::chrome::name_box::NameBox;
 use crate::state::session::{self, WindowKind, nearest_existing_dir};
 use crate::terminal::PaneId;
 use crate::terminal::layout::GridLayout;
@@ -238,7 +238,7 @@ impl Session {
     /// Opens the box asking the name the window is saved under, as a layout.
     pub(super) fn open_save_layout(&mut self) {
         self.leave_settings();
-        self.overlay = Some(Overlay::RenameTab(RenameTab::save_layout()));
+        self.overlay = Some(Overlay::Name(NameBox::save_layout()));
         self.window.request_redraw();
         self.update_pointer();
     }

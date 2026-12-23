@@ -15,8 +15,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use graphene::mux_protocol::{
-    ClientMessage, HANDOFF_FORMAT, Hello, PtySize, ServerMessage, ServerPaneId, Spawn, WindowId,
-    read_frame, write_frame,
+    ClientMessage, HANDOFF_FORMAT, Hello, KEEP_HANDOFF_FORMAT, PtySize, ServerMessage,
+    ServerPaneId, Spawn, WindowId, read_frame, write_frame,
 };
 
 const TIMEOUT: Duration = Duration::from_secs(10);
@@ -791,4 +791,49 @@ fn a_handover_to_a_missing_binary_leaves_the_server_running() {
     second.output = replayed;
     second.wait_output("still-6");
     assert!(server.child.try_wait().unwrap().is_none());
+}
+
+#[test]
+fn a_range_kept_is_replayed_before_the_journal_it_was_trimmed_from() {
+    let server = Server::start();
+    let mut first = server.connect_reading(KEEP_HANDOFF_FORMAT);
+    let window = first.create_window();
+    let pane = first.spawn(window, "sh", &[]);
+    first.type_text(pane, "echo mux-$((40 + 2))\n");
+    first.wait_output("mux-42");
+    first.settle(Duration::from_millis(300));
+    let end = first.output.len() as u64;
+    let kept = first.output[..4].to_vec();
+    first.send(ClientMessage::Keep {
+        pane,
+        ranges: vec![(0, 4)],
+    });
+    first.send(ClientMessage::Trim { pane, offset: end });
+    first.send(ClientMessage::Detach);
+    drop(first);
+
+    let mut second = server.connect_reading(KEEP_HANDOFF_FORMAT);
+    second.send(ClientMessage::Attach { window });
+    assert!(matches!(
+        second.recv_control(),
+        ServerMessage::Attached { result: Ok(_), .. }
+    ));
+    assert_eq!(
+        second.recv_control(),
+        ServerMessage::ReplayKept {
+            pane,
+            start: 0,
+            bytes: kept,
+        }
+    );
+    match second.recv_control() {
+        ServerMessage::Replay { from_offset, .. } => assert_eq!(from_offset, end),
+        other => panic!("expected Replay, got {other:?}"),
+    }
+    second.send(ClientMessage::Detach);
+    drop(second);
+
+    // A window that does not know the segments only gets the journal.
+    let mut older = server.connect_reading(KEEP_HANDOFF_FORMAT - 1);
+    older.attach(window, pane);
 }

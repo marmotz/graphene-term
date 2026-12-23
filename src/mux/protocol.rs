@@ -37,6 +37,10 @@ pub const MAX_PAYLOAD_LEN: usize = 80 * 1024 * 1024;
 /// big frame goes past it.
 const RETAINED_CAPACITY: usize = 256 * 1024;
 
+/// Handover format from which both sides know [`ClientMessage::Keep`] and
+/// [`ServerMessage::ReplayKept`].
+pub const KEEP_HANDOFF_FORMAT: u32 = 2;
+
 /// A pane of the server, unique for the life of the server (handovers included).
 /// Windows keep their own `PaneId` and map it to this one.
 #[derive(
@@ -151,6 +155,13 @@ pub enum ClientMessage {
         end: u64,
         bytes: Vec<u8>,
     },
+    /// Replaces the ranges of the journal of `pane` to hold on to when it is trimmed or
+    /// cut by its cap: absolute offsets, end excluded. Only understood by a server whose
+    /// `handoff_format` is at least [`KEEP_HANDOFF_FORMAT`].
+    Keep {
+        pane: ServerPaneId,
+        ranges: Vec<(u64, u64)>,
+    },
     /// Stores the opaque layout blob of the attached window.
     SetLayout {
         layout: String,
@@ -213,6 +224,15 @@ pub enum ServerMessage {
         truncated: bool,
         bytes: Vec<u8>,
     },
+    /// A range of the journal of `pane` kept apart from it ([`ClientMessage::Keep`]),
+    /// from the absolute offset `start` (raw). They come oldest first, before the
+    /// [`ServerMessage::Replay`] of the pane, and only to a window whose
+    /// `handoff_format` is at least [`KEEP_HANDOFF_FORMAT`].
+    ReplayKept {
+        pane: ServerPaneId,
+        start: u64,
+        bytes: Vec<u8>,
+    },
     /// New output of `pane` (raw), following the last replayed or sent byte.
     Output {
         pane: ServerPaneId,
@@ -250,6 +270,7 @@ mod client_type {
     pub const CLOSE_PANE: u8 = 0x0D;
     pub const QUERY_FOREGROUND: u8 = 0x0E;
     pub const QUERY_CWD: u8 = 0x0F;
+    pub const KEEP: u8 = 0x10;
     pub const UPGRADE: u8 = 0xFF;
 }
 
@@ -265,6 +286,7 @@ mod server_type {
     pub const FOREGROUND: u8 = 0x08;
     pub const CWD: u8 = 0x09;
     pub const ATTACHED: u8 = 0x0A;
+    pub const REPLAY_KEPT: u8 = 0x0B;
 }
 
 /// Why a frame could not be read or understood.
@@ -457,6 +479,13 @@ mod json {
 
     #[derive(Default, Serialize, Deserialize)]
     #[serde(default)]
+    pub struct Keep {
+        pub pane: ServerPaneId,
+        pub ranges: Vec<(u64, u64)>,
+    }
+
+    #[derive(Default, Serialize, Deserialize)]
+    #[serde(default)]
     pub struct Layout {
         pub layout: String,
     }
@@ -593,6 +622,13 @@ impl ClientMessage {
                 end,
                 bytes,
             } => raw_frame(t::PATCH, &[pane.0, *start, *end], bytes),
+            Self::Keep { pane, ranges } => json_frame(
+                t::KEEP,
+                &json::Keep {
+                    pane: *pane,
+                    ranges: ranges.clone(),
+                },
+            ),
             Self::SetLayout { layout } => json_frame(
                 t::SET_LAYOUT,
                 &json::Layout {
@@ -659,6 +695,13 @@ impl ClientMessage {
                     start,
                     end,
                     bytes: bytes.to_vec(),
+                }
+            }
+            t::KEEP => {
+                let keep: json::Keep = from_json(payload)?;
+                Self::Keep {
+                    pane: keep.pane,
+                    ranges: keep.ranges,
                 }
             }
             t::SET_LAYOUT => Self::SetLayout {
@@ -748,6 +791,9 @@ impl ServerMessage {
                 &[pane.0, *from_offset, u64::from(*truncated)],
                 bytes,
             ),
+            Self::ReplayKept { pane, start, bytes } => {
+                raw_frame(t::REPLAY_KEPT, &[pane.0, *start], bytes)
+            }
             Self::Output { pane, bytes } => raw_frame(t::OUTPUT, &[pane.0], bytes),
             Self::PaneExited { pane, status } => json_frame(
                 t::PANE_EXITED,
@@ -818,6 +864,14 @@ impl ServerMessage {
                     pane: ServerPaneId(pane),
                     from_offset,
                     truncated: truncated != 0,
+                    bytes: bytes.to_vec(),
+                }
+            }
+            t::REPLAY_KEPT => {
+                let ([pane, start], bytes) = split_raw::<2>(frame.kind, payload)?;
+                Self::ReplayKept {
+                    pane: ServerPaneId(pane),
+                    start,
                     bytes: bytes.to_vec(),
                 }
             }
@@ -901,6 +955,14 @@ mod tests {
                 pane,
                 offset: 1 << 40,
             },
+            ClientMessage::Keep {
+                pane,
+                ranges: vec![(0, 12), (40, 1 << 40)],
+            },
+            ClientMessage::Keep {
+                pane,
+                ranges: Vec::new(),
+            },
             ClientMessage::Patch {
                 pane,
                 start: 10,
@@ -982,6 +1044,11 @@ mod tests {
             ServerMessage::Output {
                 pane,
                 bytes: vec![0, 1, 2, 255],
+            },
+            ServerMessage::ReplayKept {
+                pane,
+                start: 1 << 40,
+                bytes: b"\x1b]133;A\x07$ ".to_vec(),
             },
             ServerMessage::PaneExited {
                 pane,

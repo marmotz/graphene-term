@@ -50,6 +50,9 @@ pub enum Shape {
     /// horizontal bars with round ends, each crossed by a ring knob, the top one on
     /// the left, the bottom one on the right.
     Sliders = 3,
+    /// A bookmark ribbon filling the box, a notch cut in its bottom edge: filled when
+    /// the instance's radius is 0, otherwise an outline twice the radius wide, inside.
+    Bookmark = 4,
 }
 
 impl RectInstance {
@@ -86,6 +89,15 @@ impl RectInstance {
         Self {
             radius: stroke / 2.0,
             ..self.with_shape(Shape::Hexagon)
+        }
+    }
+
+    /// The same box drawing a [`Shape::Bookmark`], outlined `stroke` pixels wide, or
+    /// filled with a `stroke` of 0.
+    pub fn bookmark(self, stroke: f32) -> Self {
+        Self {
+            radius: stroke / 2.0,
+            ..self.with_shape(Shape::Bookmark)
         }
     }
 
@@ -388,6 +400,26 @@ mod tests {
         let lit: Vec<u32> = (0..SIZE).filter(|&y| red(pixels, x, y) > 127).collect();
         assert!(!lit.is_empty(), "column {x} unlit");
         lit.iter().sum::<u32>() as f32 / lit.len() as f32 + 0.5
+    }
+
+    #[test]
+    fn a_bookmark_is_a_notched_ribbon_filled_or_outlined() {
+        // A 24 x 36 box at (20, 14): the notch goes 12 px up from the bottom edge.
+        let ribbon = |stroke: f32| {
+            draw(&[RectInstance::new([20.0, 14.0], [24.0, 36.0], WHITE).bookmark(stroke)])
+        };
+        let Some(filled) = ribbon(0.0) else {
+            eprintln!("no GPU adapter available, skipped");
+            return;
+        };
+        let outlined = ribbon(2.0).unwrap();
+        assert_eq!(red(&filled, 32, 24), 255);
+        assert_eq!(red(&filled, 22, 46), 255, "foot of the ribbon");
+        assert_eq!(red(&filled, 32, 47), 0, "notch");
+        assert_eq!(red(&outlined, 32, 24), 0, "hollow inside");
+        assert_eq!(red(&outlined, 20, 24), 255, "left edge");
+        assert_eq!(red(&outlined, 32, 14), 255, "top edge");
+        assert_eq!(red(&outlined, 32, 47), 0, "notch");
     }
 
     #[test]

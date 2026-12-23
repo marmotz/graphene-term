@@ -35,18 +35,19 @@ use crate::renderer::UiFont;
 use crate::snippets::{Origin, Snippet};
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
-use crate::timeline::Timeline;
 use crate::timeline::block_actions::{self, Direction as BlockDirection, Part};
 use crate::timeline::block_selection::BlockSelection;
+use crate::timeline::bookmarks::BookmarkedBlock;
 use crate::timeline::export;
 use crate::timeline::view::{self, ScrollTarget};
+use crate::timeline::{BlockId, Status, Timeline};
 use crate::workspace::tree::{Axis, Geometry};
 use crate::workspace::{RESIZE_STEP_CELLS, TitleSource, Workspace};
 
 /// Name of the recent actions file inside the state directory.
 pub const RECENT_FILE: &str = "palette-recent";
 /// Most actions the recent file keeps.
-pub const MAX_RECENT: usize = 50;
+pub const MAX_RECENT: usize = 64;
 /// Most rows shown at once; the others are reached by scrolling.
 pub const VISIBLE_ROWS: usize = 12;
 
@@ -94,6 +95,8 @@ pub enum Command {
     Secret(Secret),
     /// What the list shown at launch opens.
     Startup(StartupChoice),
+    /// Selects this marked block of this pane and scrolls to it.
+    Bookmark(PaneId, BlockId),
 }
 
 /// An entry of the list asking what to open at launch.
@@ -165,6 +168,12 @@ pub struct PaneContext {
     pub next_block: bool,
     pub toggle_fold: bool,
     pub toggle_fold_all: bool,
+    pub toggle_bookmark: bool,
+    pub name_bookmark: bool,
+    pub previous_bookmark: bool,
+    pub next_bookmark: bool,
+    /// Some block is marked.
+    pub list_bookmarks: bool,
     pub scroll_page_up: bool,
     pub scroll_page_down: bool,
     pub scroll_to_top: bool,
@@ -192,6 +201,8 @@ impl PaneContext {
             block_actions::neighbour(timeline, focus, direction)
                 .is_some_and(|id| Some(id) != focus || selection.len() > 1)
         };
+        let marks =
+            |direction| block_actions::bookmarked_neighbour(timeline, focus, direction).is_some();
         let max_timeline = view::max_timeline_scroll(timeline, live, lines);
         let timeline_scroll = timeline.scroll.min(max_timeline);
         let (page_up, page_down) =
@@ -221,6 +232,14 @@ impl PaneContext {
             next_block: moves(BlockDirection::Next),
             toggle_fold: !targets.is_empty(),
             toggle_fold_all: !timeline.blocks().is_empty(),
+            toggle_bookmark: targets
+                .iter()
+                .any(|id| timeline.is_bookmarkable(*id) || timeline.bookmark(*id).is_some()),
+            name_bookmark: block_actions::focused_target(timeline, selection)
+                .is_some_and(|id| timeline.is_bookmarkable(id)),
+            previous_bookmark: marks(BlockDirection::Previous),
+            next_bookmark: marks(BlockDirection::Next),
+            list_bookmarks: !timeline.bookmarked_blocks().is_empty(),
             scroll_page_up: page_up,
             scroll_page_down: page_down,
             scroll_to_top: timeline_scroll < max_timeline,
@@ -301,6 +320,11 @@ pub fn available<P>(
         Action::NextBlock => pane.next_block,
         Action::ToggleFold => pane.toggle_fold,
         Action::ToggleFoldAll => pane.toggle_fold_all,
+        Action::ToggleBookmark => pane.toggle_bookmark,
+        Action::NameBookmark => pane.name_bookmark,
+        Action::PreviousBookmark => pane.previous_bookmark,
+        Action::NextBookmark => pane.next_bookmark,
+        Action::ListBookmarks => pane.list_bookmarks,
         Action::ScrollPageUp => pane.scroll_page_up,
         Action::ScrollPageDown => pane.scroll_page_down,
         Action::ScrollToTop => pane.scroll_to_top,
@@ -437,6 +461,41 @@ pub fn snippet_entries(snippets: &[Snippet], lang: Lang, home: Option<&Path>) ->
                 description: (!snippet.description.is_empty())
                     .then(|| UiText::user(snippet.description.clone())),
                 topic: Some(HelpTopic::Action(Action::Snippets)),
+            }
+        })
+        .collect()
+}
+
+/// The entries of the list of bookmarks of pane `pane`: the name of each block, else its
+/// command, with its status at the right edge. A named block shows its command while
+/// selected, and is found by it.
+pub fn bookmark_entries(pane: PaneId, blocks: &[BookmarkedBlock]) -> Vec<Entry> {
+    blocks
+        .iter()
+        .map(|block| {
+            let command = block.command.clone();
+            let (label, description) = match &block.name {
+                Some(name) => (
+                    name.clone(),
+                    (!command.is_empty()).then(|| UiText::user(command.clone())),
+                ),
+                None if command.is_empty() => (format!("#{}", block.id.0), None),
+                None => (command.clone(), None),
+            };
+            let status = match block.status {
+                Status::Success => Some("✓".to_owned()),
+                Status::Failure(code) => Some(format!("✗ {code}")),
+                Status::Cancelled => Some("✗".to_owned()),
+                Status::Running => Some("…".to_owned()),
+                Status::Unknown | Status::Empty => None,
+            };
+            Entry {
+                command: Command::Bookmark(pane, block.id),
+                label: UiText::user(label),
+                shortcut: status,
+                keywords: command,
+                description,
+                topic: Some(HelpTopic::Action(Action::ListBookmarks)),
             }
         })
         .collect()
@@ -1425,6 +1484,41 @@ mod tests {
     }
 
     #[test]
+    fn bookmark_entries_are_named_or_show_their_command_and_status() {
+        let block = |id, name: Option<&str>, command: &str, status| BookmarkedBlock {
+            id: BlockId(id),
+            name: name.map(str::to_owned),
+            command: command.to_owned(),
+            status,
+        };
+        let entries = bookmark_entries(
+            PaneId(7),
+            &[
+                block(3, None, "top", Status::Running),
+                block(2, Some("release"), "cargo build", Status::Failure(2)),
+                block(1, None, "", Status::Success),
+            ],
+        );
+        let shown: Vec<_> = entries
+            .iter()
+            .map(|e| (e.label.to_string(), e.shortcut.clone().unwrap()))
+            .collect();
+        assert_eq!(
+            shown,
+            [
+                ("top".to_owned(), "…".to_owned()),
+                ("release".to_owned(), "✗ 2".to_owned()),
+                ("#1".to_owned(), "✓".to_owned()),
+            ]
+        );
+        assert_eq!(entries[1].command, Command::Bookmark(PaneId(7), BlockId(2)));
+        // A named block is found by its command too.
+        let mut palette = CommandPalette::new(Lang::EnUs, entries, Vec::new());
+        typed(&mut palette, "cargo");
+        assert_eq!(labels(&palette), ["release"]);
+    }
+
+    #[test]
     fn the_home_directory_alone_is_written_as_a_tilde() {
         let home = Path::new("/home/me");
         assert_eq!(abbreviate(home, Some(home)), "~");
@@ -1518,6 +1612,7 @@ mod tests {
                 Command::Tab(_) | Command::Pane(_) => "tab",
                 Command::Secret(_) => "secret",
                 Command::Startup(_) => "startup",
+                Command::Bookmark(..) => "bookmark",
             })
             .collect();
         let first_snippet = kinds.iter().position(|k| *k == "snippet").expect("listed");
@@ -1873,6 +1968,11 @@ mod tests {
             next_block: true,
             toggle_fold: true,
             toggle_fold_all: true,
+            toggle_bookmark: true,
+            name_bookmark: true,
+            previous_bookmark: true,
+            next_bookmark: true,
+            list_bookmarks: true,
             scroll_page_up: true,
             scroll_page_down: true,
             scroll_to_top: true,
@@ -2002,6 +2102,31 @@ mod tests {
         // At the prompt, the current block has nothing to copy but folds.
         assert!(!on_current.copy_command && !on_current.copy_output);
         assert!(on_current.toggle_fold);
+        assert!(!on_current.previous_bookmark && !on_current.next_bookmark);
+    }
+
+    #[test]
+    fn pane_context_offers_the_bookmark_actions_that_have_an_effect() {
+        let mut session = Session::sized(20, 10, 1000);
+        session.command("one", &["1"], 0);
+        session.command("two", &["2"], 0);
+        session.feed("$ ");
+        let (first, current) = (BlockId(0), session.timeline.current().id);
+        let read = |session: &Session, selection: &BlockSelection| {
+            PaneContext::read(&session.timeline, &session.term, selection, false)
+        };
+        let none = read(&session, &BlockSelection::default());
+        assert!(none.name_bookmark);
+        assert!(none.toggle_bookmark && !none.previous_bookmark && !none.next_bookmark);
+        session.timeline.add_bookmark(first);
+        let marked = read(&session, &BlockSelection::default());
+        assert!(marked.previous_bookmark && !marked.next_bookmark);
+        assert!(!none.list_bookmarks && marked.list_bookmarks);
+        let on_first = read(&session, &BlockSelection::single(first));
+        assert!(!on_first.previous_bookmark && !on_first.next_bookmark);
+        // The prompt cannot be marked.
+        assert!(!read(&session, &BlockSelection::single(current)).toggle_bookmark);
+        assert!(!read(&session, &BlockSelection::single(current)).name_bookmark);
     }
 
     #[test]

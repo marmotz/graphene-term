@@ -192,7 +192,7 @@ Das ist die vollständige Liste. Die angegebenen Werte sind die Standardwerte.
 
 | Einstellung | Standard | Werte                                           |
 |-------------|----------|-------------------------------------------------|
-| `lines` | `10000` | Zahl der zu behaltenden Verlaufszeilen, bis 100000. |
+| `lines` | `10000` | Zahl der zu behaltenden Verlaufszeilen, bis 100000. Markierte Blöcke haben ein zweites Limit derselben Größe (siehe [Lesezeichen](command-blocks.md#lesezeichen)). |
 
 ### `[cursor]`
 

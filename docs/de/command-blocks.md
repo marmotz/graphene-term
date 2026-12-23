@@ -14,6 +14,7 @@ erfolgreich war, und die Sie auswählen, kopieren und einklappen können.
 - [Einen Block auswählen](#einen-block-auswählen)
 - [Einen Befehl oder seine Ausgabe kopieren](#einen-befehl-oder-seine-ausgabe-kopieren)
 - [Einklappen](#einklappen)
+- [Lesezeichen](#lesezeichen)
 - [Blättern](#blättern)
 - [Im Verlauf suchen](#im-verlauf-suchen)
 
@@ -175,6 +176,29 @@ Ein eingeklappter Block verbirgt seine Ausgabe hinter einer einzigen Zeile
 
 Eine Ausgabe, die höher als das Fenster ist, wird beim Ende ihres Befehls automatisch
 eingeklappt. Klappen Sie sie aus, um sie zu lesen.
+
+## Lesezeichen
+
+Setzen Sie ein Lesezeichen auf einen Block, um ihn in einem langen Verlauf wiederzufinden und zu behalten, wenn der Verlauf voll ist.
+
+| Aktion                                 | Mit                                                 |
+|----------------------------------------|-----------------------------------------------------|
+| Einen Block markieren oder sein Lesezeichen entfernen | Klick auf das Bandsymbol links vom Winkelsymbol, `Ctrl+Shift+M` oder **Lesezeichen setzen** / **Lesezeichen entfernen** im Kontextmenü |
+| Den vorherigen / nächsten markierten Block auswählen | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown` |
+| Die markierten Blöcke auflisten                      | `Ctrl+Alt+B`                            |
+| Ein Lesezeichen benennen | **Lesezeichen benennen** im Rechtsklickmenü oder in der Befehlspalette, oder Doppelklick auf den Namen |
+
+Die Liste zeigt die markierten Blöcke des Bereichs, den neuesten zuerst: den Namen
+oder den Befehl, mit seinem Status. Tippen filtert nach Name oder Befehl, `Enter`
+springt zum Block.
+
+Das Symbol erscheint auf der Karte unter dem Zeiger und bleibt, ausgefüllt, auf einem markierten Block. Ohne ausgewählten Block wirkt `Ctrl+Shift+M` auf den letzten beendeten Block. Der laufende Befehl wird über sein Symbol markiert oder sobald er ausgewählt ist; sein Lesezeichen bleibt, wenn er endet. An einer leeren Eingabezeile gibt es nichts zu markieren.
+
+Ohne ausgewählten Block wählt `Ctrl+Alt+PageUp` den jüngsten markierten Block aus. Beim letzten markierten Block in einer Richtung bewirkt das Tastenkürzel nichts.
+
+Markierte Blöcke zählen nicht zum Verlauf: Sie haben ein eigenes Limit in Höhe von [`scrollback.lines`](configuration.md#scrollback), eine große Ausgabe kann sie also nicht verdrängen. Über diesem Limit wird der älteste markierte Block verworfen. Das Entfernen eines Lesezeichens verwirft nicht sofort etwas. Lesezeichen, ihre Namen und ihre Blöcke kommen zurück, wenn ein Fenster wieder übernommen wird (siehe [Tabs und Bereiche](tabs-and-panes.md)), und verschwinden mit ihrem Bereich. Ein Lesezeichen, das weniger als eine Sekunde vor einem Absturz gesetzt wurde, kann verloren gehen, ebenso die ältesten markierten Blöcke eines Bereichs jenseits von 32 MiB Ausgabe (vor allem Bilder) und ein Bild, das zuerst in einem entfernten Block gesendet wurde.
+
+Ein Lesezeichen kann einen Namen tragen, muss aber nicht: Beim Markieren wird nie danach gefragt. Der Name wird in einem Feld wie beim Umbenennen eines Tabs eingegeben und erscheint oben rechts auf der Karte neben dem Symbol, auch bei einem eingeklappten Block; fehlt der Platz, wird er mit `…` gekürzt. Einen unmarkierten Block zu benennen markiert ihn. Ein leerer Name lässt das Lesezeichen ohne Namen, und das Entfernen des Lesezeichens löscht ihn.
 
 ## Blättern
 

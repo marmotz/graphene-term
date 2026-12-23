@@ -185,7 +185,7 @@ src/
                      output and replaying the journals (ReplayGate), Trim, requests and answers;
                      `ServerIdentity` (socket file), `restart_server` (two-connection controller)
     journal.rs       per-pane journal of the server: raw output ring in absolute offsets, trim, 64
-                     MiB cap cut at a newline, patch (pure)
+                     MiB cap cut at a newline, patch, protected ranges kept as segments (pure)
     layout.rs        layout blob of a window kept by the server: saved window and, per pane, its
                      server pane, block token, folds and editor (pure)
     protocol.rs      window <-> `graphene --mux` server protocol: frames, JSON control messages, raw
@@ -302,7 +302,8 @@ src/
                        box layout, hit-testing, keys (pure)
       pane_bar.rs      pane title bar: bar / content split, title and close button layout,
                        hit-testing, press routing (pure)
-      rename_tab.rs    tab rename box: keys, layout centered like the palette (pure)
+      name_box.rs      box asking a name (tab, bookmark, layout): keys, layout centered like
+                       the palette (pure)
       scene.rs         interface layer: pane title bars, tab bar, dividers, active pane border,
                        dialog or palette overlay (pure)
       search_bar.rs    pane search bar: layout at the top right of the content, narrow layouts
@@ -313,7 +314,7 @@ src/
                        scrolling, values as tags), active parameter, keys, layout centered like
                        the palette, hit-testing (pure)
       tab_bar.rs       tab bar layout, hit-testing, dragged tab slots (pure)
-      text_field.rs    single-line text editing shared by the palette and the rename box (pure)
+      text_field.rs    single-line text editing shared by the palette and the name box (pure)
       tip.rs           bubble of a contextual tip: card in the bottom right corner of the panes,
                        label, title, wrapped text, rows of key caps, link, hit-testing (pure)
       tooltip.rs       link tooltip layout: box near the mouse, inside the window, URI truncated
@@ -444,6 +445,7 @@ src/
     mod.rs           command blocks: finished blocks frozen in their own Term, current block (pure)
     block_actions.rs  target blocks, block navigation, copied block / command / output (pure)
     block_selection.rs  selected blocks of a pane: range anchor and last block targeted (pure)
+    bookmarks.rs     bookmarks of the blocks: mark, unmark, name (pure)
     export/          exported blocks (pure)
       mod.rs         Document::capture: command, status, duration and styled lines of the
                      finished blocks; unstyled text
@@ -557,8 +559,8 @@ and HTTP code (`update::fetch_latest`) stay thin.
   starts from its profile (else the default one) under its own command, directory and
   variables. Layouts are read when opened, nothing is cached.
 - `Session::save_layout` captures `Workspace::snapshot` into a `LayoutFile` and writes it
-  with `toml_edit`, after a dialog when the name is taken. The name is typed in the rename
-  box (`chrome::rename_tab`).
+  with `toml_edit`, after a dialog when the name is taken. The name is typed in the name
+  box (`chrome::name_box`).
 
 ## Appearance per pane
 
@@ -674,9 +676,18 @@ and HTTP code (`update::fetch_latest`) stay thin.
 - `Action::RenameTab` (palette, no default key, on the active tab), the tab menu entry
   (`Command::RenameTab(index)`) and a double click on a tab (`tab_bar::opens_rename`
   over `Session.tab_bar_clicks`, the drag is not started) open
-  `chrome::rename_tab::RenameTab` as the session overlay, prefilled with the shown
+  `chrome::name_box::NameBox` as the session overlay, prefilled with the shown
   title, all selected. It knows the tab by its active pane, so a tab closing meanwhile
   does not shift it. `Enter` renames, `Escape` or a press outside the box cancels.
+- The list of bookmarks (`Action::ListBookmarks`) is the command palette over other
+  entries: `Timeline::bookmarked_blocks` gives the marked blocks of the active pane,
+  `command_palette::bookmark_entries` turns them into `Command::Bookmark` entries, and
+  `Pane::show_bookmark` selects the chosen block and scrolls to it.
+- The same box names a bookmark (`NameBox::bookmark`, a pane and a block): from
+  `Action::NameBookmark` (palette, no default key, the focused block of the selection or
+  the last finished one), the context menu (`Command::BlockNameBookmark`, the clicked
+  block) or a double click on the drawn name (`Session.bookmark_name_clicks`). Entering
+  marks the block; a block evicted meanwhile is ignored.
 
 ## Settings tab
 
@@ -1248,9 +1259,18 @@ Renderer::render(pane frames, interface rects)
 - Signals received on the alternate screen wait until it is left. A screen clear on
   the main screen pins the current block at the top of the view (`pin_top`). Without
   signals (no hook, `ssh`), nothing is detached: the session is one block, drawn as one
-  neutral card. The frozen rows are capped at the scrollback size, the oldest blocks
-  dropped whole. Frozen blocks are reflowed for new columns only when the view shows
+  neutral card. Frozen blocks are reflowed for new columns only when the view shows
   them (`Timeline::reflow`, from `view::prepare`).
+- A block can carry a bookmark (`Block::bookmark`, `Current::bookmark`, passed on by
+  `Timeline::finish`): a finished block with a command line, or the running command.
+  `Timeline::evict` drops whole blocks under two independent caps, both equal to the
+  scrollback: the oldest unmarked blocks while the unmarked rows (current header
+  included) exceed it, then the oldest marked ones while the marked rows exceed it,
+  the newest always kept. Marking or unmarking evicts nothing. `Block::closed` is the
+  offset where a block ends; `take_trim` gives the greatest one among the evicted
+  blocks, after which the output is continuous. Blocks can thus go from the middle of
+  the timeline, even below the view: `view::follow` then takes the block at the top of
+  the view as its reference, instead of the block that was current.
 - Remote sessions (`timeline/ssh.rs`): five more signals carry a session over `ssh`, with
   the same token. `enter;<id>;<user@host>;<home>` ends the running block as a success,
   without a `CommandFinished` notice, pushes a level (`Timeline::levels`, read by
@@ -1358,8 +1378,9 @@ Renderer::render(pane frames, interface rects)
 - A block that shows only part of its output has a scroll indicator: a thin bar in the
   dim color in the card's right padding, beside its output rows (`frame::ScrollBar`).
 - The window holds, from the left: the padding, a margin of half a cell, half a cell of
-  card padding, the grid, the right card padding (the chevron, 0.6 of a cell height
-  wide, between two card paddings), then the padding, always reserved. The view rows of one block form a card
+  card padding, the grid, the right card padding (the bookmark icon then the chevron,
+  each 0.6 of a cell height wide, with card paddings around them), then the padding,
+  always reserved. The view rows of one block form a card
   (`frame::Card`, by `frame::marks` from the timeline): a rounded background (the
   background blended 6 % toward the foreground, 14 % when selected) behind the grid and
   its card padding, a status stripe in the margin (green, red, yellow, or
@@ -1372,7 +1393,15 @@ Renderer::render(pane frames, interface rects)
   and applied to each frame's cards; `Session::fold_animate` requests redraws while one
   runs). A card whose
   block starts above the view (or is cut by its cap) keeps its top corners above the
-  view. Half a line separates two cards. The summary row of a folded block shows a dim
+  view. Left of the chevron, a card whose first row is shown has a bookmark icon
+  (`Card::bookmark`, `Shape::Bookmark`): filled on a marked block, outlined on the card
+  under the pointer when its block can be marked (`Session::hovered_card`, part of
+  `FrameKey`, `frame::offer_bookmark`). A click on it (`Hit::Bookmark`) is always
+  Graphene's. The context menu also opens on the running command, with the bookmark
+  entry alone. A bookmark name is drawn in the grid font at the right of that first row
+  (`BookmarkMark::Set`, `frame::name_label`): over the free cells and at least a third of
+  the columns, cut with an ellipsis. The cells under it are emptied before drawing, so
+  only the card shows behind, and a host label goes left of it. Half a line separates two cards. The summary row of a folded block shows a dim
   label (`i18n::Msg::LinesHidden`). `GridLayout::hit` tells a margin pixel, a chevron,
   a gap between cards and a grid cell apart; a margin click selects the block (the
   margin below the cards counts as the last row's), a gap click does nothing.
@@ -1472,7 +1501,7 @@ Renderer::render(pane frames, interface rects)
       one placement; the image is scaled to fit its placement's box of cells, aspect
       ratio kept, centered, and each quad shows the part falling in its cells;
     - `over` rects: underline, strikeout, the fold chevrons (a bent stroke, SDF shape
-      of the rect pipeline), non-block cursor;
+      of the rect pipeline) and bookmark icons, non-block cursor;
     - glyph instances: one per drawn cell (spaces and wide-char spacers skipped),
       anchored at the cell origin, plus the fold summaries (one character per cell);
     - overlay rects and glyph instances at pixel positions (banner).
@@ -1840,7 +1869,7 @@ is reset with the glyph cache, and the frame is resolved again.
 - Left and middle clicks over the live rows are ignored when the application enabled
   mouse reporting, unless `Shift` is held (`selection::mouse_reserved`).
 - A left press in the margin (`layout::hit` gives `Hit::Margin`, the status stripe) or
-  on a chevron (`Hit::Chevron`) is checked first and is always Graphene's, even
+  on a chevron or a bookmark icon (`Hit::Chevron`, `Hit::Bookmark`) is checked first and is always Graphene's, even
   under mouse reporting: the chevron toggles the fold of a card that has one, the
   margin selects the block of its row (`Shift` and `Ctrl` select several, see Command blocks), elsewhere it is ignored. A left press on a fold summary unfolds its block instead of selecting.
 
@@ -1936,6 +1965,13 @@ sends to a window that attaches. Offsets are absolute since the creation of the 
   count by the same amount. A range already forgotten, in whole or in part, still moves
   the bytes after it (what is left of it is forgotten too), so both sides keep naming
   the same bytes; a range past the end is refused.
+- `keep(ranges)` (from `Keep`, the whole list each time) names the ranges to hold on to,
+  those of the bookmarked blocks. When `trim` or the cap forgets one, it is copied to a
+  kept `Segment` first, and a cut in the middle of one is pushed back to its end. So the
+  journal is its segments, with holes between them, then the continuous range. Segments
+  take at most half the cap (the oldest goes first) and count in it: the total never
+  passes `JOURNAL_CAP`. A range already cut, or larger than that half, is forgotten
+  like the rest. `patch` does not touch the segments: it works on the latest output.
 - `read_from(offset)` / `replay()` return a `JournalSlice` (`from_offset`, `truncated`,
   bytes) for `Replay`.
 
@@ -1980,11 +2016,13 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
   after detaching the one it had. A client has one window at most, a window one client at
   most: `Attach` takes a detached window only (else `Attached` carries why), answered by
   `Attached` with its panes, each with the size its PTY holds (`PtySize`, default when
-  unknown), then the server queues a `Replay` of each
-  pane's journal, the next `Output` following it in the same queue, so nothing is lost or
+  unknown), then the server queues, per pane, a
+  `ReplayKept` of each segment (only for a window whose `Hello` reads
+  `KEEP_HANDOFF_FORMAT`, which is also what a window needs from a server before it sends
+  `Keep`) and a `Replay` of the journal, the next `Output` following it in the same queue, so nothing is lost or
   repeated. `Detach`, or the connection ending (a crash), detaches the window; a window
   without panes is dropped instead. `Spawn` only starts a pane in the client's own
-  window, and pane messages (`Input`, `Resize`, `Trim`, `Patch`, `ClosePane`, queries)
+  window, and pane messages (`Input`, `Resize`, `Trim`, `Patch`, `Keep`, `ClosePane`, queries)
   only act on its panes. The first message of a client must be `Hello`; the server sends
   its own `Hello` (with `HANDOFF_FORMAT`, the newest handover format it writes) on accept.
 - **Ends of panes**: `SIGCHLD` writes to the wake-up pipe; the loop reaps with
@@ -2045,16 +2083,19 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
   `Session::follow_server`); the listener stays open, so a window that connects during
   the handover waits in its backlog. If `exec` fails, the flags are set back, the
   connection of the window is closed and the server goes on.
-- **State** (format 1): `GRPHMUXH`, the format (`u32` LE), the length (`u64` LE) of a
+- **State** (format 2): `GRPHMUXH`, the format (`u32` LE), the length (`u64` LE) of a
   JSON header (descriptors of the listener and the lock, last pane and window ids, the
   windows with their panes and blob, each pane's master, pid, journal start, length and
-  `truncated`, pending input length, `eof`), then each pane's journal and pending input.
+  `truncated`, pending input length, `eof`, and since format 2 the protected ranges and
+  the start and length of each segment), then each pane's journal, segments and pending
+  input.
   `handoff::read` reads every format up to `FORMAT`; a change of what is written needs a
   new format and a reader that converts the older ones (`tests/fixtures/handoff/` keeps
   a frozen state of each format, read back by the tests, and the current format must
   still write its fixture byte for byte).
 - **Resume** (`server::resume`, `--resume <fd>`): reads the state, takes back the
-  descriptors (marked `FD_CLOEXEC` again), the journals (`Journal::restore`) and the
+  descriptors (marked `FD_CLOEXEC` again), the journals (`Journal::restore`,
+  `restore_kept`) and the
   windows (all detached, the attached ones at the time of the handover), reaps the
   programs that ended meanwhile, marks every other descriptor `FD_CLOEXEC` (the runtime of
   an AppImage, which runs the binary in the same process, leaves some open, and its mount
@@ -2178,8 +2219,30 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
   client only) or when none of its panes is left, the process ends with `0` and opens no
   window (`WindowGone`). The window is therefore shown only once attached. When the
   server cannot be reached, it opens with local programs as any launch.
+- **Bookmarks**: the layout keeps, for each pane, `PaneLayout::bookmarks` (the offset
+  the block opened at, and the name). They must be known before the first byte, or the
+  replay would evict their blocks: `PaneOutput::begin_replay` gives them to the timeline
+  (`Timeline::restore_bookmarks`), which marks each block as it opens (`finish`,
+  `start_at`). The window tells the server the output to keep with `Keep`: the ranges
+  `opened..closed` of every finished block that is marked or older than the continuous
+  end of the timeline (`Timeline::take_keep`, only when the list may have changed, never
+  during a replay, whose list is partial). Both the UI thread (`Connection::sync_keep`,
+  after a mark or a new scrollback cap) and the reader thread (`send_parsed`: replies,
+  `Patch`, `Keep`, `Trim`) send it, under one mutex of the connection held from reading
+  the list to writing it, taken before the timeline lock. A server whose `Hello` has a
+  `handoff_format` below 2 is sent nothing: bookmarks work in the window, but blocks
+  from before the trim do not come back.
+- **Kept ranges** (`PaneOutput::replay_kept`, one per `ReplayKept`, oldest first): the
+  replay opens at the first one and ends with `Replay`, under one `ReplayGate`. Each
+  range is parsed at its own offset (`Timeline::start_at`, which starts the current
+  block and the remote levels afresh after a gap), with inline images off. At its end,
+  an open synchronized update is flushed, the alternate screen left, and a block still
+  open closed as `Cancelled` (`Timeline::close_unfinished`: a line abandoned with Ctrl+C
+  whose `prompt` came before the range, so that its `cancel` is ignored). No full reset
+  then: the terminal is fresh, and a reset could drop the images of the ranges.
 - **Replay** (reader thread, `PaneOutput::replay`): `ReplayGate::begin`, a full reset
-  (`ESC c`) first when the journal is `truncated`, `OutputReader::seek` and
+  (`ESC c`) first when the journal is `truncated` and no range was kept,
+  `OutputReader::seek` and
   `Timeline::start_at` to `from_offset`, the bytes parsed in 64 KiB slices, the kitty
   replies and the notices dropped, the saved folds applied (`Timeline::fold_opened`),
   then `ReplayGate::end`: the `EventProxy` of the pane asks the gate for each event

@@ -30,13 +30,14 @@ use std::time::{Duration, Instant};
 
 use alacritty_terminal::event::{Event, EventListener, WindowSize};
 use alacritty_terminal::sync::FairMutex;
-use alacritty_terminal::term::Term;
 use alacritty_terminal::term::test::TermSize;
+use alacritty_terminal::term::{Term, TermMode};
 use semver::Version;
 
+use super::layout::BookmarkLayout;
 use super::protocol::{
-    ClientMessage, DetachedWindow, ForegroundProgram, FrameDecoder, Hello, ProtocolError, PtySize,
-    ServerMessage, ServerPaneId, Spawn, WindowId, read_frame, write_frame,
+    ClientMessage, DetachedWindow, ForegroundProgram, FrameDecoder, Hello, KEEP_HANDOFF_FORMAT,
+    ProtocolError, PtySize, ServerMessage, ServerPaneId, Spawn, WindowId, read_frame, write_frame,
 };
 use super::server::{HANDOFF_FORMAT, socket_path};
 use crate::terminal::pty::{OutputPatch, OutputReader};
@@ -54,6 +55,8 @@ const UPGRADE_TIMEOUT: Duration = Duration::from_secs(5);
 const RESTART_GRACE: Duration = Duration::from_millis(500);
 /// The full reset that starts the replay of a journal cut by its size cap.
 const FULL_RESET: &[u8] = b"\x1bc";
+/// Leaves the alternate screen, at the end of a replayed range that did not.
+const LEAVE_ALTERNATE_SCREEN: &[u8] = b"\x1b[?1049l";
 /// How long a window waits for a pane to start.
 const SPAWN_TIMEOUT: Duration = Duration::from_secs(5);
 /// How long a window waits for the answer to a query.
@@ -535,6 +538,8 @@ pub struct PaneOutput<L: EventListener> {
     pub recorded: Option<WindowSize>,
     /// Offsets of the blocks to fold once the journal is replayed.
     pub folds: Vec<u64>,
+    /// Bookmarks of the blocks the replay gives back.
+    pub bookmarks: Vec<BookmarkLayout>,
 }
 
 impl<L: EventListener> PaneOutput<L> {
@@ -561,42 +566,93 @@ impl<L: EventListener> PaneOutput<L> {
         parsed
     }
 
-    /// Parses the journal `bytes`, which starts at the absolute offset `from_offset`,
-    /// into the fresh terminal of the pane: from a full reset when the start of the
-    /// journal was cut (`truncated`). The journal is parsed at the recorded size of
-    /// the pane when the server told it ([`PaneOutput::recorded`]), and the term
-    /// resized to its current size once the content is in: one reflow of a faithful
-    /// screen, whatever the shape of the window at that moment. The events whose
-    /// effects already happened are dropped (see [`ReplayGate`]), and so are the
-    /// answers to the program and the notices (the commands replayed ended long
-    /// ago). The saved folds are applied. An image sent by file while no window
-    /// was attached is rewritten in line if its source is still there. Returns what
-    /// to send back: no replies, the program does not wait for them any more.
-    fn replay(&mut self, from_offset: u64, truncated: bool, bytes: &[u8]) -> Parsed {
+    /// Opens the replay of the journal, at its first message: the events whose effects
+    /// already happened are held back (see [`ReplayGate`]), the terminal takes the
+    /// recorded size of the pane when the server told it ([`PaneOutput::recorded`]),
+    /// and the timeline is given the saved bookmarks, before the first byte.
+    fn begin_replay(&mut self) {
         self.gate.begin();
+        let mut term = self.term.lock();
+        let mut timeline = lock(&self.timeline);
+        if let Some(recorded) = self.recorded {
+            // The journal was written at that size: parsing it into the grid of the
+            // pane, of any other size, piles up what programs redraw in place. The
+            // kitty placements are sized for the cells of that grid too.
+            term.resize(TermSize::new(
+                recorded.num_cols as usize,
+                recorded.num_lines as usize,
+            ));
+            self.reader
+                .set_cell_size(recorded.cell_width, recorded.cell_height);
+        }
+        timeline.restore_bookmarks(
+            self.bookmarks
+                .iter()
+                .map(|bookmark| (bookmark.opened, bookmark.name.clone())),
+        );
+        timeline.set_replaying(true);
+    }
+
+    /// Parses `bytes`, a range the server kept of output its journal dropped, which
+    /// starts at the absolute offset `start`. The ranges come oldest first, before
+    /// [`PaneOutput::replay`].
+    fn replay_kept(&mut self, start: u64, bytes: &[u8]) {
+        if !lock(&self.timeline).is_replaying() {
+            self.begin_replay();
+        }
         let now = Instant::now();
-        let recorded = self.recorded;
+        // The server does not patch a kept range: rewriting an image would shift the
+        // offsets of the blocks away from the ones of the range.
+        let inline = self.reader.inline_images();
+        self.reader.set_inline_images(false);
+        self.reader.seek(start);
+        lock(&self.timeline).start_at(start);
+        for chunk in bytes.chunks(MAX_LOCKED_READ) {
+            let mut term = self.term.lock();
+            let mut timeline = lock(&self.timeline);
+            let _ = self.reader.parse(&mut term, &mut timeline, chunk, now);
+        }
+        let end = self.reader.received();
+        let mut term = self.term.lock();
+        let mut timeline = lock(&self.timeline);
+        if self.reader.sync_deadline().is_some() {
+            self.reader.stop_sync(&mut term, &mut timeline);
+        }
+        if term.mode().contains(TermMode::ALT_SCREEN) {
+            let _ = self
+                .reader
+                .parse(&mut term, &mut timeline, LEAVE_ALTERNATE_SCREEN, now);
+        }
+        timeline.close_unfinished(&mut term, end);
+        self.reader.set_inline_images(inline);
+    }
+
+    /// Parses the journal `bytes`, which starts at the absolute offset `from_offset`,
+    /// into the terminal of the pane, after the kept ranges if any: from a full reset
+    /// when the start of the journal was cut (`truncated`) and no range was replayed,
+    /// the terminal being fresh then, and a reset dropping the images of the ranges.
+    /// The journal is parsed at the recorded size of the pane, and the term resized to
+    /// its current size once the content is in: one reflow of a faithful screen,
+    /// whatever the shape of the window at that moment. The events whose effects
+    /// already happened are dropped (see [`ReplayGate`]), and so are the answers to
+    /// the program and the notices (the commands replayed ended long ago). The saved
+    /// folds are applied. An image sent by file while no window was attached is
+    /// rewritten in line if its source is still there. Returns what to send back: no
+    /// replies, the program does not wait for them any more.
+    fn replay(&mut self, from_offset: u64, truncated: bool, bytes: &[u8]) -> Parsed {
+        let kept = lock(&self.timeline).is_replaying();
+        if !kept {
+            self.begin_replay();
+        }
+        let now = Instant::now();
         {
             let mut term = self.term.lock();
             let mut timeline = lock(&self.timeline);
-            if let Some(recorded) = recorded {
-                // The journal was written at that size: parsing it into the
-                // grid of the pane, of any other size, piles up what programs
-                // redraw in place. The kitty placements are sized for the cells
-                // of that grid too.
-                term.resize(TermSize::new(
-                    recorded.num_cols as usize,
-                    recorded.num_lines as usize,
-                ));
-                self.reader
-                    .set_cell_size(recorded.cell_width, recorded.cell_height);
-            }
-            if truncated {
+            if truncated && !kept {
                 let _ = self.reader.parse(&mut term, &mut timeline, FULL_RESET, now);
             }
             self.reader.seek(from_offset);
             timeline.start_at(from_offset);
-            timeline.set_replaying(true);
         }
         let mut parsed = Parsed::default();
         for chunk in bytes.chunks(MAX_LOCKED_READ) {
@@ -606,7 +662,7 @@ impl<L: EventListener> PaneOutput<L> {
             parsed.trim = timeline.take_trim().or(parsed.trim);
         }
         parsed.patches = self.reader.take_patches();
-        if recorded.is_some() {
+        if self.recorded.is_some() {
             // The content is faithful now: one reflow to the current size of
             // the pane, as a window that resized while the program ran.
             let dims = TermSize::new(self.size.num_cols as usize, self.size.num_lines as usize);
@@ -707,6 +763,11 @@ struct Inner<L: EventListener> {
     next_request: AtomicU64,
     panes: Mutex<HashMap<ServerPaneId, Arc<Mutex<PaneOutput<L>>>>>,
     pending: Mutex<HashMap<u64, Pending<L>>>,
+    /// The server takes [`ClientMessage::Keep`].
+    keeps: bool,
+    /// Held from reading the ranges a pane keeps to sending them, so that an older list
+    /// never replaces a newer one. Taken before the lock of the timeline.
+    keep_turn: Mutex<()>,
     /// The connection ended: nothing is sent any more and every pane has ended.
     closed: AtomicBool,
     /// It ended while programs of the window ran.
@@ -752,7 +813,7 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
         timeout: Duration,
     ) -> Result<Self, ConnectError> {
         let own = crate::update::current_version();
-        let (mut stream, hello) = greet(dir, launcher, timeout)?;
+        let (mut stream, mut hello) = greet(dir, launcher, timeout)?;
         let server = ServerIdentity::read(dir);
         if upgradable(&hello, &own) {
             log::info!(
@@ -760,7 +821,8 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
                 hello.version
             );
             hand_over(stream, &launcher.program)?;
-            let (again, hello) = greet(dir, launcher, UPGRADE_TIMEOUT)?;
+            let (again, greeted) = greet(dir, launcher, UPGRADE_TIMEOUT)?;
+            hello = greeted;
             if upgradable(&hello, &own) {
                 log::warn!(
                     "the multiplexing server is still of version {}",
@@ -782,6 +844,8 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
             next_request: AtomicU64::new(0),
             panes: Mutex::new(HashMap::new()),
             pending: Mutex::new(HashMap::new()),
+            keeps: hello.handoff_format >= KEEP_HANDOFF_FORMAT,
+            keep_turn: Mutex::new(()),
             closed: AtomicBool::new(false),
             interrupted: AtomicBool::new(false),
             server,
@@ -852,6 +916,12 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
             Err(_) => panes.clear(),
         }
         result
+    }
+
+    /// Sends the ranges of output `pane` keeps for a later replay when those of its
+    /// `timeline` changed, for a server that takes them.
+    pub fn sync_keep(&self, pane: ServerPaneId, timeline: &Mutex<Timeline>) {
+        self.inner.sync_keep(pane, timeline);
     }
 
     /// Writes the layout blob of the window, given back with it once detached.
@@ -1152,9 +1222,22 @@ impl<L: EventListener + Clone> Inner<L> {
         self.disconnected();
     }
 
+    /// See [`Connection::sync_keep`].
+    fn sync_keep(&self, pane: ServerPaneId, timeline: &Mutex<Timeline>) {
+        if !self.keeps {
+            return;
+        }
+        let _turn = lock(&self.keep_turn);
+        let ranges = lock(timeline).take_keep();
+        if let Some(ranges) = ranges {
+            self.send(&ClientMessage::Keep { pane, ranges });
+        }
+    }
+
     /// Sends back what parsing the output of `pane` gave: the replies to the program,
-    /// then the images rewritten in line, then the trim, whose offset counts them.
-    fn send_parsed(&self, pane: ServerPaneId, parsed: Parsed) {
+    /// then the images rewritten in line, then the ranges to keep, then the trim, whose
+    /// offsets count the images.
+    fn send_parsed(&self, pane: ServerPaneId, timeline: &Mutex<Timeline>, parsed: Parsed) {
         if !parsed.replies.is_empty() {
             self.send(&ClientMessage::Input {
                 pane,
@@ -1169,6 +1252,7 @@ impl<L: EventListener + Clone> Inner<L> {
                 bytes,
             });
         }
+        self.sync_keep(pane, timeline);
         if let Some(offset) = parsed.trim {
             self.send(&ClientMessage::Trim { pane, offset });
         }
@@ -1180,8 +1264,11 @@ impl<L: EventListener + Clone> Inner<L> {
                 let Some(output) = self.pane(pane) else {
                     return;
                 };
-                let parsed = lock(&output).parse(&bytes);
-                self.send_parsed(pane, parsed);
+                let (parsed, timeline) = {
+                    let mut output = lock(&output);
+                    (output.parse(&bytes), output.timeline.clone())
+                };
+                self.send_parsed(pane, &timeline, parsed);
             }
             ServerMessage::Replay {
                 pane,
@@ -1197,9 +1284,15 @@ impl<L: EventListener + Clone> Inner<L> {
                 // The real size, and a `SIGWINCH` from the server: full-screen programs
                 // draw their screen again.
                 let size = pty_size(output.size);
+                let timeline = output.timeline.clone();
                 drop(output);
                 self.send(&ClientMessage::Resize { pane, size });
-                self.send_parsed(pane, parsed);
+                self.send_parsed(pane, &timeline, parsed);
+            }
+            ServerMessage::ReplayKept { pane, start, bytes } => {
+                if let Some(output) = self.pane(pane) {
+                    lock(&output).replay_kept(start, &bytes);
+                }
             }
             message @ (ServerMessage::Windows { .. } | ServerMessage::WindowCreated { .. }) => {
                 self.control_answered(message);
@@ -1311,8 +1404,11 @@ impl<L: EventListener + Clone> Inner<L> {
 
     fn flush_timed_out_syncs(&self) {
         let now = Instant::now();
-        let panes: Vec<_> = lock(&self.panes).values().cloned().collect();
-        for output in panes {
+        let panes: Vec<_> = lock(&self.panes)
+            .iter()
+            .map(|(pane, output)| (*pane, output.clone()))
+            .collect();
+        for (pane, output) in panes {
             let mut output = lock(&output);
             if output
                 .reader
@@ -1320,6 +1416,10 @@ impl<L: EventListener + Clone> Inner<L> {
                 .is_some_and(|deadline| deadline <= now)
             {
                 output.stop_sync();
+                // The bytes released may have ended a command.
+                let timeline = output.timeline.clone();
+                drop(output);
+                self.sync_keep(pane, &timeline);
             }
         }
     }
@@ -1478,6 +1578,52 @@ mod tests {
             }
             received
         })
+    }
+
+    #[test]
+    fn a_server_that_cannot_keep_ranges_is_not_told_any() {
+        #[derive(Clone)]
+        struct Nothing;
+        impl EventListener for Nothing {
+            fn send_event(&self, _: Event) {}
+        }
+        for (handoff_format, told) in [
+            (KEEP_HANDOFF_FORMAT - 1, false),
+            (KEEP_HANDOFF_FORMAT, true),
+        ] {
+            let dir = fake_dir(&format!("keep-{handoff_format}"));
+            let listener = std::os::unix::net::UnixListener::bind(socket_path(&dir)).unwrap();
+            let server = std::thread::spawn(move || {
+                let (mut stream, _) = listener.accept().unwrap();
+                write_frame(
+                    &mut stream,
+                    &ServerMessage::Hello(Hello {
+                        version: crate::VERSION.to_owned(),
+                        handoff_format,
+                    })
+                    .to_frame(),
+                )
+                .unwrap();
+                assert!(matches!(read_message(&mut stream), ClientMessage::Hello(_)));
+                read_message(&mut stream)
+            });
+            let connection = Connection::<Nothing>::open(&dir, &launcher()).unwrap();
+            let timeline = Mutex::new(Timeline::new(10));
+            {
+                let mut timeline = lock(&timeline);
+                timeline.set_replaying(true);
+                timeline.set_replaying(false);
+            }
+            connection.sync_keep(ServerPaneId(1), &timeline);
+            connection.detach();
+            let message = server.join().unwrap();
+            assert_eq!(
+                matches!(message, ClientMessage::Keep { .. }),
+                told,
+                "{message:?}"
+            );
+            std::fs::remove_dir_all(&dir).unwrap();
+        }
     }
 
     #[test]
@@ -1860,6 +2006,7 @@ mod tests {
             size,
             recorded: None,
             folds: Vec::new(),
+            bookmarks: Vec::new(),
         };
         (output, events, images)
     }
@@ -2190,6 +2337,168 @@ mod tests {
         assert_eq!(folded[..3], [false, true, false]);
     }
 
+    /// The commands of [`session_with_gaps`], two output rows each.
+    fn commands(names: &[&str]) -> String {
+        names
+            .iter()
+            .map(|name| {
+                format!(
+                    "{}$ {name}\r\n{}1\r\n2\r\n{}",
+                    prompt(),
+                    start(name),
+                    end(0)
+                )
+            })
+            .collect()
+    }
+
+    /// A live pane of 10 rows of scrollback where `a` and `c` are marked then left far
+    /// behind, the output it was fed, and what it asked the server: the ranges to keep
+    /// and the offset to trim at.
+    fn session_with_gaps() -> (PaneOutput<Recorder>, String, Vec<(u64, u64)>, u64) {
+        let (mut live, _) = pane(10);
+        let mut stream = commands(&["a", "b", "c"]);
+        live.parse(stream.as_bytes());
+        {
+            let mut timeline = lock(&live.timeline);
+            let ids: Vec<_> = timeline.blocks().iter().map(|block| block.id).collect();
+            timeline.add_bookmark(ids[0]);
+            timeline.name_bookmark(ids[2], "build");
+        }
+        let rest = commands(&["d", "e", "f", "g", "h"]) + &prompt() + "$ ";
+        let trim = live.parse(rest.as_bytes()).trim.expect("blocks evicted");
+        stream += &rest;
+        let ranges = lock(&live.timeline).take_keep().expect("a changed list");
+        (live, stream, ranges, trim)
+    }
+
+    /// Commands, bookmarks and offsets of the finished blocks.
+    fn marks(output: &PaneOutput<Recorder>) -> Vec<(String, Option<Option<String>>, u64, u64)> {
+        lock(&output.timeline)
+            .blocks()
+            .iter()
+            .map(|block| {
+                (
+                    block.command.clone(),
+                    block.bookmark.as_ref().map(|b| b.name.clone()),
+                    block.opened,
+                    block.closed,
+                )
+            })
+            .collect()
+    }
+
+    fn saved_bookmarks(output: &PaneOutput<Recorder>) -> Vec<BookmarkLayout> {
+        lock(&output.timeline)
+            .saved_bookmarks()
+            .into_iter()
+            .map(|(opened, name)| BookmarkLayout { opened, name })
+            .collect()
+    }
+
+    fn replay_ranges(
+        output: &mut PaneOutput<Recorder>,
+        stream: &str,
+        ranges: &[(u64, u64)],
+        trim: u64,
+    ) {
+        for &(start, end) in ranges.iter().filter(|(start, _)| *start < trim) {
+            output.replay_kept(start, &stream.as_bytes()[start as usize..end as usize]);
+        }
+        output.replay(trim, true, &stream.as_bytes()[trim as usize..]);
+    }
+
+    #[test]
+    fn a_timeline_with_gaps_comes_back_with_its_bookmarks() {
+        let (live, stream, ranges, trim) = session_with_gaps();
+        let kept = marks(&live);
+        let names: Vec<_> = kept.iter().map(|block| block.0.as_str()).collect();
+        assert_eq!(names, ["a", "c", "f", "g", "h"]);
+        assert_eq!(ranges.len(), 2, "one range for each block before the gap");
+
+        let (mut replayed, events) = pane(10);
+        replayed.bookmarks = saved_bookmarks(&live);
+        replay_ranges(&mut replayed, &stream, &ranges, trim);
+
+        assert_eq!(marks(&replayed), kept);
+        assert_eq!(shown(&replayed), shown(&live));
+        assert_eq!(replayed.reader.received(), stream.len() as u64);
+        assert!(!lock(&replayed.timeline).is_replaying());
+        assert_eq!(lock(&replayed.timeline).take_keep(), Some(ranges));
+        assert_eq!(lock(&events).iter().filter(|e| *e == "Wakeup").count(), 1);
+    }
+
+    #[test]
+    fn a_block_unmarked_behind_the_gap_is_kept_until_it_is_evicted() {
+        let (live, stream, ranges, trim) = session_with_gaps();
+        {
+            let mut timeline = lock(&live.timeline);
+            let first = timeline.blocks()[0].id;
+            timeline.remove_bookmark(first);
+            // Still shown: a window taking it back needs its range.
+            assert_eq!(timeline.take_keep(), Some(ranges.clone()));
+        }
+        // Without its bookmark, the caps of the replay evict it as the next command
+        // would have.
+        let (mut replayed, _) = pane(10);
+        replayed.bookmarks = saved_bookmarks(&live);
+        replay_ranges(&mut replayed, &stream, &ranges, trim);
+        assert_eq!(marks(&replayed)[0].0, "c");
+        assert_eq!(
+            lock(&replayed.timeline).take_keep(),
+            Some(ranges[1..].to_vec())
+        );
+    }
+
+    #[test]
+    fn nothing_is_told_to_keep_while_a_replay_is_in_progress() {
+        let (live, stream, ranges, _) = session_with_gaps();
+        let (mut replayed, _) = pane(10);
+        replayed.bookmarks = saved_bookmarks(&live);
+        let (start, end) = ranges[0];
+        replayed.replay_kept(start, &stream.as_bytes()[start as usize..end as usize]);
+        assert_eq!(lock(&replayed.timeline).take_keep(), None);
+    }
+
+    #[test]
+    fn a_line_abandoned_before_a_range_comes_back_as_cancelled() {
+        // The `prompt` of `typed` closed the block before it: it is not in the range.
+        let range = format!("$ typed^C\r\n\x1b]6973;{TOKEN};cancel\x07");
+        let (mut replayed, _) = pane(100);
+        replayed.bookmarks = vec![BookmarkLayout {
+            opened: 100,
+            name: None,
+        }];
+        replayed.replay_kept(100, range.as_bytes());
+        replayed.replay(1000, false, format!("{}$ ", prompt()).as_bytes());
+        let timeline = lock(&replayed.timeline);
+        let blocks = timeline.blocks();
+        assert_eq!(blocks.len(), 1);
+        assert_eq!(blocks[0].status, crate::timeline::Status::Cancelled);
+        assert_eq!(
+            (blocks[0].opened, blocks[0].closed),
+            (100, 100 + range.len() as u64)
+        );
+        assert!(blocks[0].bookmark.is_some());
+        assert_eq!(timeline.current().opened, 1000);
+    }
+
+    #[test]
+    fn a_range_left_on_the_alternate_screen_is_closed_on_the_main_one() {
+        let range = format!("{}$ vi\r\n{}\x1b[?1049hfull", prompt(), start("vi"));
+        let (mut replayed, _) = pane(100);
+        replayed.replay_kept(100, range.as_bytes());
+        replayed.replay(1000, false, format!("{}$ ", prompt()).as_bytes());
+        assert!(!replayed.term.lock().mode().contains(TermMode::ALT_SCREEN));
+        let timeline = lock(&replayed.timeline);
+        assert_eq!(timeline.blocks().len(), 1);
+        assert_eq!(timeline.blocks()[0].command, "vi");
+        assert_eq!(
+            timeline.blocks()[0].status,
+            crate::timeline::Status::Cancelled
+        );
+    }
+
     #[test]
     fn only_titles_and_cursor_blinking_survive_a_replay() {
         assert_eq!(replayed(&Event::CursorBlinkingChange), Replayed::Kept);
@@ -2317,6 +2626,7 @@ pub mod testing {
             size,
             recorded: None,
             folds: Vec::new(),
+            bookmarks: Vec::new(),
         };
         (output, term, timeline, events, images)
     }

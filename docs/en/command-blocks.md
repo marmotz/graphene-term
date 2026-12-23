@@ -12,6 +12,7 @@ copy and fold.
 - [Selecting a block](#selecting-a-block)
 - [Copying a command or its output](#copying-a-command-or-its-output)
 - [Folding](#folding)
+- [Bookmarks](#bookmarks)
 - [Scrolling](#scrolling)
 - [Searching the history](#searching-the-history)
 
@@ -166,6 +167,29 @@ A folded block hides its output behind a single "n lines hidden" line.
 
 An output taller than the window is folded automatically when its command ends.
 Unfold it to read it.
+
+## Bookmarks
+
+Mark a block with a bookmark to find it again in a long history, and to keep it when the history is full.
+
+| Do this                                | With                                                |
+|----------------------------------------|-----------------------------------------------------|
+| Mark a block, or remove its bookmark   | Click the ribbon icon left of the chevron, `Ctrl+Shift+M`, or **Bookmark block** / **Remove bookmark** in the right-click menu |
+| Select the previous / next bookmarked block | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown` |
+| List the bookmarked blocks                  | `Ctrl+Alt+B`                            |
+| Name a bookmark | **Name the bookmark** in the right-click menu or the command palette, or double-click the name |
+
+The list shows the marked blocks of the pane, the newest first: the name, or the
+command, with its exit status. Type to filter on the name or the command, then press
+`Enter` to go to the block.
+
+The icon shows on the card under the pointer, and stays, filled, on a marked block. Without a selected block, `Ctrl+Shift+M` acts on the last finished block. The command still running can be marked with its icon, or once selected; its bookmark stays when it ends. An empty prompt has nothing to mark.
+
+Without a selected block, `Ctrl+Alt+PageUp` selects the most recent bookmarked block. Past the last bookmarked block in a direction, the shortcut does nothing.
+
+Marked blocks do not count in the history: they have a limit of their own, equal to [`scrollback.lines`](configuration.md#scrollback), so a large output cannot push them out. Past that limit, the oldest marked block is dropped. Removing a bookmark drops nothing right away. Bookmarks, their names and their blocks come back when a [window is taken back](tabs-and-panes.md#closing-and-confirmation), and disappear with their pane. A bookmark set less than a second before a crash can be lost, as can the oldest marked blocks of a pane beyond 32 MiB of output (images mostly), and an image first sent in a block that was dropped.
+
+A bookmark can carry a name, optional: marking never asks for one. The name is typed in a box like the tab rename one, and shows at the top right of the card, next to the icon, also on a folded block; it is cut with `…` when room is missing. Naming an unmarked block marks it. An empty name leaves the bookmark without one, and removing the bookmark erases it.
 
 ## Scrolling
 

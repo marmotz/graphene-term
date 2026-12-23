@@ -26,6 +26,13 @@ toggle-fold = Fold / unfold block
 toggle-fold-all = Fold / unfold all blocks
 fold-block = Fold block
 unfold-block = Unfold block
+toggle-bookmark = Bookmark / unbookmark block
+name-bookmark = Name the bookmark
+previous-bookmark = Previous bookmark
+next-bookmark = Next bookmark
+list-bookmarks = List the bookmarks
+bookmark-block = Bookmark block
+remove-bookmark = Remove bookmark
 # Summary of a folded block: its hidden output rows.
 lines-hidden = { $rows ->
     [one] { $rows } line hidden
@@ -89,6 +96,7 @@ more-themes = More...
 command-palette = Command palette
 insert-snippet = Insert a snippet
 snippets-placeholder = Type a snippet
+bookmarks-placeholder = Type a bookmark or a command
 startup-placeholder = Choose what to open
 restore-last-session = Restore the last session
 empty-window = Empty window
@@ -526,6 +534,11 @@ action-description = { $action ->
     [next-block] Selects the command block below.
     [toggle-fold] Folds the output of the selected (or last) block, or unfolds it.
     [toggle-fold-all] Folds every finished block, or unfolds them all.
+    [toggle-bookmark] Marks the selected (or last) block, or removes its bookmark. Marked blocks stay when the history is full.
+    [name-bookmark] Names the bookmark of the selected (or last) block, marking it first.
+    [previous-bookmark] Selects the bookmarked block above.
+    [next-bookmark] Selects the bookmarked block below.
+    [list-bookmarks] Lists the bookmarked blocks of the pane, to jump to one.
     [open-search] Searches the history of the pane for a text.
     [hints] Labels the URLs, identifiers and numbers on screen, to copy, open or insert them.
     [scroll-page-up] Scrolls up a page, in the selected block or the history.

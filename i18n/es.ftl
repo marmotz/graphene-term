@@ -26,6 +26,13 @@ toggle-fold = Plegar / desplegar el bloque
 toggle-fold-all = Plegar / desplegar todos los bloques
 fold-block = Plegar el bloque
 unfold-block = Desplegar el bloque
+toggle-bookmark = Poner / quitar marcador
+name-bookmark = Nombrar el marcador
+previous-bookmark = Marcador anterior
+next-bookmark = Marcador siguiente
+list-bookmarks = Lista de marcadores
+bookmark-block = Marcar el bloque
+remove-bookmark = Quitar el marcador
 lines-hidden = { $rows ->
     [one] { $rows } línea oculta
    *[other] { $rows } líneas ocultas
@@ -87,6 +94,7 @@ more-themes = Más...
 command-palette = Paleta de comandos
 insert-snippet = Insertar un snippet
 snippets-placeholder = Escribe un snippet
+bookmarks-placeholder = Escribe un marcador o un comando
 startup-placeholder = Elige qué abrir
 restore-last-session = Restaurar la última sesión
 empty-window = Ventana vacía
@@ -510,6 +518,11 @@ action-description = { $action ->
     [next-block] Selecciona el bloque de comando de abajo.
     [toggle-fold] Pliega la salida del bloque seleccionado (o del último), o la despliega.
     [toggle-fold-all] Pliega todos los bloques terminados, o los despliega todos.
+    [toggle-bookmark] Marca el bloque seleccionado (o el último), o quita su marcador. Los bloques marcados se conservan cuando el historial está lleno.
+    [name-bookmark] Nombra el marcador del bloque seleccionado (o el último), marcándolo si hace falta.
+    [previous-bookmark] Selecciona el bloque marcado de arriba.
+    [next-bookmark] Selecciona el bloque marcado de abajo.
+    [list-bookmarks] Lista los bloques marcados del panel para saltar a uno.
     [open-search] Busca un texto en el historial del panel.
     [hints] Etiqueta las URL, identificadores y números en pantalla, para copiarlos, abrirlos o insertarlos.
     [scroll-page-up] Sube una página, en el bloque seleccionado o el historial.

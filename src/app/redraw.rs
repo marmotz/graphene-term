@@ -14,7 +14,7 @@ use crate::input::ime::Preedit;
 use crate::perf;
 use crate::renderer::chrome::snippet_popup::PopupColors;
 use crate::renderer::egui_layer::rect_in_points;
-use crate::renderer::frame::{Frame, FrameBanner, INACTIVE_PANE_DIM};
+use crate::renderer::frame::{self, Frame, FrameBanner, INACTIVE_PANE_DIM};
 use crate::renderer::scene::{card_rect, gpu_color};
 use crate::renderer::{PaneFrame, UiFont, UiLayer, chrome, graphics};
 use crate::search::pane_search::SearchState;
@@ -22,6 +22,7 @@ use crate::terminal::PaneId;
 use crate::terminal::pane::{self, Pane};
 use crate::terminal::progress::{self, ProgressView};
 use crate::theme::palette::Palette;
+use crate::timeline::BlockId;
 use crate::timeline::view::{RowSource, ViewRow};
 use crate::workspace::drop;
 
@@ -44,6 +45,8 @@ pub(super) struct FrameKey {
     lang: Lang,
     banner: Option<FrameBanner>,
     link: Option<(RowSource, RangeInclusive<Point>)>,
+    /// Block under the pointer, whose card offers to mark it.
+    hovered: Option<BlockId>,
     /// Progress of the pane drawn on the card of its running block, with the bar's
     /// thickness: an indeterminate one changes at each frame of its animation.
     progress: Option<(ProgressView, f32)>,
@@ -198,7 +201,7 @@ impl Session {
         self.open_ssh_dialog();
         let dialog = self.dialog_layout();
         let palette = self.palette_layout();
-        let rename = self.rename_tab_layout();
+        let rename = self.name_box_layout();
         let popup = self.snippet_popup_layout();
         let menu = self.menu_layout();
         let art = self.art_layout();
@@ -266,6 +269,7 @@ impl Session {
                     lang,
                     banner: banner.clone(),
                     link: None,
+                    hovered: None,
                     progress: None,
                     search: None,
                     preedit: None,
@@ -297,6 +301,10 @@ impl Session {
                 .as_ref()
                 .filter(|(pane, ..)| *pane == id)
                 .map(|(_, source, range)| (*source, range.clone()));
+            let hovered = self
+                .hovered_card
+                .filter(|(pane, _)| *pane == id)
+                .map(|(_, block)| block);
             let progress = self
                 .workspace
                 .pane_progress(id)
@@ -317,6 +325,7 @@ impl Session {
                 lang: self.lang,
                 banner: banner.clone(),
                 link: link.clone(),
+                hovered,
                 progress,
                 search: pane.search.as_ref().map(SearchState::revision),
                 preedit: preedit.clone(),
@@ -337,6 +346,9 @@ impl Session {
                 frame.attach_images(&graphics::lock(&pane.terminal.images));
                 if let Some((view, thickness)) = progress {
                     frame.show_progress(view, thickness);
+                }
+                if let Some(block) = hovered {
+                    frame::offer_bookmark(&mut frame.cards, &timeline, &rows, block);
                 }
                 pane.fold_animations
                     .borrow_mut()
@@ -369,7 +381,7 @@ impl Session {
         let overlay = match (&dialog, &palette, &rename, &popup, &menu, &art) {
             (Some(dialog), ..) => Some(chrome::scene::Overlay::Dialog(dialog)),
             (_, Some(palette), ..) => Some(chrome::scene::Overlay::Palette(palette)),
-            (_, _, Some(rename), ..) => Some(chrome::scene::Overlay::RenameTab(rename)),
+            (_, _, Some(rename), ..) => Some(chrome::scene::Overlay::Name(rename)),
             (_, _, _, Some(popup), ..) => {
                 Some(chrome::scene::Overlay::SnippetPopup(popup, popup_colors))
             }

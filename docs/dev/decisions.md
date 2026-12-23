@@ -28,6 +28,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Cards replace the gutter marks](#cards-replace-the-gutter-marks)
   - [Chevron inside the card](#chevron-inside-the-card)
   - [Gaps between cards keep the PTY size](#gaps-between-cards-keep-the-pty-size)
+  - [Bookmarked blocks have a scrollback cap of their own](#bookmarked-blocks-have-a-scrollback-cap-of-their-own)
   - [Scroll positions owned by Graphene](#scroll-positions-owned-by-graphene)
 - [Rendering](#rendering)
   - [Own glyph pipeline on `cosmic-text` (glyphon dropped)](#own-glyph-pipeline-on-cosmic-text-glyphon-dropped)
@@ -170,6 +171,16 @@ A folder of the user that is too open is closed rather than refused, so that one
 an older version does not prevent the start. When the folder cannot be opened, its path is
 read only to tell the reason, since the error code is not enough: with these two flags
 Linux gives `ENOTDIR` for a link, and a closed folder of another user gives `EACCES`.
+
+### Bookmarks in the journal: protected ranges
+
+Keeping an old bookmarked block leaves a hole in the history, which a journal made of one
+continuous range cannot hold. The window names the ranges to keep (`Keep`), and the
+server moves them to segments when it forgets them, at most half of the 64 MiB.
+Rejected: a continuous journal from the oldest bookmarked block (up to 64 MiB per pane,
+seconds of replay, and the block is lost past it), and an empty `Patch` over the evicted
+ranges (it shifts every offset after it, so a crash before the next layout sync would
+lose the bookmarks and folds).
 
 ### Restart on demand: server identity by socket file, controller on two connections
 
@@ -392,6 +403,14 @@ of the view out, reachable by scrolling, rather than shrinking the PTY per block
 would reflow and redraw full-screen programs). The view is laid out in half-lines with
 whole rows only; a block is capped one line short of the view, so the gap above it
 always fits and a capped block is always shown whole.
+
+### Bookmarked blocks have a scrollback cap of their own
+
+Unmarked and bookmarked blocks are each capped at `scrollback.lines`, so memory is at
+most doubled. A shared budget was set aside: a command printing 10,000 lines would have
+evicted every bookmark, or its own output. Cutting the start of that output was set
+aside too: blocks are dropped whole. The protection is not absolute: past their own
+cap, the oldest bookmarked blocks go.
 
 ### Scroll positions owned by Graphene
 

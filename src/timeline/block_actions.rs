@@ -44,6 +44,14 @@ pub fn targets(timeline: &Timeline, selection: &BlockSelection) -> Vec<BlockId> 
     }
 }
 
+/// The single block an action on one block acts on: the focused one of `selection`, the
+/// last finished block without a selection.
+pub fn focused_target(timeline: &Timeline, selection: &BlockSelection) -> Option<BlockId> {
+    selection
+        .focus(timeline)
+        .or_else(|| last_finished(timeline))
+}
+
 /// The non-empty `part` texts of the blocks `ids`, one after the other.
 pub fn joined_text(timeline: &Timeline, ids: &[BlockId], part: Part) -> Option<String> {
     join(ids.iter().filter_map(|id| text(timeline, *id, part)))
@@ -93,6 +101,30 @@ pub fn neighbour(
         ),
     };
     Some(found.unwrap_or(selected))
+}
+
+/// The closest bookmarked block in `direction` from the selected block, the running
+/// command included. Without a selected block, `Previous` gives the newest bookmarked
+/// block and `Next` nothing. `None` when the selection must not change.
+pub fn bookmarked_neighbour(
+    timeline: &Timeline,
+    selected: Option<BlockId>,
+    direction: Direction,
+) -> Option<BlockId> {
+    let selected = selectable(timeline, selected);
+    let current = timeline.current();
+    let mut marked = timeline
+        .blocks()
+        .iter()
+        .map(|block| (block.id, block.bookmark.is_some()))
+        .chain([(current.id, current.bookmark.is_some())])
+        .filter_map(|(id, marked)| marked.then_some(id));
+    match (direction, selected) {
+        (Direction::Previous, None) => marked.next_back(),
+        (Direction::Previous, Some(selected)) => marked.rfind(|id| *id < selected),
+        (Direction::Next, None) => None,
+        (Direction::Next, Some(selected)) => marked.find(|id| *id > selected),
+    }
 }
 
 /// Cleaned text of block `id`: its command, then its output. `None` when both are
@@ -284,6 +316,50 @@ mod tests {
             neighbour(&session.timeline, Some(BlockId(1)), Direction::Previous),
             Some(BlockId(1))
         );
+    }
+
+    #[test]
+    fn bookmark_navigation_goes_from_bookmark_to_bookmark_and_stops_at_the_ends() {
+        let mut session = three_blocks();
+        session.timeline.add_bookmark(BlockId(0));
+        session.timeline.add_bookmark(BlockId(2));
+        let timeline = &session.timeline;
+        let current = timeline.current().id;
+        let at = |id: Option<BlockId>, direction| bookmarked_neighbour(timeline, id, direction);
+        assert_eq!(at(None, Direction::Previous), Some(BlockId(2)));
+        assert_eq!(at(None, Direction::Next), None);
+        assert_eq!(at(Some(BlockId(1)), Direction::Previous), Some(BlockId(0)));
+        assert_eq!(at(Some(BlockId(1)), Direction::Next), Some(BlockId(2)));
+        assert_eq!(at(Some(current), Direction::Previous), Some(BlockId(2)));
+        assert_eq!(at(Some(BlockId(0)), Direction::Previous), None);
+        assert_eq!(at(Some(BlockId(2)), Direction::Next), None);
+        // A block no longer there is no selection.
+        assert_eq!(at(Some(BlockId(42)), Direction::Next), None);
+    }
+
+    #[test]
+    fn bookmark_navigation_reaches_the_running_command() {
+        let mut session = three_blocks();
+        session.feed(&format!("make\r\n{}", start("make")));
+        let current = session.timeline.current().id;
+        session.timeline.add_bookmark(current);
+        let timeline = &session.timeline;
+        assert_eq!(
+            bookmarked_neighbour(timeline, None, Direction::Previous),
+            Some(current)
+        );
+        assert_eq!(
+            bookmarked_neighbour(timeline, Some(BlockId(0)), Direction::Next),
+            Some(current)
+        );
+    }
+
+    #[test]
+    fn no_bookmark_navigation_without_bookmarks() {
+        let timeline = &three_blocks().timeline;
+        for direction in [Direction::Previous, Direction::Next] {
+            assert_eq!(bookmarked_neighbour(timeline, None, direction), None);
+        }
     }
 
     #[test]

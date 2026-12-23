@@ -29,6 +29,7 @@ const SHAPE_RECT: u32 = 0u;
 const SHAPE_CHEVRON: u32 = 1u;
 const SHAPE_HEXAGON: u32 = 2u;
 const SHAPE_SLIDERS: u32 = 3u;
+const SHAPE_BOOKMARK: u32 = 4u;
 
 @vertex
 fn vs_main(@builtin(vertex_index) index: u32, instance: Instance) -> VertexOutput {
@@ -115,6 +116,18 @@ fn sd_sliders(p: vec2<f32>, size: vec2<f32>) -> f32 {
     return d / scale;
 }
 
+// Signed distance to a bookmark ribbon filling a box of size `size`: the box, less a
+// triangular notch in its bottom edge, a third of its height.
+fn sd_bookmark(p: vec2<f32>, size: vec2<f32>) -> f32 {
+    let half = size * 0.5;
+    let q = p - half;
+    let notch = size.y / 3.0;
+    let slope = notch / half.x;
+    // Positive below the two edges of the notch.
+    let cut = (q.y - (half.y - notch) - abs(q.x) * slope) / sqrt(1.0 + slope * slope);
+    return max(sd_rounded_box(q, half, 0.0), cut);
+}
+
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     // A plain rect keeps the rasterizer's coverage: no antialiasing on its edges.
@@ -129,6 +142,11 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         d = sd_hexagon_outline(in.local, size, in.radius);
     } else if in.shape == SHAPE_SLIDERS {
         d = sd_sliders(in.local, size);
+    } else if in.shape == SHAPE_BOOKMARK {
+        d = sd_bookmark(in.local, size);
+        if in.radius > 0.0 {
+            d = abs(d + in.radius) - in.radius;
+        }
     } else {
         let half = size * 0.5;
         d = sd_rounded_box(in.local - half, half, in.radius);

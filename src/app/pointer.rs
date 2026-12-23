@@ -126,10 +126,26 @@ impl Session {
             }
             _ => None,
         };
+        // A double click on a bookmark name opens its box; the first click goes on as
+        // usual.
+        if button == mouse::Button::Left
+            && modifiers.is_empty()
+            && let Some(block) = self
+                .workspace
+                .pane(target)
+                .and_then(|pane| pane.bookmark_name_at(position))
+            && self
+                .bookmark_name_clicks
+                .click((target, block), Instant::now())
+                == 2
+        {
+            self.open_name_bookmark(block);
+            return;
+        }
         let Some(pane) = self.workspace.pane_mut(target) else {
             return;
         };
-        // The margin, the chevrons and the gaps are outside the application's grid:
+        // The margin, the card controls and the gaps are outside the application's grid:
         // always Graphene's.
         if button == mouse::Button::Left {
             match hit {
@@ -138,8 +154,9 @@ impl Session {
                     return;
                 }
                 Hit::Chevron { row } if pane.chevron_press(row) => return,
+                Hit::Bookmark { row } if pane.bookmark_press(row) => return,
                 Hit::Gap => return,
-                Hit::Chevron { .. } | Hit::Cell { .. } | Hit::Blank => {}
+                Hit::Bookmark { .. } | Hit::Chevron { .. } | Hit::Cell { .. } | Hit::Blank => {}
             }
         }
         let mode = pane.mode();
@@ -221,7 +238,9 @@ impl Session {
                 (self.link_under(target, source, point).is_some(), true)
             }
             Hit::Blank => (false, true),
-            Hit::Margin { .. } | Hit::Chevron { .. } | Hit::Gap => (false, false),
+            Hit::Margin { .. } | Hit::Chevron { .. } | Hit::Bookmark { .. } | Hit::Gap => {
+                (false, false)
+            }
         };
         if !plain || !selection::is_broadcast_press(modifiers, on_link) {
             return false;

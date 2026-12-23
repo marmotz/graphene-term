@@ -64,7 +64,7 @@ use crate::renderer::chrome;
 use crate::renderer::chrome::command_palette::CommandPalette;
 use crate::renderer::chrome::context_menu::ContextMenu;
 use crate::renderer::chrome::dialog::{ConfirmClose, SshModeRequest};
-use crate::renderer::chrome::rename_tab::RenameTab;
+use crate::renderer::chrome::name_box::NameBox;
 use crate::renderer::chrome::tip::{TipHit, TipLayout};
 use crate::renderer::cursor_blink::CursorBlink;
 use crate::renderer::egui_layer::EguiLayer;
@@ -80,6 +80,7 @@ use crate::terminal::path_lookup::{BatchKey, FoundPath, PathKey, PathLookup};
 use crate::terminal::{Host, PaneId, UserEvent};
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
+use crate::timeline::BlockId;
 use crate::timeline::view::RowSource;
 use crate::workspace::drop::DropTarget;
 use crate::workspace::tree::{Axis, NodePath};
@@ -174,7 +175,7 @@ enum Overlay {
         snippets: Vec<Snippet>,
     },
     /// The box renaming a tab, or naming the layout the window is saved as.
-    RenameTab(RenameTab),
+    Name(NameBox),
     /// The question before the layout of this name is replaced.
     ReplaceLayout(String),
     /// The form filling the parameters of a snippet.
@@ -256,6 +257,8 @@ struct Session {
     mouse_position: PhysicalPosition<f64>,
     /// Grid cell `hovered_link` was looked up for; `None` off the cells.
     hovered_cell: Option<HoverCell>,
+    /// Card under the pointer, which offers to mark its block.
+    hovered_card: Option<(PaneId, BlockId)>,
     /// Link under the mouse, Graphene's or not (see [`Session::active_link`]).
     hovered_link: Option<HoveredLink>,
     /// Lookup of the path under the pointer, kept during a press on it.
@@ -280,6 +283,8 @@ struct Session {
     link_press: Option<LinkPress>,
     /// Clicks on the pane bars, per pane: a double click on a title toggles the zoom.
     pane_bar_clicks: ClickTracker<PaneId>,
+    /// Clicks on the bookmark names: a double click opens the box naming it.
+    bookmark_name_clicks: ClickTracker<(PaneId, BlockId)>,
     /// Clicks on the tabs, per index: a double click on a tab opens its rename box.
     tab_bar_clicks: ClickTracker<usize>,
     /// Fraction of a font size step left by the pixel deltas of `Ctrl`+wheel.

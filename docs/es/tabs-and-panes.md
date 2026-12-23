@@ -196,7 +196,7 @@ programas. El quick terminal también los detiene siempre, ya que vuelve a empez
 cierra.
 
 Si la ventana falla, o se cerró conservando sus programas, estos siguen ejecutándose. El
-siguiente inicio de Graphene la vuelve a abrir tal como estaba: su tamaño, pestañas, paneles, nombres de pestañas y bloques plegados, y en cada panel
+siguiente inicio de Graphene la vuelve a abrir tal como estaba: su tamaño, pestañas, paneles, nombres de pestañas, bloques plegados y marcadores con su nombre, y en cada panel
 su pantalla, historial y bloques de comando, con su programa aún en ejecución. Los
 programas a pantalla completa (un editor, `htop`) vuelven a dibujar su pantalla. Las
 imágenes también vuelven, incluidas las mostradas desde un archivo temporal o memoria

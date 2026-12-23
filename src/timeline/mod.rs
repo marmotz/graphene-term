@@ -10,6 +10,7 @@
 
 pub mod block_actions;
 pub mod block_selection;
+pub mod bookmarks;
 pub mod export;
 pub mod fold_animation;
 pub mod shell_integration;
@@ -17,7 +18,7 @@ pub mod signals;
 pub mod ssh;
 pub mod view;
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::mem;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -31,6 +32,7 @@ use alacritty_terminal::term::{Config, Term, TermMode};
 use alacritty_terminal::vte::ansi::Color;
 
 use crate::terminal::progress::Progress;
+use crate::timeline::bookmarks::Bookmark;
 use crate::timeline::signals::{Chunk, EnvName, Notice, Signal};
 use crate::timeline::ssh::{Level, SshEvent};
 
@@ -105,6 +107,11 @@ pub struct Block {
     /// block: replaying the output from there gives this block back, and the ones
     /// after it.
     pub opened: u64,
+    /// Absolute offset in the pane's output of the end of the signal that closed the
+    /// block: the output of the block ends there.
+    pub closed: u64,
+    /// `None` without a bookmark.
+    pub bookmark: Option<Bookmark>,
     /// `user@host` of the remote shell the block was run in, `None` for a local one.
     pub host: Option<Arc<str>>,
 }
@@ -163,6 +170,8 @@ pub struct Current {
     /// Absolute offset in the pane's output where the block opened (see
     /// [`Block::opened`]).
     pub opened: u64,
+    /// See [`Block::bookmark`].
+    pub bookmark: Option<Bookmark>,
     /// See [`Block::host`].
     pub host: Option<Arc<str>>,
 }
@@ -186,6 +195,7 @@ impl Current {
             replayed: false,
             duration: None,
             opened,
+            bookmark: None,
             host: None,
         }
     }
@@ -263,9 +273,18 @@ pub struct Timeline {
     /// Absolute offset in the pane's output of the end of the bytes being applied: the
     /// end of a signal they hold (see [`crate::terminal::pty::OutputReader`]).
     offset: u64,
-    /// The offset of the oldest block kept, once blocks were evicted and until it is
-    /// taken (see [`Timeline::take_trim`]).
+    /// [`Timeline::tail`], once blocks were evicted and until it is taken (see
+    /// [`Timeline::take_trim`]).
     trim: Option<u64>,
+    /// The greatest [`Block::closed`] of the evicted blocks: everything after it is
+    /// continuous.
+    tail: u64,
+    /// Number of evictions, so that the view knows blocks may be gone from anywhere.
+    evictions: u64,
+    /// Bookmarks to give back to the blocks of a replay, by the offset they opened at.
+    restoring: HashMap<u64, Bookmark>,
+    /// The ranges of [`Timeline::take_keep`] may have changed since it was last taken.
+    keep_changed: bool,
     /// Notices not yet collected by the UI thread, oldest first.
     notices: Vec<PaneNotice>,
     /// The remote shells the pane is in, outermost first.
@@ -293,6 +312,10 @@ impl Timeline {
             replaying: false,
             offset: 0,
             trim: None,
+            tail: 0,
+            evictions: 0,
+            restoring: HashMap::new(),
+            keep_changed: false,
             notices: Vec::new(),
             levels: Vec::new(),
             env: ShellEnv::default(),
@@ -306,11 +329,39 @@ impl Timeline {
         &self.env
     }
 
-    /// Starts the timeline at the absolute offset `offset` of the pane's output, the
-    /// first byte it is given: a replay of the output from there.
+    /// Takes the next bytes for the ones at the absolute offset `offset` of the pane's
+    /// output: a replay of the output from there. When output is missing before it, the
+    /// current block and the remote shells start afresh.
     pub fn start_at(&mut self, offset: u64) {
         self.offset = offset;
-        self.current.opened = offset;
+        if offset != self.current.opened {
+            self.current = Current::new(self.current.id, offset);
+            self.levels.clear();
+            self.pending.clear();
+        }
+        self.tail = self.tail.max(offset);
+        if let Some(bookmark) = self.restoring.get(&offset) {
+            self.current.bookmark = Some(bookmark.clone());
+        }
+    }
+
+    /// Closes as cancelled the block still open at the end of a replayed range, at the
+    /// absolute offset `end`: a command line abandoned whose `cancel` could not be
+    /// replayed, or a command whose end is missing. Does nothing when a block closed
+    /// there.
+    pub fn close_unfinished<L: EventListener>(&mut self, term: &mut Term<L>, end: u64) {
+        if self.current.opened >= end {
+            return;
+        }
+        self.progress = None;
+        match self.current.phase {
+            Phase::Prompt => self.finish_prompt(term, Status::Cancelled, end),
+            Phase::Running => {
+                let output = detach(term, self.scrollback);
+                self.finish(term, output, Status::Cancelled, end);
+                self.evict();
+            }
+        }
     }
 
     /// Sets the absolute offset of the end of the bytes about to be applied, which is
@@ -323,10 +374,20 @@ impl Timeline {
     /// commands cannot be timed.
     pub fn set_replaying(&mut self, replaying: bool) {
         self.replaying = replaying;
+        if !replaying {
+            self.restoring.clear();
+            self.keep_changed = true;
+        }
     }
 
-    /// The offset from which the output must be kept to give back the blocks left,
-    /// once blocks were evicted since the last call.
+    /// Whether a replay is in progress (see [`Timeline::set_replaying`]).
+    pub fn is_replaying(&self) -> bool {
+        self.replaying
+    }
+
+    /// The offset from which the output must be kept to give back the unbroken end of
+    /// the timeline, once blocks were evicted since the last call. Bookmarked blocks
+    /// older than it are not covered.
     pub fn take_trim(&mut self) -> Option<u64> {
         self.trim.take()
     }
@@ -353,6 +414,11 @@ impl Timeline {
             .map(|block| block.opened)
             .chain(self.current.folded.then_some(self.current.opened))
             .collect()
+    }
+
+    /// Number of evictions so far, see [`view::follow`].
+    pub fn evictions(&self) -> u64 {
+        self.evictions
     }
 
     /// Takes the notices queued since the last call, oldest first.
@@ -657,8 +723,10 @@ impl Timeline {
         self.next_id += 1;
         let mut next = Current::new(id, offset);
         next.host = self.levels.last().map(|level| level.host.clone());
+        next.bookmark = self.restoring.get(&offset).cloned();
         let current = mem::replace(&mut self.current, next);
         let header = current.header.unwrap_or_else(|| empty_term(term.columns()));
+        self.keep_changed |= current.bookmark.is_some();
         let index = self.blocks.len();
         self.blocks.push_back(Block {
             id: current.id,
@@ -673,6 +741,8 @@ impl Timeline {
             scroll: current.scroll,
             pin_top: current.pin_top,
             opened: current.opened,
+            closed: offset,
+            bookmark: current.bookmark,
             host: current.host,
         });
         &mut self.blocks[index]
@@ -699,25 +769,44 @@ impl Timeline {
         self.evict();
     }
 
-    /// Drops the oldest blocks, whole, while the frozen rows exceed the scrollback. The
-    /// output before the oldest block left is no longer needed: its offset waits in
-    /// [`Timeline::take_trim`].
+    /// Drops the oldest blocks, whole, under two independent caps equal to the
+    /// scrollback: one on the rows of the blocks without a bookmark (the current header
+    /// included), one on the rows of the bookmarked blocks, of which the newest is
+    /// always kept. The output before [`Timeline::tail`] is no longer needed as a whole:
+    /// that offset waits in [`Timeline::take_trim`].
     fn evict(&mut self) {
-        let mut rows = self.frozen_rows();
+        let marked = |block: &&Block| block.bookmark.is_some();
+        let mut marked_rows: usize = self.blocks.iter().filter(marked).map(Block::rows).sum();
+        let mut marked_count = self.blocks.iter().filter(marked).count();
+        let mut plain_rows = self.frozen_rows() - marked_rows;
         let mut evicted = false;
-        while rows > self.scrollback {
-            let Some(block) = self.blocks.pop_front() else {
-                break;
+        let mut index = 0;
+        while index < self.blocks.len() {
+            let block = &self.blocks[index];
+            let rows = block.rows();
+            let over = if block.bookmark.is_some() {
+                marked_rows > self.scrollback && marked_count > 1
+            } else {
+                plain_rows > self.scrollback
             };
-            rows -= block.rows();
+            if !over {
+                index += 1;
+                continue;
+            }
+            if block.bookmark.is_some() {
+                marked_rows -= rows;
+                marked_count -= 1;
+            } else {
+                plain_rows -= rows;
+            }
+            self.tail = self.tail.max(block.closed);
+            self.blocks.remove(index);
             evicted = true;
         }
         if evicted {
-            let oldest = self
-                .blocks
-                .front()
-                .map_or(self.current.opened, |block| block.opened);
-            self.trim = Some(oldest);
+            self.evictions += 1;
+            self.keep_changed = true;
+            self.trim = Some(self.tail);
         }
     }
 }

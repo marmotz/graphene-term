@@ -1,6 +1,6 @@
 # Signets sur des blocs
 
-**Statut** : tâches créées — voir [technical.md](technical.md)
+**Statut** : terminé — voir [technical.md](technical.md)
 
 ## Contexte
 
@@ -32,6 +32,12 @@ Marquer un bloc d'un signet, aller d'un bloc marqué à l'autre, et garder les b
 - Au dernier bloc marqué dans un sens, le raccourci ne fait plus rien, comme pour la navigation entre blocs.
 - Les raccourcis sont modifiables, comme les autres.
 
+### Lister
+
+- `Ctrl+Alt+B` ou la palette de commandes ouvre la liste des blocs marqués du panneau, le plus récent en premier : nom, sinon commande, avec le statut.
+- La saisie filtre sur le nom et la commande ; `Entrée` sélectionne le bloc et fait défiler jusqu'à lui.
+- Sans bloc marqué, l'action n'est pas proposée et le raccourci ne fait rien.
+
 ### Protéger de la purge
 
 - Les blocs marqués ne comptent pas dans l'historique : ils ont leur propre plafond, égal à `scrollback.lines`. Une grosse sortie ne peut donc pas effacer les signets. La mémoire est au pire doublée.
@@ -44,7 +50,7 @@ Marquer un bloc d'un signet, aller d'un bloc marqué à l'autre, et garder les b
 
 ## Hors périmètre
 
-- Panneau ou liste des signets, filtre « Marqués » dans la barre de recherche.
+- Liste des signets de tous les panneaux, filtre « Marqués » dans la barre de recherche.
 
 ## Liens
 

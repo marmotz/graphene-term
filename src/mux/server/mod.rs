@@ -28,15 +28,16 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use self::handoff::{Header, PaneState, WindowState};
+use self::handoff::{Header, KeptState, PaneState, WindowState};
 use self::pty::{PanePty, pty_size};
 use self::registry::{ClientId, Registry, Window};
 use self::tray::Tray;
 use self::wake::Wake;
 use super::client::close_on_exec_from;
-use super::journal::Journal;
+use super::journal::{Journal, Segment};
 use super::protocol::{
-    ClientMessage, FrameDecoder, Hello, PtySize, ServerMessage, ServerPaneId, Spawn, WindowId,
+    ClientMessage, FrameDecoder, Hello, KEEP_HANDOFF_FORMAT, PtySize, ServerMessage, ServerPaneId,
+    Spawn, WindowId,
 };
 
 /// Newest handover state format this server writes and reads (see [`handoff`]); a
@@ -460,11 +461,22 @@ impl Server {
                     continue;
                 }
             };
+            let mut journal = Journal::restore(pane.journal_start, pane.truncated, bytes.journal);
+            let kept = pane
+                .kept
+                .iter()
+                .zip(bytes.kept)
+                .map(|(segment, bytes)| Segment {
+                    start: segment.start,
+                    bytes,
+                })
+                .collect();
+            journal.restore_kept(pane.protected.clone(), kept);
             server.panes.insert(
                 ServerPaneId(pane.id),
                 Pane {
                     pty,
-                    journal: Journal::restore(pane.journal_start, pane.truncated, bytes.journal),
+                    journal,
                     input: bytes.input.into(),
                     eof: pane.eof,
                 },
@@ -814,6 +826,13 @@ impl Server {
                     log::warn!("cannot patch a pane journal: {error:?}");
                 }
             }
+            ClientMessage::Keep { pane, ranges } => {
+                if self.owns(id, pane)
+                    && let Some(pane) = self.panes.get_mut(&pane)
+                {
+                    pane.journal.keep(ranges);
+                }
+            }
             ClientMessage::SetLayout { layout } => {
                 self.registry.set_layout(id, layout);
             }
@@ -937,6 +956,15 @@ impl Server {
                 truncated: pane.journal.is_truncated(),
                 input_len: pane.input.len() as u64,
                 eof: pane.eof,
+                protected: pane.journal.protected().to_vec(),
+                kept: pane
+                    .journal
+                    .kept()
+                    .map(|segment| KeptState {
+                        start: segment.start,
+                        len: segment.bytes.len() as u64,
+                    })
+                    .collect(),
             })
             .collect();
         let header = Header {
@@ -950,7 +978,10 @@ impl Server {
         let bytes = self.panes.values().flat_map(|pane| {
             let (journal_front, journal_back) = pane.journal.as_slices();
             let (input_front, input_back) = pane.input.as_slices();
-            [journal_front, journal_back, input_front, input_back]
+            [journal_front, journal_back]
+                .into_iter()
+                .chain(pane.journal.kept().map(|segment| segment.bytes.as_slice()))
+                .chain([input_front, input_back])
         });
         let mut file = state_file(&self.dir)?;
         handoff::write(&mut BufWriter::new(&mut file), &header, bytes)?;
@@ -999,7 +1030,20 @@ impl Server {
             .get(window)
             .map(|window| window.panes.clone())
             .unwrap_or_default();
+        let reads_kept = self
+            .clients
+            .get(&id)
+            .is_some_and(|client| client.handoff_format >= KEEP_HANDOFF_FORMAT);
         for pane in panes {
+            let kept: Vec<Segment> = self
+                .panes
+                .get(&pane)
+                .filter(|_| reads_kept)
+                .map(|pane| pane.journal.kept().cloned().collect())
+                .unwrap_or_default();
+            for Segment { start, bytes } in kept {
+                self.send(id, &ServerMessage::ReplayKept { pane, start, bytes });
+            }
             let Some(slice) = self.panes.get(&pane).map(|pane| pane.journal.replay()) else {
                 continue;
             };

@@ -373,6 +373,11 @@ pub fn rows<L>(timeline: &Timeline, live: &Term<L>, lines: usize) -> Vec<ViewRow
 pub struct Anchor {
     /// The block that was current, and the height from its top to the timeline bottom.
     tail: Option<(BlockId, usize)>,
+    /// The block at the top of the view, and the height from its top to the timeline
+    /// bottom: the reference after an eviction, which can remove blocks below the view.
+    first: Option<(BlockId, usize)>,
+    /// [`Timeline::evictions`] at that time.
+    evictions: u64,
     /// Top of the view at rest.
     rest_top: usize,
     /// The current block, its phase and its body rows.
@@ -410,7 +415,10 @@ pub fn follow<L>(timeline: &mut Timeline, live: &Term<L>, lines: usize, anchor: 
     }
     block.scroll = block.scroll.min(current.body_window(geometry.cap).1);
 
-    if let Some((id, units)) = anchor.tail
+    let first = anchor
+        .first
+        .filter(|(id, _)| anchor.evictions != timeline.evictions() && timeline.contains(*id));
+    if let Some((id, units)) = first.or(anchor.tail)
         && timeline.scroll > 0
     {
         let grown = tail_units(&shapes, Some(id), geometry.cap) as isize - units as isize;
@@ -419,11 +427,30 @@ pub fn follow<L>(timeline: &mut Timeline, live: &Term<L>, lines: usize, anchor: 
     }
     timeline.scroll = timeline.scroll.min(geometry.max_scroll());
 
+    let view_top = geometry.rest_top + timeline.scroll;
     *anchor = Anchor {
         tail: Some((current.id, current.units(geometry.cap))),
+        first: top_block(&shapes, geometry.cap, view_top),
+        evictions: timeline.evictions(),
         rest_top: geometry.rest_top,
         current: Some((current.id, phase, body_rows)),
     };
+}
+
+/// The oldest block reaching into a view whose top is `view_top` half-lines above the
+/// timeline bottom, and the height from its top to that bottom.
+fn top_block(shapes: &[Shape], cap: usize, view_top: usize) -> Option<(BlockId, usize)> {
+    let mut bottom = 0;
+    let mut found = None;
+    for shape in shapes.iter().rev() {
+        if bottom >= view_top {
+            break;
+        }
+        let top = bottom + shape.units(cap);
+        found = Some((shape.id, top));
+        bottom = top + GAP_UNITS;
+    }
+    found
 }
 
 /// The shape of block `id`, if it is still in the timeline.
@@ -728,7 +755,7 @@ pub fn point(rows: &[ViewRow], index: usize, column: usize) -> Option<(RowSource
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::timeline::testing::{Session, end, start, texts};
+    use crate::timeline::testing::{LINES, Session, end, start, texts};
     use alacritty_terminal::event::VoidListener;
 
     /// Text of each view row: `[s] n hidden` for a summary row.
@@ -1298,5 +1325,38 @@ mod tests {
             ScrollTarget::Timeline
         );
         assert_eq!(page_target(None, scrollable), ScrollTarget::Timeline);
+    }
+
+    /// The command shown by the top row of a view of `lines` lines.
+    fn top_command(session: &mut Session, lines: usize, anchor: &mut Anchor) -> String {
+        let rows = prepare(&mut session.timeline, &session.term, lines, anchor);
+        let id = rows[0].block.expect("a card");
+        session
+            .timeline
+            .block(id)
+            .expect("finished")
+            .command
+            .clone()
+    }
+
+    #[test]
+    fn view_stays_on_an_old_bookmarked_block_when_blocks_below_it_are_evicted() {
+        let mut session = Session::new(12);
+        // "older" keeps the view below the top of the timeline, where the scroll would
+        // be held by its clamp.
+        for (id, name) in ["older", "keep"].into_iter().enumerate() {
+            session.command(name, &["1"], 0);
+            session.timeline.add_bookmark(BlockId(id as u64));
+        }
+        for name in ["a", "b", "c", "d", "e", "f"] {
+            session.command(name, &["1"], 0);
+        }
+        let mut anchor = Anchor::default();
+        reveal(&mut session.timeline, &session.term, LINES, BlockId(1));
+        assert_eq!(top_command(&mut session, LINES, &mut anchor), "keep");
+        for name in ["g", "h", "i"] {
+            session.command(name, &["1"], 0);
+            assert_eq!(top_command(&mut session, LINES, &mut anchor), "keep");
+        }
     }
 }

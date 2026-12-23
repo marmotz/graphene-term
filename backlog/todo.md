@@ -34,15 +34,15 @@ _terminé — voir [technical.md](features/hints-quick-select/technical.md)_ —
 
 ## Signets sur des blocs ·  [overview](features/block-bookmarks/overview.md)
 
-_tâches créées — voir [technical.md](features/block-bookmarks/technical.md)_ — 0/5 tasks done
+_terminé — voir [technical.md](features/block-bookmarks/technical.md)_ — 5/5 tasks done
 
 | Done | Issue                                                       | Title                                                            | Blocked by       |
 |------|-------------------------------------------------------------|------------------------------------------------------------------|------------------|
-| [ ]  | [#366](https://github.com/marmotz/graphene-term/issues/366) | feat(timeline): keep bookmarked blocks out of the scrollback cap | —                |
-| [ ]  | [#367](https://github.com/marmotz/graphene-term/issues/367) | feat(blocks): bookmark blocks and move between them              | #366             |
-| [ ]  | [#368](https://github.com/marmotz/graphene-term/issues/368) | feat(blocks): name a bookmark                                    | #367             |
-| [ ]  | [#369](https://github.com/marmotz/graphene-term/issues/369) | feat(mux): keep protected ranges in the pane journal             | —                |
-| [ ]  | [#370](https://github.com/marmotz/graphene-term/issues/370) | feat(mux): bring bookmarks back with a window                    | #366, #367, #369 |
+| [x]  | [#366](https://github.com/marmotz/graphene-term/issues/366) | feat(timeline): keep bookmarked blocks out of the scrollback cap | —                |
+| [x]  | [#367](https://github.com/marmotz/graphene-term/issues/367) | feat(blocks): bookmark blocks and move between them              | #366             |
+| [x]  | [#368](https://github.com/marmotz/graphene-term/issues/368) | feat(blocks): name a bookmark                                    | #367             |
+| [x]  | [#369](https://github.com/marmotz/graphene-term/issues/369) | feat(mux): keep protected ranges in the pane journal             | —                |
+| [x]  | [#370](https://github.com/marmotz/graphene-term/issues/370) | feat(mux): bring bookmarks back with a window                    | #366, #367, #369 |
 
 ## Export et partage d'un bloc ·  [overview](features/block-export-share/overview.md)
 

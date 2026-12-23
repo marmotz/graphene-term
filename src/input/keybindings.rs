@@ -118,6 +118,10 @@ const DEFAULTS: &[(&str, Action)] = &[
     ("Ctrl+Shift+Alt+S", Action::ExportBlock),
     ("Ctrl+Shift+Z", Action::ToggleFold),
     ("Ctrl+Shift+Alt+Z", Action::ToggleFoldAll),
+    ("Ctrl+Shift+M", Action::ToggleBookmark),
+    ("Ctrl+Alt+PageUp", Action::PreviousBookmark),
+    ("Ctrl+Alt+PageDown", Action::NextBookmark),
+    ("Ctrl+Alt+B", Action::ListBookmarks),
     ("Ctrl+Shift+F", Action::OpenSearch),
     ("Ctrl+Shift+Space", Action::Hints),
     ("Ctrl+Shift+E", Action::SplitRight),
@@ -846,6 +850,8 @@ mod tests {
                         Action::EqualisePanes
                             | Action::DetachPane
                             | Action::RenameTab
+                            | Action::NameBookmark
+                            | Action::ListBookmarks
                             | Action::ShowWelcome
                             | Action::Changelog
                             | Action::QuitQuickTerminal
@@ -1008,6 +1014,15 @@ mod tests {
         assert_eq!(get(&ch("Z"), cs()), Some(Action::ToggleFold));
         assert_eq!(get(&ch("z"), cs()), Some(Action::ToggleFold));
         assert_eq!(get(&ch("Z"), csa()), Some(Action::ToggleFoldAll));
+        assert_eq!(get(&ch("m"), cs()), Some(Action::ToggleBookmark));
+        assert_eq!(
+            get(&named(NamedKey::PageUp), CTRL | ALT),
+            Some(Action::PreviousBookmark)
+        );
+        assert_eq!(
+            get(&named(NamedKey::PageDown), CTRL | ALT),
+            Some(Action::NextBookmark)
+        );
         assert_eq!(get(&ch("z"), CTRL), None);
         // The search bar took Ctrl+Shift+F from the folding.
         assert_eq!(get(&ch("F"), cs()), Some(Action::OpenSearch));

@@ -191,7 +191,7 @@ Questo è l'elenco completo. I valori mostrati sono quelli predefiniti.
 
 | Impostazione | Predefinito | Valori                                          |
 |--------------|-------------|-------------------------------------------------|
-| `lines` | `10000` | Numero di righe di cronologia da conservare, fino a 100000. |
+| `lines` | `10000` | Numero di righe di cronologia da conservare, fino a 100000. I blocchi contrassegnati hanno un secondo limite della stessa dimensione (vedere [Segnalibri](command-blocks.md#segnalibri)). |
 
 ### `[cursor]`
 

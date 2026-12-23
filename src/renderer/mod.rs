@@ -1789,6 +1789,7 @@ mod tests {
                 clipped_top: false,
                 status: None,
                 chevron: None,
+                bookmark: None,
                 fold_progress: 1.0,
                 selected: false,
                 scroll: None,

@@ -33,6 +33,12 @@ pub enum Action {
     ExportBlock,
     ToggleFold,
     ToggleFoldAll,
+    ToggleBookmark,
+    NameBookmark,
+    PreviousBookmark,
+    NextBookmark,
+    /// Lists the marked blocks of the active pane.
+    ListBookmarks,
     /// Opens the search bar of the active pane, or gives it the keyboard back.
     OpenSearch,
     /// Labels the URLs, identifiers and numbers on screen.
@@ -91,7 +97,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 49] = [
+    pub const ALL: [Action; 54] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -123,6 +129,11 @@ impl Action {
         Action::NextBlock,
         Action::ToggleFold,
         Action::ToggleFoldAll,
+        Action::ToggleBookmark,
+        Action::NameBookmark,
+        Action::PreviousBookmark,
+        Action::NextBookmark,
+        Action::ListBookmarks,
         Action::OpenSearch,
         Action::Hints,
         Action::ScrollPageUp,
@@ -171,6 +182,11 @@ impl Action {
             Action::ExportBlock => "export_block",
             Action::ToggleFold => "toggle_fold",
             Action::ToggleFoldAll => "toggle_fold_all",
+            Action::ToggleBookmark => "toggle_bookmark",
+            Action::NameBookmark => "name_bookmark",
+            Action::PreviousBookmark => "previous_bookmark",
+            Action::NextBookmark => "next_bookmark",
+            Action::ListBookmarks => "list_bookmarks",
             Action::OpenSearch => "open_search",
             Action::Hints => "hints",
             Action::SplitRight => "split_right",
@@ -240,6 +256,11 @@ impl Action {
             Action::ExportBlock => Msg::ExportBlock,
             Action::ToggleFold => Msg::ToggleFold,
             Action::ToggleFoldAll => Msg::ToggleFoldAll,
+            Action::ToggleBookmark => Msg::ToggleBookmark,
+            Action::NameBookmark => Msg::NameBookmark,
+            Action::PreviousBookmark => Msg::PreviousBookmark,
+            Action::NextBookmark => Msg::NextBookmark,
+            Action::ListBookmarks => Msg::ListBookmarks,
             Action::OpenSearch => Msg::OpenSearch,
             Action::Hints => Msg::Hints,
             Action::SplitRight => Msg::SplitRight,
@@ -336,7 +357,12 @@ impl Action {
             | Action::ExportBlock
             | Action::NextBlock
             | Action::ToggleFold
-            | Action::ToggleFoldAll => ActionGroup::Blocks,
+            | Action::ToggleFoldAll
+            | Action::ToggleBookmark
+            | Action::NameBookmark
+            | Action::PreviousBookmark
+            | Action::NextBookmark
+            | Action::ListBookmarks => ActionGroup::Blocks,
             Action::OpenSearch
             | Action::ScrollPageUp
             | Action::ScrollPageDown

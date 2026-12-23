@@ -199,7 +199,7 @@ se termine.
 
 Si la fenêtre plante, ou a été fermée en gardant ses programmes, ils continuent de
 tourner. Le lancement suivant de Graphene la rouvre telle qu'elle était : sa taille, ses onglets, ses panneaux, les noms
-des onglets et les blocs repliés, et dans chaque panneau son écran, son historique et
+des onglets, les blocs repliés et les signets avec leur nom, et dans chaque panneau son écran, son historique et
 ses blocs de commande, avec son programme toujours en cours. Les programmes plein écran
 (un éditeur, `htop`) redessinent leur écran. Les images reviennent aussi, y compris
 celles affichées depuis un fichier temporaire ou une mémoire partagée (`icat`) ; une

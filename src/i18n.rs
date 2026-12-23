@@ -953,11 +953,20 @@ pub enum Msg {
     MoreThemes,
     FoldBlock,
     UnfoldBlock,
+    ToggleBookmark,
+    NameBookmark,
+    PreviousBookmark,
+    NextBookmark,
+    ListBookmarks,
+    BookmarkBlock,
+    RemoveBookmark,
     CommandPalette,
     /// The action inserting a snippet.
     InsertSnippet,
     /// Hint of the search field of the palette showing only the snippets.
     SnippetsPlaceholder,
+    /// Hint of the search field of the list of bookmarks.
+    BookmarksPlaceholder,
     /// Hint of the search field of the list asking what to open at launch.
     StartupPlaceholder,
     /// Entry of that list reopening the last session.
@@ -1858,9 +1867,17 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::MoreThemes => "more-themes",
         Msg::FoldBlock => "fold-block",
         Msg::UnfoldBlock => "unfold-block",
+        Msg::ToggleBookmark => "toggle-bookmark",
+        Msg::NameBookmark => "name-bookmark",
+        Msg::PreviousBookmark => "previous-bookmark",
+        Msg::NextBookmark => "next-bookmark",
+        Msg::ListBookmarks => "list-bookmarks",
+        Msg::BookmarkBlock => "bookmark-block",
+        Msg::RemoveBookmark => "remove-bookmark",
         Msg::CommandPalette => "command-palette",
         Msg::InsertSnippet => "insert-snippet",
         Msg::SnippetsPlaceholder => "snippets-placeholder",
+        Msg::BookmarksPlaceholder => "bookmarks-placeholder",
         Msg::StartupPlaceholder => "startup-placeholder",
         Msg::RestoreLastSession => "restore-last-session",
         Msg::EmptyWindow => "empty-window",
@@ -3267,9 +3284,17 @@ mod tests {
             Msg::HintHelp => 267,
             Msg::HintCheck => 268,
             Msg::HintChecked(_) => 269,
+            Msg::ToggleBookmark => 270,
+            Msg::NameBookmark => 275,
+            Msg::PreviousBookmark => 271,
+            Msg::NextBookmark => 272,
+            Msg::BookmarkBlock => 273,
+            Msg::RemoveBookmark => 274,
+            Msg::ListBookmarks => 276,
+            Msg::BookmarksPlaceholder => 277,
         }
     }
-    const VARIANT_COUNT: usize = 270;
+    const VARIANT_COUNT: usize = 278;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3612,6 +3637,14 @@ mod tests {
             Msg::MoreThemes,
             Msg::FoldBlock,
             Msg::UnfoldBlock,
+            Msg::ToggleBookmark,
+            Msg::NameBookmark,
+            Msg::PreviousBookmark,
+            Msg::NextBookmark,
+            Msg::ListBookmarks,
+            Msg::BookmarksPlaceholder,
+            Msg::BookmarkBlock,
+            Msg::RemoveBookmark,
             Msg::CommandPalette,
             Msg::InsertSnippet,
             Msg::SnippetsPlaceholder,

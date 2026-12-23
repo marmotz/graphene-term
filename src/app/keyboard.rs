@@ -128,6 +128,16 @@ impl Session {
                 }
             }
             Action::RenameTab => self.open_rename_tab(self.workspace.active_index()),
+            Action::NameBookmark => {
+                if let Some(block) = self
+                    .workspace
+                    .active_pane()
+                    .and_then(|pane| pane.bookmark_name_target())
+                {
+                    self.open_name_bookmark(block);
+                }
+            }
+            Action::ListBookmarks => self.open_bookmarks(),
             Action::Copy => self.copy(),
             Action::Hints => self.open_hints(),
             Action::Paste => self.paste(),
@@ -186,9 +196,9 @@ impl Session {
                 }
                 return;
             }
-            Some(Overlay::RenameTab(rename)) => {
+            Some(Overlay::Name(rename)) => {
                 match rename.key(&event.logical_key, event.text.as_deref()) {
-                    Some(outcome) => self.rename_tab_outcome(outcome),
+                    Some(outcome) => self.name_box_outcome(outcome),
                     None => self.window.request_redraw(),
                 }
                 return;
@@ -697,6 +707,9 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         Action::PreviousBlock => pane.navigate_block(Direction::Previous),
         Action::NextBlock => pane.navigate_block(Direction::Next),
         Action::ToggleFold => pane.toggle_fold(),
+        Action::ToggleBookmark => pane.toggle_bookmark(),
+        Action::PreviousBookmark => pane.navigate_bookmark(Direction::Previous),
+        Action::NextBookmark => pane.navigate_bookmark(Direction::Next),
         Action::ToggleFoldAll => pane.change_folds(|timeline, _| timeline.toggle_fold_all()),
         Action::OpenSearch => {
             pane.open_search();
@@ -723,6 +736,8 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::EqualisePanes
         | Action::DetachPane
         | Action::RenameTab
+        | Action::NameBookmark
+        | Action::ListBookmarks
         | Action::NewTab
         | Action::CloseTab
         | Action::NextTab
