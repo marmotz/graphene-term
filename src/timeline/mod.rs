@@ -18,7 +18,7 @@ pub mod signals;
 pub mod ssh;
 pub mod view;
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::mem;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -281,6 +281,10 @@ pub struct Timeline {
     tail: u64,
     /// Number of evictions, so that the view knows blocks may be gone from anywhere.
     evictions: u64,
+    /// Bookmarks to give back to the blocks of a replay, by the offset they opened at.
+    restoring: HashMap<u64, Bookmark>,
+    /// The ranges of [`Timeline::take_keep`] may have changed since it was last taken.
+    keep_changed: bool,
     /// Notices not yet collected by the UI thread, oldest first.
     notices: Vec<PaneNotice>,
     /// The remote shells the pane is in, outermost first.
@@ -310,6 +314,8 @@ impl Timeline {
             trim: None,
             tail: 0,
             evictions: 0,
+            restoring: HashMap::new(),
+            keep_changed: false,
             notices: Vec::new(),
             levels: Vec::new(),
             env: ShellEnv::default(),
@@ -323,11 +329,39 @@ impl Timeline {
         &self.env
     }
 
-    /// Starts the timeline at the absolute offset `offset` of the pane's output, the
-    /// first byte it is given: a replay of the output from there.
+    /// Takes the next bytes for the ones at the absolute offset `offset` of the pane's
+    /// output: a replay of the output from there. When output is missing before it, the
+    /// current block and the remote shells start afresh.
     pub fn start_at(&mut self, offset: u64) {
         self.offset = offset;
-        self.current.opened = offset;
+        if offset != self.current.opened {
+            self.current = Current::new(self.current.id, offset);
+            self.levels.clear();
+            self.pending.clear();
+        }
+        self.tail = self.tail.max(offset);
+        if let Some(bookmark) = self.restoring.get(&offset) {
+            self.current.bookmark = Some(bookmark.clone());
+        }
+    }
+
+    /// Closes as cancelled the block still open at the end of a replayed range, at the
+    /// absolute offset `end`: a command line abandoned whose `cancel` could not be
+    /// replayed, or a command whose end is missing. Does nothing when a block closed
+    /// there.
+    pub fn close_unfinished<L: EventListener>(&mut self, term: &mut Term<L>, end: u64) {
+        if self.current.opened >= end {
+            return;
+        }
+        self.progress = None;
+        match self.current.phase {
+            Phase::Prompt => self.finish_prompt(term, Status::Cancelled, end),
+            Phase::Running => {
+                let output = detach(term, self.scrollback);
+                self.finish(term, output, Status::Cancelled, end);
+                self.evict();
+            }
+        }
     }
 
     /// Sets the absolute offset of the end of the bytes about to be applied, which is
@@ -340,6 +374,15 @@ impl Timeline {
     /// commands cannot be timed.
     pub fn set_replaying(&mut self, replaying: bool) {
         self.replaying = replaying;
+        if !replaying {
+            self.restoring.clear();
+            self.keep_changed = true;
+        }
+    }
+
+    /// Whether a replay is in progress (see [`Timeline::set_replaying`]).
+    pub fn is_replaying(&self) -> bool {
+        self.replaying
     }
 
     /// The offset from which the output must be kept to give back the unbroken end of
@@ -680,8 +723,10 @@ impl Timeline {
         self.next_id += 1;
         let mut next = Current::new(id, offset);
         next.host = self.levels.last().map(|level| level.host.clone());
+        next.bookmark = self.restoring.get(&offset).cloned();
         let current = mem::replace(&mut self.current, next);
         let header = current.header.unwrap_or_else(|| empty_term(term.columns()));
+        self.keep_changed |= current.bookmark.is_some();
         let index = self.blocks.len();
         self.blocks.push_back(Block {
             id: current.id,
@@ -760,6 +805,7 @@ impl Timeline {
         }
         if evicted {
             self.evictions += 1;
+            self.keep_changed = true;
             self.trim = Some(self.tail);
         }
     }

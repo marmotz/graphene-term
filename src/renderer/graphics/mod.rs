@@ -142,6 +142,11 @@ impl StoreHandler {
         self.kitty.set_inline_media(inline);
     }
 
+    /// See [`set_inline_media`](Self::set_inline_media).
+    pub fn inline_media(&self) -> bool {
+        self.kitty.inline_media()
+    }
+
     /// The last kitty sequence handled, when it was rewritten in line.
     pub fn take_inline(&mut self) -> Option<Inline> {
         self.inline.take()

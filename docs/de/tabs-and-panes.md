@@ -202,7 +202,7 @@ Tabs beendet immer seine Programme. Das Quick terminal beendet sie ebenfalls imm
 es neu beginnt oder sich beendet.
 
 Stürzt das Fenster ab, oder wurde es unter Beibehaltung seiner Programme geschlossen,
-laufen diese weiter. Der nächste Start von Graphene öffnet es wieder, wie es war: seine Größe, Tabs, Bereiche, Tab-Namen und eingeklappten Blöcke, und in jedem
+laufen diese weiter. Der nächste Start von Graphene öffnet es wieder, wie es war: seine Größe, Tabs, Bereiche, Tab-Namen, eingeklappten Blöcke und Lesezeichen samt Namen, und in jedem
 Bereich sein Bildschirm, sein Verlauf und seine Befehlsblöcke, mit seinem noch laufenden
 Programm. Vollbildprogramme (ein Editor, `htop`) zeichnen ihren Bildschirm neu. Bilder
 kommen ebenfalls zurück, auch die aus einer temporären Datei oder gemeinsamem Speicher

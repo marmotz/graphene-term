@@ -185,7 +185,7 @@ Closing a pane or a tab always stops its programs. The quick terminal always sto
 them too, since it starts over or quits.
 
 If the window crashes, or was closed keeping its programs, they keep running. The next
-launch of Graphene opens it again as it was: its size, tabs, panes, tab names and folded blocks, and in each pane
+launch of Graphene opens it again as it was: its size, tabs, panes, tab names folded blocks and bookmarks with their names, and in each pane
 its screen, scrollback and command blocks, with its program still running. Full-screen
 programs (an editor, `htop`) draw their screen again. Images come back too, those shown
 from a temporary file or shared memory (`icat`) included; one printed while no window

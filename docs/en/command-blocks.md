@@ -182,7 +182,7 @@ The icon shows on the card under the pointer, and stays, filled, on a marked blo
 
 Without a selected block, `Ctrl+Alt+PageUp` selects the most recent bookmarked block. Past the last bookmarked block in a direction, the shortcut does nothing.
 
-Marked blocks do not count in the history: they have a limit of their own, equal to [`scrollback.lines`](configuration.md#scrollback), so a large output cannot push them out. Past that limit, the oldest marked block is dropped. Removing a bookmark drops nothing right away. Bookmarks disappear with their pane.
+Marked blocks do not count in the history: they have a limit of their own, equal to [`scrollback.lines`](configuration.md#scrollback), so a large output cannot push them out. Past that limit, the oldest marked block is dropped. Removing a bookmark drops nothing right away. Bookmarks, their names and their blocks come back when a [window is taken back](tabs-and-panes.md#closing-and-confirmation), and disappear with their pane. A bookmark set less than a second before a crash can be lost, as can the oldest marked blocks of a pane beyond 32 MiB of output (images mostly), and an image first sent in a block that was dropped.
 
 A bookmark can carry a name, optional: marking never asks for one. The name is typed in a box like the tab rename one, and shows at the top right of the card, next to the icon, also on a folded block; it is cut with `…` when room is missing. Naming an unmarked block marks it. An empty name leaves the bookmark without one, and removing the bookmark erases it.
 

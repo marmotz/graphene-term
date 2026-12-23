@@ -66,11 +66,50 @@ impl Timeline {
         }
     }
 
+    /// Gives the blocks of the replay to come the bookmarks `saved`: the offset each
+    /// block opened at, and the name of its bookmark. Forgotten once the replay ends.
+    pub fn restore_bookmarks(&mut self, saved: impl IntoIterator<Item = (u64, Option<String>)>) {
+        self.restoring = saved
+            .into_iter()
+            .map(|(opened, name)| (opened, Bookmark { name }))
+            .collect();
+    }
+
+    /// The bookmarks, finished or current, as [`Timeline::restore_bookmarks`] takes
+    /// them.
+    pub fn saved_bookmarks(&self) -> Vec<(u64, Option<String>)> {
+        let finished = self
+            .blocks
+            .iter()
+            .map(|block| (block.opened, &block.bookmark));
+        finished
+            .chain([(self.current.opened, &self.current.bookmark)])
+            .filter_map(|(opened, bookmark)| Some((opened, bookmark.as_ref()?.name.clone())))
+            .collect()
+    }
+
+    /// The ranges of the pane's output to keep for a later replay, when they may have
+    /// changed since the last call: the blocks with a bookmark, and those older than the
+    /// unbroken end of the timeline. `None` during a replay, the list being partial.
+    pub fn take_keep(&mut self) -> Option<Vec<(u64, u64)>> {
+        if self.replaying || !std::mem::take(&mut self.keep_changed) {
+            return None;
+        }
+        let ranges = self
+            .blocks
+            .iter()
+            .filter(|block| block.bookmark.is_some() || block.opened < self.tail)
+            .map(|block| (block.opened, block.closed))
+            .collect();
+        Some(ranges)
+    }
+
     /// Where the bookmark of block `id` lives, `None` when it cannot be marked.
     fn bookmark_slot(&mut self, id: BlockId) -> Option<&mut Option<Bookmark>> {
         if !self.is_bookmarkable(id) {
             return None;
         }
+        self.keep_changed = true;
         if id == self.current.id {
             return Some(&mut self.current.bookmark);
         }

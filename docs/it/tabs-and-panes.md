@@ -201,7 +201,7 @@ suoi programmi. Anche il quick terminal li ferma sempre, perché ricomincia da c
 esce.
 
 Se la finestra va in crash, o è stata chiusa conservando i suoi programmi, questi
-continuano a funzionare. L'avvio successivo di Graphene la riapre com'era: dimensione, schede, riquadri, nomi delle schede e blocchi compressi, e in ogni
+continuano a funzionare. L'avvio successivo di Graphene la riapre com'era: dimensione, schede, riquadri, nomi delle schede, blocchi compressi e segnalibri con i loro nomi, e in ogni
 riquadro il suo schermo, la cronologia e i blocchi di comando, con il suo programma
 ancora in esecuzione. I programmi a schermo intero (un editor, `htop`) ridisegnano il
 loro schermo. Tornano anche le immagini, comprese quelle mostrate da un file temporaneo

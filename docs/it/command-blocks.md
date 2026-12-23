@@ -188,7 +188,7 @@ L'icona compare sulla card sotto il puntatore e resta, piena, su un blocco contr
 
 Senza un blocco selezionato, `Ctrl+Alt+PageUp` seleziona il blocco contrassegnato più recente. All'ultimo blocco contrassegnato in una direzione, la scorciatoia non fa nulla.
 
-I blocchi contrassegnati non contano nella cronologia: hanno un limite proprio, pari a [`scrollback.lines`](configuration.md#scrollback), così un output grande non può eliminarli. Oltre quel limite, il blocco contrassegnato più vecchio viene scartato. Rimuovere un segnalibro non scarta nulla sul momento. I segnalibri spariscono con il loro pannello.
+I blocchi contrassegnati non contano nella cronologia: hanno un limite proprio, pari a [`scrollback.lines`](configuration.md#scrollback), così un output grande non può eliminarli. Oltre quel limite, il blocco contrassegnato più vecchio viene scartato. Rimuovere un segnalibro non scarta nulla sul momento. I segnalibri, i loro nomi e i loro blocchi tornano quando una finestra viene ripresa (vedi [Schede e riquadri](tabs-and-panes.md)) e scompaiono con il loro riquadro. Un segnalibro aggiunto meno di un secondo prima di un crash può andare perso, così come i blocchi contrassegnati più vecchi di un riquadro oltre 32 MiB di output (soprattutto immagini) e un'immagine inviata per la prima volta in un blocco eliminato.
 
 Un segnalibro può avere un nome, facoltativo: contrassegnare non lo chiede mai. Il nome si scrive in un riquadro come quello per rinominare una scheda e compare in alto a destra della card, accanto all'icona, anche su un blocco compresso; se manca spazio viene troncato con `…`. Dare un nome a un blocco non contrassegnato lo contrassegna. Un nome vuoto lascia il segnalibro senza nome, e rimuovere il segnalibro lo cancella.
 

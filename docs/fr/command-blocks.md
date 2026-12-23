@@ -186,7 +186,7 @@ L'icône apparaît sur la carte survolée, et reste, pleine, sur un bloc marqué
 
 Sans bloc sélectionné, `Ctrl+Alt+PageUp` sélectionne le bloc marqué le plus récent. Au dernier bloc marqué dans un sens, le raccourci ne fait plus rien.
 
-Les blocs marqués ne comptent pas dans l'historique : ils ont leur propre plafond, égal à [`scrollback.lines`](configuration.md#scrollback), si bien qu'une grosse sortie ne peut pas les effacer. Au-delà de ce plafond, le plus ancien bloc marqué est supprimé. Retirer un signet ne supprime rien sur le moment. Les signets disparaissent avec leur panneau.
+Les blocs marqués ne comptent pas dans l'historique : ils ont leur propre plafond, égal à [`scrollback.lines`](configuration.md#scrollback), si bien qu'une grosse sortie ne peut pas les effacer. Au-delà de ce plafond, le plus ancien bloc marqué est supprimé. Retirer un signet ne supprime rien sur le moment. Les signets, leurs noms et leurs blocs reviennent quand une fenêtre est reprise (voir [Onglets et panneaux](tabs-and-panes.md)), et disparaissent avec leur panneau. Un signet posé moins d'une seconde avant un plantage peut être perdu, de même que les plus anciens blocs marqués d'un panneau au-delà de 32 Mio de sortie (surtout des images), et une image d'abord envoyée dans un bloc supprimé.
 
 Un signet peut porter un nom, facultatif : marquer n'en demande jamais. Le nom se saisit dans une boîte comme celle du renommage d'onglet, et s'affiche en haut à droite de la carte, à côté de l'icône, y compris sur un bloc replié ; il est tronqué par `…` si la place manque. Nommer un bloc non marqué le marque. Un nom vide laisse le signet sans nom, et retirer le signet efface le nom.
 

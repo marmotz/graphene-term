@@ -548,6 +548,7 @@ impl Terminal {
                     size,
                     recorded: None,
                     folds: Vec::new(),
+                    bookmarks: Vec::new(),
                 };
                 let current_dir = std::env::current_dir()
                     .inspect_err(|error| log::debug!("cannot read the current folder: {error}"))
@@ -615,6 +616,7 @@ impl Terminal {
                 size,
                 recorded: None,
                 folds: saved.folded.clone(),
+                bookmarks: saved.bookmarks.clone(),
             },
         );
         Self {
@@ -665,8 +667,27 @@ impl Terminal {
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .folded_offsets(),
+                bookmarks: self
+                    .timeline
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .saved_bookmarks()
+                    .into_iter()
+                    .map(|(opened, name)| crate::mux::layout::BookmarkLayout { opened, name })
+                    .collect(),
                 editor: self.editor.clone(),
             }),
+        }
+    }
+
+    /// Tells the multiplexing server the output to keep for the bookmarks, when the UI
+    /// thread changed them.
+    pub fn sync_keep(&self) {
+        if let Backend::Remote {
+            connection, pane, ..
+        } = &self.backend
+        {
+            connection.sync_keep(*pane, &self.timeline);
         }
     }
 

@@ -188,7 +188,7 @@ El icono aparece en la tarjeta bajo el puntero y permanece, relleno, en un bloqu
 
 Sin bloque seleccionado, `Ctrl+Alt+PageUp` selecciona el bloque marcado más reciente. En el último bloque marcado en una dirección, el atajo no hace nada.
 
-Los bloques marcados no cuentan en el historial: tienen su propio límite, igual a [`scrollback.lines`](configuration.md#scrollback), así que una salida grande no puede expulsarlos. Pasado ese límite, se descarta el bloque marcado más antiguo. Quitar un marcador no descarta nada en el momento. Los marcadores desaparecen con su panel.
+Los bloques marcados no cuentan en el historial: tienen su propio límite, igual a [`scrollback.lines`](configuration.md#scrollback), así que una salida grande no puede expulsarlos. Pasado ese límite, se descarta el bloque marcado más antiguo. Quitar un marcador no descarta nada en el momento. Los marcadores, sus nombres y sus bloques vuelven cuando se recupera una ventana (véase [Pestañas y paneles](tabs-and-panes.md)) y desaparecen con su panel. Un marcador puesto menos de un segundo antes de un fallo puede perderse, al igual que los bloques marcados más antiguos de un panel a partir de 32 MiB de salida (sobre todo imágenes) y una imagen enviada primero en un bloque eliminado.
 
 Un marcador puede llevar un nombre, opcional: marcar nunca lo pide. El nombre se escribe en un cuadro como el de renombrar una pestaña y aparece arriba a la derecha de la tarjeta, junto al icono, también en un bloque plegado; se corta con `…` si falta sitio. Nombrar un bloque sin marcar lo marca. Un nombre vacío deja el marcador sin nombre, y quitar el marcador lo borra.
 

@@ -2215,8 +2215,30 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
   client only) or when none of its panes is left, the process ends with `0` and opens no
   window (`WindowGone`). The window is therefore shown only once attached. When the
   server cannot be reached, it opens with local programs as any launch.
+- **Bookmarks**: the layout keeps, for each pane, `PaneLayout::bookmarks` (the offset
+  the block opened at, and the name). They must be known before the first byte, or the
+  replay would evict their blocks: `PaneOutput::begin_replay` gives them to the timeline
+  (`Timeline::restore_bookmarks`), which marks each block as it opens (`finish`,
+  `start_at`). The window tells the server the output to keep with `Keep`: the ranges
+  `opened..closed` of every finished block that is marked or older than the continuous
+  end of the timeline (`Timeline::take_keep`, only when the list may have changed, never
+  during a replay, whose list is partial). Both the UI thread (`Connection::sync_keep`,
+  after a mark or a new scrollback cap) and the reader thread (`send_parsed`: replies,
+  `Patch`, `Keep`, `Trim`) send it, under one mutex of the connection held from reading
+  the list to writing it, taken before the timeline lock. A server whose `Hello` has a
+  `handoff_format` below 2 is sent nothing: bookmarks work in the window, but blocks
+  from before the trim do not come back.
+- **Kept ranges** (`PaneOutput::replay_kept`, one per `ReplayKept`, oldest first): the
+  replay opens at the first one and ends with `Replay`, under one `ReplayGate`. Each
+  range is parsed at its own offset (`Timeline::start_at`, which starts the current
+  block and the remote levels afresh after a gap), with inline images off. At its end,
+  an open synchronized update is flushed, the alternate screen left, and a block still
+  open closed as `Cancelled` (`Timeline::close_unfinished`: a line abandoned with Ctrl+C
+  whose `prompt` came before the range, so that its `cancel` is ignored). No full reset
+  then: the terminal is fresh, and a reset could drop the images of the ranges.
 - **Replay** (reader thread, `PaneOutput::replay`): `ReplayGate::begin`, a full reset
-  (`ESC c`) first when the journal is `truncated`, `OutputReader::seek` and
+  (`ESC c`) first when the journal is `truncated` and no range was kept,
+  `OutputReader::seek` and
   `Timeline::start_at` to `from_offset`, the bytes parsed in 64 KiB slices, the kitty
   replies and the notices dropped, the saved folds applied (`Timeline::fold_opened`),
   then `ReplayGate::end`: the `EventProxy` of the pane asks the gate for each event

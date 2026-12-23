@@ -1,0 +1,22 @@
+type = "feature"
+guide = "command-blocks.md#bookmarks"
+
+en = """
+Bookmarks, their names and their blocks come back when a window is taken back after a crash, a close that keeps its programs or an update.
+"""
+
+fr = """
+Les signets, leurs noms et leurs blocs reviennent quand une fenêtre est reprise après un plantage, une fermeture qui garde ses programmes ou une mise à jour.
+"""
+
+es = """
+Los marcadores, sus nombres y sus bloques vuelven cuando se recupera una ventana tras un fallo, un cierre que conserva sus programas o una actualización.
+"""
+
+de = """
+Lesezeichen, ihre Namen und ihre Blöcke kommen zurück, wenn ein Fenster nach einem Absturz, einem Schließen mit erhaltenen Programmen oder einer Aktualisierung wieder übernommen wird.
+"""
+
+it = """
+I segnalibri, i loro nomi e i loro blocchi tornano quando una finestra viene ripresa dopo un crash, una chiusura che conserva i programmi o un aggiornamento.
+"""

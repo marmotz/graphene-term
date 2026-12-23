@@ -109,6 +109,11 @@ impl Kitty {
         self.inline_media = inline;
     }
 
+    /// See [`set_inline_media`](Self::set_inline_media).
+    pub fn inline_media(&self) -> bool {
+        self.inline_media
+    }
+
     /// The payload, sent in line, of the last command handled when it was rewritten (see
     /// [`set_inline_media`](Self::set_inline_media)).
     pub fn take_inline(&mut self) -> Option<Vec<u8>> {

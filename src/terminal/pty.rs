@@ -309,6 +309,11 @@ impl OutputReader {
         self.graphics.set_inline_media(inline);
     }
 
+    /// Whether the images are rewritten in line (see [`OutputReader::set_inline_images`]).
+    pub fn inline_images(&self) -> bool {
+        self.graphics.inline_media()
+    }
+
     /// The images rewritten in line since the last call, in stream order.
     pub fn take_patches(&mut self) -> Vec<OutputPatch> {
         std::mem::take(&mut self.patches)

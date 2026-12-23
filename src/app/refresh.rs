@@ -149,6 +149,8 @@ impl Session {
             let mut term = pane.terminal.term.lock();
             term.set_options(term_config.clone());
             pane::lock(&pane.terminal.timeline).set_scrollback(new.scrollback_lines);
+            drop(term);
+            pane.terminal.sync_keep();
         }
         self.term_config = term_config;
 

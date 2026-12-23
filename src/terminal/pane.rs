@@ -966,6 +966,7 @@ impl Pane {
             let targets = block_actions::targets(&timeline, &self.block_selection);
             timeline.toggle_bookmarks(&targets);
         }
+        self.terminal.sync_keep();
         self.request_redraw();
     }
 
@@ -991,6 +992,7 @@ impl Pane {
     /// Names the bookmark of block `id`, marking it first; ignored once it is gone.
     pub fn name_bookmark(&mut self, id: BlockId, name: &str) {
         lock(&self.terminal.timeline).name_bookmark(id, name);
+        self.terminal.sync_keep();
         self.request_redraw();
     }
 
@@ -1010,6 +1012,7 @@ impl Pane {
     /// Marks block `id` or removes its bookmark, leaving the selections untouched.
     pub fn toggle_bookmark_of(&mut self, id: BlockId) {
         lock(&self.terminal.timeline).toggle_bookmarks(&[id]);
+        self.terminal.sync_keep();
         self.request_redraw();
     }
 
@@ -1030,6 +1033,7 @@ impl Pane {
             control
         };
         if toggled {
+            self.terminal.sync_keep();
             self.request_redraw();
         }
         toggled
