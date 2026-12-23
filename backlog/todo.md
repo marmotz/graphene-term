@@ -1,36 +1,6 @@
-<!-- backlog-sync 2026-12-10T20:56Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
+<!-- backlog-sync 2026-12-23T20:24Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
 
 # Backlog
-
-## Chemins de fichiers cliquables ·  [overview](features/clickable-file-paths/overview.md)
-
-_terminé — voir [technical.md](features/clickable-file-paths/technical.md)_ — 8/8 tasks done
-
-| Done | Issue                                                       | Title                                                            | Blocked by                   |
-|------|-------------------------------------------------------------|------------------------------------------------------------------|------------------------------|
-| [x]  | [#341](https://github.com/marmotz/graphene-term/issues/341) | feat(shell): keep the directory each command ran in              | —                            |
-| [x]  | [#359](https://github.com/marmotz/graphene-term/issues/359) | feat(shell): keep the end directory and the editor of each shell | #341                         |
-| [x]  | [#360](https://github.com/marmotz/graphene-term/issues/360) | feat(config): add the links settings and the open rules          | —                            |
-| [x]  | [#361](https://github.com/marmotz/graphene-term/issues/361) | feat(links): find the file paths of a terminal line              | —                            |
-| [x]  | [#362](https://github.com/marmotz/graphene-term/issues/362) | feat(editor): choose the application that opens a file           | #360                         |
-| [x]  | [#363](https://github.com/marmotz/graphene-term/issues/363) | feat(panes): run an editor in a split pane                       | —                            |
-| [x]  | [#364](https://github.com/marmotz/graphene-term/issues/364) | feat(links): open file paths in the editor with a click          | #359, #360, #361, #362, #363 |
-| [x]  | [#365](https://github.com/marmotz/graphene-term/issues/365) | feat(settings): edit the links settings and the open rules       | #360, #364                   |
-
-## Hints / quick select ·  [overview](features/hints-quick-select/overview.md)
-
-_terminé — voir [technical.md](features/hints-quick-select/technical.md)_ — 8/8 tasks done
-
-| Done | Issue                                                       | Title                                             | Blocked by             |
-|------|-------------------------------------------------------------|---------------------------------------------------|------------------------|
-| [x]  | [#371](https://github.com/marmotz/graphene-term/issues/371) | Configuration [hints]                             | —                      |
-| [x]  | [#372](https://github.com/marmotz/graphene-term/issues/372) | Touches accélératrices dans les menus contextuels | —                      |
-| [x]  | [#373](https://github.com/marmotz/graphene-term/issues/373) | Détection des cibles des hints                    | #371                   |
-| [x]  | [#374](https://github.com/marmotz/graphene-term/issues/374) | Étiquettes et état du mode hints                  | #373                   |
-| [x]  | [#375](https://github.com/marmotz/graphene-term/issues/375) | Couleurs et dessin des étiquettes                 | #374                   |
-| [x]  | [#376](https://github.com/marmotz/graphene-term/issues/376) | Mode hints : raccourci, menu et actions           | #372, #374, #375       |
-| [x]  | [#377](https://github.com/marmotz/graphene-term/issues/377) | Section « Hints » des réglages                    | #371, #365             |
-| [x]  | [#378](https://github.com/marmotz/graphene-term/issues/378) | Chemins de fichiers dans les hints                | #376, #361, #362, #364 |
 
 ## Signets sur des blocs ·  [overview](features/block-bookmarks/overview.md)
 
@@ -144,3 +114,16 @@ _tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ �
 | [ ]  | [#351](https://github.com/marmotz/graphene-term/issues/351) | feat(assistant): explain and fix a command from its block   | #349, #341                   |
 | [ ]  | [#352](https://github.com/marmotz/graphene-term/issues/352) | feat(settings): configure the assistant                     | #343, #344, #346, #347, #399 |
 | [x]  | [#348](https://github.com/marmotz/graphene-term/issues/348) | refactor(settings): share the egui drawing with other views | —                            |
+
+## Bugs
+
+### Impossible de se déplacer dans le texte saisi dans la palette  ·  [overview](bugs/palette-input-navigation/overview.md)
+
+_tâches créées — voir [technical.md](bugs/palette-input-navigation/technical.md)_ — 0/4 tasks done
+
+| Done | Issue | Title | Blocked by |
+|------|-------|-------|------------|
+| [ ]  | [#509](https://github.com/marmotz/graphene-term/issues/509) | fix(ui): move and select in the command palette and name box fields | — |
+| [ ]  | [#510](https://github.com/marmotz/graphene-term/issues/510) | fix(search): select by part, move by word and copy in the search field | #509 |
+| [ ]  | [#511](https://github.com/marmotz/graphene-term/issues/511) | fix(snippets): use the shared line editor for snippet values | #509 |
+| [ ]  | [#512](https://github.com/marmotz/graphene-term/issues/512) | fix(ui): place the caret with a click in one line fields | #509, #510, #511 |
