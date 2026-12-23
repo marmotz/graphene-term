@@ -36,6 +36,7 @@ use crate::terminal::progress::Progress;
 use crate::timeline::bookmarks::Bookmark;
 use crate::timeline::signals::{Chunk, EnvName, Notice, Signal};
 use crate::timeline::ssh::{Level, SshEvent};
+use crate::timeline::structured::copy::{self, Extract, Job, ViewMenu};
 use crate::timeline::structured::{Detection, Structured, StructuredView};
 use crate::timeline::view::RowSource;
 
@@ -565,6 +566,29 @@ impl Timeline {
             .structured
             .view
             .as_ref()
+    }
+
+    /// The entries the menu of the shown view of block `id` offers on the cell `column`
+    /// of its line `line`.
+    pub fn view_menu(&self, id: BlockId, line: usize, column: usize) -> Option<ViewMenu> {
+        let view = self.shown_view(id)?;
+        let spot = copy::spot(view.data(), &view.rows, line, column);
+        Some(copy::menu(view.data(), &view.state, spot))
+    }
+
+    /// What copying `what` from the shown view of block `id` takes.
+    pub fn view_copy(&self, id: BlockId, what: Extract) -> Option<Job> {
+        let view = self.shown_view(id)?;
+        let Detection::Found(format, ..) = self.block(id)?.structured.detection else {
+            return None;
+        };
+        Some(Job {
+            data: Arc::clone(view.data()),
+            state: view.state.clone(),
+            format,
+            text: block_actions::text(self, id, block_actions::Part::Output)?,
+            what,
+        })
     }
 
     /// The label of the filter line of the views, in the language of the window.

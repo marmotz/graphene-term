@@ -979,6 +979,7 @@ impl ApplicationHandler<UserEvent> for App {
             | UserEvent::PathsFound { .. }
             | UserEvent::OpenFile { .. }
             | UserEvent::Structured(..)
+            | UserEvent::StructuredCopy(_)
             | UserEvent::Update(_)
             | UserEvent::NotificationClicked(_)
             | UserEvent::ExportPath { .. } => {}
@@ -1009,6 +1010,7 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::PathFound { key, found } => session.path_found(&key, found),
             UserEvent::PathsFound { key, found } => session.paths_found(key, &found),
             UserEvent::OpenFile { pane, plan } => session.open_planned(pane, plan),
+            UserEvent::StructuredCopy(text) => session.set_clipboard(Some(text)),
             UserEvent::Structured(pane, block, detection) => {
                 if let Some(pane) = session.workspace.pane(pane) {
                     crate::terminal::pane::lock(&pane.terminal.timeline)

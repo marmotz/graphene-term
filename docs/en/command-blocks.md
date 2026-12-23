@@ -217,6 +217,23 @@ nothing you type goes to the shell; `Escape`, `Enter` or a click elsewhere give 
 Elsewhere in the view, a click selects text as usual. Closing the view forgets the folds,
 the sort and the filter.
 
+Right-click in the view to copy what is under the pointer, or the whole output:
+
+| Entry | On a tree | On a table |
+|---|---|---|
+| Copy value | The value of the node, compact JSON for an object or an array | The cell |
+| Copy row | - | The record, as written in the output |
+| Copy subtree | The object or array, as indented JSON | - |
+| Copy path | Its path in `jq` syntax (`.items[0].name`) | - |
+| Copy all | The output, as written | The output, as written |
+| Export data | JSON, YAML, TOML, CSV or Markdown, on the clipboard | The same |
+
+Export data only lists the conversions the data allows: TOML needs an object at the root and
+no `null`, CSV a table or a list of flat objects or arrays. With a sort or a filter, the
+last two entries are doubled: **as shown** (the filtered rows in the sorted order, or the
+filtered nodes, in the format of the output) and **everything** (in the order of the
+output). An output over 1 MiB is converted in the background, then reaches the clipboard.
+
 ## Scrolling
 
 A block shows at most one window height; a longer output scrolls inside its card.

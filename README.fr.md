@@ -32,7 +32,7 @@ décommenter la ligne ci-dessous.
   l'historique est plein :
   [signets](docs/fr/command-blocks.md#signets).
 - **Vue structurée** : affichez les sorties JSON, YAML, TOML, CSV ou alignées en colonnes
-  en arbre ou en tableau dans leur bloc, par une étiquette ou `Ctrl+Shift+J`, puis repliez, triez et filtrez :
+  en arbre ou en tableau dans leur bloc, par une étiquette ou `Ctrl+Shift+J`, puis repliez, triez et filtrez, et copiez ou exportez par le menu du clic droit :
   [vue structurée](docs/fr/command-blocks.md#vue-structurée).
 - **Export de blocs** : copiez les blocs sélectionnés en Markdown, en HTML en couleurs, en
   texte ANSI ou en image PNG, ou enregistrez-les dans un fichier, depuis une fenêtre avec

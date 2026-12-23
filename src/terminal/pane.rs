@@ -51,6 +51,7 @@ use crate::timeline::export;
 use crate::timeline::fold_animation::FoldAnimations;
 use crate::timeline::structured::Detection;
 use crate::timeline::structured::StructuredView;
+use crate::timeline::structured::copy::{Extract, Job, ViewMenu};
 use crate::timeline::structured::render::Action as ViewAction;
 use crate::timeline::view::{self, Anchor, RowSource, ScrollTarget, ViewRow};
 use crate::timeline::{BlockId, Phase, Timeline};
@@ -919,6 +920,28 @@ impl Pane {
         block_menu_state(&lock(&self.terminal.timeline), &self.block_selection, id)
     }
 
+    /// The structured view under the pixel `position` of `hit`: its block and the
+    /// entries its menu offers there.
+    pub fn view_menu(&self, hit: &Hit) -> Option<(BlockId, ViewMenu)> {
+        let Hit::Cell {
+            source: RowSource::Structured(id),
+            line,
+            column,
+            ..
+        } = *hit
+        else {
+            return None;
+        };
+        let line = usize::try_from(line.0).ok()?;
+        let menu = lock(&self.terminal.timeline).view_menu(id, line, column)?;
+        Some((id, menu))
+    }
+
+    /// What copying `what` from the view of block `id` takes.
+    pub fn view_copy(&self, id: BlockId, what: Extract) -> Option<Job> {
+        lock(&self.terminal.timeline).view_copy(id, what)
+    }
+
     /// Text of `part` from finished block `id`, without changing either selection.
     pub fn block_text_of(&self, id: BlockId, part: Part) -> Option<String> {
         let timeline = lock(&self.terminal.timeline);
@@ -1739,6 +1762,7 @@ mod tests {
     use crate::search::timeline_selection::{End, TimelineSelection};
     use crate::terminal::layout::{CellSize, Rect};
     use crate::timeline::BlockId;
+    use crate::timeline::structured::copy::{Scope, Spot};
     use crate::timeline::testing::{Session as TimelineSession, start};
     use crate::timeline::view::RowSource;
     use alacritty_terminal::index::{Line, Side};
@@ -1764,6 +1788,17 @@ mod tests {
         assert_eq!(state(&session.timeline, BlockId(1)), None);
         assert!(session.timeline.toggle_structured(BlockId(0), 40));
         assert_eq!(state(&session.timeline, BlockId(0)), Some((format, true)));
+        // The open view tells what a right click on it can copy, from the output text.
+        let menu = session.timeline.view_menu(BlockId(0), 1, 0).expect("menu");
+        assert!(matches!(menu.spot, Spot::Node { .. }));
+        let job = session
+            .timeline
+            .view_copy(BlockId(0), Extract::Whole(Scope::All))
+            .expect("job");
+        assert_eq!(job.run(), Some(queued[0].1.clone()));
+        assert!(session.timeline.view_menu(BlockId(1), 0, 0).is_none());
+        session.timeline.toggle_fold(BlockId(0));
+        assert!(session.timeline.view_menu(BlockId(0), 1, 0).is_none());
     }
 
     fn layout(width: u32, height: u32) -> GridLayout {

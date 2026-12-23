@@ -36,6 +36,7 @@ use crate::terminal::layout::{Hit, Rect};
 use crate::terminal::pane::{self, Pane};
 use crate::theme;
 use crate::timeline::BlockId;
+use crate::timeline::structured::copy::Extract;
 use crate::workspace::tree::Axis;
 
 use super::{Drag, MenuTheme, MenuThemeStep, Overlay, Session, menu_theme_step};
@@ -386,6 +387,7 @@ impl Session {
             return;
         };
         let block = pane.block_at(&hit).and_then(|id| pane.block_menu_state(id));
+        let view = pane.view_menu(&hit);
         let items = {
             let tab = self.workspace.tabs().get(tab_index);
             let themes = theme::available(config::config_dir().as_deref(), &self.theme.unlocked);
@@ -403,6 +405,7 @@ impl Session {
                 zoomed: tab.is_some_and(|tab| tab.zoomed),
                 only_tab: self.workspace.tabs().len() == 1,
                 block,
+                view: view.as_ref().map(|(id, menu)| (*id, menu)),
                 themes: &themes,
                 theme_rows,
                 quick: self.quick,
@@ -431,6 +434,7 @@ impl Session {
             zoomed: tab.zoomed,
             only_tab: self.workspace.tabs().len() == 1,
             block: None,
+            view: None,
             themes: &themes,
             theme_rows: self.theme_rows(),
             quick: self.quick,
@@ -514,6 +518,7 @@ impl Session {
                     pane.toggle_structured_view_of(block);
                 }
             }
+            MenuCommand::ViewCopy(block, what) => self.copy_from_view(block, what),
             MenuCommand::BlockExport(target) => self.open_export(target, event_loop),
             MenuCommand::Theme(name) => {
                 if self.write_theme(&name) {
@@ -522,6 +527,27 @@ impl Session {
                 }
             }
         }
+    }
+
+    /// Copies `what` from the structured view of block `block` of the active pane, on the
+    /// `structured` thread for a large output.
+    fn copy_from_view(&mut self, block: BlockId, what: Extract) {
+        let Some(job) = self
+            .workspace
+            .active_pane()
+            .and_then(|pane| pane.view_copy(block, what))
+        else {
+            return;
+        };
+        if job.large() {
+            self.structured.copy(job);
+            return;
+        }
+        let text = job.run();
+        if text.is_none() {
+            log::warn!("nothing to copy: {:?}", job.what);
+        }
+        self.set_clipboard(text);
     }
 
     /// Makes `name` the active theme in the configuration file; returns whether it was

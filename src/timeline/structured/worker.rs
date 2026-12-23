@@ -8,13 +8,26 @@ use winit::event_loop::EventLoopProxy;
 use crate::terminal::{PaneId, UserEvent};
 use crate::timeline::BlockId;
 use crate::timeline::structured::Detection;
+use crate::timeline::structured::copy::Job;
 use crate::timeline::structured::detect::detect;
 
-/// The output of a block to analyze.
-struct Request {
-    pane: PaneId,
-    block: BlockId,
-    text: String,
+/// What the thread is asked for.
+enum Request {
+    /// The output of a block to analyze.
+    Analyze {
+        pane: PaneId,
+        block: BlockId,
+        text: String,
+    },
+    /// A copy too large to be made on the UI thread.
+    Copy(Box<Job>),
+}
+
+/// What it answers.
+enum Answer {
+    Detected(PaneId, BlockId, Detection),
+    /// The text of a copy, for the clipboard.
+    Copied(String),
 }
 
 fn analyze(text: &str) -> Detection {
@@ -25,9 +38,19 @@ fn analyze(text: &str) -> Detection {
 }
 
 /// Answers the requests until the handle is dropped or `send` fails.
-fn run(receiver: &Receiver<Request>, send: impl Fn(PaneId, BlockId, Detection) -> bool) {
+fn run(receiver: &Receiver<Request>, send: impl Fn(Answer) -> bool) {
     for request in receiver {
-        if !send(request.pane, request.block, analyze(&request.text)) {
+        let answer = match request {
+            Request::Analyze { pane, block, text } => Answer::Detected(pane, block, analyze(&text)),
+            Request::Copy(job) => match job.run() {
+                Some(text) => Answer::Copied(text),
+                None => {
+                    log::warn!("nothing to copy: {:?}", job.what);
+                    continue;
+                }
+            },
+        };
+        if !send(answer) {
             return;
         }
     }
@@ -45,10 +68,14 @@ impl StructuredWorker {
         let spawned = std::thread::Builder::new()
             .name("structured".to_owned())
             .spawn(move || {
-                run(&receiver, |pane, block, detection| {
-                    proxy
-                        .send_event(UserEvent::Structured(pane, block, detection))
-                        .is_ok()
+                run(&receiver, |answer| {
+                    let event = match answer {
+                        Answer::Detected(pane, block, detection) => {
+                            UserEvent::Structured(pane, block, detection)
+                        }
+                        Answer::Copied(text) => UserEvent::StructuredCopy(text),
+                    };
+                    proxy.send_event(event).is_ok()
                 });
             });
         if let Err(error) = &spawned {
@@ -61,7 +88,15 @@ impl StructuredWorker {
 
     /// Analyzes `text`; the answer is a [`UserEvent::Structured`].
     pub fn analyze(&self, pane: PaneId, block: BlockId, text: String) {
-        let request = Request { pane, block, text };
+        self.send(Request::Analyze { pane, block, text });
+    }
+
+    /// Makes the copy of `job`; the answer is a [`UserEvent::StructuredCopy`].
+    pub fn copy(&self, job: Job) {
+        self.send(Request::Copy(Box::new(job)));
+    }
+
+    fn send(&self, request: Request) {
         if let Some(sender) = &self.sender
             && sender.send(request).is_err()
         {
@@ -76,13 +111,15 @@ mod tests {
 
     use super::*;
     use crate::timeline::structured::Format;
+    use crate::timeline::structured::copy::Extract;
+    use crate::timeline::structured::state::ViewState;
     use crate::timeline::testing::Session;
 
     /// Runs the thread's loop on `requests` and returns its answers.
     fn answers(requests: Vec<(BlockId, String)>) -> Vec<(PaneId, BlockId, Detection)> {
         let (sender, receiver) = mpsc::channel();
         for (block, text) in requests {
-            let request = Request {
+            let request = Request::Analyze {
                 pane: PaneId(1),
                 block,
                 text,
@@ -91,8 +128,10 @@ mod tests {
         }
         drop(sender);
         let answers = RefCell::new(Vec::new());
-        run(&receiver, |pane, block, detection| {
-            answers.borrow_mut().push((pane, block, detection));
+        run(&receiver, |answer| {
+            if let Answer::Detected(pane, block, detection) = answer {
+                answers.borrow_mut().push((pane, block, detection));
+            }
             true
         });
         answers.into_inner()
@@ -177,5 +216,31 @@ mod tests {
         let queued = session.timeline.queue_detection([BlockId(0)]);
         assert_eq!(queued[0].1, "name\tage\nada\t36");
         assert_eq!(format(&analyze(&queued[0].1)), Some(Format::Tsv));
+    }
+
+    #[test]
+    fn a_large_copy_is_made_by_the_thread() {
+        let text = "a,b\n1,2".to_owned();
+        let (format, data) = detect(&text).expect("table");
+        let job = Job {
+            state: ViewState::new(&data),
+            data: Arc::new(data),
+            format,
+            what: Extract::Cell { row: 0, column: 1 },
+            text,
+        };
+        let (sender, receiver) = mpsc::channel();
+        sender
+            .send(Request::Copy(Box::new(job)))
+            .expect("receiver alive");
+        drop(sender);
+        let copied = RefCell::new(None);
+        run(&receiver, |answer| {
+            if let Answer::Copied(text) = answer {
+                *copied.borrow_mut() = Some(text);
+            }
+            true
+        });
+        assert_eq!(copied.into_inner().as_deref(), Some("2"));
     }
 }

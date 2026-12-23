@@ -20,6 +20,19 @@ pub enum Target {
     Markdown,
 }
 
+impl Target {
+    /// Name of the format, the same in every language.
+    pub fn name(self) -> &'static str {
+        match self {
+            Target::Json => "JSON",
+            Target::Yaml => "YAML",
+            Target::Toml => "TOML",
+            Target::Csv => "CSV",
+            Target::Markdown => "Markdown",
+        }
+    }
+}
+
 const TARGETS: [Target; 5] = [
     Target::Json,
     Target::Yaml,
@@ -37,10 +50,6 @@ struct Tabular {
     rows: Vec<Vec<String>>,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "export submenu of the structured view")
-)]
 /// Conversions that succeed for `data`, in menu order.
 pub fn targets(data: &Data) -> Vec<Target> {
     TARGETS
@@ -60,10 +69,6 @@ pub fn targets(data: &Data) -> Vec<Target> {
         .collect()
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "export submenu of the structured view")
-)]
 /// `data` written as `target`, `None` when that conversion is not possible.
 pub fn export(data: &Data, target: Target) -> Option<String> {
     match data {

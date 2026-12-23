@@ -3,6 +3,7 @@
 //! the detection thread ([`worker`]).
 
 mod aligned;
+pub mod copy;
 pub mod detect;
 pub mod export;
 pub mod render;
@@ -120,6 +121,11 @@ impl StructuredView {
         );
         self.grid = grid;
         self.rows = rows;
+    }
+
+    /// The data the view shows.
+    pub fn data(&self) -> &Arc<Data> {
+        &self.data
     }
 
     pub fn focused(&self) -> bool {

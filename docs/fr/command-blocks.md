@@ -224,6 +224,24 @@ shell ; `Échap`, `Entrée` ou un clic ailleurs le lui rendent. Ailleurs dans la
 clic sélectionne du texte comme d'habitude. Fermer la vue oublie les replis, le tri et le
 filtre.
 
+Un clic droit dans la vue copie ce qui est sous le pointeur, ou toute la sortie :
+
+| Entrée | Sur un arbre | Sur un tableau |
+|---|---|---|
+| Copier la valeur | La valeur du nœud, en JSON compact pour un objet ou un tableau | La cellule |
+| Copier la ligne | - | L'enregistrement, tel qu'écrit dans la sortie |
+| Copier le sous-arbre | L'objet ou le tableau, en JSON indenté | - |
+| Copier le chemin | Son chemin en syntaxe `jq` (`.items[0].name`) | - |
+| Copier tout | La sortie, telle qu'écrite | La sortie, telle qu'écrite |
+| Exporter les données | JSON, YAML, TOML, CSV ou Markdown, dans le presse-papiers | Pareil |
+
+Exporter les données ne propose que les conversions possibles : TOML demande un objet à la
+racine et aucun `null`, CSV un tableau ou une liste d'objets ou de listes sans imbrication.
+Avec un tri ou un filtre, les deux dernières entrées sont doublées : **l'affichage** (les
+lignes filtrées dans l'ordre du tri, ou les nœuds filtrés, au format de la sortie) et
+**tout** (dans l'ordre de la sortie). Une sortie de plus de 1 Mio est convertie en arrière-plan,
+puis placée dans le presse-papiers.
+
 ## Défilement
 
 Un bloc affiche au plus la hauteur d'une fenêtre ; une sortie plus longue défile à

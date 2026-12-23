@@ -462,6 +462,7 @@ src/
       table.rs       table of CSV / TSV records, byte range of each one, column types
       aligned.rs     column aligned tables (`ps`, `docker ps`, `kubectl get`) cut on common gutters
       export.rs      conversions of parsed data to JSON, YAML, TOML, CSV and Markdown
+      copy.rs        what the menu of a view copies, what shows or everything; `jq` paths
       state.rs       state of an open view: unfolded nodes, sort, filter
       render.rs      view drawn into a grid like a frozen output, with the meaning and the
                      clickable zones of each line
@@ -1386,6 +1387,10 @@ Renderer::render(pane frames, interface rects)
   gives its filter the keyboard (`Pane::structured_focused`); keys then edit
   `ViewState::filter` instead of reaching the shell, as for the search bar.
   `Timeline::change_view` draws the view again and keeps its rows in place.
+- A right click on a view adds copy entries for the zone under the pointer
+  (`timeline::structured::copy`: `ViewMenu`, `Extract`). The chosen entry makes a
+  self-contained `copy::Job`; over `WARN_SIZE` of output, the `structured` thread makes it
+  and answers with `UserEvent::StructuredCopy(text)` for the clipboard.
 - Folding shows a block's header and one summary row (`RowSource::Summary`, "N lines
   hidden") instead of its output. `Ctrl+Shift+Z` toggles the fold of the target block;
   `Ctrl+Shift+Alt+Z` folds every finished block when any is unfolded, otherwise unfolds

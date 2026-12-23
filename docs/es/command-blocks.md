@@ -225,6 +225,24 @@ desplegados. Mientras el filtro tiene el teclado, nada de lo que escriba va al s
 `Esc`, `Intro` o un clic en otro sitio se lo devuelven. En el resto de la vista, un clic
 selecciona texto como siempre. Cerrar la vista olvida los pliegues, el orden y el filtro.
 
+Un clic derecho en la vista copia lo que está bajo el puntero, o toda la salida:
+
+| Entrada | En un árbol | En una tabla |
+|---|---|---|
+| Copiar el valor | El valor del nodo, en JSON compacto para un objeto o un array | La celda |
+| Copiar la fila | - | El registro, tal como está escrito en la salida |
+| Copiar el subárbol | El objeto o el array, en JSON indentado | - |
+| Copiar la ruta | Su ruta en sintaxis `jq` (`.items[0].name`) | - |
+| Copiar todo | La salida, tal como está escrita | La salida, tal como está escrita |
+| Exportar los datos | JSON, YAML, TOML, CSV o Markdown, en el portapapeles | Igual |
+
+Exportar los datos solo ofrece las conversiones posibles: TOML necesita un objeto en la
+raíz y ningún `null`, CSV una tabla o una lista de objetos o listas sin anidar. Con un
+orden o un filtro, las dos últimas entradas se duplican: **lo mostrado** (las filas
+filtradas en el orden elegido, o los nodos filtrados, en el formato de la salida) y
+**completo** (en el orden de la salida). Una salida de más de 1 MiB se convierte en segundo
+plano y después llega al portapapeles.
+
 ## Desplazamiento
 
 Un bloque muestra como mucho la altura de una ventana; una salida más larga se desplaza

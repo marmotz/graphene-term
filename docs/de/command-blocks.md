@@ -228,6 +228,24 @@ geht nichts Getipptes an die Shell; `Esc`, `Enter` oder ein Klick anderswo geben
 zurück. Sonst wählt ein Klick in der Ansicht wie gewohnt Text aus. Beim Schließen der
 Ansicht gehen Faltung, Sortierung und Filter verloren.
 
+Ein Rechtsklick in der Ansicht kopiert, was unter dem Zeiger liegt, oder die ganze Ausgabe:
+
+| Eintrag | In einem Baum | In einer Tabelle |
+|---|---|---|
+| Wert kopieren | Der Wert des Knotens, bei Objekten und Arrays als kompaktes JSON | Die Zelle |
+| Zeile kopieren | - | Der Datensatz, wie er in der Ausgabe steht |
+| Teilbaum kopieren | Das Objekt oder Array als eingerücktes JSON | - |
+| Pfad kopieren | Sein Pfad in `jq`-Syntax (`.items[0].name`) | - |
+| Alles kopieren | Die Ausgabe, wie geschrieben | Die Ausgabe, wie geschrieben |
+| Daten exportieren | JSON, YAML, TOML, CSV oder Markdown, in die Zwischenablage | Ebenso |
+
+Daten exportieren zeigt nur die möglichen Umwandlungen: TOML braucht ein Objekt an der
+Wurzel und kein `null`, CSV eine Tabelle oder eine Liste flacher Objekte oder Listen. Mit
+Sortierung oder Filter werden die letzten beiden Einträge verdoppelt: **wie angezeigt** (die
+gefilterten Zeilen in der sortierten Reihenfolge oder die gefilterten Knoten, im Format der
+Ausgabe) und **vollständig** (in der Reihenfolge der Ausgabe). Eine Ausgabe über 1 MiB wird
+im Hintergrund umgewandelt und liegt dann in der Zwischenablage.
+
 ## Blättern
 
 Ein Block zeigt höchstens eine Fensterhöhe; eine längere Ausgabe scrollt innerhalb

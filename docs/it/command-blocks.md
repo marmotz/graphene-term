@@ -225,6 +225,24 @@ shell; `Esc`, `Invio` o un clic altrove la restituiscono. Altrove nella vista, u
 seleziona il testo come sempre. Chiudendo la vista si perdono le compressioni,
 l'ordinamento e il filtro.
 
+Un clic destro nella vista copia ciò che sta sotto il puntatore, o tutto l'output:
+
+| Voce | Su un albero | Su una tabella |
+|---|---|---|
+| Copia valore | Il valore del nodo, in JSON compatto per un oggetto o un array | La cella |
+| Copia riga | - | Il record, così com'è scritto nell'output |
+| Copia sottoalbero | L'oggetto o l'array, in JSON indentato | - |
+| Copia percorso | Il suo percorso in sintassi `jq` (`.items[0].name`) | - |
+| Copia tutto | L'output, così com'è scritto | L'output, così com'è scritto |
+| Esporta dati | JSON, YAML, TOML, CSV o Markdown, negli appunti | Uguale |
+
+Esporta dati elenca solo le conversioni possibili: TOML richiede un oggetto alla radice e
+nessun `null`, CSV una tabella o un elenco di oggetti o elenchi non annidati. Con un
+ordinamento o un filtro, le ultime due voci si sdoppiano: **come visualizzato** (le righe
+filtrate nell'ordine scelto, o i nodi filtrati, nel formato dell'output) e **completo**
+(nell'ordine dell'output). Un output di oltre 1 MiB viene convertito in background, poi
+arriva negli appunti.
+
 ## Scorrimento
 
 Un blocco mostra al massimo l'altezza di una finestra; un output più lungo scorre
