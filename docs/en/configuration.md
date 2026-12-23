@@ -407,6 +407,23 @@ open = [
 ]
 ```
 
+### `[hints]`
+
+| Setting    | Default | Values |
+|------------|---------|--------|
+| `patterns` | `[]` | Your own hint targets, as tables with a `name` and a `regex`. |
+
+`regex` uses the syntax of the regex search. A pattern with an empty name, an invalid regex or a regex that matches an empty text is reported and ignored; the others are kept. An invalid `alphabet` is reported and the default one is used. Changes apply the next time hint labels are shown.
+
+```toml
+[hints]
+patterns = [
+  { name = "ticket", regex = "[A-Z]+-[0-9]+" },
+]
+```
+
+Both keys can also be edited in the **Hints** section of the settings: the label letters, then a table with one row per pattern. A row is written once it has a name and a valid regex. Editing the table rewrites the list: comments inside it and patterns ignored as invalid are removed.
+
 ## Update check
 
 While `updates.check` is `true`, Graphene asks GitHub in the background whether a newer

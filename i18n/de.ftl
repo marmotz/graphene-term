@@ -34,6 +34,12 @@ lines-hidden = { $rows ->
 ## Search bar
 
 open-search = Im Verlauf suchen
+hints = Ziele auf dem Bildschirm beschriften
+hint-open = Öffnen
+hint-insert = Einfügen
+hint-help = Hinweismodus · Etikett tippen, dann c kopieren · o öffnen · i einfügen · Leertaste mehrere wählen · Esc beenden
+hint-check = Markieren / aufheben
+hint-checked = Hinweismodus · { $count } markiert · Weiteres Etikett und Leertaste, oder Eingabe zum Ausführen · Esc beenden
 search-placeholder = Suchen
 invalid-regex = Ungültiger regulärer Ausdruck
 search-zone-both = Alles
@@ -163,6 +169,7 @@ settings-section = { $section ->
     [profiles] Profile
     [layouts] Layouts
     [links] Links
+    [hints] Hints
    *[updates] Aktualisierungen
 }
 settings-field = { $field ->
@@ -232,6 +239,7 @@ settings-group = { $group ->
     [display] Anzeige
     [hosts] Hosts
     [open-rules] Öffnungsregeln
+    [hint-patterns] Eigene Muster
    *[behavior] Verhalten
 }
 # Zeile unter jedem Feld des Einstellungs-Tabs: seine Wirkung und sein Standardwert.
@@ -405,6 +413,10 @@ theme-color = { $key ->
     [banner-background] Hintergrund des Banners
     [banner-text] Text des Banners
     [search-match-background] Suchtreffer
+    [hint-label-foreground] Text der Hinweismarken
+    [hint-label-background] Hintergrund der Hinweismarken
+    [hint-target-background] Hintergrund der Hinweisziele
+    [hint-checked-background] Hintergrund markierter Ziele
    *[search-current-background] Aktueller Suchtreffer
 }
 theme-name-error = { $error ->
@@ -499,6 +511,7 @@ action-description = { $action ->
     [toggle-fold] Klappt die Ausgabe des ausgewählten (oder letzten) Blocks ein oder aus.
     [toggle-fold-all] Klappt alle beendeten Blöcke ein, oder alle aus.
     [open-search] Sucht einen Text im Verlauf des Bereichs.
+    [hints] Beschriftet URLs, Kennungen und Zahlen auf dem Bildschirm, um sie zu kopieren, zu öffnen oder einzufügen.
     [scroll-page-up] Blättert eine Seite nach oben, im ausgewählten Block oder im Verlauf.
     [scroll-page-down] Blättert eine Seite nach unten, im ausgewählten Block oder im Verlauf.
     [scroll-to-top] Springt an den Anfang des Verlaufs.
@@ -525,6 +538,7 @@ tip-title = { $tip ->
     [long] Jeder Befehl ist ein Block
     [tabs] Direkt zu einem Tab
     [search] Suchen statt scrollen
+    [hints] Hinweismodus
    *[palette] Alle Aktionen an einem Ort
 }
 tip-text = { $tip ->
@@ -533,6 +547,7 @@ tip-text = { $tip ->
     [long] Seine Ausgabe bleibt für sich: springe von Block zu Block, klappe eine lange Ausgabe weg oder kopiere nur, was der Befehl ausgegeben hat.
     [tabs] Die ersten neun Tabs haben jeweils ein eigenes Tastenkürzel. Die Befehlspalette findet einen Tab oder Bereich auch über seinen Namen.
     [search] Die Suche findet jeden Text im Verlauf des Bereichs, hebt jeden Treffer hervor und führt dich von einem zum nächsten.
+    [hints] Jede Adresse, jeder Pfad, jede Kennung oder Zahl auf dem Bildschirm hat einen Buchstaben. Tippe ihn und wähle: c kopieren, o öffnen, i einfügen. Die Leertaste markiert mehrere. Esc beendet. Dieser Hinweis erscheint nur einmal.
    *[palette] Die Befehlspalette listet jede Aktion mit ihrem Tastenkürzel: Tippe ein paar Buchstaben, um eine zu finden und auszuführen.
 }
 # Vor den Tasten der Befehlspalette, für eine Aktion ohne eigenes Tastenkürzel.
@@ -780,6 +795,16 @@ open-rule-remove = Diese Regel entfernen
 open-rule-needs-extensions = Nicht gespeichert: Geben Sie mindestens eine Endung an.
 open-rule-needs-command = Nicht gespeichert: Geben Sie einen Befehl an.
 open-rule-open-quote = Nicht gespeichert: Ein Anführungszeichen ist nicht geschlossen.
+hint-patterns-hint = Auch Text, auf den ein Muster passt, erhält eine Marke. Gleiche Syntax wie die Suche mit regulären Ausdrücken.
+hint-patterns-empty = Kein Muster: Nur die eingebauten Ziele erhalten eine Marke.
+hint-pattern-name = Name
+hint-pattern-regex = Regulärer Ausdruck
+hint-pattern-add = Muster hinzufügen
+hint-pattern-remove = Muster entfernen
+hint-pattern-needs-name = Geben Sie dem Muster einen Namen.
+hint-pattern-needs-regex = Geben Sie dem Muster einen regulären Ausdruck.
+hint-pattern-invalid = Ungültiger regulärer Ausdruck.
+hint-pattern-matches-empty = Dieser Ausdruck passt auf leeren Text.
 choice-open-mode = { $mode ->
     [pane] In einem geteilten Bereich
     [external] Außerhalb von Graphene
@@ -811,6 +836,10 @@ config-open-rule-extensions = `{ $path }`: eine nicht leere Liste von Dateiendun
 config-open-rule-command = `{ $path }`: ein Befehl wird erwartet; die Regel wird ignoriert
 config-open-rule-quote = `{ $path }`: ein Anführungszeichen ist nicht geschlossen; die Regel wird ignoriert
 config-open-rule-mode = `{ $path }`: ungültiger Wert „{ $value }“, erwartet wird { $expected }; die Regel wird ignoriert
+config-hint-pattern-missing-key = { $path }: dem Muster fehlt „{ $key }“, es wird ignoriert
+config-hint-pattern-name = `{ $path }`: ein Name wird erwartet; das Muster wird ignoriert
+config-hint-pattern-regex = `{ $path }`: ungültiger regulärer Ausdruck; das Muster wird ignoriert
+config-hint-pattern-empty = `{ $path }`: der reguläre Ausdruck passt auf leeren Text; das Muster wird ignoriert
 config-no-default-layout = kein Standardlayout festgelegt
 
 layout-editor = { $label ->

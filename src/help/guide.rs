@@ -69,6 +69,10 @@ macro_rules! pages {
                 include_str!(concat!("../../docs/", $folder, "/images-and-links.md")),
             ),
             (
+                "hints.md",
+                include_str!(concat!("../../docs/", $folder, "/hints.md")),
+            ),
+            (
                 "snippets.md",
                 include_str!(concat!("../../docs/", $folder, "/snippets.md")),
             ),
@@ -100,11 +104,11 @@ macro_rules! pages {
     };
 }
 
-const EN: [Page; 17] = pages!("en");
-const FR: [Page; 17] = pages!("fr");
-const ES: [Page; 17] = pages!("es");
-const DE: [Page; 17] = pages!("de");
-const IT: [Page; 17] = pages!("it");
+const EN: [Page; 18] = pages!("en");
+const FR: [Page; 18] = pages!("fr");
+const ES: [Page; 18] = pages!("es");
+const DE: [Page; 18] = pages!("de");
+const IT: [Page; 18] = pages!("it");
 
 /// A language the guide is written in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

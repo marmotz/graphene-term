@@ -699,6 +699,34 @@ pub fn build(
         }
     }
 
+    // The labels of the hint mode, over the cells and the margin of the pane.
+    for badge in &frame.badges {
+        let Some(&units) = frame.row_tops.get(badge.row) else {
+            continue;
+        };
+        let x = layout.cell_x(0) + badge.column as f32 * cell.width;
+        let y = layout.row_top(units);
+        // A cell reaching out of the pane is pushed back inside, under the next one.
+        let left = layout.rect.x;
+        let end = x + badge.text.len() as f32 * cell.width;
+        overlay_rects.push(RectInstance::new(
+            [x.max(left), y],
+            [end - x.max(left), cell.height],
+            gpu_color(badge.background, srgb_target),
+        ));
+        overlay.extend(
+            badge
+                .text
+                .iter()
+                .enumerate()
+                .map(|(index, &(c, color))| GlyphInstance {
+                    origin: [(x + index as f32 * cell.width).max(left), y],
+                    key: GlyphKey::grid(c, font.size, true, false),
+                    color: gpu_color(color, srgb_target),
+                }),
+        );
+    }
+
     Scene {
         clear: gpu_color(frame.background, srgb_target),
         under,
@@ -715,6 +743,7 @@ pub fn build(
 mod tests {
     use super::*;
     use crate::renderer::banner::{Banner, BannerLayout};
+    use crate::renderer::frame::HintBadge;
     use crate::renderer::frame::{
         BakedBlock, BlockColors, Card, CursorAnchor, Fold, FrameBanner, FrameCell, FrameCursor,
         RowDecoration, ScrollBar,
@@ -839,6 +868,7 @@ mod tests {
 
     fn frame(rows: Vec<Vec<FrameCell>>) -> Frame {
         Frame {
+            badges: Vec::new(),
             decorations: vec![RowDecoration::default(); rows.len()],
             cards: Vec::new(),
             row_tops: (0..rows.len() as u32).map(|row| 2 * row).collect(),
@@ -1147,6 +1177,24 @@ mod tests {
         assert!(gone.under.is_empty());
         assert_eq!(gone.glyphs[0].color, gpu_color(FG, false));
         assert_ne!(at(0.5).under[0].color, shown.under[0].color);
+    }
+
+    #[test]
+    fn hint_badges_are_drawn_over_the_cells_and_the_margin() {
+        let mut f = frame(vec![vec![cell('a')]]);
+        f.badges = vec![HintBadge {
+            row: 0,
+            column: -1,
+            text: vec![('s', FG)],
+            background: RED,
+        }];
+        let layout = layout();
+        let scene = build_base(&f, &layout, false, false);
+        // This layout has no margin: the badge is pushed back inside the pane.
+        let x = (layout.cell_x(0) - layout.cell.width).max(layout.rect.x);
+        assert_eq!(scene.overlay_rects[0].position, [x, layout.row_top(0)]);
+        assert_eq!(placed(&scene.overlay), [([x, layout.row_top(0)], 's')]);
+        assert_eq!(placed(&scene.glyphs), [([0.0, 0.0], 'a')]);
     }
 
     #[test]

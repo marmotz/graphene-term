@@ -442,17 +442,28 @@ fn find<L>(
     let top = Point::new(Line(-history), Column(0));
     let start = from.map_or(top, |from| from.max(top));
     let end = Point::new(Line(rows as i32 - history - 1), Column(grid.columns() - 1));
+    let mut matches = find_in(term, regex, start, end);
+    matches.retain(|range| !whole_word || is_whole_word(term, range));
+    matches
+}
+
+/// The matches of `regex` between `start` and `end`, both included, left to right and
+/// top to bottom. Nothing when `start` is after `end`.
+pub(crate) fn find_in<L>(
+    term: &Term<L>,
+    regex: &mut RegexSearch,
+    start: Point,
+    end: Point,
+) -> Vec<RangeInclusive<Point>> {
     if start > end {
         return Vec::new();
     }
-    RegexIter::new(start, end, Direction::Right, term, regex)
-        .filter(|range| !whole_word || is_whole_word(term, range))
-        .collect()
+    RegexIter::new(start, end, Direction::Right, term, regex).collect()
 }
 
 /// Whether the characters just before and after `range` (across wrapped lines) are not
 /// word characters.
-fn is_whole_word<L>(term: &Term<L>, range: &RangeInclusive<Point>) -> bool {
+pub(crate) fn is_whole_word<L>(term: &Term<L>, range: &RangeInclusive<Point>) -> bool {
     let before = char_before(term, *range.start());
     let after = char_after(term, *range.end());
     !before.is_some_and(is_word) && !after.is_some_and(is_word)

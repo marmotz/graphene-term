@@ -34,6 +34,12 @@ lines-hidden = { $rows ->
 ## Search bar
 
 open-search = Cerca nella cronologia
+hints = Etichetta gli elementi a schermo
+hint-open = Apri
+hint-insert = Inserisci
+hint-help = Modalità etichette · Digita un'etichetta, poi c copia · o apri · i inserisci · Spazio seleziona più voci · Esc esci
+hint-check = Seleziona / deseleziona
+hint-checked = Modalità etichette · { $count } selezionate · Digita un'altra etichetta e Spazio, o Invio per agire · Esc esci
 search-placeholder = Cerca
 invalid-regex = Espressione regolare non valida
 search-zone-both = Tutto
@@ -163,6 +169,7 @@ settings-section = { $section ->
     [profiles] Profili
     [layouts] Layout
     [links] Collegamenti
+    [hints] Hints
    *[updates] Aggiornamenti
 }
 settings-field = { $field ->
@@ -232,6 +239,7 @@ settings-group = { $group ->
     [display] Visualizzazione
     [hosts] Host
     [open-rules] Regole di apertura
+    [hint-patterns] Modelli personalizzati
    *[behavior] Comportamento
 }
 # Riga sotto ogni campo della scheda impostazioni: il suo effetto e il suo valore predefinito.
@@ -405,6 +413,10 @@ theme-color = { $key ->
     [banner-background] Sfondo del banner
     [banner-text] Testo del banner
     [search-match-background] Corrispondenze della ricerca
+    [hint-label-foreground] Testo delle etichette di suggerimento
+    [hint-label-background] Sfondo delle etichette di suggerimento
+    [hint-target-background] Sfondo dei bersagli
+    [hint-checked-background] Sfondo dei bersagli selezionati
    *[search-current-background] Corrispondenza corrente della ricerca
 }
 theme-name-error = { $error ->
@@ -499,6 +511,7 @@ action-description = { $action ->
     [toggle-fold] Piega l'output del blocco selezionato (o dell'ultimo), o lo dispiega.
     [toggle-fold-all] Piega tutti i blocchi terminati, o li dispiega tutti.
     [open-search] Cerca un testo nella cronologia del riquadro.
+    [hints] Etichetta URL, identificatori e numeri a schermo, per copiarli, aprirli o inserirli.
     [scroll-page-up] Scorre su di una pagina, nel blocco selezionato o nella cronologia.
     [scroll-page-down] Scorre giù di una pagina, nel blocco selezionato o nella cronologia.
     [scroll-to-top] Va all'inizio della cronologia.
@@ -525,6 +538,7 @@ tip-title = { $tip ->
     [long] Ogni comando è un blocco
     [tabs] Vai direttamente a una scheda
     [search] Cerca invece di scorrere
+    [hints] Modalità etichette
    *[palette] Tutte le azioni in un solo posto
 }
 tip-text = { $tip ->
@@ -533,6 +547,7 @@ tip-text = { $tip ->
     [long] Il suo output resta a parte: passa da un blocco all'altro, comprimi un output lungo che ingombra, o copia solo ciò che il comando ha stampato.
     [tabs] Le prime nove schede hanno ciascuna la propria scorciatoia. La tavolozza dei comandi trova anche una scheda o un riquadro dal nome.
     [search] La ricerca trova qualsiasi testo nella cronologia del riquadro, evidenzia ogni corrispondenza e ti porta dall'una all'altra.
+    [hints] Ogni indirizzo, percorso, identificatore o numero a schermo ha una lettera. Digitala e scegli: c copia, o apri, i inserisci. Spazio ne seleziona più di una. Esc esce. Questo avviso compare una sola volta.
    *[palette] La tavolozza dei comandi elenca ogni azione con la sua scorciatoia: digita qualche lettera per trovarne una ed eseguirla.
 }
 # Prima dei tasti della tavolozza dei comandi, per un'azione senza scorciatoia propria.
@@ -780,6 +795,16 @@ open-rule-remove = Rimuovi questa regola
 open-rule-needs-extensions = Non salvata: indichi almeno un’estensione.
 open-rule-needs-command = Non salvata: indichi un comando.
 open-rule-open-quote = Non salvata: una virgoletta non è chiusa.
+hint-patterns-hint = Anche il testo che corrisponde a un modello riceve un’etichetta. Stessa sintassi della ricerca con espressioni regolari.
+hint-patterns-empty = Nessun modello: solo gli obiettivi integrati ricevono un’etichetta.
+hint-pattern-name = Nome
+hint-pattern-regex = Espressione regolare
+hint-pattern-add = Aggiungi modello
+hint-pattern-remove = Rimuovi modello
+hint-pattern-needs-name = Dai un nome al modello.
+hint-pattern-needs-regex = Dai al modello un’espressione regolare.
+hint-pattern-invalid = Espressione regolare non valida.
+hint-pattern-matches-empty = Questa espressione accetta un testo vuoto.
 choice-open-mode = { $mode ->
     [pane] In un pannello diviso
     [external] Fuori da Graphene
@@ -811,6 +836,10 @@ config-open-rule-extensions = `{ $path }`: è richiesto un elenco non vuoto di e
 config-open-rule-command = `{ $path }`: è richiesto un comando; la regola è ignorata
 config-open-rule-quote = `{ $path }`: una virgoletta non è chiusa; la regola è ignorata
 config-open-rule-mode = `{ $path }`: valore «{ $value }» non valido, previsto { $expected }; la regola è ignorata
+config-hint-pattern-missing-key = { $path }: il modello non ha «{ $key }» ed è ignorato
+config-hint-pattern-name = `{ $path }`: è previsto un nome; il modello è ignorato
+config-hint-pattern-regex = `{ $path }`: espressione regolare non valida; il modello è ignorato
+config-hint-pattern-empty = `{ $path }`: l’espressione regolare accetta un testo vuoto; il modello è ignorato
 config-no-default-layout = nessun layout predefinito impostato
 
 layout-editor = { $label ->

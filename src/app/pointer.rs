@@ -58,6 +58,8 @@ impl Session {
             }
             return;
         }
+        // Any other press leaves the hint mode, then acts as usual.
+        self.close_hints();
         let (x, y) = self.mouse_pixel();
         let bar = self.tab_bar();
         if bar.rect.contains(x, y) {
@@ -553,6 +555,14 @@ impl Session {
             return;
         }
         if self.overlay.is_some() {
+            return;
+        }
+        // The screen is frozen in hint mode: scrolling under it would show nothing.
+        if self
+            .pane_under_mouse()
+            .and_then(|id| self.workspace.pane(id))
+            .is_some_and(|pane| pane.hints.is_some())
+        {
             return;
         }
         let (position, modifiers) = (self.mouse_position, self.modifiers);

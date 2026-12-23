@@ -422,6 +422,23 @@ open = [
 ]
 ```
 
+### `[hints]`
+
+| Ajuste     | Predeterminado | Valores |
+|------------|----------------|---------|
+| `patterns` | `[]` | Sus propios objetivos, como tablas con un `name` y una `regex`. |
+
+`regex` usa la sintaxis de la búsqueda con expresiones regulares. Un patrón con el nombre vacío, una expresión no válida o que acepte un texto vacío se señala y se ignora; los demás se conservan. Un `alphabet` no válido se señala y se usa el predeterminado. Los cambios se aplican la próxima vez que se muestren las etiquetas.
+
+```toml
+[hints]
+patterns = [
+  { name = "ticket", regex = "[A-Z]+-[0-9]+" },
+]
+```
+
+Las dos claves también se pueden editar en la sección **Hints** de los ajustes: las letras de las etiquetas y, después, una tabla con una fila por patrón. Una fila se escribe en cuanto tiene un nombre y una expresión válida. Editar la tabla reescribe la lista: se eliminan los comentarios que contiene y los patrones ignorados por no ser válidos.
+
 ## Comprobación de actualizaciones
 
 Mientras `updates.check` es `true`, Graphene pregunta a GitHub en segundo plano si

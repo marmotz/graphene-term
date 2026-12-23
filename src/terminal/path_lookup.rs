@@ -9,7 +9,7 @@ use std::os::unix::ffi::OsStringExt;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};
 
-use alacritty_terminal::index::Point;
+use alacritty_terminal::index::{Line, Point};
 use alacritty_terminal::term::Term;
 use percent_encoding::percent_decode_str;
 use winit::event_loop::EventLoopProxy;
@@ -69,15 +69,30 @@ pub struct OpenRequest {
     pub directories: Vec<PathBuf>,
 }
 
+/// One entry in the hint mode, whose words are looked up together.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BatchKey {
+    pub pane: PaneId,
+    /// Number of the entry: the answer of an earlier one is dropped.
+    pub entry: u64,
+}
+
+/// A word on screen that may be a path: its candidates, and where to look for them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PathWord {
+    pub source: RowSource,
+    pub candidates: Vec<PathCandidate>,
+    pub directories: Vec<PathBuf>,
+}
+
 enum Request {
     Find(PathKey),
+    Batch(BatchKey, Vec<PathWord>),
     Open(OpenRequest),
 }
 
 /// The candidates and directories of the cell at `point` of the grid shown by `source`;
-/// `None` where no path is detected: headers and fold summaries, the prompt being
-/// edited, remote sessions, or no candidate. `foreground` and `current_dir` are only
-/// read when the shell integration says nothing.
+/// `None` where no path is detected (see [`directories_for`]) or with no candidate.
 pub fn request<L>(
     live: &Term<L>,
     timeline: &Timeline,
@@ -86,14 +101,64 @@ pub fn request<L>(
     foreground: impl FnOnce() -> Option<String>,
     current_dir: impl FnOnce() -> Option<PathBuf>,
 ) -> Option<(Vec<PathCandidate>, Vec<PathBuf>)> {
-    let (candidates, command, directories, host) = match source {
+    let candidates = match source {
+        RowSource::Live => paths::candidates_at(live, point),
+        source => paths::candidates_at(view::frozen_term(timeline, source)?, point),
+    };
+    if candidates.is_empty() {
+        return None;
+    }
+    let directories = directories_for(timeline, source, foreground, current_dir)?;
+    Some((candidates, directories))
+}
+
+/// The words that may be paths on the lines `first..=last` of the grid shown by `source`;
+/// none where no path is detected.
+pub fn words<L>(
+    live: &Term<L>,
+    timeline: &Timeline,
+    source: RowSource,
+    (first, last): (Line, Line),
+    foreground: impl FnOnce() -> Option<String>,
+    current_dir: impl FnOnce() -> Option<PathBuf>,
+) -> Vec<PathWord> {
+    let found = match source {
+        RowSource::Live => paths::candidates_in(live, first, last),
+        source => view::frozen_term(timeline, source)
+            .map_or_else(Vec::new, |term| paths::candidates_in(term, first, last)),
+    };
+    if found.is_empty() {
+        return Vec::new();
+    }
+    let Some(directories) = directories_for(timeline, source, foreground, current_dir) else {
+        return Vec::new();
+    };
+    found
+        .into_iter()
+        .map(|candidates| PathWord {
+            source,
+            candidates,
+            directories: directories.clone(),
+        })
+        .collect()
+}
+
+/// Where the relative paths shown by `source` are looked for; `None` where no path is
+/// detected: headers and fold summaries, the prompt being edited and remote sessions.
+/// `foreground` and `current_dir` are only read when the shell integration says nothing.
+fn directories_for(
+    timeline: &Timeline,
+    source: RowSource,
+    foreground: impl FnOnce() -> Option<String>,
+    current_dir: impl FnOnce() -> Option<PathBuf>,
+) -> Option<Vec<PathBuf>> {
+    let (command, directories, host) = match source {
         RowSource::Live => {
             let current = timeline.current();
             if current.editing {
                 return None;
             }
             (
-                paths::candidates_at(live, point),
                 current.command.as_str(),
                 [&current.directory, &current.end_directory],
                 &current.host,
@@ -102,7 +167,6 @@ pub fn request<L>(
         RowSource::Output(id) => {
             let block = timeline.block(id)?;
             (
-                paths::candidates_at(view::frozen_term(timeline, source)?, point),
                 block.command.as_str(),
                 [&block.directory, &block.end_directory],
                 &block.host,
@@ -110,7 +174,7 @@ pub fn request<L>(
         }
         RowSource::Header(_) | RowSource::Summary(_) => return None,
     };
-    if candidates.is_empty() || host.is_some() {
+    if host.is_some() {
         return None;
     }
     let remote = if command.is_empty() {
@@ -126,14 +190,33 @@ pub fn request<L>(
     if known.is_empty() {
         known.extend(current_dir());
     }
-    Some((candidates, known))
+    Some(known)
 }
 
 /// The first file among the candidates of `key`, each tried in every directory; `~/` is
 /// expanded with `home`. Symbolic links are followed.
 pub fn find(key: &PathKey, home: Option<&Path>) -> Option<FoundPath> {
+    first_file(&key.candidates, &key.directories, home)
+}
+
+/// The first existing file of each word of a batch, with the grid it is in.
+pub fn find_all(words: &[PathWord], home: Option<&Path>) -> Vec<(RowSource, FoundPath)> {
+    words
+        .iter()
+        .filter_map(|word| {
+            let found = first_file(&word.candidates, &word.directories, home)?;
+            Some((word.source, found))
+        })
+        .collect()
+}
+
+fn first_file(
+    candidates: &[PathCandidate],
+    directories: &[PathBuf],
+    home: Option<&Path>,
+) -> Option<FoundPath> {
     let is_file = |path: &Path| path.metadata().is_ok_and(|metadata| metadata.is_file());
-    key.candidates.iter().find_map(|candidate| {
+    candidates.iter().find_map(|candidate| {
         let expanded = match (candidate.path.strip_prefix("~/"), home) {
             (Some(rest), Some(home)) => home.join(rest),
             _ => PathBuf::from(&candidate.path),
@@ -141,7 +224,7 @@ pub fn find(key: &PathKey, home: Option<&Path>) -> Option<FoundPath> {
         let path = if expanded.is_absolute() {
             Some(expanded).filter(|path| is_file(path))
         } else {
-            key.directories
+            directories
                 .iter()
                 .map(|directory| directory.join(&expanded))
                 .find(|path| is_file(path))
@@ -192,20 +275,25 @@ pub fn plan_of(request: &OpenRequest) -> Option<Plan> {
     ))
 }
 
-/// The requests waiting, blocking for the first one: every click, and only the last
-/// lookup, the pointer having left the others. `None` once the window is gone.
+/// The requests waiting, blocking for the first one: every click, the last lookup under
+/// the pointer, which has left the others, and the last batch of the hint mode, neither
+/// replacing the other. `None` once the window is gone.
 fn next_batch(receiver: &Receiver<Request>) -> Option<Vec<Request>> {
     let mut batch = vec![receiver.recv().ok()?];
     batch.extend(receiver.try_iter());
     let last_find = batch
         .iter()
         .rposition(|request| matches!(request, Request::Find(_)));
+    let last_batch = batch
+        .iter()
+        .rposition(|request| matches!(request, Request::Batch(..)));
     Some(
         batch
             .into_iter()
             .enumerate()
             .filter(|(index, request)| {
-                matches!(request, Request::Open(_)) || Some(*index) == last_find
+                let index = Some(*index);
+                matches!(request, Request::Open(_)) || index == last_find || index == last_batch
             })
             .map(|(_, request)| request)
             .collect(),
@@ -224,6 +312,10 @@ fn run(receiver: &Receiver<Request>, proxy: &EventLoopProxy<UserEvent>) {
                         found,
                     }
                 }
+                Request::Batch(key, words) => UserEvent::PathsFound {
+                    key,
+                    found: find_all(&words, home.as_deref()),
+                },
                 Request::Open(request) => match plan_of(&request) {
                     Some(plan) => UserEvent::OpenFile {
                         pane: request.pane,
@@ -269,6 +361,11 @@ impl PathLookup {
         self.send(Request::Find(key));
     }
 
+    /// Looks the words of the hint mode up; the answer is a [`UserEvent::PathsFound`].
+    pub fn find_all(&self, key: BatchKey, words: Vec<PathWord>) {
+        self.send(Request::Batch(key, words));
+    }
+
     /// Chooses how to open a click; the answer is a [`UserEvent::OpenFile`].
     pub fn open(&self, request: OpenRequest) {
         self.send(Request::Open(request));
@@ -287,7 +384,7 @@ impl PathLookup {
 mod tests {
     use std::fs;
 
-    use alacritty_terminal::index::{Column, Line};
+    use alacritty_terminal::index::Column;
 
     use super::*;
     use crate::timeline::BlockId;
@@ -552,10 +649,97 @@ mod tests {
             .map(|request| match request {
                 Request::Find(key) => key.candidates[0].path.as_str(),
                 Request::Open(_) => "open",
+                Request::Batch(..) => "batch",
             })
             .collect();
         assert_eq!(names, ["open", "b", "open"]);
         drop(sender);
         assert!(next_batch(&receiver).is_none());
+    }
+
+    fn words_of(session: &Session, source: RowSource) -> Vec<PathWord> {
+        words(
+            &session.term,
+            &session.timeline,
+            source,
+            (Line(0), Line(0)),
+            || None,
+            || Some(PathBuf::from("/fallback")),
+        )
+    }
+
+    #[test]
+    fn the_words_of_a_block_are_looked_up_in_its_directories() {
+        let session = block("make", &cwd("/a"), "");
+        let found = words_of(&session, RowSource::Output(BlockId(0)));
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].directories, directories(&["/a"]));
+        assert_eq!(found[0].candidates[0].path, "a.rs:3");
+    }
+
+    #[test]
+    fn no_word_is_looked_up_on_headers_and_remote_sessions() {
+        let remote = block("ssh host", "", "");
+        assert_eq!(words_of(&remote, RowSource::Output(BlockId(0))), []);
+        let local = block("ls", "", "");
+        assert_eq!(words_of(&local, RowSource::Header(BlockId(0))), []);
+    }
+
+    #[test]
+    fn a_batch_answers_with_the_first_file_of_each_word() {
+        let dir = temp_dir("batch");
+        fs::write(dir.join("a.rs"), "").expect("file");
+        fs::write(dir.join("b.rs"), "").expect("file");
+        let session = session("a.rs:3 missing.rs b.rs\r\n");
+        let words: Vec<PathWord> = paths::candidates_in(&session.term, Line(0), Line(0))
+            .into_iter()
+            .map(|candidates| PathWord {
+                source: RowSource::Live,
+                candidates,
+                directories: vec![dir.clone()],
+            })
+            .collect();
+        let found: Vec<(PathBuf, Option<u32>)> = find_all(&words, None)
+            .into_iter()
+            .map(|(_, found)| (found.path, found.line))
+            .collect();
+        assert_eq!(
+            found,
+            [(dir.join("a.rs"), Some(3)), (dir.join("b.rs"), None)]
+        );
+        fs::remove_dir_all(dir).expect("cleanup");
+    }
+
+    #[test]
+    fn a_batch_and_a_hover_do_not_replace_each_other() {
+        let key = |entry| BatchKey {
+            pane: PaneId(1),
+            entry,
+        };
+        let hover = |name: &str| PathKey {
+            pane: PaneId(1),
+            source: RowSource::Live,
+            candidates: Vec::new(),
+            directories: vec![PathBuf::from(name)],
+        };
+        let (sender, receiver) = mpsc::channel();
+        for request in [
+            Request::Batch(key(1), Vec::new()),
+            Request::Find(hover("/old")),
+            Request::Batch(key(2), Vec::new()),
+            Request::Find(hover("/new")),
+        ] {
+            assert!(sender.send(request).is_ok());
+        }
+        let kept: Vec<String> = next_batch(&receiver)
+            .expect("requests")
+            .into_iter()
+            .map(|request| match request {
+                Request::Find(key) => key.directories[0].display().to_string(),
+                Request::Batch(key, _) => key.entry.to_string(),
+                Request::Open(_) => "open".to_owned(),
+            })
+            .collect();
+        assert_eq!(kept, ["2", "/new"]);
     }
 }

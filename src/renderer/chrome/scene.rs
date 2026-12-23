@@ -13,6 +13,7 @@ use super::rename_tab::RenameTabLayout;
 use super::search_bar::SearchBarLayout;
 use super::snippet_popup::{Line, PopupColors, RunStyle, SnippetPopupLayout};
 use super::tab_bar::TabBarLayout;
+use super::tab_bar::UiMetrics;
 use super::tip::{CAP_RADIUS as TIP_CAP_RADIUS, RADIUS as TIP_RADIUS, TextLine, TipHit, TipLayout};
 use super::tooltip::TooltipLayout;
 use crate::easter_eggs::art::ArtLayout;
@@ -496,6 +497,67 @@ fn snippet_popup(
     }
     ui.overlay_texts
         .push(line(&popup.keys, dim, UiFont::Chrome));
+}
+
+/// Share of the appearance of the help of the hint mode spent reaching its color.
+const HINT_FLASH: f32 = 1.0 / 3.0;
+
+/// The help of the hint mode, over the tab bar, which the mode leaves unused: one line
+/// over a horizontal bar; over a side bar, `lines` wrapped to its width, at its bottom.
+/// The terminal rows are never covered. `fade` goes from 0 to 1 as it appears.
+pub fn hint_bar(
+    bar: Rect,
+    lines: &[String],
+    fade: f32,
+    metrics: UiMetrics,
+    colors: &UiColors,
+    srgb_target: bool,
+    ui: &mut UiLayer,
+) {
+    let color = |c| gpu_color(c, srgb_target);
+    let padding = metrics.padding();
+    let needed = lines.len() as f32 * metrics.line_height + 2.0 * padding;
+    let strip = if bar.width >= bar.height {
+        bar
+    } else {
+        let height = needed.min(bar.height);
+        Rect {
+            y: bar.y + bar.height - height,
+            height,
+            ..bar
+        }
+    };
+    // The first third turns the strip to the label color, the rest back, the text
+    // appearing: the eye is drawn to it.
+    let flash = if fade < HINT_FLASH {
+        fade / HINT_FLASH
+    } else {
+        (1.0 - fade) / (1.0 - HINT_FLASH)
+    }
+    .clamp(0.0, 1.0);
+    let background = blend(
+        colors.palette_background,
+        colors.hint_label_background,
+        flash,
+    );
+    let shown = ((fade - HINT_FLASH) / (1.0 - HINT_FLASH)).clamp(0.0, 1.0);
+    ui.overlay_rects.push(rect(strip, color(background)));
+    ui.overlay_rects.extend(border(
+        strip,
+        ACTIVE_BORDER,
+        color(colors.hint_label_background),
+    ));
+    let top = ((strip.height - lines.len() as f32 * metrics.line_height) / 2.0).round();
+    for (index, line) in lines.iter().enumerate() {
+        ui.overlay_texts.push(UiTextItem {
+            text: line.clone(),
+            x: strip.x + padding,
+            y: strip.y + top + index as f32 * metrics.line_height,
+            color: color(blend(background, colors.palette_text, shown)),
+            max_width: (strip.width - 2.0 * padding).max(0.0),
+            font: UiFont::Chrome,
+        });
+    }
 }
 
 /// The search bar of a pane, over its rows and under the overlay: its box and border
@@ -2547,6 +2609,7 @@ mod tests {
             vec![Item::Entry {
                 label: UiText::user("Copy"),
                 shortcut: Some("Ctrl+C".into()),
+                accelerator: None,
                 enabled: true,
                 command: Command::Action(Action::Copy),
             }],
@@ -2756,6 +2819,70 @@ mod tests {
             .find(|t| t.text == CLOSE_GLYPH)
             .unwrap();
         assert_eq!(glyph.color, gpu_color(DIALOG_TEXT, false));
+    }
+
+    #[test]
+    fn the_hint_bar_covers_a_horizontal_tab_bar_and_the_bottom_of_a_side_one() {
+        let metrics = UiMetrics {
+            line_height: 20.0,
+            scale: 1.0,
+        };
+        let colors = UiColors::uniform(Rgb { r: 0, g: 0, b: 0 });
+        let drawn = |bar: Rect, lines: &[String]| {
+            let mut ui = UiLayer::default();
+            hint_bar(bar, lines, 1.0, metrics, &colors, false, &mut ui);
+            assert!(
+                ui.rects.is_empty() && ui.texts.is_empty(),
+                "under the tab titles"
+            );
+            let strip = &ui.overlay_rects[0];
+            (strip.position, strip.size, ui.overlay_texts.len())
+        };
+        let top = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 800.0,
+            height: 30.0,
+        };
+        assert_eq!(drawn(top, &["help".into()]), ([0.0, 0.0], [800.0, 30.0], 1));
+        let side = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 150.0,
+            height: 600.0,
+        };
+        let (position, size, texts) = drawn(side, &["a".into(), "b".into()]);
+        assert_eq!(position[1] + size[1], side.height);
+        assert!(size[1] >= 2.0 * metrics.line_height && size[1] < side.height);
+        assert_eq!(texts, 2);
+    }
+
+    #[test]
+    fn the_hint_bar_flashes_in_the_label_color_before_its_text_appears() {
+        let mut colors = UiColors::uniform(Rgb { r: 0, g: 0, b: 0 });
+        colors.hint_label_background = Rgb { r: 255, g: 0, b: 0 };
+        colors.palette_text = Rgb { r: 0, g: 255, b: 0 };
+        let bar = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 800.0,
+            height: 30.0,
+        };
+        let metrics = UiMetrics {
+            line_height: 20.0,
+            scale: 1.0,
+        };
+        let drawn = |fade| {
+            let mut ui = UiLayer::default();
+            let lines = ["help".to_owned()];
+            hint_bar(bar, &lines, fade, metrics, &colors, false, &mut ui);
+            (ui.overlay_rects[0].color, ui.overlay_texts[0].color)
+        };
+        let black = gpu_color(Rgb { r: 0, g: 0, b: 0 }, false);
+        let red = gpu_color(colors.hint_label_background, false);
+        assert_eq!(drawn(0.0), (black, black));
+        assert_eq!(drawn(HINT_FLASH), (red, red));
+        assert_eq!(drawn(1.0), (black, gpu_color(colors.palette_text, false)));
     }
 
     #[test]

@@ -35,6 +35,12 @@ lines-hidden = { $rows ->
 ## Search bar
 
 open-search = Search the history
+hints = Label the targets on screen
+hint-open = Open
+hint-insert = Insert
+hint-help = Hint mode · Type a label, then c copy · o open · i insert · Space select several · Esc quit
+hint-check = Check / uncheck
+hint-checked = Hint mode · { $count } checked · Type another label then Space, or Enter to act on them · Esc quit
 search-placeholder = Search
 invalid-regex = Invalid regex
 search-zone-both = All
@@ -171,6 +177,7 @@ settings-section = { $section ->
     [profiles] Profiles
     [layouts] Layouts
     [links] Links
+    [hints] Hints
    *[updates] Updates
 }
 settings-field = { $field ->
@@ -240,6 +247,7 @@ settings-group = { $group ->
     [display] Display
     [hosts] Hosts
     [open-rules] Open rules
+    [hint-patterns] Custom patterns
    *[behavior] Behavior
 }
 # Line under each field of the settings tab: what it does and its default.
@@ -417,6 +425,10 @@ theme-color = { $key ->
     [banner-background] Banner background
     [banner-text] Banner text
     [search-match-background] Search matches
+    [hint-label-foreground] Hint label text
+    [hint-label-background] Hint label background
+    [hint-target-background] Hint target background
+    [hint-checked-background] Checked hint target
    *[search-current-background] Current search match
 }
 theme-name-error = { $error ->
@@ -515,6 +527,7 @@ action-description = { $action ->
     [toggle-fold] Folds the output of the selected (or last) block, or unfolds it.
     [toggle-fold-all] Folds every finished block, or unfolds them all.
     [open-search] Searches the history of the pane for a text.
+    [hints] Labels the URLs, identifiers and numbers on screen, to copy, open or insert them.
     [scroll-page-up] Scrolls up a page, in the selected block or the history.
     [scroll-page-down] Scrolls down a page, in the selected block or the history.
     [scroll-to-top] Goes to the top of the history.
@@ -542,6 +555,7 @@ tip-title = { $tip ->
     [long] Every command is a block
     [tabs] Go straight to a tab
     [search] Search instead of scrolling
+    [hints] Hint mode
    *[palette] Every action in one place
 }
 tip-text = { $tip ->
@@ -550,6 +564,7 @@ tip-text = { $tip ->
     [long] Its output is kept apart: jump from block to block, fold a long output out of the way, or copy just what the command printed.
     [tabs] Each of the first nine tabs has its own shortcut. The command palette also finds a tab or a pane by its name.
     [search] The search finds any text in the history of the pane, highlights every match and takes you from one to the next.
+    [hints] Every address, path, identifier or number on screen has a letter. Type it, then choose: c to copy, o to open, i to insert. Space checks several. Esc leaves. This note shows only once.
    *[palette] The command palette lists every action with its shortcut: type a few letters to find one and run it.
 }
 # Before the keys of the command palette, for an action without a shortcut of its own.
@@ -828,6 +843,16 @@ open-rule-remove = Remove this rule
 open-rule-needs-extensions = Not saved: enter at least one extension.
 open-rule-needs-command = Not saved: enter a command.
 open-rule-open-quote = Not saved: a quote is not closed.
+hint-patterns-hint = Text matching a pattern also gets a label. Same syntax as the regex search.
+hint-patterns-empty = No pattern: only the built-in targets get a label.
+hint-pattern-name = Name
+hint-pattern-regex = Regular expression
+hint-pattern-add = Add pattern
+hint-pattern-remove = Remove pattern
+hint-pattern-needs-name = Give the pattern a name.
+hint-pattern-needs-regex = Give the pattern a regular expression.
+hint-pattern-invalid = Invalid regular expression.
+hint-pattern-matches-empty = This expression matches an empty text.
 choice-open-mode = { $mode ->
     [pane] In a split pane
     [external] Outside Graphene
@@ -859,6 +884,10 @@ config-open-rule-extensions = `{ $path }`: expected a non-empty list of file ext
 config-open-rule-command = `{ $path }`: expected a command; the rule is ignored
 config-open-rule-quote = `{ $path }`: a quote is not closed; the rule is ignored
 config-open-rule-mode = `{ $path }`: invalid value "{ $value }", expected one of { $expected }; the rule is ignored
+config-hint-pattern-missing-key = { $path }: the pattern has no "{ $key }" and is ignored
+config-hint-pattern-name = `{ $path }`: expected a name; the pattern is ignored
+config-hint-pattern-regex = `{ $path }`: invalid regular expression; the pattern is ignored
+config-hint-pattern-empty = `{ $path }`: the regular expression matches an empty text; the pattern is ignored
 config-no-default-layout = no default layout is set
 
 layout-editor = { $label ->

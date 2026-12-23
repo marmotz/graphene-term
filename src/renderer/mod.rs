@@ -1624,6 +1624,7 @@ mod tests {
         };
         let layout = GridLayout::new(Rect::from_size(SIZE, SIZE), renderer.cell_size(), 0.0);
         let frame = Frame {
+            badges: Vec::new(),
             rows: vec![vec![cell('M')]],
             decorations: Vec::new(),
             cards: Vec::new(),
@@ -1672,6 +1673,7 @@ mod tests {
         };
         let layout = GridLayout::new(Rect::from_size(SIZE, SIZE), renderer.cell_size(), 0.0);
         let frame = Frame {
+            badges: Vec::new(),
             rows: vec![vec![cell('M')]],
             decorations: Vec::new(),
             cards: Vec::new(),
@@ -1724,6 +1726,7 @@ mod tests {
         let cell_size = renderer.cell_size();
         let layout = GridLayout::new(Rect::from_size(SIZE, SIZE), cell_size, 0.0);
         let frame = Frame {
+            badges: Vec::new(),
             rows: vec![vec![cell(' '), cell('M'), cell(' ')]],
             decorations: Vec::new(),
             cards: Vec::new(),
@@ -1778,6 +1781,7 @@ mod tests {
         let cell_size = renderer.cell_size();
         let layout = GridLayout::new(Rect::from_size(SIZE, SIZE), cell_size, 0.0);
         let frame = Frame {
+            badges: Vec::new(),
             rows: vec![vec![cell(' ')]],
             decorations: Vec::new(),
             cards: vec![crate::renderer::frame::Card {
@@ -1858,6 +1862,7 @@ mod tests {
 
     fn blank_frame(rows: Vec<Vec<FrameCell>>) -> Frame {
         Frame {
+            badges: Vec::new(),
             row_tops: (0..rows.len() as u32).map(|row| 2 * row).collect(),
             decorations: vec![Default::default(); rows.len()],
             rows,

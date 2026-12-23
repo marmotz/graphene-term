@@ -33,6 +33,12 @@ lines-hidden = { $rows ->
 ## Search bar
 
 open-search = Rechercher dans l'historique
+hints = Étiqueter les cibles à l'écran
+hint-open = Ouvrir
+hint-insert = Insérer
+hint-help = Mode hints · Tapez une étiquette, puis c copier · o ouvrir · i insérer · Espace en cocher plusieurs · Échap quitter
+hint-check = Cocher / décocher
+hint-checked = Mode hints · { $count } cochée(s) · Tapez une autre étiquette puis Espace, ou Entrée pour agir · Échap quitter
 search-placeholder = Rechercher
 invalid-regex = Regex invalide
 search-zone-both = Tout
@@ -162,6 +168,7 @@ settings-section = { $section ->
     [profiles] Profils
     [layouts] Layouts
     [links] Liens
+    [hints] Hints
    *[updates] Mises à jour
 }
 settings-field = { $field ->
@@ -231,6 +238,7 @@ settings-group = { $group ->
     [display] Affichage
     [hosts] Hôtes
     [open-rules] Règles d’ouverture
+    [hint-patterns] Motifs personnalisés
    *[behavior] Comportement
 }
 # Ligne sous chaque champ de l'onglet réglages : son effet et sa valeur par défaut.
@@ -404,6 +412,10 @@ theme-color = { $key ->
     [banner-background] Fond du bandeau
     [banner-text] Texte du bandeau
     [search-match-background] Occurrences de la recherche
+    [hint-label-foreground] Texte des étiquettes
+    [hint-label-background] Fond des étiquettes
+    [hint-target-background] Fond des cibles
+    [hint-checked-background] Fond des cibles cochées
    *[search-current-background] Occurrence courante de la recherche
 }
 theme-name-error = { $error ->
@@ -498,6 +510,7 @@ action-description = { $action ->
     [toggle-fold] Replie la sortie du bloc sélectionné (ou du dernier), ou la déplie.
     [toggle-fold-all] Replie tous les blocs terminés, ou les déplie tous.
     [open-search] Cherche un texte dans l'historique du panneau.
+    [hints] Étiquette les URL, identifiants et nombres à l'écran, pour les copier, les ouvrir ou les insérer.
     [scroll-page-up] Remonte d'une page, dans le bloc sélectionné ou l'historique.
     [scroll-page-down] Descend d'une page, dans le bloc sélectionné ou l'historique.
     [scroll-to-top] Va tout en haut de l'historique.
@@ -524,6 +537,7 @@ tip-title = { $tip ->
     [long] Chaque commande est un bloc
     [tabs] Allez directement à un onglet
     [search] Cherchez plutôt que défiler
+    [hints] Mode hints
    *[palette] Toutes les actions au même endroit
 }
 tip-text = { $tip ->
@@ -532,6 +546,7 @@ tip-text = { $tip ->
     [long] Sa sortie est mise à part : passez d'un bloc à l'autre, repliez une longue sortie qui gêne, ou copiez seulement ce que la commande a affiché.
     [tabs] Les neuf premiers onglets ont chacun leur raccourci. La palette de commandes trouve aussi un onglet ou un panneau par son nom.
     [search] La recherche trouve n'importe quel texte dans l'historique du panneau, surligne chaque résultat et vous mène de l'un à l'autre.
+    [hints] Chaque adresse, chemin, identifiant ou nombre à l'écran a une lettre. Tapez-la, puis choisissez : c copier, o ouvrir, i insérer. Espace en coche plusieurs. Échap quitte. Cette bulle ne s'affiche qu'une fois.
    *[palette] La palette de commandes liste toutes les actions avec leur raccourci : tapez quelques lettres pour en trouver une et la lancer.
 }
 # Avant les touches de la palette de commandes, pour une action sans raccourci à elle.
@@ -779,6 +794,16 @@ open-rule-remove = Supprimer cette règle
 open-rule-needs-extensions = Non enregistrée : indiquez au moins une extension.
 open-rule-needs-command = Non enregistrée : indiquez une commande.
 open-rule-open-quote = Non enregistrée : un guillemet n’est pas fermé.
+hint-patterns-hint = Le texte reconnu par un motif reçoit aussi une étiquette. Même syntaxe que la recherche par expression régulière.
+hint-patterns-empty = Aucun motif : seules les cibles intégrées reçoivent une étiquette.
+hint-pattern-name = Nom
+hint-pattern-regex = Expression régulière
+hint-pattern-add = Ajouter un motif
+hint-pattern-remove = Supprimer le motif
+hint-pattern-needs-name = Donnez un nom au motif.
+hint-pattern-needs-regex = Donnez une expression régulière au motif.
+hint-pattern-invalid = Expression régulière non valide.
+hint-pattern-matches-empty = Cette expression accepte un texte vide.
 choice-open-mode = { $mode ->
     [pane] Dans un panneau
     [external] Hors de Graphene
@@ -810,6 +835,10 @@ config-open-rule-extensions = `{ $path }` : une liste non vide d’extensions de
 config-open-rule-command = `{ $path }` : une commande est attendue ; la règle est ignorée
 config-open-rule-quote = `{ $path }` : un guillemet n’est pas fermé ; la règle est ignorée
 config-open-rule-mode = `{ $path }` : valeur « { $value } » non valide, attendu : { $expected } ; la règle est ignorée
+config-hint-pattern-missing-key = { $path } : le motif n’a pas de « { $key } » et il est ignoré
+config-hint-pattern-name = `{ $path }` : un nom est attendu ; le motif est ignoré
+config-hint-pattern-regex = `{ $path }` : expression régulière non valide ; le motif est ignoré
+config-hint-pattern-empty = `{ $path }` : l’expression régulière accepte un texte vide ; le motif est ignoré
 config-no-default-layout = aucun layout par défaut n’est défini
 
 layout-editor = { $label ->

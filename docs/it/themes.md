@@ -178,11 +178,22 @@ banner_background = "#5c2a30"
 banner_text = "#f2f4f8"
 search_match_background = "#4a3f1c"    # scrollback search matches
 search_current_background = "#7a5400"  # current scrollback search match
+hint_label_foreground = "#101010"      # hint labels, then their targets
+hint_label_background = "#ffc82e"
+hint_target_background = "#3e361e"
+hint_checked_background = "#33508a"    # checked hint targets
 ```
 
 Questi sono i valori di `graphene-night`. Le due chiavi `search_*` colorano lo sfondo
 delle corrispondenze della [ricerca nella cronologia](command-blocks.md#cercare-nella-cronologia)
-e della corrispondenza corrente; il testo mantiene il proprio colore. Un tema che
+e della corrispondenza corrente; il testo mantiene il proprio colore.
+
+Le quattro chiavi `hint_*` colorano le etichette della modalità suggerimenti, i loro
+bersagli e quelli selezionati. Un tema che le omette ha etichette scure su ambra,
+bersagli tinti di quell'ambra sul suo `background`, e bersagli selezionati nella sua
+`selection_background`.
+
+Un tema che
 cambia solo lo sfondo:
 
 ```toml

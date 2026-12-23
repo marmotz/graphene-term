@@ -27,6 +27,7 @@ función.
 |---------------------------------------|--------------------------------------------|
 | `Ctrl+Shift+C`, tecla `Copy`          | Copiar la selección al portapapeles        |
 | `Ctrl+Shift+V`, `Shift+Insert`, tecla `Paste` | Pegar                              |
+| `Ctrl+Shift+Space`                    | Etiquetar los objetivos en pantalla ([hints](hints.md)) |
 
 ### Desplazamiento y tamaño de fuente
 
@@ -235,6 +236,7 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 |------------------------------------------|---------------------------------------------------|
 | `copy`                                   | Copiar la selección al portapapeles               |
 | `paste`                                  | Pegar desde el portapapeles                       |
+| `hints`                                  | Etiquetar los objetivos en pantalla               |
 | `scroll_page_up`, `scroll_page_down`     | Desplazar una página                              |
 | `scroll_to_top`, `scroll_to_bottom`      | Inicio / final del historial                      |
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Tamaño de fuente |

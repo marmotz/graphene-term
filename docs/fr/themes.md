@@ -176,9 +176,20 @@ banner_background = "#5c2a30"
 banner_text = "#f2f4f8"
 search_match_background = "#4a3f1c"    # scrollback search matches
 search_current_background = "#7a5400"  # current scrollback search match
+hint_label_foreground = "#101010"      # hint labels, then their targets
+hint_label_background = "#ffc82e"
+hint_target_background = "#3e361e"
+hint_checked_background = "#33508a"    # checked hint targets
 ```
 
-Ce sont les valeurs de `graphene-night`. Quelques précisions sur les clés :
+Ce sont les valeurs de `graphene-night`.
+
+Les quatre clés `hint_*` colorent les étiquettes du mode hints, leurs cibles et les
+cibles cochées. Un thème qui les omet a des étiquettes sombres sur ambre, des cibles
+teintées de cet ambre sur son `background`, et des cibles cochées dans sa
+`selection_background`.
+
+Quelques précisions sur les clés :
 
 - `cursor_text` : couleur du texte sous un curseur en bloc ;
 - `selection_foreground` vide : le texte sélectionné garde sa propre couleur ;

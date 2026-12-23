@@ -1,9 +1,11 @@
 //! egui drawing of the settings tab: the sections sidebar, the file problems at the
 //! top and the selected section's fields.
 
+mod hint_patterns;
 mod layouts;
 mod open_rules;
 mod profiles;
+mod rows;
 mod shortcuts;
 mod snippets;
 mod ssh;
@@ -118,6 +120,8 @@ pub struct View {
     snippets: snippets::SnippetsUi,
     /// The rows of the open rules table of the links section.
     open_rules: open_rules::OpenRulesUi,
+    /// The rows of the patterns table of the hints section.
+    hint_patterns: hint_patterns::HintPatternsUi,
     /// The host exception being added in the SSH section.
     new_host: ssh::NewHost,
     /// What is selected and pending in the profiles section.
@@ -569,6 +573,9 @@ impl View {
         self.field_groups(ui, lang, model, changes, help);
         if self.section == SettingsSection::Links {
             self.open_rules(ui, lang, model, changes);
+        }
+        if self.section == SettingsSection::Hints {
+            self.hint_patterns(ui, lang, model, changes);
         }
         if self.section == SettingsSection::Ssh {
             self.ssh_hosts(ui, lang, model, changes);
@@ -1199,6 +1206,7 @@ fn section_icon(section: SettingsSection) -> char {
         SettingsSection::Effects => '\u{e6a2}',       // sparkle
         SettingsSection::Selection => '\u{e69a}',     // selection
         SettingsSection::Links => '\u{e2e2}',         // link
+        SettingsSection::Hints => '\u{e478}',         // tag
         SettingsSection::Tabs => '\u{e778}',          // tabs
         SettingsSection::Theme => '\u{e6c8}',         // palette
         SettingsSection::Profiles => '\u{e4c2}',      // user
@@ -2186,6 +2194,62 @@ mod tests {
             let model = model(toml);
             let mut view = View {
                 section: SettingsSection::Links,
+                ..View::default()
+            };
+            let ctx = context();
+            let size = Config::default().window;
+            let screen =
+                Rect::from_min_size(Pos2::ZERO, Vec2::new(size.width as f32, size.height as f32));
+            let input = egui::RawInput {
+                screen_rect: Some(screen),
+                ..egui::RawInput::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                view.show(ui, lang, &model);
+            });
+            output.textures_delta.clear();
+            let remove = rect_of(&drawn_texts(&output), "\u{d7}");
+            assert!(remove.right() < screen.right(), "{lang:?}: {remove:?}");
+        }
+    }
+
+    #[test]
+    fn the_hint_patterns_table_has_one_line_per_pattern() {
+        let french = |msg| i18n::text(Lang::Fr, &msg).into_string();
+        let toml = "[hints]\npatterns = [{ name = \"ref\", regex = \"R[0-9]+\" }]\n";
+        let (texts, _) = section_texts(View::default(), SettingsSection::Hints, toml);
+        let title = rect_of(
+            &texts,
+            &french(Msg::SettingsGroup(SettingsGroup::HintPatterns)),
+        );
+        let add = rect_of(&texts, &french(Msg::HintPatternAdd));
+        for header in [Msg::HintPatternName, Msg::HintPatternRegex] {
+            let header = rect_of(&texts, &french(header));
+            assert!(title.bottom() <= header.top() && header.bottom() < add.top());
+        }
+        let name = rect_of(&texts, "ref");
+        let regex = rect_of(&texts, "R[0-9]+");
+        let remove = rect_of(&texts, "\u{d7}");
+        for cell in [regex, remove] {
+            assert!(
+                (cell.center().y - name.center().y).abs() <= 2.0,
+                "one line per pattern: {name:?} vs {cell:?}"
+            );
+        }
+        assert!(name.right() < regex.left() && regex.right() < remove.left());
+        assert_eq!(count(&texts, &french(Msg::HintPatternsEmpty)), 0);
+
+        let (texts, _) = section_texts(View::default(), SettingsSection::Hints, "");
+        assert_eq!(count(&texts, &french(Msg::HintPatternsEmpty)), 1);
+    }
+
+    #[test]
+    fn the_hint_patterns_fit_the_default_window_in_every_language() {
+        let toml = "[hints]\npatterns = [{ name = \"ref\", regex = \"R[0-9]+\" }]\n";
+        for lang in i18n::LANGS {
+            let model = model(toml);
+            let mut view = View {
+                section: SettingsSection::Hints,
                 ..View::default()
             };
             let ctx = context();

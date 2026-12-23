@@ -37,6 +37,7 @@ use crate::search::pane_search::{self, SearchState};
 use crate::search::selection::{self, ClickTracker, SelectionSnapshot};
 use crate::search::timeline_selection::{self, End, TimelineSelection};
 use crate::terminal::context::RuleContext;
+use crate::terminal::hints::HintMode;
 use crate::terminal::layout::{GridLayout, Hit};
 use crate::terminal::links::{self, Link};
 use crate::terminal::progress::{self, Progress};
@@ -161,6 +162,8 @@ pub struct Pane {
     pub hold: Hold,
     /// The open search bar, `None` while it is closed.
     pub search: Option<SearchState>,
+    /// The hint mode, `None` while it is off.
+    pub hints: Option<HintMode>,
     /// The keys whose press was written to the program, which owe it their release.
     sent_keys: SentKeys,
 }
@@ -239,6 +242,7 @@ impl Pane {
             progress_seen: None,
             hold: Hold::Off,
             search: None,
+            hints: None,
             sent_keys: SentKeys::default(),
         }
     }
@@ -366,6 +370,10 @@ impl Pane {
     /// changed.
     pub fn resize(&mut self, layout: GridLayout) {
         let changed = cells_changed(&self.layout, &layout);
+        // The frozen screen of the hint mode no longer fits.
+        if layout != self.layout {
+            self.hints = None;
+        }
         self.layout = layout;
         if changed {
             self.terminal.resize(layout.window_size());

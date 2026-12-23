@@ -23,6 +23,7 @@ use crate::input::ime::Preedit;
 use crate::renderer::banner::BannerLayout;
 use crate::renderer::graphics::placeholder::{self, PLACEHOLDER};
 use crate::renderer::graphics::{ImageCell, ImageStore, Pixels, SourceRect};
+use crate::terminal::hints::{HintLabel, HintView};
 use crate::terminal::progress::{ProgressColors, ProgressView};
 use crate::theme::palette::{Palette, UiColors};
 use crate::timeline::block_selection::BlockSelection;
@@ -221,8 +222,22 @@ impl BlockColors {
     }
 }
 
+/// A label of the hint mode, over the frame.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HintBadge {
+    /// Row of [`Frame::rows`] it is on.
+    pub row: usize,
+    /// Its first column; negative in the margin left of the grid.
+    pub column: isize,
+    /// Its characters and their colors, one per cell.
+    pub text: Vec<(char, Rgb)>,
+    pub background: Rgb,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Frame {
+    /// The labels of the hint mode, drawn over the cells.
+    pub badges: Vec<HintBadge>,
     /// Visible rows, top to bottom.
     pub rows: Vec<Vec<FrameCell>>,
     /// Block marks of each row of `rows`.
@@ -363,6 +378,7 @@ impl Frame {
                 .is_some_and(|id| selection.contains(id));
         }
         Self {
+            badges: Vec::new(),
             rows,
             decorations,
             cards,
@@ -434,6 +450,7 @@ impl Frame {
             });
         }
         let mut frame = Self {
+            badges: Vec::new(),
             decorations: vec![RowDecoration::default(); rows.len()],
             rows,
             cards,
@@ -866,6 +883,109 @@ fn is_selected(range: &SelectionRange, point: Point, flags: Flags) -> bool {
 /// shows several panes.
 pub const INACTIVE_PANE_DIM: f32 = 0.3;
 
+/// How far the letters of a hint label already typed move toward its background.
+const HINT_TYPED_DIM: f32 = 0.55;
+
+/// Background of the badge of a checked target: green, the labels being amber.
+const HINT_CHECKED_BADGE: Rgb = Rgb {
+    r: 0x4c,
+    g: 0xd9,
+    b: 0x7b,
+};
+
+/// Mark of the badge of a checked target.
+const HINT_CHECK: char = '✓';
+
+/// How much the text that is no target fades into its background in the hint mode.
+const HINT_OTHER_DIM: f32 = 0.55;
+
+/// The badge of `hint`, on the first row of `view` its target is on. It goes in the
+/// blank cells just before the target, the margin left of the first column counting as
+/// one, so that it covers no character; over the start of the target for what does not
+/// fit there. `taken` are the badges already placed.
+fn hint_badge(
+    view: &[ViewRow],
+    original: &[Vec<FrameCell>],
+    taken: &[HintBadge],
+    hint: &HintLabel,
+    colors: &UiColors,
+) -> Option<HintBadge> {
+    let (start, end) = (*hint.range.start(), *hint.range.end());
+    let (row, view_row) = view.iter().enumerate().find(|(_, view_row)| {
+        view_row.source == hint.source && view_row.line >= start.line && view_row.line <= end.line
+    })?;
+    let cells = original.get(row)?;
+    let column = if view_row.line == start.line {
+        start.column.0
+    } else {
+        0
+    };
+    let background = if hint.checked {
+        HINT_CHECKED_BADGE
+    } else {
+        colors.hint_label_background
+    };
+    let typed_fg = blend(colors.hint_label_foreground, background, HINT_TYPED_DIM);
+    let check = hint
+        .marked
+        .then_some((HINT_CHECK, colors.hint_label_foreground));
+    let label = hint.label.as_deref().unwrap_or_default();
+    let mut text: Vec<(char, Rgb)> = label
+        .chars()
+        .enumerate()
+        .map(|(index, c)| {
+            let typed = index < hint.typed;
+            (
+                c,
+                if typed {
+                    typed_fg
+                } else {
+                    colors.hint_label_foreground
+                },
+            )
+        })
+        .collect();
+    // The mark goes left of the label, which stays where it is unchecked; alone, it
+    // takes the place of the label.
+    let mut mark = check;
+    if text.is_empty() {
+        text.extend(mark.take());
+    }
+    if text.is_empty() {
+        return None;
+    }
+    let taken_end = taken
+        .iter()
+        .filter(|badge| badge.row == row)
+        .map(|badge| badge.column + badge.text.len() as isize)
+        .max()
+        .unwrap_or(-1);
+    let mut first = column as isize;
+    while column as isize - first < text.len() as isize && first > taken_end {
+        let before = first - 1;
+        let blank = before < 0
+            || cells
+                .get(before as usize)
+                .is_some_and(|cell| cell.c == ' ' && !cell.spacer);
+        if !blank {
+            break;
+        }
+        first = before;
+    }
+    let last = cells.len() as isize - text.len() as isize;
+    let mut column = first.min(last);
+    if let Some(mark) = mark {
+        text.insert(0, mark);
+        column -= 1;
+    }
+    Some(HintBadge {
+        row,
+        column,
+        text,
+        background,
+    })
+}
+
 impl Frame {
     /// Underlines the cells of `range` in the grid of `source`, the link under the
     /// pointer. `view` is the view the frame was captured from.
@@ -898,6 +1018,54 @@ impl Frame {
             };
             self.cells_in(view, *source, range, |cell| cell.bg = bg);
         }
+    }
+
+    /// Draws the hint mode over the frame: the text out of the targets is dimmed, the
+    /// targets get their background, and each label is a badge over the frame (see
+    /// [`HintBadge`]): no cell moves. The cursor is hidden.
+    pub fn with_hints(&mut self, view: &[ViewRow], hints: &HintView, colors: &UiColors) {
+        self.cursor = None;
+        let original = self.rows.clone();
+        for cell in self.rows.iter_mut().flatten() {
+            cell.fg = blend(cell.fg, cell.bg, HINT_OTHER_DIM);
+        }
+        for hint in &hints.labels {
+            let bg = if hint.checked {
+                colors.hint_checked_background
+            } else {
+                colors.hint_target_background
+            };
+            // The dimmed cells of a target take their own color back.
+            let (start, end) = (*hint.range.start(), *hint.range.end());
+            for ((row, old), view_row) in self.rows.iter_mut().zip(&original).zip(view) {
+                let line = view_row.line;
+                if view_row.source != hint.source || line < start.line || line > end.line {
+                    continue;
+                }
+                let first = if line == start.line {
+                    start.column.0
+                } else {
+                    0
+                };
+                let last = if line == end.line {
+                    end.column.0
+                } else {
+                    usize::MAX
+                };
+                let cells = row.iter_mut().zip(old).take(last.saturating_add(1));
+                for (cell, old) in cells.skip(first) {
+                    cell.fg = old.fg;
+                    cell.bg = bg;
+                }
+            }
+        }
+        let mut badges: Vec<HintBadge> = Vec::new();
+        for hint in &hints.labels {
+            if let Some(badge) = hint_badge(view, &original, &badges, hint, colors) {
+                badges.push(badge);
+            }
+        }
+        self.badges = badges;
     }
 
     /// Calls `paint` on each cell of `range` in the grid of `source`.
@@ -1592,6 +1760,188 @@ mod tests {
 
     fn span(line: i32, first: usize, last: usize) -> RangeInclusive<Point> {
         Point::new(Line(line), Column(first))..=Point::new(Line(line), Column(last))
+    }
+
+    const LABEL_FG: Rgb = Rgb {
+        r: 200,
+        g: 200,
+        b: 200,
+    };
+    const LABEL_BG: Rgb = Rgb {
+        r: 10,
+        g: 20,
+        b: 30,
+    };
+    const TARGET_BG: Rgb = Rgb {
+        r: 11,
+        g: 21,
+        b: 31,
+    };
+    const CHECKED_BG: Rgb = Rgb {
+        r: 12,
+        g: 22,
+        b: 32,
+    };
+
+    fn hint_colors() -> UiColors {
+        let mut colors = UiColors::uniform(Rgb { r: 9, g: 9, b: 9 });
+        colors.hint_label_foreground = LABEL_FG;
+        colors.hint_label_background = LABEL_BG;
+        colors.hint_target_background = TARGET_BG;
+        colors.hint_checked_background = CHECKED_BG;
+        colors
+    }
+
+    fn hint(first: usize, last: usize, label: Option<&str>, typed: usize) -> HintLabel {
+        HintLabel {
+            source: RowSource::Live,
+            range: span(0, first, last),
+            label: label.map(str::to_owned),
+            typed,
+            checked: false,
+            marked: false,
+        }
+    }
+
+    fn with_labels(text: &str, labels: Vec<HintLabel>) -> Frame {
+        let session = session_with(text);
+        let rows = view_rows(&session);
+        let mut frame = capture(&session, &Palette::default(), true);
+        frame.with_hints(&rows, &HintView { labels }, &hint_colors());
+        frame
+    }
+
+    /// Each cell: `t` a target, `c` a checked one, `.` otherwise.
+    fn hinted(frame: &Frame) -> String {
+        frame.rows[0]
+            .iter()
+            .map(|c| match c.bg {
+                TARGET_BG => 't',
+                CHECKED_BG => 'c',
+                _ => '.',
+            })
+            .collect()
+    }
+
+    fn text_of(frame: &Frame) -> String {
+        frame.rows[0].iter().map(|c| c.c).collect()
+    }
+
+    /// Column and text of each badge.
+    fn badges(frame: &Frame) -> Vec<(isize, String)> {
+        frame
+            .badges
+            .iter()
+            .map(|b| (b.column, b.text.iter().map(|&(c, _)| c).collect()))
+            .collect()
+    }
+
+    #[test]
+    fn a_hint_label_goes_before_its_target_without_moving_the_text() {
+        let frame = with_labels("ab 12345", vec![hint(3, 7, Some("a"), 0)]);
+        assert_eq!(text_of(&frame), "ab 12345  ");
+        assert_eq!(hinted(&frame), "...ttttt..");
+        assert_eq!(badges(&frame), [(2, "a".to_owned())]);
+        assert_eq!(frame.badges[0].background, LABEL_BG);
+        assert_eq!(frame.cursor, None);
+    }
+
+    #[test]
+    fn a_hint_label_takes_the_margin_or_else_covers_its_target() {
+        // The margin counts as a blank cell.
+        let frame = with_labels("12345", vec![hint(0, 4, Some("a"), 0)]);
+        assert_eq!(badges(&frame), [(-1, "a".to_owned())]);
+        // Two letters after one blank cell: one of them on the target.
+        let frame = with_labels("x 12345", vec![hint(2, 6, Some("ab"), 0)]);
+        assert_eq!(badges(&frame), [(1, "ab".to_owned())]);
+        // Text glued to the target: the label covers its start.
+        let frame = with_labels("(12345", vec![hint(1, 5, Some("a"), 0)]);
+        assert_eq!(badges(&frame), [(1, "a".to_owned())]);
+    }
+
+    #[test]
+    fn hint_labels_of_a_row_do_not_overlap() {
+        let labels = vec![hint(0, 1, Some("ab"), 0), hint(3, 4, Some("cd"), 0)];
+        let frame = with_labels("12 34", labels);
+        assert_eq!(
+            badges(&frame),
+            [(-1, "ab".to_owned()), (2, "cd".to_owned())]
+        );
+    }
+
+    #[test]
+    fn the_text_out_of_the_hint_targets_is_dimmed() {
+        let session = session_with("ab 12345");
+        let rows = view_rows(&session);
+        let plain = capture(&session, &Palette::default(), true);
+        let mut frame = plain.clone();
+        let labels = vec![hint(3, 7, None, 0)];
+        frame.with_hints(&rows, &HintView { labels }, &hint_colors());
+        assert_ne!(frame.rows[0][0].fg, plain.rows[0][0].fg);
+        assert_eq!(frame.rows[0][3].fg, plain.rows[0][3].fg);
+    }
+
+    #[test]
+    fn typed_hint_letters_are_dimmed() {
+        let frame = with_labels("12345", vec![hint(0, 4, Some("as"), 1)]);
+        let [typed, left] = [frame.badges[0].text[0].1, frame.badges[0].text[1].1];
+        assert_eq!(typed, blend(LABEL_FG, LABEL_BG, HINT_TYPED_DIM));
+        assert_eq!(left, LABEL_FG);
+    }
+
+    #[test]
+    fn a_checked_target_is_marked_with_or_without_a_label() {
+        let mut labelled = hint(2, 4, Some("a"), 0);
+        labelled.checked = true;
+        labelled.marked = true;
+        let mut unlabelled = hint(7, 9, None, 0);
+        unlabelled.checked = true;
+        unlabelled.marked = true;
+        let frame = with_labels("  345  890", vec![labelled, unlabelled]);
+        assert_eq!(hinted(&frame), "..ccc..ccc");
+        assert_eq!(badges(&frame), [(0, "✓a".to_owned()), (6, "✓".to_owned())]);
+        assert_eq!(frame.badges[0].background, HINT_CHECKED_BADGE);
+    }
+
+    #[test]
+    fn checking_a_target_leaves_its_label_in_place() {
+        // One blank cell before the target, then none before the margin.
+        for (text, first, column) in [("x(12", 2, 2), ("12", 0, -1)] {
+            let mut label = hint(first, first + 1, Some("a"), 0);
+            let plain = with_labels(text, vec![label.clone()]);
+            assert_eq!(badges(&plain), [(column, "a".to_owned())], "{text}");
+            label.checked = true;
+            label.marked = true;
+            label.marked = true;
+            let checked = with_labels(text, vec![label]);
+            assert_eq!(badges(&checked), [(column - 1, "✓a".to_owned())], "{text}");
+        }
+    }
+
+    #[test]
+    fn a_target_starting_above_the_view_is_labelled_on_its_first_visible_row() {
+        let session = session_with("x");
+        let rows = view_rows(&session);
+        let mut frame = capture(&session, &Palette::default(), true);
+        let mut label = hint(5, 0, Some("a"), 0);
+        label.range = Point::new(Line(-1), Column(5))..=Point::new(Line(0), Column(0));
+        frame.with_hints(
+            &rows,
+            &HintView {
+                labels: vec![label],
+            },
+            &hint_colors(),
+        );
+        assert_eq!((frame.badges[0].row, frame.badges[0].column), (0, -1));
+    }
+
+    #[test]
+    fn a_hint_of_a_source_missing_from_the_view_changes_nothing() {
+        let mut label = hint(0, 2, Some("a"), 0);
+        label.source = RowSource::Output(BlockId(0));
+        let frame = with_labels("123", vec![label]);
+        assert_eq!(hinted(&frame), "..........");
+        assert!(frame.badges.is_empty());
     }
 
     #[test]

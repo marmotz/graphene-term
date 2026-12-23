@@ -136,6 +136,7 @@ sola vez, para todas las ventanas y el quick terminal; se queda hasta que lo cie
 | Ve directamente a una pestaña       | abre una tercera pestaña                                                       |
 | Busca en lugar de desplazarte       | se desplaza hacia arriba más de tres páginas seguidas                          |
 | Todas las acciones en un solo lugar | usa diez atajos sin abrir la paleta de comandos                                |
+| Modo de etiquetas                   | entra en el [modo de etiquetas](hints.md) por primera vez                      |
 
 Un consejo espera mientras la paleta de comandos, un diálogo, la pestaña de ajustes o la
 página de bienvenida está abierta, y aparece al cerrarla. Desactive los consejos con

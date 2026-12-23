@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::ops::Range;
 use std::path::Path;
 
+use alacritty_terminal::term::search::RegexSearch;
 use serde::de::DeserializeOwned;
 use toml::Spanned;
 use toml::de::{DeValue, ValueDeserializer};
@@ -11,14 +12,14 @@ use toml::de::{DeValue, ValueDeserializer};
 use super::error::{ConfigError, ConfigErrorKind, key_path};
 use super::rules::Rule;
 use super::values::{
-    EffectSource, FontFeatureList, OpenMode, OpenRule, QuickTerminalScreen, RateLimit,
+    EffectSource, FontFeatureList, HintPattern, OpenMode, OpenRule, QuickTerminalScreen, RateLimit,
     UpdateInterval,
 };
 use super::{
     Config, MAX_FONT_SIZE, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE,
     MAX_SCROLLBACK_LINES, MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE, SshMode,
 };
-use crate::i18n::{ConfigMsg, OpenRuleError, ValueError};
+use crate::i18n::{ConfigMsg, HintPatternError, OpenRuleError, ValueError};
 use crate::input::keybindings;
 
 pub(super) struct Reader<'a> {
@@ -229,6 +230,7 @@ impl Reader<'_> {
             }),
             ("links", "file_paths") => self.set(value, key_segments, path, &mut config.links.file_paths, &previous.links.file_paths, Checked::Valid),
             ("links", "open") => self.read_open_rules(value, &mut config.links.open, &previous.links.open),
+            ("hints", "patterns") => self.read_hint_patterns(value, &mut config.hints.patterns, &previous.hints.patterns),
             ("tabs", "position") => self.set(value, key_segments, path, &mut config.tab_position, &previous.tab_position, Checked::Valid),
             ("theme", "name") => self.set(value, key_segments, path, &mut config.theme.name, &previous.theme.name, non_empty),
             ("theme", "light") => self.set(value, key_segments, path, &mut config.theme.light, &previous.theme.light, |name: String| non_empty(name).map(Some)),
@@ -489,6 +491,83 @@ impl Reader<'_> {
         }
     }
 
+    /// Reads `hints.patterns`, written as inline tables or as `[[hints.patterns]]`: an
+    /// invalid pattern is reported and ignored. Anything but an array keeps `previous`.
+    fn read_hint_patterns(
+        &mut self,
+        value: &Spanned<DeValue<'_>>,
+        patterns: &mut Vec<HintPattern>,
+        previous: &[HintPattern],
+    ) {
+        const PATH: &str = "hints.patterns";
+        let DeValue::Array(array) = value.get_ref() else {
+            self.error(
+                Some(value.span()),
+                Some(PATH.to_owned()),
+                ConfigErrorKind::InvalidValue,
+                ConfigMsg::MustBeTable(PATH.to_owned()),
+            );
+            patterns.clear();
+            patterns.extend_from_slice(previous);
+            return;
+        };
+        for (index, item) in array.iter().enumerate() {
+            let path = format!("{PATH}[{index}]");
+            let DeValue::Table(table) = item.get_ref() else {
+                self.error(
+                    Some(item.span()),
+                    Some(path.clone()),
+                    ConfigErrorKind::InvalidValue,
+                    ConfigMsg::MustBeTable(path),
+                );
+                continue;
+            };
+            let mut name = None;
+            let mut regex = None;
+            for (key, value) in table.iter() {
+                match key.get_ref().as_ref() {
+                    "name" => name = Some(value),
+                    "regex" => regex = Some(value),
+                    // Not listed in `unknown_keys`: `--prune-config` cannot edit an array.
+                    other => {
+                        let key_path = format!("{path}.{other}");
+                        self.error(
+                            Some(key.span()),
+                            Some(key_path.clone()),
+                            ConfigErrorKind::UnknownKey,
+                            ConfigMsg::UnknownKey(key_path),
+                        );
+                    }
+                }
+            }
+            let (Some(name), Some(regex)) = (name, regex) else {
+                let key = if name.is_none() { "name" } else { "regex" };
+                self.error(
+                    Some(item.span()),
+                    Some(path.clone()),
+                    ConfigErrorKind::InvalidValue,
+                    ConfigMsg::InvalidHintPattern {
+                        path,
+                        reason: HintPatternError::MissingKey(key.to_owned()),
+                    },
+                );
+                continue;
+            };
+            match hint_pattern(name, regex) {
+                Ok(pattern) => patterns.push(pattern),
+                Err((key, value, reason)) => {
+                    let path = format!("{path}.{key}");
+                    self.error(
+                        Some(value.span()),
+                        Some(path.clone()),
+                        ConfigErrorKind::InvalidValue,
+                        ConfigMsg::InvalidHintPattern { path, reason },
+                    );
+                }
+            }
+        }
+    }
+
     /// Reads `[ssh.hosts]`: an unknown mode drops the entry, so the host takes
     /// `ssh.integration`. Anything but a table keeps `previous`.
     fn read_ssh_hosts(
@@ -651,6 +730,45 @@ fn open_rule<'a, 'de>(
         command: command_text,
         mode,
     })
+}
+
+/// The pattern of `name` and `regex`, or why it cannot be one: an empty name, a regex
+/// the search refuses or one that matches an empty text.
+pub(crate) fn check_hint_pattern(name: &str, regex: &str) -> Result<HintPattern, HintPatternError> {
+    if name.trim().is_empty() {
+        return Err(HintPatternError::Name);
+    }
+    if RegexSearch::new(regex).is_err() {
+        return Err(HintPatternError::Regex);
+    }
+    let shortest = regex_syntax::parse(regex)
+        .map_err(|_| HintPatternError::Regex)?
+        .properties()
+        .minimum_len();
+    if shortest == Some(0) {
+        return Err(HintPatternError::MatchesEmpty);
+    }
+    Ok(HintPattern {
+        name: name.to_owned(),
+        regex: regex.to_owned(),
+    })
+}
+
+/// The key at fault, its value and why the pattern is rejected.
+type RejectedPattern<'a, 'de> = (&'static str, &'a Spanned<DeValue<'de>>, HintPatternError);
+
+fn hint_pattern<'a, 'de>(
+    name: &'a Spanned<DeValue<'de>>,
+    regex: &'a Spanned<DeValue<'de>>,
+) -> Result<HintPattern, RejectedPattern<'a, 'de>> {
+    let name_text = match name.get_ref() {
+        DeValue::String(text) if !text.trim().is_empty() => text.as_ref(),
+        _ => return Err(("name", name, HintPatternError::Name)),
+    };
+    let DeValue::String(text) = regex.get_ref() else {
+        return Err(("regex", regex, HintPatternError::Regex));
+    };
+    check_hint_pattern(name_text, text).map_err(|reason| ("regex", regex, reason))
 }
 
 /// Result of validating a value read from the file.

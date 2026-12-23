@@ -6,7 +6,7 @@
 use std::ops::RangeInclusive;
 
 use alacritty_terminal::grid::Dimensions;
-use alacritty_terminal::index::Point;
+use alacritty_terminal::index::{Column, Line, Point};
 use alacritty_terminal::term::Term;
 use alacritty_terminal::term::cell::Flags;
 
@@ -48,29 +48,87 @@ pub fn candidates_at<L>(term: &Term<L>, point: Point) -> Vec<PathCandidate> {
     let (line, at) = logical_line(term, point);
     let mut found = Vec::new();
     for (open, close) in quoted_spans(&line) {
-        // The position may follow the closing quote: `"my file":12`.
-        let after = &line[close + 1..];
-        let (position, length) = position(after).unwrap_or(((None, None), 0));
-        if (open..=close + length).contains(&at) {
-            let end = if length > 0 {
-                close + length
-            } else {
-                close - 1
-            };
-            push(
-                &mut found,
-                term,
-                &line,
-                (open + 1, end),
-                &line[open + 1..close],
-                position,
-            );
+        if (open..=close + position_after(&line, close).1).contains(&at) {
+            quoted_candidate(&mut found, term, &line, open, close);
         }
     }
     if let Some((start, end)) = word(&line, at) {
         word_candidates(&mut found, term, &line, start, end);
     }
     found.retain(|candidate: &PathCandidate| candidate.range.contains(&point));
+    ordered(term, found)
+}
+
+/// The words of the lines `first..=last` of `term` that may be paths: each quoted text
+/// and each blank-delimited word, with the candidates [`candidates_at`] would give it.
+/// A wrapped line is read whole, but only candidates showing on those lines are kept.
+pub fn candidates_in<L>(term: &Term<L>, first: Line, last: Line) -> Vec<Vec<PathCandidate>> {
+    let mut words = Vec::new();
+    if first < term.topmost_line() || last > term.bottommost_line() {
+        return words;
+    }
+    let mut add = |found: Vec<PathCandidate>| {
+        let mut found = ordered(term, found);
+        found.retain(|candidate| {
+            candidate.range.end().line >= first && candidate.range.start().line <= last
+        });
+        if !found.is_empty() {
+            words.push(found);
+        }
+    };
+    let mut current = first;
+    while current <= last {
+        let (line, _) = logical_line(term, Point::new(current, Column(0)));
+        for (open, close) in quoted_spans(&line) {
+            let mut found = Vec::new();
+            quoted_candidate(&mut found, term, &line, open, close);
+            add(found);
+        }
+        let mut at = 0;
+        while at < line.len() {
+            let Some((start, end)) = word(&line, at) else {
+                at += 1;
+                continue;
+            };
+            let mut found = Vec::new();
+            word_candidates(&mut found, term, &line, start, end);
+            add(found);
+            at = end + 1;
+        }
+        current = term
+            .line_search_right(Point::new(current, term.last_column()))
+            .line
+            + 1i32;
+    }
+    words
+}
+
+/// The `:line:column` following the closing quote at `close`, and its length.
+fn position_after(line: &[Glyph], close: usize) -> (Position, usize) {
+    position(&line[close + 1..]).unwrap_or(((None, None), 0))
+}
+
+/// Adds the candidate of the text quoted from `open` to `close`. Its position may follow
+/// the closing quote: `"my file":12`.
+fn quoted_candidate<L>(
+    found: &mut Vec<PathCandidate>,
+    term: &Term<L>,
+    line: &[Glyph],
+    open: usize,
+    close: usize,
+) {
+    let (position, length) = position_after(line, close);
+    let end = if length > 0 {
+        close + length
+    } else {
+        close - 1
+    };
+    let text = &line[open + 1..close];
+    push(found, term, line, (open + 1, end), text, position);
+}
+
+/// The longest first, without duplicates, at most [`MAX_CANDIDATES`].
+fn ordered<L>(term: &Term<L>, mut found: Vec<PathCandidate>) -> Vec<PathCandidate> {
     found.sort_by_key(|candidate| std::cmp::Reverse(cells(term, &candidate.range)));
     let mut unique: Vec<PathCandidate> = Vec::new();
     for candidate in found {
@@ -386,8 +444,6 @@ fn end_word(commands: &mut [Vec<String>], word: &mut String) {
 
 #[cfg(test)]
 mod tests {
-    use alacritty_terminal::index::{Column, Line};
-
     use super::*;
     use crate::timeline::testing::Session;
 
@@ -579,5 +635,37 @@ mod tests {
         ] {
             assert!(!runs_remote_session(command), "{command}");
         }
+    }
+
+    fn words(session: &Session, first: i32, last: i32) -> Vec<Vec<String>> {
+        candidates_in(&session.term, Line(first), Line(last))
+            .into_iter()
+            .map(|word| word.into_iter().map(|candidate| candidate.path).collect())
+            .collect()
+    }
+
+    #[test]
+    fn each_word_of_the_lines_has_its_candidates() {
+        let session = term(40, "in a.rs:3 \"my file\"\r\nb\r\nc\r\n");
+        assert_eq!(
+            words(&session, 0, 1),
+            [
+                vec!["my file"],
+                vec!["in"],
+                // Without and with its line.
+                vec!["a.rs:3", "a.rs", "a.rs"],
+                vec!["\"my", "my"],
+                vec!["file\"", "file"],
+                vec!["b"],
+            ]
+        );
+    }
+
+    #[test]
+    fn a_wrapped_line_is_read_whole_for_the_lines_it_shows_on() {
+        // "abcd/efg.rs" wraps over three lines of 4 cells.
+        let session = term(4, "abcd/efg.rs\r\n");
+        assert_eq!(words(&session, 1, 1), [["abcd/efg.rs"]]);
+        assert_eq!(words(&session, 3, 3), Vec::<Vec<String>>::new());
     }
 }

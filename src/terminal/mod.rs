@@ -4,6 +4,7 @@
 
 pub mod appearance;
 pub mod context;
+pub mod hints;
 pub mod layout;
 pub mod links;
 pub mod pane;
@@ -77,6 +78,11 @@ pub enum UserEvent {
     PathFound {
         key: Box<path_lookup::PathKey>,
         found: Option<path_lookup::FoundPath>,
+    },
+    /// The files among the words the hint mode asked about.
+    PathsFound {
+        key: path_lookup::BatchKey,
+        found: Vec<(crate::timeline::view::RowSource, path_lookup::FoundPath)>,
     },
     /// How to open the file clicked in a pane.
     OpenFile {

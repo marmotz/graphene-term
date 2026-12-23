@@ -46,6 +46,7 @@ flate2 = "1.1.11"
 base64 = "0.22.1"
 notify = "8.2.2"
 zbus = "6.3.0"
+regex-syntax = "0.8.11"
 futures-util = { version = "0.3.34", default-features = false }
 egui = { version = "0.37.0", features = ["default_fonts"] }
 egui-winit = { version = "0.37.0", default-features = false, features = ["clipboard"] }

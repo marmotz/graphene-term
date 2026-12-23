@@ -177,11 +177,22 @@ banner_background = "#5c2a30"
 banner_text = "#f2f4f8"
 search_match_background = "#4a3f1c"    # scrollback search matches
 search_current_background = "#7a5400"  # current scrollback search match
+hint_label_foreground = "#101010"      # hint labels, then their targets
+hint_label_background = "#ffc82e"
+hint_target_background = "#3e361e"
+hint_checked_background = "#33508a"    # checked hint targets
 ```
 
 Das sind die Werte von `graphene-night`. Die beiden Schlüssel `search_*` färben den
 Hintergrund der Treffer der [Suche im Verlauf](command-blocks.md#im-verlauf-suchen) und
-des aktuellen Treffers; der Text behält seine eigene Farbe. Ein Design, das nur den
+des aktuellen Treffers; der Text behält seine eigene Farbe.
+
+Die vier `hint_*`-Schlüssel färben die Marken des Hinweismodus, ihre Ziele und die
+markierten Ziele. Ein Theme ohne sie bekommt dunkle Marken auf Bernstein, Ziele, die mit
+diesem Bernstein über seinem `background` getönt sind, und markierte Ziele in seiner
+`selection_background`.
+
+Ein Design, das nur den
 Hintergrund ändert:
 
 ```toml

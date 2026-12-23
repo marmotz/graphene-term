@@ -31,6 +31,18 @@ pub enum Command {
     /// Opens the export window.
     BlockExport(BlockTarget),
     Theme(String),
+    /// An action on the targets chosen in hint mode.
+    Hint(HintAction),
+}
+
+/// What the menu of the hint mode does with the chosen targets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HintAction {
+    /// Checks or unchecks the labelled target, to act on several at once.
+    Check,
+    Copy,
+    Open,
+    Insert,
 }
 
 /// Blocks a block command of the menu acts on.
@@ -48,6 +60,9 @@ pub enum Item {
     Entry {
         label: UiText,
         shortcut: Option<String>,
+        /// Letter choosing the entry while its menu is open, case ignored; shown in the
+        /// shortcut column instead of the shortcut.
+        accelerator: Option<char>,
         enabled: bool,
         command: Command,
     },
@@ -95,6 +110,7 @@ fn entry(
     Item::Entry {
         label: i18n::text(lang, &label),
         shortcut,
+        accelerator: None,
         enabled,
         command,
     }
@@ -129,6 +145,7 @@ fn theme_pages(themes: &[String], rows: usize, lang: Lang) -> Vec<Item> {
     let entry = |theme: &String| Item::Entry {
         label: UiText::user(theme.clone()),
         shortcut: None,
+        accelerator: None,
         enabled: true,
         command: Command::Theme(theme.clone()),
     };
@@ -421,7 +438,8 @@ impl ContextMenu {
     }
 
     /// Handles navigation, submenu opening and selection, in the innermost open menu.
-    pub fn key(&mut self, key: &Key) -> Option<Outcome> {
+    /// `text` is what the key typed, matched against the accelerators of the entries.
+    pub fn key(&mut self, key: &Key, text: Option<&str>) -> Option<Outcome> {
         match key {
             Key::Named(NamedKey::Escape) => {
                 if self.close_submenu() {
@@ -448,9 +466,24 @@ impl ContextMenu {
                 }
                 return self.choose_selected();
             }
-            _ => {}
+            _ => return self.choose_accelerator(text?),
         }
         None
+    }
+
+    /// Chooses the enabled entry of the innermost menu whose accelerator is `text`.
+    fn choose_accelerator(&self, text: &str) -> Option<Outcome> {
+        let mut chars = text.chars();
+        let (typed, None) = (chars.next()?, chars.next()) else {
+            return None;
+        };
+        self.level_items(self.depth())
+            .iter()
+            .filter(|item| {
+                matches!(item, Item::Entry { accelerator: Some(letter), .. }
+                    if letter.to_lowercase().eq(typed.to_lowercase()))
+            })
+            .find_map(run)
     }
 
     /// Updates the hover state from a layout hit: selects the row, closes the submenus
@@ -634,6 +667,14 @@ fn move_selectable(items: &[Item], selected: Option<usize>, delta: isize) -> Opt
     Some(options[next])
 }
 
+/// What the shortcut column of an entry shows: its accelerator, or else its shortcut.
+fn hint(shortcut: Option<&String>, accelerator: Option<char>) -> Option<String> {
+    match accelerator {
+        Some(letter) => Some(letter.to_uppercase().collect()),
+        None => shortcut.cloned(),
+    }
+}
+
 /// A visible item row ready to draw.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MenuRow {
@@ -692,9 +733,10 @@ impl MenuLayout {
         let scale = metrics.scale;
         let pad = PADDING * scale;
         let row_height = row_height(metrics);
+        // Rounded up: a fraction of a pixel less would cut the longest label.
         let width = menu_width(&menu.items, &mut measure, scale)
             .min(window.width)
-            .round();
+            .ceil();
         let height = (menu_height(&menu.items, row_height, scale) + 2.0 * pad)
             .min(window.height)
             .round();
@@ -738,7 +780,7 @@ impl MenuLayout {
             let parent_y = parent_row.rect.y;
             let sub_width = menu_width(entries, &mut measure, scale)
                 .min(window.width)
-                .round();
+                .ceil();
             let sub_height =
                 (menu_height(entries, row_height, scale) + 2.0 * pad).min(window.height);
             let mut sub_x = parent_rect.x + parent_rect.width;
@@ -817,12 +859,14 @@ fn menu_width(items: &[Item], measure: &mut impl FnMut(&str) -> f32, scale: f32)
         .iter()
         .map(|item| match item {
             Item::Entry {
-                label, shortcut, ..
+                label,
+                shortcut,
+                accelerator,
+                ..
             } => {
                 measure(label)
-                    + shortcut
-                        .as_ref()
-                        .map_or(0.0, |s| SHORTCUT_GAP * scale + measure(s))
+                    + hint(shortcut.as_ref(), *accelerator)
+                        .map_or(0.0, |s| SHORTCUT_GAP * scale + measure(&s))
             }
             Item::Submenu { label, .. } => measure(label) + ARROW_GAP * scale,
             Item::Separator => 0.0,
@@ -873,9 +917,15 @@ fn layout_rows(
                 Item::Entry {
                     label,
                     shortcut,
+                    accelerator,
                     enabled,
                     ..
-                } => (Some(label.clone()), shortcut.clone(), *enabled, false),
+                } => (
+                    Some(label.clone()),
+                    hint(shortcut.as_ref(), *accelerator),
+                    *enabled,
+                    false,
+                ),
                 Item::Submenu { label, .. } => (Some(label.clone()), None, true, true),
                 Item::Separator => (None, None, false, false),
             };
@@ -985,6 +1035,29 @@ mod tests {
     };
 
     #[test]
+    fn no_label_is_cut_when_texts_measure_fractions_of_pixels() {
+        let measure = |text: &str| text.chars().count() as f32 * 7.3;
+        let entry = |label: &str| Item::Entry {
+            label: UiText::user(label),
+            shortcut: Some("Space".to_owned()),
+            accelerator: None,
+            enabled: true,
+            command: Command::Hint(HintAction::Check),
+        };
+        for label in [
+            "a",
+            "Check / uncheck",
+            "Cocher / décocher",
+            "Markieren / aufheben",
+        ] {
+            let menu = ContextMenu::new((0.0, 0.0), vec![entry(label)]);
+            let window = Rect::from_size(800, 600);
+            let layout = MenuLayout::new(&menu, window, METRICS, measure);
+            assert!(layout.rows[0].max_width >= measure(label), "{label}");
+        }
+    }
+
+    #[test]
     fn pane_menu_has_context_sensitive_block_zoom_and_close_entries() {
         let keys = Keybindings::default();
         let mut ctx = context();
@@ -1083,6 +1156,7 @@ mod tests {
             Item::Entry {
                 label: UiText::user("disabled"),
                 shortcut: None,
+                accelerator: None,
                 enabled: false,
                 command: Command::Action(Action::Copy),
             },
@@ -1090,14 +1164,15 @@ mod tests {
             Item::Entry {
                 label: UiText::user("enabled"),
                 shortcut: None,
+                accelerator: None,
                 enabled: true,
                 command: Command::Action(Action::Paste),
             },
         ];
         let mut menu = ContextMenu::new((0.0, 0.0), items);
-        assert_eq!(menu.key(&Key::Named(NamedKey::ArrowDown)), None);
+        assert_eq!(menu.key(&Key::Named(NamedKey::ArrowDown), None), None);
         assert_eq!(
-            menu.key(&Key::Named(NamedKey::Enter)),
+            menu.key(&Key::Named(NamedKey::Enter), None),
             Some(Outcome::Run(Command::Action(Action::Paste)))
         );
     }
@@ -1110,6 +1185,7 @@ mod tests {
                 Item::Entry {
                     label: UiText::user("Copy"),
                     shortcut: None,
+                    accelerator: None,
                     enabled: true,
                     command: Command::Action(Action::Copy),
                 },
@@ -1118,28 +1194,29 @@ mod tests {
                     entries: vec![Item::Entry {
                         label: UiText::user("Night"),
                         shortcut: None,
+                        accelerator: None,
                         enabled: true,
                         command: Command::Theme("Night".into()),
                     }],
                 },
             ],
         );
-        assert_eq!(menu.key(&Key::Named(NamedKey::ArrowDown)), None);
+        assert_eq!(menu.key(&Key::Named(NamedKey::ArrowDown), None), None);
         assert_eq!(menu.hovered, Some(0));
         assert_eq!(menu.depth(), 0);
-        assert_eq!(menu.key(&Key::Named(NamedKey::ArrowDown)), None);
+        assert_eq!(menu.key(&Key::Named(NamedKey::ArrowDown), None), None);
         assert_eq!(menu.hovered, Some(1));
         assert_eq!(menu.depth(), 0);
-        assert_eq!(menu.key(&Key::Named(NamedKey::ArrowRight)), None);
+        assert_eq!(menu.key(&Key::Named(NamedKey::ArrowRight), None), None);
         assert_eq!(menu.depth(), 1);
         assert_eq!(
-            menu.key(&Key::Named(NamedKey::Escape)),
+            menu.key(&Key::Named(NamedKey::Escape), None),
             None,
             "first Escape closes only the submenu"
         );
         assert_eq!(menu.depth(), 0);
         assert_eq!(
-            menu.key(&Key::Named(NamedKey::Escape)),
+            menu.key(&Key::Named(NamedKey::Escape), None),
             Some(Outcome::Close)
         );
     }
@@ -1151,6 +1228,7 @@ mod tests {
             vec![Item::Entry {
                 label: UiText::user("Copy"),
                 shortcut: None,
+                accelerator: None,
                 enabled: true,
                 command: Command::Action(Action::Copy),
             }],
@@ -1313,27 +1391,27 @@ mod tests {
     #[test]
     fn the_arrows_reach_the_next_themes() {
         let mut menu = paged_menu(5, 3);
-        menu.key(&Key::Named(NamedKey::ArrowDown));
-        menu.key(&Key::Named(NamedKey::ArrowRight));
+        menu.key(&Key::Named(NamedKey::ArrowDown), None);
+        menu.key(&Key::Named(NamedKey::ArrowRight), None);
         assert_eq!(menu.depth(), 1);
         // theme-000, theme-001, More...
-        menu.key(&Key::Named(NamedKey::ArrowUp));
+        menu.key(&Key::Named(NamedKey::ArrowUp), None);
         assert_eq!(menu.previewed_theme(), None);
-        assert_eq!(menu.key(&Key::Named(NamedKey::Enter)), None);
+        assert_eq!(menu.key(&Key::Named(NamedKey::Enter), None), None);
         assert_eq!(menu.depth(), 2);
-        menu.key(&Key::Named(NamedKey::ArrowDown));
+        menu.key(&Key::Named(NamedKey::ArrowDown), None);
         assert_eq!(menu.previewed_theme(), Some("theme-003"));
         assert_eq!(
-            menu.key(&Key::Named(NamedKey::Enter)),
+            menu.key(&Key::Named(NamedKey::Enter), None),
             Some(Outcome::Run(Command::Theme("theme-003".into())))
         );
         // Escape closes one menu at a time.
-        assert_eq!(menu.key(&Key::Named(NamedKey::Escape)), None);
+        assert_eq!(menu.key(&Key::Named(NamedKey::Escape), None), None);
         assert_eq!(menu.depth(), 1);
-        assert_eq!(menu.key(&Key::Named(NamedKey::ArrowLeft)), None);
+        assert_eq!(menu.key(&Key::Named(NamedKey::ArrowLeft), None), None);
         assert_eq!(menu.depth(), 0);
         assert_eq!(
-            menu.key(&Key::Named(NamedKey::Escape)),
+            menu.key(&Key::Named(NamedKey::Escape), None),
             Some(Outcome::Close)
         );
     }
@@ -1354,6 +1432,7 @@ mod tests {
         let theme = |name: &str| Item::Entry {
             label: UiText::user(name),
             shortcut: None,
+            accelerator: None,
             enabled: true,
             command: Command::Theme(name.into()),
         };
@@ -1420,15 +1499,15 @@ mod tests {
     #[test]
     fn the_theme_reached_with_the_arrows_is_previewed() {
         let mut menu = theme_menu();
-        menu.key(&Key::Named(NamedKey::ArrowDown));
-        menu.key(&Key::Named(NamedKey::ArrowDown));
-        menu.key(&Key::Named(NamedKey::ArrowRight));
+        menu.key(&Key::Named(NamedKey::ArrowDown), None);
+        menu.key(&Key::Named(NamedKey::ArrowDown), None);
+        menu.key(&Key::Named(NamedKey::ArrowRight), None);
         assert_eq!(menu.depth(), 1);
         assert_eq!(menu.previewed_theme(), None);
-        menu.key(&Key::Named(NamedKey::ArrowDown));
+        menu.key(&Key::Named(NamedKey::ArrowDown), None);
         assert_eq!(menu.previewed_theme(), Some("Light"));
         // Escape closes the submenu and ends the preview.
-        menu.key(&Key::Named(NamedKey::Escape));
+        menu.key(&Key::Named(NamedKey::Escape), None);
         assert_eq!(menu.previewed_theme(), None);
     }
 
@@ -1441,6 +1520,7 @@ mod tests {
                 entries: vec![Item::Entry {
                     label: UiText::user("Dark"),
                     shortcut: None,
+                    accelerator: None,
                     enabled: true,
                     command: Command::Theme("Dark".into()),
                 }],
@@ -1498,5 +1578,92 @@ mod tests {
         // Without any file, only saving is offered.
         let items = new_tab_menu(&[], None, &[], &keys, Lang::EnUs);
         assert_eq!(commands(items), [launch(Launch::SaveLayout)]);
+    }
+
+    fn accelerated(label: &str, accelerator: Option<char>, enabled: bool, action: Action) -> Item {
+        Item::Entry {
+            label: UiText::user(label),
+            shortcut: None,
+            accelerator,
+            enabled,
+            command: Command::Action(action),
+        }
+    }
+
+    fn typed(menu: &mut ContextMenu, text: &str) -> Option<Outcome> {
+        menu.key(&Key::Character(text.into()), Some(text))
+    }
+
+    #[test]
+    fn an_accelerator_chooses_its_entry_whatever_the_case() {
+        let mut menu = ContextMenu::new(
+            (0.0, 0.0),
+            vec![
+                accelerated("Copy", Some('c'), true, Action::Copy),
+                accelerated("Paste", Some('P'), true, Action::Paste),
+            ],
+        );
+        let run = |action| Some(Outcome::Run(Command::Action(action)));
+        assert_eq!(typed(&mut menu, "c"), run(Action::Copy));
+        assert_eq!(typed(&mut menu, "C"), run(Action::Copy));
+        assert_eq!(typed(&mut menu, "p"), run(Action::Paste));
+        assert_eq!(typed(&mut menu, "x"), None);
+        assert_eq!(typed(&mut menu, "cp"), None);
+        assert_eq!(menu.key(&Key::Named(NamedKey::Shift), None), None);
+    }
+
+    #[test]
+    fn an_accelerator_ignores_disabled_entries_and_menus_without_accelerators() {
+        let mut menu = ContextMenu::new(
+            (0.0, 0.0),
+            vec![accelerated("Copy", Some('c'), false, Action::Copy)],
+        );
+        assert_eq!(typed(&mut menu, "c"), None);
+        let mut menu = ContextMenu::new(
+            (0.0, 0.0),
+            pane_menu(&context(), &Keybindings::default(), Lang::EnUs),
+        );
+        assert_eq!(typed(&mut menu, "c"), None);
+        assert_eq!(menu.hovered, None);
+    }
+
+    #[test]
+    fn an_accelerator_acts_in_the_innermost_open_menu() {
+        let mut menu = ContextMenu::new(
+            (0.0, 0.0),
+            vec![
+                Item::Submenu {
+                    label: UiText::user("more"),
+                    entries: vec![accelerated("Paste", Some('v'), true, Action::Paste)],
+                },
+                accelerated("Copy", Some('c'), true, Action::Copy),
+            ],
+        );
+        menu.hover(MenuHit::Entry {
+            level: MenuLevel(0),
+            index: 0,
+        });
+        assert_eq!(typed(&mut menu, "c"), None);
+        assert_eq!(
+            typed(&mut menu, "v"),
+            Some(Outcome::Run(Command::Action(Action::Paste)))
+        );
+    }
+
+    #[test]
+    fn the_accelerator_is_drawn_in_the_shortcut_column() {
+        let menu = ContextMenu::new(
+            (0.0, 0.0),
+            vec![
+                accelerated("Copy the targets", Some('c'), true, Action::Copy),
+                accelerated("Paste", None, true, Action::Paste),
+            ],
+        );
+        let layout = MenuLayout::new(&menu, Rect::from_size(800, 600), METRICS, width);
+        let (letter, x) = layout.rows[0].shortcut.clone().expect("accelerator");
+        assert_eq!(letter, "C");
+        assert!(x >= layout.rows[0].text_x + width("Copy the targets") + SHORTCUT_GAP);
+        assert!(x + width(&letter) <= layout.rect.x + layout.rect.width);
+        assert_eq!(layout.rows[1].shortcut, None);
     }
 }

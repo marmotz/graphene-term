@@ -427,6 +427,23 @@ open = [
 ]
 ```
 
+### `[hints]`
+
+| Einstellung | Standard | Werte |
+|-------------|----------|-------|
+| `patterns`  | `[]` | Eigene Ziele als Tabellen mit `name` und `regex`. |
+
+`regex` verwendet die Syntax der Suche mit regulären Ausdrücken. Ein Muster mit leerem Namen, ungültigem Ausdruck oder einem Ausdruck, der auf leeren Text passt, wird gemeldet und ignoriert; die anderen bleiben. Ein ungültiges `alphabet` wird gemeldet und das Standardalphabet verwendet. Änderungen gelten beim nächsten Anzeigen der Marken.
+
+```toml
+[hints]
+patterns = [
+  { name = "ticket", regex = "[A-Z]+-[0-9]+" },
+]
+```
+
+Beide Schlüssel lassen sich auch im Bereich **Hints** der Einstellungen bearbeiten: die Buchstaben der Marken, darunter eine Tabelle mit einer Zeile je Muster. Eine Zeile wird geschrieben, sobald sie einen Namen und einen gültigen Ausdruck hat. Das Bearbeiten der Tabelle schreibt die Liste neu: Kommentare darin und als ungültig ignorierte Muster werden entfernt.
+
 ## Suche nach Aktualisierungen
 
 Solange `updates.check` `true` ist, fragt Graphene im Hintergrund bei GitHub nach, ob es

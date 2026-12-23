@@ -62,7 +62,7 @@ its family is its `mod.rs` (`terminal::Terminal` is in `src/terminal/mod.rs`).
 | `search`    | History search and text selection                                             |
 | `snippets`  | Snippet files: format, `{{name}}` parameters, discovery from a directory      |
 | `state`     | State kept between two launches: saved session, window size, help             |
-| `terminal`  | A shell and its pane: PTY, processes, progress, grid geometry, links          |
+| `terminal`  | A shell and its pane: PTY, processes, progress, grid geometry, links, hints   |
 | `theme`     | Theme files, palette, system appearance                                       |
 | `timeline`  | Command blocks: block signals, shell integration, view rows, block actions    |
 
@@ -108,6 +108,7 @@ src/
                      each format, picture drawn when first selected, copy and save (mod.rs); drawing in
                      the egui layer (view.rs, pure)
     geometry.rs      banner, tab bar, pane bars and what lies under the mouse
+    hints.rs         entering the hint mode, its keys, its action menu and what the menu does
     help_panel.rs    help panel: placed right of the window below the banner, opened and
                      closed, egui layer created and dropped with it, keyboard focus and keys
                      (pure), links clicked, width and shade saved to help.json
@@ -407,6 +408,7 @@ src/
                      timeline and session token, event proxy to the UI thread
     layout.rs        pixels <-> grid geometry, card margins, rows in half-lines, hit-testing
     links.rs         OSC 8 and detected URL under a point, hover / click / open rules (pure)
+    hints.rs         targets of the hint mode on the visible lines: OSC 8, URL, identifiers, numbers, user patterns (pure)
     paths.rs         file paths that may cover a cell, with their line and column, and
                      commands that open a remote session (pure)
     path_lookup.rs   what to look up under the pointer, and the path-lookup thread: files
@@ -803,6 +805,10 @@ and HTTP code (`update::fetch_latest`) stay thin.
   own write leaves the rows as typed; an outside change rebuilds them, keeping the rows
   never written. The whole list is written as inline tables (`Value::Rules`), so rules
   ignored as invalid are dropped.
+- Hints section (`settings/view/hint_patterns.rs`): a
+  table with one row per pattern (`Value::HintPatterns`, written as inline tables). It shares
+  with the open rules the row state of `settings/view/rows.rs`: a row being typed is kept
+  until it can be written.
 - Errors (`App.load_errors`: the configuration's and the theme's, kept apart): a value
   error under its field (by `ConfigError.key`), a key of a section with no field
   (`font = 3`, a keybinding) at the top of its section, theme errors in the Theme
@@ -967,8 +973,9 @@ Renderer::render(pane frames, interface rects)
 
 - The `path-lookup` thread of a window (`terminal::path_lookup`) is the only one that
   touches the files shown in a pane, so a stalled network mount cannot freeze the window.
-  It gets lookups and clicks on a channel, handles every click and only the last lookup,
-  and answers with `UserEvent::PathFound` and `UserEvent::OpenFile`.
+  It gets lookups, hint mode batches and clicks on a channel, handles every click, the
+  last lookup and the last batch (neither replaces the other), and answers with
+  `UserEvent::PathFound`, `UserEvent::PathsFound` and `UserEvent::OpenFile`.
 - In a window connected to the multiplexing server, the `mux reader` thread of
   `mux::client` takes the place of the PTY threads: it parses the output of every pane
   of the window with the same `pty::OutputReader`, and `Terminal::write` / `resize`
@@ -1469,7 +1476,10 @@ Renderer::render(pane frames, interface rects)
     - glyph instances: one per drawn cell (spaces and wide-char spacers skipped),
       anchored at the cell origin, plus the fold summaries (one character per cell);
     - overlay rects and glyph instances at pixel positions (banner).
-3. `Session::redraw` captures one frame per pane shown by the active tab, through its
+3. A pane in hint mode is not captured: its frame is the one taken on entry
+   (`HintMode::base`) with `Frame::with_hints` over it, keyed by the mode's revision (the rest dimmed, the labels as `Frame::badges` drawn by the scene over the cells; the help strip is `chrome::scene::hint_bar`), so
+   the screen stays still while the PTY goes on being read.
+4. `Session::redraw` captures one frame per pane shown by the active tab, through its
    `FrameCache`: a pane's frame is captured again only when its `FrameKey` changed (the
    pane's `Workspace::revision`, raised by every `pane_mut`/`panes_mut`, by `touch` for
    changes behind a lock or a cell, and for a pane with a pending redraw; the view rows,
@@ -1513,7 +1523,7 @@ Renderer::render(pane frames, interface rects)
    the window height) goes to the overlay rects and texts of the layer. The link
    tooltip (`chrome::tooltip::TooltipLayout`, added by `chrome::scene::tooltip`) comes
    last in the overlay.
-4. `Renderer::render` builds the scene of each pane with its own `GridLayout`, resolves
+5. `Renderer::render` builds the scene of each pane with its own `GridLayout`, resolves
    the glyph instances through the glyph cache (one group per pane, then the interface
    text, the banner, the overlay text), uploads the newly rasterized glyphs, then draws
    in one pass: clear; for each pane, clipped to its rect by a scissor, `under` rects,
@@ -1521,7 +1531,7 @@ Renderer::render(pane frames, interface rects)
    text, the banner rects and glyphs, and the overlay rects and text, so the dialog
    or the palette covers everything, and the link tooltip covers them in turn. Colors are linearized when the surface
    format is sRGB.
-5. With `effects.cursor`, the cursor effect is drawn after the panes and before the
+6. With `effects.cursor`, the cursor effect is drawn after the panes and before the
    interface, in the same pass, with a viewport and scissor of the active pane and
    premultiplied alpha blending. `app::effects::Effects` gives it its uniform at each
    redraw from `EffectClock` (cursor cell of the captured frame, previous cell, ages of
@@ -1537,7 +1547,7 @@ Renderer::render(pane frames, interface rects)
    in the frame while the blink hides it, and the scene shows it at the blink opacity.
    The `block` of the uniform, for user shaders, is the card of
    the captured frame holding the cursor line (`scene::card_rect`), the pane without one.
-6. With a window effect (`effects.window`, or else the effect of the shown theme,
+7. With a window effect (`effects.window`, or else the effect of the shown theme,
    `easter_eggs::window_effect`), `Layers::draw` goes through two textures of the size of
    the window, which exist only then. Pass A draws the scene into the first one up to the
    point of `effects.window_scope`: after the panes and the cursor effect (`terminal`),
@@ -1720,6 +1730,18 @@ is reset with the glyph cache, and the frame is resolved again.
   clear the selection or scroll. The set is emptied when a key event finds the program
   out of that mode, and for every pane when the window loses the focus. Repeats are
   presses with `KeyEventKind::Repeat`.
+- Hint mode: `Ctrl+Shift+Space` (`hints`) freezes the active pane and labels its targets
+  (`Pane::hints`, a `terminal::hints::HintMode`; `app::hints`). `key_press` hands it
+  every key after the overlays and before the search bar, so none reaches the program or
+  a shortcut, and the input method composes nothing. A label opens the action menu
+  (`Overlay::Menu` with accelerator keys, `Session::hint_menu` keeping its pane and
+  targets), where `Space` checks the target instead. The mode ends on `Escape`, on any
+  press, when the pane is resized or closed (`Pane::resize`), when another pane, tab or
+  the settings are shown (`Session::sync_hints`, at each draw) and when the window loses
+  the focus. The wheel does nothing over the frozen pane. With words that may be paths
+  on screen, the labels wait for the `PathsFound` of the entry (`BatchKey`) at most
+  150 ms (`Session::hint_tick`, `ControlFlow::WaitUntil`), keys being kept and replayed;
+  a late or stale answer is dropped.
 - Any input scrolls the view back to the bottom.
 - Rich input editor (`input_editor`): active while the current block is at an editing
   prompt (`timeline::Current::editing`, set by the `prompt` signal, cleared when the

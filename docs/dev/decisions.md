@@ -36,6 +36,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Inactive panes dimmed in the frame](#inactive-panes-dimmed-in-the-frame)
   - [Interface font separate from the terminal font](#interface-font-separate-from-the-terminal-font)
 - [Input, selection and clipboard](#input-selection-and-clipboard)
+  - [Hint mode: a frozen screen](#hint-mode-a-frozen-screen)
   - [Selection and copy](#selection-and-copy)
   - [Copy with an image: own clipboard offers next to `arboard`](#copy-with-an-image-own-clipboard-offers-next-to-arboard)
   - [IME composition drawn in the frame](#ime-composition-drawn-in-the-frame)
@@ -456,6 +457,31 @@ caches are keyed by `GridFont { family, size }`, `FamilyId(0)` being the family 
 duplicate the glyphs of the interface. Ligatures and `font.features` stay global.
 
 ## Input, selection and clipboard
+
+### Hint mode: a frozen screen
+
+The hint mode draws its labels over the frame captured when it was entered, not over the
+live screen: output arriving meanwhile would move the targets under the labels already
+read. The PTY is still read, so nothing is delayed, and the real frame comes back on
+exit. Labels are drawn into the cells of a copy of that frame rather than as an overlay,
+which would have to place each cell in pixels again. The actions use the text read at
+detection, so they act on what was seen even if the grid changed since.
+
+A label is a badge drawn over the frame (`HintBadge`), never in its cells: moving the text
+broke the columns of tables and TUI, and writing over the target hid its first characters.
+It takes the blank cells before the target, the margin counting as one, and covers the
+target only when text is glued to it. A checked target is told by the color of its badge.
+The text out of the targets is dimmed, the labels keep the same amber in every theme that
+sets none, a strip over the tab bar says which keys the mode takes, and a tip explains the
+mode the first time.
+
+Prompts are not labelled. The shell signals where a prompt starts, not where typing does, so
+a header keeps the targets found inside the writing of its command line (from the `start`
+signal) and the prompt being edited keeps none.
+
+Paths need the disk, checked on the `path-lookup` thread. The mode waits for the answer at
+most 150 ms before showing any label, then does without the paths: adding them when a late
+answer arrives would move labels being typed.
 
 ### Rules: a boolean expression
 

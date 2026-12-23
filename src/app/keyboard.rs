@@ -129,6 +129,7 @@ impl Session {
             }
             Action::RenameTab => self.open_rename_tab(self.workspace.active_index()),
             Action::Copy => self.copy(),
+            Action::Hints => self.open_hints(),
             Action::Paste => self.paste(),
             Action::FontSizeIncrease => self.step_active_pane_font(1.0),
             Action::FontSizeDecrease => self.step_active_pane_font(-1.0),
@@ -200,8 +201,14 @@ impl Session {
                 }
                 return;
             }
-            Some(Overlay::Menu(menu)) => {
-                if let Some(outcome) = menu.key(&event.logical_key) {
+            Some(Overlay::Menu(_)) => {
+                if self.hint_menu.is_some() && self.hint_menu_key(event) {
+                    return;
+                }
+                let Some(Overlay::Menu(menu)) = &mut self.overlay else {
+                    return;
+                };
+                if let Some(outcome) = menu.key(&event.logical_key, event.text.as_deref()) {
                     self.menu_outcome(outcome, event_loop);
                 } else {
                     self.window.request_redraw();
@@ -239,6 +246,10 @@ impl Session {
             && closes_hold(&event.logical_key)
         {
             self.close_pane(id, event_loop);
+            return;
+        }
+        // The hint mode takes every key: none reaches the program or a shortcut.
+        if self.hint_press(event) {
             return;
         }
         if self.search_key(event, event_loop) {
@@ -299,6 +310,14 @@ impl Session {
             return ImeTarget::Other;
         }
         match self.workspace.active_pane_id() {
+            Some(id)
+                if self
+                    .workspace
+                    .pane(id)
+                    .is_some_and(|pane| pane.hints.is_some()) =>
+            {
+                ImeTarget::Other
+            }
             Some(id) if self.workspace.pane(id).is_some_and(Pane::search_focused) => {
                 ImeTarget::Search(id)
             }
@@ -684,6 +703,7 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         }
         Action::Copy
         | Action::Paste
+        | Action::Hints
         | Action::FontSizeIncrease
         | Action::FontSizeDecrease
         | Action::FontSizeReset

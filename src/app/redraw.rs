@@ -16,7 +16,7 @@ use crate::renderer::chrome::snippet_popup::PopupColors;
 use crate::renderer::egui_layer::rect_in_points;
 use crate::renderer::frame::{Frame, FrameBanner, INACTIVE_PANE_DIM};
 use crate::renderer::scene::{card_rect, gpu_color};
-use crate::renderer::{PaneFrame, UiFont, chrome, graphics};
+use crate::renderer::{PaneFrame, UiFont, UiLayer, chrome, graphics};
 use crate::search::pane_search::SearchState;
 use crate::terminal::PaneId;
 use crate::terminal::pane::{self, Pane};
@@ -52,11 +52,13 @@ pub(super) struct FrameKey {
     /// Composition of the input method drawn at the cursor, and whether it moves the
     /// cells right of it (the prompt editor).
     preedit: Option<(Preedit, bool)>,
+    /// Revision of the hint mode of the pane, drawn over its frozen screen.
+    hints: Option<u64>,
 }
 
 /// The matches of `search` whose source shows in `view`, in the lines of its rows, with
 /// the index of the current one among them.
-fn search_highlights<L>(
+pub(super) fn search_highlights<L>(
     search: &SearchState,
     view: &[ViewRow],
     live: &Term<L>,
@@ -139,6 +141,10 @@ impl Session {
         let frame = self.frames.get(id)?;
         let pane = self.workspace.pane(id)?;
         let layout = &pane.layout;
+        // The frozen screen of the hint mode shows no cursor.
+        if pane.hints.is_some() {
+            return None;
+        }
         let anchor = frame.anchor?;
         // The cursor is in the live block.
         let block = frame
@@ -186,6 +192,7 @@ impl Session {
     /// Body of [`Self::redraw`].
     fn draw(&mut self) {
         self.drop_unused_egui();
+        self.sync_hints();
         self.sync_menu_theme();
         // A request that waited behind another overlay.
         self.open_ssh_dialog();
@@ -241,6 +248,38 @@ impl Session {
                 continue;
             };
             let is_active = Some(id) == active;
+            // The screen is frozen: the terminal is left alone.
+            if let Some(mode) = &pane.hints {
+                let palette = self
+                    .appearances
+                    .of_layers(&pane.rule_profiles, pane.profile.as_deref())
+                    .palette;
+                let banner = if is_active { banner.take() } else { None };
+                let lang = self.lang;
+                let key = FrameKey {
+                    revision: 0,
+                    rows: mode.rows.clone(),
+                    palette: Arc::clone(&palette),
+                    focused: true,
+                    cursor_visible: false,
+                    dimmed: false,
+                    lang,
+                    banner: banner.clone(),
+                    link: None,
+                    progress: None,
+                    search: None,
+                    preedit: None,
+                    hints: Some(mode.revision()),
+                };
+                self.frames.update(id, Some(key), || {
+                    let mut frame = mode.base.clone();
+                    frame.with_hints(&mode.rows, &mode.view(), &palette.ui);
+                    frame.lang = lang;
+                    frame.banner = banner;
+                    frame
+                });
+                continue;
+            }
             // Before the terminal is locked: the prompt editor reads it.
             let preedit = composing
                 .as_ref()
@@ -281,6 +320,7 @@ impl Session {
                 progress,
                 search: pane.search.as_ref().map(SearchState::revision),
                 preedit: preedit.clone(),
+                hints: None,
             });
             let palette = &*pane_palette;
             let lang = self.lang;
@@ -340,6 +380,9 @@ impl Session {
         let window = self.effects.window_frame(now, self.focused, cursor);
         self.renderer.set_window_frame(window);
         let search_bars = self.search_bars(&layout);
+        let chrome_metrics = self.ui_metrics(UiFont::Chrome);
+        let tab_bar_rect = self.tab_bar().rect;
+        let hint_help = self.hint_help(tab_bar_rect);
         let fonts: Vec<_> = shown
             .iter()
             .filter_map(|&id| Some((id, self.pane_font(id)?)))
@@ -410,6 +453,17 @@ impl Session {
                 &mut ui,
             );
         }
+        if let Some((lines, fade)) = &hint_help {
+            chrome::scene::hint_bar(
+                tab_bar_rect,
+                lines,
+                *fade,
+                chrome_metrics,
+                &self.palette.ui,
+                self.renderer.is_srgb(),
+                &mut ui,
+            );
+        }
         if let Some(honeycomb) = &self.honeycomb {
             let color = gpu_color(self.palette.cursor, self.renderer.is_srgb());
             let scale = self.window.scale_factor() as f32;
@@ -424,7 +478,16 @@ impl Session {
             );
         }
         if let Some(tip) = &tip {
-            chrome::scene::tip(tip, &self.palette.ui, self.renderer.is_srgb(), &mut ui);
+            let mut card = UiLayer::default();
+            chrome::scene::tip(tip, &self.palette.ui, self.renderer.is_srgb(), &mut card);
+            // In the hint mode the bubble goes on the top layer, over the labels.
+            if hint_help.is_some() {
+                ui.overlay_rects.append(&mut card.rects);
+                ui.overlay_texts.append(&mut card.texts);
+            } else {
+                ui.rects.append(&mut card.rects);
+                ui.texts.append(&mut card.texts);
+            }
         }
         self.tip_drawn = tip;
         if let Some(tooltip) = &tooltip {

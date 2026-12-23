@@ -313,7 +313,7 @@ impl Session {
 
     /// Opens a clicked link: a file goes to the lookup thread, which chooses the
     /// application; anything else to the desktop.
-    fn open_link(&mut self, id: PaneId, source: RowSource, link: Link) {
+    pub(super) fn open_link(&mut self, id: PaneId, source: RowSource, link: Link) {
         let target = match link.target {
             Target::File { path, line, column } => OpenTarget::File { path, line, column },
             Target::Uri(uri) if path_lookup::file_of_uri(&uri).is_some() => OpenTarget::Uri(uri),
