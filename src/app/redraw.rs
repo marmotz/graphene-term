@@ -296,6 +296,17 @@ impl Session {
             for (block, text) in timeline.queue_detection(rows.iter().filter_map(|row| row.block)) {
                 self.structured.analyze(id, block, text);
             }
+            let current = timeline.current().id;
+            if rows.iter().any(|row| row.block == Some(current)) {
+                if let Some((block, text, known)) = timeline.queue_live(&term, now) {
+                    self.structured.analyze_live(id, block, text, known);
+                }
+                // Output that arrived too soon after the last analysis is read later,
+                // even when nothing else asks for a redraw.
+                if let Some(due) = timeline.live_due() {
+                    self.redraw_at = Some(self.redraw_at.map_or(due, |at| at.min(due)));
+                }
+            }
             let focused = self.focused && is_active;
             let cursor_visible =
                 !is_active || self.cursor_blink.visible() || self.effects.fades(self.focused);

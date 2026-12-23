@@ -7,9 +7,9 @@ use winit::event_loop::EventLoopProxy;
 
 use crate::terminal::{PaneId, UserEvent};
 use crate::timeline::BlockId;
-use crate::timeline::structured::Detection;
 use crate::timeline::structured::copy::Job;
-use crate::timeline::structured::detect::detect;
+use crate::timeline::structured::detect::{detect, detect_live};
+use crate::timeline::structured::{Data, Detection, Format};
 
 /// What the thread is asked for.
 enum Request {
@@ -19,6 +19,13 @@ enum Request {
         block: BlockId,
         text: String,
     },
+    /// The output of a running command, read line by line.
+    AnalyzeLive {
+        pane: PaneId,
+        block: BlockId,
+        text: String,
+        known: Option<Format>,
+    },
     /// A copy too large to be made on the UI thread.
     Copy(Box<Job>),
 }
@@ -26,12 +33,13 @@ enum Request {
 /// What it answers.
 enum Answer {
     Detected(PaneId, BlockId, Detection),
+    Live(PaneId, BlockId, Detection),
     /// The text of a copy, for the clipboard.
     Copied(String),
 }
 
-fn analyze(text: &str) -> Detection {
-    match detect(text) {
+fn detection(text: &str, found: Option<(Format, Data)>) -> Detection {
+    match found {
         Some((format, data)) => Detection::Found(format, Arc::new(data), text.len()),
         None => Detection::None,
     }
@@ -41,7 +49,15 @@ fn analyze(text: &str) -> Detection {
 fn run(receiver: &Receiver<Request>, send: impl Fn(Answer) -> bool) {
     for request in receiver {
         let answer = match request {
-            Request::Analyze { pane, block, text } => Answer::Detected(pane, block, analyze(&text)),
+            Request::Analyze { pane, block, text } => {
+                Answer::Detected(pane, block, detection(&text, detect(&text)))
+            }
+            Request::AnalyzeLive {
+                pane,
+                block,
+                text,
+                known,
+            } => Answer::Live(pane, block, detection(&text, detect_live(&text, known))),
             Request::Copy(job) => match job.run() {
                 Some(text) => Answer::Copied(text),
                 None => {
@@ -73,6 +89,9 @@ impl StructuredWorker {
                         Answer::Detected(pane, block, detection) => {
                             UserEvent::Structured(pane, block, detection)
                         }
+                        Answer::Live(pane, block, detection) => {
+                            UserEvent::StructuredLive(pane, block, detection)
+                        }
                         Answer::Copied(text) => UserEvent::StructuredCopy(text),
                     };
                     proxy.send_event(event).is_ok()
@@ -89,6 +108,17 @@ impl StructuredWorker {
     /// Analyzes `text`; the answer is a [`UserEvent::Structured`].
     pub fn analyze(&self, pane: PaneId, block: BlockId, text: String) {
         self.send(Request::Analyze { pane, block, text });
+    }
+
+    /// Analyzes the output of a running command; the answer is a
+    /// [`UserEvent::StructuredLive`].
+    pub fn analyze_live(&self, pane: PaneId, block: BlockId, text: String, known: Option<Format>) {
+        self.send(Request::AnalyzeLive {
+            pane,
+            block,
+            text,
+            known,
+        });
     }
 
     /// Makes the copy of `job`; the answer is a [`UserEvent::StructuredCopy`].
@@ -110,7 +140,6 @@ mod tests {
     use std::cell::RefCell;
 
     use super::*;
-    use crate::timeline::structured::Format;
     use crate::timeline::structured::copy::Extract;
     use crate::timeline::structured::state::ViewState;
     use crate::timeline::testing::Session;
@@ -215,7 +244,31 @@ mod tests {
         session.command("cat", &["name\tage", "ada\t36"], 0);
         let queued = session.timeline.queue_detection([BlockId(0)]);
         assert_eq!(queued[0].1, "name\tage\nada\t36");
-        assert_eq!(format(&analyze(&queued[0].1)), Some(Format::Tsv));
+        assert_eq!(
+            format(&detection(&queued[0].1, detect(&queued[0].1))),
+            Some(Format::Tsv)
+        );
+    }
+
+    #[test]
+    fn the_running_command_is_answered_apart() {
+        let (sender, receiver) = mpsc::channel();
+        let request = Request::AnalyzeLive {
+            pane: PaneId(1),
+            block: BlockId(0),
+            text: "a,b\n1,2".to_owned(),
+            known: None,
+        };
+        sender.send(request).expect("receiver alive");
+        drop(sender);
+        let found = RefCell::new(None);
+        run(&receiver, |answer| {
+            if let Answer::Live(.., detection) = answer {
+                *found.borrow_mut() = format(&detection);
+            }
+            true
+        });
+        assert_eq!(found.into_inner(), Some(Format::Csv));
     }
 
     #[test]

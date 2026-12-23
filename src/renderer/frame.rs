@@ -228,13 +228,20 @@ pub fn format_name(format: Format, lang: Lang) -> String {
 
 /// The badge of the view row showing `line` of the header of block `id`: its last one.
 fn badge(timeline: &Timeline, id: BlockId, line: Line) -> Option<Badge> {
-    let block = timeline.block(id)?;
-    let Detection::Found(format, _, size) = &block.structured.detection else {
+    let header = match timeline.block(id) {
+        Some(block) => &block.header,
+        None => {
+            let current = timeline.current();
+            current.header.as_ref().filter(|_| current.id == id)?
+        }
+    };
+    let structured = timeline.structured(id)?;
+    let Detection::Found(format, _, size) = &structured.detection else {
         return None;
     };
-    (line.0 + 1 == block.header.screen_lines() as i32).then_some(Badge {
+    (line.0 + 1 == header.screen_lines() as i32).then_some(Badge {
         format: *format,
-        open: block.structured.view.is_some(),
+        open: structured.view.is_some(),
         warn: *size > WARN_SIZE,
     })
 }
@@ -1008,16 +1015,19 @@ fn scroll_bar<T>(
     };
     let first = rows.clone().find(|&row| output(&view[row]))?;
     let last = rows.clone().rev().find(|&row| output(&view[row]))?;
+    let shown = timeline.structured(id).and_then(|s| s.view.as_ref());
     let (total, scroll) = match timeline.block(id) {
         Some(block) => {
-            let shown = block
-                .structured
-                .view
-                .as_ref()
-                .map_or(&block.output, |view| &view.grid);
-            (shown.screen_lines(), block.scroll)
+            let grid = shown.map_or(&block.output, |view| &view.grid);
+            (grid.screen_lines(), block.scroll)
         }
-        None => (view::live_part(timeline, live).1, timeline.current().scroll),
+        None => (
+            shown.map_or_else(
+                || view::live_part(timeline, live).1,
+                |view| view.grid.screen_lines(),
+            ),
+            timeline.current().scroll,
+        ),
     };
     let shown = total - max;
     let start = total - shown - scroll.min(max);
@@ -2671,6 +2681,32 @@ mod tests {
             decorations[0].badge.map(|badge| badge.label(Lang::Fr)),
             Some("Texte ⚠".to_owned())
         );
+    }
+
+    #[test]
+    fn a_running_command_has_its_label_on_its_header() {
+        use crate::timeline::structured::detect::detect;
+        use std::time::Instant;
+
+        let mut session = Session::sized(40, 10, 1000);
+        session.feed(&format!("$ cat\r\n{}a,b\r\n1,2\r\n", start("cat")));
+        let (id, text, _) = session
+            .timeline
+            .queue_live(&session.term, Instant::now())
+            .expect("queued");
+        let (format, data) = detect(&text).expect("table");
+        session.timeline.set_live_detection(
+            id,
+            Detection::Found(format, Arc::new(data), text.len()),
+            40,
+        );
+        let view = view::rows(&session.timeline, &session.term, 10);
+        let (decorations, _) = marks(&session.term, &session.timeline, &view);
+        assert_eq!(decorations[0].badge.map(|badge| badge.open), Some(false));
+        assert!(session.timeline.toggle_structured(id, 40));
+        let view = view::rows(&session.timeline, &session.term, 10);
+        let (decorations, _) = marks(&session.term, &session.timeline, &view);
+        assert_eq!(decorations[0].badge.map(|badge| badge.open), Some(true));
     }
 
     #[test]

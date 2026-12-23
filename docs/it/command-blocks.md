@@ -199,7 +199,7 @@ Un segnalibro può avere un nome, facoltativo: contrassegnare non lo chiede mai.
 
 ## Vista strutturata
 
-Quando l'output di un comando terminato è JSON, JSON Lines, YAML, TOML, CSV, TSV o una
+Quando l'output di un comando è JSON, JSON Lines, YAML, TOML, CSV, TSV o una
 tabella allineata in colonne (`ps`, `docker ps`, `kubectl get`), la sua riga di comando
 mostra un'etichetta con il formato. La vista sostituisce l'output nel blocco e segue i
 colori del tema: un albero per i documenti, con il primo livello espanso, una tabella per
@@ -216,6 +216,15 @@ le righe. Compressione, scorrimento, selezione e ricerca funzionano come nel tes
 Senza un blocco selezionato, `Ctrl+Shift+J` agisce sull'ultimo blocco terminato. Ogni
 blocco si apre come testo. Per un output di oltre 1 MiB l'etichetta riporta `⚠`: la vista
 può essere lenta.
+
+### Mentre il comando è in esecuzione
+
+CSV, TSV, JSON Lines e le tabelle allineate si leggono riga per riga: la loro etichetta
+compare appena sono stampate due righe complete, e una vista aperta segue l'output, al
+massimo quattro volte al secondo. I documenti JSON, YAML e TOML sono proposti solo al
+termine del comando. La vista resta allora aperta, con le sue compressioni, l'ordinamento e
+il filtro, se l'output intero ha lo stesso formato; altrimenti si chiude. Fare clic
+sull'etichetta del comando in corso, o selezionarne il blocco per usare `Ctrl+Shift+J`.
 
 I numeri si ordinano per valore, il testo senza distinguere le maiuscole, le celle vuote per
 ultime. Il filtro ignora le maiuscole: una tabella conserva le righe con una cella che

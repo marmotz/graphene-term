@@ -6,6 +6,7 @@ mod aligned;
 pub mod copy;
 pub mod detect;
 pub mod export;
+pub mod live;
 pub mod render;
 pub mod state;
 pub mod table;
@@ -68,6 +69,8 @@ pub struct Structured {
 
 /// An open structured view.
 pub struct StructuredView {
+    /// The format of the data, kept while the frozen output is analyzed anew.
+    pub format: Format,
     pub state: ViewState,
     /// The drawn view.
     pub grid: Term<VoidListener>,
@@ -81,10 +84,11 @@ pub struct StructuredView {
 }
 
 impl StructuredView {
-    pub fn open(data: Arc<Data>, columns: usize, filter_label: &str) -> Self {
+    pub fn open(format: Format, data: Arc<Data>, columns: usize, filter_label: &str) -> Self {
         let state = ViewState::new(&data);
         let Drawing { grid, rows } = render::draw(&data, &state, columns, filter_label, false);
         Self {
+            format,
             state,
             grid,
             rows,
@@ -103,6 +107,8 @@ impl StructuredView {
         {
             return false;
         }
+        // Nodes that appeared in a running command open like the first ones.
+        self.state.expand_new(&self.data, data);
         self.data = Arc::clone(data);
         self.filter_label.clear();
         self.filter_label.push_str(filter_label);

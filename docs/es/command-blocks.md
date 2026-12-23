@@ -199,7 +199,7 @@ Un marcador puede llevar un nombre, opcional: marcar nunca lo pide. El nombre se
 
 ## Vista estructurada
 
-Cuando la salida de un comando terminado es JSON, JSON Lines, YAML, TOML, CSV, TSV o una
+Cuando la salida de un comando es JSON, JSON Lines, YAML, TOML, CSV, TSV o una
 tabla alineada en columnas (`ps`, `docker ps`, `kubectl get`), su línea de comando muestra
 una etiqueta con el formato. La vista sustituye la salida dentro del bloque y sigue los
 colores del tema: un árbol para los documentos, con el primer nivel desplegado, una tabla
@@ -217,6 +217,15 @@ en el texto.
 Sin bloque seleccionado, `Ctrl+Shift+J` actúa sobre el último bloque terminado. Cada
 bloque se abre como texto. En una salida de más de 1 MiB la etiqueta lleva `⚠`: la vista
 puede ser lenta.
+
+### Mientras el comando se ejecuta
+
+CSV, TSV, JSON Lines y las tablas alineadas se leen línea a línea: su etiqueta aparece en
+cuanto se imprimen dos líneas completas, y una vista abierta sigue la salida, como máximo
+cuatro veces por segundo. Los documentos JSON, YAML y TOML solo se ofrecen cuando el
+comando termina. La vista sigue entonces abierta, con sus plegados, su orden y su filtro,
+si la salida completa tiene el mismo formato; si no, se cierra. Haga clic en la etiqueta
+del comando en curso, o seleccione su bloque para usar `Ctrl+Shift+J`.
 
 Los números se ordenan por su valor, el texto sin distinguir mayúsculas, las celdas vacías
 al final. El filtro no distingue mayúsculas: una tabla conserva las filas con una celda que

@@ -979,6 +979,7 @@ impl ApplicationHandler<UserEvent> for App {
             | UserEvent::PathsFound { .. }
             | UserEvent::OpenFile { .. }
             | UserEvent::Structured(..)
+            | UserEvent::StructuredLive(..)
             | UserEvent::StructuredCopy(_)
             | UserEvent::Update(_)
             | UserEvent::NotificationClicked(_)
@@ -1012,10 +1013,13 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::OpenFile { pane, plan } => session.open_planned(pane, plan),
             UserEvent::StructuredCopy(text) => session.set_clipboard(Some(text)),
             UserEvent::Structured(pane, block, detection) => {
-                if let Some(pane) = session.workspace.pane(pane) {
-                    crate::terminal::pane::lock(&pane.terminal.timeline)
-                        .set_detection(block, detection);
-                    pane.request_redraw();
+                if let Some(pane) = session.workspace.pane_mut(pane) {
+                    pane.set_detection(block, detection);
+                }
+            }
+            UserEvent::StructuredLive(pane, block, detection) => {
+                if let Some(pane) = session.workspace.pane_mut(pane) {
+                    pane.set_live_detection(block, detection);
                 }
             }
             UserEvent::ConfigChanged

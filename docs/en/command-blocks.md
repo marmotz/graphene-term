@@ -193,7 +193,7 @@ A bookmark can carry a name, optional: marking never asks for one. The name is t
 
 ## Structured view
 
-When the output of a finished command is JSON, JSON Lines, YAML, TOML, CSV, TSV or a
+When the output of a command is JSON, JSON Lines, YAML, TOML, CSV, TSV or a
 table aligned in columns (`ps`, `docker ps`, `kubectl get`), its command line shows a
 label with the format. The view replaces the output inside the block and follows the
 colors of the theme: a tree for documents, with the first level unfolded, a table for
@@ -209,6 +209,15 @@ rows. Folding, scrolling, selecting and searching work as in the text.
 
 Without a selected block, `Ctrl+Shift+J` acts on the last finished block. Every block
 opens as text. For an output larger than 1 MiB the label carries `⚠`: the view may be slow.
+
+### While the command runs
+
+CSV, TSV, JSON Lines and aligned tables are read line by line: their label shows as soon as
+two complete lines are printed, and an open view follows the output, four times a second at
+most. JSON, YAML and TOML documents are only offered once the command ends. The view then
+stays open, with its folds, sort and filter, if the whole output has the same format;
+otherwise it closes. Click the label of the running command, or select its block to use
+`Ctrl+Shift+J`.
 
 Numbers sort by value, text without regard to case, empty cells last. The filter ignores
 case: a table keeps the rows with a cell containing the text, a tree the nodes whose key

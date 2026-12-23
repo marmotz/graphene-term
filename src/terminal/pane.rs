@@ -51,7 +51,7 @@ use crate::timeline::export;
 use crate::timeline::fold_animation::FoldAnimations;
 use crate::timeline::structured::Detection;
 use crate::timeline::structured::StructuredView;
-use crate::timeline::structured::copy::{Extract, Job, ViewMenu};
+use crate::timeline::structured::copy::{Extract, Job, Scope, ViewMenu};
 use crate::timeline::structured::render::Action as ViewAction;
 use crate::timeline::view::{self, Anchor, RowSource, ScrollTarget, ViewRow};
 use crate::timeline::{BlockId, Phase, Timeline};
@@ -139,6 +139,8 @@ pub struct Pane {
     selection_snapshot: Option<SelectionSnapshot>,
     /// Block whose view filter was given the keyboard last, see [`Self::structured_focused`].
     structured_focus: Option<BlockId>,
+    /// The view the last context menu opened on, as it was then.
+    view_menu_source: RefCell<Option<(BlockId, Job)>>,
     /// Keyboard selection at the prompt waiting for the shell to move its cursor.
     extend_pending: Option<input_editor::PendingExtend>,
     /// `SelectAll` waiting for the cursor to reach the start of the command.
@@ -237,6 +239,7 @@ impl Pane {
             app_mouse: mouse::Reporter::default(),
             selection_snapshot: None,
             structured_focus: None,
+            view_menu_source: RefCell::new(None),
             extend_pending: None,
             select_all_wait: None,
             selection: None,
@@ -933,13 +936,49 @@ impl Pane {
             return None;
         };
         let line = usize::try_from(line.0).ok()?;
-        let menu = lock(&self.terminal.timeline).view_menu(id, line, column)?;
+        let timeline = lock(&self.terminal.timeline);
+        let menu = timeline.view_menu(id, line, column)?;
+        // What the entries of the menu point at, even if a running command prints more
+        // before one is picked.
+        let shown = timeline.view_copy(id, Extract::Whole(Scope::All));
+        *self.view_menu_source.borrow_mut() = shown.map(|job| (id, job));
         Some((id, menu))
     }
 
-    /// What copying `what` from the view of block `id` takes.
+    /// What copying `what` from the view of block `id` takes, as it was when its menu
+    /// opened.
     pub fn view_copy(&self, id: BlockId, what: Extract) -> Option<Job> {
-        lock(&self.terminal.timeline).view_copy(id, what)
+        let (shown, mut job) = self.view_menu_source.borrow_mut().take()?;
+        job.what = what;
+        (shown == id).then_some(job)
+    }
+
+    /// Stores what the `structured` thread found in the finished block `id`.
+    pub fn set_detection(&mut self, id: BlockId, detection: Detection) {
+        let replaced = {
+            let mut timeline = lock(&self.terminal.timeline);
+            let open = timeline.structured(id).is_some_and(|s| s.view.is_some());
+            timeline.set_detection(id, detection);
+            open
+        };
+        if replaced {
+            self.view_replaced();
+        } else {
+            self.request_redraw();
+        }
+    }
+
+    /// Stores what the `structured` thread found in the running command `id`.
+    pub fn set_live_detection(&mut self, id: BlockId, detection: Detection) {
+        let replaced = {
+            let columns = self.terminal.term.lock().columns();
+            lock(&self.terminal.timeline).set_live_detection(id, detection, columns)
+        };
+        if replaced {
+            self.view_replaced();
+        } else {
+            self.request_redraw();
+        }
     }
 
     /// Text of `part` from finished block `id`, without changing either selection.
@@ -1402,13 +1441,14 @@ impl Pane {
     }
 
     /// Opens or closes the structured view of the selected block, else of the last
-    /// finished one.
+    /// finished one, else of the running command.
     pub fn toggle_structured_view(&mut self) {
-        let target =
-            block_actions::focused_target(&lock(&self.terminal.timeline), &self.block_selection);
-        if let Some(id) = target {
-            self.toggle_structured_view_of(id);
-        }
+        let target = {
+            let timeline = lock(&self.terminal.timeline);
+            block_actions::focused_target(&timeline, &self.block_selection)
+                .unwrap_or(timeline.current().id)
+        };
+        self.toggle_structured_view_of(target);
     }
 
     /// The structured view label under the pixel `position`.
@@ -1653,9 +1693,9 @@ fn block_menu_state(
     };
     let copyable = |part| block_actions::joined_text(timeline, &ids, part).is_some();
     let structured = timeline
-        .block(id)
-        .and_then(|block| match &block.structured.detection {
-            Detection::Found(format, ..) => Some((*format, block.structured.view.is_some())),
+        .structured(id)
+        .and_then(|structured| match &structured.detection {
+            Detection::Found(format, ..) => Some((*format, structured.view.is_some())),
             _ => None,
         });
     Some(BlockState {

@@ -456,6 +456,7 @@ src/
     ssh.rs           remote sessions: levels pushed by the ssh signals, events for the UI thread (pure)
     structured/      structured output of a command (pure, apart from its detection thread)
       mod.rs         formats, parsed data, size above which the view warns
+      live.rs        pace of the analysis of a running command
       detect.rs      format of a text: JSON, JSON Lines, TSV, CSV, TOML, YAML, aligned table, the
                      first rule that succeeds wins
       tree.rs        ordered tree of JSON, JSON Lines, YAML and TOML documents, written back by serde
@@ -1006,7 +1007,12 @@ Renderer::render(pane frames, interface rects)
   once per block) and sends it their text; the answer comes back as
   `UserEvent::Structured(PaneId, BlockId, Detection)`, ignored for an evicted block, and
   redraws the pane. The
-  thread ends with the window.
+  running command is analyzed as it prints: the redraw takes its complete lines
+  (`Timeline::queue_live`, at most every 250 ms and one request at a time, a deferred
+  redraw covering the last bytes), only line by line formats are looked for, and the answer
+  is `UserEvent::StructuredLive`, ignored once the command ended. At its end the frozen
+  output is analyzed anew; an open view closes if the format differs. The thread ends with
+  the window.
 - In a window connected to the multiplexing server, the `mux reader` thread of
   `mux::client` takes the place of the PTY threads: it parses the output of every pane
   of the window with the same `pty::OutputReader`, and `Terminal::write` / `resize`
@@ -1377,7 +1383,7 @@ Renderer::render(pane frames, interface rects)
   `view::prepare` (reflow, follow, rows) is what `Frame::capture` and the mouse
   (`GridLayout::hit` / `point_at`, then `view::point`) go through. On the alternate
   screen the view is the live screen, with no card.
-- An open structured view (`Block::structured.view`) replaces the output as the body of
+- An open structured view (`Block::structured.view`, or `Current::structured`) replaces the output as the body of
   its block (`RowSource::Structured`), so the cap, the scrolls, the selection and the
   search treat it like an output. `Timeline::reflow` draws it again when the pane width,
   the data or the language of its filter label changes. Its switch is a label

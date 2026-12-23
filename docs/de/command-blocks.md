@@ -202,7 +202,7 @@ Ein Lesezeichen kann einen Namen tragen, muss aber nicht: Beim Markieren wird ni
 
 ## Strukturierte Ansicht
 
-Ist die Ausgabe eines beendeten Befehls JSON, JSON Lines, YAML, TOML, CSV, TSV oder eine
+Ist die Ausgabe eines Befehls JSON, JSON Lines, YAML, TOML, CSV, TSV oder eine
 in Spalten ausgerichtete Tabelle (`ps`, `docker ps`, `kubectl get`), zeigt seine
 Befehlszeile ein Etikett mit dem Format. Die Ansicht ersetzt die Ausgabe im Block und folgt
 den Farben des Themes: ein Baum für Dokumente, mit der ersten Ebene ausgeklappt, eine
@@ -219,6 +219,16 @@ Tabelle für Zeilen. Einklappen, Blättern, Auswählen und Suchen funktionieren 
 Ohne ausgewählten Block wirkt `Ctrl+Shift+J` auf den letzten beendeten Block. Jeder Block
 öffnet sich als Text. Bei einer Ausgabe von mehr als 1 MiB trägt das Etikett `⚠`: Die
 Ansicht kann langsam sein.
+
+### Während der Befehl läuft
+
+CSV, TSV, JSON Lines und ausgerichtete Tabellen werden Zeile für Zeile gelesen: Ihr Etikett
+erscheint, sobald zwei vollständige Zeilen ausgegeben sind, und eine offene Ansicht folgt
+der Ausgabe, höchstens viermal pro Sekunde. JSON-, YAML- und TOML-Dokumente werden erst
+angeboten, wenn der Befehl endet. Die Ansicht bleibt dann mit ihren eingeklappten Knoten,
+ihrer Sortierung und ihrem Filter offen, wenn die gesamte Ausgabe dasselbe Format hat;
+sonst schließt sie sich. Klicken Sie auf das Etikett des laufenden Befehls, oder wählen Sie
+seinen Block aus, um `Ctrl+Shift+J` zu verwenden.
 
 Zahlen werden nach Wert sortiert, Text ohne Beachtung der Groß- und Kleinschreibung, leere
 Zellen zuletzt. Der Filter ignoriert die Groß- und Kleinschreibung: Eine Tabelle behält die

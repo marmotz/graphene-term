@@ -257,10 +257,17 @@ fn shapes<L>(timeline: &Timeline, live: &Term<L>) -> Vec<Shape> {
     shapes.push(Shape {
         id: current.id,
         header,
-        body: Some(Part {
-            source: RowSource::Live,
-            first,
-            rows,
+        body: Some(match &current.structured.view {
+            Some(view) => Part {
+                source: RowSource::Structured(current.id),
+                first: Line(0),
+                rows: view.grid.screen_lines(),
+            },
+            None => Part {
+                source: RowSource::Live,
+                first,
+                rows,
+            },
         }),
         folded: current.folded,
         scroll: current.scroll,
@@ -738,8 +745,8 @@ pub fn frozen_term(timeline: &Timeline, source: RowSource) -> Option<&Term<VoidL
         },
         RowSource::Output(id) => timeline.block(id).map(|block| &block.output),
         RowSource::Structured(id) => timeline
-            .block(id)
-            .and_then(|block| block.structured.view.as_ref())
+            .structured(id)
+            .and_then(|structured| structured.view.as_ref())
             .map(|view| &view.grid),
         RowSource::Live | RowSource::Summary(_) => None,
     }
@@ -769,10 +776,14 @@ pub fn point(rows: &[ViewRow], index: usize, column: usize) -> Option<(RowSource
 mod tests {
     use super::*;
     use crate::timeline::structured::Detection;
-    use crate::timeline::structured::detect::detect;
+    use crate::timeline::structured::copy::Extract;
+    use crate::timeline::structured::detect::{detect, detect_live};
+    use crate::timeline::structured::live::INTERVAL;
     use crate::timeline::structured::state::PathStep;
     use crate::timeline::testing::{LINES, Session, end, start, texts};
     use alacritty_terminal::event::VoidListener;
+    use std::sync::Arc;
+    use std::time::Instant;
 
     /// Text of each view row: `[s] n hidden` for a summary row.
     fn view(session: &Session, rows: &[ViewRow]) -> Vec<String> {
@@ -1442,6 +1453,134 @@ mod tests {
         session.timeline.set_filter_label("Filtre :");
         assert!(session.timeline.reflow(id, 12));
         assert!(!session.timeline.reflow(id, 12));
+    }
+
+    /// A command still running that printed `output`.
+    fn running(output: &str) -> Session {
+        let mut session = Session::sized(40, 10, 1000);
+        session.feed(&format!(
+            "$ cat\r\n{}{output}",
+            crate::timeline::testing::start("cat")
+        ));
+        session
+    }
+
+    /// Feeds `output` then analyzes the running command as the `structured` thread
+    /// does, at `now`. Returns whether an open view was drawn again.
+    fn analyze_live(session: &mut Session, output: &str, now: Instant) -> bool {
+        session.feed(output);
+        let Some((id, text, known)) = session.timeline.queue_live(&session.term, now) else {
+            return false;
+        };
+        let detection = match detect_live(&text, known) {
+            Some((format, data)) => Detection::Found(format, Arc::new(data), text.len()),
+            None => Detection::None,
+        };
+        session.timeline.set_live_detection(id, detection, 40)
+    }
+
+    /// The text of the view of the running command, or of the finished block `id`.
+    fn view_text(session: &Session, id: BlockId) -> String {
+        let view = session.timeline.shown_view(id).expect("view");
+        crate::timeline::testing::texts(&view.grid).join("\n")
+    }
+
+    #[test]
+    fn the_view_of_a_running_command_follows_its_output() {
+        let start = Instant::now();
+        let mut session = running("");
+        let id = session.timeline.current().id;
+        analyze_live(&mut session, "name,age\r\nada,36\r\n", start);
+        assert!(session.timeline.toggle_structured(id, 40));
+        let rows = rows(&session.timeline, &session.term, 10);
+        assert!(
+            rows.iter()
+                .any(|row| row.source == RowSource::Structured(id))
+        );
+        assert!(!rows.iter().any(|row| row.source == RowSource::Live));
+        assert!(view_text(&session, id).contains("ada"));
+
+        // Too soon: read later, the line still being written left out.
+        assert!(!analyze_live(&mut session, "bob,41\r\ncy", start));
+        assert_eq!(session.timeline.live_due(), Some(start + INTERVAL));
+        assert!(analyze_live(&mut session, "", start + INTERVAL));
+        let text = view_text(&session, id);
+        assert!(text.contains("bob") && !text.contains("cy"), "{text}");
+
+        // A line that breaks the table keeps the last data.
+        assert!(!analyze_live(
+            &mut session,
+            ",1,2,3\r\n",
+            start + 2 * INTERVAL
+        ));
+        assert!(view_text(&session, id).contains("bob"));
+        let job = session
+            .timeline
+            .view_copy(id, Extract::Line(1))
+            .expect("job");
+        assert_eq!(job.run().as_deref(), Some("bob,41"));
+    }
+
+    #[test]
+    fn documents_are_not_offered_while_the_command_runs() {
+        let mut session = running("");
+        analyze_live(&mut session, "name: ada\r\nage: 36\r\n", Instant::now());
+        let structured = &session.timeline.current().structured;
+        assert_eq!(structured.detection, Detection::Pending);
+        let id = session.timeline.current().id;
+        assert!(!session.timeline.toggle_structured(id, 40));
+    }
+
+    /// Ends the running command and analyzes its frozen output.
+    fn finish_and_analyze(session: &mut Session, id: BlockId) {
+        session.feed(&crate::timeline::testing::end(0));
+        for (id, text) in session.timeline.queue_detection([id]) {
+            let detection = match detect(&text) {
+                Some((format, data)) => Detection::Found(format, Arc::new(data), text.len()),
+                None => Detection::None,
+            };
+            session.timeline.set_detection(id, detection);
+        }
+    }
+
+    #[test]
+    fn an_open_view_stays_when_the_finished_output_has_the_same_format() {
+        let mut session = running("");
+        let id = session.timeline.current().id;
+        analyze_live(&mut session, "name,age\r\nada,36\r\n", Instant::now());
+        assert!(session.timeline.toggle_structured(id, 40));
+        session.timeline.change_view(id, 40, |view| {
+            view.state.cycle_sort(1);
+        });
+        finish_and_analyze(&mut session, id);
+        let view = session.timeline.shown_view(id).expect("still open");
+        assert!(view.state.sort.is_some());
+    }
+
+    #[test]
+    fn an_open_view_closes_when_the_finished_output_has_another_format() {
+        let mut session = running("");
+        let id = session.timeline.current().id;
+        analyze_live(&mut session, "{\"a\": 1}\r\n{\"a\": 2}\r\n", Instant::now());
+        assert!(session.timeline.toggle_structured(id, 40));
+        session.feed("done\r\n");
+        finish_and_analyze(&mut session, id);
+        assert!(session.timeline.shown_view(id).is_none());
+    }
+
+    #[test]
+    fn a_late_live_answer_is_ignored_once_the_command_ended() {
+        let mut session = running("a,b\r\n1,2\r\n");
+        let (id, text, _) = session
+            .timeline
+            .queue_live(&session.term, Instant::now())
+            .expect("queued");
+        session.feed(&crate::timeline::testing::end(0));
+        let (format, data) = detect(&text).expect("table");
+        let found = Detection::Found(format, Arc::new(data), text.len());
+        assert!(!session.timeline.set_live_detection(id, found, 40));
+        let block = session.timeline.block(id).expect("block");
+        assert_eq!(block.structured.detection, Detection::Pending);
     }
 
     #[test]

@@ -32,7 +32,7 @@ uncomment the line below.
   PNG image, or save them to a file, from a window with a preview (`Ctrl+Shift+Alt+S`):
   [exporting blocks](docs/en/command-blocks.md#exporting-blocks).
 - **Structured view**: show JSON, YAML, TOML, CSV or column aligned outputs as a tree or a
-  table inside their block, with a label or `Ctrl+Shift+J`, then fold, sort and filter it, and copy or export from the right-click menu:
+  table inside their block, even while the command runs for line by line formats, with a label or `Ctrl+Shift+J`, then fold, sort and filter it, and copy or export from the right-click menu:
   [structured view](docs/en/command-blocks.md#structured-view).
 - **History search** with `Ctrl+Shift+F`: every match highlighted, case, regex and
   whole-word toggles, command / output and exit status filters:

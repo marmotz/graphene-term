@@ -238,7 +238,15 @@ impl Searcher {
                 Zone::Command => false,
                 Zone::Output => current.phase == Phase::Running,
             };
-        if live_searched && let Some(regex) = self.regex.as_mut() {
+        // An open structured view shows in place of the live output.
+        if let Some(view) = &current.structured.view {
+            if !status_on
+                && query.zone != Zone::Command
+                && collector.push(self.found(current.id, &view.grid))
+            {
+                return collector.finish();
+            }
+        } else if live_searched && let Some(regex) = self.regex.as_mut() {
             let matches = find(live, regex, query.whole_word, None)
                 .into_iter()
                 .map(|range| live_match(live, current.id, range))

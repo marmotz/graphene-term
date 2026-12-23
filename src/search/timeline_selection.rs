@@ -203,7 +203,9 @@ fn bounds<L>(timeline: &Timeline, live: &Term<L>, source: RowSource) -> Option<B
 fn grid_of(timeline: &Timeline, source: RowSource) -> RowSource {
     match source {
         RowSource::Summary(id) => match timeline.block(id) {
-            Some(block) if block.structured.view.is_some() => RowSource::Structured(id),
+            _ if timeline.structured(id).is_some_and(|s| s.view.is_some()) => {
+                RowSource::Structured(id)
+            }
             Some(_) => RowSource::Output(id),
             None => RowSource::Live,
         },

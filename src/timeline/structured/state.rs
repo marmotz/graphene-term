@@ -53,6 +53,15 @@ impl ViewState {
         state
     }
 
+    /// Unfolds the first level nodes `new` has beyond those of `old`; the others keep
+    /// their fold.
+    pub fn expand_new(&mut self, old: &Data, new: &Data) {
+        if let (Data::Tree(Node::Array(old)), Data::Tree(Node::Array(new))) = (old, new) {
+            let added = (old.len()..new.len()).map(|index| vec![PathStep::Index(index)]);
+            self.expanded.extend(added);
+        }
+    }
+
     /// Folds the node of `path` when unfolded, else unfolds it.
     pub fn toggle(&mut self, path: &[PathStep]) {
         if !self.expanded.remove(path) {
@@ -276,5 +285,15 @@ mod tests {
         assert!(state.expanded.contains(&vec![PathStep::Index(0)]));
         state.toggle(&[PathStep::Index(0)]);
         assert!(state.expanded.is_empty());
+    }
+
+    #[test]
+    fn new_first_level_nodes_open_and_the_others_keep_their_fold() {
+        let data = |len: usize| Data::Tree(Node::Array(vec![Node::Array(vec![Node::Null]); len]));
+        let mut state = ViewState::new(&data(2));
+        state.toggle(&[PathStep::Index(0)]);
+        state.expand_new(&data(2), &data(3));
+        assert!(!state.expanded.contains(&vec![PathStep::Index(0)]));
+        assert!(state.expanded.contains(&vec![PathStep::Index(2)]));
     }
 }

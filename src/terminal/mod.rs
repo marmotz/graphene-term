@@ -95,6 +95,12 @@ pub enum UserEvent {
         crate::timeline::BlockId,
         crate::timeline::structured::Detection,
     ),
+    /// The same for the output of the running command.
+    StructuredLive(
+        PaneId,
+        crate::timeline::BlockId,
+        crate::timeline::structured::Detection,
+    ),
     /// A large copy from a structured view, made by the `structured` thread.
     StructuredCopy(String),
 }

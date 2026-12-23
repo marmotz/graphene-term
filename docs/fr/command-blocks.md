@@ -197,7 +197,7 @@ Un signet peut porter un nom, facultatif : marquer n'en demande jamais. Le nom s
 
 ## Vue structurée
 
-Quand la sortie d'une commande terminée est du JSON, du JSON Lines, du YAML, du TOML, du
+Quand la sortie d'une commande est du JSON, du JSON Lines, du YAML, du TOML, du
 CSV, du TSV ou un tableau aligné en colonnes (`ps`, `docker ps`, `kubectl get`), sa ligne
 de commande affiche une étiquette avec le format. La vue remplace la sortie dans le bloc et
 suit les couleurs du thème : un arbre pour les documents, avec le premier niveau déplié,
@@ -215,6 +215,16 @@ le texte.
 Sans bloc sélectionné, `Ctrl+Shift+J` agit sur le dernier bloc terminé. Chaque bloc
 s'ouvre en texte. Pour une sortie de plus de 1 Mio, l'étiquette porte `⚠` : la vue peut
 être lente.
+
+### Pendant que la commande tourne
+
+Le CSV, le TSV, le JSON Lines et les tableaux alignés se lisent ligne par ligne : leur
+étiquette apparaît dès que deux lignes complètes sont affichées, et une vue ouverte suit la
+sortie, au plus quatre fois par seconde. Les documents JSON, YAML et TOML ne sont proposés
+qu'à la fin de la commande. La vue reste alors ouverte, avec ses replis, son tri et son
+filtre, si la sortie entière a le même format ; sinon elle se ferme. Cliquez sur
+l'étiquette de la commande en cours, ou sélectionnez son bloc pour utiliser
+`Ctrl+Shift+J`.
 
 Les nombres sont triés par valeur, le texte sans tenir compte de la casse, les cellules
 vides en dernier. Le filtre ignore la casse : un tableau garde les lignes dont une cellule
