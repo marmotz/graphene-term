@@ -7,10 +7,11 @@
 
 use std::collections::BTreeMap;
 
-use winit::keyboard::{Key, NamedKey};
+use winit::keyboard::{Key, ModifiersState, NamedKey};
 
 use super::template::{self, Segment};
 use super::{Param, Snippet};
+use crate::input::line_edit::LineEdit;
 
 /// What a key asks of the open popup.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -19,125 +20,6 @@ pub enum FillOutcome {
     Insert(String),
     /// Close the popup and paste nothing.
     Cancel,
-}
-
-/// One value being edited: its text, the caret in it, and whether all of it is selected.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ValueField {
-    text: String,
-    /// Byte offset of the caret, always on a character boundary.
-    caret: usize,
-    /// The whole text is selected: the next edit replaces it.
-    selected: bool,
-}
-
-impl ValueField {
-    /// A value holding `text`, the caret after it, not selected.
-    fn new(text: &str) -> Self {
-        Self {
-            text: text.to_owned(),
-            caret: text.len(),
-            selected: false,
-        }
-    }
-
-    pub fn text(&self) -> &str {
-        &self.text
-    }
-
-    /// Byte offset of the caret in the text.
-    pub fn caret(&self) -> usize {
-        self.caret
-    }
-
-    pub fn selected(&self) -> bool {
-        self.selected
-    }
-
-    /// Selects the whole text, the caret after it. An empty text has nothing to select.
-    fn select_all(&mut self) {
-        self.caret = self.text.len();
-        self.selected = !self.text.is_empty();
-    }
-
-    /// Replaces a selected text by nothing. Returns whether there was one.
-    fn drop_selection(&mut self) -> bool {
-        if !std::mem::take(&mut self.selected) {
-            return false;
-        }
-        self.text.clear();
-        self.caret = 0;
-        true
-    }
-
-    /// Inserts `typed`, control characters left out, at the caret, over a selected text.
-    fn insert(&mut self, typed: &str) {
-        let typed: String = typed.chars().filter(|c| !c.is_control()).collect();
-        if typed.is_empty() {
-            return;
-        }
-        self.drop_selection();
-        self.text.insert_str(self.caret, &typed);
-        self.caret += typed.len();
-    }
-
-    fn previous_boundary(&self) -> usize {
-        self.text[..self.caret]
-            .char_indices()
-            .next_back()
-            .map_or(0, |(index, _)| index)
-    }
-
-    fn next_boundary(&self) -> usize {
-        self.text[self.caret..]
-            .chars()
-            .next()
-            .map_or(self.caret, |c| self.caret + c.len_utf8())
-    }
-
-    /// Applies an editing or moving key. A selected text is replaced by `Backspace` and
-    /// `Delete`, and `Left`/`Home` and `Right`/`End` only drop the selection, the caret
-    /// going to the start or to the end of the text.
-    fn key(&mut self, key: &Key, text: Option<&str>) {
-        let named = match key {
-            Key::Named(named) => Some(named),
-            _ => None,
-        };
-        match named {
-            Some(NamedKey::ArrowLeft | NamedKey::Home) => {
-                let to_start = self.selected || matches!(named, Some(NamedKey::Home));
-                self.caret = if to_start {
-                    0
-                } else {
-                    self.previous_boundary()
-                };
-                self.selected = false;
-            }
-            Some(NamedKey::ArrowRight | NamedKey::End) => {
-                let to_end = self.selected || matches!(named, Some(NamedKey::End));
-                self.caret = if to_end {
-                    self.text.len()
-                } else {
-                    self.next_boundary()
-                };
-                self.selected = false;
-            }
-            Some(NamedKey::Backspace) => {
-                if !self.drop_selection() {
-                    let start = self.previous_boundary();
-                    self.text.replace_range(start..self.caret, "");
-                    self.caret = start;
-                }
-            }
-            Some(NamedKey::Delete) => {
-                if !self.drop_selection() {
-                    let end = self.next_boundary();
-                    self.text.replace_range(self.caret..end, "");
-                }
-            }
-            Some(_) | None => self.insert(text.unwrap_or_default()),
-        }
-    }
 }
 
 /// A piece of the command as the popup draws it.
@@ -163,7 +45,7 @@ pub struct SnippetFill {
     description: String,
     command: String,
     params: Vec<Param>,
-    values: Vec<ValueField>,
+    values: Vec<LineEdit>,
     active: usize,
 }
 
@@ -174,7 +56,7 @@ impl SnippetFill {
         let params = snippet.fields();
         let values = params
             .iter()
-            .map(|param| ValueField::new(&param.default))
+            .map(|param| LineEdit::new(&param.default))
             .collect();
         let mut fill = Self {
             name: snippet.name.clone(),
@@ -212,7 +94,7 @@ impl SnippetFill {
     }
 
     /// The value being edited, `None` for a command without parameter.
-    pub fn active_value(&self) -> Option<&ValueField> {
+    pub fn active_value(&self) -> Option<&LineEdit> {
         self.values.get(self.active)
     }
 
@@ -241,7 +123,7 @@ impl SnippetFill {
 
     /// Whether a required parameter is still empty.
     fn is_missing(&self, index: usize) -> bool {
-        self.required(index) && self.values.get(index).is_some_and(|v| v.text.is_empty())
+        self.required(index) && self.values.get(index).is_some_and(|v| v.text().is_empty())
     }
 
     /// The command with each parameter replaced by its value; an empty required one
@@ -251,7 +133,7 @@ impl SnippetFill {
             .params
             .iter()
             .zip(&self.values)
-            .map(|(param, value)| (param.name.clone(), value.text.clone()))
+            .map(|(param, value)| (param.name.clone(), value.text().to_owned()))
             .collect();
         template::fill(&self.command, &values)
     }
@@ -268,7 +150,7 @@ impl SnippetFill {
                     let text = if placeholder {
                         format!("{{{{{name}}}}}")
                     } else {
-                        self.values[param].text.clone()
+                        self.values[param].text().to_owned()
                     };
                     Some(Piece::Value {
                         param,
@@ -282,10 +164,15 @@ impl SnippetFill {
 
     /// Handles a key: `Tab` and `Shift+Tab` go to the next and previous value, stopping at
     /// the ends, `Enter` inserts unless a required value is empty (the first empty one
-    /// becomes active), `Escape` cancels, the other keys edit the active value. `Up`,
-    /// `Down` and the keys that type nothing are ignored. `None` while the popup stays
-    /// open.
-    pub fn key(&mut self, key: &Key, text: Option<&str>, shift: bool) -> Option<FillOutcome> {
+    /// becomes active), `Escape` cancels, the other keys edit the active value as a
+    /// [`LineEdit`] does, `mods` being the modifiers held. `Up`, `Down` and the keys
+    /// that type nothing are ignored. `None` while the popup stays open.
+    pub fn key(
+        &mut self,
+        key: &Key,
+        text: Option<&str>,
+        mods: ModifiersState,
+    ) -> Option<FillOutcome> {
         match key {
             Key::Named(NamedKey::Escape) => Some(FillOutcome::Cancel),
             Key::Named(NamedKey::Enter) => {
@@ -296,7 +183,7 @@ impl SnippetFill {
                 Some(FillOutcome::Insert(self.filled()))
             }
             Key::Named(NamedKey::Tab) => {
-                let target = if shift {
+                let target = if mods.shift_key() {
                     self.active.checked_sub(1)
                 } else {
                     Some(self.active + 1)
@@ -308,9 +195,7 @@ impl SnippetFill {
             }
             Key::Named(NamedKey::ArrowUp | NamedKey::ArrowDown) => None,
             _ => {
-                if let Some(value) = self.values.get_mut(self.active) {
-                    value.key(key, text);
-                }
+                self.edit(|value| value.key(key, text, mods));
                 None
             }
         }
@@ -318,9 +203,13 @@ impl SnippetFill {
 
     /// Inserts `typed`, committed by the input method, at the caret of the active value.
     pub fn insert(&mut self, typed: &str) {
-        if let Some(value) = self.values.get_mut(self.active) {
-            value.insert(typed);
-        }
+        self.edit(|value| value.insert(typed));
+    }
+
+    /// Runs `edit` on the active value, if the command has one; `edit` returns whether
+    /// the text changed, which is returned.
+    pub fn edit(&mut self, edit: impl FnOnce(&mut LineEdit) -> bool) -> bool {
+        self.values.get_mut(self.active).is_some_and(edit)
     }
 }
 
@@ -351,20 +240,28 @@ mod tests {
         }
     }
 
+    const NONE: ModifiersState = ModifiersState::empty();
+    const CTRL: ModifiersState = ModifiersState::CONTROL;
+    const SHIFT: ModifiersState = ModifiersState::SHIFT;
+
     fn named(fill: &mut SnippetFill, key: NamedKey) -> Option<FillOutcome> {
-        fill.key(&Key::Named(key), None, false)
+        fill.key(&Key::Named(key), None, NONE)
+    }
+
+    fn held(fill: &mut SnippetFill, key: NamedKey, mods: ModifiersState) {
+        fill.key(&Key::Named(key), None, mods);
     }
 
     fn type_text(fill: &mut SnippetFill, text: &str) {
         for c in text.chars() {
             let typed = c.to_string();
-            fill.key(&Key::Character(typed.as_str().into()), Some(&typed), false);
+            fill.key(&Key::Character(typed.as_str().into()), Some(&typed), NONE);
         }
     }
 
     fn value(fill: &SnippetFill) -> (&str, usize, bool) {
         let v = fill.active_value().expect("an active value");
-        (v.text(), v.caret(), v.selected())
+        (v.text(), v.caret(), v.selection().is_some())
     }
 
     #[test]
@@ -440,9 +337,38 @@ mod tests {
     }
 
     #[test]
+    fn part_of_a_value_is_selected_replaced_and_erased_by_word() {
+        let mut fill = SnippetFill::new(&snippet("{{x}}", &[("x", "one two")]));
+        named(&mut fill, NamedKey::End);
+        held(&mut fill, NamedKey::ArrowLeft, CTRL | SHIFT);
+        assert_eq!(
+            fill.active_value().and_then(LineEdit::selected_text),
+            Some("two")
+        );
+        type_text(&mut fill, "six");
+        assert_eq!(fill.filled(), "one six");
+        held(&mut fill, NamedKey::Backspace, CTRL);
+        assert_eq!(fill.filled(), "one ");
+        named(&mut fill, NamedKey::PageUp);
+        held(&mut fill, NamedKey::Delete, CTRL);
+        assert_eq!(fill.filled(), " ");
+        named(&mut fill, NamedKey::PageDown);
+        assert_eq!(value(&fill), (" ", 1, false));
+    }
+
+    #[test]
+    fn edit_reaches_the_active_value_only() {
+        let mut fill = SnippetFill::new(&snippet("{{x}} {{y}}", &[("x", "1"), ("y", "2")]));
+        assert!(fill.edit(|value| value.insert("a")));
+        assert_eq!(fill.filled(), "a 2");
+        let mut empty = SnippetFill::new(&snippet("ls", &[]));
+        assert!(!empty.edit(|value| value.insert("a")));
+    }
+
+    #[test]
     fn control_characters_and_other_keys_type_nothing() {
         let mut fill = SnippetFill::new(&snippet("{{x}}", &[("x", "")]));
-        fill.key(&Key::Character("p".into()), Some("\x10"), false);
+        fill.key(&Key::Character("p".into()), Some("\x10"), NONE);
         named(&mut fill, NamedKey::Shift);
         named(&mut fill, NamedKey::ArrowUp);
         named(&mut fill, NamedKey::ArrowDown);
@@ -460,13 +386,13 @@ mod tests {
     #[test]
     fn tab_moves_between_values_and_stops_at_the_ends() {
         let mut fill = SnippetFill::new(&snippet("{{x}} {{y}}", &[("x", "1"), ("y", "2")]));
-        assert_eq!(fill.key(&Key::Named(NamedKey::Tab), None, true), None);
+        assert_eq!(fill.key(&Key::Named(NamedKey::Tab), None, SHIFT), None);
         assert_eq!(fill.active(), 0, "no wrap before the first");
         named(&mut fill, NamedKey::Tab);
         assert_eq!(fill.active(), 1);
         named(&mut fill, NamedKey::Tab);
         assert_eq!(fill.active(), 1, "no wrap after the last");
-        fill.key(&Key::Named(NamedKey::Tab), None, true);
+        fill.key(&Key::Named(NamedKey::Tab), None, SHIFT);
         assert_eq!(fill.active(), 0);
     }
 
@@ -475,7 +401,7 @@ mod tests {
         let mut fill = SnippetFill::new(&snippet("{{x}} {{y}}", &[("x", ""), ("y", "")]));
         type_text(&mut fill, "abc");
         named(&mut fill, NamedKey::Tab);
-        fill.key(&Key::Named(NamedKey::Tab), None, true);
+        fill.key(&Key::Named(NamedKey::Tab), None, SHIFT);
         assert_eq!(value(&fill), ("abc", 3, true));
         type_text(&mut fill, "z");
         assert_eq!(fill.filled(), "z ");

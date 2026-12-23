@@ -57,8 +57,8 @@ pub enum RunStyle {
     /// Text of the command, outside of the values.
     Plain,
     /// A value, the active one or not; `placeholder` is the name of a required value that
-    /// is still empty, `selected` a text selected, so drawn over the selection of the
-    /// terminal.
+    /// is still empty, `selected` a selected part of it, so drawn over the selection of
+    /// the terminal.
     Value {
         active: bool,
         placeholder: bool,
@@ -106,7 +106,8 @@ pub struct SnippetPopupLayout {
     pub runs: Vec<Run>,
     /// One tag per value and line shown.
     pub chips: Vec<Chip>,
-    /// Highlight behind the active value while it is all selected.
+    /// Highlight behind the selected part of the active value, in each of its
+    /// occurrences.
     pub selection: Vec<Rect>,
     /// The text cursor, in the first occurrence of the active value.
     pub caret: Rect,
@@ -250,11 +251,12 @@ impl SnippetPopupLayout {
             cells: Vec::new(),
         };
         let mut focus = Focus::default();
-        // The active value is selected: it is when it holds a text and none is composed.
-        let selecting = composition.is_none()
-            && fill
-                .active_value()
-                .is_some_and(|value| value.selected() && !value.text().is_empty());
+        // The selected characters of the active value, none while a text is composed.
+        let selected_chars = fill.active_value().and_then(|value| {
+            let range = value.selection()?;
+            let chars = |at| shown_chars(value.text(), at);
+            Some(chars(range.start)..chars(range.end))
+        });
         let mut occurrences = vec![0_usize; fill.params().len()];
         for piece in fill.pieces() {
             match piece {
@@ -290,17 +292,23 @@ impl SnippetPopupLayout {
                     };
                     let mut composing = 0..0;
                     if first && let Some(composed) = composition {
-                        let selected = fill.active_value().is_some_and(|value| value.selected());
                         let length = composed.chars().count();
-                        if placeholder || selected {
+                        if placeholder {
                             shown = composed.to_owned();
                             caret = 0;
                         } else {
-                            let at = shown
-                                .char_indices()
-                                .nth(caret)
-                                .map_or(shown.len(), |(index, _)| index);
-                            shown.insert_str(at, composed);
+                            // Over the selection, else at the caret.
+                            let replaced = selected_chars.clone().unwrap_or(caret..caret);
+                            let offset = |shown: &str, at| {
+                                shown
+                                    .char_indices()
+                                    .nth(at)
+                                    .map_or(shown.len(), |(index, _)| index)
+                            };
+                            let bytes =
+                                offset(&shown, replaced.start)..offset(&shown, replaced.end);
+                            shown.replace_range(bytes, composed);
+                            caret = replaced.start;
                         }
                         placeholder = false;
                         composing = caret..caret + length;
@@ -310,13 +318,16 @@ impl SnippetPopupLayout {
                         // An empty value still has a place to click and to type in.
                         shown.push(' ');
                     }
-                    let style = RunStyle::Value {
-                        active,
-                        placeholder,
-                        selected: active && selecting,
-                    };
+                    let selected = selected_chars
+                        .clone()
+                        .filter(|_| active && composition.is_none());
                     let value = Some((param, occurrence));
                     for (index, ch) in shown.chars().enumerate() {
+                        let style = RunStyle::Value {
+                            active,
+                            placeholder,
+                            selected: selected.as_ref().is_some_and(|r| r.contains(&index)),
+                        };
                         let position = grid.put(ch, style, value);
                         if first {
                             if index == caret {
@@ -387,29 +398,31 @@ impl SnippetPopupLayout {
         // Runs and tags, one per line and value.
         let mut runs: Vec<Run> = Vec::new();
         let mut chips: Vec<Chip> = Vec::new();
-        let mut selection = Vec::new();
+        let mut selection: Vec<Rect> = Vec::new();
         let mut previous: Option<Previous> = None;
         for cell in grid.cells.iter().filter(|cell| rows.contains(&cell.row)) {
-            let key = (cell.row, cell.value, cell.col);
             let continues = previous.is_some_and(|(row, value, end)| {
                 row == cell.row && value == cell.value && end == cell.col
             });
-            if continues {
-                if let Some(run) = runs.last_mut() {
+            // A value selected in part is drawn in several runs, on one tag.
+            match runs.last_mut() {
+                Some(run) if continues && run.style == cell.style => {
                     run.text.push(cell.ch);
                     run.max_width = ink_width(cell.col + cell.width) - run.x;
                 }
-                if let (Some(chip), Some(_)) = (chips.last_mut(), cell.value) {
-                    chip.rect.width = cell_x(cell.col + cell.width) - chip.rect.x;
-                }
-            } else {
-                runs.push(Run {
+                _ => runs.push(Run {
                     text: cell.ch.to_string(),
                     x: cell_x(cell.col),
                     y: cell_y(cell.row),
                     max_width: ink_width(cell.col + cell.width) - cell_x(cell.col),
                     style: cell.style,
-                });
+                }),
+            }
+            if continues {
+                if let (Some(chip), Some(_)) = (chips.last_mut(), cell.value) {
+                    chip.rect.width = cell_x(cell.col + cell.width) - chip.rect.x;
+                }
+            } else {
                 if let Some((param, _)) = cell.value {
                     chips.push(Chip {
                         rect: Rect {
@@ -423,14 +436,23 @@ impl SnippetPopupLayout {
                     });
                 }
             }
-            previous = Some((key.0, key.1, cell.col + cell.width));
-        }
-        if selecting {
-            selection = chips
-                .iter()
-                .filter(|chip| chip.active)
-                .map(|chip| chip.rect)
-                .collect();
+            if matches!(cell.style, RunStyle::Value { selected: true, .. }) {
+                let (x, y) = (cell_x(cell.col), cell_y(cell.row));
+                let width = cell_x(cell.col + cell.width) - x;
+                // The cells that follow each other make one rectangle.
+                match selection.last_mut() {
+                    Some(last) if continues && last.y == y && last.x + last.width == x => {
+                        last.width += width;
+                    }
+                    _ => selection.push(Rect {
+                        x,
+                        y,
+                        width,
+                        height: mono_line,
+                    }),
+                }
+            }
+            previous = Some((cell.row, cell.value, cell.col + cell.width));
         }
 
         let caret = Rect {
@@ -557,7 +579,7 @@ fn shown_chars(text: &str, caret: usize) -> usize {
 mod tests {
     use super::*;
     use crate::snippets::{Origin, Param, Snippet};
-    use winit::keyboard::{Key, NamedKey};
+    use winit::keyboard::{Key, ModifiersState, NamedKey};
 
     fn snippet(command: &str, params: &[(&str, &str, &str)]) -> Snippet {
         Snippet {
@@ -620,11 +642,15 @@ mod tests {
     }
 
     fn press(fill: &mut SnippetFill, key: NamedKey) {
-        fill.key(&Key::Named(key), None, false);
+        fill.key(&Key::Named(key), None, ModifiersState::empty());
     }
 
     fn type_text(fill: &mut SnippetFill, text: &str) {
-        fill.key(&Key::Character(text.into()), Some(text), false);
+        fill.key(
+            &Key::Character(text.into()),
+            Some(text),
+            ModifiersState::empty(),
+        );
     }
 
     #[test]
@@ -793,6 +819,50 @@ mod tests {
         assert!(layout.chips.iter().all(|chip| chip.active));
         assert_eq!(layout.selection.len(), 2);
         assert_eq!(layout.caret.x, layout.chips[0].rect.x + 8.0);
+    }
+
+    #[test]
+    fn a_partial_selection_covers_its_cells_in_each_occurrence() {
+        let mut fill = SnippetFill::new(&snippet("a {{x}} b {{x}}", &[("x", "main", "")]));
+        press(&mut fill, NamedKey::End);
+        press(&mut fill, NamedKey::ArrowLeft);
+        for _ in 0..2 {
+            fill.key(
+                &Key::Named(NamedKey::ArrowLeft),
+                None,
+                ModifiersState::SHIFT,
+            );
+        }
+        let layout = laid_out(&fill, None, WINDOW());
+        assert_eq!(
+            text_of(&layout),
+            ["a ", "m", "ai", "n", " b ", "m", "ai", "n"]
+        );
+        let selected: Vec<bool> = layout
+            .runs
+            .iter()
+            .map(|run| matches!(run.style, RunStyle::Value { selected: true, .. }))
+            .collect();
+        assert_eq!(
+            selected,
+            [false, false, true, false, false, false, true, false]
+        );
+        // One tag per occurrence, the selection on two of its cells.
+        assert_eq!(layout.chips.len(), 2);
+        assert_eq!(layout.selection.len(), 2);
+        for (selection, chip) in layout.selection.iter().zip(&layout.chips) {
+            assert_eq!(chip.rect.width, 32.0);
+            assert_eq!(selection.x, chip.rect.x + 8.0);
+            assert_eq!(selection.width, 16.0);
+            assert_eq!(selection.y, chip.rect.y);
+        }
+        assert_eq!(layout.caret.x, layout.chips[0].rect.x + 8.0);
+
+        // A composed text replaces the selection only.
+        let composing = laid_out(&fill, Some("日"), WINDOW());
+        assert_eq!(composing.runs[1].text, "m日n");
+        assert!(composing.selection.is_empty());
+        assert_eq!(composing.caret.x, composing.runs[1].x + 3.0 * 8.0);
     }
 
     #[test]

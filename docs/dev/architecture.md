@@ -621,12 +621,13 @@ and HTTP code (`update::fetch_latest`) stay thin.
   it (`Session::paste_text`, so at the cursor of the prompt and to the broadcast).
 - Choosing a snippet with parameters (`Snippet::insertion` gives `None`) replaces the
   palette by `Overlay::SnippetPopup(snippets::fill::SnippetFill)`. The model (pure) holds
-  one `ValueField` (text, caret, selection) per parameter (`Snippet::fields`: declaration
+  one `input::line_edit::LineEdit` per parameter (`Snippet::fields`: declaration
   order of first appearance), each starting with the default, the first one active and
   selected. `Tab` / `Shift+Tab` stop at the ends, `Enter` gives `FillOutcome::Insert(filled)`
   (`template::fill` of the values) unless a required value is empty, which becomes active,
   `Escape` or a press outside the box `Cancel`; a click on a value focuses and selects it
-  (`PopupHit`). `Session::snippet_popup_outcome` closes the overlay and pastes with
+  (`PopupHit`). Copy, cut, paste and select all go through `line_edit::classify`, as in the
+  palette, and the popup highlights the selected cells only. `Session::snippet_popup_outcome` closes the overlay and pastes with
   `Session::paste_text`, as for a snippet without parameter. Nothing is written in the
   terminal before. `SnippetPopupLayout` is laid out like the palette (`TOP`, `PADDING`)
   but `WIDTH` wide: title and description, the command on a grid of fixed-width columns

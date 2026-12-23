@@ -123,8 +123,8 @@ delle cifre.
 
 Il campo della [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), quello
 della casella che rinomina una scheda, dà un nome a un segnalibro o salva una
-disposizione, e quello della [barra di ricerca](command-blocks.md#cercare-nella-cronologia),
-si modificano come una riga di un editor. Questi tasti non si possono cambiare, tranne le
+disposizione, quello della [barra di ricerca](command-blocks.md#cercare-nella-cronologia)
+e i valori di uno [snippet](snippets.md#compilare-i-parametri) si modificano come una riga di un editor. Questi tasti non si possono cambiare, tranne le
 scorciatoie per copiare e incollare. Nella barra di ricerca, una scorciatoia che hai
 assegnato a uno di questi tasti ha la precedenza, e la scorciatoia per copiare copia la
 selezione del terminale quando nel campo non è selezionato nulla.

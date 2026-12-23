@@ -46,6 +46,9 @@ la fenêtre au lieu de l'insérer. Rien n'est écrit dans le terminal avant la v
 - La première valeur est active, son défaut sélectionné : taper la remplace, ou `Gauche` /
   `Droite` placent le curseur au début ou à la fin pour la compléter. Un nom utilisé
   plusieurs fois dans la commande ne se saisit qu'une fois.
+- Une valeur se modifie comme les autres [champs de texte](keybindings.md#champs-de-texte) :
+  déplacement par caractère ou par mot, sélection d'une partie avec `Shift`, copier, couper
+  et coller.
 - Un paramètre sans valeur par défaut est obligatoire : son nom s'affiche en gris, remplacé
   dès la saisie, et n'est jamais gardé dans la commande.
 - `Tab` passe à la valeur suivante, `Maj+Tab` à la précédente, sans boucler ; un clic sur

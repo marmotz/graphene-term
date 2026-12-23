@@ -167,10 +167,10 @@ impl Session {
             return;
         }
         self.reset_blink();
-        // The one line fields of the palette and the name box copy, cut and paste.
+        // The one line fields of the overlays copy, cut and paste.
         if matches!(
             self.overlay,
-            Some(Overlay::Palette { .. } | Overlay::Name(_))
+            Some(Overlay::Palette { .. } | Overlay::Name(_) | Overlay::SnippetPopup(_))
         ) {
             let action =
                 self.keybindings
@@ -223,8 +223,7 @@ impl Session {
                 return;
             }
             Some(Overlay::SnippetPopup(fill)) => {
-                let shift = self.modifiers.shift_key();
-                match fill.key(&event.logical_key, event.text.as_deref(), shift) {
+                match fill.key(&event.logical_key, event.text.as_deref(), self.modifiers) {
                     Some(outcome) => self.snippet_popup_outcome(outcome),
                     None => self.window.request_redraw(),
                 }
@@ -327,8 +326,8 @@ impl Session {
         }
     }
 
-    /// Runs a copy, cut, paste or select all on the field of the open palette or name
-    /// box. A copy or cut without selection leaves the clipboard untouched.
+    /// Runs a copy, cut, paste or select all on the field of the open palette, name
+    /// box or snippet popup. A copy or cut without selection leaves the clipboard untouched.
     fn overlay_field_key(&mut self, op: FieldKey) {
         let pasted = self.field_paste(op);
         let mut copied = None;
@@ -340,6 +339,9 @@ impl Session {
         match &mut self.overlay {
             Some(Overlay::Palette { palette, .. }) => palette.edit(edit),
             Some(Overlay::Name(rename)) => rename.edit(edit),
+            Some(Overlay::SnippetPopup(fill)) => {
+                fill.edit(edit);
+            }
             _ => {}
         }
         self.set_clipboard(copied);

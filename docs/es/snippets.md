@@ -50,6 +50,9 @@ confirma.
 - El primer valor está activo, con su valor por defecto seleccionado: escribir lo
   reemplaza, o `Izquierda` / `Derecha` colocan el cursor al principio o al final para
   completarlo. Un nombre usado varias veces en el comando se escribe una sola vez.
+- Un valor se edita como los demás [campos de texto](keybindings.md#campos-de-texto):
+  moverse por caracteres o palabras, seleccionar una parte con `Shift`, copiar, cortar y
+  pegar.
 - Un parámetro sin valor por defecto es obligatorio: su nombre aparece en gris, se
   reemplaza al escribir y nunca se conserva en el comando.
 - `Tab` pasa al valor siguiente, `Mayús+Tab` al anterior, sin dar la vuelta; un clic en un

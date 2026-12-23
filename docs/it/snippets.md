@@ -48,6 +48,9 @@ finestra invece di inserirlo. Nel terminale non viene scritto nulla finché non 
 - Il primo valore è attivo, con il predefinito selezionato: digitare lo sostituisce,
   oppure `Sinistra` / `Destra` portano il cursore all'inizio o alla fine per completarlo.
   Un nome usato più volte nel comando si digita una volta sola.
+- Un valore si modifica come gli altri [campi di testo](keybindings.md#campi-di-testo):
+  spostarsi per carattere o per parola, selezionare una parte con `Shift`, copiare,
+  tagliare e incollare.
 - Un parametro senza valore predefinito è obbligatorio: il suo nome appare in grigio, viene
   sostituito appena digiti e non resta mai nel comando.
 - `Tab` passa al valore successivo, `Maiusc+Tab` a quello precedente, senza tornare

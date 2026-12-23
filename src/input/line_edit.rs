@@ -21,12 +21,18 @@ pub struct LineEdit {
 }
 
 impl LineEdit {
+    /// A field holding `text`, the caret after it, nothing selected.
+    pub fn new(text: &str) -> Self {
+        Self {
+            text: text.to_owned(),
+            caret: text.len(),
+            anchor: None,
+        }
+    }
+
     /// A field holding `text`, all selected, the caret after it.
     pub fn with_selected(text: &str) -> Self {
-        let mut field = Self {
-            text: text.to_owned(),
-            ..Self::default()
-        };
+        let mut field = Self::new(text);
         field.select_all();
         field
     }
@@ -330,6 +336,13 @@ mod tests {
         let mut field = LineEdit::default();
         field.insert(text);
         field
+    }
+
+    #[test]
+    fn a_new_field_keeps_its_text_unselected_with_the_caret_after_it() {
+        let field = LineEdit::new("ab");
+        assert_eq!((field.text(), field.caret()), ("ab", 2));
+        assert_eq!(field.selection(), None);
     }
 
     #[test]

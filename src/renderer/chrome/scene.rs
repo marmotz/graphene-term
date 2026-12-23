@@ -2380,7 +2380,7 @@ mod tests {
         fill.key(
             &winit::keyboard::Key::Named(winit::keyboard::NamedKey::ArrowRight),
             None,
-            false,
+            winit::keyboard::ModifiersState::empty(),
         );
         let (_, ui) = draw(&fill);
         assert_eq!(ui.overlay_rects.len(), 17);

@@ -121,8 +121,9 @@ cifras del teclado numérico son los mismos atajos que la fila de cifras.
 ## Campos de texto
 
 El campo de la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos), el del cuadro
-que renombra una pestaña, pone nombre a un marcador o guarda una disposición, y el de la
-[barra de búsqueda](command-blocks.md#buscar-en-el-historial), se editan como una línea de un editor.
+que renombra una pestaña, pone nombre a un marcador o guarda una disposición, el de la
+[barra de búsqueda](command-blocks.md#buscar-en-el-historial) y los valores de un
+[snippet](snippets.md#rellenar-los-parámetros) se editan como una línea de un editor.
 Estas teclas no se pueden cambiar, salvo los atajos de copiar y pegar. En la barra de
 búsqueda, un atajo que haya asignado a una de estas teclas tiene prioridad, y el atajo de
 copiar copia la selección del terminal cuando no hay nada seleccionado en el campo.
