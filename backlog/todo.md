@@ -4,7 +4,7 @@
 
 ## Vue structurée d'une sortie ·  [overview](features/structured-output/overview.md)
 
-_tâches créées — voir [technical.md](features/structured-output/technical.md)_ — 1/7 tasks done
+_tâches créées — voir [technical.md](features/structured-output/technical.md)_ — 2/7 tasks done
 
 | Done | Issue                                                       | Title                                                                       | Blocked by |
 |------|-------------------------------------------------------------|-----------------------------------------------------------------------------|------------|

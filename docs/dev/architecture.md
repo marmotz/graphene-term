@@ -461,6 +461,7 @@ src/
       tree.rs        ordered tree of JSON, JSON Lines, YAML and TOML documents, written back by serde
       table.rs       table of CSV / TSV records, byte range of each one, column types
       aligned.rs     column aligned tables (`ps`, `docker ps`, `kubectl get`) cut on common gutters
+      export.rs      conversions of parsed data to JSON, YAML, TOML, CSV and Markdown
     signals.rs       incremental scanner of the private block signals, screen clears, OSC 9 / 777
                      notifications, OSC 9;4 progress and xterm modifyOtherKeys requests (pure)
     view.rs          view rows over the timeline: source grid and line of each row, caps, block and

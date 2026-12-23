@@ -1,0 +1,5 @@
+type = "none"
+
+en = """
+Conversions of structured output, not used by the interface yet.
+"""

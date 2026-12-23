@@ -3,6 +3,7 @@
 
 mod aligned;
 pub mod detect;
+pub mod export;
 pub mod table;
 pub mod tree;
 
