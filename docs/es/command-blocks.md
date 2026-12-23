@@ -255,7 +255,8 @@ plano y después llega al portapapeles.
 ## Desplazamiento
 
 Un bloque muestra como mucho la altura de una ventana; una salida más larga se desplaza
-dentro de su tarjeta.
+dentro de su tarjeta. Al llegar al principio o al final de esa salida, el desplazamiento
+sigue en el historial.
 
 | Hacer esto                                      | Con                                      |
 |-------------------------------------------------|------------------------------------------|

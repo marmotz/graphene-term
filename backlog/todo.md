@@ -1,20 +1,6 @@
-<!-- backlog-sync 2026-12-23T20:24Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
+<!-- backlog-sync 2026-12-23T22:13Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
 
 # Backlog
-
-## Vue structurée d'une sortie ·  [overview](features/structured-output/overview.md)
-
-_terminé — voir [technical.md](features/structured-output/technical.md)_ — 7/7 tasks done
-
-| Done | Issue                                                       | Title                                                                       | Blocked by |
-|------|-------------------------------------------------------------|-----------------------------------------------------------------------------|------------|
-| [x]  | [#443](https://github.com/marmotz/graphene-term/issues/443) | feat(blocks): detect and parse structured output                            | —          |
-| [x]  | [#444](https://github.com/marmotz/graphene-term/issues/444) | feat(blocks): convert structured data to CSV, JSON, YAML, TOML and Markdown | #443       |
-| [x]  | [#445](https://github.com/marmotz/graphene-term/issues/445) | feat(blocks): detect the format of shown blocks off the UI thread           | #443       |
-| [x]  | [#446](https://github.com/marmotz/graphene-term/issues/446) | feat(blocks): show a structured view of a block output                      | #445       |
-| [x]  | [#447](https://github.com/marmotz/graphene-term/issues/447) | feat(blocks): fold, sort and filter in the structured view                  | #446       |
-| [x]  | [#448](https://github.com/marmotz/graphene-term/issues/448) | feat(blocks): copy and export from the structured view                      | #444, #447 |
-| [x]  | [#449](https://github.com/marmotz/graphene-term/issues/449) | feat(blocks): structured view of a running command                          | #446       |
 
 ## Triggers sur regex ·  [overview](features/regex-triggers/overview.md)
 
@@ -89,3 +75,13 @@ _tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ �
 | [ ]  | [#351](https://github.com/marmotz/graphene-term/issues/351) | feat(assistant): explain and fix a command from its block   | #349, #341                   |
 | [ ]  | [#352](https://github.com/marmotz/graphene-term/issues/352) | feat(settings): configure the assistant                     | #343, #344, #346, #347, #399 |
 | [x]  | [#348](https://github.com/marmotz/graphene-term/issues/348) | refactor(settings): share the egui drawing with other views | —                            |
+
+## Bugs
+
+### Impossible de remonter aux commandes précédentes avec un bloc pleine hauteur ·  [overview](bugs/tall-block-blocks-history-scroll/overview.md)
+
+_terminé — voir [technical.md](bugs/tall-block-blocks-history-scroll/technical.md)_ — 1/1 tasks done
+
+| Done | Issue                                                       | Title                                                                | Blocked by |
+|------|-------------------------------------------------------------|----------------------------------------------------------------------|------------|
+| [x]  | [#516](https://github.com/marmotz/graphene-term/issues/516) | fix(blocks): keep scrolling the history past the top of a tall block | —          |

@@ -259,7 +259,7 @@ im Hintergrund umgewandelt und liegt dann in der Zwischenablage.
 ## Blättern
 
 Ein Block zeigt höchstens eine Fensterhöhe; eine längere Ausgabe scrollt innerhalb
-seiner Karte.
+seiner Karte. Am Anfang oder Ende dieser Ausgabe geht das Scrollen im Verlauf weiter.
 
 | Aktion                                          | Mit                                      |
 |-------------------------------------------------|------------------------------------------|

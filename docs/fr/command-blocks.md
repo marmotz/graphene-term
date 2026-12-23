@@ -255,7 +255,8 @@ puis placée dans le presse-papiers.
 ## Défilement
 
 Un bloc affiche au plus la hauteur d'une fenêtre ; une sortie plus longue défile à
-l'intérieur de sa carte.
+l'intérieur de sa carte. Au début ou à la fin de cette sortie, le défilement continue
+dans l'historique.
 
 | Pour                                            | Utilisez                                 |
 |-------------------------------------------------|------------------------------------------|
