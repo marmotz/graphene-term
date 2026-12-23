@@ -16,6 +16,7 @@ pub mod fold_animation;
 pub mod shell_integration;
 pub mod signals;
 pub mod ssh;
+pub mod structured;
 pub mod view;
 
 use std::collections::{HashMap, VecDeque};

@@ -4,11 +4,11 @@
 
 ## Vue structurée d'une sortie ·  [overview](features/structured-output/overview.md)
 
-_tâches créées — voir [technical.md](features/structured-output/technical.md)_ — 0/7 tasks done
+_tâches créées — voir [technical.md](features/structured-output/technical.md)_ — 1/7 tasks done
 
 | Done | Issue                                                       | Title                                                                       | Blocked by |
 |------|-------------------------------------------------------------|-----------------------------------------------------------------------------|------------|
-| [ ]  | [#443](https://github.com/marmotz/graphene-term/issues/443) | feat(blocks): detect and parse structured output                            | —          |
+| [x]  | [#443](https://github.com/marmotz/graphene-term/issues/443) | feat(blocks): detect and parse structured output                            | —          |
 | [ ]  | [#444](https://github.com/marmotz/graphene-term/issues/444) | feat(blocks): convert structured data to CSV, JSON, YAML, TOML and Markdown | #443       |
 | [ ]  | [#445](https://github.com/marmotz/graphene-term/issues/445) | feat(blocks): detect the format of shown blocks off the UI thread           | #443       |
 | [ ]  | [#446](https://github.com/marmotz/graphene-term/issues/446) | feat(blocks): show a structured view of a block output                      | #445       |

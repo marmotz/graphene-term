@@ -454,6 +454,13 @@ src/
     fold_animation.rs  fold chevron animations, per pane (pure, time passed in)
     shell_integration.rs  zsh / bash / fish integration: scripts written at startup, injection env
     ssh.rs           remote sessions: levels pushed by the ssh signals, events for the UI thread (pure)
+    structured/      structured output of a command (pure)
+      mod.rs         formats, parsed data, size above which the view warns
+      detect.rs      format of a text: JSON, JSON Lines, TSV, CSV, TOML, YAML, aligned table, the
+                     first rule that succeeds wins
+      tree.rs        ordered tree of JSON, JSON Lines, YAML and TOML documents, written back by serde
+      table.rs       table of CSV / TSV records, byte range of each one, column types
+      aligned.rs     column aligned tables (`ps`, `docker ps`, `kubectl get`) cut on common gutters
     signals.rs       incremental scanner of the private block signals, screen clears, OSC 9 / 777
                      notifications, OSC 9;4 progress and xterm modifyOtherKeys requests (pure)
     view.rs          view rows over the timeline: source grid and line of each row, caps, block and
@@ -490,7 +497,7 @@ Pure modules (`config/mod`, `config/reader`, `config/values`, `i18n`, `input/ime
 `search/pane_search`, `search/selection`, `settings/model`, `renderer/egui_layer/visuals`,
 `terminal/layout`, `terminal/links`, `theme/mod`, `theme/palette`,
 `timeline/block_actions`, `timeline/fold_animation`, `timeline/mod`, `timeline/signals`,
-`timeline/view`, `timeline/export`, `update`, `workspace`) hold the logic and are unit tested. GPU, window
+`timeline/view`, `timeline/export`, `timeline/structured`, `update`, `workspace`) hold the logic and are unit tested. GPU, window
 and HTTP code (`update::fetch_latest`) stay thin.
 
 ## Session and panes
