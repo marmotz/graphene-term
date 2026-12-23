@@ -1382,6 +1382,10 @@ Renderer::render(pane frames, interface rects)
   the data or the language of its filter label changes. Its switch is a label
   (`frame::Badge`) on the last header row of a detected block, drawn and clicked at the
   place `frame::badge_column` gives.
+- A click on a zone of a view (`StructuredView::rows`) folds a node, sorts a column or
+  gives its filter the keyboard (`Pane::structured_focused`); keys then edit
+  `ViewState::filter` instead of reaching the shell, as for the search bar.
+  `Timeline::change_view` draws the view again and keeps its rows in place.
 - Folding shows a block's header and one summary row (`RowSource::Summary`, "N lines
   hidden") instead of its output. `Ctrl+Shift+Z` toggles the fold of the target block;
   `Ctrl+Shift+Alt+Z` folds every finished block when any is unfolded, otherwise unfolds

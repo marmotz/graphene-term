@@ -208,10 +208,21 @@ le texte.
 |---|---|
 | Afficher la vue structurée | Cliquez sur l'étiquette (`JSON`, `CSV`, `Tableau`...), `Ctrl+Shift+J`, ou **Afficher en JSON** dans le menu du clic droit |
 | Revenir au texte | Cliquez sur l'étiquette **Texte**, `Ctrl+Shift+J`, ou **Afficher le texte** dans le menu du clic droit |
+| Replier ou déplier un nœud | Cliquez sur sa ligne `▸` / `▾` |
+| Trier une colonne : croissant, décroissant, aucun | Cliquez sur son en-tête |
+| Filtrer les lignes ou les nœuds | Cliquez sur la ligne **Filtre :** en tête de la vue, puis tapez |
 
 Sans bloc sélectionné, `Ctrl+Shift+J` agit sur le dernier bloc terminé. Chaque bloc
 s'ouvre en texte. Pour une sortie de plus de 1 Mio, l'étiquette porte `⚠` : la vue peut
 être lente.
+
+Les nombres sont triés par valeur, le texte sans tenir compte de la casse, les cellules
+vides en dernier. Le filtre ignore la casse : un tableau garde les lignes dont une cellule
+contient le texte, un arbre les nœuds dont la clé ou la valeur le contient, sous leurs
+parents dépliés. Tant que le filtre a le clavier, rien de ce que vous tapez ne va au
+shell ; `Échap`, `Entrée` ou un clic ailleurs le lui rendent. Ailleurs dans la vue, un
+clic sélectionne du texte comme d'habitude. Fermer la vue oublie les replis, le tri et le
+filtre.
 
 ## Défilement
 

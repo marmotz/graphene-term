@@ -770,6 +770,7 @@ mod tests {
     use super::*;
     use crate::timeline::structured::Detection;
     use crate::timeline::structured::detect::detect;
+    use crate::timeline::structured::state::PathStep;
     use crate::timeline::testing::{LINES, Session, end, start, texts};
     use alacritty_terminal::event::VoidListener;
 
@@ -1345,6 +1346,74 @@ mod tests {
             .collect();
         assert_eq!(lines.first(), Some(&Line(0)));
         assert!(lines.len() < 10);
+    }
+
+    /// The text of line `line` of the open view of block `id`.
+    fn view_line(session: &Session, id: BlockId, line: usize) -> String {
+        let view = session.timeline.shown_view(id).expect("view");
+        texts(&view.grid)[line].clone()
+    }
+
+    #[test]
+    fn clicks_in_a_view_fold_sort_and_place_the_filter_caret() {
+        let mut session = Session::sized(20, 24, 1000);
+        session.timeline.set_filter_label("Filter:");
+        let tree = detected(&mut session, "{\"a\": {\"b\": 1}}");
+        assert!(session.timeline.toggle_structured(tree, 20));
+        let click = |session: &mut Session, id, line, column| {
+            session
+                .timeline
+                .change_view(id, 20, |view| view.click(line, column))
+                .expect("view")
+        };
+        assert_eq!(view_line(&session, tree, 3), "      b: 1");
+        assert!(click(&mut session, tree, 2, 2).is_some());
+        assert_eq!(view_line(&session, tree, 2), "  ▸ a: {1}");
+        assert_eq!(click(&mut session, tree, 2, 19), None);
+
+        let table = detected(&mut session, "name,size\r\nb,1\r\na,2\r\n");
+        assert!(session.timeline.toggle_structured(table, 20));
+        assert!(click(&mut session, table, 1, 0).is_some());
+        assert_eq!(view_line(&session, table, 1), "name ▲  size");
+        assert_eq!(
+            view_line(&session, table, 2).split_whitespace().next(),
+            Some("a")
+        );
+
+        session.timeline.change_view(table, 20, |view| {
+            view.set_focused(true);
+            view.state.filter.insert("ab");
+        });
+        assert_eq!(view_line(&session, table, 0), "Filter: ab");
+        // The cell of the `b` of the field.
+        click(&mut session, table, 0, 9);
+        let view = session.timeline.shown_view(table).expect("view");
+        assert_eq!(view.state.filter.caret(), 1);
+    }
+
+    #[test]
+    fn a_scrolled_view_stays_on_its_rows_when_it_grows() {
+        let mut session = Session::sized(20, 24, 1000);
+        let id = detected(&mut session, "{\"a\": {\"b\": {\"c\": 1, \"d\": 2}}}");
+        assert!(session.timeline.toggle_structured(id, 20));
+        let path = vec![PathStep::Key("a".to_owned()), PathStep::Key("b".to_owned())];
+        let before = session.timeline.block(id).expect("block").scroll;
+        session
+            .timeline
+            .change_view(id, 20, |view| view.state.toggle(&path));
+        let after = session.timeline.block(id).expect("block").scroll;
+        assert_eq!(after, before.saturating_add(2));
+    }
+
+    #[test]
+    fn a_folded_or_closed_view_is_not_shown() {
+        let mut session = Session::sized(20, 24, 1000);
+        let id = detected(&mut session, "name,size\nalpha,1\n");
+        assert!(session.timeline.shown_view(id).is_none());
+        assert!(session.timeline.toggle_structured(id, 20));
+        assert!(session.timeline.shown_view(id).is_some());
+        session.timeline.toggle_fold(id);
+        assert!(session.timeline.shown_view(id).is_none());
     }
 
     #[test]

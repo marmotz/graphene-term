@@ -1,0 +1,22 @@
+type = "feature"
+guide = "command-blocks.md#structured-view"
+
+en = """
+In the structured view, fold the nodes of a tree, sort a table by clicking a column header, and filter rows or nodes from the line at the top of the view.
+"""
+
+fr = """
+Dans la vue structurée, repliez les nœuds d'un arbre, triez un tableau en cliquant sur un en-tête de colonne, et filtrez les lignes ou les nœuds depuis la ligne en tête de la vue.
+"""
+
+es = """
+En la vista estructurada, pliegue los nodos de un árbol, ordene una tabla haciendo clic en el encabezado de una columna y filtre las filas o los nodos desde la línea superior de la vista.
+"""
+
+de = """
+In der strukturierten Ansicht Knoten eines Baums einklappen, eine Tabelle per Klick auf eine Spaltenüberschrift sortieren und Zeilen oder Knoten in der Zeile oben in der Ansicht filtern.
+"""
+
+it = """
+Nella vista strutturata comprimi i nodi di un albero, ordina una tabella con un clic sull'intestazione di una colonna e filtra righe o nodi dalla riga in cima alla vista.
+"""

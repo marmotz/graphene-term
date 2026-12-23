@@ -210,10 +210,20 @@ en el texto.
 |---|---|
 | Mostrar la vista estructurada | Haga clic en la etiqueta (`JSON`, `CSV`, `Tabla`...), `Ctrl+Shift+J` o **Mostrar como JSON** en el menú contextual |
 | Volver al texto | Haga clic en la etiqueta **Texto**, `Ctrl+Shift+J` o **Mostrar el texto** en el menú contextual |
+| Plegar o desplegar un nodo | Haga clic en su línea `▸` / `▾` |
+| Ordenar una columna: ascendente, descendente, ninguno | Haga clic en su encabezado |
+| Filtrar las filas o los nodos | Haga clic en la línea **Filtro:** al principio de la vista y escriba |
 
 Sin bloque seleccionado, `Ctrl+Shift+J` actúa sobre el último bloque terminado. Cada
 bloque se abre como texto. En una salida de más de 1 MiB la etiqueta lleva `⚠`: la vista
 puede ser lenta.
+
+Los números se ordenan por su valor, el texto sin distinguir mayúsculas, las celdas vacías
+al final. El filtro no distingue mayúsculas: una tabla conserva las filas con una celda que
+contiene el texto, un árbol los nodos cuya clave o valor lo contiene, bajo sus padres
+desplegados. Mientras el filtro tiene el teclado, nada de lo que escriba va al shell;
+`Esc`, `Intro` o un clic en otro sitio se lo devuelven. En el resto de la vista, un clic
+selecciona texto como siempre. Cerrar la vista olvida los pliegues, el orden y el filtro.
 
 ## Desplazamiento
 

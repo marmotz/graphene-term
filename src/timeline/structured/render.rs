@@ -11,8 +11,9 @@ use alacritty_terminal::term::cell::Flags;
 use alacritty_terminal::vte::ansi::{Color, NamedColor};
 use unicode_width::UnicodeWidthChar;
 
+use crate::input::line_edit::LineEdit;
 use crate::timeline::structured::Data;
-use crate::timeline::structured::state::{Order, PathStep, ViewState};
+use crate::timeline::structured::state::{Order, PathStep, TreeFilter, ViewState};
 use crate::timeline::structured::table::{ColumnKind, Table};
 use crate::timeline::structured::tree::Node;
 
@@ -62,6 +63,7 @@ struct Span {
     text: String,
     color: NamedColor,
     bold: bool,
+    inverse: bool,
 }
 
 impl Span {
@@ -70,6 +72,7 @@ impl Span {
             text: text.into(),
             color,
             bold: false,
+            inverse: false,
         }
     }
 
@@ -98,10 +101,16 @@ pub struct Drawing {
 }
 
 /// Draws `data` as `state` shows it, `columns` wide, its filter line starting with
-/// `filter_label`.
-pub fn draw(data: &Data, state: &ViewState, columns: usize, filter_label: &str) -> Drawing {
+/// `filter_label`, with its caret and selection when it is `focused`.
+pub fn draw(
+    data: &Data,
+    state: &ViewState,
+    columns: usize,
+    filter_label: &str,
+    focused: bool,
+) -> Drawing {
     let columns = columns.max(2);
-    let mut rows = vec![filter_row(state, columns, filter_label)];
+    let mut rows = vec![filter_row(&state.filter, columns, filter_label, focused)];
     match data {
         Data::Table(table) => table_rows(table, state, columns, &mut rows),
         Data::Tree(root) => tree_rows(root, state, &mut rows),
@@ -109,12 +118,54 @@ pub fn draw(data: &Data, state: &ViewState, columns: usize, filter_label: &str) 
     write(rows, columns)
 }
 
-fn filter_row(state: &ViewState, columns: usize, label: &str) -> Row {
+/// The cell of the filter line, counted from the first, of the byte offset 0 of the
+/// field.
+pub fn filter_start(label: &str) -> usize {
+    text_width(label) + 1
+}
+
+/// The byte offset in `text` of the cell `column` of the field.
+pub fn filter_offset(text: &str, column: usize) -> usize {
+    let mut used = 0;
+    for (offset, c) in text.char_indices() {
+        used += char_width(c);
+        if used > column {
+            return offset;
+        }
+    }
+    text.len()
+}
+
+fn filter_row(field: &LineEdit, columns: usize, label: &str, focused: bool) -> Row {
+    let text = field.text();
+    let mut spans = vec![Span::new(format!("{label} "), NamedColor::BrightBlack)];
+    let marked = if focused {
+        // The selection, else the cell of the caret.
+        let caret = field.caret();
+        let next = text[caret..]
+            .chars()
+            .next()
+            .map_or(caret, |c| caret + c.len_utf8());
+        Some(field.selection().unwrap_or(caret..next))
+    } else {
+        None
+    };
+    match marked {
+        Some(range) => {
+            spans.push(Span::plain(&text[..range.start]));
+            let mut inverse = Span::plain(match &text[range.clone()] {
+                // The caret after the text.
+                "" => " ",
+                marked => marked,
+            });
+            inverse.inverse = true;
+            spans.push(inverse);
+            spans.push(Span::plain(&text[range.end..]));
+        }
+        None => spans.push(Span::plain(text)),
+    }
     Row {
-        spans: vec![
-            Span::new(format!("{label} "), NamedColor::BrightBlack),
-            Span::plain(clean(&state.filter)),
-        ],
+        spans,
         wrap: true,
         meaning: RowZones {
             kind: RowKind::Filter,
@@ -240,6 +291,7 @@ fn table_rows(table: &Table, state: &ViewState, columns: usize, rows: &mut Vec<R
                 text,
                 color,
                 bold: header,
+                inverse: false,
             });
             ranges.push(at..at + width);
             at += width;
@@ -263,8 +315,8 @@ fn table_rows(table: &Table, state: &ViewState, columns: usize, rows: &mut Vec<R
                 .collect(),
         },
     });
-    rows.extend(cells.iter().enumerate().map(|(index, cells)| Row {
-        spans: line(cells, false).0,
+    rows.extend(state.table_rows(table).into_iter().map(|index| Row {
+        spans: line(&cells[index], false).0,
         wrap: false,
         meaning: RowZones {
             kind: RowKind::Row(index),
@@ -274,7 +326,18 @@ fn table_rows(table: &Table, state: &ViewState, columns: usize, rows: &mut Vec<R
 }
 
 fn tree_rows(root: &Node, state: &ViewState, rows: &mut Vec<Row>) {
-    tree_node(root, None, &mut Vec::new(), state, rows);
+    let filter = state.tree_filter(root);
+    let view = TreeView {
+        state,
+        filter: filter.as_ref(),
+    };
+    view.node(root, None, &mut Vec::new(), false, rows);
+}
+
+/// What the rows of a tree are drawn with.
+struct TreeView<'a> {
+    state: &'a ViewState,
+    filter: Option<&'a TreeFilter>,
 }
 
 /// The text of a scalar and its color.
@@ -293,80 +356,91 @@ fn scalar(node: &Node) -> Span {
     }
 }
 
-/// The rows of `node`, named `key` in its parent, reached by `path`: its line, then those
-/// of its children when unfolded. Every level is indented by two columns.
-fn tree_node(
-    node: &Node,
-    key: Option<&str>,
-    path: &mut Vec<PathStep>,
-    state: &ViewState,
-    rows: &mut Vec<Row>,
-) {
-    let count = match node {
-        Node::Array(items) => items.len(),
-        Node::Object(entries) => entries.len(),
-        _ => 0,
-    };
-    let container = count > 0;
-    let open = container && state.expanded.contains(path);
-    let indent = 2 * path.len();
-    let marker = match (container, open) {
-        (true, true) => "▾ ",
-        (true, false) => "▸ ",
-        (false, _) => "  ",
-    };
-    let mut spans = vec![Span::plain(format!("{}{marker}", " ".repeat(indent)))];
-    if let Some(key) = key {
-        spans.push(Span::new(clean(key), NamedColor::Blue));
-        spans.push(Span::plain(": "));
-    }
-    if !container {
-        spans.push(scalar(node));
-    } else if !open {
-        spans.push(Span::new(
-            match node {
-                Node::Array(_) => format!("[{count}]"),
-                _ => format!("{{{count}}}"),
+impl TreeView<'_> {
+    /// The rows of `node`, named `key` in its parent, reached by `path`: its line, then those
+    /// of its children when unfolded. Every level is indented by two columns. Under a filter,
+    /// only the matches, their parents and what is `below` a match show.
+    fn node(
+        &self,
+        node: &Node,
+        key: Option<&str>,
+        path: &mut Vec<PathStep>,
+        below: bool,
+        rows: &mut Vec<Row>,
+    ) {
+        let matched = self.filter.is_some_and(|f| f.matched.contains(path));
+        let parent = self.filter.is_some_and(|f| f.parents.contains(path));
+        if self.filter.is_some() && !(matched || parent || below) {
+            return;
+        }
+        let below = below || matched;
+        let count = match node {
+            Node::Array(items) => items.len(),
+            Node::Object(entries) => entries.len(),
+            _ => 0,
+        };
+        let container = count > 0;
+        let open = container && (parent || self.state.expanded.contains(path));
+        let indent = 2 * path.len();
+        let marker = match (container, open) {
+            (true, true) => "▾ ",
+            (true, false) => "▸ ",
+            (false, _) => "  ",
+        };
+        let mut spans = vec![Span::plain(format!("{}{marker}", " ".repeat(indent)))];
+        if let Some(key) = key {
+            spans.push(Span::new(clean(key), NamedColor::Blue));
+            spans.push(Span::plain(": "));
+        }
+        if !container {
+            spans.push(scalar(node));
+        } else if !open {
+            spans.push(Span::new(
+                match node {
+                    Node::Array(_) => format!("[{count}]"),
+                    _ => format!("{{{count}}}"),
+                },
+                NamedColor::BrightBlack,
+            ));
+        }
+        let width: usize = spans.iter().map(Span::width).sum();
+        // The parents of a match stay unfolded.
+        let zones = if container && !parent {
+            vec![Zone {
+                columns: indent..width.max(indent + 1),
+                action: Action::Toggle(path.clone()),
+            }]
+        } else {
+            Vec::new()
+        };
+        rows.push(Row {
+            spans,
+            wrap: true,
+            meaning: RowZones {
+                kind: RowKind::Node(path.clone()),
+                zones,
             },
-            NamedColor::BrightBlack,
-        ));
-    }
-    let width: usize = spans.iter().map(Span::width).sum();
-    let zones = if container {
-        vec![Zone {
-            columns: indent..width.max(indent + 1),
-            action: Action::Toggle(path.clone()),
-        }]
-    } else {
-        Vec::new()
-    };
-    rows.push(Row {
-        spans,
-        wrap: true,
-        meaning: RowZones {
-            kind: RowKind::Node(path.clone()),
-            zones,
-        },
-    });
-    if !open {
-        return;
-    }
-    match node {
-        Node::Array(items) => {
-            for (index, item) in items.iter().enumerate() {
-                path.push(PathStep::Index(index));
-                tree_node(item, Some(&index.to_string()), path, state, rows);
-                path.pop();
-            }
+        });
+        if !open {
+            return;
         }
-        Node::Object(entries) => {
-            for (key, value) in entries {
-                path.push(PathStep::Key(key.clone()));
-                tree_node(value, Some(key), path, state, rows);
-                path.pop();
+        match node {
+            Node::Array(items) => {
+                for (index, item) in items.iter().enumerate() {
+                    path.push(PathStep::Index(index));
+                    self.node(item, Some(&index.to_string()), path, below, rows);
+                    path.pop();
+                }
             }
+            Node::Object(entries) => {
+                for (key, value) in entries {
+                    path.push(PathStep::Key(key.clone()));
+                    self.node(value, Some(key), path, below, rows);
+                    path.pop();
+                }
+            }
+            _ => {}
         }
-        _ => {}
     }
 }
 
@@ -376,6 +450,7 @@ struct Glyph {
     column: usize,
     color: NamedColor,
     bold: bool,
+    inverse: bool,
     wide: bool,
 }
 
@@ -402,6 +477,7 @@ fn lay_out(row: &Row, columns: usize) -> Vec<Vec<Glyph>> {
                     column,
                     color: span.color,
                     bold: span.bold,
+                    inverse: span.inverse,
                     wide: width > 1,
                 });
             }
@@ -452,6 +528,9 @@ fn write(rows: Vec<Row>, columns: usize) -> Drawing {
                 if glyph.bold {
                     cell.flags.insert(Flags::BOLD);
                 }
+                if glyph.inverse {
+                    cell.flags.insert(Flags::INVERSE);
+                }
                 if glyph.wide {
                     cell.flags.insert(Flags::WIDE_CHAR);
                     let spacer = &mut cells[Column(glyph.column + 1)];
@@ -496,7 +575,7 @@ mod tests {
     }
 
     fn opened(data: &Data, columns: usize) -> Drawing {
-        draw(data, &ViewState::new(data), columns, "Filter:")
+        draw(data, &ViewState::new(data), columns, "Filter:", false)
     }
 
     fn color(drawing: &Drawing, line: i32, column: usize) -> Color {
@@ -580,12 +659,95 @@ mod tests {
         let data = data("name,size\n東京,5\n");
         let mut state = ViewState::new(&data);
         state.sort = Some((1, Order::Descending));
-        state.filter = "京".to_owned();
-        let drawing = draw(&data, &state, 40, "Filtre :");
+        state.filter = LineEdit::new("京");
+        let drawing = draw(&data, &state, 40, "Filtre :", false);
         assert_eq!(
             lines(&drawing),
             ["Filtre : 京", "name  size ▼", "東京       5"]
         );
+    }
+
+    #[test]
+    fn a_filtered_table_shows_the_matching_rows_in_order() {
+        let data = data("name,size\nalpha,5\nbeta,1200\ngamma,7\n");
+        let mut state = ViewState::new(&data);
+        state.sort = Some((1, Order::Ascending));
+        state.filter = LineEdit::new("MM");
+        let drawing = draw(&data, &state, 40, "Filter:", false);
+        assert_eq!(
+            lines(&drawing),
+            ["Filter: MM", "name   size ▲", "gamma       7"]
+        );
+        assert_eq!(drawing.rows[2].kind, RowKind::Row(2));
+    }
+
+    #[test]
+    fn a_filtered_tree_shows_the_matches_under_their_parents() {
+        let data = data(r#"{"a": {"b": {"c": "hit", "d": 1}}, "e": {"hit": {"f": 2}}, "g": 3}"#);
+        let mut state = ViewState::new(&data);
+        state.filter = LineEdit::new("hit");
+        let drawing = draw(&data, &state, 40, "Filter:", false);
+        assert_eq!(
+            lines(&drawing)[1..],
+            [
+                "▾",
+                "  ▾ a:",
+                "    ▾ b:",
+                "        c: \"hit\"",
+                "  ▾ e:",
+                "    ▸ hit: {1}",
+            ]
+        );
+        // The parents of a match have no toggle, the match itself does.
+        assert!(drawing.rows[3].zones.is_empty());
+        assert_eq!(drawing.rows[6].zones.len(), 1);
+        // Unfolding a match shows what it holds.
+        state.toggle(&[
+            PathStep::Key("e".to_owned()),
+            PathStep::Key("hit".to_owned()),
+        ]);
+        let drawing = draw(&data, &state, 40, "Filter:", false);
+        assert_eq!(
+            lines(&drawing).last().map(String::as_str),
+            Some("        f: 2")
+        );
+
+        state.filter = LineEdit::new("absent");
+        let drawing = draw(&data, &state, 40, "Filter:", false);
+        assert_eq!(lines(&drawing), ["Filter: absent"]);
+    }
+
+    #[test]
+    fn a_focused_filter_shows_its_caret_and_selection() {
+        let data = data("name,size\nalpha,5\n");
+        let mut state = ViewState::new(&data);
+        let inverse = |drawing: &Drawing| -> Vec<usize> {
+            (0..drawing.grid.columns())
+                .filter(|&column| {
+                    drawing.grid.grid()[Line(0)][Column(column)]
+                        .flags
+                        .contains(Flags::INVERSE)
+                })
+                .collect()
+        };
+        let drawn = |state: &ViewState, focused| draw(&data, state, 20, "Filter:", focused);
+        assert!(inverse(&drawn(&state, false)).is_empty());
+        assert_eq!(inverse(&drawn(&state, true)), [8]);
+        state.filter = LineEdit::new("ab");
+        assert_eq!(inverse(&drawn(&state, true)), [10]);
+        state.filter.click(0);
+        assert_eq!(inverse(&drawn(&state, true)), [8]);
+        state.filter.select_all();
+        assert_eq!(inverse(&drawn(&state, true)), [8, 9]);
+    }
+
+    #[test]
+    fn a_cell_of_the_field_gives_its_byte_offset() {
+        assert_eq!(filter_start("Filter:"), 8);
+        assert_eq!(filter_offset("a東b", 0), 0);
+        assert_eq!(filter_offset("a東b", 2), 1);
+        assert_eq!(filter_offset("a東b", 3), 4);
+        assert_eq!(filter_offset("a東b", 9), 5);
     }
 
     #[test]

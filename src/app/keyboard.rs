@@ -283,6 +283,9 @@ impl Session {
         if self.search_key(event, event_loop) {
             return;
         }
+        if self.filter_key(event, event_loop) {
+            return;
+        }
         let modifiers = self.modifiers;
         self.watch_konami(&event.logical_key, modifiers);
         let binding = self
@@ -381,6 +384,14 @@ impl Session {
             Some(id) if self.workspace.pane(id).is_some_and(Pane::search_focused) => {
                 ImeTarget::Search(id)
             }
+            Some(id)
+                if self
+                    .workspace
+                    .pane(id)
+                    .is_some_and(|pane| pane.structured_focused().is_some()) =>
+            {
+                ImeTarget::Filter(id)
+            }
             Some(id) => ImeTarget::Pane(id),
             None => ImeTarget::Other,
         }
@@ -425,7 +436,7 @@ impl Session {
             ImeTarget::Form => self
                 .snippet_popup_layout()
                 .map(|layout| ime::CursorArea::of_rect(layout.ime_area())),
-            ImeTarget::Search(_) | ImeTarget::Other => None,
+            ImeTarget::Search(_) | ImeTarget::Filter(_) | ImeTarget::Other => None,
         };
         if let Some(area) = area
             && area.replace(&mut self.ime_area)
@@ -489,6 +500,10 @@ impl Session {
                 let revision = self.workspace.revision(id);
                 self.with_pane(id, |pane| pane.search_edited(revision));
             }
+            return;
+        }
+        if let ImeTarget::Filter(id) = self.ime_target() {
+            self.with_pane(id, |pane| pane.edit_filter(|field| field.insert(text)));
             return;
         }
         ime::commit_to_panes(&mut self.workspace, text, self.modifiers);
@@ -581,6 +596,79 @@ impl Session {
         if changed {
             let revision = self.workspace.revision(id);
             self.with_pane(id, |pane| pane.search_edited(revision));
+        }
+        true
+    }
+
+    /// Handles a key while the filter of a view of the active pane has the keyboard:
+    /// `Escape` and `Enter` give it back to the shell, the view shortcut closes that
+    /// view, the other keys act as in the search bar. Returns whether the filter took
+    /// the key.
+    fn filter_key(&mut self, event: &KeyEvent, event_loop: &ActiveEventLoop) -> bool {
+        let Some(id) = self.workspace.active_pane_id() else {
+            return false;
+        };
+        let Some(pane) = self.workspace.pane(id) else {
+            return false;
+        };
+        let Some(block) = pane.structured_focused() else {
+            return false;
+        };
+        let selection = pane.filter_has_selection();
+        let modifiers = self.modifiers;
+        let binding = self
+            .keybindings
+            .binding(&event.logical_key, event.physical_key, modifiers)
+            .cloned();
+        let action = match binding {
+            Some(Binding::Action(action)) => Some(action),
+            Some(Binding::Launch(launch)) => {
+                self.run_launch(launch);
+                return true;
+            }
+            None => None,
+        };
+        let context = BarContext {
+            selection,
+            single_pane: self
+                .workspace
+                .active_tab()
+                .is_none_or(|tab| tab.is_single()),
+        };
+        let bar = pane_search::bar_key(
+            &event.logical_key,
+            event.physical_key,
+            modifiers,
+            action,
+            context,
+        );
+        match filter_command(bar) {
+            FilterCommand::Blur => {
+                self.with_pane(id, |pane| {
+                    pane.blur_filter();
+                });
+            }
+            FilterCommand::CloseView => {
+                self.with_pane(id, |pane| pane.toggle_structured_view_of(block));
+            }
+            FilterCommand::Run(action) => self.run_action(action, event_loop),
+            FilterCommand::Field(op) => {
+                let pasted = self.field_paste(op);
+                let mut copied = None;
+                self.with_pane(id, |pane| {
+                    pane.edit_filter(|field| {
+                        let applied = field.apply(op, pasted.as_deref());
+                        copied = applied.copied;
+                        applied.changed
+                    });
+                });
+                self.set_clipboard(copied);
+            }
+            FilterCommand::Edit => self.with_pane(id, |pane| {
+                pane.edit_filter(|field| {
+                    field.key(&event.logical_key, event.text.as_deref(), modifiers)
+                });
+            }),
         }
         true
     }
@@ -719,6 +807,34 @@ impl Session {
     }
 }
 
+/// What a key does in the filter of a view.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum FilterCommand {
+    /// Gives the keyboard back to the shell.
+    Blur,
+    /// Closes the view of the filter.
+    CloseView,
+    /// Runs a shortcut as usual.
+    Run(Action),
+    /// Copy, cut, paste or select all in the field.
+    Field(FieldKey),
+    /// Edits the field.
+    Edit,
+}
+
+/// What a key meaning `bar` in a search bar does in the filter of a view.
+fn filter_command(bar: BarKey) -> FilterCommand {
+    match bar {
+        BarKey::Close | BarKey::Older | BarKey::Newer => FilterCommand::Blur,
+        // The search shortcut: the search bar takes the keyboard.
+        BarKey::SelectAll => FilterCommand::Run(Action::OpenSearch),
+        BarKey::Shortcut(Action::ToggleStructuredView) => FilterCommand::CloseView,
+        BarKey::Shortcut(action) => FilterCommand::Run(action),
+        BarKey::Field(op) => FilterCommand::Field(op),
+        BarKey::Edit => FilterCommand::Edit,
+    }
+}
+
 /// What has the keyboard, which a composition of the input method belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ImeTarget {
@@ -726,6 +842,8 @@ pub(super) enum ImeTarget {
     Pane(PaneId),
     /// The search bar of a pane.
     Search(PaneId),
+    /// The filter of a structured view of a pane.
+    Filter(PaneId),
     /// The command palette.
     Palette,
     /// The snippet form, its active field.
@@ -837,6 +955,30 @@ mod tests {
 
     const EVENTS: TermMode = TermMode::DISAMBIGUATE_ESC_CODES.union(TermMode::REPORT_EVENT_TYPES);
     const ESCAPE: PhysicalKey = PhysicalKey::Code(KeyCode::Escape);
+
+    #[test]
+    fn the_filter_keeps_the_keys_until_escape_or_enter() {
+        for bar in [BarKey::Close, BarKey::Older, BarKey::Newer] {
+            assert_eq!(filter_command(bar), FilterCommand::Blur);
+        }
+        assert_eq!(filter_command(BarKey::Edit), FilterCommand::Edit);
+        assert_eq!(
+            filter_command(BarKey::Field(FieldKey::Paste)),
+            FilterCommand::Field(FieldKey::Paste)
+        );
+        assert_eq!(
+            filter_command(BarKey::SelectAll),
+            FilterCommand::Run(Action::OpenSearch)
+        );
+        assert_eq!(
+            filter_command(BarKey::Shortcut(Action::ToggleStructuredView)),
+            FilterCommand::CloseView
+        );
+        assert_eq!(
+            filter_command(BarKey::Shortcut(Action::NewTab)),
+            FilterCommand::Run(Action::NewTab)
+        );
+    }
 
     /// What `deliver_key` notes for the press `delivery`: the key when it was written.
     fn note(sent: &mut SentKeys, delivery: &Delivery, replaced: bool) {

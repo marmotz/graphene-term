@@ -539,6 +539,34 @@ impl Timeline {
         true
     }
 
+    /// Changes the open view of the finished block `id` with `change`, then draws it
+    /// again, `columns` wide. The row under the pointer of a scrolled block stays put.
+    /// Returns what `change` returned, `None` without an open view.
+    pub fn change_view<R>(
+        &mut self,
+        id: BlockId,
+        columns: usize,
+        change: impl FnOnce(&mut StructuredView) -> R,
+    ) -> Option<R> {
+        let block = self.blocks.iter_mut().find(|block| block.id == id)?;
+        let view = block.structured.view.as_mut()?;
+        let before = view.grid.screen_lines();
+        let changed = change(view);
+        view.refresh(columns);
+        let grown = view.grid.screen_lines() as isize - before as isize;
+        block.scroll = block.scroll.saturating_add_signed(grown);
+        Some(changed)
+    }
+
+    /// The open view of the finished block `id`, when it shows: not folded.
+    pub fn shown_view(&self, id: BlockId) -> Option<&StructuredView> {
+        self.block(id)
+            .filter(|block| !block.folded)?
+            .structured
+            .view
+            .as_ref()
+    }
+
     /// The label of the filter line of the views, in the language of the window.
     pub fn set_filter_label(&mut self, label: &str) {
         if self.filter_label != label {

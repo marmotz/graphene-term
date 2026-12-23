@@ -25,6 +25,7 @@ use crate::i18n::{self, Lang, Msg};
 use crate::input;
 use crate::input::input_editor::{self, EditorCommand};
 use crate::input::keyboard_protocol::{KeyInput, SentKeys};
+use crate::input::line_edit::LineEdit;
 use crate::input::mouse;
 use crate::platform::clipboard::{self, Content};
 use crate::platform::notifications::limit::Outbox;
@@ -49,6 +50,8 @@ use crate::timeline::bookmarks::BookmarkedBlock;
 use crate::timeline::export;
 use crate::timeline::fold_animation::FoldAnimations;
 use crate::timeline::structured::Detection;
+use crate::timeline::structured::StructuredView;
+use crate::timeline::structured::render::Action as ViewAction;
 use crate::timeline::view::{self, Anchor, RowSource, ScrollTarget, ViewRow};
 use crate::timeline::{BlockId, Phase, Timeline};
 use crate::workspace::{FontOffsetSource, ProfileSource, ProgressSource, TitleSource};
@@ -133,6 +136,8 @@ pub struct Pane {
     pub app_mouse: mouse::Reporter,
     /// Finished selection of the live grid kept while its text is unchanged.
     selection_snapshot: Option<SelectionSnapshot>,
+    /// Block whose view filter was given the keyboard last, see [`Self::structured_focused`].
+    structured_focus: Option<BlockId>,
     /// Keyboard selection at the prompt waiting for the shell to move its cursor.
     extend_pending: Option<input_editor::PendingExtend>,
     /// `SelectAll` waiting for the cursor to reach the start of the command.
@@ -230,6 +235,7 @@ impl Pane {
             click_tracker: ClickTracker::default(),
             app_mouse: mouse::Reporter::default(),
             selection_snapshot: None,
+            structured_focus: None,
             extend_pending: None,
             select_all_wait: None,
             selection: None,
@@ -762,6 +768,7 @@ impl Pane {
         if self.mode().contains(TermMode::ALT_SCREEN) {
             return false;
         }
+        self.blur_filter();
         match &mut self.search {
             Some(search) => {
                 search.focused = true;
@@ -1251,9 +1258,13 @@ impl Pane {
             }
             changed
         };
-        if !changed {
-            return;
+        if changed {
+            self.view_replaced();
         }
+    }
+
+    /// Forgets what points into the grid of a view that was replaced.
+    fn view_replaced(&mut self) {
         // The text selection points into the grid that is replaced.
         self.selection_snapshot = None;
         self.extend_pending = None;
@@ -1266,6 +1277,105 @@ impl Pane {
             search.invalidate();
         }
         self.request_redraw();
+    }
+
+    /// The block whose view filter has the keyboard, if its view still shows.
+    pub fn structured_focused(&self) -> Option<BlockId> {
+        let id = self.structured_focus?;
+        lock(&self.terminal.timeline)
+            .shown_view(id)
+            .is_some_and(StructuredView::focused)
+            .then_some(id)
+    }
+
+    /// Changes the view of block `id` and shows it.
+    fn change_view<R>(
+        &mut self,
+        id: BlockId,
+        change: impl FnOnce(&mut StructuredView) -> R,
+    ) -> Option<R> {
+        let changed = {
+            let columns = self.terminal.term.lock().columns();
+            lock(&self.terminal.timeline).change_view(id, columns, change)
+        };
+        if changed.is_some() {
+            self.view_replaced();
+        }
+        changed
+    }
+
+    /// Takes the keyboard from the filter of a view: keys go to the shell. Returns
+    /// whether a filter had it.
+    pub fn blur_filter(&mut self) -> bool {
+        let Some(id) = self.structured_focus.take() else {
+            return false;
+        };
+        self.change_view(id, |view| view.set_focused(false))
+            .is_some()
+    }
+
+    /// Whether some text of the focused filter is selected.
+    pub fn filter_has_selection(&self) -> bool {
+        self.structured_focused().is_some_and(|id| {
+            lock(&self.terminal.timeline)
+                .shown_view(id)
+                .is_some_and(|view| view.state.filter.selection().is_some())
+        })
+    }
+
+    /// Edits the focused filter with `edit`, which tells whether the text changed.
+    pub fn edit_filter(&mut self, edit: impl FnOnce(&mut LineEdit) -> bool) {
+        if let Some(id) = self.structured_focused() {
+            self.change_view(id, |view| edit(&mut view.state.filter));
+        }
+    }
+
+    /// The cell of an open view under the pixel `position` that a click acts on: its
+    /// block, line, column and action.
+    fn zone_at(
+        &self,
+        position: PhysicalPosition<f64>,
+    ) -> Option<(BlockId, usize, usize, ViewAction)> {
+        let Hit::Cell {
+            source: RowSource::Structured(id),
+            line,
+            column,
+            ..
+        } = self.pointer_hit(position).0
+        else {
+            return None;
+        };
+        let line = usize::try_from(line.0).ok()?;
+        let timeline = lock(&self.terminal.timeline);
+        let action = timeline.shown_view(id)?.action_at(line, column)?.clone();
+        Some((id, line, column, action))
+    }
+
+    /// Whether the pointer at `position` is on a fold marker or a column header of a view.
+    pub fn view_control_hover(&self, position: PhysicalPosition<f64>) -> bool {
+        self.zone_at(position)
+            .is_some_and(|(.., action)| action != ViewAction::Filter)
+    }
+
+    /// Left press on a zone of an open view: folds, sorts or gives the filter the
+    /// keyboard. Returns whether the press was on one.
+    fn view_press(&mut self, position: PhysicalPosition<f64>) -> bool {
+        let Some((id, line, column, action)) = self.zone_at(position) else {
+            return false;
+        };
+        let filter = action == ViewAction::Filter;
+        if filter {
+            self.blur_search();
+            self.blur_filter();
+            self.structured_focus = Some(id);
+        }
+        self.change_view(id, |view| {
+            if filter {
+                view.set_focused(true);
+            }
+            view.click(line, column);
+        });
+        true
     }
 
     /// Opens or closes the structured view of the selected block, else of the last
@@ -1324,6 +1434,10 @@ impl Pane {
         lang: Lang,
     ) -> bool {
         if self.summary_press(position, lang) || self.structured_press(position, lang) {
+            return false;
+        }
+        // With a modifier, a press in a view selects text, as elsewhere.
+        if modifiers.is_empty() && self.view_press(position) {
             return false;
         }
         // The selection changes until the release: no text to keep meanwhile.

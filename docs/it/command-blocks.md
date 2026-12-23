@@ -209,10 +209,21 @@ le righe. Compressione, scorrimento, selezione e ricerca funzionano come nel tes
 |---|---|
 | Mostrare la vista strutturata | Fare clic sull'etichetta (`JSON`, `CSV`, `Tabella`...), `Ctrl+Shift+J` o **Mostra come JSON** nel menu contestuale |
 | Tornare al testo | Fare clic sull'etichetta **Testo**, `Ctrl+Shift+J` o **Mostra il testo** nel menu contestuale |
+| Comprimere o espandere un nodo | Clic sulla sua riga `▸` / `▾` |
+| Ordinare una colonna: crescente, decrescente, nessuno | Clic sulla sua intestazione |
+| Filtrare le righe o i nodi | Clic sulla riga **Filtro:** in cima alla vista, poi digitare |
 
 Senza un blocco selezionato, `Ctrl+Shift+J` agisce sull'ultimo blocco terminato. Ogni
 blocco si apre come testo. Per un output di oltre 1 MiB l'etichetta riporta `⚠`: la vista
 può essere lenta.
+
+I numeri si ordinano per valore, il testo senza distinguere le maiuscole, le celle vuote per
+ultime. Il filtro ignora le maiuscole: una tabella conserva le righe con una cella che
+contiene il testo, un albero i nodi la cui chiave o il cui valore lo contiene, sotto i
+genitori espansi. Finché il filtro ha la tastiera, nulla di ciò che si digita arriva alla
+shell; `Esc`, `Invio` o un clic altrove la restituiscono. Altrove nella vista, un clic
+seleziona il testo come sempre. Chiudendo la vista si perdono le compressioni,
+l'ordinamento e il filtro.
 
 ## Scorrimento
 

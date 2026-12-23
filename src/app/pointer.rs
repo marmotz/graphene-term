@@ -109,7 +109,8 @@ impl Session {
         };
         // A press in the content gives the keyboard back to the shell; the search bar
         // stays open.
-        if pane.blur_search() {
+        // The filter of a view too; a press on it takes it back.
+        if pane.blur_search() | pane.blur_filter() {
             self.window.request_redraw();
         }
         let (hit, _) = pane.pointer_hit(position);
@@ -356,6 +357,7 @@ impl Session {
             .flatten();
         let revision = self.workspace.revision(pane);
         self.with_pane(pane, |pane| {
+            pane.blur_filter();
             let Some(search) = pane.search.as_mut() else {
                 return;
             };

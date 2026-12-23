@@ -203,9 +203,19 @@ rows. Folding, scrolling, selecting and searching work as in the text.
 |---|---|
 | Show the structured view | Click the label (`JSON`, `CSV`, `Table`...), `Ctrl+Shift+J`, or **Show as JSON** in the right-click menu |
 | Go back to the text | Click the **Text** label, `Ctrl+Shift+J`, or **Show the text** in the right-click menu |
+| Fold or unfold a node | Click its `▸` / `▾` line |
+| Sort a column: ascending, descending, none | Click its header |
+| Filter the rows or nodes | Click the **Filter:** line at the top of the view, then type |
 
 Without a selected block, `Ctrl+Shift+J` acts on the last finished block. Every block
 opens as text. For an output larger than 1 MiB the label carries `⚠`: the view may be slow.
+
+Numbers sort by value, text without regard to case, empty cells last. The filter ignores
+case: a table keeps the rows with a cell containing the text, a tree the nodes whose key
+or value contains it, under their unfolded parents. While the filter has the keyboard,
+nothing you type goes to the shell; `Escape`, `Enter` or a click elsewhere give it back.
+Elsewhere in the view, a click selects text as usual. Closing the view forgets the folds,
+the sort and the filter.
 
 ## Scrolling
 

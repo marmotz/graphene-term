@@ -212,10 +212,21 @@ Tabelle für Zeilen. Einklappen, Blättern, Auswählen und Suchen funktionieren 
 |---|---|
 | Die strukturierte Ansicht anzeigen | Klicken Sie auf das Etikett (`JSON`, `CSV`, `Tabelle`...), `Ctrl+Shift+J` oder **Als JSON anzeigen** im Kontextmenü |
 | Zum Text zurückkehren | Klicken Sie auf das Etikett **Text**, `Ctrl+Shift+J` oder **Text anzeigen** im Kontextmenü |
+| Knoten ein- oder ausklappen | Klick auf seine Zeile `▸` / `▾` |
+| Spalte sortieren: aufsteigend, absteigend, gar nicht | Klick auf ihre Überschrift |
+| Zeilen oder Knoten filtern | Klick auf die Zeile **Filter:** oben in der Ansicht, dann tippen |
 
 Ohne ausgewählten Block wirkt `Ctrl+Shift+J` auf den letzten beendeten Block. Jeder Block
 öffnet sich als Text. Bei einer Ausgabe von mehr als 1 MiB trägt das Etikett `⚠`: Die
 Ansicht kann langsam sein.
+
+Zahlen werden nach Wert sortiert, Text ohne Beachtung der Groß- und Kleinschreibung, leere
+Zellen zuletzt. Der Filter ignoriert die Groß- und Kleinschreibung: Eine Tabelle behält die
+Zeilen, bei denen eine Zelle den Text enthält, ein Baum die Knoten, deren Schlüssel oder
+Wert ihn enthält, unter ihren ausgeklappten Eltern. Solange der Filter die Tastatur hat,
+geht nichts Getipptes an die Shell; `Esc`, `Enter` oder ein Klick anderswo geben sie ihr
+zurück. Sonst wählt ein Klick in der Ansicht wie gewohnt Text aus. Beim Schließen der
+Ansicht gehen Faltung, Sortierung und Filter verloren.
 
 ## Blättern
 

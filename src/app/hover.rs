@@ -141,7 +141,11 @@ impl Session {
                 .active_link()
                 .is_some_and(|hovered| hovered.pane == pane.id);
             self.slow_view_hovered = badge == Some(true);
-            mouse::pointer_icon(captured, over_control || over_link || badge.is_some())
+            let over_view = pane.view_control_hover(self.mouse_position);
+            mouse::pointer_icon(
+                captured,
+                over_control || over_link || badge.is_some() || over_view,
+            )
         };
         self.set_pointer(icon);
     }
