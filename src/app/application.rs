@@ -50,6 +50,7 @@ use crate::terminal::{EventProxy, Host, Terminal, UserEvent};
 use crate::theme;
 use crate::theme::appearance::{self, Appearance};
 use crate::theme::palette::Palette;
+use crate::timeline::structured::worker::StructuredWorker;
 use crate::update;
 use crate::update::checker::Checker;
 use crate::update::installed;
@@ -430,6 +431,7 @@ impl App {
             hovered_link: None,
             path_hover: None,
             lookup: PathLookup::spawn(self.proxy.clone()),
+            structured: StructuredWorker::spawn(self.proxy.clone()),
             links: self.config.links.clone(),
             hints: self.config.hints.clone(),
             hint_menu: None,
@@ -975,6 +977,7 @@ impl ApplicationHandler<UserEvent> for App {
             | UserEvent::PathFound { .. }
             | UserEvent::PathsFound { .. }
             | UserEvent::OpenFile { .. }
+            | UserEvent::Structured(..)
             | UserEvent::Update(_)
             | UserEvent::NotificationClicked(_)
             | UserEvent::ExportPath { .. } => {}
@@ -1005,6 +1008,12 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::PathFound { key, found } => session.path_found(&key, found),
             UserEvent::PathsFound { key, found } => session.paths_found(key, &found),
             UserEvent::OpenFile { pane, plan } => session.open_planned(pane, plan),
+            UserEvent::Structured(pane, block, detection) => {
+                if let Some(pane) = session.workspace.pane(pane) {
+                    crate::terminal::pane::lock(&pane.terminal.timeline)
+                        .set_detection(block, detection);
+                }
+            }
             UserEvent::ConfigChanged
             | UserEvent::Appearance(_)
             | UserEvent::Quick(_)

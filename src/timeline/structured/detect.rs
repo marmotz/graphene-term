@@ -5,10 +5,6 @@ use crate::timeline::structured::table;
 use crate::timeline::structured::tree::{self, Node};
 use crate::timeline::structured::{Data, Format};
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the detection thread of shown blocks")
-)]
 /// Format and parsed content of `text`, the cleaned output of a command.
 pub fn detect(text: &str) -> Option<(Format, Data)> {
     if text.trim_start().starts_with(['{', '['])

@@ -292,6 +292,9 @@ impl Session {
             let term = pane.terminal.term.lock();
             let mut timeline = pane::lock(&pane.terminal.timeline);
             let rows = pane::shown_rows(&pane.anchor, &term, &mut timeline);
+            for (block, text) in timeline.queue_detection(rows.iter().filter_map(|row| row.block)) {
+                self.structured.analyze(id, block, text);
+            }
             let focused = self.focused && is_active;
             let cursor_visible =
                 !is_active || self.cursor_blink.visible() || self.effects.fades(self.focused);

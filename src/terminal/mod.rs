@@ -89,6 +89,12 @@ pub enum UserEvent {
         pane: PaneId,
         plan: crate::platform::editor::Plan,
     },
+    /// The format the `structured` thread found in the output of a block.
+    Structured(
+        PaneId,
+        crate::timeline::BlockId,
+        crate::timeline::structured::Detection,
+    ),
 }
 
 /// Lets at most one `Wakeup` of a pane wait in the event loop: the PTY thread sends one

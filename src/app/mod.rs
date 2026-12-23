@@ -81,6 +81,7 @@ use crate::terminal::{Host, PaneId, UserEvent};
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
 use crate::timeline::BlockId;
+use crate::timeline::structured::worker::StructuredWorker;
 use crate::timeline::view::RowSource;
 use crate::workspace::drop::DropTarget;
 use crate::workspace::tree::{Axis, NodePath};
@@ -265,6 +266,8 @@ struct Session {
     path_hover: Option<PathHover>,
     /// The `path-lookup` thread of the window.
     lookup: PathLookup,
+    /// The `structured` thread of the window.
+    structured: StructuredWorker,
     /// Whether paths are detected, and the rules opening files.
     links: LinksConfig,
     /// The `[hints]` settings, taken by the next hint mode.

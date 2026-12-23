@@ -36,6 +36,7 @@ use crate::terminal::progress::Progress;
 use crate::timeline::bookmarks::Bookmark;
 use crate::timeline::signals::{Chunk, EnvName, Notice, Signal};
 use crate::timeline::ssh::{Level, SshEvent};
+use crate::timeline::structured::{Detection, Structured};
 
 /// Identifier of a command block, increasing with time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -115,6 +116,8 @@ pub struct Block {
     pub bookmark: Option<Bookmark>,
     /// `user@host` of the remote shell the block was run in, `None` for a local one.
     pub host: Option<Arc<str>>,
+    /// Structured data found in the output.
+    pub structured: Structured,
 }
 
 impl Block {
@@ -175,6 +178,8 @@ pub struct Current {
     pub bookmark: Option<Bookmark>,
     /// See [`Block::host`].
     pub host: Option<Arc<str>>,
+    /// See [`Block::structured`].
+    pub structured: Structured,
 }
 
 impl Current {
@@ -198,6 +203,7 @@ impl Current {
             opened,
             bookmark: None,
             host: None,
+            structured: Structured::default(),
         }
     }
 
@@ -542,6 +548,40 @@ impl Timeline {
         }
     }
 
+    /// The outputs to analyze among the blocks `ids`: those of the finished blocks
+    /// never sent yet, marked as queued. An empty output has no format.
+    pub fn queue_detection(
+        &mut self,
+        ids: impl IntoIterator<Item = BlockId>,
+    ) -> Vec<(BlockId, String)> {
+        let mut queued = Vec::new();
+        for id in ids {
+            let pending = self
+                .block(id)
+                .is_some_and(|block| block.structured.detection == Detection::Pending);
+            if !pending {
+                continue;
+            }
+            let text = block_actions::text(self, id, block_actions::Part::Output);
+            let detection = match text {
+                Some(text) => {
+                    queued.push((id, text));
+                    Detection::Queued
+                }
+                None => Detection::None,
+            };
+            self.set_detection(id, detection);
+        }
+        queued
+    }
+
+    /// Stores the detection of the finished block `id`, ignored when it was evicted.
+    pub fn set_detection(&mut self, id: BlockId, detection: Detection) {
+        if let Some(block) = self.block_mut(id) {
+            block.structured.detection = detection;
+        }
+    }
+
     /// Reflows block `id` (or the current header) when it was frozen with other columns
     /// than `columns`. Returns whether it changed.
     pub fn reflow(&mut self, id: BlockId, columns: usize) -> bool {
@@ -727,6 +767,9 @@ impl Timeline {
         next.bookmark = self.restoring.get(&offset).cloned();
         let current = mem::replace(&mut self.current, next);
         let header = current.header.unwrap_or_else(|| empty_term(term.columns()));
+        // The frozen output is analyzed anew.
+        let mut structured = current.structured;
+        structured.detection = Detection::Pending;
         self.keep_changed |= current.bookmark.is_some();
         let index = self.blocks.len();
         self.blocks.push_back(Block {
@@ -745,6 +788,7 @@ impl Timeline {
             closed: offset,
             bookmark: current.bookmark,
             host: current.host,
+            structured,
         });
         &mut self.blocks[index]
     }

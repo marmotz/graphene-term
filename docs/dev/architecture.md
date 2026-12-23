@@ -454,7 +454,7 @@ src/
     fold_animation.rs  fold chevron animations, per pane (pure, time passed in)
     shell_integration.rs  zsh / bash / fish integration: scripts written at startup, injection env
     ssh.rs           remote sessions: levels pushed by the ssh signals, events for the UI thread (pure)
-    structured/      structured output of a command (pure)
+    structured/      structured output of a command (pure, apart from its detection thread)
       mod.rs         formats, parsed data, size above which the view warns
       detect.rs      format of a text: JSON, JSON Lines, TSV, CSV, TOML, YAML, aligned table, the
                      first rule that succeeds wins
@@ -996,6 +996,12 @@ Renderer::render(pane frames, interface rects)
   It gets lookups, hint mode batches and clicks on a channel, handles every click, the
   last lookup and the last batch (neither replaces the other), and answers with
   `UserEvent::PathFound`, `UserEvent::PathsFound` and `UserEvent::OpenFile`.
+- The `structured` thread of a window (`timeline::structured::worker`) detects the format
+  of block outputs, off the UI thread and outside the locks. After `view::prepare`, the
+  redraw queues the shown finished blocks still pending (`Timeline::queue_detection`,
+  once per block) and sends it their text; the answer comes back as
+  `UserEvent::Structured(PaneId, BlockId, Detection)`, ignored for an evicted block. The
+  thread ends with the window.
 - In a window connected to the multiplexing server, the `mux reader` thread of
   `mux::client` takes the place of the PTY threads: it parses the output of every pane
   of the window with the same `pty::OutputReader`, and `Terminal::write` / `resize`
