@@ -14,6 +14,7 @@ selezionare, copiare e comprimere.
 - [Selezionare un blocco](#selezionare-un-blocco)
 - [Copiare un comando o il suo output](#copiare-un-comando-o-il-suo-output)
 - [Compressione](#compressione)
+- [Segnalibri](#segnalibri)
 - [Scorrimento](#scorrimento)
 - [Cercare nella cronologia](#cercare-nella-cronologia)
 
@@ -172,6 +173,21 @@ Un blocco compresso nasconde il suo output dietro un'unica riga "n righe nascost
 
 Un output più alto della finestra viene compresso automaticamente quando il suo comando
 termina. Espandilo per leggerlo.
+
+## Segnalibri
+
+Aggiungete un segnalibro a un blocco per ritrovarlo in una cronologia lunga e conservarlo quando la cronologia è piena.
+
+| Per                                    | Con                                                 |
+|----------------------------------------|-----------------------------------------------------|
+| Contrassegnare un blocco o rimuoverne il segnalibro | Clic sull'icona a nastro a sinistra della freccia, `Ctrl+Shift+M`, o **Aggiungi segnalibro al blocco** / **Rimuovi segnalibro** nel menu del clic destro |
+| Selezionare il blocco contrassegnato precedente / successivo | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown` |
+
+L'icona compare sulla card sotto il puntatore e resta, piena, su un blocco contrassegnato. Senza un blocco selezionato, `Ctrl+Shift+M` agisce sull'ultimo blocco terminato. Il comando in corso si contrassegna con la sua icona o una volta selezionato; il segnalibro resta quando termina. Un prompt vuoto non ha nulla da contrassegnare.
+
+Senza un blocco selezionato, `Ctrl+Alt+PageUp` seleziona il blocco contrassegnato più recente. All'ultimo blocco contrassegnato in una direzione, la scorciatoia non fa nulla.
+
+I blocchi contrassegnati non contano nella cronologia: hanno un limite proprio, pari a [`scrollback.lines`](configuration.md#scrollback), così un output grande non può eliminarli. Oltre quel limite, il blocco contrassegnato più vecchio viene scartato. Rimuovere un segnalibro non scarta nulla sul momento. I segnalibri spariscono con il loro pannello.
 
 ## Scorrimento
 

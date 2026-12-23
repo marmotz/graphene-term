@@ -26,6 +26,11 @@ toggle-fold = Block ein- / ausklappen
 toggle-fold-all = Alle Blöcke ein- / ausklappen
 fold-block = Block einklappen
 unfold-block = Block ausklappen
+toggle-bookmark = Lesezeichen setzen / entfernen
+previous-bookmark = Vorheriges Lesezeichen
+next-bookmark = Nächstes Lesezeichen
+bookmark-block = Lesezeichen setzen
+remove-bookmark = Lesezeichen entfernen
 lines-hidden = { $rows ->
     [one] { $rows } Zeile ausgeblendet
    *[other] { $rows } Zeilen ausgeblendet
@@ -510,6 +515,9 @@ action-description = { $action ->
     [next-block] Wählt den Befehlsblock darunter aus.
     [toggle-fold] Klappt die Ausgabe des ausgewählten (oder letzten) Blocks ein oder aus.
     [toggle-fold-all] Klappt alle beendeten Blöcke ein, oder alle aus.
+    [toggle-bookmark] Markiert den ausgewählten (oder letzten) Block oder entfernt sein Lesezeichen. Markierte Blöcke bleiben, wenn der Verlauf voll ist.
+    [previous-bookmark] Wählt den markierten Block darüber aus.
+    [next-bookmark] Wählt den markierten Block darunter aus.
     [open-search] Sucht einen Text im Verlauf des Bereichs.
     [hints] Beschriftet URLs, Kennungen und Zahlen auf dem Bildschirm, um sie zu kopieren, zu öffnen oder einzufügen.
     [scroll-page-up] Blättert eine Seite nach oben, im ausgewählten Block oder im Verlauf.

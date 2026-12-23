@@ -14,6 +14,7 @@ erfolgreich war, und die Sie auswählen, kopieren und einklappen können.
 - [Einen Block auswählen](#einen-block-auswählen)
 - [Einen Befehl oder seine Ausgabe kopieren](#einen-befehl-oder-seine-ausgabe-kopieren)
 - [Einklappen](#einklappen)
+- [Lesezeichen](#lesezeichen)
 - [Blättern](#blättern)
 - [Im Verlauf suchen](#im-verlauf-suchen)
 
@@ -175,6 +176,21 @@ Ein eingeklappter Block verbirgt seine Ausgabe hinter einer einzigen Zeile
 
 Eine Ausgabe, die höher als das Fenster ist, wird beim Ende ihres Befehls automatisch
 eingeklappt. Klappen Sie sie aus, um sie zu lesen.
+
+## Lesezeichen
+
+Setzen Sie ein Lesezeichen auf einen Block, um ihn in einem langen Verlauf wiederzufinden und zu behalten, wenn der Verlauf voll ist.
+
+| Aktion                                 | Mit                                                 |
+|----------------------------------------|-----------------------------------------------------|
+| Einen Block markieren oder sein Lesezeichen entfernen | Klick auf das Bandsymbol links vom Winkelsymbol, `Ctrl+Shift+M` oder **Lesezeichen setzen** / **Lesezeichen entfernen** im Kontextmenü |
+| Den vorherigen / nächsten markierten Block auswählen | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown` |
+
+Das Symbol erscheint auf der Karte unter dem Zeiger und bleibt, ausgefüllt, auf einem markierten Block. Ohne ausgewählten Block wirkt `Ctrl+Shift+M` auf den letzten beendeten Block. Der laufende Befehl wird über sein Symbol markiert oder sobald er ausgewählt ist; sein Lesezeichen bleibt, wenn er endet. An einer leeren Eingabezeile gibt es nichts zu markieren.
+
+Ohne ausgewählten Block wählt `Ctrl+Alt+PageUp` den jüngsten markierten Block aus. Beim letzten markierten Block in einer Richtung bewirkt das Tastenkürzel nichts.
+
+Markierte Blöcke zählen nicht zum Verlauf: Sie haben ein eigenes Limit in Höhe von [`scrollback.lines`](configuration.md#scrollback), eine große Ausgabe kann sie also nicht verdrängen. Über diesem Limit wird der älteste markierte Block verworfen. Das Entfernen eines Lesezeichens verwirft nicht sofort etwas. Lesezeichen verschwinden mit ihrem Bereich.
 
 ## Blättern
 

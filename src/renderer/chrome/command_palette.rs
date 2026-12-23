@@ -46,7 +46,7 @@ use crate::workspace::{RESIZE_STEP_CELLS, TitleSource, Workspace};
 /// Name of the recent actions file inside the state directory.
 pub const RECENT_FILE: &str = "palette-recent";
 /// Most actions the recent file keeps.
-pub const MAX_RECENT: usize = 50;
+pub const MAX_RECENT: usize = 64;
 /// Most rows shown at once; the others are reached by scrolling.
 pub const VISIBLE_ROWS: usize = 12;
 
@@ -165,6 +165,9 @@ pub struct PaneContext {
     pub next_block: bool,
     pub toggle_fold: bool,
     pub toggle_fold_all: bool,
+    pub toggle_bookmark: bool,
+    pub previous_bookmark: bool,
+    pub next_bookmark: bool,
     pub scroll_page_up: bool,
     pub scroll_page_down: bool,
     pub scroll_to_top: bool,
@@ -192,6 +195,8 @@ impl PaneContext {
             block_actions::neighbour(timeline, focus, direction)
                 .is_some_and(|id| Some(id) != focus || selection.len() > 1)
         };
+        let marks =
+            |direction| block_actions::bookmarked_neighbour(timeline, focus, direction).is_some();
         let max_timeline = view::max_timeline_scroll(timeline, live, lines);
         let timeline_scroll = timeline.scroll.min(max_timeline);
         let (page_up, page_down) =
@@ -221,6 +226,11 @@ impl PaneContext {
             next_block: moves(BlockDirection::Next),
             toggle_fold: !targets.is_empty(),
             toggle_fold_all: !timeline.blocks().is_empty(),
+            toggle_bookmark: targets
+                .iter()
+                .any(|id| timeline.is_bookmarkable(*id) || timeline.bookmark(*id).is_some()),
+            previous_bookmark: marks(BlockDirection::Previous),
+            next_bookmark: marks(BlockDirection::Next),
             scroll_page_up: page_up,
             scroll_page_down: page_down,
             scroll_to_top: timeline_scroll < max_timeline,
@@ -301,6 +311,9 @@ pub fn available<P>(
         Action::NextBlock => pane.next_block,
         Action::ToggleFold => pane.toggle_fold,
         Action::ToggleFoldAll => pane.toggle_fold_all,
+        Action::ToggleBookmark => pane.toggle_bookmark,
+        Action::PreviousBookmark => pane.previous_bookmark,
+        Action::NextBookmark => pane.next_bookmark,
         Action::ScrollPageUp => pane.scroll_page_up,
         Action::ScrollPageDown => pane.scroll_page_down,
         Action::ScrollToTop => pane.scroll_to_top,
@@ -1873,6 +1886,9 @@ mod tests {
             next_block: true,
             toggle_fold: true,
             toggle_fold_all: true,
+            toggle_bookmark: true,
+            previous_bookmark: true,
+            next_bookmark: true,
             scroll_page_up: true,
             scroll_page_down: true,
             scroll_to_top: true,
@@ -2002,6 +2018,28 @@ mod tests {
         // At the prompt, the current block has nothing to copy but folds.
         assert!(!on_current.copy_command && !on_current.copy_output);
         assert!(on_current.toggle_fold);
+        assert!(!on_current.previous_bookmark && !on_current.next_bookmark);
+    }
+
+    #[test]
+    fn pane_context_offers_the_bookmark_actions_that_have_an_effect() {
+        let mut session = Session::sized(20, 10, 1000);
+        session.command("one", &["1"], 0);
+        session.command("two", &["2"], 0);
+        session.feed("$ ");
+        let (first, current) = (BlockId(0), session.timeline.current().id);
+        let read = |session: &Session, selection: &BlockSelection| {
+            PaneContext::read(&session.timeline, &session.term, selection, false)
+        };
+        let none = read(&session, &BlockSelection::default());
+        assert!(none.toggle_bookmark && !none.previous_bookmark && !none.next_bookmark);
+        session.timeline.add_bookmark(first);
+        let marked = read(&session, &BlockSelection::default());
+        assert!(marked.previous_bookmark && !marked.next_bookmark);
+        let on_first = read(&session, &BlockSelection::single(first));
+        assert!(!on_first.previous_bookmark && !on_first.next_bookmark);
+        // The prompt cannot be marked.
+        assert!(!read(&session, &BlockSelection::single(current)).toggle_bookmark);
     }
 
     #[test]

@@ -28,6 +28,8 @@ pub enum Command {
     RenameTab(usize),
     BlockCopy(BlockTarget, Part),
     BlockFold(BlockTarget),
+    /// Marks the blocks, or removes their bookmarks.
+    BlockBookmark(BlockTarget),
     /// Opens the export window.
     BlockExport(BlockTarget),
     Theme(String),
@@ -82,6 +84,12 @@ pub struct BlockState {
     pub folded: bool,
     /// A finished command to export.
     pub exportable: bool,
+    /// The clicked block is finished; the running command only has the bookmark entry.
+    pub finished: bool,
+    /// A target can be marked or is.
+    pub bookmarkable: bool,
+    /// Every target that can be marked is.
+    pub bookmarked: bool,
 }
 
 /// Facts captured when a menu opens. Borrowed theme strings keep this context `Copy`.
@@ -191,38 +199,51 @@ fn common_tail(context: &MenuContext<'_>, lang: Lang) -> Vec<Item> {
 pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lang) -> Vec<Item> {
     let mut items = Vec::new();
     if let Some(block) = context.block {
-        items.extend([
-            entry(
-                Msg::CopyCommand,
+        if block.finished {
+            items.extend([
+                entry(
+                    Msg::CopyCommand,
+                    None,
+                    block.command_copyable,
+                    Command::BlockCopy(block.target, Part::Command),
+                    lang,
+                ),
+                entry(
+                    Msg::CopyOutput,
+                    None,
+                    block.output_copyable,
+                    Command::BlockCopy(block.target, Part::Output),
+                    lang,
+                ),
+                entry(
+                    Msg::ExportBlock,
+                    keybindings.label(Action::ExportBlock),
+                    block.exportable,
+                    Command::BlockExport(block.target),
+                    lang,
+                ),
+            ]);
+            items.push(entry(
+                if block.folded {
+                    Msg::UnfoldBlock
+                } else {
+                    Msg::FoldBlock
+                },
                 None,
-                block.command_copyable,
-                Command::BlockCopy(block.target, Part::Command),
+                true,
+                Command::BlockFold(block.target),
                 lang,
-            ),
-            entry(
-                Msg::CopyOutput,
-                None,
-                block.output_copyable,
-                Command::BlockCopy(block.target, Part::Output),
-                lang,
-            ),
-            entry(
-                Msg::ExportBlock,
-                keybindings.label(Action::ExportBlock),
-                block.exportable,
-                Command::BlockExport(block.target),
-                lang,
-            ),
-        ]);
+            ));
+        }
         items.push(entry(
-            if block.folded {
-                Msg::UnfoldBlock
+            if block.bookmarked {
+                Msg::RemoveBookmark
             } else {
-                Msg::FoldBlock
+                Msg::BookmarkBlock
             },
-            None,
-            true,
-            Command::BlockFold(block.target),
+            keybindings.label(Action::ToggleBookmark),
+            block.bookmarkable,
+            Command::BlockBookmark(block.target),
             lang,
         ));
         items.push(Item::Separator);
@@ -1058,6 +1079,40 @@ mod tests {
     }
 
     #[test]
+    fn the_block_menu_marks_and_the_running_command_has_nothing_else() {
+        let keys = Keybindings::default();
+        let mut ctx = context();
+        ctx.block = Some(BlockState {
+            target: BlockTarget::One(BlockId(9)),
+            command_copyable: true,
+            output_copyable: false,
+            folded: false,
+            exportable: false,
+            finished: false,
+            bookmarkable: true,
+            bookmarked: false,
+        });
+        let running = pane_menu(&ctx, &keys, Lang::EnUs);
+        assert!(matches!(
+            entry_at(&running, "Bookmark block"),
+            Item::Entry {
+                command: Command::BlockBookmark(BlockTarget::One(BlockId(9))),
+                enabled: true,
+                ..
+            }
+        ));
+        assert!(matches!(running[1], Item::Separator));
+        if let Some(block) = &mut ctx.block {
+            block.bookmarked = true;
+        }
+        let marked = pane_menu(&ctx, &keys, Lang::EnUs);
+        assert!(matches!(
+            entry_at(&marked, "Remove bookmark"),
+            Item::Entry { enabled: true, .. }
+        ));
+    }
+
+    #[test]
     fn pane_menu_has_context_sensitive_block_zoom_and_close_entries() {
         let keys = Keybindings::default();
         let mut ctx = context();
@@ -1080,6 +1135,9 @@ mod tests {
             output_copyable: true,
             folded: true,
             exportable: true,
+            finished: true,
+            bookmarkable: true,
+            bookmarked: false,
         });
         ctx.last_pane = true;
         ctx.single_pane_tab = true;

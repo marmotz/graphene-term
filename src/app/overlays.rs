@@ -460,6 +460,14 @@ impl Session {
                     }
                 }
             }
+            MenuCommand::BlockBookmark(target) => {
+                if let Some(pane) = self.workspace.active_pane_mut() {
+                    match target {
+                        BlockTarget::Selection => pane.toggle_bookmark(),
+                        BlockTarget::One(id) => pane.toggle_bookmark_of(id),
+                    }
+                }
+            }
             MenuCommand::BlockExport(target) => self.open_export(target, event_loop),
             MenuCommand::Theme(name) => {
                 if self.write_theme(&name) {

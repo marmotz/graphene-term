@@ -58,6 +58,8 @@ commande (voir [Éditeur de saisie](input-editor.md)).
 | `Ctrl+Shift+Alt+O`                          | Copier la sortie des blocs sélectionnés (ou du dernier)   |
 | `Ctrl+Shift+Alt+S`                          | Exporter les blocs sélectionnés (ou le dernier)          |
 | `Ctrl+Shift+Z`                              | Replier / déplier les blocs sélectionnés (ou le dernier)  |
+| `Ctrl+Shift+M`                            | Marquer le bloc sélectionné (ou le dernier), ou retirer son signet |
+| `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown`   | Sélectionner le bloc marqué précédent / suivant |
 | `Ctrl+Shift+Alt+Z`                          | Replier tous les blocs terminés, ou tous les déplier    |
 
 Voir [Blocs de commande](command-blocks.md).
@@ -252,6 +254,7 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `copy_command`, `copy_output`            | Copier la commande / la sortie d'un bloc          |
 | `export_block`                           | Ouvrir la fenêtre d'export                       |
 | `toggle_fold`, `toggle_fold_all`         | Replier un bloc / tous les blocs                  |
+| `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Marquer un bloc / aller de signet en signet |
 | `open_search`                            | Ouvrir la barre de recherche dans l'historique    |
 | `split_right`, `split_down`              | Diviser le panneau                                |
 | `close_pane`                             | Fermer le panneau                                 |

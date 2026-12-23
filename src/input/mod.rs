@@ -33,6 +33,9 @@ pub enum Action {
     ExportBlock,
     ToggleFold,
     ToggleFoldAll,
+    ToggleBookmark,
+    PreviousBookmark,
+    NextBookmark,
     /// Opens the search bar of the active pane, or gives it the keyboard back.
     OpenSearch,
     /// Labels the URLs, identifiers and numbers on screen.
@@ -91,7 +94,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 49] = [
+    pub const ALL: [Action; 52] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -123,6 +126,9 @@ impl Action {
         Action::NextBlock,
         Action::ToggleFold,
         Action::ToggleFoldAll,
+        Action::ToggleBookmark,
+        Action::PreviousBookmark,
+        Action::NextBookmark,
         Action::OpenSearch,
         Action::Hints,
         Action::ScrollPageUp,
@@ -171,6 +177,9 @@ impl Action {
             Action::ExportBlock => "export_block",
             Action::ToggleFold => "toggle_fold",
             Action::ToggleFoldAll => "toggle_fold_all",
+            Action::ToggleBookmark => "toggle_bookmark",
+            Action::PreviousBookmark => "previous_bookmark",
+            Action::NextBookmark => "next_bookmark",
             Action::OpenSearch => "open_search",
             Action::Hints => "hints",
             Action::SplitRight => "split_right",
@@ -240,6 +249,9 @@ impl Action {
             Action::ExportBlock => Msg::ExportBlock,
             Action::ToggleFold => Msg::ToggleFold,
             Action::ToggleFoldAll => Msg::ToggleFoldAll,
+            Action::ToggleBookmark => Msg::ToggleBookmark,
+            Action::PreviousBookmark => Msg::PreviousBookmark,
+            Action::NextBookmark => Msg::NextBookmark,
             Action::OpenSearch => Msg::OpenSearch,
             Action::Hints => Msg::Hints,
             Action::SplitRight => Msg::SplitRight,
@@ -336,7 +348,10 @@ impl Action {
             | Action::ExportBlock
             | Action::NextBlock
             | Action::ToggleFold
-            | Action::ToggleFoldAll => ActionGroup::Blocks,
+            | Action::ToggleFoldAll
+            | Action::ToggleBookmark
+            | Action::PreviousBookmark
+            | Action::NextBookmark => ActionGroup::Blocks,
             Action::OpenSearch
             | Action::ScrollPageUp
             | Action::ScrollPageDown

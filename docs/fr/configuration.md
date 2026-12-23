@@ -191,7 +191,7 @@ Voici la liste complète. Les valeurs indiquées sont les valeurs par défaut.
 
 | Paramètre | Défaut  | Valeurs                                                 |
 |-----------|---------|---------------------------------------------------------|
-| `lines`   | `10000` | Nombre de lignes d'historique conservées, jusqu'à 100000. |
+| `lines`   | `10000` | Nombre de lignes d'historique conservées, jusqu'à 100000. Les blocs marqués ont un second plafond de la même taille (voir [Signets](command-blocks.md#signets)). |
 
 ### `[cursor]`
 

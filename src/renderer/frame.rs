@@ -113,6 +113,15 @@ pub enum Fold {
     Unfolded,
 }
 
+/// Bookmark icon shown on a card's first row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BookmarkMark {
+    /// The pointer is over an unmarked block that can be marked.
+    Offered,
+    /// The block is marked.
+    Set,
+}
+
 /// Command block mark of one row, drawn after its content.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct RowDecoration {
@@ -134,6 +143,8 @@ pub struct Card {
     /// Fold chevron on the right of the card's first row: a finished block with output
     /// whose first row is in the card.
     pub chevron: Option<Fold>,
+    /// Bookmark icon left of the chevron, on a card whose first row is shown.
+    pub bookmark: Option<BookmarkMark>,
     /// How far the chevron went from the other fold to `chevron`, from 0 (the fold just
     /// changed) to 1 (settled).
     pub fold_progress: f32,
@@ -442,6 +453,7 @@ impl Frame {
                 clipped_top: false,
                 status: Some(exported.status),
                 chevron: None,
+                bookmark: None,
                 fold_progress: 1.0,
                 selected: false,
                 scroll: None,
@@ -783,6 +795,8 @@ pub fn marks<T>(
                     clipped_top,
                     status: card_status(timeline, id),
                     chevron: chevron(timeline, id).filter(|_| !clipped_top),
+                    bookmark: (timeline.bookmark(id).is_some() && !clipped_top)
+                        .then_some(BookmarkMark::Set),
                     fold_progress: 1.0,
                     selected: false,
                     scroll: None,
@@ -837,6 +851,35 @@ pub fn has_chevron<T>(live: &Term<T>, timeline: &Timeline, view: &[ViewRow], row
     cards
         .iter()
         .any(|card| card.rows.start == row && card.chevron.is_some())
+}
+
+/// Whether the card starting on view row `row` of `view` can show the bookmark icon:
+/// its first row is shown and its block can be marked, or is.
+pub fn has_bookmark_control<T>(
+    live: &Term<T>,
+    timeline: &Timeline,
+    view: &[ViewRow],
+    row: usize,
+) -> bool {
+    let (_, cards) = marks(live, timeline, view);
+    cards
+        .iter()
+        .filter(|card| card.rows.start == row && !card.clipped_top)
+        .filter_map(|card| view[card.rows.start].block)
+        .any(|id| timeline.is_bookmarkable(id) || timeline.bookmark(id).is_some())
+}
+
+/// Offers to mark block `id` on its card in `cards`, over the rows `view`, when its
+/// first row is shown and it is not marked yet.
+pub fn offer_bookmark(cards: &mut [Card], timeline: &Timeline, view: &[ViewRow], id: BlockId) {
+    if !timeline.is_bookmarkable(id) {
+        return;
+    }
+    for card in cards {
+        if view[card.rows.start].block == Some(id) && !card.clipped_top {
+            card.bookmark.get_or_insert(BookmarkMark::Offered);
+        }
+    }
 }
 
 /// Host of block `id`, `None` for a local one.
@@ -1671,6 +1714,7 @@ mod tests {
             clipped_top: false,
             status,
             chevron,
+            bookmark: None,
             fold_progress: 1.0,
             selected: false,
             scroll: None,
@@ -2246,6 +2290,33 @@ mod tests {
         let frame = capture(&session, &Palette::default(), true);
         assert_eq!(texts(&frame), ["$ a", "a1", "$"]);
         assert_eq!(frame.cards[1], card(2..3, None, None));
+    }
+
+    #[test]
+    fn the_bookmark_icon_shows_on_a_marked_card_and_is_offered_on_the_hovered_one() {
+        let mut session = Session::sized(10, 8, 1000);
+        session.command("ls", &["out"], 0);
+        session.command("pwd", &["out"], 0);
+        session.feed("$ ");
+        session.timeline.add_bookmark(BlockId(0));
+        let current = session.timeline.current().id;
+        let rows = view_rows(&session);
+        let (term, timeline) = (&session.term, &session.timeline);
+        let (_, mut cards) = marks(term, timeline, &rows);
+        let shown = |cards: &[Card]| cards.iter().map(|c| c.bookmark).collect::<Vec<_>>();
+        assert_eq!(shown(&cards), [Some(BookmarkMark::Set), None, None]);
+        // The prompt cannot be marked, a marked block stays filled.
+        offer_bookmark(&mut cards, timeline, &rows, current);
+        offer_bookmark(&mut cards, timeline, &rows, BlockId(0));
+        offer_bookmark(&mut cards, timeline, &rows, BlockId(1));
+        assert_eq!(
+            shown(&cards),
+            [Some(BookmarkMark::Set), Some(BookmarkMark::Offered), None]
+        );
+        let prompt = cards[2].rows.start;
+        assert!(has_bookmark_control(term, timeline, &rows, 0));
+        assert!(!has_bookmark_control(term, timeline, &rows, 1));
+        assert!(!has_bookmark_control(term, timeline, &rows, prompt));
     }
 
     #[test]

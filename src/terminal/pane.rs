@@ -48,7 +48,7 @@ use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::export;
 use crate::timeline::fold_animation::FoldAnimations;
 use crate::timeline::view::{self, Anchor, RowSource, ScrollTarget, ViewRow};
-use crate::timeline::{BlockId, Timeline};
+use crate::timeline::{BlockId, Phase, Timeline};
 use crate::workspace::{FontOffsetSource, ProfileSource, ProgressSource, TitleSource};
 
 /// How often a pane without OSC title has its fallback title (its directory) read
@@ -553,22 +553,32 @@ impl Pane {
         }
     }
 
-    /// What lies under the pixel `position`, and whether it is the fold chevron of a
-    /// card that has one.
+    /// What lies under the pixel `position`, and whether it is a control of a card: the
+    /// fold chevron or the bookmark icon.
     pub fn pointer_hit(&self, position: PhysicalPosition<f64>) -> (Hit, bool) {
         let term = self.terminal.term.lock();
         let mut timeline = lock(&self.terminal.timeline);
         let rows = shown_rows(&self.anchor, &term, &mut timeline);
         let hit = self.layout.hit(position.x as f32, position.y as f32, &rows);
-        let over_chevron = match hit {
+        let over_control = match hit {
             Hit::Chevron { row } => frame::has_chevron(&*term, &timeline, &rows, row),
+            Hit::Bookmark { row } => frame::has_bookmark_control(&*term, &timeline, &rows, row),
             _ => false,
         };
-        (hit, over_chevron)
+        (hit, over_control)
     }
 
-    /// Finished block under a hit. Blank space, gaps, the current block and the
-    /// alternate screen have no block target.
+    /// Block of the card under the pixel `position`, `None` off the cards.
+    pub fn card_under(&self, position: PhysicalPosition<f64>) -> Option<BlockId> {
+        let term = self.terminal.term.lock();
+        let mut timeline = lock(&self.terminal.timeline);
+        let rows = shown_rows(&self.anchor, &term, &mut timeline);
+        let hit = self.layout.hit(position.x as f32, position.y as f32, &rows);
+        card_for_hit(&hit, &rows)
+    }
+
+    /// Block of the menu under a hit: a finished one, or the command running. Blank
+    /// space, gaps, the prompt and the alternate screen have no block target.
     pub fn block_at(&self, hit: &Hit) -> Option<BlockId> {
         let term = self.terminal.term.lock();
         let mut timeline = lock(&self.terminal.timeline);
@@ -932,6 +942,61 @@ impl Pane {
         }
     }
 
+    /// Selects the closest bookmarked block in `direction`, alone, and scrolls it into
+    /// view.
+    pub fn navigate_bookmark(&mut self, direction: Direction) {
+        let selected = {
+            let term = self.terminal.term.lock();
+            let mut timeline = lock(&self.terminal.timeline);
+            let from = self.block_selection.focus(&timeline);
+            block_actions::bookmarked_neighbour(&timeline, from, direction).map(|id| {
+                view::reveal(&mut timeline, &term, term.screen_lines(), id);
+                (id, block_actions::block_text(&timeline, id))
+            })
+        };
+        if let Some((id, text)) = selected {
+            self.select_blocks(BlockSelection::single(id), text);
+        }
+    }
+
+    /// Marks the target blocks, or removes their bookmarks.
+    pub fn toggle_bookmark(&mut self) {
+        {
+            let mut timeline = lock(&self.terminal.timeline);
+            let targets = block_actions::targets(&timeline, &self.block_selection);
+            timeline.toggle_bookmarks(&targets);
+        }
+        self.request_redraw();
+    }
+
+    /// Marks block `id` or removes its bookmark, leaving the selections untouched.
+    pub fn toggle_bookmark_of(&mut self, id: BlockId) {
+        lock(&self.terminal.timeline).toggle_bookmarks(&[id]);
+        self.request_redraw();
+    }
+
+    /// Left press on the bookmark icon of the card starting on view row `row`: marks its
+    /// block or removes the bookmark. Returns whether the card had the icon.
+    pub fn bookmark_press(&mut self, row: usize) -> bool {
+        let toggled = {
+            let term = self.terminal.term.lock();
+            let mut timeline = lock(&self.terminal.timeline);
+            let rows = shown_rows(&self.anchor, &term, &mut timeline);
+            let Some(id) = rows.get(row).and_then(|row| row.block) else {
+                return false;
+            };
+            let control = frame::has_bookmark_control(&*term, &timeline, &rows, row);
+            if control {
+                timeline.toggle_bookmarks(&[id]);
+            }
+            control
+        };
+        if toggled {
+            self.request_redraw();
+        }
+        toggled
+    }
+
     /// Left press in the margin on view row `row`: on a block row, finished or current,
     /// selects its block, extends the selection (`Shift`) or adds and removes it
     /// (`Ctrl`). Ignored elsewhere.
@@ -1271,13 +1336,21 @@ impl Pane {
     }
 }
 
-fn block_for_hit(hit: &Hit, rows: &[ViewRow], timeline: &Timeline) -> Option<BlockId> {
-    let id = match *hit {
+/// Block whose card holds a hit.
+fn card_for_hit(hit: &Hit, rows: &[ViewRow]) -> Option<BlockId> {
+    match *hit {
         Hit::Cell { block, .. } => block,
-        Hit::Margin { row } | Hit::Chevron { row } => rows.get(row).and_then(|row| row.block),
+        Hit::Margin { row } | Hit::Chevron { row } | Hit::Bookmark { row } => {
+            rows.get(row).and_then(|row| row.block)
+        }
         Hit::Gap | Hit::Blank => None,
-    }?;
-    timeline.block(id).map(|block| block.id)
+    }
+}
+
+fn block_for_hit(hit: &Hit, rows: &[ViewRow], timeline: &Timeline) -> Option<BlockId> {
+    let id = card_for_hit(hit, rows)?;
+    let running = id == timeline.current().id && timeline.current().phase == Phase::Running;
+    (running || timeline.block(id).is_some()).then_some(id)
 }
 
 fn block_text_of(timeline: &Timeline, id: BlockId, part: Part) -> Option<String> {
@@ -1285,13 +1358,16 @@ fn block_text_of(timeline: &Timeline, id: BlockId, part: Part) -> Option<String>
 }
 
 /// A click on a block of the selection targets the whole selection, elsewhere the
-/// clicked block alone. `None` unless `id` is a finished block.
+/// clicked block alone. `None` unless `id` is a finished block or the command running.
 fn block_menu_state(
     timeline: &Timeline,
     selection: &BlockSelection,
     id: BlockId,
 ) -> Option<BlockState> {
-    timeline.block(id)?;
+    let finished = timeline.block(id).is_some();
+    if !finished && !timeline.is_bookmarkable(id) {
+        return None;
+    }
     let (target, ids) = if selection.contains(id) {
         (BlockTarget::Selection, selection.present(timeline))
     } else {
@@ -1304,6 +1380,14 @@ fn block_menu_state(
         output_copyable: copyable(Part::Output),
         folded: ids.iter().all(|id| timeline.is_folded(*id)),
         exportable: export::exportable(timeline, &ids),
+        finished,
+        bookmarkable: ids
+            .iter()
+            .any(|id| timeline.is_bookmarkable(*id) || timeline.bookmark(*id).is_some()),
+        bookmarked: ids.iter().any(|id| timeline.bookmark(*id).is_some())
+            && ids
+                .iter()
+                .all(|id| !timeline.is_bookmarkable(*id) || timeline.bookmark(*id).is_some()),
     })
 }
 
@@ -1391,7 +1475,7 @@ mod tests {
     use crate::search::timeline_selection::{End, TimelineSelection};
     use crate::terminal::layout::{CellSize, Rect};
     use crate::timeline::BlockId;
-    use crate::timeline::testing::Session as TimelineSession;
+    use crate::timeline::testing::{Session as TimelineSession, start};
     use crate::timeline::view::RowSource;
     use alacritty_terminal::index::{Line, Side};
     use alacritty_terminal::selection::SelectionType;
@@ -1503,7 +1587,7 @@ mod tests {
     }
 
     #[test]
-    fn block_at_accepts_only_finished_blocks_for_each_hit_kind() {
+    fn block_at_accepts_finished_blocks_and_the_running_command_for_each_hit_kind() {
         let session = finished_block();
         let id = BlockId(0);
         let current_id = session.timeline.current().id;
@@ -1530,7 +1614,11 @@ mod tests {
             ),
             Some(id)
         );
-        for hit in [Hit::Margin { row: 0 }, Hit::Chevron { row: 0 }] {
+        for hit in [
+            Hit::Margin { row: 0 },
+            Hit::Chevron { row: 0 },
+            Hit::Bookmark { row: 0 },
+        ] {
             assert_eq!(block_for_hit(&hit, &rows, &session.timeline), Some(id));
         }
         for hit in [
@@ -1557,6 +1645,30 @@ mod tests {
         ] {
             assert_eq!(block_for_hit(&hit, &rows, &session.timeline), None);
         }
+    }
+
+    #[test]
+    fn the_menu_of_the_running_command_only_marks_it() {
+        let mut session = finished_block();
+        let current = session.timeline.current().id;
+        let selection = BlockSelection::default();
+        assert!(block_menu_state(&session.timeline, &selection, current).is_none());
+        session.feed(&format!("$ make\r\n{}", start("make")));
+        let rows = [ViewRow {
+            source: RowSource::Header(current),
+            block: Some(current),
+            line: Line(0),
+            hidden: 0,
+            top: 0,
+            gap_before: false,
+        }];
+        let hit = Hit::Margin { row: 0 };
+        assert_eq!(block_for_hit(&hit, &rows, &session.timeline), Some(current));
+        let state = block_menu_state(&session.timeline, &selection, current).unwrap();
+        assert!(!state.finished && state.bookmarkable && !state.bookmarked);
+        session.timeline.add_bookmark(current);
+        let state = block_menu_state(&session.timeline, &selection, current).unwrap();
+        assert!(state.bookmarked);
     }
 
     #[test]

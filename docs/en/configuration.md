@@ -181,7 +181,7 @@ This is the complete list. Values shown are the defaults.
 
 | Setting | Default | Values                                          |
 |---------|---------|-------------------------------------------------|
-| `lines` | `10000` | Number of history lines to keep, up to 100000.  |
+| `lines` | `10000` | Number of history lines to keep, up to 100000. Marked blocks have a second limit of the same size (see [Bookmarks](command-blocks.md#bookmarks)). |
 
 ### `[cursor]`
 

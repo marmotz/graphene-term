@@ -27,6 +27,9 @@ décommenter la ligne ci-dessous.
 - **Blocs de commande** : chaque commande et sa sortie forment un bloc avec son code de
   retour ; sélectionnez-en un ou plusieurs, copiez-les, repliez-les et dépliez-les :
   [blocs de commande](docs/fr/command-blocks.md).
+- **Signets sur des blocs** : marquez un bloc par son icône ou `Ctrl+Shift+M`, allez d'un
+  bloc marqué à l'autre, et gardez-les quand l'historique est plein :
+  [signets](docs/fr/command-blocks.md#signets).
 - **Export de blocs** : copiez les blocs sélectionnés en Markdown, en HTML en couleurs, en
   texte ANSI ou en image PNG, ou enregistrez-les dans un fichier, depuis une fenêtre avec
   aperçu (`Ctrl+Shift+Alt+S`) :
@@ -161,6 +164,7 @@ machine de test et la façon de les reproduire sont dans
 | **Shell**                                                                                   |                |                  |              |                  |                  |                       |
 | Blocs de commande avec code de retour                                                       | ✅             | ❌               | ❌           | ❌               | ❌               | ❌                    |
 | Replier / déplier les sorties                                                               | ✅             | ❌               | ❌           | ❌               | ❌               | ❌                    |
+| Signets sur les blocs de commande, gardés quand l'historique est plein                       | ✅             | ❌               | ❌           | ❌               | ❌               | ❌                    |
 | Copier une commande ou sa sortie                                                            | ✅             | ❌               | ⚠️³          | ⚠️⁴              | ❌               | ❌                    |
 | Exporter une commande et sa sortie (Markdown, HTML, ANSI, image) | ✅ | ❌ | ⚠️¹⁷ | ❌ | ❌ | ⚠️¹⁸ |
 | Intégration shell automatique (zsh, bash, fish) sans modifier les fichiers de configuration | ✅             | ❌               | ✅           | ❌               | ❌               | ❌                    |

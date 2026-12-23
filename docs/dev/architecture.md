@@ -1368,8 +1368,9 @@ Renderer::render(pane frames, interface rects)
 - A block that shows only part of its output has a scroll indicator: a thin bar in the
   dim color in the card's right padding, beside its output rows (`frame::ScrollBar`).
 - The window holds, from the left: the padding, a margin of half a cell, half a cell of
-  card padding, the grid, the right card padding (the chevron, 0.6 of a cell height
-  wide, between two card paddings), then the padding, always reserved. The view rows of one block form a card
+  card padding, the grid, the right card padding (the bookmark icon then the chevron,
+  each 0.6 of a cell height wide, with card paddings around them), then the padding,
+  always reserved. The view rows of one block form a card
   (`frame::Card`, by `frame::marks` from the timeline): a rounded background (the
   background blended 6 % toward the foreground, 14 % when selected) behind the grid and
   its card padding, a status stripe in the margin (green, red, yellow, or
@@ -1382,7 +1383,12 @@ Renderer::render(pane frames, interface rects)
   and applied to each frame's cards; `Session::fold_animate` requests redraws while one
   runs). A card whose
   block starts above the view (or is cut by its cap) keeps its top corners above the
-  view. Half a line separates two cards. The summary row of a folded block shows a dim
+  view. Left of the chevron, a card whose first row is shown has a bookmark icon
+  (`Card::bookmark`, `Shape::Bookmark`): filled on a marked block, outlined on the card
+  under the pointer when its block can be marked (`Session::hovered_card`, part of
+  `FrameKey`, `frame::offer_bookmark`). A click on it (`Hit::Bookmark`) is always
+  Graphene's. The context menu also opens on the running command, with the bookmark
+  entry alone. Half a line separates two cards. The summary row of a folded block shows a dim
   label (`i18n::Msg::LinesHidden`). `GridLayout::hit` tells a margin pixel, a chevron,
   a gap between cards and a grid cell apart; a margin click selects the block (the
   margin below the cards counts as the last row's), a gap click does nothing.
@@ -1482,7 +1488,7 @@ Renderer::render(pane frames, interface rects)
       one placement; the image is scaled to fit its placement's box of cells, aspect
       ratio kept, centered, and each quad shows the part falling in its cells;
     - `over` rects: underline, strikeout, the fold chevrons (a bent stroke, SDF shape
-      of the rect pipeline), non-block cursor;
+      of the rect pipeline) and bookmark icons, non-block cursor;
     - glyph instances: one per drawn cell (spaces and wide-char spacers skipped),
       anchored at the cell origin, plus the fold summaries (one character per cell);
     - overlay rects and glyph instances at pixel positions (banner).
@@ -1850,7 +1856,7 @@ is reset with the glyph cache, and the frame is resolved again.
 - Left and middle clicks over the live rows are ignored when the application enabled
   mouse reporting, unless `Shift` is held (`selection::mouse_reserved`).
 - A left press in the margin (`layout::hit` gives `Hit::Margin`, the status stripe) or
-  on a chevron (`Hit::Chevron`) is checked first and is always Graphene's, even
+  on a chevron or a bookmark icon (`Hit::Chevron`, `Hit::Bookmark`) is checked first and is always Graphene's, even
   under mouse reporting: the chevron toggles the fold of a card that has one, the
   margin selects the block of its row (`Shift` and `Ctrl` select several, see Command blocks), elsewhere it is ignored. A left press on a fold summary unfolds its block instead of selecting.
 

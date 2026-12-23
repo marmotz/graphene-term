@@ -80,6 +80,7 @@ use crate::terminal::path_lookup::{BatchKey, FoundPath, PathKey, PathLookup};
 use crate::terminal::{Host, PaneId, UserEvent};
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
+use crate::timeline::BlockId;
 use crate::timeline::view::RowSource;
 use crate::workspace::drop::DropTarget;
 use crate::workspace::tree::{Axis, NodePath};
@@ -256,6 +257,8 @@ struct Session {
     mouse_position: PhysicalPosition<f64>,
     /// Grid cell `hovered_link` was looked up for; `None` off the cells.
     hovered_cell: Option<HoverCell>,
+    /// Card under the pointer, which offers to mark its block.
+    hovered_card: Option<(PaneId, BlockId)>,
     /// Link under the mouse, Graphene's or not (see [`Session::active_link`]).
     hovered_link: Option<HoveredLink>,
     /// Lookup of the path under the pointer, kept during a press on it.

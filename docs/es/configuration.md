@@ -189,7 +189,7 @@ Esta es la lista completa. Los valores mostrados son los de por defecto.
 
 | Ajuste  | Por defecto | Valores                                         |
 |---------|-------------|-------------------------------------------------|
-| `lines` | `10000` | Número de líneas de historial que se conservan, hasta 100000. |
+| `lines` | `10000` | Número de líneas de historial que se conservan, hasta 100000. Los bloques marcados tienen un segundo límite del mismo tamaño (vea [Marcadores](command-blocks.md#marcadores)). |
 
 ### `[cursor]`
 

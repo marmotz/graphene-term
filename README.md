@@ -25,6 +25,9 @@ uncomment the line below.
   [themes](docs/en/themes.md#translucent-background).
 - **Command blocks**: each command and its output form a block with its exit status;
   select one or several, copy, fold and unfold them: [command blocks](docs/en/command-blocks.md).
+- **Block bookmarks**: mark a block with its icon or `Ctrl+Shift+M`, move between marked
+  blocks, and keep them when the history is full:
+  [bookmarks](docs/en/command-blocks.md#bookmarks).
 - **Block export**: copy the selected blocks as Markdown, HTML in colors, ANSI text or a
   PNG image, or save them to a file, from a window with a preview (`Ctrl+Shift+Alt+S`):
   [exporting blocks](docs/en/command-blocks.md#exporting-blocks).
@@ -148,6 +151,7 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 | **Shell** | | | | | | |
 | Command blocks with exit status | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Fold / unfold outputs | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Bookmark command blocks, kept when the history is full | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Copy a command or its output | ✅ | ❌ | ⚠️³ | ⚠️⁴ | ❌ | ❌ |
 | Export a command and its output (Markdown, HTML, ANSI, image) | ✅ | ❌ | ⚠️¹⁷ | ❌ | ❌ | ⚠️¹⁸ |
 | Automatic shell integration (zsh, bash, fish) without editing dotfiles | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |

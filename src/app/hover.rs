@@ -32,7 +32,7 @@ fn path_link(found: &FoundPath) -> Link {
 }
 
 impl Session {
-    /// Hand over a fold chevron or an active link, arrow while the application captures
+    /// Hand over a card control or an active link, arrow while the application captures
     /// the mouse under the pointer, I-beam otherwise; the window is only updated when the shape changes.
     /// Over a divider, or while dragging one, the resize arrows of its axis. Arrow over
     /// a pane bar, hand over a close button of a tab or a pane bar or over the `+`
@@ -120,7 +120,7 @@ impl Session {
             let Some(pane) = id.and_then(|id| self.workspace.pane(id)) else {
                 return;
             };
-            let (hit, over_chevron) = pane.pointer_hit(self.mouse_position);
+            let (hit, over_control) = pane.pointer_hit(self.mouse_position);
             let mode = pane.mode();
             let captured = if mouse::reports_at(&hit, mode.contains(TermMode::ALT_SCREEN)) {
                 mode
@@ -130,7 +130,7 @@ impl Session {
             let over_link = self
                 .active_link()
                 .is_some_and(|hovered| hovered.pane == pane.id);
-            mouse::pointer_icon(captured, over_chevron || over_link)
+            mouse::pointer_icon(captured, over_control || over_link)
         };
         self.set_pointer(icon);
     }
@@ -160,6 +160,18 @@ impl Session {
                 Some((id, source, point))
             })
         };
+        // The card under the pointer offers to mark its block.
+        let card = if self.overlay.is_some() || self.drag.is_some() {
+            None
+        } else {
+            let position = self.mouse_position;
+            self.pane_under_mouse()
+                .and_then(|id| Some((id, self.workspace.pane(id)?.card_under(position)?)))
+        };
+        if card != self.hovered_card {
+            self.hovered_card = card;
+            self.window.request_redraw();
+        }
         if !force && cell == self.hovered_cell {
             return;
         }
@@ -275,6 +287,9 @@ impl Session {
     /// The mouse left the window: nothing is hovered any more.
     pub(super) fn cursor_left(&mut self) {
         self.hovered_cell = None;
+        if self.hovered_card.take().is_some() {
+            self.window.request_redraw();
+        }
         if self.hovered_link.take().is_some() {
             self.window.request_redraw();
         }

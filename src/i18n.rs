@@ -953,6 +953,11 @@ pub enum Msg {
     MoreThemes,
     FoldBlock,
     UnfoldBlock,
+    ToggleBookmark,
+    PreviousBookmark,
+    NextBookmark,
+    BookmarkBlock,
+    RemoveBookmark,
     CommandPalette,
     /// The action inserting a snippet.
     InsertSnippet,
@@ -1858,6 +1863,11 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::MoreThemes => "more-themes",
         Msg::FoldBlock => "fold-block",
         Msg::UnfoldBlock => "unfold-block",
+        Msg::ToggleBookmark => "toggle-bookmark",
+        Msg::PreviousBookmark => "previous-bookmark",
+        Msg::NextBookmark => "next-bookmark",
+        Msg::BookmarkBlock => "bookmark-block",
+        Msg::RemoveBookmark => "remove-bookmark",
         Msg::CommandPalette => "command-palette",
         Msg::InsertSnippet => "insert-snippet",
         Msg::SnippetsPlaceholder => "snippets-placeholder",
@@ -3267,9 +3277,14 @@ mod tests {
             Msg::HintHelp => 267,
             Msg::HintCheck => 268,
             Msg::HintChecked(_) => 269,
+            Msg::ToggleBookmark => 270,
+            Msg::PreviousBookmark => 271,
+            Msg::NextBookmark => 272,
+            Msg::BookmarkBlock => 273,
+            Msg::RemoveBookmark => 274,
         }
     }
-    const VARIANT_COUNT: usize = 270;
+    const VARIANT_COUNT: usize = 275;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3612,6 +3627,11 @@ mod tests {
             Msg::MoreThemes,
             Msg::FoldBlock,
             Msg::UnfoldBlock,
+            Msg::ToggleBookmark,
+            Msg::PreviousBookmark,
+            Msg::NextBookmark,
+            Msg::BookmarkBlock,
+            Msg::RemoveBookmark,
             Msg::CommandPalette,
             Msg::InsertSnippet,
             Msg::SnippetsPlaceholder,

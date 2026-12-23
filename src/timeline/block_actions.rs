@@ -98,7 +98,6 @@ pub fn neighbour(
 /// The closest bookmarked block in `direction` from the selected block, the running
 /// command included. Without a selected block, `Previous` gives the newest bookmarked
 /// block and `Next` nothing. `None` when the selection must not change.
-#[cfg_attr(not(test), expect(dead_code, reason = "used by the bookmark actions"))]
 pub fn bookmarked_neighbour(
     timeline: &Timeline,
     selected: Option<BlockId>,

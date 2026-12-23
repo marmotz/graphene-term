@@ -14,6 +14,7 @@ seleccionar, copiar y plegar.
 - [Seleccionar un bloque](#seleccionar-un-bloque)
 - [Copiar un comando o su salida](#copiar-un-comando-o-su-salida)
 - [Plegado](#plegado)
+- [Marcadores](#marcadores)
 - [Desplazamiento](#desplazamiento)
 - [Buscar en el historial](#buscar-en-el-historial)
 
@@ -172,6 +173,21 @@ Un bloque plegado oculta su salida tras una sola línea "n líneas ocultas".
 
 Una salida más alta que la ventana se pliega automáticamente cuando su comando termina.
 Despliéguela para leerla.
+
+## Marcadores
+
+Ponga un marcador a un bloque para encontrarlo en un historial largo y conservarlo cuando el historial está lleno.
+
+| Para                                   | Con                                                 |
+|----------------------------------------|-----------------------------------------------------|
+| Marcar un bloque o quitar su marcador  | Clic en el icono de cinta a la izquierda del chevron, `Ctrl+Shift+M`, o **Marcar el bloque** / **Quitar el marcador** en el menú del clic derecho |
+| Seleccionar el bloque marcado anterior / siguiente | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown` |
+
+El icono aparece en la tarjeta bajo el puntero y permanece, relleno, en un bloque marcado. Sin bloque seleccionado, `Ctrl+Shift+M` actúa sobre el último bloque terminado. El comando en curso se marca con su icono o una vez seleccionado; su marcador permanece cuando termina. Un prompt vacío no tiene nada que marcar.
+
+Sin bloque seleccionado, `Ctrl+Alt+PageUp` selecciona el bloque marcado más reciente. En el último bloque marcado en una dirección, el atajo no hace nada.
+
+Los bloques marcados no cuentan en el historial: tienen su propio límite, igual a [`scrollback.lines`](configuration.md#scrollback), así que una salida grande no puede expulsarlos. Pasado ese límite, se descarta el bloque marcado más antiguo. Quitar un marcador no descarta nada en el momento. Los marcadores desaparecen con su panel.
 
 ## Desplazamiento
 

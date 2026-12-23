@@ -43,6 +43,20 @@ impl Timeline {
         }
     }
 
+    /// Marks the blocks of `ids` that can be, or removes their bookmarks when none of
+    /// them is left to mark.
+    pub fn toggle_bookmarks(&mut self, ids: &[BlockId]) {
+        let unmarked = |id: &BlockId| self.is_bookmarkable(*id) && self.bookmark(*id).is_none();
+        let mark = ids.iter().any(unmarked);
+        for &id in ids {
+            if mark {
+                self.add_bookmark(id);
+            } else {
+                self.remove_bookmark(id);
+            }
+        }
+    }
+
     /// Names the bookmark of block `id`, marking it first when needed. The name is
     /// trimmed; an empty one leaves the bookmark without a name.
     pub fn name_bookmark(&mut self, id: BlockId, name: &str) {
@@ -98,6 +112,26 @@ mod tests {
         assert_eq!(session.timeline.bookmark(id), None);
         session.timeline.add_bookmark(id);
         assert_eq!(name(&session), None);
+    }
+
+    #[test]
+    fn toggling_several_blocks_marks_them_all_then_unmarks_them_all() {
+        let mut session = Session::new(1000);
+        session.command("a", &["1"], 0);
+        session.command("b", &["2"], 0);
+        let ids = [BlockId(0), BlockId(1)];
+        let marked = |s: &Session| ids.map(|id| s.timeline.bookmark(id).is_some());
+        session.timeline.add_bookmark(BlockId(0));
+        session.timeline.toggle_bookmarks(&ids);
+        assert_eq!(marked(&session), [true, true]);
+        session.timeline.toggle_bookmarks(&ids);
+        assert_eq!(marked(&session), [false, false]);
+        // The waiting prompt is skipped.
+        let current = session.timeline.current().id;
+        session.timeline.toggle_bookmarks(&[BlockId(0), current]);
+        assert_eq!(marked(&session), [true, false]);
+        session.timeline.toggle_bookmarks(&[BlockId(0), current]);
+        assert_eq!(marked(&session), [false, false]);
     }
 
     #[test]

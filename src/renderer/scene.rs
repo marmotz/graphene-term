@@ -9,7 +9,7 @@ use super::progress_bar::progress_rects;
 use super::rects::RectInstance;
 use crate::i18n::{self, Msg};
 use crate::renderer::frame::{
-    self, CARD_ALPHA, CARD_SELECTED_ALPHA, Card, Frame, FrameImage, ScrollBar,
+    self, BookmarkMark, CARD_ALPHA, CARD_SELECTED_ALPHA, Card, Frame, FrameImage, ScrollBar,
 };
 use crate::renderer::graphics::{ImageCell, Pixels};
 use crate::terminal::layout::{GridLayout, Rect};
@@ -217,7 +217,8 @@ fn scroll_thumb(
     let track = track_bottom - track_top;
     let height = (bar.length * track).round().clamp(width, track);
     let top = (track_top + (bar.start * track).round()).min(track_bottom - height);
-    let x = layout.grid_right() + ((layout.card_pad_right - width) / 2.0).max(0.0).round();
+    let zone = layout.card_right() - layout.chevron_left();
+    let x = layout.chevron_left() + ((zone - width) / 2.0).max(0.0).round();
     RectInstance::new(
         [x, top],
         [width, height],
@@ -276,6 +277,44 @@ fn host_labels(
     glyphs
 }
 
+/// Color of the controls of `card`: its status color.
+fn control_color(frame: &Frame, card: &Card) -> Rgb {
+    match card.status {
+        None | Some(Status::Unknown | Status::Cancelled | Status::Empty) => frame.block_colors.dim,
+        Some(status) => frame.block_colors.status(status),
+    }
+}
+
+/// Bookmark icons, drawn left of the chevrons on the card's first row: a ribbon, filled
+/// on a marked block and outlined where marking is offered.
+fn bookmarks(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<RectInstance> {
+    let width = (layout.bookmark_width * 0.65).round();
+    let height = (layout.bookmark_width * 0.9).round();
+    let stroke = (layout.cell.height / 12.0).max(1.0);
+    let center_x = layout.grid_right() + layout.card_pad + layout.bookmark_width / 2.0;
+    let mut rects = Vec::new();
+    for card in &frame.cards {
+        let Some(mark) = card.bookmark else {
+            continue;
+        };
+        let (top, _) = card_edges(frame, layout, card);
+        let center_y = top + layout.cell.height / 2.0;
+        let icon = RectInstance::new(
+            [
+                (center_x - width / 2.0).round(),
+                (center_y - height / 2.0).round(),
+            ],
+            [width, height],
+            gpu_color(control_color(frame, card), srgb_target),
+        );
+        rects.push(match mark {
+            BookmarkMark::Set => icon.bookmark(0.0),
+            BookmarkMark::Offered => icon.bookmark(stroke),
+        });
+    }
+    rects
+}
+
 /// Fold chevrons, drawn above the glyphs: a stroke in the status color, centered in
 /// the right card padding of the card's first row, bent into a V pointing down
 /// (unfolded) or up (folded), and through a straight line while the fold changes.
@@ -283,7 +322,7 @@ fn chevrons(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<RectIn
     let width = layout.chevron_width;
     let stroke = (layout.cell.height / 10.0).max(1.5);
     let height = (width * 0.35).round() + stroke;
-    let center_x = layout.grid_right() + layout.card_pad_right / 2.0;
+    let center_x = (layout.chevron_left() + layout.card_right()) / 2.0;
     let mut rects = Vec::new();
     for card in &frame.cards {
         let Some(fold) = card.chevron else {
@@ -291,12 +330,7 @@ fn chevrons(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<RectIn
         };
         let (top, _) = card_edges(frame, layout, card);
         let center_y = top + layout.cell.height / 2.0;
-        let color = match card.status {
-            None | Some(Status::Unknown | Status::Cancelled | Status::Empty) => {
-                frame.block_colors.dim
-            }
-            Some(status) => frame.block_colors.status(status),
-        };
+        let color = control_color(frame, card);
         rects.push(
             RectInstance::new(
                 [center_x - width / 2.0, center_y - height / 2.0],
@@ -642,6 +676,7 @@ pub fn build(
     }
 
     over.extend(chevrons(frame, layout, srgb_target));
+    over.extend(bookmarks(frame, layout, srgb_target));
     glyphs.extend(host_labels(frame, layout, font, srgb_target));
 
     if let Some(cursor) = frame.cursor.filter(|_| cursor_paint == CursorPaint::Scene) {
@@ -858,6 +893,7 @@ mod tests {
             clipped_top: false,
             status,
             chevron: None,
+            bookmark: None,
             fold_progress: 1.0,
             selected: false,
             scroll: None,
@@ -1343,10 +1379,10 @@ mod tests {
         let l = margin_layout();
         let scene = build_base(&f, &l, false, false);
         let rgb = |c: Rgb| gpu_color(c, false);
-        // Cards from the margin edge (5 px) to the grid right edge plus the 22 px right
+        // Cards from the margin edge (5 px) to the grid right edge plus the 39 px right
         // card padding, radius a quarter of the cell height. Stripes 2 px wide (a sixth
         // of the cell width, at least 2), centered in the 5 px margin, round ends.
-        let width = l.grid_right() + 22.0 - 5.0;
+        let width = l.grid_right() + 39.0 - 5.0;
         assert_eq!(
             shapes(&scene.under),
             vec![
@@ -1377,13 +1413,13 @@ mod tests {
         }];
         let l = margin_layout();
         let scene = build_base(&f, &l, false, false);
-        // Card, stripe, then the 2 px thumb centered in the 22 px right card padding,
-        // under the chevron: a quarter of the 60 px track, halfway down.
+        // Card, stripe, then the 2 px thumb centered in the chevron's 22 px zone,
+        // under it: a quarter of the 60 px track, halfway down.
         assert_eq!(scene.under.len(), 3);
         assert_eq!(
             shapes(&scene.under[2..]),
             vec![(
-                [l.grid_right() + 10.0, 50.0],
+                [l.grid_right() + 27.0, 50.0],
                 [2.0, 15.0],
                 gpu_color(GREY, false),
                 1.0,
@@ -1508,7 +1544,7 @@ mod tests {
         let scene = build_base(&f, &l, false, false);
         // Card, stripe, then the 2 px track and bar on the card's bottom edge (40 px),
         // between its 5 px rounded corners.
-        let inner = l.grid_right() + 22.0 - 5.0 - 10.0;
+        let inner = l.grid_right() + 39.0 - 5.0 - 10.0;
         let [r, g, b, _] = gpu_color(FG, false);
         assert_eq!(
             shapes(&scene.under[2..]),
@@ -1560,10 +1596,12 @@ mod tests {
         f.cards = vec![
             Card {
                 chevron: Some(Fold::Folded),
+                bookmark: None,
                 ..card(0..2, Some(Status::Failure(1)))
             },
             Card {
                 chevron: Some(Fold::Unfolded),
+                bookmark: None,
                 fold_progress: 0.5,
                 selected: true,
                 ..card(2..4, Some(Status::Unknown))
@@ -1572,9 +1610,9 @@ mod tests {
         let l = margin_layout();
         let scene = build_base(&f, &l, false, false);
         let rgb = |c: Rgb| gpu_color(c, false);
-        // A 12 x 6 box (4 px of bend, a 2 px stroke) centered in the 22 px right card
-        // padding and on the first row (10 px below the card top at 0, then at 50).
-        let x = l.grid_right() + 11.0 - 6.0;
+        // A 12 x 6 box (4 px of bend, a 2 px stroke) centered in its 22 px zone at the
+        // right of the card padding and on the first row (10 px below the card top at 0, then at 50).
+        let x = l.grid_right() + 28.0 - 6.0;
         assert_eq!(
             shapes(&scene.over),
             vec![
@@ -1692,6 +1730,38 @@ mod tests {
     }
 
     #[test]
+    fn bookmark_icon_left_of_the_chevron_filled_when_marked() {
+        let mut f = frame(vec![vec![cell('a')]; 4]);
+        f.row_tops = vec![0, 2, 5, 7];
+        f.cards = vec![
+            Card {
+                bookmark: Some(BookmarkMark::Set),
+                ..card(0..2, Some(Status::Success))
+            },
+            Card {
+                bookmark: Some(BookmarkMark::Offered),
+                ..card(2..4, Some(Status::Unknown))
+            },
+        ];
+        let l = margin_layout();
+        let scene = build_base(&f, &l, false, false);
+        // An 8 x 11 ribbon centered in the 12 px icon zone, right of the card padding.
+        let x = l.grid_right() + 5.0 + 6.0 - 4.0;
+        let icon = Shape::Bookmark as u32;
+        let shapes = shapes(&scene.over);
+        assert_eq!(
+            shapes
+                .iter()
+                .map(|s| (s.0[0], s.1, s.4))
+                .collect::<Vec<_>>(),
+            vec![(x, [8.0, 11.0], icon), (x, [8.0, 11.0], icon)]
+        );
+        // Filled on the marked block, outlined where marking is offered.
+        assert_eq!(shapes[0].3, 0.0);
+        assert!(shapes[1].3 > 0.0);
+    }
+
+    #[test]
     fn summary_is_translated() {
         let mut row = vec![cell(' '); 31];
         row[0] = cell('$');
@@ -1712,8 +1782,8 @@ mod tests {
         let text: String = summary.iter().map(|g| g.key.c).collect();
         // Spaces draw no glyph.
         assert_eq!(text, "1lignemasquée");
-        // 36 columns leave 8 px over: the grid is centred 4 px further right.
-        assert_eq!(summary[0].origin, [4.0 + 10.0 + 2.0 * 10.0, 0.0]);
+        // 35 columns leave 1 px over: the grid stays on the margin and card padding.
+        assert_eq!(summary[0].origin, [10.0 + 2.0 * 10.0, 0.0]);
     }
 
     /// (origin, text, bold, italic) of each run of `scene`.
