@@ -2,31 +2,6 @@
 
 # Backlog
 
-## Signets sur des blocs ·  [overview](features/block-bookmarks/overview.md)
-
-_terminé — voir [technical.md](features/block-bookmarks/technical.md)_ — 5/5 tasks done
-
-| Done | Issue                                                       | Title                                                            | Blocked by       |
-|------|-------------------------------------------------------------|------------------------------------------------------------------|------------------|
-| [x]  | [#366](https://github.com/marmotz/graphene-term/issues/366) | feat(timeline): keep bookmarked blocks out of the scrollback cap | —                |
-| [x]  | [#367](https://github.com/marmotz/graphene-term/issues/367) | feat(blocks): bookmark blocks and move between them              | #366             |
-| [x]  | [#368](https://github.com/marmotz/graphene-term/issues/368) | feat(blocks): name a bookmark                                    | #367             |
-| [x]  | [#369](https://github.com/marmotz/graphene-term/issues/369) | feat(mux): keep protected ranges in the pane journal             | —                |
-| [x]  | [#370](https://github.com/marmotz/graphene-term/issues/370) | feat(mux): bring bookmarks back with a window                    | #366, #367, #369 |
-
-## Export et partage d'un bloc ·  [overview](features/block-export-share/overview.md)
-
-_terminé — voir [technical.md](features/block-export-share/technical.md)_ — 6/6 tasks done
-
-| Done | Issue                                                       | Title                                                    | Blocked by             |
-|------|-------------------------------------------------------------|----------------------------------------------------------|------------------------|
-| [x]  | [#353](https://github.com/marmotz/graphene-term/issues/353) | feat(shell): keep how long each command ran              | —                      |
-| [x]  | [#354](https://github.com/marmotz/graphene-term/issues/354) | feat(blocks): select several blocks                      | —                      |
-| [x]  | [#355](https://github.com/marmotz/graphene-term/issues/355) | feat(export): render blocks as Markdown, HTML and ANSI   | #353                   |
-| [x]  | [#356](https://github.com/marmotz/graphene-term/issues/356) | feat(export): render blocks as a PNG image               | #355                   |
-| [x]  | [#357](https://github.com/marmotz/graphene-term/issues/357) | feat(export): export blocks from a window with a preview | #354, #355, #356, #399 |
-| [x]  | [#358](https://github.com/marmotz/graphene-term/issues/358) | feat(export): save exported blocks to a file             | #357                   |
-
 ## Vue structurée d'une sortie ·  [overview](features/structured-output/overview.md)
 
 _tâches créées — voir [technical.md](features/structured-output/technical.md)_ — 0/7 tasks done
@@ -114,16 +89,3 @@ _tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ �
 | [ ]  | [#351](https://github.com/marmotz/graphene-term/issues/351) | feat(assistant): explain and fix a command from its block   | #349, #341                   |
 | [ ]  | [#352](https://github.com/marmotz/graphene-term/issues/352) | feat(settings): configure the assistant                     | #343, #344, #346, #347, #399 |
 | [x]  | [#348](https://github.com/marmotz/graphene-term/issues/348) | refactor(settings): share the egui drawing with other views | —                            |
-
-## Bugs
-
-### Impossible de se déplacer dans le texte saisi dans la palette  ·  [overview](bugs/palette-input-navigation/overview.md)
-
-_terminé — voir [technical.md](bugs/palette-input-navigation/technical.md)_ — 4/4 tasks done
-
-| Done | Issue | Title | Blocked by |
-|------|-------|-------|------------|
-| [x]  | [#509](https://github.com/marmotz/graphene-term/issues/509) | fix(ui): move and select in the command palette and name box fields | — |
-| [x]  | [#510](https://github.com/marmotz/graphene-term/issues/510) | fix(search): select by part, move by word and copy in the search field | #509 |
-| [x]  | [#511](https://github.com/marmotz/graphene-term/issues/511) | fix(snippets): use the shared line editor for snippet values | #509 |
-| [x]  | [#512](https://github.com/marmotz/graphene-term/issues/512) | fix(ui): place the caret with a click in one line fields | #509, #510, #511 |
