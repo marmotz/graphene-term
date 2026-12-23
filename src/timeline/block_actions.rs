@@ -44,6 +44,14 @@ pub fn targets(timeline: &Timeline, selection: &BlockSelection) -> Vec<BlockId> 
     }
 }
 
+/// The single block an action on one block acts on: the focused one of `selection`, the
+/// last finished block without a selection.
+pub fn focused_target(timeline: &Timeline, selection: &BlockSelection) -> Option<BlockId> {
+    selection
+        .focus(timeline)
+        .or_else(|| last_finished(timeline))
+}
+
 /// The non-empty `part` texts of the blocks `ids`, one after the other.
 pub fn joined_text(timeline: &Timeline, ids: &[BlockId], part: Part) -> Option<String> {
     join(ids.iter().filter_map(|id| text(timeline, *id, part)))

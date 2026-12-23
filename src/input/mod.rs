@@ -34,6 +34,7 @@ pub enum Action {
     ToggleFold,
     ToggleFoldAll,
     ToggleBookmark,
+    NameBookmark,
     PreviousBookmark,
     NextBookmark,
     /// Opens the search bar of the active pane, or gives it the keyboard back.
@@ -94,7 +95,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 52] = [
+    pub const ALL: [Action; 53] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -127,6 +128,7 @@ impl Action {
         Action::ToggleFold,
         Action::ToggleFoldAll,
         Action::ToggleBookmark,
+        Action::NameBookmark,
         Action::PreviousBookmark,
         Action::NextBookmark,
         Action::OpenSearch,
@@ -178,6 +180,7 @@ impl Action {
             Action::ToggleFold => "toggle_fold",
             Action::ToggleFoldAll => "toggle_fold_all",
             Action::ToggleBookmark => "toggle_bookmark",
+            Action::NameBookmark => "name_bookmark",
             Action::PreviousBookmark => "previous_bookmark",
             Action::NextBookmark => "next_bookmark",
             Action::OpenSearch => "open_search",
@@ -250,6 +253,7 @@ impl Action {
             Action::ToggleFold => Msg::ToggleFold,
             Action::ToggleFoldAll => Msg::ToggleFoldAll,
             Action::ToggleBookmark => Msg::ToggleBookmark,
+            Action::NameBookmark => Msg::NameBookmark,
             Action::PreviousBookmark => Msg::PreviousBookmark,
             Action::NextBookmark => Msg::NextBookmark,
             Action::OpenSearch => Msg::OpenSearch,
@@ -350,6 +354,7 @@ impl Action {
             | Action::ToggleFold
             | Action::ToggleFoldAll
             | Action::ToggleBookmark
+            | Action::NameBookmark
             | Action::PreviousBookmark
             | Action::NextBookmark => ActionGroup::Blocks,
             Action::OpenSearch

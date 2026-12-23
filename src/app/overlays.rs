@@ -24,7 +24,7 @@ use crate::renderer::chrome::context_menu::{
     self, BlockTarget, Command as MenuCommand, ContextMenu, MenuContext, MenuHit, MenuLayout,
 };
 use crate::renderer::chrome::dialog::{Answer, DialogHit, DialogLayout, Target};
-use crate::renderer::chrome::rename_tab::{RenameOutcome, RenameTab, RenameTabLayout};
+use crate::renderer::chrome::name_box::{NameBox, NameBoxLayout, NameOutcome};
 use crate::renderer::chrome::snippet_popup::{
     LineHeights, PopupHit, PopupText, SnippetPopupLayout,
 };
@@ -35,6 +35,7 @@ use crate::terminal::PaneId;
 use crate::terminal::layout::{Hit, Rect};
 use crate::terminal::pane::{self, Pane};
 use crate::theme;
+use crate::timeline::BlockId;
 use crate::workspace::tree::Axis;
 
 use super::{Drag, MenuTheme, MenuThemeStep, Overlay, Session, menu_theme_step};
@@ -256,20 +257,34 @@ impl Session {
         };
         let pane = tab.active;
         let title = self.workspace.tab_title(index).unwrap_or_default();
-        self.overlay = Some(Overlay::RenameTab(RenameTab::new(pane, &title)));
+        self.overlay = Some(Overlay::Name(NameBox::new(pane, &title)));
         self.window.request_redraw();
         self.update_pointer();
     }
 
-    /// The open rename box laid out in the window.
-    pub(super) fn rename_tab_layout(&mut self) -> Option<RenameTabLayout> {
-        let Some(Overlay::RenameTab(rename)) = &self.overlay else {
+    /// Opens the box naming the bookmark of block `block` of the active pane, prefilled
+    /// with its name.
+    pub(super) fn open_name_bookmark(&mut self, block: BlockId) {
+        let Some(pane) = self.workspace.active_pane() else {
+            return;
+        };
+        let Some(name) = pane.bookmark_name(block) else {
+            return;
+        };
+        self.overlay = Some(Overlay::Name(NameBox::bookmark(pane.id, block, &name)));
+        self.window.request_redraw();
+        self.update_pointer();
+    }
+
+    /// The open box laid out in the window.
+    pub(super) fn name_box_layout(&mut self) -> Option<NameBoxLayout> {
+        let Some(Overlay::Name(rename)) = &self.overlay else {
             return None;
         };
         let size = self.window.inner_size();
         let metrics = self.ui_metrics(UiFont::Palette);
         let renderer = &mut self.renderer;
-        Some(RenameTabLayout::new(
+        Some(NameBoxLayout::new(
             rename,
             self.lang,
             Rect::from_size(size.width, size.height),
@@ -278,24 +293,29 @@ impl Session {
         ))
     }
 
-    /// Closes the rename box, then gives the tab the title asked for, if any.
-    pub(super) fn rename_tab_outcome(&mut self, outcome: RenameOutcome) {
-        if !matches!(self.overlay, Some(Overlay::RenameTab(_))) {
+    /// Closes the box, then applies the name asked for, if any.
+    pub(super) fn name_box_outcome(&mut self, outcome: NameOutcome) {
+        if !matches!(self.overlay, Some(Overlay::Name(_))) {
             return;
         }
         self.overlay = None;
         self.window.request_redraw();
         self.update_pointer();
         match outcome {
-            RenameOutcome::Rename { pane, title } => {
+            NameOutcome::Rename { pane, title } => {
                 if let Some(index) = self.workspace.tab_of(pane)
                     && self.workspace.rename_tab(index, &title)
                 {
                     self.refresh_title();
                 }
             }
-            RenameOutcome::SaveLayout { name } => self.save_layout(&name),
-            RenameOutcome::Cancel => {}
+            NameOutcome::SaveLayout { name } => self.save_layout(&name),
+            NameOutcome::NameBookmark { pane, block, name } => {
+                if let Some(pane) = self.workspace.pane_mut(pane) {
+                    pane.name_bookmark(block, &name);
+                }
+            }
+            NameOutcome::Cancel => {}
         }
     }
 
@@ -468,6 +488,7 @@ impl Session {
                     }
                 }
             }
+            MenuCommand::BlockNameBookmark(block) => self.open_name_bookmark(block),
             MenuCommand::BlockExport(target) => self.open_export(target, event_loop),
             MenuCommand::Theme(name) => {
                 if self.write_theme(&name) {
@@ -704,12 +725,12 @@ impl Session {
             return;
         }
         let (x, y) = self.mouse_pixel();
-        if matches!(self.overlay, Some(Overlay::RenameTab(_))) {
+        if matches!(self.overlay, Some(Overlay::Name(_))) {
             if self
-                .rename_tab_layout()
+                .name_box_layout()
                 .is_some_and(|layout| !layout.contains(x, y))
             {
-                self.rename_tab_outcome(RenameOutcome::Cancel);
+                self.name_box_outcome(NameOutcome::Cancel);
             }
             return;
         }

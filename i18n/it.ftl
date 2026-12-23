@@ -27,6 +27,7 @@ toggle-fold-all = Comprimi / espandi tutti i blocchi
 fold-block = Comprimi il blocco
 unfold-block = Espandi il blocco
 toggle-bookmark = Aggiungi / rimuovi segnalibro
+name-bookmark = Dai un nome al segnalibro
 previous-bookmark = Segnalibro precedente
 next-bookmark = Segnalibro successivo
 bookmark-block = Aggiungi segnalibro al blocco
@@ -516,6 +517,7 @@ action-description = { $action ->
     [toggle-fold] Piega l'output del blocco selezionato (o dell'ultimo), o lo dispiega.
     [toggle-fold-all] Piega tutti i blocchi terminati, o li dispiega tutti.
     [toggle-bookmark] Contrassegna il blocco selezionato (o l'ultimo) o ne rimuove il segnalibro. I blocchi contrassegnati restano quando la cronologia è piena.
+    [name-bookmark] Dà un nome al segnalibro del blocco selezionato (o dell'ultimo), aggiungendolo se serve.
     [previous-bookmark] Seleziona il blocco contrassegnato sopra.
     [next-bookmark] Seleziona il blocco contrassegnato sotto.
     [open-search] Cerca un testo nella cronologia del riquadro.

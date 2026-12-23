@@ -1,4 +1,4 @@
-//! Single-line text editing shared by the command palette and the tab rename box (pure,
+//! Single-line text editing shared by the command palette and the name box (pure,
 //! no GPU access): typed characters are appended, `Backspace` erases the last one. A
 //! field opened with a text has it all selected, so that typing replaces it.
 

@@ -182,12 +182,15 @@ Aggiungete un segnalibro a un blocco per ritrovarlo in una cronologia lunga e co
 |----------------------------------------|-----------------------------------------------------|
 | Contrassegnare un blocco o rimuoverne il segnalibro | Clic sull'icona a nastro a sinistra della freccia, `Ctrl+Shift+M`, o **Aggiungi segnalibro al blocco** / **Rimuovi segnalibro** nel menu del clic destro |
 | Selezionare il blocco contrassegnato precedente / successivo | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown` |
+| Dare un nome a un segnalibro | **Dai un nome al segnalibro** nel menu del clic destro o nella tavolozza dei comandi, o doppio clic sul nome |
 
 L'icona compare sulla card sotto il puntatore e resta, piena, su un blocco contrassegnato. Senza un blocco selezionato, `Ctrl+Shift+M` agisce sull'ultimo blocco terminato. Il comando in corso si contrassegna con la sua icona o una volta selezionato; il segnalibro resta quando termina. Un prompt vuoto non ha nulla da contrassegnare.
 
 Senza un blocco selezionato, `Ctrl+Alt+PageUp` seleziona il blocco contrassegnato più recente. All'ultimo blocco contrassegnato in una direzione, la scorciatoia non fa nulla.
 
 I blocchi contrassegnati non contano nella cronologia: hanno un limite proprio, pari a [`scrollback.lines`](configuration.md#scrollback), così un output grande non può eliminarli. Oltre quel limite, il blocco contrassegnato più vecchio viene scartato. Rimuovere un segnalibro non scarta nulla sul momento. I segnalibri spariscono con il loro pannello.
+
+Un segnalibro può avere un nome, facoltativo: contrassegnare non lo chiede mai. Il nome si scrive in un riquadro come quello per rinominare una scheda e compare in alto a destra della card, accanto all'icona, anche su un blocco compresso; se manca spazio viene troncato con `…`. Dare un nome a un blocco non contrassegnato lo contrassegna. Un nome vuoto lascia il segnalibro senza nome, e rimuovere il segnalibro lo cancella.
 
 ## Scorrimento
 

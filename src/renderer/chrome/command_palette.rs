@@ -166,6 +166,7 @@ pub struct PaneContext {
     pub toggle_fold: bool,
     pub toggle_fold_all: bool,
     pub toggle_bookmark: bool,
+    pub name_bookmark: bool,
     pub previous_bookmark: bool,
     pub next_bookmark: bool,
     pub scroll_page_up: bool,
@@ -229,6 +230,8 @@ impl PaneContext {
             toggle_bookmark: targets
                 .iter()
                 .any(|id| timeline.is_bookmarkable(*id) || timeline.bookmark(*id).is_some()),
+            name_bookmark: block_actions::focused_target(timeline, selection)
+                .is_some_and(|id| timeline.is_bookmarkable(id)),
             previous_bookmark: marks(BlockDirection::Previous),
             next_bookmark: marks(BlockDirection::Next),
             scroll_page_up: page_up,
@@ -312,6 +315,7 @@ pub fn available<P>(
         Action::ToggleFold => pane.toggle_fold,
         Action::ToggleFoldAll => pane.toggle_fold_all,
         Action::ToggleBookmark => pane.toggle_bookmark,
+        Action::NameBookmark => pane.name_bookmark,
         Action::PreviousBookmark => pane.previous_bookmark,
         Action::NextBookmark => pane.next_bookmark,
         Action::ScrollPageUp => pane.scroll_page_up,
@@ -1887,6 +1891,7 @@ mod tests {
             toggle_fold: true,
             toggle_fold_all: true,
             toggle_bookmark: true,
+            name_bookmark: true,
             previous_bookmark: true,
             next_bookmark: true,
             scroll_page_up: true,
@@ -2032,6 +2037,7 @@ mod tests {
             PaneContext::read(&session.timeline, &session.term, selection, false)
         };
         let none = read(&session, &BlockSelection::default());
+        assert!(none.name_bookmark);
         assert!(none.toggle_bookmark && !none.previous_bookmark && !none.next_bookmark);
         session.timeline.add_bookmark(first);
         let marked = read(&session, &BlockSelection::default());
@@ -2040,6 +2046,7 @@ mod tests {
         assert!(!on_first.previous_bookmark && !on_first.next_bookmark);
         // The prompt cannot be marked.
         assert!(!read(&session, &BlockSelection::single(current)).toggle_bookmark);
+        assert!(!read(&session, &BlockSelection::single(current)).name_bookmark);
     }
 
     #[test]

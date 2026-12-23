@@ -849,6 +849,7 @@ mod tests {
                         Action::EqualisePanes
                             | Action::DetachPane
                             | Action::RenameTab
+                            | Action::NameBookmark
                             | Action::ShowWelcome
                             | Action::Changelog
                             | Action::QuitQuickTerminal

@@ -954,6 +954,7 @@ pub enum Msg {
     FoldBlock,
     UnfoldBlock,
     ToggleBookmark,
+    NameBookmark,
     PreviousBookmark,
     NextBookmark,
     BookmarkBlock,
@@ -1864,6 +1865,7 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::FoldBlock => "fold-block",
         Msg::UnfoldBlock => "unfold-block",
         Msg::ToggleBookmark => "toggle-bookmark",
+        Msg::NameBookmark => "name-bookmark",
         Msg::PreviousBookmark => "previous-bookmark",
         Msg::NextBookmark => "next-bookmark",
         Msg::BookmarkBlock => "bookmark-block",
@@ -3278,13 +3280,14 @@ mod tests {
             Msg::HintCheck => 268,
             Msg::HintChecked(_) => 269,
             Msg::ToggleBookmark => 270,
+            Msg::NameBookmark => 275,
             Msg::PreviousBookmark => 271,
             Msg::NextBookmark => 272,
             Msg::BookmarkBlock => 273,
             Msg::RemoveBookmark => 274,
         }
     }
-    const VARIANT_COUNT: usize = 275;
+    const VARIANT_COUNT: usize = 276;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3628,6 +3631,7 @@ mod tests {
             Msg::FoldBlock,
             Msg::UnfoldBlock,
             Msg::ToggleBookmark,
+            Msg::NameBookmark,
             Msg::PreviousBookmark,
             Msg::NextBookmark,
             Msg::BookmarkBlock,

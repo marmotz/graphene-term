@@ -1,0 +1,22 @@
+type = "feature"
+guide = "command-blocks.md#bookmarks"
+
+en = """
+Name a bookmark: from the right-click menu or the command palette, or with a double click on the name, shown at the top right of the block.
+"""
+
+fr = """
+Nommez un signet : depuis le menu du clic droit ou la palette de commandes, ou par un double clic sur le nom, affiché en haut à droite du bloc.
+"""
+
+es = """
+Ponga nombre a un marcador: desde el menú del clic derecho o la paleta de comandos, o con doble clic en el nombre, que aparece arriba a la derecha del bloque.
+"""
+
+de = """
+Benennen Sie ein Lesezeichen: über das Rechtsklickmenü oder die Befehlspalette oder per Doppelklick auf den Namen, der oben rechts am Block steht.
+"""
+
+it = """
+Dai un nome a un segnalibro: dal menu del clic destro o dalla tavolozza dei comandi, o con un doppio clic sul nome, mostrato in alto a destra del blocco.
+"""

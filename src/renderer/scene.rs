@@ -1,5 +1,8 @@
 //! Conversion of a [`Frame`] into GPU-ready primitives (pure, no GPU access).
 
+use crate::renderer::frame::FrameCell;
+use unicode_width::UnicodeWidthChar;
+
 use std::sync::Arc;
 
 use alacritty_terminal::vte::ansi::{CursorShape, Rgb};
@@ -232,11 +235,13 @@ const HOST_SCALE: f32 = 0.8;
 
 /// `user@host` labels of the cards of remote blocks: small dim text ending at the grid
 /// edge of the card's first row, cut at a quarter of the card. A card whose first row
-/// is off screen, or whose command reaches the label, shows none.
+/// is off screen, or whose command reaches the label, shows none. A bookmark name takes
+/// the grid edge: the label goes left of it.
 fn host_labels(
     frame: &Frame,
     layout: &GridLayout,
     font: GridFont,
+    names: &[NameTag],
     srgb_target: bool,
 ) -> Vec<GlyphInstance> {
     let font = GridFont {
@@ -262,7 +267,11 @@ fn host_labels(
         }
         let line = card.rows.start;
         let used = frame::summary_column(frame.rows[line].iter().map(|c| c.c == ' ' && !c.spacer));
-        let x = layout.grid_right() - label.len() as f32 * advance;
+        let right = names.iter().find(|tag| tag.line == line).map_or_else(
+            || layout.grid_right(),
+            |tag| layout.cell_x(tag.column.saturating_sub(1)),
+        );
+        let x = right - label.len() as f32 * advance;
         if layout.cell_x(used) > x {
             continue;
         }
@@ -273,6 +282,76 @@ fn host_labels(
             key: GlyphKey::grid(c, font, false, false),
             color,
         }));
+    }
+    glyphs
+}
+
+/// The bookmark name of a card, placed on its first row.
+struct NameTag {
+    line: usize,
+    column: usize,
+    text: String,
+}
+
+/// The bookmark names shown on the cards, see [`frame::name_label`].
+fn name_tags(frame: &Frame) -> Vec<NameTag> {
+    frame
+        .cards
+        .iter()
+        .filter_map(|card| {
+            let Some(BookmarkMark::Set { name: Some(name) }) = &card.bookmark else {
+                return None;
+            };
+            let line = card.rows.start;
+            let cells = frame.rows.get(line)?;
+            let used = frame::summary_column(cells.iter().map(|c| c.c == ' ' && !c.spacer));
+            let (column, text) = frame::name_label(name, used, cells.len())?;
+            Some(NameTag { line, column, text })
+        })
+        .collect()
+}
+
+/// `cells` with those under the name starting at `column`, and the one before, emptied:
+/// only the card shows behind the name.
+fn cleared_for_name(cells: &[FrameCell], column: usize, background: Rgb) -> Vec<FrameCell> {
+    let mut cells = cells.to_vec();
+    let start = column.saturating_sub(1);
+    // A wide character cut in two goes as a whole.
+    let start = start - usize::from(start > 0 && cells.get(start).is_some_and(|c| c.spacer));
+    for cell in cells.iter_mut().skip(start) {
+        let fg = cell.fg;
+        *cell = FrameCell::blank(fg, background);
+    }
+    cells
+}
+
+/// Glyphs of the bookmark names, in the grid font.
+fn name_glyphs(
+    frame: &Frame,
+    layout: &GridLayout,
+    font: GridFont,
+    tags: &[NameTag],
+    srgb_target: bool,
+) -> Vec<GlyphInstance> {
+    let mut glyphs = Vec::new();
+    for tag in tags {
+        let Some(card) = frame.cards.iter().find(|c| c.rows.start == tag.line) else {
+            continue;
+        };
+        let color = gpu_color(control_color(frame, card), srgb_target);
+        let y = layout.row_top(frame.row_tops[tag.line]);
+        let mut column = tag.column;
+        for c in tag.text.chars() {
+            let width = c.width().unwrap_or(0);
+            if width > 0 && c != ' ' {
+                glyphs.push(GlyphInstance {
+                    origin: [layout.cell_x(column), y],
+                    key: GlyphKey::grid(c, font, false, false),
+                    color,
+                });
+            }
+            column += width;
+        }
     }
     glyphs
 }
@@ -294,7 +373,7 @@ fn bookmarks(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<RectI
     let center_x = layout.grid_right() + layout.card_pad + layout.bookmark_width / 2.0;
     let mut rects = Vec::new();
     for card in &frame.cards {
-        let Some(mark) = card.bookmark else {
+        let Some(mark) = &card.bookmark else {
             continue;
         };
         let (top, _) = card_edges(frame, layout, card);
@@ -308,7 +387,7 @@ fn bookmarks(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<RectI
             gpu_color(control_color(frame, card), srgb_target),
         );
         rects.push(match mark {
-            BookmarkMark::Set => icon.bookmark(0.0),
+            BookmarkMark::Set { .. } => icon.bookmark(0.0),
             BookmarkMark::Offered => icon.bookmark(stroke),
         });
     }
@@ -586,11 +665,17 @@ pub fn build(
     let mut runs = Vec::new();
     let mut images = Vec::new();
 
+    let names = name_tags(frame);
     for (line, cells) in frame.rows.iter().enumerate() {
         let cells = match &faded {
             Some((faded_line, row)) if *faded_line == line => row,
             _ => cells,
         };
+        let cleared = names
+            .iter()
+            .find(|tag| tag.line == line)
+            .map(|tag| cleared_for_name(cells, tag.column, frame.background));
+        let cells = cleared.as_deref().unwrap_or(cells);
         let y = layout.row_top(frame.row_tops[line]);
         if !frame.images.is_empty() {
             images.extend(image_quads(frame, layout, line, cells));
@@ -677,7 +762,8 @@ pub fn build(
 
     over.extend(chevrons(frame, layout, srgb_target));
     over.extend(bookmarks(frame, layout, srgb_target));
-    glyphs.extend(host_labels(frame, layout, font, srgb_target));
+    glyphs.extend(name_glyphs(frame, layout, font, &names, srgb_target));
+    glyphs.extend(host_labels(frame, layout, font, &names, srgb_target));
 
     if let Some(cursor) = frame.cursor.filter(|_| cursor_paint == CursorPaint::Scene) {
         let (x, y) = (
@@ -1735,7 +1821,7 @@ mod tests {
         f.row_tops = vec![0, 2, 5, 7];
         f.cards = vec![
             Card {
-                bookmark: Some(BookmarkMark::Set),
+                bookmark: Some(BookmarkMark::Set { name: None }),
                 ..card(0..2, Some(Status::Success))
             },
             Card {
@@ -1759,6 +1845,48 @@ mod tests {
         // Filled on the marked block, outlined where marking is offered.
         assert_eq!(shapes[0].3, 0.0);
         assert!(shapes[1].3 > 0.0);
+    }
+
+    #[test]
+    fn a_bookmark_name_ends_at_the_grid_edge_over_the_content() {
+        let mut full = vec![cell('a'); 12];
+        full[11].bg = RED;
+        full[11].underline = true;
+        let mut f = frame(vec![full, vec![cell('b'); 12]]);
+        f.cards = vec![Card {
+            bookmark: Some(BookmarkMark::Set {
+                name: Some("builds".into()),
+            }),
+            ..card(0..2, Some(Status::Success))
+        }];
+        let l = margin_layout();
+        let scene = build_base(&f, &l, false, false);
+        let top = l.row_top(0);
+        let columns: Vec<f32> = scene
+            .glyphs
+            .iter()
+            .filter(|g| g.origin[1] == top)
+            .map(|g| g.origin[0])
+            .collect();
+        // Content left of the gap, then the name cut to a third of the row, at the edge.
+        let cells: Vec<f32> = (0..7).chain(8..12).map(|c| l.cell_x(c)).collect();
+        assert_eq!(columns, cells);
+        // Nothing of the covered cells shows behind the name.
+        assert!(
+            scene
+                .over
+                .iter()
+                .all(|r| r.position[1] < top + l.cell.height / 2.0)
+        );
+        assert!(
+            !scene
+                .under
+                .iter()
+                .any(|r| r.position == [l.cell_x(11), top])
+        );
+        // The next row is untouched.
+        let below = scene.glyphs.iter().filter(|g| g.origin[1] == l.row_top(2));
+        assert_eq!(below.count(), 12);
     }
 
     #[test]

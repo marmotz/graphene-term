@@ -238,6 +238,7 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `export_block`                           | Open the export window                            |
 | `toggle_fold`, `toggle_fold_all`         | Fold a block / all blocks                         |
 | `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Mark a block / move between bookmarks |
+| `name_bookmark` | Name a bookmark (no default shortcut) |
 | `open_search`                            | Open the history search bar                       |
 | `split_right`, `split_down`              | Split the pane                                    |
 | `close_pane`                             | Close the pane                                    |

@@ -1,5 +1,5 @@
-//! Box asking for a name (pure, no GPU access), to rename a tab or to save the window
-//! as a layout: its text field, the keys it reacts to and where it sits, centered like the command palette.
+//! Box asking for a name (pure, no GPU access), to rename a tab, to name the bookmark of
+//! a block or to save the window as a layout: its text field, the keys it reacts to and where it sits, centered like the command palette.
 
 use winit::keyboard::{Key, NamedKey};
 
@@ -9,41 +9,68 @@ use super::text_field::TextField;
 use crate::i18n::{self, Lang, Msg, UiText};
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
+use crate::timeline::BlockId;
 
-/// What a key asks of the open rename box.
+/// What a key asks of the open box.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum RenameOutcome {
+pub enum NameOutcome {
     /// Close the box and give the tab holding the pane `pane` this title, trimmed; an
     /// empty one goes back to the automatic title.
     Rename { pane: PaneId, title: String },
     /// Close the box and save the window as the layout `name`, trimmed.
     SaveLayout { name: String },
-    /// Close the box and leave the title alone.
+    /// Close the box and mark block `block` of the pane `pane` under `name`, trimmed; an
+    /// empty one leaves the bookmark without a name.
+    NameBookmark {
+        pane: PaneId,
+        block: BlockId,
+        name: String,
+    },
+    /// Close the box and change nothing.
     Cancel,
 }
 
 /// The open box. A renamed tab is known by one of its panes so that it stays the same
 /// tab when another one closes meanwhile.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RenameTab {
-    /// The pane of the renamed tab; `None` when the box names a layout.
-    pane: Option<PaneId>,
+pub struct NameBox {
+    target: Target,
     field: TextField,
 }
 
-impl RenameTab {
+/// What the box names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Target {
+    /// The tab holding this pane.
+    Tab(PaneId),
+    /// The bookmark of a block of a pane.
+    Bookmark { pane: PaneId, block: BlockId },
+    /// The window, saved as a layout.
+    Layout,
+}
+
+impl NameBox {
     /// A box renaming the tab holding `pane`, its field holding `title`, all selected.
     pub fn new(pane: PaneId, title: &str) -> Self {
         Self {
-            pane: Some(pane),
+            target: Target::Tab(pane),
             field: TextField::with_selected(title),
+        }
+    }
+
+    /// A box naming the bookmark of block `block` of `pane`, its field holding `name`,
+    /// all selected.
+    pub fn bookmark(pane: PaneId, block: BlockId, name: &str) -> Self {
+        Self {
+            target: Target::Bookmark { pane, block },
+            field: TextField::with_selected(name),
         }
     }
 
     /// A box asking the name the window is saved under, as a layout.
     pub fn save_layout() -> Self {
         Self {
-            pane: None,
+            target: Target::Layout,
             field: TextField::with_selected(""),
         }
     }
@@ -54,14 +81,19 @@ impl RenameTab {
 
     /// Handles a key: `Enter` gives the name, `Escape` cancels, the other keys edit the field
     /// (see [`TextField::key`]). `None` while the box stays open.
-    pub fn key(&mut self, key: &Key, text: Option<&str>) -> Option<RenameOutcome> {
+    pub fn key(&mut self, key: &Key, text: Option<&str>) -> Option<NameOutcome> {
         match key {
-            Key::Named(NamedKey::Escape) => Some(RenameOutcome::Cancel),
+            Key::Named(NamedKey::Escape) => Some(NameOutcome::Cancel),
             Key::Named(NamedKey::Enter) => {
                 let text = self.field.text().trim().to_owned();
-                Some(match self.pane {
-                    Some(pane) => RenameOutcome::Rename { pane, title: text },
-                    None => RenameOutcome::SaveLayout { name: text },
+                Some(match self.target {
+                    Target::Tab(pane) => NameOutcome::Rename { pane, title: text },
+                    Target::Bookmark { pane, block } => NameOutcome::NameBookmark {
+                        pane,
+                        block,
+                        name: text,
+                    },
+                    Target::Layout => NameOutcome::SaveLayout { name: text },
                 })
             }
             _ => {
@@ -72,9 +104,9 @@ impl RenameTab {
     }
 }
 
-/// The rename box placed in a window, in physical pixels.
+/// The box placed in a window, in physical pixels.
 #[derive(Debug, Clone, PartialEq)]
-pub struct RenameTabLayout {
+pub struct NameBoxLayout {
     pub rect: Rect,
     /// Heading of the box and its left edge and top.
     pub heading: UiText,
@@ -94,12 +126,12 @@ pub struct RenameTabLayout {
     pub selection: Option<Rect>,
 }
 
-impl RenameTabLayout {
+impl NameBoxLayout {
     /// Lays `rename` out in a `window`: centered and at most [`MAX_WIDTH`] wide like the
     /// palette, its top at [`TOP`] of the height, a heading above the field; texts are
     /// measured by `measure` in pixels.
     pub fn new(
-        rename: &RenameTab,
+        rename: &NameBox,
         lang: Lang,
         window: Rect,
         metrics: UiMetrics,
@@ -152,9 +184,10 @@ impl RenameTabLayout {
             },
             heading: i18n::text(
                 lang,
-                &match rename.pane {
-                    Some(_) => Msg::RenameTab,
-                    None => Msg::SaveAsLayout,
+                &match rename.target {
+                    Target::Tab(_) => Msg::RenameTab,
+                    Target::Bookmark { .. } => Msg::NameBookmark,
+                    Target::Layout => Msg::SaveAsLayout,
                 },
             ),
             heading_x,
@@ -179,22 +212,22 @@ impl RenameTabLayout {
 mod tests {
     use super::*;
 
-    fn typed(rename: &mut RenameTab, text: &str) -> Option<RenameOutcome> {
+    fn typed(rename: &mut NameBox, text: &str) -> Option<NameOutcome> {
         rename.key(&Key::Character(text.into()), Some(text))
     }
 
-    fn named(rename: &mut RenameTab, key: NamedKey) -> Option<RenameOutcome> {
+    fn named(rename: &mut NameBox, key: NamedKey) -> Option<NameOutcome> {
         rename.key(&Key::Named(key), None)
     }
 
     #[test]
     fn enter_renames_with_the_trimmed_text() {
-        let mut rename = RenameTab::new(PaneId(2), "~/dev");
+        let mut rename = NameBox::new(PaneId(2), "~/dev");
         assert_eq!(typed(&mut rename, " build"), None);
         assert_eq!(typed(&mut rename, " "), None);
         assert_eq!(
             named(&mut rename, NamedKey::Enter),
-            Some(RenameOutcome::Rename {
+            Some(NameOutcome::Rename {
                 pane: PaneId(2),
                 title: "build".to_owned()
             })
@@ -203,11 +236,11 @@ mod tests {
 
     #[test]
     fn an_emptied_field_renames_to_nothing() {
-        let mut rename = RenameTab::new(PaneId(0), "~/dev");
+        let mut rename = NameBox::new(PaneId(0), "~/dev");
         assert_eq!(named(&mut rename, NamedKey::Backspace), None);
         assert_eq!(
             named(&mut rename, NamedKey::Enter),
-            Some(RenameOutcome::Rename {
+            Some(NameOutcome::Rename {
                 pane: PaneId(0),
                 title: String::new()
             })
@@ -216,7 +249,7 @@ mod tests {
 
     #[test]
     fn a_layout_box_gives_the_name_under_its_own_heading() {
-        let mut save = RenameTab::save_layout();
+        let mut save = NameBox::save_layout();
         typed(&mut save, " dev ");
         assert_eq!(
             layout(&save, Rect::from_size(1000, 600)).heading,
@@ -224,35 +257,55 @@ mod tests {
         );
         assert_eq!(
             named(&mut save, NamedKey::Enter),
-            Some(RenameOutcome::SaveLayout {
+            Some(NameOutcome::SaveLayout {
                 name: "dev".to_owned()
             })
         );
     }
 
     #[test]
-    fn escape_cancels() {
-        let mut rename = RenameTab::new(PaneId(0), "~/dev");
-        typed(&mut rename, "x");
+    fn a_bookmark_box_names_its_block_under_its_own_heading() {
+        let mut name = NameBox::bookmark(PaneId(3), BlockId(7), "build");
+        assert_eq!(name.field().text(), "build");
+        assert!(name.field().selected());
         assert_eq!(
-            named(&mut rename, NamedKey::Escape),
-            Some(RenameOutcome::Cancel)
+            layout(&name, Rect::from_size(1000, 600)).heading,
+            "Name the bookmark"
+        );
+        typed(&mut name, " ok ");
+        assert_eq!(
+            named(&mut name, NamedKey::Enter),
+            Some(NameOutcome::NameBookmark {
+                pane: PaneId(3),
+                block: BlockId(7),
+                name: "ok".to_owned()
+            })
         );
     }
 
-    fn layout(rename: &RenameTab, window: Rect) -> RenameTabLayout {
+    #[test]
+    fn escape_cancels() {
+        let mut rename = NameBox::new(PaneId(0), "~/dev");
+        typed(&mut rename, "x");
+        assert_eq!(
+            named(&mut rename, NamedKey::Escape),
+            Some(NameOutcome::Cancel)
+        );
+    }
+
+    fn layout(rename: &NameBox, window: Rect) -> NameBoxLayout {
         let metrics = UiMetrics {
             line_height: 18.0,
             scale: 1.0,
         };
-        RenameTabLayout::new(rename, Lang::EnUs, window, metrics, |t| {
+        NameBoxLayout::new(rename, Lang::EnUs, window, metrics, |t| {
             t.chars().count() as f32 * 8.0
         })
     }
 
     #[test]
     fn layout_is_centered_like_the_palette_with_a_heading() {
-        let rename = RenameTab::new(PaneId(0), "~/dev");
+        let rename = NameBox::new(PaneId(0), "~/dev");
         let layout = layout(&rename, Rect::from_size(1000, 600));
         assert_eq!(layout.rect.width, 600.0);
         assert_eq!(layout.rect.x, 200.0);
@@ -272,7 +325,7 @@ mod tests {
 
     #[test]
     fn layout_drops_the_selection_once_edited() {
-        let mut rename = RenameTab::new(PaneId(0), "~/dev");
+        let mut rename = NameBox::new(PaneId(0), "~/dev");
         typed(&mut rename, "ab");
         let layout = layout(&rename, Rect::from_size(300, 600));
         assert_eq!(layout.selection, None);

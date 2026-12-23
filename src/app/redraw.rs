@@ -201,7 +201,7 @@ impl Session {
         self.open_ssh_dialog();
         let dialog = self.dialog_layout();
         let palette = self.palette_layout();
-        let rename = self.rename_tab_layout();
+        let rename = self.name_box_layout();
         let popup = self.snippet_popup_layout();
         let menu = self.menu_layout();
         let art = self.art_layout();
@@ -381,7 +381,7 @@ impl Session {
         let overlay = match (&dialog, &palette, &rename, &popup, &menu, &art) {
             (Some(dialog), ..) => Some(chrome::scene::Overlay::Dialog(dialog)),
             (_, Some(palette), ..) => Some(chrome::scene::Overlay::Palette(palette)),
-            (_, _, Some(rename), ..) => Some(chrome::scene::Overlay::RenameTab(rename)),
+            (_, _, Some(rename), ..) => Some(chrome::scene::Overlay::Name(rename)),
             (_, _, _, Some(popup), ..) => {
                 Some(chrome::scene::Overlay::SnippetPopup(popup, popup_colors))
             }

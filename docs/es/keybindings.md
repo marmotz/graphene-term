@@ -247,6 +247,7 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `export_block`                           | Abrir la ventana de exportación                   |
 | `toggle_fold`, `toggle_fold_all`         | Plegar un bloque / todos los bloques              |
 | `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Marcar un bloque / ir de marcador en marcador |
+| `name_bookmark` | Nombrar un marcador (sin atajo por defecto) |
 | `open_search`                            | Abrir la barra de búsqueda en el historial        |
 | `split_right`, `split_down`              | Dividir el panel                                  |
 | `close_pane`                             | Cerrar el panel                                   |

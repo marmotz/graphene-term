@@ -126,6 +126,22 @@ impl Session {
             }
             _ => None,
         };
+        // A double click on a bookmark name opens its box; the first click goes on as
+        // usual.
+        if button == mouse::Button::Left
+            && modifiers.is_empty()
+            && let Some(block) = self
+                .workspace
+                .pane(target)
+                .and_then(|pane| pane.bookmark_name_at(position))
+            && self
+                .bookmark_name_clicks
+                .click((target, block), Instant::now())
+                == 2
+        {
+            self.open_name_bookmark(block);
+            return;
+        }
         let Some(pane) = self.workspace.pane_mut(target) else {
             return;
         };

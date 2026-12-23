@@ -35,9 +35,10 @@ pub fn section(action: Action) -> (&'static str, &'static str) {
             ("command-blocks.md", "copying-a-command-or-its-output")
         }
         Action::ToggleFold | Action::ToggleFoldAll => ("command-blocks.md", "folding"),
-        Action::ToggleBookmark | Action::PreviousBookmark | Action::NextBookmark => {
-            ("command-blocks.md", "bookmarks")
-        }
+        Action::ToggleBookmark
+        | Action::NameBookmark
+        | Action::PreviousBookmark
+        | Action::NextBookmark => ("command-blocks.md", "bookmarks"),
         Action::ScrollPageUp
         | Action::ScrollPageDown
         | Action::ScrollToTop

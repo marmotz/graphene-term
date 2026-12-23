@@ -8,8 +8,8 @@ use super::badge::Pill;
 use super::command_palette::PaletteLayout;
 use super::context_menu::{MenuLayout, MenuRow};
 use super::dialog::DialogLayout;
+use super::name_box::NameBoxLayout;
 use super::pane_bar::PaneBarLayout;
-use super::rename_tab::RenameTabLayout;
 use super::search_bar::SearchBarLayout;
 use super::snippet_popup::{Line, PopupColors, RunStyle, SnippetPopupLayout};
 use super::tab_bar::TabBarLayout;
@@ -70,7 +70,7 @@ const MENU_HOVER_HIGHLIGHT: f32 = 0.45;
 pub enum Overlay<'a> {
     Dialog(&'a DialogLayout),
     Palette(&'a PaletteLayout),
-    RenameTab(&'a RenameTabLayout),
+    Name(&'a NameBoxLayout),
     /// The snippet popup, with the colors of the terminal it borrows.
     SnippetPopup(&'a SnippetPopupLayout, PopupColors),
     Menu(&'a MenuLayout),
@@ -96,7 +96,7 @@ pub fn build(
     match overlay {
         Some(Overlay::Dialog(layout)) => dialog(layout, colors, srgb_target, &mut ui),
         Some(Overlay::Palette(layout)) => palette(layout, colors, srgb_target, &mut ui),
-        Some(Overlay::RenameTab(layout)) => rename_tab(layout, colors, srgb_target, &mut ui),
+        Some(Overlay::Name(layout)) => rename_tab(layout, colors, srgb_target, &mut ui),
         Some(Overlay::SnippetPopup(layout, terminal)) => {
             snippet_popup(layout, terminal, colors, srgb_target, &mut ui);
         }
@@ -370,10 +370,10 @@ fn palette(palette: &PaletteLayout, colors: &UiColors, srgb_target: bool, ui: &m
     });
 }
 
-/// The tab rename box, in the overlay, drawn like the palette's search field: its box
+/// The name box, in the overlay, drawn like the palette's search field: its box
 /// and border, its heading, the field, the highlight of a selected text, the text
 /// cursor and the text.
-fn rename_tab(rename: &RenameTabLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLayer) {
+fn rename_tab(rename: &NameBoxLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLayer) {
     let color = |c| gpu_color(c, srgb_target);
     let text = color(colors.palette_text);
     ui.overlay_rects
@@ -2198,7 +2198,7 @@ mod tests {
     #[test]
     fn rename_box_is_drawn_in_the_overlay() {
         use crate::i18n::Lang;
-        use crate::renderer::chrome::rename_tab::{RenameTab, RenameTabLayout};
+        use crate::renderer::chrome::name_box::{NameBox, NameBoxLayout};
         const SELECTION: Rgb = Rgb { r: 70, g: 0, b: 0 };
         let colors = UiColors {
             palette_background: DIALOG_BACKGROUND,
@@ -2210,8 +2210,8 @@ mod tests {
             line_height: 18.0,
             scale: 1.0,
         };
-        let draw = |rename: &RenameTab| {
-            let layout = RenameTabLayout::new(
+        let draw = |rename: &NameBox| {
+            let layout = NameBoxLayout::new(
                 rename,
                 Lang::EnUs,
                 area(0.0, 0.0, 1000.0, 600.0),
@@ -2223,13 +2223,13 @@ mod tests {
                 Some(PaneId(1)),
                 &[],
                 None,
-                Some(Overlay::RenameTab(&layout)),
+                Some(Overlay::Name(&layout)),
                 &colors,
                 false,
             )
         };
         let color = |c| gpu_color(c, false);
-        let mut rename = RenameTab::new(PaneId(1), "~/dev");
+        let mut rename = NameBox::new(PaneId(1), "~/dev");
         let ui = draw(&rename);
         // Box, its 4 border sides, the field, the selection and the text cursor.
         assert_eq!(ui.overlay_rects.len(), 8);

@@ -255,6 +255,7 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `export_block`                           | Ouvrir la fenêtre d'export                       |
 | `toggle_fold`, `toggle_fold_all`         | Replier un bloc / tous les blocs                  |
 | `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Marquer un bloc / aller de signet en signet |
+| `name_bookmark` | Nommer un signet (aucun raccourci par défaut) |
 | `open_search`                            | Ouvrir la barre de recherche dans l'historique    |
 | `split_right`, `split_down`              | Diviser le panneau                                |
 | `close_pane`                             | Fermer le panneau                                 |

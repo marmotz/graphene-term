@@ -182,12 +182,15 @@ Ponga un marcador a un bloque para encontrarlo en un historial largo y conservar
 |----------------------------------------|-----------------------------------------------------|
 | Marcar un bloque o quitar su marcador  | Clic en el icono de cinta a la izquierda del chevron, `Ctrl+Shift+M`, o **Marcar el bloque** / **Quitar el marcador** en el menú del clic derecho |
 | Seleccionar el bloque marcado anterior / siguiente | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown` |
+| Nombrar un marcador | **Nombrar el marcador** en el menú del clic derecho o la paleta de comandos, o doble clic en el nombre |
 
 El icono aparece en la tarjeta bajo el puntero y permanece, relleno, en un bloque marcado. Sin bloque seleccionado, `Ctrl+Shift+M` actúa sobre el último bloque terminado. El comando en curso se marca con su icono o una vez seleccionado; su marcador permanece cuando termina. Un prompt vacío no tiene nada que marcar.
 
 Sin bloque seleccionado, `Ctrl+Alt+PageUp` selecciona el bloque marcado más reciente. En el último bloque marcado en una dirección, el atajo no hace nada.
 
 Los bloques marcados no cuentan en el historial: tienen su propio límite, igual a [`scrollback.lines`](configuration.md#scrollback), así que una salida grande no puede expulsarlos. Pasado ese límite, se descarta el bloque marcado más antiguo. Quitar un marcador no descarta nada en el momento. Los marcadores desaparecen con su panel.
+
+Un marcador puede llevar un nombre, opcional: marcar nunca lo pide. El nombre se escribe en un cuadro como el de renombrar una pestaña y aparece arriba a la derecha de la tarjeta, junto al icono, también en un bloque plegado; se corta con `…` si falta sitio. Nombrar un bloque sin marcar lo marca. Un nombre vacío deja el marcador sin nombre, y quitar el marcador lo borra.
 
 ## Desplazamiento
 

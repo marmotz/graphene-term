@@ -969,6 +969,44 @@ impl Pane {
         self.request_redraw();
     }
 
+    /// The block `name_bookmark` acts on, when it can be marked.
+    pub fn bookmark_name_target(&self) -> Option<BlockId> {
+        let timeline = lock(&self.terminal.timeline);
+        block_actions::focused_target(&timeline, &self.block_selection)
+            .filter(|id| timeline.is_bookmarkable(*id))
+    }
+
+    /// The name of the bookmark of block `id`, empty without one; `None` when the block
+    /// cannot be marked.
+    pub fn bookmark_name(&self, id: BlockId) -> Option<String> {
+        let timeline = lock(&self.terminal.timeline);
+        timeline.is_bookmarkable(id).then(|| {
+            timeline
+                .bookmark(id)
+                .and_then(|bookmark| bookmark.name.clone())
+                .unwrap_or_default()
+        })
+    }
+
+    /// Names the bookmark of block `id`, marking it first; ignored once it is gone.
+    pub fn name_bookmark(&mut self, id: BlockId, name: &str) {
+        lock(&self.terminal.timeline).name_bookmark(id, name);
+        self.request_redraw();
+    }
+
+    /// The block whose bookmark name is drawn under the pixel `position`.
+    pub fn bookmark_name_at(&self, position: PhysicalPosition<f64>) -> Option<BlockId> {
+        let term = self.terminal.term.lock();
+        let mut timeline = lock(&self.terminal.timeline);
+        let rows = shown_rows(&self.anchor, &term, &mut timeline);
+        let Hit::Cell { column, row, .. } =
+            self.layout.hit(position.x as f32, position.y as f32, &rows)
+        else {
+            return None;
+        };
+        frame::bookmark_name_under(&*term, &timeline, &rows, row, column)
+    }
+
     /// Marks block `id` or removes its bookmark, leaving the selections untouched.
     pub fn toggle_bookmark_of(&mut self, id: BlockId) {
         lock(&self.terminal.timeline).toggle_bookmarks(&[id]);
@@ -1381,6 +1419,8 @@ fn block_menu_state(
         folded: ids.iter().all(|id| timeline.is_folded(*id)),
         exportable: export::exportable(timeline, &ids),
         finished,
+        clicked: id,
+        nameable: timeline.is_bookmarkable(id),
         bookmarkable: ids
             .iter()
             .any(|id| timeline.is_bookmarkable(*id) || timeline.bookmark(*id).is_some()),
@@ -1669,6 +1709,18 @@ mod tests {
         session.timeline.add_bookmark(current);
         let state = block_menu_state(&session.timeline, &selection, current).unwrap();
         assert!(state.bookmarked);
+    }
+
+    #[test]
+    fn the_menu_names_the_clicked_block_of_a_selection() {
+        let mut session = finished_block();
+        session.command("echo two", &["two"], 0);
+        let mut selection = BlockSelection::single(BlockId(0));
+        selection.press(&session.timeline, BlockId(1), true, false);
+        let state = block_menu_state(&session.timeline, &selection, BlockId(0)).unwrap();
+        assert_eq!(state.target, BlockTarget::Selection);
+        assert_eq!(state.clicked, BlockId(0));
+        assert!(state.nameable);
     }
 
     #[test]

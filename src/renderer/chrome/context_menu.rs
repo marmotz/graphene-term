@@ -30,6 +30,8 @@ pub enum Command {
     BlockFold(BlockTarget),
     /// Marks the blocks, or removes their bookmarks.
     BlockBookmark(BlockTarget),
+    /// Names the bookmark of the clicked block.
+    BlockNameBookmark(BlockId),
     /// Opens the export window.
     BlockExport(BlockTarget),
     Theme(String),
@@ -90,6 +92,10 @@ pub struct BlockState {
     pub bookmarkable: bool,
     /// Every target that can be marked is.
     pub bookmarked: bool,
+    /// The block under the click, whatever the target.
+    pub clicked: BlockId,
+    /// The clicked block can be marked, hence named.
+    pub nameable: bool,
 }
 
 /// Facts captured when a menu opens. Borrowed theme strings keep this context `Copy`.
@@ -244,6 +250,13 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
             keybindings.label(Action::ToggleBookmark),
             block.bookmarkable,
             Command::BlockBookmark(block.target),
+            lang,
+        ));
+        items.push(entry(
+            Msg::NameBookmark,
+            keybindings.label(Action::NameBookmark),
+            block.nameable,
+            Command::BlockNameBookmark(block.clicked),
             lang,
         ));
         items.push(Item::Separator);
@@ -1091,6 +1104,8 @@ mod tests {
             finished: false,
             bookmarkable: true,
             bookmarked: false,
+            clicked: BlockId(9),
+            nameable: true,
         });
         let running = pane_menu(&ctx, &keys, Lang::EnUs);
         assert!(matches!(
@@ -1101,7 +1116,15 @@ mod tests {
                 ..
             }
         ));
-        assert!(matches!(running[1], Item::Separator));
+        assert!(matches!(
+            entry_at(&running, "Name the bookmark"),
+            Item::Entry {
+                command: Command::BlockNameBookmark(BlockId(9)),
+                enabled: true,
+                ..
+            }
+        ));
+        assert!(matches!(running[2], Item::Separator));
         if let Some(block) = &mut ctx.block {
             block.bookmarked = true;
         }
@@ -1138,6 +1161,8 @@ mod tests {
             finished: true,
             bookmarkable: true,
             bookmarked: false,
+            clicked: BlockId(9),
+            nameable: true,
         });
         ctx.last_pane = true;
         ctx.single_pane_tab = true;

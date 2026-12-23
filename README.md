@@ -26,7 +26,7 @@ uncomment the line below.
 - **Command blocks**: each command and its output form a block with its exit status;
   select one or several, copy, fold and unfold them: [command blocks](docs/en/command-blocks.md).
 - **Block bookmarks**: mark a block with its icon or `Ctrl+Shift+M`, move between marked
-  blocks, and keep them when the history is full:
+  blocks, name them, and keep them when the history is full:
   [bookmarks](docs/en/command-blocks.md#bookmarks).
 - **Block export**: copy the selected blocks as Markdown, HTML in colors, ANSI text or a
   PNG image, or save them to a file, from a window with a preview (`Ctrl+Shift+Alt+S`):

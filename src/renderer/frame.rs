@@ -114,12 +114,66 @@ pub enum Fold {
 }
 
 /// Bookmark icon shown on a card's first row.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BookmarkMark {
     /// The pointer is over an unmarked block that can be marked.
     Offered,
-    /// The block is marked.
-    Set,
+    /// The block is marked, maybe under a name shown on the right of its first row.
+    Set { name: Option<Arc<str>> },
+}
+
+/// Where a bookmark name goes on a row of `columns` cells whose content takes `used` of
+/// them: right aligned, over the free cells and at least a third of the row, cut with an
+/// ellipsis. Returns its first column and the text shown, `None` without room.
+pub fn name_label(name: &str, used: usize, columns: usize) -> Option<(usize, String)> {
+    let width = |c: char| c.width().unwrap_or(0);
+    // One cell is left between the content and the name.
+    let room = columns.saturating_sub(used + 1).max(columns / 3);
+    let total: usize = name.chars().map(width).sum();
+    if total == 0 || room == 0 {
+        return None;
+    }
+    if total <= room {
+        return Some((columns - total, name.to_owned()));
+    }
+    let mut shown = String::new();
+    let mut taken = 1;
+    for c in name.chars() {
+        if taken + width(c) > room {
+            break;
+        }
+        taken += width(c);
+        shown.push(c);
+    }
+    shown.push('…');
+    Some((columns - taken, shown))
+}
+
+/// The block whose bookmark name covers `column` of view row `row` of `view`.
+pub fn bookmark_name_under<T>(
+    live: &Term<T>,
+    timeline: &Timeline,
+    view: &[ViewRow],
+    row: usize,
+    column: usize,
+) -> Option<BlockId> {
+    let (_, cards) = marks(live, timeline, view);
+    let card = cards.iter().find(|card| card.rows.start == row)?;
+    let Some(BookmarkMark::Set { name: Some(name) }) = &card.bookmark else {
+        return None;
+    };
+    let shown = view[row];
+    let grid = match shown.source {
+        RowSource::Live => live.grid(),
+        source => view::frozen_term(timeline, source)?.grid(),
+    };
+    let cells = &grid[shown.line];
+    let used = summary_column((0..live.columns().min(grid.columns())).map(|index| {
+        let cell = &cells[Column(index)];
+        matches!(cell.c, ' ' | '\t' | '\0') && !cell.flags.contains(Flags::WIDE_CHAR_SPACER)
+    }));
+    let (start, _) = name_label(name, used, live.columns())?;
+    (column >= start).then_some(view[row].block?)
 }
 
 /// Command block mark of one row, drawn after its content.
@@ -675,7 +729,7 @@ fn unbake_block(row: &mut [FrameCell], column: usize, block: &BakedBlock) {
 }
 
 impl FrameCell {
-    fn blank(fg: Rgb, bg: Rgb) -> Self {
+    pub fn blank(fg: Rgb, bg: Rgb) -> Self {
         Self {
             c: ' ',
             fg,
@@ -795,8 +849,12 @@ pub fn marks<T>(
                     clipped_top,
                     status: card_status(timeline, id),
                     chevron: chevron(timeline, id).filter(|_| !clipped_top),
-                    bookmark: (timeline.bookmark(id).is_some() && !clipped_top)
-                        .then_some(BookmarkMark::Set),
+                    bookmark: timeline
+                        .bookmark(id)
+                        .filter(|_| !clipped_top)
+                        .map(|bookmark| BookmarkMark::Set {
+                            name: bookmark.name.as_deref().map(Arc::from),
+                        }),
                     fold_progress: 1.0,
                     selected: false,
                     scroll: None,
@@ -2303,15 +2361,22 @@ mod tests {
         let rows = view_rows(&session);
         let (term, timeline) = (&session.term, &session.timeline);
         let (_, mut cards) = marks(term, timeline, &rows);
-        let shown = |cards: &[Card]| cards.iter().map(|c| c.bookmark).collect::<Vec<_>>();
-        assert_eq!(shown(&cards), [Some(BookmarkMark::Set), None, None]);
+        let shown = |cards: &[Card]| cards.iter().map(|c| c.bookmark.clone()).collect::<Vec<_>>();
+        assert_eq!(
+            shown(&cards),
+            [Some(BookmarkMark::Set { name: None }), None, None]
+        );
         // The prompt cannot be marked, a marked block stays filled.
         offer_bookmark(&mut cards, timeline, &rows, current);
         offer_bookmark(&mut cards, timeline, &rows, BlockId(0));
         offer_bookmark(&mut cards, timeline, &rows, BlockId(1));
         assert_eq!(
             shown(&cards),
-            [Some(BookmarkMark::Set), Some(BookmarkMark::Offered), None]
+            [
+                Some(BookmarkMark::Set { name: None }),
+                Some(BookmarkMark::Offered),
+                None
+            ]
         );
         let prompt = cards[2].rows.start;
         assert!(has_bookmark_control(term, timeline, &rows, 0));
@@ -2387,6 +2452,51 @@ mod tests {
             dimmed.progress_colors.error,
             blend(frame.progress_colors.error, frame.background, 0.5)
         );
+    }
+
+    #[test]
+    fn a_name_takes_the_free_cells_and_at_least_a_third_of_the_row() {
+        let label = |name, used| name_label(name, used, 30);
+        assert_eq!(label("build", 4), Some((25, "build".to_owned())));
+        // Content up to the edge leaves a third of the row.
+        assert_eq!(
+            label("a very long bookmark name", 30),
+            Some((20, "a very lo…".to_owned()))
+        );
+        // Free room beyond a third is used.
+        assert_eq!(
+            label("a very long bookmark name", 2),
+            Some((5, "a very long bookmark name".to_owned()))
+        );
+        // Wide characters take two cells and are never cut in two.
+        assert_eq!(name_label("漢漢漢", 0, 4), Some((1, "漢…".to_owned())));
+        assert_eq!(name_label("", 0, 30), None);
+        assert_eq!(name_label("x", 0, 1), None);
+        assert_eq!(name_label("x", 0, 2), Some((1, "x".to_owned())));
+    }
+
+    #[test]
+    fn a_folded_block_keeps_its_name_and_answers_under_it() {
+        let mut session = Session::new(100);
+        session.command("echo hello", &["hello"], 0);
+        let id = BlockId(0);
+        session.timeline.name_bookmark(id, "build");
+        session.timeline.toggle_fold(id);
+        let view = view_rows(&session);
+        let (_, cards) = marks(&session.term, &session.timeline, &view);
+        assert_eq!(
+            cards[0].bookmark,
+            Some(BookmarkMark::Set {
+                name: Some("build".into())
+            })
+        );
+        let columns = session.term.columns();
+        let under =
+            |row, column| bookmark_name_under(&session.term, &session.timeline, &view, row, column);
+        assert_eq!(under(0, columns - 1), Some(id));
+        assert_eq!(under(0, columns - 5), Some(id));
+        assert_eq!(under(0, columns - 6), None);
+        assert_eq!(under(1, columns - 1), None);
     }
 
     #[test]

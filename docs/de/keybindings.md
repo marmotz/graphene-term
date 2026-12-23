@@ -253,6 +253,7 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `export_block`                           | Das Exportfenster öffnen                          |
 | `toggle_fold`, `toggle_fold_all`         | Einen Block / alle Blöcke einklappen              |
 | `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Einen Block markieren / zwischen Lesezeichen wechseln |
+| `name_bookmark` | Ein Lesezeichen benennen (kein Standardkürzel) |
 | `open_search`                            | Die Suchleiste des Verlaufs öffnen                |
 | `split_right`, `split_down`              | Den Bereich teilen                                |
 | `close_pane`                             | Den Bereich schließen                             |

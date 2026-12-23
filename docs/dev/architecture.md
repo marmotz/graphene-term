@@ -302,7 +302,8 @@ src/
                        box layout, hit-testing, keys (pure)
       pane_bar.rs      pane title bar: bar / content split, title and close button layout,
                        hit-testing, press routing (pure)
-      rename_tab.rs    tab rename box: keys, layout centered like the palette (pure)
+      name_box.rs      box asking a name (tab, bookmark, layout): keys, layout centered like
+                       the palette (pure)
       scene.rs         interface layer: pane title bars, tab bar, dividers, active pane border,
                        dialog or palette overlay (pure)
       search_bar.rs    pane search bar: layout at the top right of the content, narrow layouts
@@ -313,7 +314,7 @@ src/
                        scrolling, values as tags), active parameter, keys, layout centered like
                        the palette, hit-testing (pure)
       tab_bar.rs       tab bar layout, hit-testing, dragged tab slots (pure)
-      text_field.rs    single-line text editing shared by the palette and the rename box (pure)
+      text_field.rs    single-line text editing shared by the palette and the name box (pure)
       tip.rs           bubble of a contextual tip: card in the bottom right corner of the panes,
                        label, title, wrapped text, rows of key caps, link, hit-testing (pure)
       tooltip.rs       link tooltip layout: box near the mouse, inside the window, URI truncated
@@ -558,8 +559,8 @@ and HTTP code (`update::fetch_latest`) stay thin.
   starts from its profile (else the default one) under its own command, directory and
   variables. Layouts are read when opened, nothing is cached.
 - `Session::save_layout` captures `Workspace::snapshot` into a `LayoutFile` and writes it
-  with `toml_edit`, after a dialog when the name is taken. The name is typed in the rename
-  box (`chrome::rename_tab`).
+  with `toml_edit`, after a dialog when the name is taken. The name is typed in the name
+  box (`chrome::name_box`).
 
 ## Appearance per pane
 
@@ -675,9 +676,14 @@ and HTTP code (`update::fetch_latest`) stay thin.
 - `Action::RenameTab` (palette, no default key, on the active tab), the tab menu entry
   (`Command::RenameTab(index)`) and a double click on a tab (`tab_bar::opens_rename`
   over `Session.tab_bar_clicks`, the drag is not started) open
-  `chrome::rename_tab::RenameTab` as the session overlay, prefilled with the shown
+  `chrome::name_box::NameBox` as the session overlay, prefilled with the shown
   title, all selected. It knows the tab by its active pane, so a tab closing meanwhile
   does not shift it. `Enter` renames, `Escape` or a press outside the box cancels.
+- The same box names a bookmark (`NameBox::bookmark`, a pane and a block): from
+  `Action::NameBookmark` (palette, no default key, the focused block of the selection or
+  the last finished one), the context menu (`Command::BlockNameBookmark`, the clicked
+  block) or a double click on the drawn name (`Session.bookmark_name_clicks`). Entering
+  marks the block; a block evicted meanwhile is ignored.
 
 ## Settings tab
 
@@ -1388,7 +1394,10 @@ Renderer::render(pane frames, interface rects)
   under the pointer when its block can be marked (`Session::hovered_card`, part of
   `FrameKey`, `frame::offer_bookmark`). A click on it (`Hit::Bookmark`) is always
   Graphene's. The context menu also opens on the running command, with the bookmark
-  entry alone. Half a line separates two cards. The summary row of a folded block shows a dim
+  entry alone. A bookmark name is drawn in the grid font at the right of that first row
+  (`BookmarkMark::Set`, `frame::name_label`): over the free cells and at least a third of
+  the columns, cut with an ellipsis. The cells under it are emptied before drawing, so
+  only the card shows behind, and a host label goes left of it. Half a line separates two cards. The summary row of a folded block shows a dim
   label (`i18n::Msg::LinesHidden`). `GridLayout::hit` tells a margin pixel, a chevron,
   a gap between cards and a grid cell apart; a margin click selects the block (the
   margin below the cards counts as the last row's), a gap click does nothing.

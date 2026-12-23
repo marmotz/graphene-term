@@ -27,6 +27,7 @@ toggle-fold-all = Fold / unfold all blocks
 fold-block = Fold block
 unfold-block = Unfold block
 toggle-bookmark = Bookmark / unbookmark block
+name-bookmark = Name the bookmark
 previous-bookmark = Previous bookmark
 next-bookmark = Next bookmark
 bookmark-block = Bookmark block
@@ -532,6 +533,7 @@ action-description = { $action ->
     [toggle-fold] Folds the output of the selected (or last) block, or unfolds it.
     [toggle-fold-all] Folds every finished block, or unfolds them all.
     [toggle-bookmark] Marks the selected (or last) block, or removes its bookmark. Marked blocks stay when the history is full.
+    [name-bookmark] Names the bookmark of the selected (or last) block, marking it first.
     [previous-bookmark] Selects the bookmarked block above.
     [next-bookmark] Selects the bookmarked block below.
     [open-search] Searches the history of the pane for a text.

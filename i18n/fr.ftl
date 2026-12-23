@@ -26,6 +26,7 @@ toggle-fold-all = Replier / déplier tous les blocs
 fold-block = Replier le bloc
 unfold-block = Déplier le bloc
 toggle-bookmark = Marquer le bloc / retirer le signet
+name-bookmark = Nommer le signet
 previous-bookmark = Signet précédent
 next-bookmark = Signet suivant
 bookmark-block = Marquer le bloc
@@ -515,6 +516,7 @@ action-description = { $action ->
     [toggle-fold] Replie la sortie du bloc sélectionné (ou du dernier), ou la déplie.
     [toggle-fold-all] Replie tous les blocs terminés, ou les déplie tous.
     [toggle-bookmark] Marque le bloc sélectionné (ou le dernier), ou retire son signet. Les blocs marqués restent quand l'historique est plein.
+    [name-bookmark] Nomme le signet du bloc sélectionné (ou du dernier), en le marquant au besoin.
     [previous-bookmark] Sélectionne le bloc marqué au-dessus.
     [next-bookmark] Sélectionne le bloc marqué en dessous.
     [open-search] Cherche un texte dans l'historique du panneau.

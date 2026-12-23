@@ -185,12 +185,15 @@ Setzen Sie ein Lesezeichen auf einen Block, um ihn in einem langen Verlauf wiede
 |----------------------------------------|-----------------------------------------------------|
 | Einen Block markieren oder sein Lesezeichen entfernen | Klick auf das Bandsymbol links vom Winkelsymbol, `Ctrl+Shift+M` oder **Lesezeichen setzen** / **Lesezeichen entfernen** im Kontextmenü |
 | Den vorherigen / nächsten markierten Block auswählen | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown` |
+| Ein Lesezeichen benennen | **Lesezeichen benennen** im Rechtsklickmenü oder in der Befehlspalette, oder Doppelklick auf den Namen |
 
 Das Symbol erscheint auf der Karte unter dem Zeiger und bleibt, ausgefüllt, auf einem markierten Block. Ohne ausgewählten Block wirkt `Ctrl+Shift+M` auf den letzten beendeten Block. Der laufende Befehl wird über sein Symbol markiert oder sobald er ausgewählt ist; sein Lesezeichen bleibt, wenn er endet. An einer leeren Eingabezeile gibt es nichts zu markieren.
 
 Ohne ausgewählten Block wählt `Ctrl+Alt+PageUp` den jüngsten markierten Block aus. Beim letzten markierten Block in einer Richtung bewirkt das Tastenkürzel nichts.
 
 Markierte Blöcke zählen nicht zum Verlauf: Sie haben ein eigenes Limit in Höhe von [`scrollback.lines`](configuration.md#scrollback), eine große Ausgabe kann sie also nicht verdrängen. Über diesem Limit wird der älteste markierte Block verworfen. Das Entfernen eines Lesezeichens verwirft nicht sofort etwas. Lesezeichen verschwinden mit ihrem Bereich.
+
+Ein Lesezeichen kann einen Namen tragen, muss aber nicht: Beim Markieren wird nie danach gefragt. Der Name wird in einem Feld wie beim Umbenennen eines Tabs eingegeben und erscheint oben rechts auf der Karte neben dem Symbol, auch bei einem eingeklappten Block; fehlt der Platz, wird er mit `…` gekürzt. Einen unmarkierten Block zu benennen markiert ihn. Ein leerer Name lässt das Lesezeichen ohne Namen, und das Entfernen des Lesezeichens löscht ihn.
 
 ## Blättern
 
