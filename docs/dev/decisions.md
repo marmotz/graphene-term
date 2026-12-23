@@ -28,6 +28,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Cards replace the gutter marks](#cards-replace-the-gutter-marks)
   - [Chevron inside the card](#chevron-inside-the-card)
   - [Gaps between cards keep the PTY size](#gaps-between-cards-keep-the-pty-size)
+  - [Bookmarked blocks have a scrollback cap of their own](#bookmarked-blocks-have-a-scrollback-cap-of-their-own)
   - [Scroll positions owned by Graphene](#scroll-positions-owned-by-graphene)
 - [Rendering](#rendering)
   - [Own glyph pipeline on `cosmic-text` (glyphon dropped)](#own-glyph-pipeline-on-cosmic-text-glyphon-dropped)
@@ -392,6 +393,14 @@ of the view out, reachable by scrolling, rather than shrinking the PTY per block
 would reflow and redraw full-screen programs). The view is laid out in half-lines with
 whole rows only; a block is capped one line short of the view, so the gap above it
 always fits and a capped block is always shown whole.
+
+### Bookmarked blocks have a scrollback cap of their own
+
+Unmarked and bookmarked blocks are each capped at `scrollback.lines`, so memory is at
+most doubled. A shared budget was set aside: a command printing 10,000 lines would have
+evicted every bookmark, or its own output. Cutting the start of that output was set
+aside too: blocks are dropped whole. The protection is not absolute: past their own
+cap, the oldest bookmarked blocks go.
 
 ### Scroll positions owned by Graphene
 

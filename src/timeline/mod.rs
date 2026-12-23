@@ -10,6 +10,7 @@
 
 pub mod block_actions;
 pub mod block_selection;
+pub mod bookmarks;
 pub mod export;
 pub mod fold_animation;
 pub mod shell_integration;
@@ -31,6 +32,7 @@ use alacritty_terminal::term::{Config, Term, TermMode};
 use alacritty_terminal::vte::ansi::Color;
 
 use crate::terminal::progress::Progress;
+use crate::timeline::bookmarks::Bookmark;
 use crate::timeline::signals::{Chunk, EnvName, Notice, Signal};
 use crate::timeline::ssh::{Level, SshEvent};
 
@@ -105,6 +107,11 @@ pub struct Block {
     /// block: replaying the output from there gives this block back, and the ones
     /// after it.
     pub opened: u64,
+    /// Absolute offset in the pane's output of the end of the signal that closed the
+    /// block: the output of the block ends there.
+    pub closed: u64,
+    /// `None` without a bookmark.
+    pub bookmark: Option<Bookmark>,
     /// `user@host` of the remote shell the block was run in, `None` for a local one.
     pub host: Option<Arc<str>>,
 }
@@ -163,6 +170,8 @@ pub struct Current {
     /// Absolute offset in the pane's output where the block opened (see
     /// [`Block::opened`]).
     pub opened: u64,
+    /// See [`Block::bookmark`].
+    pub bookmark: Option<Bookmark>,
     /// See [`Block::host`].
     pub host: Option<Arc<str>>,
 }
@@ -186,6 +195,7 @@ impl Current {
             replayed: false,
             duration: None,
             opened,
+            bookmark: None,
             host: None,
         }
     }
@@ -263,9 +273,14 @@ pub struct Timeline {
     /// Absolute offset in the pane's output of the end of the bytes being applied: the
     /// end of a signal they hold (see [`crate::terminal::pty::OutputReader`]).
     offset: u64,
-    /// The offset of the oldest block kept, once blocks were evicted and until it is
-    /// taken (see [`Timeline::take_trim`]).
+    /// [`Timeline::tail`], once blocks were evicted and until it is taken (see
+    /// [`Timeline::take_trim`]).
     trim: Option<u64>,
+    /// The greatest [`Block::closed`] of the evicted blocks: everything after it is
+    /// continuous.
+    tail: u64,
+    /// Number of evictions, so that the view knows blocks may be gone from anywhere.
+    evictions: u64,
     /// Notices not yet collected by the UI thread, oldest first.
     notices: Vec<PaneNotice>,
     /// The remote shells the pane is in, outermost first.
@@ -293,6 +308,8 @@ impl Timeline {
             replaying: false,
             offset: 0,
             trim: None,
+            tail: 0,
+            evictions: 0,
             notices: Vec::new(),
             levels: Vec::new(),
             env: ShellEnv::default(),
@@ -325,8 +342,9 @@ impl Timeline {
         self.replaying = replaying;
     }
 
-    /// The offset from which the output must be kept to give back the blocks left,
-    /// once blocks were evicted since the last call.
+    /// The offset from which the output must be kept to give back the unbroken end of
+    /// the timeline, once blocks were evicted since the last call. Bookmarked blocks
+    /// older than it are not covered.
     pub fn take_trim(&mut self) -> Option<u64> {
         self.trim.take()
     }
@@ -353,6 +371,11 @@ impl Timeline {
             .map(|block| block.opened)
             .chain(self.current.folded.then_some(self.current.opened))
             .collect()
+    }
+
+    /// Number of evictions so far, see [`view::follow`].
+    pub fn evictions(&self) -> u64 {
+        self.evictions
     }
 
     /// Takes the notices queued since the last call, oldest first.
@@ -673,6 +696,8 @@ impl Timeline {
             scroll: current.scroll,
             pin_top: current.pin_top,
             opened: current.opened,
+            closed: offset,
+            bookmark: current.bookmark,
             host: current.host,
         });
         &mut self.blocks[index]
@@ -699,25 +724,43 @@ impl Timeline {
         self.evict();
     }
 
-    /// Drops the oldest blocks, whole, while the frozen rows exceed the scrollback. The
-    /// output before the oldest block left is no longer needed: its offset waits in
-    /// [`Timeline::take_trim`].
+    /// Drops the oldest blocks, whole, under two independent caps equal to the
+    /// scrollback: one on the rows of the blocks without a bookmark (the current header
+    /// included), one on the rows of the bookmarked blocks, of which the newest is
+    /// always kept. The output before [`Timeline::tail`] is no longer needed as a whole:
+    /// that offset waits in [`Timeline::take_trim`].
     fn evict(&mut self) {
-        let mut rows = self.frozen_rows();
+        let marked = |block: &&Block| block.bookmark.is_some();
+        let mut marked_rows: usize = self.blocks.iter().filter(marked).map(Block::rows).sum();
+        let mut marked_count = self.blocks.iter().filter(marked).count();
+        let mut plain_rows = self.frozen_rows() - marked_rows;
         let mut evicted = false;
-        while rows > self.scrollback {
-            let Some(block) = self.blocks.pop_front() else {
-                break;
+        let mut index = 0;
+        while index < self.blocks.len() {
+            let block = &self.blocks[index];
+            let rows = block.rows();
+            let over = if block.bookmark.is_some() {
+                marked_rows > self.scrollback && marked_count > 1
+            } else {
+                plain_rows > self.scrollback
             };
-            rows -= block.rows();
+            if !over {
+                index += 1;
+                continue;
+            }
+            if block.bookmark.is_some() {
+                marked_rows -= rows;
+                marked_count -= 1;
+            } else {
+                plain_rows -= rows;
+            }
+            self.tail = self.tail.max(block.closed);
+            self.blocks.remove(index);
             evicted = true;
         }
         if evicted {
-            let oldest = self
-                .blocks
-                .front()
-                .map_or(self.current.opened, |block| block.opened);
-            self.trim = Some(oldest);
+            self.evictions += 1;
+            self.trim = Some(self.tail);
         }
     }
 }

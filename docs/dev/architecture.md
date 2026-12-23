@@ -444,6 +444,7 @@ src/
     mod.rs           command blocks: finished blocks frozen in their own Term, current block (pure)
     block_actions.rs  target blocks, block navigation, copied block / command / output (pure)
     block_selection.rs  selected blocks of a pane: range anchor and last block targeted (pure)
+    bookmarks.rs     bookmarks of the blocks: mark, unmark, name (pure)
     export/          exported blocks (pure)
       mod.rs         Document::capture: command, status, duration and styled lines of the
                      finished blocks; unstyled text
@@ -1248,9 +1249,18 @@ Renderer::render(pane frames, interface rects)
 - Signals received on the alternate screen wait until it is left. A screen clear on
   the main screen pins the current block at the top of the view (`pin_top`). Without
   signals (no hook, `ssh`), nothing is detached: the session is one block, drawn as one
-  neutral card. The frozen rows are capped at the scrollback size, the oldest blocks
-  dropped whole. Frozen blocks are reflowed for new columns only when the view shows
+  neutral card. Frozen blocks are reflowed for new columns only when the view shows
   them (`Timeline::reflow`, from `view::prepare`).
+- A block can carry a bookmark (`Block::bookmark`, `Current::bookmark`, passed on by
+  `Timeline::finish`): a finished block with a command line, or the running command.
+  `Timeline::evict` drops whole blocks under two independent caps, both equal to the
+  scrollback: the oldest unmarked blocks while the unmarked rows (current header
+  included) exceed it, then the oldest marked ones while the marked rows exceed it,
+  the newest always kept. Marking or unmarking evicts nothing. `Block::closed` is the
+  offset where a block ends; `take_trim` gives the greatest one among the evicted
+  blocks, after which the output is continuous. Blocks can thus go from the middle of
+  the timeline, even below the view: `view::follow` then takes the block at the top of
+  the view as its reference, instead of the block that was current.
 - Remote sessions (`timeline/ssh.rs`): five more signals carry a session over `ssh`, with
   the same token. `enter;<id>;<user@host>;<home>` ends the running block as a success,
   without a `CommandFinished` notice, pushes a level (`Timeline::levels`, read by
