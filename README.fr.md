@@ -31,6 +31,9 @@ décommenter la ligne ci-dessous.
   bloc marqué à l'autre, nommez-les, listez-les (`Ctrl+Alt+B`) et gardez-les quand
   l'historique est plein :
   [signets](docs/fr/command-blocks.md#signets).
+- **Vue structurée** : affichez les sorties JSON, YAML, TOML, CSV ou alignées en colonnes
+  en arbre ou en tableau dans leur bloc, pendant même la commande pour les formats lus ligne à ligne, par une étiquette ou `Ctrl+Shift+J`, puis repliez, triez et filtrez, et copiez ou exportez par le menu du clic droit :
+  [vue structurée](docs/fr/command-blocks.md#vue-structurée).
 - **Export de blocs** : copiez les blocs sélectionnés en Markdown, en HTML en couleurs, en
   texte ANSI ou en image PNG, ou enregistrez-les dans un fichier, depuis une fenêtre avec
   aperçu (`Ctrl+Shift+Alt+S`) :
@@ -168,6 +171,7 @@ machine de test et la façon de les reproduire sont dans
 | Signets sur les blocs de commande, gardés quand l'historique est plein                       | ✅             | ❌               | ❌           | ❌               | ❌               | ❌                    |
 | Copier une commande ou sa sortie                                                            | ✅             | ❌               | ⚠️³          | ⚠️⁴              | ❌               | ❌                    |
 | Exporter une commande et sa sortie (Markdown, HTML, ANSI, image) | ✅ | ❌ | ⚠️¹⁷ | ❌ | ❌ | ⚠️¹⁸ |
+| Vue structurée de la sortie d'un bloc (JSON, YAML, TOML, CSV, tableaux) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Intégration shell automatique (zsh, bash, fish) sans modifier les fichiers de configuration | ✅             | ❌               | ✅           | ❌               | ❌               | ❌                    |
 | Intégration shell via SSH, rien à installer sur l'hôte | ✅ | ❌ | ⚠️¹¹ | ❌ | ❌ | ❌ |
 | Éditeur d'invite enrichi (curseur à la souris, sélection, raccourcis d'éditeur)             | ✅             | ❌               | ⚠️⁵          | ❌               | ❌               | ❌                    |

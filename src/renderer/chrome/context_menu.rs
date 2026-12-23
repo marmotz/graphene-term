@@ -6,9 +6,13 @@ use super::tab_bar::UiMetrics;
 use crate::i18n::{self, Lang, Msg, UiText};
 use crate::input::Action;
 use crate::input::keybindings::{Binding, Keybindings, Launch};
+use crate::renderer::frame;
 use crate::terminal::layout::Rect;
 use crate::timeline::BlockId;
 use crate::timeline::block_actions::Part;
+use crate::timeline::structured::Format;
+use crate::timeline::structured::copy::{Extract, Scope, Spot, ViewMenu};
+use crate::timeline::structured::export::Target;
 
 const PADDING: f32 = 6.0;
 const ROW_PADDING: f32 = 4.0;
@@ -32,6 +36,10 @@ pub enum Command {
     BlockBookmark(BlockTarget),
     /// Names the bookmark of the clicked block.
     BlockNameBookmark(BlockId),
+    /// Opens or closes the structured view of the block.
+    BlockStructured(BlockId),
+    /// Copies from the structured view of the block.
+    ViewCopy(BlockId, Extract),
     /// Opens the export window.
     BlockExport(BlockTarget),
     Theme(String),
@@ -96,6 +104,9 @@ pub struct BlockState {
     pub clicked: BlockId,
     /// The clicked block can be marked, hence named.
     pub nameable: bool,
+    /// The format found in the output of the clicked block, and whether its structured
+    /// view is open.
+    pub structured: Option<(Format, bool)>,
 }
 
 /// Facts captured when a menu opens. Borrowed theme strings keep this context `Copy`.
@@ -107,6 +118,8 @@ pub struct MenuContext<'a> {
     pub zoomed: bool,
     pub only_tab: bool,
     pub block: Option<BlockState>,
+    /// The structured view under the click: its block and what can be copied there.
+    pub view: Option<(BlockId, &'a ViewMenu)>,
     pub themes: &'a [String],
     /// Rows a theme menu holds before "More...": as many as the window height allows.
     pub theme_rows: usize,
@@ -201,9 +214,72 @@ fn common_tail(context: &MenuContext<'_>, lang: Lang) -> Vec<Item> {
     items
 }
 
+/// The copies of the structured view: of what was clicked, then of the whole output,
+/// doubled when a sort or a filter narrows what shows.
+fn view_entries(block: BlockId, view: &ViewMenu, lang: Lang) -> Vec<Item> {
+    let copy = |label: Msg, enabled: bool, what: Extract| {
+        entry(label, None, enabled, Command::ViewCopy(block, what), lang)
+    };
+    let mut items = match &view.spot {
+        Spot::Node { path, container } => {
+            let mut items = vec![copy(Msg::CopyValue, true, Extract::Value(path.clone()))];
+            if *container {
+                items.push(copy(Msg::CopySubtree, true, Extract::Subtree(path.clone())));
+            }
+            items.push(copy(Msg::CopyPath, true, Extract::Path(path.clone())));
+            items
+        }
+        &Spot::Cell { row, column } => {
+            let mut items = Vec::new();
+            if let Some(column) = column {
+                items.push(copy(Msg::CopyValue, true, Extract::Cell { row, column }));
+            }
+            items.push(copy(Msg::CopyRow, true, Extract::Line(row)));
+            items
+        }
+        Spot::Other => Vec::new(),
+    };
+    let export = |label: Msg, targets: &[Target], scope: Scope| {
+        (!targets.is_empty()).then(|| Item::Submenu {
+            label: i18n::text(lang, &label),
+            entries: targets
+                .iter()
+                .map(|&target| Item::Entry {
+                    label: UiText::user(target.name().to_owned()),
+                    shortcut: None,
+                    accelerator: None,
+                    enabled: true,
+                    command: Command::ViewCopy(block, Extract::Export(target, scope)),
+                })
+                .collect(),
+        })
+    };
+    match &view.shown {
+        None => {
+            items.push(copy(Msg::CopyAll, true, Extract::Whole(Scope::All)));
+            items.extend(export(Msg::ExportData, &view.targets, Scope::All));
+        }
+        Some(shown) => {
+            items.push(copy(
+                Msg::CopyAllShown,
+                !shown.is_empty(),
+                Extract::Whole(Scope::Shown),
+            ));
+            items.push(copy(Msg::CopyAllData, true, Extract::Whole(Scope::All)));
+            items.extend(export(Msg::ExportShown, shown, Scope::Shown));
+            items.extend(export(Msg::ExportAllData, &view.targets, Scope::All));
+        }
+    }
+    items.push(Item::Separator);
+    items
+}
+
 /// Builds the menu for a pane, with block actions only for a finished block.
 pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lang) -> Vec<Item> {
     let mut items = Vec::new();
+    if let Some((block, view)) = context.view {
+        items.extend(view_entries(block, view, lang));
+    }
     if let Some(block) = context.block {
         if block.finished {
             items.extend([
@@ -238,6 +314,19 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
                 None,
                 true,
                 Command::BlockFold(block.target),
+                lang,
+            ));
+        }
+        if let Some((format, open)) = block.structured {
+            items.push(entry(
+                if open {
+                    Msg::ShowAsText
+                } else {
+                    Msg::ShowAsFormat(frame::format_name(format, lang))
+                },
+                keybindings.label(Action::ToggleStructuredView),
+                true,
+                Command::BlockStructured(block.clicked),
                 lang,
             ));
         }
@@ -1016,6 +1105,7 @@ mod tests {
             zoomed: false,
             only_tab: false,
             block: None,
+            view: None,
             themes: Box::leak(vec!["Dark".into(), "Light".into()].into_boxed_slice()),
             theme_rows: 30,
             quick: false,
@@ -1106,6 +1196,7 @@ mod tests {
             bookmarked: false,
             clicked: BlockId(9),
             nameable: true,
+            structured: None,
         });
         let running = pane_menu(&ctx, &keys, Lang::EnUs);
         assert!(matches!(
@@ -1133,6 +1224,168 @@ mod tests {
             entry_at(&marked, "Remove bookmark"),
             Item::Entry { enabled: true, .. }
         ));
+    }
+
+    fn labels(items: &[Item]) -> Vec<String> {
+        items
+            .iter()
+            .take_while(|item| **item != Item::Separator)
+            .filter_map(|item| match item {
+                Item::Entry { label, .. } | Item::Submenu { label, .. } => Some(label.to_string()),
+                Item::Separator => None,
+            })
+            .collect()
+    }
+
+    fn view_items(menu: &ViewMenu) -> Vec<Item> {
+        let ctx = MenuContext {
+            view: Some((BlockId(9), menu)),
+            ..context()
+        };
+        pane_menu(&ctx, &Keybindings::default(), Lang::EnUs)
+    }
+
+    #[test]
+    fn a_view_menu_offers_what_the_clicked_zone_holds() {
+        let mut menu = ViewMenu {
+            spot: Spot::Node {
+                path: vec![],
+                container: true,
+            },
+            targets: vec![Target::Json, Target::Yaml],
+            shown: None,
+        };
+        assert_eq!(
+            labels(&view_items(&menu)),
+            [
+                "Copy value",
+                "Copy subtree",
+                "Copy path",
+                "Copy all",
+                "Export data"
+            ]
+        );
+        menu.spot = Spot::Node {
+            path: vec![],
+            container: false,
+        };
+        assert_eq!(
+            labels(&view_items(&menu)),
+            ["Copy value", "Copy path", "Copy all", "Export data"]
+        );
+        menu.spot = Spot::Cell {
+            row: 1,
+            column: Some(0),
+        };
+        assert_eq!(
+            labels(&view_items(&menu)),
+            ["Copy value", "Copy row", "Copy all", "Export data"]
+        );
+        menu.spot = Spot::Cell {
+            row: 1,
+            column: None,
+        };
+        assert_eq!(
+            labels(&view_items(&menu)),
+            ["Copy row", "Copy all", "Export data"]
+        );
+        menu.spot = Spot::Other;
+        let items = view_items(&menu);
+        assert_eq!(labels(&items), ["Copy all", "Export data"]);
+        let Some(Item::Submenu { entries, .. }) = items.get(1) else {
+            panic!("the export submenu");
+        };
+        assert!(matches!(
+            entry_at(entries, "YAML"),
+            Item::Entry {
+                command: Command::ViewCopy(BlockId(9), Extract::Export(Target::Yaml, Scope::All)),
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn a_narrowed_view_menu_doubles_the_whole_output_entries() {
+        let mut menu = ViewMenu {
+            spot: Spot::Other,
+            targets: vec![Target::Json],
+            shown: Some(vec![Target::Json]),
+        };
+        let items = view_items(&menu);
+        assert_eq!(
+            labels(&items),
+            [
+                "Copy all: as shown",
+                "Copy all: everything",
+                "Export: as shown",
+                "Export: everything"
+            ]
+        );
+        // The filter keeps nothing: nothing shown to copy.
+        menu.shown = Some(Vec::new());
+        let items = view_items(&menu);
+        assert_eq!(
+            labels(&items),
+            [
+                "Copy all: as shown",
+                "Copy all: everything",
+                "Export: everything"
+            ]
+        );
+        assert!(matches!(
+            entry_at(&items, "Copy all: as shown"),
+            Item::Entry { enabled: false, .. }
+        ));
+    }
+
+    #[test]
+    fn the_block_menu_switches_the_structured_view_of_a_detected_output() {
+        let keys = Keybindings::default();
+        let mut ctx = context();
+        let mut block = BlockState {
+            target: BlockTarget::One(BlockId(9)),
+            command_copyable: true,
+            output_copyable: true,
+            folded: false,
+            exportable: true,
+            finished: true,
+            bookmarkable: true,
+            bookmarked: false,
+            clicked: BlockId(9),
+            nameable: true,
+            structured: Some((Format::Json, false)),
+        };
+        for (structured, label) in [
+            (Some((Format::Json, false)), "Show as JSON"),
+            (Some((Format::Aligned, false)), "Show as Table"),
+            (Some((Format::Json, true)), "Show the text"),
+        ] {
+            block.structured = structured;
+            ctx.block = Some(block);
+            let items = pane_menu(&ctx, &keys, Lang::EnUs);
+            assert!(matches!(
+                entry_at(&items, label),
+                Item::Entry {
+                    command: Command::BlockStructured(BlockId(9)),
+                    enabled: true,
+                    shortcut: Some(_),
+                    ..
+                }
+            ));
+        }
+        block.structured = None;
+        ctx.block = Some(block);
+        assert!(
+            !pane_menu(&ctx, &keys, Lang::EnUs)
+                .iter()
+                .any(|item| matches!(
+                    item,
+                    Item::Entry {
+                        command: Command::BlockStructured(_),
+                        ..
+                    }
+                ))
+        );
     }
 
     #[test]
@@ -1163,6 +1416,7 @@ mod tests {
             bookmarked: false,
             clicked: BlockId(9),
             nameable: true,
+            structured: None,
         });
         ctx.last_pane = true;
         ctx.single_pane_tab = true;

@@ -34,6 +34,8 @@ pub enum RowSource {
     Live,
     /// The summary row of a folded block, which stands for its hidden output rows.
     Summary(BlockId),
+    /// The structured view of a finished block, shown in place of its output.
+    Structured(BlockId),
 }
 
 /// One view row.
@@ -226,11 +228,18 @@ fn shapes<L>(timeline: &Timeline, live: &Term<L>) -> Vec<Shape> {
                 first: Line(0),
                 rows: block.header.screen_lines(),
             }),
-            body: (!block.output_is_empty()).then(|| Part {
-                source: RowSource::Output(block.id),
-                first: Line(0),
-                rows: block.output.screen_lines(),
-            }),
+            body: match &block.structured.view {
+                Some(view) => Some(Part {
+                    source: RowSource::Structured(block.id),
+                    first: Line(0),
+                    rows: view.grid.screen_lines(),
+                }),
+                None => (!block.output_is_empty()).then(|| Part {
+                    source: RowSource::Output(block.id),
+                    first: Line(0),
+                    rows: block.output.screen_lines(),
+                }),
+            },
             folded: block.folded,
             scroll: block.scroll,
         })
@@ -248,10 +257,17 @@ fn shapes<L>(timeline: &Timeline, live: &Term<L>) -> Vec<Shape> {
     shapes.push(Shape {
         id: current.id,
         header,
-        body: Some(Part {
-            source: RowSource::Live,
-            first,
-            rows,
+        body: Some(match &current.structured.view {
+            Some(view) => Part {
+                source: RowSource::Structured(current.id),
+                first: Line(0),
+                rows: view.grid.screen_lines(),
+            },
+            None => Part {
+                source: RowSource::Live,
+                first,
+                rows,
+            },
         }),
         folded: current.folded,
         scroll: current.scroll,
@@ -621,7 +637,7 @@ pub fn reveal<L>(timeline: &mut Timeline, live: &Term<L>, lines: usize, id: Bloc
 /// for a summary row.
 fn source_block(timeline: &Timeline, source: RowSource) -> Option<BlockId> {
     match source {
-        RowSource::Header(id) | RowSource::Output(id) => Some(id),
+        RowSource::Header(id) | RowSource::Output(id) | RowSource::Structured(id) => Some(id),
         RowSource::Live => Some(timeline.current().id),
         RowSource::Summary(_) => None,
     }
@@ -716,8 +732,8 @@ pub fn reveal_line<L>(
         .min(geometry.max_scroll());
 }
 
-/// Frozen terminal shown by `source`: a block's header or output. `None` for the live
-/// grid and summary rows, or a block no longer in the timeline.
+/// Frozen terminal shown by `source`: a block's header, output or structured view.
+/// `None` for the live grid and summary rows, or a block no longer in the timeline.
 pub fn frozen_term(timeline: &Timeline, source: RowSource) -> Option<&Term<VoidListener>> {
     match source {
         RowSource::Header(id) => match timeline.block(id) {
@@ -728,6 +744,10 @@ pub fn frozen_term(timeline: &Timeline, source: RowSource) -> Option<&Term<VoidL
             }
         },
         RowSource::Output(id) => timeline.block(id).map(|block| &block.output),
+        RowSource::Structured(id) => timeline
+            .structured(id)
+            .and_then(|structured| structured.view.as_ref())
+            .map(|view| &view.grid),
         RowSource::Live | RowSource::Summary(_) => None,
     }
 }
@@ -755,8 +775,15 @@ pub fn point(rows: &[ViewRow], index: usize, column: usize) -> Option<(RowSource
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::timeline::structured::Detection;
+    use crate::timeline::structured::copy::Extract;
+    use crate::timeline::structured::detect::{detect, detect_live};
+    use crate::timeline::structured::live::INTERVAL;
+    use crate::timeline::structured::state::PathStep;
     use crate::timeline::testing::{LINES, Session, end, start, texts};
     use alacritty_terminal::event::VoidListener;
+    use std::sync::Arc;
+    use std::time::Instant;
 
     /// Text of each view row: `[s] n hidden` for a summary row.
     fn view(session: &Session, rows: &[ViewRow]) -> Vec<String> {
@@ -775,6 +802,9 @@ mod tests {
                     },
                     RowSource::Output(id) => text(&timeline.block(id).expect("block").output),
                     RowSource::Summary(_) => format!("[s] {}", row.hidden),
+                    RowSource::Structured(_) => {
+                        text(frozen_term(timeline, row.source).expect("view"))
+                    }
                 }
             })
             .collect()
@@ -1267,6 +1297,290 @@ mod tests {
         let (timeline, live) = (&mut session.timeline, &session.term);
         reveal_line(timeline, live, 5, RowSource::Output(BlockId(0)), Line(0));
         assert_eq!(session.timeline.block(BlockId(0)).expect("block").scroll, 0);
+    }
+
+    /// A block printing `text`, its format found.
+    fn detected(session: &mut Session, text: &str) -> BlockId {
+        let id = session.timeline.current().id;
+        session.command("cat", &[text], 0);
+        let queued = session.timeline.queue_detection([id]);
+        let (format, data) = detect(&queued[0].1).expect("structured");
+        session.timeline.set_detection(
+            id,
+            Detection::Found(format, std::sync::Arc::new(data), queued[0].1.len()),
+        );
+        id
+    }
+
+    #[test]
+    fn an_open_structured_view_is_the_body_of_its_block() {
+        let mut session = Session::sized(20, 24, 1000);
+        session.timeline.set_filter_label("Filter:");
+        let id = detected(&mut session, r#"{"a":1,"b":[2,3]}"#);
+        assert!(session.timeline.toggle_structured(id, 20));
+
+        let rows = prepare(
+            &mut session.timeline,
+            &session.term,
+            24,
+            &mut Anchor::default(),
+        );
+        let sources: Vec<RowSource> = rows.iter().map(|row| row.source).collect();
+        assert!(sources.contains(&RowSource::Structured(id)));
+        assert!(!sources.contains(&RowSource::Output(id)));
+        assert_eq!(view(&session, &rows)[1..4], ["Filter:", "▾", "    a: 1"]);
+        assert_eq!(source_block(&session.timeline, rows[1].source), Some(id));
+
+        session.timeline.toggle_fold(id);
+        let shown = rows_of(&session, 24);
+        assert!(shown.iter().any(|row| row.source == RowSource::Summary(id)));
+
+        // Closing gives the text back.
+        assert!(session.timeline.toggle_structured(id, 20));
+        session.timeline.toggle_fold(id);
+        let shown = rows_of(&session, 24);
+        assert!(shown.iter().any(|row| row.source == RowSource::Output(id)));
+        assert!(frozen_term(&session.timeline, RowSource::Structured(id)).is_none());
+    }
+
+    #[test]
+    fn a_tall_structured_view_opens_on_its_top_under_the_cap() {
+        let mut session = Session::sized(20, 6, 1000);
+        session.timeline.set_filter_label("Filter:");
+        let id = detected(&mut session, "[1,2,3,4,5,6,7,8]");
+        assert!(session.timeline.toggle_structured(id, 20));
+        let rows = rows_of(&session, 6);
+        let lines: Vec<Line> = rows
+            .iter()
+            .filter(|row| row.source == RowSource::Structured(id))
+            .map(|row| row.line)
+            .collect();
+        assert_eq!(lines.first(), Some(&Line(0)));
+        assert!(lines.len() < 10);
+    }
+
+    /// The text of line `line` of the open view of block `id`.
+    fn view_line(session: &Session, id: BlockId, line: usize) -> String {
+        let view = session.timeline.shown_view(id).expect("view");
+        texts(&view.grid)[line].clone()
+    }
+
+    #[test]
+    fn clicks_in_a_view_fold_sort_and_place_the_filter_caret() {
+        let mut session = Session::sized(20, 24, 1000);
+        session.timeline.set_filter_label("Filter:");
+        let tree = detected(&mut session, "{\"a\": {\"b\": 1}}");
+        assert!(session.timeline.toggle_structured(tree, 20));
+        let click = |session: &mut Session, id, line, column| {
+            session
+                .timeline
+                .change_view(id, 20, |view| view.click(line, column))
+                .expect("view")
+        };
+        assert_eq!(view_line(&session, tree, 3), "      b: 1");
+        assert!(click(&mut session, tree, 2, 2).is_some());
+        assert_eq!(view_line(&session, tree, 2), "  ▸ a: {1}");
+        assert_eq!(click(&mut session, tree, 2, 19), None);
+
+        let table = detected(&mut session, "name,size\r\nb,1\r\na,2\r\n");
+        assert!(session.timeline.toggle_structured(table, 20));
+        assert!(click(&mut session, table, 1, 0).is_some());
+        assert_eq!(view_line(&session, table, 1), "name ▲  size");
+        assert_eq!(
+            view_line(&session, table, 2).split_whitespace().next(),
+            Some("a")
+        );
+
+        session.timeline.change_view(table, 20, |view| {
+            view.set_focused(true);
+            view.state.filter.insert("ab");
+        });
+        assert_eq!(view_line(&session, table, 0), "Filter: ab");
+        // The cell of the `b` of the field.
+        click(&mut session, table, 0, 9);
+        let view = session.timeline.shown_view(table).expect("view");
+        assert_eq!(view.state.filter.caret(), 1);
+    }
+
+    #[test]
+    fn a_scrolled_view_stays_on_its_rows_when_it_grows() {
+        let mut session = Session::sized(20, 24, 1000);
+        let id = detected(&mut session, "{\"a\": {\"b\": {\"c\": 1, \"d\": 2}}}");
+        assert!(session.timeline.toggle_structured(id, 20));
+        let path = vec![PathStep::Key("a".to_owned()), PathStep::Key("b".to_owned())];
+        let before = session.timeline.block(id).expect("block").scroll;
+        session
+            .timeline
+            .change_view(id, 20, |view| view.state.toggle(&path));
+        let after = session.timeline.block(id).expect("block").scroll;
+        assert_eq!(after, before.saturating_add(2));
+    }
+
+    #[test]
+    fn a_folded_or_closed_view_is_not_shown() {
+        let mut session = Session::sized(20, 24, 1000);
+        let id = detected(&mut session, "name,size\nalpha,1\n");
+        assert!(session.timeline.shown_view(id).is_none());
+        assert!(session.timeline.toggle_structured(id, 20));
+        assert!(session.timeline.shown_view(id).is_some());
+        session.timeline.toggle_fold(id);
+        assert!(session.timeline.shown_view(id).is_none());
+    }
+
+    #[test]
+    fn a_block_without_format_has_no_structured_view() {
+        let mut session = Session::sized(20, 24, 1000);
+        session.command("cat", &["plain"], 0);
+        assert!(!session.timeline.toggle_structured(BlockId(0), 20));
+        assert!(
+            !session
+                .timeline
+                .toggle_structured(session.timeline.current().id, 20)
+        );
+    }
+
+    #[test]
+    fn an_open_view_follows_the_pane_width() {
+        let mut session = Session::sized(20, 24, 1000);
+        session.timeline.set_filter_label("Filter:");
+        let id = detected(&mut session, "name,size\nalpha,1\n");
+        assert!(session.timeline.toggle_structured(id, 20));
+        assert!(session.timeline.reflow(id, 12));
+        let width = |session: &Session| {
+            frozen_term(&session.timeline, RowSource::Structured(id)).map(Dimensions::columns)
+        };
+        assert_eq!(width(&session), Some(12));
+        session.timeline.set_filter_label("Filtre :");
+        assert!(session.timeline.reflow(id, 12));
+        assert!(!session.timeline.reflow(id, 12));
+    }
+
+    /// A command still running that printed `output`.
+    fn running(output: &str) -> Session {
+        let mut session = Session::sized(40, 10, 1000);
+        session.feed(&format!(
+            "$ cat\r\n{}{output}",
+            crate::timeline::testing::start("cat")
+        ));
+        session
+    }
+
+    /// Feeds `output` then analyzes the running command as the `structured` thread
+    /// does, at `now`. Returns whether an open view was drawn again.
+    fn analyze_live(session: &mut Session, output: &str, now: Instant) -> bool {
+        session.feed(output);
+        let Some((id, text, known)) = session.timeline.queue_live(&session.term, now) else {
+            return false;
+        };
+        let detection = match detect_live(&text, known) {
+            Some((format, data)) => Detection::Found(format, Arc::new(data), text.len()),
+            None => Detection::None,
+        };
+        session.timeline.set_live_detection(id, detection, 40)
+    }
+
+    /// The text of the view of the running command, or of the finished block `id`.
+    fn view_text(session: &Session, id: BlockId) -> String {
+        let view = session.timeline.shown_view(id).expect("view");
+        crate::timeline::testing::texts(&view.grid).join("\n")
+    }
+
+    #[test]
+    fn the_view_of_a_running_command_follows_its_output() {
+        let start = Instant::now();
+        let mut session = running("");
+        let id = session.timeline.current().id;
+        analyze_live(&mut session, "name,age\r\nada,36\r\n", start);
+        assert!(session.timeline.toggle_structured(id, 40));
+        let rows = rows(&session.timeline, &session.term, 10);
+        assert!(
+            rows.iter()
+                .any(|row| row.source == RowSource::Structured(id))
+        );
+        assert!(!rows.iter().any(|row| row.source == RowSource::Live));
+        assert!(view_text(&session, id).contains("ada"));
+
+        // Too soon: read later, the line still being written left out.
+        assert!(!analyze_live(&mut session, "bob,41\r\ncy", start));
+        assert_eq!(session.timeline.live_due(), Some(start + INTERVAL));
+        assert!(analyze_live(&mut session, "", start + INTERVAL));
+        let text = view_text(&session, id);
+        assert!(text.contains("bob") && !text.contains("cy"), "{text}");
+
+        // A line that breaks the table keeps the last data.
+        assert!(!analyze_live(
+            &mut session,
+            ",1,2,3\r\n",
+            start + 2 * INTERVAL
+        ));
+        assert!(view_text(&session, id).contains("bob"));
+        let job = session
+            .timeline
+            .view_copy(id, Extract::Line(1))
+            .expect("job");
+        assert_eq!(job.run().as_deref(), Some("bob,41"));
+    }
+
+    #[test]
+    fn documents_are_not_offered_while_the_command_runs() {
+        let mut session = running("");
+        analyze_live(&mut session, "name: ada\r\nage: 36\r\n", Instant::now());
+        let structured = &session.timeline.current().structured;
+        assert_eq!(structured.detection, Detection::Pending);
+        let id = session.timeline.current().id;
+        assert!(!session.timeline.toggle_structured(id, 40));
+    }
+
+    /// Ends the running command and analyzes its frozen output.
+    fn finish_and_analyze(session: &mut Session, id: BlockId) {
+        session.feed(&crate::timeline::testing::end(0));
+        for (id, text) in session.timeline.queue_detection([id]) {
+            let detection = match detect(&text) {
+                Some((format, data)) => Detection::Found(format, Arc::new(data), text.len()),
+                None => Detection::None,
+            };
+            session.timeline.set_detection(id, detection);
+        }
+    }
+
+    #[test]
+    fn an_open_view_stays_when_the_finished_output_has_the_same_format() {
+        let mut session = running("");
+        let id = session.timeline.current().id;
+        analyze_live(&mut session, "name,age\r\nada,36\r\n", Instant::now());
+        assert!(session.timeline.toggle_structured(id, 40));
+        session.timeline.change_view(id, 40, |view| {
+            view.state.cycle_sort(1);
+        });
+        finish_and_analyze(&mut session, id);
+        let view = session.timeline.shown_view(id).expect("still open");
+        assert!(view.state.sort.is_some());
+    }
+
+    #[test]
+    fn an_open_view_closes_when_the_finished_output_has_another_format() {
+        let mut session = running("");
+        let id = session.timeline.current().id;
+        analyze_live(&mut session, "{\"a\": 1}\r\n{\"a\": 2}\r\n", Instant::now());
+        assert!(session.timeline.toggle_structured(id, 40));
+        session.feed("done\r\n");
+        finish_and_analyze(&mut session, id);
+        assert!(session.timeline.shown_view(id).is_none());
+    }
+
+    #[test]
+    fn a_late_live_answer_is_ignored_once_the_command_ended() {
+        let mut session = running("a,b\r\n1,2\r\n");
+        let (id, text, _) = session
+            .timeline
+            .queue_live(&session.term, Instant::now())
+            .expect("queued");
+        session.feed(&crate::timeline::testing::end(0));
+        let (format, data) = detect(&text).expect("table");
+        let found = Detection::Found(format, Arc::new(data), text.len());
+        assert!(!session.timeline.set_live_detection(id, found, 40));
+        let block = session.timeline.block(id).expect("block");
+        assert_eq!(block.structured.detection, Detection::Pending);
     }
 
     #[test]

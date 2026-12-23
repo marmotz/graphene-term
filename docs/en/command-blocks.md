@@ -191,6 +191,58 @@ Marked blocks do not count in the history: they have a limit of their own, equal
 
 A bookmark can carry a name, optional: marking never asks for one. The name is typed in a box like the tab rename one, and shows at the top right of the card, next to the icon, also on a folded block; it is cut with `…` when room is missing. Naming an unmarked block marks it. An empty name leaves the bookmark without one, and removing the bookmark erases it.
 
+## Structured view
+
+When the output of a command is JSON, JSON Lines, YAML, TOML, CSV, TSV or a
+table aligned in columns (`ps`, `docker ps`, `kubectl get`), its command line shows a
+label with the format. The view replaces the output inside the block and follows the
+colors of the theme: a tree for documents, with the first level unfolded, a table for
+rows. Folding, scrolling, selecting and searching work as in the text.
+
+| Do this | With |
+|---|---|
+| Show the structured view | Click the label (`JSON`, `CSV`, `Table`...), `Ctrl+Shift+J`, or **Show as JSON** in the right-click menu |
+| Go back to the text | Click the **Text** label, `Ctrl+Shift+J`, or **Show the text** in the right-click menu |
+| Fold or unfold a node | Click its `▸` / `▾` line |
+| Sort a column: ascending, descending, none | Click its header |
+| Filter the rows or nodes | Click the **Filter:** line at the top of the view, then type |
+
+Without a selected block, `Ctrl+Shift+J` acts on the last finished block. Every block
+opens as text. For an output larger than 1 MiB the label carries `⚠`: the view may be slow.
+
+### While the command runs
+
+CSV, TSV, JSON Lines and aligned tables are read line by line: their label shows as soon as
+two complete lines are printed, and an open view follows the output, four times a second at
+most. JSON, YAML and TOML documents are only offered once the command ends. The view then
+stays open, with its folds, sort and filter, if the whole output has the same format;
+otherwise it closes. Click the label of the running command, or select its block to use
+`Ctrl+Shift+J`.
+
+Numbers sort by value, text without regard to case, empty cells last. The filter ignores
+case: a table keeps the rows with a cell containing the text, a tree the nodes whose key
+or value contains it, under their unfolded parents. While the filter has the keyboard,
+nothing you type goes to the shell; `Escape`, `Enter` or a click elsewhere give it back.
+Elsewhere in the view, a click selects text as usual. Closing the view forgets the folds,
+the sort and the filter.
+
+Right-click in the view to copy what is under the pointer, or the whole output:
+
+| Entry | On a tree | On a table |
+|---|---|---|
+| Copy value | The value of the node, compact JSON for an object or an array | The cell |
+| Copy row | - | The record, as written in the output |
+| Copy subtree | The object or array, as indented JSON | - |
+| Copy path | Its path in `jq` syntax (`.items[0].name`) | - |
+| Copy all | The output, as written | The output, as written |
+| Export data | JSON, YAML, TOML, CSV or Markdown, on the clipboard | The same |
+
+Export data only lists the conversions the data allows: TOML needs an object at the root and
+no `null`, CSV a table or a list of flat objects or arrays. With a sort or a filter, the
+last two entries are doubled: **as shown** (the filtered rows in the sorted order, or the
+filtered nodes, in the format of the output) and **everything** (in the order of the
+output). An output over 1 MiB is converted in the background, then reaches the clipboard.
+
 ## Scrolling
 
 A block shows at most one window height; a longer output scrolls inside its card.

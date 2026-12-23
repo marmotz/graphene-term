@@ -35,6 +35,7 @@ pub enum Action {
     ToggleFold,
     ToggleFoldAll,
     ToggleBookmark,
+    ToggleStructuredView,
     NameBookmark,
     PreviousBookmark,
     NextBookmark,
@@ -98,7 +99,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 54] = [
+    pub const ALL: [Action; 55] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -131,6 +132,7 @@ impl Action {
         Action::ToggleFold,
         Action::ToggleFoldAll,
         Action::ToggleBookmark,
+        Action::ToggleStructuredView,
         Action::NameBookmark,
         Action::PreviousBookmark,
         Action::NextBookmark,
@@ -184,6 +186,7 @@ impl Action {
             Action::ToggleFold => "toggle_fold",
             Action::ToggleFoldAll => "toggle_fold_all",
             Action::ToggleBookmark => "toggle_bookmark",
+            Action::ToggleStructuredView => "toggle_structured_view",
             Action::NameBookmark => "name_bookmark",
             Action::PreviousBookmark => "previous_bookmark",
             Action::NextBookmark => "next_bookmark",
@@ -258,6 +261,7 @@ impl Action {
             Action::ToggleFold => Msg::ToggleFold,
             Action::ToggleFoldAll => Msg::ToggleFoldAll,
             Action::ToggleBookmark => Msg::ToggleBookmark,
+            Action::ToggleStructuredView => Msg::ToggleStructuredView,
             Action::NameBookmark => Msg::NameBookmark,
             Action::PreviousBookmark => Msg::PreviousBookmark,
             Action::NextBookmark => Msg::NextBookmark,
@@ -360,6 +364,7 @@ impl Action {
             | Action::ToggleFold
             | Action::ToggleFoldAll
             | Action::ToggleBookmark
+            | Action::ToggleStructuredView
             | Action::NameBookmark
             | Action::PreviousBookmark
             | Action::NextBookmark

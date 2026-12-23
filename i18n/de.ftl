@@ -27,6 +27,23 @@ toggle-fold-all = Alle Blöcke ein- / ausklappen
 fold-block = Block einklappen
 unfold-block = Block ausklappen
 toggle-bookmark = Lesezeichen setzen / entfernen
+toggle-structured-view = Strukturierte Ansicht / Text
+show-as-format = Als { $format } anzeigen
+show-as-text = Text anzeigen
+copy-value = Wert kopieren
+copy-row = Zeile kopieren
+copy-subtree = Teilbaum kopieren
+copy-path = Pfad kopieren
+copy-all = Alles kopieren
+copy-all-shown = Alles kopieren: wie angezeigt
+copy-all-data = Alles kopieren: vollständig
+export-data = Daten exportieren
+export-data-shown = Exportieren: wie angezeigt
+export-data-all = Exportieren: vollständig
+structured-text = Text
+structured-table = Tabelle
+structured-filter = Filter:
+structured-slow = Große Ausgabe: Die strukturierte Ansicht kann langsam sein
 name-bookmark = Lesezeichen benennen
 previous-bookmark = Vorheriges Lesezeichen
 next-bookmark = Nächstes Lesezeichen
@@ -518,6 +535,7 @@ action-description = { $action ->
     [next-block] Wählt den Befehlsblock darunter aus.
     [toggle-fold] Klappt die Ausgabe des ausgewählten (oder letzten) Blocks ein oder aus.
     [toggle-fold-all] Klappt alle beendeten Blöcke ein, oder alle aus.
+    [toggle-structured-view] Zeigt die Ausgabe des ausgewählten (oder letzten) Blocks als Baum oder Tabelle an oder kehrt zum Text zurück.
     [toggle-bookmark] Markiert den ausgewählten (oder letzten) Block oder entfernt sein Lesezeichen. Markierte Blöcke bleiben, wenn der Verlauf voll ist.
     [name-bookmark] Benennt das Lesezeichen des ausgewählten (oder letzten) Blocks und setzt es bei Bedarf.
     [previous-bookmark] Wählt den markierten Block darüber aus.

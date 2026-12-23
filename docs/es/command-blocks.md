@@ -197,6 +197,61 @@ Los bloques marcados no cuentan en el historial: tienen su propio límite, igual
 
 Un marcador puede llevar un nombre, opcional: marcar nunca lo pide. El nombre se escribe en un cuadro como el de renombrar una pestaña y aparece arriba a la derecha de la tarjeta, junto al icono, también en un bloque plegado; se corta con `…` si falta sitio. Nombrar un bloque sin marcar lo marca. Un nombre vacío deja el marcador sin nombre, y quitar el marcador lo borra.
 
+## Vista estructurada
+
+Cuando la salida de un comando es JSON, JSON Lines, YAML, TOML, CSV, TSV o una
+tabla alineada en columnas (`ps`, `docker ps`, `kubectl get`), su línea de comando muestra
+una etiqueta con el formato. La vista sustituye la salida dentro del bloque y sigue los
+colores del tema: un árbol para los documentos, con el primer nivel desplegado, una tabla
+para las filas. El plegado, el desplazamiento, la selección y la búsqueda funcionan como
+en el texto.
+
+| Para | Con |
+|---|---|
+| Mostrar la vista estructurada | Haga clic en la etiqueta (`JSON`, `CSV`, `Tabla`...), `Ctrl+Shift+J` o **Mostrar como JSON** en el menú contextual |
+| Volver al texto | Haga clic en la etiqueta **Texto**, `Ctrl+Shift+J` o **Mostrar el texto** en el menú contextual |
+| Plegar o desplegar un nodo | Haga clic en su línea `▸` / `▾` |
+| Ordenar una columna: ascendente, descendente, ninguno | Haga clic en su encabezado |
+| Filtrar las filas o los nodos | Haga clic en la línea **Filtro:** al principio de la vista y escriba |
+
+Sin bloque seleccionado, `Ctrl+Shift+J` actúa sobre el último bloque terminado. Cada
+bloque se abre como texto. En una salida de más de 1 MiB la etiqueta lleva `⚠`: la vista
+puede ser lenta.
+
+### Mientras el comando se ejecuta
+
+CSV, TSV, JSON Lines y las tablas alineadas se leen línea a línea: su etiqueta aparece en
+cuanto se imprimen dos líneas completas, y una vista abierta sigue la salida, como máximo
+cuatro veces por segundo. Los documentos JSON, YAML y TOML solo se ofrecen cuando el
+comando termina. La vista sigue entonces abierta, con sus plegados, su orden y su filtro,
+si la salida completa tiene el mismo formato; si no, se cierra. Haga clic en la etiqueta
+del comando en curso, o seleccione su bloque para usar `Ctrl+Shift+J`.
+
+Los números se ordenan por su valor, el texto sin distinguir mayúsculas, las celdas vacías
+al final. El filtro no distingue mayúsculas: una tabla conserva las filas con una celda que
+contiene el texto, un árbol los nodos cuya clave o valor lo contiene, bajo sus padres
+desplegados. Mientras el filtro tiene el teclado, nada de lo que escriba va al shell;
+`Esc`, `Intro` o un clic en otro sitio se lo devuelven. En el resto de la vista, un clic
+selecciona texto como siempre. Cerrar la vista olvida los pliegues, el orden y el filtro.
+
+Un clic derecho en la vista copia lo que está bajo el puntero, o toda la salida:
+
+| Entrada | En un árbol | En una tabla |
+|---|---|---|
+| Copiar el valor | El valor del nodo, en JSON compacto para un objeto o un array | La celda |
+| Copiar la fila | - | El registro, tal como está escrito en la salida |
+| Copiar el subárbol | El objeto o el array, en JSON indentado | - |
+| Copiar la ruta | Su ruta en sintaxis `jq` (`.items[0].name`) | - |
+| Copiar todo | La salida, tal como está escrita | La salida, tal como está escrita |
+| Exportar los datos | JSON, YAML, TOML, CSV o Markdown, en el portapapeles | Igual |
+
+Exportar los datos solo ofrece las conversiones posibles: TOML necesita un objeto en la
+raíz y ningún `null`, CSV una tabla o una lista de objetos o listas sin anidar. Con un
+orden o un filtro, las dos últimas entradas se duplican: **lo mostrado** (las filas
+filtradas en el orden elegido, o los nodos filtrados, en el formato de la salida) y
+**completo** (en el orden de la salida). Una salida de más de 1 MiB se convierte en segundo
+plano y después llega al portapapeles.
+
 ## Desplazamiento
 
 Un bloque muestra como mucho la altura de una ventana; una salida más larga se desplaza

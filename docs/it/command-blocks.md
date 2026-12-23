@@ -197,6 +197,61 @@ I blocchi contrassegnati non contano nella cronologia: hanno un limite proprio, 
 
 Un segnalibro può avere un nome, facoltativo: contrassegnare non lo chiede mai. Il nome si scrive in un riquadro come quello per rinominare una scheda e compare in alto a destra della card, accanto all'icona, anche su un blocco compresso; se manca spazio viene troncato con `…`. Dare un nome a un blocco non contrassegnato lo contrassegna. Un nome vuoto lascia il segnalibro senza nome, e rimuovere il segnalibro lo cancella.
 
+## Vista strutturata
+
+Quando l'output di un comando è JSON, JSON Lines, YAML, TOML, CSV, TSV o una
+tabella allineata in colonne (`ps`, `docker ps`, `kubectl get`), la sua riga di comando
+mostra un'etichetta con il formato. La vista sostituisce l'output nel blocco e segue i
+colori del tema: un albero per i documenti, con il primo livello espanso, una tabella per
+le righe. Compressione, scorrimento, selezione e ricerca funzionano come nel testo.
+
+| Per | Con |
+|---|---|
+| Mostrare la vista strutturata | Fare clic sull'etichetta (`JSON`, `CSV`, `Tabella`...), `Ctrl+Shift+J` o **Mostra come JSON** nel menu contestuale |
+| Tornare al testo | Fare clic sull'etichetta **Testo**, `Ctrl+Shift+J` o **Mostra il testo** nel menu contestuale |
+| Comprimere o espandere un nodo | Clic sulla sua riga `▸` / `▾` |
+| Ordinare una colonna: crescente, decrescente, nessuno | Clic sulla sua intestazione |
+| Filtrare le righe o i nodi | Clic sulla riga **Filtro:** in cima alla vista, poi digitare |
+
+Senza un blocco selezionato, `Ctrl+Shift+J` agisce sull'ultimo blocco terminato. Ogni
+blocco si apre come testo. Per un output di oltre 1 MiB l'etichetta riporta `⚠`: la vista
+può essere lenta.
+
+### Mentre il comando è in esecuzione
+
+CSV, TSV, JSON Lines e le tabelle allineate si leggono riga per riga: la loro etichetta
+compare appena sono stampate due righe complete, e una vista aperta segue l'output, al
+massimo quattro volte al secondo. I documenti JSON, YAML e TOML sono proposti solo al
+termine del comando. La vista resta allora aperta, con le sue compressioni, l'ordinamento e
+il filtro, se l'output intero ha lo stesso formato; altrimenti si chiude. Fare clic
+sull'etichetta del comando in corso, o selezionarne il blocco per usare `Ctrl+Shift+J`.
+
+I numeri si ordinano per valore, il testo senza distinguere le maiuscole, le celle vuote per
+ultime. Il filtro ignora le maiuscole: una tabella conserva le righe con una cella che
+contiene il testo, un albero i nodi la cui chiave o il cui valore lo contiene, sotto i
+genitori espansi. Finché il filtro ha la tastiera, nulla di ciò che si digita arriva alla
+shell; `Esc`, `Invio` o un clic altrove la restituiscono. Altrove nella vista, un clic
+seleziona il testo come sempre. Chiudendo la vista si perdono le compressioni,
+l'ordinamento e il filtro.
+
+Un clic destro nella vista copia ciò che sta sotto il puntatore, o tutto l'output:
+
+| Voce | Su un albero | Su una tabella |
+|---|---|---|
+| Copia valore | Il valore del nodo, in JSON compatto per un oggetto o un array | La cella |
+| Copia riga | - | Il record, così com'è scritto nell'output |
+| Copia sottoalbero | L'oggetto o l'array, in JSON indentato | - |
+| Copia percorso | Il suo percorso in sintassi `jq` (`.items[0].name`) | - |
+| Copia tutto | L'output, così com'è scritto | L'output, così com'è scritto |
+| Esporta dati | JSON, YAML, TOML, CSV o Markdown, negli appunti | Uguale |
+
+Esporta dati elenca solo le conversioni possibili: TOML richiede un oggetto alla radice e
+nessun `null`, CSV una tabella o un elenco di oggetti o elenchi non annidati. Con un
+ordinamento o un filtro, le ultime due voci si sdoppiano: **come visualizzato** (le righe
+filtrate nell'ordine scelto, o i nodi filtrati, nel formato dell'output) e **completo**
+(nell'ordine dell'output). Un output di oltre 1 MiB viene convertito in background, poi
+arriva negli appunti.
+
 ## Scorrimento
 
 Un blocco mostra al massimo l'altezza di una finestra; un output più lungo scorre

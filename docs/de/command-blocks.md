@@ -200,6 +200,62 @@ Markierte Blöcke zählen nicht zum Verlauf: Sie haben ein eigenes Limit in Höh
 
 Ein Lesezeichen kann einen Namen tragen, muss aber nicht: Beim Markieren wird nie danach gefragt. Der Name wird in einem Feld wie beim Umbenennen eines Tabs eingegeben und erscheint oben rechts auf der Karte neben dem Symbol, auch bei einem eingeklappten Block; fehlt der Platz, wird er mit `…` gekürzt. Einen unmarkierten Block zu benennen markiert ihn. Ein leerer Name lässt das Lesezeichen ohne Namen, und das Entfernen des Lesezeichens löscht ihn.
 
+## Strukturierte Ansicht
+
+Ist die Ausgabe eines Befehls JSON, JSON Lines, YAML, TOML, CSV, TSV oder eine
+in Spalten ausgerichtete Tabelle (`ps`, `docker ps`, `kubectl get`), zeigt seine
+Befehlszeile ein Etikett mit dem Format. Die Ansicht ersetzt die Ausgabe im Block und folgt
+den Farben des Themes: ein Baum für Dokumente, mit der ersten Ebene ausgeklappt, eine
+Tabelle für Zeilen. Einklappen, Blättern, Auswählen und Suchen funktionieren wie im Text.
+
+| Aktion | Womit |
+|---|---|
+| Die strukturierte Ansicht anzeigen | Klicken Sie auf das Etikett (`JSON`, `CSV`, `Tabelle`...), `Ctrl+Shift+J` oder **Als JSON anzeigen** im Kontextmenü |
+| Zum Text zurückkehren | Klicken Sie auf das Etikett **Text**, `Ctrl+Shift+J` oder **Text anzeigen** im Kontextmenü |
+| Knoten ein- oder ausklappen | Klick auf seine Zeile `▸` / `▾` |
+| Spalte sortieren: aufsteigend, absteigend, gar nicht | Klick auf ihre Überschrift |
+| Zeilen oder Knoten filtern | Klick auf die Zeile **Filter:** oben in der Ansicht, dann tippen |
+
+Ohne ausgewählten Block wirkt `Ctrl+Shift+J` auf den letzten beendeten Block. Jeder Block
+öffnet sich als Text. Bei einer Ausgabe von mehr als 1 MiB trägt das Etikett `⚠`: Die
+Ansicht kann langsam sein.
+
+### Während der Befehl läuft
+
+CSV, TSV, JSON Lines und ausgerichtete Tabellen werden Zeile für Zeile gelesen: Ihr Etikett
+erscheint, sobald zwei vollständige Zeilen ausgegeben sind, und eine offene Ansicht folgt
+der Ausgabe, höchstens viermal pro Sekunde. JSON-, YAML- und TOML-Dokumente werden erst
+angeboten, wenn der Befehl endet. Die Ansicht bleibt dann mit ihren eingeklappten Knoten,
+ihrer Sortierung und ihrem Filter offen, wenn die gesamte Ausgabe dasselbe Format hat;
+sonst schließt sie sich. Klicken Sie auf das Etikett des laufenden Befehls, oder wählen Sie
+seinen Block aus, um `Ctrl+Shift+J` zu verwenden.
+
+Zahlen werden nach Wert sortiert, Text ohne Beachtung der Groß- und Kleinschreibung, leere
+Zellen zuletzt. Der Filter ignoriert die Groß- und Kleinschreibung: Eine Tabelle behält die
+Zeilen, bei denen eine Zelle den Text enthält, ein Baum die Knoten, deren Schlüssel oder
+Wert ihn enthält, unter ihren ausgeklappten Eltern. Solange der Filter die Tastatur hat,
+geht nichts Getipptes an die Shell; `Esc`, `Enter` oder ein Klick anderswo geben sie ihr
+zurück. Sonst wählt ein Klick in der Ansicht wie gewohnt Text aus. Beim Schließen der
+Ansicht gehen Faltung, Sortierung und Filter verloren.
+
+Ein Rechtsklick in der Ansicht kopiert, was unter dem Zeiger liegt, oder die ganze Ausgabe:
+
+| Eintrag | In einem Baum | In einer Tabelle |
+|---|---|---|
+| Wert kopieren | Der Wert des Knotens, bei Objekten und Arrays als kompaktes JSON | Die Zelle |
+| Zeile kopieren | - | Der Datensatz, wie er in der Ausgabe steht |
+| Teilbaum kopieren | Das Objekt oder Array als eingerücktes JSON | - |
+| Pfad kopieren | Sein Pfad in `jq`-Syntax (`.items[0].name`) | - |
+| Alles kopieren | Die Ausgabe, wie geschrieben | Die Ausgabe, wie geschrieben |
+| Daten exportieren | JSON, YAML, TOML, CSV oder Markdown, in die Zwischenablage | Ebenso |
+
+Daten exportieren zeigt nur die möglichen Umwandlungen: TOML braucht ein Objekt an der
+Wurzel und kein `null`, CSV eine Tabelle oder eine Liste flacher Objekte oder Listen. Mit
+Sortierung oder Filter werden die letzten beiden Einträge verdoppelt: **wie angezeigt** (die
+gefilterten Zeilen in der sortierten Reihenfolge oder die gefilterten Knoten, im Format der
+Ausgabe) und **vollständig** (in der Reihenfolge der Ausgabe). Eine Ausgabe über 1 MiB wird
+im Hintergrund umgewandelt und liegt dann in der Zwischenablage.
+
 ## Blättern
 
 Ein Block zeigt höchstens eine Fensterhöhe; eine längere Ausgabe scrollt innerhalb

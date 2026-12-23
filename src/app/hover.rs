@@ -3,6 +3,7 @@
 use alacritty_terminal::index::Point;
 use alacritty_terminal::term::TermMode;
 
+use crate::i18n::{self, Msg};
 use crate::input::mouse;
 use crate::platform::editor::{self, Plan};
 use crate::platform::opener;
@@ -39,6 +40,14 @@ impl Session {
     /// button, which is then drawn hovered. Over the settings tab and the help panel, or
     /// while the panel's grip is moved, the shape their egui frame asked for.
     pub(super) fn update_pointer(&mut self) {
+        let was = std::mem::take(&mut self.slow_view_hovered);
+        self.update_pointer_shape();
+        if was != self.slow_view_hovered {
+            self.window.request_redraw();
+        }
+    }
+
+    fn update_pointer_shape(&mut self) {
         let tip = if self.drag.is_none() {
             self.tip_under_mouse()
         } else {
@@ -127,10 +136,16 @@ impl Session {
             } else {
                 TermMode::empty()
             };
+            let badge = pane.badge_hover(self.mouse_position, self.lang);
             let over_link = self
                 .active_link()
                 .is_some_and(|hovered| hovered.pane == pane.id);
-            mouse::pointer_icon(captured, over_control || over_link)
+            self.slow_view_hovered = badge == Some(true);
+            let over_view = pane.view_control_hover(self.mouse_position);
+            mouse::pointer_icon(
+                captured,
+                over_control || over_link || badge.is_some() || over_view,
+            )
         };
         self.set_pointer(icon);
     }
@@ -270,7 +285,13 @@ impl Session {
 
     /// The link tooltip laid out near the mouse, `None` while no tooltip is shown.
     pub(super) fn tooltip_layout(&mut self) -> Option<TooltipLayout> {
-        let uri = self.tooltip_uri()?.to_owned();
+        let uri = match self.tooltip_uri() {
+            Some(uri) => uri.to_owned(),
+            None if self.slow_view_hovered => {
+                i18n::text(self.lang, &Msg::StructuredSlow).to_string()
+            }
+            None => return None,
+        };
         let size = self.window.inner_size();
         let metrics = self.ui_metrics(UiFont::Chrome);
         let mouse = self.mouse_pixel();
@@ -294,6 +315,7 @@ impl Session {
             self.window.request_redraw();
         }
         self.update_pointer();
+        self.slow_view_hovered = false;
         if self.hovered_button.take().is_some() {
             self.window.request_redraw();
         }

@@ -164,7 +164,16 @@ fn directories_for(
                 &current.host,
             )
         }
-        RowSource::Output(id) => {
+        // The view of the running command: what it shows comes from that command.
+        RowSource::Structured(id) if id == timeline.current().id => {
+            let current = timeline.current();
+            (
+                current.command.as_str(),
+                [&current.directory, &current.end_directory],
+                &current.host,
+            )
+        }
+        RowSource::Output(id) | RowSource::Structured(id) => {
             let block = timeline.block(id)?;
             (
                 block.command.as_str(),

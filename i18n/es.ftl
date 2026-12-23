@@ -27,6 +27,23 @@ toggle-fold-all = Plegar / desplegar todos los bloques
 fold-block = Plegar el bloque
 unfold-block = Desplegar el bloque
 toggle-bookmark = Poner / quitar marcador
+toggle-structured-view = Vista estructurada / texto
+show-as-format = Mostrar como { $format }
+show-as-text = Mostrar el texto
+copy-value = Copiar el valor
+copy-row = Copiar la fila
+copy-subtree = Copiar el subárbol
+copy-path = Copiar la ruta
+copy-all = Copiar todo
+copy-all-shown = Copiar todo: lo mostrado
+copy-all-data = Copiar todo: completo
+export-data = Exportar los datos
+export-data-shown = Exportar: lo mostrado
+export-data-all = Exportar: completo
+structured-text = Texto
+structured-table = Tabla
+structured-filter = Filtro:
+structured-slow = Salida grande: la vista estructurada puede ser lenta
 name-bookmark = Nombrar el marcador
 previous-bookmark = Marcador anterior
 next-bookmark = Marcador siguiente
@@ -518,6 +535,7 @@ action-description = { $action ->
     [next-block] Selecciona el bloque de comando de abajo.
     [toggle-fold] Pliega la salida del bloque seleccionado (o del último), o la despliega.
     [toggle-fold-all] Pliega todos los bloques terminados, o los despliega todos.
+    [toggle-structured-view] Muestra la salida del bloque seleccionado (o del último) como árbol o tabla, o vuelve a su texto.
     [toggle-bookmark] Marca el bloque seleccionado (o el último), o quita su marcador. Los bloques marcados se conservan cuando el historial está lleno.
     [name-bookmark] Nombra el marcador del bloque seleccionado (o el último), marcándolo si hace falta.
     [previous-bookmark] Selecciona el bloque marcado de arriba.

@@ -147,7 +147,7 @@ impl Match {
     fn key(&self) -> (BlockId, u8, Point) {
         let part = match self.source {
             RowSource::Header(_) | RowSource::Summary(_) => 0,
-            RowSource::Output(_) => 1,
+            RowSource::Output(_) | RowSource::Structured(_) => 1,
             RowSource::Live => 2,
         };
         (self.block, part, *self.range.start())
@@ -238,7 +238,15 @@ impl Searcher {
                 Zone::Command => false,
                 Zone::Output => current.phase == Phase::Running,
             };
-        if live_searched && let Some(regex) = self.regex.as_mut() {
+        // An open structured view shows in place of the live output.
+        if let Some(view) = &current.structured.view {
+            if !status_on
+                && query.zone != Zone::Command
+                && collector.push(self.found(current.id, &view.grid))
+            {
+                return collector.finish();
+            }
+        } else if live_searched && let Some(regex) = self.regex.as_mut() {
             let matches = find(live, regex, query.whole_word, None)
                 .into_iter()
                 .map(|range| live_match(live, current.id, range))
@@ -263,7 +271,12 @@ impl Searcher {
                 continue;
             }
             if query.zone != Zone::Command {
-                let matches = self.cached(block.id, Part::Output, &block.output, "");
+                // An open structured view shows in place of the output. Not cached: it
+                // is redrawn as the user folds or sorts it.
+                let matches = match &block.structured.view {
+                    Some(view) => self.found(block.id, &view.grid),
+                    None => self.cached(block.id, Part::Output, &block.output, ""),
+                };
                 if collector.push(matches) {
                     return collector.finish();
                 }
@@ -276,6 +289,21 @@ impl Searcher {
             }
         }
         collector.finish()
+    }
+
+    /// The matches of the structured view `term` of block `id`.
+    fn found<L>(&mut self, id: BlockId, term: &Term<L>) -> Vec<Match> {
+        let Some(regex) = self.regex.as_mut() else {
+            return Vec::new();
+        };
+        find(term, regex, self.query.whole_word, None)
+            .into_iter()
+            .map(|range| Match {
+                block: id,
+                source: RowSource::Structured(id),
+                range,
+            })
+            .collect()
     }
 
     /// The matches of the frozen grid `term`, part `part` of block `id`, from the cache

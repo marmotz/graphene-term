@@ -50,6 +50,7 @@ use crate::terminal::{EventProxy, Host, Terminal, UserEvent};
 use crate::theme;
 use crate::theme::appearance::{self, Appearance};
 use crate::theme::palette::Palette;
+use crate::timeline::structured::worker::StructuredWorker;
 use crate::update;
 use crate::update::checker::Checker;
 use crate::update::installed;
@@ -430,6 +431,7 @@ impl App {
             hovered_link: None,
             path_hover: None,
             lookup: PathLookup::spawn(self.proxy.clone()),
+            structured: StructuredWorker::spawn(self.proxy.clone()),
             links: self.config.links.clone(),
             hints: self.config.hints.clone(),
             hint_menu: None,
@@ -445,6 +447,7 @@ impl App {
             tooltip_hidden: false,
             pointer: None,
             hovered_button: None,
+            slow_view_hovered: false,
             window_title: title,
             config_banner: self.config_banner.clone(),
             ssh_unsupported: None,
@@ -975,6 +978,9 @@ impl ApplicationHandler<UserEvent> for App {
             | UserEvent::PathFound { .. }
             | UserEvent::PathsFound { .. }
             | UserEvent::OpenFile { .. }
+            | UserEvent::Structured(..)
+            | UserEvent::StructuredLive(..)
+            | UserEvent::StructuredCopy(_)
             | UserEvent::Update(_)
             | UserEvent::NotificationClicked(_)
             | UserEvent::ExportPath { .. } => {}
@@ -1005,6 +1011,17 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::PathFound { key, found } => session.path_found(&key, found),
             UserEvent::PathsFound { key, found } => session.paths_found(key, &found),
             UserEvent::OpenFile { pane, plan } => session.open_planned(pane, plan),
+            UserEvent::StructuredCopy(text) => session.set_clipboard(Some(text)),
+            UserEvent::Structured(pane, block, detection) => {
+                if let Some(pane) = session.workspace.pane_mut(pane) {
+                    pane.set_detection(block, detection);
+                }
+            }
+            UserEvent::StructuredLive(pane, block, detection) => {
+                if let Some(pane) = session.workspace.pane_mut(pane) {
+                    pane.set_live_detection(block, detection);
+                }
+            }
             UserEvent::ConfigChanged
             | UserEvent::Appearance(_)
             | UserEvent::Quick(_)

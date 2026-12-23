@@ -27,6 +27,23 @@ toggle-fold-all = Fold / unfold all blocks
 fold-block = Fold block
 unfold-block = Unfold block
 toggle-bookmark = Bookmark / unbookmark block
+toggle-structured-view = Structured view / text
+show-as-format = Show as { $format }
+show-as-text = Show the text
+copy-value = Copy value
+copy-row = Copy row
+copy-subtree = Copy subtree
+copy-path = Copy path
+copy-all = Copy all
+copy-all-shown = Copy all: as shown
+copy-all-data = Copy all: everything
+export-data = Export data
+export-data-shown = Export: as shown
+export-data-all = Export: everything
+structured-text = Text
+structured-table = Table
+structured-filter = Filter:
+structured-slow = Large output: the structured view may be slow
 name-bookmark = Name the bookmark
 previous-bookmark = Previous bookmark
 next-bookmark = Next bookmark
@@ -534,6 +551,7 @@ action-description = { $action ->
     [next-block] Selects the command block below.
     [toggle-fold] Folds the output of the selected (or last) block, or unfolds it.
     [toggle-fold-all] Folds every finished block, or unfolds them all.
+    [toggle-structured-view] Shows the output of the selected (or last) block as a tree or a table, or goes back to its text.
     [toggle-bookmark] Marks the selected (or last) block, or removes its bookmark. Marked blocks stay when the history is full.
     [name-bookmark] Names the bookmark of the selected (or last) block, marking it first.
     [previous-bookmark] Selects the bookmarked block above.

@@ -60,6 +60,7 @@ commande (voir [Éditeur de saisie](input-editor.md)).
 | `Ctrl+Shift+Alt+S`                          | Exporter les blocs sélectionnés (ou le dernier)          |
 | `Ctrl+Shift+Z`                              | Replier / déplier les blocs sélectionnés (ou le dernier)  |
 | `Ctrl+Shift+M`                            | Marquer le bloc sélectionné (ou le dernier), ou retirer son signet |
+| `Ctrl+Shift+J` | Afficher la vue structurée du bloc sélectionné (ou du dernier), ou son texte |
 | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown`   | Sélectionner le bloc marqué précédent / suivant |
 | Lister les blocs marqués du panneau       | `Ctrl+Alt+B`                                    |
 | `Ctrl+Shift+Alt+Z`                          | Replier tous les blocs terminés, ou tous les déplier    |
@@ -275,6 +276,7 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `copy_command`, `copy_output`            | Copier la commande / la sortie d'un bloc          |
 | `export_block`                           | Ouvrir la fenêtre d'export                       |
 | `toggle_fold`, `toggle_fold_all`         | Replier un bloc / tous les blocs                  |
+| `toggle_structured_view` | Afficher la sortie d'un bloc en données structurées, ou en texte |
 | `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Marquer un bloc / aller de signet en signet |
 | `name_bookmark` | Nommer un signet (aucun raccourci par défaut) |
 | `open_search`                            | Ouvrir la barre de recherche dans l'historique    |

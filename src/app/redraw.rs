@@ -9,7 +9,7 @@ use alacritty_terminal::term::Term;
 use winit::dpi::PhysicalSize;
 
 use crate::help::HelpTopic;
-use crate::i18n::Lang;
+use crate::i18n::{self, Lang, Msg};
 use crate::input::ime::Preedit;
 use crate::perf;
 use crate::renderer::chrome::snippet_popup::PopupColors;
@@ -291,7 +291,22 @@ impl Session {
                 .map(|(_, preedit)| (preedit.clone(), pane.rich_mode(self.modifiers)));
             let term = pane.terminal.term.lock();
             let mut timeline = pane::lock(&pane.terminal.timeline);
+            timeline.set_filter_label(&i18n::text(self.lang, &Msg::StructuredFilter));
             let rows = pane::shown_rows(&pane.anchor, &term, &mut timeline);
+            for (block, text) in timeline.queue_detection(rows.iter().filter_map(|row| row.block)) {
+                self.structured.analyze(id, block, text);
+            }
+            let current = timeline.current().id;
+            if rows.iter().any(|row| row.block == Some(current)) {
+                if let Some((block, text, known)) = timeline.queue_live(&term, now) {
+                    self.structured.analyze_live(id, block, text, known);
+                }
+                // Output that arrived too soon after the last analysis is read later,
+                // even when nothing else asks for a redraw.
+                if let Some(due) = timeline.live_due() {
+                    self.redraw_at = Some(self.redraw_at.map_or(due, |at| at.min(due)));
+                }
+            }
             let focused = self.focused && is_active;
             let cursor_visible =
                 !is_active || self.cursor_blink.visible() || self.effects.fades(self.focused);

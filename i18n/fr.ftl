@@ -26,6 +26,23 @@ toggle-fold-all = Replier / déplier tous les blocs
 fold-block = Replier le bloc
 unfold-block = Déplier le bloc
 toggle-bookmark = Marquer le bloc / retirer le signet
+toggle-structured-view = Vue structurée / texte
+show-as-format = Afficher en { $format }
+show-as-text = Afficher le texte
+copy-value = Copier la valeur
+copy-row = Copier la ligne
+copy-subtree = Copier le sous-arbre
+copy-path = Copier le chemin
+copy-all = Copier tout
+copy-all-shown = Copier tout : l’affichage
+copy-all-data = Copier tout : tout
+export-data = Exporter les données
+export-data-shown = Exporter : l’affichage
+export-data-all = Exporter : tout
+structured-text = Texte
+structured-table = Tableau
+structured-filter = Filtre :
+structured-slow = Sortie volumineuse : la vue structurée peut être lente
 name-bookmark = Nommer le signet
 previous-bookmark = Signet précédent
 next-bookmark = Signet suivant
@@ -517,6 +534,7 @@ action-description = { $action ->
     [next-block] Sélectionne le bloc de commande en dessous.
     [toggle-fold] Replie la sortie du bloc sélectionné (ou du dernier), ou la déplie.
     [toggle-fold-all] Replie tous les blocs terminés, ou les déplie tous.
+    [toggle-structured-view] Affiche la sortie du bloc sélectionné (ou du dernier) en arbre ou en tableau, ou revient à son texte.
     [toggle-bookmark] Marque le bloc sélectionné (ou le dernier), ou retire son signet. Les blocs marqués restent quand l'historique est plein.
     [name-bookmark] Nomme le signet du bloc sélectionné (ou du dernier), en le marquant au besoin.
     [previous-bookmark] Sélectionne le bloc marqué au-dessus.

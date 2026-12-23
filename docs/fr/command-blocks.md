@@ -195,6 +195,63 @@ Les blocs marqués ne comptent pas dans l'historique : ils ont leur propre plafo
 
 Un signet peut porter un nom, facultatif : marquer n'en demande jamais. Le nom se saisit dans une boîte comme celle du renommage d'onglet, et s'affiche en haut à droite de la carte, à côté de l'icône, y compris sur un bloc replié ; il est tronqué par `…` si la place manque. Nommer un bloc non marqué le marque. Un nom vide laisse le signet sans nom, et retirer le signet efface le nom.
 
+## Vue structurée
+
+Quand la sortie d'une commande est du JSON, du JSON Lines, du YAML, du TOML, du
+CSV, du TSV ou un tableau aligné en colonnes (`ps`, `docker ps`, `kubectl get`), sa ligne
+de commande affiche une étiquette avec le format. La vue remplace la sortie dans le bloc et
+suit les couleurs du thème : un arbre pour les documents, avec le premier niveau déplié,
+un tableau pour les lignes. Repli, défilement, sélection et recherche marchent comme dans
+le texte.
+
+| Pour | Utilisez |
+|---|---|
+| Afficher la vue structurée | Cliquez sur l'étiquette (`JSON`, `CSV`, `Tableau`...), `Ctrl+Shift+J`, ou **Afficher en JSON** dans le menu du clic droit |
+| Revenir au texte | Cliquez sur l'étiquette **Texte**, `Ctrl+Shift+J`, ou **Afficher le texte** dans le menu du clic droit |
+| Replier ou déplier un nœud | Cliquez sur sa ligne `▸` / `▾` |
+| Trier une colonne : croissant, décroissant, aucun | Cliquez sur son en-tête |
+| Filtrer les lignes ou les nœuds | Cliquez sur la ligne **Filtre :** en tête de la vue, puis tapez |
+
+Sans bloc sélectionné, `Ctrl+Shift+J` agit sur le dernier bloc terminé. Chaque bloc
+s'ouvre en texte. Pour une sortie de plus de 1 Mio, l'étiquette porte `⚠` : la vue peut
+être lente.
+
+### Pendant que la commande tourne
+
+Le CSV, le TSV, le JSON Lines et les tableaux alignés se lisent ligne par ligne : leur
+étiquette apparaît dès que deux lignes complètes sont affichées, et une vue ouverte suit la
+sortie, au plus quatre fois par seconde. Les documents JSON, YAML et TOML ne sont proposés
+qu'à la fin de la commande. La vue reste alors ouverte, avec ses replis, son tri et son
+filtre, si la sortie entière a le même format ; sinon elle se ferme. Cliquez sur
+l'étiquette de la commande en cours, ou sélectionnez son bloc pour utiliser
+`Ctrl+Shift+J`.
+
+Les nombres sont triés par valeur, le texte sans tenir compte de la casse, les cellules
+vides en dernier. Le filtre ignore la casse : un tableau garde les lignes dont une cellule
+contient le texte, un arbre les nœuds dont la clé ou la valeur le contient, sous leurs
+parents dépliés. Tant que le filtre a le clavier, rien de ce que vous tapez ne va au
+shell ; `Échap`, `Entrée` ou un clic ailleurs le lui rendent. Ailleurs dans la vue, un
+clic sélectionne du texte comme d'habitude. Fermer la vue oublie les replis, le tri et le
+filtre.
+
+Un clic droit dans la vue copie ce qui est sous le pointeur, ou toute la sortie :
+
+| Entrée | Sur un arbre | Sur un tableau |
+|---|---|---|
+| Copier la valeur | La valeur du nœud, en JSON compact pour un objet ou un tableau | La cellule |
+| Copier la ligne | - | L'enregistrement, tel qu'écrit dans la sortie |
+| Copier le sous-arbre | L'objet ou le tableau, en JSON indenté | - |
+| Copier le chemin | Son chemin en syntaxe `jq` (`.items[0].name`) | - |
+| Copier tout | La sortie, telle qu'écrite | La sortie, telle qu'écrite |
+| Exporter les données | JSON, YAML, TOML, CSV ou Markdown, dans le presse-papiers | Pareil |
+
+Exporter les données ne propose que les conversions possibles : TOML demande un objet à la
+racine et aucun `null`, CSV un tableau ou une liste d'objets ou de listes sans imbrication.
+Avec un tri ou un filtre, les deux dernières entrées sont doublées : **l'affichage** (les
+lignes filtrées dans l'ordre du tri, ou les nœuds filtrés, au format de la sortie) et
+**tout** (dans l'ordre de la sortie). Une sortie de plus de 1 Mio est convertie en arrière-plan,
+puis placée dans le presse-papiers.
+
 ## Défilement
 
 Un bloc affiche au plus la hauteur d'une fenêtre ; une sortie plus longue défile à

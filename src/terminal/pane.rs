@@ -25,6 +25,7 @@ use crate::i18n::{self, Lang, Msg};
 use crate::input;
 use crate::input::input_editor::{self, EditorCommand};
 use crate::input::keyboard_protocol::{KeyInput, SentKeys};
+use crate::input::line_edit::LineEdit;
 use crate::input::mouse;
 use crate::platform::clipboard::{self, Content};
 use crate::platform::notifications::limit::Outbox;
@@ -48,6 +49,10 @@ use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::bookmarks::BookmarkedBlock;
 use crate::timeline::export;
 use crate::timeline::fold_animation::FoldAnimations;
+use crate::timeline::structured::Detection;
+use crate::timeline::structured::StructuredView;
+use crate::timeline::structured::copy::{Extract, Job, Scope, ViewMenu};
+use crate::timeline::structured::render::Action as ViewAction;
 use crate::timeline::view::{self, Anchor, RowSource, ScrollTarget, ViewRow};
 use crate::timeline::{BlockId, Phase, Timeline};
 use crate::workspace::{FontOffsetSource, ProfileSource, ProgressSource, TitleSource};
@@ -132,6 +137,10 @@ pub struct Pane {
     pub app_mouse: mouse::Reporter,
     /// Finished selection of the live grid kept while its text is unchanged.
     selection_snapshot: Option<SelectionSnapshot>,
+    /// Block whose view filter was given the keyboard last, see [`Self::structured_focused`].
+    structured_focus: Option<BlockId>,
+    /// The view the last context menu opened on, as it was then.
+    view_menu_source: RefCell<Option<(BlockId, Job)>>,
     /// Keyboard selection at the prompt waiting for the shell to move its cursor.
     extend_pending: Option<input_editor::PendingExtend>,
     /// `SelectAll` waiting for the cursor to reach the start of the command.
@@ -229,6 +238,8 @@ impl Pane {
             click_tracker: ClickTracker::default(),
             app_mouse: mouse::Reporter::default(),
             selection_snapshot: None,
+            structured_focus: None,
+            view_menu_source: RefCell::new(None),
             extend_pending: None,
             select_all_wait: None,
             selection: None,
@@ -304,7 +315,7 @@ impl Pane {
         command
     }
 
-    fn request_redraw(&self) {
+    pub(crate) fn request_redraw(&self) {
         self.redraw.set(true);
     }
 
@@ -636,9 +647,10 @@ impl Pane {
     pub fn directories_of(&self, source: RowSource) -> Vec<PathBuf> {
         let timeline = lock(&self.terminal.timeline);
         let block = match source {
-            RowSource::Header(id) | RowSource::Output(id) | RowSource::Summary(id) => {
-                timeline.block(id)
-            }
+            RowSource::Header(id)
+            | RowSource::Output(id)
+            | RowSource::Structured(id)
+            | RowSource::Summary(id) => timeline.block(id),
             RowSource::Live => None,
         };
         let known = block.map_or_else(
@@ -760,6 +772,7 @@ impl Pane {
         if self.mode().contains(TermMode::ALT_SCREEN) {
             return false;
         }
+        self.blur_filter();
         match &mut self.search {
             Some(search) => {
                 search.focused = true;
@@ -908,6 +921,64 @@ impl Pane {
     /// The block entries of the context menu opened on finished block `id`.
     pub fn block_menu_state(&self, id: BlockId) -> Option<BlockState> {
         block_menu_state(&lock(&self.terminal.timeline), &self.block_selection, id)
+    }
+
+    /// The structured view under the pixel `position` of `hit`: its block and the
+    /// entries its menu offers there.
+    pub fn view_menu(&self, hit: &Hit) -> Option<(BlockId, ViewMenu)> {
+        let Hit::Cell {
+            source: RowSource::Structured(id),
+            line,
+            column,
+            ..
+        } = *hit
+        else {
+            return None;
+        };
+        let line = usize::try_from(line.0).ok()?;
+        let timeline = lock(&self.terminal.timeline);
+        let menu = timeline.view_menu(id, line, column)?;
+        // What the entries of the menu point at, even if a running command prints more
+        // before one is picked.
+        let shown = timeline.view_copy(id, Extract::Whole(Scope::All));
+        *self.view_menu_source.borrow_mut() = shown.map(|job| (id, job));
+        Some((id, menu))
+    }
+
+    /// What copying `what` from the view of block `id` takes, as it was when its menu
+    /// opened.
+    pub fn view_copy(&self, id: BlockId, what: Extract) -> Option<Job> {
+        let (shown, mut job) = self.view_menu_source.borrow_mut().take()?;
+        job.what = what;
+        (shown == id).then_some(job)
+    }
+
+    /// Stores what the `structured` thread found in the finished block `id`.
+    pub fn set_detection(&mut self, id: BlockId, detection: Detection) {
+        let replaced = {
+            let mut timeline = lock(&self.terminal.timeline);
+            let open = timeline.structured(id).is_some_and(|s| s.view.is_some());
+            timeline.set_detection(id, detection);
+            open
+        };
+        if replaced {
+            self.view_replaced();
+        } else {
+            self.request_redraw();
+        }
+    }
+
+    /// Stores what the `structured` thread found in the running command `id`.
+    pub fn set_live_detection(&mut self, id: BlockId, detection: Detection) {
+        let replaced = {
+            let columns = self.terminal.term.lock().columns();
+            lock(&self.terminal.timeline).set_live_detection(id, detection, columns)
+        };
+        if replaced {
+            self.view_replaced();
+        } else {
+            self.request_redraw();
+        }
     }
 
     /// Text of `part` from finished block `id`, without changing either selection.
@@ -1237,6 +1308,186 @@ impl Pane {
         unfolded
     }
 
+    /// Opens the structured view of block `id`, or closes it, and brings the block into
+    /// view. Nothing without a format found.
+    pub fn toggle_structured_view_of(&mut self, id: BlockId) {
+        let changed = {
+            let term = self.terminal.term.lock();
+            let mut timeline = lock(&self.terminal.timeline);
+            let changed = timeline.toggle_structured(id, term.columns());
+            if changed {
+                view::reveal(&mut timeline, &term, term.screen_lines(), id);
+            }
+            changed
+        };
+        if changed {
+            self.view_replaced();
+        }
+    }
+
+    /// Forgets what points into the grid of a view that was replaced.
+    fn view_replaced(&mut self) {
+        // The text selection points into the grid that is replaced.
+        self.selection_snapshot = None;
+        self.extend_pending = None;
+        self.select_all_wait = None;
+        if self.selection.take().is_some() {
+            let mut term = self.terminal.term.lock();
+            timeline_selection::clear(&mut *term, &mut lock(&self.terminal.timeline));
+        }
+        if let Some(search) = self.search.as_mut() {
+            search.invalidate();
+        }
+        self.request_redraw();
+    }
+
+    /// The block whose view filter has the keyboard, if its view still shows.
+    pub fn structured_focused(&self) -> Option<BlockId> {
+        let id = self.structured_focus?;
+        lock(&self.terminal.timeline)
+            .shown_view(id)
+            .is_some_and(StructuredView::focused)
+            .then_some(id)
+    }
+
+    /// Changes the view of block `id` and shows it.
+    fn change_view<R>(
+        &mut self,
+        id: BlockId,
+        change: impl FnOnce(&mut StructuredView) -> R,
+    ) -> Option<R> {
+        let changed = {
+            let columns = self.terminal.term.lock().columns();
+            lock(&self.terminal.timeline).change_view(id, columns, change)
+        };
+        if changed.is_some() {
+            self.view_replaced();
+        }
+        changed
+    }
+
+    /// Takes the keyboard from the filter of a view: keys go to the shell. Returns
+    /// whether a filter had it.
+    pub fn blur_filter(&mut self) -> bool {
+        let Some(id) = self.structured_focus.take() else {
+            return false;
+        };
+        self.change_view(id, |view| view.set_focused(false))
+            .is_some()
+    }
+
+    /// Whether some text of the focused filter is selected.
+    pub fn filter_has_selection(&self) -> bool {
+        self.structured_focused().is_some_and(|id| {
+            lock(&self.terminal.timeline)
+                .shown_view(id)
+                .is_some_and(|view| view.state.filter.selection().is_some())
+        })
+    }
+
+    /// Edits the focused filter with `edit`, which tells whether the text changed.
+    pub fn edit_filter(&mut self, edit: impl FnOnce(&mut LineEdit) -> bool) {
+        if let Some(id) = self.structured_focused() {
+            self.change_view(id, |view| edit(&mut view.state.filter));
+        }
+    }
+
+    /// The cell of an open view under the pixel `position` that a click acts on: its
+    /// block, line, column and action.
+    fn zone_at(
+        &self,
+        position: PhysicalPosition<f64>,
+    ) -> Option<(BlockId, usize, usize, ViewAction)> {
+        let Hit::Cell {
+            source: RowSource::Structured(id),
+            line,
+            column,
+            ..
+        } = self.pointer_hit(position).0
+        else {
+            return None;
+        };
+        let line = usize::try_from(line.0).ok()?;
+        let timeline = lock(&self.terminal.timeline);
+        let action = timeline.shown_view(id)?.action_at(line, column)?.clone();
+        Some((id, line, column, action))
+    }
+
+    /// Whether the pointer at `position` is on a fold marker or a column header of a view.
+    pub fn view_control_hover(&self, position: PhysicalPosition<f64>) -> bool {
+        self.zone_at(position)
+            .is_some_and(|(.., action)| action != ViewAction::Filter)
+    }
+
+    /// Left press on a zone of an open view: folds, sorts or gives the filter the
+    /// keyboard. Returns whether the press was on one.
+    fn view_press(&mut self, position: PhysicalPosition<f64>) -> bool {
+        let Some((id, line, column, action)) = self.zone_at(position) else {
+            return false;
+        };
+        let filter = action == ViewAction::Filter;
+        if filter {
+            self.blur_search();
+            self.blur_filter();
+            self.structured_focus = Some(id);
+        }
+        self.change_view(id, |view| {
+            if filter {
+                view.set_focused(true);
+            }
+            view.click(line, column);
+        });
+        true
+    }
+
+    /// Opens or closes the structured view of the selected block, else of the last
+    /// finished one, else of the running command.
+    pub fn toggle_structured_view(&mut self) {
+        let target = {
+            let timeline = lock(&self.terminal.timeline);
+            block_actions::focused_target(&timeline, &self.block_selection)
+                .unwrap_or(timeline.current().id)
+        };
+        self.toggle_structured_view_of(target);
+    }
+
+    /// The structured view label under the pixel `position`.
+    fn badge_at(
+        &self,
+        position: PhysicalPosition<f64>,
+        lang: Lang,
+    ) -> Option<(BlockId, frame::Badge)> {
+        let term = self.terminal.term.lock();
+        let mut timeline = lock(&self.terminal.timeline);
+        let rows = self.view_rows(&term, &mut timeline);
+        let (column, row, _) = self
+            .layout
+            .point_at(position.x as f32, position.y as f32, &rows);
+        // A press between two rows or off the grid is clamped to it by `point_at`.
+        matches!(
+            self.layout.hit(position.x as f32, position.y as f32, &rows),
+            Hit::Cell { .. }
+        )
+        .then(|| frame::badge_under(&*term, &timeline, &rows, row, column, lang))
+        .flatten()
+    }
+
+    /// Whether the pointer at `position` is on a structured view label, and whether that
+    /// label warns of a slow view.
+    pub fn badge_hover(&self, position: PhysicalPosition<f64>, lang: Lang) -> Option<bool> {
+        self.badge_at(position, lang).map(|(_, badge)| badge.warn)
+    }
+
+    /// Left press on a structured view label: switches the view. Returns whether the
+    /// press was on one.
+    fn structured_press(&mut self, position: PhysicalPosition<f64>, lang: Lang) -> bool {
+        let Some((id, _)) = self.badge_at(position, lang) else {
+            return false;
+        };
+        self.toggle_structured_view_of(id);
+        true
+    }
+
     /// Left press at `position` in the grid: starts or extends a selection. Returns
     /// whether a selection drag started.
     pub fn left_press(
@@ -1245,7 +1496,11 @@ impl Pane {
         modifiers: ModifiersState,
         lang: Lang,
     ) -> bool {
-        if self.summary_press(position, lang) {
+        if self.summary_press(position, lang) || self.structured_press(position, lang) {
+            return false;
+        }
+        // With a modifier, a press in a view selects text, as elsewhere.
+        if modifiers.is_empty() && self.view_press(position) {
             return false;
         }
         // The selection changes until the release: no text to keep meanwhile.
@@ -1437,7 +1692,14 @@ fn block_menu_state(
         (BlockTarget::One(id), vec![id])
     };
     let copyable = |part| block_actions::joined_text(timeline, &ids, part).is_some();
+    let structured = timeline
+        .structured(id)
+        .and_then(|structured| match &structured.detection {
+            Detection::Found(format, ..) => Some((*format, structured.view.is_some())),
+            _ => None,
+        });
     Some(BlockState {
+        structured,
         target,
         command_copyable: copyable(Part::Command),
         output_copyable: copyable(Part::Output),
@@ -1540,10 +1802,44 @@ mod tests {
     use crate::search::timeline_selection::{End, TimelineSelection};
     use crate::terminal::layout::{CellSize, Rect};
     use crate::timeline::BlockId;
+    use crate::timeline::structured::copy::{Scope, Spot};
     use crate::timeline::testing::{Session as TimelineSession, start};
     use crate::timeline::view::RowSource;
     use alacritty_terminal::index::{Line, Side};
     use alacritty_terminal::selection::SelectionType;
+
+    #[test]
+    fn the_block_menu_tells_the_found_format_and_whether_the_view_is_open() {
+        let mut session = TimelineSession::sized(40, 10, 1000);
+        session.command("cat", &["{\"a\": 1}"], 0);
+        session.command("echo", &["plain"], 0);
+        let queued = session.timeline.queue_detection([BlockId(0)]);
+        let (format, data) =
+            crate::timeline::structured::detect::detect(&queued[0].1).expect("structured");
+        session.timeline.set_detection(
+            BlockId(0),
+            Detection::Found(format, std::sync::Arc::new(data), queued[0].1.len()),
+        );
+        let selection = BlockSelection::default();
+        let state = |timeline: &Timeline, id| {
+            block_menu_state(timeline, &selection, id).and_then(|state| state.structured)
+        };
+        assert_eq!(state(&session.timeline, BlockId(0)), Some((format, false)));
+        assert_eq!(state(&session.timeline, BlockId(1)), None);
+        assert!(session.timeline.toggle_structured(BlockId(0), 40));
+        assert_eq!(state(&session.timeline, BlockId(0)), Some((format, true)));
+        // The open view tells what a right click on it can copy, from the output text.
+        let menu = session.timeline.view_menu(BlockId(0), 1, 0).expect("menu");
+        assert!(matches!(menu.spot, Spot::Node { .. }));
+        let job = session
+            .timeline
+            .view_copy(BlockId(0), Extract::Whole(Scope::All))
+            .expect("job");
+        assert_eq!(job.run(), Some(queued[0].1.clone()));
+        assert!(session.timeline.view_menu(BlockId(1), 0, 0).is_none());
+        session.timeline.toggle_fold(BlockId(0));
+        assert!(session.timeline.view_menu(BlockId(0), 1, 0).is_none());
+    }
 
     fn layout(width: u32, height: u32) -> GridLayout {
         let cell = CellSize {

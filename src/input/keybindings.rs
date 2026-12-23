@@ -119,6 +119,7 @@ const DEFAULTS: &[(&str, Action)] = &[
     ("Ctrl+Shift+Z", Action::ToggleFold),
     ("Ctrl+Shift+Alt+Z", Action::ToggleFoldAll),
     ("Ctrl+Shift+M", Action::ToggleBookmark),
+    ("Ctrl+Shift+J", Action::ToggleStructuredView),
     ("Ctrl+Alt+PageUp", Action::PreviousBookmark),
     ("Ctrl+Alt+PageDown", Action::NextBookmark),
     ("Ctrl+Alt+B", Action::ListBookmarks),
@@ -1015,6 +1016,7 @@ mod tests {
         assert_eq!(get(&ch("z"), cs()), Some(Action::ToggleFold));
         assert_eq!(get(&ch("Z"), csa()), Some(Action::ToggleFoldAll));
         assert_eq!(get(&ch("m"), cs()), Some(Action::ToggleBookmark));
+        assert_eq!(get(&ch("J"), cs()), Some(Action::ToggleStructuredView));
         assert_eq!(
             get(&named(NamedKey::PageUp), CTRL | ALT),
             Some(Action::PreviousBookmark)

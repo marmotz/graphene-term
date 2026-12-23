@@ -16,6 +16,7 @@ pub mod fold_animation;
 pub mod shell_integration;
 pub mod signals;
 pub mod ssh;
+pub mod structured;
 pub mod view;
 
 use std::collections::{HashMap, VecDeque};
@@ -31,10 +32,15 @@ use alacritty_terminal::term::cell::Cell;
 use alacritty_terminal::term::{Config, Term, TermMode};
 use alacritty_terminal::vte::ansi::Color;
 
+use crate::search::selection::clean_copied_text;
 use crate::terminal::progress::Progress;
 use crate::timeline::bookmarks::Bookmark;
 use crate::timeline::signals::{Chunk, EnvName, Notice, Signal};
 use crate::timeline::ssh::{Level, SshEvent};
+use crate::timeline::structured::copy::{self, Extract, Job, ViewMenu};
+use crate::timeline::structured::live::LiveScan;
+use crate::timeline::structured::{Detection, Format, Structured, StructuredView};
+use crate::timeline::view::RowSource;
 
 /// Identifier of a command block, increasing with time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -114,6 +120,8 @@ pub struct Block {
     pub bookmark: Option<Bookmark>,
     /// `user@host` of the remote shell the block was run in, `None` for a local one.
     pub host: Option<Arc<str>>,
+    /// Structured data found in the output.
+    pub structured: Structured,
 }
 
 impl Block {
@@ -174,6 +182,10 @@ pub struct Current {
     pub bookmark: Option<Bookmark>,
     /// See [`Block::host`].
     pub host: Option<Arc<str>>,
+    /// See [`Block::structured`].
+    pub structured: Structured,
+    /// Analysis of the output while the command runs.
+    live_scan: LiveScan,
 }
 
 impl Current {
@@ -197,6 +209,8 @@ impl Current {
             opened,
             bookmark: None,
             host: None,
+            structured: Structured::default(),
+            live_scan: LiveScan::default(),
         }
     }
 
@@ -255,6 +269,13 @@ pub struct ShellEnv {
     pub editor: Option<String>,
 }
 
+/// The parts of a block its structured view acts on.
+struct ViewSlot<'a> {
+    structured: &'a mut Structured,
+    folded: &'a mut bool,
+    scroll: &'a mut usize,
+}
+
 /// The blocks of a session.
 pub struct Timeline {
     /// Finished blocks, oldest first.
@@ -296,6 +317,8 @@ pub struct Timeline {
     /// The OSC 9;4 progress last reported by a program; cleared when the command
     /// ends. Read by the UI thread, which also drops it once expired.
     pub progress: Option<Progress>,
+    /// See [`Timeline::set_filter_label`].
+    filter_label: String,
 }
 
 impl Timeline {
@@ -321,6 +344,7 @@ impl Timeline {
             env: ShellEnv::default(),
             ssh_events: Vec::new(),
             progress: None,
+            filter_label: String::new(),
         }
     }
 
@@ -452,44 +476,258 @@ impl Timeline {
         &mut self.current
     }
 
-    /// Every frozen terminal, top to bottom: each finished block's header then output,
-    /// then the current block's header. Each comes with its block and whether it is a
-    /// header.
-    pub fn frozen(&self) -> impl Iterator<Item = (BlockId, bool, &Term<VoidListener>)> {
+    /// Every frozen terminal, top to bottom: each finished block's header, output and
+    /// open structured view, then the current block's header. Each comes with the view
+    /// source it belongs to.
+    pub fn frozen(&self) -> impl Iterator<Item = (RowSource, &Term<VoidListener>)> {
         let current = &self.current;
         self.blocks
             .iter()
             .flat_map(|block| {
+                let view = block
+                    .structured
+                    .view
+                    .as_ref()
+                    .map(|view| (RowSource::Structured(block.id), &view.grid));
                 [
-                    (block.id, true, &block.header),
-                    (block.id, false, &block.output),
+                    (RowSource::Header(block.id), &block.header),
+                    (RowSource::Output(block.id), &block.output),
                 ]
+                .into_iter()
+                .chain(view)
             })
             .chain(
                 current
                     .header
                     .iter()
-                    .map(|header| (current.id, true, header)),
+                    .map(|header| (RowSource::Header(current.id), header)),
+            )
+            .chain(
+                current
+                    .structured
+                    .view
+                    .as_ref()
+                    .map(|view| (RowSource::Structured(current.id), &view.grid)),
             )
     }
 
     /// Mutable [`Timeline::frozen`].
-    pub fn frozen_mut(&mut self) -> impl Iterator<Item = (BlockId, bool, &mut Term<VoidListener>)> {
+    pub fn frozen_mut(&mut self) -> impl Iterator<Item = (RowSource, &mut Term<VoidListener>)> {
         let current = &mut self.current;
         self.blocks
             .iter_mut()
             .flat_map(|block| {
+                let view = block
+                    .structured
+                    .view
+                    .as_mut()
+                    .map(|view| (RowSource::Structured(block.id), &mut view.grid));
                 [
-                    (block.id, true, &mut block.header),
-                    (block.id, false, &mut block.output),
+                    (RowSource::Header(block.id), &mut block.header),
+                    (RowSource::Output(block.id), &mut block.output),
                 ]
+                .into_iter()
+                .chain(view)
             })
             .chain(
                 current
                     .header
                     .iter_mut()
-                    .map(|header| (current.id, true, header)),
+                    .map(|header| (RowSource::Header(current.id), header)),
             )
+            .chain(
+                current
+                    .structured
+                    .view
+                    .as_mut()
+                    .map(|view| (RowSource::Structured(current.id), &mut view.grid)),
+            )
+    }
+
+    /// The structured data state of block `id`, finished or current.
+    pub fn structured(&self, id: BlockId) -> Option<&Structured> {
+        if id == self.current.id {
+            return Some(&self.current.structured);
+        }
+        self.block(id).map(|block| &block.structured)
+    }
+
+    /// The parts of block `id` its structured view acts on.
+    fn view_slot(&mut self, id: BlockId) -> Option<ViewSlot<'_>> {
+        if id == self.current.id {
+            let current = &mut self.current;
+            return Some(ViewSlot {
+                structured: &mut current.structured,
+                folded: &mut current.folded,
+                scroll: &mut current.scroll,
+            });
+        }
+        let block = self.blocks.iter_mut().find(|block| block.id == id)?;
+        Some(ViewSlot {
+            structured: &mut block.structured,
+            folded: &mut block.folded,
+            scroll: &mut block.scroll,
+        })
+    }
+
+    /// Opens the structured view of block `id`, `columns` wide, or closes it. Returns
+    /// whether it did: not without a format found. An opened view unfolds its block and
+    /// shows its top.
+    pub fn toggle_structured(&mut self, id: BlockId, columns: usize) -> bool {
+        let label = self.filter_label.clone();
+        let Some(slot) = self.view_slot(id) else {
+            return false;
+        };
+        if slot.structured.view.take().is_some() {
+            *slot.scroll = 0;
+            return true;
+        }
+        let Detection::Found(format, data, _) = &slot.structured.detection else {
+            return false;
+        };
+        slot.structured.view = Some(StructuredView::open(
+            *format,
+            Arc::clone(data),
+            columns,
+            &label,
+        ));
+        *slot.folded = false;
+        // Clamped to the top by the view.
+        *slot.scroll = usize::MAX;
+        true
+    }
+
+    /// Changes the open view of block `id` with `change`, then draws it again, `columns`
+    /// wide. The row under the pointer of a scrolled block stays put. Returns what
+    /// `change` returned, `None` without an open view.
+    pub fn change_view<R>(
+        &mut self,
+        id: BlockId,
+        columns: usize,
+        change: impl FnOnce(&mut StructuredView) -> R,
+    ) -> Option<R> {
+        let slot = self.view_slot(id)?;
+        let view = slot.structured.view.as_mut()?;
+        let before = view.grid.screen_lines();
+        let changed = change(view);
+        view.refresh(columns);
+        let grown = view.grid.screen_lines() as isize - before as isize;
+        *slot.scroll = slot.scroll.saturating_add_signed(grown);
+        Some(changed)
+    }
+
+    /// The open view of block `id`, when it shows: not folded.
+    pub fn shown_view(&self, id: BlockId) -> Option<&StructuredView> {
+        if self.is_folded(id) {
+            return None;
+        }
+        self.structured(id)?.view.as_ref()
+    }
+
+    /// The output of the running command to analyze, when it is time to, with the format
+    /// already found in it. Only its complete lines, those above the cursor, are read.
+    pub fn queue_live<L>(
+        &mut self,
+        live: &Term<L>,
+        now: Instant,
+    ) -> Option<(BlockId, String, Option<Format>)> {
+        if self.current.phase != Phase::Running
+            || live.mode().contains(TermMode::ALT_SCREEN)
+            || !self.current.live_scan.ready(now)
+        {
+            return None;
+        }
+        let first = view::live_part(self, live).0;
+        let last = live.grid().cursor.point.line - 1;
+        let text = if last < first {
+            String::new()
+        } else {
+            clean_copied_text(&live.bounds_to_string(
+                Point::new(first, Column(0)),
+                Point::new(last, live.last_column()),
+            ))
+        };
+        let text = self.current.live_scan.send(text, now)?;
+        let known = match &self.current.structured.detection {
+            Detection::Found(format, ..) => Some(*format),
+            _ => None,
+        };
+        Some((self.current.id, text, known))
+    }
+
+    /// When [`Self::queue_live`] is to be asked again, for output that arrived too soon.
+    pub fn live_due(&self) -> Option<Instant> {
+        self.current.live_scan.due()
+    }
+
+    /// Stores what was found in the running command `id`, ignored once it ended. A
+    /// format found stays, with its last data, when the output no longer reads as it.
+    /// An open view is drawn again, `columns` wide. Returns whether it was.
+    pub fn set_live_detection(
+        &mut self,
+        id: BlockId,
+        detection: Detection,
+        columns: usize,
+    ) -> bool {
+        let current = &mut self.current;
+        if current.id != id {
+            return false;
+        }
+        current.live_scan.answered();
+        let Detection::Found(_, data, _) = &detection else {
+            return false;
+        };
+        let data = Arc::clone(data);
+        if let Detection::Found(_, old, _) = &current.structured.detection
+            && *old == data
+        {
+            return false;
+        }
+        current.structured.detection = detection;
+        current.live_scan.keep();
+        let Some(view) = current.structured.view.as_mut() else {
+            return false;
+        };
+        let before = view.grid.screen_lines();
+        view.redraw(&data, columns, &self.filter_label);
+        // A scrolled block keeps its rows in place; one at its bottom follows.
+        if current.scroll > 0 {
+            let grown = view.grid.screen_lines() as isize - before as isize;
+            current.scroll = current.scroll.saturating_add_signed(grown);
+        }
+        true
+    }
+
+    /// The entries the menu of the shown view of block `id` offers on the cell `column`
+    /// of its line `line`.
+    pub fn view_menu(&self, id: BlockId, line: usize, column: usize) -> Option<ViewMenu> {
+        let view = self.shown_view(id)?;
+        let spot = copy::spot(view.data(), &view.rows, line, column);
+        Some(copy::menu(view.data(), &view.state, spot))
+    }
+
+    /// What copying `what` from the shown view of block `id` takes.
+    pub fn view_copy(&self, id: BlockId, what: Extract) -> Option<Job> {
+        let view = self.shown_view(id)?;
+        let text = if id == self.current.id {
+            self.current.live_scan.analyzed().to_owned()
+        } else {
+            block_actions::text(self, id, block_actions::Part::Output)?
+        };
+        Some(Job {
+            data: Arc::clone(view.data()),
+            state: view.state.clone(),
+            format: view.format,
+            text,
+            what,
+        })
+    }
+
+    /// The label of the filter line of the views, in the language of the window.
+    pub fn set_filter_label(&mut self, label: &str) {
+        if self.filter_label != label {
+            label.clone_into(&mut self.filter_label);
+        }
     }
 
     /// The block shown at the top of the view after a screen clear, if any.
@@ -541,21 +779,86 @@ impl Timeline {
         }
     }
 
+    /// The outputs to analyze among the blocks `ids`: those of the finished blocks
+    /// never sent yet, marked as queued. An empty output has no format.
+    pub fn queue_detection(
+        &mut self,
+        ids: impl IntoIterator<Item = BlockId>,
+    ) -> Vec<(BlockId, String)> {
+        let mut queued = Vec::new();
+        for id in ids {
+            let pending = self
+                .block(id)
+                .is_some_and(|block| block.structured.detection == Detection::Pending);
+            if !pending {
+                continue;
+            }
+            let text = block_actions::text(self, id, block_actions::Part::Output);
+            let detection = match text {
+                Some(text) => {
+                    queued.push((id, text));
+                    Detection::Queued
+                }
+                None => Detection::None,
+            };
+            self.set_detection(id, detection);
+        }
+        queued
+    }
+
+    /// Stores the detection of the finished block `id`, ignored when it was evicted. A
+    /// view left open by the running command closes when the whole output is not of its
+    /// format.
+    pub fn set_detection(&mut self, id: BlockId, detection: Detection) {
+        let Some(block) = self.block_mut(id) else {
+            return;
+        };
+        let other = block
+            .structured
+            .view
+            .as_ref()
+            .is_some_and(|view| match &detection {
+                Detection::Found(format, ..) => *format != view.format,
+                Detection::None => true,
+                Detection::Pending | Detection::Queued => false,
+            });
+        if other {
+            block.structured.view = None;
+            block.scroll = 0;
+        }
+        block.structured.detection = detection;
+    }
+
     /// Reflows block `id` (or the current header) when it was frozen with other columns
     /// than `columns`. Returns whether it changed.
     pub fn reflow(&mut self, id: BlockId, columns: usize) -> bool {
-        if let Some(block) = self.block_mut(id) {
-            let stale = block.header.columns() != columns || block.output.columns() != columns;
+        if let Some(block) = self.blocks.iter_mut().find(|block| block.id == id) {
+            let mut stale = block.header.columns() != columns || block.output.columns() != columns;
             block.reflow(columns);
+            if let Detection::Found(_, data, _) = &block.structured.detection
+                && let Some(view) = block.structured.view.as_mut()
+            {
+                stale |= view.redraw(data, columns, &self.filter_label);
+            }
             return stale;
         }
-        match self.current.header.as_mut() {
-            Some(header) if self.current.id == id && header.columns() != columns => {
-                reflow(header, columns);
-                true
-            }
-            _ => false,
+        if self.current.id != id {
+            return false;
         }
+        let mut stale = false;
+        if let Some(header) = self.current.header.as_mut()
+            && header.columns() != columns
+        {
+            reflow(header, columns);
+            stale = true;
+        }
+        let structured = &mut self.current.structured;
+        if let Detection::Found(_, data, _) = &structured.detection
+            && let Some(view) = structured.view.as_mut()
+        {
+            stale |= view.redraw(data, columns, &self.filter_label);
+        }
+        stale
     }
 
     /// Folds every finished block when any of them is unfolded, otherwise unfolds them
@@ -580,7 +883,7 @@ impl Timeline {
             }
         }
         match chunk {
-            Chunk::Bytes(_) => {}
+            Chunk::Bytes(_) => self.current.live_scan.bytes_arrived(),
             Chunk::Signal(signal) if alt => {
                 self.pending.push((signal, self.offset, self.replaying));
             }
@@ -726,6 +1029,9 @@ impl Timeline {
         next.bookmark = self.restoring.get(&offset).cloned();
         let current = mem::replace(&mut self.current, next);
         let header = current.header.unwrap_or_else(|| empty_term(term.columns()));
+        // The frozen output is analyzed anew.
+        let mut structured = current.structured;
+        structured.detection = Detection::Pending;
         self.keep_changed |= current.bookmark.is_some();
         let index = self.blocks.len();
         self.blocks.push_back(Block {
@@ -744,6 +1050,7 @@ impl Timeline {
             closed: offset,
             bookmark: current.bookmark,
             host: current.host,
+            structured,
         });
         &mut self.blocks[index]
     }

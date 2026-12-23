@@ -89,6 +89,20 @@ pub enum UserEvent {
         pane: PaneId,
         plan: crate::platform::editor::Plan,
     },
+    /// The format the `structured` thread found in the output of a block.
+    Structured(
+        PaneId,
+        crate::timeline::BlockId,
+        crate::timeline::structured::Detection,
+    ),
+    /// The same for the output of the running command.
+    StructuredLive(
+        PaneId,
+        crate::timeline::BlockId,
+        crate::timeline::structured::Detection,
+    ),
+    /// A large copy from a structured view, made by the `structured` thread.
+    StructuredCopy(String),
 }
 
 /// Lets at most one `Wakeup` of a pane wait in the event loop: the PTY thread sends one

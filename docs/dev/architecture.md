@@ -454,6 +454,19 @@ src/
     fold_animation.rs  fold chevron animations, per pane (pure, time passed in)
     shell_integration.rs  zsh / bash / fish integration: scripts written at startup, injection env
     ssh.rs           remote sessions: levels pushed by the ssh signals, events for the UI thread (pure)
+    structured/      structured output of a command (pure, apart from its detection thread)
+      mod.rs         formats, parsed data, size above which the view warns
+      live.rs        pace of the analysis of a running command
+      detect.rs      format of a text: JSON, JSON Lines, TSV, CSV, TOML, YAML, aligned table, the
+                     first rule that succeeds wins
+      tree.rs        ordered tree of JSON, JSON Lines, YAML and TOML documents, written back by serde
+      table.rs       table of CSV / TSV records, byte range of each one, column types
+      aligned.rs     column aligned tables (`ps`, `docker ps`, `kubectl get`) cut on common gutters
+      export.rs      conversions of parsed data to JSON, YAML, TOML, CSV and Markdown
+      copy.rs        what the menu of a view copies, what shows or everything; `jq` paths
+      state.rs       state of an open view: unfolded nodes, sort, filter
+      render.rs      view drawn into a grid like a frozen output, with the meaning and the
+                     clickable zones of each line
     signals.rs       incremental scanner of the private block signals, screen clears, OSC 9 / 777
                      notifications, OSC 9;4 progress and xterm modifyOtherKeys requests (pure)
     view.rs          view rows over the timeline: source grid and line of each row, caps, block and
@@ -490,7 +503,7 @@ Pure modules (`config/mod`, `config/reader`, `config/values`, `i18n`, `input/ime
 `search/pane_search`, `search/selection`, `settings/model`, `renderer/egui_layer/visuals`,
 `terminal/layout`, `terminal/links`, `theme/mod`, `theme/palette`,
 `timeline/block_actions`, `timeline/fold_animation`, `timeline/mod`, `timeline/signals`,
-`timeline/view`, `timeline/export`, `update`, `workspace`) hold the logic and are unit tested. GPU, window
+`timeline/view`, `timeline/export`, `timeline/structured`, `update`, `workspace`) hold the logic and are unit tested. GPU, window
 and HTTP code (`update::fetch_latest`) stay thin.
 
 ## Session and panes
@@ -988,6 +1001,18 @@ Renderer::render(pane frames, interface rects)
   It gets lookups, hint mode batches and clicks on a channel, handles every click, the
   last lookup and the last batch (neither replaces the other), and answers with
   `UserEvent::PathFound`, `UserEvent::PathsFound` and `UserEvent::OpenFile`.
+- The `structured` thread of a window (`timeline::structured::worker`) detects the format
+  of block outputs, off the UI thread and outside the locks. After `view::prepare`, the
+  redraw queues the shown finished blocks still pending (`Timeline::queue_detection`,
+  once per block) and sends it their text; the answer comes back as
+  `UserEvent::Structured(PaneId, BlockId, Detection)`, ignored for an evicted block, and
+  redraws the pane. The
+  running command is analyzed as it prints: the redraw takes its complete lines
+  (`Timeline::queue_live`, at most every 250 ms and one request at a time, a deferred
+  redraw covering the last bytes), only line by line formats are looked for, and the answer
+  is `UserEvent::StructuredLive`, ignored once the command ended. At its end the frozen
+  output is analyzed anew; an open view closes if the format differs. The thread ends with
+  the window.
 - In a window connected to the multiplexing server, the `mux reader` thread of
   `mux::client` takes the place of the PTY threads: it parses the output of every pane
   of the window with the same `pty::OutputReader`, and `Terminal::write` / `resize`
@@ -1348,7 +1373,7 @@ Renderer::render(pane frames, interface rects)
   `fish_prompt`), for the rich input editor; they never read, wrap or rebuild the
   prompt.
 - `view::rows(timeline, live, lines)` lists the view rows: the source each one takes
-  its cells from (`RowSource::{Header, Output, Live, Summary}`), the line in that
+  its cells from (`RowSource::{Header, Output, Live, Summary, Structured}`), the line in that
   source, its block, its offset from the view top in half-lines (`top`) and whether a
   gap is above it (`gap_before`). A block never shows more than `view::cap` rows: its
   header, then the last output rows that fit, shifted by its own scroll. The scroll
@@ -1358,6 +1383,20 @@ Renderer::render(pane frames, interface rects)
   `view::prepare` (reflow, follow, rows) is what `Frame::capture` and the mouse
   (`GridLayout::hit` / `point_at`, then `view::point`) go through. On the alternate
   screen the view is the live screen, with no card.
+- An open structured view (`Block::structured.view`, or `Current::structured`) replaces the output as the body of
+  its block (`RowSource::Structured`), so the cap, the scrolls, the selection and the
+  search treat it like an output. `Timeline::reflow` draws it again when the pane width,
+  the data or the language of its filter label changes. Its switch is a label
+  (`frame::Badge`) on the last header row of a detected block, drawn and clicked at the
+  place `frame::badge_column` gives.
+- A click on a zone of a view (`StructuredView::rows`) folds a node, sorts a column or
+  gives its filter the keyboard (`Pane::structured_focused`); keys then edit
+  `ViewState::filter` instead of reaching the shell, as for the search bar.
+  `Timeline::change_view` draws the view again and keeps its rows in place.
+- A right click on a view adds copy entries for the zone under the pointer
+  (`timeline::structured::copy`: `ViewMenu`, `Extract`). The chosen entry makes a
+  self-contained `copy::Job`; over `WARN_SIZE` of output, the `structured` thread makes it
+  and answers with `UserEvent::StructuredCopy(text)` for the clipboard.
 - Folding shows a block's header and one summary row (`RowSource::Summary`, "N lines
   hidden") instead of its output. `Ctrl+Shift+Z` toggles the fold of the target block;
   `Ctrl+Shift+Alt+Z` folds every finished block when any is unfolded, otherwise unfolds

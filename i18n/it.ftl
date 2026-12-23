@@ -27,6 +27,23 @@ toggle-fold-all = Comprimi / espandi tutti i blocchi
 fold-block = Comprimi il blocco
 unfold-block = Espandi il blocco
 toggle-bookmark = Aggiungi / rimuovi segnalibro
+toggle-structured-view = Vista strutturata / testo
+show-as-format = Mostra come { $format }
+show-as-text = Mostra il testo
+copy-value = Copia valore
+copy-row = Copia riga
+copy-subtree = Copia sottoalbero
+copy-path = Copia percorso
+copy-all = Copia tutto
+copy-all-shown = Copia tutto: come visualizzato
+copy-all-data = Copia tutto: completo
+export-data = Esporta dati
+export-data-shown = Esporta: come visualizzato
+export-data-all = Esporta: completo
+structured-text = Testo
+structured-table = Tabella
+structured-filter = Filtro:
+structured-slow = Output grande: la vista strutturata può essere lenta
 name-bookmark = Dai un nome al segnalibro
 previous-bookmark = Segnalibro precedente
 next-bookmark = Segnalibro successivo
@@ -518,6 +535,7 @@ action-description = { $action ->
     [next-block] Seleziona il blocco di comando sotto.
     [toggle-fold] Piega l'output del blocco selezionato (o dell'ultimo), o lo dispiega.
     [toggle-fold-all] Piega tutti i blocchi terminati, o li dispiega tutti.
+    [toggle-structured-view] Mostra l'output del blocco selezionato (o dell'ultimo) come albero o tabella, o torna al testo.
     [toggle-bookmark] Contrassegna il blocco selezionato (o l'ultimo) o ne rimuove il segnalibro. I blocchi contrassegnati restano quando la cronologia è piena.
     [name-bookmark] Dà un nome al segnalibro del blocco selezionato (o dell'ultimo), aggiungendolo se serve.
     [previous-bookmark] Seleziona il blocco contrassegnato sopra.
