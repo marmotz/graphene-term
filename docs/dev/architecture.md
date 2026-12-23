@@ -625,8 +625,9 @@ and HTTP code (`update::fetch_latest`) stay thin.
   order of first appearance), each starting with the default, the first one active and
   selected. `Tab` / `Shift+Tab` stop at the ends, `Enter` gives `FillOutcome::Insert(filled)`
   (`template::fill` of the values) unless a required value is empty, which becomes active,
-  `Escape` or a press outside the box `Cancel`; a click on a value focuses and selects it
-  (`PopupHit`). Copy, cut, paste and select all go through `line_edit::classify`, as in the
+  `Escape` or a press outside the box `Cancel`; a click on a value focuses it and places the caret
+  (`PopupHit`; every one line field turns a click into an offset with
+  `line_edit::offset_at`). Copy, cut, paste and select all go through `line_edit::classify`, as in the
   palette, and the popup highlights the selected cells only. `Session::snippet_popup_outcome` closes the overlay and pastes with
   `Session::paste_text`, as for a snippet without parameter. Nothing is written in the
   terminal before. `SnippetPopupLayout` is laid out like the palette (`TOP`, `PADDING`)

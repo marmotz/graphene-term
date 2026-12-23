@@ -119,11 +119,11 @@ _tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ �
 
 ### Impossible de se déplacer dans le texte saisi dans la palette  ·  [overview](bugs/palette-input-navigation/overview.md)
 
-_tâches créées — voir [technical.md](bugs/palette-input-navigation/technical.md)_ — 3/4 tasks done
+_terminé — voir [technical.md](bugs/palette-input-navigation/technical.md)_ — 4/4 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
 | [x]  | [#509](https://github.com/marmotz/graphene-term/issues/509) | fix(ui): move and select in the command palette and name box fields | — |
 | [x]  | [#510](https://github.com/marmotz/graphene-term/issues/510) | fix(search): select by part, move by word and copy in the search field | #509 |
 | [x]  | [#511](https://github.com/marmotz/graphene-term/issues/511) | fix(snippets): use the shared line editor for snippet values | #509 |
-| [ ]  | [#512](https://github.com/marmotz/graphene-term/issues/512) | fix(ui): place the caret with a click in one line fields | #509, #510, #511 |
+| [x]  | [#512](https://github.com/marmotz/graphene-term/issues/512) | fix(ui): place the caret with a click in one line fields | #509, #510, #511 |

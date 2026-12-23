@@ -130,6 +130,7 @@ collage. Dans la barre de recherche, un raccourci que vous avez lié à l'une de
 l'emporte, et le raccourci de copie copie la sélection du terminal quand rien n'est
 sélectionné dans le champ.
 
+- Un clic place le curseur ; il n'y a pas de sélection à la souris.
 - `Left` / `Right` déplacent le curseur, par mot avec `Ctrl`. `Home` / `End`, comme
   `PageUp` / `PageDown`, vont au début et à la fin.
 - `Shift` avec ces touches sélectionne, et `Ctrl+A` sélectionne tout.

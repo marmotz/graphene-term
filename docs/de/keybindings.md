@@ -129,6 +129,7 @@ Einfügen. In der Suchleiste hat ein Tastenkürzel Vorrang, das Sie auf eine die
 gelegt haben, und das Kürzel zum Kopieren kopiert die Markierung des Terminals, wenn im
 Feld nichts markiert ist.
 
+- Ein Klick setzt den Cursor; mit der Maus lässt sich nichts markieren.
 - `Left` / `Right` bewegen den Cursor, mit `Ctrl` wortweise. `Home` / `End` gehen, wie
   `PageUp` / `PageDown`, an den Anfang und ans Ende.
 - `Shift` mit diesen Tasten markiert, und `Ctrl+A` markiert alles.

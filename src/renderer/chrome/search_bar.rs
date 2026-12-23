@@ -106,6 +106,8 @@ pub struct SearchBarLayout {
     /// placeholder.
     pub text: String,
     pub placeholder: bool,
+    /// Byte offset in the query of the first shown character.
+    pub text_start: usize,
     pub text_x: f32,
     /// Top of every line of text in the bar.
     pub text_y: f32,
@@ -236,8 +238,8 @@ impl SearchBarLayout {
         let text_x = field.x + text_padding;
         let text_width = (field.width - 2.0 * text_padding).max(0.0);
         let placeholder = view.text.is_empty();
-        let (text, caret_offset, selected) = if placeholder {
-            (view.placeholder.to_string(), 0.0, None)
+        let (text, text_start, caret_offset, selected) = if placeholder {
+            (view.placeholder.to_string(), 0, 0.0, None)
         } else {
             let shown = line_edit::view(
                 &view.text,
@@ -248,6 +250,7 @@ impl SearchBarLayout {
             );
             (
                 view.text[shown.start..].to_owned(),
+                shown.start,
                 shown.caret,
                 shown.selection,
             )
@@ -270,6 +273,7 @@ impl SearchBarLayout {
             field,
             text,
             placeholder,
+            text_start,
             text_x,
             text_y,
             text_width,
@@ -281,6 +285,15 @@ impl SearchBarLayout {
             focused: view.focused,
             buttons,
         }
+    }
+
+    /// The byte offset in the query that a click at the pixel `x` of the field points
+    /// to, texts measured by `measure`.
+    pub fn caret_at(&self, x: f32, measure: impl FnMut(&str) -> f32) -> usize {
+        if self.placeholder {
+            return 0;
+        }
+        self.text_start + line_edit::offset_at(&self.text, x - self.text_x, measure)
     }
 
     /// What is under the pixel `(x, y)`: a button, the field, the rest of the bar. A
@@ -323,6 +336,29 @@ mod tests {
             width,
             height: 300.0,
         }
+    }
+
+    #[test]
+    fn a_click_in_the_field_gives_the_offset_of_the_scrolled_query() {
+        let layout_of = |view: &SearchBarView| {
+            SearchBarLayout::new(PaneId(0), content(800.0), view, METRICS, measure)
+        };
+        let short = layout_of(&view());
+        assert_eq!(short.caret_at(short.text_x + 21.0, measure), 2);
+
+        let mut long = view();
+        long.text = "x".repeat(200);
+        long.caret = 200;
+        let layout = layout_of(&long);
+        assert!(layout.text_start > 0);
+        assert_eq!(
+            layout.caret_at(layout.text_x + 20.0, measure),
+            layout.text_start + 2
+        );
+
+        long.text = String::new();
+        long.caret = 0;
+        assert_eq!(layout_of(&long).caret_at(500.0, measure), 0);
     }
 
     fn view() -> SearchBarView {

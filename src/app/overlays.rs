@@ -751,11 +751,24 @@ impl Session {
         }
         let (x, y) = self.mouse_pixel();
         if matches!(self.overlay, Some(Overlay::Name(_))) {
-            if self
-                .name_box_layout()
-                .is_some_and(|layout| !layout.contains(x, y))
-            {
+            let Some(layout) = self.name_box_layout() else {
+                return;
+            };
+            if !layout.contains(x, y) {
                 self.name_box_outcome(NameOutcome::Cancel);
+                return;
+            }
+            let renderer = &mut self.renderer;
+            let caret = layout.caret_at(x, y, |text| renderer.ui_text_width(UiFont::Palette, text));
+            if button == mouse::Button::Left
+                && let Some(at) = caret
+                && let Some(Overlay::Name(rename)) = &mut self.overlay
+            {
+                rename.edit(|field| {
+                    field.click(at);
+                    false
+                });
+                self.window.request_redraw();
             }
             return;
         }
@@ -765,9 +778,9 @@ impl Session {
                 .and_then(|layout| layout.hit(x, y))
             {
                 None => self.snippet_popup_outcome(FillOutcome::Cancel),
-                Some(PopupHit::Value(index)) if button == mouse::Button::Left => {
+                Some(PopupHit::Value { param, offset }) if button == mouse::Button::Left => {
                     if let Some(Overlay::SnippetPopup(fill)) = &mut self.overlay
-                        && fill.focus(index)
+                        && fill.click(param, offset)
                     {
                         self.window.request_redraw();
                     }
@@ -808,8 +821,25 @@ impl Session {
             }
             return;
         }
-        let outcome = match self.palette_layout().and_then(|layout| layout.hit(x, y)) {
+        let layout = self.palette_layout();
+        let outcome = match layout.as_ref().and_then(|layout| layout.hit(x, y)) {
             None => Some(Outcome::Close),
+            Some(PaletteHit::Field) if button == mouse::Button::Left => {
+                let renderer = &mut self.renderer;
+                let caret = layout.as_ref().and_then(|layout| {
+                    layout.caret_at(x, |text| renderer.ui_text_width(UiFont::Palette, text))
+                });
+                if let Some(at) = caret
+                    && let Some(Overlay::Palette { palette, .. }) = &mut self.overlay
+                {
+                    palette.edit(|query| {
+                        query.click(at);
+                        false
+                    });
+                    self.window.request_redraw();
+                }
+                None
+            }
             Some(PaletteHit::Row(index)) if button == mouse::Button::Left => match &self.overlay {
                 Some(Overlay::Palette { palette, .. }) => palette.choose(index),
                 _ => None,

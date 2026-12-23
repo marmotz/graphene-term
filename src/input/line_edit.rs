@@ -57,6 +57,17 @@ impl LineEdit {
         self.selection().map(|range| &self.text[range])
     }
 
+    /// Places the caret at the byte offset `at`, or on the character boundary before it,
+    /// and drops the selection, as a click does.
+    pub fn click(&mut self, at: usize) {
+        let mut at = at.min(self.text.len());
+        while !self.text.is_char_boundary(at) {
+            at -= 1;
+        }
+        self.caret = at;
+        self.anchor = None;
+    }
+
     /// Selects the whole text, the caret after it.
     pub fn select_all(&mut self) {
         self.anchor = (!self.text.is_empty()).then_some(0);
@@ -281,6 +292,22 @@ pub fn view(
         caret,
         selection,
     }
+}
+
+/// Byte offset of the character boundary of `shown` closest to `x` pixels from its
+/// left, texts being measured by `measure`. A field scrolled to [`LineView::start`] adds
+/// it to the result.
+pub fn offset_at(shown: &str, x: f32, mut measure: impl FnMut(&str) -> f32) -> usize {
+    let (mut at, mut left) = (0, 0.0);
+    while at < shown.len() {
+        let next = next_boundary(shown, at);
+        let right = measure(&shown[..next]);
+        if x < (left + right) / 2.0 {
+            break;
+        }
+        (at, left) = (next, right);
+    }
+    at
 }
 
 /// Offset of the character before `at`, `0` at the start.
@@ -546,6 +573,28 @@ mod tests {
             classify(&Key::Named(NamedKey::Shift), unknown, CTRL, None),
             FieldKey::Edit
         );
+    }
+
+    #[test]
+    fn a_click_places_the_caret_on_a_boundary_and_drops_the_selection() {
+        let mut field = LineEdit::with_selected("héllo");
+        field.click(2);
+        assert_eq!(field.caret(), 1, "inside `é`");
+        assert_eq!(field.selection(), None);
+        field.click(99);
+        assert_eq!(field.caret(), "héllo".len());
+    }
+
+    #[test]
+    fn a_position_gives_the_closest_boundary() {
+        let measure = |text: &str| 10.0 * text.chars().count() as f32;
+        let at = |x| offset_at("aé€", x, measure);
+        assert_eq!(at(-5.0), 0);
+        assert_eq!(at(4.0), 0);
+        assert_eq!(at(6.0), 1);
+        assert_eq!(at(16.0), 3, "after the two bytes of `é`");
+        assert_eq!(at(99.0), 6);
+        assert_eq!(offset_at("", 5.0, measure), 0);
     }
 
     #[test]

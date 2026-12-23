@@ -124,6 +124,7 @@ renames a tab, names a bookmark or saves a layout, of the
 bar, a shortcut you bound to one of these keys wins, and the copy shortcut copies the
 selection of the terminal when nothing is selected in the field.
 
+- A click places the caret; there is no selection with the mouse.
 - `Left` / `Right` move the caret, by word with `Ctrl`. `Home` / `End`, like `PageUp` /
   `PageDown`, go to the start and the end.
 - `Shift` with these keys selects, and `Ctrl+A` selects everything.

@@ -114,6 +114,19 @@ impl SnippetFill {
         true
     }
 
+    /// A click on the value `index`: it becomes the active one, the caret at the byte
+    /// `offset`, or where it was without one. Returns whether `index` exists.
+    pub fn click(&mut self, index: usize, offset: Option<usize>) -> bool {
+        let Some(value) = self.values.get_mut(index) else {
+            return false;
+        };
+        if let Some(offset) = offset {
+            value.click(offset);
+        }
+        self.active = index;
+        true
+    }
+
     /// Whether the parameter `index` has no default, so that it must be filled.
     fn required(&self, index: usize) -> bool {
         self.params
@@ -511,6 +524,18 @@ mod tests {
             &fill.pieces()[1],
             Piece::Value { text, placeholder: false, .. } if text == "v"
         ));
+    }
+
+    #[test]
+    fn a_click_makes_a_value_active_with_the_caret_where_clicked() {
+        let mut fill = SnippetFill::new(&snippet("{{a}} {{b}}", &[("a", "one"), ("b", "two")]));
+        assert!(fill.click(1, Some(1)));
+        assert_eq!(fill.active(), 1);
+        let value = fill.active_value().unwrap();
+        assert_eq!((value.caret(), value.selection()), (1, None));
+        assert!(fill.click(1, None));
+        assert_eq!(fill.active_value().unwrap().caret(), 1);
+        assert!(!fill.click(2, Some(0)));
     }
 
     #[test]

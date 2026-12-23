@@ -129,6 +129,7 @@ scorciatoie per copiare e incollare. Nella barra di ricerca, una scorciatoia che
 assegnato a uno di questi tasti ha la precedenza, e la scorciatoia per copiare copia la
 selezione del terminale quando nel campo non è selezionato nulla.
 
+- Un clic posiziona il cursore; non c'è selezione con il mouse.
 - `Left` / `Right` spostano il cursore, di una parola con `Ctrl`. `Home` / `End`, come
   `PageUp` / `PageDown`, vanno all'inizio e alla fine.
 - `Shift` con questi tasti seleziona, e `Ctrl+A` seleziona tutto.

@@ -125,6 +125,8 @@ pub struct NameBoxLayout {
     /// The text field.
     pub input: Rect,
     pub input_text: String,
+    /// Byte offset in the field of the first shown character.
+    pub text_start: usize,
     /// Left edge and top of the field text.
     pub text_x: f32,
     pub input_text_y: f32,
@@ -214,12 +216,21 @@ impl NameBoxLayout {
             heading_y,
             input,
             input_text,
+            text_start: view.start,
             text_x,
             input_text_y,
             text_width,
             caret,
             selection,
         }
+    }
+
+    /// The byte offset in the field that a click at the pixel (`x`, `y`) points to,
+    /// texts measured by `measure`; `None` outside of the field.
+    pub fn caret_at(&self, x: f32, y: f32, measure: impl FnMut(&str) -> f32) -> Option<usize> {
+        self.input.contains(x, y).then(|| {
+            self.text_start + line_edit::offset_at(&self.input_text, x - self.text_x, measure)
+        })
     }
 
     /// Whether the pixel (`x`, `y`) is in the box.
@@ -374,6 +385,25 @@ mod tests {
         let selection = layout.selection.unwrap();
         assert_eq!(selection.x, layout.text_x + 24.0);
         assert_eq!(selection.width, 16.0);
+    }
+
+    #[test]
+    fn a_click_in_the_field_gives_the_offset_of_the_scrolled_text() {
+        let mut rename = NameBox::save_layout();
+        typed(&mut rename, &"x".repeat(100));
+        let layout = layout(&rename, Rect::from_size(300, 600));
+        let measure = |text: &str| text.chars().count() as f32 * 8.0;
+        let y = layout.input.y + 1.0;
+        let start = 100 - layout.input_text.len();
+        assert_eq!(
+            layout.caret_at(layout.text_x + 16.0, y, measure),
+            Some(start + 2)
+        );
+        assert_eq!(layout.caret_at(layout.input.x, y, measure), Some(start));
+        assert_eq!(
+            layout.caret_at(layout.text_x, layout.heading_y, measure),
+            None
+        );
     }
 
     #[test]

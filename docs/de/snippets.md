@@ -56,7 +56,7 @@ Sie bestätigen.
 - Ein Parameter ohne Standardwert ist erforderlich: Sein Name erscheint grau, wird beim
   Tippen ersetzt und nie im Befehl behalten.
 - `Tab` wechselt zum nächsten Wert, `Umschalt+Tab` zum vorherigen, ohne Umlauf; ein Klick
-  auf einen Wert macht ihn aktiv und markiert ihn.
+  auf einen Wert macht ihn aktiv und setzt den Cursor dorthin.
 - `Eingabe` fügt den ausgefüllten Befehl ein, wie ein Snippet ohne Parameter (siehe
   [oben](#ein-snippet-einfügen)). Solange ein erforderlicher Wert leer ist, springt
   `Eingabe` zum ersten davon. `Esc` oder ein Klick außerhalb des Popups schließt es, ohne

@@ -903,6 +903,8 @@ pub struct PaletteLayout {
     /// empty.
     pub input_text: String,
     pub placeholder: bool,
+    /// Byte offset in the query of the first shown character.
+    pub text_start: usize,
     /// Left edge and top of the search field text.
     pub text_x: f32,
     pub input_text_y: f32,
@@ -927,6 +929,8 @@ pub enum PaletteHit {
     Row(usize),
     /// The `F1` key of the foot and its label.
     Help,
+    /// The field of the query.
+    Field,
     Box,
 }
 
@@ -1020,6 +1024,7 @@ impl PaletteLayout {
                 height: thickness,
             }
         });
+        let text_start = view.start;
         let input_text = if placeholder {
             i18n::text(lang, palette.placeholder()).into()
         } else {
@@ -1092,6 +1097,7 @@ impl PaletteLayout {
             input,
             input_text,
             placeholder,
+            text_start,
             text_x,
             input_text_y,
             text_width,
@@ -1225,7 +1231,21 @@ impl PaletteLayout {
         }
     }
 
-    /// What is under the pixel (`x`, `y`): a row, the help key of the foot, the rest
+    /// The byte offset in the query that a click at the pixel `x` of the field points
+    /// to, texts measured by `measure`. `None` while a text is composed: what is shown
+    /// is not the query.
+    pub fn caret_at(&self, x: f32, measure: impl FnMut(&str) -> f32) -> Option<usize> {
+        if self.composition.is_some() {
+            return None;
+        }
+        if self.placeholder {
+            return Some(0);
+        }
+        let shown = line_edit::offset_at(&self.input_text, x - self.text_x, measure);
+        Some(self.text_start + shown)
+    }
+
+    /// What is under the pixel (`x`, `y`): the field, a row, the help key of the foot, the rest
     /// of the box, or `None` outside of it.
     pub fn hit(&self, x: f32, y: f32) -> Option<PaletteHit> {
         if !self.rect.contains(x, y) {
@@ -1233,6 +1253,9 @@ impl PaletteLayout {
         }
         if self.footer.hit.contains(x, y) {
             return Some(PaletteHit::Help);
+        }
+        if self.input.contains(x, y) {
+            return Some(PaletteHit::Field);
         }
         let row = self.rows.iter().find(|row| row.rect.contains(x, y));
         Some(row.map_or(PaletteHit::Box, |row| PaletteHit::Row(row.index)))
@@ -2536,7 +2559,7 @@ mod tests {
         );
         assert_eq!(
             layout.hit(layout.input.x + 1.0, layout.input.y + 1.0),
-            Some(PaletteHit::Box)
+            Some(PaletteHit::Field)
         );
         assert_eq!(layout.hit(0.0, 0.0), None);
     }
@@ -3066,6 +3089,35 @@ mod tests {
         palette.edit(|query| query.insert("zzz"));
         assert_eq!(palette.query(), "cozzz");
         assert!(labels(&palette).is_empty());
+    }
+
+    #[test]
+    fn a_click_in_the_query_gives_its_offset() {
+        let mut palette = CommandPalette::new(Lang::EnUs, Vec::new(), Vec::new());
+        let lay = |palette: &CommandPalette, composition| {
+            PaletteLayout::new(
+                palette,
+                composition,
+                Lang::EnUs,
+                Rect::from_size(1000, 1000),
+                METRICS,
+                HINT_LINE,
+                measure,
+            )
+        };
+        let width = |text: &str| measure(UiFont::Palette, text);
+        let empty = lay(&palette, None);
+        assert_eq!(empty.caret_at(empty.input.x + 50.0, width), Some(0));
+
+        palette.insert("hello");
+        let layout = lay(&palette, None);
+        assert_eq!(layout.caret_at(layout.text_x + width("he"), width), Some(2));
+        assert_eq!(layout.caret_at(layout.input.x, width), Some(0));
+        assert_eq!(layout.caret_at(layout.text_x + 1000.0, width), Some(5));
+        assert_eq!(
+            lay(&palette, Some("ひ")).caret_at(layout.text_x, width),
+            None
+        );
     }
 
     #[test]

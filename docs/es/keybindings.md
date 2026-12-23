@@ -128,6 +128,7 @@ Estas teclas no se pueden cambiar, salvo los atajos de copiar y pegar. En la bar
 búsqueda, un atajo que haya asignado a una de estas teclas tiene prioridad, y el atajo de
 copiar copia la selección del terminal cuando no hay nada seleccionado en el campo.
 
+- Un clic coloca el cursor; no hay selección con el ratón.
 - `Left` / `Right` mueven el cursor, por palabras con `Ctrl`. `Home` / `End`, como
   `PageUp` / `PageDown`, van al principio y al final.
 - `Shift` con estas teclas selecciona, y `Ctrl+A` selecciona todo.

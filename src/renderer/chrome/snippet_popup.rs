@@ -88,8 +88,9 @@ pub struct Chip {
 /// What is under a pixel of the popup.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PopupHit {
-    /// A value of this parameter.
-    Value(usize),
+    /// A value of the parameter `param`; `offset` is the byte of the value the pixel
+    /// points to, `None` while a text is composed in it.
+    Value { param: usize, offset: Option<usize> },
     /// The rest of the box.
     Box,
 }
@@ -106,6 +107,8 @@ pub struct SnippetPopupLayout {
     pub runs: Vec<Run>,
     /// One tag per value and line shown.
     pub chips: Vec<Chip>,
+    /// The characters of the values shown, to place the caret on a click.
+    stops: Vec<Stop>,
     /// Highlight behind the selected part of the active value, in each of its
     /// occurrences.
     pub selection: Vec<Rect>,
@@ -122,6 +125,17 @@ pub struct SnippetPopupLayout {
     pub keys: Line,
 }
 
+/// Where a character of a value is drawn.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Stop {
+    rect: Rect,
+    param: usize,
+    /// Bytes of the value before and after the character, equal for the empty value and
+    /// for the name shown in a required one.
+    before: usize,
+    after: usize,
+}
+
 /// A character of the command put on the grid of the box.
 #[derive(Debug, Clone, Copy)]
 struct Cell {
@@ -133,6 +147,9 @@ struct Cell {
     /// The parameter and the occurrence the character belongs to, `None` outside of the
     /// values.
     value: Option<(usize, usize)>,
+    /// The bytes of the value before and after the character, `None` outside of the
+    /// values and while a text is composed in one.
+    bytes: Option<(usize, usize)>,
 }
 
 /// The grid of the command: characters put one after the other, wrapped at `columns`.
@@ -160,7 +177,13 @@ impl Grid {
 
     /// Puts `ch` after the previous one, on the next line when it does not fit; returns
     /// its position.
-    fn put(&mut self, ch: char, style: RunStyle, value: Option<(usize, usize)>) -> (usize, usize) {
+    fn put(
+        &mut self,
+        ch: char,
+        style: RunStyle,
+        value: Option<(usize, usize)>,
+        bytes: Option<(usize, usize)>,
+    ) -> (usize, usize) {
         let width = ch.width().unwrap_or(1).clamp(1, self.columns);
         if self.col + width > self.columns {
             self.newline();
@@ -173,6 +196,7 @@ impl Grid {
             width,
             style,
             value,
+            bytes,
         });
         self.col += width;
         position
@@ -266,7 +290,7 @@ impl SnippetPopupLayout {
                             '\n' => grid.newline(),
                             '\r' => {}
                             _ => {
-                                grid.put(ch, RunStyle::Plain, None);
+                                grid.put(ch, RunStyle::Plain, None, None);
                             }
                         }
                     }
@@ -314,6 +338,9 @@ impl SnippetPopupLayout {
                         composing = caret..caret + length;
                         caret += length;
                     }
+                    let composed_here = !composing.is_empty();
+                    // An empty value shows a space or its name: a click goes to its start.
+                    let empty = placeholder || shown.is_empty();
                     if shown.is_empty() {
                         // An empty value still has a place to click and to type in.
                         shown.push(' ');
@@ -322,13 +349,20 @@ impl SnippetPopupLayout {
                         .clone()
                         .filter(|_| active && composition.is_none());
                     let value = Some((param, occurrence));
-                    for (index, ch) in shown.chars().enumerate() {
+                    for (index, (at, ch)) in shown.char_indices().enumerate() {
                         let style = RunStyle::Value {
                             active,
                             placeholder,
                             selected: selected.as_ref().is_some_and(|r| r.contains(&index)),
                         };
-                        let position = grid.put(ch, style, value);
+                        let bytes = (!composed_here).then(|| {
+                            if empty {
+                                (0, 0)
+                            } else {
+                                (at, at + ch.len_utf8())
+                            }
+                        });
+                        let position = grid.put(ch, style, value, bytes);
                         if first {
                             if index == caret {
                                 focus.caret = Some(position);
@@ -399,6 +433,7 @@ impl SnippetPopupLayout {
         let mut runs: Vec<Run> = Vec::new();
         let mut chips: Vec<Chip> = Vec::new();
         let mut selection: Vec<Rect> = Vec::new();
+        let mut stops: Vec<Stop> = Vec::new();
         let mut previous: Option<Previous> = None;
         for cell in grid.cells.iter().filter(|cell| rows.contains(&cell.row)) {
             let continues = previous.is_some_and(|(row, value, end)| {
@@ -435,6 +470,19 @@ impl SnippetPopupLayout {
                         active: param == fill.active(),
                     });
                 }
+            }
+            if let (Some((param, _)), Some((before, after))) = (cell.value, cell.bytes) {
+                stops.push(Stop {
+                    rect: Rect {
+                        x: cell_x(cell.col),
+                        y: cell_y(cell.row),
+                        width: cell_x(cell.col + cell.width) - cell_x(cell.col),
+                        height: mono_line,
+                    },
+                    param,
+                    before,
+                    after,
+                });
             }
             if matches!(cell.style, RunStyle::Value { selected: true, .. }) {
                 let (x, y) = (cell_x(cell.col), cell_y(cell.row));
@@ -533,6 +581,7 @@ impl SnippetPopupLayout {
             command,
             runs,
             chips,
+            stops,
             selection,
             caret,
             composition,
@@ -549,12 +598,25 @@ impl SnippetPopupLayout {
         if !self.rect.contains(x, y) {
             return None;
         }
-        Some(
-            self.chips
-                .iter()
-                .find(|chip| chip.rect.contains(x, y))
-                .map_or(PopupHit::Box, |chip| PopupHit::Value(chip.param)),
-        )
+        let Some(chip) = self.chips.iter().find(|chip| chip.rect.contains(x, y)) else {
+            return Some(PopupHit::Box);
+        };
+        // The boundary of the character closest to the pixel.
+        let offset = self
+            .stops
+            .iter()
+            .find(|stop| stop.rect.contains(x, y))
+            .map(|stop| {
+                if x < stop.rect.x + stop.rect.width / 2.0 {
+                    stop.before
+                } else {
+                    stop.after
+                }
+            });
+        Some(PopupHit::Value {
+            param: chip.param,
+            offset,
+        })
     }
 
     /// Where the input method places its candidate window: the start of the composition
@@ -946,18 +1008,52 @@ mod tests {
         let second = layout.chips[1].rect;
         assert_eq!(
             layout.hit(second.x + 1.0, second.y + 1.0),
-            Some(PopupHit::Value(1))
+            Some(PopupHit::Value {
+                param: 1,
+                offset: Some(0)
+            })
         );
         let first = layout.chips[0].rect;
         assert_eq!(
             layout.hit(first.x + 1.0, first.y + 1.0),
-            Some(PopupHit::Value(0))
+            Some(PopupHit::Value {
+                param: 0,
+                offset: Some(0)
+            })
         );
         assert_eq!(
             layout.hit(layout.rect.x + 1.0, layout.rect.y + 1.0),
             Some(PopupHit::Box)
         );
         assert_eq!(layout.hit(10.0, 10.0), None);
+    }
+
+    #[test]
+    fn a_click_in_a_value_gives_the_closest_boundary() {
+        let fill = SnippetFill::new(&snippet("run {{p}} {{q}}", &[("p", "aé", "")]));
+        let layout = laid_out(&fill, None, WINDOW());
+        let offset = |x, rect: Rect| match layout.hit(x, rect.y + 1.0) {
+            Some(PopupHit::Value { offset, .. }) => offset,
+            other => panic!("{other:?}"),
+        };
+        let value = layout.chips[0].rect;
+        let cell = value.width / 2.0;
+        assert_eq!(offset(value.x + 1.0, value), Some(0));
+        assert_eq!(offset(value.x + cell - 1.0, value), Some(1));
+        assert_eq!(offset(value.x + value.width - 1.0, value), Some(3));
+        // The name shown in a required value stands for its empty text.
+        let missing = layout.chips[1].rect;
+        assert_eq!(offset(missing.x + missing.width - 1.0, missing), Some(0));
+        // No offset in the value a text is composed in.
+        let composing = laid_out(&fill, Some("x"), WINDOW());
+        let value = composing.chips[0].rect;
+        assert_eq!(
+            composing.hit(value.x + 1.0, value.y + 1.0),
+            Some(PopupHit::Value {
+                param: 0,
+                offset: None
+            })
+        );
     }
 
     #[test]

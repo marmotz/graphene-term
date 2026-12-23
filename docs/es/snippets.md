@@ -56,7 +56,7 @@ confirma.
 - Un parámetro sin valor por defecto es obligatorio: su nombre aparece en gris, se
   reemplaza al escribir y nunca se conserva en el comando.
 - `Tab` pasa al valor siguiente, `Mayús+Tab` al anterior, sin dar la vuelta; un clic en un
-  valor lo activa y lo selecciona.
+  valor lo activa y coloca el cursor allí.
 - `Intro` inserta el comando rellenado, como un snippet sin parámetros (véase
   [más arriba](#insertar-un-snippet)). Mientras un valor obligatorio esté vacío, `Intro`
   va al primero de ellos. `Esc`, o un clic fuera de la ventana emergente, la cierra sin

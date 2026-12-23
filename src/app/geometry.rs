@@ -250,6 +250,16 @@ impl Session {
             .find_map(|bar| bar.hit(x, y).map(|hit| (bar.pane, hit)))
     }
 
+    /// The byte offset of the query of the search bar of `pane` that the mouse points to.
+    pub(super) fn search_caret_at_mouse(&mut self, pane: PaneId) -> Option<usize> {
+        let (x, _) = self.mouse_pixel();
+        let layout = self.shown_layout();
+        let bars = self.search_bars(&layout);
+        let bar = bars.iter().find(|bar| bar.pane == pane)?;
+        let renderer = &mut self.renderer;
+        Some(bar.caret_at(x, |text| renderer.ui_text_width(UiFont::Chrome, text)))
+    }
+
     /// Layout of the shown tab: no pane while the settings tab is shown.
     pub(super) fn shown_layout(&self) -> Layout {
         if self.settings_shown() {
