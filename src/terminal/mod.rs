@@ -34,7 +34,7 @@ use winit::event_loop::EventLoopProxy;
 use crate::config::profiles::Profile;
 use crate::input::keyboard_protocol::ModifyOtherKeys;
 use crate::mux::client::{self, Connection, DirCache, Launcher, PaneOutput, ReplayGate};
-use crate::mux::layout::Layout;
+use crate::mux::layout::{BookmarkLayout, Layout};
 use crate::mux::protocol::{DetachedWindow, ServerPaneId, WindowId};
 use crate::renderer::graphics::ImageStore;
 use crate::state::session::{WindowKind, nearest_existing_dir};
@@ -658,25 +658,17 @@ impl Terminal {
                 shell_name,
                 token,
                 ..
-            } => Some(crate::mux::layout::PaneLayout {
-                pane: *pane,
-                token: token.clone(),
-                shell_name: shell_name.clone(),
-                folded: self
-                    .timeline
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .folded_offsets(),
-                bookmarks: self
-                    .timeline
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .saved_bookmarks()
-                    .into_iter()
-                    .map(|(opened, name)| crate::mux::layout::BookmarkLayout { opened, name })
-                    .collect(),
-                editor: self.editor.clone(),
-            }),
+            } => {
+                let (folded, bookmarks) = saved_marks(&self.timeline);
+                Some(crate::mux::layout::PaneLayout {
+                    pane: *pane,
+                    token: token.clone(),
+                    shell_name: shell_name.clone(),
+                    folded,
+                    bookmarks,
+                    editor: self.editor.clone(),
+                })
+            }
         }
     }
 
@@ -886,6 +878,19 @@ fn shell_name(launch: &Launch, user: &ShellUser) -> Option<String> {
         .map(str::to_owned)
 }
 
+/// The folded blocks and the bookmarks to save in the window layout, read under one lock.
+fn saved_marks(timeline: &Mutex<Timeline>) -> (Vec<u64>, Vec<BookmarkLayout>) {
+    let timeline = timeline
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let bookmarks = timeline
+        .saved_bookmarks()
+        .into_iter()
+        .map(|(opened, name)| BookmarkLayout { opened, name })
+        .collect();
+    (timeline.folded_offsets(), bookmarks)
+}
+
 /// The environment of a remote pane: this window's (`vars`), as a local PTY inherits
 /// it, without the variables of a desktop launch, with `USER` and `HOME` as alacritty
 /// sets them, and `extra` last. The server applies it over its own. Variables that are
@@ -966,6 +971,19 @@ impl Drop for Terminal {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saving_the_marks_of_a_pane_does_not_deadlock() {
+        let (sender, receiver) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let timeline = Mutex::new(Timeline::new(100));
+            let _ = sender.send(saved_marks(&timeline));
+        });
+        let marks = receiver
+            .recv_timeout(std::time::Duration::from_secs(5))
+            .expect("the timeline must be locked once");
+        assert_eq!(marks, (Vec::new(), Vec::new()));
+    }
 
     #[test]
     fn an_editor_pane_counts_as_running_its_editor() {
