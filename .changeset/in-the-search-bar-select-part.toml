@@ -1,0 +1,22 @@
+type = "fix"
+guide = "command-blocks.md#searching-the-history"
+
+en = """
+In the search bar, select part of the text, move by word, copy and cut to correct the typed query.
+"""
+
+fr = """
+Dans la barre de recherche, sélectionnez une partie du texte, déplacez-vous par mot, copiez et coupez pour corriger la requête saisie.
+"""
+
+es = """
+En la barra de búsqueda, seleccione parte del texto, muévase por palabras, copie y corte para corregir la consulta escrita.
+"""
+
+de = """
+In der Suchleiste lässt sich der Suchtext korrigieren: einen Teil markieren, wortweise bewegen, kopieren und ausschneiden.
+"""
+
+it = """
+Nella barra di ricerca, seleziona parte del testo, spostati per parole, copia e taglia per correggere la ricerca digitata.
+"""

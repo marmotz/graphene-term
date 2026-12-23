@@ -4,12 +4,12 @@
 
 use alacritty_terminal::index::Line;
 use alacritty_terminal::term::Term;
-use winit::keyboard::{Key, ModifiersState, NamedKey};
+use winit::keyboard::{Key, ModifiersState, NamedKey, PhysicalKey};
 
 use crate::i18n::{self, Lang, Msg, UiText};
 use crate::input::Action;
+use crate::input::line_edit::{self, FieldKey, LineEdit};
 use crate::renderer::chrome::search_bar::SearchBarView;
-use crate::renderer::chrome::search_field::SearchField;
 use crate::search::{self, Match, Matches, Query, Searcher, StatusFilter, Zone};
 use crate::timeline::view::{RowSource, ViewRow};
 
@@ -24,17 +24,32 @@ pub enum BarKey {
     Newer,
     /// The search shortcut: select the text of the field.
     SelectAll,
-    /// The paste shortcut: paste into the field.
-    Paste,
+    /// Copy, cut, paste or select all in the field.
+    Field(FieldKey),
     /// Any other shortcut, run as usual.
     Shortcut(Action),
     /// Any other key edits the field; it never reaches the shell.
     Edit,
 }
 
+/// What [`bar_key`] needs to know besides the key.
+#[derive(Debug, Clone, Copy)]
+pub struct BarContext {
+    /// Some of the text of the field is selected.
+    pub selection: bool,
+    /// The tab has one pane only: there is no other pane to focus.
+    pub single_pane: bool,
+}
+
 /// What `key`, held with `mods` and bound to `action`, does in a search bar that has
-/// the keyboard.
-pub fn bar_key(key: &Key, mods: ModifiersState, action: Option<Action>) -> BarKey {
+/// the keyboard. A shortcut bound to a key wins over the `Ctrl` keys of the field.
+pub fn bar_key(
+    key: &Key,
+    physical: PhysicalKey,
+    mods: ModifiersState,
+    action: Option<Action>,
+    context: BarContext,
+) -> BarKey {
     match key {
         Key::Named(NamedKey::Escape) => return BarKey::Close,
         Key::Named(NamedKey::Enter) if mods.shift_key() => return BarKey::Newer,
@@ -43,9 +58,16 @@ pub fn bar_key(key: &Key, mods: ModifiersState, action: Option<Action>) -> BarKe
     }
     match action {
         Some(Action::OpenSearch) => BarKey::SelectAll,
-        Some(Action::Paste) => BarKey::Paste,
+        Some(Action::Paste) => BarKey::Field(FieldKey::Paste),
+        Some(Action::Copy) if context.selection => BarKey::Field(FieldKey::Copy),
+        // Like at the prompt, `Ctrl+Shift+Left` and `Right` select words when there
+        // is no other pane to focus.
+        Some(Action::FocusPane(_)) if context.single_pane => BarKey::Edit,
         Some(action) => BarKey::Shortcut(action),
-        None => BarKey::Edit,
+        None => match line_edit::classify(key, physical, mods, None) {
+            FieldKey::Edit => BarKey::Edit,
+            op => BarKey::Field(op),
+        },
     }
 }
 
@@ -67,7 +89,7 @@ pub enum Counter {
 
 /// The open search bar of a pane.
 pub struct SearchState {
-    pub field: SearchField,
+    pub field: LineEdit,
     pub case_sensitive: bool,
     pub regex: bool,
     pub whole_word: bool,
@@ -97,7 +119,7 @@ impl SearchState {
     /// A bar with an empty field, which has the keyboard.
     pub fn new() -> Self {
         Self {
-            field: SearchField::default(),
+            field: LineEdit::default(),
             case_sensitive: false,
             regex: false,
             whole_word: false,
@@ -238,7 +260,7 @@ impl SearchState {
         SearchBarView {
             text: self.field.text().to_owned(),
             caret: self.field.caret(),
-            selected: self.field.selected(),
+            selection: self.field.selection(),
             focused: self.focused,
             placeholder: text(Msg::SearchPlaceholder),
             counter,
@@ -319,9 +341,11 @@ fn part(source: RowSource) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::i18n::Direction;
     use crate::timeline::testing::*;
     use crate::timeline::view;
     use alacritty_terminal::grid::Dimensions;
+    use winit::keyboard::KeyCode;
 
     /// Finished blocks echoing `foo`, then a prompt.
     fn session() -> Session {
@@ -345,6 +369,16 @@ mod tests {
         state.requery(&session.timeline, &session.term, &rows, 1);
     }
 
+    /// [`bar_key`] of a key without physical one, in a tab of one pane.
+    fn pressed(key: &Key, mods: ModifiersState, action: Option<Action>, selection: bool) -> BarKey {
+        let context = BarContext {
+            selection,
+            single_pane: true,
+        };
+        let physical = PhysicalKey::Code(KeyCode::F24);
+        bar_key(key, physical, mods, action, context)
+    }
+
     #[test]
     fn keys_of_a_focused_bar_never_reach_the_shell() {
         let none = ModifiersState::empty();
@@ -352,30 +386,85 @@ mod tests {
         let escape = Key::Named(NamedKey::Escape);
         let enter = Key::Named(NamedKey::Enter);
         let f = Key::Character("F".into());
-        assert_eq!(bar_key(&escape, none, None), BarKey::Close);
-        assert_eq!(bar_key(&enter, none, None), BarKey::Older);
-        assert_eq!(bar_key(&enter, shift, None), BarKey::Newer);
+        assert_eq!(pressed(&escape, none, None, false), BarKey::Close);
+        assert_eq!(pressed(&enter, none, None, false), BarKey::Older);
+        assert_eq!(pressed(&enter, shift, None, false), BarKey::Newer);
         // Bound keys first ask the search and paste shortcuts, then run as usual.
         let cs = ModifiersState::CONTROL | ModifiersState::SHIFT;
-        assert_eq!(bar_key(&f, cs, Some(Action::OpenSearch)), BarKey::SelectAll);
+        assert_eq!(
+            pressed(&f, cs, Some(Action::OpenSearch), false),
+            BarKey::SelectAll
+        );
         let v = Key::Character("V".into());
-        assert_eq!(bar_key(&v, cs, Some(Action::Paste)), BarKey::Paste);
+        assert_eq!(
+            pressed(&v, cs, Some(Action::Paste), false),
+            BarKey::Field(FieldKey::Paste)
+        );
         let t = Key::Character("T".into());
         assert_eq!(
-            bar_key(&t, cs, Some(Action::NewTab)),
+            pressed(&t, cs, Some(Action::NewTab), false),
             BarKey::Shortcut(Action::NewTab)
         );
         // `Escape` and `Enter` stay the bar's even when bound.
-        assert_eq!(bar_key(&escape, none, Some(Action::NewTab)), BarKey::Close);
-        let a = Key::Character("a".into());
-        assert_eq!(bar_key(&a, none, None), BarKey::Edit);
         assert_eq!(
-            bar_key(
-                &Key::Named(NamedKey::Backspace),
-                ModifiersState::CONTROL,
-                None
-            ),
+            pressed(&escape, none, Some(Action::NewTab), false),
+            BarKey::Close
+        );
+        let a = Key::Character("a".into());
+        assert_eq!(pressed(&a, none, None, false), BarKey::Edit);
+        let backspace = Key::Named(NamedKey::Backspace);
+        assert_eq!(
+            pressed(&backspace, ModifiersState::CONTROL, None, false),
             BarKey::Edit
+        );
+    }
+
+    #[test]
+    fn copy_cut_paste_and_select_all_act_on_the_field() {
+        let ctrl = ModifiersState::CONTROL;
+        let cs = ctrl | ModifiersState::SHIFT;
+        let c = Key::Character("c".into());
+        // The copy shortcut copies the field's selection, without one the terminal's.
+        assert_eq!(
+            pressed(&c, cs, Some(Action::Copy), true),
+            BarKey::Field(FieldKey::Copy)
+        );
+        assert_eq!(
+            pressed(&c, cs, Some(Action::Copy), false),
+            BarKey::Shortcut(Action::Copy)
+        );
+        for selection in [false, true] {
+            for (letter, op) in [
+                ("c", FieldKey::Copy),
+                ("x", FieldKey::Cut),
+                ("v", FieldKey::Paste),
+                ("a", FieldKey::SelectAll),
+            ] {
+                let key = Key::Character(letter.into());
+                assert_eq!(pressed(&key, ctrl, None, selection), BarKey::Field(op));
+            }
+        }
+        // Another action bound to one of these keys wins.
+        assert_eq!(
+            pressed(&c, ctrl, Some(Action::NewTab), true),
+            BarKey::Shortcut(Action::NewTab)
+        );
+    }
+
+    #[test]
+    fn the_pane_focus_keys_select_words_when_there_is_one_pane() {
+        let cs = ModifiersState::CONTROL | ModifiersState::SHIFT;
+        let left = Key::Named(NamedKey::ArrowLeft);
+        let focus = Action::FocusPane(Direction::Left);
+        assert_eq!(pressed(&left, cs, Some(focus), false), BarKey::Edit);
+        let split = BarContext {
+            selection: false,
+            single_pane: false,
+        };
+        let physical = PhysicalKey::Code(KeyCode::ArrowLeft);
+        assert_eq!(
+            bar_key(&left, physical, cs, Some(focus), split),
+            BarKey::Shortcut(focus)
         );
     }
 

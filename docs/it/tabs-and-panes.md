@@ -44,7 +44,8 @@ con quel titolo, tutto selezionato: digita il nuovo e premi `Enter`, o `Escape` 
 lasciarlo invariato. Il nome resta con la scheda quando viene spostata, e il titolo
 della finestra lo segue. Un nome vuoto torna al titolo automatico. Le barre del titolo
 dei riquadri mantengono i propri titoli, e un riquadro spostato in una nuova scheda
-parte con il titolo automatico.
+parte con il titolo automatico. La casella si modifica con i
+[tasti di un campo di testo](keybindings.md#campi-di-testo).
 
 ## Riquadri
 
@@ -159,6 +160,8 @@ di essi.
 - Digita per filtrare. La ricerca è approssimativa (`dvd` trova «Dividi a destra») e
   ignora maiuscole e minuscole, a meno che tu non digiti una lettera maiuscola.
 - `Up` / `Down` per scegliere, `Enter` per eseguire, `Escape` per chiudere.
+- Il testo digitato si corregge dove c'è l'errore: sposta il cursore, seleziona, copia e
+  incolla con i [tasti di un campo di testo](keybindings.md#campi-di-testo).
 - L'azione selezionata mostra cosa fa sotto il suo nome. `F1`, o un clic su `F1` in
   fondo alla tavolozza, apre la sua sezione di questa guida nel
   [pannello di aiuto](getting-started.md#il-pannello-di-aiuto); su una scheda o un

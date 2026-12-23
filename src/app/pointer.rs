@@ -351,6 +351,9 @@ impl Session {
         if self.workspace.active_pane_id() != Some(pane) {
             self.focus_pane(pane);
         }
+        let caret = (hit == SearchBarHit::Field)
+            .then(|| self.search_caret_at_mouse(pane))
+            .flatten();
         let revision = self.workspace.revision(pane);
         self.with_pane(pane, |pane| {
             let Some(search) = pane.search.as_mut() else {
@@ -390,7 +393,13 @@ impl Session {
                     pane.close_search();
                     false
                 }
-                SearchBarHit::Field | SearchBarHit::Bar => false,
+                SearchBarHit::Field => {
+                    if let Some(at) = caret {
+                        search.field.click(at);
+                    }
+                    false
+                }
+                SearchBarHit::Bar => false,
             };
             if edited {
                 pane.search_edited(revision);

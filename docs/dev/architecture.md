@@ -176,6 +176,8 @@ src/
                      (pure)
     keyboard_protocol.rs  key -> bytes encoding: kitty keyboard protocol, xterm modifyOtherKeys,
                           legacy xterm (pure)
+    line_edit.rs     single-line editor of the fields drawn by Graphene (caret, selection, word
+                     moves, copy and paste keys) and its horizontal scrolling (pure)
     mouse.rs         mouse, focus and alternate scroll encoding, mouse routing between app and
                      Graphene (pure)
   mux/
@@ -308,13 +310,10 @@ src/
                        dialog or palette overlay (pure)
       search_bar.rs    pane search bar: layout at the top right of the content, narrow layouts
                        dropping the selectors then the toggles, hit-testing (pure)
-      search_field.rs  search field: single-line editor with a caret, word erase, one-line paste
-                       (pure)
       snippet_popup.rs snippet popup: the command filled in place on a grid of columns (wrapping,
                        scrolling, values as tags), active parameter, keys, layout centered like
                        the palette, hit-testing (pure)
       tab_bar.rs       tab bar layout, hit-testing, dragged tab slots (pure)
-      text_field.rs    single-line text editing shared by the palette and the name box (pure)
       tip.rs           bubble of a contextual tip: card in the bottom right corner of the panes,
                        label, title, wrapped text, rows of key caps, link, hit-testing (pure)
       tooltip.rs       link tooltip layout: box near the mouse, inside the window, URI truncated
@@ -485,7 +484,7 @@ benches/
 ```
 
 Pure modules (`config/mod`, `config/reader`, `config/values`, `i18n`, `input/ime`,
-`input/input_editor`, `input/keybindings`, `input/mod`, `input/mouse`, `renderer/atlas`,
+`input/input_editor`, `input/keybindings`, `input/line_edit`, `input/mod`, `input/mouse`, `renderer/atlas`,
 `renderer/banner`, `renderer/chrome`, `renderer/cursor_blink`, `renderer/frame`,
 `renderer/graphics/sequence`, `renderer/graphics/store`, `renderer/scene`, `search/mod`,
 `search/pane_search`, `search/selection`, `settings/model`, `renderer/egui_layer/visuals`,
@@ -622,12 +621,14 @@ and HTTP code (`update::fetch_latest`) stay thin.
   it (`Session::paste_text`, so at the cursor of the prompt and to the broadcast).
 - Choosing a snippet with parameters (`Snippet::insertion` gives `None`) replaces the
   palette by `Overlay::SnippetPopup(snippets::fill::SnippetFill)`. The model (pure) holds
-  one `ValueField` (text, caret, selection) per parameter (`Snippet::fields`: declaration
+  one `input::line_edit::LineEdit` per parameter (`Snippet::fields`: declaration
   order of first appearance), each starting with the default, the first one active and
   selected. `Tab` / `Shift+Tab` stop at the ends, `Enter` gives `FillOutcome::Insert(filled)`
   (`template::fill` of the values) unless a required value is empty, which becomes active,
-  `Escape` or a press outside the box `Cancel`; a click on a value focuses and selects it
-  (`PopupHit`). `Session::snippet_popup_outcome` closes the overlay and pastes with
+  `Escape` or a press outside the box `Cancel`; a click on a value focuses it and places the caret
+  (`PopupHit`; every one line field turns a click into an offset with
+  `line_edit::offset_at`). Copy, cut, paste and select all go through `line_edit::classify`, as in the
+  palette, and the popup highlights the selected cells only. `Session::snippet_popup_outcome` closes the overlay and pastes with
   `Session::paste_text`, as for a snippet without parameter. Nothing is written in the
   terminal before. `SnippetPopupLayout` is laid out like the palette (`TOP`, `PADDING`)
   but `WIDTH` wide: title and description, the command on a grid of fixed-width columns

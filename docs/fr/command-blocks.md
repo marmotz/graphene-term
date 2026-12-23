@@ -221,6 +221,10 @@ l'occurrence courante ressort dans une autre couleur (deux [couleurs de thème](
 | Rendre le clavier au shell, barre ouverte | Cliquez dans le contenu du pane                  |
 | Redonner le clavier à la barre         | Cliquez sur la barre, ou `Ctrl+Shift+F`             |
 
+Le champ de la barre s'édite comme les autres
+[champs de texte](keybindings.md#champs-de-texte) : déplacez le curseur, sélectionnez une
+partie du texte, copiez, coupez et collez.
+
 **Correspondance.** La recherche ignore la casse par défaut. Trois bascules à côté du
 champ la modifient :
 

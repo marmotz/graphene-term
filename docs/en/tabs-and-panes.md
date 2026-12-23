@@ -39,7 +39,8 @@ A tab shows the title of its focused pane. Renaming it opens a box holding that 
 all selected: type the new one and press `Enter`, or `Escape` to leave it unchanged.
 The name stays with the tab when it is moved, and the window title follows it. An
 empty name goes back to the automatic title. The pane title bars keep their own
-titles, and a pane moved to a new tab starts with the automatic title.
+titles, and a pane moved to a new tab starts with the automatic title. The box is edited
+with the [keys of a text field](keybindings.md#text-fields).
 
 ## Panes
 
@@ -148,6 +149,8 @@ the [layouts and profiles](profiles-and-layouts.md#shortcuts-palette-and-menu).
 - Type to filter. The search is fuzzy (`spr` finds "Split right") and ignores case,
   unless you type an uppercase letter.
 - `Up` / `Down` to choose, `Enter` to run, `Escape` to close.
+- The typed text is corrected where the mistake is: move the caret, select, copy and
+  paste with the usual [keys of a text field](keybindings.md#text-fields).
 - The selected action shows what it does under its name. `F1`, or a click on `F1` at
   the bottom of the palette, opens its section of this guide in the
   [help panel](getting-started.md#the-help-panel); on a tab or a pane, this section.

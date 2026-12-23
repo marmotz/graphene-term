@@ -8,6 +8,7 @@ with their current shortcut. The same shortcuts are used on Linux and macOS (wit
 `Ctrl`, not `Cmd`).
 
 - [Default shortcuts](#default-shortcuts)
+- [Text fields](#text-fields)
 - [Cheat sheet](#cheat-sheet)
 - [Changing shortcuts](#changing-shortcuts)
 - [Keyboard protocols](#keyboard-protocols)
@@ -113,6 +114,24 @@ are the same shortcuts as the digit row.
 | `Ctrl+Shift+F1` | [Help panel](getting-started.md#the-help-panel) |
 | `Ctrl+Shift+?`  | [Cheat sheet of the shortcuts](#cheat-sheet) |
 | `Ctrl+Shift+Q`  | Quit Graphene              |
+
+## Text fields
+
+The field of the [command palette](tabs-and-panes.md#command-palette), of the box that
+renames a tab, names a bookmark or saves a layout, of the
+[search bar](command-blocks.md#searching-the-history) and the values of a
+[snippet](snippets.md#filling-the-parameters) are edited like a line of an editor. These keys cannot be changed, except the copy and paste shortcuts. In the search
+bar, a shortcut you bound to one of these keys wins, and the copy shortcut copies the
+selection of the terminal when nothing is selected in the field.
+
+- A click places the caret; there is no selection with the mouse.
+- `Left` / `Right` move the caret, by word with `Ctrl`. `Home` / `End`, like `PageUp` /
+  `PageDown`, go to the start and the end.
+- `Shift` with these keys selects, and `Ctrl+A` selects everything.
+- `Backspace` / `Delete` erase the selection or a character, a word with `Ctrl`.
+- `Ctrl+C`, `Ctrl+X`, `Ctrl+V` and your copy and paste shortcuts (`Ctrl+Shift+C`,
+  `Ctrl+Shift+V`) copy, cut and paste. Without a selection, copying and cutting leave the
+  clipboard as it is.
 
 ## Cheat sheet
 

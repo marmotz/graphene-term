@@ -46,10 +46,12 @@ instead of inserting it. Nothing is written in the terminal until you confirm.
 - The first value is active, its default selected: type to replace it, or press `Left` or
   `Right` to put the cursor at its start or end and complete it. A name used several times
   in the command is typed once.
+- A value is edited like the other [text fields](keybindings.md#text-fields): move by
+  character or word, select a part with `Shift`, copy, cut and paste.
 - A parameter without a default is required: its name shows in grey, replaced as soon as
   you type, and is never kept in the command.
 - `Tab` goes to the next value, `Shift+Tab` to the previous one, without wrapping around;
-  a click on a value makes it the active one and selects it.
+  a click on a value makes it the active one and places the caret there.
 - `Enter` inserts the filled command, like a snippet without parameters (see
   [above](#inserting-a-snippet)). While a required value is empty, `Enter` goes to the
   first one instead. `Escape`, or a click outside the popup, closes it and inserts

@@ -223,6 +223,10 @@ corrispondenza corrente risalta in un altro colore (due [colori del tema](themes
 | Ridare la tastiera alla shell, barra aperta | Clic nel contenuto del riquadro                |
 | Ridare la tastiera alla barra          | Clic sulla barra, o `Ctrl+Shift+F`                  |
 
+Il campo della barra si modifica come gli altri
+[campi di testo](keybindings.md#campi-di-testo): sposta il cursore, seleziona parte del
+testo, copia, taglia e incolla.
+
 **Corrispondenza.** La ricerca ignora maiuscole e minuscole per impostazione
 predefinita. Tre interruttori accanto al campo lo cambiano:
 

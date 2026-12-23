@@ -10,6 +10,7 @@ cambiare. La [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi)
 scorciatoie valgono su Linux e su macOS (con `Ctrl`, non `Cmd`).
 
 - [Scorciatoie predefinite](#scorciatoie-predefinite)
+- [Campi di testo](#campi-di-testo)
 - [Promemoria](#promemoria)
 - [Cambiare le scorciatoie](#cambiare-le-scorciatoie)
 - [Protocolli di tastiera](#protocolli-di-tastiera)
@@ -117,6 +118,25 @@ delle cifre.
 | `Ctrl+Shift+F1` | [Pannello di aiuto](getting-started.md#il-pannello-di-aiuto) |
 | `Ctrl+Shift+?`  | [Promemoria delle scorciatoie](#promemoria) |
 | `Ctrl+Shift+Q`  | Uscire da Graphene         |
+
+## Campi di testo
+
+Il campo della [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), quello
+della casella che rinomina una scheda, dà un nome a un segnalibro o salva una
+disposizione, quello della [barra di ricerca](command-blocks.md#cercare-nella-cronologia)
+e i valori di uno [snippet](snippets.md#compilare-i-parametri) si modificano come una riga di un editor. Questi tasti non si possono cambiare, tranne le
+scorciatoie per copiare e incollare. Nella barra di ricerca, una scorciatoia che hai
+assegnato a uno di questi tasti ha la precedenza, e la scorciatoia per copiare copia la
+selezione del terminale quando nel campo non è selezionato nulla.
+
+- Un clic posiziona il cursore; non c'è selezione con il mouse.
+- `Left` / `Right` spostano il cursore, di una parola con `Ctrl`. `Home` / `End`, come
+  `PageUp` / `PageDown`, vanno all'inizio e alla fine.
+- `Shift` con questi tasti seleziona, e `Ctrl+A` seleziona tutto.
+- `Backspace` / `Delete` cancellano la selezione o un carattere, una parola con `Ctrl`.
+- `Ctrl+C`, `Ctrl+X`, `Ctrl+V` e le tue scorciatoie per copiare e incollare
+  (`Ctrl+Shift+C`, `Ctrl+Shift+V`) copiano, tagliano e incollano. Senza selezione, copiare
+  e tagliare lasciano gli appunti come sono.
 
 ## Promemoria
 

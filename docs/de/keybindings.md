@@ -10,6 +10,7 @@ alle Aktionen mit ihrem aktuellen Tastenkürzel auf. Unter Linux und macOS gelte
 dieselben Tastenkürzel (mit `Ctrl`, nicht `Cmd`).
 
 - [Standard-Tastenkürzel](#standard-tastenkürzel)
+- [Textfelder](#textfelder)
 - [Spickzettel](#spickzettel)
 - [Tastenkürzel ändern](#tastenkürzel-ändern)
 - [Tastaturprotokolle](#tastaturprotokolle)
@@ -116,6 +117,26 @@ Ziffern des Ziffernblocks dieselben Tastenkürzel wie die Ziffernreihe.
 | `Ctrl+Shift+F1` | [Hilfe-Panel](getting-started.md#das-hilfe-panel) |
 | `Ctrl+Shift+?`  | [Spickzettel der Tastenkürzel](#spickzettel) |
 | `Ctrl+Shift+Q`  | Graphene beenden           |
+
+## Textfelder
+
+Das Feld der [Befehlspalette](tabs-and-panes.md#befehlspalette), das des Fensters, das
+einen Tab umbenennt, ein Lesezeichen benennt oder ein Layout speichert, das der
+[Suchleiste](command-blocks.md#im-verlauf-suchen) und die Werte eines
+[Snippets](snippets.md#die-parameter-ausfüllen) werden wie eine Zeile eines Editors bearbeitet.
+Diese Tasten können nicht geändert werden, außer den Tastenkürzeln zum Kopieren und
+Einfügen. In der Suchleiste hat ein Tastenkürzel Vorrang, das Sie auf eine dieser Tasten
+gelegt haben, und das Kürzel zum Kopieren kopiert die Markierung des Terminals, wenn im
+Feld nichts markiert ist.
+
+- Ein Klick setzt den Cursor; mit der Maus lässt sich nichts markieren.
+- `Left` / `Right` bewegen den Cursor, mit `Ctrl` wortweise. `Home` / `End` gehen, wie
+  `PageUp` / `PageDown`, an den Anfang und ans Ende.
+- `Shift` mit diesen Tasten markiert, und `Ctrl+A` markiert alles.
+- `Backspace` / `Delete` löschen die Markierung oder ein Zeichen, mit `Ctrl` ein Wort.
+- `Ctrl+C`, `Ctrl+X`, `Ctrl+V` und Ihre Tastenkürzel zum Kopieren und Einfügen
+  (`Ctrl+Shift+C`, `Ctrl+Shift+V`) kopieren, schneiden aus und fügen ein. Ohne Markierung
+  lassen Kopieren und Ausschneiden die Zwischenablage unverändert.
 
 ## Spickzettel
 

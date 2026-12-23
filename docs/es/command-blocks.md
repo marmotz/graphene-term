@@ -223,6 +223,10 @@ coincidencia actual destaca en otro color (dos [colores del tema](themes.md),
 | Devolver el teclado al shell, con la barra abierta | Clic en el contenido del panel           |
 | Devolver el teclado a la barra         | Clic en la barra, o `Ctrl+Shift+F`                  |
 
+El campo de la barra se edita como los demás
+[campos de texto](keybindings.md#campos-de-texto): mueva el cursor, seleccione parte del
+texto, copie, corte y pegue.
+
 **Coincidencia.** La búsqueda ignora las mayúsculas por defecto. Tres interruptores
 junto al campo lo cambian:
 

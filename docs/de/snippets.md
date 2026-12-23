@@ -50,10 +50,13 @@ Sie bestätigen.
 - Der erste Wert ist aktiv, sein Standardwert markiert: Tippen ersetzt ihn, oder `Links` /
   `Rechts` setzen den Cursor an seinen Anfang oder sein Ende, um ihn zu ergänzen. Ein im
   Befehl mehrfach verwendeter Name wird nur einmal eingegeben.
+- Ein Wert wird wie die anderen [Textfelder](keybindings.md#textfelder) bearbeitet:
+  zeichen- oder wortweise bewegen, mit `Shift` einen Teil markieren, kopieren,
+  ausschneiden und einfügen.
 - Ein Parameter ohne Standardwert ist erforderlich: Sein Name erscheint grau, wird beim
   Tippen ersetzt und nie im Befehl behalten.
 - `Tab` wechselt zum nächsten Wert, `Umschalt+Tab` zum vorherigen, ohne Umlauf; ein Klick
-  auf einen Wert macht ihn aktiv und markiert ihn.
+  auf einen Wert macht ihn aktiv und setzt den Cursor dorthin.
 - `Eingabe` fügt den ausgefüllten Befehl ein, wie ein Snippet ohne Parameter (siehe
   [oben](#ein-snippet-einfügen)). Solange ein erforderlicher Wert leer ist, springt
   `Eingabe` zum ersten davon. `Esc` oder ein Klick außerhalb des Popups schließt es, ohne

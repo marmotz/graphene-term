@@ -226,6 +226,10 @@ aktuelle Treffer sticht in einer anderen Farbe hervor (zwei [Designfarben](theme
 | Die Tastatur der Shell zurückgeben, Leiste bleibt offen | Klick in den Inhalt des Bereichs    |
 | Die Tastatur der Leiste zurückgeben    | Klick auf die Leiste oder `Ctrl+Shift+F`            |
 
+Das Feld der Leiste wird wie die anderen
+[Textfelder](keybindings.md#textfelder) bearbeitet: Cursor bewegen, einen Teil des Textes
+markieren, kopieren, ausschneiden und einfügen.
+
 **Treffer.** Die Suche ignoriert standardmäßig Groß- und Kleinschreibung. Drei Schalter
 neben dem Feld ändern das:
 
