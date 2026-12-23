@@ -172,6 +172,16 @@ an older version does not prevent the start. When the folder cannot be opened, i
 read only to tell the reason, since the error code is not enough: with these two flags
 Linux gives `ENOTDIR` for a link, and a closed folder of another user gives `EACCES`.
 
+### Bookmarks in the journal: protected ranges
+
+Keeping an old bookmarked block leaves a hole in the history, which a journal made of one
+continuous range cannot hold. The window names the ranges to keep (`Keep`), and the
+server moves them to segments when it forgets them, at most half of the 64 MiB.
+Rejected: a continuous journal from the oldest bookmarked block (up to 64 MiB per pane,
+seconds of replay, and the block is lost past it), and an empty `Patch` over the evicted
+ranges (it shifts every offset after it, so a crash before the next layout sync would
+lose the bookmarks and folds).
+
 ### Restart on demand: server identity by socket file, controller on two connections
 
 An explicit handover to the same version cannot be told from a crash by the version, so

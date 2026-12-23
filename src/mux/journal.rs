@@ -16,6 +16,10 @@
 //!   the source disappears. The bytes after the range move by the change in length, and
 //!   the window shifts its own byte count by the same amount, so both sides keep naming
 //!   the same bytes.
+//! - [`Journal::keep`] names the ranges to hold on to (the bookmarked blocks). When a
+//!   trim or the cap forgets one, it moves to a kept [`Segment`] instead, so the journal
+//!   is its segments, with holes between them, then the continuous range. Segments hold
+//!   at most half the cap and count in it.
 
 use std::collections::VecDeque;
 use std::fmt;
@@ -32,6 +36,24 @@ pub struct Journal {
     start: u64,
     cap: usize,
     truncated: bool,
+    /// The ranges asked for by [`Journal::keep`], by start offset.
+    protected: Vec<(u64, u64)>,
+    /// The protected ranges already forgotten from `bytes`, oldest first.
+    kept: VecDeque<Segment>,
+}
+
+/// A protected range kept apart from the continuous journal.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Segment {
+    /// Absolute offset of `bytes[0]`.
+    pub start: u64,
+    pub bytes: Vec<u8>,
+}
+
+impl Segment {
+    fn range(&self) -> (u64, u64) {
+        (self.start, self.start + self.bytes.len() as u64)
+    }
 }
 
 /// What a window replays to rebuild a pane: the journal from `from_offset` on.
@@ -98,6 +120,8 @@ impl Journal {
             start: 0,
             cap,
             truncated: false,
+            protected: Vec::new(),
+            kept: VecDeque::new(),
         }
     }
 
@@ -137,9 +161,40 @@ impl Journal {
             start,
             cap: JOURNAL_CAP,
             truncated,
+            protected: Vec::new(),
+            kept: VecDeque::new(),
         };
         journal.enforce_cap();
         journal
+    }
+
+    /// Gives a restored journal the protected ranges and segments of the one handed over.
+    pub fn restore_kept(&mut self, protected: Vec<(u64, u64)>, kept: Vec<Segment>) {
+        self.protected = protected;
+        self.kept = kept.into();
+        self.cap_kept();
+        self.enforce_cap();
+    }
+
+    /// The ranges asked for by [`keep`](Self::keep).
+    pub fn protected(&self) -> &[(u64, u64)] {
+        &self.protected
+    }
+
+    /// The protected ranges forgotten from the continuous journal, oldest first.
+    pub fn kept(&self) -> impl Iterator<Item = &Segment> {
+        self.kept.iter()
+    }
+
+    /// Replaces the ranges to hold on to (absolute offsets, end excluded), and forgets
+    /// the segments that are no longer among them. A range already forgotten does not
+    /// come back.
+    pub fn keep(&mut self, mut ranges: Vec<(u64, u64)>) {
+        ranges.retain(|&(start, end)| start < end);
+        ranges.sort_unstable();
+        self.kept
+            .retain(|segment| ranges.binary_search(&segment.range()).is_ok());
+        self.protected = ranges;
     }
 
     /// The bytes kept, oldest first, in the two parts of the ring that holds them.
@@ -222,25 +277,66 @@ impl Journal {
         self.read_from(self.start)
     }
 
-    /// Past the cap, forgets the excess and up to the first `\n` after it, so the replay
+    /// Past the cap, segments included, forgets the excess and up to the first `\n` after it, so the replay
     /// starts on a new line. Without a `\n` after the excess, forgets the excess alone so
     /// the cap stays hard.
     fn enforce_cap(&mut self) {
-        let Some(excess) = self.bytes.len().checked_sub(self.cap).filter(|&n| n > 0) else {
-            return;
-        };
-        let count = self
-            .bytes
-            .range(excess..)
-            .position(|&b| b == b'\n')
-            .map_or(excess, |newline| excess + newline + 1);
-        self.forget(count);
-        self.truncated = true;
+        // Forgetting may move protected bytes to the segments, which leaves less room.
+        loop {
+            let room = self.cap - self.kept_len();
+            let Some(excess) = self.bytes.len().checked_sub(room).filter(|&n| n > 0) else {
+                return;
+            };
+            let count = self
+                .bytes
+                .range(excess..)
+                .position(|&b| b == b'\n')
+                .map_or(excess, |newline| excess + newline + 1);
+            self.forget(count);
+            self.truncated = true;
+        }
     }
 
+    /// Forgets the first `count` bytes of the continuous journal. The protected ranges
+    /// among them are copied to the segments; a cut in the middle of one is pushed back
+    /// to its end. A range that no segment can hold, being already cut or larger than
+    /// their share of the cap, is forgotten like the rest.
     fn forget(&mut self, count: usize) {
-        self.bytes.drain(..count);
-        self.start += count as u64;
+        let mut cut = self.start + count as u64;
+        for &(start, end) in &self.protected {
+            if start >= cut {
+                break;
+            }
+            if start < self.start || end > self.end() || end - start > self.kept_cap() as u64 {
+                continue;
+            }
+            let from = (start - self.start) as usize;
+            let to = (end - self.start) as usize;
+            self.kept.push_back(Segment {
+                start,
+                bytes: self.bytes.range(from..to).copied().collect(),
+            });
+            cut = cut.max(end);
+        }
+        self.bytes.drain(..(cut - self.start) as usize);
+        self.start = cut;
+        self.cap_kept();
+    }
+
+    /// The share of the cap the segments can take.
+    fn kept_cap(&self) -> usize {
+        self.cap / 2
+    }
+
+    fn kept_len(&self) -> usize {
+        self.kept.iter().map(|segment| segment.bytes.len()).sum()
+    }
+
+    /// Forgets the oldest segments past their share of the cap.
+    fn cap_kept(&mut self) {
+        while self.kept_len() > self.kept_cap() {
+            self.kept.pop_front();
+        }
     }
 }
 
@@ -486,5 +582,103 @@ mod tests {
         assert!(journal.is_truncated());
         assert_eq!(journal.start(), 3);
         assert_eq!(journal.replay().bytes, b"cdXXXXgh");
+    }
+
+    /// A journal of the lines `one`, `two`, `three` and `four`, `two` being protected.
+    fn with_a_protected_line(cap: usize) -> Journal {
+        let mut journal = Journal::with_cap(cap);
+        journal.append(b"one\ntwo\nthree\nfour\n");
+        journal.keep(vec![(4, 8)]);
+        journal
+    }
+
+    fn segments(journal: &Journal) -> Vec<(u64, &[u8])> {
+        journal
+            .kept()
+            .map(|segment| (segment.start, segment.bytes.as_slice()))
+            .collect()
+    }
+
+    #[test]
+    fn trim_keeps_the_protected_ranges_apart() {
+        let mut journal = with_a_protected_line(1024);
+        assert!(segments(&journal).is_empty());
+        journal.trim(14);
+        assert_eq!(segments(&journal), [(4, b"two\n".as_slice())]);
+        assert_eq!(journal.replay().from_offset, 14);
+        assert_eq!(journal.replay().bytes, b"four\n");
+
+        // A later trim leaves the segment alone.
+        journal.trim(19);
+        assert_eq!(segments(&journal), [(4, b"two\n".as_slice())]);
+    }
+
+    #[test]
+    fn a_trim_in_the_middle_of_a_protected_range_cuts_at_its_end() {
+        let mut journal = with_a_protected_line(1024);
+        journal.trim(6);
+        assert_eq!(journal.start(), 8);
+        assert_eq!(segments(&journal), [(4, b"two\n".as_slice())]);
+        assert_eq!(journal.replay().bytes, b"three\nfour\n");
+    }
+
+    #[test]
+    fn the_cap_keeps_the_protected_ranges_and_counts_them() {
+        let mut journal = with_a_protected_line(20);
+        journal.append(b"five\n");
+        assert!(journal.is_truncated());
+        assert_eq!(segments(&journal), [(4, b"two\n".as_slice())]);
+        assert_eq!(journal.replay().bytes, b"three\nfour\nfive\n");
+
+        journal.append(b"six\n");
+        assert_eq!(journal.replay().bytes, b"four\nfive\nsix\n");
+        assert!(journal.len() + 4 <= 20);
+    }
+
+    #[test]
+    fn segments_hold_half_the_cap_and_the_oldest_goes_first() {
+        let mut journal = Journal::with_cap(16);
+        journal.append(b"aaa\nbbb\nccc\n");
+        journal.keep(vec![(8, 12), (0, 4), (4, 8)]);
+        journal.trim(12);
+        assert_eq!(
+            segments(&journal),
+            [(4, b"bbb\n".as_slice()), (8, b"ccc\n".as_slice())]
+        );
+    }
+
+    #[test]
+    fn a_range_that_cannot_be_held_is_forgotten_like_the_rest() {
+        let mut journal = Journal::with_cap(10);
+        journal.append(b"abcdefgh\n");
+        // Larger than half the cap.
+        journal.keep(vec![(0, 8)]);
+        journal.trim(2);
+        assert_eq!(journal.start(), 2);
+        // Already cut.
+        journal.keep(vec![(0, 4)]);
+        journal.trim(6);
+        assert_eq!(journal.start(), 6);
+        assert!(segments(&journal).is_empty());
+    }
+
+    #[test]
+    fn keep_drops_the_segments_no_longer_asked_for() {
+        let mut journal = with_a_protected_line(1024);
+        journal.keep(vec![(4, 8), (8, 14)]);
+        journal.trim(19);
+        journal.keep(vec![(8, 14)]);
+        assert_eq!(segments(&journal), [(8, b"three\n".as_slice())]);
+        journal.keep(Vec::new());
+        assert!(segments(&journal).is_empty());
+    }
+
+    #[test]
+    fn patch_after_a_segment_leaves_it_alone() {
+        let mut journal = with_a_protected_line(1024);
+        journal.trim(8);
+        journal.patch(14, 18, b"FOUR!!").unwrap();
+        assert_eq!(segments(&journal), [(4, b"two\n".as_slice())]);
+        assert_eq!(journal.replay().bytes, b"three\nFOUR!!\n");
     }
 }

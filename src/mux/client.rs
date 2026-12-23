@@ -1201,6 +1201,10 @@ impl<L: EventListener + Clone> Inner<L> {
                 self.send(&ClientMessage::Resize { pane, size });
                 self.send_parsed(pane, parsed);
             }
+            // Only sent for the ranges of a `Keep`, which this window does not send yet.
+            ServerMessage::ReplayKept { pane, start, .. } => {
+                log::debug!("ignored a kept range of pane {} at {start}", pane.0);
+            }
             message @ (ServerMessage::Windows { .. } | ServerMessage::WindowCreated { .. }) => {
                 self.control_answered(message);
             }

@@ -5,10 +5,10 @@
 //! The state is written to a descriptor kept open across `execve`, read back by the new
 //! binary from `graphene --mux --resume <fd>`. It starts with [`MAGIC`] and the format
 //! number, then the length of a JSON header, the header, and the bytes of each pane
-//! (journal, then pending input) in the order of the header.
+//! (journal, kept segments, then pending input) in the order of the header.
 //!
-//! A binary reads every format written by an older one: a new format gets its own
-//! reader that converts it to the current [`State`], and a frozen example of each format
+//! A binary reads every format written by an older one: each gives the current
+//! [`State`], and a frozen example of each format
 //! (`tests/fixtures/handoff/`) is read back by the tests.
 
 use std::io::{self, Read, Write};
@@ -17,12 +17,12 @@ use std::os::fd::RawFd;
 use serde::{Deserialize, Serialize};
 
 /// Newest format this binary writes; it reads every format from 1 to this one.
-pub const FORMAT: u32 = 1;
+pub const FORMAT: u32 = 2;
 
 /// The first bytes of a handed over state.
 const MAGIC: [u8; 8] = *b"GRPHMUXH";
 
-/// The header written and read by format 1, with the descriptors as numbers valid in
+/// The header written and read by formats 1 and 2, with the descriptors as numbers valid in
 /// the process across `execve`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Header {
@@ -64,6 +64,19 @@ pub struct PaneState {
     pub input_len: u64,
     /// The PTY had reported its end.
     pub eof: bool,
+    /// The ranges of the journal to hold on to. Since format 2.
+    #[serde(default)]
+    pub protected: Vec<(u64, u64)>,
+    /// The segments kept apart from the journal, oldest first. Since format 2.
+    #[serde(default)]
+    pub kept: Vec<KeptState>,
+}
+
+/// A segment of a journal, its bytes stored after those of the journal.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct KeptState {
+    pub start: u64,
+    pub len: u64,
 }
 
 /// A state read back: the header and the bytes of each pane, in the order of
@@ -77,12 +90,15 @@ pub struct State {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct PaneBytes {
     pub journal: Vec<u8>,
+    /// The bytes of each segment of [`PaneState::kept`].
+    pub kept: Vec<Vec<u8>>,
     pub input: Vec<u8>,
 }
 
 /// Writes the state of `header` in the current [`FORMAT`]. `bytes` gives, for each pane
-/// of `header.panes` in order, the parts of its journal then the parts of its pending
-/// input: their lengths add up to `journal_len` and `input_len`.
+/// of `header.panes` in order, the parts of its journal, then of its segments, then of
+/// its pending input: their lengths add up to `journal_len`, the `len` of each of
+/// `kept` and `input_len`.
 pub fn write<'a>(
     out: &mut impl Write,
     header: &Header,
@@ -109,13 +125,14 @@ pub fn read(input: &mut impl Read) -> io::Result<State> {
     let mut format = [0u8; 4];
     input.read_exact(&mut format)?;
     match u32::from_le_bytes(format) {
-        1 => read_format_1(input),
+        // Format 1 has no segment: its panes read with none.
+        1 | 2 => read_panes(input),
         format => Err(invalid(&format!("unknown handover format {format}"))),
     }
 }
 
-/// Reads the rest of a state of format 1, after its format number.
-fn read_format_1(input: &mut impl Read) -> io::Result<State> {
+/// Reads the rest of a state, after its format number.
+fn read_panes(input: &mut impl Read) -> io::Result<State> {
     let mut len = [0u8; 8];
     input.read_exact(&mut len)?;
     let len = usize::try_from(u64::from_le_bytes(len)).map_err(|_| invalid("header too long"))?;
@@ -129,6 +146,11 @@ fn read_format_1(input: &mut impl Read) -> io::Result<State> {
     for pane in &header.panes {
         panes.push(PaneBytes {
             journal: read_exactly(input, pane.journal_len)?,
+            kept: pane
+                .kept
+                .iter()
+                .map(|segment| read_exactly(input, segment.len))
+                .collect::<io::Result<_>>()?,
             input: read_exactly(input, pane.input_len)?,
         });
     }
@@ -184,6 +206,8 @@ mod tests {
                         truncated: false,
                         input_len: 3,
                         eof: false,
+                        protected: Vec::new(),
+                        kept: Vec::new(),
                     },
                     PaneState {
                         id: 6,
@@ -194,6 +218,8 @@ mod tests {
                         truncated: true,
                         input_len: 0,
                         eof: true,
+                        protected: Vec::new(),
+                        kept: Vec::new(),
                     },
                     PaneState {
                         id: 7,
@@ -204,29 +230,47 @@ mod tests {
                         truncated: false,
                         input_len: 0,
                         eof: false,
+                        protected: Vec::new(),
+                        kept: Vec::new(),
                     },
                 ],
             },
             panes: vec![
                 PaneBytes {
                     journal: b"$ echo hi\r\n".to_vec(),
+                    kept: Vec::new(),
                     input: b"ls\r".to_vec(),
                 },
                 PaneBytes::default(),
                 PaneBytes {
                     journal: b"\x1b[1mok".to_vec(),
+                    kept: Vec::new(),
                     input: Vec::new(),
                 },
             ],
         }
     }
 
+    /// The state frozen in `tests/fixtures/handoff/format-2.bin`: [`reference`] with
+    /// protected ranges and segments.
+    fn reference_2() -> State {
+        let mut state = reference();
+        state.header.panes[2].protected = vec![(0, 4), (6, 11), (12, 18)];
+        state.header.panes[2].kept = vec![
+            KeptState { start: 0, len: 4 },
+            KeptState { start: 6, len: 5 },
+        ];
+        state.panes[2].kept = vec![b"one\n".to_vec(), b"three".to_vec()];
+        state
+    }
+
     fn encode(state: &State) -> Vec<u8> {
         let mut out = Vec::new();
-        let bytes = state
-            .panes
-            .iter()
-            .flat_map(|pane| [pane.journal.as_slice(), pane.input.as_slice()]);
+        let bytes = state.panes.iter().flat_map(|pane| {
+            std::iter::once(pane.journal.as_slice())
+                .chain(pane.kept.iter().map(Vec::as_slice))
+                .chain([pane.input.as_slice()])
+        });
         write(&mut out, &state.header, bytes).unwrap();
         out
     }
@@ -236,9 +280,14 @@ mod tests {
         "/tests/fixtures/handoff/format-1.bin"
     ));
 
+    const FORMAT_2: &[u8] = include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/handoff/format-2.bin"
+    ));
+
     #[test]
     fn a_state_reads_back_as_written() {
-        let state = reference();
+        let state = reference_2();
         assert_eq!(read(&mut encode(&state).as_slice()).unwrap(), state);
     }
 
@@ -248,11 +297,16 @@ mod tests {
     }
 
     #[test]
-    fn format_1_is_still_written_as_frozen() {
+    fn the_frozen_state_of_format_2_is_still_read() {
+        assert_eq!(read(&mut &FORMAT_2[..]).unwrap(), reference_2());
+    }
+
+    #[test]
+    fn format_2_is_still_written_as_frozen() {
         // A change of what this format writes needs a new format, and a reader for the
         // states that older binaries write.
-        assert_eq!(FORMAT, 1);
-        assert_eq!(encode(&reference()), FORMAT_1);
+        assert_eq!(FORMAT, 2);
+        assert_eq!(encode(&reference_2()), FORMAT_2);
     }
 
     #[test]

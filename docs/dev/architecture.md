@@ -185,7 +185,7 @@ src/
                      output and replaying the journals (ReplayGate), Trim, requests and answers;
                      `ServerIdentity` (socket file), `restart_server` (two-connection controller)
     journal.rs       per-pane journal of the server: raw output ring in absolute offsets, trim, 64
-                     MiB cap cut at a newline, patch (pure)
+                     MiB cap cut at a newline, patch, protected ranges kept as segments (pure)
     layout.rs        layout blob of a window kept by the server: saved window and, per pane, its
                      server pane, block token, folds and editor (pure)
     protocol.rs      window <-> `graphene --mux` server protocol: frames, JSON control messages, raw
@@ -1961,6 +1961,13 @@ sends to a window that attaches. Offsets are absolute since the creation of the 
   count by the same amount. A range already forgotten, in whole or in part, still moves
   the bytes after it (what is left of it is forgotten too), so both sides keep naming
   the same bytes; a range past the end is refused.
+- `keep(ranges)` (from `Keep`, the whole list each time) names the ranges to hold on to,
+  those of the bookmarked blocks. When `trim` or the cap forgets one, it is copied to a
+  kept `Segment` first, and a cut in the middle of one is pushed back to its end. So the
+  journal is its segments, with holes between them, then the continuous range. Segments
+  take at most half the cap (the oldest goes first) and count in it: the total never
+  passes `JOURNAL_CAP`. A range already cut, or larger than that half, is forgotten
+  like the rest. `patch` does not touch the segments: it works on the latest output.
 - `read_from(offset)` / `replay()` return a `JournalSlice` (`from_offset`, `truncated`,
   bytes) for `Replay`.
 
@@ -2005,11 +2012,13 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
   after detaching the one it had. A client has one window at most, a window one client at
   most: `Attach` takes a detached window only (else `Attached` carries why), answered by
   `Attached` with its panes, each with the size its PTY holds (`PtySize`, default when
-  unknown), then the server queues a `Replay` of each
-  pane's journal, the next `Output` following it in the same queue, so nothing is lost or
+  unknown), then the server queues, per pane, a
+  `ReplayKept` of each segment (only for a window whose `Hello` reads
+  `KEEP_HANDOFF_FORMAT`, which is also what a window needs from a server before it sends
+  `Keep`) and a `Replay` of the journal, the next `Output` following it in the same queue, so nothing is lost or
   repeated. `Detach`, or the connection ending (a crash), detaches the window; a window
   without panes is dropped instead. `Spawn` only starts a pane in the client's own
-  window, and pane messages (`Input`, `Resize`, `Trim`, `Patch`, `ClosePane`, queries)
+  window, and pane messages (`Input`, `Resize`, `Trim`, `Patch`, `Keep`, `ClosePane`, queries)
   only act on its panes. The first message of a client must be `Hello`; the server sends
   its own `Hello` (with `HANDOFF_FORMAT`, the newest handover format it writes) on accept.
 - **Ends of panes**: `SIGCHLD` writes to the wake-up pipe; the loop reaps with
@@ -2070,16 +2079,19 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
   `Session::follow_server`); the listener stays open, so a window that connects during
   the handover waits in its backlog. If `exec` fails, the flags are set back, the
   connection of the window is closed and the server goes on.
-- **State** (format 1): `GRPHMUXH`, the format (`u32` LE), the length (`u64` LE) of a
+- **State** (format 2): `GRPHMUXH`, the format (`u32` LE), the length (`u64` LE) of a
   JSON header (descriptors of the listener and the lock, last pane and window ids, the
   windows with their panes and blob, each pane's master, pid, journal start, length and
-  `truncated`, pending input length, `eof`), then each pane's journal and pending input.
+  `truncated`, pending input length, `eof`, and since format 2 the protected ranges and
+  the start and length of each segment), then each pane's journal, segments and pending
+  input.
   `handoff::read` reads every format up to `FORMAT`; a change of what is written needs a
   new format and a reader that converts the older ones (`tests/fixtures/handoff/` keeps
   a frozen state of each format, read back by the tests, and the current format must
   still write its fixture byte for byte).
 - **Resume** (`server::resume`, `--resume <fd>`): reads the state, takes back the
-  descriptors (marked `FD_CLOEXEC` again), the journals (`Journal::restore`) and the
+  descriptors (marked `FD_CLOEXEC` again), the journals (`Journal::restore`,
+  `restore_kept`) and the
   windows (all detached, the attached ones at the time of the handover), reaps the
   programs that ended meanwhile, marks every other descriptor `FD_CLOEXEC` (the runtime of
   an AppImage, which runs the binary in the same process, leaves some open, and its mount
