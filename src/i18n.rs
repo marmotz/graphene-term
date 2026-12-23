@@ -957,6 +957,7 @@ pub enum Msg {
     NameBookmark,
     PreviousBookmark,
     NextBookmark,
+    ListBookmarks,
     BookmarkBlock,
     RemoveBookmark,
     CommandPalette,
@@ -964,6 +965,8 @@ pub enum Msg {
     InsertSnippet,
     /// Hint of the search field of the palette showing only the snippets.
     SnippetsPlaceholder,
+    /// Hint of the search field of the list of bookmarks.
+    BookmarksPlaceholder,
     /// Hint of the search field of the list asking what to open at launch.
     StartupPlaceholder,
     /// Entry of that list reopening the last session.
@@ -1868,11 +1871,13 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::NameBookmark => "name-bookmark",
         Msg::PreviousBookmark => "previous-bookmark",
         Msg::NextBookmark => "next-bookmark",
+        Msg::ListBookmarks => "list-bookmarks",
         Msg::BookmarkBlock => "bookmark-block",
         Msg::RemoveBookmark => "remove-bookmark",
         Msg::CommandPalette => "command-palette",
         Msg::InsertSnippet => "insert-snippet",
         Msg::SnippetsPlaceholder => "snippets-placeholder",
+        Msg::BookmarksPlaceholder => "bookmarks-placeholder",
         Msg::StartupPlaceholder => "startup-placeholder",
         Msg::RestoreLastSession => "restore-last-session",
         Msg::EmptyWindow => "empty-window",
@@ -3285,9 +3290,11 @@ mod tests {
             Msg::NextBookmark => 272,
             Msg::BookmarkBlock => 273,
             Msg::RemoveBookmark => 274,
+            Msg::ListBookmarks => 276,
+            Msg::BookmarksPlaceholder => 277,
         }
     }
-    const VARIANT_COUNT: usize = 276;
+    const VARIANT_COUNT: usize = 278;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3634,6 +3641,8 @@ mod tests {
             Msg::NameBookmark,
             Msg::PreviousBookmark,
             Msg::NextBookmark,
+            Msg::ListBookmarks,
+            Msg::BookmarksPlaceholder,
             Msg::BookmarkBlock,
             Msg::RemoveBookmark,
             Msg::CommandPalette,

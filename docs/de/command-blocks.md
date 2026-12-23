@@ -185,7 +185,12 @@ Setzen Sie ein Lesezeichen auf einen Block, um ihn in einem langen Verlauf wiede
 |----------------------------------------|-----------------------------------------------------|
 | Einen Block markieren oder sein Lesezeichen entfernen | Klick auf das Bandsymbol links vom Winkelsymbol, `Ctrl+Shift+M` oder **Lesezeichen setzen** / **Lesezeichen entfernen** im Kontextmenü |
 | Den vorherigen / nächsten markierten Block auswählen | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown` |
+| Die markierten Blöcke auflisten                      | `Ctrl+Alt+B`                            |
 | Ein Lesezeichen benennen | **Lesezeichen benennen** im Rechtsklickmenü oder in der Befehlspalette, oder Doppelklick auf den Namen |
+
+Die Liste zeigt die markierten Blöcke des Bereichs, den neuesten zuerst: den Namen
+oder den Befehl, mit seinem Status. Tippen filtert nach Name oder Befehl, `Enter`
+springt zum Block.
 
 Das Symbol erscheint auf der Karte unter dem Zeiger und bleibt, ausgefüllt, auf einem markierten Block. Ohne ausgewählten Block wirkt `Ctrl+Shift+M` auf den letzten beendeten Block. Der laufende Befehl wird über sein Symbol markiert oder sobald er ausgewählt ist; sein Lesezeichen bleibt, wenn er endet. An einer leeren Eingabezeile gibt es nichts zu markieren.
 

@@ -58,6 +58,7 @@ En el prompt, `Shift+Home` y `Shift+End` seleccionan en cambio en la línea de c
 | `Ctrl+Shift+Z`                            | Plegar / desplegar los bloques seleccionados (o el último)|
 | `Ctrl+Shift+M`                            | Marcar el bloque seleccionado (o el último) o quitar su marcador |
 | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown`   | Seleccionar el bloque marcado anterior / siguiente |
+| Listar los bloques marcados del panel     | `Ctrl+Alt+B`                                       |
 | `Ctrl+Shift+Alt+Z`                        | Plegar todos los bloques terminados, o desplegarlos todos |
 
 Consulte [Bloques de comando](command-blocks.md).

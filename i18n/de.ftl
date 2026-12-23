@@ -30,6 +30,7 @@ toggle-bookmark = Lesezeichen setzen / entfernen
 name-bookmark = Lesezeichen benennen
 previous-bookmark = Vorheriges Lesezeichen
 next-bookmark = Nächstes Lesezeichen
+list-bookmarks = Lesezeichen auflisten
 bookmark-block = Lesezeichen setzen
 remove-bookmark = Lesezeichen entfernen
 lines-hidden = { $rows ->
@@ -93,6 +94,7 @@ more-themes = Mehr...
 command-palette = Befehlspalette
 insert-snippet = Snippet einfügen
 snippets-placeholder = Snippet eingeben
+bookmarks-placeholder = Lesezeichen oder Befehl eingeben
 startup-placeholder = Auswählen, was geöffnet wird
 restore-last-session = Letzte Sitzung wiederherstellen
 empty-window = Leeres Fenster
@@ -520,6 +522,7 @@ action-description = { $action ->
     [name-bookmark] Benennt das Lesezeichen des ausgewählten (oder letzten) Blocks und setzt es bei Bedarf.
     [previous-bookmark] Wählt den markierten Block darüber aus.
     [next-bookmark] Wählt den markierten Block darunter aus.
+    [list-bookmarks] Listet die markierten Blöcke des Bereichs auf, um zu einem zu springen.
     [open-search] Sucht einen Text im Verlauf des Bereichs.
     [hints] Beschriftet URLs, Kennungen und Zahlen auf dem Bildschirm, um sie zu kopieren, zu öffnen oder einzufügen.
     [scroll-page-up] Blättert eine Seite nach oben, im ausgewählten Block oder im Verlauf.

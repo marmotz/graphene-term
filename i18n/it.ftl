@@ -30,6 +30,7 @@ toggle-bookmark = Aggiungi / rimuovi segnalibro
 name-bookmark = Dai un nome al segnalibro
 previous-bookmark = Segnalibro precedente
 next-bookmark = Segnalibro successivo
+list-bookmarks = Elenco dei segnalibri
 bookmark-block = Aggiungi segnalibro al blocco
 remove-bookmark = Rimuovi segnalibro
 lines-hidden = { $rows ->
@@ -93,6 +94,7 @@ more-themes = Altro...
 command-palette = Tavolozza dei comandi
 insert-snippet = Inserisci uno snippet
 snippets-placeholder = Digita uno snippet
+bookmarks-placeholder = Digita un segnalibro o un comando
 startup-placeholder = Scegli cosa aprire
 restore-last-session = Ripristina l'ultima sessione
 empty-window = Finestra vuota
@@ -520,6 +522,7 @@ action-description = { $action ->
     [name-bookmark] Dà un nome al segnalibro del blocco selezionato (o dell'ultimo), aggiungendolo se serve.
     [previous-bookmark] Seleziona il blocco contrassegnato sopra.
     [next-bookmark] Seleziona il blocco contrassegnato sotto.
+    [list-bookmarks] Elenca i blocchi con segnalibro del pannello, per saltare a uno.
     [open-search] Cerca un testo nella cronologia del riquadro.
     [hints] Etichetta URL, identificatori e numeri a schermo, per copiarli, aprirli o inserirli.
     [scroll-page-up] Scorre su di una pagina, nel blocco selezionato o nella cronologia.

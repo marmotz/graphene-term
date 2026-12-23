@@ -58,6 +58,7 @@ Am Prompt wählen `Shift+Home` und `Shift+End` stattdessen in der Befehlszeile a
 | `Ctrl+Shift+Z`                            | Die ausgewählten (oder den letzten) Blöcke ein- / ausklappen|
 | `Ctrl+Shift+M`                            | Den ausgewählten (oder letzten) Block markieren oder sein Lesezeichen entfernen |
 | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown`   | Den vorherigen / nächsten markierten Block auswählen |
+| Die markierten Blöcke des Bereichs auflisten | `Ctrl+Alt+B`                                         |
 | `Ctrl+Shift+Alt+Z`                        | Alle beendeten Blöcke einklappen oder alle ausklappen |
 
 Siehe [Befehlsblöcke](command-blocks.md).

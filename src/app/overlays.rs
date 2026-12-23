@@ -157,6 +157,26 @@ impl Session {
         self.update_pointer();
     }
 
+    /// Opens the list of the marked blocks of the active pane; nothing without one.
+    pub(super) fn open_bookmarks(&mut self) {
+        let Some(pane) = self.workspace.active_pane() else {
+            return;
+        };
+        let entries = command_palette::bookmark_entries(pane.id, &pane.bookmarked_blocks());
+        if entries.is_empty() {
+            return;
+        }
+        let palette = CommandPalette::new(self.lang, entries, Vec::new())
+            .with_placeholder(Msg::BookmarksPlaceholder);
+        self.overlay = Some(Overlay::Palette {
+            picker: None,
+            palette: Box::new(palette),
+            snippets: Vec::new(),
+        });
+        self.window.request_redraw();
+        self.update_pointer();
+    }
+
     /// Opens the command palette over the window, its recent actions read from the
     /// recent file.
     pub(super) fn open_palette(&mut self) {
@@ -604,6 +624,11 @@ impl Session {
             Command::Secret(Secret::Answer) => opener::open(secrets::answer_url(self.lang)),
             Command::Secret(Secret::Author) => opener::open(secrets::AUTHOR_URL),
             Command::Secret(Secret::Graphene) => self.open_art(),
+            Command::Bookmark(pane, block) => {
+                if let Some(pane) = self.workspace.pane_mut(pane) {
+                    pane.show_bookmark(block);
+                }
+            }
             Command::Startup(choice) => {
                 self.run_startup_choice(choice, &picker.unwrap_or_default())
             }

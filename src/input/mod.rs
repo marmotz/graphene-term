@@ -37,6 +37,8 @@ pub enum Action {
     NameBookmark,
     PreviousBookmark,
     NextBookmark,
+    /// Lists the marked blocks of the active pane.
+    ListBookmarks,
     /// Opens the search bar of the active pane, or gives it the keyboard back.
     OpenSearch,
     /// Labels the URLs, identifiers and numbers on screen.
@@ -95,7 +97,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 53] = [
+    pub const ALL: [Action; 54] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -131,6 +133,7 @@ impl Action {
         Action::NameBookmark,
         Action::PreviousBookmark,
         Action::NextBookmark,
+        Action::ListBookmarks,
         Action::OpenSearch,
         Action::Hints,
         Action::ScrollPageUp,
@@ -183,6 +186,7 @@ impl Action {
             Action::NameBookmark => "name_bookmark",
             Action::PreviousBookmark => "previous_bookmark",
             Action::NextBookmark => "next_bookmark",
+            Action::ListBookmarks => "list_bookmarks",
             Action::OpenSearch => "open_search",
             Action::Hints => "hints",
             Action::SplitRight => "split_right",
@@ -256,6 +260,7 @@ impl Action {
             Action::NameBookmark => Msg::NameBookmark,
             Action::PreviousBookmark => Msg::PreviousBookmark,
             Action::NextBookmark => Msg::NextBookmark,
+            Action::ListBookmarks => Msg::ListBookmarks,
             Action::OpenSearch => Msg::OpenSearch,
             Action::Hints => Msg::Hints,
             Action::SplitRight => Msg::SplitRight,
@@ -356,7 +361,8 @@ impl Action {
             | Action::ToggleBookmark
             | Action::NameBookmark
             | Action::PreviousBookmark
-            | Action::NextBookmark => ActionGroup::Blocks,
+            | Action::NextBookmark
+            | Action::ListBookmarks => ActionGroup::Blocks,
             Action::OpenSearch
             | Action::ScrollPageUp
             | Action::ScrollPageDown

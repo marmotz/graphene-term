@@ -28,7 +28,8 @@ décommenter la ligne ci-dessous.
   retour ; sélectionnez-en un ou plusieurs, copiez-les, repliez-les et dépliez-les :
   [blocs de commande](docs/fr/command-blocks.md).
 - **Signets sur des blocs** : marquez un bloc par son icône ou `Ctrl+Shift+M`, allez d'un
-  bloc marqué à l'autre, nommez-les et gardez-les quand l'historique est plein :
+  bloc marqué à l'autre, nommez-les, listez-les (`Ctrl+Alt+B`) et gardez-les quand
+  l'historique est plein :
   [signets](docs/fr/command-blocks.md#signets).
 - **Export de blocs** : copiez les blocs sélectionnés en Markdown, en HTML en couleurs, en
   texte ANSI ou en image PNG, ou enregistrez-les dans un fichier, depuis une fenêtre avec

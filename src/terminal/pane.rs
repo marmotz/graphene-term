@@ -45,6 +45,7 @@ use crate::terminal::{EventProxy, PaneId, Terminal};
 use crate::timeline::ShellEnv;
 use crate::timeline::block_actions::{self, Direction, Part};
 use crate::timeline::block_selection::BlockSelection;
+use crate::timeline::bookmarks::BookmarkedBlock;
 use crate::timeline::export;
 use crate::timeline::fold_animation::FoldAnimations;
 use crate::timeline::view::{self, Anchor, RowSource, ScrollTarget, ViewRow};
@@ -957,6 +958,26 @@ impl Pane {
         if let Some((id, text)) = selected {
             self.select_blocks(BlockSelection::single(id), text);
         }
+    }
+
+    /// Selects block `id` of the list of bookmarks and scrolls it into view; nothing
+    /// once it is gone.
+    pub fn show_bookmark(&mut self, id: BlockId) {
+        let text = {
+            let term = self.terminal.term.lock();
+            let mut timeline = lock(&self.terminal.timeline);
+            if timeline.bookmark(id).is_none() {
+                return;
+            }
+            view::reveal(&mut timeline, &term, term.screen_lines(), id);
+            block_actions::block_text(&timeline, id)
+        };
+        self.select_blocks(BlockSelection::single(id), text);
+    }
+
+    /// The marked blocks, the newest first.
+    pub fn bookmarked_blocks(&self) -> Vec<BookmarkedBlock> {
+        lock(&self.terminal.timeline).bookmarked_blocks()
     }
 
     /// Marks the target blocks, or removes their bookmarks.

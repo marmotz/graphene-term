@@ -679,6 +679,10 @@ and HTTP code (`update::fetch_latest`) stay thin.
   `chrome::name_box::NameBox` as the session overlay, prefilled with the shown
   title, all selected. It knows the tab by its active pane, so a tab closing meanwhile
   does not shift it. `Enter` renames, `Escape` or a press outside the box cancels.
+- The list of bookmarks (`Action::ListBookmarks`) is the command palette over other
+  entries: `Timeline::bookmarked_blocks` gives the marked blocks of the active pane,
+  `command_palette::bookmark_entries` turns them into `Command::Bookmark` entries, and
+  `Pane::show_bookmark` selects the chosen block and scrolls to it.
 - The same box names a bookmark (`NameBox::bookmark`, a pane and a block): from
   `Action::NameBookmark` (palette, no default key, the focused block of the selection or
   the last finished one), the context menu (`Command::BlockNameBookmark`, the clicked

@@ -38,7 +38,8 @@ pub fn section(action: Action) -> (&'static str, &'static str) {
         Action::ToggleBookmark
         | Action::NameBookmark
         | Action::PreviousBookmark
-        | Action::NextBookmark => ("command-blocks.md", "bookmarks"),
+        | Action::NextBookmark
+        | Action::ListBookmarks => ("command-blocks.md", "bookmarks"),
         Action::ScrollPageUp
         | Action::ScrollPageDown
         | Action::ScrollToTop

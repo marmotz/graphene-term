@@ -182,7 +182,12 @@ Aggiungete un segnalibro a un blocco per ritrovarlo in una cronologia lunga e co
 |----------------------------------------|-----------------------------------------------------|
 | Contrassegnare un blocco o rimuoverne il segnalibro | Clic sull'icona a nastro a sinistra della freccia, `Ctrl+Shift+M`, o **Aggiungi segnalibro al blocco** / **Rimuovi segnalibro** nel menu del clic destro |
 | Selezionare il blocco contrassegnato precedente / successivo | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown` |
+| Elencare i blocchi con segnalibro                            | `Ctrl+Alt+B`                            |
 | Dare un nome a un segnalibro | **Dai un nome al segnalibro** nel menu del clic destro o nella tavolozza dei comandi, o doppio clic sul nome |
+
+L'elenco mostra i blocchi contrassegnati del riquadro, il più recente per primo: il
+nome, o il comando, con il suo stato. Digita per filtrare per nome o comando, poi
+premi `Enter` per andare al blocco.
 
 L'icona compare sulla card sotto il puntatore e resta, piena, su un blocco contrassegnato. Senza un blocco selezionato, `Ctrl+Shift+M` agisce sull'ultimo blocco terminato. Il comando in corso si contrassegna con la sua icona o una volta selezionato; il segnalibro resta quando termina. Un prompt vuoto non ha nulla da contrassegnare.
 

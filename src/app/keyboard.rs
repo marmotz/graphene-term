@@ -137,6 +137,7 @@ impl Session {
                     self.open_name_bookmark(block);
                 }
             }
+            Action::ListBookmarks => self.open_bookmarks(),
             Action::Copy => self.copy(),
             Action::Hints => self.open_hints(),
             Action::Paste => self.paste(),
@@ -736,6 +737,7 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::DetachPane
         | Action::RenameTab
         | Action::NameBookmark
+        | Action::ListBookmarks
         | Action::NewTab
         | Action::CloseTab
         | Action::NextTab

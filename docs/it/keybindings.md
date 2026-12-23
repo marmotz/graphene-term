@@ -58,6 +58,7 @@ Al prompt, `Shift+Home` e `Shift+End` selezionano invece nella riga di comando (
 | `Ctrl+Shift+Z`                            | Comprimere / espandere i blocchi selezionati (o l'ultimo)|
 | `Ctrl+Shift+M`                            | Contrassegnare il blocco selezionato (o l'ultimo) o rimuoverne il segnalibro |
 | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown`   | Selezionare il blocco contrassegnato precedente / successivo |
+| Elencare i blocchi contrassegnati del riquadro | `Ctrl+Alt+B`                                                 |
 | `Ctrl+Shift+Alt+Z`                        | Comprimere tutti i blocchi terminati, o espanderli tutti |
 
 Vedi [Blocchi di comando](command-blocks.md).

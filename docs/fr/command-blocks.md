@@ -180,7 +180,12 @@ Marquez un bloc d'un signet pour le retrouver dans un long historique, et le gar
 |----------------------------------------|-----------------------------------------------------|
 | Marquer un bloc, ou retirer son signet | Cliquez sur l'icône de ruban à gauche du chevron, `Ctrl+Shift+M`, ou **Marquer le bloc** / **Retirer le signet** dans le menu du clic droit |
 | Sélectionner le bloc marqué précédent / suivant | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown` |
+| Lister les blocs marqués                        | `Ctrl+Alt+B`                            |
 | Nommer un signet | **Nommer le signet** dans le menu du clic droit ou la palette de commandes, ou double-clic sur le nom |
+
+La liste montre les blocs marqués du panneau, le plus récent en premier : le nom, ou
+la commande, avec son statut. Saisissez du texte pour filtrer sur le nom ou la
+commande, puis `Entrée` pour aller au bloc.
 
 L'icône apparaît sur la carte survolée, et reste, pleine, sur un bloc marqué. Sans bloc sélectionné, `Ctrl+Shift+M` agit sur le dernier bloc terminé. La commande en cours se marque par son icône, ou une fois sélectionnée ; son signet reste quand elle se termine. Une invite vide n'a rien à marquer.
 

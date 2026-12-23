@@ -2,6 +2,7 @@
 //! `Timeline::evict`). Pure: works on the [`Timeline`]. Marking or unmarking a block
 //! never evicts anything, so a bookmark removed by mistake can be put back.
 
+use crate::timeline::block_actions::{self, Part};
 use crate::timeline::{BlockId, Phase, Status, Timeline};
 
 /// The mark of a block.
@@ -10,7 +11,40 @@ pub struct Bookmark {
     pub name: Option<String>,
 }
 
+/// A marked block, as the list of bookmarks shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BookmarkedBlock {
+    pub id: BlockId,
+    pub name: Option<String>,
+    /// The first line of its command, read on its prompt when the shell sent none.
+    pub command: String,
+    pub status: Status,
+}
+
 impl Timeline {
+    /// The marked blocks, the newest first, the running command included.
+    pub fn bookmarked_blocks(&self) -> Vec<BookmarkedBlock> {
+        let entry = |id, bookmark: &Bookmark, status| {
+            let command = block_actions::text(self, id, Part::Command).unwrap_or_default();
+            BookmarkedBlock {
+                id,
+                name: bookmark.name.clone(),
+                command: command.lines().next().unwrap_or_default().to_owned(),
+                status,
+            }
+        };
+        let current = self
+            .current
+            .bookmark
+            .as_ref()
+            .map(|bookmark| entry(self.current.id, bookmark, Status::Running));
+        let finished = self.blocks.iter().rev().filter_map(|block| {
+            let bookmark = block.bookmark.as_ref()?;
+            Some(entry(block.id, bookmark, block.status))
+        });
+        current.into_iter().chain(finished).collect()
+    }
+
     /// The bookmark of block `id`, finished or current.
     pub fn bookmark(&self, id: BlockId) -> Option<&Bookmark> {
         if id == self.current.id {
@@ -131,6 +165,41 @@ mod tests {
     fn command_until(session: &mut Session, name: &str, closed: u64) {
         session.timeline.set_offset(closed);
         session.command(name, &["out"], 0);
+    }
+
+    #[test]
+    fn the_list_reads_the_command_on_the_prompt_when_the_shell_sent_none() {
+        let mut session = Session::new(100);
+        session.command("", &["out"], 0);
+        session.timeline.add_bookmark(BlockId(0));
+        let list = session.timeline.bookmarked_blocks();
+        assert!(!list[0].command.is_empty(), "{list:?}");
+    }
+
+    #[test]
+    fn the_list_gives_the_marked_blocks_newest_first_with_the_running_one() {
+        let mut session = Session::new(100);
+        session.command("make", &["ok"], 0);
+        session.command("ls", &["a"], 0);
+        session.command("false", &[], 1);
+        session.timeline.name_bookmark(BlockId(0), "build");
+        session.timeline.add_bookmark(BlockId(2));
+        session.feed(&format!("top\r\n{}", start("top")));
+        let current = session.timeline.current().id;
+        session.timeline.add_bookmark(current);
+        let list = session.timeline.bookmarked_blocks();
+        let shown: Vec<_> = list
+            .iter()
+            .map(|b| (b.id, b.name.as_deref(), b.command.as_str(), b.status))
+            .collect();
+        assert_eq!(
+            shown,
+            [
+                (current, None, "top", Status::Running),
+                (BlockId(2), None, "false", Status::Failure(1)),
+                (BlockId(0), Some("build"), "make", Status::Success),
+            ]
+        );
     }
 
     #[test]

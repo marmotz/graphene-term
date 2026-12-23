@@ -182,7 +182,12 @@ Ponga un marcador a un bloque para encontrarlo en un historial largo y conservar
 |----------------------------------------|-----------------------------------------------------|
 | Marcar un bloque o quitar su marcador  | Clic en el icono de cinta a la izquierda del chevron, `Ctrl+Shift+M`, o **Marcar el bloque** / **Quitar el marcador** en el menú del clic derecho |
 | Seleccionar el bloque marcado anterior / siguiente | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown` |
+| Listar los bloques marcados                        | `Ctrl+Alt+B`                            |
 | Nombrar un marcador | **Nombrar el marcador** en el menú del clic derecho o la paleta de comandos, o doble clic en el nombre |
+
+La lista muestra los bloques marcados del panel, el más reciente primero: el nombre,
+o el comando, con su estado. Escribe para filtrar por el nombre o el comando y pulsa
+`Enter` para ir al bloque.
 
 El icono aparece en la tarjeta bajo el puntero y permanece, relleno, en un bloque marcado. Sin bloque seleccionado, `Ctrl+Shift+M` actúa sobre el último bloque terminado. El comando en curso se marca con su icono o una vez seleccionado; su marcador permanece cuando termina. Un prompt vacío no tiene nada que marcar.
 

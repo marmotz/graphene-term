@@ -121,6 +121,7 @@ const DEFAULTS: &[(&str, Action)] = &[
     ("Ctrl+Shift+M", Action::ToggleBookmark),
     ("Ctrl+Alt+PageUp", Action::PreviousBookmark),
     ("Ctrl+Alt+PageDown", Action::NextBookmark),
+    ("Ctrl+Alt+B", Action::ListBookmarks),
     ("Ctrl+Shift+F", Action::OpenSearch),
     ("Ctrl+Shift+Space", Action::Hints),
     ("Ctrl+Shift+E", Action::SplitRight),
@@ -850,6 +851,7 @@ mod tests {
                             | Action::DetachPane
                             | Action::RenameTab
                             | Action::NameBookmark
+                            | Action::ListBookmarks
                             | Action::ShowWelcome
                             | Action::Changelog
                             | Action::QuitQuickTerminal

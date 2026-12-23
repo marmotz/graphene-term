@@ -55,6 +55,7 @@ At the prompt, `Shift+Home` and `Shift+End` select in the command line instead (
 | `Ctrl+Shift+Z`                            | Fold / unfold the selected (or last) blocks         |
 | `Ctrl+Shift+M`                            | Mark the selected (or last) block, or remove its bookmark |
 | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown`   | Select the previous / next bookmarked block |
+| List the bookmarked blocks of the pane    | `Ctrl+Alt+B`                                |
 | `Ctrl+Shift+Alt+Z`                        | Fold all finished blocks, or unfold them all        |
 
 See [Command blocks](command-blocks.md).

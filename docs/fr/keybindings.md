@@ -60,6 +60,7 @@ commande (voir [Éditeur de saisie](input-editor.md)).
 | `Ctrl+Shift+Z`                              | Replier / déplier les blocs sélectionnés (ou le dernier)  |
 | `Ctrl+Shift+M`                            | Marquer le bloc sélectionné (ou le dernier), ou retirer son signet |
 | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown`   | Sélectionner le bloc marqué précédent / suivant |
+| Lister les blocs marqués du panneau       | `Ctrl+Alt+B`                                    |
 | `Ctrl+Shift+Alt+Z`                          | Replier tous les blocs terminés, ou tous les déplier    |
 
 Voir [Blocs de commande](command-blocks.md).

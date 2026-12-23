@@ -176,7 +176,12 @@ Mark a block with a bookmark to find it again in a long history, and to keep it 
 |----------------------------------------|-----------------------------------------------------|
 | Mark a block, or remove its bookmark   | Click the ribbon icon left of the chevron, `Ctrl+Shift+M`, or **Bookmark block** / **Remove bookmark** in the right-click menu |
 | Select the previous / next bookmarked block | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown` |
+| List the bookmarked blocks                  | `Ctrl+Alt+B`                            |
 | Name a bookmark | **Name the bookmark** in the right-click menu or the command palette, or double-click the name |
+
+The list shows the marked blocks of the pane, the newest first: the name, or the
+command, with its exit status. Type to filter on the name or the command, then press
+`Enter` to go to the block.
 
 The icon shows on the card under the pointer, and stays, filled, on a marked block. Without a selected block, `Ctrl+Shift+M` acts on the last finished block. The command still running can be marked with its icon, or once selected; its bookmark stays when it ends. An empty prompt has nothing to mark.
 
