@@ -246,6 +246,7 @@ output). An output over 1 MiB is converted in the background, then reaches the c
 ## Scrolling
 
 A block shows at most one window height; a longer output scrolls inside its card.
+Past the start or the end of that output, scrolling goes on in the history.
 
 | Do this                                         | With                                     |
 |-------------------------------------------------|------------------------------------------|

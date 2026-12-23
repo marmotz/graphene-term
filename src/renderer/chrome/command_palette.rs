@@ -217,9 +217,9 @@ impl PaneContext {
                     } else {
                         timeline.block(id).map_or(0, |block| block.scroll)
                     };
-                    // Down past the bottom of its output moves the timeline.
+                    // Past either end of its output moves the timeline.
                     (
-                        scroll.min(max) < max,
+                        scroll.min(max) < max || timeline_scroll < max_timeline,
                         scroll.min(max) > 0 || timeline_scroll > 0,
                     )
                 }
@@ -2299,6 +2299,16 @@ mod tests {
             .block_mut(id)
             .expect("finished block")
             .scroll = usize::MAX;
+        // At the top of the output, a page up still moves the history.
+        let top_of_output = PaneContext::read(
+            &session.timeline,
+            &session.term,
+            &BlockSelection::single(id),
+            false,
+        );
+        assert!(top_of_output.scroll_page_up);
+
+        session.timeline.scroll = usize::MAX;
         let at_top = PaneContext::read(
             &session.timeline,
             &session.term,

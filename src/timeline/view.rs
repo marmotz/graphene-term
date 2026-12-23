@@ -497,8 +497,8 @@ pub fn can_scroll<L>(timeline: &Timeline, live: &Term<L>, id: BlockId, lines: us
 /// Scrolls the output of block `id` by `delta` rows (positive shows older rows),
 /// stopping at its ends, and reveals the whole block: a capped block anchored at the
 /// bottom has its header cut by the view top, and scrolling its output must not leave
-/// the command out of sight. Scrolling down once the output is at its bottom end moves
-/// the timeline instead, back to the blocks below. Returns the rows of output actually
+/// the command out of sight. A step past either end of the output moves the timeline
+/// instead, on to the blocks above or below. Returns the rows of output actually
 /// scrolled.
 pub fn scroll_block<L>(
     timeline: &mut Timeline,
@@ -508,7 +508,7 @@ pub fn scroll_block<L>(
     delta: isize,
 ) -> isize {
     let scrolled = scroll_output(timeline, live, id, lines, delta);
-    if delta < 0 && scrolled == 0 {
+    if scrolled == 0 {
         scroll_timeline(timeline, live, lines, delta * ROW_UNITS as isize);
     } else {
         reveal(timeline, live, lines, id);
@@ -977,6 +977,25 @@ mod tests {
         assert_eq!(timeline.scroll, 0);
         let rows = rows_of(&session, 5);
         assert_eq!(view(&session, &rows).last().map(String::as_str), Some("$"));
+    }
+
+    #[test]
+    fn scrolling_past_the_top_of_a_block_moves_the_timeline() {
+        let mut session = session(&[("p", 3), ("a", 10)]);
+        let id = BlockId(1);
+        let (timeline, live) = (&mut session.timeline, &session.term);
+        assert_eq!(scroll_block(timeline, live, id, 5, 20), 7);
+        let at_top = timeline.scroll;
+        assert_eq!(scroll_block(timeline, live, id, 5, 3), 0);
+        assert_eq!(timeline.scroll, at_top + 3 * ROW_UNITS);
+        assert_eq!(timeline.block(id).unwrap().scroll, 7);
+        // The wheel goes on up to the previous command.
+        scroll_block(timeline, live, id, 5, 100);
+        let rows = rows_of(&session, 5);
+        assert_eq!(
+            view(&session, &rows).first().map(String::as_str),
+            Some("$ p")
+        );
     }
 
     #[test]

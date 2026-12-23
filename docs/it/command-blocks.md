@@ -255,7 +255,8 @@ arriva negli appunti.
 ## Scorrimento
 
 Un blocco mostra al massimo l'altezza di una finestra; un output più lungo scorre
-all'interno della sua card.
+all'interno della sua card. All'inizio o alla fine di quell'output, lo scorrimento
+continua nella cronologia.
 
 | Per fare questo                                 | Con                                      |
 |-------------------------------------------------|------------------------------------------|
