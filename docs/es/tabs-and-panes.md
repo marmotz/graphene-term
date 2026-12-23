@@ -44,7 +44,8 @@ ese título, todo seleccionado: escriba el nuevo y pulse `Enter`, o `Escape` par
 igual. El nombre se queda con la pestaña cuando se mueve, y el título de la ventana lo
 sigue. Un nombre vacío vuelve al título automático. Las barras de título de los
 paneles conservan sus propios títulos, y un panel movido a una pestaña nueva empieza
-con el título automático.
+con el título automático. El cuadro se edita con las
+[teclas de un campo de texto](keybindings.md#campos-de-texto).
 
 ## Paneles
 
@@ -155,6 +156,8 @@ snippet», luego sus [snippets](snippets.md) y luego las pestañas y paneles abi
 - Escriba para filtrar. La búsqueda es aproximada (`dder` encuentra «Dividir a la
   derecha») e ignora las mayúsculas, salvo que escriba una letra mayúscula.
 - `Up` / `Down` para elegir, `Enter` para ejecutar, `Escape` para cerrar.
+- El texto escrito se corrige donde está el error: mueva el cursor, seleccione, copie y
+  pegue con las [teclas de un campo de texto](keybindings.md#campos-de-texto).
 - La acción seleccionada muestra lo que hace bajo su nombre. `F1`, o un clic en `F1` al
   pie de la paleta, abre su sección de esta guía en el
   [panel de ayuda](getting-started.md#el-panel-de-ayuda); en una pestaña o un panel,

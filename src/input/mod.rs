@@ -4,6 +4,7 @@ pub mod ime;
 pub mod input_editor;
 pub mod keybindings;
 pub mod keyboard_protocol;
+pub mod line_edit;
 pub mod mouse;
 
 use alacritty_terminal::term::TermMode;

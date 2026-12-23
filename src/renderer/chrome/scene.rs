@@ -272,7 +272,8 @@ fn blend(background: Rgb, highlight: Rgb, opacity: f32) -> Rgb {
     }
 }
 
-/// The command palette, in the overlay: its box and border, the search field, its
+/// The command palette, in the overlay: its box and border, the search field, the
+/// highlight of its selection, its
 /// text cursor and the line under the composition of the input method, the selected row
 /// and its accent bar, the line above the foot and the cap of its key, then the texts:
 /// the query or its hint, each row's label (matching characters in the accent color),
@@ -291,6 +292,10 @@ fn palette(palette: &PaletteLayout, colors: &UiColors, srgb_target: bool, ui: &m
     ));
     ui.overlay_rects
         .push(rect(palette.input, color(colors.tab_bar_background)));
+    if let Some(selection) = palette.selection {
+        ui.overlay_rects
+            .push(rect(selection, color(colors.palette_selection_background)));
+    }
     ui.overlay_rects.push(rect(palette.caret, text));
     if let Some(line) = palette.composition {
         ui.overlay_rects.push(rect(line, text));
@@ -2241,7 +2246,11 @@ mod tests {
         assert_eq!(texts, ["Rename the tab", "~/dev"]);
         assert!(ui.overlay_texts.iter().all(|t| t.font == UiFont::Palette));
         // Once edited, the selection is gone.
-        rename.key(&winit::keyboard::Key::Character("x".into()), Some("x"));
+        rename.key(
+            &winit::keyboard::Key::Character("x".into()),
+            Some("x"),
+            winit::keyboard::ModifiersState::empty(),
+        );
         assert_eq!(draw(&rename).overlay_rects.len(), 7);
     }
 
@@ -2416,7 +2425,11 @@ mod tests {
             ],
             Vec::new(),
         );
-        palette.key(&Key::Character("s".into()), Some("s"));
+        palette.key(
+            &Key::Character("s".into()),
+            Some("s"),
+            winit::keyboard::ModifiersState::empty(),
+        );
         let metrics = UiMetrics {
             line_height: 18.0,
             scale: 1.0,

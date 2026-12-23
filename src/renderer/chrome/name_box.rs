@@ -1,12 +1,12 @@
 //! Box asking for a name (pure, no GPU access), to rename a tab, to name the bookmark of
 //! a block or to save the window as a layout: its text field, the keys it reacts to and where it sits, centered like the command palette.
 
-use winit::keyboard::{Key, NamedKey};
+use winit::keyboard::{Key, ModifiersState, NamedKey};
 
 use super::command_palette::{MARGIN, MAX_WIDTH, PADDING, ROW_PADDING, TEXT_PADDING, TOP};
 use super::tab_bar::UiMetrics;
-use super::text_field::TextField;
 use crate::i18n::{self, Lang, Msg, UiText};
+use crate::input::line_edit::{self, LineEdit};
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use crate::timeline::BlockId;
@@ -35,7 +35,7 @@ pub enum NameOutcome {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NameBox {
     target: Target,
-    field: TextField,
+    field: LineEdit,
 }
 
 /// What the box names.
@@ -54,7 +54,7 @@ impl NameBox {
     pub fn new(pane: PaneId, title: &str) -> Self {
         Self {
             target: Target::Tab(pane),
-            field: TextField::with_selected(title),
+            field: LineEdit::with_selected(title),
         }
     }
 
@@ -63,7 +63,7 @@ impl NameBox {
     pub fn bookmark(pane: PaneId, block: BlockId, name: &str) -> Self {
         Self {
             target: Target::Bookmark { pane, block },
-            field: TextField::with_selected(name),
+            field: LineEdit::with_selected(name),
         }
     }
 
@@ -71,17 +71,22 @@ impl NameBox {
     pub fn save_layout() -> Self {
         Self {
             target: Target::Layout,
-            field: TextField::with_selected(""),
+            field: LineEdit::default(),
         }
     }
 
-    pub fn field(&self) -> &TextField {
+    pub fn field(&self) -> &LineEdit {
         &self.field
     }
 
     /// Handles a key: `Enter` gives the name, `Escape` cancels, the other keys edit the field
-    /// (see [`TextField::key`]). `None` while the box stays open.
-    pub fn key(&mut self, key: &Key, text: Option<&str>) -> Option<NameOutcome> {
+    /// (see [`LineEdit::key`]). `None` while the box stays open.
+    pub fn key(
+        &mut self,
+        key: &Key,
+        text: Option<&str>,
+        mods: ModifiersState,
+    ) -> Option<NameOutcome> {
         match key {
             Key::Named(NamedKey::Escape) => Some(NameOutcome::Cancel),
             Key::Named(NamedKey::Enter) => {
@@ -97,10 +102,15 @@ impl NameBox {
                 })
             }
             _ => {
-                self.field.key(key, text);
+                self.field.key(key, text, mods);
                 None
             }
         }
+    }
+
+    /// Edits the field with `edit`.
+    pub fn edit(&mut self, edit: impl FnOnce(&mut LineEdit) -> bool) {
+        edit(&mut self.field);
     }
 }
 
@@ -120,9 +130,9 @@ pub struct NameBoxLayout {
     pub input_text_y: f32,
     /// Width the field text and the heading are truncated to.
     pub text_width: f32,
-    /// The text cursor, after the text.
+    /// The text cursor.
     pub caret: Rect,
-    /// Highlight behind the text while it is all selected.
+    /// Highlight behind the selected part of the text.
     pub selection: Option<Rect>,
 }
 
@@ -161,19 +171,29 @@ impl NameBoxLayout {
         let text_x = input.x + text_padding;
         let text_width = (input.width - 2.0 * text_padding).max(0.0);
         let input_text_y = input.y + row_padding;
-        let input_text = rename.field().text().to_owned();
-        let text_end = measure(&input_text).min(text_width);
+        let field = rename.field();
+        let view = line_edit::view(
+            field.text(),
+            field.caret(),
+            field.selection(),
+            text_width,
+            &mut measure,
+        );
+        let input_text = field.text()[view.start..].to_owned();
         let caret = Rect {
-            x: (text_x + text_end).round(),
+            x: (text_x + view.caret).round(),
             y: input_text_y,
             width: scale.round().max(1.0),
             height: line,
         };
-        let selection = rename.field().selected().then(|| Rect {
-            x: text_x,
-            y: input_text_y,
-            width: text_end.round(),
-            height: line,
+        let selection = view.selection.map(|(from, to)| {
+            let x = (text_x + from).round();
+            Rect {
+                x,
+                y: input_text_y,
+                width: (text_x + to).round() - x,
+                height: line,
+            }
         });
         Self {
             rect: Rect {
@@ -213,11 +233,15 @@ mod tests {
     use super::*;
 
     fn typed(rename: &mut NameBox, text: &str) -> Option<NameOutcome> {
-        rename.key(&Key::Character(text.into()), Some(text))
+        rename.key(
+            &Key::Character(text.into()),
+            Some(text),
+            ModifiersState::empty(),
+        )
     }
 
     fn named(rename: &mut NameBox, key: NamedKey) -> Option<NameOutcome> {
-        rename.key(&Key::Named(key), None)
+        rename.key(&Key::Named(key), None, ModifiersState::empty())
     }
 
     #[test]
@@ -267,7 +291,7 @@ mod tests {
     fn a_bookmark_box_names_its_block_under_its_own_heading() {
         let mut name = NameBox::bookmark(PaneId(3), BlockId(7), "build");
         assert_eq!(name.field().text(), "build");
-        assert!(name.field().selected());
+        assert_eq!(name.field().selection(), Some(0..5));
         assert_eq!(
             layout(&name, Rect::from_size(1000, 600)).heading,
             "Name the bookmark"
@@ -332,5 +356,36 @@ mod tests {
         assert_eq!(layout.input_text, "ab");
         // A narrow window keeps the margins.
         assert_eq!(layout.rect.width, 268.0);
+    }
+
+    #[test]
+    fn layout_places_the_caret_and_a_partial_selection() {
+        let mut rename = NameBox::new(PaneId(0), "hello");
+        named(&mut rename, NamedKey::End);
+        for _ in 0..2 {
+            rename.key(
+                &Key::Named(NamedKey::ArrowLeft),
+                None,
+                ModifiersState::SHIFT,
+            );
+        }
+        let layout = layout(&rename, Rect::from_size(1000, 600));
+        assert_eq!(layout.caret.x, layout.text_x + 24.0);
+        let selection = layout.selection.unwrap();
+        assert_eq!(selection.x, layout.text_x + 24.0);
+        assert_eq!(selection.width, 16.0);
+    }
+
+    #[test]
+    fn layout_scrolls_a_long_text_to_keep_the_caret_in_the_field() {
+        let mut rename = NameBox::save_layout();
+        typed(&mut rename, &"x".repeat(100));
+        let end = layout(&rename, Rect::from_size(300, 600));
+        assert!(end.input_text.len() < 100);
+        assert!(end.caret.x <= end.text_x + end.text_width);
+        named(&mut rename, NamedKey::Home);
+        let start = layout(&rename, Rect::from_size(300, 600));
+        assert_eq!(start.input_text.len(), 100);
+        assert_eq!(start.caret.x, start.text_x);
     }
 }

@@ -43,7 +43,8 @@ contient ce titre, entièrement sélectionné : tapez le nouveau puis `Entrée`,
 `Échap` pour le laisser tel quel. Le nom suit l'onglet quand on le déplace, et le titre
 de la fenêtre le reprend. Un nom vide revient au titre automatique. Les barres de
 titre des panneaux gardent leur propre titre, et un panneau déplacé dans un nouvel
-onglet commence avec le titre automatique.
+onglet commence avec le titre automatique. La boîte se modifie avec les
+[touches d'un champ de texte](keybindings.md#champs-de-texte).
 
 ## Panneaux
 
@@ -156,6 +157,8 @@ directement à l'un d'eux.
   droite ») et ignore la casse et les accents, sauf si vous tapez une majuscule ou une
   lettre accentuée.
 - `Up` / `Down` pour choisir, `Entrée` pour lancer, `Échap` pour fermer.
+- Le texte saisi se corrige là où est la faute : déplacez le curseur, sélectionnez,
+  copiez et collez avec les [touches d'un champ de texte](keybindings.md#champs-de-texte).
 - L'action sélectionnée affiche ce qu'elle fait sous son nom. `F1`, ou un clic sur `F1`
   en bas de la palette, ouvre sa section de ce guide dans le
   [panneau d'aide](getting-started.md#le-panneau-daide) ; sur un onglet ou un panneau,

@@ -10,6 +10,7 @@ todas las acciones con su atajo actual. Los mismos atajos se usan en Linux y en 
 (con `Ctrl`, no `Cmd`).
 
 - [Atajos por defecto](#atajos-por-defecto)
+- [Campos de texto](#campos-de-texto)
 - [Hoja de referencia](#hoja-de-referencia)
 - [Cambiar los atajos](#cambiar-los-atajos)
 - [Protocolos de teclado](#protocolos-de-teclado)
@@ -116,6 +117,21 @@ cifras del teclado numérico son los mismos atajos que la fila de cifras.
 | `Ctrl+Shift+F1` | [Panel de ayuda](getting-started.md#el-panel-de-ayuda) |
 | `Ctrl+Shift+?`  | [Hoja de referencia de los atajos](#hoja-de-referencia) |
 | `Ctrl+Shift+Q`  | Salir de Graphene          |
+
+## Campos de texto
+
+El campo de la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos), y el del
+cuadro que renombra una pestaña, pone nombre a un marcador o guarda una disposición, se
+edita como una línea de un editor. Estas teclas no se pueden cambiar, salvo los atajos
+de copiar y pegar.
+
+- `Left` / `Right` mueven el cursor, por palabras con `Ctrl`. `Home` / `End`, como
+  `PageUp` / `PageDown`, van al principio y al final.
+- `Shift` con estas teclas selecciona, y `Ctrl+A` selecciona todo.
+- `Backspace` / `Delete` borran la selección o un carácter, una palabra con `Ctrl`.
+- `Ctrl+C`, `Ctrl+X`, `Ctrl+V` y sus atajos de copiar y pegar (`Ctrl+Shift+C`,
+  `Ctrl+Shift+V`) copian, cortan y pegan. Sin selección, copiar y cortar dejan el
+  portapapeles como está.
 
 ## Hoja de referencia
 

@@ -18,19 +18,19 @@ use std::path::{Path, PathBuf};
 
 use nucleo_matcher::pattern::{AtomKind, CaseMatching, Normalization, Pattern};
 use nucleo_matcher::{Config, Matcher, Utf32Str};
-use winit::keyboard::{Key, NamedKey};
+use winit::keyboard::{Key, ModifiersState, NamedKey};
 
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::term::{Term, TermMode};
 
 use super::tab_bar::UiMetrics;
-use super::text_field::TextField;
 use crate::config::{MAX_FONT_SIZE, MIN_FONT_SIZE};
 use crate::easter_eggs::secrets::{self, Secret};
 use crate::help::HelpTopic;
 use crate::i18n::{self, Lang, Msg, UiText};
 use crate::input::Action;
 use crate::input::keybindings::{Binding, Keybindings, Launch};
+use crate::input::line_edit::{self, LineEdit};
 use crate::renderer::UiFont;
 use crate::snippets::{Origin, Snippet};
 use crate::terminal::PaneId;
@@ -547,7 +547,7 @@ pub struct CommandPalette {
     placeholder: Msg,
     /// Ids of the recently run actions, most recent first.
     recent: Vec<String>,
-    query: TextField,
+    query: LineEdit,
     matches: Vec<Match>,
     /// Index of the selected match.
     selected: usize,
@@ -566,7 +566,7 @@ impl CommandPalette {
             secret: None,
             placeholder: Msg::PalettePlaceholder,
             recent,
-            query: TextField::default(),
+            query: LineEdit::default(),
             matches: Vec::new(),
             selected: 0,
             scroll: 0,
@@ -619,8 +619,8 @@ impl CommandPalette {
 
     /// Handles a key: `Up` / `Down` move the selection, `Enter` runs the selected entry,
     /// `F1` opens its help, `Escape` closes, and the other keys edit the query (see
-    /// [`TextField::key`]). `None` while the palette stays open.
-    pub fn key(&mut self, key: &Key, text: Option<&str>) -> Option<Outcome> {
+    /// [`LineEdit::key`]). `None` while the palette stays open.
+    pub fn key(&mut self, key: &Key, text: Option<&str>, mods: ModifiersState) -> Option<Outcome> {
         match key {
             Key::Named(NamedKey::Escape) => return Some(Outcome::Close),
             Key::Named(NamedKey::Enter) => return self.choose(self.selected),
@@ -628,7 +628,7 @@ impl CommandPalette {
             Key::Named(NamedKey::ArrowUp) => self.move_selection(-1),
             Key::Named(NamedKey::ArrowDown) => self.move_selection(1),
             _ => {
-                if self.query.key(key, text) {
+                if self.query.key(key, text, mods) {
                     self.refilter();
                 }
             }
@@ -636,10 +636,16 @@ impl CommandPalette {
         None
     }
 
-    /// Appends `text` to the query (text committed by the input method) and filters
+    /// Inserts `text` in the query (text committed by the input method) and filters
     /// again.
     pub fn insert(&mut self, text: &str) {
-        if self.query.insert(text) {
+        self.edit(|query| query.insert(text));
+    }
+
+    /// Edits the query with `edit`, which tells whether it changed, and filters again
+    /// when it did.
+    pub fn edit(&mut self, edit: impl FnOnce(&mut LineEdit) -> bool) {
+        if edit(&mut self.query) {
             self.refilter();
         }
     }
@@ -892,8 +898,9 @@ pub struct PaletteLayout {
     pub rect: Rect,
     /// The search field.
     pub input: Rect,
-    /// Text of the search field: the query followed by the composition of the input
-    /// method, or a hint while both are empty.
+    /// Text of the search field: the query with the composition of the input method
+    /// at its caret, from the first shown character, or a hint while both are
+    /// empty.
     pub input_text: String,
     pub placeholder: bool,
     /// Left edge and top of the search field text.
@@ -901,8 +908,10 @@ pub struct PaletteLayout {
     pub input_text_y: f32,
     /// Width the search field text is truncated to.
     pub text_width: f32,
-    /// The text cursor, after the query and the composition.
+    /// The text cursor, after the composition while there is one.
     pub caret: Rect,
+    /// Highlight behind the selected part of the query.
+    pub selection: Option<Rect>,
     /// The line under the composition of the input method, while there is one.
     pub composition: Option<Rect>,
     pub rows: Vec<Row>,
@@ -926,7 +935,8 @@ impl PaletteLayout {
     /// at [`TOP`] of the height, at most [`VISIBLE_ROWS`] rows, the selected one a line
     /// of `hint_line` pixels taller when it has a description, then the foot; texts are
     /// measured by `measure` in pixels, in their font. `composition`, the text being
-    /// composed by the input method, is shown after the query without filtering it.
+    /// composed by the input method, is shown at the caret of the query, over its
+    /// selection, without filtering it.
     pub fn new(
         palette: &CommandPalette,
         composition: Option<&str>,
@@ -959,37 +969,61 @@ impl PaletteLayout {
         let text_width = (input.width - 2.0 * text_padding).max(0.0);
         let input_text_y = input.y + row_padding;
         let composition = composition.filter(|text| !text.is_empty());
-        let typed = format!("{}{}", palette.query(), composition.unwrap_or_default());
-        let placeholder = typed.is_empty();
-        let typed_width = |measure: &mut dyn FnMut(UiFont, &str) -> f32, text: &str| {
-            if text.is_empty() {
-                0.0
-            } else {
-                measure(UiFont::Palette, text).min(text_width)
+        let query = &palette.query;
+        // A composition takes the place of the selection, as its commit will.
+        let (typed, from, to, selected) = match composition {
+            Some(composition) => {
+                let replaced = query.selection().unwrap_or(query.caret()..query.caret());
+                let mut typed = palette.query().to_owned();
+                typed.replace_range(replaced.clone(), composition);
+                let end = replaced.start + composition.len();
+                (typed, replaced.start, end, None)
             }
+            None => (
+                palette.query().to_owned(),
+                query.caret(),
+                query.caret(),
+                query.selection(),
+            ),
         };
-        let query_end = typed_width(&mut measure, palette.query());
-        let typed_end = typed_width(&mut measure, &typed);
+        let placeholder = typed.is_empty();
+        let mut measure_field = |text: &str| measure(UiFont::Palette, text);
+        let view = line_edit::view(&typed, to, selected, text_width, &mut measure_field);
         let thickness = scale.round().max(1.0);
         let caret = Rect {
-            x: (text_x + typed_end).round(),
+            x: (text_x + view.caret).round(),
             y: input_text_y,
             width: thickness,
             height: line,
         };
+        let selection = view.selection.map(|(from, to)| {
+            let x = (text_x + from).round();
+            Rect {
+                x,
+                y: input_text_y,
+                width: (text_x + to).round() - x,
+                height: line,
+            }
+        });
         let composition = composition.map(|_| {
-            let start = (text_x + query_end).round();
+            let before = &typed[view.start..from.max(view.start)];
+            let offset = if before.is_empty() {
+                0.0
+            } else {
+                measure_field(before).min(text_width)
+            };
+            let start = (text_x + offset).round();
             Rect {
                 x: start,
                 y: (input_text_y + line - thickness).round(),
-                width: (text_x + typed_end).round() - start,
+                width: (text_x + view.caret).round() - start,
                 height: thickness,
             }
         });
         let input_text = if placeholder {
             i18n::text(lang, palette.placeholder()).into()
         } else {
-            typed
+            typed[view.start..].to_owned()
         };
 
         let shown = palette
@@ -1062,6 +1096,7 @@ impl PaletteLayout {
             input_text_y,
             text_width,
             caret,
+            selection,
             composition,
             rows,
             marker,
@@ -1236,14 +1271,18 @@ mod tests {
         for c in text.chars() {
             let s = c.to_string();
             assert_eq!(
-                palette.key(&Key::Character(s.as_str().into()), Some(&s)),
+                palette.key(
+                    &Key::Character(s.as_str().into()),
+                    Some(&s),
+                    ModifiersState::empty(),
+                ),
                 None
             );
         }
     }
 
     fn named(palette: &mut CommandPalette, key: NamedKey) -> Option<Outcome> {
-        palette.key(&Key::Named(key), None)
+        palette.key(&Key::Named(key), None, ModifiersState::empty())
     }
 
     #[test]
@@ -1348,7 +1387,14 @@ mod tests {
         assert_eq!(palette.query(), "t");
         assert_eq!(labels(&palette), ["New tab", "Next tab"]);
         // Control characters typed with Ctrl are not text.
-        assert_eq!(palette.key(&Key::Character("p".into()), Some("\x10")), None);
+        assert_eq!(
+            palette.key(
+                &Key::Character("p".into()),
+                Some("\x10"),
+                ModifiersState::empty()
+            ),
+            None
+        );
         assert_eq!(palette.query(), "t");
 
         named(&mut palette, NamedKey::ArrowDown);
@@ -2420,7 +2466,10 @@ mod tests {
             measure,
         );
         let end = layout.text_x + layout.text_width;
-        assert_eq!(layout.caret.x, end.round());
+        assert!(layout.caret.x <= end.round());
+        assert!(layout.caret.x > end - 10.0, "scrolled to the caret");
+        assert!(layout.input_text.ends_with('あ'));
+        assert!(layout.input_text.chars().count() < 201);
         let line = layout.composition.expect("line");
         assert!(line.x + line.width <= end.round());
     }
@@ -2942,7 +2991,7 @@ mod tests {
             Vec::new(),
         );
         assert_eq!(
-            palette.key(&Key::Named(NamedKey::Enter), None),
+            palette.key(&Key::Named(NamedKey::Enter), None, ModifiersState::empty()),
             Some(Outcome::Run(Command::Startup(StartupChoice::Layout(0))))
         );
     }
@@ -2992,5 +3041,67 @@ mod tests {
             palette.entry(&palette.matches()[0]).command,
             Command::Launch(launch)
         );
+    }
+
+    #[test]
+    fn the_query_is_edited_at_the_caret_and_filters_again() {
+        let mut palette = CommandPalette::new(
+            Lang::EnUs,
+            vec![
+                entry("New tab", Action::NewTab),
+                entry("Copy", Action::Copy),
+            ],
+            Vec::new(),
+        );
+        palette.insert("cpy");
+        let key = |palette: &mut CommandPalette, key, mods| {
+            assert_eq!(palette.key(&Key::Named(key), None, mods), None);
+        };
+        key(&mut palette, NamedKey::Home, ModifiersState::empty());
+        key(&mut palette, NamedKey::ArrowRight, ModifiersState::empty());
+        palette.insert("o");
+        assert_eq!(palette.query(), "copy");
+        assert_eq!(labels(&palette), ["Copy"]);
+        key(&mut palette, NamedKey::End, ModifiersState::SHIFT);
+        palette.edit(|query| query.insert("zzz"));
+        assert_eq!(palette.query(), "cozzz");
+        assert!(labels(&palette).is_empty());
+    }
+
+    #[test]
+    fn layout_places_caret_selection_and_composition_inside_the_query() {
+        let mut palette = CommandPalette::new(Lang::EnUs, Vec::new(), Vec::new());
+        palette.insert("abcd");
+        for (key, mods) in [
+            (NamedKey::ArrowLeft, ModifiersState::empty()),
+            (NamedKey::ArrowLeft, ModifiersState::SHIFT),
+            (NamedKey::ArrowLeft, ModifiersState::SHIFT),
+        ] {
+            palette.key(&Key::Named(key), None, mods);
+        }
+        let layout = |composition| {
+            PaletteLayout::new(
+                &palette,
+                composition,
+                Lang::EnUs,
+                Rect::from_size(1000, 1000),
+                METRICS,
+                HINT_LINE,
+                measure,
+            )
+        };
+        let plain = layout(None);
+        assert_eq!(plain.caret.x, plain.text_x + 10.0);
+        let selection = plain.selection.expect("selection");
+        assert_eq!(selection.x, plain.text_x + 10.0);
+        assert_eq!(selection.width, 20.0);
+
+        // The composition takes the place of the selection.
+        let composing = layout(Some("ひ"));
+        assert_eq!(composing.input_text, "aひd");
+        assert_eq!(composing.selection, None);
+        assert_eq!(composing.caret.x, composing.text_x + 20.0);
+        let line = composing.composition.expect("line");
+        assert_eq!((line.x, line.width), (composing.text_x + 10.0, 10.0));
     }
 }

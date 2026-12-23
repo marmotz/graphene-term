@@ -45,6 +45,7 @@ Feld mit diesem Titel, ganz ausgewählt: Tippen Sie den neuen ein und drücken S
 verschoben wird, und der Fenstertitel folgt ihm. Ein leerer Name kehrt zum
 automatischen Titel zurück. Die Titelleisten der Bereiche behalten ihre eigenen Titel,
 und ein in einen neuen Tab verschobener Bereich beginnt mit dem automatischen Titel.
+Das Feld wird mit den [Tasten eines Textfelds](keybindings.md#textfelder) bearbeitet.
 
 ## Bereiche
 
@@ -161,6 +162,8 @@ dann Ihre [Snippets](snippets.md), dann die offenen Tabs und Bereiche, um zu ein
 - Tippen zum Filtern. Die Suche ist unscharf (`nrt` findet „Nach rechts teilen“) und
   ignoriert Groß- und Kleinschreibung, außer Sie tippen einen Großbuchstaben.
 - `Up` / `Down` zum Auswählen, `Enter` zum Ausführen, `Escape` zum Schließen.
+- Der getippte Text wird dort korrigiert, wo der Fehler ist: Cursor bewegen, markieren,
+  kopieren und einfügen mit den [Tasten eines Textfelds](keybindings.md#textfelder).
 - Die ausgewählte Aktion zeigt unter ihrem Namen, was sie tut. `F1`, oder ein Klick auf
   `F1` am Fuß der Palette, öffnet ihren Abschnitt dieses Handbuchs im
   [Hilfe-Panel](getting-started.md#das-hilfe-panel); bei einem Tab oder Bereich diesen

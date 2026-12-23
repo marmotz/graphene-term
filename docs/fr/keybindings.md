@@ -8,6 +8,7 @@ modifié. La [palette de commandes](tabs-and-panes.md#palette-de-commandes)
 sont les mêmes sous Linux et macOS (avec `Ctrl`, pas `Cmd`).
 
 - [Raccourcis par défaut](#raccourcis-par-défaut)
+- [Champs de texte](#champs-de-texte)
 - [Aide-mémoire](#aide-mémoire)
 - [Modifier les raccourcis](#modifier-les-raccourcis)
 - [Protocoles clavier](#protocoles-clavier)
@@ -118,6 +119,21 @@ disposition (en AZERTY aussi, sans `Shift`). `Ctrl+0` et `Ctrl+Shift+0` aussi ; 
 | `Ctrl+Shift+F1` | [Panneau d'aide](getting-started.md#le-panneau-daide) |
 | `Ctrl+Shift+?`  | [Aide-mémoire des raccourcis](#aide-mémoire) |
 | `Ctrl+Shift+Q`  | Quitter Graphene           |
+
+## Champs de texte
+
+Le champ de la [palette de commandes](tabs-and-panes.md#palette-de-commandes), et celui
+de la boîte qui renomme un onglet, nomme un signet ou enregistre une disposition, se
+modifie comme une ligne d'un éditeur. Ces touches ne peuvent pas être changées, sauf les
+raccourcis de copie et de collage.
+
+- `Left` / `Right` déplacent le curseur, par mot avec `Ctrl`. `Home` / `End`, comme
+  `PageUp` / `PageDown`, vont au début et à la fin.
+- `Shift` avec ces touches sélectionne, et `Ctrl+A` sélectionne tout.
+- `Backspace` / `Delete` effacent la sélection ou un caractère, un mot avec `Ctrl`.
+- `Ctrl+C`, `Ctrl+X`, `Ctrl+V` et vos raccourcis de copie et de collage (`Ctrl+Shift+C`,
+  `Ctrl+Shift+V`) copient, coupent et collent. Sans sélection, copier et couper laissent
+  le presse-papiers tel quel.
 
 ## Aide-mémoire
 

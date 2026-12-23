@@ -11,6 +11,7 @@ use crate::easter_eggs::honeycomb::Honeycomb;
 use crate::input::ime;
 use crate::input::keybindings::Binding;
 use crate::input::keyboard_protocol::{KeyInput, SentKeys};
+use crate::input::line_edit::{self, FieldKey};
 use crate::input::{self, Action, Delivery, input_editor};
 use crate::platform::clipboard;
 use crate::renderer::chrome::context_menu::BlockTarget;
@@ -167,6 +168,25 @@ impl Session {
             return;
         }
         self.reset_blink();
+        // The one line fields of the palette and the name box copy, cut and paste.
+        if matches!(
+            self.overlay,
+            Some(Overlay::Palette { .. } | Overlay::Name(_))
+        ) {
+            let action =
+                self.keybindings
+                    .action(&event.logical_key, event.physical_key, self.modifiers);
+            let op = line_edit::classify(
+                &event.logical_key,
+                event.physical_key,
+                self.modifiers,
+                action,
+            );
+            if op != FieldKey::Edit {
+                self.overlay_field_key(op);
+                return;
+            }
+        }
         // While an overlay is open, keys go to it only.
         match &mut self.overlay {
             Some(Overlay::Confirm(confirm)) => {
@@ -184,7 +204,7 @@ impl Session {
                 return;
             }
             Some(Overlay::Palette { palette, .. }) => {
-                match palette.key(&event.logical_key, event.text.as_deref()) {
+                match palette.key(&event.logical_key, event.text.as_deref(), self.modifiers) {
                     Some(outcome) => self.palette_outcome(outcome, event_loop),
                     None => self.window.request_redraw(),
                 }
@@ -197,7 +217,7 @@ impl Session {
                 return;
             }
             Some(Overlay::Name(rename)) => {
-                match rename.key(&event.logical_key, event.text.as_deref()) {
+                match rename.key(&event.logical_key, event.text.as_deref(), self.modifiers) {
                     Some(outcome) => self.name_box_outcome(outcome),
                     None => self.window.request_redraw(),
                 }
@@ -306,6 +326,31 @@ impl Session {
                 return;
             }
         }
+    }
+
+    /// Runs a copy, cut, paste or select all on the field of the open palette or name
+    /// box. A copy or cut without selection leaves the clipboard untouched.
+    fn overlay_field_key(&mut self, op: FieldKey) {
+        let pasted = (op == FieldKey::Paste)
+            .then(|| {
+                self.clipboard
+                    .as_mut()
+                    .and_then(|c| clipboard::text_or_log(c.get_text(), log::Level::Warn))
+            })
+            .flatten();
+        let mut copied = None;
+        let edit = |field: &mut line_edit::LineEdit| {
+            let applied = field.apply(op, pasted.as_deref());
+            copied = applied.copied;
+            applied.changed
+        };
+        match &mut self.overlay {
+            Some(Overlay::Palette { palette, .. }) => palette.edit(edit),
+            Some(Overlay::Name(rename)) => rename.edit(edit),
+            _ => {}
+        }
+        self.set_clipboard(copied);
+        self.window.request_redraw();
     }
 
     /// What has the keyboard now, which a composition of the input method belongs to.
