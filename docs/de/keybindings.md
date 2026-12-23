@@ -120,10 +120,13 @@ Ziffern des Ziffernblocks dieselben Tastenkürzel wie die Ziffernreihe.
 
 ## Textfelder
 
-Das Feld der [Befehlspalette](tabs-and-panes.md#befehlspalette) und das des Fensters,
-das einen Tab umbenennt, ein Lesezeichen benennt oder ein Layout speichert, wird wie eine
-Zeile eines Editors bearbeitet. Diese Tasten können nicht geändert werden, außer den
-Tastenkürzeln zum Kopieren und Einfügen.
+Das Feld der [Befehlspalette](tabs-and-panes.md#befehlspalette), das des Fensters, das
+einen Tab umbenennt, ein Lesezeichen benennt oder ein Layout speichert, und das der
+[Suchleiste](command-blocks.md#im-verlauf-suchen) werden wie eine Zeile eines Editors bearbeitet.
+Diese Tasten können nicht geändert werden, außer den Tastenkürzeln zum Kopieren und
+Einfügen. In der Suchleiste hat ein Tastenkürzel Vorrang, das Sie auf eine dieser Tasten
+gelegt haben, und das Kürzel zum Kopieren kopiert die Markierung des Terminals, wenn im
+Feld nichts markiert ist.
 
 - `Left` / `Right` bewegen den Cursor, mit `Ctrl` wortweise. `Home` / `End` gehen, wie
   `PageUp` / `PageDown`, an den Anfang und ans Ende.

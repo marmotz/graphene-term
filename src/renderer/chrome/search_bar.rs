@@ -6,8 +6,11 @@
 //! A narrow pane drops the selectors first, then the toggles, so the field keeps room
 //! for its text; the counter and the buttons always stay.
 
+use std::ops::Range;
+
 use super::tab_bar::UiMetrics;
 use crate::i18n::UiText;
+use crate::input::line_edit;
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 
@@ -54,8 +57,8 @@ pub struct SearchBarView {
     pub text: String,
     /// Byte offset of the caret in `text`.
     pub caret: usize,
-    /// The whole text is selected.
-    pub selected: bool,
+    /// The selected bytes of `text`.
+    pub selection: Option<Range<usize>>,
     /// The bar has the keyboard: its caret is shown.
     pub focused: bool,
     /// Shown in the empty field.
@@ -233,18 +236,21 @@ impl SearchBarLayout {
         let text_x = field.x + text_padding;
         let text_width = (field.width - 2.0 * text_padding).max(0.0);
         let placeholder = view.text.is_empty();
-        let (text, caret_offset) = if placeholder {
-            (view.placeholder.to_string(), 0.0)
+        let (text, caret_offset, selected) = if placeholder {
+            (view.placeholder.to_string(), 0.0, None)
         } else {
-            let caret = view.caret.min(view.text.len());
-            // Drop characters from the start until the text before the caret fits.
-            let mut start = 0;
-            while start < caret && measure(&view.text[start..caret]) > text_width {
-                start += view.text[start..].chars().next().map_or(1, char::len_utf8);
-            }
-            let shown = view.text[start..].to_owned();
-            let offset = measure(&view.text[start..caret]).min(text_width);
-            (shown, offset)
+            let shown = line_edit::view(
+                &view.text,
+                view.caret,
+                view.selection.clone(),
+                text_width,
+                &mut measure,
+            );
+            (
+                view.text[shown.start..].to_owned(),
+                shown.caret,
+                shown.selection,
+            )
         };
         let caret = view.focused.then(|| Rect {
             x: (text_x + caret_offset).round(),
@@ -252,10 +258,10 @@ impl SearchBarLayout {
             width: scale.round().max(1.0),
             height: line,
         });
-        let selection = (view.selected && !placeholder).then(|| Rect {
-            x: text_x,
+        let selection = selected.map(|(from, to)| Rect {
+            x: (text_x + from).round(),
             y: text_y,
-            width: measure(&text).min(text_width).round(),
+            width: (to - from).round(),
             height: line,
         });
         Self {
@@ -323,7 +329,7 @@ mod tests {
         SearchBarView {
             text: "error".to_owned(),
             caret: 5,
-            selected: false,
+            selection: None,
             focused: true,
             placeholder: UiText::user("Search"),
             counter: UiText::user("2/7"),
@@ -494,6 +500,16 @@ mod tests {
         assert_eq!(layout.text.len(), fits);
         let caret = layout.caret.expect("caret");
         assert!(caret.x <= layout.text_x + layout.text_width);
+
+        // A selection reaching before the shown text is cut at the field's left.
+        let selected = SearchBarView {
+            selection: Some(0..40),
+            ..view
+        };
+        let layout = bar(1000.0, &selected);
+        let selection = layout.selection.expect("selection");
+        assert_eq!(selection.x, layout.text_x);
+        assert_eq!(selection.width, fits as f32 * 10.0);
     }
 
     #[test]
@@ -504,11 +520,14 @@ mod tests {
         };
         assert_eq!(bar(1000.0, &unfocused).caret, None);
         let selected = SearchBarView {
-            selected: true,
+            selection: Some(1..3),
             ..view()
         };
         let layout = bar(1000.0, &selected);
-        assert_eq!(layout.selection.map(|s| s.width), Some(50.0));
+        assert_eq!(
+            layout.selection.map(|s| (s.x, s.width)),
+            Some((layout.text_x + 10.0, 20.0))
+        );
         assert_eq!(bar(1000.0, &view()).selection, None);
     }
 }

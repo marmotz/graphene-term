@@ -2910,7 +2910,7 @@ mod tests {
         let view = |invalid| SearchBarView {
             text: "foo(".to_owned(),
             caret: 4,
-            selected: false,
+            selection: None,
             focused: true,
             placeholder: UiText::user("Search"),
             counter: UiText::user(if invalid { "Invalid regex" } else { "1/2" }),

@@ -8,7 +8,6 @@ pub mod name_box;
 pub mod pane_bar;
 pub mod scene;
 pub mod search_bar;
-pub mod search_field;
 pub mod snippet_popup;
 pub mod tab_bar;
 pub mod tip;

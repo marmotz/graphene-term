@@ -117,9 +117,12 @@ are the same shortcuts as the digit row.
 
 ## Text fields
 
-The field of the [command palette](tabs-and-panes.md#command-palette), and of the box
-that renames a tab, names a bookmark or saves a layout, is edited like a line of an
-editor. These keys cannot be changed, except the copy and paste shortcuts.
+The field of the [command palette](tabs-and-panes.md#command-palette), of the box that
+renames a tab, names a bookmark or saves a layout, and of the
+[search bar](command-blocks.md#searching-the-history), is edited like a line of an
+editor. These keys cannot be changed, except the copy and paste shortcuts. In the search
+bar, a shortcut you bound to one of these keys wins, and the copy shortcut copies the
+selection of the terminal when nothing is selected in the field.
 
 - `Left` / `Right` move the caret, by word with `Ctrl`. `Home` / `End`, like `PageUp` /
   `PageDown`, go to the start and the end.

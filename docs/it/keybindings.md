@@ -121,10 +121,13 @@ delle cifre.
 
 ## Campi di testo
 
-Il campo della [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), e quello
+Il campo della [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), quello
 della casella che rinomina una scheda, dà un nome a un segnalibro o salva una
-disposizione, si modifica come una riga di un editor. Questi tasti non si possono
-cambiare, tranne le scorciatoie per copiare e incollare.
+disposizione, e quello della [barra di ricerca](command-blocks.md#cercare-nella-cronologia),
+si modificano come una riga di un editor. Questi tasti non si possono cambiare, tranne le
+scorciatoie per copiare e incollare. Nella barra di ricerca, una scorciatoia che hai
+assegnato a uno di questi tasti ha la precedenza, e la scorciatoia per copiare copia la
+selezione del terminale quando nel campo non è selezionato nulla.
 
 - `Left` / `Right` spostano il cursore, di una parola con `Ctrl`. `Home` / `End`, come
   `PageUp` / `PageDown`, vanno all'inizio e alla fine.

@@ -122,10 +122,13 @@ disposition (en AZERTY aussi, sans `Shift`). `Ctrl+0` et `Ctrl+Shift+0` aussi ; 
 
 ## Champs de texte
 
-Le champ de la [palette de commandes](tabs-and-panes.md#palette-de-commandes), et celui
-de la boîte qui renomme un onglet, nomme un signet ou enregistre une disposition, se
-modifie comme une ligne d'un éditeur. Ces touches ne peuvent pas être changées, sauf les
-raccourcis de copie et de collage.
+Le champ de la [palette de commandes](tabs-and-panes.md#palette-de-commandes), celui de
+la boîte qui renomme un onglet, nomme un signet ou enregistre une disposition, et celui
+de la [barre de recherche](command-blocks.md#rechercher-dans-lhistorique), se modifient comme une ligne d'un
+éditeur. Ces touches ne peuvent pas être changées, sauf les raccourcis de copie et de
+collage. Dans la barre de recherche, un raccourci que vous avez lié à l'une de ces touches
+l'emporte, et le raccourci de copie copie la sélection du terminal quand rien n'est
+sélectionné dans le champ.
 
 - `Left` / `Right` déplacent le curseur, par mot avec `Ctrl`. `Home` / `End`, comme
   `PageUp` / `PageDown`, vont au début et à la fin.

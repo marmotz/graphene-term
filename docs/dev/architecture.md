@@ -310,8 +310,6 @@ src/
                        dialog or palette overlay (pure)
       search_bar.rs    pane search bar: layout at the top right of the content, narrow layouts
                        dropping the selectors then the toggles, hit-testing (pure)
-      search_field.rs  search field: single-line editor with a caret, word erase, one-line paste
-                       (pure)
       snippet_popup.rs snippet popup: the command filled in place on a grid of columns (wrapping,
                        scrolling, values as tags), active parameter, keys, layout centered like
                        the palette, hit-testing (pure)

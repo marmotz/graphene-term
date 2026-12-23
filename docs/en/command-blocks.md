@@ -216,6 +216,10 @@ stands out in another color (two [theme colors](themes.md), **Search matches** a
 | Give the keyboard back to the shell, bar left open | Click in the pane content             |
 | Give the keyboard back to the bar      | Click the bar, or `Ctrl+Shift+F`                    |
 
+The field of the bar is edited like the other
+[text fields](keybindings.md#text-fields): move the caret, select part of the text, copy,
+cut and paste.
+
 **Matching.** The search ignores the case by default. Three toggles next to the field
 change it:
 

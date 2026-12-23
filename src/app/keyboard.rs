@@ -11,13 +11,12 @@ use crate::easter_eggs::honeycomb::Honeycomb;
 use crate::input::ime;
 use crate::input::keybindings::Binding;
 use crate::input::keyboard_protocol::{KeyInput, SentKeys};
-use crate::input::line_edit::{self, FieldKey};
+use crate::input::line_edit::{self, FieldKey, LineEdit};
 use crate::input::{self, Action, Delivery, input_editor};
 use crate::platform::clipboard;
 use crate::renderer::chrome::context_menu::BlockTarget;
 use crate::renderer::chrome::dialog::Target;
-use crate::renderer::chrome::search_field::SearchField;
-use crate::search::pane_search::{self, BarKey};
+use crate::search::pane_search::{self, BarContext, BarKey};
 use crate::terminal::PaneId;
 use crate::terminal::pane::{Hold, Pane};
 use crate::timeline::block_actions::{Direction, Part};
@@ -331,15 +330,9 @@ impl Session {
     /// Runs a copy, cut, paste or select all on the field of the open palette or name
     /// box. A copy or cut without selection leaves the clipboard untouched.
     fn overlay_field_key(&mut self, op: FieldKey) {
-        let pasted = (op == FieldKey::Paste)
-            .then(|| {
-                self.clipboard
-                    .as_mut()
-                    .and_then(|c| clipboard::text_or_log(c.get_text(), log::Level::Warn))
-            })
-            .flatten();
+        let pasted = self.field_paste(op);
         let mut copied = None;
-        let edit = |field: &mut line_edit::LineEdit| {
+        let edit = |field: &mut LineEdit| {
             let applied = field.apply(op, pasted.as_deref());
             copied = applied.copied;
             applied.changed
@@ -351,6 +344,16 @@ impl Session {
         }
         self.set_clipboard(copied);
         self.window.request_redraw();
+    }
+
+    /// The clipboard text `op` pastes, `None` when it pastes nothing.
+    fn field_paste(&mut self, op: FieldKey) -> Option<String> {
+        if op != FieldKey::Paste {
+            return None;
+        }
+        self.clipboard
+            .as_mut()
+            .and_then(|c| clipboard::text_or_log(c.get_text(), log::Level::Warn))
     }
 
     /// What has the keyboard now, which a composition of the input method belongs to.
@@ -492,8 +495,10 @@ impl Session {
 
     /// Handles a key while the search bar of the active pane has the keyboard: `Enter`
     /// and `Shift+Enter` go to the older and the more recent match, `Escape` closes the
-    /// bar, the search and paste shortcuts act on the field, the other shortcuts run as
-    /// usual and the other keys edit the field. Nothing reaches the shell. Returns
+    /// bar, the search, copy, cut, paste and select all keys act on the field, the
+    /// other shortcuts run as usual and the other keys edit the field. The copy
+    /// shortcut without a selection in the field runs as usual. Nothing reaches the
+    /// shell. Returns
     /// whether the bar took the key.
     fn search_key(&mut self, event: &KeyEvent, event_loop: &ActiveEventLoop) -> bool {
         let Some(id) = self.workspace.active_pane_id() else {
@@ -515,7 +520,25 @@ impl Session {
             }
             None => None,
         };
-        let changed = match pane_search::bar_key(&event.logical_key, modifiers, action) {
+        let context = BarContext {
+            selection: self
+                .workspace
+                .pane(id)
+                .and_then(|pane| pane.search.as_ref())
+                .is_some_and(|search| search.field.selection().is_some()),
+            single_pane: self
+                .workspace
+                .active_tab()
+                .is_none_or(|tab| tab.is_single()),
+        };
+        let bar = pane_search::bar_key(
+            &event.logical_key,
+            event.physical_key,
+            modifiers,
+            action,
+            context,
+        );
+        let changed = match bar {
             BarKey::Close => {
                 self.with_pane(id, Pane::close_search);
                 false
@@ -534,23 +557,24 @@ impl Session {
                 });
                 false
             }
-            BarKey::Paste => {
-                let text = self
-                    .clipboard
-                    .as_mut()
-                    .and_then(|c| clipboard::text_or_log(c.get_text(), log::Level::Warn));
-                text.is_some_and(|text| self.edit_search(id, |field| field.insert(&text)))
+            BarKey::Field(op) => {
+                let pasted = self.field_paste(op);
+                let mut copied = None;
+                let changed = self.edit_search(id, |field| {
+                    let applied = field.apply(op, pasted.as_deref());
+                    copied = applied.copied;
+                    applied.changed
+                });
+                self.set_clipboard(copied);
+                changed
             }
             BarKey::Shortcut(action) => {
                 self.run_action(action, event_loop);
                 false
             }
-            BarKey::Edit => {
-                let ctrl = modifiers.control_key();
-                self.edit_search(id, |field| {
-                    field.key(&event.logical_key, event.text.as_deref(), ctrl)
-                })
-            }
+            BarKey::Edit => self.edit_search(id, |field| {
+                field.key(&event.logical_key, event.text.as_deref(), modifiers)
+            }),
         };
         if changed {
             let revision = self.workspace.revision(id);
@@ -561,7 +585,7 @@ impl Session {
 
     /// Edits the search field of the pane `id` with `edit`, which tells whether the
     /// text changed, then redraws.
-    fn edit_search(&mut self, id: PaneId, edit: impl FnOnce(&mut SearchField) -> bool) -> bool {
+    fn edit_search(&mut self, id: PaneId, edit: impl FnOnce(&mut LineEdit) -> bool) -> bool {
         let Some(pane) = self.workspace.pane_mut(id) else {
             return false;
         };
