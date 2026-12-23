@@ -34,6 +34,8 @@ pub enum RowSource {
     Live,
     /// The summary row of a folded block, which stands for its hidden output rows.
     Summary(BlockId),
+    /// The structured view of a finished block, shown in place of its output.
+    Structured(BlockId),
 }
 
 /// One view row.
@@ -226,11 +228,18 @@ fn shapes<L>(timeline: &Timeline, live: &Term<L>) -> Vec<Shape> {
                 first: Line(0),
                 rows: block.header.screen_lines(),
             }),
-            body: (!block.output_is_empty()).then(|| Part {
-                source: RowSource::Output(block.id),
-                first: Line(0),
-                rows: block.output.screen_lines(),
-            }),
+            body: match &block.structured.view {
+                Some(view) => Some(Part {
+                    source: RowSource::Structured(block.id),
+                    first: Line(0),
+                    rows: view.grid.screen_lines(),
+                }),
+                None => (!block.output_is_empty()).then(|| Part {
+                    source: RowSource::Output(block.id),
+                    first: Line(0),
+                    rows: block.output.screen_lines(),
+                }),
+            },
             folded: block.folded,
             scroll: block.scroll,
         })
@@ -621,7 +630,7 @@ pub fn reveal<L>(timeline: &mut Timeline, live: &Term<L>, lines: usize, id: Bloc
 /// for a summary row.
 fn source_block(timeline: &Timeline, source: RowSource) -> Option<BlockId> {
     match source {
-        RowSource::Header(id) | RowSource::Output(id) => Some(id),
+        RowSource::Header(id) | RowSource::Output(id) | RowSource::Structured(id) => Some(id),
         RowSource::Live => Some(timeline.current().id),
         RowSource::Summary(_) => None,
     }
@@ -716,8 +725,8 @@ pub fn reveal_line<L>(
         .min(geometry.max_scroll());
 }
 
-/// Frozen terminal shown by `source`: a block's header or output. `None` for the live
-/// grid and summary rows, or a block no longer in the timeline.
+/// Frozen terminal shown by `source`: a block's header, output or structured view.
+/// `None` for the live grid and summary rows, or a block no longer in the timeline.
 pub fn frozen_term(timeline: &Timeline, source: RowSource) -> Option<&Term<VoidListener>> {
     match source {
         RowSource::Header(id) => match timeline.block(id) {
@@ -728,6 +737,10 @@ pub fn frozen_term(timeline: &Timeline, source: RowSource) -> Option<&Term<VoidL
             }
         },
         RowSource::Output(id) => timeline.block(id).map(|block| &block.output),
+        RowSource::Structured(id) => timeline
+            .block(id)
+            .and_then(|block| block.structured.view.as_ref())
+            .map(|view| &view.grid),
         RowSource::Live | RowSource::Summary(_) => None,
     }
 }
@@ -755,6 +768,8 @@ pub fn point(rows: &[ViewRow], index: usize, column: usize) -> Option<(RowSource
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::timeline::structured::Detection;
+    use crate::timeline::structured::detect::detect;
     use crate::timeline::testing::{LINES, Session, end, start, texts};
     use alacritty_terminal::event::VoidListener;
 
@@ -775,6 +790,9 @@ mod tests {
                     },
                     RowSource::Output(id) => text(&timeline.block(id).expect("block").output),
                     RowSource::Summary(_) => format!("[s] {}", row.hidden),
+                    RowSource::Structured(_) => {
+                        text(frozen_term(timeline, row.source).expect("view"))
+                    }
                 }
             })
             .collect()
@@ -1267,6 +1285,94 @@ mod tests {
         let (timeline, live) = (&mut session.timeline, &session.term);
         reveal_line(timeline, live, 5, RowSource::Output(BlockId(0)), Line(0));
         assert_eq!(session.timeline.block(BlockId(0)).expect("block").scroll, 0);
+    }
+
+    /// A block printing `text`, its format found.
+    fn detected(session: &mut Session, text: &str) -> BlockId {
+        let id = session.timeline.current().id;
+        session.command("cat", &[text], 0);
+        let queued = session.timeline.queue_detection([id]);
+        let (format, data) = detect(&queued[0].1).expect("structured");
+        session.timeline.set_detection(
+            id,
+            Detection::Found(format, std::sync::Arc::new(data), queued[0].1.len()),
+        );
+        id
+    }
+
+    #[test]
+    fn an_open_structured_view_is_the_body_of_its_block() {
+        let mut session = Session::sized(20, 24, 1000);
+        session.timeline.set_filter_label("Filter:");
+        let id = detected(&mut session, r#"{"a":1,"b":[2,3]}"#);
+        assert!(session.timeline.toggle_structured(id, 20));
+
+        let rows = prepare(
+            &mut session.timeline,
+            &session.term,
+            24,
+            &mut Anchor::default(),
+        );
+        let sources: Vec<RowSource> = rows.iter().map(|row| row.source).collect();
+        assert!(sources.contains(&RowSource::Structured(id)));
+        assert!(!sources.contains(&RowSource::Output(id)));
+        assert_eq!(view(&session, &rows)[1..4], ["Filter:", "▾", "    a: 1"]);
+        assert_eq!(source_block(&session.timeline, rows[1].source), Some(id));
+
+        session.timeline.toggle_fold(id);
+        let shown = rows_of(&session, 24);
+        assert!(shown.iter().any(|row| row.source == RowSource::Summary(id)));
+
+        // Closing gives the text back.
+        assert!(session.timeline.toggle_structured(id, 20));
+        session.timeline.toggle_fold(id);
+        let shown = rows_of(&session, 24);
+        assert!(shown.iter().any(|row| row.source == RowSource::Output(id)));
+        assert!(frozen_term(&session.timeline, RowSource::Structured(id)).is_none());
+    }
+
+    #[test]
+    fn a_tall_structured_view_opens_on_its_top_under_the_cap() {
+        let mut session = Session::sized(20, 6, 1000);
+        session.timeline.set_filter_label("Filter:");
+        let id = detected(&mut session, "[1,2,3,4,5,6,7,8]");
+        assert!(session.timeline.toggle_structured(id, 20));
+        let rows = rows_of(&session, 6);
+        let lines: Vec<Line> = rows
+            .iter()
+            .filter(|row| row.source == RowSource::Structured(id))
+            .map(|row| row.line)
+            .collect();
+        assert_eq!(lines.first(), Some(&Line(0)));
+        assert!(lines.len() < 10);
+    }
+
+    #[test]
+    fn a_block_without_format_has_no_structured_view() {
+        let mut session = Session::sized(20, 24, 1000);
+        session.command("cat", &["plain"], 0);
+        assert!(!session.timeline.toggle_structured(BlockId(0), 20));
+        assert!(
+            !session
+                .timeline
+                .toggle_structured(session.timeline.current().id, 20)
+        );
+    }
+
+    #[test]
+    fn an_open_view_follows_the_pane_width() {
+        let mut session = Session::sized(20, 24, 1000);
+        session.timeline.set_filter_label("Filter:");
+        let id = detected(&mut session, "name,size\nalpha,1\n");
+        assert!(session.timeline.toggle_structured(id, 20));
+        assert!(session.timeline.reflow(id, 12));
+        let width = |session: &Session| {
+            frozen_term(&session.timeline, RowSource::Structured(id)).map(Dimensions::columns)
+        };
+        assert_eq!(width(&session), Some(12));
+        session.timeline.set_filter_label("Filtre :");
+        assert!(session.timeline.reflow(id, 12));
+        assert!(!session.timeline.reflow(id, 12));
     }
 
     #[test]

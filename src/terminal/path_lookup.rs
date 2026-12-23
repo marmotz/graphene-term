@@ -164,7 +164,7 @@ fn directories_for(
                 &current.host,
             )
         }
-        RowSource::Output(id) => {
+        RowSource::Output(id) | RowSource::Structured(id) => {
             let block = timeline.block(id)?;
             (
                 block.command.as_str(),

@@ -191,7 +191,7 @@ impl Detection {
                 .any(|range| {
                     range.contains(target.range.start()) && range.contains(target.range.end())
                 }),
-            RowSource::Output(_) | RowSource::Summary(_) => true,
+            RowSource::Output(_) | RowSource::Structured(_) | RowSource::Summary(_) => true,
         };
         self.found.retain(|candidate| allowed(&candidate.target));
         self.paths.retain(|candidate| allowed(&candidate.target));

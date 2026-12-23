@@ -222,6 +222,12 @@ impl SearchState {
         true
     }
 
+    /// Searches again at the next refresh, whatever the revision: what is shown changed
+    /// without new output.
+    pub fn invalidate(&mut self) {
+        self.seen = None;
+    }
+
     /// Makes the next match going to the oldest (`older`) or to the most recent the
     /// current one, wrapping at the ends, and returns it. Without current match, the
     /// most recent one.
@@ -333,7 +339,7 @@ fn bottom_key(rows: &[ViewRow]) -> Option<Place> {
 fn part(source: RowSource) -> u8 {
     match source {
         RowSource::Header(_) => 0,
-        RowSource::Output(_) | RowSource::Summary(_) => 1,
+        RowSource::Output(_) | RowSource::Summary(_) | RowSource::Structured(_) => 1,
         RowSource::Live => 2,
     }
 }

@@ -195,6 +195,24 @@ Les blocs marqués ne comptent pas dans l'historique : ils ont leur propre plafo
 
 Un signet peut porter un nom, facultatif : marquer n'en demande jamais. Le nom se saisit dans une boîte comme celle du renommage d'onglet, et s'affiche en haut à droite de la carte, à côté de l'icône, y compris sur un bloc replié ; il est tronqué par `…` si la place manque. Nommer un bloc non marqué le marque. Un nom vide laisse le signet sans nom, et retirer le signet efface le nom.
 
+## Vue structurée
+
+Quand la sortie d'une commande terminée est du JSON, du JSON Lines, du YAML, du TOML, du
+CSV, du TSV ou un tableau aligné en colonnes (`ps`, `docker ps`, `kubectl get`), sa ligne
+de commande affiche une étiquette avec le format. La vue remplace la sortie dans le bloc et
+suit les couleurs du thème : un arbre pour les documents, avec le premier niveau déplié,
+un tableau pour les lignes. Repli, défilement, sélection et recherche marchent comme dans
+le texte.
+
+| Pour | Utilisez |
+|---|---|
+| Afficher la vue structurée | Cliquez sur l'étiquette (`JSON`, `CSV`, `Tableau`...), `Ctrl+Shift+J`, ou **Afficher en JSON** dans le menu du clic droit |
+| Revenir au texte | Cliquez sur l'étiquette **Texte**, `Ctrl+Shift+J`, ou **Afficher le texte** dans le menu du clic droit |
+
+Sans bloc sélectionné, `Ctrl+Shift+J` agit sur le dernier bloc terminé. Chaque bloc
+s'ouvre en texte. Pour une sortie de plus de 1 Mio, l'étiquette porte `⚠` : la vue peut
+être lente.
+
 ## Défilement
 
 Un bloc affiche au plus la hauteur d'une fenêtre ; une sortie plus longue défile à

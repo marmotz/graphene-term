@@ -300,6 +300,8 @@ struct Session {
     /// Close button of a tab or a pane bar, or `+` button, under the mouse: drawn
     /// hovered.
     hovered_button: Option<chrome::ChromeButton>,
+    /// The pointer is on the label of a structured view that warns of its size.
+    slow_view_hovered: bool,
     /// Title last applied to the window.
     window_title: String,
     /// Configuration error banner; `None` once dismissed or without error.

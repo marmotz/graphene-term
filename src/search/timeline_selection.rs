@@ -202,8 +202,11 @@ fn bounds<L>(timeline: &Timeline, live: &Term<L>, source: RowSource) -> Option<B
 /// the live grid for the current block.
 fn grid_of(timeline: &Timeline, source: RowSource) -> RowSource {
     match source {
-        RowSource::Summary(id) if timeline.block(id).is_some() => RowSource::Output(id),
-        RowSource::Summary(_) => RowSource::Live,
+        RowSource::Summary(id) => match timeline.block(id) {
+            Some(block) if block.structured.view.is_some() => RowSource::Structured(id),
+            Some(_) => RowSource::Output(id),
+            None => RowSource::Live,
+        },
         source => source,
     }
 }
@@ -254,26 +257,18 @@ pub fn apply<L>(
         .into_iter()
         .collect();
     term.selection = parts.remove(&RowSource::Live);
-    for (id, header, frozen) in timeline.frozen_mut() {
-        frozen.selection = parts.remove(&frozen_source(id, header));
+    for (source, frozen) in timeline.frozen_mut() {
+        frozen.selection = parts.remove(&source);
     }
 }
 
 /// Clears the selection of every grid. Returns whether one had a selection.
 pub fn clear<L>(term: &mut Term<L>, timeline: &mut Timeline) -> bool {
     let mut cleared = term.selection.take().is_some();
-    for (_, _, frozen) in timeline.frozen_mut() {
+    for (_, frozen) in timeline.frozen_mut() {
         cleared |= frozen.selection.take().is_some();
     }
     cleared
-}
-
-fn frozen_source(id: BlockId, header: bool) -> RowSource {
-    if header {
-        RowSource::Header(id)
-    } else {
-        RowSource::Output(id)
-    }
 }
 
 /// Cleaned text selected in the grids, top to bottom, the parts joined by a line
@@ -283,7 +278,7 @@ fn frozen_source(id: BlockId, header: bool) -> RowSource {
 pub fn text<L>(term: &Term<L>, timeline: &Timeline) -> Option<String> {
     let mut parts: Vec<String> = timeline
         .frozen()
-        .filter_map(|(_, _, frozen)| frozen.selection_to_string())
+        .filter_map(|(_, frozen)| frozen.selection_to_string())
         .collect();
     let live = term.selection_to_string().map(|live| {
         match (parts.is_empty(), continuation_indent(term, timeline)) {
@@ -329,7 +324,7 @@ pub fn images<L>(term: &Term<L>, timeline: &Timeline) -> Vec<(u32, u32)> {
     let mut images = Vec::new();
     let found = timeline
         .frozen()
-        .flat_map(|(_, _, frozen)| selection::selected_images(frozen))
+        .flat_map(|(_, frozen)| selection::selected_images(frozen))
         .chain(selection::selected_images(term));
     for ids in found {
         if !images.contains(&ids) {

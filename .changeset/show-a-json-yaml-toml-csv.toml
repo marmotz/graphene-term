@@ -1,0 +1,22 @@
+type = "feature"
+guide = "command-blocks.md#structured-view"
+
+en = """
+Show a JSON, YAML, TOML, CSV or column aligned output as a tree or a table inside its block, with the label on its command line, the right-click menu or Ctrl+Shift+J.
+"""
+
+fr = """
+Affiche une sortie JSON, YAML, TOML, CSV ou alignée en colonnes en arbre ou en tableau dans son bloc, par l'étiquette de sa ligne de commande, le menu du clic droit ou Ctrl+Shift+J.
+"""
+
+es = """
+Muestra una salida JSON, YAML, TOML, CSV o alineada en columnas como árbol o tabla dentro de su bloque, con la etiqueta de su línea de comando, el menú contextual o Ctrl+Shift+J.
+"""
+
+de = """
+Zeigt eine JSON-, YAML-, TOML-, CSV- oder in Spalten ausgerichtete Ausgabe als Baum oder Tabelle in ihrem Block an, über das Etikett der Befehlszeile, das Kontextmenü oder Ctrl+Shift+J.
+"""
+
+it = """
+Mostra un output JSON, YAML, TOML, CSV o allineato in colonne come albero o tabella nel suo blocco, con l'etichetta della riga di comando, il menu contestuale o Ctrl+Shift+J.
+"""

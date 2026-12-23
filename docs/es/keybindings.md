@@ -58,6 +58,7 @@ En el prompt, `Shift+Home` y `Shift+End` seleccionan en cambio en la línea de c
 | `Ctrl+Shift+Alt+S`                        | Exportar los bloques seleccionados (o el último)            |
 | `Ctrl+Shift+Z`                            | Plegar / desplegar los bloques seleccionados (o el último)|
 | `Ctrl+Shift+M`                            | Marcar el bloque seleccionado (o el último) o quitar su marcador |
+| `Ctrl+Shift+J` | Mostrar la vista estructurada del bloque seleccionado (o del último), o su texto |
 | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown`   | Seleccionar el bloque marcado anterior / siguiente |
 | Listar los bloques marcados del panel     | `Ctrl+Alt+B`                                       |
 | `Ctrl+Shift+Alt+Z`                        | Plegar todos los bloques terminados, o desplegarlos todos |
@@ -267,6 +268,7 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `copy_command`, `copy_output`            | Copiar el comando / la salida de un bloque        |
 | `export_block`                           | Abrir la ventana de exportación                   |
 | `toggle_fold`, `toggle_fold_all`         | Plegar un bloque / todos los bloques              |
+| `toggle_structured_view` | Mostrar la salida de un bloque como datos estructurados o como texto |
 | `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Marcar un bloque / ir de marcador en marcador |
 | `name_bookmark` | Nombrar un marcador (sin atajo por defecto) |
 | `open_search`                            | Abrir la barra de búsqueda en el historial        |

@@ -6,9 +6,11 @@ use super::tab_bar::UiMetrics;
 use crate::i18n::{self, Lang, Msg, UiText};
 use crate::input::Action;
 use crate::input::keybindings::{Binding, Keybindings, Launch};
+use crate::renderer::frame;
 use crate::terminal::layout::Rect;
 use crate::timeline::BlockId;
 use crate::timeline::block_actions::Part;
+use crate::timeline::structured::Format;
 
 const PADDING: f32 = 6.0;
 const ROW_PADDING: f32 = 4.0;
@@ -32,6 +34,8 @@ pub enum Command {
     BlockBookmark(BlockTarget),
     /// Names the bookmark of the clicked block.
     BlockNameBookmark(BlockId),
+    /// Opens or closes the structured view of the block.
+    BlockStructured(BlockId),
     /// Opens the export window.
     BlockExport(BlockTarget),
     Theme(String),
@@ -96,6 +100,9 @@ pub struct BlockState {
     pub clicked: BlockId,
     /// The clicked block can be marked, hence named.
     pub nameable: bool,
+    /// The format found in the output of the clicked block, and whether its structured
+    /// view is open.
+    pub structured: Option<(Format, bool)>,
 }
 
 /// Facts captured when a menu opens. Borrowed theme strings keep this context `Copy`.
@@ -238,6 +245,19 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
                 None,
                 true,
                 Command::BlockFold(block.target),
+                lang,
+            ));
+        }
+        if let Some((format, open)) = block.structured {
+            items.push(entry(
+                if open {
+                    Msg::ShowAsText
+                } else {
+                    Msg::ShowAsFormat(frame::format_name(format, lang))
+                },
+                keybindings.label(Action::ToggleStructuredView),
+                true,
+                Command::BlockStructured(block.clicked),
                 lang,
             ));
         }
@@ -1106,6 +1126,7 @@ mod tests {
             bookmarked: false,
             clicked: BlockId(9),
             nameable: true,
+            structured: None,
         });
         let running = pane_menu(&ctx, &keys, Lang::EnUs);
         assert!(matches!(
@@ -1136,6 +1157,56 @@ mod tests {
     }
 
     #[test]
+    fn the_block_menu_switches_the_structured_view_of_a_detected_output() {
+        let keys = Keybindings::default();
+        let mut ctx = context();
+        let mut block = BlockState {
+            target: BlockTarget::One(BlockId(9)),
+            command_copyable: true,
+            output_copyable: true,
+            folded: false,
+            exportable: true,
+            finished: true,
+            bookmarkable: true,
+            bookmarked: false,
+            clicked: BlockId(9),
+            nameable: true,
+            structured: Some((Format::Json, false)),
+        };
+        for (structured, label) in [
+            (Some((Format::Json, false)), "Show as JSON"),
+            (Some((Format::Aligned, false)), "Show as Table"),
+            (Some((Format::Json, true)), "Show the text"),
+        ] {
+            block.structured = structured;
+            ctx.block = Some(block);
+            let items = pane_menu(&ctx, &keys, Lang::EnUs);
+            assert!(matches!(
+                entry_at(&items, label),
+                Item::Entry {
+                    command: Command::BlockStructured(BlockId(9)),
+                    enabled: true,
+                    shortcut: Some(_),
+                    ..
+                }
+            ));
+        }
+        block.structured = None;
+        ctx.block = Some(block);
+        assert!(
+            !pane_menu(&ctx, &keys, Lang::EnUs)
+                .iter()
+                .any(|item| matches!(
+                    item,
+                    Item::Entry {
+                        command: Command::BlockStructured(_),
+                        ..
+                    }
+                ))
+        );
+    }
+
+    #[test]
     fn pane_menu_has_context_sensitive_block_zoom_and_close_entries() {
         let keys = Keybindings::default();
         let mut ctx = context();
@@ -1163,6 +1234,7 @@ mod tests {
             bookmarked: false,
             clicked: BlockId(9),
             nameable: true,
+            structured: None,
         });
         ctx.last_pane = true;
         ctx.single_pane_tab = true;

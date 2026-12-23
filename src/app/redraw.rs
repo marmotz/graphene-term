@@ -9,7 +9,7 @@ use alacritty_terminal::term::Term;
 use winit::dpi::PhysicalSize;
 
 use crate::help::HelpTopic;
-use crate::i18n::Lang;
+use crate::i18n::{self, Lang, Msg};
 use crate::input::ime::Preedit;
 use crate::perf;
 use crate::renderer::chrome::snippet_popup::PopupColors;
@@ -291,6 +291,7 @@ impl Session {
                 .map(|(_, preedit)| (preedit.clone(), pane.rich_mode(self.modifiers)));
             let term = pane.terminal.term.lock();
             let mut timeline = pane::lock(&pane.terminal.timeline);
+            timeline.set_filter_label(&i18n::text(self.lang, &Msg::StructuredFilter));
             let rows = pane::shown_rows(&pane.anchor, &term, &mut timeline);
             for (block, text) in timeline.queue_detection(rows.iter().filter_map(|row| row.block)) {
                 self.structured.analyze(id, block, text);

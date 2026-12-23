@@ -48,6 +48,7 @@ use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::bookmarks::BookmarkedBlock;
 use crate::timeline::export;
 use crate::timeline::fold_animation::FoldAnimations;
+use crate::timeline::structured::Detection;
 use crate::timeline::view::{self, Anchor, RowSource, ScrollTarget, ViewRow};
 use crate::timeline::{BlockId, Phase, Timeline};
 use crate::workspace::{FontOffsetSource, ProfileSource, ProgressSource, TitleSource};
@@ -304,7 +305,7 @@ impl Pane {
         command
     }
 
-    fn request_redraw(&self) {
+    pub(crate) fn request_redraw(&self) {
         self.redraw.set(true);
     }
 
@@ -636,9 +637,10 @@ impl Pane {
     pub fn directories_of(&self, source: RowSource) -> Vec<PathBuf> {
         let timeline = lock(&self.terminal.timeline);
         let block = match source {
-            RowSource::Header(id) | RowSource::Output(id) | RowSource::Summary(id) => {
-                timeline.block(id)
-            }
+            RowSource::Header(id)
+            | RowSource::Output(id)
+            | RowSource::Structured(id)
+            | RowSource::Summary(id) => timeline.block(id),
             RowSource::Live => None,
         };
         let known = block.map_or_else(
@@ -1237,6 +1239,82 @@ impl Pane {
         unfolded
     }
 
+    /// Opens the structured view of block `id`, or closes it, and brings the block into
+    /// view. Nothing without a format found.
+    pub fn toggle_structured_view_of(&mut self, id: BlockId) {
+        let changed = {
+            let term = self.terminal.term.lock();
+            let mut timeline = lock(&self.terminal.timeline);
+            let changed = timeline.toggle_structured(id, term.columns());
+            if changed {
+                view::reveal(&mut timeline, &term, term.screen_lines(), id);
+            }
+            changed
+        };
+        if !changed {
+            return;
+        }
+        // The text selection points into the grid that is replaced.
+        self.selection_snapshot = None;
+        self.extend_pending = None;
+        self.select_all_wait = None;
+        if self.selection.take().is_some() {
+            let mut term = self.terminal.term.lock();
+            timeline_selection::clear(&mut *term, &mut lock(&self.terminal.timeline));
+        }
+        if let Some(search) = self.search.as_mut() {
+            search.invalidate();
+        }
+        self.request_redraw();
+    }
+
+    /// Opens or closes the structured view of the selected block, else of the last
+    /// finished one.
+    pub fn toggle_structured_view(&mut self) {
+        let target =
+            block_actions::focused_target(&lock(&self.terminal.timeline), &self.block_selection);
+        if let Some(id) = target {
+            self.toggle_structured_view_of(id);
+        }
+    }
+
+    /// The structured view label under the pixel `position`.
+    fn badge_at(
+        &self,
+        position: PhysicalPosition<f64>,
+        lang: Lang,
+    ) -> Option<(BlockId, frame::Badge)> {
+        let term = self.terminal.term.lock();
+        let mut timeline = lock(&self.terminal.timeline);
+        let rows = self.view_rows(&term, &mut timeline);
+        let (column, row, _) = self
+            .layout
+            .point_at(position.x as f32, position.y as f32, &rows);
+        // A press between two rows or off the grid is clamped to it by `point_at`.
+        matches!(
+            self.layout.hit(position.x as f32, position.y as f32, &rows),
+            Hit::Cell { .. }
+        )
+        .then(|| frame::badge_under(&*term, &timeline, &rows, row, column, lang))
+        .flatten()
+    }
+
+    /// Whether the pointer at `position` is on a structured view label, and whether that
+    /// label warns of a slow view.
+    pub fn badge_hover(&self, position: PhysicalPosition<f64>, lang: Lang) -> Option<bool> {
+        self.badge_at(position, lang).map(|(_, badge)| badge.warn)
+    }
+
+    /// Left press on a structured view label: switches the view. Returns whether the
+    /// press was on one.
+    fn structured_press(&mut self, position: PhysicalPosition<f64>, lang: Lang) -> bool {
+        let Some((id, _)) = self.badge_at(position, lang) else {
+            return false;
+        };
+        self.toggle_structured_view_of(id);
+        true
+    }
+
     /// Left press at `position` in the grid: starts or extends a selection. Returns
     /// whether a selection drag started.
     pub fn left_press(
@@ -1245,7 +1323,7 @@ impl Pane {
         modifiers: ModifiersState,
         lang: Lang,
     ) -> bool {
-        if self.summary_press(position, lang) {
+        if self.summary_press(position, lang) || self.structured_press(position, lang) {
             return false;
         }
         // The selection changes until the release: no text to keep meanwhile.
@@ -1437,7 +1515,14 @@ fn block_menu_state(
         (BlockTarget::One(id), vec![id])
     };
     let copyable = |part| block_actions::joined_text(timeline, &ids, part).is_some();
+    let structured = timeline
+        .block(id)
+        .and_then(|block| match &block.structured.detection {
+            Detection::Found(format, ..) => Some((*format, block.structured.view.is_some())),
+            _ => None,
+        });
     Some(BlockState {
+        structured,
         target,
         command_copyable: copyable(Part::Command),
         output_copyable: copyable(Part::Output),
@@ -1544,6 +1629,28 @@ mod tests {
     use crate::timeline::view::RowSource;
     use alacritty_terminal::index::{Line, Side};
     use alacritty_terminal::selection::SelectionType;
+
+    #[test]
+    fn the_block_menu_tells_the_found_format_and_whether_the_view_is_open() {
+        let mut session = TimelineSession::sized(40, 10, 1000);
+        session.command("cat", &["{\"a\": 1}"], 0);
+        session.command("echo", &["plain"], 0);
+        let queued = session.timeline.queue_detection([BlockId(0)]);
+        let (format, data) =
+            crate::timeline::structured::detect::detect(&queued[0].1).expect("structured");
+        session.timeline.set_detection(
+            BlockId(0),
+            Detection::Found(format, std::sync::Arc::new(data), queued[0].1.len()),
+        );
+        let selection = BlockSelection::default();
+        let state = |timeline: &Timeline, id| {
+            block_menu_state(timeline, &selection, id).and_then(|state| state.structured)
+        };
+        assert_eq!(state(&session.timeline, BlockId(0)), Some((format, false)));
+        assert_eq!(state(&session.timeline, BlockId(1)), None);
+        assert!(session.timeline.toggle_structured(BlockId(0), 40));
+        assert_eq!(state(&session.timeline, BlockId(0)), Some((format, true)));
+    }
 
     fn layout(width: u32, height: u32) -> GridLayout {
         let cell = CellSize {

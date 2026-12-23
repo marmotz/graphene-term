@@ -39,6 +39,7 @@ use crate::timeline::block_actions::{self, Direction as BlockDirection, Part};
 use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::bookmarks::BookmarkedBlock;
 use crate::timeline::export;
+use crate::timeline::structured::Detection;
 use crate::timeline::view::{self, ScrollTarget};
 use crate::timeline::{BlockId, Status, Timeline};
 use crate::workspace::tree::{Axis, Geometry};
@@ -169,6 +170,8 @@ pub struct PaneContext {
     pub toggle_fold: bool,
     pub toggle_fold_all: bool,
     pub toggle_bookmark: bool,
+    /// The target block has a structured format.
+    pub structured_view: bool,
     pub name_bookmark: bool,
     pub previous_bookmark: bool,
     pub next_bookmark: bool,
@@ -237,6 +240,9 @@ impl PaneContext {
                 .any(|id| timeline.is_bookmarkable(*id) || timeline.bookmark(*id).is_some()),
             name_bookmark: block_actions::focused_target(timeline, selection)
                 .is_some_and(|id| timeline.is_bookmarkable(id)),
+            structured_view: block_actions::focused_target(timeline, selection)
+                .and_then(|id| timeline.block(id))
+                .is_some_and(|block| matches!(block.structured.detection, Detection::Found(..))),
             previous_bookmark: marks(BlockDirection::Previous),
             next_bookmark: marks(BlockDirection::Next),
             list_bookmarks: !timeline.bookmarked_blocks().is_empty(),
@@ -321,6 +327,7 @@ pub fn available<P>(
         Action::ToggleFold => pane.toggle_fold,
         Action::ToggleFoldAll => pane.toggle_fold_all,
         Action::ToggleBookmark => pane.toggle_bookmark,
+        Action::ToggleStructuredView => pane.structured_view,
         Action::NameBookmark => pane.name_bookmark,
         Action::PreviousBookmark => pane.previous_bookmark,
         Action::NextBookmark => pane.next_bookmark,
@@ -2038,6 +2045,7 @@ mod tests {
             toggle_fold: true,
             toggle_fold_all: true,
             toggle_bookmark: true,
+            structured_view: true,
             name_bookmark: true,
             previous_bookmark: true,
             next_bookmark: true,

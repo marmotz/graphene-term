@@ -447,6 +447,7 @@ impl App {
             tooltip_hidden: false,
             pointer: None,
             hovered_button: None,
+            slow_view_hovered: false,
             window_title: title,
             config_banner: self.config_banner.clone(),
             ssh_unsupported: None,
@@ -1012,6 +1013,7 @@ impl ApplicationHandler<UserEvent> for App {
                 if let Some(pane) = session.workspace.pane(pane) {
                     crate::terminal::pane::lock(&pane.terminal.timeline)
                         .set_detection(block, detection);
+                    pane.request_redraw();
                 }
             }
             UserEvent::ConfigChanged

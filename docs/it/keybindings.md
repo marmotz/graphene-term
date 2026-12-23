@@ -58,6 +58,7 @@ Al prompt, `Shift+Home` e `Shift+End` selezionano invece nella riga di comando (
 | `Ctrl+Shift+Alt+S`                        | Esportare i blocchi selezionati (o l'ultimo)           |
 | `Ctrl+Shift+Z`                            | Comprimere / espandere i blocchi selezionati (o l'ultimo)|
 | `Ctrl+Shift+M`                            | Contrassegnare il blocco selezionato (o l'ultimo) o rimuoverne il segnalibro |
+| `Ctrl+Shift+J` | Mostrare la vista strutturata del blocco selezionato (o dell'ultimo), o il suo testo |
 | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown`   | Selezionare il blocco contrassegnato precedente / successivo |
 | Elencare i blocchi contrassegnati del riquadro | `Ctrl+Alt+B`                                                 |
 | `Ctrl+Shift+Alt+Z`                        | Comprimere tutti i blocchi terminati, o espanderli tutti |
@@ -269,6 +270,7 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `copy_command`, `copy_output`            | Copiare il comando / l'output di un blocco        |
 | `export_block`                           | Aprire la finestra di esportazione                |
 | `toggle_fold`, `toggle_fold_all`         | Comprimere un blocco / tutti i blocchi            |
+| `toggle_structured_view` | Mostrare l'output di un blocco come dati strutturati o come testo |
 | `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Contrassegnare un blocco / passare tra i segnalibri |
 | `name_bookmark` | Dare un nome a un segnalibro (nessuna scorciatoia predefinita) |
 | `open_search`                            | Aprire la barra di ricerca nella cronologia       |

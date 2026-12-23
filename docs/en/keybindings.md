@@ -55,6 +55,7 @@ At the prompt, `Shift+Home` and `Shift+End` select in the command line instead (
 | `Ctrl+Shift+Alt+S`                        | Export the selected (or last) blocks                |
 | `Ctrl+Shift+Z`                            | Fold / unfold the selected (or last) blocks         |
 | `Ctrl+Shift+M`                            | Mark the selected (or last) block, or remove its bookmark |
+| `Ctrl+Shift+J` | Show the structured view of the selected (or last) block, or its text |
 | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown`   | Select the previous / next bookmarked block |
 | List the bookmarked blocks of the pane    | `Ctrl+Alt+B`                                |
 | `Ctrl+Shift+Alt+Z`                        | Fold all finished blocks, or unfold them all        |
@@ -257,6 +258,7 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `copy_command`, `copy_output`            | Copy a block's command / output                   |
 | `export_block`                           | Open the export window                            |
 | `toggle_fold`, `toggle_fold_all`         | Fold a block / all blocks                         |
+| `toggle_structured_view` | Show a block output as structured data, or as text |
 | `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Mark a block / move between bookmarks |
 | `name_bookmark` | Name a bookmark (no default shortcut) |
 | `open_search`                            | Open the history search bar                       |

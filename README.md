@@ -31,6 +31,9 @@ uncomment the line below.
 - **Block export**: copy the selected blocks as Markdown, HTML in colors, ANSI text or a
   PNG image, or save them to a file, from a window with a preview (`Ctrl+Shift+Alt+S`):
   [exporting blocks](docs/en/command-blocks.md#exporting-blocks).
+- **Structured view**: show JSON, YAML, TOML, CSV or column aligned outputs as a tree or a
+  table inside their block, with a label or `Ctrl+Shift+J`:
+  [structured view](docs/en/command-blocks.md#structured-view).
 - **History search** with `Ctrl+Shift+F`: every match highlighted, case, regex and
   whole-word toggles, command / output and exit status filters:
   [history search](docs/en/command-blocks.md#searching-the-history).
@@ -154,6 +157,7 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 | Bookmark command blocks, kept when the history is full | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Copy a command or its output | ✅ | ❌ | ⚠️³ | ⚠️⁴ | ❌ | ❌ |
 | Export a command and its output (Markdown, HTML, ANSI, image) | ✅ | ❌ | ⚠️¹⁷ | ❌ | ❌ | ⚠️¹⁸ |
+| Structured view of a block output (JSON, YAML, TOML, CSV, tables) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Automatic shell integration (zsh, bash, fish) without editing dotfiles | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
 | Shell integration over SSH, nothing to install on the host | ✅ | ❌ | ⚠️¹¹ | ❌ | ❌ | ❌ |
 | Rich prompt editor (mouse cursor, selection, editor shortcuts) | ✅ | ❌ | ⚠️⁵ | ❌ | ❌ | ❌ |

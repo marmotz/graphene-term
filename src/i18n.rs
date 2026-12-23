@@ -954,6 +954,19 @@ pub enum Msg {
     FoldBlock,
     UnfoldBlock,
     ToggleBookmark,
+    /// Name of the action switching the structured view.
+    ToggleStructuredView,
+    /// Menu entry opening the structured view, with the format name.
+    ShowAsFormat(String),
+    ShowAsText,
+    /// Label of an open structured view, going back to the text.
+    StructuredText,
+    /// Name of the column aligned format.
+    StructuredTable,
+    /// Label of the filter line of a structured view.
+    StructuredFilter,
+    /// Tooltip of the label of a large output.
+    StructuredSlow,
     NameBookmark,
     PreviousBookmark,
     NextBookmark,
@@ -1868,6 +1881,16 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::FoldBlock => "fold-block",
         Msg::UnfoldBlock => "unfold-block",
         Msg::ToggleBookmark => "toggle-bookmark",
+        Msg::ToggleStructuredView => "toggle-structured-view",
+        Msg::ShowAsFormat(format) => {
+            args.set("format", format.as_str());
+            "show-as-format"
+        }
+        Msg::ShowAsText => "show-as-text",
+        Msg::StructuredText => "structured-text",
+        Msg::StructuredTable => "structured-table",
+        Msg::StructuredFilter => "structured-filter",
+        Msg::StructuredSlow => "structured-slow",
         Msg::NameBookmark => "name-bookmark",
         Msg::PreviousBookmark => "previous-bookmark",
         Msg::NextBookmark => "next-bookmark",
@@ -3292,9 +3315,16 @@ mod tests {
             Msg::RemoveBookmark => 274,
             Msg::ListBookmarks => 276,
             Msg::BookmarksPlaceholder => 277,
+            Msg::ToggleStructuredView => 278,
+            Msg::ShowAsFormat(_) => 279,
+            Msg::ShowAsText => 280,
+            Msg::StructuredText => 281,
+            Msg::StructuredTable => 282,
+            Msg::StructuredFilter => 283,
+            Msg::StructuredSlow => 284,
         }
     }
-    const VARIANT_COUNT: usize = 278;
+    const VARIANT_COUNT: usize = 285;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3638,6 +3668,13 @@ mod tests {
             Msg::FoldBlock,
             Msg::UnfoldBlock,
             Msg::ToggleBookmark,
+            Msg::ToggleStructuredView,
+            Msg::ShowAsFormat("JSON".to_owned()),
+            Msg::ShowAsText,
+            Msg::StructuredText,
+            Msg::StructuredTable,
+            Msg::StructuredFilter,
+            Msg::StructuredSlow,
             Msg::NameBookmark,
             Msg::PreviousBookmark,
             Msg::NextBookmark,

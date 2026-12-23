@@ -36,7 +36,8 @@ use crate::terminal::progress::Progress;
 use crate::timeline::bookmarks::Bookmark;
 use crate::timeline::signals::{Chunk, EnvName, Notice, Signal};
 use crate::timeline::ssh::{Level, SshEvent};
-use crate::timeline::structured::{Detection, Structured};
+use crate::timeline::structured::{Detection, Structured, StructuredView};
+use crate::timeline::view::RowSource;
 
 /// Identifier of a command block, increasing with time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -303,6 +304,8 @@ pub struct Timeline {
     /// The OSC 9;4 progress last reported by a program; cleared when the command
     /// ends. Read by the UI thread, which also drops it once expired.
     pub progress: Option<Progress>,
+    /// See [`Timeline::set_filter_label`].
+    filter_label: String,
 }
 
 impl Timeline {
@@ -328,6 +331,7 @@ impl Timeline {
             env: ShellEnv::default(),
             ssh_events: Vec::new(),
             progress: None,
+            filter_label: String::new(),
         }
     }
 
@@ -459,44 +463,87 @@ impl Timeline {
         &mut self.current
     }
 
-    /// Every frozen terminal, top to bottom: each finished block's header then output,
-    /// then the current block's header. Each comes with its block and whether it is a
-    /// header.
-    pub fn frozen(&self) -> impl Iterator<Item = (BlockId, bool, &Term<VoidListener>)> {
+    /// Every frozen terminal, top to bottom: each finished block's header, output and
+    /// open structured view, then the current block's header. Each comes with the view
+    /// source it belongs to.
+    pub fn frozen(&self) -> impl Iterator<Item = (RowSource, &Term<VoidListener>)> {
         let current = &self.current;
         self.blocks
             .iter()
             .flat_map(|block| {
+                let view = block
+                    .structured
+                    .view
+                    .as_ref()
+                    .map(|view| (RowSource::Structured(block.id), &view.grid));
                 [
-                    (block.id, true, &block.header),
-                    (block.id, false, &block.output),
+                    (RowSource::Header(block.id), &block.header),
+                    (RowSource::Output(block.id), &block.output),
                 ]
+                .into_iter()
+                .chain(view)
             })
             .chain(
                 current
                     .header
                     .iter()
-                    .map(|header| (current.id, true, header)),
+                    .map(|header| (RowSource::Header(current.id), header)),
             )
     }
 
     /// Mutable [`Timeline::frozen`].
-    pub fn frozen_mut(&mut self) -> impl Iterator<Item = (BlockId, bool, &mut Term<VoidListener>)> {
+    pub fn frozen_mut(&mut self) -> impl Iterator<Item = (RowSource, &mut Term<VoidListener>)> {
         let current = &mut self.current;
         self.blocks
             .iter_mut()
             .flat_map(|block| {
+                let view = block
+                    .structured
+                    .view
+                    .as_mut()
+                    .map(|view| (RowSource::Structured(block.id), &mut view.grid));
                 [
-                    (block.id, true, &mut block.header),
-                    (block.id, false, &mut block.output),
+                    (RowSource::Header(block.id), &mut block.header),
+                    (RowSource::Output(block.id), &mut block.output),
                 ]
+                .into_iter()
+                .chain(view)
             })
             .chain(
                 current
                     .header
                     .iter_mut()
-                    .map(|header| (current.id, true, header)),
+                    .map(|header| (RowSource::Header(current.id), header)),
             )
+    }
+
+    /// Opens the structured view of the finished block `id`, `columns` wide, or closes
+    /// it. Returns whether it did: not without a format found. An opened view unfolds
+    /// its block and shows its top.
+    pub fn toggle_structured(&mut self, id: BlockId, columns: usize) -> bool {
+        let label = &self.filter_label;
+        let Some(block) = self.blocks.iter_mut().find(|block| block.id == id) else {
+            return false;
+        };
+        if block.structured.view.take().is_some() {
+            block.scroll = 0;
+            return true;
+        }
+        let Detection::Found(_, data, _) = &block.structured.detection else {
+            return false;
+        };
+        block.structured.view = Some(StructuredView::open(Arc::clone(data), columns, label));
+        block.folded = false;
+        // Clamped to the top by the view.
+        block.scroll = usize::MAX;
+        true
+    }
+
+    /// The label of the filter line of the views, in the language of the window.
+    pub fn set_filter_label(&mut self, label: &str) {
+        if self.filter_label != label {
+            label.clone_into(&mut self.filter_label);
+        }
     }
 
     /// The block shown at the top of the view after a screen clear, if any.
@@ -585,9 +632,14 @@ impl Timeline {
     /// Reflows block `id` (or the current header) when it was frozen with other columns
     /// than `columns`. Returns whether it changed.
     pub fn reflow(&mut self, id: BlockId, columns: usize) -> bool {
-        if let Some(block) = self.block_mut(id) {
-            let stale = block.header.columns() != columns || block.output.columns() != columns;
+        if let Some(block) = self.blocks.iter_mut().find(|block| block.id == id) {
+            let mut stale = block.header.columns() != columns || block.output.columns() != columns;
             block.reflow(columns);
+            if let Detection::Found(_, data, _) = &block.structured.detection
+                && let Some(view) = block.structured.view.as_mut()
+            {
+                stale |= view.redraw(data, columns, &self.filter_label);
+            }
             return stale;
         }
         match self.current.header.as_mut() {

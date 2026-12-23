@@ -779,6 +779,7 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         Action::NextBlock => pane.navigate_block(Direction::Next),
         Action::ToggleFold => pane.toggle_fold(),
         Action::ToggleBookmark => pane.toggle_bookmark(),
+        Action::ToggleStructuredView => pane.toggle_structured_view(),
         Action::PreviousBookmark => pane.navigate_bookmark(Direction::Previous),
         Action::NextBookmark => pane.navigate_bookmark(Direction::Next),
         Action::ToggleFoldAll => pane.change_folds(|timeline, _| timeline.toggle_fold_all()),

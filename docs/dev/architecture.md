@@ -462,6 +462,9 @@ src/
       table.rs       table of CSV / TSV records, byte range of each one, column types
       aligned.rs     column aligned tables (`ps`, `docker ps`, `kubectl get`) cut on common gutters
       export.rs      conversions of parsed data to JSON, YAML, TOML, CSV and Markdown
+      state.rs       state of an open view: unfolded nodes, sort, filter
+      render.rs      view drawn into a grid like a frozen output, with the meaning and the
+                     clickable zones of each line
     signals.rs       incremental scanner of the private block signals, screen clears, OSC 9 / 777
                      notifications, OSC 9;4 progress and xterm modifyOtherKeys requests (pure)
     view.rs          view rows over the timeline: source grid and line of each row, caps, block and
@@ -1000,7 +1003,8 @@ Renderer::render(pane frames, interface rects)
   of block outputs, off the UI thread and outside the locks. After `view::prepare`, the
   redraw queues the shown finished blocks still pending (`Timeline::queue_detection`,
   once per block) and sends it their text; the answer comes back as
-  `UserEvent::Structured(PaneId, BlockId, Detection)`, ignored for an evicted block. The
+  `UserEvent::Structured(PaneId, BlockId, Detection)`, ignored for an evicted block, and
+  redraws the pane. The
   thread ends with the window.
 - In a window connected to the multiplexing server, the `mux reader` thread of
   `mux::client` takes the place of the PTY threads: it parses the output of every pane
@@ -1362,7 +1366,7 @@ Renderer::render(pane frames, interface rects)
   `fish_prompt`), for the rich input editor; they never read, wrap or rebuild the
   prompt.
 - `view::rows(timeline, live, lines)` lists the view rows: the source each one takes
-  its cells from (`RowSource::{Header, Output, Live, Summary}`), the line in that
+  its cells from (`RowSource::{Header, Output, Live, Summary, Structured}`), the line in that
   source, its block, its offset from the view top in half-lines (`top`) and whether a
   gap is above it (`gap_before`). A block never shows more than `view::cap` rows: its
   header, then the last output rows that fit, shifted by its own scroll. The scroll
@@ -1372,6 +1376,12 @@ Renderer::render(pane frames, interface rects)
   `view::prepare` (reflow, follow, rows) is what `Frame::capture` and the mouse
   (`GridLayout::hit` / `point_at`, then `view::point`) go through. On the alternate
   screen the view is the live screen, with no card.
+- An open structured view (`Block::structured.view`) replaces the output as the body of
+  its block (`RowSource::Structured`), so the cap, the scrolls, the selection and the
+  search treat it like an output. `Timeline::reflow` draws it again when the pane width,
+  the data or the language of its filter label changes. Its switch is a label
+  (`frame::Badge`) on the last header row of a detected block, drawn and clicked at the
+  place `frame::badge_column` gives.
 - Folding shows a block's header and one summary row (`RowSource::Summary`, "N lines
   hidden") instead of its output. `Ctrl+Shift+Z` toggles the fold of the target block;
   `Ctrl+Shift+Alt+Z` folds every finished block when any is unfolded, otherwise unfolds

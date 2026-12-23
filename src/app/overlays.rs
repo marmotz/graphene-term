@@ -509,6 +509,11 @@ impl Session {
                 }
             }
             MenuCommand::BlockNameBookmark(block) => self.open_name_bookmark(block),
+            MenuCommand::BlockStructured(block) => {
+                if let Some(pane) = self.workspace.active_pane_mut() {
+                    pane.toggle_structured_view_of(block);
+                }
+            }
             MenuCommand::BlockExport(target) => self.open_export(target, event_loop),
             MenuCommand::Theme(name) => {
                 if self.write_theme(&name) {

@@ -191,6 +191,22 @@ Marked blocks do not count in the history: they have a limit of their own, equal
 
 A bookmark can carry a name, optional: marking never asks for one. The name is typed in a box like the tab rename one, and shows at the top right of the card, next to the icon, also on a folded block; it is cut with `…` when room is missing. Naming an unmarked block marks it. An empty name leaves the bookmark without one, and removing the bookmark erases it.
 
+## Structured view
+
+When the output of a finished command is JSON, JSON Lines, YAML, TOML, CSV, TSV or a
+table aligned in columns (`ps`, `docker ps`, `kubectl get`), its command line shows a
+label with the format. The view replaces the output inside the block and follows the
+colors of the theme: a tree for documents, with the first level unfolded, a table for
+rows. Folding, scrolling, selecting and searching work as in the text.
+
+| Do this | With |
+|---|---|
+| Show the structured view | Click the label (`JSON`, `CSV`, `Table`...), `Ctrl+Shift+J`, or **Show as JSON** in the right-click menu |
+| Go back to the text | Click the **Text** label, `Ctrl+Shift+J`, or **Show the text** in the right-click menu |
+
+Without a selected block, `Ctrl+Shift+J` acts on the last finished block. Every block
+opens as text. For an output larger than 1 MiB the label carries `⚠`: the view may be slow.
+
 ## Scrolling
 
 A block shows at most one window height; a longer output scrolls inside its card.

@@ -197,6 +197,23 @@ I blocchi contrassegnati non contano nella cronologia: hanno un limite proprio, 
 
 Un segnalibro può avere un nome, facoltativo: contrassegnare non lo chiede mai. Il nome si scrive in un riquadro come quello per rinominare una scheda e compare in alto a destra della card, accanto all'icona, anche su un blocco compresso; se manca spazio viene troncato con `…`. Dare un nome a un blocco non contrassegnato lo contrassegna. Un nome vuoto lascia il segnalibro senza nome, e rimuovere il segnalibro lo cancella.
 
+## Vista strutturata
+
+Quando l'output di un comando terminato è JSON, JSON Lines, YAML, TOML, CSV, TSV o una
+tabella allineata in colonne (`ps`, `docker ps`, `kubectl get`), la sua riga di comando
+mostra un'etichetta con il formato. La vista sostituisce l'output nel blocco e segue i
+colori del tema: un albero per i documenti, con il primo livello espanso, una tabella per
+le righe. Compressione, scorrimento, selezione e ricerca funzionano come nel testo.
+
+| Per | Con |
+|---|---|
+| Mostrare la vista strutturata | Fare clic sull'etichetta (`JSON`, `CSV`, `Tabella`...), `Ctrl+Shift+J` o **Mostra come JSON** nel menu contestuale |
+| Tornare al testo | Fare clic sull'etichetta **Testo**, `Ctrl+Shift+J` o **Mostra il testo** nel menu contestuale |
+
+Senza un blocco selezionato, `Ctrl+Shift+J` agisce sull'ultimo blocco terminato. Ogni
+blocco si apre come testo. Per un output di oltre 1 MiB l'etichetta riporta `⚠`: la vista
+può essere lenta.
+
 ## Scorrimento
 
 Un blocco mostra al massimo l'altezza di una finestra; un output più lungo scorre

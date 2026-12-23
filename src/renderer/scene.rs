@@ -272,7 +272,9 @@ fn host_labels(
             |tag| layout.cell_x(tag.column.saturating_sub(1)),
         );
         let x = right - label.len() as f32 * advance;
-        if layout.cell_x(used) > x {
+        let badge_end = badge_place(frame, line, names)
+            .map_or(0, |badge| badge.column + frame::badge_width(&badge.label));
+        if layout.cell_x(used.max(badge_end)) > x {
             continue;
         }
         let top = layout.row_top(frame.row_tops[line]);
@@ -309,6 +311,33 @@ fn name_tags(frame: &Frame) -> Vec<NameTag> {
             Some(NameTag { line, column, text })
         })
         .collect()
+}
+
+/// Where the structured view label of a row goes.
+struct PlacedBadge {
+    column: usize,
+    /// The label covers text of the row.
+    solid: bool,
+    label: String,
+}
+
+/// The structured view label of view row `line`, placed after its text, left of the
+/// bookmark name.
+fn badge_place(frame: &Frame, line: usize, names: &[NameTag]) -> Option<PlacedBadge> {
+    let badge = frame.decorations.get(line)?.badge?;
+    let cells = frame.rows.get(line)?;
+    let label = badge.label(frame.lang);
+    let used = frame::summary_column(cells.iter().map(|c| c.c == ' ' && !c.spacer));
+    let limit = names
+        .iter()
+        .find(|tag| tag.line == line)
+        .map_or(cells.len(), |tag| tag.column.saturating_sub(1));
+    let (column, solid) = frame::badge_column(used, frame::badge_width(&label), limit);
+    Some(PlacedBadge {
+        column,
+        solid,
+        label,
+    })
 }
 
 /// `cells` with those under the name starting at `column`, and the one before, emptied:
@@ -676,7 +705,26 @@ pub fn build(
             .find(|tag| tag.line == line)
             .map(|tag| cleared_for_name(cells, tag.column, frame.background));
         let cells = cleared.as_deref().unwrap_or(cells);
+        // A badge over the text of a full row takes its place.
+        let badge = badge_place(frame, line, &names);
+        let under_badge = badge
+            .as_ref()
+            .filter(|badge| badge.solid)
+            .map(|badge| cleared_for_name(cells, badge.column, frame.background));
+        let cells = under_badge.as_deref().unwrap_or(cells);
         let y = layout.row_top(frame.row_tops[line]);
+        if let Some(badge) = &badge {
+            let color = gpu_color(frame.block_colors.dim, srgb_target);
+            for (column, c) in (badge.column..cells.len()).zip(badge.label.chars()) {
+                if c != ' ' {
+                    glyphs.push(GlyphInstance {
+                        origin: [layout.cell_x(column), y],
+                        key: GlyphKey::grid(c, font, false, false),
+                        color,
+                    });
+                }
+            }
+        }
         if !frame.images.is_empty() {
             images.extend(image_quads(frame, layout, line, cells));
         }
@@ -875,6 +923,7 @@ mod tests {
         PROGRESS_TRACK_OPACITY, ProgressColors, ProgressState, ProgressView,
     };
     use crate::timeline::Status;
+    use crate::timeline::structured::Format;
 
     const BG: Rgb = Rgb { r: 0, g: 0, b: 0 };
     const FG: Rgb = Rgb {
@@ -1377,7 +1426,10 @@ mod tests {
         };
         // Room after the content for the hidden-rows summary, drawn in the grid font.
         let mut f = frame(vec![row("a->b c          ")]);
-        f.decorations = vec![RowDecoration { summary: Some(1) }];
+        f.decorations = vec![RowDecoration {
+            summary: Some(1),
+            ..RowDecoration::default()
+        }];
         f.banner = Some(FrameBanner {
             layouts: vec![BannerLayout::new(&banner, layout().cell, 100.0)],
             background: RED,
@@ -1912,6 +1964,59 @@ mod tests {
         assert_eq!(text, "1lignemasquée");
         // 35 columns leave 1 px over: the grid stays on the margin and card padding.
         assert_eq!(summary[0].origin, [10.0 + 2.0 * 10.0, 0.0]);
+    }
+
+    /// The glyphs of a 20 column row holding `text` with a JSON label, as
+    /// (column, character).
+    fn badge_scene(text: &str, open: bool) -> Vec<(usize, char)> {
+        let mut row = vec![cell(' '); 20];
+        for (column, c) in text.chars().enumerate() {
+            row[column] = cell(c);
+        }
+        let mut frame = frame(vec![row]);
+        frame.decorations[0].badge = Some(frame::Badge {
+            format: Format::Json,
+            open,
+            warn: false,
+        });
+        let layout = GridLayout::new(
+            Rect::from_size(400, 100),
+            CellSize {
+                width: 10.0,
+                height: 20.0,
+            },
+            0.0,
+        );
+        let scene = build_base(&frame, &layout, false, false);
+        scene
+            .glyphs
+            .iter()
+            .map(|glyph| {
+                let column = ((glyph.origin[0] - layout.cell_x(0)) / 10.0).round() as usize;
+                (column, glyph.key.c)
+            })
+            .collect()
+    }
+
+    fn shown(glyphs: &[(usize, char)]) -> String {
+        let mut line = vec![' '; 20];
+        for &(column, c) in glyphs {
+            assert_eq!(line[column], ' ', "two glyphs at {column}");
+            line[column] = c;
+        }
+        line.into_iter().collect::<String>().trim_end().to_owned()
+    }
+
+    #[test]
+    fn a_structured_view_label_follows_the_command() {
+        assert_eq!(shown(&badge_scene("$ cat a", false)), "$ cat a JSON");
+        assert_eq!(shown(&badge_scene("$ cat a", true)), "$ cat a Text");
+    }
+
+    #[test]
+    fn a_structured_view_label_covers_the_end_of_a_full_row() {
+        let glyphs = badge_scene("abcdefghijklmnopqrst", false);
+        assert_eq!(shown(&glyphs), "abcdefghijklmno JSON");
     }
 
     /// (origin, text, bold, italic) of each run of `scene`.

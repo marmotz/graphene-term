@@ -200,6 +200,23 @@ Markierte Blöcke zählen nicht zum Verlauf: Sie haben ein eigenes Limit in Höh
 
 Ein Lesezeichen kann einen Namen tragen, muss aber nicht: Beim Markieren wird nie danach gefragt. Der Name wird in einem Feld wie beim Umbenennen eines Tabs eingegeben und erscheint oben rechts auf der Karte neben dem Symbol, auch bei einem eingeklappten Block; fehlt der Platz, wird er mit `…` gekürzt. Einen unmarkierten Block zu benennen markiert ihn. Ein leerer Name lässt das Lesezeichen ohne Namen, und das Entfernen des Lesezeichens löscht ihn.
 
+## Strukturierte Ansicht
+
+Ist die Ausgabe eines beendeten Befehls JSON, JSON Lines, YAML, TOML, CSV, TSV oder eine
+in Spalten ausgerichtete Tabelle (`ps`, `docker ps`, `kubectl get`), zeigt seine
+Befehlszeile ein Etikett mit dem Format. Die Ansicht ersetzt die Ausgabe im Block und folgt
+den Farben des Themes: ein Baum für Dokumente, mit der ersten Ebene ausgeklappt, eine
+Tabelle für Zeilen. Einklappen, Blättern, Auswählen und Suchen funktionieren wie im Text.
+
+| Aktion | Womit |
+|---|---|
+| Die strukturierte Ansicht anzeigen | Klicken Sie auf das Etikett (`JSON`, `CSV`, `Tabelle`...), `Ctrl+Shift+J` oder **Als JSON anzeigen** im Kontextmenü |
+| Zum Text zurückkehren | Klicken Sie auf das Etikett **Text**, `Ctrl+Shift+J` oder **Text anzeigen** im Kontextmenü |
+
+Ohne ausgewählten Block wirkt `Ctrl+Shift+J` auf den letzten beendeten Block. Jeder Block
+öffnet sich als Text. Bei einer Ausgabe von mehr als 1 MiB trägt das Etikett `⚠`: Die
+Ansicht kann langsam sein.
+
 ## Blättern
 
 Ein Block zeigt höchstens eine Fensterhöhe; eine längere Ausgabe scrollt innerhalb

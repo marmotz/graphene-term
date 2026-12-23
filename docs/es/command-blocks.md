@@ -197,6 +197,24 @@ Los bloques marcados no cuentan en el historial: tienen su propio límite, igual
 
 Un marcador puede llevar un nombre, opcional: marcar nunca lo pide. El nombre se escribe en un cuadro como el de renombrar una pestaña y aparece arriba a la derecha de la tarjeta, junto al icono, también en un bloque plegado; se corta con `…` si falta sitio. Nombrar un bloque sin marcar lo marca. Un nombre vacío deja el marcador sin nombre, y quitar el marcador lo borra.
 
+## Vista estructurada
+
+Cuando la salida de un comando terminado es JSON, JSON Lines, YAML, TOML, CSV, TSV o una
+tabla alineada en columnas (`ps`, `docker ps`, `kubectl get`), su línea de comando muestra
+una etiqueta con el formato. La vista sustituye la salida dentro del bloque y sigue los
+colores del tema: un árbol para los documentos, con el primer nivel desplegado, una tabla
+para las filas. El plegado, el desplazamiento, la selección y la búsqueda funcionan como
+en el texto.
+
+| Para | Con |
+|---|---|
+| Mostrar la vista estructurada | Haga clic en la etiqueta (`JSON`, `CSV`, `Tabla`...), `Ctrl+Shift+J` o **Mostrar como JSON** en el menú contextual |
+| Volver al texto | Haga clic en la etiqueta **Texto**, `Ctrl+Shift+J` o **Mostrar el texto** en el menú contextual |
+
+Sin bloque seleccionado, `Ctrl+Shift+J` actúa sobre el último bloque terminado. Cada
+bloque se abre como texto. En una salida de más de 1 MiB la etiqueta lleva `⚠`: la vista
+puede ser lenta.
+
 ## Desplazamiento
 
 Un bloque muestra como mucho la altura de una ventana; una salida más larga se desplaza

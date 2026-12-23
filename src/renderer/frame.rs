@@ -18,7 +18,7 @@ use alacritty_terminal::vte::ansi::{Color, CursorShape, NamedColor, Rgb};
 
 use unicode_width::UnicodeWidthChar;
 
-use crate::i18n::Lang;
+use crate::i18n::{self, Lang, Msg};
 use crate::input::ime::Preedit;
 use crate::renderer::banner::BannerLayout;
 use crate::renderer::graphics::placeholder::{self, PLACEHOLDER};
@@ -28,6 +28,7 @@ use crate::terminal::progress::{ProgressColors, ProgressView};
 use crate::theme::palette::{Palette, UiColors};
 use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::export::{Document, ExportBlock};
+use crate::timeline::structured::{Detection, Format, WARN_SIZE};
 use crate::timeline::view::{self, RowSource, ViewRow};
 use crate::timeline::{BlockId, Phase, Status, Timeline};
 
@@ -181,6 +182,117 @@ pub fn bookmark_name_under<T>(
 pub struct RowDecoration {
     /// On the summary row of a folded block, the output rows it hides.
     pub summary: Option<usize>,
+    /// On the last header row of a block with a format found, the label switching
+    /// between its structured view and its text.
+    pub badge: Option<Badge>,
+}
+
+/// The label switching a block between its text and its structured view.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Badge {
+    pub format: Format,
+    /// The view is open: the label goes back to the text.
+    pub open: bool,
+    /// The output is large enough for the view to be slow.
+    pub warn: bool,
+}
+
+impl Badge {
+    /// The text of the label.
+    pub fn label(self, lang: Lang) -> String {
+        let name = if self.open {
+            i18n::text(lang, &Msg::StructuredText).to_string()
+        } else {
+            format_name(self.format, lang)
+        };
+        if self.warn {
+            format!("{name} ⚠")
+        } else {
+            name
+        }
+    }
+}
+
+/// Name of `format`, as shown on the labels and in the menu.
+pub fn format_name(format: Format, lang: Lang) -> String {
+    match format {
+        Format::Json => "JSON".to_owned(),
+        Format::JsonLines => "JSONL".to_owned(),
+        Format::Yaml => "YAML".to_owned(),
+        Format::Toml => "TOML".to_owned(),
+        Format::Csv => "CSV".to_owned(),
+        Format::Tsv => "TSV".to_owned(),
+        Format::Aligned => i18n::text(lang, &Msg::StructuredTable).to_string(),
+    }
+}
+
+/// The badge of the view row showing `line` of the header of block `id`: its last one.
+fn badge(timeline: &Timeline, id: BlockId, line: Line) -> Option<Badge> {
+    let block = timeline.block(id)?;
+    let Detection::Found(format, _, size) = &block.structured.detection else {
+        return None;
+    };
+    (line.0 + 1 == block.header.screen_lines() as i32).then_some(Badge {
+        format: *format,
+        open: block.structured.view.is_some(),
+        warn: *size > WARN_SIZE,
+    })
+}
+
+/// Column where a label of `width` cells goes on a row whose text ends before column
+/// `used` (see [`summary_column`]) and which is free before column `limit`: after the
+/// text, or else at the right end, over it, on a solid ground. The second value tells
+/// which.
+pub fn badge_column(used: usize, width: usize, limit: usize) -> (usize, bool) {
+    if used + width <= limit {
+        (used, false)
+    } else {
+        (limit.saturating_sub(width), true)
+    }
+}
+
+/// Cells of `label`, a badge label.
+pub fn badge_width(label: &str) -> usize {
+    text_width(label)
+}
+
+/// The badge covering `column` of view row `row` of `view`: its block.
+pub fn badge_under<T>(
+    live: &Term<T>,
+    timeline: &Timeline,
+    view: &[ViewRow],
+    row: usize,
+    column: usize,
+    lang: Lang,
+) -> Option<(BlockId, Badge)> {
+    let shown = *view.get(row)?;
+    let RowSource::Header(id) = shown.source else {
+        return None;
+    };
+    let badge = badge(timeline, id, shown.line)?;
+    let grid = view::frozen_term(timeline, shown.source)?.grid();
+    let cells = &grid[shown.line];
+    let used = summary_column((0..live.columns()).map(|index| {
+        index >= grid.columns() || {
+            let cell = &cells[Column(index)];
+            matches!(cell.c, ' ' | '\t' | '\0') && !cell.flags.contains(Flags::WIDE_CHAR_SPACER)
+        }
+    }));
+    let (_, cards) = marks(live, timeline, view);
+    let name_column = cards
+        .iter()
+        .find(|card| card.rows.start == row)
+        .and_then(|card| match &card.bookmark {
+            Some(BookmarkMark::Set { name: Some(name) }) => {
+                name_label(name, used, live.columns()).map(|(column, _)| column - 1)
+            }
+            _ => None,
+        });
+    let width = badge_width(&badge.label(lang));
+    let (start, _) = badge_column(used, width, name_column.unwrap_or(live.columns()));
+    (start..start + width)
+        .contains(&column)
+        .then_some((id, badge))
 }
 
 /// Card drawn behind the consecutive view rows of one block.
@@ -823,6 +935,10 @@ pub fn marks<T>(
         .iter()
         .map(|row| RowDecoration {
             summary: matches!(row.source, RowSource::Summary(_)).then_some(row.hidden),
+            badge: match row.source {
+                RowSource::Header(id) => badge(timeline, id, row.line),
+                _ => None,
+            },
         })
         .collect();
     let live_top = view::live_part(timeline, live).0;
@@ -842,7 +958,9 @@ pub fn marks<T>(
                     RowSource::Live => {
                         timeline.current().phase == Phase::Prompt && row.line == live_top
                     }
-                    RowSource::Output(_) | RowSource::Summary(_) => false,
+                    RowSource::Output(_) | RowSource::Summary(_) | RowSource::Structured(_) => {
+                        false
+                    }
                 };
                 cards.push(Card {
                     rows: index..index + 1,
@@ -884,14 +1002,21 @@ fn scroll_bar<T>(
         return None;
     }
     let output = |row: &ViewRow| match row.source {
-        RowSource::Output(of) => of == id,
+        RowSource::Output(of) | RowSource::Structured(of) => of == id,
         RowSource::Live => timeline.current().id == id,
         RowSource::Header(_) | RowSource::Summary(_) => false,
     };
     let first = rows.clone().find(|&row| output(&view[row]))?;
     let last = rows.clone().rev().find(|&row| output(&view[row]))?;
     let (total, scroll) = match timeline.block(id) {
-        Some(block) => (block.output.screen_lines(), block.scroll),
+        Some(block) => {
+            let shown = block
+                .structured
+                .view
+                .as_ref()
+                .map_or(&block.output, |view| &view.grid);
+            (shown.screen_lines(), block.scroll)
+        }
         None => (view::live_part(timeline, live).1, timeline.current().scroll),
     };
     let shown = total - max;
@@ -2497,6 +2622,55 @@ mod tests {
         assert_eq!(under(0, columns - 5), Some(id));
         assert_eq!(under(0, columns - 6), None);
         assert_eq!(under(1, columns - 1), None);
+    }
+
+    #[test]
+    fn the_structured_view_label_sits_on_the_last_header_row() {
+        let mut session = Session::sized(40, 10, 1000);
+        session.timeline.set_filter_label("Filter:");
+        session.command("cat", &["{\"a\": 1}"], 0);
+        let queued = session.timeline.queue_detection([BlockId(0)]);
+        let (format, data) =
+            crate::timeline::structured::detect::detect(&queued[0].1).expect("structured");
+        session.timeline.set_detection(
+            BlockId(0),
+            Detection::Found(format, Arc::new(data), WARN_SIZE + 1),
+        );
+        let view = view::rows(&session.timeline, &session.term, 10);
+        let (decorations, _) = marks(&session.term, &session.timeline, &view);
+        let badge = Badge {
+            format,
+            open: false,
+            warn: true,
+        };
+        assert_eq!(decorations[0].badge, Some(badge));
+        assert!(decorations[1..].iter().all(|d| d.badge.is_none()));
+        assert_eq!(badge.label(Lang::EnUs), "JSON ⚠");
+
+        // "$ cat", a space, then the label.
+        let under = |column| {
+            badge_under(
+                &session.term,
+                &session.timeline,
+                &view,
+                0,
+                column,
+                Lang::EnUs,
+            )
+            .map(|(id, _)| id)
+        };
+        assert_eq!(under(5), None);
+        assert_eq!(under(6), Some(BlockId(0)));
+        assert_eq!(under(11), Some(BlockId(0)));
+        assert_eq!(under(12), None);
+
+        assert!(session.timeline.toggle_structured(BlockId(0), 40));
+        let view = view::rows(&session.timeline, &session.term, 10);
+        let (decorations, _) = marks(&session.term, &session.timeline, &view);
+        assert_eq!(
+            decorations[0].badge.map(|badge| badge.label(Lang::Fr)),
+            Some("Texte ⚠".to_owned())
+        );
     }
 
     #[test]
