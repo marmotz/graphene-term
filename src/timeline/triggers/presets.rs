@@ -2,6 +2,7 @@
 //! versions; `triggers.toml` only turns them on and may change their actions.
 
 use super::{HighlightMode, TriggerColor};
+use crate::config::TriggerConfig;
 use crate::i18n::{self, Lang, Msg};
 
 /// A built-in trigger.
@@ -69,6 +70,24 @@ impl TriggerPreset {
 
     pub fn from_id(id: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|preset| preset.id() == id)
+    }
+
+    /// The trigger as `triggers.toml` turns it on, without any change.
+    pub fn config(self) -> TriggerConfig {
+        let definition = self.definition();
+        TriggerConfig {
+            preset: Some(self),
+            name: String::new(),
+            pattern: definition.pattern.to_owned(),
+            regex: true,
+            case_sensitive: definition.case_sensitive,
+            highlight: definition.highlight,
+            color: definition.color,
+            notify: definition.notify,
+            bookmark: false,
+            enabled: true,
+            index: 0,
+        }
     }
 
     /// The name shown, in `lang`.

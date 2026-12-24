@@ -4,7 +4,7 @@
 
 ## Triggers sur regex ·  [overview](features/regex-triggers/overview.md)
 
-_tâches créées — voir [technical.md](features/regex-triggers/technical.md)_ — 5/7 tasks done
+_tâches créées — voir [technical.md](features/regex-triggers/technical.md)_ — 6/7 tasks done
 
 | Done | Issue                                                       | Title                                                             | Blocked by       |
 |------|-------------------------------------------------------------|-------------------------------------------------------------------|------------------|
@@ -13,7 +13,7 @@ _tâches créées — voir [technical.md](features/regex-triggers/technical.md)_
 | [x]  | [#434](https://github.com/marmotz/graphene-term/issues/434) | feat(triggers): notify when a command's output matches a trigger  | #430             |
 | [x]  | [#435](https://github.com/marmotz/graphene-term/issues/435) | feat(triggers): bookmark the block whose output matches a trigger | #434, #366, #367 |
 | [x]  | [#438](https://github.com/marmotz/graphene-term/issues/438) | feat(settings): triggers section to turn the built-in triggers on | #430             |
-| [ ]  | [#440](https://github.com/marmotz/graphene-term/issues/440) | feat(settings): trigger editor with a live preview                | #438             |
+| [x]  | [#440](https://github.com/marmotz/graphene-term/issues/440) | feat(settings): trigger editor with a live preview                | #438             |
 | [ ]  | [#442](https://github.com/marmotz/graphene-term/issues/442) | feat(triggers): create a trigger from the selection               | #440             |
 
 ## Raccourcis modaux et enchaînés ·  [overview](features/modal-keybindings/overview.md)

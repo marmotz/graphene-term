@@ -966,9 +966,42 @@ trigger-highlights-line = Resalta la línea ({ $color ->
 trigger-notifies = Avisa
 trigger-bookmarks = Marca el bloque
 trigger-does-nothing = No hace nada
-triggers-empty = No tiene disparadores propios. Añádalos en triggers.toml.
+triggers-empty = Todavía no tienes ningún trigger propio.
 triggers-guide = Cómo escribir un disparador
 confirm-delete-trigger = ¿Eliminar el disparador «{ $name }»?
+trigger-add = Añadir un trigger
+trigger-edit = Editar
+trigger-customize = Personalizar
+trigger-editor-new = Nuevo trigger
+trigger-editor-existing = Editar el trigger
+trigger-name = Nombre
+trigger-pattern = Patrón
+trigger-regex = Regex
+trigger-case-sensitive = Distinguir mayúsculas
+trigger-invalid-regex = Expresión regular no válida
+trigger-highlight = Resaltar
+trigger-notify = Notificar
+trigger-bookmark = Marcar el bloque
+trigger-save = Guardar
+trigger-preview-title = Vista previa
+trigger-preview-none = No hay salida que previsualizar
+trigger-highlight-mode = { $mode ->
+    [match] Coincidencia
+   *[line] Línea
+}
+trigger-color = { $color ->
+    [red] Rojo
+    [yellow] Amarillo
+    [green] Verde
+    [blue] Azul
+    [magenta] Magenta
+   *[cyan] Cian
+}
+trigger-preview-count = { $count ->
+    [one] { $count } coincidencia en los bloques recientes
+   *[other] { $count } coincidencias en los bloques recientes
+}
+trigger-preview-capped = Más de { $count } coincidencias en los bloques recientes
 config-trigger-missing-key = { $path }: el disparador no tiene "{ $key }" y se ignora
 config-trigger-text = `{ $path }`: se esperaba un texto no vacío; el disparador se ignora
 config-trigger-boolean = `{ $path }`: se esperaba true o false; el disparador se ignora

@@ -6,8 +6,8 @@ A trigger looks for a pattern in the output of your commands. Each one says what
 does: highlight it, notify you, or bookmark the command block.
 
 Turn the built-in triggers on in the settings, or write `triggers.toml`, a file of its own
-next to [`config.toml`](configuration.md#file-locations). Your own triggers are written in
-the file. Saved changes apply without restarting.
+next to [`config.toml`](configuration.md#file-locations). Your own triggers are written there
+too. Saved changes apply without restarting.
 
 ## In the settings
 
@@ -18,6 +18,19 @@ entry to `triggers.toml`; turning it off removes the entry, or keeps it with
 the file, each with its switch, its actions and a **Delete** button, to be confirmed. The
 comments of the file are kept. While the file is not valid TOML, the section cannot be
 edited: fix the file by hand.
+
+### The trigger editor
+
+**Add a trigger** opens the editor, as do **Edit** on one of your triggers and
+**Customize** on a built-in one: the latter starts a copy of it and, when you save, turns
+the built-in trigger off. The editor holds the name, the pattern with its **Regex** and
+**Match case** switches, the actions (**Highlight**, the match or the whole line with its
+color, **Notify** and **Bookmark the block**), then **Save** and **Cancel** (`Escape`). An
+invalid regular expression is reported under the pattern and cannot be saved.
+
+The preview below lists the lines of the command output of the active pane that match, the
+most recent first (at most 50), with the number of matches. It follows each change of the
+pattern.
 
 ## The triggers file
 

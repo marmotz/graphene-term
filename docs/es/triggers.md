@@ -9,7 +9,7 @@ coincidencia: resaltarla, notificarle o poner un marcador en el bloque del coman
 
 Active los disparadores incluidos en los ajustes, o escriba `triggers.toml`, un archivo
 aparte junto a [`config.toml`](configuration.md#ubicación-de-los-archivos). Sus propios
-disparadores se escriben en el archivo. Los cambios guardados se aplican sin reiniciar.
+disparadores también se crean allí. Los cambios guardados se aplican sin reiniciar.
 
 ## En los ajustes
 
@@ -20,6 +20,20 @@ su entrada en `triggers.toml`; desactivarlo quita la entrada, o la conserva con
 archivo, cada uno con su interruptor, sus acciones y un botón **Eliminar**, que pide
 confirmación. Los comentarios del archivo se conservan. Mientras el archivo no sea TOML
 válido, la sección no se puede editar: corrija el archivo a mano.
+
+### El editor de disparadores
+
+**Añadir un trigger** abre el editor, igual que **Editar** en uno de sus disparadores y
+**Personalizar** en uno incluido: este parte de una copia y, al guardar, desactiva el
+disparador incluido. El editor contiene el nombre, el patrón con sus interruptores
+**Regex** y **Distinguir mayúsculas**, las acciones (**Resaltar**, la coincidencia o la
+línea entera con su color, **Notificar** y **Marcar el bloque**), y después **Guardar** y
+**Cancelar** (`Escape`). Una expresión regular no válida se indica bajo el patrón y no se
+puede guardar.
+
+La vista previa, debajo, muestra las líneas de la salida de los comandos del panel activo
+que coinciden, la más reciente primero (50 como máximo), con el número de coincidencias.
+Sigue cada cambio del patrón.
 
 ## El archivo de disparadores
 

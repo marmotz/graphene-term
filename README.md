@@ -39,7 +39,8 @@ uncomment the line below.
   [history search](docs/en/command-blocks.md#searching-the-history).
 - **Triggers on the output**: color the matches of your own patterns, or their whole line,
   in the output of commands, or get a notification or a block bookmark at the first match, with built-in ones
-  for errors, warnings, ends of builds and password prompts:
+  for errors, warnings, ends of builds and password prompts;
+  write your own in the settings with a live preview:
   [triggers](docs/en/triggers.md).
 - **Automatic shell integration** for zsh, bash and fish, without editing your
   dotfiles: [shell integration](docs/en/command-blocks.md#shell-integration).

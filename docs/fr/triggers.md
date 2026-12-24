@@ -7,7 +7,7 @@ correspondance : la surligner, vous notifier, ou poser un signet sur le bloc de 
 
 Activez les triggers prêts à l'emploi dans les paramètres, ou écrivez `triggers.toml`, un
 fichier à part à côté de [`config.toml`](configuration.md#emplacement-des-fichiers). Vos
-propres triggers s'écrivent dans le fichier. Les changements enregistrés s'appliquent sans
+propres triggers s'y créent aussi. Les changements enregistrés s'appliquent sans
 redémarrer.
 
 ## Dans les paramètres
@@ -20,6 +20,20 @@ triggers, dans l'ordre du fichier, chacun avec son interrupteur, ses actions et 
 **Supprimer**, à confirmer. Les commentaires du fichier sont conservés. Tant que le fichier
 n'est pas un TOML valide, la section ne peut pas être modifiée : corrigez le fichier à la
 main.
+
+### L'éditeur de trigger
+
+**Ajouter un trigger** ouvre l'éditeur, comme **Modifier** sur un de vos triggers et
+**Personnaliser** sur un trigger intégré : ce dernier part d'une copie et, à
+l'enregistrement, désactive le trigger intégré. L'éditeur contient le nom, le motif avec
+ses interrupteurs **Regex** et **Casse**, les actions (**Surligner**, la correspondance ou
+la ligne avec sa couleur, **Notifier** et **Poser un signet**), puis **Enregistrer** et
+**Annuler** (`Escape`). Une expression régulière invalide est signalée sous le motif et ne
+peut pas être enregistrée.
+
+L'aperçu, en dessous, liste les lignes de la sortie des commandes du panneau actif qui
+correspondent, la plus récente en haut (50 au plus), avec le nombre de correspondances. Il
+suit chaque modification du motif.
 
 ## Le fichier des triggers
 

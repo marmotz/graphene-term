@@ -19,10 +19,8 @@ const KEY: &str = "trigger";
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TriggerOp {
     /// Appends a trigger of the user.
-    #[cfg_attr(not(test), expect(dead_code, reason = "used by the trigger editor"))]
     Add(Box<TriggerConfig>),
     /// Writes the keys of a trigger of the user over the entry `index`.
-    #[cfg_attr(not(test), expect(dead_code, reason = "used by the trigger editor"))]
     Replace {
         index: usize,
         trigger: Box<TriggerConfig>,

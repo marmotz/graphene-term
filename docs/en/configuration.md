@@ -112,7 +112,7 @@ Each window keeps its own position until it is closed.
 - **Layouts**: the default layout, the list of layouts and a preview where their tabs and
   panes are edited. See [Editing layouts in the settings](profiles-and-layouts.md#editing-layouts-in-the-settings).
 - **Triggers**: the built-in [triggers](triggers.md#in-the-settings) to turn on, and your own
-  ones, to turn on, off or delete.
+  ones, to add, edit with a live preview, turn on, off or delete.
 - **Snippets**: the switch for the project folders, the folders you add, and an editor
   for the snippet files. See [Editing snippets](snippets.md#editing-snippets).
 - Numbers are shown in the format of the interface language (`1,280` in English,

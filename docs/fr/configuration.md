@@ -121,7 +121,8 @@ sa fermeture.
 - **Layouts** : le layout par défaut, la liste des layouts et un aperçu où modifier leurs
   onglets et panneaux. Voir [Modifier les layouts dans les réglages](profiles-and-layouts.md#modifier-les-layouts-dans-les-réglages).
 - **Triggers** : les [triggers](triggers.md#dans-les-paramètres) prêts à l'emploi à activer, et les
-  vôtres, à activer, désactiver ou supprimer.
+  vôtres, à ajouter, modifier avec un aperçu en direct, activer,
+  désactiver ou supprimer.
 - **Snippets** : l'interrupteur des dossiers de projet, les dossiers que vous ajoutez et un
   éditeur des fichiers de snippets. Voir [Modifier les snippets](snippets.md#modifier-les-snippets).
 - Les nombres s'affichent au format de la langue de l'interface (`1,280` en anglais,

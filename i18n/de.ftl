@@ -969,9 +969,42 @@ trigger-highlights-line = Hebt die Zeile hervor ({ $color ->
 trigger-notifies = Benachrichtigt
 trigger-bookmarks = Setzt ein Lesezeichen auf den Block
 trigger-does-nothing = Tut nichts
-triggers-empty = Keine eigenen Trigger. Fügen Sie sie in triggers.toml hinzu.
+triggers-empty = Noch keine eigenen Trigger.
 triggers-guide = So schreiben Sie einen Trigger
 confirm-delete-trigger = Trigger „{ $name }“ löschen?
+trigger-add = Trigger hinzufügen
+trigger-edit = Bearbeiten
+trigger-customize = Anpassen
+trigger-editor-new = Neuer Trigger
+trigger-editor-existing = Trigger bearbeiten
+trigger-name = Name
+trigger-pattern = Muster
+trigger-regex = Regex
+trigger-case-sensitive = Groß-/Kleinschreibung
+trigger-invalid-regex = Ungültiger regulärer Ausdruck
+trigger-highlight = Hervorheben
+trigger-notify = Benachrichtigen
+trigger-bookmark = Lesezeichen setzen
+trigger-save = Speichern
+trigger-preview-title = Vorschau
+trigger-preview-none = Keine Ausgabe für die Vorschau
+trigger-highlight-mode = { $mode ->
+    [match] Treffer
+   *[line] Ganze Zeile
+}
+trigger-color = { $color ->
+    [red] Rot
+    [yellow] Gelb
+    [green] Grün
+    [blue] Blau
+    [magenta] Magenta
+   *[cyan] Cyan
+}
+trigger-preview-count = { $count ->
+    [one] { $count } Treffer in den letzten Blöcken
+   *[other] { $count } Treffer in den letzten Blöcken
+}
+trigger-preview-capped = Mehr als { $count } Treffer in den letzten Blöcken
 config-trigger-missing-key = { $path }: dem Trigger fehlt „{ $key }“, er wird ignoriert
 config-trigger-text = `{ $path }`: ein nicht leerer Text wird erwartet; der Trigger wird ignoriert
 config-trigger-boolean = `{ $path }`: true oder false wird erwartet; der Trigger wird ignoriert

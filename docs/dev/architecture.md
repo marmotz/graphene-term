@@ -377,6 +377,8 @@ src/
                      over the content area, edits written to the files
     model.rs         SettingsModel: field values from Config, errors by key, locked state, edits ->
                      changes to write (pure)
+    trigger_editor.rs  the trigger being edited (pure but for the locks of PreviewSource):
+                     validity, the TriggerOps saving it, the preview of its pattern
     snippets.rs      model of the snippets section (pure): roots of the tree (global folder, projects
                      found from the panes, `snippets.folders`) and their labels, the changes of
                      `snippets.folders`, the categories (the folders of a root) and the destinations
@@ -394,6 +396,7 @@ src/
                        deletions and the snippet form
       text.rs          egui text methods taking only UiText (Texts)
       theme_editor.rs  theme section: color pickers, user themes
+      trigger_editor.rs  trigger editor of the triggers section: fields, actions, preview
   state/
     mod.rs           declarations only
     session.rs       saved session (window.restore_session): WindowSnapshot format, per-instance
@@ -859,6 +862,11 @@ and HTTP code (`update::fetch_latest`) stay thin.
   place among the `[[trigger]]` ones, keep the comments and write atomically, then the
   configuration is read again. A syntax error of that file locks this section only
   (`SettingsModel::triggers_locked`), and those of the other files do not lock it.
+  Its editor (`trigger_editor.rs`, `view/trigger_editor.rs`) replaces the lists while
+  open; `SettingsTab::open` gives it a `PreviewSource` holding the `Term` and timeline
+  of the active pane, searched with a `Searcher` in `Zone::Output` at each change of the
+  query (lock order: `term`, then `timeline`). "Customize" writes the copy and turns the
+  built-in trigger off only on save, so that cancelling changes nothing.
 
 ## Help panel
 

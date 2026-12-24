@@ -6,6 +6,7 @@ pub mod presets;
 mod scan;
 
 use alacritty_terminal::term::search::RegexSearch;
+use alacritty_terminal::vte::ansi::NamedColor;
 
 pub use self::presets::TriggerPreset;
 use crate::config::TriggerConfig;
@@ -30,6 +31,20 @@ pub enum TriggerColor {
     Blue,
     Magenta,
     Cyan,
+}
+
+impl TriggerColor {
+    /// The color of the theme it stands for.
+    pub fn named(self) -> NamedColor {
+        match self {
+            Self::Red => NamedColor::Red,
+            Self::Yellow => NamedColor::Yellow,
+            Self::Green => NamedColor::Green,
+            Self::Blue => NamedColor::Blue,
+            Self::Magenta => NamedColor::Magenta,
+            Self::Cyan => NamedColor::Cyan,
+        }
+    }
 }
 
 /// What stays the same for a trigger across reloads.

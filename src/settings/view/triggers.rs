@@ -9,6 +9,7 @@ use crate::config::edit::triggers::TriggerOp;
 use crate::i18n::{self, Lang, Msg, SettingsGroup, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::SettingsModel;
+use crate::settings::trigger_editor::{PreviewSource, TriggerEditor};
 use crate::timeline::triggers::{HighlightMode, TriggerPreset};
 
 /// Anchor of the guide page of the triggers file.
@@ -20,6 +21,10 @@ pub(super) struct TriggersUi {
     /// The [`TriggerConfig::index`] of the trigger whose deletion waits for its
     /// confirmation.
     pub(super) deleting: Option<usize>,
+    /// The editor, shown in place of the lists.
+    pub(super) editor: Option<TriggerEditor>,
+    /// The output the editor previews its pattern on.
+    pub(super) source: Option<PreviewSource>,
 }
 
 impl TriggersUi {
@@ -28,8 +33,14 @@ impl TriggersUi {
         self.deleting = None;
     }
 
+    /// Drops what is pending and the editor.
+    pub(super) fn close(&mut self) {
+        self.clear();
+        self.editor = None;
+    }
+
     pub(super) fn escape(&mut self) -> bool {
-        self.deleting.take().is_some()
+        self.deleting.take().is_some() || self.editor.take().is_some()
     }
 }
 
@@ -43,18 +54,39 @@ impl View {
     ) {
         let label = |msg: Msg| i18n::text(lang, &msg);
         ui.add_space(4.0);
+        if self
+            .triggers
+            .editor
+            .as_ref()
+            .is_some_and(|editor| editor.outdated(model.triggers()))
+        {
+            self.triggers.editor = None;
+        }
+        if self.triggers.editor.is_some() {
+            self.trigger_editor(ui, lang, model, edits);
+            return;
+        }
+        let mut opened = None;
         let title = label(Msg::SettingsGroup(SettingsGroup::BuiltInTriggers));
         group(ui, Some(title), |ui| {
             for preset in TriggerPreset::ALL {
                 let mut on = model.preset_on(preset);
                 let name = RichText::new(label(Msg::TriggerPreset(preset))).strong();
-                if ui.checkbox(&mut on, name).changed() {
-                    edits.trigger_ops.push(if on {
-                        TriggerOp::EnablePreset(preset)
-                    } else {
-                        TriggerOp::DisablePreset(preset)
+                ui.horizontal(|ui| {
+                    if ui.checkbox(&mut on, name).changed() {
+                        edits.trigger_ops.push(if on {
+                            TriggerOp::EnablePreset(preset)
+                        } else {
+                            TriggerOp::DisablePreset(preset)
+                        });
+                    }
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if ui.show_button(label(Msg::TriggerCustomize)).clicked() {
+                            let triggers = model.triggers();
+                            opened = Some(TriggerEditor::customize(preset, triggers, lang));
+                        }
                     });
-                }
+                });
                 ui.indent((preset, "description"), |ui| {
                     let text = label(Msg::TriggerPresetDescription(preset));
                     ui.show_label(text.weak().small());
@@ -68,17 +100,26 @@ impl View {
             let mut any = false;
             for trigger in own {
                 any = true;
-                self.trigger_row(ui, lang, trigger, &mut edits.trigger_ops);
+                self.trigger_row(ui, lang, trigger, &mut edits.trigger_ops, &mut opened);
                 ui.add_space(HINT_GAP);
             }
             if !any {
                 ui.show_label(label(Msg::TriggersEmpty).weak());
                 ui.add_space(ROW_GAP);
             }
+            if ui.show_button(label(Msg::TriggerAdd)).clicked() {
+                opened = Some(TriggerEditor::new(String::new()));
+            }
+            ui.add_space(HINT_GAP);
             if ui.show_link(label(Msg::TriggersGuide).small()).clicked() {
                 edits.guide = Some(GUIDE);
             }
         });
+        if opened.is_some() {
+            self.triggers.deleting = None;
+            self.triggers.editor = opened;
+            self.restore_scroll = Some(0.0);
+        }
     }
 
     /// A trigger of the user: its switch and name, the button deleting it at the right,
@@ -89,6 +130,7 @@ impl View {
         lang: Lang,
         trigger: &TriggerConfig,
         ops: &mut Vec<TriggerOp>,
+        opened: &mut Option<TriggerEditor>,
     ) {
         let label = |msg: Msg| i18n::text(lang, &msg);
         let index = trigger.index;
@@ -102,6 +144,9 @@ impl View {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if !deleting && ui.show_button(label(Msg::Delete)).clicked() {
                     self.triggers.deleting = Some(index);
+                }
+                if !deleting && ui.show_button(label(Msg::TriggerEdit)).clicked() {
+                    *opened = Some(TriggerEditor::edit(trigger));
                 }
             });
         });

@@ -198,19 +198,9 @@ fn entry(
                     report(reader, &path, key, value, TriggerError::NotOnPreset);
                 }
             }
-            let definition = preset.definition();
             TriggerConfig {
-                preset: Some(preset),
-                name: String::new(),
-                pattern: definition.pattern.to_owned(),
-                regex: true,
-                case_sensitive: definition.case_sensitive,
-                highlight: definition.highlight,
-                color: definition.color,
-                notify: definition.notify,
-                bookmark: false,
-                enabled: true,
                 index,
+                ..preset.config()
             }
         }
         None => user_entry(reader, &path, index, item, &keys)?,

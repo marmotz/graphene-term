@@ -29,7 +29,6 @@ use crate::theme::palette::{Palette, UiColors};
 use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::export::{Document, ExportBlock};
 use crate::timeline::structured::{Detection, Format, WARN_SIZE};
-use crate::timeline::triggers::TriggerColor;
 use crate::timeline::triggers::highlights::Highlight;
 use crate::timeline::view::{self, RowSource, ViewRow};
 use crate::timeline::{BlockId, Phase, Status, Timeline};
@@ -402,7 +401,7 @@ fn cells_in<T>(
 }
 
 /// How far the background of a highlighted cell moves toward its trigger's color.
-const TRIGGER_TINT: f32 = 0.35;
+pub const TRIGGER_TINT: f32 = 0.35;
 
 /// Opacity of the card tint over the background.
 pub const CARD_ALPHA: f32 = 0.02;
@@ -1309,14 +1308,7 @@ impl Frame {
         let mut tints: Vec<Vec<Option<Rgb>>> =
             self.rows.iter().map(|row| vec![None; row.len()]).collect();
         for highlight in highlights {
-            let color = palette.named(match highlight.color {
-                TriggerColor::Red => NamedColor::Red,
-                TriggerColor::Yellow => NamedColor::Yellow,
-                TriggerColor::Green => NamedColor::Green,
-                TriggerColor::Blue => NamedColor::Blue,
-                TriggerColor::Magenta => NamedColor::Magenta,
-                TriggerColor::Cyan => NamedColor::Cyan,
-            });
+            let color = palette.named(highlight.color.named());
             cells_in(
                 &mut tints,
                 view,
@@ -1493,6 +1485,7 @@ impl Frame {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::timeline::triggers::TriggerColor;
     use alacritty_terminal::index::Side;
     use alacritty_terminal::selection::{Selection, SelectionType};
 

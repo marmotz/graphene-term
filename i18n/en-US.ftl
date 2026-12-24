@@ -1017,9 +1017,42 @@ trigger-highlights-line = Highlights the line ({ $color ->
 trigger-notifies = Notifies
 trigger-bookmarks = Bookmarks the block
 trigger-does-nothing = Does nothing
-triggers-empty = No trigger of your own. Add them in triggers.toml.
+triggers-empty = No trigger of your own yet.
 triggers-guide = How to write a trigger
 confirm-delete-trigger = Delete the trigger "{ $name }"?
+trigger-add = Add a trigger
+trigger-edit = Edit
+trigger-customize = Customize
+trigger-editor-new = New trigger
+trigger-editor-existing = Edit trigger
+trigger-name = Name
+trigger-pattern = Pattern
+trigger-regex = Regex
+trigger-case-sensitive = Match case
+trigger-invalid-regex = Invalid regular expression
+trigger-highlight = Highlight
+trigger-notify = Notify
+trigger-bookmark = Bookmark the block
+trigger-save = Save
+trigger-preview-title = Preview
+trigger-preview-none = No output to preview
+trigger-highlight-mode = { $mode ->
+    [match] Match
+   *[line] Whole line
+}
+trigger-color = { $color ->
+    [red] Red
+    [yellow] Yellow
+    [green] Green
+    [blue] Blue
+    [magenta] Magenta
+   *[cyan] Cyan
+}
+trigger-preview-count = { $count ->
+    [one] { $count } match in recent blocks
+   *[other] { $count } matches in recent blocks
+}
+trigger-preview-capped = More than { $count } matches in recent blocks
 config-trigger-missing-key = { $path }: the trigger has no "{ $key }" and is ignored
 config-trigger-text = `{ $path }`: expected a non-empty text; the trigger is ignored
 config-trigger-boolean = `{ $path }`: expected true or false; the trigger is ignored

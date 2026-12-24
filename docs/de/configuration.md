@@ -120,7 +120,8 @@ eigene Position, bis es geschlossen wird.
 - **Layouts**: das Standard-Layout, die Liste der Layouts und eine Vorschau, in der ihre
   Tabs und Bereiche bearbeitet werden. Siehe [Layouts in den Einstellungen bearbeiten](profiles-and-layouts.md#layouts-in-den-einstellungen-bearbeiten).
 - **Trigger**: die mitgelieferten [Trigger](triggers.md#in-den-einstellungen) zum Einschalten
-  und Ihre eigenen zum Ein-, Ausschalten oder Löschen.
+  und Ihre eigenen zum Hinzufügen, Bearbeiten mit Live-Vorschau,
+  Ein-, Ausschalten oder Löschen.
 - **Snippets**: der Schalter für die Projektordner, die Ordner, die Sie hinzufügen, und ein
   Editor für die Snippet-Dateien. Siehe [Snippets bearbeiten](snippets.md#snippets-bearbeiten).
 - Zahlen werden im Format der Sprache der Oberfläche angezeigt (`1,280` auf Englisch,

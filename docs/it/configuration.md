@@ -121,6 +121,7 @@ chiusura.
 - **Layout**: il layout predefinito, l'elenco dei layout e un'anteprima dove modificarne
   schede e riquadri. Vedi [Modificare i layout nelle impostazioni](profiles-and-layouts.md#modificare-i-layout-nelle-impostazioni).
 - **Trigger**: i [trigger](triggers.md#nelle-impostazioni) inclusi da attivare, e i tuoi, da
+  aggiungere, modificare con un'anteprima in tempo reale,
   attivare, disattivare o eliminare.
 - **Snippet**: l'interruttore delle cartelle di progetto, le cartelle che aggiungi e un
   editor dei file degli snippet. Vedi [Modificare gli snippet](snippets.md#modificare-gli-snippet).

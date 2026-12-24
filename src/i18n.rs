@@ -13,7 +13,7 @@
 use std::sync::LazyLock;
 
 use crate::timeline::export::Format;
-use crate::timeline::triggers::{TriggerColor, TriggerPreset};
+use crate::timeline::triggers::{HighlightMode, TriggerColor, TriggerPreset};
 use fluent_bundle::concurrent::FluentBundle;
 use fluent_bundle::memoizer::MemoizerKind;
 use fluent_bundle::{FluentArgs, FluentError, FluentResource, FluentValue};
@@ -1401,6 +1401,28 @@ pub enum Msg {
     TriggersEmpty,
     TriggersGuide,
     ConfirmDeleteTrigger(String),
+    TriggerAdd,
+    TriggerEdit,
+    TriggerCustomize,
+    TriggerEditorNew,
+    TriggerEditorExisting,
+    TriggerName,
+    TriggerPattern,
+    TriggerRegex,
+    TriggerCaseSensitive,
+    TriggerInvalidRegex,
+    TriggerHighlight,
+    TriggerHighlightMode(HighlightMode),
+    TriggerColor(TriggerColor),
+    TriggerNotify,
+    TriggerBookmark,
+    TriggerSave,
+    TriggerPreviewTitle,
+    TriggerPreviewCount {
+        count: usize,
+        capped: bool,
+    },
+    TriggerPreviewNone,
     HintPatternRemove,
     HintPatternNeedsName,
     HintPatternNeedsRegex,
@@ -2367,6 +2389,38 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::ConfirmDeleteTrigger(name) => {
             args.set("name", name.as_str());
             "confirm-delete-trigger"
+        }
+        Msg::TriggerAdd => "trigger-add",
+        Msg::TriggerEdit => "trigger-edit",
+        Msg::TriggerCustomize => "trigger-customize",
+        Msg::TriggerEditorNew => "trigger-editor-new",
+        Msg::TriggerEditorExisting => "trigger-editor-existing",
+        Msg::TriggerName => "trigger-name",
+        Msg::TriggerPattern => "trigger-pattern",
+        Msg::TriggerRegex => "trigger-regex",
+        Msg::TriggerCaseSensitive => "trigger-case-sensitive",
+        Msg::TriggerInvalidRegex => "trigger-invalid-regex",
+        Msg::TriggerHighlight => "trigger-highlight",
+        Msg::TriggerNotify => "trigger-notify",
+        Msg::TriggerBookmark => "trigger-bookmark",
+        Msg::TriggerSave => "trigger-save",
+        Msg::TriggerPreviewTitle => "trigger-preview-title",
+        Msg::TriggerPreviewNone => "trigger-preview-none",
+        Msg::TriggerHighlightMode(mode) => {
+            args.set("mode", mode.name());
+            "trigger-highlight-mode"
+        }
+        Msg::TriggerColor(color) => {
+            args.set("color", color.name());
+            "trigger-color"
+        }
+        Msg::TriggerPreviewCount { count, capped } => {
+            args.set("count", *count as i64);
+            if *capped {
+                "trigger-preview-capped"
+            } else {
+                "trigger-preview-count"
+            }
         }
         Msg::HintPatternRemove => "hint-pattern-remove",
         Msg::HintPatternNeedsName => "hint-pattern-needs-name",
@@ -3452,9 +3506,28 @@ mod tests {
             Msg::TriggersEmpty => 302,
             Msg::TriggersGuide => 303,
             Msg::ConfirmDeleteTrigger(_) => 304,
+            Msg::TriggerAdd => 305,
+            Msg::TriggerEdit => 306,
+            Msg::TriggerCustomize => 307,
+            Msg::TriggerEditorNew => 308,
+            Msg::TriggerEditorExisting => 309,
+            Msg::TriggerName => 310,
+            Msg::TriggerPattern => 311,
+            Msg::TriggerRegex => 312,
+            Msg::TriggerCaseSensitive => 313,
+            Msg::TriggerInvalidRegex => 314,
+            Msg::TriggerHighlight => 315,
+            Msg::TriggerNotify => 316,
+            Msg::TriggerBookmark => 317,
+            Msg::TriggerSave => 318,
+            Msg::TriggerPreviewTitle => 319,
+            Msg::TriggerPreviewNone => 320,
+            Msg::TriggerHighlightMode(_) => 321,
+            Msg::TriggerColor(_) => 322,
+            Msg::TriggerPreviewCount { .. } => 323,
         }
     }
-    const VARIANT_COUNT: usize = 305;
+    const VARIANT_COUNT: usize = 324;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3976,6 +4049,32 @@ mod tests {
             Msg::TriggersEmpty,
             Msg::TriggersGuide,
             Msg::ConfirmDeleteTrigger("Deploy".into()),
+            Msg::TriggerAdd,
+            Msg::TriggerEdit,
+            Msg::TriggerCustomize,
+            Msg::TriggerEditorNew,
+            Msg::TriggerEditorExisting,
+            Msg::TriggerName,
+            Msg::TriggerPattern,
+            Msg::TriggerRegex,
+            Msg::TriggerCaseSensitive,
+            Msg::TriggerInvalidRegex,
+            Msg::TriggerHighlight,
+            Msg::TriggerNotify,
+            Msg::TriggerBookmark,
+            Msg::TriggerSave,
+            Msg::TriggerPreviewTitle,
+            Msg::TriggerPreviewNone,
+            Msg::TriggerHighlightMode(HighlightMode::Line),
+            Msg::TriggerColor(TriggerColor::Red),
+            Msg::TriggerPreviewCount {
+                count: 1,
+                capped: false,
+            },
+            Msg::TriggerPreviewCount {
+                count: 3,
+                capped: true,
+            },
             Msg::HintPatternRemove,
             Msg::HintPatternNeedsName,
             Msg::HintPatternNeedsRegex,
@@ -4841,6 +4940,7 @@ mod tests {
         // Names that are the same in every language.
         let same = [
             Msg::SecretGraphene,
+            Msg::TriggerRegex,
             Msg::ExportFormat(Format::Markdown),
             Msg::ExportFormat(Format::Html),
             Msg::Section(SettingsSection::Notifications),

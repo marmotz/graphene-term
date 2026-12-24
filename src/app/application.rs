@@ -806,6 +806,12 @@ impl App {
             self.appearance,
             dir,
             session.settings_memory.clone(),
+            session.workspace.active_pane().map(|pane| {
+                crate::settings::PreviewSource::new(
+                    pane.terminal.term.clone(),
+                    pane.terminal.timeline.clone(),
+                )
+            }),
         );
         session.show_settings(settings, layer);
     }

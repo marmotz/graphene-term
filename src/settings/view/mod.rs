@@ -10,6 +10,7 @@ mod shortcuts;
 mod snippets;
 mod ssh;
 mod theme_editor;
+mod trigger_editor;
 mod triggers;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -367,6 +368,12 @@ impl View {
             || std::mem::take(&mut self.confirm_delete)
     }
 
+    /// The view previewing the triggers on the output of `source`.
+    pub fn with_preview(mut self, source: Option<super::PreviewSource>) -> Self {
+        self.triggers.source = source;
+        self
+    }
+
     /// Draws one frame; returns what to write.
     pub fn show(&mut self, ui: &mut Ui, lang: Lang, model: &SettingsModel) -> Edits {
         let label = |msg: Msg| i18n::text(lang, &msg);
@@ -466,7 +473,7 @@ impl View {
         self.snippets.clear();
         self.profiles.clear();
         self.layouts.clear();
-        self.triggers.clear();
+        self.triggers.close();
         self.filter = ShortcutFilter::None;
         self.focus_filter = section == SettingsSection::Keyboard;
         self.unfolded.clear();
@@ -1340,8 +1347,11 @@ mod tests {
     use super::model::{LoadErrors, Value};
     use crate::config::Config;
     use crate::i18n::{SettingsGroup, SnippetHint, SnippetLabel};
+    use crate::settings::trigger_editor::{PreviewSource, Target, TriggerEditor};
     use crate::theme::appearance::Appearance;
     use crate::timeline::triggers::TriggerPreset;
+    use alacritty_terminal::sync::FairMutex;
+    use std::sync::{Arc, Mutex};
 
     fn model(text: &str) -> SettingsModel {
         let file = std::path::PathBuf::from("/tmp/config.toml");
@@ -4926,6 +4936,10 @@ mod tests {
             view.show(ui, Lang::Fr, model);
         });
         output.textures_delta.clear();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(ui, Lang::Fr, model);
+        });
+        output.textures_delta.clear();
         in_section(&drawn_texts(&output))
     }
 
@@ -4993,12 +5007,14 @@ mod tests {
         assert!(model.triggers_locked().is_none());
     }
 
-    /// The changes made by a click on `wanted`, drawn in the triggers section.
-    fn click_trigger_text(model: &SettingsModel, wanted: &str) -> Vec<TriggerOp> {
-        let mut view = View {
-            section: SettingsSection::Triggers,
-            ..View::default()
-        };
+    /// The view and the changes made by a click on `wanted`, drawn in the triggers
+    /// section.
+    fn click_trigger(
+        mut view: View,
+        model: &SettingsModel,
+        wanted: &str,
+    ) -> (View, Vec<TriggerOp>) {
+        view.section = SettingsSection::Triggers;
         let ctx = context();
         let mut frame = |events: Vec<egui::Event>| {
             let mut ops = Vec::new();
@@ -5012,6 +5028,8 @@ mod tests {
             output.textures_delta.clear();
             (output, ops)
         };
+        // A grid places its cells from the second frame.
+        frame(Vec::new());
         let (output, _) = frame(Vec::new());
         let pos = rect_of(&in_section(&drawn_texts(&output)), wanted).center();
         let button = |pressed| egui::Event::PointerButton {
@@ -5021,7 +5039,12 @@ mod tests {
             modifiers: egui::Modifiers::NONE,
         };
         frame(vec![egui::Event::PointerMoved(pos), button(true)]);
-        frame(vec![button(false)]).1
+        let ops = frame(vec![button(false)]).1;
+        (view, ops)
+    }
+
+    fn click_trigger_text(model: &SettingsModel, wanted: &str) -> Vec<TriggerOp> {
+        click_trigger(View::default(), model, wanted).1
     }
 
     #[test]
@@ -5043,6 +5066,102 @@ mod tests {
                 enabled: true
             }]
         );
+    }
+
+    fn editor_view(editor: TriggerEditor) -> View {
+        let mut view = View {
+            section: SettingsSection::Triggers,
+            ..View::default()
+        };
+        view.triggers.editor = Some(editor);
+        view
+    }
+
+    /// A pane whose last command printed `output`.
+    fn preview_source(output: &str) -> PreviewSource {
+        let mut session = crate::timeline::testing::Session::new(100);
+        session.command("make", &[output], 0);
+        PreviewSource::new(
+            Arc::new(FairMutex::new(session.term)),
+            Arc::new(Mutex::new(session.timeline)),
+        )
+    }
+
+    #[test]
+    fn the_buttons_of_the_triggers_section_open_the_editor() {
+        let model = triggers_model(TRIGGERS);
+        let target = |wanted: &str| {
+            let view = click_trigger(View::default(), &model, wanted).0;
+            view.triggers.editor.map(|editor| editor.target)
+        };
+        assert_eq!(target("Ajouter un trigger"), Some(Target::New));
+        assert_eq!(
+            target("Personnaliser"),
+            Some(Target::Customize(TriggerPreset::Errors))
+        );
+        assert_eq!(
+            target("Modifier"),
+            Some(Target::Replace(Box::new(model.triggers()[1].clone())))
+        );
+    }
+
+    #[test]
+    fn the_editor_shows_its_fields_actions_and_preview_in_order() {
+        let mut editor = TriggerEditor::edit(&triggers_model(TRIGGERS).triggers()[1]);
+        editor.pattern = "deployed".to_owned();
+        let mut view = editor_view(editor);
+        view.triggers.source = Some(preview_source("app deployed"));
+        let texts = triggers_texts(view, &triggers_model(TRIGGERS));
+
+        let name = rect_of(&texts, "Nom");
+        let pattern = rect_of(&texts, "Motif");
+        let regex = rect_of(&texts, "Regex");
+        let case = rect_of(&texts, "Casse");
+        assert!(pattern.top() > name.bottom(), "{texts:?}");
+        assert!(regex.left() > pattern.right() && case.left() > regex.right());
+        assert!((regex.center().y - pattern.center().y).abs() <= 4.0);
+        let highlight = rect_of(&texts, "Surligner");
+        let line = rect_of(&texts, "Ligne");
+        assert!(line.top() > highlight.bottom() - 1.0, "{texts:?}");
+        let green = rect_of(&texts, "Vert");
+        assert!(green.left() > line.right());
+        let save = rect_of(&texts, "Enregistrer");
+        assert!(save.top() > rect_of(&texts, "Poser un signet").bottom());
+        let count = rect_of(&texts, "1 correspondance dans les blocs récents");
+        assert!(count.top() > save.bottom());
+        assert!(rect_of(&texts, "app deployed").top() > count.bottom());
+    }
+
+    #[test]
+    fn highlight_choices_hide_while_off_and_errors_show() {
+        let mut editor = TriggerEditor::new("(".to_owned());
+        editor.regex = true;
+        let texts = triggers_texts(editor_view(editor), &triggers_model(""));
+        assert_eq!(count(&texts, "Ligne"), 0, "{texts:?}");
+        assert_eq!(count(&texts, "Expression régulière invalide"), 1);
+        assert_eq!(count(&texts, "Aucune sortie à prévisualiser"), 1);
+    }
+
+    #[test]
+    fn saving_writes_the_trigger_and_cancel_or_escape_close_the_editor() {
+        let model = triggers_model("");
+        let mut editor = TriggerEditor::new("deployed".to_owned());
+        editor.name = "Deploy".to_owned();
+        let (view, ops) = click_trigger(editor_view(editor), &model, "Enregistrer");
+        assert!(matches!(&ops[..], [TriggerOp::Add(t)] if t.name == "Deploy"));
+        assert!(view.triggers.editor.is_none());
+
+        let editor = TriggerEditor::new(String::new());
+        let (view, ops) = click_trigger(editor_view(editor), &model, "Enregistrer");
+        assert!(ops.is_empty() && view.triggers.editor.is_some(), "disabled");
+        let (view, ops) = click_trigger(view, &model, "Annuler");
+        assert!(ops.is_empty() && view.triggers.editor.is_none());
+
+        let mut view = editor_view(TriggerEditor::new(String::new()));
+        view.reset_inputs();
+        assert!(view.triggers.editor.is_some(), "kept across a reload");
+        assert!(view.escape());
+        assert!(view.triggers.editor.is_none() && !view.escape());
     }
 
     #[test]

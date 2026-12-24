@@ -9,8 +9,8 @@ corrispondenza: evidenziarla, inviare una notifica o mettere un segnalibro sul b
 comando.
 
 Attiva i trigger inclusi nelle impostazioni, oppure scrivi `triggers.toml`, un file a parte
-accanto a [`config.toml`](configuration.md#posizione-dei-file). I tuoi trigger si scrivono
-nel file. Le modifiche salvate si applicano senza riavviare.
+accanto a [`config.toml`](configuration.md#posizione-dei-file). I tuoi trigger si creano
+anche lì. Le modifiche salvate si applicano senza riavviare.
 
 ## Nelle impostazioni
 
@@ -21,6 +21,20 @@ quando modifica le azioni. Sotto ci sono i tuoi trigger, nell'ordine del file, o
 suo interruttore, le sue azioni e un pulsante **Elimina**, da confermare. I commenti del
 file vengono conservati. Finché il file non è un TOML valido, la sezione non si può
 modificare: correggi il file a mano.
+
+### L'editor dei trigger
+
+**Aggiungi un trigger** apre l'editor, come **Modifica** su uno dei tuoi trigger e
+**Personalizza** su uno incluso: quest'ultimo parte da una copia e, al salvataggio,
+disattiva il trigger incluso. L'editor contiene il nome, il modello con gli interruttori
+**Regex** e **Distingui maiuscole**, le azioni (**Evidenzia**, la corrispondenza o la riga
+intera con il suo colore, **Notifica** e **Aggiungi un segnalibro**), poi **Salva** e
+**Annulla** (`Escape`). Un'espressione regolare non valida viene segnalata sotto il modello
+e non si può salvare.
+
+L'anteprima, sotto, elenca le righe dell'output dei comandi del riquadro attivo che
+corrispondono, la più recente per prima (al massimo 50), con il numero di corrispondenze.
+Segue ogni modifica del modello.
 
 ## Il file dei trigger
 

@@ -5,6 +5,7 @@
 
 mod model;
 mod snippets;
+mod trigger_editor;
 mod view;
 
 use std::path::{Path, PathBuf};
@@ -31,6 +32,7 @@ use crate::theme::palette::Palette;
 use model::{Change, SettingsModel, ThemeOp};
 pub use model::{LoadErrors, reference};
 use snippets::SnippetOp;
+pub use trigger_editor::PreviewSource;
 pub use view::ViewMemory;
 use view::{Edits, View};
 
@@ -78,6 +80,7 @@ impl SettingsTab {
         appearance: Appearance,
         dir: PathBuf,
         memory: ViewMemory,
+        preview: Option<PreviewSource>,
     ) -> Self {
         let mut model = SettingsModel::new(config, errors, Some(dir.clone()), appearance);
         model.set_font_families(model::monospace_families(fonts));
@@ -96,7 +99,7 @@ impl SettingsTab {
 
         let mut settings = Self {
             window,
-            view: View::restore(memory),
+            view: View::restore(memory).with_preview(preview),
             model,
             dir,
             lang,

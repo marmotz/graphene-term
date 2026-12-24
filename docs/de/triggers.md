@@ -10,8 +10,8 @@ setzen.
 
 Schalten Sie die mitgelieferten Trigger in den Einstellungen ein, oder schreiben Sie
 `triggers.toml`, eine eigene Datei neben
-[`config.toml`](configuration.md#speicherorte-der-dateien). Eigene Trigger werden in der
-Datei geschrieben. Gespeicherte Änderungen gelten ohne Neustart.
+[`config.toml`](configuration.md#speicherorte-der-dateien). Eigene Trigger legen Sie dort
+ebenfalls an. Gespeicherte Änderungen gelten ohne Neustart.
 
 ## In den Einstellungen
 
@@ -23,6 +23,20 @@ Trigger in der Reihenfolge der Datei, jeder mit Schalter, Aktionen und einer Sch
 **Löschen**, die bestätigt werden muss. Die Kommentare der Datei bleiben erhalten. Solange
 die Datei kein gültiges TOML ist, lässt sich der Abschnitt nicht bearbeiten: Korrigieren Sie
 die Datei von Hand.
+
+### Der Trigger-Editor
+
+**Trigger hinzufügen** öffnet den Editor, ebenso **Bearbeiten** bei einem eigenen Trigger
+und **Anpassen** bei einem mitgelieferten: Letzteres beginnt mit einer Kopie und schaltet
+beim Speichern den mitgelieferten Trigger aus. Der Editor enthält den Namen, das Muster mit
+den Schaltern **Regex** und **Groß-/Kleinschreibung**, die Aktionen (**Hervorheben**, den
+Treffer oder die ganze Zeile mit ihrer Farbe, **Benachrichtigen** und **Lesezeichen
+setzen**), dann **Speichern** und **Abbrechen** (`Escape`). Ein ungültiger regulärer
+Ausdruck wird unter dem Muster gemeldet und kann nicht gespeichert werden.
+
+Die Vorschau darunter zeigt die passenden Zeilen der Befehlsausgabe des aktiven Bereichs,
+die neueste zuerst (höchstens 50), mit der Anzahl der Treffer. Sie folgt jeder Änderung des
+Musters.
 
 ## Die Trigger-Datei
 
