@@ -48,6 +48,7 @@ name-bookmark = Dai un nome al segnalibro
 previous-bookmark = Segnalibro precedente
 next-bookmark = Segnalibro successivo
 list-bookmarks = Elenco dei segnalibri
+create-trigger = Crea un trigger
 bookmark-block = Aggiungi segnalibro al blocco
 remove-bookmark = Rimuovi segnalibro
 lines-hidden = { $rows ->
@@ -546,6 +547,7 @@ action-description = { $action ->
     [list-bookmarks] Elenca i blocchi con segnalibro del pannello, per saltare a uno.
     [open-search] Cerca un testo nella cronologia del riquadro.
     [hints] Etichetta URL, identificatori e numeri a schermo, per copiarli, aprirli o inserirli.
+    [create-trigger] Crea un trigger dal testo selezionato, con la sua prima riga come modello.
     [scroll-page-up] Scorre su di una pagina, nel blocco selezionato o nella cronologia.
     [scroll-page-down] Scorre giù di una pagina, nel blocco selezionato o nella cronologia.
     [scroll-to-top] Va all'inizio della cronologia.

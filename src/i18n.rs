@@ -1010,6 +1010,7 @@ pub enum Msg {
     PreviousBookmark,
     NextBookmark,
     ListBookmarks,
+    CreateTrigger,
     BookmarkBlock,
     RemoveBookmark,
     CommandPalette,
@@ -1890,6 +1891,7 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
     let mut args = FluentArgs::new();
     let id = match msg {
         Msg::Copy => "copy",
+        Msg::CreateTrigger => "create-trigger",
         Msg::Paste => "paste",
         Msg::ScrollPageUp => "scroll-page-up",
         Msg::ScrollPageDown => "scroll-page-down",
@@ -3525,9 +3527,10 @@ mod tests {
             Msg::TriggerHighlightMode(_) => 321,
             Msg::TriggerColor(_) => 322,
             Msg::TriggerPreviewCount { .. } => 323,
+            Msg::CreateTrigger => 324,
         }
     }
-    const VARIANT_COUNT: usize = 324;
+    const VARIANT_COUNT: usize = 325;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3910,6 +3913,7 @@ mod tests {
             Msg::PreviousBookmark,
             Msg::NextBookmark,
             Msg::ListBookmarks,
+            Msg::CreateTrigger,
             Msg::BookmarksPlaceholder,
             Msg::BookmarkBlock,
             Msg::RemoveBookmark,

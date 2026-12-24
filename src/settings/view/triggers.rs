@@ -45,6 +45,14 @@ impl TriggersUi {
 }
 
 impl View {
+    /// Opens the editor on a new trigger looking for `pattern`, literal text. The
+    /// section must be shown already, as showing one closes the editor.
+    pub(in crate::settings) fn new_trigger(&mut self, pattern: String) {
+        self.triggers.deleting = None;
+        self.triggers.editor = Some(TriggerEditor::new(pattern));
+        self.restore_scroll = Some(0.0);
+    }
+
     pub(super) fn triggers_section(
         &mut self,
         ui: &mut Ui,

@@ -32,6 +32,16 @@ The preview below lists the lines of the command output of the active pane that 
 most recent first (at most 50), with the number of matches. It follows each change of the
 pattern.
 
+### Creating a trigger from a selection
+
+Select some text in a pane, then **Create a trigger** in the
+[right-click menu](selection-and-clipboard.md#copying), under **Copy**, or in the
+[command palette](tabs-and-panes.md#command-palette). The editor opens on a new trigger
+whose pattern is the first line of the selection, trimmed, with **Regex** off: the text is
+looked for as written. Give it a name, choose what it does and save. The action is
+`create_trigger`; it has [no default shortcut](keybindings.md#action-names). Both entries
+are offered only while text is selected.
+
 ## The triggers file
 
 ```toml

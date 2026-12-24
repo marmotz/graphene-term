@@ -884,6 +884,18 @@ impl Pane {
         timeline_selection::text(&*term, &timeline)
     }
 
+    /// The pattern a trigger created from the text selection starts with: its first
+    /// line, trimmed. `None` without such a line, or while blocks are selected.
+    pub fn trigger_pattern(&self) -> Option<String> {
+        self.selection.as_ref()?;
+        let term = self.terminal.term.lock();
+        let timeline = lock(&self.terminal.timeline);
+        if !self.block_selection.present(&timeline).is_empty() {
+            return None;
+        }
+        first_line(&timeline_selection::text(&*term, &timeline)?)
+    }
+
     /// What a copy offers: the selected text, with the selected image when there is
     /// exactly one (see [`clipboard::content`]). Selected blocks copy their text only.
     pub fn copy_content(&self) -> Option<Content> {
@@ -904,14 +916,18 @@ impl Pane {
 
     /// What the command palette may offer for this pane.
     pub fn palette_context(&self) -> PaneContext {
+        let create_trigger = self.trigger_pattern().is_some();
         let term = self.terminal.term.lock();
         let timeline = lock(&self.terminal.timeline);
-        PaneContext::read(
-            &timeline,
-            &*term,
-            &self.block_selection,
-            self.selection.is_some(),
-        )
+        PaneContext {
+            create_trigger,
+            ..PaneContext::read(
+                &timeline,
+                &*term,
+                &self.block_selection,
+                self.selection.is_some(),
+            )
+        }
     }
 
     /// Text of one part of the target blocks.
@@ -1799,6 +1815,12 @@ pub fn shown_rows(
     rows
 }
 
+/// The first line of `text`, trimmed, unless it is blank.
+fn first_line(text: &str) -> Option<String> {
+    let line = text.lines().next()?.trim();
+    (!line.is_empty()).then(|| line.to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1810,6 +1832,14 @@ mod tests {
     use crate::timeline::view::RowSource;
     use alacritty_terminal::index::{Line, Side};
     use alacritty_terminal::selection::SelectionType;
+
+    #[test]
+    fn a_trigger_pattern_is_the_first_line_of_the_selection_trimmed() {
+        assert_eq!(first_line("  a b  \nc"), Some("a b".to_owned()));
+        assert_eq!(first_line("\nc"), None);
+        assert_eq!(first_line("   "), None);
+        assert_eq!(first_line(""), None);
+    }
 
     #[test]
     fn the_block_menu_tells_the_found_format_and_whether_the_view_is_open() {

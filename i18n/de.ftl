@@ -48,6 +48,7 @@ name-bookmark = Lesezeichen benennen
 previous-bookmark = Vorheriges Lesezeichen
 next-bookmark = Nächstes Lesezeichen
 list-bookmarks = Lesezeichen auflisten
+create-trigger = Trigger erstellen
 bookmark-block = Lesezeichen setzen
 remove-bookmark = Lesezeichen entfernen
 lines-hidden = { $rows ->
@@ -546,6 +547,7 @@ action-description = { $action ->
     [list-bookmarks] Listet die markierten Blöcke des Bereichs auf, um zu einem zu springen.
     [open-search] Sucht einen Text im Verlauf des Bereichs.
     [hints] Beschriftet URLs, Kennungen und Zahlen auf dem Bildschirm, um sie zu kopieren, zu öffnen oder einzufügen.
+    [create-trigger] Erstellt aus dem ausgewählten Text einen Trigger mit dessen erster Zeile als Muster.
     [scroll-page-up] Blättert eine Seite nach oben, im ausgewählten Block oder im Verlauf.
     [scroll-page-down] Blättert eine Seite nach unten, im ausgewählten Block oder im Verlauf.
     [scroll-to-top] Springt an den Anfang des Verlaufs.

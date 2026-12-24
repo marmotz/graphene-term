@@ -251,6 +251,7 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `copy`                                   | Copy the selection to the clipboard               |
 | `paste`                                  | Paste from the clipboard                          |
 | `hints`                                  | Label the targets on screen                       |
+| `create_trigger`                         | Open the trigger editor on the selected text (no default shortcut) |
 | `scroll_page_up`, `scroll_page_down`     | Scroll a page                                     |
 | `scroll_to_top`, `scroll_to_bottom`      | Top / bottom of the history                       |
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Font size |

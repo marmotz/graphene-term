@@ -853,6 +853,7 @@ mod tests {
                             | Action::RenameTab
                             | Action::NameBookmark
                             | Action::ListBookmarks
+                            | Action::CreateTrigger
                             | Action::ShowWelcome
                             | Action::Changelog
                             | Action::QuitQuickTerminal

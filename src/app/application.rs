@@ -1,5 +1,6 @@
 //! The application: its windows, their creation from the configuration, and the routing of the event loop to them.
 
+use super::SettingsRequest;
 use std::path::PathBuf;
 use std::sync::{Arc, mpsc};
 use std::time::Instant;
@@ -469,7 +470,7 @@ impl App {
             maximize_hold,
             frames: FrameCache::default(),
             restore_size: initial_size,
-            settings_requested: false,
+            settings_requested: None,
             settings_section: None,
             settings: None,
             settings_memory: Default::default(),
@@ -818,12 +819,20 @@ impl App {
 
     /// Shows the settings tab when the last event asked for it.
     pub(super) fn open_requested_settings(&mut self, event_loop: &ActiveEventLoop) {
-        let requested = self
+        let request = self
             .session
             .as_mut()
-            .is_some_and(|session| std::mem::take(&mut session.settings_requested));
-        if requested {
+            .and_then(|session| session.settings_requested.take());
+        if let Some(request) = request {
             self.open_settings(event_loop);
+            if let SettingsRequest::NewTrigger { pattern } = request
+                && let Some(settings) = self
+                    .session
+                    .as_mut()
+                    .and_then(|session| session.settings.as_mut())
+            {
+                settings.new_trigger(pattern);
+            }
         }
         if let Some(session) = self.session.as_mut()
             && let Some(section) = session.settings_section.take()

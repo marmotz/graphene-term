@@ -48,6 +48,10 @@ funcionando.
 Para pegar un bloque de comando entero con sus colores, o como imagen, use la
 [ventana de exportación](command-blocks.md#exportar-bloques).
 
+Con texto seleccionado, **Crear un disparador**, bajo **Copiar** en el menú del clic
+derecho, crea un [disparador](triggers.md#crear-un-disparador-desde-una-selección) que
+busca su primera línea.
+
 ## Qué se copia
 
 El texto copiado se limpia para que se pegue bien:

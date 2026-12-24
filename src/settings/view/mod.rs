@@ -5165,6 +5165,20 @@ mod tests {
     }
 
     #[test]
+    fn a_trigger_from_a_selection_opens_the_editor_prefilled_and_literal() {
+        let model = triggers_model("");
+        let mut view = View::default();
+        assert!(view.show_section(SettingsSection::Triggers).is_none());
+        view.new_trigger("error (1)".to_owned());
+        let editor = view.triggers.editor.as_ref().unwrap();
+        assert_eq!(editor.name, "");
+        assert_eq!(editor.pattern, "error (1)");
+        assert!(!editor.regex);
+        let texts = triggers_texts(view, &model);
+        assert!(texts.iter().any(|(text, _)| text.contains("error (1)")));
+    }
+
+    #[test]
     fn the_guide_link_of_the_triggers_section_points_to_a_heading() {
         let page = include_str!("../../../docs/en/triggers.md");
         assert!(crate::help::guide::with_anchors(page).contains("the-triggers-file"));

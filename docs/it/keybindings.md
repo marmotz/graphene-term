@@ -263,6 +263,7 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `copy`                                   | Copiare la selezione negli appunti                |
 | `paste`                                  | Incollare dagli appunti                           |
 | `hints`                                  | Etichettare gli elementi a schermo                |
+| `create_trigger`                         | Aprire l'editor dei trigger sul testo selezionato (nessuna scorciatoia predefinita) |
 | `scroll_page_up`, `scroll_page_down`     | Scorrere di una pagina                            |
 | `scroll_to_top`, `scroll_to_bottom`      | Inizio / fine della cronologia                    |
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Dimensione del carattere |

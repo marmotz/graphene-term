@@ -44,7 +44,7 @@ décommenter la ligne ci-dessous.
 - **Triggers sur la sortie** : colorer les correspondances de vos propres motifs, ou leur
   ligne entière, dans la sortie des commandes, ou être notifié ou poser un signet sur le bloc à la première, avec des
   motifs fournis pour les erreurs, les avertissements, les fins de compilation et les
-  demandes de mot de passe ; les vôtres s'écrivent dans les paramètres avec un aperçu en direct :
+  demandes de mot de passe ; les vôtres s'écrivent dans les paramètres avec un aperçu en direct, ou se créent depuis le texte sélectionné :
   [triggers](docs/fr/triggers.md).
 - **Intégration shell automatique** pour zsh, bash et fish, sans modifier vos fichiers
   de configuration : [intégration shell](docs/fr/command-blocks.md#intégration-shell).

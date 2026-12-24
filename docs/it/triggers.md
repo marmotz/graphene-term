@@ -36,6 +36,17 @@ L'anteprima, sotto, elenca le righe dell'output dei comandi del riquadro attivo 
 corrispondono, la più recente per prima (al massimo 50), con il numero di corrispondenze.
 Segue ogni modifica del modello.
 
+### Creare un trigger da una selezione
+
+Seleziona del testo in un pannello, poi **Crea un trigger** nel
+[menu del clic destro](selection-and-clipboard.md#copiare), sotto **Copia**, oppure nella
+[tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi). L'editor si apre su un nuovo
+trigger il cui modello è la prima riga della selezione, senza spazi ai lati, con **Regex**
+disattivato: il testo viene cercato così com'è. Dagli un nome, scegli cosa fa e salva.
+L'azione è `create_trigger`; non ha
+[nessuna scorciatoia predefinita](keybindings.md#nomi-delle-azioni). Entrambe le voci sono
+proposte solo se c'è del testo selezionato.
+
 ## Il file dei trigger
 
 ```toml

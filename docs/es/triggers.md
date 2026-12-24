@@ -35,6 +35,17 @@ La vista previa, debajo, muestra las líneas de la salida de los comandos del pa
 que coinciden, la más reciente primero (50 como máximo), con el número de coincidencias.
 Sigue cada cambio del patrón.
 
+### Crear un disparador desde una selección
+
+Seleccione texto en un panel y elija **Crear un disparador** en el
+[menú del clic derecho](selection-and-clipboard.md#copiar), bajo **Copiar**, o en la
+[paleta de comandos](tabs-and-panes.md#paleta-de-comandos). El editor se abre en un disparador
+nuevo cuyo patrón es la primera línea de la selección, sin los espacios de los extremos, con
+**Regex** desactivado: el texto se busca tal cual. Póngale un nombre, elija lo que hace y
+guárdelo. La acción es `create_trigger`; no tiene
+[ningún atajo por defecto](keybindings.md#nombres-de-las-acciones). Ambas entradas solo se ofrecen si
+hay texto seleccionado.
+
 ## El archivo de disparadores
 
 ```toml

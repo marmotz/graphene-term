@@ -35,6 +35,17 @@ L'aperçu, en dessous, liste les lignes de la sortie des commandes du panneau ac
 correspondent, la plus récente en haut (50 au plus), avec le nombre de correspondances. Il
 suit chaque modification du motif.
 
+### Créer un trigger depuis une sélection
+
+Sélectionnez du texte dans un panneau, puis **Créer un trigger** dans le
+[menu du clic droit](selection-and-clipboard.md#copier), sous **Copier**, ou dans la
+[palette de commandes](tabs-and-panes.md#palette-de-commandes). L'éditeur s'ouvre sur un nouveau
+trigger dont le motif est la première ligne de la sélection, rognée, avec **Regex**
+désactivé : le texte est cherché tel quel. Donnez-lui un nom, choisissez ce qu'il fait et
+enregistrez. L'action est `create_trigger` ; elle n'a
+[aucun raccourci par défaut](keybindings.md#noms-des-actions). Les deux entrées ne sont
+proposées que si du texte est sélectionné.
+
 ## Le fichier des triggers
 
 ```toml

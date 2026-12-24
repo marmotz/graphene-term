@@ -369,6 +369,13 @@ impl SettingsTab {
         self.window.request_redraw();
     }
 
+    /// Shows the trigger editor on a new trigger looking for `pattern`.
+    pub fn new_trigger(&mut self, pattern: String) {
+        self.show_section(SettingsSection::Triggers);
+        self.view.new_trigger(pattern);
+        self.window.request_redraw();
+    }
+
     /// Draws the tab in `ui`, the content area of a pass of the window's egui frame;
     /// [`Self::write_shown`] writes its changes once the frame has run.
     pub fn show(&mut self, ui: &mut egui::Ui) {

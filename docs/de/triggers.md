@@ -38,6 +38,17 @@ Die Vorschau darunter zeigt die passenden Zeilen der Befehlsausgabe des aktiven 
 die neueste zuerst (höchstens 50), mit der Anzahl der Treffer. Sie folgt jeder Änderung des
 Musters.
 
+### Einen Trigger aus einer Auswahl erstellen
+
+Wählen Sie Text in einem Bereich aus und dann **Trigger erstellen** im
+[Rechtsklickmenü](selection-and-clipboard.md#kopieren), unter **Kopieren**, oder in der
+[Befehlspalette](tabs-and-panes.md#befehlspalette). Der Editor öffnet sich mit einem neuen
+Trigger, dessen Muster die erste Zeile der Auswahl ohne Leerzeichen am Rand ist, mit
+ausgeschaltetem **Regex**: Der Text wird wörtlich gesucht. Geben Sie ihm einen Namen, wählen
+Sie, was er tut, und speichern Sie. Die Aktion heißt `create_trigger`; sie hat
+[keinen Standard-Tastaturbefehl](keybindings.md#aktionsnamen). Beide Einträge werden nur
+angeboten, solange Text ausgewählt ist.
+
 ## Die Trigger-Datei
 
 ```toml

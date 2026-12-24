@@ -47,6 +47,7 @@ name-bookmark = Nommer le signet
 previous-bookmark = Signet précédent
 next-bookmark = Signet suivant
 list-bookmarks = Liste des signets
+create-trigger = Créer un trigger
 bookmark-block = Marquer le bloc
 remove-bookmark = Retirer le signet
 lines-hidden = { $rows ->
@@ -545,6 +546,7 @@ action-description = { $action ->
     [list-bookmarks] Liste les blocs marqués du volet, pour aller à l’un d’eux.
     [open-search] Cherche un texte dans l'historique du panneau.
     [hints] Étiquette les URL, identifiants et nombres à l'écran, pour les copier, les ouvrir ou les insérer.
+    [create-trigger] Crée un trigger depuis le texte sélectionné, avec sa première ligne comme motif.
     [scroll-page-up] Remonte d'une page, dans le bloc sélectionné ou l'historique.
     [scroll-page-down] Descend d'une page, dans le bloc sélectionné ou l'historique.
     [scroll-to-top] Va tout en haut de l'historique.

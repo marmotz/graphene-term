@@ -48,6 +48,7 @@ name-bookmark = Nombrar el marcador
 previous-bookmark = Marcador anterior
 next-bookmark = Marcador siguiente
 list-bookmarks = Lista de marcadores
+create-trigger = Crear un disparador
 bookmark-block = Marcar el bloque
 remove-bookmark = Quitar el marcador
 lines-hidden = { $rows ->
@@ -546,6 +547,7 @@ action-description = { $action ->
     [list-bookmarks] Lista los bloques marcados del panel para saltar a uno.
     [open-search] Busca un texto en el historial del panel.
     [hints] Etiqueta las URL, identificadores y números en pantalla, para copiarlos, abrirlos o insertarlos.
+    [create-trigger] Crea un disparador a partir del texto seleccionado, con su primera línea como patrón.
     [scroll-page-up] Sube una página, en el bloque seleccionado o el historial.
     [scroll-page-down] Baja una página, en el bloque seleccionado o el historial.
     [scroll-to-top] Va al principio del historial.

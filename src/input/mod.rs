@@ -41,6 +41,8 @@ pub enum Action {
     NextBookmark,
     /// Lists the marked blocks of the active pane.
     ListBookmarks,
+    /// Opens the trigger editor on the text selected in the active pane; no default key.
+    CreateTrigger,
     /// Opens the search bar of the active pane, or gives it the keyboard back.
     OpenSearch,
     /// Labels the URLs, identifiers and numbers on screen.
@@ -99,7 +101,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 55] = [
+    pub const ALL: [Action; 56] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -124,6 +126,7 @@ impl Action {
         Action::DetachPane,
         Action::Copy,
         Action::Paste,
+        Action::CreateTrigger,
         Action::CopyCommand,
         Action::CopyOutput,
         Action::ExportBlock,
@@ -193,6 +196,7 @@ impl Action {
             Action::ListBookmarks => "list_bookmarks",
             Action::OpenSearch => "open_search",
             Action::Hints => "hints",
+            Action::CreateTrigger => "create_trigger",
             Action::SplitRight => "split_right",
             Action::SplitDown => "split_down",
             Action::ClosePane => "close_pane",
@@ -268,6 +272,7 @@ impl Action {
             Action::ListBookmarks => Msg::ListBookmarks,
             Action::OpenSearch => Msg::OpenSearch,
             Action::Hints => Msg::Hints,
+            Action::CreateTrigger => Msg::CreateTrigger,
             Action::SplitRight => Msg::SplitRight,
             Action::SplitDown => Msg::SplitDown,
             Action::ClosePane => Msg::ClosePane,
@@ -356,6 +361,7 @@ impl Action {
             Action::Copy
             | Action::Paste
             | Action::Hints
+            | Action::CreateTrigger
             | Action::CopyCommand
             | Action::CopyOutput => ActionGroup::Clipboard,
             Action::PreviousBlock

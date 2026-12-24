@@ -48,6 +48,7 @@ name-bookmark = Name the bookmark
 previous-bookmark = Previous bookmark
 next-bookmark = Next bookmark
 list-bookmarks = List the bookmarks
+create-trigger = Create a trigger
 bookmark-block = Bookmark block
 remove-bookmark = Remove bookmark
 # Summary of a folded block: its hidden output rows.
@@ -562,6 +563,7 @@ action-description = { $action ->
     [list-bookmarks] Lists the bookmarked blocks of the pane, to jump to one.
     [open-search] Searches the history of the pane for a text.
     [hints] Labels the URLs, identifiers and numbers on screen, to copy, open or insert them.
+    [create-trigger] Creates a trigger from the selected text, its first line as the pattern.
     [scroll-page-up] Scrolls up a page, in the selected block or the history.
     [scroll-page-down] Scrolls down a page, in the selected block or the history.
     [scroll-to-top] Goes to the top of the history.
