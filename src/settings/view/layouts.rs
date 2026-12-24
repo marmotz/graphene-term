@@ -8,6 +8,7 @@ use egui::{
     Ui, Vec2,
 };
 
+use super::marks::Marks;
 use super::profiles::{arrow_button, join_command, name_list, non_empty, split_command};
 use super::{Edits, FIELD_WIDTH, HINT_GAP, ROW_GAP, View, error_label, group, square_button};
 use crate::config::edit::layouts::{self as edit, LayoutDraft, LayoutOp};
@@ -246,7 +247,14 @@ impl LayoutsUi {
 
     /// The tabs of the layout, the selected one's title and order, the preview, then the
     /// fields of the selected pane.
-    fn editor(&mut self, ui: &mut Ui, lang: Lang, model: &SettingsModel, draft: &mut LayoutDraft) {
+    fn editor(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        marks: &Marks,
+        draft: &mut LayoutDraft,
+    ) {
         let label = |msg: LayoutMsg| i18n::text(lang, &Msg::LayoutEditor(msg));
         if draft.layout.tabs.is_empty() {
             // A file without tab: give it one to edit.
@@ -277,7 +285,7 @@ impl LayoutsUi {
         });
 
         ui.horizontal(|ui| {
-            ui.show_label(label(LayoutMsg::TabTitle));
+            marks.label(ui, marks.text(label(LayoutMsg::TabTitle)));
             let title = draft.layout.tabs[tab].title.clone().unwrap_or_default();
             if let Some(typed) = self.text(
                 ui,
@@ -310,8 +318,8 @@ impl LayoutsUi {
             }
         });
         let mut first = draft.layout.tabs[tab].active;
-        if ui
-            .checkbox(&mut first, label(LayoutMsg::TabShown))
+        if marks
+            .checkbox(ui, &mut first, marks.text(label(LayoutMsg::TabShown)))
             .changed()
         {
             actions.push(Action::ShowFirst(first));
@@ -319,7 +327,7 @@ impl LayoutsUi {
         ui.add_space(HINT_GAP);
 
         self.preview(ui, lang, &draft.layout.tabs[tab], &mut actions);
-        ui.show_label(label(LayoutMsg::Hint).weak().small());
+        marks.label(ui, marks.text(label(LayoutMsg::Hint)).weak().small());
         ui.add_space(HINT_GAP);
 
         let geometry = preview_geometry(preview_size(ui));
@@ -348,7 +356,7 @@ impl LayoutsUi {
             }
         });
         ui.add_space(HINT_GAP);
-        self.pane_fields(ui, lang, model, draft, &mut actions);
+        self.pane_fields(ui, lang, model, marks, draft, &mut actions);
 
         for action in actions {
             self.apply(draft, action);
@@ -477,6 +485,7 @@ impl LayoutsUi {
         ui: &mut Ui,
         lang: Lang,
         model: &SettingsModel,
+        marks: &Marks,
         draft: &mut LayoutDraft,
         actions: &mut Vec<Action>,
     ) {
@@ -491,7 +500,7 @@ impl LayoutsUi {
             .num_columns(2)
             .spacing([16.0, ROW_GAP * 2.0])
             .show(ui, |ui| {
-                ui.show_label(layout_label(LayoutMsg::PaneProfile));
+                marks.label(ui, marks.text(layout_label(LayoutMsg::PaneProfile)));
                 let unset = || layout_label(LayoutMsg::DefaultPaneProfile);
                 let current = leaf.profile.clone().unwrap_or_default();
                 if let Some(picked) = name_list(
@@ -505,7 +514,7 @@ impl LayoutsUi {
                 }
                 ui.end_row();
 
-                ui.show_label(label(ProfileMsg::Command));
+                marks.label(ui, marks.text(label(ProfileMsg::Command)));
                 ui.vertical(|ui| {
                     let command = leaf.command.as_deref().map(join_command);
                     let command = command.unwrap_or_default();
@@ -526,7 +535,7 @@ impl LayoutsUi {
                 });
                 ui.end_row();
 
-                ui.show_label(label(ProfileMsg::Directory));
+                marks.label(ui, marks.text(label(ProfileMsg::Directory)));
                 let cwd = leaf
                     .cwd
                     .as_ref()
@@ -549,12 +558,16 @@ impl LayoutsUi {
                 }
                 ui.end_row();
 
-                ui.show_label(label(ProfileMsg::Environment));
+                marks.label(ui, marks.text(label(ProfileMsg::Environment)));
                 ui.vertical(|ui| self.variables(ui, lang, leaf));
                 ui.end_row();
             });
-        if ui
-            .checkbox(&mut focused, layout_label(LayoutMsg::PaneActive))
+        if marks
+            .checkbox(
+                ui,
+                &mut focused,
+                marks.text(layout_label(LayoutMsg::PaneActive)),
+            )
             .changed()
         {
             actions.push(Action::Focus(focused));
@@ -627,15 +640,22 @@ impl View {
         ui.add_space(4.0);
         // The default layout governs what opens at launch: above the list.
         self.field_groups(ui, lang, model, &mut edits.changes, &mut edits.help);
-        let title = i18n::text(lang, &Msg::SettingsGroup(SettingsGroup::LayoutList));
-        group(ui, Some(title), |ui| {
-            self.layouts.body(ui, lang, model, edits);
+        self.marks.title(ui, lang, SettingsGroup::LayoutList);
+        group(ui, None, |ui| {
+            self.layouts.body(ui, lang, model, &self.marks, edits);
         });
     }
 }
 
 impl LayoutsUi {
-    fn body(&mut self, ui: &mut Ui, lang: Lang, model: &SettingsModel, edits: &mut Edits) {
+    fn body(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        marks: &Marks,
+        edits: &mut Edits,
+    ) {
         let label = |msg: Msg| i18n::text(lang, &msg);
         let names = model.layout_names();
         if self
@@ -654,10 +674,8 @@ impl LayoutsUi {
                 ui.set_width(LIST_WIDTH);
                 for name in names {
                     let selected = self.selected.as_ref() == Some(name);
-                    if ui
-                        .show_selectable(selected, UiText::user(name.clone()))
-                        .clicked()
-                    {
+                    let shown = marks.text(UiText::user(name.clone()));
+                    if marks.selectable(ui, selected, shown).clicked() {
                         self.select(name.clone());
                     }
                 }
@@ -719,7 +737,7 @@ impl LayoutsUi {
                     ui.show_label(label(Msg::LayoutEditor(LayoutMsg::Broken)).weak());
                 }
                 ui.add_enabled_ui(editable, |ui| {
-                    ui.push_id(&name, |ui| self.editor(ui, lang, model, &mut draft));
+                    ui.push_id(&name, |ui| self.editor(ui, lang, model, marks, &mut draft));
                 });
                 if editable && draft.layout != *layout {
                     edits.layout_ops.push(LayoutOp::Write { name, draft });

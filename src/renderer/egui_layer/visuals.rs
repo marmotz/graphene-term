@@ -1,7 +1,7 @@
 //! egui look of the egui layer, built from the active theme.
 
 use alacritty_terminal::vte::ansi::Rgb;
-use egui::{Color32, Stroke, Theme, Visuals};
+use egui::{Color32, Context, Id, Stroke, Theme, Ui, Visuals};
 
 use crate::renderer::frame::blend;
 use crate::theme::palette::Palette;
@@ -64,6 +64,24 @@ pub fn visuals(palette: &Palette) -> Visuals {
         state.fg_stroke.color = color(ui.tab_active_text);
     }
     visuals
+}
+
+/// Keeps in `ctx` the background of the texts found by a search, as in the scrollback:
+/// [`Visuals`] has no color for them.
+pub fn set_match_background(ctx: &Context, palette: &Palette) {
+    let background = color(palette.ui.search_match_background);
+    ctx.data_mut(|data| data.insert_temp(match_background_id(), background));
+}
+
+/// The background of the texts found by a search, see [`set_match_background`]; that of
+/// a selection before any theme is set.
+pub fn match_background(ui: &Ui) -> Color32 {
+    ui.data(|data| data.get_temp(match_background_id()))
+        .unwrap_or(ui.visuals().selection.bg_fill)
+}
+
+fn match_background_id() -> Id {
+    Id::unique("match_background")
 }
 
 fn color(rgb: Rgb) -> Color32 {

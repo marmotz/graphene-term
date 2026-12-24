@@ -8,6 +8,8 @@
 use egui::{Color32, CornerRadius, FontFamily, FontId, Stroke, Visuals};
 use serde::{Deserialize, Serialize};
 
+use crate::renderer::egui_layer::search_box;
+
 /// The shade of the help panel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -97,6 +99,17 @@ pub struct Theme {
     pub selection: Color32,
     /// The kinds of changes of the version log.
     pub hues: Hues,
+}
+
+impl Theme {
+    /// The colors of the search fields.
+    pub fn search_box(&self) -> search_box::Colors {
+        search_box::Colors {
+            icon: self.muted,
+            hovered: self.heading,
+            hover: self.hover,
+        }
+    }
 }
 
 /// Light: a warm paper white, ink text, a deep blue for the links.

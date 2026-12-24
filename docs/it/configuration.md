@@ -93,14 +93,47 @@ dopo un prefisso tradotto.
 Le impostazioni sono la prima scheda della finestra, l'icona a cursori all'inizio della
 barra delle schede. Mostrala con un clic sull'icona, `Ctrl+,`, **Impostazioni** nella
 [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), o il menu del clic
-destro; lasciala con un clic su un'altra scheda o con `Escape`. Non viene mai chiusa. Mostra le stesse sezioni del file (lingua, carattere,
-finestra, cronologia, cursore, effetti, selezione, schede, tema, profili, tastiera,
-notifiche, quick terminal, snippet, SSH, aggiornamenti, aiuto), e ogni modifica viene scritta
-subito in `config.toml`, o in `keybindings.toml` per le scorciatoie da tastiera,
-conservando i commenti dei file, poi applicata come una modifica a mano.
+destro; lasciala con un clic su un'altra scheda o con `Escape`. Non viene mai chiusa. Ogni modifica
+viene scritta subito in `config.toml`, o in `keybindings.toml` per le scorciatoie da
+tastiera, conservando i commenti dei file, poi applicata come una modifica a mano.
 
-Quando torni sulla scheda, ritrovi la sezione, la posizione di scorrimento, il filtro
-delle scorciatoie e i gruppi espansi come li avevi lasciati, e le cartelle di snippet
+La barra laterale presenta le sezioni per gruppi:
+
+| Gruppo | Sezioni |
+|---|---|
+| Aspetto | **Tema**, **Carattere**, **Cursore**, **Effetti**, **Finestra**, **Schede** |
+| Terminale | **Cronologia**, **Selezione**, **Collegamenti**, **Hints**, **Notifiche** |
+| Tastiera e automazione | **Tastiera**, **Snippet**, **Trigger**, **Quick terminal** |
+| Sessioni | **Profili**, **Layout**, **SSH** |
+| Applicazione | **Lingua**, **Aggiornamenti**, **Aiuto** |
+
+Il campo sopra le sezioni cerca nelle impostazioni: scrivi una parte del nome di una sezione
+o di un gruppo, del titolo di un riquadro, dell'etichetta o della riga breve di
+un'impostazione, o della sua chiave nel file (`font.size`), senza badare a maiuscole e
+accenti. La barra laterale mostra allora solo le sezioni che la contengono, e si apre la
+prima se la sezione mostrata non è tra queste. Ciò che viene trovato è evidenziato nella
+pagina, che scorre fino alla prima corrispondenza; l'etichetta è evidenziata per intero
+quando solo la chiave dell'impostazione contiene il testo. Le altre impostazioni restano al
+loro posto. Il campo ha la tastiera all'apertura della scheda, e `Ctrl+Shift+F` gliela ridà.
+La croce del campo o `Escape` cancella la ricerca; quando il campo è vuoto, `Escape` lascia
+la scheda.
+
+La ricerca copre anche la sezione **Tastiera**: i nomi delle azioni, dei loro gruppi e delle
+[modalità](keybindings.md#modalità), i tasti delle modalità e ciò che eseguono, ma non le
+scorciatoie delle azioni. Quando trova delle azioni, l'elenco delle scorciatoie tiene solo
+quelle, come se avessi scritto il testo nel suo filtro; le modalità trovate si espandono.
+Cancellare la ricerca restituisce il filtro e i gruppi e le modalità espansi prima.
+
+Trova anche i nomi dei tuoi profili, layout, snippet e trigger, ma non il loro contenuto
+(comandi, modelli), e i testi dell'editor dei temi, con il nome di ogni colore, dei trigger
+integrati, delle regole di apertura, dei modelli di hint, degli host SSH e delle regole di
+profilo. Appena hai un profilo o un layout, sono trovate anche le etichette dei suoi campi
+(**Comando**, **Variabili d’ambiente**...). Uno snippet trovato è mostrato nella sua posizione,
+con le cartelle aperte; cancellare la ricerca restituisce la posizione e le cartelle chiuse
+prima.
+
+Quando torni sulla scheda, ritrovi la sezione, la ricerca, la posizione di scorrimento, il filtro
+delle scorciatoie, i gruppi e le modalità espansi come li avevi lasciati, e le cartelle di snippet
 chiuse restano chiuse. Ogni finestra conserva la propria posizione fino alla sua
 chiusura.
 

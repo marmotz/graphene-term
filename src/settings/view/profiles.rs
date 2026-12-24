@@ -162,11 +162,12 @@ impl View {
         for message in model.profile_errors() {
             error_label(ui, message);
         }
-        let title = |group: SettingsGroup| i18n::text(lang, &Msg::SettingsGroup(group));
-        group(ui, Some(title(SettingsGroup::ProfileList)), |ui| {
+        self.marks.title(ui, lang, SettingsGroup::ProfileList);
+        group(ui, None, |ui| {
             self.profile_box(ui, lang, model, profile_ops);
         });
-        group(ui, Some(title(SettingsGroup::Rules)), |ui| {
+        self.marks.title(ui, lang, SettingsGroup::Rules);
+        group(ui, None, |ui| {
             self.rules_box(ui, lang, model, profile_ops);
         });
     }
@@ -197,10 +198,8 @@ impl View {
                 ui.set_width(LIST_WIDTH);
                 for name in names {
                     let selected = state.selected.as_ref() == Some(name);
-                    if ui
-                        .show_selectable(selected, UiText::user(name.clone()))
-                        .clicked()
-                    {
+                    let shown = self.marks.text(UiText::user(name.clone()));
+                    if self.marks.selectable(ui, selected, shown).clicked() {
                         state.select(name.clone());
                     }
                 }
@@ -273,7 +272,8 @@ impl View {
             .num_columns(2)
             .spacing([16.0, ROW_GAP * 2.0])
             .show(ui, |ui| {
-                ui.show_label(label(ProfileMsg::Command));
+                self.marks
+                    .label(ui, self.marks.text(label(ProfileMsg::Command)));
                 ui.vertical(|ui| {
                     let command = profile.command.as_deref().map(join_command);
                     let command = command.unwrap_or_default();
@@ -294,7 +294,8 @@ impl View {
                 });
                 ui.end_row();
 
-                ui.show_label(label(ProfileMsg::Directory));
+                self.marks
+                    .label(ui, self.marks.text(label(ProfileMsg::Directory)));
                 let cwd = profile
                     .cwd
                     .as_ref()
@@ -311,23 +312,28 @@ impl View {
                 }
                 ui.end_row();
 
-                ui.show_label(label(ProfileMsg::Environment));
+                self.marks
+                    .label(ui, self.marks.text(label(ProfileMsg::Environment)));
                 ui.vertical(|ui| self.variables(ui, lang, name, profile, ops));
                 ui.end_row();
 
-                ui.show_label(label(ProfileMsg::Theme));
+                self.marks
+                    .label(ui, self.marks.text(label(ProfileMsg::Theme)));
                 theme_list(ui, lang, model, name, profile, ops);
                 ui.end_row();
 
-                ui.show_label(label(ProfileMsg::FontFamily));
+                self.marks
+                    .label(ui, self.marks.text(label(ProfileMsg::FontFamily)));
                 family_list(ui, lang, model, name, profile, ops);
                 ui.end_row();
 
-                ui.show_label(label(ProfileMsg::FontSize));
+                self.marks
+                    .label(ui, self.marks.text(label(ProfileMsg::FontSize)));
                 ui.vertical(|ui| self.size_field(ui, lang, model, name, profile, ops));
                 ui.end_row();
 
-                ui.show_label(label(ProfileMsg::Colors));
+                self.marks
+                    .label(ui, self.marks.text(label(ProfileMsg::Colors)));
                 ui.vertical(|ui| self.colors(ui, lang, model, name, profile, ops));
                 ui.end_row();
             });
@@ -574,7 +580,8 @@ impl View {
         let label = |msg: ProfileMsg| i18n::text(lang, &Msg::ProfileEditor(msg));
         let names = model.profile_names();
         let rules = model.rules();
-        ui.show_label(label(ProfileMsg::RulesHint).weak().small());
+        let hint = self.marks.text(label(ProfileMsg::RulesHint));
+        self.marks.label(ui, hint.weak().small());
         ui.add_space(HINT_GAP);
         if rules.is_empty() {
             ui.show_label(label(ProfileMsg::NoRules).weak());
@@ -621,7 +628,8 @@ impl View {
             });
         }
         ui.add_space(HINT_GAP * 2.0);
-        ui.show_label(label(ProfileMsg::NewRule));
+        let new = self.marks.text(label(ProfileMsg::NewRule));
+        self.marks.label(ui, new);
         ui.horizontal(|ui| {
             let new = &mut self.profiles.new_rule;
             if !names.contains(&new.profile) {

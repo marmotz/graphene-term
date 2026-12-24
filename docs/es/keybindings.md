@@ -72,7 +72,7 @@ Consulte [Bloques de comando](command-blocks.md).
 
 | Teclas                         | Acción                                                       |
 |--------------------------------|--------------------------------------------------------------|
-| `Ctrl+Shift+F`                 | Abrir la barra de búsqueda del panel activo, o devolverle el teclado |
+| `Ctrl+Shift+F`                 | Abrir la barra de búsqueda del panel activo, o devolverle el teclado; en los ajustes, ir al campo de búsqueda |
 | `Enter` / `Shift+Enter`        | En la barra: ir a la coincidencia más antigua / más reciente |
 | `Escape`                       | En la barra: cerrarla                                        |
 

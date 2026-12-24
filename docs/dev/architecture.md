@@ -295,7 +295,8 @@ src/
                        one frame laid out in a given area, painted over the window's frame,
                        repaint deadline, pointer shape, links clicked taken from egui-winit
       fonts.rs         the palette's sans-serif font and sizes for egui, embedded icon font
-      text.rs          UiText wrappers of egui's text widgets (`Texts`, `Style`)
+      search_box.rs    search field shared by the help panel and the settings tab
+      text.rs          UiText wrappers of egui's text widgets (`Texts`, `Style`), highlighted parts
       visuals.rs       egui Visuals from the active theme's colors (pure)
     chrome/
       mod.rs           declarations only
@@ -380,6 +381,8 @@ src/
                      over the content area, edits written to the files
     model.rs         SettingsModel: field values from Config, errors by key, locked state, edits ->
                      changes to write (pure)
+    search.rs        what the search field finds: Query, the sections holding a match and what
+                     matches in each (pure)
     model/modes.rs   the modes of the keyboard section: rows and changes of keybindings.toml (pure)
     trigger_editor.rs  the trigger being edited (pure but for the locks of PreviewSource):
                      validity, the TriggerOps saving it, the preview of its pattern
@@ -394,6 +397,7 @@ src/
       shortcuts.rs     shortcuts section: capture of a key press, conflicts, list of bindings
       modes.rs         modes list under it: the keys of each mode, new, renamed, deleted and
                        restored modes
+      marks.rs         what a search highlights in the page: marked texts, place of the first one
       ssh.rs           SSH section: the [ssh.hosts] exceptions, under the mode field
       profiles.rs      profiles section: list of profiles, their fields, the ordered rules
       layouts.rs       layouts section: default layout, list, tabs, scaled preview and pane fields
@@ -518,7 +522,7 @@ Pure modules (`config/mod`, `config/reader`, `config/values`, `i18n`, `input/ime
 `input/input_editor`, `input/keybindings`, `input/line_edit`, `input/mod`, `input/mouse`, `renderer/atlas`,
 `renderer/banner`, `renderer/chrome`, `renderer/cursor_blink`, `renderer/frame`,
 `renderer/graphics/sequence`, `renderer/graphics/store`, `renderer/scene`, `search/mod`,
-`search/pane_search`, `search/selection`, `settings/model`, `renderer/egui_layer/visuals`,
+`search/pane_search`, `search/selection`, `settings/model`, `settings/search`, `renderer/egui_layer/visuals`,
 `terminal/layout`, `terminal/links`, `theme/mod`, `theme/palette`,
 `timeline/block_actions`, `timeline/fold_animation`, `timeline/mod`, `timeline/signals`,
 `timeline/view`, `timeline/export`, `timeline/structured`, `update`, `workspace`) hold the logic and are unit tested. GPU, window
@@ -759,8 +763,9 @@ and HTTP code (`update::fetch_latest`) stay thin.
 - Why not a second window: under Cinnamon X11 a settings window stayed under the quick
   terminal, a dock window: the window manager raises docks when the pointer enters
   them, and forgets `WM_TRANSIENT_FOR` when the quick terminal is unmapped at each hide.
-- Layout (`settings/view/mod.rs`): a sidebar with one entry per section (`i18n::SettingsSection::ALL`)
-  and the selected section's fields (label, widget, errors under it); labels
+- Layout (`settings/view/mod.rs`): a sidebar with one entry per section, under the
+  titles of `i18n::SidebarGroup` (`SidebarGroup::sections` gives the order, the same as
+  `SettingsSection::ALL`), and the selected section's fields (label, widget, errors under it); labels
   in the configuration's resolved language (`Msg::Field(SettingsField)`), written
   through the `UiText` wrappers of `renderer/egui_layer/text.rs` (egui's own text methods are
   disallowed by `clippy.toml`). Text uses the
@@ -770,6 +775,35 @@ and HTTP code (`update::fetch_latest`) stay thin.
   Phosphor (`fonts::ICONS`, `assets/fonts/`, rebuilt by `scripts/subset-icon-font.py`). In an open combo box,
   typing the start of a choice highlights it and scrolls to it, `Enter` picks it; the
   typed text starts over after a one-second pause.
+- Search (`settings/search.rs`): `matches(model, lang, query)` lists the sections holding the
+  text of `View.search`, with what matches in each (`Target`): section and group names,
+  box titles (`SettingsModel::box_titles`) and the fixed texts of the boxes that have their own
+  drawing (`box_texts`: only those drawn, so no column of an empty table, and the labels of a profile or a
+  layout only when there is one), names of the user's
+  profiles, layouts, snippets and triggers (`entry_names`, never their values), labels, hints and keys of the visible fields, names of
+  the actions, of their groups and of the modes with their keys (`found_modes`), compared once folded (`fold`: case, accents,
+  no-break spaces). It runs at each frame of a search, without a cache. The sidebar hides the
+  other sections; when the text changes and the section shown is not found, the first one
+  found opens. The text is kept in `ViewMemory`. The field is the help panel's
+  (`renderer/egui_layer/search_box.rs`); it takes the focus when the tab opens and on the shortcut of
+  `Action::OpenSearch`, read by `SettingsTab::window_event` with the shortcuts of the
+  model. `Escape` clears it, and leaves the tab from the empty field.
+- What a search changes in a section, to show what it finds, is done by `View::adapt`, before
+  the page is drawn and only when the search changes. In the keyboard section
+  (`adapt_shortcuts`), the actions it finds become the `ShortcutFilter::Text` of the list, and the
+  modes it finds unfold. The filter and the modes of the user wait in
+  `filter_before_search` and `modes_before_search`; a filter the user changes during the
+  search is theirs again and stays. In the snippets section (`SnippetsUi::adapt`), the location
+  holding a snippet found is selected, its folders open and the search of the section is
+  emptied; `before_search` keeps what the user had, and takes what they change meanwhile.
+  Nothing moves while a name or a form is being typed.
+- Highlight (`settings/view/marks.rs`): `Marks`, rebuilt at each frame from the search, turns
+  the texts of the page into a `Shown` with the ranges of `Query::ranges` highlighted, on the
+  theme's `search_match_background` (`visuals::match_background`, kept in the egui context: `Visuals` has
+  no such color). A field found by its key only has its whole label highlighted. `Marks` also
+  notes where the first match is drawn: the page scrolls to it once per section and search
+  (`View.scrolled_to`), not when the tab is restored, and until the folders of the page have
+  finished unfolding (`Marks::folding`).
 - Boxes: `model::section_groups` splits the fields of a section into the boxes the view
   draws with `view::group` (also used by the theme editor), one grid per box. The label
   column of every grid of a section is as wide as its longest label, so the controls line

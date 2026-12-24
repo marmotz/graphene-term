@@ -3,6 +3,7 @@
 
 mod hint_patterns;
 mod layouts;
+mod marks;
 mod modes;
 mod open_rules;
 mod profiles;
@@ -19,27 +20,33 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use alacritty_terminal::vte::ansi::Rgb;
+use egui::style::ScrollAnimation;
+use egui::text::{CCursor, CCursorRange};
+use egui::text_edit::TextEditState;
 use egui::{
     Align, Button, CentralPanel, Color32, ComboBox, FontFamily, FontId, Frame, Grid, Label, Layout,
-    Margin, Panel, Pos2, Rect, RichText, ScrollArea, Sense, Slider, TextEdit, TextStyle, Ui,
-    UiBuilder, Vec2, WidgetInfo,
+    Margin, Panel, Pos2, Rect, RichText, ScrollArea, Sense, Slider, TextEdit, TextStyle,
+    TextWrapMode, Ui, UiBuilder, Vec2, WidgetInfo, WidgetText,
 };
 
 use super::model::{
-    self, Change, FILE_CHOICE, Input, InputError, SettingsModel, ShortcutConflict, ThemeOp, Widget,
+    self, Change, FILE_CHOICE, Input, InputError, SettingsModel, ShortcutConflict,
+    ShortcutGroup as Group, ThemeOp, Widget,
 };
+use super::search::{self, Matches, Query};
 use super::snippets::SnippetOp;
 use crate::config::edit::layouts::LayoutOp;
 use crate::config::edit::profiles::ProfileOp;
 use crate::config::edit::triggers::TriggerOp;
-use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsSection, UiText};
-#[cfg(test)]
-use crate::input::Action;
-use crate::input::ActionGroup;
+use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsSection, SidebarGroup, UiText};
 use crate::input::keybindings::{Binding, KeySequence, Shortcut, Target};
+#[cfg(test)]
+use crate::input::{Action, ActionGroup};
 use crate::renderer::egui_layer::fonts;
-use crate::renderer::egui_layer::text::{Style, Texts};
+use crate::renderer::egui_layer::search_box::{self, search_box};
+use crate::renderer::egui_layer::text::{Shown, Style, Texts};
 use crate::theme::{ColorKey, NameError, parse_color};
+use marks::Marks;
 
 /// Smallest width of the sections sidebar, in points: it widens for longer names.
 const SIDEBAR_WIDTH: f32 = 220.0;
@@ -48,6 +55,8 @@ const SIDEBAR_WIDTH: f32 = 220.0;
 const ICON_SCALE: f32 = 2.0;
 /// Space between the icon column and the section name, in points.
 const ICON_GAP: f32 = 12.0;
+/// Space above the title of a sidebar group, but the first, in points.
+const SIDEBAR_GROUP_GAP: f32 = 12.0;
 /// Horizontal margin of the settings area, in points.
 const CONTENT_MARGIN: i8 = 24;
 /// Space between a control of the settings grid and its hint, below it.
@@ -74,6 +83,9 @@ const COLOR_INDENT: f32 = 12.0;
 const BOX_MARGIN: i8 = 10;
 /// Largest width of the content of a box, in points.
 const BOX_WIDTH: f32 = 720.0;
+/// Space kept above and under the text a search scrolls to, in points: its control and
+/// its hint show with it.
+const MATCH_MARGIN: f32 = 60.0;
 /// Space under a box, in points.
 const GROUP_GAP: f32 = 12.0;
 
@@ -89,6 +101,16 @@ const SHADER_EXAMPLE: &str = "shaders/effect.wgsl";
 pub struct View {
     /// Section shown in the right panel.
     pub section: SettingsSection,
+    /// The text of the search field: the sidebar only shows the sections holding it.
+    search: String,
+    /// Whether the search field takes the focus on the next frame.
+    focus_search: bool,
+    /// Whether the search field had the focus at the last frame.
+    search_focused: bool,
+    /// What the search highlights in the frame being drawn.
+    marks: Marks,
+    /// The section and the search whose first match the page has scrolled to.
+    scrolled_to: Option<(SettingsSection, Query)>,
     /// Text of the text and number fields being edited, until written.
     editing: BTreeMap<Field, String>,
     /// Typed values that were not written, by field.
@@ -113,6 +135,13 @@ pub struct View {
     unfolded: BTreeSet<Group>,
     /// The groups unfolded before a filter was set, given back when it is cleared.
     unfolded_before_filter: Option<BTreeSet<Group>>,
+    /// The search the section was last adapted to, see [`Self::adapt`].
+    adapted_to: Option<Query>,
+    /// What the shortcuts list was narrowed to before the search narrowed it, given
+    /// back when the search no longer does; `None` when the filter is the user's.
+    filter_before_search: Option<ShortcutFilter>,
+    /// The modes unfolded before a search unfolded those it finds, given back with it.
+    modes_before_search: Option<BTreeSet<String>>,
     /// The color picker open in the theme editor, until it closes and its color is
     /// written.
     picking: Option<Picking>,
@@ -148,10 +177,14 @@ pub struct View {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ViewMemory {
     section: SettingsSection,
+    search: String,
     scroll: f32,
     filter: ShortcutFilter,
     unfolded: BTreeSet<Group>,
     unfolded_before_filter: Option<BTreeSet<Group>>,
+    filter_before_search: Option<ShortcutFilter>,
+    unfolded_modes: BTreeSet<String>,
+    modes_before_search: Option<BTreeSet<String>>,
     /// The order of the shortcuts added, so the rows do not change.
     added: Vec<KeySequence>,
     /// The folders of the snippets section the user closed.
@@ -297,51 +330,47 @@ struct Conflict {
     other: ShortcutConflict,
 }
 
-/// A group of the shortcuts list: a group of actions, or the layouts and profiles,
-/// listed under them.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-enum Group {
-    Actions(ActionGroup),
-    Launches,
-}
-
-impl Group {
-    fn of(binding: &Binding) -> Self {
-        match binding {
-            Binding::Action(action) => Self::Actions(action.group()),
-            Binding::Launch(_) => Self::Launches,
-        }
-    }
-}
-
 impl View {
     /// Where the user is, to come back to it with [`Self::restore`].
     pub fn memory(&self) -> ViewMemory {
         ViewMemory {
             section: self.section,
+            search: self.search.clone(),
             scroll: self.scroll,
             filter: self.filter.clone(),
             unfolded: self.unfolded.clone(),
             unfolded_before_filter: self.unfolded_before_filter.clone(),
+            filter_before_search: self.filter_before_search.clone(),
+            unfolded_modes: self.modes_ui.unfolded.clone(),
+            modes_before_search: self.modes_before_search.clone(),
             added: self.added.clone(),
-            closed_folders: self.snippets.closed.clone(),
+            closed_folders: self.snippets.closed_by_user().clone(),
         }
     }
 
-    /// A view showing what `memory` was taken from, with nothing pending.
+    /// A view showing what `memory` was taken from, with nothing pending. The search
+    /// field takes the focus.
     pub fn restore(memory: ViewMemory) -> Self {
+        let query = Query::new(&memory.search);
         let mut view = Self {
             section: memory.section,
+            // The page comes back where it was, not at the first match.
+            scrolled_to: query.clone().map(|query| (memory.section, query)),
+            // The snippets are adapted again: only what the user closed is kept.
+            adapted_to: query.filter(|_| memory.section == SettingsSection::Keyboard),
+            search: memory.search,
+            focus_search: true,
             scroll: memory.scroll,
             restore_scroll: Some(memory.scroll),
             filter: memory.filter,
-            // The filter field would scroll the page back to itself.
-            focus_filter: memory.section == SettingsSection::Keyboard && memory.scroll == 0.0,
             unfolded: memory.unfolded,
             unfolded_before_filter: memory.unfolded_before_filter,
+            filter_before_search: memory.filter_before_search,
+            modes_before_search: memory.modes_before_search,
             added: memory.added,
             ..Self::default()
         };
+        view.modes_ui.unfolded = memory.unfolded_modes;
         view.snippets.closed = memory.closed_folders;
         view
     }
@@ -365,8 +394,8 @@ impl View {
     }
 
     /// Takes an `Escape` press egui leaves alone: dismisses a pending shortcut conflict,
-    /// theme name or theme deletion and returns `true`, or returns `false` when nothing
-    /// is pending, so the window closes.
+    /// theme name or theme deletion, or else empties the search, and returns `true`; or
+    /// returns `false` when there is nothing to dismiss, so the tab is left.
     pub fn escape(&mut self) -> bool {
         self.conflict.take().is_some()
             || self.modes_ui.escape()
@@ -376,6 +405,17 @@ impl View {
             || self.triggers.escape()
             || self.naming.take().is_some()
             || std::mem::take(&mut self.confirm_delete)
+            || !std::mem::take(&mut self.search).is_empty()
+    }
+
+    /// Gives the focus to the search field, its text selected, on the next frame.
+    pub fn focus_search(&mut self) {
+        self.focus_search = true;
+    }
+
+    /// Whether the search field has the focus and is empty.
+    pub fn in_empty_search(&self) -> bool {
+        self.search_focused && self.search.is_empty()
     }
 
     /// The view previewing the triggers on the output of `source`.
@@ -403,22 +443,32 @@ impl View {
                         self.version_click(model, Instant::now(), &mut edits);
                     }
                     ui.with_layout(Layout::top_down(Align::Min), |ui| {
+                        ui.add_space(8.0);
+                        let changed = self.search_field(ui, lang);
+                        self.marks = Marks::new(Query::new(&self.search));
+                        let matches = self
+                            .marks
+                            .query()
+                            .map(|query| search::matches(model, lang, query));
+                        // Only when the text changes: a setting that hides itself once
+                        // changed must not take the user to another section.
+                        if changed
+                            && let Some(first) = matches.as_ref().and_then(Matches::first)
+                            && !matches
+                                .as_ref()
+                                .is_some_and(|matches| matches.contains(self.section))
+                            && let Some(op) = self.open_section(first)
+                        {
+                            edits.push_theme_op(model, op);
+                        }
                         ScrollArea::vertical().show(ui, |ui| {
                             ui.add_space(8.0);
-                            for section in SettingsSection::ALL {
-                                let selected = self.section == section;
-                                let name = label(Msg::Section(section));
-                                if section_row(ui, selected, section_icon(section), name).clicked()
-                                    && !selected
-                                    && let Some(op) = self.select_section(section)
-                                {
-                                    edits.push_theme_op(model, op);
-                                }
-                            }
+                            self.sections(ui, lang, model, matches.as_ref(), &mut edits);
                         });
                     });
                 });
             });
+        self.adapt(lang, model);
         let mut frame = Frame::central_panel(ui.style());
         frame.inner_margin.left = CONTENT_MARGIN;
         frame.inner_margin.right = CONTENT_MARGIN;
@@ -442,12 +492,23 @@ impl View {
                 ui.add_enabled_ui(enabled, |ui| {
                     self.section_body(ui, lang, model, &mut edits);
                 });
+                if let Some(rect) = self.match_to_show() {
+                    let around = rect.expand2(Vec2::new(0.0, MATCH_MARGIN));
+                    ui.scroll_to_rect_animation(around, None, ScrollAnimation::none());
+                }
             });
             // A discarded pass has not laid out the content yet: its offset does not
             // count, and the restored one is applied again.
             if !ui.ctx().will_discard() {
                 self.scroll = output.state.clamped_offset().y;
                 self.restore_scroll = None;
+                // A folder unfolding moves the match: scrolled to again until it is open.
+                if !self.marks.is_moving() {
+                    self.scrolled_to = self
+                        .marks
+                        .query()
+                        .map(|query| (self.section, query.clone()));
+                }
             }
         });
         // The sidebar, drawn first, may have left the section of the open picker.
@@ -458,12 +519,120 @@ impl View {
         edits
     }
 
-    /// Shows `section` from its top, unless shown already; returns the color of the
-    /// open picker to write.
+    /// Where the first match of the page is, until the page has scrolled to it: once per
+    /// section and per search.
+    fn match_to_show(&self) -> Option<Rect> {
+        let query = self.marks.query()?;
+        let done = self
+            .scrolled_to
+            .as_ref()
+            .is_some_and(|(section, scrolled)| *section == self.section && scrolled == query);
+        if done { None } else { self.marks.first() }
+    }
+
+    /// The search field, over the sections; returns whether its text changed. `Escape`
+    /// empties it and keeps the focus.
+    fn search_field(&mut self, ui: &mut Ui, lang: Lang) -> bool {
+        let visuals = ui.visuals();
+        let colors = search_box::Colors {
+            icon: visuals.weak_text_color(),
+            hovered: visuals.strong_text_color(),
+            hover: visuals.widgets.hovered.weak_bg_fill,
+        };
+        let hint = Msg::SearchPlaceholder;
+        let field = search_box(ui, &mut self.search, "settings_search", lang, hint, colors);
+        let response = field.response;
+        let mut changed = field.cleared || response.changed();
+        if std::mem::take(&mut self.focus_search) {
+            response.request_focus();
+            // Typing replaces the previous search.
+            let mut state = TextEditState::load(ui.ctx(), response.id).unwrap_or_default();
+            let end = CCursor::new(self.search.chars().count());
+            let all = CCursorRange::two(CCursor::default(), end);
+            state.cursor.set_char_range(Some(all));
+            state.store(ui.ctx(), response.id);
+        }
+        if field.cleared {
+            response.request_focus();
+        }
+        if response.lost_focus()
+            && ui.input(|input| input.key_pressed(egui::Key::Escape))
+            && !self.search.is_empty()
+        {
+            self.search.clear();
+            changed = true;
+            response.request_focus();
+        }
+        self.search_focused = response.has_focus();
+        changed
+    }
+
+    /// The sections of the sidebar under the titles of their groups, or those holding a
+    /// match of the search; a click shows one.
+    fn sections(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        matches: Option<&Matches>,
+        edits: &mut Edits,
+    ) {
+        let label = |msg: Msg| i18n::text(lang, &msg);
+        if matches.is_some_and(Matches::is_empty) {
+            ui.horizontal_wrapped(|ui| {
+                ui.add_space(ui.spacing().button_padding.x);
+                ui.show_label(label(Msg::HelpNoResults).weak());
+            });
+            return;
+        }
+        let mut first = true;
+        for group in SidebarGroup::ALL {
+            let mut shown = group
+                .sections()
+                .iter()
+                .copied()
+                .filter(|&section| matches.is_none_or(|matches| matches.contains(section)))
+                .peekable();
+            if shown.peek().is_none() {
+                continue;
+            }
+            if !std::mem::take(&mut first) {
+                ui.add_space(SIDEBAR_GROUP_GAP);
+            }
+            group_title(ui, self.marks.text(label(Msg::SidebarGroup(group))));
+            for section in shown {
+                let selected = self.section == section;
+                let name = label(Msg::Section(section));
+                let shown = self.marks.text(name.clone());
+                let row = section_row(ui, selected, section_icon(section), &name, shown);
+                if !row.clicked() || selected {
+                    continue;
+                }
+                let op = if matches.is_some() {
+                    // From the top, to scroll down to the first match.
+                    self.open_section(section)
+                } else {
+                    self.select_section(section)
+                };
+                if let Some(op) = op {
+                    edits.push_theme_op(model, op);
+                }
+            }
+        }
+    }
+
+    /// Shows `section` from its top, unless shown already, without the search, which may
+    /// hide it; returns the color of the open picker to write.
     pub fn show_section(&mut self, section: SettingsSection) -> Option<ThemeOp> {
+        self.search.clear();
         if self.section == section {
             return None;
         }
+        self.open_section(section)
+    }
+
+    /// Shows `section` from its top, see [`Self::select_section`].
+    fn open_section(&mut self, section: SettingsSection) -> Option<ThemeOp> {
         self.scroll = 0.0;
         self.restore_scroll = Some(0.0);
         self.select_section(section)
@@ -471,7 +640,8 @@ impl View {
 
     /// Shows `section` and drops what was being edited in the previous one; returns
     /// the color of the open picker to write. Entering the keyboard section gives the
-    /// focus to the shortcuts filter and shows every group folded.
+    /// focus to the shortcuts filter, unless a search is under way, and shows every group
+    /// folded.
     fn select_section(&mut self, section: SettingsSection) -> Option<ThemeOp> {
         let op = self.finish_picking();
         self.section = section;
@@ -486,7 +656,10 @@ impl View {
         self.layouts.clear();
         self.triggers.close();
         self.filter = ShortcutFilter::None;
-        self.focus_filter = section == SettingsSection::Keyboard;
+        self.adapted_to = None;
+        self.filter_before_search = None;
+        self.modes_before_search = None;
+        self.focus_filter = section == SettingsSection::Keyboard && self.search.is_empty();
         self.unfolded.clear();
         self.unfolded_before_filter = None;
         op
@@ -509,8 +682,70 @@ impl View {
             self.unfolded_before_filter.get_or_insert(before);
         }
         self.filter = filter;
+        self.filter_before_search = None;
         self.capturing = None;
         self.conflict = None;
+    }
+
+    /// When the search changed, makes what it finds in the section visible. What it no
+    /// longer finds comes back as the user left it.
+    fn adapt(&mut self, lang: Lang, model: &SettingsModel) {
+        let query = self.marks.query();
+        if self.adapted_to.as_ref() == query {
+            return;
+        }
+        let query = query.cloned();
+        match self.section {
+            SettingsSection::Keyboard => self.adapt_shortcuts(lang, model, query.as_ref()),
+            // Another location would drop what the user is typing.
+            SettingsSection::Snippets if self.snippets.pending() => return,
+            SettingsSection::Snippets => {
+                self.snippets.adapt(model.snippet_roots(), query.as_ref());
+            }
+            _ => {}
+        }
+        self.adapted_to = query;
+    }
+
+    /// Narrows the shortcuts list to the actions `query` finds, if any, and unfolds the
+    /// modes it finds.
+    fn adapt_shortcuts(&mut self, lang: Lang, model: &SettingsModel, query: Option<&Query>) {
+        // The row or the mode waiting for a key may no longer be shown.
+        self.capturing = None;
+        let kept = |filter: &ShortcutFilter| -> Vec<Binding> {
+            shortcuts::filtered(model.binding_rows(), filter, lang)
+                .into_iter()
+                .map(|(binding, _)| binding)
+                .collect()
+        };
+        let search = ShortcutFilter::Text(self.search.trim().to_owned());
+        let found = query.map(|_| kept(&search)).unwrap_or_default();
+        if !found.is_empty() {
+            let before = self
+                .filter_before_search
+                .take()
+                .unwrap_or_else(|| self.filter.clone());
+            self.set_filter(search, found);
+            self.filter_before_search = Some(before);
+        } else if let Some(before) = self.filter_before_search.take() {
+            let kept = kept(&before);
+            self.set_filter(before, kept);
+        }
+
+        let modes = model.mode_rows(lang);
+        let found: BTreeSet<String> = query
+            .iter()
+            .flat_map(|query| search::found_modes(&modes, lang, query))
+            .collect();
+        if !found.is_empty() {
+            let before = self
+                .modes_before_search
+                .get_or_insert_with(|| self.modes_ui.unfolded.clone());
+            self.modes_ui
+                .unfold_only(before.union(&found).cloned().collect());
+        } else if let Some(before) = self.modes_before_search.take() {
+            self.modes_ui.unfold_only(before);
+        }
     }
 
     /// Folds `group` when unfolded, unfolds it otherwise.
@@ -602,7 +837,8 @@ impl View {
             ui.add_enabled_ui(model.locked().is_none(), |ui| {
                 self.field_groups(ui, lang, model, changes, help);
             });
-            ui.show_heading(i18n::text(lang, &Msg::ShortcutsTitle));
+            let title = self.marks.text(i18n::text(lang, &Msg::ShortcutsTitle));
+            self.marks.heading(ui, title);
             ui.separator();
             ui.add_enabled_ui(model.shortcuts_locked().is_none(), |ui| {
                 self.shortcuts(ui, lang, model, changes);
@@ -664,8 +900,10 @@ impl View {
             if !fields.iter().any(|&field| model.visible(field)) {
                 continue;
             }
-            let title = title.map(|title| i18n::text(lang, &Msg::SettingsGroup(title)));
-            group(ui, title, |ui| {
+            if let Some(title) = title {
+                self.marks.title(ui, lang, title);
+            }
+            group(ui, None, |ui| {
                 Grid::new(("settings_fields", self.section, index))
                     .num_columns(2)
                     .spacing([16.0, ROW_GAP])
@@ -699,7 +937,7 @@ impl View {
         changes: &mut Vec<Change>,
         help: &mut Option<Field>,
     ) {
-        ui.show_label(i18n::text(lang, &Msg::Field(field)));
+        self.marks.label(ui, self.marks.field(lang, field));
         ui.vertical(|ui| {
             ui.add_enabled_ui(model.field_enabled(field), |ui| {
                 self.field(ui, lang, model, field, changes);
@@ -716,7 +954,7 @@ impl View {
         // gives the label column the same width in every box.
         ui.allocate_space(egui::vec2(label_width, 0.0));
         ui.vertical(|ui| {
-            field_hint(ui, lang, field, help);
+            field_hint(ui, &self.marks, lang, field, help);
             ui.add_space(HINT_GAP);
         });
         ui.end_row();
@@ -734,11 +972,13 @@ impl View {
         help: &mut Option<Field>,
     ) {
         let mut on = model.on(field);
-        let text = RichText::new(i18n::text(lang, &Msg::Field(field))).strong();
-        if ui.checkbox(&mut on, text).changed() {
+        let text = self.marks.field(lang, field).strong();
+        if self.marks.checkbox(ui, &mut on, text).changed() {
             self.write_input(model, field, Input::Toggle(on), changes);
         }
-        ui.indent((field, "hint"), |ui| field_hint(ui, lang, field, help));
+        ui.indent((field, "hint"), |ui| {
+            field_hint(ui, &self.marks, lang, field, help);
+        });
         if field == Field::QuickTerminalEnabled && model.quick_terminal_disabled(self.section) {
             ui.indent((field, "disabled"), |ui| {
                 ui.show_label(i18n::text(lang, &Msg::QuickTerminalDisabled).weak().small());
@@ -950,10 +1190,10 @@ const CHIP_REMOVE: &str = "\u{00d7}";
 
 /// A shortcut's removal button: the removal mark sits at the right edge and the
 /// shortcut is centered in the space left of it.
-fn chip(shortcut: &str) -> Button<'static> {
+fn chip(shortcut: impl Into<WidgetText>) -> Button<'static> {
     Button::new((
         egui::Atom::grow(),
-        shortcut.to_owned(),
+        shortcut.into(),
         egui::Atom::grow(),
         CHIP_REMOVE,
     ))
@@ -1214,9 +1454,10 @@ fn file_problems(ui: &mut Ui, lang: Lang, model: &SettingsModel, section: Settin
 
 /// The line under the control of `field`: what it does and its default, then the link
 /// asking for its help in `help`.
-fn field_hint(ui: &mut Ui, lang: Lang, field: Field, help: &mut Option<Field>) {
+fn field_hint(ui: &mut Ui, marks: &Marks, lang: Lang, field: Field, help: &mut Option<Field>) {
     ui.horizontal_wrapped(|ui| {
-        ui.show_label(i18n::text(lang, &Msg::FieldHint(field)).weak().small());
+        let hint = marks.text(i18n::text(lang, &Msg::FieldHint(field)));
+        marks.label(ui, hint.weak().small());
         let more = i18n::text(lang, &Msg::HelpLearnMore).small();
         if ui.show_link(more).clicked() {
             *help = Some(field);
@@ -1267,42 +1508,65 @@ fn section_icon(section: SettingsSection) -> char {
     }
 }
 
-/// Width of the rows of the sections sidebar showing every name on one line, with the
-/// font of the window.
+/// Width of the rows of the sections sidebar showing every section name and group title
+/// on one line, with the fonts of the window.
 fn sidebar_width(ui: &Ui, lang: Lang) -> f32 {
+    let widest = |texts: &[UiText], font: &FontId| {
+        texts
+            .iter()
+            .map(|text| {
+                ui.painter()
+                    .layout_no_wrap(text.to_string(), font.clone(), Color32::PLACEHOLDER)
+                    .size()
+                    .x
+            })
+            .fold(0.0, f32::max)
+    };
     let font = TextStyle::Body.resolve(ui.style());
-    let name = SettingsSection::ALL
-        .into_iter()
-        .map(|section| {
-            let name = i18n::text(lang, &Msg::Section(section)).into_string();
-            ui.painter()
-                .layout_no_wrap(name, font.clone(), Color32::PLACEHOLDER)
-                .size()
-                .x
-        })
-        .fold(0.0, f32::max);
-    let icon = font.size * ICON_SCALE;
-    (2.0 * ui.spacing().button_padding.x + icon + ICON_GAP + name).ceil()
+    let names = SettingsSection::ALL.map(|section| i18n::text(lang, &Msg::Section(section)));
+    let titles = SidebarGroup::ALL.map(|group| i18n::text(lang, &Msg::SidebarGroup(group)));
+    let row = font.size * ICON_SCALE + ICON_GAP + widest(&names, &font);
+    let title = widest(&titles, &TextStyle::Small.resolve(ui.style()));
+    (2.0 * ui.spacing().button_padding.x + row.max(title)).ceil()
+}
+
+/// The title of a group of the sections sidebar, on the left edge of the icons. It
+/// takes no click.
+fn group_title(ui: &mut Ui, title: Shown) {
+    ui.horizontal(|ui| {
+        ui.add_space(ui.spacing().button_padding.x);
+        let title = title.weak().small().into_widget_text(ui, TextStyle::Small);
+        ui.add(Label::new(title).selectable(false));
+    });
 }
 
 /// A row of the sections sidebar: the icon in its own column, then the name, which
-/// wraps when too long. The whole width of the panel takes the click.
-fn section_row(ui: &mut Ui, selected: bool, icon: char, name: UiText) -> egui::Response {
+/// wraps when too long, drawn as `shown`. The whole width of the panel takes the click.
+fn section_row(
+    ui: &mut Ui,
+    selected: bool,
+    icon: char,
+    name: &UiText,
+    shown: Shown,
+) -> egui::Response {
     let padding = ui.spacing().button_padding;
     let width = ui.available_width();
     let font = TextStyle::Body.resolve(ui.style());
     let icon_size = font.size * ICON_SCALE;
     let icon_font = FontId::new(icon_size, FontFamily::Name(fonts::ICONS.into()));
-    let name = name.into_string();
     let name_width = width - 2.0 * padding.x - icon_size - ICON_GAP;
-    let galley = ui
-        .painter()
-        .layout(name.clone(), font, Color32::PLACEHOLDER, name_width);
+    let galley = shown.into_widget_text(ui, TextStyle::Body).into_galley(
+        ui,
+        Some(TextWrapMode::Wrap),
+        name_width,
+        TextStyle::Body,
+    );
     let height =
         (galley.size().y.max(icon_size) + 2.0 * padding.y).max(ui.spacing().interact_size.y);
     let (rect, response) = ui.allocate_exact_size(Vec2::new(width, height), Sense::click());
-    response
-        .widget_info(|| WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), selected, &name));
+    response.widget_info(|| {
+        WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), selected, &**name)
+    });
     if !ui.is_rect_visible(rect) {
         return response;
     }
@@ -1359,6 +1623,7 @@ mod tests {
     use super::model::{LoadErrors, Value};
     use crate::config::Config;
     use crate::i18n::{SettingsGroup, SnippetHint, SnippetLabel};
+    use crate::renderer::egui_layer::visuals;
     use crate::settings::trigger_editor::{PreviewSource, Target, TriggerEditor};
     use crate::theme::appearance::Appearance;
     use crate::timeline::triggers::TriggerPreset;
@@ -1808,7 +2073,7 @@ mod tests {
     /// The actions of the rows kept by a text filter, in French.
     fn filter_actions(model: &SettingsModel, text: &str) -> Vec<Action> {
         shortcuts::filtered(
-            shortcuts::all_rows(model),
+            model.binding_rows(),
             &ShortcutFilter::Text(text.into()),
             Lang::Fr,
         )
@@ -1837,7 +2102,7 @@ mod tests {
         // Nothing matches.
         assert_eq!(filter_actions(&model, "zzz"), vec![]);
         // An empty text or no filter keeps every row.
-        let all = shortcuts::all_rows(&model);
+        let all = model.binding_rows();
         assert_eq!(
             filter_actions(&model, "").len(),
             model.shortcut_rows().len()
@@ -2020,7 +2285,7 @@ mod tests {
     #[test]
     fn grouped_rows_follow_the_groups_then_the_list_order() {
         let model = model("");
-        let rows = shortcuts::all_rows(&model);
+        let rows = model.binding_rows();
         let groups = shortcuts::grouped(rows.clone());
         assert_eq!(
             groups.iter().map(|(group, _)| *group).collect::<Vec<_>>(),
@@ -2101,6 +2366,78 @@ mod tests {
             assert!((center - icon_centers[0]).abs() < 1.0, "{icon_centers:?}");
             assert!((left - name_lefts[0]).abs() < 0.1, "{name_lefts:?}");
         }
+    }
+
+    #[test]
+    fn each_sidebar_group_has_a_small_title_above_its_sections() {
+        let model = model("");
+        let mut view = View::default();
+        let ctx = context();
+        ctx.all_styles_mut(|style| style.text_styles = fonts::text_styles());
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1000.0, 1600.0))),
+            ..Default::default()
+        };
+        let mut output = ctx.run_ui(input, |ui| {
+            view.show(ui, Lang::De, &model);
+        });
+        output.textures_delta.clear();
+        let texts = drawn_texts(&output);
+        let mut above = f32::NEG_INFINITY;
+        for group in SidebarGroup::ALL {
+            let title = i18n::text(Lang::De, &Msg::SidebarGroup(group)).into_string();
+            let shape = text_shape(&output, &title);
+            assert_eq!(shape.galley.rows.len(), 1, "{title:?}");
+            let title = rect_of(&texts, &title);
+            assert!(title.top() > above, "{group:?}: {title:?}");
+            above = title.bottom();
+            for &section in group.sections() {
+                let name = i18n::text(Lang::De, &Msg::Section(section)).into_string();
+                let name_shape = text_shape(&output, &name);
+                let size = |text: &egui::epaint::TextShape| {
+                    text.galley.job.sections[0].format.font_id.size
+                };
+                assert!(size(&shape) < size(&name_shape));
+                let icon = ink_of(&output, &section_icon(section).to_string());
+                assert!(title.left() <= icon.left(), "{title:?} vs {icon:?}");
+                let name = rect_of(&texts, &name);
+                assert!(name.top() >= above, "{section:?}: {name:?} vs {above}");
+                above = name.bottom();
+            }
+        }
+    }
+
+    #[test]
+    fn a_click_on_a_group_title_changes_nothing() {
+        let model = model("");
+        let mut view = View {
+            section: SettingsSection::Cursor,
+            ..View::default()
+        };
+        let ctx = context();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(ui, Lang::Fr, &model);
+        });
+        output.textures_delta.clear();
+        let pos = rect_of(
+            &drawn_texts(&output),
+            &i18n::text(Lang::Fr, &Msg::SidebarGroup(SidebarGroup::Terminal)),
+        )
+        .center();
+        let button = |pressed| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        frame(
+            &ctx,
+            &mut view,
+            &model,
+            vec![egui::Event::PointerMoved(pos), button(true)],
+        );
+        frame(&ctx, &mut view, &model, vec![button(false)]);
+        assert_eq!(view.section, SettingsSection::Cursor);
     }
 
     #[test]
@@ -2398,7 +2735,7 @@ mod tests {
             }
         );
         assert_eq!(
-            shortcuts::filtered(shortcuts::all_rows(&model), &view.filter, Lang::Fr),
+            shortcuts::filtered(model.binding_rows(), &view.filter, Lang::Fr),
             vec![]
         );
     }
@@ -2432,7 +2769,7 @@ mod tests {
         // After "Replace", the shortcut belongs to another action: the list keeps the
         // action that lost it, with its current shortcuts, and does not add the other.
         let model = model_with_keybindings("[keybindings]\n\"Ctrl+Shift+T\" = \"next_tab\"\n");
-        let rows = shortcuts::filtered(shortcuts::all_rows(&model), &filter, Lang::Fr);
+        let rows = shortcuts::filtered(model.binding_rows(), &filter, Lang::Fr);
         assert_eq!(rows.len(), 1);
         let (action, shortcuts) = &rows[0];
         assert_eq!(*action, Action::NewTab.into());
@@ -3564,7 +3901,7 @@ mod tests {
         let mut rect = Rect::NOTHING;
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             rect = ui
-                .add(chip(&shortcut.label()).min_size(Vec2::new(300.0, 0.0)))
+                .add(chip(shortcut.label()).min_size(Vec2::new(300.0, 0.0)))
                 .rect;
         });
         output.textures_delta.clear();
@@ -3801,7 +4138,7 @@ mod tests {
         // The modes follow, one of them named like a group.
         let modes = rect_of(&texts, "Modes").top();
         texts.retain(|(_, rect)| rect.top() < modes);
-        let rows = shortcuts::grouped(shortcuts::all_rows(&model("")));
+        let rows = shortcuts::grouped(model("").binding_rows());
         let mut last = f32::MIN;
         for (group, group_rows) in rows {
             let Group::Actions(group) = group else {
@@ -4071,7 +4408,10 @@ mod tests {
     #[test]
     fn the_titles_and_labels_keep_the_arrow() {
         let model = model("");
-        let mut view = View::default();
+        let mut view = View {
+            section: SettingsSection::Language,
+            ..View::default()
+        };
         let ctx = context();
         let mut draw = |pointer: Option<Pos2>| {
             let input = egui::RawInput {
@@ -4804,15 +5144,19 @@ mod tests {
     fn the_memory_gives_back_where_the_user_was() {
         let mut view = View {
             section: SettingsSection::Keyboard,
+            search: "tab".into(),
             scroll: 120.0,
             filter: ShortcutFilter::Text("tab".into()),
             unfolded: BTreeSet::from([Group::Actions(Action::NewTab.group())]),
             unfolded_before_filter: Some(BTreeSet::from([Group::Actions(
                 Action::DetachPane.group(),
             )])),
+            filter_before_search: Some(ShortcutFilter::Text("pane".into())),
+            modes_before_search: Some(BTreeSet::from(["tabs".into()])),
             added: vec![Shortcut::parse("Ctrl+Alt+D").expect("shortcut").into()],
             ..View::default()
         };
+        view.modes_ui.unfolded.insert("resize".into());
         view.snippets
             .closed
             .insert(PathBuf::from("/snippets/docker"));
@@ -4842,18 +5186,805 @@ mod tests {
     }
 
     #[test]
-    fn the_restored_filter_takes_the_focus_only_on_the_unscrolled_shortcuts() {
-        let focus = |section, scroll| {
+    fn the_search_takes_the_focus_when_the_settings_open_not_the_shortcuts_filter() {
+        let model = model("");
+        for section in [SettingsSection::Keyboard, SettingsSection::Font] {
             let view = View {
                 section,
-                scroll,
+                search: "font".into(),
                 ..View::default()
             };
-            View::restore(view.memory()).focus_filter
+            let mut view = View::restore(view.memory());
+            assert_eq!(view.search, "font");
+            assert!(!view.focus_filter);
+            let ctx = context();
+            frame(&ctx, &mut view, &model, vec![]);
+            assert!(view.search_focused);
+            // The previous search is selected: typing replaces it.
+            type_text(&ctx, &mut view, &model, "zz");
+            assert_eq!(view.search, "zz");
+            assert_eq!(view.filter, ShortcutFilter::None);
+        }
+    }
+
+    fn type_text(ctx: &egui::Context, view: &mut View, model: &SettingsModel, text: &str) {
+        frame(ctx, view, model, vec![egui::Event::Text(text.into())]);
+    }
+
+    /// A view whose search field has the focus, on `section`.
+    fn searching(ctx: &egui::Context, model: &SettingsModel, section: SettingsSection) -> View {
+        let mut view = View {
+            section,
+            ..View::default()
         };
-        assert!(focus(SettingsSection::Keyboard, 0.0));
-        assert!(!focus(SettingsSection::Keyboard, 40.0));
-        assert!(!focus(SettingsSection::Font, 0.0));
+        view.focus_search();
+        frame(ctx, &mut view, model, vec![]);
+        assert!(view.in_empty_search());
+        view
+    }
+
+    /// The texts of the sidebar of `view`, in French, on a screen showing all of it.
+    fn sidebar_texts(
+        ctx: &egui::Context,
+        view: &mut View,
+        model: &SettingsModel,
+    ) -> Vec<(String, Rect)> {
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1000.0, 1600.0))),
+            ..Default::default()
+        };
+        let mut output = ctx.run_ui(input, |ui| {
+            view.show(ui, Lang::Fr, model);
+        });
+        output.textures_delta.clear();
+        let mut texts = drawn_texts(&output);
+        texts.retain(|(_, rect)| rect.left() < SIDEBAR_WIDTH);
+        texts
+    }
+
+    fn french(msg: Msg) -> String {
+        i18n::text(Lang::Fr, &msg).into_string()
+    }
+
+    #[test]
+    fn the_search_hides_the_sections_and_the_groups_without_a_match() {
+        let model = model("");
+        let ctx = context();
+        let mut view = searching(&ctx, &model, SettingsSection::Font);
+        let whole = sidebar_texts(&ctx, &mut view, &model);
+        let first_title = rect_of(&whole, &french(Msg::SidebarGroup(SidebarGroup::Appearance)));
+        type_text(&ctx, &mut view, &model, "scrollback.lines");
+        let texts = sidebar_texts(&ctx, &mut view, &model);
+        for section in SettingsSection::ALL {
+            assert_eq!(
+                count(&texts, &french(Msg::Section(section))),
+                usize::from(section == SettingsSection::Scrollback),
+                "{section:?}"
+            );
+        }
+        for group in SidebarGroup::ALL {
+            assert_eq!(
+                count(&texts, &french(Msg::SidebarGroup(group))),
+                usize::from(group == SidebarGroup::Terminal),
+                "{group:?}"
+            );
+        }
+        // The first title shown takes the place of the first group's, without a gap.
+        let title = rect_of(&texts, &french(Msg::SidebarGroup(SidebarGroup::Terminal)));
+        assert!((title.top() - first_title.top()).abs() < 0.1);
+    }
+
+    #[test]
+    fn the_first_section_found_is_shown_unless_the_shown_one_matches() {
+        let model = model("");
+        let ctx = context();
+        let mut view = searching(&ctx, &model, SettingsSection::Updates);
+        view.scroll = 50.0;
+        type_text(&ctx, &mut view, &model, "effects.window");
+        assert_eq!(view.section, SettingsSection::Effects);
+        assert_eq!(view.scroll, 0.0);
+        // The window section holds the same field: it stays once shown.
+        view.section = SettingsSection::Window;
+        type_text(&ctx, &mut view, &model, "_scope");
+        assert_eq!(view.search, "effects.window_scope");
+        assert_eq!(view.section, SettingsSection::Window);
+    }
+
+    #[test]
+    fn a_search_without_result_says_so_and_keeps_the_page() {
+        let model = model("");
+        let ctx = context();
+        let mut view = searching(&ctx, &model, SettingsSection::Font);
+        type_text(&ctx, &mut view, &model, "zzzz");
+        assert_eq!(view.section, SettingsSection::Font);
+        let texts = sidebar_texts(&ctx, &mut view, &model);
+        let message = rect_of(&texts, &french(Msg::HelpNoResults));
+        let search = rect_of(&texts, "zzzz");
+        assert!(message.top() > search.bottom());
+        for group in SidebarGroup::ALL {
+            assert_eq!(count(&texts, &french(Msg::SidebarGroup(group))), 0);
+        }
+    }
+
+    #[test]
+    fn a_search_finding_the_keyboard_section_keeps_the_focus() {
+        let model = model("");
+        let ctx = context();
+        let mut view = searching(&ctx, &model, SettingsSection::Font);
+        type_text(&ctx, &mut view, &model, "keyboard.im");
+        assert_eq!(view.section, SettingsSection::Keyboard);
+        type_text(&ctx, &mut view, &model, "e");
+        assert_eq!(view.search, "keyboard.ime");
+        assert_eq!(view.filter, ShortcutFilter::None);
+    }
+
+    /// `view` in the keyboard section after a frame searching for `text`.
+    fn search_keyboard(view: &mut View, model: &SettingsModel, text: &str) {
+        view.section = SettingsSection::Keyboard;
+        view.search = text.into();
+        drawn(&context(), view, model, 1600.0);
+    }
+
+    #[test]
+    fn a_search_finding_actions_narrows_the_shortcuts_and_keeps_the_focus() {
+        let model = model("");
+        let ctx = context();
+        let mut view = searching(&ctx, &model, SettingsSection::Font);
+        let name = french(Binding::Action(Action::NextTab).label());
+        type_text(&ctx, &mut view, &model, &name);
+        assert_eq!(view.section, SettingsSection::Keyboard);
+        assert_eq!(view.filter, ShortcutFilter::Text(name.clone()));
+        assert_eq!(
+            view.unfolded,
+            BTreeSet::from([Group::Actions(ActionGroup::Tabs)])
+        );
+        // The next letter goes to the search, which finds nothing: the list is whole.
+        type_text(&ctx, &mut view, &model, "zz");
+        assert_eq!(view.search, format!("{name}zz"));
+        assert_eq!(view.filter, ShortcutFilter::None);
+        assert!(view.unfolded.is_empty());
+    }
+
+    #[test]
+    fn a_search_finding_only_settings_leaves_the_shortcuts_whole() {
+        let model = model("");
+        let mut view = View::default();
+        search_keyboard(&mut view, &model, "keyboard.ime");
+        assert_eq!(view.filter, ShortcutFilter::None);
+        // Nor does it touch the filter of the user.
+        let typed = ShortcutFilter::Text("police".into());
+        view.set_filter(typed.clone(), []);
+        search_keyboard(&mut view, &model, "keyboard.im");
+        assert_eq!(view.filter, typed);
+    }
+
+    #[test]
+    fn clearing_the_search_gives_back_the_filter_of_the_user() {
+        let model = model("");
+        let font = BTreeSet::from([Group::Actions(ActionGroup::Font)]);
+        let typed = ShortcutFilter::Text("police".into());
+        let mut view = View::default();
+        view.set_filter(typed.clone(), [Action::FontSizeIncrease.into()]);
+        for text in ["onglet", "onglet suivant"] {
+            search_keyboard(&mut view, &model, text);
+            assert_eq!(view.filter, ShortcutFilter::Text(text.into()));
+        }
+        // Coming back to the tab does not lose it.
+        let mut view = View::restore(view.memory());
+        search_keyboard(&mut view, &model, "");
+        assert_eq!(view.filter, typed);
+        assert_eq!(view.unfolded, font);
+        // Then clearing that filter folds the list as it was.
+        view.set_filter(ShortcutFilter::None, []);
+        assert!(view.unfolded.is_empty());
+
+        // Without a filter before, none stays.
+        search_keyboard(&mut view, &model, "onglet");
+        view.show_section(SettingsSection::Keyboard);
+        search_keyboard(&mut view, &model, "");
+        assert_eq!(view.filter, ShortcutFilter::None);
+        assert!(view.unfolded.is_empty());
+    }
+
+    #[test]
+    fn a_filter_changed_during_a_search_stays_after_it() {
+        let model = model("");
+        let mut view = View::default();
+        search_keyboard(&mut view, &model, "onglet");
+        let typed = ShortcutFilter::Text("police".into());
+        view.set_filter(typed.clone(), []);
+        search_keyboard(&mut view, &model, "onglet");
+        assert_eq!(view.filter, typed);
+        search_keyboard(&mut view, &model, "");
+        assert_eq!(view.filter, typed);
+    }
+
+    #[test]
+    fn a_search_unfolds_the_modes_it_finds_until_it_changes() {
+        let model = model_with_keybindings(
+            "[modes.git]\n\"F7\" = \"copy\"\n[modes.work]\n\"F8\" = \"paste\"\n",
+        );
+        let mut view = View::default();
+        view.modes_ui.unfolded.insert("work".into());
+        search_keyboard(&mut view, &model, "f7");
+        let both = BTreeSet::from(["git".to_owned(), "work".to_owned()]);
+        assert_eq!(view.modes_ui.unfolded, both);
+        assert_eq!(view.filter, ShortcutFilter::None);
+        let mut view = View::restore(view.memory());
+        assert_eq!(view.modes_ui.unfolded, both);
+        view.capturing = Some(Capture::ModeKey("git".into(), mode_target("copy")));
+        search_keyboard(&mut view, &model, "keyboard.ime");
+        assert_eq!(view.modes_ui.unfolded, BTreeSet::from(["work".to_owned()]));
+        // No key is captured for a mode no longer shown.
+        assert!(!view.capturing());
+    }
+
+    #[test]
+    fn the_keyboard_section_highlights_what_the_search_finds() {
+        let model = model_with_keybindings("[modes.git]\n\"F7\" = \"copy\"\n");
+        let ctx = marking_context();
+        let copy = french(Binding::Action(Action::Copy).label());
+        for text in [
+            copy,
+            french(Msg::ActionGroup(ActionGroup::Clipboard)),
+            french(Msg::LayoutsAndProfiles),
+            french(Msg::ShortcutsTitle),
+            french(Msg::ModesTitle),
+            french(Msg::ModesHint),
+            "git".into(),
+            "F7".into(),
+        ] {
+            let mut view = view_searching(SettingsSection::Keyboard, &text);
+            let parts = highlighted(&drawn(&ctx, &mut view, &model, 6000.0));
+            assert!(parts.contains(&(text.clone(), text.clone())), "{parts:?}");
+        }
+    }
+
+    #[test]
+    fn the_keyboard_section_scrolls_to_the_first_action_found() {
+        let model = model("");
+        let name = french(Binding::Action(Action::FontSizeIncrease).label());
+        let mut view = view_searching(SettingsSection::Keyboard, &name);
+        let output = drawn(&context(), &mut view, &model, LOW);
+        let row = last_rect_of(&drawn_texts(&output), &name);
+        assert!(view.scroll > 0.0);
+        assert!(row.top() > 0.0 && row.bottom() < LOW, "{row:?}");
+    }
+
+    #[test]
+    fn the_section_shown_changes_only_with_the_search() {
+        // The theme name is hidden once the theme follows the system.
+        let follows = model("[theme]\nlight = \"gruvbox-light\"\ndark = \"gruvbox-dark\"\n");
+        let model = model("");
+        let ctx = context();
+        let mut view = searching(&ctx, &model, SettingsSection::Font);
+        type_text(&ctx, &mut view, &model, "theme.name");
+        assert_eq!(view.section, SettingsSection::Theme);
+        frame(&ctx, &mut view, &follows, vec![]);
+        assert_eq!(view.section, SettingsSection::Theme);
+        // A section picked in the sidebar keeps the search.
+        view.select_section(SettingsSection::Theme);
+        assert_eq!(view.search, "theme.name");
+    }
+
+    #[test]
+    fn escape_empties_the_search_and_keeps_the_focus() {
+        let model = model("");
+        let ctx = context();
+        let mut view = searching(&ctx, &model, SettingsSection::Font);
+        type_text(&ctx, &mut view, &model, "font");
+        assert!(!view.in_empty_search());
+        frame(&ctx, &mut view, &model, vec![press(egui::Key::Escape)]);
+        assert_eq!(view.search, "");
+        type_text(&ctx, &mut view, &model, "a");
+        assert_eq!(view.search, "a");
+    }
+
+    #[test]
+    fn escape_without_focus_dismisses_what_is_pending_then_the_search() {
+        let mut view = View {
+            search: "font".into(),
+            confirm_delete: true,
+            ..View::default()
+        };
+        assert!(view.escape());
+        assert_eq!(view.search, "font");
+        assert!(view.escape());
+        assert_eq!(view.search, "");
+        assert!(!view.escape());
+    }
+
+    #[test]
+    fn the_button_of_the_search_field_empties_it() {
+        let model = model("");
+        let ctx = context();
+        let mut view = searching(&ctx, &model, SettingsSection::Font);
+        type_text(&ctx, &mut view, &model, "font");
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(ui, Lang::Fr, &model);
+        });
+        output.textures_delta.clear();
+        // The cross is made of the last two short lines of the sidebar's top.
+        let cross = output
+            .shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                Shape::LineSegment { points, .. } => Some(Rect::from_two_pos(points[0], points[1])),
+                _ => None,
+            })
+            .rfind(|rect| rect.width() == 9.0 && rect.height() == 9.0)
+            .expect("the cross");
+        assert!(cross.right() < SIDEBAR_WIDTH, "{cross:?}");
+        let button = |pressed| egui::Event::PointerButton {
+            pos: cross.center(),
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let moved = egui::Event::PointerMoved(cross.center());
+        frame(&ctx, &mut view, &model, vec![moved, button(true)]);
+        frame(&ctx, &mut view, &model, vec![button(false)]);
+        assert_eq!(view.search, "");
+        frame(&ctx, &mut view, &model, vec![]);
+        assert!(view.in_empty_search());
+    }
+
+    #[test]
+    fn a_section_asked_from_elsewhere_is_shown_without_the_search() {
+        let mut view = View {
+            search: "font".into(),
+            ..View::default()
+        };
+        view.show_section(SettingsSection::Keyboard);
+        assert_eq!(view.section, SettingsSection::Keyboard);
+        assert_eq!(view.search, "");
+    }
+
+    const FOUND: Color32 = Color32::from_rgb(1, 2, 3);
+
+    /// A context whose texts found by a search are on [`FOUND`].
+    fn marking_context() -> egui::Context {
+        let ctx = context();
+        let mut palette = crate::theme::default_palette().clone();
+        palette.ui.search_match_background = Rgb { r: 1, g: 2, b: 3 };
+        visuals::set_match_background(&ctx, &palette);
+        ctx
+    }
+
+    /// Two frames of `view`, in French, in a window of `height`; the second one is given.
+    fn drawn(
+        ctx: &egui::Context,
+        view: &mut View,
+        model: &SettingsModel,
+        height: f32,
+    ) -> egui::FullOutput {
+        let mut draw = || {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1000.0, height))),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                view.show(ui, Lang::Fr, model);
+            });
+            output.textures_delta.clear();
+            output
+        };
+        draw();
+        draw()
+    }
+
+    /// The highlighted parts of the texts drawn, each with the text holding it.
+    fn highlighted(output: &egui::FullOutput) -> Vec<(String, String)> {
+        let mut parts = Vec::new();
+        for clipped in &output.shapes {
+            if let Shape::Text(text) = &clipped.shape {
+                let job = &text.galley.job;
+                for section in &job.sections {
+                    if section.format.background == FOUND {
+                        let range = section.byte_range.start.0..section.byte_range.end.0;
+                        parts.push((job.text[range].to_owned(), job.text.clone()));
+                    }
+                }
+            }
+        }
+        parts
+    }
+
+    fn view_searching(section: SettingsSection, search: &str) -> View {
+        View {
+            section,
+            search: search.into(),
+            ..View::default()
+        }
+    }
+
+    #[test]
+    fn the_search_is_highlighted_in_the_names_labels_and_hints() {
+        let model = model("");
+        let ctx = marking_context();
+        let mut view = view_searching(SettingsSection::Theme, "THEME");
+        let output = drawn(&ctx, &mut view, &model, 1600.0);
+        let parts = highlighted(&output);
+        for msg in [
+            Msg::Section(SettingsSection::Theme),
+            Msg::Field(Field::ThemeName),
+            Msg::FieldHint(Field::ThemeName),
+        ] {
+            let text = french(msg);
+            let found: Vec<_> = parts.iter().filter(|(_, whole)| *whole == text).collect();
+            assert!(!found.is_empty(), "{text:?} in {parts:?}");
+            for (part, _) in found {
+                assert_eq!(search::fold(part), "theme");
+            }
+        }
+        // The settings without a match stay.
+        let texts = drawn_texts(&output);
+        for &field in model::section_fields(SettingsSection::Theme) {
+            if model.visible(field) {
+                rect_of(&texts, &french(Msg::Field(field)));
+            }
+        }
+        view.search.clear();
+        assert_eq!(highlighted(&drawn(&ctx, &mut view, &model, 1600.0)), []);
+    }
+
+    #[test]
+    fn a_faint_text_is_plain_where_it_is_highlighted() {
+        let ctx = marking_context();
+        let mut view = view_searching(SettingsSection::Scrollback, "a");
+        let output = drawn(&ctx, &mut view, &model(""), 1600.0);
+        let hint = french(Msg::FieldHint(Field::ScrollbackLines));
+        let visuals = ctx.global_style().visuals.clone();
+        let sections = output
+            .shapes
+            .iter()
+            .find_map(|clipped| match &clipped.shape {
+                Shape::Text(text) if text.galley.text() == hint => {
+                    Some(text.galley.job.sections.clone())
+                }
+                _ => None,
+            })
+            .expect("the hint");
+        assert!(sections.len() > 1);
+        for section in sections {
+            let color = if section.format.background == FOUND {
+                visuals.text_color()
+            } else {
+                visuals.weak_text_color()
+            };
+            assert_eq!(section.format.color, color);
+        }
+    }
+
+    #[test]
+    fn a_setting_found_by_its_key_only_has_its_whole_label_highlighted() {
+        let ctx = marking_context();
+        for (section, key, field) in [
+            (
+                SettingsSection::Scrollback,
+                "scrollback.lines",
+                Field::ScrollbackLines,
+            ),
+            (SettingsSection::Links, "links.file_paths", Field::FilePaths),
+            (
+                SettingsSection::Snippets,
+                "snippets.project",
+                Field::SnippetsProject,
+            ),
+        ] {
+            let mut view = view_searching(section, key);
+            let label = french(Msg::Field(field));
+            assert_eq!(
+                highlighted(&drawn(&ctx, &mut view, &model(""), 1600.0)),
+                [(label.clone(), label)]
+            );
+        }
+    }
+
+    #[test]
+    fn the_box_titles_are_highlighted() {
+        let ctx = marking_context();
+        for (section, title) in [
+            (SettingsSection::Window, SettingsGroup::Closing),
+            (SettingsSection::Links, SettingsGroup::OpenRules),
+            (SettingsSection::Hints, SettingsGroup::HintPatterns),
+            (SettingsSection::Ssh, SettingsGroup::Hosts),
+            (SettingsSection::Profiles, SettingsGroup::ProfileList),
+            (SettingsSection::Profiles, SettingsGroup::Rules),
+            (SettingsSection::Layouts, SettingsGroup::LayoutList),
+            (SettingsSection::Triggers, SettingsGroup::BuiltInTriggers),
+            (SettingsSection::Triggers, SettingsGroup::OwnTriggers),
+        ] {
+            let title = french(Msg::SettingsGroup(title));
+            let mut view = view_searching(section, &title);
+            let parts = highlighted(&drawn(&ctx, &mut view, &model(""), 1600.0));
+            assert!(parts.contains(&(title.clone(), title.clone())), "{parts:?}");
+        }
+    }
+
+    #[test]
+    fn the_fixed_texts_of_the_own_boxes_are_highlighted() {
+        let ctx = marking_context();
+        let full = model(
+            "[links]\nopen = [{ extensions = [\"md\"], command = \"vim {file}\" }]\n\
+             [hints]\npatterns = [{ name = \"ticket\", regex = \"T-[0-9]+\" }]\n",
+        );
+        // The labels of a profile and of a layout only show with one to edit.
+        let dir = SnippetDir::new("labels");
+        dir.write("profiles/work.toml", "");
+        dir.write("layouts/work.toml", "[[tab]]\n[tab.pane]\n");
+        let lists = model_in(&dir.0, "");
+        for section in [SettingsSection::Profiles, SettingsSection::Layouts] {
+            assert!(lists.box_texts(section).len() > model("").box_texts(section).len());
+        }
+        for model in [model(""), full, lists] {
+            for section in SettingsSection::ALL {
+                for msg in model.box_texts(section) {
+                    let text = french(msg);
+                    let mut view = view_searching(section, &text);
+                    let parts = highlighted(&drawn(&ctx, &mut view, &model, 4000.0));
+                    assert!(
+                        parts.contains(&(text.clone(), text.clone())),
+                        "{section:?} {text:?}: {parts:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_names_the_user_gave_are_highlighted_in_their_lists() {
+        let dir = SnippetDir::new("entries");
+        dir.write("profiles/production.toml", "");
+        dir.write("profiles/work.toml", "");
+        dir.write("layouts/production.toml", "[[tab]]\n[tab.pane]\n");
+        let lists = model_in(&dir.0, "");
+        let triggers =
+            triggers_model("[[trigger]]\nname = \"Production down\"\npattern = \"ko\"\n");
+        dir.write("global/production.toml", "command = \"ls\"\n");
+        let snippets = snippets_model("", &dir, None);
+        let ctx = marking_context();
+        for (section, model) in [
+            (SettingsSection::Profiles, &lists),
+            (SettingsSection::Layouts, &lists),
+            (SettingsSection::Triggers, &triggers),
+            (SettingsSection::Snippets, &snippets),
+        ] {
+            let mut view = view_searching(section, "PRODUCTION");
+            let parts = highlighted(&drawn(&ctx, &mut view, model, 1600.0));
+            assert_eq!(parts.len(), 1, "{section:?}: {parts:?}");
+            assert_eq!(search::fold(&parts[0].0), "production");
+        }
+    }
+
+    #[test]
+    fn the_theme_editor_scrolls_to_the_color_found() {
+        let name = french(Msg::ThemeColor(ColorKey::SelectionForeground));
+        let mut view = view_searching(SettingsSection::Theme, &name);
+        let output = drawn(&context(), &mut view, &model(""), LOW);
+        let row = last_rect_of(&drawn_texts(&output), &name);
+        assert!(view.scroll > 0.0);
+        assert!(row.top() > 0.0 && row.bottom() < LOW, "{row:?}");
+    }
+
+    /// A global location with `docker / compose / up` and a project with `ship`.
+    fn two_locations(name: &str) -> (SnippetDir, SettingsModel) {
+        let dir = SnippetDir::new(name);
+        dir.write("global/docker/compose/up.toml", "command = \"ls\"\n");
+        dir.write("global/git/log.toml", "command = \"git log\"\n");
+        dir.write(
+            "app/.graphene/snippets/ship.toml",
+            "command = \"deploy up\"\n",
+        );
+        let folders = format!("[snippets]\nfolders = [{:?}]\n", dir.0.join("app"));
+        let model = snippets_model(&folders, &dir, None);
+        assert_eq!(model.snippet_roots().len(), 2);
+        (dir, model)
+    }
+
+    /// Draws the snippets section of `view` searching `text`; returns the texts of the
+    /// page.
+    fn search_snippets(
+        ctx: &egui::Context,
+        view: &mut View,
+        model: &SettingsModel,
+        text: &str,
+    ) -> Vec<(String, Rect)> {
+        view.section = SettingsSection::Snippets;
+        view.search = text.into();
+        let mut texts = drawn_texts(&drawn(ctx, view, model, 1600.0));
+        texts.retain(|(_, rect)| rect.left() > SIDEBAR_WIDTH);
+        texts
+    }
+
+    #[test]
+    fn a_search_opens_the_folders_of_the_snippets_it_finds_until_it_changes() {
+        let (dir, model) = two_locations("found-folders");
+        let folders = ["docker", "docker/compose", "git"].map(|f| dir.0.join("global").join(f));
+        let closed = BTreeSet::from(folders.clone());
+        let mut view = View::default();
+        view.snippets.closed = closed.clone();
+        view.snippets.search = "zzz".into();
+        let ctx = context();
+        search_snippets(&ctx, &mut view, &model, "");
+        // The command of `ship` holds the text too, but it is not searched.
+        search_snippets(&ctx, &mut view, &model, "up");
+        assert_eq!(view.snippets.closed, BTreeSet::from([folders[2].clone()]));
+        assert_eq!(view.snippets.search, "");
+        // Folders closed by the search only are not kept with the tab.
+        assert_eq!(view.memory().closed_folders, closed);
+        // What the user opens meanwhile stays open.
+        view.snippets.toggle(&folders[2]);
+        search_snippets(&ctx, &mut view, &model, "");
+        assert_eq!(
+            view.snippets.closed,
+            BTreeSet::from([folders[0].clone(), folders[1].clone()])
+        );
+        assert_eq!(view.snippets.search, "zzz");
+    }
+
+    #[test]
+    fn a_search_shows_the_location_holding_the_snippet_found_then_gives_back_the_other() {
+        let (_dir, model) = two_locations("found-location");
+        let ctx = context();
+        let mut view = View::default();
+        let texts = search_snippets(&ctx, &mut view, &model, "");
+        assert_eq!(count(&texts, "ship"), 0);
+        let texts = search_snippets(&ctx, &mut view, &model, "ship");
+        assert_eq!(count(&texts, "ship"), 1);
+        // Found in the location of the user again.
+        search_snippets(&ctx, &mut view, &model, "log");
+        assert_eq!(
+            view.snippets.selected.as_ref(),
+            Some(&model.snippet_roots()[0].dir)
+        );
+        search_snippets(&ctx, &mut view, &model, "ship");
+        view.select_section(SettingsSection::Font);
+        assert_eq!(view.snippets.selected, None);
+    }
+
+    #[test]
+    fn a_search_leaves_a_snippet_being_typed_in_its_location() {
+        let (_dir, model) = two_locations("found-typing");
+        let ctx = context();
+        let mut view = View::default();
+        view.snippets
+            .start_snippet(model.snippet_roots()[0].tree.path.clone());
+        search_snippets(&ctx, &mut view, &model, "ship");
+        assert_eq!(view.snippets.selected, None);
+        assert!(view.snippets.draft.is_some());
+        // Once the form is closed, the snippet found shows.
+        view.snippets.escape();
+        let texts = search_snippets(&ctx, &mut view, &model, "ship");
+        assert_eq!(count(&texts, "ship"), 1);
+    }
+
+    #[test]
+    fn the_page_scrolls_to_a_snippet_once_its_folder_is_unfolded() {
+        let dir = SnippetDir::new("found-scroll");
+        for index in 0..20 {
+            dir.write(&format!("global/a/s{index:02}.toml"), "command = \"ls\"\n");
+        }
+        dir.write("global/z/target.toml", "command = \"ls\"\n");
+        let model = snippets_model("", &dir, None);
+        let ctx = context();
+        let mut view = View::default();
+        view.snippets.closed.insert(dir.0.join("global/z"));
+        view.section = SettingsSection::Snippets;
+        let mut time = 1.0;
+        let mut draw = |view: &mut View| {
+            time += 0.02;
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1000.0, LOW))),
+                time: Some(time),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                view.show(ui, Lang::Fr, &model);
+            });
+            output.textures_delta.clear();
+            output
+        };
+        // Drawn folded first, so that it unfolds.
+        for _ in 0..3 {
+            draw(&mut view);
+        }
+        view.search = "target".into();
+        draw(&mut view);
+        assert_eq!(view.scrolled_to, None, "still unfolding");
+        for _ in 0..30 {
+            draw(&mut view);
+        }
+        assert!(view.scrolled_to.is_some());
+        let row = last_rect_of(&drawn_texts(&draw(&mut view)), "target");
+        assert!(row.top() > 0.0 && row.bottom() < LOW, "{row:?}");
+    }
+
+    /// Height of a window too low for the window section.
+    const LOW: f32 = 300.0;
+
+    #[test]
+    fn the_page_scrolls_to_the_first_match_once_per_search() {
+        let model = model("");
+        let ctx = context();
+        let mut view = view_searching(SettingsSection::Window, "window.on_close");
+        let output = drawn(&ctx, &mut view, &model, LOW);
+        let label = french(Msg::Field(Field::OnClose));
+        let shown = |output: &egui::FullOutput| {
+            // egui does not draw the texts out of the page.
+            drawn_texts(output)
+                .iter()
+                .any(|(text, rect)| *text == label && rect.top() > 0.0 && rect.bottom() < LOW)
+        };
+        assert!(view.scroll > 0.0);
+        assert!(shown(&output));
+        // The user scrolls away: the page stays there.
+        view.restore_scroll = Some(0.0);
+        let output = drawn(&ctx, &mut view, &model, LOW);
+        assert_eq!(view.scroll, 0.0);
+        assert!(!shown(&output));
+        // Until the search changes.
+        view.search = label.clone();
+        assert!(shown(&drawn(&ctx, &mut view, &model, LOW)));
+    }
+
+    #[test]
+    fn a_match_already_shown_does_not_move_the_page() {
+        let model = model("");
+        let mut view = view_searching(SettingsSection::Window, "window.startup_mode");
+        drawn(&context(), &mut view, &model, 800.0);
+        assert_eq!(view.scroll, 0.0);
+    }
+
+    #[test]
+    fn a_section_clicked_during_a_search_scrolls_to_its_first_match() {
+        let model = model("");
+        let ctx = context();
+        // Found in the effects section, shown, and at the end of the window section.
+        let mut view = view_searching(SettingsSection::Effects, "effects.window_scope");
+        let output = drawn(&ctx, &mut view, &model, LOW);
+        let row = rect_of(
+            &drawn_texts(&output),
+            &french(Msg::Section(SettingsSection::Window)),
+        );
+        let button = |pressed| egui::Event::PointerButton {
+            pos: row.center(),
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        for events in [
+            vec![egui::Event::PointerMoved(row.center()), button(true)],
+            vec![button(false)],
+        ] {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1000.0, LOW))),
+                events,
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                view.show(ui, Lang::Fr, &model);
+            });
+            output.textures_delta.clear();
+        }
+        assert_eq!(view.section, SettingsSection::Window);
+        let output = drawn(&ctx, &mut view, &model, LOW);
+        let label = last_rect_of(
+            &drawn_texts(&output),
+            &french(Msg::Field(Field::EffectsWindowScope)),
+        );
+        assert!(view.scroll > 0.0);
+        assert!(label.top() > 0.0 && label.bottom() < LOW, "{label:?}");
+    }
+
+    #[test]
+    fn coming_back_to_a_search_keeps_the_scroll_position() {
+        let model = model("");
+        let mut view = view_searching(SettingsSection::Window, "window.on_close");
+        view.scroll = 20.0;
+        let mut view = View::restore(view.memory());
+        drawn(&context(), &mut view, &model, LOW);
+        assert_eq!(view.scroll, 20.0);
     }
 
     #[test]
@@ -5280,7 +6411,7 @@ mod tests {
     #[test]
     fn the_layouts_and_profiles_are_listed_under_the_actions() {
         let model = model_with_keybindings("[keybindings]\n\"F9\" = \"new_tab_profile:work\"\n");
-        let (group, rows) = shortcuts::grouped(shortcuts::all_rows(&model))
+        let (group, rows) = shortcuts::grouped(model.binding_rows())
             .pop()
             .expect("a last group");
         assert_eq!(group, Group::Launches);

@@ -64,9 +64,10 @@ impl View {
         let label = |msg: Msg| i18n::text(lang, &msg);
         let table = &mut self.hint_patterns;
         table.sync(model.hint_patterns());
-        let title = label(Msg::SettingsGroup(SettingsGroup::HintPatterns));
-        group(ui, Some(title), |ui| {
-            ui.show_label(label(Msg::HintPatternsHint).weak().small());
+        self.marks.title(ui, lang, SettingsGroup::HintPatterns);
+        group(ui, None, |ui| {
+            let hint = self.marks.text(label(Msg::HintPatternsHint));
+            self.marks.label(ui, hint.weak().small());
             ui.add_space(HINT_GAP);
             let mut commit = false;
             let mut removed = None;
@@ -82,8 +83,10 @@ impl View {
                     .num_columns(3)
                     .spacing([COLUMN_GAP, ROW_GAP])
                     .show(ui, |ui| {
-                        ui.show_label(label(Msg::HintPatternName).small());
-                        ui.show_label(label(Msg::HintPatternRegex).small());
+                        for column in [Msg::HintPatternName, Msg::HintPatternRegex] {
+                            let column = self.marks.text(label(column));
+                            self.marks.label(ui, column.small());
+                        }
                         ui.end_row();
                         for (index, row) in table.rows.iter_mut().enumerate() {
                             let id = row.id;

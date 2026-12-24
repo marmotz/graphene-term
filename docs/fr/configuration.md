@@ -93,15 +93,46 @@ Les paramètres sont le premier onglet de la fenêtre, l'icône de réglages au 
 barre d'onglets. Affichez-le d'un clic sur l'icône, avec `Ctrl+,`, avec **Paramètres**
 dans la [palette de commandes](tabs-and-panes.md#palette-de-commandes), ou depuis le
 menu du clic droit ; quittez-le d'un clic sur un autre onglet ou avec `Échap`. Il ne se
-ferme jamais. Il présente les mêmes sections que le fichier (**Langue**, **Police**,
-**Fenêtre**, **Historique**, **Curseur**, **Effets**, **Sélection**, **Onglets**, **Thème**,
-**Profils**, **Clavier**, **Notifications**, **Quick terminal**, **Snippets**, **SSH**, **Mises à jour**, **Aide**), et
-chaque changement est écrit aussitôt dans `config.toml`, ou dans `keybindings.toml` pour
-les raccourcis clavier, en conservant les commentaires des fichiers, puis appliqué comme
-une modification à la main.
+ferme jamais. Chaque changement est écrit aussitôt dans `config.toml`, ou dans
+`keybindings.toml` pour les raccourcis clavier, en conservant les commentaires des
+fichiers, puis appliqué comme une modification à la main.
 
-En revenant sur l'onglet, vous retrouvez la section, la position de défilement, le
-filtre des raccourcis et les groupes dépliés tels que vous les avez laissés, et les
+La barre latérale présente les sections par groupes :
+
+| Groupe | Sections |
+|---|---|
+| Apparence | **Thème**, **Police**, **Curseur**, **Effets**, **Fenêtre**, **Onglets** |
+| Terminal | **Historique**, **Sélection**, **Liens**, **Hints**, **Notifications** |
+| Clavier et automatisation | **Clavier**, **Snippets**, **Triggers**, **Quick terminal** |
+| Sessions | **Profils**, **Layouts**, **SSH** |
+| Application | **Langue**, **Mises à jour**, **Aide** |
+
+Le champ au-dessus des sections cherche dans les paramètres : tapez une partie du nom d'une
+section ou d'un groupe, du titre d'un cadre, du libellé ou de la ligne courte d'un
+paramètre, ou de sa clé dans le fichier (`font.size`), sans tenir compte de la casse ni des
+accents. La barre latérale ne présente alors que les sections qui la contiennent, et la
+première s'ouvre si la section affichée n'en fait pas partie. Ce qui est trouvé est surligné
+dans la page, qui défile jusqu'à la première correspondance ; le libellé entier est surligné
+quand seule la clé du paramètre contient le texte. Les autres paramètres restent en place.
+Le champ a le clavier à l'ouverture de l'onglet, et `Ctrl+Shift+F` le lui redonne. La croix
+du champ ou `Échap` efface la recherche ; une fois le champ vide, `Échap` quitte l'onglet.
+
+La recherche couvre aussi la section **Clavier** : les noms des actions, de leurs groupes et
+des [modes](keybindings.md#modes), les touches des modes et ce qu'elles lancent, mais pas
+les raccourcis des actions. Quand elle trouve des actions, la liste des raccourcis ne garde
+qu'elles, comme si vous aviez tapé le texte dans son filtre ; les modes trouvés se déplient.
+Effacer la recherche rend le filtre ainsi que les groupes et les modes dépliés avant.
+
+Elle trouve aussi les noms de vos profils, layouts, snippets et triggers, mais pas leur contenu
+(commandes, motifs), ainsi que les textes de l'éditeur de thème, avec le nom de chaque couleur,
+des triggers prêts à l'emploi, des règles d'ouverture, des motifs de hints, des hôtes SSH et
+des règles de profil. Dès que vous avez un profil ou un layout, les libellés de ses champs
+(**Commande**, **Variables d’environnement**...) sont trouvés aussi. Un snippet trouvé
+s'affiche dans son emplacement, ses dossiers ouverts ; effacer la recherche rend l'emplacement
+et les dossiers repliés avant.
+
+En revenant sur l'onglet, vous retrouvez la section, la recherche, la position de défilement, le
+filtre des raccourcis, les groupes et les modes dépliés tels que vous les avez laissés, et les
 dossiers de snippets repliés le restent. Chaque fenêtre garde sa propre position jusqu'à
 sa fermeture.
 

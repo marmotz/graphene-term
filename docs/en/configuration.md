@@ -87,14 +87,44 @@ that cannot be read or written) stay in English, after a translated prefix.
 The settings are the first tab of the window, the sliders icon at the start of the tab
 bar. Show it with a click on the icon, `Ctrl+,`, **Settings** in the
 [command palette](tabs-and-panes.md#command-palette), or the right-click menu; leave it
-with a click on another tab or with `Escape`. It is never closed. It shows the same sections as the file (language, font,
-window, scrollback, cursor, effects, selection, tabs, theme, profiles, keyboard, notifications,
-quick terminal, snippets, SSH, updates, help), and each change is written at once to `config.toml`, or to
-`keybindings.toml` for keyboard shortcuts, keeping the files' comments, then applied like
-a hand edit.
+with a click on another tab or with `Escape`. It is never closed. Each change is
+written at once to `config.toml`, or to `keybindings.toml` for keyboard shortcuts, keeping
+the files' comments, then applied like a hand edit.
 
-Coming back to the tab, you find the section, the scroll position, the shortcuts filter
-and the unfolded groups as you left them, and the closed snippet folders stay closed.
+The sidebar lists the sections in groups:
+
+| Group | Sections |
+|---|---|
+| Appearance | **Theme**, **Font**, **Cursor**, **Effects**, **Window**, **Tabs** |
+| Terminal | **Scrollback**, **Selection**, **Links**, **Hints**, **Notifications** |
+| Keyboard and automation | **Keyboard**, **Snippets**, **Triggers**, **Quick terminal** |
+| Sessions | **Profiles**, **Layouts**, **SSH** |
+| Application | **Language**, **Updates**, **Help** |
+
+The field above the sections searches the settings: type part of a section or group name, of
+the title of a box, of the label or short line of a setting, or of its key in the file
+(`font.size`), case and accents aside. The sidebar then only lists the sections holding it,
+and the first one opens when the section shown is not among them. What is found is
+highlighted in the page, which scrolls to the first match; the whole label is highlighted
+when only the key of the setting holds the text. The other settings stay in place. The field
+has the keyboard when the tab opens, and `Ctrl+Shift+F` gives it back. The cross in the
+field or `Escape` clears the search; once it is empty, `Escape` leaves the tab.
+
+The search also covers the **Keyboard** section: the names of the actions, of their groups
+and of the [modes](keybindings.md#modes), the keys of the modes and what they run, but not
+the shortcuts of the actions. When it finds actions, the shortcuts list only keeps them, as
+if you had typed the text in its filter; the modes it finds unfold. Clearing the search
+gives back the filter and the groups and modes unfolded before.
+
+It finds as well the names of your profiles, layouts, snippets and triggers, but not what they
+hold (commands, patterns), and the texts of the theme editor, with the name of each color, of
+the built-in triggers, of the open rules, of the hint patterns, of the SSH hosts and of the
+profile rules. Once you have a profile or a layout, the labels of its fields (**Command**,
+**Environment variables**...) are found too. A snippet found shows in its location, its folders open;
+clearing the search gives back the location and the folders closed before.
+
+Coming back to the tab, you find the section, the search, the scroll position, the shortcuts
+filter and the unfolded groups and modes as you left them, and the closed snippet folders stay closed.
 Each window keeps its own position until it is closed.
 
 - The settings are shown in boxes. **Window**, **Cursor**, **Notifications** and **Quick

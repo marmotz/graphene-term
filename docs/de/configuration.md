@@ -92,15 +92,49 @@ Englisch, nach einem übersetzten Präfix.
 Die Einstellungen sind der erste Tab des Fensters, das Schieberegler-Symbol am Anfang der
 Tableiste. Zeigen Sie ihn mit einem Klick auf das Symbol, `Ctrl+,`, **Einstellungen**
 in der [Befehlspalette](tabs-and-panes.md#befehlspalette) oder dem Kontextmenü an;
-verlassen Sie ihn mit einem Klick auf einen anderen Tab oder mit `Escape`. Er wird nie geschlossen. Er zeigt dieselben Abschnitte wie die Datei
-(Sprache, Schrift, Fenster, Verlauf, Cursor, Effekte, Auswahl, Tabs, Design, Profile, Tastatur,
-Benachrichtigungen, Quick terminal, Snippets, SSH, Aktualisierungen, Hilfe), und jede Änderung
+verlassen Sie ihn mit einem Klick auf einen anderen Tab oder mit `Escape`. Er wird nie geschlossen. Jede Änderung
 wird sofort in `config.toml` geschrieben, oder in `keybindings.toml` für die
 Tastenkürzel, unter Beibehaltung der Kommentare der Dateien, und dann wie eine
 Bearbeitung von Hand angewendet.
 
-Wenn Sie zum Tab zurückkehren, finden Sie den Abschnitt, die Bildlaufposition, den
-Filter der Tastenkürzel und die aufgeklappten Gruppen so vor, wie Sie sie verlassen
+Die Seitenleiste zeigt die Abschnitte in Gruppen:
+
+| Gruppe | Abschnitte |
+|---|---|
+| Darstellung | **Design**, **Schrift**, **Cursor**, **Effekte**, **Fenster**, **Tabs** |
+| Terminal | **Verlauf**, **Auswahl**, **Links**, **Hints**, **Benachrichtigungen** |
+| Tastatur und Automatisierung | **Tastatur**, **Snippets**, **Trigger**, **Quick terminal** |
+| Sitzungen | **Profile**, **Layouts**, **SSH** |
+| Anwendung | **Sprache**, **Aktualisierungen**, **Hilfe** |
+
+Das Feld über den Abschnitten durchsucht die Einstellungen: Tippen Sie einen Teil des Namens
+eines Abschnitts oder einer Gruppe, des Titels eines Rahmens, der Beschriftung oder der
+kurzen Zeile einer Einstellung oder ihres Schlüssels in der Datei (`font.size`), ohne
+Rücksicht auf Groß- und Kleinschreibung oder Akzente. Die Seitenleiste zeigt dann nur die
+Abschnitte, die ihn enthalten, und der erste öffnet sich, wenn der angezeigte Abschnitt
+nicht dazugehört. Das Gefundene wird auf der Seite hervorgehoben, die zum ersten Treffer
+rollt; enthält nur der Schlüssel der Einstellung den Text, wird die ganze Beschriftung
+hervorgehoben. Die anderen Einstellungen bleiben stehen. Das Feld hat beim Öffnen des Tabs
+die Tastatur, und `Ctrl+Shift+F` gibt sie ihm zurück. Das Kreuz im Feld oder `Escape` löscht
+die Suche; ist das Feld leer, verlässt `Escape` den Tab.
+
+Die Suche umfasst auch den Abschnitt **Tastatur**: die Namen der Aktionen, ihrer Gruppen und
+der [Modi](keybindings.md#modi), die Tasten der Modi und was sie ausführen, aber nicht die
+Tastenkürzel der Aktionen. Findet sie Aktionen, behält die Liste der Tastenkürzel nur diese,
+als hätten Sie den Text in ihren Filter getippt; die gefundenen Modi klappen aus. Das
+Löschen der Suche stellt den Filter sowie die vorher ausgeklappten Gruppen und Modi wieder
+her.
+
+Sie findet auch die Namen Ihrer Profile, Layouts, Snippets und Trigger, aber nicht deren Inhalt
+(Befehle, Muster), sowie die Texte des Design-Editors mit dem Namen jeder Farbe, der
+mitgelieferten Trigger, der Öffnungsregeln, der Hint-Muster, der SSH-Hosts und der
+Profilregeln. Sobald Sie ein Profil oder ein Layout haben, werden auch die Beschriftungen
+seiner Felder (**Befehl**, **Umgebungsvariablen**...) gefunden. Ein gefundenes Snippet
+erscheint an seinem Speicherort mit geöffneten Ordnern; das Löschen der Suche stellt den
+Speicherort und die vorher eingeklappten Ordner wieder her.
+
+Wenn Sie zum Tab zurückkehren, finden Sie den Abschnitt, die Suche, die Bildlaufposition, den
+Filter der Tastenkürzel und die aufgeklappten Gruppen und Modi so vor, wie Sie sie verlassen
 haben, und eingeklappte Snippet-Ordner bleiben eingeklappt. Jedes Fenster behält seine
 eigene Position, bis es geschlossen wird.
 

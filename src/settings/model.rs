@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use alacritty_terminal::vte::ansi::Rgb;
 use cosmic_text::fontdb;
+use winit::keyboard::{Key, ModifiersState, PhysicalKey};
 
 use super::snippets;
 use crate::config::edit::profiles::RuleEntry;
@@ -23,16 +24,16 @@ use crate::config::{
     SshMode, StartupMode, TabPosition, TriggerConfig, UpdateInterval, WindowScope, WindowStartup,
 };
 use crate::i18n::{
-    self, ChoiceMsg, HintPatternError, Lang, Msg, SettingsField as Field, SettingsGroup,
-    SettingsSection as Section, UiText,
+    self, ChoiceMsg, HintPatternError, Lang, LayoutMsg, Msg, ProfileMsg, SettingsField as Field,
+    SettingsGroup, SettingsSection as Section, UiText,
 };
-use crate::input::Action;
 use crate::input::keybindings::{
     self, Binding, KeySequence, Keybindings, Launch, ModeId, NONE_ACTION,
 };
+use crate::input::{Action, ActionGroup};
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
-use crate::theme::{self, ColorKey, NameError};
+use crate::theme::{self, ColorGroup, ColorKey, NameError};
 use crate::timeline::triggers::TriggerPreset;
 
 /// Errors of the last load of the configuration file, of its theme and of the profiles.
@@ -58,6 +59,38 @@ pub enum Widget {
     Text,
     /// A shortcut captured from a key press, or cleared, written at once.
     Shortcut,
+}
+
+/// A group of the shortcuts list: a group of actions, or the layouts and profiles,
+/// listed under them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ShortcutGroup {
+    Actions(ActionGroup),
+    Launches,
+}
+
+impl ShortcutGroup {
+    /// The groups, in the order of the list.
+    pub fn all() -> impl Iterator<Item = Self> {
+        ActionGroup::ALL
+            .into_iter()
+            .map(Self::Actions)
+            .chain([Self::Launches])
+    }
+
+    pub fn of(binding: &Binding) -> Self {
+        match binding {
+            Binding::Action(action) => Self::Actions(action.group()),
+            Binding::Launch(_) => Self::Launches,
+        }
+    }
+
+    pub fn name(self) -> Msg {
+        match self {
+            Self::Actions(group) => Msg::ActionGroup(group),
+            Self::Launches => Msg::LayoutsAndProfiles,
+        }
+    }
 }
 
 /// Accepted values of a number field.
@@ -202,7 +235,7 @@ pub fn parse_hint_pattern(name: &str, regex: &str) -> Result<HintPattern, Msg> {
     })
 }
 
-pub use modes::ModeRow;
+pub use modes::{ModeRow, target_label};
 
 /// A change to `config.toml`, by raw key segments (`["font", "size"]`).
 #[derive(Debug, Clone, PartialEq)]
@@ -373,6 +406,19 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
     }
 }
 
+/// The titles of the boxes of `section` under its fields, which have a view of their own.
+fn own_boxes(section: Section) -> &'static [SettingsGroup] {
+    match section {
+        Section::Links => &[SettingsGroup::OpenRules],
+        Section::Hints => &[SettingsGroup::HintPatterns],
+        Section::Ssh => &[SettingsGroup::Hosts],
+        Section::Profiles => &[SettingsGroup::ProfileList, SettingsGroup::Rules],
+        Section::Layouts => &[SettingsGroup::LayoutList],
+        Section::Triggers => &[SettingsGroup::BuiltInTriggers, SettingsGroup::OwnTriggers],
+        _ => &[],
+    }
+}
+
 /// Fields of `section`, in display order.
 pub const fn section_fields(section: Section) -> &'static [Field] {
     match section {
@@ -513,6 +559,12 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
         Field::SshIntegration => &["ssh", "integration"],
         Field::DefaultProfile => &["profiles", "default"],
     })
+}
+
+/// Key of `field` as written in the documentation, `font.size`; `None` for the appearance
+/// toggle, which has none.
+pub fn key(field: Field) -> Option<String> {
+    path(field).map(|path| path.join("."))
 }
 
 /// Where the configuration reference documents `field`: its table, empty for a key at
@@ -1220,6 +1272,127 @@ impl SettingsModel {
         }
     }
 
+    /// The titles of the boxes shown in `section`.
+    pub fn box_titles(&self, section: Section) -> impl Iterator<Item = SettingsGroup> {
+        let of_fields = section_groups(section)
+            .iter()
+            .filter(|(_, fields)| fields.iter().any(|&field| self.visible(field)))
+            .filter_map(|&(title, _)| title);
+        of_fields.chain(own_boxes(section).iter().copied())
+    }
+
+    /// The fixed texts drawn in the own boxes of `section`, but their titles: hints,
+    /// columns, labels of the selected profile or layout, theme colors and built-in triggers. A message of an empty list is not
+    /// one of them.
+    pub fn box_texts(&self, section: Section) -> Vec<Msg> {
+        let columns = |shown: bool, columns: &[Msg]| {
+            let shown = if shown { columns } else { &[] };
+            shown.to_vec()
+        };
+        match section {
+            Section::Ssh => vec![Msg::SshHostsHint, Msg::SshHostNew],
+            Section::Links => {
+                let mut texts = vec![Msg::OpenRulesHint];
+                texts.extend(columns(
+                    !self.open_rules().is_empty(),
+                    &[
+                        Msg::OpenRuleExtensions,
+                        Msg::OpenRuleCommand,
+                        Msg::OpenRuleMode,
+                    ],
+                ));
+                texts
+            }
+            Section::Hints => {
+                let mut texts = vec![Msg::HintPatternsHint];
+                texts.extend(columns(
+                    !self.hint_patterns().is_empty(),
+                    &[Msg::HintPatternName, Msg::HintPatternRegex],
+                ));
+                texts
+            }
+            Section::Profiles => {
+                let mut texts = [ProfileMsg::RulesHint, ProfileMsg::NewRule]
+                    .map(Msg::ProfileEditor)
+                    .to_vec();
+                texts.extend(columns(
+                    !self.profile_files.is_empty(),
+                    &[
+                        ProfileMsg::Command,
+                        ProfileMsg::Directory,
+                        ProfileMsg::Environment,
+                        ProfileMsg::Theme,
+                        ProfileMsg::FontFamily,
+                        ProfileMsg::FontSize,
+                        ProfileMsg::Colors,
+                    ]
+                    .map(Msg::ProfileEditor),
+                ));
+                texts
+            }
+            Section::Layouts => columns(
+                !self.layout_files.is_empty(),
+                &[
+                    Msg::LayoutEditor(LayoutMsg::TabTitle),
+                    Msg::LayoutEditor(LayoutMsg::TabShown),
+                    Msg::LayoutEditor(LayoutMsg::Hint),
+                    Msg::LayoutEditor(LayoutMsg::PaneProfile),
+                    Msg::ProfileEditor(ProfileMsg::Command),
+                    Msg::ProfileEditor(ProfileMsg::Directory),
+                    Msg::ProfileEditor(ProfileMsg::Environment),
+                    Msg::LayoutEditor(LayoutMsg::PaneActive),
+                ],
+            ),
+            Section::Triggers => TriggerPreset::ALL
+                .into_iter()
+                .flat_map(|preset| {
+                    [
+                        Msg::TriggerPreset(preset),
+                        Msg::TriggerPresetDescription(preset),
+                    ]
+                })
+                .collect(),
+            Section::Theme => {
+                let colors = ColorGroup::ALL.into_iter().flat_map(|group| {
+                    let names = group.keys().map(Msg::ThemeColor);
+                    std::iter::once(Msg::ThemeColorGroup(group)).chain(names)
+                });
+                [
+                    Msg::ThemeEditor,
+                    Msg::ThemeEditorIntro,
+                    Msg::EditedTheme,
+                    Msg::ThemeColorsHint,
+                    Msg::KeepTextColor,
+                ]
+                .into_iter()
+                .chain(colors)
+                .collect()
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    /// The names the user gave to what `section` lists: profiles, layouts, snippets of
+    /// every location or triggers.
+    pub fn entry_names(&self, section: Section) -> Vec<String> {
+        match section {
+            Section::Profiles => self.profile_names().to_vec(),
+            Section::Layouts => self.layout_names().to_vec(),
+            Section::Snippets => self
+                .snippet_roots
+                .iter()
+                .flat_map(|root| snippets::snippet_names(&root.tree))
+                .collect(),
+            Section::Triggers => self
+                .triggers()
+                .iter()
+                .filter(|trigger| trigger.preset.is_none())
+                .map(|trigger| trigger.name.clone())
+                .collect(),
+            _ => Vec::new(),
+        }
+    }
+
     /// Current value of a field that has a key.
     fn value(&self, field: Field) -> Value {
         let c = &self.config;
@@ -1637,6 +1810,11 @@ impl SettingsModel {
             .collect()
     }
 
+    /// The action a key event runs with the shortcuts of the files.
+    pub fn action(&self, key: &Key, physical: PhysicalKey, mods: ModifiersState) -> Option<Action> {
+        self.keybindings.action(key, physical, mods)
+    }
+
     /// One row per action of the keyboard shortcuts section, with its shortcuts, in the
     /// order the help's cheat sheet shows too (see [`Keybindings::rows`]).
     pub fn shortcut_rows(&self) -> Vec<(Action, Vec<KeySequence>)> {
@@ -1647,6 +1825,16 @@ impl SettingsModel {
     pub fn launch_rows(&self) -> Vec<(Launch, Vec<KeySequence>)> {
         self.keybindings
             .launch_rows(&self.profile_choices, &self.layout_choices)
+    }
+
+    /// Every row of the shortcuts list: the actions, then the layouts and the profiles.
+    pub fn binding_rows(&self) -> Vec<(Binding, Vec<KeySequence>)> {
+        let actions = self.shortcut_rows().into_iter();
+        let launches = self.launch_rows().into_iter();
+        actions
+            .map(|(action, shortcuts)| (Binding::Action(action), shortcuts))
+            .chain(launches.map(|(launch, shortcuts)| (Binding::Launch(launch), shortcuts)))
+            .collect()
     }
 
     /// The action `shortcut` triggers now.
@@ -1817,6 +2005,7 @@ fn section_of_key(key: &str) -> Option<Section> {
 mod tests {
     use crate::input::keybindings::Shortcut;
     use std::path::{Path, PathBuf};
+    use winit::keyboard::KeyCode;
 
     use super::*;
     use crate::config::{ConfigError, ConfigErrorKind};
@@ -1901,7 +2090,7 @@ mod tests {
                     assert_eq!(sections, [Section::Cursor, Section::Effects]);
                 }
                 Field::EffectsWindow | Field::EffectsWindowScope => {
-                    assert_eq!(sections, [Section::Window, Section::Effects]);
+                    assert_eq!(sections, [Section::Effects, Section::Window]);
                 }
                 _ => assert_eq!(sections.len(), 1, "{field:?}"),
             }
@@ -3742,5 +3931,24 @@ per_second = 0.2
             m.remove_shortcut(launch, taken),
             vec![Change::Remove(keybinding("F9"))]
         );
+    }
+
+    #[test]
+    fn a_key_event_gives_the_action_of_the_configured_shortcuts() {
+        let ctrl_shift = ModifiersState::CONTROL | ModifiersState::SHIFT;
+        let action = |model: &SettingsModel, key: &str, code, mods| {
+            model.action(&Key::Character(key.into()), PhysicalKey::Code(code), mods)
+        };
+        let config = Config::default();
+        let model = SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark);
+        let search = Some(Action::OpenSearch);
+        assert_eq!(action(&model, "F", KeyCode::KeyF, ctrl_shift), search);
+        let config = Config {
+            keybindings: BTreeMap::from([("Ctrl+Alt+Y".to_owned(), "open_search".to_owned())]),
+            ..Config::default()
+        };
+        let model = SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark);
+        let ctrl_alt = ModifiersState::CONTROL | ModifiersState::ALT;
+        assert_eq!(action(&model, "y", KeyCode::KeyY, ctrl_alt), search);
     }
 }

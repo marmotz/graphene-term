@@ -74,7 +74,7 @@ Voir [Blocs de commande](command-blocks.md).
 
 | Touches                        | Action                                                       |
 |--------------------------------|--------------------------------------------------------------|
-| `Ctrl+Shift+F`                 | Ouvrir la barre de recherche du pane actif, ou lui redonner le clavier |
+| `Ctrl+Shift+F`                 | Ouvrir la barre de recherche du pane actif, ou lui redonner le clavier ; dans les paramètres, aller au champ de recherche |
 | `Enter` / `Shift+Enter`        | Dans la barre : aller à l'occurrence plus ancienne / plus récente |
 | `Escape`                        | Dans la barre : la fermer                                    |
 

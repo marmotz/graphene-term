@@ -203,6 +203,13 @@ settings-section = { $section ->
     [hints] Hints
    *[updates] Aggiornamenti
 }
+settings-sidebar-group = { $group ->
+    [appearance] Aspetto
+    [terminal] Terminale
+    [automation] Tastiera e automazione
+    [sessions] Sessioni
+   *[application] Applicazione
+}
 settings-field = { $field ->
     [language] Lingua
     [font-family] Famiglia

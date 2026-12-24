@@ -4,8 +4,9 @@
 //! the keyboard, the input method and the clipboard between them.
 
 pub mod fonts;
+pub mod search_box;
 pub mod text;
-mod visuals;
+pub mod visuals;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -268,6 +269,7 @@ fn take_links(output: &mut egui::PlatformOutput) -> Vec<String> {
 fn recolor(ctx: &egui::Context, palette: &Palette) {
     ctx.set_theme(visuals::theme(palette.background));
     ctx.set_visuals(visuals::visuals(palette));
+    visuals::set_match_background(ctx, palette);
 }
 
 /// The winit shape of the egui pointer `icon`, as egui-winit maps it; none when egui

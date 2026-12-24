@@ -72,7 +72,7 @@ Vedi [Blocchi di comando](command-blocks.md).
 
 | Tasti                          | Azione                                                       |
 |--------------------------------|--------------------------------------------------------------|
-| `Ctrl+Shift+F`                 | Aprire la barra di ricerca del riquadro attivo, o ridarle la tastiera |
+| `Ctrl+Shift+F`                 | Aprire la barra di ricerca del riquadro attivo, o ridarle la tastiera; nelle impostazioni, andare al campo di ricerca |
 | `Enter` / `Shift+Enter`        | Nella barra: andare alla corrispondenza più vecchia / più recente |
 | `Escape`                       | Nella barra: chiuderla                                       |
 

@@ -93,14 +93,47 @@ traducido.
 Los ajustes son la primera pestaña de la ventana, el icono de controles deslizantes al
 principio de la barra de pestañas. Muéstrela con un clic en el icono, `Ctrl+,`,
 **Ajustes** en la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos), o el menú
-del clic derecho; salga con un clic en otra pestaña o con `Escape`. Nunca se cierra. Muestra las mismas secciones que el archivo (idioma, fuente,
-ventana, historial, cursor, efectos, selección, pestañas, tema, perfiles, teclado,
-notificaciones, quick terminal, snippets, SSH, actualizaciones, ayuda), y cada cambio se escribe al instante
-en `config.toml`, o en `keybindings.toml` para los atajos de teclado, conservando los
-comentarios de los archivos, y luego se aplica como una edición a mano.
+del clic derecho; salga con un clic en otra pestaña o con `Escape`. Nunca se cierra. Cada cambio
+se escribe al instante en `config.toml`, o en `keybindings.toml` para los atajos de
+teclado, conservando los comentarios de los archivos, y luego se aplica como una edición
+a mano.
 
-Al volver a la pestaña, encuentra la sección, la posición de desplazamiento, el filtro
-de los atajos y los grupos desplegados tal como los dejó, y las carpetas de snippets
+La barra lateral presenta las secciones por grupos:
+
+| Grupo | Secciones |
+|---|---|
+| Apariencia | **Tema**, **Fuente**, **Cursor**, **Efectos**, **Ventana**, **Pestañas** |
+| Terminal | **Historial**, **Selección**, **Enlaces**, **Hints**, **Notificaciones** |
+| Teclado y automatización | **Teclado**, **Snippets**, **Disparadores**, **Quick terminal** |
+| Sesiones | **Perfiles**, **Diseños**, **SSH** |
+| Aplicación | **Idioma**, **Actualizaciones**, **Ayuda** |
+
+El campo situado sobre las secciones busca en los ajustes: escriba una parte del nombre de
+una sección o de un grupo, del título de un recuadro, de la etiqueta o de la línea corta de
+un ajuste, o de su clave en el archivo (`font.size`), sin tener en cuenta mayúsculas ni
+acentos. La barra lateral solo presenta entonces las secciones que la contienen, y se abre
+la primera si la sección mostrada no está entre ellas. Lo encontrado se resalta en la
+página, que se desplaza hasta la primera coincidencia; se resalta la etiqueta entera cuando
+solo la clave del ajuste contiene el texto. Los demás ajustes siguen en su sitio. El campo
+tiene el teclado al abrir la pestaña, y `Ctrl+Shift+F` se lo devuelve. La cruz del campo o
+`Escape` borra la búsqueda; con el campo vacío, `Escape` sale de la pestaña.
+
+La búsqueda abarca también la sección **Teclado**: los nombres de las acciones, de sus
+grupos y de los [modos](keybindings.md#modos), las teclas de los modos y lo que ejecutan,
+pero no los atajos de las acciones. Cuando encuentra acciones, la lista de atajos solo
+conserva esas, como si hubiera escrito el texto en su filtro; los modos encontrados se
+despliegan. Borrar la búsqueda devuelve el filtro y los grupos y modos desplegados antes.
+
+También encuentra los nombres de sus perfiles, diseños, snippets y disparadores, pero no su
+contenido (comandos, patrones), y los textos del editor de temas, con el nombre de cada color,
+de los disparadores integrados, de las reglas de apertura, de los patrones de hints, de los
+hosts SSH y de las reglas de perfil. En cuanto tiene un perfil o un diseño, también se
+encuentran las etiquetas de sus campos (**Comando**, **Variables de entorno**...). Un snippet
+encontrado se muestra en su ubicación, con sus carpetas abiertas; borrar la búsqueda devuelve
+la ubicación y las carpetas plegadas antes.
+
+Al volver a la pestaña, encuentra la sección, la búsqueda, la posición de desplazamiento, el filtro
+de los atajos y los grupos y modos desplegados tal como los dejó, y las carpetas de snippets
 plegadas siguen plegadas. Cada ventana conserva su propia posición hasta que se cierra.
 
 - Los ajustes se muestran en recuadros. **Ventana**, **Cursor**, **Notificaciones** y

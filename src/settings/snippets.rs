@@ -2,7 +2,7 @@
 //! folders added to `snippets.folders`, the checks of a typed name, the operations the
 //! editor asks for and the draft of the snippet form.
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
 use toml::value::Datetime;
@@ -326,6 +326,27 @@ pub fn filter(tree: &Tree, query: &str) -> Tree {
         }
     }
     walk(tree, &matches)
+}
+
+/// The folders of `tree` to open to see the snippets whose name is `found`; the root
+/// itself stands for the snippets in no category. Empty when none is found.
+pub fn folders_holding(tree: &Tree, found: impl Fn(&str) -> bool) -> BTreeSet<PathBuf> {
+    fn walk(tree: &Tree, found: &dyn Fn(&str) -> bool, out: &mut BTreeSet<PathBuf>) {
+        let mut snippets = tree.files.iter().flat_map(|file| &file.snippets);
+        if snippets.any(|snippet| found(&snippet.name)) {
+            out.insert(tree.path.clone());
+        }
+        for folder in &tree.folders {
+            let before = out.len();
+            walk(folder, found, out);
+            if out.len() > before {
+                out.insert(folder.path.clone());
+            }
+        }
+    }
+    let mut out = BTreeSet::new();
+    walk(tree, &found, &mut out);
+    out
 }
 
 /// The name of every snippet of the root, whatever its folder or file.

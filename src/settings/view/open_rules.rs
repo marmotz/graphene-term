@@ -68,9 +68,10 @@ impl View {
         let label = |msg: Msg| i18n::text(lang, &msg);
         let table = &mut self.open_rules;
         table.sync(model.open_rules());
-        let title = label(Msg::SettingsGroup(SettingsGroup::OpenRules));
-        group(ui, Some(title), |ui| {
-            ui.show_label(label(Msg::OpenRulesHint).weak().small());
+        self.marks.title(ui, lang, SettingsGroup::OpenRules);
+        group(ui, None, |ui| {
+            let hint = self.marks.text(label(Msg::OpenRulesHint));
+            self.marks.label(ui, hint.weak().small());
             ui.add_space(HINT_GAP);
             let mut commit = false;
             let mut removed = None;
@@ -90,9 +91,14 @@ impl View {
                     .num_columns(4)
                     .spacing([COLUMN_GAP, ROW_GAP])
                     .show(ui, |ui| {
-                        ui.show_label(label(Msg::OpenRuleExtensions).small());
-                        ui.show_label(label(Msg::OpenRuleCommand).small());
-                        ui.show_label(label(Msg::OpenRuleMode).small());
+                        for column in [
+                            Msg::OpenRuleExtensions,
+                            Msg::OpenRuleCommand,
+                            Msg::OpenRuleMode,
+                        ] {
+                            let column = self.marks.text(label(column));
+                            self.marks.label(ui, column.small());
+                        }
                         ui.end_row();
                         for (index, row) in table.rows.iter_mut().enumerate() {
                             let id = row.id;

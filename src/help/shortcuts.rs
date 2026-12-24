@@ -17,10 +17,11 @@ use std::sync::Arc;
 
 use super::search::fold;
 use super::theme::{self, BODY, Faces, RADIUS, SMALL, Theme};
-use super::{Side, chevron, search_box};
+use super::{Side, chevron};
 use crate::i18n::{self, Lang, Msg};
 use crate::input::keybindings::Keybindings;
 use crate::input::{Action, ActionGroup};
+use crate::renderer::egui_layer::search_box::search_box;
 
 /// A group of the cheat sheet whose keys cannot be changed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -426,7 +427,7 @@ impl ShortcutSheet {
             "help_shortcuts_filter",
             lang,
             Msg::HelpFilterShortcuts,
-            theme,
+            theme.search_box(),
         );
         self.note(Part::Control, field.response.rect);
         let groups = filtered(sheet(keys, lang), &self.filter);
