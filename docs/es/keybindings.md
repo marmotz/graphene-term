@@ -165,7 +165,11 @@ indica: ejecútala desde la paleta de comandos.
 ## Cambiar los atajos
 
 Use la sección **Teclado** de la pestaña de ajustes (`Ctrl+,`): haga clic en
-**+** tras los atajos de una acción y pulse el nuevo para añadirlo, o quite uno. Las
+**+** tras los atajos de una acción teclee sus teclas y pulse `Intro` para añadirlo, o quite uno: una tecla forma un atajo,
+varias una [secuencia](#secuencias-de-teclas), `Esc` cancela. Una secuencia que termina en
+`Intro` solo puede escribirse en el archivo. Si el atajo ya se usa, se ofrece
+reemplazarlo; uno que ejecutaría una acción y además iniciaría una secuencia solo puede
+cancelarse. Las
 acciones están agrupadas (Pestañas, Paneles, Portapapeles, Bloques, Desplazamiento y
 búsqueda, Fuente, Aplicación), cada grupo plegado al abrir la sección: haga clic en su
 encabezado para desplegarlo o plegarlo, o use **Desplegar todo** y **Plegar todo** a la

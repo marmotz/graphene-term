@@ -188,7 +188,7 @@ impl Shortcut {
         self.mods
     }
 
-    fn is_escape(&self) -> bool {
+    pub(crate) fn is_escape(&self) -> bool {
         self.key == KeyId::Named(NamedKey::Escape)
     }
 
@@ -359,6 +359,11 @@ impl KeySequence {
             return Err(ValueError::EscapeReserved);
         }
         Ok(Self(keys))
+    }
+
+    /// The sequence of `keys`, `None` when there is none.
+    pub fn from_keys(keys: Vec<Shortcut>) -> Option<Self> {
+        (!keys.is_empty()).then_some(Self(keys))
     }
 
     /// The shortcuts, in typing order: never empty.
@@ -1163,6 +1168,34 @@ impl Keybindings {
     /// What is bound to `sequence`, if anything.
     pub fn bound(&self, sequence: &KeySequence) -> Option<Binding> {
         self.leaf(sequence).cloned()
+    }
+
+    /// The mode entered by `sequence`, when it enters one.
+    pub fn mode_bound(&self, sequence: &KeySequence) -> Option<ModeId> {
+        match self.bound_command(sequence)? {
+            &Command::SwitchMode(id) => Some(id),
+            Command::Binding(_) | Command::ExitMode => None,
+        }
+    }
+
+    /// A bound sequence that `sequence` cannot coexist with: the one it starts with,
+    /// or one that starts with it.
+    pub fn prefix_conflict(&self, sequence: &KeySequence) -> Option<KeySequence> {
+        let keys = sequence.keys();
+        let shorter = (1..keys.len())
+            .filter_map(|length| keys.get(..length))
+            .filter_map(|start| KeySequence::from_keys(start.to_vec()))
+            .find(|start| self.bound_command(start).is_some());
+        shorter.or_else(|| {
+            self.order
+                .iter()
+                .find(|other| {
+                    other.keys().len() > keys.len()
+                        && other.keys().starts_with(keys)
+                        && self.bound_command(other).is_some()
+                })
+                .cloned()
+        })
     }
 
     /// The shortcut of `action` as the command palette shows it, `None` when no key is

@@ -371,7 +371,10 @@ change-shortcut = Modifier
 remove-shortcut = Supprimer ce raccourci
 no-shortcut = Aucun raccourci
 press-shortcut = Appuyez sur un raccourci · Échap pour annuler
+press-keys = Appuyez sur les touches · Entrée pour valider · Échap pour annuler
 already-used-by = { $shortcut } : Déjà utilisé par { $action }
+# $shortcut: the captured keys, $other: the sequence they overlap with.
+sequence-conflict = { $shortcut } entre en conflit avec { $other } : un raccourci ne peut pas aussi commencer une séquence
 replace = Remplacer
 filter-actions = Filtrer les actions
 no-action-matches = Aucune action ne correspond

@@ -25,7 +25,9 @@ use crate::i18n::{
     SettingsSection as Section, UiText,
 };
 use crate::input::Action;
-use crate::input::keybindings::{self, Binding, KeySequence, Keybindings, Launch, NONE_ACTION};
+use crate::input::keybindings::{
+    self, Binding, KeySequence, Keybindings, Launch, ModeId, NONE_ACTION,
+};
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
 use crate::theme::{self, ColorKey, NameError};
@@ -1641,20 +1643,32 @@ impl SettingsModel {
         self.keybindings.bound(&shortcut.into())
     }
 
-    /// Binds `shortcut` to `action`; `Err` with the action it is already bound to, when
-    /// another one (see [`Self::replace_shortcut`]).
+    /// Binds `shortcut` to `action`; `Err` with what it conflicts with: another action
+    /// or a mode it already runs (see [`Self::replace_shortcut`]), or a sequence it
+    /// would start or be started by, which is refused.
     pub fn add_shortcut(
         &self,
         binding: impl Into<Binding>,
         shortcut: impl Into<KeySequence>,
-    ) -> Result<Vec<Change>, Binding> {
+    ) -> Result<Vec<Change>, ShortcutConflict> {
         let shortcut = shortcut.into();
         let binding = binding.into();
         match self.bound(shortcut.clone()) {
             Some(bound) if bound == binding => Ok(Vec::new()),
-            Some(other) => Err(other),
-            None => Ok(self.replace_shortcut(binding, shortcut)),
+            Some(other) => Err(ShortcutConflict::Binding(other)),
+            None => match self.keybindings.mode_bound(&shortcut) {
+                Some(mode) => Err(ShortcutConflict::Mode(mode)),
+                None => match self.keybindings.prefix_conflict(&shortcut) {
+                    Some(other) => Err(ShortcutConflict::Prefix(other)),
+                    None => Ok(self.replace_shortcut(binding, shortcut)),
+                },
+            },
         }
+    }
+
+    /// The title of the mode `id` in `lang`.
+    pub fn mode_title(&self, id: ModeId, lang: Lang) -> Option<UiText> {
+        self.keybindings.mode(id).map(|mode| mode.title(lang))
     }
 
     /// Binds `shortcut` to `action`, over any action it is bound to: the entries of the
@@ -1728,6 +1742,17 @@ impl SettingsModel {
             )
         })
     }
+}
+
+/// What keeps a captured sequence from being bound.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ShortcutConflict {
+    /// Another action or launch runs it.
+    Binding(Binding),
+    /// It enters a mode.
+    Mode(ModeId),
+    /// This sequence starts it, or starts with it: it cannot be replaced.
+    Prefix(KeySequence),
 }
 
 /// Whether `shortcut` runs `binding` by default.
@@ -3261,7 +3286,7 @@ per_second = 0.2
         let taken = shortcut("Ctrl+Shift+T");
         assert_eq!(
             m.add_shortcut(Action::NextTab, taken),
-            Err(Action::NewTab.into())
+            Err(ShortcutConflict::Binding(Action::NewTab.into()))
         );
         let changes = m.replace_shortcut(Action::NextTab, taken);
         assert_eq!(
@@ -3695,7 +3720,7 @@ per_second = 0.2
         );
         assert_eq!(
             m.add_shortcut(Action::Copy, taken),
-            Err(launch.clone().into())
+            Err(ShortcutConflict::Binding(launch.clone().into()))
         );
         assert_eq!(
             m.remove_shortcut(launch, taken),

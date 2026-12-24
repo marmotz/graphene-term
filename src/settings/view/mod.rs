@@ -24,7 +24,9 @@ use egui::{
     UiBuilder, Vec2, WidgetInfo,
 };
 
-use super::model::{self, Change, FILE_CHOICE, Input, InputError, SettingsModel, ThemeOp, Widget};
+use super::model::{
+    self, Change, FILE_CHOICE, Input, InputError, SettingsModel, ShortcutConflict, ThemeOp, Widget,
+};
 use super::snippets::SnippetOp;
 use crate::config::edit::layouts::LayoutOp;
 use crate::config::edit::profiles::ProfileOp;
@@ -272,20 +274,20 @@ enum ShortcutFilter {
 /// What a captured key press is for.
 #[derive(Debug, Clone, PartialEq)]
 enum Capture {
-    /// A new shortcut of this action or launch.
-    Bind(Binding),
+    /// A new shortcut of this action or launch, with the keys typed so far.
+    Bind(Binding, Vec<Shortcut>),
     /// The shortcut whose actions the list is narrowed to.
     Search,
     /// The value of a shortcut field.
     Field(Field),
 }
 
-/// A captured shortcut already bound to `other`.
+/// A captured shortcut that `other` keeps from being bound.
 #[derive(Debug, Clone, PartialEq)]
 struct Conflict {
     binding: Binding,
-    shortcut: Shortcut,
-    other: Binding,
+    shortcut: KeySequence,
+    other: ShortcutConflict,
 }
 
 /// A group of the shortcuts list: a group of actions, or the layouts and profiles,
@@ -525,7 +527,7 @@ impl View {
     /// Cancels the capture of a shortcut and the conflict of an action of the groups
     /// `folded`, which are no longer shown.
     fn hidden(&mut self, folded: &BTreeSet<Group>) {
-        if let Some(Capture::Bind(binding)) = &self.capturing
+        if let Some(Capture::Bind(binding, _)) = &self.capturing
             && folded.contains(&Group::of(binding))
         {
             self.capturing = None;
@@ -1372,13 +1374,41 @@ mod tests {
         (Key::Character(c.into()), PhysicalKey::Code(code))
     }
 
+    /// A model whose `keybindings.toml` has these `[keybindings]` entries.
+    fn model_with_keys(entries: &str) -> SettingsModel {
+        let file = std::path::PathBuf::from("/tmp/keybindings.toml");
+        let text = format!("[keybindings]\n{entries}");
+        let (tables, errors, _) = Config::parse_keybindings(&text, &Config::default(), &file);
+        assert!(errors.is_empty(), "{errors:?}");
+        let config = Config {
+            keybindings: tables.keybindings,
+            ..Config::default()
+        };
+        SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark)
+    }
+
     const CTRL_ALT: ModifiersState = ModifiersState::CONTROL.union(ModifiersState::ALT);
+
+    /// Confirms the keys captured so far.
+    fn enter(view: &mut View, model: &SettingsModel) -> Vec<Change> {
+        view.captured_key(
+            model,
+            &Key::Named(NamedKey::Enter),
+            PhysicalKey::Code(KeyCode::Enter),
+            ModifiersState::empty(),
+        )
+    }
+
+    fn keys_typed(binding: Action, keys: &[&str]) -> Capture {
+        let keys = keys.iter().map(|key| Shortcut::parse(key).unwrap());
+        Capture::Bind(binding.into(), keys.collect())
+    }
 
     #[test]
     fn a_captured_key_press_binds_the_shortcut() {
         let model = model("");
         let mut view = View {
-            capturing: Some(Capture::Bind(Action::DetachPane.into())),
+            capturing: Some(Capture::Bind(Action::DetachPane.into(), Vec::new())),
             ..View::default()
         };
         // A modifier alone keeps waiting.
@@ -1392,8 +1422,13 @@ mod tests {
         );
         assert!(view.capturing());
         let (key, physical) = letter("d", KeyCode::KeyD);
+        assert_eq!(view.captured_key(&model, &key, physical, CTRL_ALT), vec![]);
         assert_eq!(
-            view.captured_key(&model, &key, physical, CTRL_ALT),
+            view.capturing,
+            Some(keys_typed(Action::DetachPane, &["Ctrl+Alt+D"]))
+        );
+        assert_eq!(
+            enter(&mut view, &model),
             vec![Change::Set(
                 vec!["keybindings".into(), "Ctrl+Alt+D".into()],
                 Value::Text("detach_pane".into())
@@ -1408,7 +1443,7 @@ mod tests {
     fn escape_alone_cancels_the_capture() {
         let model = model("");
         let mut view = View {
-            capturing: Some(Capture::Bind(Action::DetachPane.into())),
+            capturing: Some(Capture::Bind(Action::DetachPane.into(), Vec::new())),
             ..View::default()
         };
         let escape = Key::Named(NamedKey::Escape);
@@ -1419,8 +1454,9 @@ mod tests {
         );
         assert!(!view.capturing());
         // With a modifier, Escape is a shortcut.
-        view.capturing = Some(Capture::Bind(Action::DetachPane.into()));
-        let changes = view.captured_key(&model, &escape, physical, ModifiersState::SHIFT);
+        view.capturing = Some(Capture::Bind(Action::DetachPane.into(), Vec::new()));
+        view.captured_key(&model, &escape, physical, ModifiersState::SHIFT);
+        let changes = enter(&mut view, &model);
         assert_eq!(
             changes,
             vec![Change::Set(
@@ -1428,6 +1464,124 @@ mod tests {
                 Value::Text("detach_pane".into())
             )]
         );
+    }
+
+    #[test]
+    fn the_keys_of_a_sequence_accumulate_until_enter() {
+        let model = model("");
+        let mut view = View {
+            capturing: Some(keys_typed(Action::DetachPane, &[])),
+            ..View::default()
+        };
+        let (a, a_key) = letter("a", KeyCode::KeyA);
+        let (v, v_key) = letter("v", KeyCode::KeyV);
+        assert_eq!(view.captured_key(&model, &a, a_key, CTRL_ALT), vec![]);
+        assert_eq!(
+            view.captured_key(&model, &v, v_key, ModifiersState::empty()),
+            vec![]
+        );
+        // Escape cannot be part of a sequence, even with a modifier.
+        let escape = Key::Named(NamedKey::Escape);
+        let physical = PhysicalKey::Code(KeyCode::Escape);
+        view.captured_key(&model, &escape, physical, ModifiersState::SHIFT);
+        assert_eq!(
+            view.capturing,
+            Some(keys_typed(Action::DetachPane, &["Ctrl+Alt+A", "V"]))
+        );
+        assert_eq!(
+            enter(&mut view, &model),
+            vec![Change::Set(
+                vec!["keybindings".into(), "Ctrl+Alt+A V".into()],
+                Value::Text("detach_pane".into())
+            )]
+        );
+        assert!(!view.capturing());
+    }
+
+    #[test]
+    fn escape_drops_the_keys_typed() {
+        let model = model("");
+        let mut view = View {
+            capturing: Some(keys_typed(Action::DetachPane, &["Ctrl+Alt+A"])),
+            ..View::default()
+        };
+        let escape = Key::Named(NamedKey::Escape);
+        let physical = PhysicalKey::Code(KeyCode::Escape);
+        let changes = view.captured_key(&model, &escape, physical, ModifiersState::empty());
+        assert_eq!(changes, vec![]);
+        assert!(!view.capturing());
+    }
+
+    #[test]
+    fn a_sequence_starting_with_a_shortcut_is_a_conflict() {
+        let model = model("");
+        // "Ctrl+Shift+T" opens a tab.
+        let mut view = View {
+            capturing: Some(keys_typed(Action::DetachPane, &["Ctrl+Shift+T", "X"])),
+            ..View::default()
+        };
+        assert_eq!(enter(&mut view, &model), vec![]);
+        assert_eq!(
+            view.conflict,
+            Some(Conflict {
+                binding: Action::DetachPane.into(),
+                shortcut: KeySequence::parse("Ctrl+Shift+T X").unwrap(),
+                other: ShortcutConflict::Prefix(KeySequence::parse("Ctrl+Shift+T").unwrap()),
+            })
+        );
+    }
+
+    #[test]
+    fn a_shortcut_starting_a_sequence_is_a_conflict() {
+        let model = model_with_keys("\"Ctrl+Alt+A V\" = \"split_right\"\n");
+        assert_eq!(
+            model.add_shortcut(Action::DetachPane, Shortcut::parse("Ctrl+Alt+A").unwrap()),
+            Err(ShortcutConflict::Prefix(
+                KeySequence::parse("Ctrl+Alt+A V").unwrap()
+            ))
+        );
+    }
+
+    #[test]
+    fn a_sequence_entering_a_mode_waits_for_replace() {
+        let model = model_with_keys("\"Ctrl+Alt+A R\" = \"switch_mode:resize\"\n");
+        let sequence = KeySequence::parse("Ctrl+Alt+A R").unwrap();
+        assert!(matches!(
+            model.add_shortcut(Action::DetachPane, sequence),
+            Err(ShortcutConflict::Mode(_))
+        ));
+    }
+
+    #[test]
+    fn only_a_replaceable_conflict_offers_replace() {
+        let prefix = ShortcutConflict::Prefix(KeySequence::parse("Ctrl+Shift+T").unwrap());
+        let used = ShortcutConflict::Binding(Action::NewTab.into());
+        let replace = i18n::text(Lang::Fr, &Msg::Replace);
+        for (other, buttons) in [(prefix, 0), (used, 1)] {
+            let (texts, _) = shortcut_texts(View {
+                filter: ShortcutFilter::Text("Déplacer le panneau dans un nouvel onglet".into()),
+                unfolded: BTreeSet::from([Group::Actions(ActionGroup::Panes)]),
+                conflict: Some(Conflict {
+                    binding: Action::DetachPane.into(),
+                    shortcut: KeySequence::parse("Ctrl+Shift+T X").unwrap(),
+                    other,
+                }),
+                ..View::default()
+            });
+            assert_eq!(count(&texts, &replace), buttons, "{texts:?}");
+        }
+    }
+
+    #[test]
+    fn the_keys_typed_are_shown_as_chips() {
+        let (texts, _) = shortcut_texts(View {
+            filter: ShortcutFilter::Text("Déplacer le panneau dans un nouvel onglet".into()),
+            unfolded: BTreeSet::from([Group::Actions(ActionGroup::Panes)]),
+            capturing: Some(keys_typed(Action::DetachPane, &["Ctrl+Alt+A", "V"])),
+            ..View::default()
+        });
+        assert_eq!(count(&texts, "Ctrl+Alt+A"), 1, "{texts:?}");
+        assert_eq!(count(&texts, "V"), 1, "{texts:?}");
     }
 
     /// The actions of the rows kept by a text filter, in French.
@@ -1476,11 +1630,11 @@ mod tests {
     #[test]
     fn changing_the_filter_cancels_the_shortcut_being_edited() {
         let mut view = View {
-            capturing: Some(Capture::Bind(Action::NextTab.into())),
+            capturing: Some(Capture::Bind(Action::NextTab.into(), Vec::new())),
             conflict: Some(Conflict {
                 binding: Action::NextTab.into(),
-                shortcut: Shortcut::parse("Ctrl+Shift+T").unwrap(),
-                other: Action::NewTab.into(),
+                shortcut: Shortcut::parse("Ctrl+Shift+T").unwrap().into(),
+                other: ShortcutConflict::Binding(Action::NewTab.into()),
             }),
             ..View::default()
         };
@@ -1583,11 +1737,11 @@ mod tests {
     fn folding_the_group_of_an_edited_action_cancels_the_edit() {
         let conflict = Conflict {
             binding: Action::NextTab.into(),
-            shortcut: Shortcut::parse("Ctrl+Shift+T").unwrap(),
-            other: Action::NewTab.into(),
+            shortcut: Shortcut::parse("Ctrl+Shift+T").unwrap().into(),
+            other: ShortcutConflict::Binding(Action::NewTab.into()),
         };
         let mut view = View {
-            capturing: Some(Capture::Bind(Action::NextTab.into())),
+            capturing: Some(Capture::Bind(Action::NextTab.into(), Vec::new())),
             conflict: Some(conflict.clone()),
             unfolded: BTreeSet::from([
                 Group::Actions(ActionGroup::Tabs),
@@ -1597,7 +1751,10 @@ mod tests {
         };
         // Another group folds without touching the edit.
         view.toggle_group(Group::Actions(ActionGroup::Font));
-        assert_eq!(view.capturing, Some(Capture::Bind(Action::NextTab.into())));
+        assert_eq!(
+            view.capturing,
+            Some(Capture::Bind(Action::NextTab.into(), Vec::new()))
+        );
         assert_eq!(view.conflict, Some(conflict));
         view.toggle_group(Group::Actions(ActionGroup::Tabs));
         assert!(!view.capturing());
@@ -1629,7 +1786,7 @@ mod tests {
             BTreeSet::from(ActionGroup::ALL.map(Group::Actions))
         );
         // Folding everything cancels the shortcut being added, not a search.
-        view.capturing = Some(Capture::Bind(Action::Copy.into()));
+        view.capturing = Some(Capture::Bind(Action::Copy.into(), Vec::new()));
         view.fold_all();
         assert!(view.unfolded.is_empty());
         assert!(!view.capturing());
@@ -2101,8 +2258,8 @@ mod tests {
         let mut view = View {
             conflict: Some(Conflict {
                 binding: Action::NextTab.into(),
-                shortcut: Shortcut::parse("Ctrl+Shift+T").unwrap(),
-                other: Action::NewTab.into(),
+                shortcut: Shortcut::parse("Ctrl+Shift+T").unwrap().into(),
+                other: ShortcutConflict::Binding(Action::NewTab.into()),
             }),
             ..View::default()
         };
@@ -2115,19 +2272,20 @@ mod tests {
     fn a_shortcut_of_another_action_waits_for_replace() {
         let model = model("");
         let mut view = View {
-            capturing: Some(Capture::Bind(Action::NextTab.into())),
+            capturing: Some(Capture::Bind(Action::NextTab.into(), Vec::new())),
             ..View::default()
         };
         let (key, physical) = letter("T", KeyCode::KeyT);
         let mods = ModifiersState::CONTROL | ModifiersState::SHIFT;
         assert_eq!(view.captured_key(&model, &key, physical, mods), vec![]);
+        assert_eq!(enter(&mut view, &model), vec![]);
         assert!(!view.capturing());
         assert_eq!(
             view.conflict,
             Some(Conflict {
                 binding: Action::NextTab.into(),
-                shortcut: Shortcut::parse("Ctrl+Shift+T").unwrap(),
-                other: Action::NewTab.into(),
+                shortcut: Shortcut::parse("Ctrl+Shift+T").unwrap().into(),
+                other: ShortcutConflict::Binding(Action::NewTab.into()),
             })
         );
     }
@@ -2148,7 +2306,7 @@ mod tests {
         );
         assert!(model.shortcuts_locked().is_some());
         let mut view = View {
-            capturing: Some(Capture::Bind(Action::DetachPane.into())),
+            capturing: Some(Capture::Bind(Action::DetachPane.into(), Vec::new())),
             ..View::default()
         };
         let (key, physical) = letter("d", KeyCode::KeyD);
@@ -2162,11 +2320,12 @@ mod tests {
         assert!(model.locked().is_some());
         assert!(model.shortcuts_locked().is_none());
         let mut view = View {
-            capturing: Some(Capture::Bind(Action::DetachPane.into())),
+            capturing: Some(Capture::Bind(Action::DetachPane.into(), Vec::new())),
             ..View::default()
         };
         let (key, physical) = letter("d", KeyCode::KeyD);
-        assert_eq!(view.captured_key(&model, &key, physical, CTRL_ALT).len(), 1);
+        view.captured_key(&model, &key, physical, CTRL_ALT);
+        assert_eq!(enter(&mut view, &model).len(), 1);
     }
 
     #[test]
@@ -2805,15 +2964,12 @@ mod tests {
     fn added_shortcuts_come_last_in_the_order_they_were_added() {
         let model = model("");
         let mut view = View {
-            capturing: Some(Capture::Bind(Action::Copy.into())),
+            capturing: Some(Capture::Bind(Action::Copy.into(), Vec::new())),
             ..View::default()
         };
         let (key, physical) = letter("a", KeyCode::KeyA);
-        assert!(
-            !view
-                .captured_key(&model, &key, physical, CTRL_ALT)
-                .is_empty()
-        );
+        view.captured_key(&model, &key, physical, CTRL_ALT);
+        assert!(!enter(&mut view, &model).is_empty());
         let added = KeySequence::parse("Ctrl+Alt+A").unwrap();
         let (f7, copy, ctrl_shift_c) = (
             KeySequence::from(Shortcut::parse("F7").unwrap()),
@@ -2844,12 +3000,14 @@ mod tests {
     fn a_conflict_marks_nothing_added_before_replace() {
         let model = model("");
         let mut view = View {
-            capturing: Some(Capture::Bind(Action::NextTab.into())),
+            capturing: Some(Capture::Bind(Action::NextTab.into(), Vec::new())),
             ..View::default()
         };
         let (key, physical) = letter("T", KeyCode::KeyT);
         let mods = ModifiersState::CONTROL | ModifiersState::SHIFT;
         view.captured_key(&model, &key, physical, mods);
+        enter(&mut view, &model);
+        assert!(view.conflict.is_some());
         assert!(view.added.is_empty(), "nothing written before Replace");
     }
 
@@ -3753,12 +3911,12 @@ mod tests {
         let (texts, _) = shortcut_texts(View {
             filter: ShortcutFilter::Text("Déplacer le panneau dans un nouvel onglet".into()),
             unfolded: BTreeSet::from([Group::Actions(ActionGroup::Panes)]),
-            capturing: Some(Capture::Bind(Action::DetachPane.into())),
+            capturing: Some(Capture::Bind(Action::DetachPane.into(), Vec::new())),
             ..View::default()
         });
         assert_eq!(count(&texts, ADD_MARK), 0, "{texts:?}");
         assert_eq!(count(&texts, CHIP_REMOVE), 1, "{texts:?}");
-        let hint = i18n::text(Lang::Fr, &Msg::PressShortcut);
+        let hint = i18n::text(Lang::Fr, &Msg::PressKeys);
         assert_eq!(count(&texts, &hint), 1, "{texts:?}");
     }
 
@@ -3913,7 +4071,7 @@ mod tests {
             .insert(Field::FontSize, InputError::NotANumber);
         view.sliding.insert(Field::BackgroundOpacity, 0.5);
         view.section = SettingsSection::Cursor;
-        view.capturing = Some(Capture::Bind(Action::Copy.into()));
+        view.capturing = Some(Capture::Bind(Action::Copy.into(), Vec::new()));
         view.reset_inputs();
         assert!(view.editing.is_empty());
         assert!(view.input_errors.is_empty());
@@ -4441,7 +4599,7 @@ mod tests {
     #[test]
     fn the_memory_drops_what_was_pending() {
         let mut view = View {
-            capturing: Some(Capture::Bind(Action::NewTab.into())),
+            capturing: Some(Capture::Bind(Action::NewTab.into(), Vec::new())),
             confirm_delete: true,
             naming: Some(Naming {
                 action: NameAction::Rename,

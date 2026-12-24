@@ -372,7 +372,10 @@ change-shortcut = Ändern
 remove-shortcut = Dieses Tastenkürzel entfernen
 no-shortcut = Kein Tastenkürzel
 press-shortcut = Drücken Sie ein Tastenkürzel · Esc zum Abbrechen
+press-keys = Drücken Sie die Tasten · Eingabe zum Bestätigen · Esc zum Abbrechen
 already-used-by = { $shortcut }: Bereits verwendet von { $action }
+# $shortcut: the captured keys, $other: the sequence they overlap with.
+sequence-conflict = { $shortcut } steht in Konflikt mit { $other }: Ein Tastenkürzel kann nicht zugleich eine Sequenz beginnen
 replace = Ersetzen
 filter-actions = Aktionen filtern
 no-action-matches = Keine Aktion passt

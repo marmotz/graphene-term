@@ -160,6 +160,10 @@ impl SettingsTab {
             WindowEvent::KeyboardInput { event: key, .. }
                 if self.view.capturing() && key.state == ElementState::Pressed =>
             {
+                // A held key must not fill a sequence with repeats.
+                if key.repeat {
+                    return Outcome::Keep;
+                }
                 let changes = self.view.captured_key(
                     &self.model,
                     &key.logical_key,

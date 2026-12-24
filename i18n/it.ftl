@@ -372,7 +372,10 @@ change-shortcut = Modifica
 remove-shortcut = Rimuovi questa scorciatoia
 no-shortcut = Nessuna scorciatoia
 press-shortcut = Premi una scorciatoia · Esc per annullare
+press-keys = Premi i tasti · Invio per confermare · Esc per annullare
 already-used-by = { $shortcut }: già usata da { $action }
+# $shortcut: the captured keys, $other: the sequence they overlap with.
+sequence-conflict = { $shortcut } è in conflitto con { $other }: una scorciatoia non può anche iniziare una sequenza
 replace = Sostituisci
 filter-actions = Filtra le azioni
 no-action-matches = Nessuna azione corrisponde

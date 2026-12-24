@@ -168,8 +168,12 @@ Befehlspalette.
 ## Tastenkürzel ändern
 
 Verwenden Sie den Abschnitt **Tastatur** des Einstellungs-Tabs (`Ctrl+,`): Klicken
-Sie auf **+** nach den Tastenkürzeln einer Aktion und drücken Sie das neue, um es
-hinzuzufügen, oder entfernen Sie eines. Die Aktionen sind gruppiert (Tabs, Bereiche,
+Sie auf **+** nach den Tastenkürzeln einer Aktion tippen Sie seine Tasten und dann `Eingabe`, um es
+hinzuzufügen, oder entfernen Sie eines: Eine Taste ergibt ein Tastenkürzel, mehrere eine
+[Tastenfolge](#tastenfolgen), `Esc` bricht ab. Eine Sequenz, die auf `Eingabe` endet, lässt
+sich nur in der Datei schreiben. Ein bereits belegtes Kürzel kann ersetzt werden; eines,
+das eine Aktion ausführen und zugleich eine Sequenz beginnen würde, lässt sich nur
+abbrechen. Die Aktionen sind gruppiert (Tabs, Bereiche,
 Zwischenablage, Blöcke, Scrollen und Suche, Schrift, Anwendung), jede Gruppe beim
 Öffnen des Abschnitts eingeklappt: Klicken Sie auf ihre Überschrift, um sie aus- oder
 einzuklappen, oder verwenden Sie **Alle ausklappen** und **Alle einklappen** rechts in

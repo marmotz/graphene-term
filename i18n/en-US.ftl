@@ -381,8 +381,11 @@ change-shortcut = Change
 remove-shortcut = Remove this shortcut
 no-shortcut = No shortcut
 press-shortcut = Press a shortcut · Esc to cancel
+press-keys = Press the keys · Enter to confirm · Esc to cancel
 # $shortcut: key names of the captured shortcut, $action: label of the other action.
 already-used-by = { $shortcut }: Already used by { $action }
+# $shortcut: the captured keys, $other: the sequence they overlap with.
+sequence-conflict = { $shortcut } conflicts with { $other }: a shortcut cannot also start a sequence
 replace = Replace
 filter-actions = Filter actions
 no-action-matches = No action matches

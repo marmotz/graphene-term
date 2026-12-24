@@ -1294,10 +1294,17 @@ pub enum Msg {
     NoShortcut,
     /// Shown while the next key press is captured as a shortcut.
     PressShortcut,
+    PressKeys,
     /// A captured shortcut (its key names) is bound to this other action (its label).
     AlreadyUsedBy {
         shortcut: String,
         action: String,
+    },
+    /// A captured shortcut (its key names) overlaps the sequence `other`: one starts
+    /// the other.
+    SequenceConflict {
+        shortcut: String,
+        other: String,
     },
     /// Button binding a captured shortcut over the other action.
     Replace,
@@ -2297,10 +2304,16 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::RemoveShortcut => "remove-shortcut",
         Msg::NoShortcut => "no-shortcut",
         Msg::PressShortcut => "press-shortcut",
+        Msg::PressKeys => "press-keys",
         Msg::AlreadyUsedBy { shortcut, action } => {
             args.set("shortcut", shortcut.as_str());
             args.set("action", action.as_str());
             "already-used-by"
+        }
+        Msg::SequenceConflict { shortcut, other } => {
+            args.set("shortcut", shortcut.as_str());
+            args.set("other", other.as_str());
+            "sequence-conflict"
         }
         Msg::Replace => "replace",
         Msg::FilterActions => "filter-actions",
@@ -3346,6 +3359,8 @@ mod tests {
             Msg::NoShortcut => 55,
             Msg::PressShortcut => 56,
             Msg::AlreadyUsedBy { .. } => 57,
+            Msg::PressKeys => 336,
+            Msg::SequenceConflict { .. } => 337,
             Msg::Replace => 58,
             Msg::ThemeEditor => 69,
             Msg::EditedTheme => 70,
@@ -3597,7 +3612,7 @@ mod tests {
             Msg::CreateTrigger => 324,
         }
     }
-    const VARIANT_COUNT: usize = 336;
+    const VARIANT_COUNT: usize = 338;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -4231,6 +4246,11 @@ mod tests {
             Msg::AlreadyUsedBy {
                 shortcut: "Ctrl+C".into(),
                 action: "Copy".into(),
+            },
+            Msg::PressKeys,
+            Msg::SequenceConflict {
+                shortcut: "Ctrl+A".into(),
+                other: "Ctrl+A V".into(),
             },
             Msg::Replace,
             Msg::FilterActions,

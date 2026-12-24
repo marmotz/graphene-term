@@ -167,8 +167,12 @@ raccourci l'indique : lancez-la depuis la palette de commandes.
 ## Modifier les raccourcis
 
 Utilisez la section **Clavier** de l'onglet des paramètres (`Ctrl+,`) :
-cliquez sur **+** après les raccourcis d'une action puis appuyez sur le nouveau pour
-l'ajouter, ou supprimez-en un. Les actions sont rangées par groupe (Onglets, Panneaux,
+cliquez sur **+** après les raccourcis d'une action tapez ses touches puis `Entrée` pour
+l'ajouter, ou supprimez-en un : une touche donne un raccourci, plusieurs une
+[séquence](#séquences-de-touches), `Échap` annule. Une séquence qui finit par `Entrée` ne
+peut s'écrire que dans le fichier. Un raccourci déjà utilisé propose de le remplacer ; un
+raccourci qui lancerait une action et commencerait aussi une séquence ne peut qu'être
+annulé. Les actions sont rangées par groupe (Onglets, Panneaux,
 Presse-papiers, Blocs, Défilement et recherche, Police, Application), chaque groupe
 replié à l'ouverture de la section : cliquez sur son en-tête pour le déplier ou le
 replier, ou utilisez **Tout déplier** et **Tout replier** à droite de la barre de filtre.

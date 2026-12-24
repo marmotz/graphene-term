@@ -166,8 +166,11 @@ scorciatoia lo indica: avviala dalla tavolozza dei comandi.
 ## Cambiare le scorciatoie
 
 Usa la sezione **Tastiera** della scheda delle impostazioni (`Ctrl+,`):
-fai clic su **+** dopo le scorciatoie di un'azione e premi la nuova per aggiungerla, o
-rimuovine una. Le azioni sono raggruppate (Schede, Riquadri, Appunti, Blocchi,
+fai clic su **+** dopo le scorciatoie di un'azione digita i suoi tasti e poi `Invio` per aggiungerla, o
+rimuovine una: un tasto forma una scorciatoia, più tasti una
+[sequenza](#sequenze-di-tasti), `Esc` annulla. Una sequenza che termina con `Invio` si può
+scrivere solo nel file. Una scorciatoia già usata si può sostituire; una che eseguirebbe
+un'azione e inizierebbe anche una sequenza si può solo annullare. Le azioni sono raggruppate (Schede, Riquadri, Appunti, Blocchi,
 Scorrimento e ricerca, Carattere, Applicazione), ogni gruppo compresso quando si apre
 la sezione: fai clic sulla sua intestazione per espanderlo o comprimerlo, o usa
 **Espandi tutto** e **Comprimi tutto** a destra della barra del filtro.

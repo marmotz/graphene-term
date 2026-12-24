@@ -159,7 +159,10 @@ it from the command palette.
 ## Changing shortcuts
 
 Use the **Keyboard** section of the settings tab (`Ctrl+,`): click **+** after
-an action's shortcuts and press the new one to add it, or remove one. The actions are
+an action's shortcuts type its keys, then `Enter`, to add it, or remove one: one key makes a shortcut,
+several make a [sequence](#key-sequences), `Esc` cancels. A sequence ending with `Enter`
+can only be written in the file. A shortcut already used offers to replace it; one that
+would both run an action and start a sequence can only be cancelled. The actions are
 grouped (Tabs, Panes, Clipboard, Blocks, Scrolling and search, Font, Application), each
 group folded when the section opens: click its heading to unfold or fold it, or use
 **Unfold all** and **Fold all** at the right of the filter bar. A heading shows how many

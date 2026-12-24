@@ -1,8 +1,8 @@
 //! The shortcuts list of the keyboard section: capture of a key press, conflicts and the list of bindings.
 
 use egui::{
-    Align, Color32, CursorIcon, FontId, Frame, Label, Layout, Margin, Pos2, Rect, RichText, Sense,
-    Shape, TextEdit, TextStyle, Ui, UiBuilder, Vec2,
+    Align, Button, Color32, CursorIcon, FontId, Frame, Label, Layout, Margin, Pos2, Rect, RichText,
+    Sense, Shape, TextEdit, TextStyle, Ui, UiBuilder, Vec2,
 };
 use nucleo_matcher::chars;
 use winit::keyboard::{Key, ModifiersState, NamedKey, PhysicalKey};
@@ -16,7 +16,7 @@ use crate::i18n::{self, Lang, Msg, UiText};
 use crate::input::ActionGroup;
 use crate::input::keybindings::{Binding, KeySequence, Shortcut};
 use crate::renderer::egui_layer::text::{Style, Texts, with_arrow};
-use crate::settings::model::{Change, Input, SettingsModel};
+use crate::settings::model::{Change, Input, SettingsModel, ShortcutConflict};
 
 /// An action or a launch of the shortcuts list and its shortcuts.
 pub(super) type Row = (Binding, Vec<KeySequence>);
@@ -89,10 +89,11 @@ fn fold(text: &str) -> String {
 
 impl View {
     /// Takes a key press while a shortcut is captured; returns the changes to write.
-    /// `Escape` alone cancels, a modifier alone keeps waiting. A shortcut captured for
-    /// a shortcut field becomes its value; one captured for an action is bound to it, or waits for "Replace" or "Cancel" when bound to
-    /// another one; a shortcut searched for narrows the list to its actions and writes
-    /// nothing.
+    /// `Escape` alone cancels, a modifier alone keeps waiting. The keys captured for an
+    /// action accumulate until `Enter` binds them, as one shortcut or a sequence; a
+    /// conflict waits for "Replace" or "Cancel". A shortcut captured for a shortcut
+    /// field becomes its value; a shortcut searched for narrows the list to its actions
+    /// and writes nothing.
     pub fn captured_key(
         &mut self,
         model: &SettingsModel,
@@ -105,22 +106,38 @@ impl View {
         };
         let locked = match capture {
             Capture::Field(_) => model.locked(),
-            Capture::Bind(_) | Capture::Search => model.shortcuts_locked(),
+            Capture::Bind(..) | Capture::Search => model.shortcuts_locked(),
         };
         if locked.is_some() || (mods.is_empty() && *key == Key::Named(NamedKey::Escape)) {
             self.capturing = None;
             return Vec::new();
         }
+        if let Capture::Bind(binding, typed) = &capture
+            && mods.is_empty()
+            && *key == Key::Named(NamedKey::Enter)
+            && let Some(sequence) = KeySequence::from_keys(typed.clone())
+        {
+            self.capturing = None;
+            return self.bind(model, binding.clone(), sequence);
+        }
         let Some(shortcut) = Shortcut::from_event(key, physical, mods) else {
             return Vec::new();
         };
         self.capturing = None;
-        let binding = match capture {
-            Capture::Bind(binding) => binding,
+        match capture {
+            Capture::Bind(binding, mut typed) => {
+                // `Escape` cannot be part of a sequence.
+                let reserved = !typed.is_empty() && (shortcut.is_escape() || typed[0].is_escape());
+                if !reserved {
+                    typed.push(shortcut);
+                }
+                self.capturing = Some(Capture::Bind(binding, typed));
+                Vec::new()
+            }
             Capture::Field(field) => {
                 let mut changes = Vec::new();
                 self.write_input(model, field, Input::Text(shortcut.label()), &mut changes);
-                return changes;
+                changes
             }
             Capture::Search => {
                 let bindings: Vec<Binding> = all_rows(model)
@@ -130,10 +147,19 @@ impl View {
                     .collect();
                 let kept = bindings.clone();
                 self.set_filter(ShortcutFilter::Shortcut { shortcut, bindings }, kept);
-                return Vec::new();
+                Vec::new()
             }
-        };
-        match model.add_shortcut(binding.clone(), shortcut) {
+        }
+    }
+
+    /// Binds the captured `shortcut` to `binding`, or records what it conflicts with.
+    fn bind(
+        &mut self,
+        model: &SettingsModel,
+        binding: Binding,
+        shortcut: KeySequence,
+    ) -> Vec<Change> {
+        match model.add_shortcut(binding.clone(), shortcut.clone()) {
             Ok(changes) => {
                 self.mark_added(shortcut);
                 changes
@@ -366,6 +392,11 @@ impl View {
     ) {
         let label = |msg: Msg| i18n::text(lang, &msg);
         let row_gap = columns.row_gap;
+        // The keys typed so far when this row is capturing.
+        let typed = match &self.capturing {
+            Some(Capture::Bind(captured, typed)) if *captured == binding => Some(typed.clone()),
+            _ => None,
+        };
         self.added_last(&mut shortcuts);
         let background = ui.painter().add(Shape::Noop);
         let row = Frame::NONE
@@ -401,7 +432,14 @@ impl View {
                                 changes.extend(model.remove_shortcut(binding.clone(), shortcut));
                             }
                         }
-                        if self.capturing == Some(Capture::Bind(binding.clone())) {
+                        for key in typed.iter().flatten() {
+                            ui.add(
+                                Button::new(key.label())
+                                    .selected(true)
+                                    .sense(Sense::hover()),
+                            );
+                        }
+                        if typed.is_some() {
                             if square_button(ui, CHIP_REMOVE)
                                 .on_hover_text(label(Msg::Cancel))
                                 .clicked()
@@ -412,12 +450,12 @@ impl View {
                             .on_hover_text(label(Msg::AddShortcutHint))
                             .clicked()
                         {
-                            self.capturing = Some(Capture::Bind(binding.clone()));
+                            self.capturing = Some(Capture::Bind(binding.clone(), Vec::new()));
                             self.conflict = None;
                         }
                     },
                 ));
-                if self.capturing == Some(Capture::Bind(binding.clone())) {
+                if typed.is_some() {
                     let hint_top = bottom + row_gap;
                     let hint_rect = Rect::from_min_size(
                         Pos2::new(left + name_width + SHORTCUTS_GAP, hint_top),
@@ -430,9 +468,7 @@ impl View {
                     );
                     hint_ui.set_width(slots_width);
                     with_arrow(
-                        hint_ui.add(
-                            Label::new(RichText::new(label(Msg::PressShortcut)).weak()).wrap(),
-                        ),
+                        hint_ui.add(Label::new(RichText::new(label(Msg::PressKeys)).weak()).wrap()),
                     );
                     bottom = bottom.max(hint_ui.min_rect().bottom());
                 }
@@ -449,7 +485,7 @@ impl View {
                 }
             });
         let rect = Rect::from_x_y_ranges(ui.max_rect().x_range(), row.response.rect.y_range());
-        let edited = self.capturing == Some(Capture::Bind(binding.clone()))
+        let edited = matches!(&self.capturing, Some(Capture::Bind(captured, _)) if *captured == binding)
             || self.conflict.as_ref().is_some_and(|c| c.binding == binding);
         let visuals = ui.visuals();
         let fill = if edited || ui.rect_contains_pointer(rect) {
@@ -483,7 +519,8 @@ impl View {
         self.added.push(shortcut);
     }
 
-    /// "Already used by <action>" with "Replace" and "Cancel".
+    /// "Already used by <action>" with "Replace" and "Cancel"; a sequence that starts
+    /// another one is only cancelled.
     pub(super) fn conflict_row(
         &mut self,
         ui: &mut Ui,
@@ -493,17 +530,30 @@ impl View {
         changes: &mut Vec<Change>,
     ) {
         let label = |msg: Msg| i18n::text(lang, &msg);
-        warn_label(
-            ui,
-            label(Msg::AlreadyUsedBy {
-                shortcut: conflict.shortcut.label(),
-                action: label(conflict.other.label()).into(),
-            }),
-        );
+        let shortcut = conflict.shortcut.label();
+        let used_by = |action: UiText| Msg::AlreadyUsedBy {
+            shortcut: shortcut.clone(),
+            action: action.into(),
+        };
+        let (message, replaceable) = match &conflict.other {
+            ShortcutConflict::Binding(other) => (used_by(label(other.label())), true),
+            ShortcutConflict::Mode(mode) => {
+                let title = model.mode_title(*mode, lang).unwrap_or_default();
+                (used_by(label(Msg::SwitchToMode(title.into()))), true)
+            }
+            ShortcutConflict::Prefix(other) => (
+                Msg::SequenceConflict {
+                    shortcut: shortcut.clone(),
+                    other: other.label(),
+                },
+                false,
+            ),
+        };
+        warn_label(ui, label(message));
         ui.horizontal(|ui| {
-            if ui.show_button(label(Msg::Replace)).clicked() {
+            if replaceable && ui.show_button(label(Msg::Replace)).clicked() {
                 self.conflict = None;
-                self.mark_added(conflict.shortcut);
+                self.mark_added(conflict.shortcut.clone());
                 changes.extend(model.replace_shortcut(conflict.binding, conflict.shortcut));
             }
             if ui.show_button(label(Msg::Cancel)).clicked() {

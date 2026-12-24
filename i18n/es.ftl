@@ -372,7 +372,10 @@ change-shortcut = Cambiar
 remove-shortcut = Quitar este atajo
 no-shortcut = Sin atajo
 press-shortcut = Pulse un atajo · Esc para cancelar
+press-keys = Pulse las teclas · Intro para confirmar · Esc para cancelar
 already-used-by = { $shortcut }: ya lo usa { $action }
+# $shortcut: the captured keys, $other: the sequence they overlap with.
+sequence-conflict = { $shortcut } entra en conflicto con { $other }: un atajo no puede además iniciar una secuencia
 replace = Reemplazar
 filter-actions = Filtrar las acciones
 no-action-matches = Ninguna acción coincide
