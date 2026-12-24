@@ -393,14 +393,16 @@ impl Session {
     }
 
     /// Leaves the sequence or the mode once something else has the keyboard (an overlay,
-    /// the settings tab), and gives up a sequence left unfinished. Returns the deadline
-    /// of the sequence being typed.
+    /// the settings tab), gives up a sequence left unfinished and shows the list of the
+    /// next keys. Returns when to call again.
     pub(super) fn keys_tick(&mut self, now: Instant) -> Option<Instant> {
         if self.overlay.is_some() || self.settings_shown() {
             self.reset_keys();
         }
         let before = self.keys.clone();
-        let deadline = self.keys.expire(now, self.sequence_timeout_ms);
+        let abandon = self.keys.expire(now, self.sequence_timeout_ms);
+        let hints = self.keys.show_hints(now, self.key_hints_delay_ms);
+        let deadline = abandon.into_iter().chain(hints).min();
         if self.keys != before {
             self.window.request_redraw();
         }

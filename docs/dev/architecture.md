@@ -116,6 +116,7 @@ src/
                      entry
     hover.rs         pointer shape, hovered links and tooltips
     keyboard.rs      key presses, the actions they run, key fan-out to the broadcast targets
+    key_hints.rs     badge and list of the next keys of the sequence or mode: their content
     key_state.rs     sequence being typed or active mode: where each key goes
     layouts.rs       opening a layout in new tabs, saving the window as one
     notices.rs       desktop notifications of the panes, unseen counts, window badge
@@ -306,6 +307,7 @@ src/
                        box layout, hit-testing, keys (pure)
       pane_bar.rs      pane title bar: bar / content split, title and close button layout,
                        hit-testing, press routing (pure)
+      key_hints.rs     layout of the mode badge and of the list of the next keys (pure)
       name_box.rs      box asking a name (tab, bookmark, layout): keys, layout centered like
                        the palette (pure)
       scene.rs         interface layer: pane title bars, tab bar, dividers, active pane border,

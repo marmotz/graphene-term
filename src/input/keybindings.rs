@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use winit::keyboard::{Key, KeyCode, ModifiersState, NamedKey, PhysicalKey};
 
-use crate::i18n::{self, ConfigMsg, Direction, Lang, Msg, ValueError};
+use crate::i18n::{self, ConfigMsg, Direction, Lang, Msg, UiText, ValueError};
 use crate::input::Action;
 
 /// Action name that removes a shortcut, so its key goes to the shell.
@@ -410,13 +410,6 @@ pub struct ModeBinding {
 pub struct Mode {
     pub name: String,
     /// Shipped with Graphene (see [`DEFAULT_MODES`]), possibly modified by the file.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "read by the key hints and the settings (#391, #394)"
-        )
-    )]
     pub builtin: bool,
     keys: HashMap<Shortcut, ModeBinding>,
     /// The keys in the order they were declared.
@@ -988,6 +981,40 @@ impl Keybindings {
         }
     }
 
+    /// Every sequence starting with `pending` and what it runs, the keys left to type
+    /// written as the file writes them, the configured ones first.
+    pub fn continuations(&self, pending: &[Shortcut]) -> Vec<(String, &Command)> {
+        let mut seen: Vec<&[Shortcut]> = Vec::new();
+        self.order
+            .iter()
+            .filter_map(|sequence| {
+                let rest = sequence.keys().strip_prefix(pending)?;
+                if rest.is_empty() || seen.contains(&rest) {
+                    return None;
+                }
+                let mut level = &self.tree;
+                let (last, prefix) = sequence.keys().split_last()?;
+                for shortcut in prefix {
+                    match level.get(shortcut) {
+                        Some(Node::Branch(next)) => level = next,
+                        _ => return None,
+                    }
+                }
+                let Some(Node::Leaf(command)) = level.get(last) else {
+                    return None;
+                };
+                seen.push(rest);
+                let keys: Vec<String> = rest.iter().map(|key| key.label()).collect();
+                Some((keys.join(" "), command))
+            })
+            .collect()
+    }
+
+    /// The mode `id`.
+    pub fn mode(&self, id: ModeId) -> Option<&Mode> {
+        self.modes.get(id.0)
+    }
+
     /// What a key press does in the mode `mode`.
     pub fn mode_step(
         &self,
@@ -1134,6 +1161,25 @@ impl Keybindings {
 }
 
 impl Mode {
+    /// The keys of the mode and what they run, in the order they were declared.
+    pub fn bindings(&self) -> impl Iterator<Item = (Shortcut, &ModeBinding)> {
+        self.order
+            .iter()
+            .filter_map(|&key| Some((key, self.keys.get(&key)?)))
+    }
+
+    /// The name shown to the user: translated for a mode shipped with Graphene.
+    pub fn title(&self, lang: Lang) -> UiText {
+        let msg = match self.name.as_str() {
+            "resize" if self.builtin => Msg::ModeResize,
+            "panes" if self.builtin => Msg::ModePanes,
+            "tabs" if self.builtin => Msg::ModeTabs,
+            "scroll" if self.builtin => Msg::ModeScroll,
+            _ => return UiText::user(&self.name),
+        };
+        i18n::text(lang, &msg)
+    }
+
     fn new(name: &str, builtin: bool) -> Self {
         Self {
             name: name.to_owned(),

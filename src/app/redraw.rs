@@ -209,8 +209,10 @@ impl Session {
         let menu = self.menu_layout();
         let art = self.art_layout();
         let tooltip = self.tooltip_layout();
-        // The bubble steps aside for a box over the window and the settings tab.
-        let tip = if self.overlay.is_none() && !self.settings_shown() {
+        let key_hints = self.key_hints_layout();
+        // The bubble steps aside for a box over the window, the settings tab and the hints
+        // of the keys.
+        let tip = if self.overlay.is_none() && !self.settings_shown() && key_hints.is_none() {
             self.tip_layout()
         } else {
             None
@@ -510,6 +512,9 @@ impl Session {
                 self.renderer.is_srgb(),
                 &mut ui,
             );
+        }
+        if let Some(hints) = &key_hints {
+            chrome::scene::key_hints(hints, &self.palette.ui, self.renderer.is_srgb(), &mut ui);
         }
         if let Some(tip) = &tip {
             let mut card = UiLayer::default();

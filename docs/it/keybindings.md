@@ -15,6 +15,7 @@ scorciatoie valgono su Linux e su macOS (con `Ctrl`, non `Cmd`).
 - [Cambiare le scorciatoie](#cambiare-le-scorciatoie)
 - [Sequenze di tasti](#sequenze-di-tasti)
 - [Modalità](#modalità)
+- [Aiuto sui tasti](#aiuto-sui-tasti)
 - [Protocolli di tastiera](#protocolli-di-tastiera)
 - [Nomi delle azioni](#nomi-delle-azioni)
 
@@ -280,6 +281,14 @@ Modificale, o dichiarane di tue, in `keybindings.toml`:
 - La modalità resta quando cambi riquadro. Si esce quando la finestra perde la tastiera,
   si apre una finestra di dialogo, un menu, la tavolozza o la scheda delle impostazioni,
   oppure un ricaricamento la rimuove.
+
+## Aiuto sui tasti
+
+Mentre si digita una sequenza o è attiva una modalità, un indicatore nell'angolo in basso
+a destra dei riquadri mostra i tasti digitati o il nome della modalità. Dopo mezzo
+secondo, un elenco in basso mostra i tasti che possono seguire e cosa eseguono. L'attesa
+si imposta con [`[keyboard] key_hints_delay_ms`](configuration.md); `0` mostra l'elenco
+subito.
 
 ## Protocolli di tastiera
 

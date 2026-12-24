@@ -577,6 +577,12 @@ action-description = { $action ->
    *[quit-quick-terminal] Arrête le quick terminal au lieu de le cacher.
 }
 palette-help = Aide
+mode-resize = Redimensionner
+mode-panes = Panneaux
+mode-tabs = Onglets
+mode-scroll = Défilement
+switch-to-mode = Mode : { $name }
+exit-mode = Quitter le mode
 # Astuces contextuelles : l'étiquette au-dessus du titre, le titre et le texte de chaque astuce.
 tip-badge = Astuce
 tip-title = { $tip ->

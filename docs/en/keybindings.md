@@ -13,6 +13,7 @@ with their current shortcut. The same shortcuts are used on Linux and macOS (wit
 - [Changing shortcuts](#changing-shortcuts)
 - [Key sequences](#key-sequences)
 - [Modes](#modes)
+- [Key help](#key-help)
 - [Keyboard protocols](#keyboard-protocols)
 - [Action names](#action-names)
 
@@ -267,6 +268,13 @@ Change them, or declare your own, in `keybindings.toml`:
   reach the program.
 - The mode stays when you change pane. It is left when the window loses the keyboard, a
   dialog, menu, palette or the settings tab opens, or a reload removes it.
+
+## Key help
+
+While a sequence is being typed or a mode is active, a badge in the bottom right corner
+of the panes shows the keys typed or the name of the mode. After half a second, a list at
+the bottom shows the keys that can follow and what they run. Change the delay with
+[`[keyboard] key_hints_delay_ms`](configuration.md); `0` shows the list at once.
 
 ## Keyboard protocols
 

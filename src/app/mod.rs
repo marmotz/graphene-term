@@ -19,6 +19,7 @@ mod export;
 mod help_panel;
 mod hints;
 mod hover;
+mod key_hints;
 mod key_state;
 mod keyboard;
 mod layouts;
@@ -345,6 +346,8 @@ struct Session {
     keybindings: Keybindings,
     /// Sequence being typed or mode being active.
     keys: key_state::KeyState,
+    /// `[keyboard] key_hints_delay_ms`.
+    key_hints_delay_ms: u32,
     /// `[keyboard] sequence_timeout_ms`.
     sequence_timeout_ms: u32,
     /// Where the snippets are looked for.

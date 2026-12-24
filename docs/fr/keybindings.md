@@ -13,6 +13,7 @@ sont les mêmes sous Linux et macOS (avec `Ctrl`, pas `Cmd`).
 - [Modifier les raccourcis](#modifier-les-raccourcis)
 - [Séquences de touches](#séquences-de-touches)
 - [Modes](#modes)
+- [Aide des touches](#aide-des-touches)
 - [Protocoles clavier](#protocoles-clavier)
 - [Noms des actions](#noms-des-actions)
 
@@ -286,6 +287,13 @@ Modifiez-les, ou déclarez les vôtres, dans `keybindings.toml` :
 - Le mode reste quand vous changez de panneau. Il est quitté quand la fenêtre perd le
   clavier, qu'un dialogue, un menu, la palette ou l'onglet des paramètres s'ouvre, ou
   qu'un rechargement le supprime.
+
+## Aide des touches
+
+Pendant la saisie d'une séquence ou dans un mode, un badge en bas à droite des panneaux
+affiche les touches tapées ou le nom du mode. Après une demi-seconde, une liste en bas
+montre les touches qui peuvent suivre et ce qu'elles lancent. Le délai se règle avec
+[`[keyboard] key_hints_delay_ms`](configuration.md) ; `0` affiche la liste aussitôt.
 
 ## Protocoles clavier
 

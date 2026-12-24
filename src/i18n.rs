@@ -1181,6 +1181,13 @@ pub enum Msg {
     ActionDescription(Action),
     /// Foot of the command palette, after the `F1` key: it opens the help.
     PaletteHelp,
+    ModeResize,
+    ModePanes,
+    ModeTabs,
+    ModeScroll,
+    /// What a key switching to the mode of that title runs.
+    SwitchToMode(String),
+    ExitMode,
     /// The small label above the title of a contextual tip.
     TipBadge,
     /// Title of a contextual tip.
@@ -2143,6 +2150,15 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             "action-description"
         }
         Msg::PaletteHelp => "palette-help",
+        Msg::ModeResize => "mode-resize",
+        Msg::ModePanes => "mode-panes",
+        Msg::ModeTabs => "mode-tabs",
+        Msg::ModeScroll => "mode-scroll",
+        Msg::SwitchToMode(name) => {
+            args.set("name", name.as_str());
+            "switch-to-mode"
+        }
+        Msg::ExitMode => "exit-mode",
         Msg::TipBadge => "tip-badge",
         Msg::TipTitle(tip) => {
             args.set("tip", tip.id().replace('_', "-"));
@@ -3432,6 +3448,12 @@ mod tests {
             Msg::HelpSheetKey(_) => 155,
             Msg::ActionDescription(_) => 156,
             Msg::PaletteHelp => 157,
+            Msg::ModeResize => 329,
+            Msg::ModePanes => 330,
+            Msg::ModeTabs => 331,
+            Msg::ModeScroll => 332,
+            Msg::SwitchToMode(_) => 333,
+            Msg::ExitMode => 334,
             Msg::ShowWelcome => 158,
             Msg::TipBadge => 159,
             Msg::TipTitle(_) => 160,
@@ -3568,7 +3590,7 @@ mod tests {
             Msg::CreateTrigger => 324,
         }
     }
-    const VARIANT_COUNT: usize = 329;
+    const VARIANT_COUNT: usize = 335;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -4252,6 +4274,14 @@ mod tests {
         messages.extend(Action::ALL.map(Msg::ActionDescription));
         messages.extend(Format::ALL.map(Msg::ExportFormat));
         messages.push(Msg::PaletteHelp);
+        messages.extend([
+            Msg::ModeResize,
+            Msg::ModePanes,
+            Msg::ModeTabs,
+            Msg::ModeScroll,
+            Msg::SwitchToMode("git".into()),
+            Msg::ExitMode,
+        ]);
         messages.push(Msg::TipBadge);
         messages.extend(Tip::ALL.map(Msg::TipTitle));
         messages.extend(Tip::ALL.map(Msg::TipText));

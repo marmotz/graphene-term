@@ -8,6 +8,7 @@ use super::badge::Pill;
 use super::command_palette::PaletteLayout;
 use super::context_menu::{MenuLayout, MenuRow};
 use super::dialog::DialogLayout;
+use super::key_hints::KeyHintsLayout;
 use super::name_box::NameBoxLayout;
 use super::pane_bar::PaneBarLayout;
 use super::search_bar::SearchBarLayout;
@@ -765,6 +766,51 @@ pub fn tooltip(tooltip: &TooltipLayout, colors: &UiColors, srgb_target: bool, ui
         max_width: tooltip.text_width,
         font: UiFont::Chrome,
     });
+}
+
+/// The badge of the mode or of the keys typed, and the list of the next keys.
+pub fn key_hints(hints: &KeyHintsLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLayer) {
+    let color = |c| gpu_color(c, srgb_target);
+    let boxes = [
+        Some(hints.badge.rect),
+        hints.help.as_ref().map(|help| help.rect),
+    ];
+    for area in boxes.into_iter().flatten() {
+        ui.rects.push(rect(area, color(colors.tab_bar_background)));
+        ui.rects
+            .extend(border(area, DIALOG_BORDER, color(colors.pane_border)));
+    }
+    let mut text = |text: &str, x, y, max_width, tone| {
+        ui.texts.push(UiTextItem {
+            text: text.to_owned(),
+            x,
+            y,
+            color: color(tone),
+            max_width,
+            font: UiFont::Chrome,
+        });
+    };
+    let badge = &hints.badge;
+    text(
+        &badge.text,
+        badge.text_x,
+        badge.text_y,
+        badge.text_width,
+        colors.tab_active_text,
+    );
+    let Some(help) = &hints.help else {
+        return;
+    };
+    for line in &help.lines {
+        let accent = colors.palette_match;
+        text(&line.key, line.key_x, line.y, line.key_width, accent);
+        let tone = colors.tab_active_text;
+        text(&line.label, line.label_x, line.y, line.label_width, tone);
+    }
+    if let Some((x, y)) = help.more {
+        let width = help.rect.x + help.rect.width - x;
+        text("…", x, y, width, colors.tab_inactive_text);
+    }
 }
 
 /// Layers of the soft shadow under the bubble of a tip, each one logical pixel wider.

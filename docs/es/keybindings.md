@@ -15,6 +15,7 @@ todas las acciones con su atajo actual. Los mismos atajos se usan en Linux y en 
 - [Cambiar los atajos](#cambiar-los-atajos)
 - [Secuencias de teclas](#secuencias-de-teclas)
 - [Modos](#modos)
+- [Ayuda de teclas](#ayuda-de-teclas)
 - [Protocolos de teclado](#protocolos-de-teclado)
 - [Nombres de las acciones](#nombres-de-las-acciones)
 
@@ -278,6 +279,14 @@ Cámbielos, o declare los suyos, en `keybindings.toml`:
 - El modo se mantiene al cambiar de panel. Se abandona cuando la ventana pierde el
   teclado, se abre un diálogo, un menú, la paleta o la pestaña de ajustes, o una recarga
   lo elimina.
+
+## Ayuda de teclas
+
+Mientras escribe una secuencia o hay un modo activo, una insignia en la esquina inferior
+derecha de los paneles muestra las teclas pulsadas o el nombre del modo. Tras medio
+segundo, una lista en la parte inferior muestra las teclas que pueden seguir y lo que
+ejecutan. El tiempo de espera se ajusta con
+[`[keyboard] key_hints_delay_ms`](configuration.md); `0` muestra la lista al momento.
 
 ## Protocolos de teclado
 

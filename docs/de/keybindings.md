@@ -15,6 +15,7 @@ dieselben Tastenkürzel (mit `Ctrl`, nicht `Cmd`).
 - [Tastenkürzel ändern](#tastenkürzel-ändern)
 - [Tastenfolgen](#tastenfolgen)
 - [Modi](#modi)
+- [Tastenhilfe](#tastenhilfe)
 - [Tastaturprotokolle](#tastaturprotokolle)
 - [Aktionsnamen](#aktionsnamen)
 
@@ -285,6 +286,14 @@ Ein **Modus** ersetzt die Kürzel durch einzelne Tasten, bis Sie ihn verlassen, 
 - Der Modus bleibt beim Wechsel des Bereichs erhalten. Er endet, wenn das Fenster die
   Tastatur verliert, ein Dialog, ein Menü, die Palette oder der Einstellungen-Tab sich
   öffnet oder ein Neuladen ihn entfernt.
+
+## Tastenhilfe
+
+Während Sie eine Folge tippen oder ein Modus aktiv ist, zeigt eine Markierung unten
+rechts in den Bereichen die getippten Tasten oder den Namen des Modus. Nach einer halben
+Sekunde zeigt eine Liste unten, welche Tasten folgen können und was sie ausführen. Die
+Wartezeit legen Sie mit [`[keyboard] key_hints_delay_ms`](configuration.md) fest; `0`
+zeigt die Liste sofort.
 
 ## Tastaturprotokolle
 

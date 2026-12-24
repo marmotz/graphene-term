@@ -14,6 +14,16 @@ pub(super) struct KeyState {
     phase: Phase,
     /// The last key taken without reaching the program: its repeats are taken too.
     swallowed: Option<PhysicalKey>,
+    /// Whether the list of the next keys is shown.
+    hints: bool,
+}
+
+/// What the interface shows of the state.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum View<'a> {
+    /// The keys of the sequence typed so far.
+    Pending(&'a [Shortcut]),
+    Mode(ModeId),
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -52,13 +62,29 @@ impl KeyState {
         }
     }
 
+    /// The sequence or the mode to show, if any.
+    pub(super) fn view(&self) -> Option<View<'_>> {
+        match &self.phase {
+            Phase::Normal => None,
+            Phase::Pending { keys, .. } => Some(View::Pending(keys)),
+            Phase::Mode { id, .. } => Some(View::Mode(*id)),
+        }
+    }
+
+    /// Whether the list of the next keys is to be shown.
+    pub(super) fn hints_shown(&self) -> bool {
+        self.hints && !self.is_normal()
+    }
+
     /// Enters the mode `id`, in place of the sequence or the mode.
     pub(super) fn enter(&mut self, id: ModeId, now: Instant) {
+        self.hints = false;
         self.phase = Phase::Mode { id, since: now };
     }
 
     /// Back to the usual keys.
     pub(super) fn reset(&mut self) {
+        self.hints = false;
         self.phase = Phase::Normal;
     }
 
@@ -102,6 +128,7 @@ impl KeyState {
         match &mut self.phase {
             Phase::Normal => match keybindings.step(&[], key, physical, mods) {
                 Step::Pending(shortcut) => {
+                    self.hints = false;
                     self.phase = Phase::Pending {
                         keys: vec![shortcut],
                         since: now,
@@ -122,6 +149,7 @@ impl KeyState {
                     Step::Pending(shortcut) => {
                         keys.push(shortcut);
                         *since = now;
+                        self.hints = false;
                         Routed::Swallow
                     }
                     Step::Run(command) => {
@@ -164,6 +192,24 @@ impl KeyState {
             return Some(deadline);
         }
         self.phase = Phase::Normal;
+        None
+    }
+
+    /// Shows the list of the next keys `delay_ms` after the sequence or the mode got
+    /// its last key or was entered (at once if 0). Returns when to call again.
+    pub(super) fn show_hints(&mut self, now: Instant, delay_ms: u32) -> Option<Instant> {
+        let since = match self.phase {
+            Phase::Normal => return None,
+            Phase::Pending { since, .. } | Phase::Mode { since, .. } => since,
+        };
+        if self.hints {
+            return None;
+        }
+        let deadline = since + Duration::from_millis(u64::from(delay_ms));
+        if now < deadline {
+            return Some(deadline);
+        }
+        self.hints = true;
         None
     }
 
@@ -382,6 +428,28 @@ mod tests {
         assert!(!keys.state.is_normal());
         assert_eq!(keys.state.expire(deadline, 1000), None);
         assert!(keys.state.is_normal());
+    }
+
+    #[test]
+    fn the_hints_show_after_the_delay() {
+        let mut keys = Keys::new();
+        let start = keys.now;
+        assert_eq!(keys.state.show_hints(start, 500), None);
+        keys.prefix();
+        let deadline = start + Duration::from_millis(500);
+        assert_eq!(keys.state.show_hints(start, 500), Some(deadline));
+        assert!(!keys.state.hints_shown());
+        assert_eq!(keys.state.show_hints(deadline, 500), None);
+        assert!(keys.state.hints_shown());
+        // The next key of the sequence hides them again.
+        keys.now = deadline;
+        assert_eq!(keys.letter("g", KeyCode::KeyG), Routed::Swallow);
+        assert!(!keys.state.hints_shown());
+        assert_eq!(keys.state.show_hints(deadline, 0), None);
+        assert!(keys.state.hints_shown());
+        keys.state.reset();
+        assert!(!keys.state.hints_shown());
+        assert_eq!(keys.state.view(), None);
     }
 
     #[test]

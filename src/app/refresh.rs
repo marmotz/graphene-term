@@ -197,6 +197,7 @@ impl Session {
         }
         self.keybindings = keybindings;
         self.sequence_timeout_ms = new.keyboard.sequence_timeout_ms;
+        self.key_hints_delay_ms = new.keyboard.key_hints_delay_ms;
         self.snippets = new.snippets.clone();
         self.lang = new.language.resolve(Lang::detect);
         self.triggers = self.triggers.updated(&new.triggers, self.lang);

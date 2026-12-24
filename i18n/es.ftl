@@ -578,6 +578,12 @@ action-description = { $action ->
    *[quit-quick-terminal] Termina el quick terminal en lugar de ocultarlo.
 }
 palette-help = Ayuda
+mode-resize = Redimensionar
+mode-panes = Paneles
+mode-tabs = Pestañas
+mode-scroll = Desplazamiento
+switch-to-mode = Modo: { $name }
+exit-mode = Salir del modo
 # Consejos contextuales: la etiqueta sobre el título, el título y el texto de cada consejo.
 tip-badge = Consejo
 tip-title = { $tip ->

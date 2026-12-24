@@ -578,6 +578,12 @@ action-description = { $action ->
    *[quit-quick-terminal] Termina il quick terminal invece di nasconderlo.
 }
 palette-help = Aiuto
+mode-resize = Ridimensiona
+mode-panes = Riquadri
+mode-tabs = Schede
+mode-scroll = Scorrimento
+switch-to-mode = Modalità: { $name }
+exit-mode = Esci dalla modalità
 # Suggerimenti contestuali: l'etichetta sopra il titolo, il titolo e il testo di ogni suggerimento.
 tip-badge = Suggerimento
 tip-title = { $tip ->

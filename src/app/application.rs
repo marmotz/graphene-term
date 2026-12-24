@@ -465,6 +465,7 @@ impl App {
             keybindings: Keybindings::with_modes(&self.config.keybindings, &self.config.modes),
             keys: Default::default(),
             sequence_timeout_ms: self.config.keyboard.sequence_timeout_ms,
+            key_hints_delay_ms: self.config.keyboard.key_hints_delay_ms,
             snippets: self.config.snippets.clone(),
             first_frame: perf::FirstFrame::default(),
             redraw_stats: perf::RedrawStats::default(),
