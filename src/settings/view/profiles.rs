@@ -162,11 +162,12 @@ impl View {
         for message in model.profile_errors() {
             error_label(ui, message);
         }
-        let title = |group: SettingsGroup| i18n::text(lang, &Msg::SettingsGroup(group));
-        group(ui, Some(title(SettingsGroup::ProfileList)), |ui| {
+        self.marks.title(ui, lang, SettingsGroup::ProfileList);
+        group(ui, None, |ui| {
             self.profile_box(ui, lang, model, profile_ops);
         });
-        group(ui, Some(title(SettingsGroup::Rules)), |ui| {
+        self.marks.title(ui, lang, SettingsGroup::Rules);
+        group(ui, None, |ui| {
             self.rules_box(ui, lang, model, profile_ops);
         });
     }

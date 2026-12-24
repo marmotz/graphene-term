@@ -68,8 +68,8 @@ impl View {
         let label = |msg: Msg| i18n::text(lang, &msg);
         let table = &mut self.open_rules;
         table.sync(model.open_rules());
-        let title = label(Msg::SettingsGroup(SettingsGroup::OpenRules));
-        group(ui, Some(title), |ui| {
+        self.marks.title(ui, lang, SettingsGroup::OpenRules);
+        group(ui, None, |ui| {
             ui.show_label(label(Msg::OpenRulesHint).weak().small());
             ui.add_space(HINT_GAP);
             let mut commit = false;

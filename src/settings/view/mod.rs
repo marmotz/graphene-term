@@ -3,6 +3,7 @@
 
 mod hint_patterns;
 mod layouts;
+mod marks;
 mod modes;
 mod open_rules;
 mod profiles;
@@ -19,12 +20,13 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use alacritty_terminal::vte::ansi::Rgb;
+use egui::style::ScrollAnimation;
 use egui::text::{CCursor, CCursorRange};
 use egui::text_edit::TextEditState;
 use egui::{
     Align, Button, CentralPanel, Color32, ComboBox, FontFamily, FontId, Frame, Grid, Label, Layout,
-    Margin, Panel, Pos2, Rect, RichText, ScrollArea, Sense, Slider, TextEdit, TextStyle, Ui,
-    UiBuilder, Vec2, WidgetInfo,
+    Margin, Panel, Pos2, Rect, RichText, ScrollArea, Sense, Slider, TextEdit, TextStyle,
+    TextWrapMode, Ui, UiBuilder, Vec2, WidgetInfo,
 };
 
 use super::model::{
@@ -42,8 +44,9 @@ use crate::input::ActionGroup;
 use crate::input::keybindings::{Binding, KeySequence, Shortcut, Target};
 use crate::renderer::egui_layer::fonts;
 use crate::renderer::egui_layer::search_box::{self, search_box};
-use crate::renderer::egui_layer::text::{Style, Texts};
+use crate::renderer::egui_layer::text::{Shown, Style, Texts};
 use crate::theme::{ColorKey, NameError, parse_color};
+use marks::Marks;
 
 /// Smallest width of the sections sidebar, in points: it widens for longer names.
 const SIDEBAR_WIDTH: f32 = 220.0;
@@ -80,6 +83,9 @@ const COLOR_INDENT: f32 = 12.0;
 const BOX_MARGIN: i8 = 10;
 /// Largest width of the content of a box, in points.
 const BOX_WIDTH: f32 = 720.0;
+/// Space kept above and under the text a search scrolls to, in points: its control and
+/// its hint show with it.
+const MATCH_MARGIN: f32 = 60.0;
 /// Space under a box, in points.
 const GROUP_GAP: f32 = 12.0;
 
@@ -101,6 +107,10 @@ pub struct View {
     focus_search: bool,
     /// Whether the search field had the focus at the last frame.
     search_focused: bool,
+    /// What the search highlights in the frame being drawn.
+    marks: Marks,
+    /// The section and the search whose first match the page has scrolled to.
+    scrolled_to: Option<(SettingsSection, Query)>,
     /// Text of the text and number fields being edited, until written.
     editing: BTreeMap<Field, String>,
     /// Typed values that were not written, by field.
@@ -347,6 +357,8 @@ impl View {
     pub fn restore(memory: ViewMemory) -> Self {
         let mut view = Self {
             section: memory.section,
+            // The page comes back where it was, not at the first match.
+            scrolled_to: Query::new(&memory.search).map(|query| (memory.section, query)),
             search: memory.search,
             focus_search: true,
             scroll: memory.scroll,
@@ -431,8 +443,11 @@ impl View {
                     ui.with_layout(Layout::top_down(Align::Min), |ui| {
                         ui.add_space(8.0);
                         let changed = self.search_field(ui, lang);
-                        let matches = Query::new(&self.search)
-                            .map(|query| search::matches(model, lang, &query));
+                        self.marks = Marks::new(Query::new(&self.search));
+                        let matches = self
+                            .marks
+                            .query()
+                            .map(|query| search::matches(model, lang, query));
                         // Only when the text changes: a setting that hides itself once
                         // changed must not take the user to another section.
                         if changed
@@ -474,12 +489,20 @@ impl View {
                 ui.add_enabled_ui(enabled, |ui| {
                     self.section_body(ui, lang, model, &mut edits);
                 });
+                if let Some(rect) = self.match_to_show() {
+                    let around = rect.expand2(Vec2::new(0.0, MATCH_MARGIN));
+                    ui.scroll_to_rect_animation(around, None, ScrollAnimation::none());
+                }
             });
             // A discarded pass has not laid out the content yet: its offset does not
             // count, and the restored one is applied again.
             if !ui.ctx().will_discard() {
                 self.scroll = output.state.clamped_offset().y;
                 self.restore_scroll = None;
+                self.scrolled_to = self
+                    .marks
+                    .query()
+                    .map(|query| (self.section, query.clone()));
             }
         });
         // The sidebar, drawn first, may have left the section of the open picker.
@@ -488,6 +511,17 @@ impl View {
             edits.profile_ops.extend(self.finish_profile_color());
         }
         edits
+    }
+
+    /// Where the first match of the page is, until the page has scrolled to it: once per
+    /// section and per search.
+    fn match_to_show(&self) -> Option<Rect> {
+        let query = self.marks.query()?;
+        let done = self
+            .scrolled_to
+            .as_ref()
+            .is_some_and(|(section, scrolled)| *section == self.section && scrolled == query);
+        if done { None } else { self.marks.first() }
     }
 
     /// The search field, over the sections; returns whether its text changed. `Escape`
@@ -559,14 +593,22 @@ impl View {
             if !std::mem::take(&mut first) {
                 ui.add_space(SIDEBAR_GROUP_GAP);
             }
-            group_title(ui, label(Msg::SidebarGroup(group)));
+            group_title(ui, self.marks.text(label(Msg::SidebarGroup(group))));
             for section in shown {
                 let selected = self.section == section;
                 let name = label(Msg::Section(section));
-                if section_row(ui, selected, section_icon(section), name).clicked()
-                    && !selected
-                    && let Some(op) = self.select_section(section)
-                {
+                let shown = self.marks.text(name.clone());
+                let row = section_row(ui, selected, section_icon(section), &name, shown);
+                if !row.clicked() || selected {
+                    continue;
+                }
+                let op = if matches.is_some() {
+                    // From the top, to scroll down to the first match.
+                    self.open_section(section)
+                } else {
+                    self.select_section(section)
+                };
+                if let Some(op) = op {
                     edits.push_theme_op(model, op);
                 }
             }
@@ -786,8 +828,10 @@ impl View {
             if !fields.iter().any(|&field| model.visible(field)) {
                 continue;
             }
-            let title = title.map(|title| i18n::text(lang, &Msg::SettingsGroup(title)));
-            group(ui, title, |ui| {
+            if let Some(title) = title {
+                self.marks.title(ui, lang, title);
+            }
+            group(ui, None, |ui| {
                 Grid::new(("settings_fields", self.section, index))
                     .num_columns(2)
                     .spacing([16.0, ROW_GAP])
@@ -821,7 +865,7 @@ impl View {
         changes: &mut Vec<Change>,
         help: &mut Option<Field>,
     ) {
-        ui.show_label(i18n::text(lang, &Msg::Field(field)));
+        self.marks.label(ui, self.marks.field(lang, field));
         ui.vertical(|ui| {
             ui.add_enabled_ui(model.field_enabled(field), |ui| {
                 self.field(ui, lang, model, field, changes);
@@ -838,7 +882,7 @@ impl View {
         // gives the label column the same width in every box.
         ui.allocate_space(egui::vec2(label_width, 0.0));
         ui.vertical(|ui| {
-            field_hint(ui, lang, field, help);
+            field_hint(ui, &self.marks, lang, field, help);
             ui.add_space(HINT_GAP);
         });
         ui.end_row();
@@ -856,11 +900,13 @@ impl View {
         help: &mut Option<Field>,
     ) {
         let mut on = model.on(field);
-        let text = RichText::new(i18n::text(lang, &Msg::Field(field))).strong();
-        if ui.checkbox(&mut on, text).changed() {
+        let text = self.marks.field(lang, field).strong();
+        if self.marks.checkbox(ui, &mut on, text).changed() {
             self.write_input(model, field, Input::Toggle(on), changes);
         }
-        ui.indent((field, "hint"), |ui| field_hint(ui, lang, field, help));
+        ui.indent((field, "hint"), |ui| {
+            field_hint(ui, &self.marks, lang, field, help);
+        });
         if field == Field::QuickTerminalEnabled && model.quick_terminal_disabled(self.section) {
             ui.indent((field, "disabled"), |ui| {
                 ui.show_label(i18n::text(lang, &Msg::QuickTerminalDisabled).weak().small());
@@ -1336,9 +1382,10 @@ fn file_problems(ui: &mut Ui, lang: Lang, model: &SettingsModel, section: Settin
 
 /// The line under the control of `field`: what it does and its default, then the link
 /// asking for its help in `help`.
-fn field_hint(ui: &mut Ui, lang: Lang, field: Field, help: &mut Option<Field>) {
+fn field_hint(ui: &mut Ui, marks: &Marks, lang: Lang, field: Field, help: &mut Option<Field>) {
     ui.horizontal_wrapped(|ui| {
-        ui.show_label(i18n::text(lang, &Msg::FieldHint(field)).weak().small());
+        let hint = marks.text(i18n::text(lang, &Msg::FieldHint(field)));
+        marks.label(ui, hint.weak().small());
         let more = i18n::text(lang, &Msg::HelpLearnMore).small();
         if ui.show_link(more).clicked() {
             *help = Some(field);
@@ -1413,31 +1460,41 @@ fn sidebar_width(ui: &Ui, lang: Lang) -> f32 {
 
 /// The title of a group of the sections sidebar, on the left edge of the icons. It
 /// takes no click.
-fn group_title(ui: &mut Ui, title: UiText) {
+fn group_title(ui: &mut Ui, title: Shown) {
     ui.horizontal(|ui| {
         ui.add_space(ui.spacing().button_padding.x);
-        ui.add(Label::new(RichText::new(title).weak().small()).selectable(false));
+        let title = title.weak().small().into_widget_text(ui, TextStyle::Small);
+        ui.add(Label::new(title).selectable(false));
     });
 }
 
 /// A row of the sections sidebar: the icon in its own column, then the name, which
-/// wraps when too long. The whole width of the panel takes the click.
-fn section_row(ui: &mut Ui, selected: bool, icon: char, name: UiText) -> egui::Response {
+/// wraps when too long, drawn as `shown`. The whole width of the panel takes the click.
+fn section_row(
+    ui: &mut Ui,
+    selected: bool,
+    icon: char,
+    name: &UiText,
+    shown: Shown,
+) -> egui::Response {
     let padding = ui.spacing().button_padding;
     let width = ui.available_width();
     let font = TextStyle::Body.resolve(ui.style());
     let icon_size = font.size * ICON_SCALE;
     let icon_font = FontId::new(icon_size, FontFamily::Name(fonts::ICONS.into()));
-    let name = name.into_string();
     let name_width = width - 2.0 * padding.x - icon_size - ICON_GAP;
-    let galley = ui
-        .painter()
-        .layout(name.clone(), font, Color32::PLACEHOLDER, name_width);
+    let galley = shown.into_widget_text(ui, TextStyle::Body).into_galley(
+        ui,
+        Some(TextWrapMode::Wrap),
+        name_width,
+        TextStyle::Body,
+    );
     let height =
         (galley.size().y.max(icon_size) + 2.0 * padding.y).max(ui.spacing().interact_size.y);
     let (rect, response) = ui.allocate_exact_size(Vec2::new(width, height), Sense::click());
-    response
-        .widget_info(|| WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), selected, &name));
+    response.widget_info(|| {
+        WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), selected, &**name)
+    });
     if !ui.is_rect_visible(rect) {
         return response;
     }
@@ -1494,6 +1551,7 @@ mod tests {
     use super::model::{LoadErrors, Value};
     use crate::config::Config;
     use crate::i18n::{SettingsGroup, SnippetHint, SnippetLabel};
+    use crate::renderer::egui_layer::visuals;
     use crate::settings::trigger_editor::{PreviewSource, Target, TriggerEditor};
     use crate::theme::appearance::Appearance;
     use crate::timeline::triggers::TriggerPreset;
@@ -5272,6 +5330,255 @@ mod tests {
         view.show_section(SettingsSection::Keyboard);
         assert_eq!(view.section, SettingsSection::Keyboard);
         assert_eq!(view.search, "");
+    }
+
+    const FOUND: Color32 = Color32::from_rgb(1, 2, 3);
+
+    /// A context whose texts found by a search are on [`FOUND`].
+    fn marking_context() -> egui::Context {
+        let ctx = context();
+        let mut palette = crate::theme::default_palette().clone();
+        palette.ui.search_match_background = Rgb { r: 1, g: 2, b: 3 };
+        visuals::set_match_background(&ctx, &palette);
+        ctx
+    }
+
+    /// Two frames of `view`, in French, in a window of `height`; the second one is given.
+    fn drawn(
+        ctx: &egui::Context,
+        view: &mut View,
+        model: &SettingsModel,
+        height: f32,
+    ) -> egui::FullOutput {
+        let mut draw = || {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1000.0, height))),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                view.show(ui, Lang::Fr, model);
+            });
+            output.textures_delta.clear();
+            output
+        };
+        draw();
+        draw()
+    }
+
+    /// The highlighted parts of the texts drawn, each with the text holding it.
+    fn highlighted(output: &egui::FullOutput) -> Vec<(String, String)> {
+        let mut parts = Vec::new();
+        for clipped in &output.shapes {
+            if let Shape::Text(text) = &clipped.shape {
+                let job = &text.galley.job;
+                for section in &job.sections {
+                    if section.format.background == FOUND {
+                        let range = section.byte_range.start.0..section.byte_range.end.0;
+                        parts.push((job.text[range].to_owned(), job.text.clone()));
+                    }
+                }
+            }
+        }
+        parts
+    }
+
+    fn view_searching(section: SettingsSection, search: &str) -> View {
+        View {
+            section,
+            search: search.into(),
+            ..View::default()
+        }
+    }
+
+    #[test]
+    fn the_search_is_highlighted_in_the_names_labels_and_hints() {
+        let model = model("");
+        let ctx = marking_context();
+        let mut view = view_searching(SettingsSection::Theme, "THEME");
+        let output = drawn(&ctx, &mut view, &model, 1600.0);
+        let parts = highlighted(&output);
+        for msg in [
+            Msg::Section(SettingsSection::Theme),
+            Msg::Field(Field::ThemeName),
+            Msg::FieldHint(Field::ThemeName),
+        ] {
+            let text = french(msg);
+            let found: Vec<_> = parts.iter().filter(|(_, whole)| *whole == text).collect();
+            assert!(!found.is_empty(), "{text:?} in {parts:?}");
+            for (part, _) in found {
+                assert_eq!(search::fold(part), "theme");
+            }
+        }
+        // The settings without a match stay.
+        let texts = drawn_texts(&output);
+        for &field in model::section_fields(SettingsSection::Theme) {
+            if model.visible(field) {
+                rect_of(&texts, &french(Msg::Field(field)));
+            }
+        }
+        view.search.clear();
+        assert_eq!(highlighted(&drawn(&ctx, &mut view, &model, 1600.0)), []);
+    }
+
+    #[test]
+    fn a_faint_text_is_plain_where_it_is_highlighted() {
+        let ctx = marking_context();
+        let mut view = view_searching(SettingsSection::Scrollback, "a");
+        let output = drawn(&ctx, &mut view, &model(""), 1600.0);
+        let hint = french(Msg::FieldHint(Field::ScrollbackLines));
+        let visuals = ctx.global_style().visuals.clone();
+        let sections = output
+            .shapes
+            .iter()
+            .find_map(|clipped| match &clipped.shape {
+                Shape::Text(text) if text.galley.text() == hint => {
+                    Some(text.galley.job.sections.clone())
+                }
+                _ => None,
+            })
+            .expect("the hint");
+        assert!(sections.len() > 1);
+        for section in sections {
+            let color = if section.format.background == FOUND {
+                visuals.text_color()
+            } else {
+                visuals.weak_text_color()
+            };
+            assert_eq!(section.format.color, color);
+        }
+    }
+
+    #[test]
+    fn a_setting_found_by_its_key_only_has_its_whole_label_highlighted() {
+        let ctx = marking_context();
+        for (section, key, field) in [
+            (
+                SettingsSection::Scrollback,
+                "scrollback.lines",
+                Field::ScrollbackLines,
+            ),
+            (SettingsSection::Links, "links.file_paths", Field::FilePaths),
+            (
+                SettingsSection::Snippets,
+                "snippets.project",
+                Field::SnippetsProject,
+            ),
+        ] {
+            let mut view = view_searching(section, key);
+            let label = french(Msg::Field(field));
+            assert_eq!(
+                highlighted(&drawn(&ctx, &mut view, &model(""), 1600.0)),
+                [(label.clone(), label)]
+            );
+        }
+    }
+
+    #[test]
+    fn the_box_titles_are_highlighted() {
+        let ctx = marking_context();
+        for (section, title) in [
+            (SettingsSection::Window, SettingsGroup::Closing),
+            (SettingsSection::Links, SettingsGroup::OpenRules),
+            (SettingsSection::Hints, SettingsGroup::HintPatterns),
+            (SettingsSection::Ssh, SettingsGroup::Hosts),
+            (SettingsSection::Profiles, SettingsGroup::ProfileList),
+            (SettingsSection::Profiles, SettingsGroup::Rules),
+            (SettingsSection::Layouts, SettingsGroup::LayoutList),
+            (SettingsSection::Triggers, SettingsGroup::BuiltInTriggers),
+            (SettingsSection::Triggers, SettingsGroup::OwnTriggers),
+        ] {
+            let title = french(Msg::SettingsGroup(title));
+            let mut view = view_searching(section, &title);
+            let parts = highlighted(&drawn(&ctx, &mut view, &model(""), 1600.0));
+            assert!(parts.contains(&(title.clone(), title.clone())), "{parts:?}");
+        }
+    }
+
+    /// Height of a window too low for the window section.
+    const LOW: f32 = 300.0;
+
+    #[test]
+    fn the_page_scrolls_to_the_first_match_once_per_search() {
+        let model = model("");
+        let ctx = context();
+        let mut view = view_searching(SettingsSection::Window, "window.on_close");
+        let output = drawn(&ctx, &mut view, &model, LOW);
+        let label = french(Msg::Field(Field::OnClose));
+        let shown = |output: &egui::FullOutput| {
+            // egui does not draw the texts out of the page.
+            drawn_texts(output)
+                .iter()
+                .any(|(text, rect)| *text == label && rect.top() > 0.0 && rect.bottom() < LOW)
+        };
+        assert!(view.scroll > 0.0);
+        assert!(shown(&output));
+        // The user scrolls away: the page stays there.
+        view.restore_scroll = Some(0.0);
+        let output = drawn(&ctx, &mut view, &model, LOW);
+        assert_eq!(view.scroll, 0.0);
+        assert!(!shown(&output));
+        // Until the search changes.
+        view.search = label.clone();
+        assert!(shown(&drawn(&ctx, &mut view, &model, LOW)));
+    }
+
+    #[test]
+    fn a_match_already_shown_does_not_move_the_page() {
+        let model = model("");
+        let mut view = view_searching(SettingsSection::Window, "window.startup_mode");
+        drawn(&context(), &mut view, &model, 800.0);
+        assert_eq!(view.scroll, 0.0);
+    }
+
+    #[test]
+    fn a_section_clicked_during_a_search_scrolls_to_its_first_match() {
+        let model = model("");
+        let ctx = context();
+        // Found in the effects section, shown, and at the end of the window section.
+        let mut view = view_searching(SettingsSection::Effects, "effects.window_scope");
+        let output = drawn(&ctx, &mut view, &model, LOW);
+        let row = rect_of(
+            &drawn_texts(&output),
+            &french(Msg::Section(SettingsSection::Window)),
+        );
+        let button = |pressed| egui::Event::PointerButton {
+            pos: row.center(),
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        for events in [
+            vec![egui::Event::PointerMoved(row.center()), button(true)],
+            vec![button(false)],
+        ] {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1000.0, LOW))),
+                events,
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                view.show(ui, Lang::Fr, &model);
+            });
+            output.textures_delta.clear();
+        }
+        assert_eq!(view.section, SettingsSection::Window);
+        let output = drawn(&ctx, &mut view, &model, LOW);
+        let label = last_rect_of(
+            &drawn_texts(&output),
+            &french(Msg::Field(Field::EffectsWindowScope)),
+        );
+        assert!(view.scroll > 0.0);
+        assert!(label.top() > 0.0 && label.bottom() < LOW, "{label:?}");
+    }
+
+    #[test]
+    fn coming_back_to_a_search_keeps_the_scroll_position() {
+        let model = model("");
+        let mut view = view_searching(SettingsSection::Window, "window.on_close");
+        view.scroll = 20.0;
+        let mut view = View::restore(view.memory());
+        drawn(&context(), &mut view, &model, LOW);
+        assert_eq!(view.scroll, 20.0);
     }
 
     #[test]

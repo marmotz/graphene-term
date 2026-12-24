@@ -627,8 +627,8 @@ impl View {
         ui.add_space(4.0);
         // The default layout governs what opens at launch: above the list.
         self.field_groups(ui, lang, model, &mut edits.changes, &mut edits.help);
-        let title = i18n::text(lang, &Msg::SettingsGroup(SettingsGroup::LayoutList));
-        group(ui, Some(title), |ui| {
+        self.marks.title(ui, lang, SettingsGroup::LayoutList);
+        group(ui, None, |ui| {
             self.layouts.body(ui, lang, model, edits);
         });
     }

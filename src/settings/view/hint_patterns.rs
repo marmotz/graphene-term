@@ -64,8 +64,8 @@ impl View {
         let label = |msg: Msg| i18n::text(lang, &msg);
         let table = &mut self.hint_patterns;
         table.sync(model.hint_patterns());
-        let title = label(Msg::SettingsGroup(SettingsGroup::HintPatterns));
-        group(ui, Some(title), |ui| {
+        self.marks.title(ui, lang, SettingsGroup::HintPatterns);
+        group(ui, None, |ui| {
             ui.show_label(label(Msg::HintPatternsHint).weak().small());
             ui.add_space(HINT_GAP);
             let mut commit = false;

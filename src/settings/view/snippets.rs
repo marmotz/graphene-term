@@ -9,8 +9,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use egui::{
-    Align, Button, CollapsingHeader, ComboBox, Frame, Grid, Layout, Margin, RichText, TextEdit,
-    TextStyle, Ui,
+    Align, Button, CollapsingHeader, ComboBox, Frame, Grid, Layout, Margin, TextEdit, TextStyle, Ui,
 };
 
 use super::{BOX_MARGIN, Edits, FIELD_WIDTH, View, error_label, field_hint, warn_label};
@@ -873,12 +872,12 @@ impl View {
     ) {
         let field = Field::SnippetsProject;
         let mut on = model.on(field);
-        let text = RichText::new(i18n::text(lang, &Msg::Field(field))).strong();
-        if ui.checkbox(&mut on, text).changed() {
+        let text = self.marks.field(lang, field).strong();
+        if self.marks.checkbox(ui, &mut on, text).changed() {
             self.write_input(model, field, Input::Toggle(on), &mut edits.changes);
         }
         ui.indent("snippets_project_hint", |ui| {
-            field_hint(ui, lang, field, &mut edits.help)
+            field_hint(ui, &self.marks, lang, field, &mut edits.help)
         });
         ui.add_space(12.0);
         self.snippets.location(ui, lang, model, edits);

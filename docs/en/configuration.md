@@ -101,12 +101,14 @@ The sidebar lists the sections in groups:
 | Sessions | **Profiles**, **Layouts**, **SSH** |
 | Application | **Language**, **Updates**, **Help** |
 
-The field above the sections searches the settings: type part of a section or group name,
-of the label or short line of a setting, or of its key in the file (`font.size`), case and
-accents aside. The sidebar then only lists the sections holding it, and the first one opens
-when the section shown is not among them. The field has the keyboard when the tab opens, and
-`Ctrl+Shift+F` gives it back. The cross in the field or `Escape` clears the search; once it
-is empty, `Escape` leaves the tab.
+The field above the sections searches the settings: type part of a section or group name, of
+the title of a box, of the label or short line of a setting, or of its key in the file
+(`font.size`), case and accents aside. The sidebar then only lists the sections holding it,
+and the first one opens when the section shown is not among them. What is found is
+highlighted in the page, which scrolls to the first match; the whole label is highlighted
+when only the key of the setting holds the text. The other settings stay in place. The field
+has the keyboard when the tab opens, and `Ctrl+Shift+F` gives it back. The cross in the
+field or `Escape` clears the search; once it is empty, `Escape` leaves the tab.
 
 Coming back to the tab, you find the section, the search, the scroll position, the shortcuts
 filter and the unfolded groups as you left them, and the closed snippet folders stay closed.

@@ -75,8 +75,8 @@ impl View {
             return;
         }
         let mut opened = None;
-        let title = label(Msg::SettingsGroup(SettingsGroup::BuiltInTriggers));
-        group(ui, Some(title), |ui| {
+        self.marks.title(ui, lang, SettingsGroup::BuiltInTriggers);
+        group(ui, None, |ui| {
             for preset in TriggerPreset::ALL {
                 let mut on = model.preset_on(preset);
                 let name = RichText::new(label(Msg::TriggerPreset(preset))).strong();
@@ -102,8 +102,8 @@ impl View {
                 ui.add_space(HINT_GAP);
             }
         });
-        let title = label(Msg::SettingsGroup(SettingsGroup::OwnTriggers));
-        group(ui, Some(title), |ui| {
+        self.marks.title(ui, lang, SettingsGroup::OwnTriggers);
+        group(ui, None, |ui| {
             let own = model.triggers().iter().filter(|t| t.preset.is_none());
             let mut any = false;
             for trigger in own {

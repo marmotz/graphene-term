@@ -1,10 +1,14 @@
 //! What the search field of the settings finds: the sections holding a match, and what
 //! matches in each. Pure; the sidebar of `view` hides the others.
 
+use std::ops::Range;
+
 use nucleo_matcher::chars;
 
 use super::model::{self, SettingsModel};
-use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsSection, SidebarGroup};
+use crate::i18n::{
+    self, Lang, Msg, SettingsField as Field, SettingsGroup, SettingsSection, SidebarGroup,
+};
 
 /// `text` without accents and in lower case, to compare names loosely. Each character
 /// gives one character, so a position in the result is the same in `text`.
@@ -34,6 +38,26 @@ impl Query {
     pub fn found_in(&self, text: &str) -> bool {
         fold(text).contains(&self.0)
     }
+
+    /// The bytes of `text` holding the search, in order and apart.
+    pub fn ranges(&self, text: &str) -> Vec<Range<usize>> {
+        let folded = fold(text);
+        let length = self.0.chars().count();
+        // Where each character of `text` starts, then its end: folding keeps the count
+        // of characters, not their size.
+        let starts: Vec<usize> = text
+            .char_indices()
+            .map(|(start, _)| start)
+            .chain([text.len()])
+            .collect();
+        folded
+            .match_indices(&self.0)
+            .map(|(at, _)| {
+                let first = folded[..at].chars().count();
+                starts[first]..starts[first + length]
+            })
+            .collect()
+    }
 }
 
 /// What matches in a section.
@@ -43,6 +67,8 @@ pub enum Target {
     Section,
     /// The title of its group in the sidebar.
     Group,
+    /// The title of a box of its page.
+    Box(SettingsGroup),
     /// The label, the hint or the key of a field.
     Field(Field),
 }
@@ -82,6 +108,12 @@ pub fn matches(model: &SettingsModel, lang: Lang, query: &Query) -> Matches {
             if found(Msg::Section(section)) {
                 targets.push(Target::Section);
             }
+            targets.extend(
+                model
+                    .box_titles(section)
+                    .filter(|&title| found(Msg::SettingsGroup(title)))
+                    .map(Target::Box),
+            );
             let fields = model::section_fields(section).iter().copied();
             targets.extend(
                 fields
@@ -144,6 +176,49 @@ mod tests {
             assert_eq!(fold(text).chars().count(), text.chars().count(), "{text}");
         }
         assert_eq!(fold("L\u{2019}Été\u{a0}!"), "l'ete !");
+    }
+
+    #[test]
+    fn the_places_found_are_those_of_the_text_shown() {
+        let found = |typed: &str, text: &'static str| -> Vec<&str> {
+            let ranges = Query::new(typed).expect("a search").ranges(text);
+            ranges.into_iter().map(|range| &text[range]).collect()
+        };
+        assert_eq!(found("theme", "Le thème, les THÈMES"), ["thème", "THÈME"]);
+        assert_eq!(
+            found("ete", "\u{c9}t\u{e9}\u{a0}: \u{1F600} été"),
+            ["Été", "été"]
+        );
+        assert_eq!(found("l'e", "L\u{2019}écran"), ["L\u{2019}é"]);
+        assert_eq!(found("aa", "aaa"), ["aa"]);
+        assert_eq!(found("z", "Thème"), [""; 0]);
+    }
+
+    #[test]
+    fn every_box_title_finds_its_section() {
+        let model = model("");
+        for lang in i18n::LANGS {
+            for title in SettingsGroup::ALL {
+                let text = i18n::text(lang, &Msg::SettingsGroup(title));
+                let found = search(&model, lang, &text);
+                let of = |section: &SettingsSection| {
+                    targets(&found, *section).contains(&Target::Box(title))
+                };
+                assert!(
+                    SettingsSection::ALL.iter().any(of),
+                    "{lang:?} {title:?}: {found:?}"
+                );
+            }
+        }
+        let found = search(
+            &model,
+            Lang::Fr,
+            &i18n::text(Lang::Fr, &Msg::SettingsGroup(SettingsGroup::Hosts)),
+        );
+        assert!(targets(&found, SettingsSection::Ssh).contains(&Target::Box(SettingsGroup::Hosts)));
+        assert!(
+            !targets(&found, SettingsSection::Links).contains(&Target::Box(SettingsGroup::Hosts))
+        );
     }
 
     #[test]

@@ -30,8 +30,8 @@ impl View {
         changes: &mut Vec<Change>,
     ) {
         let label = |msg: Msg| i18n::text(lang, &msg);
-        let title = label(Msg::SettingsGroup(SettingsGroup::Hosts));
-        group(ui, Some(title), |ui| {
+        self.marks.title(ui, lang, SettingsGroup::Hosts);
+        group(ui, None, |ui| {
             ui.show_label(label(Msg::SshHostsHint).weak().small());
             ui.add_space(ROW_GAP);
             if model.ssh_hosts().next().is_none() {

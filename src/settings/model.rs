@@ -374,6 +374,19 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
     }
 }
 
+/// The titles of the boxes of `section` under its fields, which have a view of their own.
+fn own_boxes(section: Section) -> &'static [SettingsGroup] {
+    match section {
+        Section::Links => &[SettingsGroup::OpenRules],
+        Section::Hints => &[SettingsGroup::HintPatterns],
+        Section::Ssh => &[SettingsGroup::Hosts],
+        Section::Profiles => &[SettingsGroup::ProfileList, SettingsGroup::Rules],
+        Section::Layouts => &[SettingsGroup::LayoutList],
+        Section::Triggers => &[SettingsGroup::BuiltInTriggers, SettingsGroup::OwnTriggers],
+        _ => &[],
+    }
+}
+
 /// Fields of `section`, in display order.
 pub const fn section_fields(section: Section) -> &'static [Field] {
     match section {
@@ -1225,6 +1238,15 @@ impl SettingsModel {
             Field::ThemeLight | Field::ThemeDark => follows,
             _ => true,
         }
+    }
+
+    /// The titles of the boxes shown in `section`.
+    pub fn box_titles(&self, section: Section) -> impl Iterator<Item = SettingsGroup> {
+        let of_fields = section_groups(section)
+            .iter()
+            .filter(|(_, fields)| fields.iter().any(|&field| self.visible(field)))
+            .filter_map(|&(title, _)| title);
+        of_fields.chain(own_boxes(section).iter().copied())
     }
 
     /// Current value of a field that has a key.
