@@ -7,6 +7,7 @@ use serde::Deserialize;
 use toml::Spanned;
 use toml::de::{DeTable, DeValue, ValueDeserializer};
 use toml_edit::{ArrayOfTables, DocumentMut, Item, Table, Value, value};
+use uuid::Uuid;
 
 use super::error::{ConfigError, ConfigErrorKind, key_path};
 use super::profiles::{expand_home, invalid, read_env, string};
@@ -88,6 +89,7 @@ impl LayoutFile {
                 let start = leaves.len();
                 let tree = tab.tree.snapshot(&mut leaves);
                 TabSnapshot {
+                    id: Uuid::now_v7(),
                     title: tab.title.clone(),
                     tree,
                     active: leaves[start..]
@@ -698,12 +700,14 @@ cwd = "/tmp"
         };
         let tabs = [
             TabSnapshot {
+                id: Uuid::from_u128(1),
                 title: None,
                 tree: pane("/a", None),
                 active: 0,
                 zoomed: false,
             },
             TabSnapshot {
+                id: Uuid::from_u128(2),
                 title: Some("api".to_owned()),
                 tree: NodeSnapshot::Split {
                     axis: Axis::Vertical,

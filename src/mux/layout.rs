@@ -5,6 +5,7 @@
 //! its block signals, its folded blocks). The server never reads it.
 
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use crate::mux::protocol::ServerPaneId;
 use crate::state::session::{
@@ -93,6 +94,7 @@ impl Layout {
         let tabs = panes
             .iter()
             .map(|_| TabSnapshot {
+                id: Uuid::now_v7(),
                 title: None,
                 tree: NodeSnapshot::Pane {
                     cwd: None,
@@ -155,6 +157,7 @@ mod tests {
             window: state(),
             placement: None,
             tabs: vec![TabSnapshot {
+                id: Uuid::from_u128(1),
                 title: Some("build".into()),
                 tree: NodeSnapshot::Split {
                     axis: Axis::Horizontal,

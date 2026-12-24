@@ -132,8 +132,8 @@ pub fn run_mux(resume: Option<i32>) -> anyhow::Result<()> {
 #[doc(hidden)]
 pub mod mux_protocol {
     pub use crate::mux::protocol::{
-        ClientMessage, Hello, KEEP_HANDOFF_FORMAT, PtySize, ServerMessage, ServerPaneId, Spawn,
-        WindowId, read_frame, write_frame,
+        AttachedPane, AttachedWindow, ClientMessage, Hello, KEEP_HANDOFF_FORMAT, PtySize,
+        ServerMessage, ServerPaneId, Spawn, SpawnedPane, WindowId, read_frame, write_frame,
     };
     pub use crate::mux::server::HANDOFF_FORMAT;
 }

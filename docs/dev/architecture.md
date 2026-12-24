@@ -2060,6 +2060,12 @@ is reset with the glyph cache, and the frame is resolved again.
   change between versions.
 - `ServerPaneId` and `WindowId` are the server's ids; windows keep their own `PaneId`
   and map it to the `ServerPaneId`.
+- UUIDs (v7) are the ids meant for the user, never used to address a message. The server
+  draws the one of a window at `CreateWindow` and the one of a pane at `Spawn`, and gives
+  them in `WindowCreated`, `Spawned` and `Attached` (nil from a server older than them).
+  They last as long as the window or the pane, through detach, attach and handover. The
+  window draws the one of a tab (`workspace::Tab::id`), which follows its `TabSnapshot`
+  in the layout blob and the saved session; a snapshot without id gets a new one.
 
 ### Pane journal
 
@@ -2121,7 +2127,8 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
 - **PTYs** (`pty.rs`): `openpty`, then `std::process::Command` with a `pre_exec` that calls
   `setsid` and `TIOCSCTTY`, the slave as stdio. The master is non-blocking, `FD_CLOEXEC`
   and `IUTF8` (as alacritty's PTYs); the server owns it as a raw descriptor, which the handover passes on.
-  `Spawn.env` is set on top of the server's environment; a `cwd` that is not a folder is
+  `Spawn.env` is set on top of the server's environment, then `GRAPHENE_PANE_ID` (the UUID
+  of the pane) on top of both; a `cwd` that is not a folder is
   ignored. The foreground program is `tcgetpgrp(master)` when it is not the pane's own
   process, named with `process::program_name` (`/proc` on Linux, `proc_name` on macOS);
   the current folder comes from `process::current_dir`.
@@ -2196,11 +2203,12 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
   `Session::follow_server`); the listener stays open, so a window that connects during
   the handover waits in its backlog. If `exec` fails, the flags are set back, the
   connection of the window is closed and the server goes on.
-- **State** (format 2): `GRPHMUXH`, the format (`u32` LE), the length (`u64` LE) of a
+- **State** (format 3): `GRPHMUXH`, the format (`u32` LE), the length (`u64` LE) of a
   JSON header (descriptors of the listener and the lock, last pane and window ids, the
   windows with their panes and blob, each pane's master, pid, journal start, length and
   `truncated`, pending input length, `eof`, and since format 2 the protected ranges and
-  the start and length of each segment), then each pane's journal, segments and pending
+  the start and length of each segment, and since format 3 the UUID of each window and
+  pane, drawn again when an older state is read), then each pane's journal, segments and pending
   input.
   `handoff::read` reads every format up to `FORMAT`; a change of what is written needs a
   new format and a reader that converts the older ones (`tests/fixtures/handoff/` keeps

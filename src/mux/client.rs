@@ -36,8 +36,9 @@ use semver::Version;
 
 use super::layout::BookmarkLayout;
 use super::protocol::{
-    ClientMessage, DetachedWindow, ForegroundProgram, FrameDecoder, Hello, KEEP_HANDOFF_FORMAT,
-    ProtocolError, PtySize, ServerMessage, ServerPaneId, Spawn, WindowId, read_frame, write_frame,
+    AttachedPane, ClientMessage, DetachedWindow, ForegroundProgram, FrameDecoder, Hello,
+    KEEP_HANDOFF_FORMAT, ProtocolError, PtySize, ServerMessage, ServerPaneId, Spawn, WindowId,
+    read_frame, write_frame,
 };
 use super::server::{HANDOFF_FORMAT, socket_path};
 use crate::terminal::pty::{OutputPatch, OutputReader};
@@ -858,7 +859,7 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
     /// Creates the server window of this connection, empty.
     pub fn create_window(&self) -> Result<WindowId, ConnectError> {
         match self.inner.control(&ClientMessage::CreateWindow)? {
-            ServerMessage::WindowCreated { window } => {
+            ServerMessage::WindowCreated { window, .. } => {
                 *lock(&self.inner.window) = Some(window);
                 Ok(window)
             }
@@ -901,10 +902,11 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
         // Each pane answers with the size its output was recorded at: the reader
         // thread keeps it in the pane output while the answer passes by, since the
         // replays follow on that thread (issue #461); only the panes are kept here.
-        let result = result.map(|panes| {
-            panes
+        let result = result.map(|attached| {
+            attached
+                .panes
                 .into_iter()
-                .map(|(pane, _size)| pane)
+                .map(|pane| pane.pane)
                 .collect::<Vec<_>>()
         });
         let mut panes = lock(&self.inner.panes);
@@ -1304,9 +1306,9 @@ impl<L: EventListener + Clone> Inner<L> {
                 // size the server does not know (`cols = 0`, or an old server
                 // that sends none) reads as no recorded size, and the replay
                 // runs in the grid of the pane as before (issue #461).
-                if let Ok(panes) = &result {
+                if let Ok(attached) = &result {
                     let outputs = lock(&self.panes);
-                    for (pane, size) in panes {
+                    for AttachedPane { pane, size, .. } in &attached.panes {
                         if let Some(output) = outputs.get(pane) {
                             lock(output).recorded = (size.cols != 0).then(|| window_size(*size));
                         }
@@ -1322,6 +1324,7 @@ impl<L: EventListener + Clone> Inner<L> {
             }
             ServerMessage::Spawned { request, result } => {
                 let pending = lock(&self.pending).remove(&request);
+                let result = result.map(|spawned| spawned.pane);
                 if let Some(Pending::Spawn { output, reply }) = pending {
                     if let Ok(pane) = result {
                         lock(&self.panes).insert(pane, output);

@@ -25,6 +25,7 @@ use std::path::PathBuf;
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 /// Size of the frame header: the `u32` length and the `u8` type.
 pub const HEADER_LEN: usize = 5;
@@ -104,6 +105,34 @@ pub struct DetachedWindow {
     /// The opaque layout blob last written by [`ClientMessage::SetLayout`].
     pub layout: String,
     pub panes: Vec<ServerPaneId>,
+}
+
+/// A pane just started: its id in the protocol, and the one shown to the user.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SpawnedPane {
+    pub pane: ServerPaneId,
+    /// Kept as long as the pane lives, handovers included. Nil from a server too old to
+    /// tell.
+    pub uuid: Uuid,
+}
+
+/// A window just attached.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AttachedWindow {
+    /// The id shown to the user. Nil from a server too old to tell.
+    pub uuid: Uuid,
+    pub panes: Vec<AttachedPane>,
+}
+
+/// A pane of a window just attached.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AttachedPane {
+    pub pane: ServerPaneId,
+    /// The id shown to the user. Nil from a server too old to tell.
+    pub uuid: Uuid,
+    /// The size its output was recorded at, [`PtySize::default`] when the server does
+    /// not know it.
+    pub size: PtySize,
 }
 
 /// The program in the foreground of a pane.
@@ -202,19 +231,20 @@ pub enum ServerMessage {
     /// The window created by [`ClientMessage::CreateWindow`], now attached.
     WindowCreated {
         window: WindowId,
+        /// The id shown to the user, kept as long as the window lives, handovers
+        /// included. Nil from a server too old to tell.
+        uuid: Uuid,
     },
     /// The answer to [`ClientMessage::Attach`]: the panes of `window`, whose
     /// [`ServerMessage::Replay`] follow, or why the window cannot be attached.
-    /// Each pane carries the size its output was recorded at,
-    /// [`PtySize::default`] when the server does not know it.
     Attached {
         window: WindowId,
-        result: Result<Vec<(ServerPaneId, PtySize)>, String>,
+        result: Result<AttachedWindow, String>,
     },
     /// The pane started by the [`Spawn`] numbered `request`, or why it failed.
     Spawned {
         request: u64,
-        result: Result<ServerPaneId, String>,
+        result: Result<SpawnedPane, String>,
     },
     /// The journal of `pane` from the absolute offset `from_offset` (raw). `truncated`
     /// says that bytes were dropped by the size cap, not by [`ClientMessage::Trim`].
@@ -450,6 +480,7 @@ mod json {
     use std::path::PathBuf;
 
     use serde::{Deserialize, Serialize};
+    use uuid::Uuid;
 
     use super::{DetachedWindow, ForegroundProgram, PtySize, ServerPaneId, WindowId};
 
@@ -517,9 +548,17 @@ mod json {
 
     #[derive(Default, Serialize, Deserialize)]
     #[serde(default)]
+    pub struct WindowCreated {
+        pub window: WindowId,
+        pub uuid: Uuid,
+    }
+
+    #[derive(Default, Serialize, Deserialize)]
+    #[serde(default)]
     pub struct Spawned {
         pub request: u64,
         pub pane: Option<ServerPaneId>,
+        pub uuid: Uuid,
         pub error: Option<String>,
     }
 
@@ -531,6 +570,10 @@ mod json {
         /// Size each pane's output was recorded at, aligned with `panes`. A server
         /// older than the field sends none, and the missing sizes read as unknown.
         pub sizes: Vec<PtySize>,
+        pub uuid: Uuid,
+        /// Id shown to the user of each pane, aligned with `panes`. A server older than
+        /// the field sends none, and the missing ids read as nil.
+        pub pane_uuids: Vec<Uuid>,
         pub error: Option<String>,
     }
 
@@ -745,38 +788,42 @@ impl ServerMessage {
                     windows: windows.clone(),
                 },
             ),
-            Self::WindowCreated { window } => {
-                json_frame(t::WINDOW_CREATED, &json::Window { window: *window })
-            }
+            Self::WindowCreated { window, uuid } => json_frame(
+                t::WINDOW_CREATED,
+                &json::WindowCreated {
+                    window: *window,
+                    uuid: *uuid,
+                },
+            ),
             Self::Attached { window, result } => {
-                let (panes, sizes, error) = match result {
-                    Ok(panes) => (
-                        panes.iter().map(|(pane, _)| *pane).collect(),
-                        panes.iter().map(|(_, size)| *size).collect(),
-                        None,
-                    ),
-                    Err(error) => (Vec::new(), Vec::new(), Some(error.clone())),
-                };
-                json_frame(
-                    t::ATTACHED,
-                    &json::Attached {
+                let attached = match result {
+                    Ok(attached) => json::Attached {
                         window: *window,
-                        panes,
-                        sizes,
-                        error,
+                        panes: attached.panes.iter().map(|pane| pane.pane).collect(),
+                        sizes: attached.panes.iter().map(|pane| pane.size).collect(),
+                        uuid: attached.uuid,
+                        pane_uuids: attached.panes.iter().map(|pane| pane.uuid).collect(),
+                        error: None,
                     },
-                )
+                    Err(error) => json::Attached {
+                        window: *window,
+                        error: Some(error.clone()),
+                        ..json::Attached::default()
+                    },
+                };
+                json_frame(t::ATTACHED, &attached)
             }
             Self::Spawned { request, result } => {
-                let (pane, error) = match result {
-                    Ok(pane) => (Some(*pane), None),
-                    Err(error) => (None, Some(error.clone())),
+                let (pane, uuid, error) = match result {
+                    Ok(spawned) => (Some(spawned.pane), spawned.uuid, None),
+                    Err(error) => (None, Uuid::nil(), Some(error.clone())),
                 };
                 json_frame(
                     t::SPAWNED,
                     &json::Spawned {
                         request: *request,
                         pane,
+                        uuid,
                         error,
                     },
                 )
@@ -827,20 +874,29 @@ impl ServerMessage {
             t::WINDOWS => Self::Windows {
                 windows: from_json::<json::Windows>(payload)?.windows,
             },
-            t::WINDOW_CREATED => Self::WindowCreated {
-                window: from_json::<json::Window>(payload)?.window,
-            },
+            t::WINDOW_CREATED => {
+                let created: json::WindowCreated = from_json(payload)?;
+                Self::WindowCreated {
+                    window: created.window,
+                    uuid: created.uuid,
+                }
+            }
             t::ATTACHED => {
                 let attached: json::Attached = from_json(payload)?;
                 let result = match attached.error {
                     Some(error) => Err(error),
-                    // A server older than `sizes` sends none: the missing sizes read
-                    // as the default, which the window treats as unknown.
-                    None => Ok(attached
-                        .panes
-                        .into_iter()
-                        .zip(attached.sizes.into_iter().chain(repeat(PtySize::default())))
-                        .collect()),
+                    // A server older than `sizes` or `pane_uuids` sends none: the
+                    // missing ones read as the default, taken as unknown.
+                    None => Ok(AttachedWindow {
+                        uuid: attached.uuid,
+                        panes: attached
+                            .panes
+                            .into_iter()
+                            .zip(attached.sizes.into_iter().chain(repeat(PtySize::default())))
+                            .zip(attached.pane_uuids.into_iter().chain(repeat(Uuid::nil())))
+                            .map(|((pane, size), uuid)| AttachedPane { pane, uuid, size })
+                            .collect(),
+                    }),
                 };
                 Self::Attached {
                     window: attached.window,
@@ -850,7 +906,10 @@ impl ServerMessage {
             t::SPAWNED => {
                 let spawned: json::Spawned = from_json(payload)?;
                 let result = match spawned.pane {
-                    Some(pane) => Ok(pane),
+                    Some(pane) => Ok(SpawnedPane {
+                        pane,
+                        uuid: spawned.uuid,
+                    }),
                     None => Err(spawned.error.unwrap_or_default()),
                 };
                 Self::Spawned {
@@ -1000,22 +1059,31 @@ mod tests {
             },
             ServerMessage::WindowCreated {
                 window: WindowId(5),
+                uuid: Uuid::from_u128(5),
             },
             ServerMessage::Attached {
                 window: WindowId(4),
-                result: Ok(vec![
-                    (
-                        pane,
-                        PtySize {
-                            cols: 80,
-                            rows: 24,
-                            cell_width: 9,
-                            cell_height: 18,
+                result: Ok(AttachedWindow {
+                    uuid: Uuid::from_u128(4),
+                    panes: vec![
+                        AttachedPane {
+                            pane,
+                            uuid: Uuid::from_u128(7),
+                            size: PtySize {
+                                cols: 80,
+                                rows: 24,
+                                cell_width: 9,
+                                cell_height: 18,
+                            },
                         },
-                    ),
-                    // A pane whose size the server does not know.
-                    (ServerPaneId(8), PtySize::default()),
-                ]),
+                        // A pane whose size the server does not know.
+                        AttachedPane {
+                            pane: ServerPaneId(8),
+                            uuid: Uuid::from_u128(8),
+                            size: PtySize::default(),
+                        },
+                    ],
+                }),
             },
             ServerMessage::Attached {
                 window: WindowId(4),
@@ -1023,7 +1091,10 @@ mod tests {
             },
             ServerMessage::Spawned {
                 request: 9,
-                result: Ok(pane),
+                result: Ok(SpawnedPane {
+                    pane,
+                    uuid: Uuid::from_u128(7),
+                }),
             },
             ServerMessage::Spawned {
                 request: 10,
@@ -1280,6 +1351,35 @@ mod tests {
     }
 
     #[test]
+    fn answers_without_uuids_decode_nil_ones() {
+        // A server older than the fields answers without them.
+        let decode = |kind, payload: &[u8]| {
+            ServerMessage::from_frame(&Frame {
+                kind,
+                payload: payload.to_vec(),
+            })
+            .unwrap()
+        };
+        assert_eq!(
+            decode(server_type::WINDOW_CREATED, br#"{"window":5}"#),
+            ServerMessage::WindowCreated {
+                window: WindowId(5),
+                uuid: Uuid::nil(),
+            }
+        );
+        assert_eq!(
+            decode(server_type::SPAWNED, br#"{"request":9,"pane":7}"#),
+            ServerMessage::Spawned {
+                request: 9,
+                result: Ok(SpawnedPane {
+                    pane: ServerPaneId(7),
+                    uuid: Uuid::nil(),
+                }),
+            }
+        );
+    }
+
+    #[test]
     fn unknown_fields_are_ignored_and_missing_ones_default() {
         let frame = Frame {
             kind: client_type::SPAWN,
@@ -1314,8 +1414,8 @@ mod tests {
     }
 
     #[test]
-    fn an_attached_answer_without_sizes_decodes_the_default_size_per_pane() {
-        // A server older than the field answers without `sizes`.
+    fn an_attached_answer_without_sizes_or_uuids_decodes_the_default_ones_per_pane() {
+        // A server older than the fields answers without them.
         let frame = Frame {
             kind: server_type::ATTACHED,
             payload: br#"{"window":4,"panes":[7,8]}"#.to_vec(),
@@ -1324,10 +1424,16 @@ mod tests {
             ServerMessage::from_frame(&frame).unwrap(),
             ServerMessage::Attached {
                 window: WindowId(4),
-                result: Ok(vec![
-                    (ServerPaneId(7), PtySize::default()),
-                    (ServerPaneId(8), PtySize::default()),
-                ]),
+                result: Ok(AttachedWindow {
+                    uuid: Uuid::nil(),
+                    panes: [7, 8]
+                        .map(|pane| AttachedPane {
+                            pane: ServerPaneId(pane),
+                            uuid: Uuid::nil(),
+                            size: PtySize::default(),
+                        })
+                        .to_vec(),
+                }),
             }
         );
     }
@@ -1344,15 +1450,19 @@ mod tests {
             ServerMessage::from_frame(&frame).unwrap(),
             ServerMessage::Attached {
                 window: WindowId(4),
-                result: Ok(vec![(
-                    ServerPaneId(7),
-                    PtySize {
-                        cols: 80,
-                        rows: 24,
-                        cell_width: 9,
-                        cell_height: 18,
-                    },
-                )]),
+                result: Ok(AttachedWindow {
+                    uuid: Uuid::nil(),
+                    panes: vec![AttachedPane {
+                        pane: ServerPaneId(7),
+                        uuid: Uuid::nil(),
+                        size: PtySize {
+                            cols: 80,
+                            rows: 24,
+                            cell_width: 9,
+                            cell_height: 18,
+                        },
+                    }],
+                }),
             }
         );
     }

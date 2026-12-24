@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use crate::config;
 use crate::platform::atomic_file;
@@ -78,6 +79,10 @@ pub struct Placement {
 /// A tab: its split tree and the pane with the focus.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TabSnapshot {
+    /// The id of the tab, kept wherever its snapshot goes. A new one is drawn for a
+    /// snapshot written before it existed.
+    #[serde(default = "Uuid::now_v7")]
+    pub id: Uuid,
     /// Title given by the user; `None` for the automatic title.
     pub title: Option<String>,
     pub tree: NodeSnapshot,
@@ -708,6 +713,7 @@ mod tests {
             }),
             tabs: vec![
                 TabSnapshot {
+                    id: Uuid::from_u128(1),
                     title: Some("build".to_owned()),
                     tree: NodeSnapshot::Split {
                         axis: Axis::Vertical,
@@ -727,6 +733,7 @@ mod tests {
                     zoomed: true,
                 },
                 TabSnapshot {
+                    id: Uuid::from_u128(2),
                     title: None,
                     tree: NodeSnapshot::Pane {
                         cwd: Some(PathBuf::from("/")),
@@ -814,6 +821,18 @@ mod tests {
             pane(1.5),
             serde_json::json!({ "Pane": { "cwd": null, "font_offset": 1.5 } })
         );
+    }
+
+    #[test]
+    fn a_tab_saved_without_id_gets_a_new_one() {
+        let text = r#"{"title":null,"tree":{"Pane":{"cwd":null}},"active":0,"zoomed":false}"#;
+        let first: TabSnapshot = serde_json::from_str(text).unwrap();
+        let second: TabSnapshot = serde_json::from_str(text).unwrap();
+        assert_eq!(first.id.get_version_num(), 7);
+        assert_ne!(first.id, second.id);
+        // Once saved, it is kept.
+        let saved = serde_json::to_string(&first).unwrap();
+        assert_eq!(serde_json::from_str::<TabSnapshot>(&saved).unwrap(), first);
     }
 
     #[test]

@@ -28,6 +28,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use uuid::Uuid;
+
 use self::handoff::{Header, KeptState, PaneState, WindowState};
 use self::pty::{PanePty, pty_size};
 use self::registry::{ClientId, Registry, Window};
@@ -36,13 +38,16 @@ use self::wake::Wake;
 use super::client::close_on_exec_from;
 use super::journal::{Journal, Segment};
 use super::protocol::{
-    ClientMessage, FrameDecoder, Hello, KEEP_HANDOFF_FORMAT, PtySize, ServerMessage, ServerPaneId,
-    Spawn, WindowId,
+    AttachedPane, AttachedWindow, ClientMessage, FrameDecoder, Hello, KEEP_HANDOFF_FORMAT, PtySize,
+    ServerMessage, ServerPaneId, Spawn, SpawnedPane, WindowId,
 };
 
 /// Newest handover state format this server writes and reads (see [`handoff`]); a
 /// window hands a server over to its own binary only when it reads the server's format.
 pub const HANDOFF_FORMAT: u32 = handoff::FORMAT;
+
+/// Variable that tells the programs of a pane its UUID.
+const PANE_ID_VAR: &str = "GRAPHENE_PANE_ID";
 
 /// How long a server started for a window waits for its first client before it gives
 /// up, when it has no pane.
@@ -356,6 +361,8 @@ impl Client {
 
 /// A pane: its PTY, its journal and the input the PTY has not taken yet.
 struct Pane {
+    /// The id shown to the user, drawn when the pane starts and kept until it ends.
+    uuid: Uuid,
     pty: PanePty,
     journal: Journal,
     input: VecDeque<u8>,
@@ -475,6 +482,7 @@ impl Server {
             server.panes.insert(
                 ServerPaneId(pane.id),
                 Pane {
+                    uuid: pane.uuid,
                     pty,
                     journal,
                     input: bytes.input.into(),
@@ -495,6 +503,7 @@ impl Server {
                 (
                     WindowId(window.id),
                     Window {
+                        uuid: window.uuid,
                         panes,
                         layout: window.layout,
                         client: None,
@@ -739,14 +748,19 @@ impl Server {
             }
             ClientMessage::CreateWindow => {
                 let window = self.registry.create(id, now_ms());
-                self.send(id, &ServerMessage::WindowCreated { window });
+                let uuid = self
+                    .registry
+                    .get(window)
+                    .map(|window| window.uuid)
+                    .unwrap_or_default();
+                self.send(id, &ServerMessage::WindowCreated { window, uuid });
             }
             ClientMessage::Attach { window } => match self.registry.attach(window, id, now_ms()) {
                 Ok(()) => {
-                    let panes = self
+                    let (uuid, panes) = self
                         .registry
                         .get(window)
-                        .map(|window| window.panes.clone())
+                        .map(|window| (window.uuid, window.panes.clone()))
                         .unwrap_or_default();
                     // Each pane answers with the size its PTY holds, the size its
                     // recorded output belongs to. A pane gone from the map, or whose
@@ -754,7 +768,8 @@ impl Server {
                     let panes = panes
                         .into_iter()
                         .map(|pane| {
-                            let size = match self.panes.get(&pane).map(|pane| pane.pty.size()) {
+                            let running = self.panes.get(&pane);
+                            let size = match running.map(|pane| pane.pty.size()) {
                                 Some(Ok(winsize)) => pty_size(winsize),
                                 Some(Err(error)) => {
                                     log::debug!("cannot read the size of pane {}: {error}", pane.0);
@@ -762,14 +777,18 @@ impl Server {
                                 }
                                 None => PtySize::default(),
                             };
-                            (pane, size)
+                            AttachedPane {
+                                pane,
+                                uuid: running.map(|pane| pane.uuid).unwrap_or_default(),
+                                size,
+                            }
                         })
                         .collect::<Vec<_>>();
                     self.send(
                         id,
                         &ServerMessage::Attached {
                             window,
-                            result: Ok(panes),
+                            result: Ok(AttachedWindow { uuid, panes }),
                         },
                     );
                     self.replay(id, window);
@@ -942,6 +961,7 @@ impl Server {
                 } else {
                     window.detached_at_ms
                 },
+                uuid: window.uuid,
             })
             .collect();
         let panes = self
@@ -965,6 +985,7 @@ impl Server {
                         len: segment.bytes.len() as u64,
                     })
                     .collect(),
+                uuid: pane.uuid,
             })
             .collect();
         let header = Header {
@@ -989,11 +1010,16 @@ impl Server {
         Ok(file)
     }
 
-    /// Starts the pane of `spawn` in the window of `id`, and answers with its id.
-    fn spawn(&mut self, id: ClientId, spawn: Spawn) {
+    /// Starts the pane of `spawn` in the window of `id`, and answers with its ids. Its
+    /// programs find its UUID in [`PANE_ID_VAR`], whatever the window set there: a window
+    /// started from a pane has the one of that pane in its environment.
+    fn spawn(&mut self, id: ClientId, mut spawn: Spawn) {
         let result = if self.registry.window_of(id) != Some(spawn.window) {
             Err(format!("window {} is not attached", spawn.window.0))
         } else {
+            let uuid = Uuid::now_v7();
+            // The last value given to a variable wins.
+            spawn.env.push((PANE_ID_VAR.to_owned(), uuid.to_string()));
             match PanePty::spawn(&spawn) {
                 Ok(pty) => {
                     self.next_pane += 1;
@@ -1002,13 +1028,14 @@ impl Server {
                     self.panes.insert(
                         pane,
                         Pane {
+                            uuid,
                             pty,
                             journal: Journal::new(),
                             input: VecDeque::new(),
                             eof: false,
                         },
                     );
-                    Ok(pane)
+                    Ok(SpawnedPane { pane, uuid })
                 }
                 Err(error) => Err(pty::spawn_error(&spawn.program, &error)),
             }

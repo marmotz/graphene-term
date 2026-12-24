@@ -64,6 +64,7 @@ unicode-normalization = "0.1.26"
 rfd = "0.18.0"
 serde-saphyr = { version = "2.2", default-features = false, features = ["serialize", "deserialize"] }
 csv = "1.4"
+uuid = { version = "1.29.2", features = ["v7", "serde"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 sys-locale = "0.3.2"

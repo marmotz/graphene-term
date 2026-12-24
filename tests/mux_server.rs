@@ -15,9 +15,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use graphene::mux_protocol::{
-    ClientMessage, HANDOFF_FORMAT, Hello, KEEP_HANDOFF_FORMAT, PtySize, ServerMessage,
-    ServerPaneId, Spawn, WindowId, read_frame, write_frame,
+    AttachedPane, AttachedWindow, ClientMessage, HANDOFF_FORMAT, Hello, KEEP_HANDOFF_FORMAT,
+    PtySize, ServerMessage, ServerPaneId, Spawn, SpawnedPane, WindowId, read_frame, write_frame,
 };
+use uuid::Uuid;
 
 const TIMEOUT: Duration = Duration::from_secs(10);
 /// Size of the panes spawned by the tests.
@@ -199,16 +200,21 @@ impl Client {
     }
 
     fn create_window(&mut self) -> WindowId {
+        self.create_identified_window().0
+    }
+
+    /// Creates a window, returning the id shown to the user too.
+    fn create_identified_window(&mut self) -> (WindowId, Uuid) {
         self.send(ClientMessage::CreateWindow);
         match self.recv_control() {
-            ServerMessage::WindowCreated { window } => window,
+            ServerMessage::WindowCreated { window, uuid } => (window, uuid),
             other => panic!("expected WindowCreated, got {other:?}"),
         }
     }
 
     /// Starts `program` in `window`.
     fn spawn(&mut self, window: WindowId, program: &str, args: &[&str]) -> ServerPaneId {
-        self.spawn_in(window, program, args, None)
+        self.spawn_in(window, program, args, None).pane
     }
 
     fn spawn_in(
@@ -217,13 +223,17 @@ impl Client {
         program: &str,
         args: &[&str],
         cwd: Option<PathBuf>,
-    ) -> ServerPaneId {
+    ) -> SpawnedPane {
         self.send(ClientMessage::Spawn(Spawn {
             request: 7,
             window,
             program: program.into(),
             args: args.iter().map(|arg| (*arg).to_owned()).collect(),
-            env: vec![("PS1".into(), "$ ".into())],
+            env: vec![
+                ("PS1".into(), "$ ".into()),
+                // As a window started from a pane passes on.
+                ("GRAPHENE_PANE_ID".into(), "of-another-pane".into()),
+            ],
             cwd,
             size: SIZE,
         }));
@@ -253,15 +263,19 @@ impl Client {
         }
     }
 
-    /// Attaches the detached `window`, returning the journal replayed for `pane`.
-    fn attach(&mut self, window: WindowId, pane: ServerPaneId) -> Vec<u8> {
+    /// Attaches the detached `window`, returning its ids and those of its panes.
+    fn attach_window(&mut self, window: WindowId) -> AttachedWindow {
         self.send(ClientMessage::Attach { window });
         match self.recv_control() {
-            ServerMessage::Attached { result, .. } => {
-                assert_eq!(result, Ok(vec![(pane, SIZE)]))
-            }
+            ServerMessage::Attached { result, .. } => result.expect("attached"),
             other => panic!("expected Attached, got {other:?}"),
         }
+    }
+
+    /// Attaches the detached `window`, returning the journal replayed for `pane`.
+    fn attach(&mut self, window: WindowId, pane: ServerPaneId) -> Vec<u8> {
+        let attached = self.attach_window(window);
+        assert_eq!(sizes(&attached), [(pane, SIZE)]);
         match self.recv_control() {
             ServerMessage::Replay {
                 pane: replayed,
@@ -281,6 +295,12 @@ impl Client {
             bytes: text.as_bytes().to_vec(),
         });
     }
+}
+
+/// The panes of `attached` with their sizes.
+fn sizes(attached: &AttachedWindow) -> Vec<(ServerPaneId, PtySize)> {
+    let size = |pane: &AttachedPane| (pane.pane, pane.size);
+    attached.panes.iter().map(size).collect()
 }
 
 /// Whether the process `pid` runs, waiting for it to end within the timeout.
@@ -364,7 +384,7 @@ fn a_detached_window_replays_its_output_to_the_next_client() {
             result,
         } => {
             assert_eq!(attached, window);
-            assert_eq!(result, Ok(vec![(pane, SIZE)]));
+            assert_eq!(sizes(&result.unwrap()), [(pane, SIZE)]);
         }
         other => panic!("expected Attached, got {other:?}"),
     }
@@ -412,7 +432,7 @@ fn the_attach_answer_carries_the_pty_size_of_each_pane() {
         ServerMessage::Attached { result, .. } => {
             // Each pane answers with the size its PTY holds, not the one it was
             // spawned at.
-            assert_eq!(result, Ok(vec![(first, resized), (second, SIZE)]));
+            assert_eq!(sizes(&result.unwrap()), [(first, resized), (second, SIZE)]);
         }
         other => panic!("expected Attached, got {other:?}"),
     }
@@ -580,12 +600,14 @@ fn queries_answer_the_foreground_program_and_the_current_folder() {
     let window = client.create_window();
     let dir = server.root.canonicalize().unwrap();
     // Job control gives `sleep` a group of its own, as in an interactive shell.
-    let pane = client.spawn_in(
-        window,
-        "sh",
-        &["-c", "set -m; sleep 60; true"],
-        Some(dir.clone()),
-    );
+    let pane = client
+        .spawn_in(
+            window,
+            "sh",
+            &["-c", "set -m; sleep 60; true"],
+            Some(dir.clone()),
+        )
+        .pane;
     client.send(ClientMessage::QueryCwd { request: 1, pane });
     match client.recv_control() {
         ServerMessage::Cwd { request: 1, path } => {
@@ -706,6 +728,43 @@ fn a_server_handed_over_to_a_new_binary_keeps_its_programs() {
     let next = second.create_window();
     assert_ne!(next, window);
     assert_ne!(second.spawn(next, "sh", &[]), pane);
+}
+
+#[test]
+fn windows_and_panes_keep_their_uuid_when_detached_attached_and_handed_over() {
+    let server = Server::start();
+    let mut first = server.connect_reading(HANDOFF_FORMAT);
+    let (window, window_uuid) = first.create_identified_window();
+    let pane = first.spawn_in(window, "sh", &[], None);
+    let other = first.spawn_in(window, "sh", &[], None);
+    let ids = [window_uuid, pane.uuid, other.uuid];
+    assert!(ids.iter().all(|uuid| uuid.get_version_num() == 7));
+    assert!(ids[0] != ids[1] && ids[1] != ids[2] && ids[0] != ids[2]);
+    // The programs of a pane find its id, not the one the window passed on.
+    first.type_text(pane.pane, "echo \"id\"=$GRAPHENE_PANE_ID.\n");
+    first.wait_output(&format!("id={}.", pane.uuid));
+    first.send(ClientMessage::Detach);
+    drop(first);
+
+    let expected = AttachedWindow {
+        uuid: window_uuid,
+        panes: [pane, other]
+            .map(|SpawnedPane { pane, uuid }| AttachedPane {
+                pane,
+                uuid,
+                size: SIZE,
+            })
+            .to_vec(),
+    };
+    let mut second = server.connect_reading(HANDOFF_FORMAT);
+    assert_eq!(second.attach_window(window), expected);
+    second.send(ClientMessage::Upgrade {
+        exe: env!("CARGO_BIN_EXE_graphene").into(),
+    });
+    second.wait_closed();
+
+    let mut third = server.connect_reading(HANDOFF_FORMAT);
+    assert_eq!(third.attach_window(window), expected);
 }
 
 #[test]

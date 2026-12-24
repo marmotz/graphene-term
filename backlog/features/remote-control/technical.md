@@ -67,8 +67,9 @@ l'ajoute en dépendance directe avec la feature `v7` (et `serde`).
   L'onglet garde le sien partout où va son `TabSnapshot` (blob de layout, session sauvée).
   Une session restaurée relance de nouveaux processus : nouveaux ids de fenêtre et de pane.
 - **Passation** : l'en-tête de l'état ([src/mux/server/handoff.rs:20](../../../src/mux/server/handoff.rs))
-  gagne les UUID, donc `FORMAT` passe à 2. Le lecteur du format 1 attribue de nouveaux UUID ;
-  `tests/fixtures/handoff/` gagne la fixture du format 2.
+  gagne les UUID, donc `FORMAT` passe à 3 (le 2 est celui des segments gardés). Le lecteur des
+  formats 1 et 2 attribue de nouveaux UUID ; `tests/fixtures/handoff/` gagne la fixture du
+  format 3.
 - `TabSnapshot.id` est `serde(default)` : un ancien blob ou une ancienne session donne un
   nouvel UUID à la lecture. `SESSION_VERSION` et `LAYOUT_VERSION` inchangées.
 - Variable `GRAPHENE_PANE_ID` : posée par le serveur dans l'environnement du pane qu'il
@@ -257,9 +258,10 @@ relais (`UserEvent::Quick`). Terminal rapide non lancé : `show` lance
 
 - `ServerMessage` / `ClientMessage` : nouveaux types d'octet, sans toucher aux existants ;
   les tests d'octets figés de `Hello` / `Upgrade` ne changent pas.
-- `handoff` : `FORMAT` 2, lecteur du format 1 conservé, nouvelle fixture ; le format 1
+- `handoff` : `FORMAT` 3, lecteur des formats 1 et 2 conservé, nouvelle fixture ; un état
   écrit par une ancienne version reste lisible.
-- `Spawned` gagne l'UUID du pane, `WindowCreated` celui de la fenêtre (`serde(default)`).
+- `Spawned` gagne l'UUID du pane, `WindowCreated` celui de la fenêtre, `Attached` ceux de la
+  fenêtre et de ses panes (`serde(default)`).
 - `workspace::Tab` gagne `id: Uuid` : `Tab::new` et `Workspace::restore` le reprennent du
   snapshot ou en tirent un ; `DetachPane` (pane vers nouvel onglet) en tire un nouveau.
 - `config` : clé `window.remote_control`, `config.default.toml`, section Window des
@@ -280,7 +282,7 @@ relais (`UserEvent::Quick`). Terminal rapide non lancé : `show` lance
   `list` avec une fenêtre attachée et une détachée, relais et délai, `send-text` sur une
   détachée, `Watching`, désactivation, `--control-token`.
 - `headless` : rejeu d'un journal avec blocs, `--block 1` identique au texte d'une fenêtre.
-- `handoff` : fixture du format 2, lecture du format 1.
+- `handoff` : fixture du format 3, lecture des formats 1 et 2.
 - `app::control` : chaque action sur un `Workspace` de test, événements émis par différence.
 
 ## Documentation
