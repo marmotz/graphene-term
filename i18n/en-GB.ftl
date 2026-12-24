@@ -61,7 +61,7 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [escape-reserved] "Escape" cancels sequences and modes, it cannot be bound there
     [sequence-in-mode] a mode only takes single keys
     [unknown-mode] unknown mode "{ $mode }"
-    [mode-name] a mode name only has lowercase letters, digits and "_"
+    [mode-name] a mode name only has unaccented letters, digits and "_"
     [color-not-string] expected a "#rrggbb" string
     [not-a-color] `{ $text }` is not a "#rrggbb" colour
     [variable-name] not a variable name

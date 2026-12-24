@@ -141,8 +141,9 @@ impl SettingsModel {
             .collect()
     }
 
-    /// `typed` as the name of a new mode, refused when it cannot name one or is taken.
-    pub fn new_mode_name(&self, typed: &str) -> Result<String, NameError> {
+    /// `typed` as the name of a new mode, or the new name of the mode `renamed`, refused
+    /// when it cannot name one or is taken, whatever the case.
+    pub fn new_mode_name(&self, typed: &str, renamed: Option<&str>) -> Result<String, NameError> {
         let name = typed.trim();
         if name.is_empty() {
             return Err(NameError::Empty);
@@ -150,7 +151,10 @@ impl SettingsModel {
         if !is_mode_name(name) {
             return Err(NameError::Invalid);
         }
-        if self.keybindings.mode_id(name).is_some() {
+        let taken = self.keybindings.modes().any(|(_, mode)| {
+            mode.name.eq_ignore_ascii_case(name) && Some(mode.name.as_str()) != renamed
+        });
+        if taken {
             return Err(NameError::Taken);
         }
         Ok(name.to_owned())
@@ -309,11 +313,13 @@ mod tests {
     #[test]
     fn a_new_mode_name_is_checked() {
         let model = model("[modes.git]\n");
-        assert_eq!(model.new_mode_name(" work_2 "), Ok("work_2".into()));
-        assert_eq!(model.new_mode_name(""), Err(NameError::Empty));
-        assert_eq!(model.new_mode_name("Git"), Err(NameError::Invalid));
+        assert_eq!(model.new_mode_name(" work_2 ", None), Ok("work_2".into()));
+        assert_eq!(model.new_mode_name("", None), Err(NameError::Empty));
+        assert_eq!(model.new_mode_name("Git_2", None), Ok("Git_2".into()));
+        assert_eq!(model.new_mode_name("é", None), Err(NameError::Invalid));
+        assert_eq!(model.new_mode_name("Resize", None), Err(NameError::Taken));
         for taken in ["git", "resize"] {
-            assert_eq!(model.new_mode_name(taken), Err(NameError::Taken));
+            assert_eq!(model.new_mode_name(taken, None), Err(NameError::Taken));
         }
     }
 

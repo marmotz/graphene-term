@@ -245,7 +245,7 @@ Una scorciatoia può anche essere una **sequenza**: più scorciatoie digitate un
 - Mentre si digita una sequenza, i suoi tasti non arrivano al programma. Un tasto che non
   la continua la annulla e viene scartato, come `Escape`. Un tasto modificatore da solo
   non cambia nulla.
-- Una sequenza incompleta viene abbandonata dopo tre secondi: si cambia con
+- Una sequenza incompleta viene abbandonata dopo cinque secondi: si cambia con
   [`[keyboard] sequence_timeout_ms`](configuration.md), `0` attende per sempre.
 - Una scorciatoia non può insieme eseguire un'azione e iniziare una sequenza: per fare di
   `Ctrl+Shift+T` un prefisso, assegnale prima `"none"`. Una voce in conflitto viene
@@ -271,6 +271,7 @@ per…** per ciò che non esegue ancora), rimuoverne uno (**×**) o spuntare **E
 **Nuova modalità** ne crea una tua, che puoi **Rinominare** (le voci `switch_mode:` la
 seguono) o **Eliminare** (vengono rimossi le scorciatoie e i tasti che la attivano).
 **Ripristina** restituisce i suoi tasti a una modalità integrata modificata.
+Il campo in cima all’elenco **Aggiungi un tasto per…** lo filtra per nome.
 
 Puoi anche modificarle, o dichiararne di tue, in `keybindings.toml`:
 
@@ -283,7 +284,7 @@ Puoi anche modificarle, o dichiararne di tue, in `keybindings.toml`:
 "R" = "switch_mode:resize"         # sostituisce la modalità attiva
 ```
 
-- Il nome di una modalità usa lettere minuscole, cifre e `_`. Una modalità accetta solo
+- Il nome di una modalità usa lettere senza accenti, cifre e `_`. Una modalità accetta solo
   scorciatoie singole, mai sequenze.
 - `"none"` toglie un tasto da una modalità integrata.
 - `Escape` esce sempre dalla modalità. Un tasto senza assegnazione non fa nulla e non

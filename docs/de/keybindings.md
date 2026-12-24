@@ -251,7 +251,7 @@ Ein Tastenkürzel kann auch eine **Folge** sein: mehrere Kürzel nacheinander, d
 - Während Sie eine Folge tippen, erreichen ihre Tasten das Programm nicht. Eine Taste,
   die sie nicht fortsetzt, bricht sie ab und wird verworfen, ebenso `Escape`. Eine
   Zusatztaste allein ändert nichts.
-- Eine unvollendete Folge wird nach drei Sekunden verworfen: Ändern Sie das mit
+- Eine unvollendete Folge wird nach fünf Sekunden verworfen: Ändern Sie das mit
   [`[keyboard] sequence_timeout_ms`](configuration.md), `0` wartet unbegrenzt.
 - Ein Kürzel kann nicht zugleich eine Aktion ausführen und eine Folge beginnen: Um
   `Ctrl+Shift+T` zum Präfix zu machen, setzen Sie es zuerst auf `"none"`. Ein
@@ -278,6 +278,7 @@ oder **Danach verlassen** anzukreuzen. **Neuer Modus** legt einen eigenen an, de
 **Umbenennen** (die `switch_mode:`-Einträge folgen) oder **Löschen** können (die
 Tastenkürzel und Tasten, die ihn aktivieren, werden entfernt). **Wiederherstellen** gibt
 einem geänderten eingebauten Modus seine Tasten zurück.
+Das Feld oben in der Liste **Taste hinzufügen für…** filtert sie nach Namen.
 
 Sie können sie auch in `keybindings.toml` ändern oder eigene deklarieren:
 
@@ -290,7 +291,7 @@ Sie können sie auch in `keybindings.toml` ändern oder eigene deklarieren:
 "R" = "switch_mode:resize"         # ersetzt den aktiven Modus
 ```
 
-- Ein Modusname besteht aus Kleinbuchstaben, Ziffern und `_`. Ein Modus nimmt nur
+- Ein Modusname besteht aus Buchstaben ohne Akzente, Ziffern und `_`. Ein Modus nimmt nur
   einzelne Kürzel, nie Folgen.
 - `"none"` entfernt eine Taste aus einem eingebauten Modus.
 - `Escape` verlässt den Modus immer. Eine nicht belegte Taste tut nichts und erreicht das

@@ -82,7 +82,7 @@ pub(super) fn filtered(rows: Vec<Row>, filter: &ShortcutFilter, lang: Lang) -> V
 }
 
 /// `text` without accents and in lower case, to compare names loosely.
-fn fold(text: &str) -> String {
+pub(super) fn fold(text: &str) -> String {
     text.chars()
         .map(|c| chars::to_lower_case(chars::normalize(c)))
         .collect()

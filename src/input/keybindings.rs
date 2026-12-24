@@ -505,10 +505,7 @@ pub(crate) const DEFAULT_MODES: &[(&str, ModeEntries)] = &[
 
 /// Whether `name` can name a mode.
 pub fn is_mode_name(name: &str) -> bool {
-    !name.is_empty()
-        && name
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+    !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
 
 /// Something to open a shortcut or a palette entry asks for, named after a file of the

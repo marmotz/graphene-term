@@ -594,7 +594,7 @@ new-mode = Modo nuevo
 mode-name = Nombre
 mode-name-error = { $error ->
     [empty] Escriba un nombre
-    [invalid] Solo letras minúsculas, cifras y «_»
+    [invalid] Solo letras sin acento, cifras y «_»
    *[taken] Ya existe un modo con este nombre
 }
 leave-after = Salir después
@@ -785,7 +785,7 @@ config-invalid-value = valor no válido para `{ $path }`: { $reason ->
     [escape-reserved] «Escape» cancela las secuencias y los modos, no se puede asignar en ellos
     [sequence-in-mode] un modo solo admite teclas sueltas
     [unknown-mode] modo desconocido "{ $mode }"
-    [mode-name] el nombre de un modo solo admite minúsculas, cifras y "_"
+    [mode-name] el nombre de un modo solo admite letras sin acento, cifras y "_"
     [color-not-string] se espera un texto "#rrggbb"
     [not-a-color] `{ $text }` no es un color "#rrggbb"
     [variable-name] no es un nombre de variable

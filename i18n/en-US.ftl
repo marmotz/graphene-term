@@ -611,7 +611,7 @@ new-mode = New mode
 mode-name = Name
 mode-name-error = { $error ->
     [empty] Enter a name
-    [invalid] Lowercase letters, digits and "_" only
+    [invalid] Unaccented letters, digits and "_" only
    *[taken] A mode already has this name
 }
 leave-after = Leave after
@@ -832,7 +832,7 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [escape-reserved] "Escape" cancels sequences and modes, it cannot be bound there
     [sequence-in-mode] a mode only takes single keys
     [unknown-mode] unknown mode "{ $mode }"
-    [mode-name] a mode name only has lowercase letters, digits and "_"
+    [mode-name] a mode name only has unaccented letters, digits and "_"
     [color-not-string] expected a "#rrggbb" string
     [not-a-color] `{ $text }` is not a "#rrggbb" color
     [variable-name] not a variable name

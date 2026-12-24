@@ -252,7 +252,7 @@ Un raccourci peut aussi être une **séquence** : plusieurs raccourcis tapés l'
 - Pendant la saisie d'une séquence, ses touches n'atteignent pas le programme. Une touche
   qui ne la continue pas l'annule et est ignorée, comme `Escape`. Une touche de
   modification seule ne change rien.
-- Une séquence laissée inachevée est abandonnée après trois secondes : ce délai se règle
+- Une séquence laissée inachevée est abandonnée après cinq secondes : ce délai se règle
   avec [`[keyboard] sequence_timeout_ms`](configuration.md), `0` attend indéfiniment.
 - Un raccourci ne peut pas à la fois lancer une action et commencer une séquence : pour
   faire de `Ctrl+Shift+T` un préfixe, mettez-le d'abord à `"none"`. Une entrée en conflit
@@ -278,6 +278,7 @@ qu'il n'exécute pas encore), en retirer une (**×**) ou cocher **Quitter ensuit
 **Nouveau mode** crée le vôtre, que vous pouvez **Renommer** (les entrées `switch_mode:`
 suivent) ou **Supprimer** (les raccourcis et les touches qui y entrent sont retirés).
 **Rétablir** rend ses touches à un mode intégré modifié.
+Le champ en haut de la liste **Ajouter une touche pour…** la filtre par nom.
 
 Vous pouvez aussi les modifier, ou déclarer les vôtres, dans `keybindings.toml` :
 
@@ -290,7 +291,7 @@ Vous pouvez aussi les modifier, ou déclarer les vôtres, dans `keybindings.toml
 "R" = "switch_mode:resize"         # remplace le mode actif
 ```
 
-- Un nom de mode s'écrit avec des minuscules, des chiffres et `_`. Un mode ne prend que
+- Un nom de mode s'écrit avec des lettres sans accent, des chiffres et `_`. Un mode ne prend que
   des raccourcis simples, jamais de séquences.
 - `"none"` retire une touche d'un mode intégré.
 - `Escape` sort toujours du mode. Une touche sans liaison ne fait rien et n'atteint pas le

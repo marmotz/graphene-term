@@ -3,8 +3,12 @@
 
 use std::collections::BTreeSet;
 
-use egui::{Align, ComboBox, Frame, Label, Layout, Margin, Pos2, Rect, TextEdit, Ui, Vec2};
+use egui::{
+    Align, ComboBox, Frame, Label, Layout, Margin, PopupCloseBehavior, Pos2, Rect, ScrollArea,
+    TextEdit, Ui, Vec2,
+};
 
+use super::shortcuts::fold;
 use super::{
     ADD_MARK, Capture, FIELD_WIDTH, HINT_GAP, LABEL_SHARE, ROW_MARGIN, SHORTCUTS_GAP, View, chip,
     chip_width, column, error_label, square_button, warn_label,
@@ -16,6 +20,8 @@ use crate::settings::model::{Change, ModeRow, SettingsModel};
 use crate::theme::NameError;
 
 const NAME_WIDTH: f32 = 160.0;
+/// Height of the list of what a new key can run.
+const LIST_HEIGHT: f32 = 240.0;
 
 /// What is pending in the modes list.
 #[derive(Debug, Default)]
@@ -28,6 +34,8 @@ pub(super) struct ModesUi {
     pub(super) confirm_delete: Option<String>,
     /// A captured key that already runs something else in its mode.
     pub(super) conflict: Option<ModeConflict>,
+    /// The mode whose choice of a new key's action is open, and what filters it.
+    pub(super) adding: Option<(String, String)>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -316,21 +324,51 @@ impl View {
     ) {
         let label = |msg: Msg| i18n::text(lang, &msg);
         let mut picked = None;
-        ComboBox::from_id_salt(("mode_add", &mode.name))
+        let shown = ComboBox::from_id_salt(("mode_add", &mode.name))
             .width(FIELD_WIDTH)
+            // The list scrolls under the field, which stays in place.
+            .height(f32::INFINITY)
+            .close_behavior(PopupCloseBehavior::CloseOnClickOutside)
             .selected_text(label(Msg::AddModeKey).to_string())
             .show_ui(ui, |ui| {
-                for target in model.mode_targets() {
-                    let listed = mode.keys.iter().any(|(_, of, _)| *of == target);
-                    if !listed
-                        && ui
-                            .show_selectable(false, target_label(lang, modes, &target))
-                            .clicked()
-                    {
-                        picked = Some(target);
-                    }
+                let opened = !matches!(&self.modes_ui.adding, Some((of, _)) if *of == mode.name);
+                if opened {
+                    self.modes_ui.adding = Some((mode.name.clone(), String::new()));
                 }
+                let Some((_, filter)) = &mut self.modes_ui.adding else {
+                    return;
+                };
+                let field = ui.add(
+                    TextEdit::singleline(filter)
+                        .hint_text(label(Msg::FilterActions))
+                        .desired_width(f32::INFINITY),
+                );
+                if opened {
+                    field.request_focus();
+                }
+                let wanted = fold(filter);
+                ScrollArea::vertical()
+                    .max_height(LIST_HEIGHT)
+                    .show(ui, |ui| {
+                        for target in model.mode_targets() {
+                            if mode.keys.iter().any(|(_, of, _)| *of == target) {
+                                continue;
+                            }
+                            let name = target_label(lang, modes, &target);
+                            if fold(&name).contains(&wanted)
+                                && ui.show_selectable(false, name).clicked()
+                            {
+                                picked = Some(target);
+                                ui.close();
+                            }
+                        }
+                    });
             });
+        if shown.inner.is_none()
+            && matches!(&self.modes_ui.adding, Some((of, _)) if *of == mode.name)
+        {
+            self.modes_ui.adding = None;
+        }
         if let Some(target) = picked {
             self.capture_mode_key(&mode.name, target);
         }
@@ -427,7 +465,7 @@ impl View {
             self.modes_ui.naming = None;
             return;
         }
-        let name = match model.new_mode_name(&naming.text) {
+        let name = match model.new_mode_name(&naming.text, naming.from.as_deref()) {
             Ok(name) => name,
             Err(error) => {
                 naming.error = Some(error);

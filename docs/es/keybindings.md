@@ -244,7 +244,7 @@ Un atajo también puede ser una **secuencia**: varios atajos tecleados uno tras 
 - Mientras se teclea una secuencia, sus teclas no llegan al programa. Una tecla que no la
   continúa la cancela y se descarta, igual que `Escape`. Una tecla modificadora sola no
   cambia nada.
-- Una secuencia sin terminar se abandona al cabo de tres segundos: cámbielo con
+- Una secuencia sin terminar se abandona al cabo de cinco segundos: cámbielo con
   [`[keyboard] sequence_timeout_ms`](configuration.md), `0` espera indefinidamente.
 - Un atajo no puede a la vez ejecutar una acción y empezar una secuencia: para que
   `Ctrl+Shift+T` sea un prefijo, asígnele antes `"none"`. Una entrada en conflicto se
@@ -270,6 +270,7 @@ todavía no ejecuta), quitar una (**×**) o marcar **Salir después**. **Modo nu
 uno propio, que puede **Renombrar** (las entradas `switch_mode:` lo siguen) o
 **Eliminar** (se quitan los atajos y las teclas que entran en él). **Restablecer**
 devuelve sus teclas a un modo integrado modificado.
+El campo en lo alto de la lista **Añadir una tecla para…** la filtra por nombre.
 
 También puede cambiarlos, o declarar los suyos, en `keybindings.toml`:
 
@@ -282,7 +283,7 @@ También puede cambiarlos, o declarar los suyos, en `keybindings.toml`:
 "R" = "switch_mode:resize"         # sustituye el modo activo
 ```
 
-- El nombre de un modo usa minúsculas, cifras y `_`. Un modo solo admite atajos simples,
+- El nombre de un modo usa letras sin acento, cifras y `_`. Un modo solo admite atajos simples,
   nunca secuencias.
 - `"none"` quita una tecla de un modo integrado.
 - `Escape` siempre sale del modo. Una tecla sin asignación no hace nada y no llega al

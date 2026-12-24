@@ -594,7 +594,7 @@ new-mode = Neuer Modus
 mode-name = Name
 mode-name-error = { $error ->
     [empty] Geben Sie einen Namen ein
-    [invalid] Nur Kleinbuchstaben, Ziffern und „_“
+    [invalid] Nur Buchstaben ohne Akzente, Ziffern und „_“
    *[taken] Ein Modus mit diesem Namen existiert bereits
 }
 leave-after = Danach verlassen
@@ -785,7 +785,7 @@ config-invalid-value = ungültiger Wert für `{ $path }`: { $reason ->
     [escape-reserved] „Escape“ bricht Folgen und Modi ab und lässt sich dort nicht belegen
     [sequence-in-mode] ein Modus nimmt nur einzelne Tasten an
     [unknown-mode] unbekannter Modus „{ $mode }“
-    [mode-name] ein Modusname enthält nur Kleinbuchstaben, Ziffern und „_“
+    [mode-name] ein Modusname enthält nur Buchstaben ohne Akzente, Ziffern und „_“
     [color-not-string] Text "#rrggbb" erwartet
     [not-a-color] `{ $text }` ist keine Farbe "#rrggbb"
     [variable-name] kein Variablenname

@@ -1549,6 +1549,55 @@ mod tests {
     }
 
     #[test]
+    fn the_actions_of_a_new_mode_key_are_filtered_by_name() {
+        let mut view = View {
+            section: SettingsSection::Keyboard,
+            ..View::default()
+        };
+        view.modes_ui.unfolded.insert("git".into());
+        let model = model_with_keybindings("[modes.git]\n");
+        let ctx = context();
+        let frame = |view: &mut View, events: Vec<egui::Event>| {
+            let input = egui::RawInput {
+                events,
+                screen_rect: Some(Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(900.0, 6000.0),
+                )),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                view.show(ui, Lang::EnUs, &model);
+            });
+            output.textures_delta.clear();
+            drawn_texts(&output)
+        };
+        frame(&mut view, Vec::new());
+        let texts = frame(&mut view, Vec::new());
+        let pos = rect_of(&texts, "Add a key for…").center();
+        let button = |pressed| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        frame(
+            &mut view,
+            vec![egui::Event::PointerMoved(pos), button(true)],
+        );
+        frame(&mut view, vec![button(false)]);
+        let all = frame(&mut view, Vec::new());
+        assert_eq!(view.modes_ui.adding, Some(("git".into(), String::new())));
+
+        frame(&mut view, vec![egui::Event::Text("split".into())]);
+        let filtered = frame(&mut view, Vec::new());
+        assert_eq!(view.modes_ui.adding, Some(("git".into(), "split".into())));
+        assert!(count(&filtered, "Split right") > 0, "{filtered:?}");
+        assert_eq!(count(&all, "New tab"), 1, "{all:?}");
+        assert_eq!(count(&filtered, "New tab"), 0, "{filtered:?}");
+    }
+
+    #[test]
     fn the_modes_are_listed_with_their_keys_once_unfolded() {
         let folded = mode_texts(View::default(), "");
         for title in ["Modes", "New mode", "Resize", "Panes", "Tabs", "Scroll"] {

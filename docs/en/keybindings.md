@@ -234,7 +234,7 @@ A shortcut can also be a **sequence**: several shortcuts typed one after the oth
 - While a sequence is being typed, its keys do not reach the program. A key that does not
   continue it cancels it and is dropped, and so does `Escape`. A modifier pressed alone
   changes nothing.
-- A sequence left unfinished is given up after three seconds: change it with
+- A sequence left unfinished is given up after five seconds: change it with
   [`[keyboard] sequence_timeout_ms`](configuration.md), `0` waits forever.
 - A shortcut cannot both run an action and start a sequence: to make `Ctrl+Shift+T` a
   prefix, set it to `"none"` first. A conflicting entry is reported and ignored.
@@ -258,6 +258,7 @@ mode to add a key (**+**, or **Add a key for…** for something it does not run 
 remove one (**×**) or tick **Leave after**. **New mode** creates your own, which you can
 **Rename** (the `switch_mode:` entries follow) or **Delete** (the shortcuts and keys
 entering it are removed). **Restore** gives a changed built-in mode its keys back.
+The field at the top of the **Add a key for…** list filters it by name.
 
 You can also change them, or declare your own, in `keybindings.toml`:
 
@@ -270,7 +271,7 @@ You can also change them, or declare your own, in `keybindings.toml`:
 "R" = "switch_mode:resize"         # replaces the active mode
 ```
 
-- A mode name uses lowercase letters, digits and `_`. A mode takes single shortcuts
+- A mode name uses unaccented letters, digits and `_`. A mode takes single shortcuts
   only, never sequences.
 - `"none"` removes a key from a built-in mode.
 - `Escape` always leaves the mode. A key without a binding does nothing and does not
