@@ -858,6 +858,10 @@ mod tests {
                             | Action::Changelog
                             | Action::QuitQuickTerminal
                             | Action::Restart
+                            | Action::ScrollLineUp
+                            | Action::ScrollLineDown
+                            | Action::MoveTabLeft
+                            | Action::MoveTabRight
                     ),
                     "{action:?} has no label"
                 );

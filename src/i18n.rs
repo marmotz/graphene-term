@@ -919,6 +919,10 @@ pub enum Msg {
     Paste,
     ScrollPageUp,
     ScrollPageDown,
+    ScrollLineUp,
+    ScrollLineDown,
+    MoveTabLeft,
+    MoveTabRight,
     ScrollToTop,
     ScrollToBottom,
     FontSizeIncrease,
@@ -1895,6 +1899,10 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::Paste => "paste",
         Msg::ScrollPageUp => "scroll-page-up",
         Msg::ScrollPageDown => "scroll-page-down",
+        Msg::ScrollLineUp => "scroll-line-up",
+        Msg::ScrollLineDown => "scroll-line-down",
+        Msg::MoveTabLeft => "move-tab-left",
+        Msg::MoveTabRight => "move-tab-right",
         Msg::ScrollToTop => "scroll-to-top",
         Msg::ScrollToBottom => "scroll-to-bottom",
         Msg::FontSizeIncrease => "font-size-increase",
@@ -3206,6 +3214,10 @@ mod tests {
             Msg::Paste => 1,
             Msg::ScrollPageUp => 2,
             Msg::ScrollPageDown => 3,
+            Msg::ScrollLineUp => 325,
+            Msg::ScrollLineDown => 326,
+            Msg::MoveTabLeft => 327,
+            Msg::MoveTabRight => 328,
             Msg::ScrollToTop => 4,
             Msg::ScrollToBottom => 5,
             Msg::FontSizeIncrease => 6,
@@ -3530,7 +3542,7 @@ mod tests {
             Msg::CreateTrigger => 324,
         }
     }
-    const VARIANT_COUNT: usize = 325;
+    const VARIANT_COUNT: usize = 329;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3844,6 +3856,10 @@ mod tests {
             Msg::Paste,
             Msg::ScrollPageUp,
             Msg::ScrollPageDown,
+            Msg::ScrollLineUp,
+            Msg::ScrollLineDown,
+            Msg::MoveTabLeft,
+            Msg::MoveTabRight,
             Msg::ScrollToTop,
             Msg::ScrollToBottom,
             Msg::FontSizeIncrease,

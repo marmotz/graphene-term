@@ -265,6 +265,7 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `hints`                                  | Etichettare gli elementi a schermo                |
 | `create_trigger`                         | Aprire l'editor dei trigger sul testo selezionato (nessuna scorciatoia predefinita) |
 | `scroll_page_up`, `scroll_page_down`     | Scorrere di una pagina                            |
+| `scroll_line_up`, `scroll_line_down`     | Scorrere di una riga |
 | `scroll_to_top`, `scroll_to_bottom`      | Inizio / fine della cronologia                    |
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Dimensione del carattere |
 | `previous_block`, `next_block`           | Selezionare il blocco di comando precedente / successivo |
@@ -287,6 +288,7 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `new_tab`, `close_tab`                   | Aprire / chiudere una scheda                      |
 | `rename_tab`                             | Rinominare la scheda (nessuna scorciatoia predefinita) |
 | `next_tab`, `previous_tab`               | Scorrere le schede                                |
+| `move_tab_left`, `move_tab_right`        | Spostare la scheda di un posto, senza effetto al bordo (nessuna scorciatoia predefinita) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Andare a una scheda tramite il suo numero         |
 | `command_palette`                        | Aprire la tavolozza dei comandi                   |
 | `open_settings`                          | Mostrare la scheda delle impostazioni             |

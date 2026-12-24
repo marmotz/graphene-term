@@ -35,6 +35,8 @@ impl Session {
             match action {
                 Action::ScrollPageUp => self.tips.scrolled(page as isize, page),
                 Action::ScrollPageDown | Action::ScrollToBottom => self.tips.scrolled(-1, page),
+                Action::ScrollLineUp => self.tips.scrolled(1, page),
+                Action::ScrollLineDown => self.tips.scrolled(-1, page),
                 _ => {}
             }
         }
@@ -73,6 +75,8 @@ impl Session {
                 workspace.previous();
                 true
             }),
+            Action::MoveTabLeft => self.change_tab(|workspace| workspace.move_active_tab(-1)),
+            Action::MoveTabRight => self.change_tab(|workspace| workspace.move_active_tab(1)),
             Action::GoToTab(number) => {
                 let index = usize::from(number).saturating_sub(1);
                 self.change_tab(|workspace| workspace.select(index));
@@ -898,6 +902,8 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
     match action {
         Action::ScrollPageUp => pane.scroll_page(1),
         Action::ScrollPageDown => pane.scroll_page(-1),
+        Action::ScrollLineUp => pane.scroll_line(1),
+        Action::ScrollLineDown => pane.scroll_line(-1),
         Action::ScrollToTop => pane.scroll_to_top(),
         Action::ScrollToBottom => pane.scroll_to_bottom(),
         Action::PreviousBlock => pane.navigate_block(Direction::Previous),
@@ -940,6 +946,8 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::CloseTab
         | Action::NextTab
         | Action::PreviousTab
+        | Action::MoveTabLeft
+        | Action::MoveTabRight
         | Action::GoToTab(_)
         | Action::CommandPalette
         | Action::Snippets

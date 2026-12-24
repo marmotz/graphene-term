@@ -1,0 +1,22 @@
+type = "feature"
+guide = "keybindings.md#action-names"
+
+en = """
+New actions to bind to a key: scroll one line up or down, and move the tab to the left or right.
+"""
+
+fr = """
+Nouvelles actions à associer à une touche : défiler d'une ligne vers le haut ou le bas, et déplacer l'onglet vers la gauche ou la droite.
+"""
+
+es = """
+Nuevas acciones para asignar a una tecla: desplazar una línea arriba o abajo y mover la pestaña a la izquierda o a la derecha.
+"""
+
+de = """
+Neue Aktionen zum Belegen mit einer Taste: eine Zeile nach oben oder unten blättern und den Tab nach links oder rechts verschieben.
+"""
+
+it = """
+Nuove azioni da assegnare a un tasto: scorrere di una riga su o giù e spostare la scheda a sinistra o a destra.
+"""

@@ -263,6 +263,7 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `hints`                                  | Etiquetar los objetivos en pantalla               |
 | `create_trigger`                         | Abrir el editor de disparadores con el texto seleccionado (sin atajo por defecto) |
 | `scroll_page_up`, `scroll_page_down`     | Desplazar una página                              |
+| `scroll_line_up`, `scroll_line_down`     | Desplazar una línea |
 | `scroll_to_top`, `scroll_to_bottom`      | Inicio / final del historial                      |
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Tamaño de fuente |
 | `previous_block`, `next_block`           | Seleccionar el bloque de comando anterior / siguiente |
@@ -285,6 +286,7 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `new_tab`, `close_tab`                   | Abrir / cerrar una pestaña                        |
 | `rename_tab`                             | Renombrar la pestaña (sin atajo por defecto)      |
 | `next_tab`, `previous_tab`               | Recorrer las pestañas                             |
+| `move_tab_left`, `move_tab_right`        | Mover la pestaña un puesto, sin efecto en el extremo (sin atajo por defecto) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Ir a una pestaña por su número                    |
 | `command_palette`                        | Abrir la paleta de comandos                       |
 | `open_settings`                          | Mostrar la pestaña de ajustes                     |

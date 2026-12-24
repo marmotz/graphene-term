@@ -9,6 +9,10 @@ copy = Kopieren
 paste = Einfügen
 scroll-page-up = Eine Seite nach oben blättern
 scroll-page-down = Eine Seite nach unten blättern
+scroll-line-up = Eine Zeile nach oben blättern
+scroll-line-down = Eine Zeile nach unten blättern
+move-tab-left = Tab nach links verschieben
+move-tab-right = Tab nach rechts verschieben
 scroll-to-top = Zum Anfang springen
 scroll-to-bottom = Zum Ende springen
 font-size-increase = Schrift vergrößern
@@ -550,6 +554,10 @@ action-description = { $action ->
     [create-trigger] Erstellt aus dem ausgewählten Text einen Trigger mit dessen erster Zeile als Muster.
     [scroll-page-up] Blättert eine Seite nach oben, im ausgewählten Block oder im Verlauf.
     [scroll-page-down] Blättert eine Seite nach unten, im ausgewählten Block oder im Verlauf.
+    [scroll-line-up] Blättert eine Zeile nach oben, im gewählten Block oder im Verlauf.
+    [scroll-line-down] Blättert eine Zeile nach unten, im gewählten Block oder im Verlauf.
+    [move-tab-left] Verschiebt den aktiven Tab um eine Stelle nach links.
+    [move-tab-right] Verschiebt den aktiven Tab um eine Stelle nach rechts.
     [scroll-to-top] Springt an den Anfang des Verlaufs.
     [scroll-to-bottom] Springt zurück ans Ende des Verlaufs, zur Eingabeaufforderung.
     [font-size-increase] Vergrößert den Text des Bereichs.

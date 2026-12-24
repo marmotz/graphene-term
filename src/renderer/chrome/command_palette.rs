@@ -305,6 +305,8 @@ pub fn available<P>(
         Action::SplitDown => workspace.can_split(Axis::Vertical, geometry),
         Action::ClosePane => workspace.active_pane_id().is_some(),
         Action::NextTab | Action::PreviousTab => workspace.tabs().len() > 1,
+        Action::MoveTabLeft => workspace.active_index() > 0,
+        Action::MoveTabRight => workspace.active_index() + 1 < workspace.tabs().len(),
         Action::NextPane => workspace.next_pane().is_some(),
         Action::PreviousPane => workspace.previous_pane().is_some(),
         Action::FocusPane(direction) => workspace.neighbour(direction, geometry).is_some(),
@@ -339,8 +341,8 @@ pub fn available<P>(
         Action::PreviousBookmark => pane.previous_bookmark,
         Action::NextBookmark => pane.next_bookmark,
         Action::ListBookmarks => pane.list_bookmarks,
-        Action::ScrollPageUp => pane.scroll_page_up,
-        Action::ScrollPageDown => pane.scroll_page_down,
+        Action::ScrollPageUp | Action::ScrollLineUp => pane.scroll_page_up,
+        Action::ScrollPageDown | Action::ScrollLineDown => pane.scroll_page_down,
         Action::ScrollToTop => pane.scroll_to_top,
         Action::ScrollToBottom => pane.scroll_to_bottom,
         Action::OpenSearch => pane.search,
@@ -2076,6 +2078,8 @@ mod tests {
                 action,
                 Action::NextTab
                     | Action::PreviousTab
+                    | Action::MoveTabLeft
+                    | Action::MoveTabRight
                     | Action::NextPane
                     | Action::PreviousPane
                     | Action::FocusPane(_)

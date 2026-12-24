@@ -9,6 +9,10 @@ copy = Copiar
 paste = Pegar
 scroll-page-up = Subir una página
 scroll-page-down = Bajar una página
+scroll-line-up = Subir una línea
+scroll-line-down = Bajar una línea
+move-tab-left = Mover la pestaña a la izquierda
+move-tab-right = Mover la pestaña a la derecha
 scroll-to-top = Ir al principio
 scroll-to-bottom = Ir al final
 font-size-increase = Aumentar el tamaño de fuente
@@ -550,6 +554,10 @@ action-description = { $action ->
     [create-trigger] Crea un disparador a partir del texto seleccionado, con su primera línea como patrón.
     [scroll-page-up] Sube una página, en el bloque seleccionado o el historial.
     [scroll-page-down] Baja una página, en el bloque seleccionado o el historial.
+    [scroll-line-up] Sube una línea, en el bloque seleccionado o en el historial.
+    [scroll-line-down] Baja una línea, en el bloque seleccionado o en el historial.
+    [move-tab-left] Mueve la pestaña activa un puesto a la izquierda.
+    [move-tab-right] Mueve la pestaña activa un puesto a la derecha.
     [scroll-to-top] Va al principio del historial.
     [scroll-to-bottom] Vuelve al final del historial, en el prompt.
     [font-size-increase] Agranda el texto del panel.

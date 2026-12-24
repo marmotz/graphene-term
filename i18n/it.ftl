@@ -9,6 +9,10 @@ copy = Copia
 paste = Incolla
 scroll-page-up = Scorri su di una pagina
 scroll-page-down = Scorri giù di una pagina
+scroll-line-up = Scorri su di una riga
+scroll-line-down = Scorri giù di una riga
+move-tab-left = Sposta la scheda a sinistra
+move-tab-right = Sposta la scheda a destra
 scroll-to-top = Vai all'inizio
 scroll-to-bottom = Vai alla fine
 font-size-increase = Ingrandisci il carattere
@@ -550,6 +554,10 @@ action-description = { $action ->
     [create-trigger] Crea un trigger dal testo selezionato, con la sua prima riga come modello.
     [scroll-page-up] Scorre su di una pagina, nel blocco selezionato o nella cronologia.
     [scroll-page-down] Scorre giù di una pagina, nel blocco selezionato o nella cronologia.
+    [scroll-line-up] Scorre su di una riga, nel blocco selezionato o nella cronologia.
+    [scroll-line-down] Scorre giù di una riga, nel blocco selezionato o nella cronologia.
+    [move-tab-left] Sposta la scheda attiva di un posto a sinistra.
+    [move-tab-right] Sposta la scheda attiva di un posto a destra.
     [scroll-to-top] Va all'inizio della cronologia.
     [scroll-to-bottom] Torna alla fine della cronologia, al prompt.
     [font-size-increase] Ingrandisce il testo del riquadro.

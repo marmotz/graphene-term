@@ -18,11 +18,11 @@ _terminé — voir [technical.md](features/regex-triggers/technical.md)_ — 7/7
 
 ## Raccourcis modaux et enchaînés ·  [overview](features/modal-keybindings/overview.md)
 
-_tâches créées — voir [technical.md](features/modal-keybindings/technical.md)_ — 0/7 tasks done
+_tâches créées — voir [technical.md](features/modal-keybindings/technical.md)_ — 1/7 tasks done
 
 | Done | Issue                                                       | Title                                                                     | Blocked by |
 |------|-------------------------------------------------------------|---------------------------------------------------------------------------|------------|
-| [ ]  | [#388](https://github.com/marmotz/graphene-term/issues/388) | feat(keybindings): add line scrolling and tab moving actions              | —          |
+| [x]  | [#388](https://github.com/marmotz/graphene-term/issues/388) | feat(keybindings): add line scrolling and tab moving actions              | —          |
 | [ ]  | [#389](https://github.com/marmotz/graphene-term/issues/389) | feat(keybindings): parse shortcut sequences and modes in keybindings.toml | #388       |
 | [ ]  | [#390](https://github.com/marmotz/graphene-term/issues/390) | feat(keybindings): route shortcut sequences and modes in the window       | #389       |
 | [ ]  | [#391](https://github.com/marmotz/graphene-term/issues/391) | feat(keybindings): show the active mode and the next keys                 | #390       |

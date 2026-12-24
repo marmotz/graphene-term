@@ -8,6 +8,10 @@ copy = Copier
 paste = Coller
 scroll-page-up = Remonter d'une page
 scroll-page-down = Descendre d'une page
+scroll-line-up = Remonter d'une ligne
+scroll-line-down = Descendre d'une ligne
+move-tab-left = Déplacer l'onglet à gauche
+move-tab-right = Déplacer l'onglet à droite
 scroll-to-top = Aller tout en haut
 scroll-to-bottom = Aller tout en bas
 font-size-increase = Agrandir la police
@@ -549,6 +553,10 @@ action-description = { $action ->
     [create-trigger] Crée un trigger depuis le texte sélectionné, avec sa première ligne comme motif.
     [scroll-page-up] Remonte d'une page, dans le bloc sélectionné ou l'historique.
     [scroll-page-down] Descend d'une page, dans le bloc sélectionné ou l'historique.
+    [scroll-line-up] Remonte d'une ligne, dans le bloc sélectionné ou l'historique.
+    [scroll-line-down] Descend d'une ligne, dans le bloc sélectionné ou l'historique.
+    [move-tab-left] Déplace l'onglet actif d'un cran vers la gauche.
+    [move-tab-right] Déplace l'onglet actif d'un cran vers la droite.
     [scroll-to-top] Va tout en haut de l'historique.
     [scroll-to-bottom] Revient en bas de l'historique, à l'invite.
     [font-size-increase] Agrandit le texte du panneau.

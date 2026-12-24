@@ -9,6 +9,10 @@ copy = Copy
 paste = Paste
 scroll-page-up = Scroll up one page
 scroll-page-down = Scroll down one page
+scroll-line-up = Scroll up one line
+scroll-line-down = Scroll down one line
+move-tab-left = Move tab left
+move-tab-right = Move tab right
 scroll-to-top = Scroll to top
 scroll-to-bottom = Scroll to bottom
 font-size-increase = Increase font size
@@ -566,6 +570,10 @@ action-description = { $action ->
     [create-trigger] Creates a trigger from the selected text, its first line as the pattern.
     [scroll-page-up] Scrolls up a page, in the selected block or the history.
     [scroll-page-down] Scrolls down a page, in the selected block or the history.
+    [scroll-line-up] Scrolls up one line, in the selected block or the history.
+    [scroll-line-down] Scrolls down one line, in the selected block or the history.
+    [move-tab-left] Moves the active tab one place to the left.
+    [move-tab-right] Moves the active tab one place to the right.
     [scroll-to-top] Goes to the top of the history.
     [scroll-to-bottom] Goes back to the bottom of the history, at the prompt.
     [font-size-increase] Makes the text of the pane bigger.

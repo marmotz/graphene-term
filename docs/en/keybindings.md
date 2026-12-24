@@ -253,6 +253,7 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `hints`                                  | Label the targets on screen                       |
 | `create_trigger`                         | Open the trigger editor on the selected text (no default shortcut) |
 | `scroll_page_up`, `scroll_page_down`     | Scroll a page                                     |
+| `scroll_line_up`, `scroll_line_down`     | Scroll one line |
 | `scroll_to_top`, `scroll_to_bottom`      | Top / bottom of the history                       |
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Font size |
 | `previous_block`, `next_block`           | Select the previous / next command block          |
@@ -275,6 +276,7 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `new_tab`, `close_tab`                   | Open / close a tab                                |
 | `rename_tab`                             | Rename the tab (no default shortcut)              |
 | `next_tab`, `previous_tab`               | Cycle through the tabs                            |
+| `move_tab_left`, `move_tab_right`        | Move the tab one place, nothing at the edge (no default shortcut) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Go to a tab by its number                         |
 | `command_palette`                        | Open the command palette                          |
 | `open_settings`                          | Show the settings tab                             |

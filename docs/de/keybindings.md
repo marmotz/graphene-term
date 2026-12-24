@@ -270,6 +270,7 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `hints`                                  | Ziele auf dem Bildschirm beschriften              |
 | `create_trigger`                         | Den Trigger-Editor mit dem ausgewählten Text öffnen (kein Standard-Tastaturbefehl) |
 | `scroll_page_up`, `scroll_page_down`     | Eine Seite blättern                               |
+| `scroll_line_up`, `scroll_line_down`     | Eine Zeile blättern |
 | `scroll_to_top`, `scroll_to_bottom`      | Anfang / Ende des Verlaufs                        |
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Schriftgröße |
 | `previous_block`, `next_block`           | Den vorherigen / nächsten Befehlsblock auswählen  |
@@ -292,6 +293,7 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `new_tab`, `close_tab`                   | Einen Tab öffnen / schließen                      |
 | `rename_tab`                             | Den Tab umbenennen (kein Standard-Tastenkürzel)   |
 | `next_tab`, `previous_tab`               | Durch die Tabs wechseln                           |
+| `move_tab_left`, `move_tab_right`        | Den Tab um eine Stelle verschieben, am Rand wirkungslos (keine Standardbelegung) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Über seine Nummer zu einem Tab gehen              |
 | `command_palette`                        | Die Befehlspalette öffnen                         |
 | `open_settings`                          | Den Einstellungs-Tab anzeigen                     |

@@ -12,6 +12,8 @@ pub fn section(action: Action) -> (&'static str, &'static str) {
         | Action::RenameTab
         | Action::NextTab
         | Action::PreviousTab
+        | Action::MoveTabLeft
+        | Action::MoveTabRight
         | Action::GoToTab(_) => ("tabs-and-panes.md", "tabs"),
         Action::SplitRight
         | Action::SplitDown
@@ -44,6 +46,8 @@ pub fn section(action: Action) -> (&'static str, &'static str) {
         | Action::ListBookmarks => ("command-blocks.md", "bookmarks"),
         Action::ScrollPageUp
         | Action::ScrollPageDown
+        | Action::ScrollLineUp
+        | Action::ScrollLineDown
         | Action::ScrollToTop
         | Action::ScrollToBottom => ("command-blocks.md", "scrolling"),
         Action::OpenSearch => ("command-blocks.md", "searching-the-history"),

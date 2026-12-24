@@ -271,6 +271,7 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `hints`                                  | Étiqueter les cibles à l'écran                    |
 | `create_trigger`                         | Ouvrir l'éditeur de trigger sur le texte sélectionné (aucun raccourci par défaut) |
 | `scroll_page_up`, `scroll_page_down`     | Défiler d'une page                                |
+| `scroll_line_up`, `scroll_line_down`     | Défiler d'une ligne |
 | `scroll_to_top`, `scroll_to_bottom`      | Haut / bas de l'historique                        |
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Taille de police |
 | `previous_block`, `next_block`           | Sélectionner le bloc de commande précédent / suivant |
@@ -293,6 +294,7 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `new_tab`, `close_tab`                   | Ouvrir / fermer un onglet                         |
 | `rename_tab`                             | Renommer l'onglet (pas de raccourci par défaut)   |
 | `next_tab`, `previous_tab`               | Parcourir les onglets                             |
+| `move_tab_left`, `move_tab_right`        | Déplacer l'onglet d'un cran, sans effet au bord (aucun raccourci par défaut) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Aller à un onglet par son numéro                  |
 | `command_palette`                        | Ouvrir la palette de commandes                    |
 | `open_settings`                          | Afficher l'onglet des paramètres                  |
