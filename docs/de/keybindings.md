@@ -251,7 +251,7 @@ Ein Tastenkürzel kann auch eine **Folge** sein: mehrere Kürzel nacheinander, d
 - Während Sie eine Folge tippen, erreichen ihre Tasten das Programm nicht. Eine Taste,
   die sie nicht fortsetzt, bricht sie ab und wird verworfen, ebenso `Escape`. Eine
   Zusatztaste allein ändert nichts.
-- Eine unvollendete Folge wird nach einer Sekunde verworfen: Ändern Sie das mit
+- Eine unvollendete Folge wird nach drei Sekunden verworfen: Ändern Sie das mit
   [`[keyboard] sequence_timeout_ms`](configuration.md), `0` wartet unbegrenzt.
 - Ein Kürzel kann nicht zugleich eine Aktion ausführen und eine Folge beginnen: Um
   `Ctrl+Shift+T` zum Präfix zu machen, setzen Sie es zuerst auf `"none"`. Ein

@@ -80,7 +80,7 @@ Le délai et l'aide vont dans `config.toml`, section `[keyboard]` existante :
 ```toml
 # [keyboard]
 ## Time to type the next key of a shortcut sequence, in milliseconds; 0 waits forever.
-# sequence_timeout_ms = 1000
+# sequence_timeout_ms = 3000
 ## Delay before the list of the next keys of a sequence or mode is shown, in milliseconds; 0 shows it at once.
 # key_hints_delay_ms = 500
 ```

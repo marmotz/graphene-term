@@ -227,7 +227,7 @@ Vedere [Effetti visivi](effects.md).
 | Impostazione | Predefinito | Valori                                                                                                     |
 |--------------|-------------|------------------------------------------------------------------------------------------------------------|
 | `ime`   | `true`  | `true` o `false`. Digita il testo attraverso il metodo di input del sistema (IME) nella finestra del terminale: testo CJK, emoji, caratteri composti. |
-| `sequence_timeout_ms` | `1000` | Da `0` a `60000`. Tempo per digitare il tasto successivo di una sequenza di scorciatoie, in millisecondi; `0` attende senza limite. |
+| `sequence_timeout_ms` | `3000` | Da `0` a `60000`. Tempo per digitare il tasto successivo di una sequenza di scorciatoie, in millisecondi; `0` attende senza limite. |
 | `key_hints_delay_ms` | `500` | Da `0` a `10000`. Attesa prima di elencare i tasti successivi di una sequenza o di una modalità, in millisecondi; `0` li mostra subito. |
 
 Su macOS, `ime = false` impedisce anche ai tasti morti di combinarsi (`^` poi `e` non

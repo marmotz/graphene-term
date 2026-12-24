@@ -252,7 +252,7 @@ Un raccourci peut aussi être une **séquence** : plusieurs raccourcis tapés l'
 - Pendant la saisie d'une séquence, ses touches n'atteignent pas le programme. Une touche
   qui ne la continue pas l'annule et est ignorée, comme `Escape`. Une touche de
   modification seule ne change rien.
-- Une séquence laissée inachevée est abandonnée après une seconde : ce délai se règle
+- Une séquence laissée inachevée est abandonnée après trois secondes : ce délai se règle
   avec [`[keyboard] sequence_timeout_ms`](configuration.md), `0` attend indéfiniment.
 - Un raccourci ne peut pas à la fois lancer une action et commencer une séquence : pour
   faire de `Ctrl+Shift+T` un préfixe, mettez-le d'abord à `"none"`. Une entrée en conflit

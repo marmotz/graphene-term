@@ -245,7 +245,7 @@ Una scorciatoia può anche essere una **sequenza**: più scorciatoie digitate un
 - Mentre si digita una sequenza, i suoi tasti non arrivano al programma. Un tasto che non
   la continua la annulla e viene scartato, come `Escape`. Un tasto modificatore da solo
   non cambia nulla.
-- Una sequenza incompleta viene abbandonata dopo un secondo: si cambia con
+- Una sequenza incompleta viene abbandonata dopo tre secondi: si cambia con
   [`[keyboard] sequence_timeout_ms`](configuration.md), `0` attende per sempre.
 - Una scorciatoia non può insieme eseguire un'azione e iniziare una sequenza: per fare di
   `Ctrl+Shift+T` un prefisso, assegnale prima `"none"`. Una voce in conflitto viene

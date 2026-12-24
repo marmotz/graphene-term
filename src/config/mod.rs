@@ -60,8 +60,9 @@ pub const CONFIG_FILE: &str = "config.toml";
 /// The keyboard shortcuts file template, written on first launch.
 pub const DEFAULT_KEYBINDINGS: &str = include_str!("../../keybindings.default.toml");
 
-/// Default and highest `[keyboard] sequence_timeout_ms`; 0 waits forever.
-pub(crate) const DEFAULT_SEQUENCE_TIMEOUT_MS: u32 = 1000;
+/// Default and highest `[keyboard] sequence_timeout_ms`; 0 waits forever. The default
+/// leaves time to read the list of next keys.
+pub(crate) const DEFAULT_SEQUENCE_TIMEOUT_MS: u32 = 3000;
 pub(crate) const MAX_SEQUENCE_TIMEOUT_MS: u32 = 60_000;
 /// Default and highest `[keyboard] key_hints_delay_ms`; 0 shows the hints at once.
 pub(crate) const DEFAULT_KEY_HINTS_DELAY_MS: u32 = 500;
@@ -2102,7 +2103,7 @@ when = 'user == "root"'
     fn keyboard_sequence_delays_are_read_and_capped() {
         let (config, errors) = parse("");
         assert!(errors.is_empty());
-        assert_eq!(config.keyboard.sequence_timeout_ms, 1000);
+        assert_eq!(config.keyboard.sequence_timeout_ms, 3000);
         assert_eq!(config.keyboard.key_hints_delay_ms, 500);
         let (config, errors) =
             parse("[keyboard]\nsequence_timeout_ms = 0\nkey_hints_delay_ms = 20000\n");

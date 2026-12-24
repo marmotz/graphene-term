@@ -234,7 +234,7 @@ A shortcut can also be a **sequence**: several shortcuts typed one after the oth
 - While a sequence is being typed, its keys do not reach the program. A key that does not
   continue it cancels it and is dropped, and so does `Escape`. A modifier pressed alone
   changes nothing.
-- A sequence left unfinished is given up after one second: change it with
+- A sequence left unfinished is given up after three seconds: change it with
   [`[keyboard] sequence_timeout_ms`](configuration.md), `0` waits forever.
 - A shortcut cannot both run an action and start a sequence: to make `Ctrl+Shift+T` a
   prefix, set it to `"none"` first. A conflicting entry is reported and ignored.

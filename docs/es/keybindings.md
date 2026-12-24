@@ -244,7 +244,7 @@ Un atajo también puede ser una **secuencia**: varios atajos tecleados uno tras 
 - Mientras se teclea una secuencia, sus teclas no llegan al programa. Una tecla que no la
   continúa la cancela y se descarta, igual que `Escape`. Una tecla modificadora sola no
   cambia nada.
-- Una secuencia sin terminar se abandona al cabo de un segundo: cámbielo con
+- Una secuencia sin terminar se abandona al cabo de tres segundos: cámbielo con
   [`[keyboard] sequence_timeout_ms`](configuration.md), `0` espera indefinidamente.
 - Un atajo no puede a la vez ejecutar una acción y empezar una secuencia: para que
   `Ctrl+Shift+T` sea un prefijo, asígnele antes `"none"`. Una entrada en conflicto se

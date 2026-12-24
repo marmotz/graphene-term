@@ -2418,7 +2418,7 @@ per_second = 0.2
     #[test]
     fn sequence_delays_are_bounded_numbers() {
         let m = model("");
-        assert_eq!(m.text(Field::KeyboardSequenceTimeout), "1,000");
+        assert_eq!(m.text(Field::KeyboardSequenceTimeout), "3,000");
         assert_eq!(m.text(Field::KeyboardKeyHintsDelay), "500");
         assert_eq!(
             m.edit(Field::KeyboardSequenceTimeout, Input::Text("0".into())),

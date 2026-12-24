@@ -215,7 +215,7 @@ See [Visual effects](effects.md).
 | Setting | Default | Values                                                                                                                  |
 |---------|---------|-------------------------------------------------------------------------------------------------------------------------|
 | `ime`   | `true`  | `true` or `false`. Types text through the system input method (IME) in the terminal window: CJK text, emoji, composed characters. |
-| `sequence_timeout_ms` | `1000` | `0` to `60000`. Time to type the next key of a shortcut sequence, in milliseconds; `0` waits forever. |
+| `sequence_timeout_ms` | `3000` | `0` to `60000`. Time to type the next key of a shortcut sequence, in milliseconds; `0` waits forever. |
 | `key_hints_delay_ms` | `500` | `0` to `10000`. Delay before the next keys of a sequence or a mode are listed, in milliseconds; `0` lists them at once. |
 
 On macOS, `ime = false` also stops dead keys from combining (`^` then `e` no longer

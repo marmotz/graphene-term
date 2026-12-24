@@ -227,7 +227,7 @@ Voir [Effets visuels](effects.md).
 | Paramètre | Défaut | Valeurs                                                                                                                           |
 |-----------|--------|-----------------------------------------------------------------------------------------------------------------------------------|
 | `ime`     | `true` | `true` ou `false`. Saisit le texte par la méthode de saisie (IME) du système dans la fenêtre terminal : texte CJK, emoji, caractères composés. |
-| `sequence_timeout_ms` | `1000` | `0` à `60000`. Temps pour taper la touche suivante d'une séquence de raccourcis, en millisecondes ; `0` attend sans limite. |
+| `sequence_timeout_ms` | `3000` | `0` à `60000`. Temps pour taper la touche suivante d'une séquence de raccourcis, en millisecondes ; `0` attend sans limite. |
 | `key_hints_delay_ms` | `500` | `0` à `10000`. Attente avant d'afficher les suites d'une séquence ou d'un mode, en millisecondes ; `0` les affiche aussitôt. |
 
 Sur macOS, `ime = false` empêche aussi les touches mortes de se combiner (`^` puis `e`
