@@ -6,6 +6,7 @@ use egui::{
 };
 use winit::keyboard::{Key, ModifiersState, NamedKey, PhysicalKey};
 
+use super::marks::Marks;
 use super::modes::ModeConflict;
 use super::{
     ADD_MARK, CHIP_REMOVE, Capture, Conflict, FIELD_WIDTH, Group, HIGHLIGHT, LABEL_SHARE,
@@ -13,7 +14,6 @@ use super::{
     warn_label,
 };
 use crate::i18n::{self, Lang, Msg, UiText};
-use crate::input::ActionGroup;
 use crate::input::keybindings::{Binding, KeySequence, Shortcut};
 use crate::renderer::egui_layer::text::{Style, Texts, with_arrow};
 use crate::settings::model::{Change, Input, SettingsModel, ShortcutConflict};
@@ -21,16 +21,6 @@ use crate::settings::search::fold;
 
 /// An action or a launch of the shortcuts list and its shortcuts.
 pub(super) type Row = (Binding, Vec<KeySequence>);
-
-/// Every row of the list: the actions, then the layouts and the profiles.
-pub(super) fn all_rows(model: &SettingsModel) -> Vec<Row> {
-    let actions = model.shortcut_rows().into_iter();
-    let launches = model.launch_rows().into_iter();
-    actions
-        .map(|(action, shortcuts)| (Binding::Action(action), shortcuts))
-        .chain(launches.map(|(launch, shortcuts)| (Binding::Launch(launch), shortcuts)))
-        .collect()
-}
 
 /// Widths shared by the rows of every group of the shortcuts list.
 struct Columns {
@@ -48,12 +38,7 @@ struct Columns {
 /// The rows of `rows` by group, in the order of `ActionGroup::ALL` then the launches,
 /// each group keeping the order of its rows; a group without row is still listed.
 pub(super) fn grouped(rows: Vec<Row>) -> Vec<(Group, Vec<Row>)> {
-    let mut groups: Vec<_> = ActionGroup::ALL
-        .map(Group::Actions)
-        .into_iter()
-        .chain([Group::Launches])
-        .map(|group| (group, Vec::new()))
-        .collect();
+    let mut groups: Vec<_> = Group::all().map(|group| (group, Vec::new())).collect();
     for row in rows {
         // Every group is in `ActionGroup::ALL` (tested in `input`): no row is lost.
         let of_row = Group::of(&row.0);
@@ -92,6 +77,7 @@ fn push_key(typed: &mut Vec<Shortcut>, key: Shortcut) {
 /// Returns whether it was clicked; without `enabled` it is weak, folded and cannot be.
 pub(super) fn fold_heading(
     ui: &mut Ui,
+    marks: &Marks,
     id: egui::Id,
     name: UiText,
     counter: UiText,
@@ -107,11 +93,8 @@ pub(super) fn fold_heading(
                 let side = Vec2::splat(ui.spacing().icon_width);
                 let (icon, _) = ui.allocate_exact_size(side, Sense::hover());
                 ui.spacing_mut().item_spacing.x = 0.0;
-                if enabled {
-                    ui.show_label(name.strong());
-                } else {
-                    ui.show_label(name.weak());
-                }
+                let name = marks.text(name);
+                marks.label(ui, if enabled { name.strong() } else { name.weak() });
                 ui.show_label(counter.weak());
                 icon
             })
@@ -228,7 +211,8 @@ impl View {
                 changes
             }
             Capture::Search => {
-                let bindings: Vec<Binding> = all_rows(model)
+                let bindings: Vec<Binding> = model
+                    .binding_rows()
                     .into_iter()
                     .filter(|(_, shortcuts)| shortcuts.contains(&KeySequence::from(shortcut)))
                     .map(|(binding, _)| binding)
@@ -300,7 +284,7 @@ impl View {
     fn filter_bar(&mut self, ui: &mut Ui, lang: Lang, model: &SettingsModel) {
         let label = |msg: Msg| i18n::text(lang, &msg);
         let kept = |filter: &ShortcutFilter| {
-            filtered(all_rows(model), filter, lang)
+            filtered(model.binding_rows(), filter, lang)
                 .into_iter()
                 .map(|(binding, _)| binding)
         };
@@ -320,7 +304,7 @@ impl View {
                         self.capturing = None;
                     }
                 } else if let ShortcutFilter::Shortcut { shortcut, .. } = self.filter {
-                    if ui.add(chip(&shortcut.label())).clicked() {
+                    if ui.add(chip(shortcut.label())).clicked() {
                         self.set_filter(ShortcutFilter::None, []);
                     }
                 } else if ui.show_button(label(Msg::SearchShortcut)).clicked() {
@@ -375,7 +359,7 @@ impl View {
         let label = |msg: Msg| i18n::text(lang, &msg);
         self.filter_bar(ui, lang, model);
         ui.add_space(ui.spacing().item_spacing.y);
-        let rows = all_rows(model);
+        let rows = model.binding_rows();
         let body = TextStyle::Body.resolve(ui.style());
         let width = |text: UiText, font: &FontId| {
             ui.painter()
@@ -421,16 +405,10 @@ impl View {
     /// count. A click folds or unfolds the group; a group without action is weak and
     /// cannot be clicked.
     fn group_heading(&mut self, ui: &mut Ui, lang: Lang, group: Group, count: usize) {
-        let (name, heading) = match group {
-            Group::Actions(group) => (
-                i18n::text(lang, &Msg::ActionGroup(group)),
-                i18n::text(lang, &Msg::ActionGroupCount { group, count }),
-            ),
-            Group::Launches => {
-                let name = i18n::text(lang, &Msg::LayoutsAndProfiles);
-                let heading = UiText::user(format!("{} ({count})", &*name));
-                (name, heading)
-            }
+        let name = i18n::text(lang, &group.name());
+        let heading = match group {
+            Group::Actions(group) => i18n::text(lang, &Msg::ActionGroupCount { group, count }),
+            Group::Launches => UiText::user(format!("{} ({count})", &*name)),
         };
         // The count follows the name with the spacing and punctuation of the language:
         // the heading cut after the name, drawn weak.
@@ -440,7 +418,7 @@ impl View {
         };
         let id = ui.scope_id().with(("action_group", group));
         let unfolded = self.unfolded.contains(&group);
-        if fold_heading(ui, id, name, counter, unfolded, count > 0) {
+        if fold_heading(ui, &self.marks, id, name, counter, unfolded, count > 0) {
             self.toggle_group(group);
         }
     }
@@ -485,7 +463,8 @@ impl View {
                 let left = ui.max_rect().left() + columns.indent;
                 let mut bottom = column(ui, left, name_width, Layout::top_down(Align::Min), |ui| {
                     ui.add_space(text_offset);
-                    with_arrow(ui.add(Label::new(label(binding.label())).wrap()));
+                    let name = self.marks.text(label(binding.label()));
+                    self.marks.wrapped(ui, name);
                 });
                 let slots = Layout::left_to_right(Align::Min).with_main_wrap(true);
                 bottom = bottom.max(column(
@@ -495,7 +474,7 @@ impl View {
                     slots,
                     |ui| {
                         for shortcut in shortcuts {
-                            let chip = chip(&shortcut.label()).min_size(Vec2::new(slot_width, 0.0));
+                            let chip = chip(shortcut.label()).min_size(Vec2::new(slot_width, 0.0));
                             if ui
                                 .add(chip)
                                 .on_hover_text(label(Msg::RemoveShortcut))

@@ -118,8 +118,14 @@ loro posto. Il campo ha la tastiera all'apertura della scheda, e `Ctrl+Shift+F` 
 La croce del campo o `Escape` cancella la ricerca; quando il campo è vuoto, `Escape` lascia
 la scheda.
 
+La ricerca copre anche la sezione **Tastiera**: i nomi delle azioni, dei loro gruppi e delle
+[modalità](keybindings.md#modalità), i tasti delle modalità e ciò che eseguono, ma non le
+scorciatoie delle azioni. Quando trova delle azioni, l'elenco delle scorciatoie tiene solo
+quelle, come se avessi scritto il testo nel suo filtro; le modalità trovate si espandono.
+Cancellare la ricerca restituisce il filtro e i gruppi e le modalità espansi prima.
+
 Quando torni sulla scheda, ritrovi la sezione, la ricerca, la posizione di scorrimento, il filtro
-delle scorciatoie e i gruppi espansi come li avevi lasciati, e le cartelle di snippet
+delle scorciatoie, i gruppi e le modalità espansi come li avevi lasciati, e le cartelle di snippet
 chiuse restano chiuse. Ogni finestra conserva la propria posizione fino alla sua
 chiusura.
 

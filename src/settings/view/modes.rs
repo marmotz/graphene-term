@@ -4,18 +4,19 @@
 use std::collections::BTreeSet;
 
 use egui::{
-    Align, Button, ComboBox, Frame, Label, Layout, Margin, PopupCloseBehavior, Pos2, Rect,
-    ScrollArea, Sense, TextEdit, Ui, Vec2,
+    Align, Button, ComboBox, Frame, Layout, Margin, PopupCloseBehavior, Pos2, Rect, ScrollArea,
+    Sense, TextEdit, Ui, Vec2,
 };
 
+use super::shortcuts::fold_heading;
 use super::{
     ADD_MARK, Capture, FIELD_WIDTH, HINT_GAP, LABEL_SHARE, ROW_MARGIN, SHORTCUTS_GAP, View, chip,
     chip_width, column, error_label, square_button, warn_label,
 };
 use crate::i18n::{self, Lang, Msg, UiText};
 use crate::input::keybindings::{KeySequence, Shortcut, Target};
-use crate::renderer::egui_layer::text::{Style, Texts, with_arrow};
-use crate::settings::model::{Change, ModeRow, SettingsModel, ShortcutConflict};
+use crate::renderer::egui_layer::text::{Style, Texts};
+use crate::settings::model::{Change, ModeRow, SettingsModel, ShortcutConflict, target_label};
 use crate::settings::search::fold;
 use crate::theme::NameError;
 
@@ -58,27 +59,21 @@ pub(super) struct ModeConflict {
 }
 
 impl ModesUi {
+    /// Unfolds the modes `names` and folds the others, dropping what was pending in the
+    /// list when one of them folds.
+    pub(super) fn unfold_only(&mut self, names: BTreeSet<String>) {
+        if !self.unfolded.is_subset(&names) {
+            self.escape();
+        }
+        self.unfolded = names;
+    }
+
     /// Dismisses what is pending; returns whether there was something.
     pub(super) fn escape(&mut self) -> bool {
         self.conflict.take().is_some()
             || self.shortcut_conflict.take().is_some()
             || self.naming.take().is_some()
             || self.confirm_delete.take().is_some()
-    }
-}
-
-/// What `target` runs, as the list names it.
-fn target_label(lang: Lang, modes: &[ModeRow], target: &Target) -> UiText {
-    match target {
-        Target::Binding(binding) => i18n::text(lang, &binding.label()),
-        Target::SwitchMode(name) => {
-            let title = modes
-                .iter()
-                .find(|mode| mode.name == *name)
-                .map_or_else(|| UiText::user(name), |mode| mode.title.clone());
-            i18n::text(lang, &Msg::SwitchToMode(title.to_string()))
-        }
-        Target::ExitMode => i18n::text(lang, &Msg::ExitMode),
     }
 }
 
@@ -109,14 +104,16 @@ impl View {
         ui.spacing_mut().item_spacing.y = ui.ctx().global_style().spacing.item_spacing.y;
         ui.add_space(ui.spacing().item_spacing.y * 2.0);
         ui.horizontal(|ui| {
-            ui.show_label(label(Msg::ModesTitle).strong());
+            let title = self.marks.text(label(Msg::ModesTitle)).strong();
+            self.marks.label(ui, title);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if ui.show_button(label(Msg::NewMode)).clicked() {
                     self.start_naming_mode(None);
                 }
             });
         });
-        ui.show_label(label(Msg::ModesHint).weak().small());
+        let hint = self.marks.text(label(Msg::ModesHint)).weak().small();
+        self.marks.label(ui, hint);
         if self
             .modes_ui
             .naming
@@ -130,7 +127,8 @@ impl View {
             let unfolded = self.modes_ui.unfolded.contains(&mode.name);
             let counter = UiText::user(format!(" ({})", mode.keys.len()));
             let id = ui.scope_id().with(("mode", &mode.name));
-            if super::shortcuts::fold_heading(ui, id, mode.title.clone(), counter, unfolded, true) {
+            let title = mode.title.clone();
+            if fold_heading(ui, &self.marks, id, title, counter, unfolded, true) {
                 self.toggle_mode(&mode.name);
             }
             if unfolded {
@@ -259,7 +257,7 @@ impl View {
                     let top_down = Layout::top_down(Align::Min);
                     let mut bottom = column(ui, left, name_width, top_down, |ui| {
                         ui.add_space(offset);
-                        with_arrow(ui.add(Label::new(name).wrap()));
+                        self.marks.wrapped(ui, self.marks.text(name));
                     });
                     let slots_left = left + name_width + SHORTCUTS_GAP;
                     bottom = bottom.max(column(ui, slots_left, slots_width, top_down, |ui| {
@@ -278,8 +276,9 @@ impl View {
                         let last = keys.len().checked_sub(1);
                         for (index, (key, mut exit)) in keys.iter().copied().enumerate() {
                             ui.horizontal(|ui| {
+                                let chip = self.marks.chip(ui, &key.label());
                                 if ui
-                                    .add(chip(&key.label()).min_size(Vec2::new(slot_width, 0.0)))
+                                    .add(chip.min_size(Vec2::new(slot_width, 0.0)))
                                     .on_hover_text(label(Msg::RemoveShortcut))
                                     .clicked()
                                 {
@@ -335,7 +334,7 @@ impl View {
             ui.show_label(label(Msg::ModeShortcut));
             for shortcut in shortcuts {
                 if ui
-                    .add(chip(&shortcut.label()))
+                    .add(chip(shortcut.label()))
                     .on_hover_text(label(Msg::RemoveShortcut))
                     .clicked()
                 {

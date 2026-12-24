@@ -26,11 +26,12 @@ use egui::text_edit::TextEditState;
 use egui::{
     Align, Button, CentralPanel, Color32, ComboBox, FontFamily, FontId, Frame, Grid, Label, Layout,
     Margin, Panel, Pos2, Rect, RichText, ScrollArea, Sense, Slider, TextEdit, TextStyle,
-    TextWrapMode, Ui, UiBuilder, Vec2, WidgetInfo,
+    TextWrapMode, Ui, UiBuilder, Vec2, WidgetInfo, WidgetText,
 };
 
 use super::model::{
-    self, Change, FILE_CHOICE, Input, InputError, SettingsModel, ShortcutConflict, ThemeOp, Widget,
+    self, Change, FILE_CHOICE, Input, InputError, SettingsModel, ShortcutConflict,
+    ShortcutGroup as Group, ThemeOp, Widget,
 };
 use super::search::{self, Matches, Query};
 use super::snippets::SnippetOp;
@@ -38,10 +39,9 @@ use crate::config::edit::layouts::LayoutOp;
 use crate::config::edit::profiles::ProfileOp;
 use crate::config::edit::triggers::TriggerOp;
 use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsSection, SidebarGroup, UiText};
-#[cfg(test)]
-use crate::input::Action;
-use crate::input::ActionGroup;
 use crate::input::keybindings::{Binding, KeySequence, Shortcut, Target};
+#[cfg(test)]
+use crate::input::{Action, ActionGroup};
 use crate::renderer::egui_layer::fonts;
 use crate::renderer::egui_layer::search_box::{self, search_box};
 use crate::renderer::egui_layer::text::{Shown, Style, Texts};
@@ -135,6 +135,13 @@ pub struct View {
     unfolded: BTreeSet<Group>,
     /// The groups unfolded before a filter was set, given back when it is cleared.
     unfolded_before_filter: Option<BTreeSet<Group>>,
+    /// The search the shortcuts and the modes were last adapted to.
+    adapted_to: Option<Query>,
+    /// What the shortcuts list was narrowed to before the search narrowed it, given
+    /// back when the search no longer does; `None` when the filter is the user's.
+    filter_before_search: Option<ShortcutFilter>,
+    /// The modes unfolded before a search unfolded those it finds, given back with it.
+    modes_before_search: Option<BTreeSet<String>>,
     /// The color picker open in the theme editor, until it closes and its color is
     /// written.
     picking: Option<Picking>,
@@ -175,6 +182,9 @@ pub struct ViewMemory {
     filter: ShortcutFilter,
     unfolded: BTreeSet<Group>,
     unfolded_before_filter: Option<BTreeSet<Group>>,
+    filter_before_search: Option<ShortcutFilter>,
+    unfolded_modes: BTreeSet<String>,
+    modes_before_search: Option<BTreeSet<String>>,
     /// The order of the shortcuts added, so the rows do not change.
     added: Vec<KeySequence>,
     /// The folders of the snippets section the user closed.
@@ -320,23 +330,6 @@ struct Conflict {
     other: ShortcutConflict,
 }
 
-/// A group of the shortcuts list: a group of actions, or the layouts and profiles,
-/// listed under them.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-enum Group {
-    Actions(ActionGroup),
-    Launches,
-}
-
-impl Group {
-    fn of(binding: &Binding) -> Self {
-        match binding {
-            Binding::Action(action) => Self::Actions(action.group()),
-            Binding::Launch(_) => Self::Launches,
-        }
-    }
-}
-
 impl View {
     /// Where the user is, to come back to it with [`Self::restore`].
     pub fn memory(&self) -> ViewMemory {
@@ -347,6 +340,9 @@ impl View {
             filter: self.filter.clone(),
             unfolded: self.unfolded.clone(),
             unfolded_before_filter: self.unfolded_before_filter.clone(),
+            filter_before_search: self.filter_before_search.clone(),
+            unfolded_modes: self.modes_ui.unfolded.clone(),
+            modes_before_search: self.modes_before_search.clone(),
             added: self.added.clone(),
             closed_folders: self.snippets.closed.clone(),
         }
@@ -355,10 +351,12 @@ impl View {
     /// A view showing what `memory` was taken from, with nothing pending. The search
     /// field takes the focus.
     pub fn restore(memory: ViewMemory) -> Self {
+        let query = Query::new(&memory.search);
         let mut view = Self {
             section: memory.section,
             // The page comes back where it was, not at the first match.
-            scrolled_to: Query::new(&memory.search).map(|query| (memory.section, query)),
+            scrolled_to: query.clone().map(|query| (memory.section, query)),
+            adapted_to: query,
             search: memory.search,
             focus_search: true,
             scroll: memory.scroll,
@@ -366,9 +364,12 @@ impl View {
             filter: memory.filter,
             unfolded: memory.unfolded,
             unfolded_before_filter: memory.unfolded_before_filter,
+            filter_before_search: memory.filter_before_search,
+            modes_before_search: memory.modes_before_search,
             added: memory.added,
             ..Self::default()
         };
+        view.modes_ui.unfolded = memory.unfolded_modes;
         view.snippets.closed = memory.closed_folders;
         view
     }
@@ -466,6 +467,7 @@ impl View {
                     });
                 });
             });
+        self.adapt_shortcuts(lang, model);
         let mut frame = Frame::central_panel(ui.style());
         frame.inner_margin.left = CONTENT_MARGIN;
         frame.inner_margin.right = CONTENT_MARGIN;
@@ -650,6 +652,9 @@ impl View {
         self.layouts.clear();
         self.triggers.close();
         self.filter = ShortcutFilter::None;
+        self.adapted_to = None;
+        self.filter_before_search = None;
+        self.modes_before_search = None;
         self.focus_filter = section == SettingsSection::Keyboard && self.search.is_empty();
         self.unfolded.clear();
         self.unfolded_before_filter = None;
@@ -673,8 +678,57 @@ impl View {
             self.unfolded_before_filter.get_or_insert(before);
         }
         self.filter = filter;
+        self.filter_before_search = None;
         self.capturing = None;
         self.conflict = None;
+    }
+
+    /// In the keyboard section, when the search changed: narrows the shortcuts list to
+    /// the actions it finds, if any, and unfolds the modes it finds. What it no longer
+    /// finds comes back as the user left it.
+    fn adapt_shortcuts(&mut self, lang: Lang, model: &SettingsModel) {
+        let query = self.marks.query();
+        if self.section != SettingsSection::Keyboard || self.adapted_to.as_ref() == query {
+            return;
+        }
+        let query = query.cloned();
+        // The row or the mode waiting for a key may no longer be shown.
+        self.capturing = None;
+        let kept = |filter: &ShortcutFilter| -> Vec<Binding> {
+            shortcuts::filtered(model.binding_rows(), filter, lang)
+                .into_iter()
+                .map(|(binding, _)| binding)
+                .collect()
+        };
+        let search = ShortcutFilter::Text(self.search.trim().to_owned());
+        let found = query.as_ref().map(|_| kept(&search)).unwrap_or_default();
+        if !found.is_empty() {
+            let before = self
+                .filter_before_search
+                .take()
+                .unwrap_or_else(|| self.filter.clone());
+            self.set_filter(search, found);
+            self.filter_before_search = Some(before);
+        } else if let Some(before) = self.filter_before_search.take() {
+            let kept = kept(&before);
+            self.set_filter(before, kept);
+        }
+
+        let modes = model.mode_rows(lang);
+        let found: BTreeSet<String> = query
+            .iter()
+            .flat_map(|query| search::found_modes(&modes, lang, query))
+            .collect();
+        if !found.is_empty() {
+            let before = self
+                .modes_before_search
+                .get_or_insert_with(|| self.modes_ui.unfolded.clone());
+            self.modes_ui
+                .unfold_only(before.union(&found).cloned().collect());
+        } else if let Some(before) = self.modes_before_search.take() {
+            self.modes_ui.unfold_only(before);
+        }
+        self.adapted_to = query;
     }
 
     /// Folds `group` when unfolded, unfolds it otherwise.
@@ -766,7 +820,8 @@ impl View {
             ui.add_enabled_ui(model.locked().is_none(), |ui| {
                 self.field_groups(ui, lang, model, changes, help);
             });
-            ui.show_heading(i18n::text(lang, &Msg::ShortcutsTitle));
+            let title = self.marks.text(i18n::text(lang, &Msg::ShortcutsTitle));
+            self.marks.heading(ui, title);
             ui.separator();
             ui.add_enabled_ui(model.shortcuts_locked().is_none(), |ui| {
                 self.shortcuts(ui, lang, model, changes);
@@ -1118,10 +1173,10 @@ const CHIP_REMOVE: &str = "\u{00d7}";
 
 /// A shortcut's removal button: the removal mark sits at the right edge and the
 /// shortcut is centered in the space left of it.
-fn chip(shortcut: &str) -> Button<'static> {
+fn chip(shortcut: impl Into<WidgetText>) -> Button<'static> {
     Button::new((
         egui::Atom::grow(),
-        shortcut.to_owned(),
+        shortcut.into(),
         egui::Atom::grow(),
         CHIP_REMOVE,
     ))
@@ -2001,7 +2056,7 @@ mod tests {
     /// The actions of the rows kept by a text filter, in French.
     fn filter_actions(model: &SettingsModel, text: &str) -> Vec<Action> {
         shortcuts::filtered(
-            shortcuts::all_rows(model),
+            model.binding_rows(),
             &ShortcutFilter::Text(text.into()),
             Lang::Fr,
         )
@@ -2030,7 +2085,7 @@ mod tests {
         // Nothing matches.
         assert_eq!(filter_actions(&model, "zzz"), vec![]);
         // An empty text or no filter keeps every row.
-        let all = shortcuts::all_rows(&model);
+        let all = model.binding_rows();
         assert_eq!(
             filter_actions(&model, "").len(),
             model.shortcut_rows().len()
@@ -2213,7 +2268,7 @@ mod tests {
     #[test]
     fn grouped_rows_follow_the_groups_then_the_list_order() {
         let model = model("");
-        let rows = shortcuts::all_rows(&model);
+        let rows = model.binding_rows();
         let groups = shortcuts::grouped(rows.clone());
         assert_eq!(
             groups.iter().map(|(group, _)| *group).collect::<Vec<_>>(),
@@ -2663,7 +2718,7 @@ mod tests {
             }
         );
         assert_eq!(
-            shortcuts::filtered(shortcuts::all_rows(&model), &view.filter, Lang::Fr),
+            shortcuts::filtered(model.binding_rows(), &view.filter, Lang::Fr),
             vec![]
         );
     }
@@ -2697,7 +2752,7 @@ mod tests {
         // After "Replace", the shortcut belongs to another action: the list keeps the
         // action that lost it, with its current shortcuts, and does not add the other.
         let model = model_with_keybindings("[keybindings]\n\"Ctrl+Shift+T\" = \"next_tab\"\n");
-        let rows = shortcuts::filtered(shortcuts::all_rows(&model), &filter, Lang::Fr);
+        let rows = shortcuts::filtered(model.binding_rows(), &filter, Lang::Fr);
         assert_eq!(rows.len(), 1);
         let (action, shortcuts) = &rows[0];
         assert_eq!(*action, Action::NewTab.into());
@@ -3829,7 +3884,7 @@ mod tests {
         let mut rect = Rect::NOTHING;
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             rect = ui
-                .add(chip(&shortcut.label()).min_size(Vec2::new(300.0, 0.0)))
+                .add(chip(shortcut.label()).min_size(Vec2::new(300.0, 0.0)))
                 .rect;
         });
         output.textures_delta.clear();
@@ -4066,7 +4121,7 @@ mod tests {
         // The modes follow, one of them named like a group.
         let modes = rect_of(&texts, "Modes").top();
         texts.retain(|(_, rect)| rect.top() < modes);
-        let rows = shortcuts::grouped(shortcuts::all_rows(&model("")));
+        let rows = shortcuts::grouped(model("").binding_rows());
         let mut last = f32::MIN;
         for (group, group_rows) in rows {
             let Group::Actions(group) = group else {
@@ -5079,9 +5134,12 @@ mod tests {
             unfolded_before_filter: Some(BTreeSet::from([Group::Actions(
                 Action::DetachPane.group(),
             )])),
+            filter_before_search: Some(ShortcutFilter::Text("pane".into())),
+            modes_before_search: Some(BTreeSet::from(["tabs".into()])),
             added: vec![Shortcut::parse("Ctrl+Alt+D").expect("shortcut").into()],
             ..View::default()
         };
+        view.modes_ui.unfolded.insert("resize".into());
         view.snippets
             .closed
             .insert(PathBuf::from("/snippets/docker"));
@@ -5241,6 +5299,139 @@ mod tests {
         type_text(&ctx, &mut view, &model, "e");
         assert_eq!(view.search, "keyboard.ime");
         assert_eq!(view.filter, ShortcutFilter::None);
+    }
+
+    /// `view` in the keyboard section after a frame searching for `text`.
+    fn search_keyboard(view: &mut View, model: &SettingsModel, text: &str) {
+        view.section = SettingsSection::Keyboard;
+        view.search = text.into();
+        drawn(&context(), view, model, 1600.0);
+    }
+
+    #[test]
+    fn a_search_finding_actions_narrows_the_shortcuts_and_keeps_the_focus() {
+        let model = model("");
+        let ctx = context();
+        let mut view = searching(&ctx, &model, SettingsSection::Font);
+        let name = french(Binding::Action(Action::NextTab).label());
+        type_text(&ctx, &mut view, &model, &name);
+        assert_eq!(view.section, SettingsSection::Keyboard);
+        assert_eq!(view.filter, ShortcutFilter::Text(name.clone()));
+        assert_eq!(
+            view.unfolded,
+            BTreeSet::from([Group::Actions(ActionGroup::Tabs)])
+        );
+        // The next letter goes to the search, which finds nothing: the list is whole.
+        type_text(&ctx, &mut view, &model, "zz");
+        assert_eq!(view.search, format!("{name}zz"));
+        assert_eq!(view.filter, ShortcutFilter::None);
+        assert!(view.unfolded.is_empty());
+    }
+
+    #[test]
+    fn a_search_finding_only_settings_leaves_the_shortcuts_whole() {
+        let model = model("");
+        let mut view = View::default();
+        search_keyboard(&mut view, &model, "keyboard.ime");
+        assert_eq!(view.filter, ShortcutFilter::None);
+        // Nor does it touch the filter of the user.
+        let typed = ShortcutFilter::Text("police".into());
+        view.set_filter(typed.clone(), []);
+        search_keyboard(&mut view, &model, "keyboard.im");
+        assert_eq!(view.filter, typed);
+    }
+
+    #[test]
+    fn clearing_the_search_gives_back_the_filter_of_the_user() {
+        let model = model("");
+        let font = BTreeSet::from([Group::Actions(ActionGroup::Font)]);
+        let typed = ShortcutFilter::Text("police".into());
+        let mut view = View::default();
+        view.set_filter(typed.clone(), [Action::FontSizeIncrease.into()]);
+        for text in ["onglet", "onglet suivant"] {
+            search_keyboard(&mut view, &model, text);
+            assert_eq!(view.filter, ShortcutFilter::Text(text.into()));
+        }
+        // Coming back to the tab does not lose it.
+        let mut view = View::restore(view.memory());
+        search_keyboard(&mut view, &model, "");
+        assert_eq!(view.filter, typed);
+        assert_eq!(view.unfolded, font);
+        // Then clearing that filter folds the list as it was.
+        view.set_filter(ShortcutFilter::None, []);
+        assert!(view.unfolded.is_empty());
+
+        // Without a filter before, none stays.
+        search_keyboard(&mut view, &model, "onglet");
+        view.show_section(SettingsSection::Keyboard);
+        search_keyboard(&mut view, &model, "");
+        assert_eq!(view.filter, ShortcutFilter::None);
+        assert!(view.unfolded.is_empty());
+    }
+
+    #[test]
+    fn a_filter_changed_during_a_search_stays_after_it() {
+        let model = model("");
+        let mut view = View::default();
+        search_keyboard(&mut view, &model, "onglet");
+        let typed = ShortcutFilter::Text("police".into());
+        view.set_filter(typed.clone(), []);
+        search_keyboard(&mut view, &model, "onglet");
+        assert_eq!(view.filter, typed);
+        search_keyboard(&mut view, &model, "");
+        assert_eq!(view.filter, typed);
+    }
+
+    #[test]
+    fn a_search_unfolds_the_modes_it_finds_until_it_changes() {
+        let model = model_with_keybindings(
+            "[modes.git]\n\"F7\" = \"copy\"\n[modes.work]\n\"F8\" = \"paste\"\n",
+        );
+        let mut view = View::default();
+        view.modes_ui.unfolded.insert("work".into());
+        search_keyboard(&mut view, &model, "f7");
+        let both = BTreeSet::from(["git".to_owned(), "work".to_owned()]);
+        assert_eq!(view.modes_ui.unfolded, both);
+        assert_eq!(view.filter, ShortcutFilter::None);
+        let mut view = View::restore(view.memory());
+        assert_eq!(view.modes_ui.unfolded, both);
+        view.capturing = Some(Capture::ModeKey("git".into(), mode_target("copy")));
+        search_keyboard(&mut view, &model, "keyboard.ime");
+        assert_eq!(view.modes_ui.unfolded, BTreeSet::from(["work".to_owned()]));
+        // No key is captured for a mode no longer shown.
+        assert!(!view.capturing());
+    }
+
+    #[test]
+    fn the_keyboard_section_highlights_what_the_search_finds() {
+        let model = model_with_keybindings("[modes.git]\n\"F7\" = \"copy\"\n");
+        let ctx = marking_context();
+        let copy = french(Binding::Action(Action::Copy).label());
+        for text in [
+            copy,
+            french(Msg::ActionGroup(ActionGroup::Clipboard)),
+            french(Msg::LayoutsAndProfiles),
+            french(Msg::ShortcutsTitle),
+            french(Msg::ModesTitle),
+            french(Msg::ModesHint),
+            "git".into(),
+            "F7".into(),
+        ] {
+            let mut view = view_searching(SettingsSection::Keyboard, &text);
+            let parts = highlighted(&drawn(&ctx, &mut view, &model, 6000.0));
+            assert!(parts.contains(&(text.clone(), text.clone())), "{parts:?}");
+        }
+    }
+
+    #[test]
+    fn the_keyboard_section_scrolls_to_the_first_action_found() {
+        let model = model("");
+        let name = french(Binding::Action(Action::FontSizeIncrease).label());
+        let mut view = view_searching(SettingsSection::Keyboard, &name);
+        let output = drawn(&context(), &mut view, &model, LOW);
+        let row = last_rect_of(&drawn_texts(&output), &name);
+        assert!(view.scroll > 0.0);
+        assert!(row.top() > 0.0 && row.bottom() < LOW, "{row:?}");
     }
 
     #[test]
@@ -6005,7 +6196,7 @@ mod tests {
     #[test]
     fn the_layouts_and_profiles_are_listed_under_the_actions() {
         let model = model_with_keybindings("[keybindings]\n\"F9\" = \"new_tab_profile:work\"\n");
-        let (group, rows) = shortcuts::grouped(shortcuts::all_rows(&model))
+        let (group, rows) = shortcuts::grouped(model.binding_rows())
             .pop()
             .expect("a last group");
         assert_eq!(group, Group::Launches);

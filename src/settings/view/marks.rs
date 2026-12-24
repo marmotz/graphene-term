@@ -3,10 +3,11 @@
 
 use std::cell::Cell;
 
-use egui::{Rect, Response, TextStyle, Ui};
+use egui::{Button, FontSelection, Label, Rect, Response, TextStyle, Ui};
 
+use super::chip;
 use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsGroup, UiText};
-use crate::renderer::egui_layer::text::{Shown, Style, Texts};
+use crate::renderer::egui_layer::text::{Shown, Style, Texts, with_arrow};
 use crate::settings::model;
 use crate::settings::search::Query;
 
@@ -64,6 +65,25 @@ impl Marks {
     pub fn label(&self, ui: &mut Ui, text: Shown) -> Response {
         let marked = text.is_highlighted();
         self.note(marked, ui.show_label(text))
+    }
+
+    /// Draws `text`, a heading of the page.
+    pub fn heading(&self, ui: &mut Ui, text: Shown) -> Response {
+        let marked = text.is_highlighted();
+        self.note(marked, ui.show_heading(text))
+    }
+
+    /// Draws `text`, a label of the page wrapped in the width of its column.
+    pub fn wrapped(&self, ui: &mut Ui, text: Shown) -> Response {
+        let marked = text.is_highlighted();
+        let text = text.into_widget_text(ui, FontSelection::Default);
+        self.note(marked, with_arrow(ui.add(Label::new(text).wrap())))
+    }
+
+    /// The [`chip`] of `shortcut`.
+    pub fn chip(&self, ui: &Ui, shortcut: &str) -> Button<'static> {
+        let text = self.text(UiText::user(shortcut));
+        chip(text.into_widget_text(ui, TextStyle::Button))
     }
 
     /// Draws a checkbox of the page, with `text` next to it.

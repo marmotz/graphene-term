@@ -2,9 +2,9 @@
 //! `keybindings.toml` that edit them.
 
 use super::{Change, SettingsModel, ShortcutConflict, Value};
-use crate::i18n::{Lang, UiText};
+use crate::i18n::{self, Lang, Msg, UiText};
 use crate::input::keybindings::{
-    self, Binding, KeySequence, NONE_ACTION, Shortcut, Target, default_mode_binding, is_mode_name,
+    self, KeySequence, NONE_ACTION, Shortcut, Target, default_mode_binding, is_mode_name,
     mode_value, parse_mode_binding,
 };
 use crate::theme::NameError;
@@ -20,6 +20,21 @@ pub struct ModeRow {
     pub modified: bool,
     /// Its keys, what they run and whether they leave it, in declaration order.
     pub keys: Vec<(Shortcut, Target, bool)>,
+}
+
+/// What `target` runs, as the list names it.
+pub fn target_label(lang: Lang, modes: &[ModeRow], target: &Target) -> UiText {
+    match target {
+        Target::Binding(binding) => i18n::text(lang, &binding.label()),
+        Target::SwitchMode(name) => {
+            let title = modes
+                .iter()
+                .find(|mode| mode.name == *name)
+                .map_or_else(|| UiText::user(name), |mode| mode.title.clone());
+            i18n::text(lang, &Msg::SwitchToMode(title.to_string()))
+        }
+        Target::ExitMode => i18n::text(lang, &Msg::ExitMode),
+    }
 }
 
 impl SettingsModel {
@@ -46,11 +61,9 @@ impl SettingsModel {
     /// What a key of a mode can run: the actions, the layouts and profiles, entering a
     /// mode, leaving it.
     pub fn mode_targets(&self) -> Vec<Target> {
-        let actions = self.shortcut_rows().into_iter();
-        let launches = self.launch_rows().into_iter();
-        actions
-            .map(|(action, _)| Target::Binding(Binding::Action(action)))
-            .chain(launches.map(|(launch, _)| Target::Binding(Binding::Launch(launch))))
+        self.binding_rows()
+            .into_iter()
+            .map(|(binding, _)| Target::Binding(binding))
             .chain(
                 self.keybindings
                     .modes()

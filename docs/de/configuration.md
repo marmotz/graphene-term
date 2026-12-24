@@ -118,8 +118,15 @@ hervorgehoben. Die anderen Einstellungen bleiben stehen. Das Feld hat beim Öffn
 die Tastatur, und `Ctrl+Shift+F` gibt sie ihm zurück. Das Kreuz im Feld oder `Escape` löscht
 die Suche; ist das Feld leer, verlässt `Escape` den Tab.
 
+Die Suche umfasst auch den Abschnitt **Tastatur**: die Namen der Aktionen, ihrer Gruppen und
+der [Modi](keybindings.md#modi), die Tasten der Modi und was sie ausführen, aber nicht die
+Tastenkürzel der Aktionen. Findet sie Aktionen, behält die Liste der Tastenkürzel nur diese,
+als hätten Sie den Text in ihren Filter getippt; die gefundenen Modi klappen aus. Das
+Löschen der Suche stellt den Filter sowie die vorher ausgeklappten Gruppen und Modi wieder
+her.
+
 Wenn Sie zum Tab zurückkehren, finden Sie den Abschnitt, die Suche, die Bildlaufposition, den
-Filter der Tastenkürzel und die aufgeklappten Gruppen so vor, wie Sie sie verlassen
+Filter der Tastenkürzel und die aufgeklappten Gruppen und Modi so vor, wie Sie sie verlassen
 haben, und eingeklappte Snippet-Ordner bleiben eingeklappt. Jedes Fenster behält seine
 eigene Position, bis es geschlossen wird.
 

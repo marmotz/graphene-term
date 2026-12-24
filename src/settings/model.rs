@@ -27,10 +27,10 @@ use crate::i18n::{
     self, ChoiceMsg, HintPatternError, Lang, Msg, SettingsField as Field, SettingsGroup,
     SettingsSection as Section, UiText,
 };
-use crate::input::Action;
 use crate::input::keybindings::{
     self, Binding, KeySequence, Keybindings, Launch, ModeId, NONE_ACTION,
 };
+use crate::input::{Action, ActionGroup};
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
 use crate::theme::{self, ColorKey, NameError};
@@ -59,6 +59,38 @@ pub enum Widget {
     Text,
     /// A shortcut captured from a key press, or cleared, written at once.
     Shortcut,
+}
+
+/// A group of the shortcuts list: a group of actions, or the layouts and profiles,
+/// listed under them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ShortcutGroup {
+    Actions(ActionGroup),
+    Launches,
+}
+
+impl ShortcutGroup {
+    /// The groups, in the order of the list.
+    pub fn all() -> impl Iterator<Item = Self> {
+        ActionGroup::ALL
+            .into_iter()
+            .map(Self::Actions)
+            .chain([Self::Launches])
+    }
+
+    pub fn of(binding: &Binding) -> Self {
+        match binding {
+            Binding::Action(action) => Self::Actions(action.group()),
+            Binding::Launch(_) => Self::Launches,
+        }
+    }
+
+    pub fn name(self) -> Msg {
+        match self {
+            Self::Actions(group) => Msg::ActionGroup(group),
+            Self::Launches => Msg::LayoutsAndProfiles,
+        }
+    }
 }
 
 /// Accepted values of a number field.
@@ -203,7 +235,7 @@ pub fn parse_hint_pattern(name: &str, regex: &str) -> Result<HintPattern, Msg> {
     })
 }
 
-pub use modes::ModeRow;
+pub use modes::{ModeRow, target_label};
 
 /// A change to `config.toml`, by raw key segments (`["font", "size"]`).
 #[derive(Debug, Clone, PartialEq)]
@@ -1681,6 +1713,16 @@ impl SettingsModel {
     pub fn launch_rows(&self) -> Vec<(Launch, Vec<KeySequence>)> {
         self.keybindings
             .launch_rows(&self.profile_choices, &self.layout_choices)
+    }
+
+    /// Every row of the shortcuts list: the actions, then the layouts and the profiles.
+    pub fn binding_rows(&self) -> Vec<(Binding, Vec<KeySequence>)> {
+        let actions = self.shortcut_rows().into_iter();
+        let launches = self.launch_rows().into_iter();
+        actions
+            .map(|(action, shortcuts)| (Binding::Action(action), shortcuts))
+            .chain(launches.map(|(launch, shortcuts)| (Binding::Launch(launch), shortcuts)))
+            .collect()
     }
 
     /// The action `shortcut` triggers now.

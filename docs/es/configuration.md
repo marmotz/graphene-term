@@ -118,8 +118,14 @@ solo la clave del ajuste contiene el texto. Los demás ajustes siguen en su siti
 tiene el teclado al abrir la pestaña, y `Ctrl+Shift+F` se lo devuelve. La cruz del campo o
 `Escape` borra la búsqueda; con el campo vacío, `Escape` sale de la pestaña.
 
+La búsqueda abarca también la sección **Teclado**: los nombres de las acciones, de sus
+grupos y de los [modos](keybindings.md#modos), las teclas de los modos y lo que ejecutan,
+pero no los atajos de las acciones. Cuando encuentra acciones, la lista de atajos solo
+conserva esas, como si hubiera escrito el texto en su filtro; los modos encontrados se
+despliegan. Borrar la búsqueda devuelve el filtro y los grupos y modos desplegados antes.
+
 Al volver a la pestaña, encuentra la sección, la búsqueda, la posición de desplazamiento, el filtro
-de los atajos y los grupos desplegados tal como los dejó, y las carpetas de snippets
+de los atajos y los grupos y modos desplegados tal como los dejó, y las carpetas de snippets
 plegadas siguen plegadas. Cada ventana conserva su propia posición hasta que se cierra.
 
 - Los ajustes se muestran en recuadros. **Ventana**, **Cursor**, **Notificaciones** y

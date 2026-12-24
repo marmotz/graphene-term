@@ -777,13 +777,19 @@ and HTTP code (`update::fetch_latest`) stay thin.
   typed text starts over after a one-second pause.
 - Search (`settings/search.rs`): `matches(model, lang, query)` lists the sections holding the
   text of `View.search`, with what matches in each (`Target`): section and group names,
-  box titles (`SettingsModel::box_titles`), labels, hints and keys of the visible fields, compared once folded (`fold`: case, accents,
+  box titles (`SettingsModel::box_titles`), labels, hints and keys of the visible fields, names of
+  the actions, of their groups and of the modes with their keys (`found_modes`), compared once folded (`fold`: case, accents,
   no-break spaces). It runs at each frame of a search, without a cache. The sidebar hides the
   other sections; when the text changes and the section shown is not found, the first one
   found opens. The text is kept in `ViewMemory`. The field is the help panel's
   (`renderer/egui_layer/search_box.rs`); it takes the focus when the tab opens and on the shortcut of
   `Action::OpenSearch`, read by `SettingsTab::window_event` with the shortcuts of the
   model. `Escape` clears it, and leaves the tab from the empty field.
+- Search in the keyboard section (`View::adapt_shortcuts`, before the page is drawn): when the
+  search changes, the actions it finds become the `ShortcutFilter::Text` of the list, and the
+  modes it finds unfold. The filter and the modes of the user wait in
+  `filter_before_search` and `modes_before_search`; a filter the user changes during the
+  search is theirs again and stays.
 - Highlight (`settings/view/marks.rs`): `Marks`, rebuilt at each frame from the search, turns
   the texts of the page into a `Shown` with the ranges of `Query::ranges` highlighted, on the
   theme's `search_match_background` (`visuals::match_background`, kept in the egui context: `Visuals` has

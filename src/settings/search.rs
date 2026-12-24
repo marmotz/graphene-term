@@ -5,10 +5,11 @@ use std::ops::Range;
 
 use nucleo_matcher::chars;
 
-use super::model::{self, SettingsModel};
+use super::model::{self, ModeRow, SettingsModel, ShortcutGroup, target_label};
 use crate::i18n::{
     self, Lang, Msg, SettingsField as Field, SettingsGroup, SettingsSection, SidebarGroup,
 };
+use crate::input::keybindings::Binding;
 
 /// `text` without accents and in lower case, to compare names loosely. Each character
 /// gives one character, so a position in the result is the same in `text`.
@@ -61,7 +62,7 @@ impl Query {
 }
 
 /// What matches in a section.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Target {
     /// Its name.
     Section,
@@ -71,6 +72,16 @@ pub enum Target {
     Box(SettingsGroup),
     /// The label, the hint or the key of a field.
     Field(Field),
+    /// The title of the shortcuts list.
+    Shortcuts,
+    /// The name of an action, or of a layout or profile a shortcut opens.
+    Action(Binding),
+    /// The name of a group of the shortcuts list.
+    ActionGroup(ShortcutGroup),
+    /// The title of the modes list, or the line under it.
+    Modes,
+    /// This mode, see [`found_modes`].
+    Mode(String),
 }
 
 /// The sections holding a match, in the order of the sidebar, with what matches.
@@ -125,12 +136,61 @@ pub fn matches(model: &SettingsModel, lang: Lang, query: &Query) -> Matches {
                     })
                     .map(Target::Field),
             );
+            if section == SettingsSection::Keyboard {
+                targets.extend(keyboard_targets(model, lang, query));
+            }
             if !targets.is_empty() {
                 matches.push((section, targets));
             }
         }
     }
     Matches(matches)
+}
+
+/// What `query` finds in the shortcuts and the modes lists.
+fn keyboard_targets(model: &SettingsModel, lang: Lang, query: &Query) -> Vec<Target> {
+    let found = |msg: Msg| query.found_in(&i18n::text(lang, &msg));
+    let mut targets = Vec::new();
+    if found(Msg::ShortcutsTitle) {
+        targets.push(Target::Shortcuts);
+    }
+    targets.extend(
+        ShortcutGroup::all()
+            .filter(|group| found(group.name()))
+            .map(Target::ActionGroup),
+    );
+    targets.extend(
+        model
+            .binding_rows()
+            .into_iter()
+            .filter(|(binding, _)| found(binding.label()))
+            .map(|(binding, _)| Target::Action(binding)),
+    );
+    if found(Msg::ModesTitle) || found(Msg::ModesHint) {
+        targets.push(Target::Modes);
+    }
+    let modes = model.mode_rows(lang);
+    targets.extend(found_modes(&modes, lang, query).map(Target::Mode));
+    targets
+}
+
+/// The names of the `modes` holding the search in their title, in one of their keys or
+/// in what a key runs.
+pub fn found_modes<'a>(
+    modes: &'a [ModeRow],
+    lang: Lang,
+    query: &'a Query,
+) -> impl Iterator<Item = String> + 'a {
+    modes
+        .iter()
+        .filter(move |mode| {
+            query.found_in(&mode.title)
+                || mode.keys.iter().any(|(key, target, _)| {
+                    query.found_in(&key.label())
+                        || query.found_in(&target_label(lang, modes, target))
+                })
+        })
+        .map(|mode| mode.name.clone())
 }
 
 #[cfg(test)]
@@ -248,6 +308,63 @@ mod tests {
                     }
                 }
             }
+        }
+    }
+
+    #[test]
+    fn every_action_group_and_title_of_the_keyboard_section_is_found_by_its_name() {
+        let model = model("");
+        for lang in i18n::LANGS {
+            let actions = model
+                .binding_rows()
+                .into_iter()
+                .map(|(binding, _)| (binding.label(), Target::Action(binding)));
+            let groups =
+                ShortcutGroup::all().map(|group| (group.name(), Target::ActionGroup(group)));
+            let titles = [
+                (Msg::ShortcutsTitle, Target::Shortcuts),
+                (Msg::ModesTitle, Target::Modes),
+                (Msg::ModesHint, Target::Modes),
+            ];
+            for (name, target) in actions.chain(groups).chain(titles) {
+                let text = i18n::text(lang, &name);
+                let found = search(&model, lang, &text);
+                assert!(
+                    targets(&found, SettingsSection::Keyboard).contains(&target),
+                    "{lang:?} {target:?}: {found:?}"
+                );
+            }
+        }
+        // The shortcuts themselves are values, not names.
+        let found = search(&model, Lang::EnUs, "Ctrl+Shift+T");
+        assert!(!found.contains(SettingsSection::Keyboard), "{found:?}");
+    }
+
+    #[test]
+    fn a_mode_is_found_by_its_name_its_keys_and_what_they_run() {
+        let file = std::path::Path::new("/tmp/keybindings.toml");
+        let text = "[modes.git]\n\"F7\" = \"copy\"\n";
+        let (tables, errors, _) = Config::parse_keybindings(text, &Config::default(), file);
+        assert_eq!(errors, vec![]);
+        let config = Config {
+            modes: tables.modes,
+            ..Config::default()
+        };
+        let model = SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark);
+        let copy = i18n::text(
+            Lang::Fr,
+            &Binding::Action(crate::input::Action::Copy).label(),
+        );
+        for typed in ["GIT", "f7", &copy] {
+            let found = search(&model, Lang::Fr, typed);
+            assert!(
+                targets(&found, SettingsSection::Keyboard).contains(&Target::Mode("git".into())),
+                "{typed}: {found:?}"
+            );
+        }
+        for mode in model.mode_rows(Lang::Fr) {
+            let found = search(&model, Lang::Fr, &mode.title);
+            assert!(targets(&found, SettingsSection::Keyboard).contains(&Target::Mode(mode.name)));
         }
     }
 

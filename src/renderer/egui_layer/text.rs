@@ -165,9 +165,9 @@ impl Texts for Ui {
         self.button(text)
     }
 
-    #[expect(clippy::disallowed_methods, reason = "the wrapper of `Ui::heading`")]
     fn show_heading(&mut self, text: impl Into<Shown>) -> Response {
-        with_arrow(self.heading(text.into().text))
+        // As `Ui::heading`, which would drop the highlight.
+        self.show_label(text.into().styled(RichText::heading))
     }
 
     #[expect(

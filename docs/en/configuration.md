@@ -110,8 +110,14 @@ when only the key of the setting holds the text. The other settings stay in plac
 has the keyboard when the tab opens, and `Ctrl+Shift+F` gives it back. The cross in the
 field or `Escape` clears the search; once it is empty, `Escape` leaves the tab.
 
+The search also covers the **Keyboard** section: the names of the actions, of their groups
+and of the [modes](keybindings.md#modes), the keys of the modes and what they run, but not
+the shortcuts of the actions. When it finds actions, the shortcuts list only keeps them, as
+if you had typed the text in its filter; the modes it finds unfold. Clearing the search
+gives back the filter and the groups and modes unfolded before.
+
 Coming back to the tab, you find the section, the search, the scroll position, the shortcuts
-filter and the unfolded groups as you left them, and the closed snippet folders stay closed.
+filter and the unfolded groups and modes as you left them, and the closed snippet folders stay closed.
 Each window keeps its own position until it is closed.
 
 - The settings are shown in boxes. **Window**, **Cursor**, **Notifications** and **Quick
