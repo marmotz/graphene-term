@@ -28,6 +28,9 @@ When `XDG_CONFIG_HOME` is set, `$XDG_CONFIG_HOME/graphene/config.toml` and
 `$XDG_CONFIG_HOME/graphene/keybindings.toml` are used instead, on both systems. Your
 own [themes](themes.md#custom-themes) go in a `themes` folder next to `config.toml`.
 
+`triggers.toml`, in the same folder, holds your [triggers](triggers.md); Graphene does not
+create it.
+
 ## The configuration file
 
 The file uses the [TOML](https://toml.io) format. Graphene creates it on the first
@@ -54,7 +57,7 @@ are kept as they are.
 
 ## Live reload and errors
 
-Saved changes to `config.toml`, `keybindings.toml` and your theme files apply to the open windows
+Saved changes to `config.toml`, `keybindings.toml`, `triggers.toml` and your theme files apply to the open windows
 without restarting, with a few exceptions:
 
 - a pane whose font was zoomed with `Ctrl+=` / `Ctrl+-` keeps its gap from the new

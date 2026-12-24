@@ -59,6 +59,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
 - [Configuration](#configuration)
   - [Configuration parsed key by key](#configuration-parsed-key-by-key)
   - [Light/dark appearance from the XDG desktop portal](#lightdark-appearance-from-the-xdg-desktop-portal)
+  - [Triggers in their own file](#triggers-in-their-own-file)
 - [Project tooling](#project-tooling)
   - [Changesets: own Node.js script](#changesets-own-nodejs-script)
   - [Changelog: TOML source, generated Markdown, TOML changesets](#changelog-toml-source-generated-markdown-toml-changesets)
@@ -1011,6 +1012,13 @@ A path is underlined only when it names a file, which takes a `stat`. It runs on
 answer. Rejected: `stat` in `Session::update_hover`, fast on a local disk but freezing the
 window on a broken network mount. Also rejected: checking the whole screen, which would
 read the disk on every output.
+
+### Triggers in their own file
+
+Triggers live in `triggers.toml`, not in `[[trigger]]` tables of `config.toml`: its
+editing code (`ConfigEdit`, completion of the defaults, pruning) only knows tables of
+keys, and would have had to learn arrays of tables. A built-in trigger is written by its
+name (`preset`), its pattern is not copied: it follows the version of Graphene.
 
 ## Project tooling
 

@@ -1,0 +1,66 @@
+[English](../en/triggers.md) · [Français](../fr/triggers.md) · [Deutsch](../de/triggers.md) · [Italiano](../it/triggers.md)
+
+> Traducido por IA a partir de la versión en inglés, sin revisar.
+
+# Disparadores
+
+Un disparador busca un patrón en la salida de sus comandos. Cada uno indica qué hace una
+coincidencia: resaltarla, notificarle o poner un marcador en el bloque del comando.
+
+Los disparadores se configuran en `triggers.toml`, un archivo aparte junto a
+[`config.toml`](configuration.md#ubicación-de-los-archivos). Graphene no lo crea:
+escríbalo usted. Los cambios guardados se aplican sin reiniciar.
+
+## El archivo de disparadores
+
+```toml
+# Un disparador integrado: su patrón viene de Graphene.
+[[trigger]]
+preset = "errors"
+
+[[trigger]]
+name = "Despliegue terminado"
+pattern = 'deployed to (\w+)'
+regex = true
+case_sensitive = false
+highlight = "line"
+color = "green"
+notify = true
+bookmark = false
+enabled = true
+```
+
+| Clave | Predeterminado | Valores |
+|---|---|---|
+| `preset` | sin definir | Nombre de un disparador integrado, más abajo. |
+| `name` | obligatorio | Nombre de su disparador. |
+| `pattern` | obligatorio | Lo que se busca. |
+| `regex` | `false` | `true`: el patrón es una expresión regular, con la sintaxis de la [búsqueda en el historial](command-blocks.md). `false`: se busca tal cual. |
+| `case_sensitive` | `false` | `true`: mayúsculas y minúsculas difieren. |
+| `highlight` | sin definir | `"match"` o `"line"`: lo que se resalta. Sin definir: nada. |
+| `color` | `"yellow"` | `"red"`, `"yellow"`, `"green"`, `"blue"`, `"magenta"` o `"cyan"`. |
+| `notify` | `false` | `true`: envía una notificación. |
+| `bookmark` | `false` | `true`: pone un marcador en el bloque del comando. |
+| `enabled` | `true` | `false`: el disparador no hace nada. |
+
+Una entrada no válida (falta el nombre o el patrón, expresión regular no válida, disparador
+integrado o valor desconocido) se señala con su línea y se ignora; las demás siguen activas.
+Un archivo que no es TOML válido conserva los disparadores cargados antes.
+
+## Disparadores integrados
+
+Ninguno está activo mientras el archivo no lo nombre.
+
+| `preset` | Busca | De forma predeterminada |
+|---|---|---|
+| `errors` | `error:`, `error[E0308]:`, `panicked at`, las trazas de Python, las líneas que empiezan por `FAIL`, los errores de npm y make | resalta la línea en rojo |
+| `warnings` | `warning:`, `WARN:`, las advertencias de npm | resalta la línea en amarillo |
+| `build-finished` | la línea de resumen de una compilación o de pruebas: cargo, Jest, pytest, Node.js, Gradle y Maven | notifica |
+| `password` | una petición de contraseña o de frase de paso, como las de sudo y ssh | notifica |
+
+Una entrada `preset` puede cambiar `highlight`, `color`, `notify`, `bookmark` y `enabled`.
+Las demás claves se rechazan: el patrón sigue siendo el de Graphene y sigue sus versiones.
+
+## Límites
+
+Una coincidencia cabe en una línea, incluidas sus partes ajustadas.

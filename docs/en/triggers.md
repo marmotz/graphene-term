@@ -1,0 +1,64 @@
+[Français](../fr/triggers.md) · [Español](../es/triggers.md) · [Deutsch](../de/triggers.md) · [Italiano](../it/triggers.md)
+
+# Triggers
+
+A trigger looks for a pattern in the output of your commands. Each one says what a match
+does: highlight it, notify you, or bookmark the command block.
+
+Triggers are set in `triggers.toml`, a file of its own next to
+[`config.toml`](configuration.md#file-locations). Graphene does not create it: write it
+yourself. Saved changes apply without restarting.
+
+## The triggers file
+
+```toml
+# A built-in trigger: its pattern comes from Graphene.
+[[trigger]]
+preset = "errors"
+
+[[trigger]]
+name = "Deployment done"
+pattern = 'deployed to (\w+)'
+regex = true
+case_sensitive = false
+highlight = "line"
+color = "green"
+notify = true
+bookmark = false
+enabled = true
+```
+
+| Key | Default | Values |
+|---|---|---|
+| `preset` | not set | Name of a built-in trigger, below. |
+| `name` | required | Name of your trigger. |
+| `pattern` | required | What is looked for. |
+| `regex` | `false` | `true`: the pattern is a regular expression, with the syntax of the [history search](command-blocks.md). `false`: it is matched as written. |
+| `case_sensitive` | `false` | `true`: upper and lower case differ. |
+| `highlight` | not set | `"match"` or `"line"`: what is highlighted. Not set: nothing. |
+| `color` | `"yellow"` | `"red"`, `"yellow"`, `"green"`, `"blue"`, `"magenta"` or `"cyan"`. |
+| `notify` | `false` | `true`: send a notification. |
+| `bookmark` | `false` | `true`: bookmark the command block. |
+| `enabled` | `true` | `false`: the trigger does nothing. |
+
+An invalid entry (missing name or pattern, invalid regular expression, unknown built-in
+trigger or value) is reported with its line and ignored; the other ones stay active. A file
+that is not valid TOML keeps the triggers loaded before.
+
+## Built-in triggers
+
+None is active until the file names it.
+
+| `preset` | Looks for | By default |
+|---|---|---|
+| `errors` | `error:`, `error[E0308]:`, `panicked at`, Python tracebacks, lines starting with `FAIL`, errors of npm and make | highlights the line in red |
+| `warnings` | `warning:`, `WARN:`, warnings of npm | highlights the line in yellow |
+| `build-finished` | the summary line of a build or of tests: cargo, Jest, pytest, Node.js, Gradle and Maven | notifies |
+| `password` | a prompt asking for a password or a passphrase, such as those of sudo and ssh | notifies |
+
+A `preset` entry may change `highlight`, `color`, `notify`, `bookmark` and `enabled`. The
+other keys are refused: the pattern stays the one of Graphene, and follows its versions.
+
+## Limits
+
+A match stays within one line, wrapped rows included.

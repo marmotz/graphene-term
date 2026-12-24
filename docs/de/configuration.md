@@ -32,6 +32,8 @@ Ist `XDG_CONFIG_HOME` gesetzt, werden stattdessen
 verwendet, auf beiden Systemen. Ihre eigenen [Designs](themes.md#eigene-designs) kommen
 in einen Ordner `themes` neben `config.toml`.
 
+`triggers.toml` im selben Ordner enthält Ihre [Trigger](triggers.md); Graphene legt sie nicht an.
+
 ## Die Konfigurationsdatei
 
 Die Datei verwendet das Format [TOML](https://toml.io). Graphene legt sie beim ersten
@@ -58,7 +60,7 @@ Einstellungen, die sie nicht kennt, bleiben unverändert.
 
 ## Live-Neuladen und Fehler
 
-Gespeicherte Änderungen an `config.toml`, `keybindings.toml` und Ihren Design-Dateien
+Gespeicherte Änderungen an `config.toml`, `keybindings.toml`, `triggers.toml` und Ihren Design-Dateien
 gelten ohne Neustart für die offenen Fenster, mit einigen Ausnahmen:
 
 - ein Bereich, dessen Schrift mit `Ctrl+=` / `Ctrl+-` vergrößert wurde, behält seinen

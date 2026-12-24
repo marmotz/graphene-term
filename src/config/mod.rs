@@ -19,6 +19,7 @@ pub mod profiles;
 mod reader;
 pub mod rules;
 mod ssh;
+mod triggers;
 mod values;
 pub mod watcher;
 pub use self::error::{ConfigError, ConfigErrorKind, key_path};
@@ -33,6 +34,7 @@ use self::reader::{Checked, Reader};
 pub(crate) use self::reader::{UnknownConfigKey, check_hint_pattern};
 pub use self::ssh::write_ssh_host;
 pub use self::ssh::{SshConfig, SshMode};
+pub use self::triggers::TriggerConfig;
 pub use self::values::HintPattern;
 pub use self::values::HintsConfig;
 pub use self::values::LinksConfig;
@@ -59,6 +61,9 @@ pub const DEFAULT_KEYBINDINGS: &str = include_str!("../../keybindings.default.to
 
 /// Name of the keyboard shortcuts file inside the config directory.
 pub const KEYBINDINGS_FILE: &str = "keybindings.toml";
+
+/// Name of the triggers file inside the config directory, written by the settings only.
+pub const TRIGGERS_FILE: &str = "triggers.toml";
 
 /// Characters ending a word on double-click.
 ///
@@ -104,6 +109,8 @@ pub struct Config {
     pub layouts: LayoutsConfig,
     pub links: LinksConfig,
     pub hints: HintsConfig,
+    /// The entries of `triggers.toml`, in the order of the file.
+    pub triggers: Vec<TriggerConfig>,
 }
 
 impl Default for Config {
@@ -177,6 +184,7 @@ impl Default for Config {
             layouts: LayoutsConfig::default(),
             links: LinksConfig::default(),
             hints: HintsConfig::default(),
+            triggers: Vec::new(),
         }
     }
 }
@@ -347,6 +355,12 @@ impl Config {
             ..Default::default()
         }
     }
+}
+
+/// Reads the text of a `triggers.toml`, for the tests of the other modules.
+#[cfg(test)]
+pub(crate) fn parse_triggers(text: &str) -> (Vec<TriggerConfig>, Vec<ConfigError>) {
+    triggers::parse(text, &[], Path::new(TRIGGERS_FILE))
 }
 
 #[cfg(test)]
@@ -958,6 +972,7 @@ when = 'user == "root"'
                         "user == \"root\"".to_owned(),
                     )],
                 },
+                triggers: Vec::new(),
                 layouts: LayoutsConfig {
                     default: Some("dev".to_owned()),
                 },

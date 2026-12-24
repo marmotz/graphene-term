@@ -17,6 +17,7 @@ pub mod shell_integration;
 pub mod signals;
 pub mod ssh;
 pub mod structured;
+pub mod triggers;
 pub mod view;
 
 use std::collections::{HashMap, VecDeque};
@@ -40,6 +41,7 @@ use crate::timeline::ssh::{Level, SshEvent};
 use crate::timeline::structured::copy::{self, Extract, Job, ViewMenu};
 use crate::timeline::structured::live::LiveScan;
 use crate::timeline::structured::{Detection, Format, Structured, StructuredView};
+use crate::timeline::triggers::Triggers;
 use crate::timeline::view::RowSource;
 
 /// Identifier of a command block, increasing with time.
@@ -319,6 +321,8 @@ pub struct Timeline {
     pub progress: Option<Progress>,
     /// See [`Timeline::set_filter_label`].
     filter_label: String,
+    /// See [`Timeline::set_triggers`].
+    triggers: Triggers,
 }
 
 impl Timeline {
@@ -345,6 +349,7 @@ impl Timeline {
             ssh_events: Vec::new(),
             progress: None,
             filter_label: String::new(),
+            triggers: Triggers::default(),
         }
     }
 
@@ -1074,6 +1079,12 @@ impl Timeline {
     pub fn set_scrollback(&mut self, scrollback: usize) {
         self.scrollback = scrollback;
         self.evict();
+    }
+
+    /// The triggers looked for in the output, as of the last load of `triggers.toml`. Each
+    /// timeline has its copy: searching needs it mutable.
+    pub fn set_triggers(&mut self, triggers: Triggers) {
+        self.triggers = triggers;
     }
 
     /// Drops the oldest blocks, whole, under two independent caps equal to the

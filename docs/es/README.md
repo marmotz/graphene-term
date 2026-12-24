@@ -29,6 +29,7 @@ son las de la interfaz en español: consulte el ajuste `language` en
 | [Selección y portapapeles](selection-and-clipboard.md)    | Selección con el ratón, selección rectangular, copiar, pegar               |
 | [Imágenes y enlaces](images-and-links.md)                 | Imágenes en el terminal (kitty graphics, sixel), enlaces clicables y rutas de archivos |
 | [Hints](hints.md)                                         | Etiquetar URL, identificadores y números para copiarlos, abrirlos o insertarlos |
+| [Disparadores](triggers.md)                               | Patrones buscados en la salida de los comandos: resaltar, notificar, marcar |
 | [Snippets](snippets.md)                                   | Comandos guardados en archivos, insertados desde la paleta de comandos |
 | [Editor de snippets](snippet-editor.md)                   | Crear y editar snippets en la pestaña de ajustes |
 | [Quick terminal](quick-terminal.md)                       | Un terminal residente anclado a un borde de la pantalla, mostrado con un comando |

@@ -148,6 +148,7 @@ src/
     reader.rs        reading of the tables, invalid and unknown keys reported
     rules.rs         [[profiles.rules]]: parser of `when`, globs, evaluation on a context (pure)
     ssh.rs           the [ssh] section: mode of a host, entry of [ssh.hosts] written
+    triggers.rs      triggers.toml: its [[trigger]] entries read one by one (TriggerConfig)
     values.rs        values of the options that are not plain numbers or strings
     watcher.rs       config-watcher thread: notify on the config directory, themes/, shaders/, profiles/ and layouts/, debounced
     edit/
@@ -442,6 +443,10 @@ src/
     palette.rs       Palette (terminal, selection and UI colors), 256-color table, color resolution
   timeline/
     mod.rs           command blocks: finished blocks frozen in their own Term, current block (pure)
+    triggers.rs      compiled triggers (pure): the enabled entries with their regex, a generation
+    triggers/
+      presets.rs     the built-in triggers: patterns and default actions (recorded outputs in
+                     fixtures/)
     block_actions.rs  target blocks, block navigation, copied block / command / output (pure)
     block_selection.rs  selected blocks of a pane: range anchor and last block targeted (pure)
     bookmarks.rs     bookmarks of the blocks: mark, unmark, name (pure)
@@ -1152,18 +1157,22 @@ Renderer::render(pane frames, interface rects)
 - The `config-watcher` thread (`src/config/watcher.rs`, started in `app::run` when the config
   directory exists) watches that directory, its `themes/`, `shaders/`, `profiles/` and `layouts/` with `notify`,
   non-recursively: the directory, not the file, since editors save through a rename
-  that replaces the watched inode. Creations, changes and removals of `config.toml` or
-  of a `themes/*.toml`, `profiles/*.toml` or `layouts/*.toml` are debounced (100 ms after the last one) and sent as
+  that replaces the watched inode. Creations, changes and removals of `config.toml`,
+  `keybindings.toml`, `triggers.toml` or of a `themes/*.toml`, `profiles/*.toml` or `layouts/*.toml` are debounced (100 ms after the last one) and sent as
   `UserEvent::ConfigChanged`; reads are ignored, so the reload does not trigger itself.
   A watched file that is a symbolic link has its target watched too (the target's folder,
   the file itself on macOS where the watcher polls), and the links are read again before
   each reload.
   `App::reload_config` parses `config.toml` with the applied configuration as
   `previous` (an invalid value keeps its previous value, a syntax error the whole
-  previous configuration), loads its theme, replaces the banner, then
+  previous configuration) and reads `keybindings.toml` and `triggers.toml` again
+  (`triggers.toml` is never created by Graphene), loads its theme, replaces the banner, then
   `Session::apply_config` updates every pane (`Term::set_options`, the timeline
   scrollback), the font (`Renderer::set_font` when the family changed; each pane
-  keeps its `Pane::font_offset` from the new `font.size`), the padding, the background
+  keeps its `Pane::font_offset` from the new `font.size`), the triggers (`Session.triggers`,
+  given to the timeline of each pane by `Session::sync_triggers`, also run by
+  `about_to_wait` for the panes opened since; `Pane::trigger_generation` says which have
+  them), the padding, the background
   opacity, the palette and the keybindings, then lays the panes out again. `width`,
   `height` and `startup_mode` only affect windows created afterwards.
 - The `appearance` thread (`src/theme/appearance.rs`) follows the system light/dark

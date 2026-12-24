@@ -934,3 +934,13 @@ profile-name-error = { $error ->
     [invalid] Un nombre no puede contener / ni \ ni empezar por un punto
    *[taken] Ya existe un perfil con este nombre
 }
+trigger-preset-errors = Errores
+trigger-preset-warnings = Advertencias
+trigger-preset-build-finished = Compilación o pruebas terminadas
+trigger-preset-password = Solicitud de contraseña
+config-trigger-missing-key = { $path }: el disparador no tiene "{ $key }" y se ignora
+config-trigger-text = `{ $path }`: se esperaba un texto no vacío; el disparador se ignora
+config-trigger-boolean = `{ $path }`: se esperaba true o false; el disparador se ignora
+config-trigger-regex = `{ $path }`: expresión regular no válida; el disparador se ignora
+config-trigger-preset-key = `{ $path }`: un disparador integrado mantiene el suyo; la clave se ignora
+config-trigger-unknown = `{ $path }`: valor "{ $value }" no válido, se esperaba uno de { $expected }; el disparador se ignora

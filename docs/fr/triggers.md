@@ -1,0 +1,64 @@
+[English](../en/triggers.md) · [Español](../es/triggers.md) · [Deutsch](../de/triggers.md) · [Italiano](../it/triggers.md)
+
+# Triggers
+
+Un trigger cherche un motif dans la sortie de vos commandes. Chacun dit ce que fait une
+correspondance : la surligner, vous notifier, ou poser un signet sur le bloc de la commande.
+
+Les triggers se règlent dans `triggers.toml`, un fichier à part à côté de
+[`config.toml`](configuration.md#emplacement-des-fichiers). Graphene ne le crée pas :
+écrivez-le vous-même. Les changements enregistrés s'appliquent sans redémarrer.
+
+## Le fichier des triggers
+
+```toml
+# Un trigger intégré : son motif vient de Graphene.
+[[trigger]]
+preset = "errors"
+
+[[trigger]]
+name = "Déploiement terminé"
+pattern = 'deployed to (\w+)'
+regex = true
+case_sensitive = false
+highlight = "line"
+color = "green"
+notify = true
+bookmark = false
+enabled = true
+```
+
+| Clé | Défaut | Valeurs |
+|---|---|---|
+| `preset` | non défini | Nom d'un trigger intégré, ci-dessous. |
+| `name` | obligatoire | Nom de votre trigger. |
+| `pattern` | obligatoire | Ce qui est cherché. |
+| `regex` | `false` | `true` : le motif est une expression régulière, avec la syntaxe de la [recherche dans l'historique](command-blocks.md). `false` : il est cherché tel quel. |
+| `case_sensitive` | `false` | `true` : majuscules et minuscules diffèrent. |
+| `highlight` | non défini | `"match"` ou `"line"` : ce qui est surligné. Non défini : rien. |
+| `color` | `"yellow"` | `"red"`, `"yellow"`, `"green"`, `"blue"`, `"magenta"` ou `"cyan"`. |
+| `notify` | `false` | `true` : envoie une notification. |
+| `bookmark` | `false` | `true` : pose un signet sur le bloc de la commande. |
+| `enabled` | `true` | `false` : le trigger ne fait rien. |
+
+Une entrée invalide (nom ou motif absent, expression régulière invalide, trigger intégré ou
+valeur inconnus) est signalée avec sa ligne et ignorée ; les autres restent actives. Un
+fichier qui n'est pas du TOML valide garde les triggers chargés auparavant.
+
+## Triggers intégrés
+
+Aucun n'est actif tant que le fichier ne le nomme pas.
+
+| `preset` | Cherche | Par défaut |
+|---|---|---|
+| `errors` | `error:`, `error[E0308]:`, `panicked at`, les traces Python, les lignes commençant par `FAIL`, les erreurs de npm et de make | surligne la ligne en rouge |
+| `warnings` | `warning:`, `WARN:`, les avertissements de npm | surligne la ligne en jaune |
+| `build-finished` | la ligne de bilan d'une compilation ou de tests : cargo, Jest, pytest, Node.js, Gradle et Maven | notifie |
+| `password` | une invite qui demande un mot de passe ou une phrase secrète, comme celles de sudo et ssh | notifie |
+
+Une entrée `preset` peut changer `highlight`, `color`, `notify`, `bookmark` et `enabled`.
+Les autres clés sont refusées : le motif reste celui de Graphene et suit ses versions.
+
+## Limites
+
+Une correspondance tient dans une ligne, repliements compris.

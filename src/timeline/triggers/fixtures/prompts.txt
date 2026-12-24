@@ -1,0 +1,8 @@
+[sudo] password for user: 
+[sudo: authenticate] Password: 
+[sudo] Mot de passe de user : 
+user@host's password: 
+Enter passphrase for key '/home/user/.ssh/id_ed25519': 
+Password authentication failed.
+Your password has been changed
+password: hunter2

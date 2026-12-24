@@ -937,3 +937,13 @@ profile-name-error = { $error ->
     [invalid] Un nome non può contenere / o \ né iniziare con un punto
    *[taken] Esiste già un profilo con questo nome
 }
+trigger-preset-errors = Errori
+trigger-preset-warnings = Avvisi
+trigger-preset-build-finished = Compilazione o test terminati
+trigger-preset-password = Richiesta di password
+config-trigger-missing-key = { $path }: il trigger non ha "{ $key }" e viene ignorato
+config-trigger-text = `{ $path }`: è previsto un testo non vuoto; il trigger viene ignorato
+config-trigger-boolean = `{ $path }`: è previsto true o false; il trigger viene ignorato
+config-trigger-regex = `{ $path }`: espressione regolare non valida; il trigger viene ignorato
+config-trigger-preset-key = `{ $path }`: un trigger integrato mantiene la propria; la chiave viene ignorata
+config-trigger-unknown = `{ $path }`: valore "{ $value }" non valido, previsto uno tra { $expected }; il trigger viene ignorato

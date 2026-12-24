@@ -176,6 +176,8 @@ pub struct Pane {
     pub hints: Option<HintMode>,
     /// The keys whose press was written to the program, which owe it their release.
     sent_keys: SentKeys,
+    /// Generation of the triggers the timeline was last given.
+    pub trigger_generation: Cell<u64>,
 }
 
 impl ProgressSource for Pane {
@@ -256,6 +258,7 @@ impl Pane {
             search: None,
             hints: None,
             sent_keys: SentKeys::default(),
+            trigger_generation: Cell::new(0),
         }
     }
 

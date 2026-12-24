@@ -1,0 +1,8 @@
+gcc -Wall -c a.c
+a.c: In function 'main':
+a.c:2:36: error: 'undefined_thing' undeclared (first use in this function)
+    2 | int main(void){ int unused; return undefined_thing; }
+      |                                    ^~~~~~~~~~~~~~~
+a.c:2:36: note: each undeclared identifier is reported only once for each function it appears in
+a.c:2:21: warning: unused variable 'unused' [-Wunused-variable]
+make: *** [Makefile:2: all] Error 1

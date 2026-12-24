@@ -18,7 +18,7 @@ use notify::{RecursiveMode, Watcher};
 
 use crate::config::layouts::LAYOUTS_DIR;
 use crate::config::profiles::PROFILES_DIR;
-use crate::config::{CONFIG_FILE, KEYBINDINGS_FILE};
+use crate::config::{CONFIG_FILE, KEYBINDINGS_FILE, TRIGGERS_FILE};
 use crate::platform::atomic_file::resolve_links;
 use crate::theme::THEMES_DIR;
 
@@ -190,7 +190,11 @@ impl Links {
 
 /// The watched files of `dir` that are symbolic links.
 fn linked_files(dir: &Path) -> Vec<PathBuf> {
-    let mut files = vec![dir.join(CONFIG_FILE), dir.join(KEYBINDINGS_FILE)];
+    let mut files = vec![
+        dir.join(CONFIG_FILE),
+        dir.join(KEYBINDINGS_FILE),
+        dir.join(TRIGGERS_FILE),
+    ];
     for folder in [THEMES_DIR, SHADERS_DIR, PROFILES_DIR, LAYOUTS_DIR] {
         // A missing or unreadable folder has no file to follow.
         let Ok(entries) = std::fs::read_dir(dir.join(folder)) else {
@@ -226,7 +230,10 @@ fn is_relevant(event: &Event, dir: &Path, targets: &HashSet<PathBuf>) -> bool {
 /// Whether `path` is `config.toml`, `keybindings.toml`, a theme, a profile, a layout or a
 /// shader of `dir`.
 fn watched_file(path: &Path, dir: &Path) -> bool {
-    if path == dir.join(CONFIG_FILE) || path == dir.join(KEYBINDINGS_FILE) {
+    if [CONFIG_FILE, KEYBINDINGS_FILE, TRIGGERS_FILE]
+        .iter()
+        .any(|file| path == dir.join(file))
+    {
         return true;
     }
     let in_folder = |folder: &str, suffix: &str| {
@@ -297,6 +304,7 @@ mod tests {
         let dir = Path::new(DIR);
         assert!(watched_file(&dir.join("config.toml"), dir));
         assert!(watched_file(&dir.join("keybindings.toml"), dir));
+        assert!(watched_file(&dir.join("triggers.toml"), dir));
         assert!(watched_file(&dir.join("themes/mine.toml"), dir));
         assert!(watched_file(&dir.join("shaders/glow.wgsl"), dir));
         assert!(watched_file(&dir.join("profiles/prod.toml"), dir));

@@ -51,6 +51,7 @@ use crate::theme;
 use crate::theme::appearance::{self, Appearance};
 use crate::theme::palette::Palette;
 use crate::timeline::structured::worker::StructuredWorker;
+use crate::timeline::triggers::Triggers;
 use crate::update;
 use crate::update::checker::Checker;
 use crate::update::installed;
@@ -402,6 +403,7 @@ impl App {
             window,
             proxy: self.proxy.clone(),
             term_config: self.config.term_config(),
+            triggers: Triggers::default().updated(&self.config.triggers, lang),
             local_banner: host.is_local(),
             runtime_refusal: host.is_local().then(config::runtime_dir_refusal).flatten(),
             host,
@@ -911,6 +913,9 @@ impl ApplicationHandler<UserEvent> for App {
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         let now = Instant::now();
+        if let Some(session) = self.session.as_ref() {
+            session.sync_triggers();
+        }
         let deadline = self.session.as_mut().and_then(|session| {
             let deadline = earliest(session.auto_scroll(now), session.animate(now));
             let deadline = earliest(deadline, session.blink(now));

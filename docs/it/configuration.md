@@ -32,6 +32,9 @@ Quando `XDG_CONFIG_HOME` è impostata, vengono usati invece
 su entrambi i sistemi. I tuoi [temi](themes.md#temi-personalizzati) vanno in una
 cartella `themes` accanto a `config.toml`.
 
+`triggers.toml`, nella stessa cartella, contiene i tuoi [trigger](triggers.md); Graphene non lo
+crea.
+
 ## Il file di configurazione
 
 Il file usa il formato [TOML](https://toml.io). Graphene lo crea al primo avvio, con
@@ -58,7 +61,7 @@ conosce restano invariati.
 
 ## Ricaricamento dal vivo ed errori
 
-Le modifiche salvate a `config.toml`, `keybindings.toml` e ai tuoi file di tema si
+Le modifiche salvate a `config.toml`, `keybindings.toml`, `triggers.toml` e ai tuoi file di tema si
 applicano alle finestre aperte senza riavvio, con alcune eccezioni:
 
 - un riquadro il cui carattere è stato ingrandito con `Ctrl+=` / `Ctrl+-` mantiene la

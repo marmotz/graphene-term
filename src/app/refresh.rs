@@ -134,6 +134,17 @@ impl Session {
         self.window.request_redraw();
     }
 
+    /// Gives the triggers to the panes that do not have the current set, the new ones
+    /// included.
+    pub(super) fn sync_triggers(&self) {
+        let generation = self.triggers.generation();
+        for (_, pane) in self.workspace.panes() {
+            if pane.trigger_generation.replace(generation) != generation {
+                pane::lock(&pane.terminal.timeline).set_triggers(self.triggers.clone());
+            }
+        }
+    }
+
     /// Applies a reloaded configuration, `old` being the one applied so far. The window
     /// size and startup mode only affect the windows created afterwards.
     pub(super) fn apply_config(
@@ -182,6 +193,8 @@ impl Session {
         self.keybindings = Keybindings::new(&new.keybindings);
         self.snippets = new.snippets.clone();
         self.lang = new.language.resolve(Lang::detect);
+        self.triggers = self.triggers.updated(&new.triggers, self.lang);
+        self.sync_triggers();
         self.notifications = new.notifications.clone();
         self.tab_position = new.tab_position.into();
         self.default_profile.clone_from(&new.profiles.default);

@@ -1,0 +1,67 @@
+[English](../en/triggers.md) · [Français](../fr/triggers.md) · [Español](../es/triggers.md) · [Deutsch](../de/triggers.md)
+
+> Tradotto da un'IA dalla versione inglese, non revisionato.
+
+# Trigger
+
+Un trigger cerca un modello nell'output dei comandi. Ognuno stabilisce cosa fa una
+corrispondenza: evidenziarla, inviare una notifica o mettere un segnalibro sul blocco del
+comando.
+
+I trigger si impostano in `triggers.toml`, un file a parte accanto a
+[`config.toml`](configuration.md#posizione-dei-file). Graphene non lo crea: va scritto a
+mano. Le modifiche salvate si applicano senza riavviare.
+
+## Il file dei trigger
+
+```toml
+# Un trigger integrato: il suo modello viene da Graphene.
+[[trigger]]
+preset = "errors"
+
+[[trigger]]
+name = "Distribuzione completata"
+pattern = 'deployed to (\w+)'
+regex = true
+case_sensitive = false
+highlight = "line"
+color = "green"
+notify = true
+bookmark = false
+enabled = true
+```
+
+| Chiave | Predefinito | Valori |
+|---|---|---|
+| `preset` | non impostato | Nome di un trigger integrato, qui sotto. |
+| `name` | obbligatorio | Nome del proprio trigger. |
+| `pattern` | obbligatorio | Ciò che viene cercato. |
+| `regex` | `false` | `true`: il modello è un'espressione regolare, con la sintassi della [ricerca nella cronologia](command-blocks.md). `false`: viene cercato così com'è. |
+| `case_sensitive` | `false` | `true`: maiuscole e minuscole sono distinte. |
+| `highlight` | non impostato | `"match"` o `"line"`: cosa viene evidenziato. Non impostato: nulla. |
+| `color` | `"yellow"` | `"red"`, `"yellow"`, `"green"`, `"blue"`, `"magenta"` o `"cyan"`. |
+| `notify` | `false` | `true`: invia una notifica. |
+| `bookmark` | `false` | `true`: mette un segnalibro sul blocco del comando. |
+| `enabled` | `true` | `false`: il trigger non fa nulla. |
+
+Una voce non valida (nome o modello mancante, espressione regolare non valida, trigger
+integrato o valore sconosciuto) viene segnalata con la sua riga e ignorata; le altre restano
+attive. Un file che non è TOML valido mantiene i trigger caricati in precedenza.
+
+## Trigger integrati
+
+Nessuno è attivo finché il file non lo nomina.
+
+| `preset` | Cerca | Per impostazione predefinita |
+|---|---|---|
+| `errors` | `error:`, `error[E0308]:`, `panicked at`, i traceback di Python, le righe che iniziano con `FAIL`, gli errori di npm e make | evidenzia la riga in rosso |
+| `warnings` | `warning:`, `WARN:`, gli avvisi di npm | evidenzia la riga in giallo |
+| `build-finished` | la riga di riepilogo di una compilazione o di test: cargo, Jest, pytest, Node.js, Gradle e Maven | invia una notifica |
+| `password` | una richiesta di password o di passphrase, come quelle di sudo e ssh | invia una notifica |
+
+Una voce `preset` può cambiare `highlight`, `color`, `notify`, `bookmark` ed `enabled`. Le
+altre chiavi vengono rifiutate: il modello resta quello di Graphene e ne segue le versioni.
+
+## Limiti
+
+Una corrispondenza resta entro una riga, comprese le parti mandate a capo.

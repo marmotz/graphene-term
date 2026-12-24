@@ -82,6 +82,7 @@ use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
 use crate::timeline::BlockId;
 use crate::timeline::structured::worker::StructuredWorker;
+use crate::timeline::triggers::Triggers;
 use crate::timeline::view::RowSource;
 use crate::workspace::drop::DropTarget;
 use crate::workspace::tree::{Axis, NodePath};
@@ -226,6 +227,8 @@ struct Session {
     proxy: EventLoopProxy<UserEvent>,
     /// Terminal settings new panes are spawned with.
     term_config: TermConfig,
+    /// The compiled triggers, given to the timeline of each pane.
+    triggers: Triggers,
     /// Where the panes run their programs: the multiplexing server, or this process.
     host: Host,
     renderer: Renderer,

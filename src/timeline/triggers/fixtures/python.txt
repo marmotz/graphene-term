@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "/tmp/t.py", line 3, in <module>
+    f()
+    ~^^
+  File "/tmp/t.py", line 2, in f
+    raise ValueError("boom")
+ValueError: boom
+============================= test session starts ==============================
+collected 2 items
+
+test_demo.py .F                                                          [100%]
+
+test_demo.py:6: AssertionError
+FAILED test_demo.py::test_fails - assert 1 == 2
+========================= 1 failed, 1 passed in 0.03s ==========================

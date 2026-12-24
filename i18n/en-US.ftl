@@ -985,3 +985,13 @@ profile-name-error = { $error ->
     [invalid] A name cannot contain / or \ nor start with a dot
    *[taken] A profile with this name already exists
 }
+trigger-preset-errors = Errors
+trigger-preset-warnings = Warnings
+trigger-preset-build-finished = Build or tests finished
+trigger-preset-password = Password prompt
+config-trigger-missing-key = { $path }: the trigger has no "{ $key }" and is ignored
+config-trigger-text = `{ $path }`: expected a non-empty text; the trigger is ignored
+config-trigger-boolean = `{ $path }`: expected true or false; the trigger is ignored
+config-trigger-regex = `{ $path }`: invalid regular expression; the trigger is ignored
+config-trigger-preset-key = `{ $path }`: a built-in trigger keeps its own; the key is ignored
+config-trigger-unknown = `{ $path }`: invalid value "{ $value }", expected one of { $expected }; the trigger is ignored
