@@ -259,6 +259,7 @@ remove one (**×**) or tick **Leave after**. **New mode** creates your own, whic
 **Rename** (the `switch_mode:` entries follow) or **Delete** (the shortcuts and keys
 entering it are removed). **Restore** gives a changed built-in mode its keys back.
 The field at the top of the **Add a key for…** list filters it by name.
+The first line of an unfolded mode holds the shortcuts and sequences that enter it: **+** adds one.
 
 You can also change them, or declare your own, in `keybindings.toml`:
 

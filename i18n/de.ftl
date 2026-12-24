@@ -591,6 +591,7 @@ exit-mode = Modus verlassen
 modes-title = Modi
 modes-hint = Einzelne Tasten, die bis Escape die Tastenkürzel ersetzen.
 new-mode = Neuer Modus
+mode-shortcut = Tastenkürzel zum Aktivieren dieses Modus
 mode-name = Name
 mode-name-error = { $error ->
     [empty] Geben Sie einen Namen ein

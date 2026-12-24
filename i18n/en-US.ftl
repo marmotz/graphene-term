@@ -608,6 +608,7 @@ exit-mode = Exit mode
 modes-title = Modes
 modes-hint = Single keys that replace the shortcuts until Escape.
 new-mode = New mode
+mode-shortcut = Shortcuts entering this mode
 mode-name = Name
 mode-name-error = { $error ->
     [empty] Enter a name

@@ -279,6 +279,7 @@ oder **Danach verlassen** anzukreuzen. **Neuer Modus** legt einen eigenen an, de
 Tastenkürzel und Tasten, die ihn aktivieren, werden entfernt). **Wiederherstellen** gibt
 einem geänderten eingebauten Modus seine Tasten zurück.
 Das Feld oben in der Liste **Taste hinzufügen für…** filtert sie nach Namen.
+Die erste Zeile eines aufgeklappten Modus enthält die Tastenkürzel und Folgen, die ihn aktivieren: **+** fügt eines hinzu.
 
 Sie können sie auch in `keybindings.toml` ändern oder eigene deklarieren:
 

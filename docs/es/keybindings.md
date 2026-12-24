@@ -271,6 +271,7 @@ uno propio, que puede **Renombrar** (las entradas `switch_mode:` lo siguen) o
 **Eliminar** (se quitan los atajos y las teclas que entran en él). **Restablecer**
 devuelve sus teclas a un modo integrado modificado.
 El campo en lo alto de la lista **Añadir una tecla para…** la filtra por nombre.
+La primera línea de un modo desplegado contiene los atajos y las secuencias que entran en él: **+** añade uno.
 
 También puede cambiarlos, o declarar los suyos, en `keybindings.toml`:
 

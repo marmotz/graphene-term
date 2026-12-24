@@ -88,6 +88,13 @@ pub(super) fn fold(text: &str) -> String {
         .collect()
 }
 
+/// Adds `key` to the keys of a sequence; `Escape` cannot be part of one.
+fn push_key(typed: &mut Vec<Shortcut>, key: Shortcut) {
+    if typed.is_empty() || !(key.is_escape() || typed[0].is_escape()) {
+        typed.push(key);
+    }
+}
+
 /// A heading that folds or unfolds what is under it: the arrow, `name` and `counter`.
 /// Returns whether it was clicked; without `enabled` it is weak, folded and cannot be.
 pub(super) fn fold_heading(
@@ -163,7 +170,10 @@ impl View {
         };
         let locked = match capture {
             Capture::Field(_) => model.locked(),
-            Capture::Bind(..) | Capture::Search | Capture::ModeKey(..) => model.shortcuts_locked(),
+            Capture::Bind(..)
+            | Capture::Search
+            | Capture::ModeKey(..)
+            | Capture::ModeShortcut(..) => model.shortcuts_locked(),
         };
         if locked.is_some() || (mods.is_empty() && *key == Key::Named(NamedKey::Escape)) {
             self.capturing = None;
@@ -177,18 +187,27 @@ impl View {
             self.capturing = None;
             return self.bind(model, binding.clone(), sequence);
         }
+        if let Capture::ModeShortcut(mode, typed) = &capture
+            && mods.is_empty()
+            && *key == Key::Named(NamedKey::Enter)
+            && let Some(sequence) = KeySequence::from_keys(typed.clone())
+        {
+            self.capturing = None;
+            return self.bind_mode(model, mode, sequence);
+        }
         let Some(shortcut) = Shortcut::from_event(key, physical, mods) else {
             return Vec::new();
         };
         self.capturing = None;
         match capture {
             Capture::Bind(binding, mut typed) => {
-                // `Escape` cannot be part of a sequence.
-                let reserved = !typed.is_empty() && (shortcut.is_escape() || typed[0].is_escape());
-                if !reserved {
-                    typed.push(shortcut);
-                }
+                push_key(&mut typed, shortcut);
                 self.capturing = Some(Capture::Bind(binding, typed));
+                Vec::new()
+            }
+            Capture::ModeShortcut(mode, mut typed) => {
+                push_key(&mut typed, shortcut);
+                self.capturing = Some(Capture::ModeShortcut(mode, typed));
                 Vec::new()
             }
             Capture::ModeKey(mode, target) => {
@@ -248,6 +267,35 @@ impl View {
                 });
                 Vec::new()
             }
+        }
+    }
+
+    /// What `conflict` says about `shortcut`, and whether it can be replaced.
+    pub(super) fn conflict_message(
+        lang: Lang,
+        model: &SettingsModel,
+        shortcut: &KeySequence,
+        conflict: &ShortcutConflict,
+    ) -> (Msg, bool) {
+        let label = |msg: Msg| i18n::text(lang, &msg);
+        let shortcut = shortcut.label();
+        let used_by = |action: UiText| Msg::AlreadyUsedBy {
+            shortcut: shortcut.clone(),
+            action: action.into(),
+        };
+        match conflict {
+            ShortcutConflict::Binding(other) => (used_by(label(other.label())), true),
+            ShortcutConflict::Mode(mode) => {
+                let title = model.mode_title(*mode, lang).unwrap_or_default();
+                (used_by(label(Msg::SwitchToMode(title.into()))), true)
+            }
+            ShortcutConflict::Prefix(other) => (
+                Msg::SequenceConflict {
+                    shortcut: shortcut.clone(),
+                    other: other.label(),
+                },
+                false,
+            ),
         }
     }
 
@@ -562,25 +610,8 @@ impl View {
         changes: &mut Vec<Change>,
     ) {
         let label = |msg: Msg| i18n::text(lang, &msg);
-        let shortcut = conflict.shortcut.label();
-        let used_by = |action: UiText| Msg::AlreadyUsedBy {
-            shortcut: shortcut.clone(),
-            action: action.into(),
-        };
-        let (message, replaceable) = match &conflict.other {
-            ShortcutConflict::Binding(other) => (used_by(label(other.label())), true),
-            ShortcutConflict::Mode(mode) => {
-                let title = model.mode_title(*mode, lang).unwrap_or_default();
-                (used_by(label(Msg::SwitchToMode(title.into()))), true)
-            }
-            ShortcutConflict::Prefix(other) => (
-                Msg::SequenceConflict {
-                    shortcut: shortcut.clone(),
-                    other: other.label(),
-                },
-                false,
-            ),
-        };
+        let (message, replaceable) =
+            Self::conflict_message(lang, model, &conflict.shortcut, &conflict.other);
         warn_label(ui, label(message));
         ui.horizontal(|ui| {
             if replaceable && ui.show_button(label(Msg::Replace)).clicked() {

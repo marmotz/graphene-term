@@ -1196,6 +1196,7 @@ pub enum Msg {
     NewMode,
     /// Label of the field naming a mode.
     ModeName,
+    ModeShortcut,
     ModeNameError(NameError),
     /// Checkbox of a key of a mode: the mode is left once it ran.
     LeaveAfter,
@@ -2189,6 +2190,7 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::ModesHint => "modes-hint",
         Msg::NewMode => "new-mode",
         Msg::ModeName => "mode-name",
+        Msg::ModeShortcut => "mode-shortcut",
         Msg::ModeNameError(error) => {
             args.set("error", name_error_key(*error));
             "mode-name-error"
@@ -3508,6 +3510,7 @@ mod tests {
             Msg::ModesHint => 339,
             Msg::NewMode => 340,
             Msg::ModeName => 341,
+            Msg::ModeShortcut => 347,
             Msg::ModeNameError(_) => 342,
             Msg::LeaveAfter => 343,
             Msg::AddModeKey => 344,
@@ -3649,7 +3652,7 @@ mod tests {
             Msg::CreateTrigger => 324,
         }
     }
-    const VARIANT_COUNT: usize = 347;
+    const VARIANT_COUNT: usize = 348;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -4350,6 +4353,7 @@ mod tests {
             Msg::ModesHint,
             Msg::NewMode,
             Msg::ModeName,
+            Msg::ModeShortcut,
             Msg::LeaveAfter,
             Msg::AddModeKey,
             Msg::ConfirmDeleteMode("git".into()),

@@ -279,6 +279,7 @@ qu'il n'exécute pas encore), en retirer une (**×**) ou cocher **Quitter ensuit
 suivent) ou **Supprimer** (les raccourcis et les touches qui y entrent sont retirés).
 **Rétablir** rend ses touches à un mode intégré modifié.
 Le champ en haut de la liste **Ajouter une touche pour…** la filtre par nom.
+La première ligne d’un mode déplié contient les raccourcis et les séquences qui y font entrer : **+** en ajoute un.
 
 Vous pouvez aussi les modifier, ou déclarer les vôtres, dans `keybindings.toml` :
 

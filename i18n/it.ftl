@@ -591,6 +591,7 @@ exit-mode = Esci dalla modalità
 modes-title = Modalità
 modes-hint = Tasti singoli che sostituiscono le scorciatoie fino a Esc.
 new-mode = Nuova modalità
+mode-shortcut = Scorciatoie per entrare in questa modalità
 mode-name = Nome
 mode-name-error = { $error ->
     [empty] Inserisci un nome

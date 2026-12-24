@@ -272,6 +272,7 @@ per…** per ciò che non esegue ancora), rimuoverne uno (**×**) o spuntare **E
 seguono) o **Eliminare** (vengono rimossi le scorciatoie e i tasti che la attivano).
 **Ripristina** restituisce i suoi tasti a una modalità integrata modificata.
 Il campo in cima all’elenco **Aggiungi un tasto per…** lo filtra per nome.
+La prima riga di una modalità espansa contiene le scorciatoie e le sequenze che la attivano: **+** ne aggiunge una.
 
 Puoi anche modificarle, o dichiararne di tue, in `keybindings.toml`:
 

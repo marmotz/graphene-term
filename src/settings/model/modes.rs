@@ -1,11 +1,11 @@
 //! The modes of the keyboard section: what they list and the changes of
 //! `keybindings.toml` that edit them.
 
-use super::{Change, SettingsModel, Value};
+use super::{Change, SettingsModel, ShortcutConflict, Value};
 use crate::i18n::{Lang, UiText};
 use crate::input::keybindings::{
-    self, Binding, NONE_ACTION, Shortcut, Target, default_mode_binding, is_mode_name, mode_value,
-    parse_mode_binding,
+    self, Binding, KeySequence, NONE_ACTION, Shortcut, Target, default_mode_binding, is_mode_name,
+    mode_value, parse_mode_binding,
 };
 use crate::theme::NameError;
 
@@ -139,6 +139,56 @@ impl SettingsModel {
             })
             .map(|keys| Change::Remove(mode_key(name, keys)))
             .collect()
+    }
+
+    /// The shortcuts entering the mode `name`.
+    pub fn mode_shortcuts(&self, name: &str) -> Vec<KeySequence> {
+        self.keybindings
+            .mode_id(name)
+            .map(|id| self.keybindings.mode_shortcuts(id))
+            .unwrap_or_default()
+    }
+
+    /// Makes `shortcut` enter the mode `name`; `Err` with what it conflicts with, as
+    /// [`Self::add_shortcut`].
+    pub fn add_mode_shortcut(
+        &self,
+        name: &str,
+        shortcut: &KeySequence,
+    ) -> Result<Vec<Change>, ShortcutConflict> {
+        if let Some(action) = self.bound(shortcut.clone()) {
+            return Err(ShortcutConflict::Binding(action));
+        }
+        match self.keybindings.mode_bound(shortcut) {
+            Some(mode) if Some(mode) == self.keybindings.mode_id(name) => Ok(Vec::new()),
+            Some(mode) => Err(ShortcutConflict::Mode(mode)),
+            None => match self.keybindings.prefix_conflict(shortcut) {
+                Some(other) => Err(ShortcutConflict::Prefix(other)),
+                None => Ok(self.replace_mode_shortcut(name, shortcut)),
+            },
+        }
+    }
+
+    /// Makes `shortcut` enter the mode `name`, over what it runs.
+    pub fn replace_mode_shortcut(&self, name: &str, shortcut: &KeySequence) -> Vec<Change> {
+        let label = shortcut.label();
+        let mut changes = self.remove_entries(shortcut, &label);
+        let value = Value::Text(Target::SwitchMode(name.to_owned()).id());
+        changes.push(Change::Set(super::keybinding(&label), value));
+        changes
+    }
+
+    /// Unbinds `shortcut` from the mode `name`.
+    pub fn remove_mode_shortcut(&self, name: &str, shortcut: &KeySequence) -> Vec<Change> {
+        if !self.mode_shortcuts(name).contains(shortcut) {
+            return Vec::new();
+        }
+        let label = shortcut.label();
+        let mut changes = self.remove_entries(shortcut, &label);
+        if self.config.keybindings.contains_key(&label) {
+            changes.push(Change::Remove(super::keybinding(&label)));
+        }
+        changes
     }
 
     /// `typed` as the name of a new mode, or the new name of the mode `renamed`, refused
@@ -337,5 +387,25 @@ mod tests {
                 Change::Remove(mode_table("git")),
             ]
         );
+    }
+
+    #[test]
+    fn shortcuts_entering_a_mode_are_added_and_removed() {
+        let model = model("");
+        let keys = KeySequence::parse("Ctrl+A R").unwrap();
+        assert!(model.mode_shortcuts("resize").is_empty());
+        assert_eq!(
+            model.add_mode_shortcut("resize", &keys),
+            Ok(vec![Change::Set(
+                vec!["keybindings".into(), "Ctrl+A R".into()],
+                Value::Text("switch_mode:resize".into())
+            )])
+        );
+        let taken = KeySequence::parse("Ctrl+Shift+T").unwrap();
+        assert!(matches!(
+            model.add_mode_shortcut("resize", &taken),
+            Err(ShortcutConflict::Binding(_))
+        ));
+        assert!(model.remove_mode_shortcut("resize", &keys).is_empty());
     }
 }

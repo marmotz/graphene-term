@@ -1199,6 +1199,15 @@ impl Keybindings {
         }
     }
 
+    /// The shortcuts and sequences entering the mode `id`, in declaration order.
+    pub fn mode_shortcuts(&self, id: ModeId) -> Vec<KeySequence> {
+        self.order
+            .iter()
+            .filter(|sequence| self.mode_bound(sequence) == Some(id))
+            .cloned()
+            .collect()
+    }
+
     /// A bound sequence that `sequence` cannot coexist with: the one it starts with,
     /// or one that starts with it.
     pub fn prefix_conflict(&self, sequence: &KeySequence) -> Option<KeySequence> {

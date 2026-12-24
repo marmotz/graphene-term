@@ -590,6 +590,7 @@ exit-mode = Quitter le mode
 modes-title = Modes
 modes-hint = Des touches simples qui remplacent les raccourcis jusqu’à Échap.
 new-mode = Nouveau mode
+mode-shortcut = Raccourcis pour entrer dans ce mode
 mode-name = Nom
 mode-name-error = { $error ->
     [empty] Saisissez un nom

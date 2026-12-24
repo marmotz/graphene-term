@@ -285,6 +285,8 @@ enum Capture {
     Field(Field),
     /// A key of this mode running this target.
     ModeKey(String, Target),
+    /// A new shortcut entering this mode, with the keys typed so far.
+    ModeShortcut(String, Vec<Shortcut>),
 }
 
 /// A captured shortcut that `other` keeps from being bound.
@@ -1546,6 +1548,34 @@ mod tests {
         });
         output.textures_delta.clear();
         drawn_texts(&output)
+    }
+
+    #[test]
+    fn a_captured_sequence_enters_a_mode_after_enter() {
+        let model = model("");
+        let mut view = View {
+            capturing: Some(Capture::ModeShortcut("resize".into(), Vec::new())),
+            ..View::default()
+        };
+        let (key, physical) = (Key::Character("r".into()), PhysicalKey::Code(KeyCode::KeyR));
+        view.captured_key(&model, &key, physical, ModifiersState::CONTROL);
+        assert_eq!(
+            enter(&mut view, &model),
+            vec![Change::Set(
+                vec!["keybindings".into(), "Ctrl+R".into()],
+                Value::Text("switch_mode:resize".into())
+            )]
+        );
+
+        let mut view = View::default();
+        view.modes_ui.unfolded.insert("resize".into());
+        let texts = mode_texts(
+            view,
+            "[keybindings]\n\"Ctrl+A R\" = \"switch_mode:resize\"\n",
+        );
+        for text in ["Shortcuts entering this mode", "Ctrl+A R"] {
+            assert!(count(&texts, text) >= 1, "{text}: {texts:?}");
+        }
     }
 
     #[test]

@@ -4,8 +4,8 @@
 use std::collections::BTreeSet;
 
 use egui::{
-    Align, ComboBox, Frame, Label, Layout, Margin, PopupCloseBehavior, Pos2, Rect, ScrollArea,
-    TextEdit, Ui, Vec2,
+    Align, Button, ComboBox, Frame, Label, Layout, Margin, PopupCloseBehavior, Pos2, Rect,
+    ScrollArea, Sense, TextEdit, Ui, Vec2,
 };
 
 use super::shortcuts::fold;
@@ -14,9 +14,9 @@ use super::{
     chip_width, column, error_label, square_button, warn_label,
 };
 use crate::i18n::{self, Lang, Msg, UiText};
-use crate::input::keybindings::{Shortcut, Target};
+use crate::input::keybindings::{KeySequence, Shortcut, Target};
 use crate::renderer::egui_layer::text::{Style, Texts, with_arrow};
-use crate::settings::model::{Change, ModeRow, SettingsModel};
+use crate::settings::model::{Change, ModeRow, SettingsModel, ShortcutConflict};
 use crate::theme::NameError;
 
 const NAME_WIDTH: f32 = 160.0;
@@ -34,6 +34,8 @@ pub(super) struct ModesUi {
     pub(super) confirm_delete: Option<String>,
     /// A captured key that already runs something else in its mode.
     pub(super) conflict: Option<ModeConflict>,
+    /// A captured shortcut entering a mode that something else keeps from it.
+    pub(super) shortcut_conflict: Option<(String, KeySequence, ShortcutConflict)>,
     /// The mode whose choice of a new key's action is open, and what filters it.
     pub(super) adding: Option<(String, String)>,
 }
@@ -59,6 +61,7 @@ impl ModesUi {
     /// Dismisses what is pending; returns whether there was something.
     pub(super) fn escape(&mut self) -> bool {
         self.conflict.take().is_some()
+            || self.shortcut_conflict.take().is_some()
             || self.naming.take().is_some()
             || self.confirm_delete.take().is_some()
     }
@@ -144,7 +147,10 @@ impl View {
             self.modes_ui.unfolded.insert(name.to_owned());
             return;
         }
-        if matches!(&self.capturing, Some(Capture::ModeKey(mode, _)) if mode == name) {
+        if matches!(
+            &self.capturing,
+            Some(Capture::ModeKey(mode, _) | Capture::ModeShortcut(mode, _)) if mode == name
+        ) {
             self.capturing = None;
         }
         self.modes_ui.escape();
@@ -209,6 +215,7 @@ impl View {
             });
         }
 
+        self.mode_shortcut_row(ui, lang, model, &mode.name, changes);
         let mut rows = by_target(&mode.keys);
         let captured = match &self.capturing {
             Some(Capture::ModeKey(name, target)) if *name == mode.name => Some(target.clone()),
@@ -305,6 +312,101 @@ impl View {
             self.mode_conflict_row(ui, lang, model, modes, &mode.name, &target, changes);
         }
         self.add_mode_target(ui, lang, model, modes, mode);
+    }
+
+    /// The shortcuts entering the mode `name`, as chips removed by a click, and the
+    /// button capturing a new shortcut or sequence.
+    fn mode_shortcut_row(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        name: &str,
+        changes: &mut Vec<Change>,
+    ) {
+        let label = |msg: Msg| i18n::text(lang, &msg);
+        let typed = match &self.capturing {
+            Some(Capture::ModeShortcut(mode, typed)) if mode == name => Some(typed.clone()),
+            _ => None,
+        };
+        let mut shortcuts = model.mode_shortcuts(name);
+        self.added_last(&mut shortcuts);
+        ui.horizontal_wrapped(|ui| {
+            ui.show_label(label(Msg::ModeShortcut));
+            for shortcut in shortcuts {
+                if ui
+                    .add(chip(&shortcut.label()))
+                    .on_hover_text(label(Msg::RemoveShortcut))
+                    .clicked()
+                {
+                    self.modes_ui.shortcut_conflict = None;
+                    changes.extend(model.remove_mode_shortcut(name, &shortcut));
+                }
+            }
+            for key in typed.iter().flatten() {
+                ui.add(
+                    Button::new(key.label())
+                        .selected(true)
+                        .sense(Sense::hover()),
+                );
+            }
+            if typed.is_some() {
+                if ui.show_button(label(Msg::Cancel)).clicked() {
+                    self.capturing = None;
+                }
+            } else if square_button(ui, ADD_MARK)
+                .on_hover_text(label(Msg::AddShortcutHint))
+                .clicked()
+            {
+                self.conflict = None;
+                self.modes_ui.conflict = None;
+                self.modes_ui.shortcut_conflict = None;
+                self.capturing = Some(Capture::ModeShortcut(name.to_owned(), Vec::new()));
+            }
+        });
+        if typed.is_some() {
+            ui.show_label(label(Msg::PressKeys).weak());
+        }
+        let Some((_, shortcut, conflict)) = self
+            .modes_ui
+            .shortcut_conflict
+            .clone()
+            .filter(|(mode, ..)| mode == name)
+        else {
+            return;
+        };
+        let (message, replaceable) = Self::conflict_message(lang, model, &shortcut, &conflict);
+        warn_label(ui, label(message));
+        ui.horizontal(|ui| {
+            if replaceable && ui.show_button(label(Msg::Replace)).clicked() {
+                self.modes_ui.shortcut_conflict = None;
+                self.mark_added(shortcut.clone());
+                changes.extend(model.replace_mode_shortcut(name, &shortcut));
+            }
+            if ui.show_button(label(Msg::Cancel)).clicked() {
+                self.modes_ui.shortcut_conflict = None;
+            }
+        });
+    }
+
+    /// Makes the captured `shortcut` enter the mode `name`, or records what it
+    /// conflicts with.
+    pub(super) fn bind_mode(
+        &mut self,
+        model: &SettingsModel,
+        name: &str,
+        shortcut: KeySequence,
+    ) -> Vec<Change> {
+        match model.add_mode_shortcut(name, &shortcut) {
+            Ok(changes) => {
+                self.mark_added(shortcut);
+                changes
+            }
+            Err(conflict) => {
+                self.modes_ui.shortcut_conflict = Some((name.to_owned(), shortcut, conflict));
+                Vec::new()
+            }
+        }
     }
 
     fn capture_mode_key(&mut self, mode: &str, target: Target) {

@@ -591,6 +591,7 @@ exit-mode = Salir del modo
 modes-title = Modos
 modes-hint = Teclas sueltas que sustituyen a los atajos hasta Escape.
 new-mode = Modo nuevo
+mode-shortcut = Atajos para entrar en este modo
 mode-name = Nombre
 mode-name-error = { $error ->
     [empty] Escriba un nombre
