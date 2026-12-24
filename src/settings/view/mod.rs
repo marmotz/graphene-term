@@ -5118,8 +5118,8 @@ mod tests {
         let regex = rect_of(&texts, "Regex");
         let case = rect_of(&texts, "Casse");
         assert!(pattern.top() > name.bottom(), "{texts:?}");
-        assert!(regex.left() > pattern.right() && case.left() > regex.right());
-        assert!((regex.center().y - pattern.center().y).abs() <= 4.0);
+        assert!(regex.top() > pattern.bottom() && regex.left() > pattern.right());
+        assert!(case.left() > regex.right());
         let highlight = rect_of(&texts, "Surligner");
         let line = rect_of(&texts, "Ligne");
         assert!(line.top() > highlight.bottom() - 1.0, "{texts:?}");
@@ -5130,6 +5130,22 @@ mod tests {
         let count = rect_of(&texts, "1 correspondance dans les blocs récents");
         assert!(count.top() > save.bottom());
         assert!(rect_of(&texts, "app deployed").top() > count.bottom());
+    }
+
+    #[test]
+    fn a_long_pattern_fits_in_its_field() {
+        let pattern = "a long pattern ".repeat(4);
+        let editor = TriggerEditor::new(pattern.clone());
+        let texts = triggers_texts(editor_view(editor), &triggers_model(""));
+        let width = rect_of(&texts, &pattern).width();
+        assert!(width > FIELD_WIDTH, "{width}");
+    }
+
+    #[test]
+    fn pasted_line_breaks_leave_the_pattern() {
+        let editor = TriggerEditor::new("one\r\ntwo".to_owned());
+        let texts = triggers_texts(editor_view(editor), &triggers_model(""));
+        assert_eq!(count(&texts, "onetwo"), 1, "{texts:?}");
     }
 
     #[test]

@@ -18,6 +18,8 @@ use crate::timeline::triggers::{HighlightMode, TriggerColor};
 
 /// Space between the columns of the fields, in points.
 const COLUMN_GAP: f32 = 16.0;
+/// Height of the pattern field, in rows.
+const PATTERN_ROWS: usize = 3;
 /// Diameter of the color swatches, in points.
 const SWATCH: f32 = 10.0;
 
@@ -52,6 +54,7 @@ impl View {
         });
         let (mut save, mut cancel) = (false, false);
         group(ui, Some(title), |ui| {
+            let right = ui.max_rect().right();
             Grid::new("trigger_editor_fields")
                 .num_columns(2)
                 .spacing([COLUMN_GAP, ROW_GAP])
@@ -64,13 +67,22 @@ impl View {
                     );
                     ui.end_row();
                     ui.show_label(label(Msg::TriggerPattern));
+                    // The rest of the box, wrapped on several lines: a pattern may be long.
+                    ui.add(
+                        TextEdit::multiline(&mut editor.pattern)
+                            .id_salt("trigger_pattern")
+                            .font(TextStyle::Monospace)
+                            .desired_rows(PATTERN_ROWS)
+                            .return_key(None)
+                            .desired_width(
+                                right - ui.cursor().left() - ui.spacing().item_spacing.x,
+                            ),
+                    );
+                    ui.end_row();
+                    // A match stays on one line: pasted line breaks are dropped.
+                    editor.pattern.retain(|c| !matches!(c, '\n' | '\r'));
+                    ui.allocate_space(Vec2::ZERO);
                     ui.horizontal(|ui| {
-                        ui.add(
-                            TextEdit::singleline(&mut editor.pattern)
-                                .id_salt("trigger_pattern")
-                                .font(TextStyle::Monospace)
-                                .desired_width(FIELD_WIDTH),
-                        );
                         ui.checkbox(&mut editor.regex, label(Msg::TriggerRegex));
                         ui.checkbox(&mut editor.case_sensitive, label(Msg::TriggerCaseSensitive));
                     });
