@@ -27,6 +27,9 @@ impl Session {
         let Some(pane) = self.workspace.pane_mut(id) else {
             return;
         };
+        if notifications::superseded(&notice, pane.unseen()) {
+            return;
+        }
         pane.add_unseen();
         let (title, body) = notifications::content(&notice, title.as_deref(), self.lang);
         pane.outbox.push(title.into(), body.into());

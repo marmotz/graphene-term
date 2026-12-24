@@ -1,0 +1,21 @@
+type = "fix"
+
+en = """
+The notification of a trigger is no longer replaced by the one of the finished command.
+"""
+
+fr = """
+La notification d'un trigger n'est plus remplacée par celle de la fin de la commande.
+"""
+
+es = """
+La notificación de un trigger ya no la sustituye la del comando terminado.
+"""
+
+de = """
+Die Benachrichtigung eines Triggers wird nicht mehr durch die des beendeten Befehls ersetzt.
+"""
+
+it = """
+La notifica di un trigger non viene più sostituita da quella del comando terminato.
+"""

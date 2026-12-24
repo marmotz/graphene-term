@@ -117,6 +117,10 @@ on its tab, and it obeys the [rate limit](configuration.md#notificationsrate_lim
 Nothing is sent for the text of the prompt, for a full-screen program or without the shell
 integration.
 
+When a command ends while you have not looked at its trigger notification yet, the
+[command finished](configuration.md#notifications) notification is not sent: it would
+replace the one of the trigger.
+
 ## Bookmarks
 
 A trigger with `bookmark` [bookmarks](command-blocks.md#bookmarks) the command block as

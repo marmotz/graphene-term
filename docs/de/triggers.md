@@ -126,6 +126,10 @@ nicht gezeigt, an seinem Tab gezählt und durch die
 den Text des Prompts, für ein Vollbildprogramm oder ohne die Shell-Integration
 gesendet.
 
+Endet ein Befehl, bevor Sie die Benachrichtigung seines Triggers angesehen haben, wird
+die Meldung [Befehl beendet](configuration.md#notifications) nicht gesendet: Sie würde
+die des Triggers ersetzen.
+
 ## Lesezeichen
 
 Ein Trigger mit `bookmark` setzt ein [Lesezeichen](command-blocks.md#lesezeichen) auf den

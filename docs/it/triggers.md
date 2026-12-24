@@ -123,6 +123,10 @@ contata sulla sua scheda e rispetta il
 per il testo del prompt, per un programma a schermo intero né senza l'integrazione con la
 shell.
 
+Se un comando termina e non avete ancora guardato la notifica del suo trigger, quella di
+[comando terminato](configuration.md#notifications) non viene inviata: sostituirebbe
+quella del trigger.
+
 ## Segnalibri
 
 Un trigger con `bookmark` mette un [segnalibro](command-blocks.md#segnalibri) sul blocco del

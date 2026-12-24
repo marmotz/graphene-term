@@ -121,6 +121,9 @@ su pestaña y respeta el
 [límite de frecuencia](configuration.md#notificationsrate_limit). No se envía nada por el
 texto del prompt, por un programa a pantalla completa ni sin la integración con el shell.
 
+Si un comando termina y todavía no ha mirado la notificación de su trigger, no se envía
+la de [comando terminado](configuration.md#notifications): sustituiría a la del trigger.
+
 ## Marcadores
 
 Un disparador con `bookmark` pone un [marcador](command-blocks.md#marcadores) en el bloque

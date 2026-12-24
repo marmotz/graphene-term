@@ -191,6 +191,8 @@ pub struct Current {
     /// The triggers whose actions already happened in this block: each acts once per
     /// command.
     fired: HashSet<TriggerId>,
+    /// A trigger queued a notice for this command.
+    triggered: bool,
 }
 
 impl Current {
@@ -217,6 +219,7 @@ impl Current {
             structured: Structured::default(),
             live_scan: LiveScan::default(),
             fired: HashSet::new(),
+            triggered: false,
         }
     }
 
@@ -263,6 +266,8 @@ pub enum PaneNotice {
         /// Duration sent by the shell, else time between the `start` and `end`
         /// signals.
         duration: Duration,
+        /// A trigger of this command asked for a notification: its own says more.
+        triggered: bool,
     },
     /// The output of the running command matched a trigger asking for a notification.
     Trigger {
@@ -946,15 +951,16 @@ impl Timeline {
                 let duration = self.current.duration.or_else(|| self.current.measured(now));
                 self.current.duration = duration;
                 self.progress = None;
-                self.notices.push(PaneNotice::CommandFinished {
-                    command: self.current.command.clone(),
-                    status,
-                    duration: duration.unwrap_or_default(),
-                });
                 // The lines that reached the history between two reads.
                 if !replayed {
                     self.scan_output_triggers(term);
                 }
+                self.notices.push(PaneNotice::CommandFinished {
+                    command: self.current.command.clone(),
+                    status,
+                    duration: duration.unwrap_or_default(),
+                    triggered: self.current.triggered,
+                });
                 let output = detach(term, self.scrollback);
                 let block = self.finish(term, output, status, offset);
                 // A `clear` command: its block is empty, the next prompt goes on top.
@@ -1996,6 +2002,7 @@ mod tests {
             command: command.to_owned(),
             status,
             duration: Duration::from_secs(seconds),
+            triggered: false,
         }
     }
 

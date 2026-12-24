@@ -123,6 +123,10 @@ elle est comptée sur son onglet et respecte la
 [limite de débit](configuration.md#notificationsrate_limit). Rien n'est envoyé pour le
 texte de l'invite, pour un programme plein écran ni sans l'intégration shell.
 
+Quand une commande se termine alors que vous n'avez pas encore consulté la notification
+de son trigger, celle de [fin de commande](configuration.md#notifications) n'est pas
+envoyée : elle remplacerait celle du trigger.
+
 ## Signets
 
 Un déclencheur avec `bookmark` pose un [signet](command-blocks.md#signets) sur le bloc de

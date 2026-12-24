@@ -53,6 +53,19 @@ pub fn watched(focused: bool, active_pane: Option<PaneId>, pane: PaneId) -> bool
     focused && active_pane == Some(pane)
 }
 
+/// Whether `notice` is left out, with `unseen` notices of its pane not looked at yet: a
+/// pane shows one notification, and the end of a command would replace the one of its
+/// trigger.
+pub fn superseded(notice: &Notice, unseen: u32) -> bool {
+    matches!(
+        notice,
+        Notice::Pane(PaneNotice::CommandFinished {
+            triggered: true,
+            ..
+        })
+    ) && unseen > 0
+}
+
 /// Title and body of the notification of `notice`, in `lang`. `pane_title` is the
 /// title of the pane the notice comes from, if it has one.
 pub fn content(notice: &Notice, pane_title: Option<&str>, lang: Lang) -> (UiText, UiText) {
@@ -66,6 +79,7 @@ pub fn content(notice: &Notice, pane_title: Option<&str>, lang: Lang) -> (UiText
             command,
             status,
             duration,
+            ..
         }) => {
             let title = match status {
                 Status::Failure(code) => Msg::CommandFailed(*code),
@@ -182,6 +196,7 @@ mod tests {
             command: command.to_owned(),
             status,
             duration: Duration::from_secs(seconds),
+            triggered: false,
         })
     }
 
@@ -214,6 +229,7 @@ mod tests {
             command: "make".into(),
             status: Status::Success,
             duration: Duration::from_millis(9_999),
+            triggered: false,
         });
         assert!(!wanted(&just_below, &config));
     }
@@ -387,5 +403,21 @@ mod tests {
             badge.deadline(1, LIMIT, now),
             Some(now + Duration::from_secs(1))
         );
+    }
+
+    #[test]
+    fn a_command_end_does_not_replace_the_unseen_notification_of_its_trigger() {
+        let finished = |triggered| {
+            Notice::Pane(PaneNotice::CommandFinished {
+                command: "make".to_owned(),
+                status: Status::Success,
+                duration: Duration::from_secs(5),
+                triggered,
+            })
+        };
+        assert!(superseded(&finished(true), 1));
+        assert!(!superseded(&finished(true), 0), "already looked at");
+        assert!(!superseded(&finished(false), 1));
+        assert!(!superseded(&Notice::Bell, 1));
     }
 }

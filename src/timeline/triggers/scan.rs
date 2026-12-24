@@ -62,6 +62,7 @@ impl Timeline {
                 term.line_search_left(*found.start()),
                 term.line_search_right(*found.end()),
             );
+            self.current.triggered = true;
             self.notices.push(PaneNotice::Trigger {
                 name: trigger.name.clone(),
                 line: line.trim().chars().take(LINE_LIMIT).collect(),
@@ -290,5 +291,23 @@ mod tests {
         session.timeline.set_triggers(triggers(BOOM));
         read(&mut session, "x");
         assert_eq!(lines(&mut session), [""; 0]);
+    }
+
+    #[test]
+    fn the_end_of_a_command_tells_whether_a_trigger_notified_it() {
+        let mut session = session(BOOM);
+        let mut ends = Vec::new();
+        for output in ["boom\r\n", "calm\r\n"] {
+            read(&mut session, &start("a"));
+            read(&mut session, output);
+            read(&mut session, &end(0));
+            ends.extend(session.timeline.take_notices().into_iter().filter_map(
+                |notice| match notice {
+                    PaneNotice::CommandFinished { triggered, .. } => Some(triggered),
+                    _ => None,
+                },
+            ));
+        }
+        assert_eq!(ends, [true, false]);
     }
 }
