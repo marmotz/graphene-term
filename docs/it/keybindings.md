@@ -13,6 +13,8 @@ scorciatoie valgono su Linux e su macOS (con `Ctrl`, non `Cmd`).
 - [Campi di testo](#campi-di-testo)
 - [Promemoria](#promemoria)
 - [Cambiare le scorciatoie](#cambiare-le-scorciatoie)
+- [Sequenze di tasti](#sequenze-di-tasti)
+- [Modalità](#modalità)
 - [Protocolli di tastiera](#protocolli-di-tastiera)
 - [Nomi delle azioni](#nomi-delle-azioni)
 
@@ -223,6 +225,61 @@ Regole:
 - Con un layout di tastiera senza lettere latine (cirillico, greco...), una scorciatoia
   con una lettera corrisponde al tasto dove si trova quella lettera su una tastiera
   statunitense.
+
+## Sequenze di tasti
+
+Una scorciatoia può anche essere una **sequenza**: più scorciatoie digitate una dopo l'altra, scritte separate da uno spazio.
+
+```toml
+[keybindings]
+"Ctrl+A V" = "split_right"         # Ctrl+A, poi V
+"Ctrl+A R" = "switch_mode:resize"  # entra in una modalità
+"Ctrl+Shift+T" = "none"            # libera il tasto per iniziare una sequenza
+"Ctrl+Shift+T X" = "close_tab"
+```
+
+- Mentre si digita una sequenza, i suoi tasti non arrivano al programma. Un tasto che non
+  la continua la annulla e viene scartato, come `Escape`. Un tasto modificatore da solo
+  non cambia nulla.
+- Una sequenza incompleta viene abbandonata dopo un secondo: si cambia con
+  [`[keyboard] sequence_timeout_ms`](configuration.md), `0` attende per sempre.
+- Una scorciatoia non può insieme eseguire un'azione e iniziare una sequenza: per fare di
+  `Ctrl+Shift+T` un prefisso, assegnale prima `"none"`. Una voce in conflitto viene
+  segnalata e ignorata.
+- Una sequenza prevale sull'editor di input e sulla barra di ricerca. `Escape` non può
+  far parte di una sequenza, e lo spazio si scrive `Space`.
+- I tasti di una sequenza non vengono mai [trasmessi](tabs-and-panes.md#broadcast).
+
+## Modalità
+
+Una **modalità** sostituisce le scorciatoie con tasti singoli finché non ne esci, per ridimensionare o spostarti più volte senza ripetere un prefisso. Si entra con `switch_mode:<nome>`, assegnato a una scorciatoia o a una sequenza. Per impostazione predefinita nessun tasto è assegnato a una modalità.
+
+| Modalità | Tasti |
+|---|---|
+| `resize` | Frecce o `H` `J` `K` `L`: ridimensiona il riquadro; `=`: uguaglia; `Enter`: esci |
+| `panes` | Frecce o `H` `J` `K` `L`: sposta il focus; `V` / `S`: dividi a destra / in basso; `X`: chiudi; `Z`: zoom; `Tab`: riquadro successivo; `R`: modalità ridimensionamento; `Enter`: esci |
+| `tabs` | `Left` `Right` o `H` `L`: precedente / successiva; `Shift+Left` / `Shift+Right`: sposta; `T`: nuova; `W`: chiudi; `N`: rinomina ed esci; `1` a `9`: vai alla scheda ed esci; `Enter`: esci |
+| `scroll` | Frecce o `K` `J`: una riga; `PageUp` `PageDown`: una pagina; `Home` `End`: inizio / fine; `[` `]`: blocco precedente / successivo; `Enter`: esci |
+
+Modificale, o dichiarane di tue, in `keybindings.toml`:
+
+```toml
+[modes.resize]
+"Q" = "exit_mode"                  # aggiunge un tasto a una modalità integrata
+
+[modes.git]                        # la tua modalità
+"S" = "split_down, exit"           # esegue, poi esce dalla modalità
+"R" = "switch_mode:resize"         # sostituisce la modalità attiva
+```
+
+- Il nome di una modalità usa lettere minuscole, cifre e `_`. Una modalità accetta solo
+  scorciatoie singole, mai sequenze.
+- `"none"` toglie un tasto da una modalità integrata.
+- `Escape` esce sempre dalla modalità. Un tasto senza assegnazione non fa nulla e non
+  arriva al programma.
+- La modalità resta quando cambi riquadro. Si esce quando la finestra perde la tastiera,
+  si apre una finestra di dialogo, un menu, la tavolozza o la scheda delle impostazioni,
+  oppure un ricaricamento la rimuove.
 
 ## Protocolli di tastiera
 

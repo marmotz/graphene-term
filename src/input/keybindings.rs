@@ -760,7 +760,6 @@ fn remove(tree: &mut HashMap<Shortcut, Node>, keys: &[Shortcut]) {
 
 /// What a key press does in the sequences.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[cfg_attr(not(test), expect(dead_code, reason = "routed by the window in #390"))]
 pub enum Step {
     Run(Command),
     /// The key continues a sequence.
@@ -949,13 +948,6 @@ impl Keybindings {
     }
 
     /// Every mode with its id: the shipped ones, then those of the file.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "listed by the palette and the settings (#392, #394)"
-        )
-    )]
     pub fn modes(&self) -> impl Iterator<Item = (ModeId, &Mode)> {
         self.modes
             .iter()
@@ -975,7 +967,6 @@ impl Keybindings {
     }
 
     /// What a key press does once the keys of `pending` are typed.
-    #[cfg_attr(not(test), expect(dead_code, reason = "routed by the window in #390"))]
     pub fn step(
         &self,
         pending: &[Shortcut],
@@ -998,7 +989,6 @@ impl Keybindings {
     }
 
     /// What a key press does in the mode `mode`.
-    #[cfg_attr(not(test), expect(dead_code, reason = "routed by the window in #390"))]
     pub fn mode_step(
         &self,
         mode: ModeId,

@@ -68,6 +68,8 @@ parte con il titolo automatico. La casella si modifica con i
   comando (vedi [Editor di input](input-editor.md)); con più riquadri nella scheda,
   spostano invece il focus.
 
+Per spostarti, dividere o ridimensionare più volte di seguito, o gestire le schede, assegna una scorciatoia alla [modalità](keybindings.md#modalità) `panes`, `resize` o `tabs`.
+
 ## Barra del titolo del riquadro
 
 Ogni riquadro ha in alto una barra del titolo che mostra il suo titolo (impostato dalla

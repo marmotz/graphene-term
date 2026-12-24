@@ -11,6 +11,8 @@ with their current shortcut. The same shortcuts are used on Linux and macOS (wit
 - [Text fields](#text-fields)
 - [Cheat sheet](#cheat-sheet)
 - [Changing shortcuts](#changing-shortcuts)
+- [Key sequences](#key-sequences)
+- [Modes](#modes)
 - [Keyboard protocols](#keyboard-protocols)
 - [Action names](#action-names)
 
@@ -212,6 +214,59 @@ Rules:
 - `Alt` + a digit matches the digit row on any keyboard layout.
 - On a keyboard layout without Latin letters (Cyrillic, Greek...), a letter shortcut
   matches the key where that letter is on a US keyboard.
+
+## Key sequences
+
+A shortcut can also be a **sequence**: several shortcuts typed one after the other, written with a space between them.
+
+```toml
+[keybindings]
+"Ctrl+A V" = "split_right"         # Ctrl+A, then V
+"Ctrl+A R" = "switch_mode:resize"  # enters a mode
+"Ctrl+Shift+T" = "none"            # frees the key so it can start a sequence
+"Ctrl+Shift+T X" = "close_tab"
+```
+
+- While a sequence is being typed, its keys do not reach the program. A key that does not
+  continue it cancels it and is dropped, and so does `Escape`. A modifier pressed alone
+  changes nothing.
+- A sequence left unfinished is given up after one second: change it with
+  [`[keyboard] sequence_timeout_ms`](configuration.md), `0` waits forever.
+- A shortcut cannot both run an action and start a sequence: to make `Ctrl+Shift+T` a
+  prefix, set it to `"none"` first. A conflicting entry is reported and ignored.
+- A sequence wins over the input editor and the search bar. `Escape` cannot be part of
+  a sequence, and a space is written `Space`.
+- The keys of a sequence are never [broadcast](tabs-and-panes.md#broadcast).
+
+## Modes
+
+A **mode** replaces the shortcuts with single keys until you leave it, to resize or move several times without repeating a prefix. Enter one with `switch_mode:<name>`, bound to a shortcut or a sequence. No key is bound to a mode by default.
+
+| Mode | Keys |
+|---|---|
+| `resize` | Arrows or `H` `J` `K` `L`: resize the pane; `=`: equalise; `Enter`: leave |
+| `panes` | Arrows or `H` `J` `K` `L`: focus; `V` / `S`: split right / down; `X`: close; `Z`: zoom; `Tab`: next pane; `R`: resize mode; `Enter`: leave |
+| `tabs` | `Left` `Right` or `H` `L`: previous / next; `Shift+Left` / `Shift+Right`: move; `T`: new; `W`: close; `N`: rename and leave; `1` to `9`: go to the tab and leave; `Enter`: leave |
+| `scroll` | Arrows or `K` `J`: one line; `PageUp` `PageDown`: one page; `Home` `End`: top / bottom; `[` `]`: previous / next block; `Enter`: leave |
+
+Change them, or declare your own, in `keybindings.toml`:
+
+```toml
+[modes.resize]
+"Q" = "exit_mode"                  # adds a key to a built-in mode
+
+[modes.git]                        # your own mode
+"S" = "split_down, exit"           # runs, then leaves the mode
+"R" = "switch_mode:resize"         # replaces the active mode
+```
+
+- A mode name uses lowercase letters, digits and `_`. A mode takes single shortcuts
+  only, never sequences.
+- `"none"` removes a key from a built-in mode.
+- `Escape` always leaves the mode. A key without a binding does nothing and does not
+  reach the program.
+- The mode stays when you change pane. It is left when the window loses the keyboard, a
+  dialog, menu, palette or the settings tab opens, or a reload removes it.
 
 ## Keyboard protocols
 

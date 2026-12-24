@@ -118,6 +118,9 @@ décommenter la ligne ci-dessous.
 - **Sélection à la souris**, y compris rectangulaire, et transmission de la souris aux
   applications : [sélection et presse-papiers](docs/fr/selection-and-clipboard.md).
 - **Raccourcis clavier modifiables** : [raccourcis clavier](docs/fr/keybindings.md).
+- **Séquences de touches et modes** (`Ctrl+A V`, un mode de redimensionnement, les
+  vôtres) : [séquences](docs/fr/keybindings.md#séquences-de-touches) et
+  [modes](docs/fr/keybindings.md#modes).
 - **Protocole clavier de kitty** et modifyOtherKeys d'xterm pour les programmes qui les
   demandent (Neovim, Helix, fish 4, Vim), raccourcis de Graphene conservés :
   [protocoles clavier](docs/fr/keybindings.md#protocoles-clavier).
@@ -198,6 +201,7 @@ machine de test et la façon de les reproduire sont dans
 | Sélection rectangulaire                                                                     | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |
 | Transmission de la souris aux applications                                                  | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |
 | Raccourcis clavier modifiables                                                              | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |
+| Séquences de touches et raccourcis modaux                                                   | ✅             | ❌               | ✅           | ✅               | ❌               | ❌                    |
 | **Configuration**                                                                           |                |                  |              |                  |                  |                       |
 | Fenêtre des paramètres (interface graphique)                                                | ✅             | ❌               | ❌           | ❌               | ✅               | ✅                    |
 | Rechargement à chaud de la configuration                                                    | ✅             | ✅               | ⚠️⁶          | ✅               | ✅               | ✅                    |

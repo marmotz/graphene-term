@@ -11,6 +11,8 @@ sont les mêmes sous Linux et macOS (avec `Ctrl`, pas `Cmd`).
 - [Champs de texte](#champs-de-texte)
 - [Aide-mémoire](#aide-mémoire)
 - [Modifier les raccourcis](#modifier-les-raccourcis)
+- [Séquences de touches](#séquences-de-touches)
+- [Modes](#modes)
 - [Protocoles clavier](#protocoles-clavier)
 - [Noms des actions](#noms-des-actions)
 
@@ -229,6 +231,61 @@ Règles :
   du clavier.
 - Avec une disposition sans lettres latines (cyrillique, grec...), un raccourci avec
   une lettre correspond à la touche où se trouve cette lettre sur un clavier américain.
+
+## Séquences de touches
+
+Un raccourci peut aussi être une **séquence** : plusieurs raccourcis tapés l'un après l'autre, écrits séparés par une espace.
+
+```toml
+[keybindings]
+"Ctrl+A V" = "split_right"         # Ctrl+A, puis V
+"Ctrl+A R" = "switch_mode:resize"  # entre dans un mode
+"Ctrl+Shift+T" = "none"            # libère la touche pour commencer une séquence
+"Ctrl+Shift+T X" = "close_tab"
+```
+
+- Pendant la saisie d'une séquence, ses touches n'atteignent pas le programme. Une touche
+  qui ne la continue pas l'annule et est ignorée, comme `Escape`. Une touche de
+  modification seule ne change rien.
+- Une séquence laissée inachevée est abandonnée après une seconde : ce délai se règle
+  avec [`[keyboard] sequence_timeout_ms`](configuration.md), `0` attend indéfiniment.
+- Un raccourci ne peut pas à la fois lancer une action et commencer une séquence : pour
+  faire de `Ctrl+Shift+T` un préfixe, mettez-le d'abord à `"none"`. Une entrée en conflit
+  est signalée et ignorée.
+- Une séquence l'emporte sur l'éditeur de saisie et la barre de recherche. `Escape` ne
+  peut pas faire partie d'une séquence, et l'espace s'écrit `Space`.
+- Les touches d'une séquence ne sont jamais [diffusées](tabs-and-panes.md#diffusion).
+
+## Modes
+
+Un **mode** remplace les raccourcis par des touches simples jusqu'à ce que vous en sortiez, pour redimensionner ou vous déplacer plusieurs fois sans répéter de préfixe. On y entre avec `switch_mode:<nom>`, lié à un raccourci ou à une séquence. Aucune touche n'est liée à un mode par défaut.
+
+| Mode | Touches |
+|---|---|
+| `resize` | Flèches ou `H` `J` `K` `L` : redimensionner le panneau ; `=` : égaliser ; `Enter` : sortir |
+| `panes` | Flèches ou `H` `J` `K` `L` : donner le focus ; `V` / `S` : diviser à droite / en bas ; `X` : fermer ; `Z` : zoom ; `Tab` : panneau suivant ; `R` : mode de redimensionnement ; `Enter` : sortir |
+| `tabs` | `Left` `Right` ou `H` `L` : précédent / suivant ; `Shift+Left` / `Shift+Right` : déplacer ; `T` : nouveau ; `W` : fermer ; `N` : renommer et sortir ; `1` à `9` : aller à l'onglet et sortir ; `Enter` : sortir |
+| `scroll` | Flèches ou `K` `J` : une ligne ; `PageUp` `PageDown` : une page ; `Home` `End` : début / fin ; `[` `]` : bloc précédent / suivant ; `Enter` : sortir |
+
+Modifiez-les, ou déclarez les vôtres, dans `keybindings.toml` :
+
+```toml
+[modes.resize]
+"Q" = "exit_mode"                  # ajoute une touche à un mode intégré
+
+[modes.git]                        # votre propre mode
+"S" = "split_down, exit"           # exécute, puis sort du mode
+"R" = "switch_mode:resize"         # remplace le mode actif
+```
+
+- Un nom de mode s'écrit avec des minuscules, des chiffres et `_`. Un mode ne prend que
+  des raccourcis simples, jamais de séquences.
+- `"none"` retire une touche d'un mode intégré.
+- `Escape` sort toujours du mode. Une touche sans liaison ne fait rien et n'atteint pas le
+  programme.
+- Le mode reste quand vous changez de panneau. Il est quitté quand la fenêtre perd le
+  clavier, qu'un dialogue, un menu, la palette ou l'onglet des paramètres s'ouvre, ou
+  qu'un rechargement le supprime.
 
 ## Protocoles clavier
 

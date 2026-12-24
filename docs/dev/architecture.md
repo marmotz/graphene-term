@@ -116,6 +116,7 @@ src/
                      entry
     hover.rs         pointer shape, hovered links and tooltips
     keyboard.rs      key presses, the actions they run, key fan-out to the broadcast targets
+    key_state.rs     sequence being typed or active mode: where each key goes
     layouts.rs       opening a layout in new tabs, saving the window as one
     notices.rs       desktop notifications of the panes, unseen counts, window badge
     overlays.rs      dialog, command palette and context menus

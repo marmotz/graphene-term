@@ -63,6 +63,8 @@ with the [keys of a text field](keybindings.md#text-fields).
   (see [Input editor](input-editor.md)); with several panes in the tab, they move the
   focus instead.
 
+To move, split or resize several times in a row, or to manage tabs, bind a shortcut to the `panes`, `resize` or `tabs` [mode](keybindings.md#modes).
+
 ## Pane title bar
 
 Every pane has a title bar at the top showing its title (set by the shell or the

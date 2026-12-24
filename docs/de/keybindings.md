@@ -13,6 +13,8 @@ dieselben Tastenkürzel (mit `Ctrl`, nicht `Cmd`).
 - [Textfelder](#textfelder)
 - [Spickzettel](#spickzettel)
 - [Tastenkürzel ändern](#tastenkürzel-ändern)
+- [Tastenfolgen](#tastenfolgen)
+- [Modi](#modi)
 - [Tastaturprotokolle](#tastaturprotokolle)
 - [Aktionsnamen](#aktionsnamen)
 
@@ -228,6 +230,61 @@ Regeln:
 - Auf einer Tastaturbelegung ohne lateinische Buchstaben (Kyrillisch, Griechisch...)
   entspricht ein Buchstaben-Tastenkürzel der Taste, auf der dieser Buchstabe auf einer
   US-Tastatur liegt.
+
+## Tastenfolgen
+
+Ein Tastenkürzel kann auch eine **Folge** sein: mehrere Kürzel nacheinander, durch ein Leerzeichen getrennt geschrieben.
+
+```toml
+[keybindings]
+"Ctrl+A V" = "split_right"         # Ctrl+A, dann V
+"Ctrl+A R" = "switch_mode:resize"  # wechselt in einen Modus
+"Ctrl+Shift+T" = "none"            # gibt die Taste für eine Folge frei
+"Ctrl+Shift+T X" = "close_tab"
+```
+
+- Während Sie eine Folge tippen, erreichen ihre Tasten das Programm nicht. Eine Taste,
+  die sie nicht fortsetzt, bricht sie ab und wird verworfen, ebenso `Escape`. Eine
+  Zusatztaste allein ändert nichts.
+- Eine unvollendete Folge wird nach einer Sekunde verworfen: Ändern Sie das mit
+  [`[keyboard] sequence_timeout_ms`](configuration.md), `0` wartet unbegrenzt.
+- Ein Kürzel kann nicht zugleich eine Aktion ausführen und eine Folge beginnen: Um
+  `Ctrl+Shift+T` zum Präfix zu machen, setzen Sie es zuerst auf `"none"`. Ein
+  widersprüchlicher Eintrag wird gemeldet und ignoriert.
+- Eine Folge hat Vorrang vor dem Eingabeeditor und der Suchleiste. `Escape` kann nicht
+  Teil einer Folge sein, und die Leertaste heißt `Space`.
+- Die Tasten einer Folge werden nie an andere Bereiche [übertragen](tabs-and-panes.md#broadcast).
+
+## Modi
+
+Ein **Modus** ersetzt die Kürzel durch einzelne Tasten, bis Sie ihn verlassen, um mehrmals die Größe zu ändern oder zu wechseln, ohne ein Präfix zu wiederholen. Sie betreten ihn mit `switch_mode:<Name>`, gebunden an ein Kürzel oder eine Folge. Standardmäßig ist keine Taste an einen Modus gebunden.
+
+| Modus | Tasten |
+|---|---|
+| `resize` | Pfeile oder `H` `J` `K` `L`: Bereich vergrößern/verkleinern; `=`: angleichen; `Enter`: verlassen |
+| `panes` | Pfeile oder `H` `J` `K` `L`: Fokus; `V` / `S`: nach rechts / unten teilen; `X`: schließen; `Z`: Zoom; `Tab`: nächster Bereich; `R`: Größenmodus; `Enter`: verlassen |
+| `tabs` | `Left` `Right` oder `H` `L`: vorheriger / nächster; `Shift+Left` / `Shift+Right`: verschieben; `T`: neu; `W`: schließen; `N`: umbenennen und verlassen; `1` bis `9`: zum Tab und verlassen; `Enter`: verlassen |
+| `scroll` | Pfeile oder `K` `J`: eine Zeile; `PageUp` `PageDown`: eine Seite; `Home` `End`: Anfang / Ende; `[` `]`: vorheriger / nächster Block; `Enter`: verlassen |
+
+Ändern Sie sie oder deklarieren Sie eigene in `keybindings.toml`:
+
+```toml
+[modes.resize]
+"Q" = "exit_mode"                  # fügt einem eingebauten Modus eine Taste hinzu
+
+[modes.git]                        # Ihr eigener Modus
+"S" = "split_down, exit"           # führt aus und verlässt den Modus
+"R" = "switch_mode:resize"         # ersetzt den aktiven Modus
+```
+
+- Ein Modusname besteht aus Kleinbuchstaben, Ziffern und `_`. Ein Modus nimmt nur
+  einzelne Kürzel, nie Folgen.
+- `"none"` entfernt eine Taste aus einem eingebauten Modus.
+- `Escape` verlässt den Modus immer. Eine nicht belegte Taste tut nichts und erreicht das
+  Programm nicht.
+- Der Modus bleibt beim Wechsel des Bereichs erhalten. Er endet, wenn das Fenster die
+  Tastatur verliert, ein Dialog, ein Menü, die Palette oder der Einstellungen-Tab sich
+  öffnet oder ein Neuladen ihn entfernt.
 
 ## Tastaturprotokolle
 

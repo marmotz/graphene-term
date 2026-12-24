@@ -68,6 +68,8 @@ con el título automático. El cuadro se edita con las
   de comandos (consulte [Editor de entrada](input-editor.md)); con varios paneles en la
   pestaña, mueven en cambio el foco.
 
+Para moverse, dividir o redimensionar varias veces seguidas, o gestionar las pestañas, asigne un atajo al [modo](keybindings.md#modos) `panes`, `resize` o `tabs`.
+
 ## Barra de título del panel
 
 Cada panel tiene arriba una barra de título que muestra su título (fijado por el shell o

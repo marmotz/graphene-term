@@ -68,6 +68,8 @@ Das Feld wird mit den [Tasten eines Textfelds](keybindings.md#textfelder) bearbe
   (siehe [Eingabeeditor](input-editor.md)); mit mehreren Bereichen im Tab bewegen sie
   stattdessen den Fokus.
 
+Um mehrmals hintereinander zu wechseln, zu teilen oder die Größe zu ändern oder Tabs zu verwalten, binden Sie ein Kürzel an den [Modus](keybindings.md#modi) `panes`, `resize` oder `tabs`.
+
 ## Titelleiste des Bereichs
 
 Jeder Bereich hat oben eine Titelleiste mit seinem Titel (von der Shell oder dem

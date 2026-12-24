@@ -107,6 +107,8 @@ uncomment the line below.
 - **Mouse selection**, including rectangular selection, and mouse reporting to
   applications: [selection and clipboard](docs/en/selection-and-clipboard.md).
 - **Remappable keybindings**: [keyboard shortcuts](docs/en/keybindings.md).
+- **Key sequences and modes** (`Ctrl+A V`, a resize mode, your own):
+  [key sequences](docs/en/keybindings.md#key-sequences) and [modes](docs/en/keybindings.md#modes).
 - **Kitty keyboard protocol** and xterm's modifyOtherKeys for the programs that ask for
   them (Neovim, Helix, fish 4, Vim), Graphene shortcuts kept:
   [keyboard protocols](docs/en/keybindings.md#keyboard-protocols).
@@ -184,6 +186,7 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 | Rectangular selection | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Mouse reporting to applications | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Remappable keybindings | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Key sequences and modal keybindings | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
 | **Configuration** | | | | | | |
 | Settings window (GUI) | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Live config reload | ✅ | ✅ | ⚠️⁶ | ✅ | ✅ | ✅ |
