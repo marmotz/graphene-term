@@ -125,11 +125,12 @@ conserva esas, como si hubiera escrito el texto en su filtro; los modos encontra
 despliegan. Borrar la búsqueda devuelve el filtro y los grupos y modos desplegados antes.
 
 También encuentra los nombres de sus perfiles, diseños, snippets y disparadores, pero no su
-contenido (comandos, patrones), y los textos del editor de temas, con el nombre de cada
-color, de los disparadores integrados, de las reglas de apertura, de los patrones de hints, de
-los hosts SSH y de las reglas de perfil. Un snippet encontrado se muestra en su ubicación,
-con sus carpetas abiertas; borrar la búsqueda devuelve la ubicación y las carpetas plegadas
-antes.
+contenido (comandos, patrones), y los textos del editor de temas, con el nombre de cada color,
+de los disparadores integrados, de las reglas de apertura, de los patrones de hints, de los
+hosts SSH y de las reglas de perfil. En cuanto tiene un perfil o un diseño, también se
+encuentran las etiquetas de sus campos (**Comando**, **Variables de entorno**...). Un snippet
+encontrado se muestra en su ubicación, con sus carpetas abiertas; borrar la búsqueda devuelve
+la ubicación y las carpetas plegadas antes.
 
 Al volver a la pestaña, encuentra la sección, la búsqueda, la posición de desplazamiento, el filtro
 de los atajos y los grupos y modos desplegados tal como los dejó, y las carpetas de snippets

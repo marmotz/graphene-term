@@ -116,10 +116,11 @@ the shortcuts of the actions. When it finds actions, the shortcuts list only kee
 if you had typed the text in its filter; the modes it finds unfold. Clearing the search
 gives back the filter and the groups and modes unfolded before.
 
-It finds as well the names of your profiles, layouts, snippets and triggers, but not what
-they hold (commands, patterns), and the texts of the theme editor, with the name of each
-color, of the built-in triggers, of the open rules, of the hint patterns, of the SSH hosts
-and of the profile rules. A snippet found shows in its location, its folders open;
+It finds as well the names of your profiles, layouts, snippets and triggers, but not what they
+hold (commands, patterns), and the texts of the theme editor, with the name of each color, of
+the built-in triggers, of the open rules, of the hint patterns, of the SSH hosts and of the
+profile rules. Once you have a profile or a layout, the labels of its fields (**Command**,
+**Environment variables**...) are found too. A snippet found shows in its location, its folders open;
 clearing the search gives back the location and the folders closed before.
 
 Coming back to the tab, you find the section, the search, the scroll position, the shortcuts

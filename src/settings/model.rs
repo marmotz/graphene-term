@@ -24,7 +24,7 @@ use crate::config::{
     SshMode, StartupMode, TabPosition, TriggerConfig, UpdateInterval, WindowScope, WindowStartup,
 };
 use crate::i18n::{
-    self, ChoiceMsg, HintPatternError, Lang, Msg, ProfileMsg, SettingsField as Field,
+    self, ChoiceMsg, HintPatternError, Lang, LayoutMsg, Msg, ProfileMsg, SettingsField as Field,
     SettingsGroup, SettingsSection as Section, UiText,
 };
 use crate::input::keybindings::{
@@ -1282,7 +1282,7 @@ impl SettingsModel {
     }
 
     /// The fixed texts drawn in the own boxes of `section`, but their titles: hints,
-    /// columns, theme colors and built-in triggers. A message of an empty list is not
+    /// columns, labels of the selected profile or layout, theme colors and built-in triggers. A message of an empty list is not
     /// one of them.
     pub fn box_texts(&self, section: Section) -> Vec<Msg> {
         let columns = |shown: bool, columns: &[Msg]| {
@@ -1311,9 +1311,38 @@ impl SettingsModel {
                 ));
                 texts
             }
-            Section::Profiles => [ProfileMsg::RulesHint, ProfileMsg::NewRule]
-                .map(Msg::ProfileEditor)
-                .to_vec(),
+            Section::Profiles => {
+                let mut texts = [ProfileMsg::RulesHint, ProfileMsg::NewRule]
+                    .map(Msg::ProfileEditor)
+                    .to_vec();
+                texts.extend(columns(
+                    !self.profile_files.is_empty(),
+                    &[
+                        ProfileMsg::Command,
+                        ProfileMsg::Directory,
+                        ProfileMsg::Environment,
+                        ProfileMsg::Theme,
+                        ProfileMsg::FontFamily,
+                        ProfileMsg::FontSize,
+                        ProfileMsg::Colors,
+                    ]
+                    .map(Msg::ProfileEditor),
+                ));
+                texts
+            }
+            Section::Layouts => columns(
+                !self.layout_files.is_empty(),
+                &[
+                    Msg::LayoutEditor(LayoutMsg::TabTitle),
+                    Msg::LayoutEditor(LayoutMsg::TabShown),
+                    Msg::LayoutEditor(LayoutMsg::Hint),
+                    Msg::LayoutEditor(LayoutMsg::PaneProfile),
+                    Msg::ProfileEditor(ProfileMsg::Command),
+                    Msg::ProfileEditor(ProfileMsg::Directory),
+                    Msg::ProfileEditor(ProfileMsg::Environment),
+                    Msg::LayoutEditor(LayoutMsg::PaneActive),
+                ],
+            ),
             Section::Triggers => TriggerPreset::ALL
                 .into_iter()
                 .flat_map(|preset| {

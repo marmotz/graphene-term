@@ -5709,7 +5709,15 @@ mod tests {
             "[links]\nopen = [{ extensions = [\"md\"], command = \"vim {file}\" }]\n\
              [hints]\npatterns = [{ name = \"ticket\", regex = \"T-[0-9]+\" }]\n",
         );
-        for model in [model(""), full] {
+        // The labels of a profile and of a layout only show with one to edit.
+        let dir = SnippetDir::new("labels");
+        dir.write("profiles/work.toml", "");
+        dir.write("layouts/work.toml", "[[tab]]\n[tab.pane]\n");
+        let lists = model_in(&dir.0, "");
+        for section in [SettingsSection::Profiles, SettingsSection::Layouts] {
+            assert!(lists.box_texts(section).len() > model("").box_texts(section).len());
+        }
+        for model in [model(""), full, lists] {
             for section in SettingsSection::ALL {
                 for msg in model.box_texts(section) {
                     let text = french(msg);

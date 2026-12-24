@@ -422,6 +422,43 @@ mod tests {
     }
 
     #[test]
+    fn the_labels_of_a_profile_and_a_layout_are_found_once_there_is_one() {
+        let dir = std::env::temp_dir().join(format!("graphene-labels-{}", std::process::id()));
+        // A leftover of an earlier run, if any.
+        let _ = std::fs::remove_dir_all(&dir);
+        for (file, text) in [
+            ("profiles/work.toml", ""),
+            ("layouts/work.toml", "[[tab]]\n[tab.pane]\n"),
+        ] {
+            let path = dir.join(file);
+            std::fs::create_dir_all(path.parent().expect("a folder")).expect("folder");
+            std::fs::write(path, text).expect("file");
+        }
+        let full = SettingsModel::new(
+            &Config::default(),
+            &LoadErrors::default(),
+            Some(dir.clone()),
+            Appearance::Dark,
+        );
+        std::fs::remove_dir_all(&dir).expect("removed");
+        let label = Msg::ProfileEditor(crate::i18n::ProfileMsg::Environment);
+        for lang in i18n::LANGS {
+            let text = i18n::text(lang, &label).into_string();
+            let target = Target::Text(text.clone());
+            for (model, shown) in [(&model(""), false), (&full, true)] {
+                let found = search(model, lang, &text);
+                for section in [SettingsSection::Profiles, SettingsSection::Layouts] {
+                    assert_eq!(
+                        targets(&found, section).contains(&target),
+                        shown,
+                        "{lang:?} {section:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn the_entries_of_the_user_are_found_by_their_name_not_their_values() {
         let dir = std::env::temp_dir().join(format!("graphene-search-{}", std::process::id()));
         // A leftover of an earlier run, if any.

@@ -272,7 +272,8 @@ impl View {
             .num_columns(2)
             .spacing([16.0, ROW_GAP * 2.0])
             .show(ui, |ui| {
-                ui.show_label(label(ProfileMsg::Command));
+                self.marks
+                    .label(ui, self.marks.text(label(ProfileMsg::Command)));
                 ui.vertical(|ui| {
                     let command = profile.command.as_deref().map(join_command);
                     let command = command.unwrap_or_default();
@@ -293,7 +294,8 @@ impl View {
                 });
                 ui.end_row();
 
-                ui.show_label(label(ProfileMsg::Directory));
+                self.marks
+                    .label(ui, self.marks.text(label(ProfileMsg::Directory)));
                 let cwd = profile
                     .cwd
                     .as_ref()
@@ -310,23 +312,28 @@ impl View {
                 }
                 ui.end_row();
 
-                ui.show_label(label(ProfileMsg::Environment));
+                self.marks
+                    .label(ui, self.marks.text(label(ProfileMsg::Environment)));
                 ui.vertical(|ui| self.variables(ui, lang, name, profile, ops));
                 ui.end_row();
 
-                ui.show_label(label(ProfileMsg::Theme));
+                self.marks
+                    .label(ui, self.marks.text(label(ProfileMsg::Theme)));
                 theme_list(ui, lang, model, name, profile, ops);
                 ui.end_row();
 
-                ui.show_label(label(ProfileMsg::FontFamily));
+                self.marks
+                    .label(ui, self.marks.text(label(ProfileMsg::FontFamily)));
                 family_list(ui, lang, model, name, profile, ops);
                 ui.end_row();
 
-                ui.show_label(label(ProfileMsg::FontSize));
+                self.marks
+                    .label(ui, self.marks.text(label(ProfileMsg::FontSize)));
                 ui.vertical(|ui| self.size_field(ui, lang, model, name, profile, ops));
                 ui.end_row();
 
-                ui.show_label(label(ProfileMsg::Colors));
+                self.marks
+                    .label(ui, self.marks.text(label(ProfileMsg::Colors)));
                 ui.vertical(|ui| self.colors(ui, lang, model, name, profile, ops));
                 ui.end_row();
             });

@@ -778,7 +778,8 @@ and HTTP code (`update::fetch_latest`) stay thin.
 - Search (`settings/search.rs`): `matches(model, lang, query)` lists the sections holding the
   text of `View.search`, with what matches in each (`Target`): section and group names,
   box titles (`SettingsModel::box_titles`) and the fixed texts of the boxes that have their own
-  drawing (`box_texts`: only those drawn, so no column of an empty table), names of the user's
+  drawing (`box_texts`: only those drawn, so no column of an empty table, and the labels of a profile or a
+  layout only when there is one), names of the user's
   profiles, layouts, snippets and triggers (`entry_names`, never their values), labels, hints and keys of the visible fields, names of
   the actions, of their groups and of the modes with their keys (`found_modes`), compared once folded (`fold`: case, accents,
   no-break spaces). It runs at each frame of a search, without a cache. The sidebar hides the
