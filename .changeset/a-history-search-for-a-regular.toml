@@ -1,0 +1,21 @@
+type = "fix"
+
+en = """
+A history search for a regular expression starting with ^ now finds every line, not only the first ones.
+"""
+
+fr = """
+La recherche dans l'historique d'une expression régulière commençant par ^ trouve désormais toutes les lignes, et non plus seulement les premières.
+"""
+
+es = """
+La búsqueda en el historial de una expresión regular que empieza por ^ encuentra ahora todas las líneas, no solo las primeras.
+"""
+
+de = """
+Die Verlaufssuche nach einem regulären Ausdruck, der mit ^ beginnt, findet jetzt alle Zeilen und nicht nur die ersten.
+"""
+
+it = """
+La ricerca nella cronologia di un'espressione regolare che inizia con ^ ora trova tutte le righe, non solo le prime.
+"""

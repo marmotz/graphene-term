@@ -477,16 +477,35 @@ fn find<L>(
 
 /// The matches of `regex` between `start` and `end`, both included, left to right and
 /// top to bottom. Nothing when `start` is after `end`.
+///
+/// Logical lines (a line and those it wraps into) are searched one at a time: a match
+/// cannot span two of them, and a regex anchored with `^` would otherwise stop the
+/// search at the first line it does not match.
 pub(crate) fn find_in<L>(
     term: &Term<L>,
     regex: &mut RegexSearch,
     start: Point,
     end: Point,
 ) -> Vec<RangeInclusive<Point>> {
-    if start > end {
-        return Vec::new();
+    let mut matches = Vec::new();
+    let mut from = start;
+    while from <= end {
+        let to = term.line_search_right(from).min(end);
+        // `RegexIter` wraps around the whole grid once its origin passes `to`, which
+        // happens after a wide character: stop at the first match going back.
+        let mut last = None;
+        matches.extend(
+            RegexIter::new(from, to, Direction::Right, term, regex).take_while(|range| {
+                let onward = *range.start() >= from
+                    && *range.end() <= to
+                    && last.is_none_or(|last| *range.start() > last);
+                last = Some(*range.end());
+                onward
+            }),
+        );
+        from = Point::new(to.line + 1, Column(0));
     }
-    RegexIter::new(start, end, Direction::Right, term, regex).collect()
+    matches
 }
 
 /// Whether the characters just before and after `range` (across wrapped lines) are not
@@ -612,6 +631,27 @@ mod tests {
         session.command("false", &["foo failed"], 1);
         session.feed(&format!("{}$ foo", prompt()));
         session
+    }
+
+    #[test]
+    fn a_pattern_anchored_at_the_start_is_found_on_every_line() {
+        let mut session = Session::new(100);
+        session.feed("building\r\nDeployed a\r\nb\r\nDeployed c\r\n");
+        let anchored = Query {
+            regex: true,
+            ..query("^Deployed")
+        };
+        assert_eq!(
+            starts(&search(&session, anchored)),
+            [(RowSource::Live, 1, 0), (RowSource::Live, 3, 0)]
+        );
+    }
+
+    #[test]
+    fn a_wide_character_ending_a_line_is_found_once() {
+        let mut session = Session::sized(4, 3, 100);
+        session.feed("ab中\r\ncd\r\n");
+        assert_eq!(starts(&search(&session, query("中"))).len(), 1);
     }
 
     #[test]
