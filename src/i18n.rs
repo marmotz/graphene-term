@@ -1190,6 +1190,19 @@ pub enum Msg {
     /// The palette entry entering the mode of that title.
     EnterMode(String),
     ExitMode,
+    /// Title of the modes list of the keyboard section.
+    ModesTitle,
+    ModesHint,
+    NewMode,
+    /// Label of the field naming a mode.
+    ModeName,
+    ModeNameError(NameError),
+    /// Checkbox of a key of a mode: the mode is left once it ran.
+    LeaveAfter,
+    /// Choice of what a new key of a mode runs.
+    AddModeKey,
+    ConfirmDeleteMode(String),
+    Restore,
     /// The small label above the title of a contextual tip.
     TipBadge,
     /// Title of a contextual tip.
@@ -2172,6 +2185,21 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             "enter-mode"
         }
         Msg::ExitMode => "exit-mode",
+        Msg::ModesTitle => "modes-title",
+        Msg::ModesHint => "modes-hint",
+        Msg::NewMode => "new-mode",
+        Msg::ModeName => "mode-name",
+        Msg::ModeNameError(error) => {
+            args.set("error", name_error_key(*error));
+            "mode-name-error"
+        }
+        Msg::LeaveAfter => "leave-after",
+        Msg::AddModeKey => "add-mode-key",
+        Msg::ConfirmDeleteMode(name) => {
+            args.set("name", name.as_str());
+            "confirm-delete-mode"
+        }
+        Msg::Restore => "restore",
         Msg::TipBadge => "tip-badge",
         Msg::TipTitle(tip) => {
             args.set("tip", tip.id().replace('_', "-"));
@@ -3476,6 +3504,15 @@ mod tests {
             Msg::SwitchToMode(_) => 333,
             Msg::EnterMode(_) => 335,
             Msg::ExitMode => 334,
+            Msg::ModesTitle => 338,
+            Msg::ModesHint => 339,
+            Msg::NewMode => 340,
+            Msg::ModeName => 341,
+            Msg::ModeNameError(_) => 342,
+            Msg::LeaveAfter => 343,
+            Msg::AddModeKey => 344,
+            Msg::ConfirmDeleteMode(_) => 345,
+            Msg::Restore => 346,
             Msg::ShowWelcome => 158,
             Msg::TipBadge => 159,
             Msg::TipTitle(_) => 160,
@@ -3612,7 +3649,7 @@ mod tests {
             Msg::CreateTrigger => 324,
         }
     }
-    const VARIANT_COUNT: usize = 338;
+    const VARIANT_COUNT: usize = 347;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -4309,7 +4346,18 @@ mod tests {
             Msg::SwitchToMode("git".into()),
             Msg::EnterMode("git".into()),
             Msg::ExitMode,
+            Msg::ModesTitle,
+            Msg::ModesHint,
+            Msg::NewMode,
+            Msg::ModeName,
+            Msg::LeaveAfter,
+            Msg::AddModeKey,
+            Msg::ConfirmDeleteMode("git".into()),
+            Msg::Restore,
         ]);
+        messages.extend(
+            [NameError::Empty, NameError::Invalid, NameError::Taken].map(Msg::ModeNameError),
+        );
         messages.push(Msg::TipBadge);
         messages.extend(Tip::ALL.map(Msg::TipTitle));
         messages.extend(Tip::ALL.map(Msg::TipText));
@@ -5074,6 +5122,7 @@ mod tests {
             Msg::ActionGroup(ActionGroup::Application),
             Msg::TipViaPalette,
             Msg::LayoutTag,
+            Msg::ModesTitle,
             Msg::SnippetGlobal,
             Msg::ProfileEditor(ProfileMsg::Points),
             Msg::ActionGroupCount {

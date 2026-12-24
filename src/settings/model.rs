@@ -2,6 +2,8 @@
 //! configuration, errors routed by key, the locked state of an unreadable file, and the
 //! changes an edit makes to `config.toml`. Pure; drawn by `view`.
 
+mod modes;
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -200,11 +202,20 @@ pub fn parse_hint_pattern(name: &str, regex: &str) -> Result<HintPattern, Msg> {
     })
 }
 
+pub use modes::ModeRow;
+
 /// A change to `config.toml`, by raw key segments (`["font", "size"]`).
 #[derive(Debug, Clone, PartialEq)]
 pub enum Change {
     Set(Vec<String>, Value),
     Remove(Vec<String>),
+    /// An empty table of `keybindings.toml`: a new mode.
+    AddTable(Vec<String>),
+    /// Renames a mode of `keybindings.toml`, with the `switch_mode:` naming it.
+    RenameMode {
+        from: String,
+        to: String,
+    },
 }
 
 /// A change to a theme file, made on the theme being edited
@@ -3083,6 +3094,11 @@ per_second = 0.2
                     let path: Vec<&str> = path.iter().map(String::as_str).collect();
                     edit.remove(&path);
                 }
+                Change::AddTable(path) => {
+                    let path: Vec<&str> = path.iter().map(String::as_str).collect();
+                    edit.add_table(&path).unwrap();
+                }
+                Change::RenameMode { from, to } => edit.rename_mode(from, to),
             }
         }
         let text = edit.to_string();

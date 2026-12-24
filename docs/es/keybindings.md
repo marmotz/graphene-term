@@ -264,7 +264,14 @@ Un **modo** sustituye los atajos por teclas simples hasta que salga de él, para
 | `tabs` | `Left` `Right` o `H` `L`: anterior / siguiente; `Shift+Left` / `Shift+Right`: mover; `T`: nueva; `W`: cerrar; `N`: renombrar y salir; `1` a `9`: ir a la pestaña y salir; `Enter`: salir |
 | `scroll` | Flechas o `K` `J`: una línea; `PageUp` `PageDown`: una página; `Home` `End`: principio / final; `[` `]`: bloque anterior / siguiente; `Enter`: salir |
 
-Cámbielos, o declare los suyos, en `keybindings.toml`:
+La sección **Teclado** de la pestaña de ajustes muestra los modos bajo los atajos.
+Despliegue un modo para añadir una tecla (**+**, o **Añadir una tecla para…** para lo que
+todavía no ejecuta), quitar una (**×**) o marcar **Salir después**. **Modo nuevo** crea
+uno propio, que puede **Renombrar** (las entradas `switch_mode:` lo siguen) o
+**Eliminar** (se quitan los atajos y las teclas que entran en él). **Restablecer**
+devuelve sus teclas a un modo integrado modificado.
+
+También puede cambiarlos, o declarar los suyos, en `keybindings.toml`:
 
 ```toml
 [modes.resize]

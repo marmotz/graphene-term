@@ -605,6 +605,20 @@ mode-scroll = Scroll
 switch-to-mode = Mode: { $name }
 enter-mode = Enter { $name } mode
 exit-mode = Exit mode
+modes-title = Modes
+modes-hint = Single keys that replace the shortcuts until Escape.
+new-mode = New mode
+mode-name = Name
+mode-name-error = { $error ->
+    [empty] Enter a name
+    [invalid] Lowercase letters, digits and "_" only
+   *[taken] A mode already has this name
+}
+leave-after = Leave after
+add-mode-key = Add a key for…
+# $name: the name of the mode.
+confirm-delete-mode = Delete the mode "{ $name }"? The keys entering it are removed too.
+restore = Restore
 # Contextual tips: the label above the title, the title and the text of each tip.
 tip-badge = Tip
 tip-title = { $tip ->

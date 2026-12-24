@@ -265,7 +265,14 @@ Una **modalità** sostituisce le scorciatoie con tasti singoli finché non ne es
 | `tabs` | `Left` `Right` o `H` `L`: precedente / successiva; `Shift+Left` / `Shift+Right`: sposta; `T`: nuova; `W`: chiudi; `N`: rinomina ed esci; `1` a `9`: vai alla scheda ed esci; `Enter`: esci |
 | `scroll` | Frecce o `K` `J`: una riga; `PageUp` `PageDown`: una pagina; `Home` `End`: inizio / fine; `[` `]`: blocco precedente / successivo; `Enter`: esci |
 
-Modificale, o dichiarane di tue, in `keybindings.toml`:
+La sezione **Tastiera** della scheda delle impostazioni elenca le modalità sotto le
+scorciatoie. Espandi una modalità per aggiungere un tasto (**+**, o **Aggiungi un tasto
+per…** per ciò che non esegue ancora), rimuoverne uno (**×**) o spuntare **Esci dopo**.
+**Nuova modalità** ne crea una tua, che puoi **Rinominare** (le voci `switch_mode:` la
+seguono) o **Eliminare** (vengono rimossi le scorciatoie e i tasti che la attivano).
+**Ripristina** restituisce i suoi tasti a una modalità integrata modificata.
+
+Puoi anche modificarle, o dichiararne di tue, in `keybindings.toml`:
 
 ```toml
 [modes.resize]

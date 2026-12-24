@@ -119,7 +119,7 @@ décommenter la ligne ci-dessous.
   applications : [sélection et presse-papiers](docs/fr/selection-and-clipboard.md).
 - **Raccourcis clavier modifiables** : [raccourcis clavier](docs/fr/keybindings.md).
 - **Séquences de touches et modes** (`Ctrl+A V`, un mode de redimensionnement, les
-  vôtres) : [séquences](docs/fr/keybindings.md#séquences-de-touches) et
+  vôtres), réglés dans `keybindings.toml` ou dans les paramètres : [séquences](docs/fr/keybindings.md#séquences-de-touches) et
   [modes](docs/fr/keybindings.md#modes).
 - **Protocole clavier de kitty** et modifyOtherKeys d'xterm pour les programmes qui les
   demandent (Neovim, Helix, fish 4, Vim), raccourcis de Graphene conservés :

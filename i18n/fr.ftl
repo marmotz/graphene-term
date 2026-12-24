@@ -587,6 +587,20 @@ mode-scroll = Défilement
 switch-to-mode = Mode : { $name }
 enter-mode = Entrer dans le mode { $name }
 exit-mode = Quitter le mode
+modes-title = Modes
+modes-hint = Des touches simples qui remplacent les raccourcis jusqu’à Échap.
+new-mode = Nouveau mode
+mode-name = Nom
+mode-name-error = { $error ->
+    [empty] Saisissez un nom
+    [invalid] Lettres minuscules, chiffres et « _ » uniquement
+   *[taken] Un mode porte déjà ce nom
+}
+leave-after = Quitter ensuite
+add-mode-key = Ajouter une touche pour…
+# $name: the name of the mode.
+confirm-delete-mode = Supprimer le mode « { $name } » ? Les touches qui y entrent sont aussi retirées.
+restore = Rétablir
 # Astuces contextuelles : l'étiquette au-dessus du titre, le titre et le texte de chaque astuce.
 tip-badge = Astuce
 tip-title = { $tip ->

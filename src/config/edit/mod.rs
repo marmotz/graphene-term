@@ -10,7 +10,7 @@ use toml_edit::DocumentMut;
 
 use crate::config::{ConfigError, ConfigErrorKind, DEFAULT_CONFIG, KEYBINDINGS_FILE, key_path};
 use crate::i18n::ConfigMsg;
-use crate::input::keybindings::Launch;
+use crate::input::keybindings::{Launch, SWITCH_MODE_PREFIX};
 use crate::platform::atomic_file::write_atomic;
 
 mod completion;
@@ -183,6 +183,25 @@ impl ConfigEdit {
             reason = "the callers give the path of a key, never an empty one"
         )]
         let (key, parents) = path.split_last().expect("a key path is never empty");
+        let table = self.table_at(parents)?;
+
+        let mut value = value.into();
+        if let Some(existing) = table.get_mut(key).and_then(toml_edit::Item::as_value_mut) {
+            *value.decor_mut() = existing.decor().clone();
+            *existing = value;
+        } else {
+            table.insert(key, toml_edit::Item::Value(value));
+        }
+        Ok(())
+    }
+
+    /// Creates the table at `path` (`["modes", "git"]`) when it is missing.
+    pub(crate) fn add_table(&mut self, path: &[&str]) -> Result<(), ConfigError> {
+        self.table_at(path).map(|_| ())
+    }
+
+    /// The table at `path`, created with its parents when missing.
+    fn table_at(&mut self, path: &[&str]) -> Result<&mut dyn toml_edit::TableLike, ConfigError> {
         let file = self.file.clone();
         let not_a_table = |end: usize| {
             let name = key_path(&path[..end]);
@@ -195,43 +214,86 @@ impl ConfigEdit {
             }
         };
 
-        if let Some(section) = parents.first()
-            && !self.document.contains_key(section)
-        {
-            // Appended after everything, so the trailing commented defaults stay above.
-            let mut table = toml_edit::Table::new();
-            let trailing = self
-                .document
-                .trailing()
-                .as_str()
-                .unwrap_or_default()
-                .to_owned();
-            if !trailing.is_empty() {
-                table.decor_mut().set_prefix(trailing);
+        // A new section is appended after everything, so the trailing commented defaults
+        // stay above: they become the comments of the first header it writes.
+        let mut trailing = match path.first() {
+            Some(section) if !self.document.contains_key(section) => {
+                let trailing = self.document.trailing().as_str().unwrap_or_default();
+                let trailing = trailing.to_owned();
                 self.document.set_trailing("");
+                trailing
             }
-            self.document.insert(section, toml_edit::Item::Table(table));
-        }
+            _ => String::new(),
+        };
 
         let mut table: &mut dyn toml_edit::TableLike = self.document.as_table_mut();
-        for (index, parent) in parents.iter().enumerate() {
-            if !table.contains_key(parent) {
-                table.insert(parent, toml_edit::Item::Table(toml_edit::Table::new()));
+        for (index, segment) in path.iter().enumerate() {
+            if !table.contains_key(segment) {
+                let mut new = toml_edit::Table::new();
+                if index + 1 < path.len() {
+                    // `[modes.git]` alone, without an empty `[modes]`.
+                    new.set_implicit(index > 0 || *segment == "modes");
+                }
+                if !new.is_implicit() && !trailing.is_empty() {
+                    new.decor_mut().set_prefix(std::mem::take(&mut trailing));
+                }
+                table.insert(segment, toml_edit::Item::Table(new));
             }
             table = table
-                .get_mut(parent)
+                .get_mut(segment)
                 .and_then(toml_edit::Item::as_table_like_mut)
                 .ok_or_else(|| not_a_table(index + 1))?;
         }
+        Ok(table)
+    }
 
-        let mut value = value.into();
-        if let Some(existing) = table.get_mut(key).and_then(toml_edit::Item::as_value_mut) {
-            *value.decor_mut() = existing.decor().clone();
-            *existing = value;
-        } else {
-            table.insert(key, toml_edit::Item::Value(value));
+    /// Renames the mode `from` to `to`, and points the `switch_mode:<from>` values of
+    /// every entry to it.
+    pub(crate) fn rename_mode(&mut self, from: &str, to: &str) {
+        if let Some(modes) = self
+            .document
+            .get_mut("modes")
+            .and_then(toml_edit::Item::as_table_like_mut)
+            && let Some(table) = modes.remove(from)
+        {
+            modes.insert(to, table);
         }
-        Ok(())
+        let old = format!("{SWITCH_MODE_PREFIX}{from}");
+        let new = format!("{SWITCH_MODE_PREFIX}{to}");
+        let retarget = |item: &mut toml_edit::Item| {
+            let Some(value) = item.as_value_mut() else {
+                return;
+            };
+            let Some(rest) = value.as_str().and_then(|text| text.strip_prefix(&old)) else {
+                return;
+            };
+            // Not another mode whose name starts alike.
+            if !(rest.is_empty() || rest.starts_with(',')) {
+                return;
+            }
+            let decor = value.decor().clone();
+            *value = format!("{new}{rest}").into();
+            *value.decor_mut() = decor;
+        };
+        let retarget_table = |item: &mut toml_edit::Item| {
+            if let Some(table) = item.as_table_like_mut() {
+                for (_, item) in table.iter_mut() {
+                    retarget(item);
+                }
+            }
+        };
+        if let Some(keybindings) = self.document.get_mut("keybindings") {
+            retarget_table(keybindings);
+        }
+        if let Some(modes) = self
+            .document
+            .get_mut("modes")
+            .and_then(toml_edit::Item::as_table_like_mut)
+        {
+            for (_, mode) in modes.iter_mut() {
+                retarget_table(mode);
+            }
+        }
     }
 
     /// The document itself, for the edits that [`ConfigEdit::set`] cannot express (the
@@ -268,7 +330,19 @@ impl ConfigEdit {
                 None => return,
             }
         }
-        table.remove(key);
+        let removed = table.remove(key);
+        // The comments above a removed table (the commented defaults) are kept.
+        if let Some(comments) = removed
+            .as_ref()
+            .and_then(toml_edit::Item::as_table)
+            .filter(|table| has_comment(table.decor()))
+            .and_then(|table| table.decor().prefix())
+            .and_then(toml_edit::RawString::as_str)
+        {
+            let trailing = self.document.trailing().as_str().unwrap_or_default();
+            let trailing = format!("{comments}{trailing}");
+            self.document.set_trailing(trailing);
+        }
 
         if parents == ["keybindings"]
             && let Some(keybindings) = self

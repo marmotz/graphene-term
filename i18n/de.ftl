@@ -588,6 +588,20 @@ mode-scroll = Blättern
 switch-to-mode = Modus: { $name }
 enter-mode = In den Modus { $name } wechseln
 exit-mode = Modus verlassen
+modes-title = Modi
+modes-hint = Einzelne Tasten, die bis Escape die Tastenkürzel ersetzen.
+new-mode = Neuer Modus
+mode-name = Name
+mode-name-error = { $error ->
+    [empty] Geben Sie einen Namen ein
+    [invalid] Nur Kleinbuchstaben, Ziffern und „_“
+   *[taken] Ein Modus mit diesem Namen existiert bereits
+}
+leave-after = Danach verlassen
+add-mode-key = Taste hinzufügen für…
+# $name: the name of the mode.
+confirm-delete-mode = Den Modus „{ $name }“ löschen? Die Tasten, die ihn aktivieren, werden ebenfalls entfernt.
+restore = Wiederherstellen
 # Kontextbezogene Tipps: die Marke über dem Titel, Titel und Text jedes Tipps.
 tip-badge = Tipp
 tip-title = { $tip ->

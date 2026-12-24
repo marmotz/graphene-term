@@ -1,0 +1,22 @@
+type = "feature"
+guide = "keybindings.md#modes"
+
+en = """
+Manage the modes in the Keyboard section of the settings: change their keys, choose which ones leave the mode, create, rename and delete your own modes, and restore the built-in ones.
+"""
+
+fr = """
+Gérez les modes dans la section Clavier des paramètres : modifiez leurs touches, choisissez celles qui quittent le mode, créez, renommez et supprimez vos modes, et rétablissez les modes intégrés.
+"""
+
+es = """
+Gestione los modos en la sección Teclado de los ajustes: cambie sus teclas, elija cuáles salen del modo, cree, renombre y elimine sus modos y restablezca los integrados.
+"""
+
+de = """
+Verwalten Sie die Modi im Abschnitt Tastatur der Einstellungen: Ändern Sie ihre Tasten, legen Sie fest, welche den Modus verlassen, erstellen, benennen und löschen Sie eigene Modi und stellen Sie die eingebauten wieder her.
+"""
+
+it = """
+Gestisci le modalità nella sezione Tastiera delle impostazioni: modifica i loro tasti, scegli quali escono dalla modalità, crea, rinomina ed elimina le tue modalità e ripristina quelle integrate.
+"""

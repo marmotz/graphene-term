@@ -380,6 +380,7 @@ src/
                      over the content area, edits written to the files
     model.rs         SettingsModel: field values from Config, errors by key, locked state, edits ->
                      changes to write (pure)
+    model/modes.rs   the modes of the keyboard section: rows and changes of keybindings.toml (pure)
     trigger_editor.rs  the trigger being edited (pure but for the locks of PreviewSource):
                      validity, the TriggerOps saving it, the preview of its pattern
     snippets.rs      model of the snippets section (pure): roots of the tree (global folder, projects
@@ -391,6 +392,8 @@ src/
     view/
       mod.rs           egui drawing: sections sidebar, file problems, section fields (thin)
       shortcuts.rs     shortcuts section: capture of a key press, conflicts, list of bindings
+      modes.rs         modes list under it: the keys of each mode, new, renamed, deleted and
+                       restored modes
       ssh.rs           SSH section: the [ssh.hosts] exceptions, under the mode field
       profiles.rs      profiles section: list of profiles, their fields, the ordered rules
       layouts.rs       layouts section: default layout, list, tabs, scaled preview and pane fields

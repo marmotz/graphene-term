@@ -588,6 +588,20 @@ mode-scroll = Desplazamiento
 switch-to-mode = Modo: { $name }
 enter-mode = Entrar en el modo { $name }
 exit-mode = Salir del modo
+modes-title = Modos
+modes-hint = Teclas sueltas que sustituyen a los atajos hasta Escape.
+new-mode = Modo nuevo
+mode-name = Nombre
+mode-name-error = { $error ->
+    [empty] Escriba un nombre
+    [invalid] Solo letras minúsculas, cifras y «_»
+   *[taken] Ya existe un modo con este nombre
+}
+leave-after = Salir después
+add-mode-key = Añadir una tecla para…
+# $name: the name of the mode.
+confirm-delete-mode = ¿Eliminar el modo «{ $name }»? También se quitan las teclas que entran en él.
+restore = Restablecer
 # Consejos contextuales: la etiqueta sobre el título, el título y el texto de cada consejo.
 tip-badge = Consejo
 tip-title = { $tip ->

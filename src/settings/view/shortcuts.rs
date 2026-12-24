@@ -7,6 +7,7 @@ use egui::{
 use nucleo_matcher::chars;
 use winit::keyboard::{Key, ModifiersState, NamedKey, PhysicalKey};
 
+use super::modes::ModeConflict;
 use super::{
     ADD_MARK, CHIP_REMOVE, Capture, Conflict, FIELD_WIDTH, Group, HIGHLIGHT, LABEL_SHARE,
     ROW_MARGIN, SHORTCUTS_GAP, ShortcutFilter, View, chip, chip_width, column, square_button,
@@ -87,6 +88,62 @@ fn fold(text: &str) -> String {
         .collect()
 }
 
+/// A heading that folds or unfolds what is under it: the arrow, `name` and `counter`.
+/// Returns whether it was clicked; without `enabled` it is weak, folded and cannot be.
+pub(super) fn fold_heading(
+    ui: &mut Ui,
+    id: egui::Id,
+    name: UiText,
+    counter: UiText,
+    unfolded: bool,
+    enabled: bool,
+) -> bool {
+    let background = ui.painter().add(Shape::Noop);
+    let heading = Frame::NONE
+        .inner_margin(Margin::symmetric(6, ROW_MARGIN))
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = ui.spacing().icon_spacing;
+                let side = Vec2::splat(ui.spacing().icon_width);
+                let (icon, _) = ui.allocate_exact_size(side, Sense::hover());
+                ui.spacing_mut().item_spacing.x = 0.0;
+                if enabled {
+                    ui.show_label(name.strong());
+                } else {
+                    ui.show_label(name.weak());
+                }
+                ui.show_label(counter.weak());
+                icon
+            })
+            .inner
+        });
+    let rect = Rect::from_x_y_ranges(ui.max_rect().x_range(), heading.response.rect.y_range());
+    let sense = if enabled {
+        Sense::click()
+    } else {
+        Sense::hover()
+    };
+    let mut response = ui.interact(rect, id, sense);
+    if enabled {
+        response = response.on_hover_cursor(CursorIcon::PointingHand);
+    }
+    let clicked = response.clicked();
+    let unfolded = enabled && unfolded != clicked;
+    let visuals = ui.visuals();
+    let fill = if enabled && response.hovered() {
+        visuals.selection.bg_fill.gamma_multiply(HIGHLIGHT)
+    } else {
+        Color32::TRANSPARENT
+    };
+    ui.painter().set(
+        background,
+        Shape::rect_filled(rect, visuals.widgets.noninteractive.corner_radius, fill),
+    );
+    response.rect = heading.inner;
+    egui::collapsing_header::paint_default_icon(ui, if unfolded { 1.0 } else { 0.0 }, &response);
+    clicked
+}
+
 impl View {
     /// Takes a key press while a shortcut is captured; returns the changes to write.
     /// `Escape` alone cancels, a modifier alone keeps waiting. The keys captured for an
@@ -106,7 +163,7 @@ impl View {
         };
         let locked = match capture {
             Capture::Field(_) => model.locked(),
-            Capture::Bind(..) | Capture::Search => model.shortcuts_locked(),
+            Capture::Bind(..) | Capture::Search | Capture::ModeKey(..) => model.shortcuts_locked(),
         };
         if locked.is_some() || (mods.is_empty() && *key == Key::Named(NamedKey::Escape)) {
             self.capturing = None;
@@ -133,6 +190,25 @@ impl View {
                 }
                 self.capturing = Some(Capture::Bind(binding, typed));
                 Vec::new()
+            }
+            Capture::ModeKey(mode, target) => {
+                // `Escape` cannot be bound in a mode: keep waiting.
+                if shortcut.is_escape() {
+                    self.capturing = Some(Capture::ModeKey(mode, target));
+                    return Vec::new();
+                }
+                match model.add_mode_key(&mode, shortcut, &target) {
+                    Ok(changes) => changes,
+                    Err(other) => {
+                        self.modes_ui.conflict = Some(ModeConflict {
+                            mode,
+                            shortcut,
+                            target,
+                            other,
+                        });
+                        Vec::new()
+                    }
+                }
             }
             Capture::Field(field) => {
                 let mut changes = Vec::new();
@@ -321,55 +397,11 @@ impl View {
             Some(counter) => (name, UiText::user(counter)),
             None => (heading.clone(), UiText::default()),
         };
-        let background = ui.painter().add(Shape::Noop);
-        let heading = Frame::NONE
-            .inner_margin(Margin::symmetric(6, ROW_MARGIN))
-            .show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = ui.spacing().icon_spacing;
-                    let side = Vec2::splat(ui.spacing().icon_width);
-                    let (icon, _) = ui.allocate_exact_size(side, Sense::hover());
-                    ui.spacing_mut().item_spacing.x = 0.0;
-                    if count == 0 {
-                        ui.show_label(name.weak());
-                    } else {
-                        ui.show_label(name.strong());
-                    }
-                    ui.show_label(counter.weak());
-                    icon
-                })
-                .inner
-            });
-        let rect = Rect::from_x_y_ranges(ui.max_rect().x_range(), heading.response.rect.y_range());
-        let sense = if count == 0 {
-            Sense::hover()
-        } else {
-            Sense::click()
-        };
-        let mut response = ui.interact(rect, ui.scope_id().with(("action_group", group)), sense);
-        if count > 0 {
-            response = response.on_hover_cursor(CursorIcon::PointingHand);
-        }
-        if response.clicked() {
+        let id = ui.scope_id().with(("action_group", group));
+        let unfolded = self.unfolded.contains(&group);
+        if fold_heading(ui, id, name, counter, unfolded, count > 0) {
             self.toggle_group(group);
         }
-        let unfolded = count > 0 && self.unfolded.contains(&group);
-        let visuals = ui.visuals();
-        let fill = if count > 0 && response.hovered() {
-            visuals.selection.bg_fill.gamma_multiply(HIGHLIGHT)
-        } else {
-            Color32::TRANSPARENT
-        };
-        ui.painter().set(
-            background,
-            Shape::rect_filled(rect, visuals.widgets.noninteractive.corner_radius, fill),
-        );
-        response.rect = heading.inner;
-        egui::collapsing_header::paint_default_icon(
-            ui,
-            if unfolded { 1.0 } else { 0.0 },
-            &response,
-        );
     }
 
     /// The row of an action: its label, its shortcuts in aligned slots, each removable,

@@ -253,7 +253,13 @@ A **mode** replaces the shortcuts with single keys until you leave it, to resize
 | `tabs` | `Left` `Right` or `H` `L`: previous / next; `Shift+Left` / `Shift+Right`: move; `T`: new; `W`: close; `N`: rename and leave; `1` to `9`: go to the tab and leave; `Enter`: leave |
 | `scroll` | Arrows or `K` `J`: one line; `PageUp` `PageDown`: one page; `Home` `End`: top / bottom; `[` `]`: previous / next block; `Enter`: leave |
 
-Change them, or declare your own, in `keybindings.toml`:
+The **Keyboard** section of the settings tab lists the modes under the shortcuts. Unfold a
+mode to add a key (**+**, or **Add a key for…** for something it does not run yet),
+remove one (**×**) or tick **Leave after**. **New mode** creates your own, which you can
+**Rename** (the `switch_mode:` entries follow) or **Delete** (the shortcuts and keys
+entering it are removed). **Restore** gives a changed built-in mode its keys back.
+
+You can also change them, or declare your own, in `keybindings.toml`:
 
 ```toml
 [modes.resize]

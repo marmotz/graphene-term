@@ -272,7 +272,14 @@ Un **mode** remplace les raccourcis par des touches simples jusqu'à ce que vous
 | `tabs` | `Left` `Right` ou `H` `L` : précédent / suivant ; `Shift+Left` / `Shift+Right` : déplacer ; `T` : nouveau ; `W` : fermer ; `N` : renommer et sortir ; `1` à `9` : aller à l'onglet et sortir ; `Enter` : sortir |
 | `scroll` | Flèches ou `K` `J` : une ligne ; `PageUp` `PageDown` : une page ; `Home` `End` : début / fin ; `[` `]` : bloc précédent / suivant ; `Enter` : sortir |
 
-Modifiez-les, ou déclarez les vôtres, dans `keybindings.toml` :
+La section **Clavier** de l'onglet des paramètres liste les modes sous les raccourcis.
+Dépliez un mode pour ajouter une touche (**+**, ou **Ajouter une touche pour…** pour ce
+qu'il n'exécute pas encore), en retirer une (**×**) ou cocher **Quitter ensuite**.
+**Nouveau mode** crée le vôtre, que vous pouvez **Renommer** (les entrées `switch_mode:`
+suivent) ou **Supprimer** (les raccourcis et les touches qui y entrent sont retirés).
+**Rétablir** rend ses touches à un mode intégré modifié.
+
+Vous pouvez aussi les modifier, ou déclarer les vôtres, dans `keybindings.toml` :
 
 ```toml
 [modes.resize]

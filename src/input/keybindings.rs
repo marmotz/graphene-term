@@ -421,22 +421,6 @@ pub struct Mode {
     order: Vec<Shortcut>,
 }
 
-impl Mode {
-    /// The keys of the mode with what they run, in their declaration order.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "listed by the key hints and the settings (#391, #394)"
-        )
-    )]
-    pub fn keys(&self) -> impl Iterator<Item = (Shortcut, &ModeBinding)> {
-        self.order
-            .iter()
-            .filter_map(|key| self.keys.get(key).map(|binding| (*key, binding)))
-    }
-}
-
 /// The key and value pairs of a mode table.
 type ModeEntries = &'static [(&'static str, &'static str)];
 
@@ -645,6 +629,15 @@ pub enum Target {
 }
 
 impl Target {
+    /// The value of the file naming this target.
+    pub fn id(&self) -> String {
+        match self {
+            Self::Binding(binding) => binding.id(),
+            Self::SwitchMode(name) => format!("{SWITCH_MODE_PREFIX}{name}"),
+            Self::ExitMode => EXIT_MODE.to_owned(),
+        }
+    }
+
     fn parse(value: &str) -> Result<Self, ValueError> {
         if value == EXIT_MODE {
             return Ok(Self::ExitMode);
@@ -666,6 +659,24 @@ pub fn parse_binding(keys: &str, value: &str) -> Result<(KeySequence, Option<Tar
         return Ok((sequence, None));
     }
     Ok((sequence, Some(Target::parse(value)?)))
+}
+
+/// The value of a mode entry running `target`, leaving the mode afterwards with `exit`.
+pub fn mode_value(target: &Target, exit: bool) -> String {
+    if exit {
+        format!("{}, {EXIT_SUFFIX}", target.id())
+    } else {
+        target.id()
+    }
+}
+
+/// What `shortcut` runs in the shipped mode `name`, and whether it leaves it.
+pub fn default_mode_binding(name: &str, shortcut: Shortcut) -> Option<(Target, bool)> {
+    let (_, entries) = DEFAULT_MODES.iter().find(|(mode, _)| *mode == name)?;
+    entries.iter().find_map(|&(keys, value)| {
+        let (key, binding) = parse_mode_binding(keys, value).ok()?;
+        binding.filter(|_| key == shortcut)
+    })
 }
 
 /// Parses one entry of a `[modes.<name>]` table; `None` for `"none"`. The boolean tells
@@ -935,6 +946,19 @@ impl Keybindings {
                 None => return Err(ValueError::UnknownMode(name)),
             },
         })
+    }
+
+    /// `command` as the file names it, before the mode names are resolved.
+    pub fn target(&self, command: &Command) -> Target {
+        match command {
+            Command::Binding(binding) => Target::Binding(binding.clone()),
+            Command::SwitchMode(id) => Target::SwitchMode(
+                self.mode(*id)
+                    .map(|mode| mode.name.clone())
+                    .unwrap_or_default(),
+            ),
+            Command::ExitMode => Target::ExitMode,
+        }
     }
 
     /// The mode named `name`.
@@ -2348,7 +2372,7 @@ mod tests {
         assert!(rejected.is_empty(), "{:?}", reasons(&rejected));
         for ((_, mode), (name, table)) in keys.modes().zip(DEFAULT_MODES) {
             assert_eq!(mode.name, *name);
-            let listed: Vec<String> = mode.keys().map(|(key, _)| key.label()).collect();
+            let listed: Vec<String> = mode.bindings().map(|(key, _)| key.label()).collect();
             let expected: Vec<String> = table.iter().map(|&(key, _)| key.to_owned()).collect();
             assert_eq!(listed, expected, "{name}");
         }

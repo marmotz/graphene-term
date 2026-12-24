@@ -516,8 +516,12 @@ fn write_theme_op(dir: &Path, name: &str, op: &ThemeOp) -> Result<(), ConfigErro
 
 /// Whether `change` edits a shortcut, which lives in `keybindings.toml`.
 fn is_shortcut(change: &Change) -> bool {
-    let (Change::Set(path, _) | Change::Remove(path)) = change;
-    path.first().is_some_and(|key| key == "keybindings")
+    match change {
+        Change::Set(path, _) | Change::Remove(path) | Change::AddTable(path) => path
+            .first()
+            .is_some_and(|key| key == "keybindings" || key == "modes"),
+        Change::RenameMode { .. } => true,
+    }
 }
 
 /// Applies `changes` to `file` in one write; a missing file starts from `default_text`.
@@ -537,6 +541,11 @@ fn write_file(
                     let path: Vec<&str> = path.iter().map(String::as_str).collect();
                     edit.remove(&path);
                 }
+                Change::AddTable(path) => {
+                    let path: Vec<&str> = path.iter().map(String::as_str).collect();
+                    edit.add_table(&path)?;
+                }
+                Change::RenameMode { from, to } => edit.rename_mode(from, to),
             }
         }
         Ok(())
@@ -809,6 +818,67 @@ mod tests {
         assert!(text.contains("\"Ctrl+Alt+Y\" = \"new_tab\""), "{text}");
         assert!(!dir.join(config::CONFIG_FILE).exists());
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn modes_are_added_renamed_and_removed_keeping_the_comments() {
+        let dir = temporary_dir("modes");
+        let file = dir.join(config::KEYBINDINGS_FILE);
+        let read = || std::fs::read_to_string(&file).unwrap();
+        let template = config::edit::default_keybindings_text();
+        std::fs::write(&file, &template).unwrap();
+        let comments = |text: &str| {
+            text.lines()
+                .filter(|line| line.starts_with('#'))
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        };
+
+        write_changes(&dir, &[Change::AddTable(path(&["modes", "git"]))]).unwrap();
+        let text = read();
+        assert!(text.contains("\n[modes.git]\n"), "{text}");
+        assert!(!text.contains("\n[modes]\n"), "{text}");
+        assert_eq!(comments(&text), comments(&template));
+
+        let set = |key: &[&str], value: &str| Change::Set(path(key), Value::Text(value.into()));
+        write_changes(
+            &dir,
+            &[
+                set(&["keybindings", "F7"], "switch_mode:git"),
+                set(&["keybindings", "F8"], "switch_mode:gitx"),
+                Change::AddTable(path(&["modes", "gitx"])),
+                set(&["modes", "gitx", "G"], "switch_mode:git, exit"),
+                set(&["modes", "git", "C"], "copy"),
+                Change::RenameMode {
+                    from: "git".into(),
+                    to: "vcs".into(),
+                },
+            ],
+        )
+        .unwrap();
+        let (config, errors) = config::reload_from(&dir, &Config::default());
+        assert!(errors.is_empty(), "{errors:?}");
+        assert_eq!(config.modes["vcs"]["C"], "copy");
+        assert!(!config.modes.contains_key("git"));
+        assert_eq!(config.modes["gitx"]["G"], "switch_mode:vcs, exit");
+        assert_eq!(config.keybindings["F7"], "switch_mode:vcs");
+        assert_eq!(config.keybindings["F8"], "switch_mode:gitx");
+
+        // The last key removed keeps the mode; removing the mode keeps the comments.
+        write_changes(&dir, &[Change::Remove(path(&["modes", "vcs", "C"]))]).unwrap();
+        assert!(read().contains("[modes.vcs]"), "{}", read());
+        write_changes(
+            &dir,
+            &[
+                Change::Remove(path(&["modes", "vcs"])),
+                Change::Remove(path(&["modes", "gitx"])),
+            ],
+        )
+        .unwrap();
+        let text = read();
+        assert!(!text.contains("\n[modes"), "{text}");
+        assert_eq!(comments(&text), comments(&template));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

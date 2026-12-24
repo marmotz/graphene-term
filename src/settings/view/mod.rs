@@ -3,6 +3,7 @@
 
 mod hint_patterns;
 mod layouts;
+mod modes;
 mod open_rules;
 mod profiles;
 mod rows;
@@ -35,7 +36,7 @@ use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsSection, UiTe
 #[cfg(test)]
 use crate::input::Action;
 use crate::input::ActionGroup;
-use crate::input::keybindings::{Binding, KeySequence, Shortcut};
+use crate::input::keybindings::{Binding, KeySequence, Shortcut, Target};
 use crate::renderer::egui_layer::fonts;
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::theme::{ColorKey, NameError, parse_color};
@@ -100,6 +101,8 @@ pub struct View {
     capturing: Option<Capture>,
     /// A captured shortcut bound to another action, waiting for "Replace" or "Cancel".
     conflict: Option<Conflict>,
+    /// What is pending in the modes list.
+    modes_ui: modes::ModesUi,
     /// Shortcuts added in this window, oldest first, shown last in their row.
     added: Vec<KeySequence>,
     /// What the shortcuts list is narrowed to.
@@ -280,6 +283,8 @@ enum Capture {
     Search,
     /// The value of a shortcut field.
     Field(Field),
+    /// A key of this mode running this target.
+    ModeKey(String, Target),
 }
 
 /// A captured shortcut that `other` keeps from being bound.
@@ -362,6 +367,7 @@ impl View {
     /// is pending, so the window closes.
     pub fn escape(&mut self) -> bool {
         self.conflict.take().is_some()
+            || self.modes_ui.escape()
             || self.snippets.escape()
             || self.profiles.escape()
             || self.layouts.escape()
@@ -469,6 +475,7 @@ impl View {
         self.section = section;
         self.capturing = None;
         self.conflict = None;
+        self.modes_ui = modes::ModesUi::default();
         self.naming = None;
         self.confirm_delete = false;
         self.hex = None;
@@ -597,6 +604,7 @@ impl View {
             ui.separator();
             ui.add_enabled_ui(model.shortcuts_locked().is_none(), |ui| {
                 self.shortcuts(ui, lang, model, changes);
+                self.modes(ui, lang, model, changes);
             });
             return;
         }
@@ -1439,6 +1447,140 @@ mod tests {
         assert_eq!(view.captured_key(&model, &key, physical, CTRL_ALT), vec![]);
     }
 
+    /// A view capturing a key of the mode `git` running `id`.
+    fn capturing_mode_key(id: &str) -> View {
+        View {
+            capturing: Some(Capture::ModeKey("git".into(), mode_target(id))),
+            ..View::default()
+        }
+    }
+
+    fn mode_target(id: &str) -> crate::input::keybindings::Target {
+        crate::input::keybindings::parse_mode_binding("A", id)
+            .unwrap()
+            .1
+            .unwrap()
+            .0
+    }
+
+    #[test]
+    fn a_captured_key_is_bound_in_its_mode() {
+        let model = model_with_keybindings("[modes.git]\n\"P\" = \"paste\"\n");
+        let none = ModifiersState::empty();
+        let mut view = capturing_mode_key("copy");
+        // Escape cannot be a key of a mode, even with a modifier: still waiting.
+        let escape = Key::Named(NamedKey::Escape);
+        let physical = PhysicalKey::Code(KeyCode::Escape);
+        view.captured_key(&model, &escape, physical, ModifiersState::SHIFT);
+        assert!(view.capturing());
+        let (c, c_key) = letter("c", KeyCode::KeyC);
+        assert_eq!(
+            view.captured_key(&model, &c, c_key, none),
+            vec![Change::Set(
+                vec!["modes".into(), "git".into(), "C".into()],
+                Value::Text("copy".into())
+            )]
+        );
+        assert!(!view.capturing());
+
+        // A key already used in the mode waits for "Replace".
+        let mut view = capturing_mode_key("copy");
+        let (p, p_key) = letter("p", KeyCode::KeyP);
+        assert_eq!(view.captured_key(&model, &p, p_key, none), vec![]);
+        let conflict = view.modes_ui.conflict.clone().unwrap();
+        assert_eq!(conflict.other, mode_target("paste"));
+        assert!(view.escape());
+        assert_eq!(view.modes_ui.conflict, None);
+    }
+
+    #[test]
+    fn a_mode_name_is_refused_or_creates_and_renames_the_mode() {
+        let model = model_with_keybindings("[modes.git]\n");
+        let naming = |from: Option<&str>, text: &str| {
+            let mut view = View::default();
+            view.modes_ui.naming = Some(modes::Naming {
+                from: from.map(str::to_owned),
+                text: text.into(),
+                error: None,
+            });
+            let mut changes = Vec::new();
+            view.confirm_mode_name(&model, &mut changes);
+            (view.modes_ui, changes)
+        };
+        let (ui, changes) = naming(None, "resize");
+        assert_eq!(ui.naming.unwrap().error, Some(NameError::Taken));
+        assert_eq!(changes, vec![]);
+        let (ui, changes) = naming(None, "work");
+        assert_eq!(
+            changes,
+            vec![Change::AddTable(vec!["modes".into(), "work".into()])]
+        );
+        assert!(ui.naming.is_none() && ui.unfolded.contains("work"));
+        let (_, changes) = naming(Some("git"), "vcs");
+        assert_eq!(
+            changes,
+            vec![Change::RenameMode {
+                from: "git".into(),
+                to: "vcs".into()
+            }]
+        );
+        let (ui, changes) = naming(Some("git"), "git");
+        assert!(ui.naming.is_none() && changes.is_empty());
+    }
+
+    /// The texts of the keyboard section on a screen tall enough to draw it all.
+    fn mode_texts(view: View, keybindings: &str) -> Vec<(String, Rect)> {
+        let mut view = view;
+        view.section = SettingsSection::Keyboard;
+        let model = model_with_keybindings(keybindings);
+        let ctx = context();
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(900.0, 6000.0),
+            )),
+            ..Default::default()
+        };
+        let mut output = ctx.run_ui(input, |ui| {
+            view.show(ui, Lang::EnUs, &model);
+        });
+        output.textures_delta.clear();
+        drawn_texts(&output)
+    }
+
+    #[test]
+    fn the_modes_are_listed_with_their_keys_once_unfolded() {
+        let folded = mode_texts(View::default(), "");
+        for title in ["Modes", "New mode", "Resize", "Panes", "Tabs", "Scroll"] {
+            assert!(count(&folded, title) >= 1, "{title}: {folded:?}");
+        }
+        assert_eq!(count(&folded, "Leave after"), 0);
+
+        let mut view = View::default();
+        view.modes_ui.unfolded.insert("git".into());
+        let texts = mode_texts(
+            view,
+            "[modes.git]\n\"C\" = \"copy\"\n\"X\" = \"exit_mode\"\n",
+        );
+        // One checkbox: a key leaving the mode already has none.
+        assert_eq!(count(&texts, "Leave after"), 1, "{texts:?}");
+        for text in ["Rename", "Delete", "Add a key for…", "C", "X"] {
+            assert!(count(&texts, text) >= 1, "{text}: {texts:?}");
+        }
+        assert_eq!(count(&texts, "Restore"), 0);
+        // The checkbox stays right of its key, on the same line.
+        let checkbox = rect_of(&texts, "Leave after");
+        let key = rect_of(&texts, "C");
+        assert!(checkbox.left() > key.right(), "{checkbox:?} {key:?}");
+        assert!((checkbox.center().y - key.center().y).abs() < 2.0);
+
+        let mut view = View::default();
+        view.modes_ui.unfolded.insert("resize".into());
+        let texts = mode_texts(view, "[modes.resize]\n\"Q\" = \"exit_mode\"\n");
+        assert_eq!(count(&texts, "Restore"), 1, "{texts:?}");
+        assert_eq!(count(&texts, "Rename"), 0);
+    }
+
     #[test]
     fn escape_alone_cancels_the_capture() {
         let model = model("");
@@ -2118,6 +2260,7 @@ mod tests {
         assert_eq!(errors, vec![]);
         let config = Config {
             keybindings: bindings.keybindings,
+            modes: bindings.modes,
             ..Config::default()
         };
         SettingsModel::new(
@@ -3575,7 +3718,10 @@ mod tests {
 
     #[test]
     fn folded_groups_show_their_heading_and_count_only() {
-        let texts = in_section(&shortcut_texts(View::default()).0);
+        let mut texts = in_section(&shortcut_texts(View::default()).0);
+        // The modes follow, one of them named like a group.
+        let modes = rect_of(&texts, "Modes").top();
+        texts.retain(|(_, rect)| rect.top() < modes);
         let rows = shortcuts::grouped(shortcuts::all_rows(&model("")));
         let mut last = f32::MIN;
         for (group, group_rows) in rows {

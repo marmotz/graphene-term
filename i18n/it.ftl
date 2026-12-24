@@ -588,6 +588,20 @@ mode-scroll = Scorrimento
 switch-to-mode = Modalità: { $name }
 enter-mode = Entra nella modalità { $name }
 exit-mode = Esci dalla modalità
+modes-title = Modalità
+modes-hint = Tasti singoli che sostituiscono le scorciatoie fino a Esc.
+new-mode = Nuova modalità
+mode-name = Nome
+mode-name-error = { $error ->
+    [empty] Inserisci un nome
+    [invalid] Solo lettere minuscole, cifre e «_»
+   *[taken] Esiste già una modalità con questo nome
+}
+leave-after = Esci dopo
+add-mode-key = Aggiungi un tasto per…
+# $name: the name of the mode.
+confirm-delete-mode = Eliminare la modalità «{ $name }»? Vengono rimossi anche i tasti che la attivano.
+restore = Ripristina
 # Suggerimenti contestuali: l'etichetta sopra il titolo, il titolo e il testo di ogni suggerimento.
 tip-badge = Suggerimento
 tip-title = { $tip ->

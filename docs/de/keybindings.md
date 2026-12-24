@@ -271,7 +271,15 @@ Ein **Modus** ersetzt die Kürzel durch einzelne Tasten, bis Sie ihn verlassen, 
 | `tabs` | `Left` `Right` oder `H` `L`: vorheriger / nächster; `Shift+Left` / `Shift+Right`: verschieben; `T`: neu; `W`: schließen; `N`: umbenennen und verlassen; `1` bis `9`: zum Tab und verlassen; `Enter`: verlassen |
 | `scroll` | Pfeile oder `K` `J`: eine Zeile; `PageUp` `PageDown`: eine Seite; `Home` `End`: Anfang / Ende; `[` `]`: vorheriger / nächster Block; `Enter`: verlassen |
 
-Ändern Sie sie oder deklarieren Sie eigene in `keybindings.toml`:
+Der Abschnitt **Tastatur** des Einstellungs-Tabs listet die Modi unter den
+Tastenkürzeln auf. Klappen Sie einen Modus auf, um eine Taste hinzuzufügen (**+**, oder
+**Taste hinzufügen für…** für das, was er noch nicht ausführt), eine zu entfernen (**×**)
+oder **Danach verlassen** anzukreuzen. **Neuer Modus** legt einen eigenen an, den Sie
+**Umbenennen** (die `switch_mode:`-Einträge folgen) oder **Löschen** können (die
+Tastenkürzel und Tasten, die ihn aktivieren, werden entfernt). **Wiederherstellen** gibt
+einem geänderten eingebauten Modus seine Tasten zurück.
+
+Sie können sie auch in `keybindings.toml` ändern oder eigene deklarieren:
 
 ```toml
 [modes.resize]
