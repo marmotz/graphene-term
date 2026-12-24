@@ -190,7 +190,7 @@ impl Session {
         // A menu still pointing at a theme previews it again over the new colors.
         self.menu_theme = None;
         self.theme = new.theme.clone();
-        self.keybindings = Keybindings::new(&new.keybindings);
+        self.keybindings = Keybindings::with_modes(&new.keybindings, &new.modes);
         self.snippets = new.snippets.clone();
         self.lang = new.language.resolve(Lang::detect);
         self.triggers = self.triggers.updated(&new.triggers, self.lang);

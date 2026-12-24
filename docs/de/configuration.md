@@ -227,6 +227,8 @@ Siehe [Visuelle Effekte](effects.md).
 | Einstellung | Standard | Werte                                                                                                          |
 |-------------|----------|----------------------------------------------------------------------------------------------------------------|
 | `ime`   | `true`  | `true` oder `false`. Tippt Text über die Eingabemethode des Systems (IME) im Terminalfenster: CJK-Text, Emoji, zusammengesetzte Zeichen. |
+| `sequence_timeout_ms` | `1000` | `0` bis `60000`. Zeit für die nächste Taste einer Tastenfolge, in Millisekunden; `0` wartet unbegrenzt. |
+| `key_hints_delay_ms` | `500` | `0` bis `10000`. Wartezeit, bevor die nächsten Tasten einer Folge oder eines Modus aufgelistet werden, in Millisekunden; `0` zeigt sie sofort. |
 
 Unter macOS verhindert `ime = false` auch, dass Tottasten kombinieren (`^` und dann `e`
 ergibt nicht mehr `ê`).

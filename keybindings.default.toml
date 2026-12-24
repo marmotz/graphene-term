@@ -11,5 +11,73 @@
 ## "next_pane", "previous_pane", "toggle_zoom", "equalise_panes", "detach_pane", "new_tab",
 ## "close_tab", "rename_tab", "next_tab", "previous_tab", "move_tab_left", "move_tab_right", "go_to_tab_1" through "go_to_tab_255",
 ## "command_palette", "open_settings", "quit".
+## Keys separated by spaces make a sequence, typed one after the other ("Ctrl+A V"); Escape cancels it.
+## A key cannot be both a shortcut and the start of a sequence: free it first with "none".
+## "switch_mode:NAME" enters a mode, a set of single keys that replace the shortcuts until Escape or "exit_mode".
+## The [modes.NAME] tables below change the built-in modes (resize, panes, tabs, scroll) or add new ones,
+## with the same actions; "none" removes a key of a mode, and ", exit" after an action leaves the mode once it ran.
 ## Example: `"Ctrl+Alt+T" = "new_tab"` adds a shortcut.
 [keybindings]
+
+# [modes.resize]
+# "Left" = "resize_pane_left"
+# "Right" = "resize_pane_right"
+# "Up" = "resize_pane_up"
+# "Down" = "resize_pane_down"
+# "H" = "resize_pane_left"
+# "J" = "resize_pane_down"
+# "K" = "resize_pane_up"
+# "L" = "resize_pane_right"
+# "=" = "equalise_panes"
+# "Enter" = "exit_mode"
+
+# [modes.panes]
+# "Left" = "focus_pane_left"
+# "Right" = "focus_pane_right"
+# "Up" = "focus_pane_up"
+# "Down" = "focus_pane_down"
+# "H" = "focus_pane_left"
+# "J" = "focus_pane_down"
+# "K" = "focus_pane_up"
+# "L" = "focus_pane_right"
+# "V" = "split_right"
+# "S" = "split_down"
+# "X" = "close_pane"
+# "Z" = "toggle_zoom"
+# "Tab" = "next_pane"
+# "R" = "switch_mode:resize"
+# "Enter" = "exit_mode"
+
+# [modes.tabs]
+# "Left" = "previous_tab"
+# "Right" = "next_tab"
+# "H" = "previous_tab"
+# "L" = "next_tab"
+# "Shift+Left" = "move_tab_left"
+# "Shift+Right" = "move_tab_right"
+# "T" = "new_tab"
+# "W" = "close_tab"
+# "N" = "rename_tab, exit"
+# "1" = "go_to_tab_1, exit"
+# "2" = "go_to_tab_2, exit"
+# "3" = "go_to_tab_3, exit"
+# "4" = "go_to_tab_4, exit"
+# "5" = "go_to_tab_5, exit"
+# "6" = "go_to_tab_6, exit"
+# "7" = "go_to_tab_7, exit"
+# "8" = "go_to_tab_8, exit"
+# "9" = "go_to_tab_9, exit"
+# "Enter" = "exit_mode"
+
+# [modes.scroll]
+# "Up" = "scroll_line_up"
+# "Down" = "scroll_line_down"
+# "K" = "scroll_line_up"
+# "J" = "scroll_line_down"
+# "PageUp" = "scroll_page_up"
+# "PageDown" = "scroll_page_down"
+# "Home" = "scroll_to_top"
+# "End" = "scroll_to_bottom"
+# "[" = "previous_block"
+# "]" = "next_block"
+# "Enter" = "exit_mode"

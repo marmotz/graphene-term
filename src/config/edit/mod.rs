@@ -549,7 +549,10 @@ mod tests {
         );
         assert_eq!(errors, Vec::new());
         assert_eq!(
-            keybindings.get("Ctrl+Alt+T").map(String::as_str),
+            keybindings
+                .keybindings
+                .get("Ctrl+Alt+T")
+                .map(String::as_str),
             Some("new_tab")
         );
     }

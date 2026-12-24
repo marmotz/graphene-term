@@ -14,12 +14,12 @@ use super::{
 };
 use crate::i18n::{self, Lang, Msg, UiText};
 use crate::input::ActionGroup;
-use crate::input::keybindings::{Binding, Shortcut};
+use crate::input::keybindings::{Binding, KeySequence, Shortcut};
 use crate::renderer::egui_layer::text::{Style, Texts, with_arrow};
 use crate::settings::model::{Change, Input, SettingsModel};
 
 /// An action or a launch of the shortcuts list and its shortcuts.
-pub(super) type Row = (Binding, Vec<Shortcut>);
+pub(super) type Row = (Binding, Vec<KeySequence>);
 
 /// Every row of the list: the actions, then the layouts and the profiles.
 pub(super) fn all_rows(model: &SettingsModel) -> Vec<Row> {
@@ -125,7 +125,7 @@ impl View {
             Capture::Search => {
                 let bindings: Vec<Binding> = all_rows(model)
                     .into_iter()
-                    .filter(|(_, shortcuts)| shortcuts.contains(&shortcut))
+                    .filter(|(_, shortcuts)| shortcuts.contains(&KeySequence::from(shortcut)))
                     .map(|(binding, _)| binding)
                     .collect();
                 let kept = bindings.clone();
@@ -467,7 +467,7 @@ impl View {
 
     /// Moves the shortcuts added in this window to the end, in the order they were
     /// added.
-    pub(super) fn added_last(&self, shortcuts: &mut [Shortcut]) {
+    pub(super) fn added_last(&self, shortcuts: &mut [KeySequence]) {
         shortcuts.sort_by_key(|shortcut| {
             self.added
                 .iter()
@@ -477,7 +477,8 @@ impl View {
     }
 
     /// Records `shortcut` as the last one added.
-    pub(super) fn mark_added(&mut self, shortcut: Shortcut) {
+    pub(super) fn mark_added(&mut self, shortcut: impl Into<KeySequence>) {
+        let shortcut = shortcut.into();
         self.added.retain(|added| *added != shortcut);
         self.added.push(shortcut);
     }

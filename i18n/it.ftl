@@ -227,6 +227,8 @@ settings-field = { $field ->
     [effects-animated] Anima i tuoi shader
     [effects-reduced-motion] Riduci il movimento
     [keyboard-ime] Metodo di input (IME)
+    [keyboard-sequence-timeout] Tempo tra i tasti di una sequenza (ms)
+    [keyboard-key-hints-delay] Ritardo dell'aiuto tasti (ms)
     [word-separators] Separatori di parole
     [tab-position] Posizione
     [theme-follow] Segui l'aspetto del sistema
@@ -301,6 +303,8 @@ settings-field-hint = { $field ->
     [effects-animated] Ridisegna di continuo i tuoi shader. Predefinito: disattivato.
     [effects-reduced-motion] Disattiva tutte le animazioni. Predefinito: disattivato.
     [keyboard-ime] Scrive tramite il metodo di input del sistema: testo CJK, emoji. Predefinito: attivo.
+    [keyboard-sequence-timeout] Tempo per digitare il tasto successivo di una sequenza; 0 attende senza limite. Predefinito: { $default }.
+    [keyboard-key-hints-delay] Attesa prima di elencare i tasti successivi di una sequenza o di una modalità. Predefinito: { $default }.
     [word-separators] Caratteri che terminano una parola con un doppio clic.
     [tab-position] Bordo della finestra dove si trova la barra delle schede. Predefinito: in alto.
     [theme-follow] Passa da un tema chiaro a uno scuro insieme al sistema. Predefinito: disattivo.
@@ -753,6 +757,11 @@ config-invalid-value = valore non valido per `{ $path }`: { $reason ->
     [missing-key] tasto mancante in "{ $shortcut }"
     [unknown-key-name] tasto sconosciuto "{ $key }" in "{ $shortcut }"
     [unknown-action] azione sconosciuta "{ $action }"
+    [sequence-prefix] un tasto non può essere insieme una scorciatoia e l'inizio di una sequenza: "{ $shortcut }"
+    [escape-reserved] "Escape" annulla sequenze e modalità e non può esservi assegnato
+    [sequence-in-mode] una modalità accetta solo tasti singoli
+    [unknown-mode] modalità sconosciuta "{ $mode }"
+    [mode-name] il nome di una modalità contiene solo lettere minuscole, cifre e "_"
     [color-not-string] atteso un testo "#rrggbb"
     [not-a-color] `{ $text }` non è un colore "#rrggbb"
     [variable-name] non è un nome di variabile

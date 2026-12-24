@@ -718,4 +718,20 @@ mod tests {
         assert_eq!(fs::read_to_string(&path).unwrap(), original);
         remove_temporary_config(directory);
     }
+
+    #[test]
+    fn prune_keeps_the_mode_tables() {
+        let text =
+            "[keybindings]\n[modes.git]\n\"S\" = \"split_down, exit\"\n[future]\nvalue = 1\n";
+        let (directory, config, keybindings) = temporary_pair(Some(""), Some(text));
+        let report = prune_pair(&config, &keybindings, |keys| {
+            assert_eq!(keys, &["keybindings.toml: future"]);
+            true
+        })
+        .unwrap();
+        assert!(matches!(report.outcome, PruneOutcome::Pruned(_)));
+        let text = fs::read_to_string(&keybindings).unwrap();
+        assert!(text.contains("[modes.git]") && !text.contains("future"));
+        fs::remove_dir_all(directory).unwrap();
+    }
 }

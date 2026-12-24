@@ -462,7 +462,7 @@ impl App {
             default_profile: self.config.profiles.default.clone(),
             rules: self.config.profiles.rules.clone(),
             tab_position: self.config.tab_position.into(),
-            keybindings: Keybindings::new(&self.config.keybindings),
+            keybindings: Keybindings::with_modes(&self.config.keybindings, &self.config.modes),
             snippets: self.config.snippets.clone(),
             first_frame: perf::FirstFrame::default(),
             redraw_stats: perf::RedrawStats::default(),

@@ -188,6 +188,10 @@ impl Shortcut {
         self.mods
     }
 
+    fn is_escape(&self) -> bool {
+        self.key == KeyId::Named(NamedKey::Escape)
+    }
+
     /// Parses a shortcut written as in the configuration file (`Ctrl+Shift+C`).
     pub fn parse(text: &str) -> Result<Shortcut, ValueError> {
         // `+` is both the separator and a key: `Ctrl++`, `+`.
@@ -331,6 +335,200 @@ impl Shortcut {
     }
 }
 
+/// One or several shortcuts typed one after the other (`Ctrl+A V`).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct KeySequence(Vec<Shortcut>);
+
+impl KeySequence {
+    /// Parses the keys of a `keybindings.toml` entry: shortcuts separated by spaces.
+    pub fn parse(text: &str) -> Result<Self, ValueError> {
+        // A single shortcut first: `Ctrl+ ` names the space character.
+        let single = Shortcut::parse(text);
+        if let Ok(shortcut) = single {
+            return Ok(Self(vec![shortcut]));
+        }
+        let parts: Vec<&str> = text.split_whitespace().collect();
+        if parts.len() < 2 {
+            return single.map(Self::from);
+        }
+        let keys = parts
+            .into_iter()
+            .map(Shortcut::parse)
+            .collect::<Result<Vec<_>, _>>()?;
+        if keys.iter().any(|key| key.is_escape()) {
+            return Err(ValueError::EscapeReserved);
+        }
+        Ok(Self(keys))
+    }
+
+    /// The shortcuts, in typing order: never empty.
+    pub fn keys(&self) -> &[Shortcut] {
+        &self.0
+    }
+
+    /// The sequence as the file writes it and the palette shows it (`Ctrl+A V`).
+    pub fn label(&self) -> String {
+        let labels: Vec<String> = self.0.iter().map(|key| key.label()).collect();
+        labels.join(" ")
+    }
+}
+
+impl From<Shortcut> for KeySequence {
+    fn from(shortcut: Shortcut) -> Self {
+        Self(vec![shortcut])
+    }
+}
+
+/// Value of a `keybindings.toml` entry that enters a mode, followed by its name.
+const SWITCH_MODE_PREFIX: &str = "switch_mode:";
+/// Value of a `keybindings.toml` entry that leaves the mode.
+const EXIT_MODE: &str = "exit_mode";
+/// Suffix, after a comma, of a mode entry that leaves the mode once run.
+const EXIT_SUFFIX: &str = "exit";
+
+/// The position of a mode in the table: see [`Keybindings::modes`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ModeId(usize);
+
+/// What a key or a sequence of the table runs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Command {
+    Binding(Binding),
+    SwitchMode(ModeId),
+    ExitMode,
+}
+
+/// A key of a mode: what it runs, and whether the mode is left afterwards.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModeBinding {
+    pub command: Command,
+    pub exit: bool,
+}
+
+/// A mode: a set of single keys that replace the shortcuts while it is active.
+#[derive(Debug, Clone)]
+pub struct Mode {
+    pub name: String,
+    /// Shipped with Graphene (see [`DEFAULT_MODES`]), possibly modified by the file.
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "read by the key hints and the settings (#391, #394)"
+        )
+    )]
+    pub builtin: bool,
+    keys: HashMap<Shortcut, ModeBinding>,
+    /// The keys in the order they were declared.
+    order: Vec<Shortcut>,
+}
+
+impl Mode {
+    /// The keys of the mode with what they run, in their declaration order.
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "listed by the key hints and the settings (#391, #394)"
+        )
+    )]
+    pub fn keys(&self) -> impl Iterator<Item = (Shortcut, &ModeBinding)> {
+        self.order
+            .iter()
+            .filter_map(|key| self.keys.get(key).map(|binding| (*key, binding)))
+    }
+}
+
+/// The key and value pairs of a mode table.
+type ModeEntries = &'static [(&'static str, &'static str)];
+
+/// The modes shipped with Graphene, written as in the file. None has a key to enter it.
+pub(crate) const DEFAULT_MODES: &[(&str, ModeEntries)] = &[
+    (
+        "resize",
+        &[
+            ("Left", "resize_pane_left"),
+            ("Right", "resize_pane_right"),
+            ("Up", "resize_pane_up"),
+            ("Down", "resize_pane_down"),
+            ("H", "resize_pane_left"),
+            ("J", "resize_pane_down"),
+            ("K", "resize_pane_up"),
+            ("L", "resize_pane_right"),
+            ("=", "equalise_panes"),
+            ("Enter", "exit_mode"),
+        ],
+    ),
+    (
+        "panes",
+        &[
+            ("Left", "focus_pane_left"),
+            ("Right", "focus_pane_right"),
+            ("Up", "focus_pane_up"),
+            ("Down", "focus_pane_down"),
+            ("H", "focus_pane_left"),
+            ("J", "focus_pane_down"),
+            ("K", "focus_pane_up"),
+            ("L", "focus_pane_right"),
+            ("V", "split_right"),
+            ("S", "split_down"),
+            ("X", "close_pane"),
+            ("Z", "toggle_zoom"),
+            ("Tab", "next_pane"),
+            ("R", "switch_mode:resize"),
+            ("Enter", "exit_mode"),
+        ],
+    ),
+    (
+        "tabs",
+        &[
+            ("Left", "previous_tab"),
+            ("Right", "next_tab"),
+            ("H", "previous_tab"),
+            ("L", "next_tab"),
+            ("Shift+Left", "move_tab_left"),
+            ("Shift+Right", "move_tab_right"),
+            ("T", "new_tab"),
+            ("W", "close_tab"),
+            ("N", "rename_tab, exit"),
+            ("1", "go_to_tab_1, exit"),
+            ("2", "go_to_tab_2, exit"),
+            ("3", "go_to_tab_3, exit"),
+            ("4", "go_to_tab_4, exit"),
+            ("5", "go_to_tab_5, exit"),
+            ("6", "go_to_tab_6, exit"),
+            ("7", "go_to_tab_7, exit"),
+            ("8", "go_to_tab_8, exit"),
+            ("9", "go_to_tab_9, exit"),
+            ("Enter", "exit_mode"),
+        ],
+    ),
+    (
+        "scroll",
+        &[
+            ("Up", "scroll_line_up"),
+            ("Down", "scroll_line_down"),
+            ("K", "scroll_line_up"),
+            ("J", "scroll_line_down"),
+            ("PageUp", "scroll_page_up"),
+            ("PageDown", "scroll_page_down"),
+            ("Home", "scroll_to_top"),
+            ("End", "scroll_to_bottom"),
+            ("[", "previous_block"),
+            ("]", "next_block"),
+            ("Enter", "exit_mode"),
+        ],
+    ),
+];
+
+/// Whether `name` can name a mode.
+pub fn is_mode_name(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+}
+
 /// Something to open a shortcut or a palette entry asks for, named after a file of the
 /// configuration directory.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -440,24 +638,144 @@ pub fn default_action(shortcut: Shortcut) -> Option<Action> {
         .map(|&(_, action)| action)
 }
 
-/// Parses one `"keys" = "action"` entry of the configuration; `None` for `"none"`.
-pub fn parse_binding(keys: &str, action: &str) -> Result<(Shortcut, Option<Binding>), ValueError> {
-    let shortcut = Shortcut::parse(keys)?;
-    if action == NONE_ACTION {
-        return Ok((shortcut, None));
-    }
-    let binding =
-        Binding::from_id(action).ok_or_else(|| ValueError::UnknownAction(action.to_owned()))?;
-    Ok((shortcut, Some(binding)))
+/// The value of an entry, before the mode names are resolved.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Target {
+    Binding(Binding),
+    SwitchMode(String),
+    ExitMode,
 }
 
-/// The shortcut table: the defaults, then the configuration on top.
+impl Target {
+    fn parse(value: &str) -> Result<Self, ValueError> {
+        if value == EXIT_MODE {
+            return Ok(Self::ExitMode);
+        }
+        if let Some(name) = value.strip_prefix(SWITCH_MODE_PREFIX) {
+            return Ok(Self::SwitchMode(name.to_owned()));
+        }
+        Binding::from_id(value)
+            .map(Self::Binding)
+            .ok_or_else(|| ValueError::UnknownAction(value.to_owned()))
+    }
+}
+
+/// Parses one `"keys" = "value"` entry of `[keybindings]`; `None` for `"none"`. The
+/// rules involving other entries are checked by [`Keybindings::build`].
+pub fn parse_binding(keys: &str, value: &str) -> Result<(KeySequence, Option<Target>), ValueError> {
+    let sequence = KeySequence::parse(keys)?;
+    if value == NONE_ACTION {
+        return Ok((sequence, None));
+    }
+    Ok((sequence, Some(Target::parse(value)?)))
+}
+
+/// Parses one entry of a `[modes.<name>]` table; `None` for `"none"`. The boolean tells
+/// whether the mode is left once it ran.
+pub fn parse_mode_binding(
+    keys: &str,
+    value: &str,
+) -> Result<(Shortcut, Option<(Target, bool)>), ValueError> {
+    let sequence = KeySequence::parse(keys)?;
+    let &[shortcut] = sequence.keys() else {
+        return Err(ValueError::SequenceInMode);
+    };
+    if shortcut.is_escape() {
+        return Err(ValueError::EscapeReserved);
+    }
+    if value == NONE_ACTION {
+        return Ok((shortcut, None));
+    }
+    let (value, exit) = match value.split_once(',') {
+        Some((head, tail)) if tail.trim() == EXIT_SUFFIX => (head.trim_end(), true),
+        _ => (value, false),
+    };
+    Ok((shortcut, Some((Target::parse(value)?, exit))))
+}
+
+/// An entry of the file the table refuses, with its path (`["keybindings", keys]` or
+/// `["modes", name, keys]`; `["modes", name]` for a whole table).
+#[derive(Debug)]
+pub struct Rejected {
+    pub path: Vec<String>,
+    pub reason: ValueError,
+}
+
+/// A node of the tree of the sequences.
+#[derive(Debug, Clone)]
+enum Node {
+    Leaf(Command),
+    Branch(HashMap<Shortcut, Node>),
+}
+
+/// Binds `keys` in `tree`; `Err` with the sequence that is both a shortcut and the
+/// start of another one.
+fn insert(
+    tree: &mut HashMap<Shortcut, Node>,
+    keys: &[Shortcut],
+    command: Command,
+) -> Result<(), KeySequence> {
+    let mut level = tree;
+    let mut typed = Vec::new();
+    let Some((&last, prefix)) = keys.split_last() else {
+        return Ok(());
+    };
+    for &key in prefix {
+        typed.push(key);
+        level = match level
+            .entry(key)
+            .or_insert_with(|| Node::Branch(HashMap::new()))
+        {
+            Node::Branch(next) => next,
+            Node::Leaf(_) => return Err(KeySequence(typed)),
+        };
+    }
+    if matches!(level.get(&last), Some(Node::Branch(_))) {
+        typed.push(last);
+        return Err(KeySequence(typed));
+    }
+    level.insert(last, Node::Leaf(command));
+    Ok(())
+}
+
+/// Unbinds exactly `keys`, dropping the branches left empty.
+fn remove(tree: &mut HashMap<Shortcut, Node>, keys: &[Shortcut]) {
+    match keys {
+        [] => {}
+        [key] => {
+            if matches!(tree.get(key), Some(Node::Leaf(_))) {
+                tree.remove(key);
+            }
+        }
+        [key, rest @ ..] => {
+            if let Some(Node::Branch(next)) = tree.get_mut(key) {
+                remove(next, rest);
+                if next.is_empty() {
+                    tree.remove(key);
+                }
+            }
+        }
+    }
+}
+
+/// What a key press does in the sequences.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(not(test), expect(dead_code, reason = "routed by the window in #390"))]
+pub enum Step {
+    Run(Command),
+    /// The key continues a sequence.
+    Pending(Shortcut),
+    None,
+}
+
+/// The shortcut table and the modes: the defaults, then the configuration on top.
 #[derive(Debug, Clone)]
 pub struct Keybindings {
-    bindings: HashMap<Shortcut, Binding>,
-    /// Every shortcut ever bound, the configured ones first: the label of an action is
+    tree: HashMap<Shortcut, Node>,
+    /// Every sequence ever bound, the configured ones first: the label of an action is
     /// the first of them still bound to it.
-    order: Vec<Shortcut>,
+    order: Vec<KeySequence>,
+    modes: Vec<Mode>,
 }
 
 impl Default for Keybindings {
@@ -466,48 +784,241 @@ impl Default for Keybindings {
     }
 }
 
+/// The tables of the modes of the file: name, then keys and values.
+pub type ModeTables = BTreeMap<String, BTreeMap<String, String>>;
+
 impl Keybindings {
-    /// The defaults with the `[keybindings]` entries of the configuration applied. An
-    /// invalid entry (already reported by the configuration) is skipped.
+    /// The defaults with the `[keybindings]` entries of the configuration applied.
     pub fn new(config: &BTreeMap<String, String>) -> Self {
-        let mut bindings = HashMap::new();
-        let mut order = Vec::new();
+        Self::with_modes(config, &ModeTables::new())
+    }
+
+    /// [`Self::new`] with the `[modes.*]` tables. An invalid entry (already reported by
+    /// the configuration) is skipped.
+    pub fn with_modes(config: &BTreeMap<String, String>, modes: &ModeTables) -> Self {
+        let (keybindings, rejected) = Self::build(config, modes);
+        for Rejected { path, reason } in rejected {
+            let segments: Vec<&str> = path.iter().map(String::as_str).collect();
+            log::warn!(
+                "keybinding skipped: {}",
+                i18n::text(
+                    Lang::EnUs,
+                    &Msg::Config(ConfigMsg::InvalidValue {
+                        path: crate::config::key_path(&segments),
+                        reason,
+                    })
+                )
+            );
+        }
+        keybindings
+    }
+
+    /// The table of the configuration, and the entries it refuses.
+    pub fn build(config: &BTreeMap<String, String>, modes: &ModeTables) -> (Self, Vec<Rejected>) {
+        let mut rejected = Vec::new();
+        let mut table = Self {
+            tree: HashMap::new(),
+            order: Vec::new(),
+            modes: DEFAULT_MODES
+                .iter()
+                .map(|&(name, _)| Mode::new(name, true))
+                .collect(),
+        };
+        for name in modes.keys() {
+            if !is_mode_name(name) {
+                rejected.push(Rejected {
+                    path: vec!["modes".to_owned(), name.clone()],
+                    reason: ValueError::ModeName,
+                });
+            } else if table.mode_id(name).is_none() {
+                table.modes.push(Mode::new(name, false));
+            }
+        }
+
+        let mut defaults = Vec::new();
         for &(keys, action) in DEFAULTS {
             #[expect(
                 clippy::expect_used,
                 reason = "the default shortcuts are constants, all parsed by the tests"
             )]
             let shortcut = Shortcut::parse(keys).expect("valid default shortcut");
-            bindings.insert(shortcut, Binding::Action(action));
-            order.push(shortcut);
+            let command = Command::Binding(Binding::Action(action));
+            table.tree.insert(shortcut, Node::Leaf(command));
+            defaults.push(KeySequence::from(shortcut));
         }
-        let mut configured = Vec::new();
-        for (keys, action) in config {
-            match parse_binding(keys, action) {
-                Ok((shortcut, Some(binding))) => {
-                    bindings.insert(shortcut, binding);
-                    configured.push(shortcut);
-                }
-                Ok((shortcut, None)) => {
-                    bindings.remove(&shortcut);
-                }
-                Err(reason) => log::warn!(
-                    "keybinding \"{keys}\" skipped: {}",
-                    i18n::text(
-                        Lang::EnUs,
-                        &Msg::Config(ConfigMsg::InvalidValue {
-                            path: crate::config::key_path(&["keybindings", keys]),
-                            reason,
-                        })
-                    )
-                ),
+
+        let mut entries = Vec::new();
+        for (keys, value) in config {
+            let path = || vec!["keybindings".to_owned(), keys.clone()];
+            match parse_binding(keys, value) {
+                Ok((sequence, target)) => entries.push((path(), sequence, target)),
+                Err(reason) => rejected.push(Rejected {
+                    path: path(),
+                    reason,
+                }),
             }
         }
-        configured.append(&mut order);
-        Self {
-            bindings,
-            order: configured,
+        // Stable: the shortest first, so the longer of two conflicting entries is the
+        // one refused, and `"none"` frees a key before a sequence starts with it.
+        entries.sort_by_key(|(_, sequence, _)| sequence.keys().len());
+        let mut configured = Vec::new();
+        for (path, sequence, target) in entries {
+            let Some(target) = target else {
+                remove(&mut table.tree, sequence.keys());
+                continue;
+            };
+            let result = table.command(target).and_then(|command| {
+                insert(&mut table.tree, sequence.keys(), command)
+                    .map_err(|prefix| ValueError::SequencePrefix(prefix.label()))
+            });
+            match result {
+                Ok(()) => configured.push(sequence),
+                Err(reason) => rejected.push(Rejected { path, reason }),
+            }
         }
+        configured.append(&mut defaults);
+        table.order = configured;
+
+        for &(name, keys) in DEFAULT_MODES {
+            let entries = keys
+                .iter()
+                .map(|&(key, value)| (key.to_owned(), value.to_owned()));
+            table.fill_mode(name, entries, &mut rejected);
+        }
+        for (name, keys) in modes {
+            if is_mode_name(name) {
+                let entries = keys.iter().map(|(k, v)| (k.clone(), v.clone()));
+                table.fill_mode(name, entries, &mut rejected);
+            }
+        }
+        (table, rejected)
+    }
+
+    /// Applies the entries of the mode `name`, which exists.
+    fn fill_mode(
+        &mut self,
+        name: &str,
+        entries: impl Iterator<Item = (String, String)>,
+        rejected: &mut Vec<Rejected>,
+    ) {
+        let Some(id) = self.mode_id(name) else {
+            return;
+        };
+        for (keys, value) in entries {
+            let result = parse_mode_binding(&keys, &value).and_then(|(shortcut, entry)| {
+                let entry = match entry {
+                    Some((target, exit)) => Some(ModeBinding {
+                        command: self.command(target)?,
+                        exit,
+                    }),
+                    None => None,
+                };
+                Ok((shortcut, entry))
+            });
+            match result {
+                Ok((shortcut, entry)) => {
+                    if let Some(mode) = self.modes.get_mut(id.0) {
+                        mode.set(shortcut, entry);
+                    }
+                }
+                Err(reason) => rejected.push(Rejected {
+                    path: vec!["modes".to_owned(), name.to_owned(), keys],
+                    reason,
+                }),
+            }
+        }
+    }
+
+    fn command(&self, target: Target) -> Result<Command, ValueError> {
+        Ok(match target {
+            Target::Binding(binding) => Command::Binding(binding),
+            Target::ExitMode => Command::ExitMode,
+            Target::SwitchMode(name) => match self.mode_id(&name) {
+                Some(id) => Command::SwitchMode(id),
+                None => return Err(ValueError::UnknownMode(name)),
+            },
+        })
+    }
+
+    /// The mode named `name`.
+    pub fn mode_id(&self, name: &str) -> Option<ModeId> {
+        self.modes
+            .iter()
+            .position(|mode| mode.name == name)
+            .map(ModeId)
+    }
+
+    /// Every mode with its id: the shipped ones, then those of the file.
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "listed by the palette and the settings (#392, #394)"
+        )
+    )]
+    pub fn modes(&self) -> impl Iterator<Item = (ModeId, &Mode)> {
+        self.modes
+            .iter()
+            .enumerate()
+            .map(|(index, mode)| (ModeId(index), mode))
+    }
+
+    /// The node of the first candidate shortcut of a key event found in `level`.
+    fn find<'a, V>(
+        level: &'a HashMap<Shortcut, V>,
+        key: &Key,
+        physical: PhysicalKey,
+        mods: ModifiersState,
+    ) -> Option<(Shortcut, &'a V)> {
+        candidates(key, physical, mods)
+            .find_map(|shortcut| level.get(&shortcut).map(|value| (shortcut, value)))
+    }
+
+    /// What a key press does once the keys of `pending` are typed.
+    #[cfg_attr(not(test), expect(dead_code, reason = "routed by the window in #390"))]
+    pub fn step(
+        &self,
+        pending: &[Shortcut],
+        key: &Key,
+        physical: PhysicalKey,
+        mods: ModifiersState,
+    ) -> Step {
+        let mut level = &self.tree;
+        for shortcut in pending {
+            match level.get(shortcut) {
+                Some(Node::Branch(next)) => level = next,
+                _ => return Step::None,
+            }
+        }
+        match Self::find(level, key, physical, mods) {
+            Some((_, Node::Leaf(command))) => Step::Run(command.clone()),
+            Some((shortcut, Node::Branch(_))) => Step::Pending(shortcut),
+            None => Step::None,
+        }
+    }
+
+    /// What a key press does in the mode `mode`.
+    #[cfg_attr(not(test), expect(dead_code, reason = "routed by the window in #390"))]
+    pub fn mode_step(
+        &self,
+        mode: ModeId,
+        key: &Key,
+        physical: PhysicalKey,
+        mods: ModifiersState,
+    ) -> Option<&ModeBinding> {
+        let keys = &self.modes.get(mode.0)?.keys;
+        if let Some((_, binding)) = Self::find(keys, key, physical, mods) {
+            return Some(binding);
+        }
+        // AZERTY: the digit row types a symbol without `Shift`.
+        if !mods.is_empty() {
+            return None;
+        }
+        let digit = char::from(b'0' + physical_digit(physical)?);
+        keys.get(&Shortcut {
+            key: KeyId::Char(digit),
+            mods,
+        })
     }
 
     /// The action bound to a key event, if any: see [`Self::binding`].
@@ -518,87 +1029,69 @@ impl Keybindings {
         }
     }
 
-    /// What is bound to a key event, if anything. Letters are matched by the character
-    /// they type, else by their physical key, so shortcuts still work on layouts
-    /// without Latin letters; named keys by their logical value.
+    /// What a single shortcut is bound to for a key event, if anything. Letters are
+    /// matched by the character they type, else by their physical key, so shortcuts
+    /// still work on layouts without Latin letters; named keys by their logical value.
     pub fn binding(
         &self,
         key: &Key,
         physical: PhysicalKey,
         mods: ModifiersState,
     ) -> Option<&Binding> {
-        let get = |key, mods| self.bindings.get(&Shortcut { key, mods });
-        if let Some(digit) = digit_key(physical, mods)
-            && let Some(action) = get(KeyId::Digit(digit), mods)
-        {
-            return Some(action);
-        }
-        match key {
-            Key::Named(named) => get(KeyId::Named(*named), mods),
-            Key::Character(text) => {
-                let mut chars = text.chars();
-                let typed = match (chars.next(), chars.next()) {
-                    (Some(c), None) => Some(c),
-                    _ => None,
-                };
-                if let Some(c) = typed {
-                    let shortcut = Shortcut::character(c, mods);
-                    // A digit with `Alt` is only matched on the physical key, above.
-                    if !matches!(shortcut.key, KeyId::Digit(_))
-                        && let Some(action) = get(shortcut.key, shortcut.mods)
-                    {
-                        return Some(action);
-                    }
-                }
-                // A digit key typing another character (AZERTY): its digit with `Ctrl`.
-                if mods.control_key()
-                    && !typed.is_some_and(|c| c.is_ascii_digit())
-                    && let Some(digit) = physical_digit(physical)
-                    && let Some(action) = get(
-                        KeyId::Char(char::from(b'0' + digit)),
-                        mods - ModifiersState::SHIFT,
-                    )
-                {
-                    return Some(action);
-                }
-                if typed.is_some_and(|c| c.is_ascii_alphabetic()) {
-                    return None;
-                }
-                physical_letter(physical).and_then(|letter| get(KeyId::Char(letter), mods))
-            }
+        match Self::find(&self.tree, key, physical, mods)?.1 {
+            Node::Leaf(Command::Binding(binding)) => Some(binding),
             _ => None,
         }
     }
 
-    /// The shortcuts bound to `action`, each once: its defaults still bound, then the
+    /// What `sequence` runs, `None` when unbound or only the start of longer ones.
+    fn leaf(&self, sequence: &KeySequence) -> Option<&Binding> {
+        let (last, prefix) = sequence.keys().split_last()?;
+        let mut level = &self.tree;
+        for shortcut in prefix {
+            match level.get(shortcut) {
+                Some(Node::Branch(next)) => level = next,
+                _ => return None,
+            }
+        }
+        match level.get(last) {
+            Some(Node::Leaf(Command::Binding(binding))) => Some(binding),
+            _ => None,
+        }
+    }
+
+    /// The sequences bound to `action`, each once: its defaults still bound, then the
     /// configured ones, so a shortcut added to the file comes last.
-    pub fn shortcuts(&self, binding: impl Into<Binding>) -> Vec<Shortcut> {
+    pub fn shortcuts(&self, binding: impl Into<Binding>) -> Vec<KeySequence> {
         let binding = binding.into();
-        let default = |shortcut| {
-            default_action(shortcut).is_some_and(|action| Binding::Action(action) == binding)
+        let default = |sequence: &KeySequence| match sequence.keys() {
+            &[shortcut] => {
+                default_action(shortcut).is_some_and(|action| Binding::Action(action) == binding)
+            }
+            _ => false,
         };
-        let mut shortcuts: Vec<Shortcut> = Vec::new();
-        for &shortcut in &self.order {
-            if self.bindings.get(&shortcut) == Some(&binding) && !shortcuts.contains(&shortcut) {
-                shortcuts.push(shortcut);
+        let mut shortcuts: Vec<KeySequence> = Vec::new();
+        for sequence in &self.order {
+            if self.leaf(sequence) == Some(&binding) && !shortcuts.contains(sequence) {
+                shortcuts.push(sequence.clone());
             }
         }
         // Stable: the defaults keep their order, the configured ones the file's.
-        shortcuts.sort_by_key(|&shortcut| !default(shortcut));
+        shortcuts.sort_by_key(|sequence| !default(sequence));
         shortcuts
     }
 
     /// Every action a list of the shortcuts shows, with its shortcuts, in one order
     /// for the settings and the help: the palette's actions, the palette, its
     /// snippets, the first nine tabs, then any other action a shortcut is bound to (`go_to_tab_12`).
-    pub fn rows(&self) -> Vec<(Action, Vec<Shortcut>)> {
+    pub fn rows(&self) -> Vec<(Action, Vec<KeySequence>)> {
         let mut actions: Vec<Action> = Action::ALL
             .into_iter()
             .chain([Action::CommandPalette, Action::Snippets])
             .chain((1..=9).map(Action::GoToTab))
             .collect();
-        for shortcut in &self.order {
-            if let Some(&Binding::Action(action)) = self.bindings.get(shortcut)
+        for sequence in &self.order {
+            if let Some(&Binding::Action(action)) = self.leaf(sequence)
                 && !actions.contains(&action)
             {
                 actions.push(action);
@@ -616,10 +1109,10 @@ impl Keybindings {
         &self,
         profiles: &[String],
         layouts: &[String],
-    ) -> Vec<(Launch, Vec<Shortcut>)> {
+    ) -> Vec<(Launch, Vec<KeySequence>)> {
         let mut launches = Launch::all(profiles, layouts);
-        for shortcut in &self.order {
-            if let Some(Binding::Launch(launch)) = self.bindings.get(shortcut)
+        for sequence in &self.order {
+            if let Some(Binding::Launch(launch)) = self.leaf(sequence)
                 && !launches.contains(launch)
             {
                 launches.push(launch.clone());
@@ -634,9 +1127,9 @@ impl Keybindings {
             .collect()
     }
 
-    /// What is bound to `shortcut`, if anything.
-    pub fn bound(&self, shortcut: Shortcut) -> Option<Binding> {
-        self.bindings.get(&shortcut).cloned()
+    /// What is bound to `sequence`, if anything.
+    pub fn bound(&self, sequence: &KeySequence) -> Option<Binding> {
+        self.leaf(sequence).cloned()
     }
 
     /// The shortcut of `action` as the command palette shows it, `None` when no key is
@@ -645,9 +1138,90 @@ impl Keybindings {
         let binding = binding.into();
         self.order
             .iter()
-            .find(|shortcut| self.bindings.get(shortcut) == Some(&binding))
-            .map(|shortcut| shortcut.label())
+            .find(|sequence| self.leaf(sequence) == Some(&binding))
+            .map(KeySequence::label)
     }
+}
+
+impl Mode {
+    fn new(name: &str, builtin: bool) -> Self {
+        Self {
+            name: name.to_owned(),
+            builtin,
+            keys: HashMap::new(),
+            order: Vec::new(),
+        }
+    }
+
+    /// Binds or (with `None`) removes a key.
+    fn set(&mut self, shortcut: Shortcut, binding: Option<ModeBinding>) {
+        match binding {
+            Some(binding) => {
+                if self.keys.insert(shortcut, binding).is_none() {
+                    self.order.push(shortcut);
+                }
+            }
+            None => {
+                self.keys.remove(&shortcut);
+                self.order.retain(|key| *key != shortcut);
+            }
+        }
+    }
+}
+
+/// The shortcuts a key event may stand for, the most specific first.
+fn candidates(
+    key: &Key,
+    physical: PhysicalKey,
+    mods: ModifiersState,
+) -> impl Iterator<Item = Shortcut> {
+    let mut found = Vec::new();
+    if let Some(digit) = digit_key(physical, mods) {
+        found.push(Shortcut {
+            key: KeyId::Digit(digit),
+            mods,
+        });
+    }
+    match key {
+        Key::Named(named) => found.push(Shortcut {
+            key: KeyId::Named(*named),
+            mods,
+        }),
+        Key::Character(text) => {
+            let mut chars = text.chars();
+            let typed = match (chars.next(), chars.next()) {
+                (Some(c), None) => Some(c),
+                _ => None,
+            };
+            if let Some(c) = typed {
+                let shortcut = Shortcut::character(c, mods);
+                // A digit with `Alt` is only matched on the physical key, above.
+                if !matches!(shortcut.key, KeyId::Digit(_)) {
+                    found.push(shortcut);
+                }
+            }
+            // A digit key typing another character (AZERTY): its digit with `Ctrl`.
+            if mods.control_key()
+                && !typed.is_some_and(|c| c.is_ascii_digit())
+                && let Some(digit) = physical_digit(physical)
+            {
+                found.push(Shortcut {
+                    key: KeyId::Char(char::from(b'0' + digit)),
+                    mods: mods - ModifiersState::SHIFT,
+                });
+            }
+            if !typed.is_some_and(|c| c.is_ascii_alphabetic())
+                && let Some(letter) = physical_letter(physical)
+            {
+                found.push(Shortcut {
+                    key: KeyId::Char(letter),
+                    mods,
+                });
+            }
+        }
+        _ => {}
+    }
+    found.into_iter()
 }
 
 /// The letter of a physical letter key.
@@ -1263,7 +1837,7 @@ mod tests {
 
     #[test]
     fn shortcut_syntax() {
-        let parse = |text| Shortcut::parse(text).map(Shortcut::label);
+        let parse = |text| Shortcut::parse(text).map(|s| s.label());
         assert_eq!(parse("Ctrl+Shift+c").as_deref(), Ok("Ctrl+Shift+C"));
         assert_eq!(parse("shift+ctrl+C").as_deref(), Ok("Ctrl+Shift+C"));
         assert_eq!(parse("Super+Enter").as_deref(), Ok("Super+Enter"));
@@ -1412,7 +1986,7 @@ mod tests {
         // A composed text on a letter key: the physical letter.
         assert_eq!(
             Shortcut::from_event(&ch("ab"), PhysicalKey::Code(KeyCode::KeyA), CTRL)
-                .map(Shortcut::label)
+                .map(|s| s.label())
                 .as_deref(),
             Some("Ctrl+A")
         );
@@ -1425,7 +1999,7 @@ mod tests {
             bindings
                 .shortcuts(action)
                 .into_iter()
-                .map(Shortcut::label)
+                .map(|s| s.label())
                 .collect()
         };
         let bindings = defaults();
@@ -1444,10 +2018,10 @@ mod tests {
         );
         assert_eq!(labels(&bindings, Action::Paste), ["Shift+Insert", "Paste"]);
         assert_eq!(
-            bindings.bound(shortcut("Ctrl+Shift+V")),
+            bindings.bound(&shortcut("Ctrl+Shift+V").into()),
             Some(Action::Copy.into())
         );
-        assert_eq!(bindings.bound(shortcut("Copy")), None);
+        assert_eq!(bindings.bound(&shortcut("Copy").into()), None);
         assert_eq!(default_action(shortcut("Copy")), Some(Action::Copy));
         assert_eq!(default_action(shortcut("Ctrl+Alt+C")), None);
     }
@@ -1456,7 +2030,7 @@ mod tests {
     fn binding_syntax() {
         assert_eq!(
             parse_binding("Ctrl+T", "new_tab").map(|(_, a)| a),
-            Ok(Some(Action::NewTab.into()))
+            Ok(Some(Target::Binding(Action::NewTab.into())))
         );
         assert_eq!(parse_binding("Ctrl+T", "none").map(|(_, a)| a), Ok(None));
         assert_eq!(
@@ -1490,11 +2064,243 @@ mod tests {
         let keys = Keybindings::new(&config);
         let shortcut = Shortcut::parse("Ctrl+Alt+W").unwrap();
         let launch = Launch::NewTab("work".into());
-        assert_eq!(keys.bound(shortcut), Some(launch.clone().into()));
+        assert_eq!(keys.bound(&shortcut.into()), Some(launch.clone().into()));
         assert_eq!(keys.label(launch.clone()).as_deref(), Some("Ctrl+Alt+W"));
         // Kept in the list without a file, and never taken for an action.
         let rows = keys.launch_rows(&[], &[]);
-        assert!(rows.contains(&(launch, vec![shortcut])));
-        assert!(!keys.rows().iter().any(|(_, keys)| keys.contains(&shortcut)));
+        assert!(rows.contains(&(launch, vec![shortcut.into()])));
+        assert!(
+            !keys
+                .rows()
+                .iter()
+                .any(|(_, keys)| keys.contains(&shortcut.into()))
+        );
+    }
+
+    fn modes_of(tables: &[(&str, &[(&str, &str)])]) -> ModeTables {
+        tables
+            .iter()
+            .map(|&(name, keys)| {
+                let keys = keys
+                    .iter()
+                    .map(|&(k, v)| (k.to_owned(), v.to_owned()))
+                    .collect();
+                (name.to_owned(), keys)
+            })
+            .collect()
+    }
+
+    fn entries(list: &[(&str, &str)]) -> BTreeMap<String, String> {
+        list.iter()
+            .map(|&(k, v)| (k.to_owned(), v.to_owned()))
+            .collect()
+    }
+
+    fn press(keys: &Keybindings, pending: &[&str], label: &str) -> Step {
+        let pending: Vec<Shortcut> = pending
+            .iter()
+            .map(|k| Shortcut::parse(k).expect(k))
+            .collect();
+        let (key, physical, mods) = event(label);
+        keys.step(&pending, &key, physical, mods)
+    }
+
+    fn run(action: Action) -> Step {
+        Step::Run(Command::Binding(action.into()))
+    }
+
+    fn reasons(rejected: &[Rejected]) -> Vec<(String, ValueError)> {
+        rejected
+            .iter()
+            .map(|r| (r.path.join("/"), r.reason.clone()))
+            .collect()
+    }
+
+    #[test]
+    fn a_sequence_is_split_on_spaces_and_labelled_with_one() {
+        let sequence = KeySequence::parse("ctrl+a   v").unwrap();
+        assert_eq!(sequence.keys().len(), 2);
+        assert_eq!(sequence.label(), "Ctrl+A V");
+        assert_eq!(KeySequence::parse(" ").unwrap().label(), "Space");
+        assert_eq!(KeySequence::parse("Ctrl+ ").unwrap().label(), "Ctrl+Space");
+        assert_eq!(KeySequence::parse("Escape").unwrap().label(), "Escape");
+        assert_eq!(
+            KeySequence::parse("Ctrl+A Escape"),
+            Err(ValueError::EscapeReserved)
+        );
+        assert!(KeySequence::parse("Ctrl+A Nope").is_err());
+    }
+
+    #[test]
+    fn a_sequence_of_three_keys_is_stepped_through() {
+        let keys = with(&[("Ctrl+A W V", "split_right")]);
+        let ctrl_a = Shortcut::parse("Ctrl+A").unwrap();
+        assert_eq!(press(&keys, &[], "Ctrl+A"), Step::Pending(ctrl_a));
+        assert_eq!(
+            press(&keys, &["Ctrl+A"], "W"),
+            Step::Pending(Shortcut::parse("W").unwrap())
+        );
+        assert_eq!(press(&keys, &["Ctrl+A", "W"], "V"), run(Action::SplitRight));
+        assert_eq!(press(&keys, &["Ctrl+A"], "Z"), Step::None);
+        assert_eq!(press(&keys, &["Z"], "V"), Step::None);
+        // The start of a sequence is no shortcut of its own.
+        assert_eq!(action_for(&keys, &ch("a"), CTRL), None);
+        assert_eq!(
+            keys.label(Action::SplitRight).as_deref(),
+            Some("Ctrl+A W V")
+        );
+        assert_eq!(keys.shortcuts(Action::SplitRight).len(), 2);
+    }
+
+    #[test]
+    fn a_key_of_a_sequence_uses_the_layout_fallbacks() {
+        let keys = with(&[("Ctrl+A V", "split_right")]);
+        let pending = [Shortcut::parse("Ctrl+A").unwrap()];
+        // Cyrillic layout: the physical V key.
+        assert_eq!(
+            keys.step(&pending, &ch("м"), PhysicalKey::Code(KeyCode::KeyV), NONE),
+            run(Action::SplitRight)
+        );
+    }
+
+    #[test]
+    fn a_conflicting_prefix_refuses_the_longer_entry() {
+        for list in [
+            // A default shortcut that would become a prefix.
+            vec![("Ctrl+Shift+T X", "close_tab")],
+            // Two entries of the file, in both orders of the keys.
+            vec![("Ctrl+A", "copy"), ("Ctrl+A V", "paste")],
+            vec![("Ctrl+A V W", "paste"), ("Ctrl+A V", "copy")],
+        ] {
+            let (_, rejected) = Keybindings::build(&entries(&list), &ModeTables::new());
+            assert_eq!(rejected.len(), 1, "{list:?}");
+            assert!(
+                matches!(rejected[0].reason, ValueError::SequencePrefix(_)),
+                "{list:?}"
+            );
+        }
+        let (keys, rejected) = Keybindings::build(
+            &entries(&[("Ctrl+Shift+T", "none"), ("Ctrl+Shift+T X", "close_tab")]),
+            &ModeTables::new(),
+        );
+        assert!(rejected.is_empty());
+        assert_eq!(
+            keys.label(Action::CloseTab).as_deref(),
+            Some("Ctrl+Shift+T X")
+        );
+    }
+
+    #[test]
+    fn switch_mode_and_exit_mode_are_commands() {
+        let (keys, rejected) = Keybindings::build(
+            &entries(&[
+                ("Ctrl+A R", "switch_mode:resize"),
+                ("F7", "switch_mode:git"),
+                ("F8", "exit_mode"),
+                ("F9", "switch_mode:nope"),
+            ]),
+            &modes_of(&[(
+                "git",
+                &[("R", "switch_mode:resize"), ("S", "split_down, exit")],
+            )]),
+        );
+        assert_eq!(
+            reasons(&rejected),
+            vec![(
+                "keybindings/F9".to_owned(),
+                ValueError::UnknownMode("nope".to_owned())
+            )]
+        );
+        let resize = keys.mode_id("resize").unwrap();
+        let git = keys.mode_id("git").unwrap();
+        assert_eq!(
+            press(&keys, &["Ctrl+A"], "R"),
+            Step::Run(Command::SwitchMode(resize))
+        );
+        assert_eq!(press(&keys, &[], "F7"), Step::Run(Command::SwitchMode(git)));
+        assert_eq!(press(&keys, &[], "F8"), Step::Run(Command::ExitMode));
+        let binding = keys.mode_step(git, &ch("s"), UNIDENTIFIED, NONE).unwrap();
+        assert_eq!(binding.command, Command::Binding(Action::SplitDown.into()));
+        assert!(binding.exit);
+        let binding = keys.mode_step(git, &ch("r"), UNIDENTIFIED, NONE).unwrap();
+        assert_eq!(binding.command, Command::SwitchMode(resize));
+        assert!(!binding.exit);
+    }
+
+    #[test]
+    fn the_shipped_modes_are_modified_entry_by_entry() {
+        let (keys, rejected) = Keybindings::build(
+            &BTreeMap::new(),
+            &modes_of(&[("resize", &[("H", "none"), ("Q", "exit_mode")])]),
+        );
+        assert!(rejected.is_empty());
+        let resize = keys.mode_id("resize").unwrap();
+        let step = |key: &str| keys.mode_step(resize, &ch(key), UNIDENTIFIED, NONE);
+        assert_eq!(step("h"), None);
+        assert_eq!(
+            step("q").map(|b| b.command.clone()),
+            Some(Command::ExitMode)
+        );
+        assert!(step("l").is_some());
+        let names: Vec<_> = keys
+            .modes()
+            .map(|(_, mode)| (mode.name.as_str(), mode.builtin))
+            .collect();
+        assert_eq!(
+            names,
+            [
+                ("resize", true),
+                ("panes", true),
+                ("tabs", true),
+                ("scroll", true)
+            ]
+        );
+    }
+
+    #[test]
+    fn every_shipped_mode_is_valid_and_keeps_its_order() {
+        let (keys, rejected) = Keybindings::build(&BTreeMap::new(), &ModeTables::new());
+        assert!(rejected.is_empty(), "{:?}", reasons(&rejected));
+        for ((_, mode), (name, table)) in keys.modes().zip(DEFAULT_MODES) {
+            assert_eq!(mode.name, *name);
+            let listed: Vec<String> = mode.keys().map(|(key, _)| key.label()).collect();
+            let expected: Vec<String> = table.iter().map(|&(key, _)| key.to_owned()).collect();
+            assert_eq!(listed, expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_digit_of_a_mode_is_found_on_an_azerty_digit_row() {
+        let keys = defaults();
+        let tabs = keys.mode_id("tabs").unwrap();
+        let binding = keys.mode_step(tabs, &ch("&"), PhysicalKey::Code(KeyCode::Digit1), NONE);
+        assert_eq!(
+            binding.map(|b| b.command.clone()),
+            Some(Command::Binding(Action::GoToTab(1).into()))
+        );
+    }
+
+    #[test]
+    fn invalid_mode_entries_are_refused() {
+        let (_, rejected) = Keybindings::build(
+            &BTreeMap::new(),
+            &modes_of(&[
+                ("Bad Name", &[("A", "copy")]),
+                ("git", &[("A B", "copy"), ("Escape", "copy"), ("C", "nope")]),
+            ]),
+        );
+        let found = reasons(&rejected);
+        assert_eq!(
+            found,
+            vec![
+                ("modes/Bad Name".to_owned(), ValueError::ModeName),
+                ("modes/git/A B".to_owned(), ValueError::SequenceInMode),
+                (
+                    "modes/git/C".to_owned(),
+                    ValueError::UnknownAction("nope".to_owned())
+                ),
+                ("modes/git/Escape".to_owned(), ValueError::EscapeReserved),
+            ]
+        );
     }
 }

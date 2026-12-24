@@ -1,11 +1,12 @@
 //! Loading and reloading of  and : creation, completion and migration of the files.
 
-use std::collections::BTreeMap;
 use std::path::Path;
 
 use super::error::{ConfigError, ConfigErrorKind, key_path};
 use super::paths::config_dir;
-use super::{CONFIG_FILE, Config, KEYBINDINGS_FILE, TRIGGERS_FILE, TriggerConfig, triggers};
+use super::{
+    CONFIG_FILE, Config, KEYBINDINGS_FILE, KeyTables, TRIGGERS_FILE, TriggerConfig, triggers,
+};
 use crate::i18n::ConfigMsg;
 
 /// Loads `config.toml` and `keybindings.toml` from the config directory. A missing file
@@ -32,8 +33,9 @@ pub fn reload(previous: &Config) -> (Config, Vec<ConfigError>) {
 
 pub(crate) fn reload_from(dir: &Path, previous: &Config) -> (Config, Vec<ConfigError>) {
     let (mut config, mut errors) = reload_config_file(dir, previous);
-    let (keybindings, keybinding_errors) = reload_keybindings_file(dir, previous);
-    config.keybindings = keybindings;
+    let (tables, keybinding_errors) = reload_keybindings_file(dir, previous);
+    config.keybindings = tables.keybindings;
+    config.modes = tables.modes;
     errors.extend(keybinding_errors);
     let (triggers, trigger_errors) = read_triggers_file(dir, &previous.triggers);
     config.triggers = triggers;
@@ -61,16 +63,21 @@ pub(super) fn reload_config_file(dir: &Path, previous: &Config) -> (Config, Vec<
 pub(super) fn reload_keybindings_file(
     dir: &Path,
     previous: &Config,
-) -> (BTreeMap<String, String>, Vec<ConfigError>) {
+) -> (KeyTables, Vec<ConfigError>) {
     let file = dir.join(KEYBINDINGS_FILE);
     match std::fs::read_to_string(&file) {
         Ok(text) => {
             let (keybindings, errors, _) = Config::parse_keybindings(&text, previous, &file);
             (keybindings, errors)
         }
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => (BTreeMap::new(), Vec::new()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            (KeyTables::default(), Vec::new())
+        }
         Err(error) => (
-            previous.keybindings.clone(),
+            KeyTables {
+                keybindings: previous.keybindings.clone(),
+                modes: previous.modes.clone(),
+            },
             vec![ConfigError::read(
                 file,
                 ConfigMsg::CannotRead(error.to_string()),
@@ -84,8 +91,9 @@ pub(super) fn load_from(dir: &Path) -> (Config, Vec<ConfigError>) {
     errors.extend(migrate_window_startup(dir));
     let (mut config, config_errors) = load_config_file(dir);
     errors.extend(config_errors);
-    let (keybindings, keybinding_errors) = load_keybindings_file(dir, merged_keybindings);
-    config.keybindings = keybindings;
+    let (tables, keybinding_errors) = load_keybindings_file(dir, merged_keybindings);
+    config.keybindings = tables.keybindings;
+    config.modes = tables.modes;
     errors.extend(keybinding_errors);
     let (triggers, trigger_errors) = read_triggers_file(dir, &[]);
     config.triggers = triggers;
@@ -229,7 +237,7 @@ pub(super) fn load_config_file(dir: &Path) -> (Config, Vec<ConfigError>) {
 pub(super) fn load_keybindings_file(
     dir: &Path,
     merged: Option<String>,
-) -> (BTreeMap<String, String>, Vec<ConfigError>) {
+) -> (KeyTables, Vec<ConfigError>) {
     let file = dir.join(KEYBINDINGS_FILE);
     match merged.map_or_else(|| std::fs::read_to_string(&file), Ok) {
         Ok(text) => {
@@ -252,16 +260,16 @@ pub(super) fn load_keybindings_file(
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             if let Err(error) = std::fs::create_dir_all(dir) {
                 log::warn!("cannot create {}: {error}", dir.display());
-                return (BTreeMap::new(), Vec::new());
+                return (KeyTables::default(), Vec::new());
             }
             let defaults = crate::config::edit::default_keybindings_text();
             if let Err(error) = crate::platform::atomic_file::write_atomic(&file, &defaults) {
                 log::warn!("cannot write {}: {error}", file.display());
             }
-            (BTreeMap::new(), Vec::new())
+            (KeyTables::default(), Vec::new())
         }
         Err(error) => (
-            BTreeMap::new(),
+            KeyTables::default(),
             vec![ConfigError::read(
                 file,
                 ConfigMsg::CannotRead(error.to_string()),
@@ -272,6 +280,8 @@ pub(super) fn load_keybindings_file(
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use std::path::PathBuf;
 
     use super::*;

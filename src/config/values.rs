@@ -405,6 +405,11 @@ pub struct KeyboardConfig {
     /// Input method (IME) in the terminal window: composed text (CJK, emoji,
     /// diacritics) is typed through the system input method.
     pub ime: bool,
+    /// Time to type the next key of a shortcut sequence, in milliseconds; 0 waits
+    /// forever.
+    pub sequence_timeout_ms: u32,
+    /// Delay before the next keys of a sequence or a mode are listed, in milliseconds.
+    pub key_hints_delay_ms: u32,
 }
 
 #[derive(Debug, Clone, PartialEq)]

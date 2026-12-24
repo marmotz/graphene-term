@@ -227,6 +227,8 @@ settings-field = { $field ->
     [effects-animated] Animar tus shaders
     [effects-reduced-motion] Reducir el movimiento
     [keyboard-ime] Método de entrada (IME)
+    [keyboard-sequence-timeout] Tiempo entre las teclas de una secuencia (ms)
+    [keyboard-key-hints-delay] Espera antes de la ayuda de teclas (ms)
     [word-separators] Separadores de palabras
     [tab-position] Posición
     [theme-follow] Seguir la apariencia del sistema
@@ -301,6 +303,8 @@ settings-field-hint = { $field ->
     [effects-animated] Redibuja tus shaders continuamente. Predeterminado: desactivado.
     [effects-reduced-motion] Desactiva todas las animaciones. Predeterminado: desactivado.
     [keyboard-ime] Escribe mediante el método de entrada del sistema: texto CJK, emoji. Predeterminado: activado.
+    [keyboard-sequence-timeout] Tiempo para pulsar la siguiente tecla de una secuencia; 0 espera sin límite. Por defecto: { $default }.
+    [keyboard-key-hints-delay] Espera antes de mostrar las teclas siguientes de una secuencia o de un modo. Por defecto: { $default }.
     [word-separators] Caracteres que terminan una palabra al hacer doble clic.
     [tab-position] Borde de la ventana donde está la barra de pestañas. Predeterminado: arriba.
     [theme-follow] Cambia entre un tema claro y uno oscuro con el sistema. Predeterminado: desactivado.
@@ -753,6 +757,11 @@ config-invalid-value = valor no válido para `{ $path }`: { $reason ->
     [missing-key] falta la tecla en "{ $shortcut }"
     [unknown-key-name] tecla desconocida "{ $key }" en "{ $shortcut }"
     [unknown-action] acción desconocida "{ $action }"
+    [sequence-prefix] una tecla no puede ser a la vez un atajo y el comienzo de una secuencia: "{ $shortcut }"
+    [escape-reserved] «Escape» cancela las secuencias y los modos, no se puede asignar en ellos
+    [sequence-in-mode] un modo solo admite teclas sueltas
+    [unknown-mode] modo desconocido "{ $mode }"
+    [mode-name] el nombre de un modo solo admite minúsculas, cifras y "_"
     [color-not-string] se espera un texto "#rrggbb"
     [not-a-color] `{ $text }` no es un color "#rrggbb"
     [variable-name] no es un nombre de variable

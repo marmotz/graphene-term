@@ -225,6 +225,8 @@ Consulte [Efectos visuales](effects.md).
 | Ajuste  | Por defecto | Valores                                                                                                             |
 |---------|-------------|---------------------------------------------------------------------------------------------------------------------|
 | `ime`   | `true`  | `true` o `false`. Escribe el texto a través del método de entrada del sistema (IME) en la ventana del terminal: texto CJK, emoji, caracteres compuestos. |
+| `sequence_timeout_ms` | `1000` | `0` a `60000`. Tiempo para pulsar la siguiente tecla de una secuencia de atajos, en milisegundos; `0` espera sin límite. |
+| `key_hints_delay_ms` | `500` | `0` a `10000`. Espera antes de mostrar las teclas siguientes de una secuencia o de un modo, en milisegundos; `0` las muestra al momento. |
 
 En macOS, `ime = false` también impide que las teclas muertas se combinen (`^` y luego
 `e` ya no da `ê`).

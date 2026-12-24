@@ -235,6 +235,8 @@ settings-field = { $field ->
     [effects-animated] Animate your shaders
     [effects-reduced-motion] Reduced motion
     [keyboard-ime] Input method (IME)
+    [keyboard-sequence-timeout] Time between the keys of a sequence (ms)
+    [keyboard-key-hints-delay] Delay before the key hints (ms)
     [word-separators] Word separators
     [tab-position] Position
     [theme-follow] Follow the system appearance
@@ -309,6 +311,8 @@ settings-field-hint = { $field ->
     [effects-animated] Redraws your own shaders continuously. Default: off.
     [effects-reduced-motion] Turns every animation off. Default: off.
     [keyboard-ime] Types through the system input method: CJK text, emoji. Default: on.
+    [keyboard-sequence-timeout] Time to type the next key of a shortcut sequence; 0 waits forever. Default: { $default }.
+    [keyboard-key-hints-delay] Wait before the next keys of a sequence or a mode are listed. Default: { $default }.
     [word-separators] Characters that end a word when you double-click.
     [tab-position] Edge of the window the tab bar is on. Default: top.
     [theme-follow] Switches between a light and a dark theme with the system. Default: off.
@@ -800,6 +804,11 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [missing-key] missing key in "{ $shortcut }"
     [unknown-key-name] unknown key "{ $key }" in "{ $shortcut }"
     [unknown-action] unknown action "{ $action }"
+    [sequence-prefix] a key cannot be both a shortcut and the start of a sequence: "{ $shortcut }"
+    [escape-reserved] "Escape" cancels sequences and modes, it cannot be bound there
+    [sequence-in-mode] a mode only takes single keys
+    [unknown-mode] unknown mode "{ $mode }"
+    [mode-name] a mode name only has lowercase letters, digits and "_"
     [color-not-string] expected a "#rrggbb" string
     [not-a-color] `{ $text }` is not a "#rrggbb" color
     [variable-name] not a variable name

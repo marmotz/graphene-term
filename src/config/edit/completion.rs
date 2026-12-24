@@ -811,7 +811,7 @@ mod tests {
             &crate::config::Config::default(),
             Path::new("keybindings.toml"),
         );
-        assert!(keybindings.is_empty());
+        assert!(keybindings.keybindings.is_empty());
         assert!(errors.is_empty());
         assert!(unknown.is_empty());
     }
@@ -1095,5 +1095,29 @@ mod tests {
     fn invalid_toml_is_rejected_without_a_replacement() {
         assert!(complete_defaults("[font\nsize = 12\n").is_err());
         assert!(complete_defaults("[cursor]\nshape = \"unterminated\n").is_err());
+    }
+
+    #[test]
+    fn the_commented_modes_of_the_default_file_are_the_shipped_ones() {
+        let text = default_keybindings_text();
+        let start = text.find("# [modes.resize]").expect("modes");
+        let uncommented: String = text[start..]
+            .lines()
+            .map(|line| line.trim_start_matches("# "))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let (tables, errors, unknown) = crate::config::Config::parse_keybindings(
+            &uncommented,
+            &crate::config::Config::default(),
+            Path::new("keybindings.toml"),
+        );
+        assert_eq!((errors, unknown.len()), (vec![], 0));
+        for &(name, keys) in crate::input::keybindings::DEFAULT_MODES {
+            let expected = keys
+                .iter()
+                .map(|&(key, value)| (key.to_owned(), value.to_owned()))
+                .collect();
+            assert_eq!(tables.modes[name], expected, "{name}");
+        }
     }
 }

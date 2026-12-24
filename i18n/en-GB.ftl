@@ -57,6 +57,11 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [missing-key] missing key in "{ $shortcut }"
     [unknown-key-name] unknown key "{ $key }" in "{ $shortcut }"
     [unknown-action] unknown action "{ $action }"
+    [sequence-prefix] a key cannot be both a shortcut and the start of a sequence: "{ $shortcut }"
+    [escape-reserved] "Escape" cancels sequences and modes, it cannot be bound there
+    [sequence-in-mode] a mode only takes single keys
+    [unknown-mode] unknown mode "{ $mode }"
+    [mode-name] a mode name only has lowercase letters, digits and "_"
     [color-not-string] expected a "#rrggbb" string
     [not-a-color] `{ $text }` is not a "#rrggbb" colour
     [variable-name] not a variable name

@@ -226,6 +226,8 @@ settings-field = { $field ->
     [effects-animated] Animer vos shaders
     [effects-reduced-motion] Réduire les animations
     [keyboard-ime] Méthode de saisie (IME)
+    [keyboard-sequence-timeout] Délai entre les touches d'une séquence (ms)
+    [keyboard-key-hints-delay] Délai avant l'aide des touches (ms)
     [word-separators] Séparateurs de mots
     [tab-position] Emplacement
     [theme-follow] Suivre l'apparence du système
@@ -300,6 +302,8 @@ settings-field-hint = { $field ->
     [effects-animated] Redessine vos shaders en continu. Par défaut : désactivé.
     [effects-reduced-motion] Coupe toutes les animations. Par défaut : désactivé.
     [keyboard-ime] Saisit par la méthode d'entrée du système : texte CJK, emoji. Par défaut : activé.
+    [keyboard-sequence-timeout] Temps pour taper la touche suivante d'une séquence ; 0 attend sans limite. Défaut : { $default }.
+    [keyboard-key-hints-delay] Attente avant d'afficher les suites d'une séquence ou d'un mode. Défaut : { $default }.
     [word-separators] Caractères qui terminent un mot lors d'un double-clic.
     [tab-position] Bord de la fenêtre où se trouve la barre d'onglets. Par défaut : en haut.
     [theme-follow] Passe d'un thème clair à un thème sombre avec le système. Par défaut : désactivé.
@@ -752,6 +756,11 @@ config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [missing-key] touche manquante dans "{ $shortcut }"
     [unknown-key-name] touche inconnue "{ $key }" dans "{ $shortcut }"
     [unknown-action] action inconnue "{ $action }"
+    [sequence-prefix] une touche ne peut pas être à la fois un raccourci et le début d'une séquence : « { $shortcut } »
+    [escape-reserved] « Escape » annule les séquences et les modes, on ne peut pas l'y lier
+    [sequence-in-mode] un mode n'accepte que des touches seules
+    [unknown-mode] mode inconnu « { $mode } »
+    [mode-name] un nom de mode ne contient que des minuscules, des chiffres et « _ »
     [color-not-string] texte "#rrggbb" attendu
     [not-a-color] `{ $text }` n'est pas une couleur "#rrggbb"
     [variable-name] n'est pas un nom de variable

@@ -303,6 +303,8 @@ pub enum SettingsField {
     EffectsAnimated,
     EffectsReducedMotion,
     KeyboardIme,
+    KeyboardSequenceTimeout,
+    KeyboardKeyHintsDelay,
     WordSeparators,
     /// Whether the paths of existing files are clickable.
     FilePaths,
@@ -337,7 +339,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 51] = [
+    pub const ALL: [SettingsField; 53] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -361,6 +363,8 @@ impl SettingsField {
         SettingsField::EffectsAnimated,
         SettingsField::EffectsReducedMotion,
         SettingsField::KeyboardIme,
+        SettingsField::KeyboardSequenceTimeout,
+        SettingsField::KeyboardKeyHintsDelay,
         SettingsField::WordSeparators,
         SettingsField::FilePaths,
         SettingsField::TabPosition,
@@ -617,6 +621,13 @@ pub enum ValueError {
         shortcut: String,
     },
     UnknownAction(String),
+    /// The sequence also being a shortcut, or the start of another one.
+    SequencePrefix(String),
+    /// `Escape` in a sequence or a mode: it cancels them.
+    EscapeReserved,
+    SequenceInMode,
+    UnknownMode(String),
+    ModeName,
     /// A color that is not a string.
     ColorNotString,
     /// A string that is not a `#rrggbb` color.
@@ -2920,6 +2931,17 @@ fn reason_fluent<'a>(reason: &'a ValueError, args: &mut FluentArgs<'a>) -> &'sta
             args.set("action", action.as_str());
             "unknown-action"
         }
+        ValueError::SequencePrefix(shortcut) => {
+            args.set("shortcut", shortcut.as_str());
+            "sequence-prefix"
+        }
+        ValueError::EscapeReserved => "escape-reserved",
+        ValueError::SequenceInMode => "sequence-in-mode",
+        ValueError::UnknownMode(mode) => {
+            args.set("mode", mode.as_str());
+            "unknown-mode"
+        }
+        ValueError::ModeName => "mode-name",
         ValueError::ColorNotString => "color-not-string",
         ValueError::NotAColor(text) => {
             args.set("text", text.as_str());
@@ -3049,6 +3071,8 @@ fn field_default(field: SettingsField) -> Option<f64> {
         }
         SettingsField::QuickTerminalSize => f64::from(config.quick_terminal.size),
         SettingsField::QuickTerminalAnimation => f64::from(config.quick_terminal.animation_ms),
+        SettingsField::KeyboardSequenceTimeout => f64::from(config.keyboard.sequence_timeout_ms),
+        SettingsField::KeyboardKeyHintsDelay => f64::from(config.keyboard.key_hints_delay_ms),
         _ => return None,
     })
 }
@@ -3079,6 +3103,8 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::EffectsAnimated => "effects-animated",
         SettingsField::EffectsReducedMotion => "effects-reduced-motion",
         SettingsField::KeyboardIme => "keyboard-ime",
+        SettingsField::KeyboardSequenceTimeout => "keyboard-sequence-timeout",
+        SettingsField::KeyboardKeyHintsDelay => "keyboard-key-hints-delay",
         SettingsField::WordSeparators => "word-separators",
         SettingsField::FilePaths => "file-paths",
         SettingsField::TabPosition => "tab-position",
@@ -3658,9 +3684,14 @@ mod tests {
             ValueError::Ratio => 17,
             ValueError::TabTables => 18,
             ValueError::NotString => 19,
+            ValueError::SequencePrefix(_) => 20,
+            ValueError::EscapeReserved => 21,
+            ValueError::SequenceInMode => 22,
+            ValueError::UnknownMode(_) => 23,
+            ValueError::ModeName => 24,
         }
     }
-    const REASON_COUNT: usize = 20;
+    const REASON_COUNT: usize = 25;
 
     /// Every reason of a rejected value.
     fn reasons() -> Vec<ValueError> {
@@ -3675,6 +3706,11 @@ mod tests {
             ValueError::GreaterThanZero,
             ValueError::NotEmpty,
             ValueError::NotString,
+            ValueError::SequencePrefix("Ctrl+A".into()),
+            ValueError::EscapeReserved,
+            ValueError::SequenceInMode,
+            ValueError::UnknownMode("git".into()),
+            ValueError::ModeName,
             ValueError::InvalidFeature("liga=x".into()),
             ValueError::EmptyScreen,
             ValueError::UnknownModifier {

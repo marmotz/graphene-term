@@ -33,7 +33,7 @@ use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsSection, UiTe
 #[cfg(test)]
 use crate::input::Action;
 use crate::input::ActionGroup;
-use crate::input::keybindings::{Binding, Shortcut};
+use crate::input::keybindings::{Binding, KeySequence, Shortcut};
 use crate::renderer::egui_layer::fonts;
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::theme::{ColorKey, NameError, parse_color};
@@ -99,7 +99,7 @@ pub struct View {
     /// A captured shortcut bound to another action, waiting for "Replace" or "Cancel".
     conflict: Option<Conflict>,
     /// Shortcuts added in this window, oldest first, shown last in their row.
-    added: Vec<Shortcut>,
+    added: Vec<KeySequence>,
     /// What the shortcuts list is narrowed to.
     filter: ShortcutFilter,
     /// Whether the shortcuts filter field takes the focus on the next frame.
@@ -148,7 +148,7 @@ pub struct ViewMemory {
     unfolded: BTreeSet<Group>,
     unfolded_before_filter: Option<BTreeSet<Group>>,
     /// The order of the shortcuts added, so the rows do not change.
-    added: Vec<Shortcut>,
+    added: Vec<KeySequence>,
     /// The folders of the snippets section the user closed.
     closed_folders: BTreeSet<PathBuf>,
 }
@@ -1960,7 +1960,7 @@ mod tests {
             Config::parse_keybindings(keybindings, &Config::default(), &file);
         assert_eq!(errors, vec![]);
         let config = Config {
-            keybindings: bindings,
+            keybindings: bindings.keybindings,
             ..Config::default()
         };
         SettingsModel::new(
@@ -2057,7 +2057,7 @@ mod tests {
         assert_eq!(rows.len(), 1);
         let (action, shortcuts) = &rows[0];
         assert_eq!(*action, Action::NewTab.into());
-        assert!(!shortcuts.contains(&shortcut));
+        assert!(!shortcuts.contains(&shortcut.into()));
     }
 
     #[test]
@@ -2814,20 +2814,28 @@ mod tests {
                 .captured_key(&model, &key, physical, CTRL_ALT)
                 .is_empty()
         );
-        let added = Shortcut::parse("Ctrl+Alt+A").unwrap();
+        let added = KeySequence::parse("Ctrl+Alt+A").unwrap();
         let (f7, copy, ctrl_shift_c) = (
-            Shortcut::parse("F7").unwrap(),
-            Shortcut::parse("Copy").unwrap(),
-            Shortcut::parse("Ctrl+Shift+C").unwrap(),
+            KeySequence::from(Shortcut::parse("F7").unwrap()),
+            KeySequence::from(Shortcut::parse("Copy").unwrap()),
+            KeySequence::from(Shortcut::parse("Ctrl+Shift+C").unwrap()),
         );
         // The file sorts its keys: "Ctrl+Alt+A" would come before "F7".
-        let mut shortcuts = vec![ctrl_shift_c, copy, added, f7];
+        let mut shortcuts = vec![
+            ctrl_shift_c.clone(),
+            copy.clone(),
+            added.clone(),
+            f7.clone(),
+        ];
         view.added_last(&mut shortcuts);
-        assert_eq!(shortcuts, [ctrl_shift_c, copy, f7, added]);
+        assert_eq!(
+            shortcuts,
+            [ctrl_shift_c, copy.clone(), f7.clone(), added.clone()]
+        );
         // Added again, it moves after the newer ones.
-        view.mark_added(f7);
-        view.mark_added(added);
-        let mut shortcuts = vec![added, f7, copy];
+        view.mark_added(f7.clone());
+        view.mark_added(added.clone());
+        let mut shortcuts = vec![added.clone(), f7.clone(), copy.clone()];
         view.added_last(&mut shortcuts);
         assert_eq!(shortcuts, [copy, f7, added]);
     }
@@ -4419,7 +4427,7 @@ mod tests {
             unfolded_before_filter: Some(BTreeSet::from([Group::Actions(
                 Action::DetachPane.group(),
             )])),
-            added: vec![Shortcut::parse("Ctrl+Alt+D").expect("shortcut")],
+            added: vec![Shortcut::parse("Ctrl+Alt+D").expect("shortcut").into()],
             ..View::default()
         };
         view.snippets
