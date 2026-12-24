@@ -195,6 +195,8 @@ Les blocs marqués ne comptent pas dans l'historique : ils ont leur propre plafo
 
 Un signet peut porter un nom, facultatif : marquer n'en demande jamais. Le nom se saisit dans une boîte comme celle du renommage d'onglet, et s'affiche en haut à droite de la carte, à côté de l'icône, y compris sur un bloc replié ; il est tronqué par `…` si la place manque. Nommer un bloc non marqué le marque. Un nom vide laisse le signet sans nom, et retirer le signet efface le nom.
 
+Un [déclencheur](triggers.md#signets) peut aussi marquer un bloc quand la sortie de sa commande correspond à un motif.
+
 ## Vue structurée
 
 Quand la sortie d'une commande est du JSON, du JSON Lines, du YAML, du TOML, du
@@ -270,6 +272,9 @@ dans l'historique.
 cherche dans tout l'historique du pane pendant la frappe et surligne chaque occurrence ;
 l'occurrence courante ressort dans une autre couleur (deux [couleurs de thème](themes.md),
 **Occurrences de la recherche** et **Occurrence courante de la recherche**).
+
+Les [triggers](triggers.md#surlignage) surlignent en permanence vos propres motifs dans la
+sortie, sans ouvrir la recherche.
 
 | Pour                                   | Utilisez                                            |
 |----------------------------------------|-----------------------------------------------------|

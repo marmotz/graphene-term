@@ -48,6 +48,7 @@ name-bookmark = Name the bookmark
 previous-bookmark = Previous bookmark
 next-bookmark = Next bookmark
 list-bookmarks = List the bookmarks
+create-trigger = Create a trigger
 bookmark-block = Bookmark block
 remove-bookmark = Remove bookmark
 # Summary of a folded block: its hidden output rows.
@@ -194,6 +195,7 @@ settings-section = { $section ->
     [tabs] Tabs
     [theme] Theme
     [keyboard] Keyboard
+    [triggers] Triggers
     [notifications] Notifications
     [quick-terminal] Quick terminal
     [help] Help
@@ -263,6 +265,8 @@ settings-group = { $group ->
     [layout-list] Layouts
     [profile-list] Profiles
     [rules] Rules
+    [built-in-triggers] Built-in triggers
+    [own-triggers] Your triggers
     [startup] Startup
     [appearance] Appearance
     [effects] Effects
@@ -559,6 +563,7 @@ action-description = { $action ->
     [list-bookmarks] Lists the bookmarked blocks of the pane, to jump to one.
     [open-search] Searches the history of the pane for a text.
     [hints] Labels the URLs, identifiers and numbers on screen, to copy, open or insert them.
+    [create-trigger] Creates a trigger from the selected text, its first line as the pattern.
     [scroll-page-up] Scrolls up a page, in the selected block or the history.
     [scroll-page-down] Scrolls down a page, in the selected block or the history.
     [scroll-to-top] Goes to the top of the history.
@@ -985,3 +990,74 @@ profile-name-error = { $error ->
     [invalid] A name cannot contain / or \ nor start with a dot
    *[taken] A profile with this name already exists
 }
+trigger-preset-errors = Errors
+trigger-preset-warnings = Warnings
+trigger-preset-build-finished = Build or tests finished
+trigger-preset-password = Password prompt
+trigger-preset-description = { $preset ->
+    [errors] Highlights error lines in red.
+    [warnings] Highlights warning lines in yellow.
+    [build-finished] Notifies you when a build or a test run ends.
+   *[password] Notifies you when a command asks for a password.
+}
+trigger-highlights-match = Highlights the match ({ $color ->
+    [red] red
+    [yellow] yellow
+    [green] green
+    [blue] blue
+    [magenta] magenta
+   *[cyan] cyan
+})
+trigger-highlights-line = Highlights the line ({ $color ->
+    [red] red
+    [yellow] yellow
+    [green] green
+    [blue] blue
+    [magenta] magenta
+   *[cyan] cyan
+})
+trigger-notifies = Notifies
+trigger-bookmarks = Bookmarks the block
+trigger-does-nothing = Does nothing
+triggers-empty = No trigger of your own yet.
+triggers-guide = How to write a trigger
+confirm-delete-trigger = Delete the trigger "{ $name }"?
+trigger-add = Add a trigger
+trigger-edit = Edit
+trigger-customize = Customize
+trigger-editor-new = New trigger
+trigger-editor-existing = Edit trigger
+trigger-name = Name
+trigger-pattern = Pattern
+trigger-regex = Regex
+trigger-case-sensitive = Match case
+trigger-invalid-regex = Invalid regular expression
+trigger-highlight = Highlight
+trigger-notify = Notify
+trigger-bookmark = Bookmark the block
+trigger-save = Save
+trigger-preview-title = Preview
+trigger-preview-none = No output to preview
+trigger-highlight-mode = { $mode ->
+    [match] Match
+   *[line] Whole line
+}
+trigger-color = { $color ->
+    [red] Red
+    [yellow] Yellow
+    [green] Green
+    [blue] Blue
+    [magenta] Magenta
+   *[cyan] Cyan
+}
+trigger-preview-count = { $count ->
+    [one] { $count } match in recent blocks
+   *[other] { $count } matches in recent blocks
+}
+trigger-preview-capped = More than { $count } matches in recent blocks
+config-trigger-missing-key = { $path }: the trigger has no "{ $key }" and is ignored
+config-trigger-text = `{ $path }`: expected a non-empty text; the trigger is ignored
+config-trigger-boolean = `{ $path }`: expected true or false; the trigger is ignored
+config-trigger-regex = `{ $path }`: invalid regular expression; the trigger is ignored
+config-trigger-preset-key = `{ $path }`: a built-in trigger keeps its own; the key is ignored
+config-trigger-unknown = `{ $path }`: invalid value "{ $value }", expected one of { $expected }; the trigger is ignored

@@ -113,6 +113,8 @@ pub struct BlockState {
 #[derive(Debug, Clone, Copy)]
 pub struct MenuContext<'a> {
     pub copyable: bool,
+    /// The text selection gives a pattern for a new trigger.
+    pub create_trigger: bool,
     pub last_pane: bool,
     pub single_pane_tab: bool,
     pub zoomed: bool,
@@ -350,8 +352,23 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
         ));
         items.push(Item::Separator);
     }
+    items.extend([action(
+        Action::Copy,
+        Msg::Copy,
+        context.copyable,
+        keybindings,
+        lang,
+    )]);
+    if context.create_trigger {
+        items.push(action(
+            Action::CreateTrigger,
+            Msg::CreateTrigger,
+            true,
+            keybindings,
+            lang,
+        ));
+    }
     items.extend([
-        action(Action::Copy, Msg::Copy, context.copyable, keybindings, lang),
         action(Action::Paste, Msg::Paste, true, keybindings, lang),
         Item::Separator,
         action(
@@ -1100,6 +1117,7 @@ mod tests {
     fn context() -> MenuContext<'static> {
         MenuContext {
             copyable: true,
+            create_trigger: false,
             last_pane: false,
             single_pane_tab: false,
             zoomed: false,
@@ -1472,6 +1490,29 @@ mod tests {
                 enabled: true,
                 shortcut: None,
                 command: Command::RenameTab(4),
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn create_a_trigger_follows_copy_only_with_a_selection() {
+        let keys = Keybindings::default();
+        let without = pane_menu(&context(), &keys, Lang::EnUs);
+        assert!(!labels(&without).contains(&"Create a trigger".to_owned()));
+        let selected = MenuContext {
+            create_trigger: true,
+            ..context()
+        };
+        let with = pane_menu(&selected, &keys, Lang::EnUs);
+        let all = labels(&with);
+        let copy = all.iter().position(|label| label == "Copy").unwrap();
+        assert_eq!(all[copy + 1], "Create a trigger");
+        assert!(matches!(
+            entry_at(&with, "Create a trigger"),
+            Item::Entry {
+                enabled: true,
+                command: Command::Action(Action::CreateTrigger),
                 ..
             }
         ));

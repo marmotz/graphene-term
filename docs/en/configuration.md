@@ -28,6 +28,9 @@ When `XDG_CONFIG_HOME` is set, `$XDG_CONFIG_HOME/graphene/config.toml` and
 `$XDG_CONFIG_HOME/graphene/keybindings.toml` are used instead, on both systems. Your
 own [themes](themes.md#custom-themes) go in a `themes` folder next to `config.toml`.
 
+`triggers.toml`, in the same folder, holds your [triggers](triggers.md); Graphene does not
+create it.
+
 ## The configuration file
 
 The file uses the [TOML](https://toml.io) format. Graphene creates it on the first
@@ -54,7 +57,7 @@ are kept as they are.
 
 ## Live reload and errors
 
-Saved changes to `config.toml`, `keybindings.toml` and your theme files apply to the open windows
+Saved changes to `config.toml`, `keybindings.toml`, `triggers.toml` and your theme files apply to the open windows
 without restarting, with a few exceptions:
 
 - a pane whose font was zoomed with `Ctrl+=` / `Ctrl+-` keeps its gap from the new
@@ -108,6 +111,8 @@ Each window keeps its own position until it is closed.
   rules switching them. See [Editing in the settings](profiles-and-layouts.md#editing-in-the-settings).
 - **Layouts**: the default layout, the list of layouts and a preview where their tabs and
   panes are edited. See [Editing layouts in the settings](profiles-and-layouts.md#editing-layouts-in-the-settings).
+- **Triggers**: the built-in [triggers](triggers.md#in-the-settings) to turn on, and your own
+  ones, to add, edit with a live preview, turn on, off or delete.
 - **Snippets**: the switch for the project folders, the folders you add, and an editor
   for the snippet files. See [Editing snippets](snippets.md#editing-snippets).
 - Numbers are shown in the format of the interface language (`1,280` in English,
@@ -286,6 +291,9 @@ The **Version log** button under these settings opens the version log, the whole
 | `bell`              | `false` | `true` or `false`. Turn the terminal bell into a notification.                             |
 
 A change applies to the next notification.
+
+The notifications of [triggers](triggers.md#notifications) are asked for in
+`triggers.toml`: these settings do not turn them off.
 
 #### `[notifications.rate_limit]`
 

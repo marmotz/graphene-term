@@ -29,6 +29,7 @@ use crate::theme::palette::{Palette, UiColors};
 use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::export::{Document, ExportBlock};
 use crate::timeline::structured::{Detection, Format, WARN_SIZE};
+use crate::timeline::triggers::highlights::Highlight;
 use crate::timeline::view::{self, RowSource, ViewRow};
 use crate::timeline::{BlockId, Phase, Status, Timeline};
 
@@ -367,6 +368,40 @@ pub struct BlockColors {
     /// translucent window background shows through the cards.
     pub card_tint: Rgb,
 }
+
+/// Calls `paint` on each element of `rows`, one per cell of the view rows, that is in
+/// `range` of the grid of `source`.
+fn cells_in<T>(
+    rows: &mut [Vec<T>],
+    view: &[ViewRow],
+    source: RowSource,
+    range: &RangeInclusive<Point>,
+    mut paint: impl FnMut(&mut T),
+) {
+    let (start, end) = (*range.start(), *range.end());
+    for (row, view_row) in rows.iter_mut().zip(view) {
+        let line = view_row.line;
+        if view_row.source != source || line < start.line || line > end.line {
+            continue;
+        }
+        let first = if line == start.line {
+            start.column.0
+        } else {
+            0
+        };
+        let last = if line == end.line {
+            end.column.0
+        } else {
+            usize::MAX
+        };
+        for cell in row.iter_mut().take(last.saturating_add(1)).skip(first) {
+            paint(cell);
+        }
+    }
+}
+
+/// How far the background of a highlighted cell moves toward its trigger's color.
+pub const TRIGGER_TINT: f32 = 0.35;
 
 /// Opacity of the card tint over the background.
 pub const CARD_ALPHA: f32 = 0.02;
@@ -1231,7 +1266,9 @@ impl Frame {
         source: RowSource,
         range: &RangeInclusive<Point>,
     ) {
-        self.cells_in(view, source, range, |cell| cell.underline = true);
+        cells_in(&mut self.rows, view, source, range, |cell| {
+            cell.underline = true
+        });
     }
 
     /// Paints the background of the search matches, each one in the grid of its
@@ -1252,7 +1289,38 @@ impl Frame {
             } else {
                 colors.search_match_background
             };
-            self.cells_in(view, *source, range, |cell| cell.bg = bg);
+            cells_in(&mut self.rows, view, *source, range, |cell| cell.bg = bg);
+        }
+    }
+
+    /// Tints the background of the cells matched by the triggers with their color of
+    /// the theme. Where two cover a cell, the last one wins. Applied before
+    /// [`Self::highlight_matches`], which the search paints over it.
+    pub fn highlight_triggers(
+        &mut self,
+        view: &[ViewRow],
+        highlights: &[Highlight],
+        palette: &Palette,
+    ) {
+        if highlights.is_empty() {
+            return;
+        }
+        let mut tints: Vec<Vec<Option<Rgb>>> =
+            self.rows.iter().map(|row| vec![None; row.len()]).collect();
+        for highlight in highlights {
+            let color = palette.named(highlight.color.named());
+            cells_in(
+                &mut tints,
+                view,
+                highlight.source,
+                &highlight.range,
+                |tint| *tint = Some(color),
+            );
+        }
+        for (cell, tint) in self.rows.iter_mut().flatten().zip(tints.iter().flatten()) {
+            if let Some(color) = tint {
+                cell.bg = blend(cell.bg, *color, TRIGGER_TINT);
+            }
         }
     }
 
@@ -1302,36 +1370,6 @@ impl Frame {
             }
         }
         self.badges = badges;
-    }
-
-    /// Calls `paint` on each cell of `range` in the grid of `source`.
-    fn cells_in(
-        &mut self,
-        view: &[ViewRow],
-        source: RowSource,
-        range: &RangeInclusive<Point>,
-        mut paint: impl FnMut(&mut FrameCell),
-    ) {
-        let (start, end) = (*range.start(), *range.end());
-        for (row, view_row) in self.rows.iter_mut().zip(view) {
-            let line = view_row.line;
-            if view_row.source != source || line < start.line || line > end.line {
-                continue;
-            }
-            let first = if line == start.line {
-                start.column.0
-            } else {
-                0
-            };
-            let last = if line == end.line {
-                end.column.0
-            } else {
-                usize::MAX
-            };
-            for cell in row.iter_mut().take(last.saturating_add(1)).skip(first) {
-                paint(cell);
-            }
-        }
     }
 
     /// Draws `preedit`, the text being composed by the input method, from the cell of
@@ -1447,6 +1485,7 @@ impl Frame {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::timeline::triggers::TriggerColor;
     use alacritty_terminal::index::Side;
     use alacritty_terminal::selection::{Selection, SelectionType};
 
@@ -2199,6 +2238,54 @@ mod tests {
                 assert_eq!((cell.c, cell.fg), (old.c, old.fg));
             }
         }
+    }
+
+    fn highlight(
+        source: RowSource,
+        range: RangeInclusive<Point>,
+        color: TriggerColor,
+    ) -> Highlight {
+        Highlight {
+            source,
+            range,
+            color,
+        }
+    }
+
+    #[test]
+    fn triggers_tint_the_background_and_the_last_one_wins() {
+        let session = session_with("foo bar");
+        let rows = view_rows(&session);
+        let palette = Palette::default();
+        let mut frame = capture(&session, &palette, true);
+        let before = frame.clone();
+        let highlights = [
+            highlight(RowSource::Live, span(0, 0, 6), TriggerColor::Red),
+            highlight(RowSource::Live, span(0, 4, 6), TriggerColor::Green),
+        ];
+        frame.highlight_triggers(&rows, &highlights, &palette);
+        let tint = |color| blend(before.rows[0][0].bg, palette.named(color), TRIGGER_TINT);
+        assert_eq!(frame.rows[0][0].bg, tint(NamedColor::Red));
+        assert_eq!(frame.rows[0][4].bg, tint(NamedColor::Green));
+        assert_eq!(frame.rows[0][7], before.rows[0][7]);
+        assert_eq!(frame.rows[0][0].fg, before.rows[0][0].fg);
+    }
+
+    #[test]
+    fn the_search_paints_over_the_triggers() {
+        let session = session_with("foo bar");
+        let rows = view_rows(&session);
+        let palette = Palette::default();
+        let mut frame = capture(&session, &palette, true);
+        let line = highlight(RowSource::Live, span(0, 0, 6), TriggerColor::Red);
+        frame.highlight_triggers(&rows, &[line], &palette);
+        frame.highlight_matches(
+            &rows,
+            &[(RowSource::Live, span(0, 0, 2))],
+            None,
+            &search_colors(),
+        );
+        assert_eq!(highlighted(&frame)[0], "mmm.......");
     }
 
     #[test]

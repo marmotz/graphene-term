@@ -22,6 +22,7 @@ is called `graphene`.
 | [Selection and clipboard](selection-and-clipboard.md) | Mouse selection, rectangular selection, copy, paste                |
 | [Images and links](images-and-links.md)               | Inline images (kitty graphics, sixel), clickable links and file paths |
 | [Hints](hints.md)                                     | Label URLs, identifiers and numbers on screen to copy, open or insert them |
+| [Triggers](triggers.md)                               | Patterns looked for in the output of commands: highlight, notify, bookmark |
 | [Snippets](snippets.md)                               | Commands saved in files, inserted from the command palette         |
 | [Snippet editor](snippet-editor.md)                   | Create and edit snippets in the settings tab                       |
 | [Quick terminal](quick-terminal.md)                   | A resident terminal attached to a screen edge, shown by a command  |

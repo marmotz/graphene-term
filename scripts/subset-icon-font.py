@@ -15,6 +15,7 @@ CODE_POINTS = [
     0xE094,  # arrows-clockwise
     0xE0CE,  # bell
     0xE1BC,  # code
+    0xE1D6,  # crosshair
     0xE2D8,  # keyboard
     0xE2DE,  # lightning
     0xE2E2,  # link

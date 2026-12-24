@@ -2,6 +2,7 @@
 //! drawn in the egui layer; the tab bar and the panes are laid out on its left, so that
 //! opening, closing or resizing it resizes the panes like the window would.
 
+use super::SettingsRequest;
 use std::path::Path;
 
 use winit::event::{ElementState, WindowEvent};
@@ -278,7 +279,7 @@ impl Session {
         } = self.help.take_requests();
         if edit_shortcuts {
             // The window opens the settings tab once the event is handled.
-            self.settings_requested = true;
+            self.settings_requested = Some(SettingsRequest::Open);
             self.settings_section = Some(SettingsSection::Keyboard);
         }
         if let Some(shade) = shade

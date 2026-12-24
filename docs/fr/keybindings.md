@@ -269,6 +269,7 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `copy`                                   | Copier la sélection dans le presse-papiers        |
 | `paste`                                  | Coller depuis le presse-papiers                   |
 | `hints`                                  | Étiqueter les cibles à l'écran                    |
+| `create_trigger`                         | Ouvrir l'éditeur de trigger sur le texte sélectionné (aucun raccourci par défaut) |
 | `scroll_page_up`, `scroll_page_down`     | Défiler d'une page                                |
 | `scroll_to_top`, `scroll_to_bottom`      | Haut / bas de l'historique                        |
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Taille de police |

@@ -41,6 +41,11 @@ décommenter la ligne ci-dessous.
 - **Recherche dans l'historique** avec `Ctrl+Shift+F` : toutes les occurrences
   surlignées, bascules casse, regex et mot entier, filtres commande / sortie et code de
   retour : [recherche dans l'historique](docs/fr/command-blocks.md#rechercher-dans-lhistorique).
+- **Triggers sur la sortie** : colorer les correspondances de vos propres motifs, ou leur
+  ligne entière, dans la sortie des commandes, ou être notifié ou poser un signet sur le bloc à la première, avec des
+  motifs fournis pour les erreurs, les avertissements, les fins de compilation et les
+  demandes de mot de passe ; les vôtres s'écrivent dans les paramètres avec un aperçu en direct, ou se créent depuis le texte sélectionné :
+  [triggers](docs/fr/triggers.md).
 - **Intégration shell automatique** pour zsh, bash et fish, sans modifier vos fichiers
   de configuration : [intégration shell](docs/fr/command-blocks.md#intégration-shell).
 - **Sessions SSH** : joignez un hôte avec `ssh` et gardez-y les blocs de commande et
@@ -169,6 +174,7 @@ machine de test et la façon de les reproduire sont dans
 | Blocs de commande avec code de retour                                                       | ✅             | ❌               | ❌           | ❌               | ❌               | ❌                    |
 | Replier / déplier les sorties                                                               | ✅             | ❌               | ❌           | ❌               | ❌               | ❌                    |
 | Signets sur les blocs de commande, gardés quand l'historique est plein                       | ✅             | ❌               | ❌           | ❌               | ❌               | ❌                    |
+| Surligner la sortie selon vos propres motifs | ✅ | ❌ | ⚠️²⁰ | ❌ | ❌ | ❌ |
 | Copier une commande ou sa sortie                                                            | ✅             | ❌               | ⚠️³          | ⚠️⁴              | ❌               | ❌                    |
 | Exporter une commande et sa sortie (Markdown, HTML, ANSI, image) | ✅ | ❌ | ⚠️¹⁷ | ❌ | ❌ | ⚠️¹⁸ |
 | Vue structurée de la sortie d'un bloc (JSON, YAML, TOML, CSV, tableaux) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
@@ -226,6 +232,7 @@ machine de test et la façon de les reproduire sont dans
 17. Kitty : la sortie de la dernière commande seulement, en texte ANSI, avec `kitten @ get-text`.
 18. GNOME Terminal copie en HTML une sélection faite à la main.
 19. Kitty : au clavier (`Ctrl+Shift+P`, puis `N`), pas au clic.
+20. Kitty : avec les marques (*marks*), activées par un raccourci ou une commande.
 
 ## Installation
 

@@ -13,6 +13,7 @@
 use std::sync::LazyLock;
 
 use crate::timeline::export::Format;
+use crate::timeline::triggers::{HighlightMode, TriggerColor, TriggerPreset};
 use fluent_bundle::concurrent::FluentBundle;
 use fluent_bundle::memoizer::MemoizerKind;
 use fluent_bundle::{FluentArgs, FluentError, FluentResource, FluentValue};
@@ -197,6 +198,7 @@ pub enum SettingsSection {
     Layouts,
     Keyboard,
     Notifications,
+    Triggers,
     QuickTerminal,
     Snippets,
     Ssh,
@@ -206,7 +208,7 @@ pub enum SettingsSection {
 
 impl SettingsSection {
     /// Every section, in sidebar order.
-    pub const ALL: [SettingsSection; 20] = [
+    pub const ALL: [SettingsSection; 21] = [
         SettingsSection::Language,
         SettingsSection::Font,
         SettingsSection::Window,
@@ -222,6 +224,7 @@ impl SettingsSection {
         SettingsSection::Layouts,
         SettingsSection::Keyboard,
         SettingsSection::Notifications,
+        SettingsSection::Triggers,
         SettingsSection::QuickTerminal,
         SettingsSection::Snippets,
         SettingsSection::Ssh,
@@ -247,11 +250,13 @@ pub enum SettingsGroup {
     ProfileList,
     Rules,
     LayoutList,
+    BuiltInTriggers,
+    OwnTriggers,
 }
 
 impl SettingsGroup {
     #[cfg(test)]
-    pub const ALL: [SettingsGroup; 14] = [
+    pub const ALL: [SettingsGroup; 16] = [
         SettingsGroup::Startup,
         SettingsGroup::Appearance,
         SettingsGroup::Effects,
@@ -266,6 +271,8 @@ impl SettingsGroup {
         SettingsGroup::ProfileList,
         SettingsGroup::Rules,
         SettingsGroup::LayoutList,
+        SettingsGroup::BuiltInTriggers,
+        SettingsGroup::OwnTriggers,
     ];
 }
 
@@ -461,6 +468,8 @@ pub enum ConfigMsg {
         path: String,
         reason: HintPatternError,
     },
+    /// An entry of `triggers.toml`, or its key `path`, is ignored.
+    InvalidTrigger { path: String, reason: TriggerError },
     /// The value of the key `path` is rejected: the previous value stays.
     InvalidValue { path: String, reason: ValueError },
     /// The value of the key `path` is out of `min..=max`: `used` is used instead.
@@ -560,6 +569,25 @@ pub enum HintPatternError {
     Regex,
     /// `regex` matches the empty text.
     MatchesEmpty,
+}
+
+/// Why a trigger is rejected ([`ConfigMsg::InvalidTrigger`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TriggerError {
+    /// `name` or `pattern` is absent from a trigger without `preset`.
+    MissingKey(String),
+    /// The value is not a non-empty text.
+    NotText,
+    NotBoolean,
+    /// The pattern is not a regex the search accepts.
+    Regex,
+    /// A key that a built-in trigger does not let change.
+    NotOnPreset,
+    /// A value that is none of `expected`.
+    Unknown {
+        value: String,
+        expected: String,
+    },
 }
 
 /// Why the value of a configuration key is rejected ([`ConfigMsg::InvalidValue`]).
@@ -982,6 +1010,7 @@ pub enum Msg {
     PreviousBookmark,
     NextBookmark,
     ListBookmarks,
+    CreateTrigger,
     BookmarkBlock,
     RemoveBookmark,
     CommandPalette,
@@ -1360,6 +1389,41 @@ pub enum Msg {
     HintPatternName,
     HintPatternRegex,
     HintPatternAdd,
+    /// Name of a built-in trigger.
+    TriggerPreset(TriggerPreset),
+    /// What a built-in trigger looks for, under its switch in the settings.
+    TriggerPresetDescription(TriggerPreset),
+    /// What a match of a trigger does, in the settings.
+    TriggerHighlightsMatch(TriggerColor),
+    TriggerHighlightsLine(TriggerColor),
+    TriggerNotifies,
+    TriggerBookmarks,
+    TriggerDoesNothing,
+    TriggersEmpty,
+    TriggersGuide,
+    ConfirmDeleteTrigger(String),
+    TriggerAdd,
+    TriggerEdit,
+    TriggerCustomize,
+    TriggerEditorNew,
+    TriggerEditorExisting,
+    TriggerName,
+    TriggerPattern,
+    TriggerRegex,
+    TriggerCaseSensitive,
+    TriggerInvalidRegex,
+    TriggerHighlight,
+    TriggerHighlightMode(HighlightMode),
+    TriggerColor(TriggerColor),
+    TriggerNotify,
+    TriggerBookmark,
+    TriggerSave,
+    TriggerPreviewTitle,
+    TriggerPreviewCount {
+        count: usize,
+        capped: bool,
+    },
+    TriggerPreviewNone,
     HintPatternRemove,
     HintPatternNeedsName,
     HintPatternNeedsRegex,
@@ -1827,6 +1891,7 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
     let mut args = FluentArgs::new();
     let id = match msg {
         Msg::Copy => "copy",
+        Msg::CreateTrigger => "create-trigger",
         Msg::Paste => "paste",
         Msg::ScrollPageUp => "scroll-page-up",
         Msg::ScrollPageDown => "scroll-page-down",
@@ -2300,6 +2365,65 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::HintPatternName => "hint-pattern-name",
         Msg::HintPatternRegex => "hint-pattern-regex",
         Msg::HintPatternAdd => "hint-pattern-add",
+        Msg::TriggerPreset(preset) => match preset {
+            TriggerPreset::Errors => "trigger-preset-errors",
+            TriggerPreset::Warnings => "trigger-preset-warnings",
+            TriggerPreset::BuildFinished => "trigger-preset-build-finished",
+            TriggerPreset::Password => "trigger-preset-password",
+        },
+        Msg::TriggerPresetDescription(preset) => {
+            args.set("preset", preset.id());
+            "trigger-preset-description"
+        }
+        Msg::TriggerHighlightsMatch(color) => {
+            args.set("color", color.name());
+            "trigger-highlights-match"
+        }
+        Msg::TriggerHighlightsLine(color) => {
+            args.set("color", color.name());
+            "trigger-highlights-line"
+        }
+        Msg::TriggerNotifies => "trigger-notifies",
+        Msg::TriggerBookmarks => "trigger-bookmarks",
+        Msg::TriggerDoesNothing => "trigger-does-nothing",
+        Msg::TriggersEmpty => "triggers-empty",
+        Msg::TriggersGuide => "triggers-guide",
+        Msg::ConfirmDeleteTrigger(name) => {
+            args.set("name", name.as_str());
+            "confirm-delete-trigger"
+        }
+        Msg::TriggerAdd => "trigger-add",
+        Msg::TriggerEdit => "trigger-edit",
+        Msg::TriggerCustomize => "trigger-customize",
+        Msg::TriggerEditorNew => "trigger-editor-new",
+        Msg::TriggerEditorExisting => "trigger-editor-existing",
+        Msg::TriggerName => "trigger-name",
+        Msg::TriggerPattern => "trigger-pattern",
+        Msg::TriggerRegex => "trigger-regex",
+        Msg::TriggerCaseSensitive => "trigger-case-sensitive",
+        Msg::TriggerInvalidRegex => "trigger-invalid-regex",
+        Msg::TriggerHighlight => "trigger-highlight",
+        Msg::TriggerNotify => "trigger-notify",
+        Msg::TriggerBookmark => "trigger-bookmark",
+        Msg::TriggerSave => "trigger-save",
+        Msg::TriggerPreviewTitle => "trigger-preview-title",
+        Msg::TriggerPreviewNone => "trigger-preview-none",
+        Msg::TriggerHighlightMode(mode) => {
+            args.set("mode", mode.name());
+            "trigger-highlight-mode"
+        }
+        Msg::TriggerColor(color) => {
+            args.set("color", color.name());
+            "trigger-color"
+        }
+        Msg::TriggerPreviewCount { count, capped } => {
+            args.set("count", *count as i64);
+            if *capped {
+                "trigger-preview-capped"
+            } else {
+                "trigger-preview-count"
+            }
+        }
         Msg::HintPatternRemove => "hint-pattern-remove",
         Msg::HintPatternNeedsName => "hint-pattern-needs-name",
         Msg::HintPatternNeedsRegex => "hint-pattern-needs-regex",
@@ -2610,6 +2734,24 @@ fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'stat
                 HintPatternError::MatchesEmpty => "config-hint-pattern-empty",
             }
         }
+        ConfigMsg::InvalidTrigger { path, reason } => {
+            args.set("path", path.as_str());
+            match reason {
+                TriggerError::MissingKey(key) => {
+                    args.set("key", key.as_str());
+                    "config-trigger-missing-key"
+                }
+                TriggerError::NotText => "config-trigger-text",
+                TriggerError::NotBoolean => "config-trigger-boolean",
+                TriggerError::Regex => "config-trigger-regex",
+                TriggerError::NotOnPreset => "config-trigger-preset-key",
+                TriggerError::Unknown { value, expected } => {
+                    args.set("value", value.as_str());
+                    args.set("expected", expected.as_str());
+                    "config-trigger-unknown"
+                }
+            }
+        }
         ConfigMsg::LayoutNotOpened(name) => {
             args.set("name", name.as_str());
             "config-layout-not-opened"
@@ -2845,6 +2987,8 @@ fn group_key(group: SettingsGroup) -> &'static str {
         SettingsGroup::ProfileList => "profile-list",
         SettingsGroup::Rules => "rules",
         SettingsGroup::LayoutList => "layout-list",
+        SettingsGroup::BuiltInTriggers => "built-in-triggers",
+        SettingsGroup::OwnTriggers => "own-triggers",
     }
 }
 
@@ -2865,6 +3009,7 @@ fn section_key(section: SettingsSection) -> &'static str {
         SettingsSection::Layouts => "layouts",
         SettingsSection::Keyboard => "keyboard",
         SettingsSection::Notifications => "notifications",
+        SettingsSection::Triggers => "triggers",
         SettingsSection::QuickTerminal => "quick-terminal",
         SettingsSection::Snippets => "snippets",
         SettingsSection::Ssh => "ssh",
@@ -3353,9 +3498,39 @@ mod tests {
             Msg::ExportData => 292,
             Msg::ExportShown => 293,
             Msg::ExportAllData => 294,
+            Msg::TriggerPreset(_) => 295,
+            Msg::TriggerPresetDescription(_) => 296,
+            Msg::TriggerHighlightsMatch(_) => 297,
+            Msg::TriggerHighlightsLine(_) => 298,
+            Msg::TriggerNotifies => 299,
+            Msg::TriggerBookmarks => 300,
+            Msg::TriggerDoesNothing => 301,
+            Msg::TriggersEmpty => 302,
+            Msg::TriggersGuide => 303,
+            Msg::ConfirmDeleteTrigger(_) => 304,
+            Msg::TriggerAdd => 305,
+            Msg::TriggerEdit => 306,
+            Msg::TriggerCustomize => 307,
+            Msg::TriggerEditorNew => 308,
+            Msg::TriggerEditorExisting => 309,
+            Msg::TriggerName => 310,
+            Msg::TriggerPattern => 311,
+            Msg::TriggerRegex => 312,
+            Msg::TriggerCaseSensitive => 313,
+            Msg::TriggerInvalidRegex => 314,
+            Msg::TriggerHighlight => 315,
+            Msg::TriggerNotify => 316,
+            Msg::TriggerBookmark => 317,
+            Msg::TriggerSave => 318,
+            Msg::TriggerPreviewTitle => 319,
+            Msg::TriggerPreviewNone => 320,
+            Msg::TriggerHighlightMode(_) => 321,
+            Msg::TriggerColor(_) => 322,
+            Msg::TriggerPreviewCount { .. } => 323,
+            Msg::CreateTrigger => 324,
         }
     }
-    const VARIANT_COUNT: usize = 295;
+    const VARIANT_COUNT: usize = 325;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3442,9 +3617,10 @@ mod tests {
             ConfigMsg::RuleMissingKey { .. } => 31,
             ConfigMsg::InvalidOpenRule { .. } => 32,
             ConfigMsg::InvalidHintPattern { .. } => 33,
+            ConfigMsg::InvalidTrigger { .. } => 34,
         }
     }
-    const CONFIG_COUNT: usize = 34;
+    const CONFIG_COUNT: usize = 35;
 
     /// Index of the reason, through an exhaustive match: a new variant fails to
     /// compile here until `reasons` covers it.
@@ -3579,6 +3755,23 @@ mod tests {
                 key: "when".into(),
             },
         ];
+        messages.extend(
+            [
+                TriggerError::MissingKey("name".into()),
+                TriggerError::NotText,
+                TriggerError::NotBoolean,
+                TriggerError::Regex,
+                TriggerError::NotOnPreset,
+                TriggerError::Unknown {
+                    value: "pink".into(),
+                    expected: "red, cyan".into(),
+                },
+            ]
+            .map(|reason| ConfigMsg::InvalidTrigger {
+                path: "trigger[0].color".into(),
+                reason,
+            }),
+        );
         messages.extend(
             [
                 OpenRuleError::Extensions,
@@ -3720,6 +3913,7 @@ mod tests {
             Msg::PreviousBookmark,
             Msg::NextBookmark,
             Msg::ListBookmarks,
+            Msg::CreateTrigger,
             Msg::BookmarksPlaceholder,
             Msg::BookmarkBlock,
             Msg::RemoveBookmark,
@@ -3843,6 +4037,48 @@ mod tests {
             Msg::HintPatternName,
             Msg::HintPatternRegex,
             Msg::HintPatternAdd,
+            Msg::TriggerPreset(TriggerPreset::Errors),
+            Msg::TriggerPreset(TriggerPreset::Warnings),
+            Msg::TriggerPreset(TriggerPreset::BuildFinished),
+            Msg::TriggerPreset(TriggerPreset::Password),
+            Msg::TriggerPresetDescription(TriggerPreset::Errors),
+            Msg::TriggerPresetDescription(TriggerPreset::Warnings),
+            Msg::TriggerPresetDescription(TriggerPreset::BuildFinished),
+            Msg::TriggerPresetDescription(TriggerPreset::Password),
+            Msg::TriggerHighlightsMatch(TriggerColor::Red),
+            Msg::TriggerHighlightsLine(TriggerColor::Red),
+            Msg::TriggerNotifies,
+            Msg::TriggerBookmarks,
+            Msg::TriggerDoesNothing,
+            Msg::TriggersEmpty,
+            Msg::TriggersGuide,
+            Msg::ConfirmDeleteTrigger("Deploy".into()),
+            Msg::TriggerAdd,
+            Msg::TriggerEdit,
+            Msg::TriggerCustomize,
+            Msg::TriggerEditorNew,
+            Msg::TriggerEditorExisting,
+            Msg::TriggerName,
+            Msg::TriggerPattern,
+            Msg::TriggerRegex,
+            Msg::TriggerCaseSensitive,
+            Msg::TriggerInvalidRegex,
+            Msg::TriggerHighlight,
+            Msg::TriggerNotify,
+            Msg::TriggerBookmark,
+            Msg::TriggerSave,
+            Msg::TriggerPreviewTitle,
+            Msg::TriggerPreviewNone,
+            Msg::TriggerHighlightMode(HighlightMode::Line),
+            Msg::TriggerColor(TriggerColor::Red),
+            Msg::TriggerPreviewCount {
+                count: 1,
+                capped: false,
+            },
+            Msg::TriggerPreviewCount {
+                count: 3,
+                capped: true,
+            },
             Msg::HintPatternRemove,
             Msg::HintPatternNeedsName,
             Msg::HintPatternNeedsRegex,
@@ -4708,9 +4944,11 @@ mod tests {
         // Names that are the same in every language.
         let same = [
             Msg::SecretGraphene,
+            Msg::TriggerRegex,
             Msg::ExportFormat(Format::Markdown),
             Msg::ExportFormat(Format::Html),
             Msg::Section(SettingsSection::Notifications),
+            Msg::Section(SettingsSection::Triggers),
             Msg::Section(SettingsSection::QuickTerminal),
             Msg::Section(SettingsSection::Snippets),
             Msg::Section(SettingsSection::Ssh),

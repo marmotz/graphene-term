@@ -178,6 +178,7 @@ pub mod bench {
     pub use crate::timeline::Timeline;
     pub use crate::timeline::block_selection::BlockSelection;
     pub use crate::timeline::signals::Scanner;
+    pub use crate::timeline::triggers::all_presets;
     pub use crate::timeline::view::{rows as view_rows, scroll_block};
 }
 

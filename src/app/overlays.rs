@@ -1,5 +1,6 @@
 //! Dialog, command palette and context menus of a session.
 
+use super::SettingsRequest;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -394,6 +395,7 @@ impl Session {
             let theme_rows = self.theme_rows();
             let context = MenuContext {
                 copyable: pane.copy_content().is_some(),
+                create_trigger: pane.trigger_pattern().is_some(),
                 last_pane: self
                     .workspace
                     .tabs()
@@ -423,6 +425,7 @@ impl Session {
         let themes = theme::available(config::config_dir().as_deref(), &self.theme.unlocked);
         let context = MenuContext {
             copyable: false,
+            create_trigger: false,
             last_pane: self
                 .workspace
                 .tabs()
@@ -897,7 +900,9 @@ impl Session {
         event_loop: &ActiveEventLoop,
     ) {
         match (button, hit) {
-            (mouse::Button::Left, TabBarHit::Settings) => self.settings_requested = true,
+            (mouse::Button::Left, TabBarHit::Settings) => {
+                self.settings_requested = Some(SettingsRequest::Open);
+            }
             (mouse::Button::Left, TabBarHit::Tab(index)) => {
                 self.change_tab(|workspace| workspace.select(index));
                 if tab_bar::opens_rename(self.tab_bar_clicks.click(index, Instant::now())) {

@@ -1,0 +1,22 @@
+type = "feature"
+guide = "triggers.md#highlighting"
+
+en = """
+Highlight the matches of your own patterns, or their whole line, in the output of commands.
+"""
+
+fr = """
+Surlignez les correspondances de vos propres motifs, ou leur ligne entière, dans la sortie des commandes.
+"""
+
+es = """
+Resalte las coincidencias de sus propios patrones, o la línea entera, en la salida de los comandos.
+"""
+
+de = """
+Heben Sie die Treffer eigener Muster, oder ihre ganze Zeile, in der Ausgabe von Befehlen hervor.
+"""
+
+it = """
+Evidenziate le corrispondenze dei vostri modelli, o la loro riga intera, nell'output dei comandi.
+"""

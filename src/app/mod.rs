@@ -82,6 +82,7 @@ use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
 use crate::timeline::BlockId;
 use crate::timeline::structured::worker::StructuredWorker;
+use crate::timeline::triggers::Triggers;
 use crate::timeline::view::RowSource;
 use crate::workspace::drop::DropTarget;
 use crate::workspace::tree::{Axis, NodePath};
@@ -220,12 +221,24 @@ fn menu_theme_step<'a>(shown: Option<&str>, wanted: Option<&'a str>) -> MenuThem
     }
 }
 
+/// What the settings tab is asked to open on.
+#[derive(Debug)]
+enum SettingsRequest {
+    Open,
+    /// The trigger editor, on a new trigger looking for `pattern`.
+    NewTrigger {
+        pattern: String,
+    },
+}
+
 struct Session {
     window: Arc<Window>,
     /// Hands the events of new panes' terminals to the event loop.
     proxy: EventLoopProxy<UserEvent>,
     /// Terminal settings new panes are spawned with.
     term_config: TermConfig,
+    /// The compiled triggers, given to the timeline of each pane.
+    triggers: Triggers,
     /// Where the panes run their programs: the multiplexing server, or this process.
     host: Host,
     renderer: Renderer,
@@ -343,10 +356,10 @@ struct Session {
     /// Last inner size seen while the window was not maximized, in logical pixels:
     /// winit has no getter for the size a maximized window is restored to.
     restore_size: LogicalSize<u32>,
-    /// Set by [`Action::OpenSettings`](crate::input::Action::OpenSettings) and the
-    /// settings tab of the bar: [`App`](application::App), which holds the configuration,
+    /// Set by [`Action::OpenSettings`](crate::input::Action::OpenSettings), the settings
+    /// tab of the bar and [`Action::CreateTrigger`](crate::input::Action::CreateTrigger): [`App`](application::App), which holds the configuration,
     /// opens the tab after the event.
-    settings_requested: bool,
+    settings_requested: Option<SettingsRequest>,
     /// The section the settings tab shows once [`Self::settings_requested`] opened it:
     /// "Edit" of the help's cheat sheet asks for the shortcuts.
     settings_section: Option<crate::i18n::SettingsSection>,

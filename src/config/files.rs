@@ -5,7 +5,7 @@ use std::path::Path;
 
 use super::error::{ConfigError, ConfigErrorKind, key_path};
 use super::paths::config_dir;
-use super::{CONFIG_FILE, Config, KEYBINDINGS_FILE};
+use super::{CONFIG_FILE, Config, KEYBINDINGS_FILE, TRIGGERS_FILE, TriggerConfig, triggers};
 use crate::i18n::ConfigMsg;
 
 /// Loads `config.toml` and `keybindings.toml` from the config directory. A missing file
@@ -20,7 +20,7 @@ pub fn load() -> (Config, Vec<ConfigError>) {
     }
 }
 
-/// Reads both files again after one changed on disk: an invalid value keeps the one of
+/// Reads the files again after one changed on disk: an invalid value keeps the one of
 /// `previous`, a syntax error keeps the previous contents of that file. A missing file
 /// yields its default and is not written back (an editor may be replacing it).
 pub fn reload(previous: &Config) -> (Config, Vec<ConfigError>) {
@@ -35,6 +35,9 @@ pub(crate) fn reload_from(dir: &Path, previous: &Config) -> (Config, Vec<ConfigE
     let (keybindings, keybinding_errors) = reload_keybindings_file(dir, previous);
     config.keybindings = keybindings;
     errors.extend(keybinding_errors);
+    let (triggers, trigger_errors) = read_triggers_file(dir, &previous.triggers);
+    config.triggers = triggers;
+    errors.extend(trigger_errors);
     (config, errors)
 }
 
@@ -84,7 +87,29 @@ pub(super) fn load_from(dir: &Path) -> (Config, Vec<ConfigError>) {
     let (keybindings, keybinding_errors) = load_keybindings_file(dir, merged_keybindings);
     config.keybindings = keybindings;
     errors.extend(keybinding_errors);
+    let (triggers, trigger_errors) = read_triggers_file(dir, &[]);
+    config.triggers = triggers;
+    errors.extend(trigger_errors);
     (config, errors)
+}
+
+/// `triggers.toml` is never created here: a missing file means no trigger.
+fn read_triggers_file(
+    dir: &Path,
+    previous: &[TriggerConfig],
+) -> (Vec<TriggerConfig>, Vec<ConfigError>) {
+    let file = dir.join(TRIGGERS_FILE);
+    match std::fs::read_to_string(&file) {
+        Ok(text) => triggers::parse(&text, previous, &file),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => (Vec::new(), Vec::new()),
+        Err(error) => (
+            previous.to_vec(),
+            vec![ConfigError::read(
+                file,
+                ConfigMsg::CannotRead(error.to_string()),
+            )],
+        ),
+    }
 }
 
 /// Moves the `[keybindings]` section of `config.toml` into `keybindings.toml`:
@@ -433,6 +458,34 @@ mod tests {
             .map(|e| e.file.file_name().unwrap().to_string_lossy().into_owned())
             .collect();
         assert_eq!(files, [CONFIG_FILE, KEYBINDINGS_FILE]);
+
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn triggers_are_loaded_and_reloaded_without_creating_their_file() {
+        let dir = temp_dir("triggers");
+        let (config, errors) = load_from(&dir);
+        assert_eq!(errors, Vec::new());
+        assert!(config.triggers.is_empty());
+        assert!(!dir.join(TRIGGERS_FILE).exists());
+
+        std::fs::write(
+            dir.join(TRIGGERS_FILE),
+            "[[trigger]]\npreset = \"errors\"\n",
+        )
+        .unwrap();
+        let (config, errors) = load_from(&dir);
+        assert_eq!(errors, Vec::new());
+        assert_eq!(config.triggers.len(), 1);
+
+        std::fs::write(dir.join(TRIGGERS_FILE), "[[trigger]\n").unwrap();
+        let (kept, errors) = reload_from(&dir, &config);
+        assert_eq!(kept.triggers, config.triggers);
+        assert_eq!(errors.len(), 1);
+
+        std::fs::remove_file(dir.join(TRIGGERS_FILE)).unwrap();
+        assert!(reload_from(&dir, &config).0.triggers.is_empty());
 
         std::fs::remove_dir_all(&dir).unwrap();
     }

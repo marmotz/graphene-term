@@ -17,9 +17,10 @@ pub mod shell_integration;
 pub mod signals;
 pub mod ssh;
 pub mod structured;
+pub mod triggers;
 pub mod view;
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::mem;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -40,6 +41,7 @@ use crate::timeline::ssh::{Level, SshEvent};
 use crate::timeline::structured::copy::{self, Extract, Job, ViewMenu};
 use crate::timeline::structured::live::LiveScan;
 use crate::timeline::structured::{Detection, Format, Structured, StructuredView};
+use crate::timeline::triggers::{TriggerId, Triggers};
 use crate::timeline::view::RowSource;
 
 /// Identifier of a command block, increasing with time.
@@ -186,6 +188,11 @@ pub struct Current {
     pub structured: Structured,
     /// Analysis of the output while the command runs.
     live_scan: LiveScan,
+    /// The triggers whose actions already happened in this block: each acts once per
+    /// command.
+    fired: HashSet<TriggerId>,
+    /// A trigger queued a notice for this command.
+    triggered: bool,
 }
 
 impl Current {
@@ -211,6 +218,8 @@ impl Current {
             host: None,
             structured: Structured::default(),
             live_scan: LiveScan::default(),
+            fired: HashSet::new(),
+            triggered: false,
         }
     }
 
@@ -257,6 +266,15 @@ pub enum PaneNotice {
         /// Duration sent by the shell, else time between the `start` and `end`
         /// signals.
         duration: Duration,
+        /// A trigger of this command asked for a notification: its own says more.
+        triggered: bool,
+    },
+    /// The output of the running command matched a trigger asking for a notification.
+    Trigger {
+        /// Name of the trigger.
+        name: String,
+        /// The logical line of the match, trimmed and shortened.
+        line: String,
     },
 }
 
@@ -319,6 +337,8 @@ pub struct Timeline {
     pub progress: Option<Progress>,
     /// See [`Timeline::set_filter_label`].
     filter_label: String,
+    /// See [`Timeline::set_triggers`].
+    triggers: Triggers,
 }
 
 impl Timeline {
@@ -345,6 +365,7 @@ impl Timeline {
             ssh_events: Vec::new(),
             progress: None,
             filter_label: String::new(),
+            triggers: Triggers::default(),
         }
     }
 
@@ -930,10 +951,15 @@ impl Timeline {
                 let duration = self.current.duration.or_else(|| self.current.measured(now));
                 self.current.duration = duration;
                 self.progress = None;
+                // The lines that reached the history between two reads.
+                if !replayed {
+                    self.scan_output_triggers(term);
+                }
                 self.notices.push(PaneNotice::CommandFinished {
                     command: self.current.command.clone(),
                     status,
                     duration: duration.unwrap_or_default(),
+                    triggered: self.current.triggered,
                 });
                 let output = detach(term, self.scrollback);
                 let block = self.finish(term, output, status, offset);
@@ -1074,6 +1100,17 @@ impl Timeline {
     pub fn set_scrollback(&mut self, scrollback: usize) {
         self.scrollback = scrollback;
         self.evict();
+    }
+
+    /// The triggers looked for in the output, as of the last load of `triggers.toml`. Each
+    /// timeline has its copy: searching needs it mutable.
+    pub fn set_triggers(&mut self, triggers: Triggers) {
+        self.triggers = triggers;
+    }
+
+    /// Changes each time the triggers do, to draw the panes again.
+    pub fn triggers_generation(&self) -> u64 {
+        self.triggers.generation()
     }
 
     /// Drops the oldest blocks, whole, under two independent caps equal to the
@@ -1965,6 +2002,7 @@ mod tests {
             command: command.to_owned(),
             status,
             duration: Duration::from_secs(seconds),
+            triggered: false,
         }
     }
 

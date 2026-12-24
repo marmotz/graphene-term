@@ -148,6 +148,7 @@ src/
     reader.rs        reading of the tables, invalid and unknown keys reported
     rules.rs         [[profiles.rules]]: parser of `when`, globs, evaluation on a context (pure)
     ssh.rs           the [ssh] section: mode of a host, entry of [ssh.hosts] written
+    triggers.rs      triggers.toml: its [[trigger]] entries read one by one (TriggerConfig)
     values.rs        values of the options that are not plain numbers or strings
     watcher.rs       config-watcher thread: notify on the config directory, themes/, shaders/, profiles/ and layouts/, debounced
     edit/
@@ -376,6 +377,8 @@ src/
                      over the content area, edits written to the files
     model.rs         SettingsModel: field values from Config, errors by key, locked state, edits ->
                      changes to write (pure)
+    trigger_editor.rs  the trigger being edited (pure but for the locks of PreviewSource):
+                     validity, the TriggerOps saving it, the preview of its pattern
     snippets.rs      model of the snippets section (pure): roots of the tree (global folder, projects
                      found from the panes, `snippets.folders`) and their labels, the changes of
                      `snippets.folders`, the categories (the folders of a root) and the destinations
@@ -393,6 +396,7 @@ src/
                        deletions and the snippet form
       text.rs          egui text methods taking only UiText (Texts)
       theme_editor.rs  theme section: color pickers, user themes
+      trigger_editor.rs  trigger editor of the triggers section: fields, actions, preview
   state/
     mod.rs           declarations only
     session.rs       saved session (window.restore_session): WindowSnapshot format, per-instance
@@ -442,6 +446,14 @@ src/
     palette.rs       Palette (terminal, selection and UI colors), 256-color table, color resolution
   timeline/
     mod.rs           command blocks: finished blocks frozen in their own Term, current block (pure)
+    triggers.rs      compiled triggers (pure): the enabled entries with their regex, a generation
+    triggers/
+      scan.rs        the output of the running command searched after each read, and at its
+                     end, for the notifications and bookmarks of the triggers
+      highlights.rs  the cells the highlighting triggers color in the rows shown, computed at
+                     each new frame (the output grids and the running live grid only)
+      presets.rs     the built-in triggers: patterns and default actions (recorded outputs in
+                     fixtures/)
     block_actions.rs  target blocks, block navigation, copied block / command / output (pure)
     block_selection.rs  selected blocks of a pane: range anchor and last block targeted (pure)
     bookmarks.rs     bookmarks of the blocks: mark, unmark, name (pure)
@@ -845,6 +857,16 @@ and HTTP code (`update::fetch_latest`) stay thin.
   text from the foreground, accent from `ui.palette_match`, borders from
   `ui.pane_border`, controls from the tab bar colors). Rebuilt by `App::reload_config`,
   so on `UserEvent::ConfigChanged` and on a system appearance change.
+- The **Triggers** section (`view/triggers.rs`) edits `triggers.toml`, not
+  `config.toml`: its `TriggerOp`s (`config::edit::triggers`) address an entry by its
+  place among the `[[trigger]]` ones, keep the comments and write atomically, then the
+  configuration is read again. A syntax error of that file locks this section only
+  (`SettingsModel::triggers_locked`), and those of the other files do not lock it.
+  Its editor (`trigger_editor.rs`, `view/trigger_editor.rs`) replaces the lists while
+  open; `SettingsTab::open` gives it a `PreviewSource` holding the `Term` and timeline
+  of the active pane, searched with a `Searcher` in `Zone::Output` at each change of the
+  query (lock order: `term`, then `timeline`). "Customize" writes the copy and turns the
+  built-in trigger off only on save, so that cancelling changes nothing.
 
 ## Help panel
 
@@ -1152,18 +1174,22 @@ Renderer::render(pane frames, interface rects)
 - The `config-watcher` thread (`src/config/watcher.rs`, started in `app::run` when the config
   directory exists) watches that directory, its `themes/`, `shaders/`, `profiles/` and `layouts/` with `notify`,
   non-recursively: the directory, not the file, since editors save through a rename
-  that replaces the watched inode. Creations, changes and removals of `config.toml` or
-  of a `themes/*.toml`, `profiles/*.toml` or `layouts/*.toml` are debounced (100 ms after the last one) and sent as
+  that replaces the watched inode. Creations, changes and removals of `config.toml`,
+  `keybindings.toml`, `triggers.toml` or of a `themes/*.toml`, `profiles/*.toml` or `layouts/*.toml` are debounced (100 ms after the last one) and sent as
   `UserEvent::ConfigChanged`; reads are ignored, so the reload does not trigger itself.
   A watched file that is a symbolic link has its target watched too (the target's folder,
   the file itself on macOS where the watcher polls), and the links are read again before
   each reload.
   `App::reload_config` parses `config.toml` with the applied configuration as
   `previous` (an invalid value keeps its previous value, a syntax error the whole
-  previous configuration), loads its theme, replaces the banner, then
+  previous configuration) and reads `keybindings.toml` and `triggers.toml` again
+  (`triggers.toml` is never created by Graphene), loads its theme, replaces the banner, then
   `Session::apply_config` updates every pane (`Term::set_options`, the timeline
   scrollback), the font (`Renderer::set_font` when the family changed; each pane
-  keeps its `Pane::font_offset` from the new `font.size`), the padding, the background
+  keeps its `Pane::font_offset` from the new `font.size`), the triggers (`Session.triggers`,
+  given to the timeline of each pane by `Session::sync_triggers`, also run by
+  `about_to_wait` for the panes opened since; `Pane::trigger_generation` says which have
+  them), the padding, the background
   opacity, the palette and the keybindings, then lays the panes out again. `width`,
   `height` and `startup_mode` only affect windows created afterwards.
 - The `appearance` thread (`src/theme/appearance.rs`) follows the system light/dark
@@ -1275,6 +1301,13 @@ Renderer::render(pane frames, interface rects)
   Each detach hands the session a fresh grid, so a command can never redraw an older
   block. A frozen grid lives in a `Term<VoidListener>` sized to its content rows, so
   selection, `bounds_to_string` and reflow work on it unchanged.
+- The triggers that act once (`notify`, `bookmark`) are searched by `Timeline::scan_triggers` at the
+  end of each `OutputReader::parse` (screen of the live grid down to the cursor, while a
+  command runs, never on the alternate screen) and over the whole output on the `end`
+  signal, before it is detached. `Current::fired` holds the triggers already used up by
+  the command; a match queues `PaneNotice::Trigger` and/or bookmarks the current block
+  (`bookmarks::name_bookmark`, unless already named). During a replay, matches only fill
+  `fired`: the bookmarks come back from the layout.
 - A finished block keeps how long its command ran (`Block::duration`). The shell sends
   `duration;<ms>` just before `end` (zsh and Bash 5 from `EPOCHREALTIME`, fish from
   `CMD_DURATION`); an invalid value is ignored. Without it, the time between `start` and

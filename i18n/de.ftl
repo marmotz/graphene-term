@@ -48,6 +48,7 @@ name-bookmark = Lesezeichen benennen
 previous-bookmark = Vorheriges Lesezeichen
 next-bookmark = Nächstes Lesezeichen
 list-bookmarks = Lesezeichen auflisten
+create-trigger = Trigger erstellen
 bookmark-block = Lesezeichen setzen
 remove-bookmark = Lesezeichen entfernen
 lines-hidden = { $rows ->
@@ -186,6 +187,7 @@ settings-section = { $section ->
     [tabs] Tabs
     [theme] Design
     [keyboard] Tastatur
+    [triggers] Trigger
     [notifications] Benachrichtigungen
     [quick-terminal] Quick terminal
     [help] Hilfe
@@ -255,6 +257,8 @@ settings-group = { $group ->
     [layout-list] Layouts
     [profile-list] Profile
     [rules] Regeln
+    [built-in-triggers] Mitgelieferte Trigger
+    [own-triggers] Ihre Trigger
     [startup] Start
     [appearance] Darstellung
     [effects] Effekte
@@ -543,6 +547,7 @@ action-description = { $action ->
     [list-bookmarks] Listet die markierten Blöcke des Bereichs auf, um zu einem zu springen.
     [open-search] Sucht einen Text im Verlauf des Bereichs.
     [hints] Beschriftet URLs, Kennungen und Zahlen auf dem Bildschirm, um sie zu kopieren, zu öffnen oder einzufügen.
+    [create-trigger] Erstellt aus dem ausgewählten Text einen Trigger mit dessen erster Zeile als Muster.
     [scroll-page-up] Blättert eine Seite nach oben, im ausgewählten Block oder im Verlauf.
     [scroll-page-down] Blättert eine Seite nach unten, im ausgewählten Block oder im Verlauf.
     [scroll-to-top] Springt an den Anfang des Verlaufs.
@@ -937,3 +942,74 @@ profile-name-error = { $error ->
     [invalid] Ein Name darf weder / noch \ enthalten und nicht mit einem Punkt beginnen
    *[taken] Ein Profil mit diesem Namen existiert bereits
 }
+trigger-preset-errors = Fehler
+trigger-preset-warnings = Warnungen
+trigger-preset-build-finished = Build oder Tests beendet
+trigger-preset-password = Passwortabfrage
+trigger-preset-description = { $preset ->
+    [errors] Hebt Fehlerzeilen rot hervor.
+    [warnings] Hebt Warnzeilen gelb hervor.
+    [build-finished] Benachrichtigt Sie, wenn ein Build oder ein Testlauf endet.
+   *[password] Benachrichtigt Sie, wenn ein Befehl ein Passwort verlangt.
+}
+trigger-highlights-match = Hebt den Treffer hervor ({ $color ->
+    [red] rot
+    [yellow] gelb
+    [green] grün
+    [blue] blau
+    [magenta] magenta
+   *[cyan] cyan
+})
+trigger-highlights-line = Hebt die Zeile hervor ({ $color ->
+    [red] rot
+    [yellow] gelb
+    [green] grün
+    [blue] blau
+    [magenta] magenta
+   *[cyan] cyan
+})
+trigger-notifies = Benachrichtigt
+trigger-bookmarks = Setzt ein Lesezeichen auf den Block
+trigger-does-nothing = Tut nichts
+triggers-empty = Noch keine eigenen Trigger.
+triggers-guide = So schreiben Sie einen Trigger
+confirm-delete-trigger = Trigger „{ $name }“ löschen?
+trigger-add = Trigger hinzufügen
+trigger-edit = Bearbeiten
+trigger-customize = Anpassen
+trigger-editor-new = Neuer Trigger
+trigger-editor-existing = Trigger bearbeiten
+trigger-name = Name
+trigger-pattern = Muster
+trigger-regex = Regex
+trigger-case-sensitive = Groß-/Kleinschreibung
+trigger-invalid-regex = Ungültiger regulärer Ausdruck
+trigger-highlight = Hervorheben
+trigger-notify = Benachrichtigen
+trigger-bookmark = Lesezeichen setzen
+trigger-save = Speichern
+trigger-preview-title = Vorschau
+trigger-preview-none = Keine Ausgabe für die Vorschau
+trigger-highlight-mode = { $mode ->
+    [match] Treffer
+   *[line] Ganze Zeile
+}
+trigger-color = { $color ->
+    [red] Rot
+    [yellow] Gelb
+    [green] Grün
+    [blue] Blau
+    [magenta] Magenta
+   *[cyan] Cyan
+}
+trigger-preview-count = { $count ->
+    [one] { $count } Treffer in den letzten Blöcken
+   *[other] { $count } Treffer in den letzten Blöcken
+}
+trigger-preview-capped = Mehr als { $count } Treffer in den letzten Blöcken
+config-trigger-missing-key = { $path }: dem Trigger fehlt „{ $key }“, er wird ignoriert
+config-trigger-text = `{ $path }`: ein nicht leerer Text wird erwartet; der Trigger wird ignoriert
+config-trigger-boolean = `{ $path }`: true oder false wird erwartet; der Trigger wird ignoriert
+config-trigger-regex = `{ $path }`: ungültiger regulärer Ausdruck; der Trigger wird ignoriert
+config-trigger-preset-key = `{ $path }`: ein integrierter Trigger behält seinen eigenen; der Schlüssel wird ignoriert
+config-trigger-unknown = `{ $path }`: ungültiger Wert „{ $value }“, erwartet wird einer von { $expected }; der Trigger wird ignoriert

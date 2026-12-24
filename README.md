@@ -37,6 +37,11 @@ uncomment the line below.
 - **History search** with `Ctrl+Shift+F`: every match highlighted, case, regex and
   whole-word toggles, command / output and exit status filters:
   [history search](docs/en/command-blocks.md#searching-the-history).
+- **Triggers on the output**: color the matches of your own patterns, or their whole line,
+  in the output of commands, or get a notification or a block bookmark at the first match, with built-in ones
+  for errors, warnings, ends of builds and password prompts;
+  write your own in the settings with a live preview, or create one from the selected text:
+  [triggers](docs/en/triggers.md).
 - **Automatic shell integration** for zsh, bash and fish, without editing your
   dotfiles: [shell integration](docs/en/command-blocks.md#shell-integration).
 - **SSH sessions**: `ssh` to a host and keep command blocks and the prompt editor
@@ -155,6 +160,7 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 | Command blocks with exit status | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Fold / unfold outputs | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Bookmark command blocks, kept when the history is full | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Highlight output matching your own patterns | ✅ | ❌ | ⚠️²⁰ | ❌ | ❌ | ❌ |
 | Copy a command or its output | ✅ | ❌ | ⚠️³ | ⚠️⁴ | ❌ | ❌ |
 | Export a command and its output (Markdown, HTML, ANSI, image) | ✅ | ❌ | ⚠️¹⁷ | ❌ | ❌ | ⚠️¹⁸ |
 | Structured view of a block output (JSON, YAML, TOML, CSV, tables) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
@@ -210,6 +216,7 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 17. Kitty: the last command's output only, as ANSI text, with `kitten @ get-text`.
 18. GNOME Terminal copies a selection made by hand as HTML.
 19. Kitty: from the keyboard (`Ctrl+Shift+P`, then `N`), not with a click.
+20. Kitty: with marks, turned on by a shortcut or a command.
 
 ## Install
 

@@ -1,5 +1,6 @@
 //! The application: its windows, their creation from the configuration, and the routing of the event loop to them.
 
+use super::SettingsRequest;
 use std::path::PathBuf;
 use std::sync::{Arc, mpsc};
 use std::time::Instant;
@@ -51,6 +52,7 @@ use crate::theme;
 use crate::theme::appearance::{self, Appearance};
 use crate::theme::palette::Palette;
 use crate::timeline::structured::worker::StructuredWorker;
+use crate::timeline::triggers::Triggers;
 use crate::update;
 use crate::update::checker::Checker;
 use crate::update::installed;
@@ -402,6 +404,7 @@ impl App {
             window,
             proxy: self.proxy.clone(),
             term_config: self.config.term_config(),
+            triggers: Triggers::default().updated(&self.config.triggers, lang),
             local_banner: host.is_local(),
             runtime_refusal: host.is_local().then(config::runtime_dir_refusal).flatten(),
             host,
@@ -467,7 +470,7 @@ impl App {
             maximize_hold,
             frames: FrameCache::default(),
             restore_size: initial_size,
-            settings_requested: false,
+            settings_requested: None,
             settings_section: None,
             settings: None,
             settings_memory: Default::default(),
@@ -804,18 +807,32 @@ impl App {
             self.appearance,
             dir,
             session.settings_memory.clone(),
+            session.workspace.active_pane().map(|pane| {
+                crate::settings::PreviewSource::new(
+                    pane.terminal.term.clone(),
+                    pane.terminal.timeline.clone(),
+                )
+            }),
         );
         session.show_settings(settings, layer);
     }
 
     /// Shows the settings tab when the last event asked for it.
     pub(super) fn open_requested_settings(&mut self, event_loop: &ActiveEventLoop) {
-        let requested = self
+        let request = self
             .session
             .as_mut()
-            .is_some_and(|session| std::mem::take(&mut session.settings_requested));
-        if requested {
+            .and_then(|session| session.settings_requested.take());
+        if let Some(request) = request {
             self.open_settings(event_loop);
+            if let SettingsRequest::NewTrigger { pattern } = request
+                && let Some(settings) = self
+                    .session
+                    .as_mut()
+                    .and_then(|session| session.settings.as_mut())
+            {
+                settings.new_trigger(pattern);
+            }
         }
         if let Some(session) = self.session.as_mut()
             && let Some(section) = session.settings_section.take()
@@ -911,6 +928,9 @@ impl ApplicationHandler<UserEvent> for App {
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         let now = Instant::now();
+        if let Some(session) = self.session.as_ref() {
+            session.sync_triggers();
+        }
         let deadline = self.session.as_mut().and_then(|session| {
             let deadline = earliest(session.auto_scroll(now), session.animate(now));
             let deadline = earliest(deadline, session.blink(now));

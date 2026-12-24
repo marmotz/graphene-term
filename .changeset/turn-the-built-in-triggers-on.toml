@@ -1,0 +1,22 @@
+type = "feature"
+guide = "triggers.md#in-the-settings"
+
+en = """
+Turn the built-in triggers on and off, and turn off or delete your own, in the Triggers section of the settings.
+"""
+
+fr = """
+Activez ou désactivez les triggers prêts à l'emploi, et désactivez ou supprimez les vôtres, dans la section Triggers des paramètres.
+"""
+
+es = """
+Active o desactive los disparadores incluidos, y desactive o elimine los suyos, en la sección Disparadores de los ajustes.
+"""
+
+de = """
+Im Abschnitt Trigger der Einstellungen schalten Sie die mitgelieferten Trigger ein und aus und deaktivieren oder löschen Ihre eigenen.
+"""
+
+it = """
+Attiva o disattiva i trigger inclusi, e disattiva o elimina i tuoi, nella sezione Trigger delle impostazioni.
+"""

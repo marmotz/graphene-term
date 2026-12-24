@@ -47,6 +47,7 @@ name-bookmark = Nommer le signet
 previous-bookmark = Signet précédent
 next-bookmark = Signet suivant
 list-bookmarks = Liste des signets
+create-trigger = Créer un trigger
 bookmark-block = Marquer le bloc
 remove-bookmark = Retirer le signet
 lines-hidden = { $rows ->
@@ -185,6 +186,7 @@ settings-section = { $section ->
     [tabs] Onglets
     [theme] Thème
     [keyboard] Clavier
+    [triggers] Triggers
     [notifications] Notifications
     [quick-terminal] Quick terminal
     [help] Aide
@@ -254,6 +256,8 @@ settings-group = { $group ->
     [layout-list] Layouts
     [profile-list] Profils
     [rules] Règles
+    [built-in-triggers] Triggers prêts à l’emploi
+    [own-triggers] Vos triggers
     [startup] Démarrage
     [appearance] Apparence
     [effects] Effets
@@ -542,6 +546,7 @@ action-description = { $action ->
     [list-bookmarks] Liste les blocs marqués du volet, pour aller à l’un d’eux.
     [open-search] Cherche un texte dans l'historique du panneau.
     [hints] Étiquette les URL, identifiants et nombres à l'écran, pour les copier, les ouvrir ou les insérer.
+    [create-trigger] Crée un trigger depuis le texte sélectionné, avec sa première ligne comme motif.
     [scroll-page-up] Remonte d'une page, dans le bloc sélectionné ou l'historique.
     [scroll-page-down] Descend d'une page, dans le bloc sélectionné ou l'historique.
     [scroll-to-top] Va tout en haut de l'historique.
@@ -936,3 +941,74 @@ profile-name-error = { $error ->
     [invalid] Un nom ne peut pas contenir / ou \ ni commencer par un point
    *[taken] Un profil porte déjà ce nom
 }
+trigger-preset-errors = Erreurs
+trigger-preset-warnings = Avertissements
+trigger-preset-build-finished = Compilation ou tests terminés
+trigger-preset-password = Demande de mot de passe
+trigger-preset-description = { $preset ->
+    [errors] Surligne en rouge les lignes d’erreur.
+    [warnings] Surligne en jaune les lignes d’avertissement.
+    [build-finished] Vous notifie à la fin d’une compilation ou de tests.
+   *[password] Vous notifie quand une commande demande un mot de passe.
+}
+trigger-highlights-match = Surligne la correspondance ({ $color ->
+    [red] rouge
+    [yellow] jaune
+    [green] vert
+    [blue] bleu
+    [magenta] magenta
+   *[cyan] cyan
+})
+trigger-highlights-line = Surligne la ligne ({ $color ->
+    [red] rouge
+    [yellow] jaune
+    [green] vert
+    [blue] bleu
+    [magenta] magenta
+   *[cyan] cyan
+})
+trigger-notifies = Notifie
+trigger-bookmarks = Pose un signet sur le bloc
+trigger-does-nothing = Ne fait rien
+triggers-empty = Aucun trigger à vous pour l'instant.
+triggers-guide = Comment écrire un trigger
+confirm-delete-trigger = Supprimer le trigger « { $name } » ?
+trigger-add = Ajouter un trigger
+trigger-edit = Modifier
+trigger-customize = Personnaliser
+trigger-editor-new = Nouveau trigger
+trigger-editor-existing = Modifier le trigger
+trigger-name = Nom
+trigger-pattern = Motif
+trigger-regex = Regex
+trigger-case-sensitive = Casse
+trigger-invalid-regex = Expression régulière invalide
+trigger-highlight = Surligner
+trigger-notify = Notifier
+trigger-bookmark = Poser un signet
+trigger-save = Enregistrer
+trigger-preview-title = Aperçu
+trigger-preview-none = Aucune sortie à prévisualiser
+trigger-highlight-mode = { $mode ->
+    [match] Correspondance
+   *[line] Ligne
+}
+trigger-color = { $color ->
+    [red] Rouge
+    [yellow] Jaune
+    [green] Vert
+    [blue] Bleu
+    [magenta] Magenta
+   *[cyan] Cyan
+}
+trigger-preview-count = { $count ->
+    [one] { $count } correspondance dans les blocs récents
+   *[other] { $count } correspondances dans les blocs récents
+}
+trigger-preview-capped = Plus de { $count } correspondances dans les blocs récents
+config-trigger-missing-key = { $path } : le trigger n'a pas de « { $key } » et est ignoré
+config-trigger-text = `{ $path }` : un texte non vide est attendu ; le trigger est ignoré
+config-trigger-boolean = `{ $path }` : true ou false est attendu ; le trigger est ignoré
+config-trigger-regex = `{ $path }` : expression régulière invalide ; le trigger est ignoré
+config-trigger-preset-key = `{ $path }` : un trigger intégré garde la sienne ; la clé est ignorée
+config-trigger-unknown = `{ $path }` : valeur « { $value } » invalide, valeurs attendues : { $expected } ; le trigger est ignoré

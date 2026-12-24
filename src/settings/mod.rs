@@ -5,6 +5,7 @@
 
 mod model;
 mod snippets;
+mod trigger_editor;
 mod view;
 
 use std::path::{Path, PathBuf};
@@ -19,6 +20,7 @@ use winit::window::Window;
 use crate::config::edit::ConfigEdit;
 use crate::config::edit::layouts::LayoutOp;
 use crate::config::edit::profiles::ProfileOp;
+use crate::config::edit::triggers::TriggerOp;
 use crate::config::{self, Config, ConfigError};
 use crate::i18n::{Lang, SettingsField, SettingsSection};
 use crate::platform::opener;
@@ -30,6 +32,7 @@ use crate::theme::palette::Palette;
 use model::{Change, SettingsModel, ThemeOp};
 pub use model::{LoadErrors, reference};
 use snippets::SnippetOp;
+pub use trigger_editor::PreviewSource;
 pub use view::ViewMemory;
 use view::{Edits, View};
 
@@ -77,6 +80,7 @@ impl SettingsTab {
         appearance: Appearance,
         dir: PathBuf,
         memory: ViewMemory,
+        preview: Option<PreviewSource>,
     ) -> Self {
         let mut model = SettingsModel::new(config, errors, Some(dir.clone()), appearance);
         model.set_font_families(model::monospace_families(fonts));
@@ -95,7 +99,7 @@ impl SettingsTab {
 
         let mut settings = Self {
             window,
-            view: View::restore(memory),
+            view: View::restore(memory).with_preview(preview),
             model,
             dir,
             lang,
@@ -225,6 +229,7 @@ impl SettingsTab {
         self.write_snippet_ops(&edits.snippet_ops);
         self.write_profile_ops(&edits.profile_ops);
         self.write_layout_ops(&edits.layout_ops);
+        self.write_trigger_ops(&edits.trigger_ops);
         if let Some(name) = &edits.save_layout {
             self.save_layout = Some(name.clone());
         }
@@ -292,6 +297,21 @@ impl SettingsTab {
         self.model.written(config, errors);
     }
 
+    /// Writes the changes of the triggers section, in order, up to the first that fails,
+    /// then reads the configuration again.
+    fn write_trigger_ops(&mut self, ops: &[TriggerOp]) {
+        if ops.is_empty() {
+            return;
+        }
+        let failed = ops.iter().find_map(|op| op.write(&self.dir).err());
+        let (config, errors) = config::reload_from(&self.dir, self.model.config());
+        self.model.written(config, errors);
+        if let Some(error) = failed {
+            log::warn!("{}", error.text(Lang::EnUs));
+            self.model.write_failed(&error);
+        }
+    }
+
     /// The name the window is to be saved under, as asked by the layouts section.
     pub fn take_layout_capture(&mut self) -> Option<String> {
         self.save_layout.take()
@@ -346,6 +366,13 @@ impl SettingsTab {
             edits.push_theme_op(&self.model, op);
             self.write(&edits);
         }
+        self.window.request_redraw();
+    }
+
+    /// Shows the trigger editor on a new trigger looking for `pattern`.
+    pub fn new_trigger(&mut self, pattern: String) {
+        self.show_section(SettingsSection::Triggers);
+        self.view.new_trigger(pattern);
         self.window.request_redraw();
     }
 
@@ -927,5 +954,18 @@ mod tests {
         // The picker closed: the active theme as loaded, once.
         assert_eq!(preview.update(None, active), Some(active()));
         assert_eq!(preview.update(None, active), None);
+    }
+
+    #[test]
+    fn a_trigger_change_is_written_and_read_back() {
+        let dir = temporary_dir("triggers");
+        std::fs::write(dir.join(config::TRIGGERS_FILE), "# mine\n").unwrap();
+        TriggerOp::EnablePreset(crate::timeline::triggers::TriggerPreset::Password)
+            .write(&dir)
+            .unwrap();
+        let (config, errors) = config::reload_from(&dir, &Config::default());
+        assert_eq!(errors, vec![]);
+        assert_eq!(config.triggers.len(), 1);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

@@ -32,6 +32,9 @@ Cuando `XDG_CONFIG_HOME` está definido, se usan en su lugar
 en ambos sistemas. Sus propios [temas](themes.md#temas-personalizados) van en una
 carpeta `themes` junto a `config.toml`.
 
+`triggers.toml`, en la misma carpeta, contiene sus [disparadores](triggers.md); Graphene no lo
+crea.
+
 ## El archivo de configuración
 
 El archivo usa el formato [TOML](https://toml.io). Graphene lo crea en el primer inicio,
@@ -58,7 +61,7 @@ conservan tal cual.
 
 ## Recarga en vivo y errores
 
-Los cambios guardados en `config.toml`, `keybindings.toml` y sus archivos de tema se
+Los cambios guardados en `config.toml`, `keybindings.toml`, `triggers.toml` y sus archivos de tema se
 aplican a las ventanas abiertas sin reiniciar, con algunas excepciones:
 
 - un panel cuya fuente se amplió con `Ctrl+=` / `Ctrl+-` conserva su diferencia con el
@@ -115,6 +118,9 @@ plegadas siguen plegadas. Cada ventana conserva su propia posición hasta que se
   que los cambian. Consulte [Editar en los ajustes](profiles-and-layouts.md#editar-en-los-ajustes).
 - **Diseños**: la disposición predeterminada, la lista de disposiciones y una vista previa
   para editar sus pestañas y paneles. Consulte [Editar las disposiciones en los ajustes](profiles-and-layouts.md#editar-las-disposiciones-en-los-ajustes).
+- **Disparadores**: los [disparadores](triggers.md#en-los-ajustes) incluidos que activar, y los
+  suyos, que añadir, editar con una vista previa en directo, activar,
+  desactivar o eliminar.
 - **Snippets**: el interruptor de las carpetas de proyecto, las carpetas que añade y un
   editor de los archivos de snippets. Consulte [Editar los snippets](snippets.md#editar-los-snippets).
 - Los números se muestran en el formato del idioma de la interfaz (`1,280` en inglés,
@@ -296,6 +302,9 @@ El botón **Registro de versiones** bajo estos ajustes abre el registro de versi
 | `bell`              | `false` | `true` o `false`. Convertir la campana del terminal en una notificación.                     |
 
 Un cambio se aplica a la siguiente notificación.
+
+Las notificaciones de los [triggers](triggers.md#notificaciones) se piden en
+`triggers.toml`: estos ajustes no las desactivan.
 
 #### `[notifications.rate_limit]`
 

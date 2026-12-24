@@ -17,8 +17,8 @@ use crate::config::{
     self, BuiltinEffect, Config, ConfigError, ConfigErrorKind, CursorShape, EffectSource,
     HintPattern, Language, MAX_FONT_SIZE, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE,
     MAX_SCROLLBACK_LINES, MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE, OnClose, OpenMode, OpenRule,
-    QuickTerminalEdge, QuickTerminalScreen, SshMode, StartupMode, TabPosition, UpdateInterval,
-    WindowScope, WindowStartup,
+    QuickTerminalEdge, QuickTerminalScreen, SshMode, StartupMode, TabPosition, TriggerConfig,
+    UpdateInterval, WindowScope, WindowStartup,
 };
 use crate::i18n::{
     self, ChoiceMsg, HintPatternError, Lang, Msg, SettingsField as Field, SettingsGroup,
@@ -29,6 +29,7 @@ use crate::input::keybindings::{self, Binding, Keybindings, Launch, NONE_ACTION,
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
 use crate::theme::{self, ColorKey, NameError};
+use crate::timeline::triggers::TriggerPreset;
 
 /// Errors of the last load of the configuration file, of its theme and of the profiles.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -355,6 +356,7 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
         Section::Profiles => const { &[(None, section_fields(Section::Profiles))] },
         Section::Updates => const { &[(None, section_fields(Section::Updates))] },
         Section::Help => const { &[(None, section_fields(Section::Help))] },
+        Section::Triggers => const { &[(None, section_fields(Section::Triggers))] },
     }
 }
 
@@ -432,6 +434,8 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
         Section::Ssh => &[Field::SshIntegration],
         Section::Profiles => &[Field::DefaultProfile],
         Section::Help => &[Field::HelpTips],
+        // Its switches write `triggers.toml`, not a key of the configuration.
+        Section::Triggers => &[],
     }
 }
 
@@ -1106,8 +1110,31 @@ impl SettingsModel {
     fn blocking_error(&self, shortcuts: bool) -> Option<&ConfigError> {
         self.errors.config.iter().find(|error| {
             matches!(error.kind, ConfigErrorKind::Syntax | ConfigErrorKind::Read)
+                && !in_triggers_file(error)
                 && in_keybindings_file(error) == shortcuts
         })
+    }
+
+    /// The syntax or read error of `triggers.toml` that keeps the triggers from being
+    /// edited, if any.
+    pub fn triggers_locked(&self) -> Option<&ConfigError> {
+        self.errors.config.iter().find(|error| {
+            matches!(error.kind, ConfigErrorKind::Syntax | ConfigErrorKind::Read)
+                && in_triggers_file(error)
+        })
+    }
+
+    /// The entries of `triggers.toml` that could be read, in the order of the file.
+    pub fn triggers(&self) -> &[TriggerConfig] {
+        &self.config.triggers
+    }
+
+    /// Whether an entry turns `preset` on.
+    pub fn preset_on(&self, preset: TriggerPreset) -> bool {
+        self.config
+            .triggers
+            .iter()
+            .any(|trigger| trigger.preset == Some(preset) && trigger.enabled)
     }
 
     /// Sets the language the number fields are written and typed in.
@@ -1515,10 +1542,20 @@ impl SettingsModel {
     /// Messages of the configuration errors of `section` tied to no field (a section
     /// that is not a table, a keybinding).
     pub fn section_errors(&self, section: Section) -> Vec<UiText> {
+        // The errors of `triggers.toml` name their file and line.
+        if section == Section::Triggers {
+            return self
+                .value_errors()
+                .filter(|error| in_triggers_file(error))
+                .map(|error| error.text(self.lang))
+                .collect();
+        }
         self.value_errors()
             .filter(|error| {
                 let key = error.key.as_deref().unwrap_or_default();
-                field_of_key(key).is_none() && section_of_key(key) == Some(section)
+                !in_triggers_file(error)
+                    && field_of_key(key).is_none()
+                    && section_of_key(key) == Some(section)
             })
             .map(|error| error.message(self.lang))
             .collect()
@@ -1557,7 +1594,9 @@ impl SettingsModel {
         self.value_errors()
             .filter(|error| {
                 let key = error.key.as_deref().unwrap_or_default();
-                field_of_key(key).is_none() && section_of_key(key).is_none()
+                !in_triggers_file(error)
+                    && field_of_key(key).is_none()
+                    && section_of_key(key).is_none()
             })
             .map(|error| error.text(self.lang))
             .collect()
@@ -1670,6 +1709,14 @@ fn in_keybindings_file(error: &ConfigError) -> bool {
         .file
         .file_name()
         .is_some_and(|name| name == config::KEYBINDINGS_FILE)
+}
+
+/// Whether `error` was found in `triggers.toml`.
+fn in_triggers_file(error: &ConfigError) -> bool {
+    error
+        .file
+        .file_name()
+        .is_some_and(|name| name == config::TRIGGERS_FILE)
 }
 
 /// Raw path of a `[keybindings]` entry.

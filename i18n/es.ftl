@@ -48,6 +48,7 @@ name-bookmark = Nombrar el marcador
 previous-bookmark = Marcador anterior
 next-bookmark = Marcador siguiente
 list-bookmarks = Lista de marcadores
+create-trigger = Crear un disparador
 bookmark-block = Marcar el bloque
 remove-bookmark = Quitar el marcador
 lines-hidden = { $rows ->
@@ -186,6 +187,7 @@ settings-section = { $section ->
     [tabs] Pestañas
     [theme] Tema
     [keyboard] Teclado
+    [triggers] Disparadores
     [notifications] Notificaciones
     [quick-terminal] Quick terminal
     [help] Ayuda
@@ -255,6 +257,8 @@ settings-group = { $group ->
     [layout-list] Diseños
     [profile-list] Perfiles
     [rules] Reglas
+    [built-in-triggers] Disparadores incluidos
+    [own-triggers] Sus disparadores
     [startup] Inicio
     [appearance] Apariencia
     [effects] Efectos
@@ -543,6 +547,7 @@ action-description = { $action ->
     [list-bookmarks] Lista los bloques marcados del panel para saltar a uno.
     [open-search] Busca un texto en el historial del panel.
     [hints] Etiqueta las URL, identificadores y números en pantalla, para copiarlos, abrirlos o insertarlos.
+    [create-trigger] Crea un disparador a partir del texto seleccionado, con su primera línea como patrón.
     [scroll-page-up] Sube una página, en el bloque seleccionado o el historial.
     [scroll-page-down] Baja una página, en el bloque seleccionado o el historial.
     [scroll-to-top] Va al principio del historial.
@@ -934,3 +939,74 @@ profile-name-error = { $error ->
     [invalid] Un nombre no puede contener / ni \ ni empezar por un punto
    *[taken] Ya existe un perfil con este nombre
 }
+trigger-preset-errors = Errores
+trigger-preset-warnings = Advertencias
+trigger-preset-build-finished = Compilación o pruebas terminadas
+trigger-preset-password = Solicitud de contraseña
+trigger-preset-description = { $preset ->
+    [errors] Resalta en rojo las líneas de error.
+    [warnings] Resalta en amarillo las líneas de advertencia.
+    [build-finished] Le avisa cuando termina una compilación o una ejecución de pruebas.
+   *[password] Le avisa cuando un comando pide una contraseña.
+}
+trigger-highlights-match = Resalta la coincidencia ({ $color ->
+    [red] rojo
+    [yellow] amarillo
+    [green] verde
+    [blue] azul
+    [magenta] magenta
+   *[cyan] cian
+})
+trigger-highlights-line = Resalta la línea ({ $color ->
+    [red] rojo
+    [yellow] amarillo
+    [green] verde
+    [blue] azul
+    [magenta] magenta
+   *[cyan] cian
+})
+trigger-notifies = Avisa
+trigger-bookmarks = Marca el bloque
+trigger-does-nothing = No hace nada
+triggers-empty = Todavía no tienes ningún trigger propio.
+triggers-guide = Cómo escribir un disparador
+confirm-delete-trigger = ¿Eliminar el disparador «{ $name }»?
+trigger-add = Añadir un trigger
+trigger-edit = Editar
+trigger-customize = Personalizar
+trigger-editor-new = Nuevo trigger
+trigger-editor-existing = Editar el trigger
+trigger-name = Nombre
+trigger-pattern = Patrón
+trigger-regex = Regex
+trigger-case-sensitive = Distinguir mayúsculas
+trigger-invalid-regex = Expresión regular no válida
+trigger-highlight = Resaltar
+trigger-notify = Notificar
+trigger-bookmark = Marcar el bloque
+trigger-save = Guardar
+trigger-preview-title = Vista previa
+trigger-preview-none = No hay salida que previsualizar
+trigger-highlight-mode = { $mode ->
+    [match] Coincidencia
+   *[line] Línea
+}
+trigger-color = { $color ->
+    [red] Rojo
+    [yellow] Amarillo
+    [green] Verde
+    [blue] Azul
+    [magenta] Magenta
+   *[cyan] Cian
+}
+trigger-preview-count = { $count ->
+    [one] { $count } coincidencia en los bloques recientes
+   *[other] { $count } coincidencias en los bloques recientes
+}
+trigger-preview-capped = Más de { $count } coincidencias en los bloques recientes
+config-trigger-missing-key = { $path }: el disparador no tiene "{ $key }" y se ignora
+config-trigger-text = `{ $path }`: se esperaba un texto no vacío; el disparador se ignora
+config-trigger-boolean = `{ $path }`: se esperaba true o false; el disparador se ignora
+config-trigger-regex = `{ $path }`: expresión regular no válida; el disparador se ignora
+config-trigger-preset-key = `{ $path }`: un disparador integrado mantiene el suyo; la clave se ignora
+config-trigger-unknown = `{ $path }`: valor "{ $value }" no válido, se esperaba uno de { $expected }; el disparador se ignora

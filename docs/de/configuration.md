@@ -32,6 +32,8 @@ Ist `XDG_CONFIG_HOME` gesetzt, werden stattdessen
 verwendet, auf beiden Systemen. Ihre eigenen [Designs](themes.md#eigene-designs) kommen
 in einen Ordner `themes` neben `config.toml`.
 
+`triggers.toml` im selben Ordner enthält Ihre [Trigger](triggers.md); Graphene legt sie nicht an.
+
 ## Die Konfigurationsdatei
 
 Die Datei verwendet das Format [TOML](https://toml.io). Graphene legt sie beim ersten
@@ -58,7 +60,7 @@ Einstellungen, die sie nicht kennt, bleiben unverändert.
 
 ## Live-Neuladen und Fehler
 
-Gespeicherte Änderungen an `config.toml`, `keybindings.toml` und Ihren Design-Dateien
+Gespeicherte Änderungen an `config.toml`, `keybindings.toml`, `triggers.toml` und Ihren Design-Dateien
 gelten ohne Neustart für die offenen Fenster, mit einigen Ausnahmen:
 
 - ein Bereich, dessen Schrift mit `Ctrl+=` / `Ctrl+-` vergrößert wurde, behält seinen
@@ -117,6 +119,9 @@ eigene Position, bis es geschlossen wird.
   die sie wechseln. Siehe [In den Einstellungen bearbeiten](profiles-and-layouts.md#in-den-einstellungen-bearbeiten).
 - **Layouts**: das Standard-Layout, die Liste der Layouts und eine Vorschau, in der ihre
   Tabs und Bereiche bearbeitet werden. Siehe [Layouts in den Einstellungen bearbeiten](profiles-and-layouts.md#layouts-in-den-einstellungen-bearbeiten).
+- **Trigger**: die mitgelieferten [Trigger](triggers.md#in-den-einstellungen) zum Einschalten
+  und Ihre eigenen zum Hinzufügen, Bearbeiten mit Live-Vorschau,
+  Ein-, Ausschalten oder Löschen.
 - **Snippets**: der Schalter für die Projektordner, die Ordner, die Sie hinzufügen, und ein
   Editor für die Snippet-Dateien. Siehe [Snippets bearbeiten](snippets.md#snippets-bearbeiten).
 - Zahlen werden im Format der Sprache der Oberfläche angezeigt (`1,280` auf Englisch,
@@ -299,6 +304,9 @@ Die Schaltfläche **Versionsprotokoll** unter diesen Einstellungen öffnet das V
 | `bell`              | `false` | `true` oder `false`. Die Terminalglocke in eine Benachrichtigung verwandeln.             |
 
 Eine Änderung gilt ab der nächsten Benachrichtigung.
+
+Die Benachrichtigungen der [Trigger](triggers.md#benachrichtigungen) werden in
+`triggers.toml` verlangt: Diese Einstellungen schalten sie nicht ab.
 
 #### `[notifications.rate_limit]`
 

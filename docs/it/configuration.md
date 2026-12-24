@@ -32,6 +32,9 @@ Quando `XDG_CONFIG_HOME` è impostata, vengono usati invece
 su entrambi i sistemi. I tuoi [temi](themes.md#temi-personalizzati) vanno in una
 cartella `themes` accanto a `config.toml`.
 
+`triggers.toml`, nella stessa cartella, contiene i tuoi [trigger](triggers.md); Graphene non lo
+crea.
+
 ## Il file di configurazione
 
 Il file usa il formato [TOML](https://toml.io). Graphene lo crea al primo avvio, con
@@ -58,7 +61,7 @@ conosce restano invariati.
 
 ## Ricaricamento dal vivo ed errori
 
-Le modifiche salvate a `config.toml`, `keybindings.toml` e ai tuoi file di tema si
+Le modifiche salvate a `config.toml`, `keybindings.toml`, `triggers.toml` e ai tuoi file di tema si
 applicano alle finestre aperte senza riavvio, con alcune eccezioni:
 
 - un riquadro il cui carattere è stato ingrandito con `Ctrl+=` / `Ctrl+-` mantiene la
@@ -117,6 +120,9 @@ chiusura.
   che li cambiano. Vedi [Modifica nelle impostazioni](profiles-and-layouts.md#modifica-nelle-impostazioni).
 - **Layout**: il layout predefinito, l'elenco dei layout e un'anteprima dove modificarne
   schede e riquadri. Vedi [Modificare i layout nelle impostazioni](profiles-and-layouts.md#modificare-i-layout-nelle-impostazioni).
+- **Trigger**: i [trigger](triggers.md#nelle-impostazioni) inclusi da attivare, e i tuoi, da
+  aggiungere, modificare con un'anteprima in tempo reale,
+  attivare, disattivare o eliminare.
 - **Snippet**: l'interruttore delle cartelle di progetto, le cartelle che aggiungi e un
   editor dei file degli snippet. Vedi [Modificare gli snippet](snippets.md#modificare-gli-snippet).
 - I numeri sono mostrati nel formato della lingua dell'interfaccia (`1,280` in inglese,
@@ -298,6 +304,9 @@ Il pulsante **Registro delle versioni** sotto queste impostazioni apre il regist
 | `bell`              | `false` | `true` o `false`. Trasformare il campanello del terminale in una notifica.                  |
 
 Una modifica si applica alla notifica successiva.
+
+Le notifiche dei [trigger](triggers.md#notifiche) si richiedono in `triggers.toml`:
+queste impostazioni non le disattivano.
 
 #### `[notifications.rate_limit]`
 

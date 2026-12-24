@@ -1,5 +1,6 @@
 //! Key presses and the actions they run.
 
+use super::SettingsRequest;
 use std::time::Instant;
 
 use winit::dpi::{PhysicalPosition, PhysicalSize};
@@ -53,7 +54,13 @@ impl Session {
             Action::Restart => self.restart_from_action(event_loop),
             Action::CommandPalette => self.open_palette(),
             Action::Snippets => self.open_snippets(),
-            Action::OpenSettings => self.settings_requested = true,
+            Action::OpenSettings => self.settings_requested = Some(SettingsRequest::Open),
+            Action::CreateTrigger => {
+                if let Some(pattern) = self.workspace.active_pane().and_then(Pane::trigger_pattern)
+                {
+                    self.settings_requested = Some(SettingsRequest::NewTrigger { pattern });
+                }
+            }
             Action::ToggleHelp => self.toggle_help(event_loop),
             Action::ShowShortcuts => self.toggle_shortcuts(event_loop),
             Action::ShowWelcome => self.show_welcome(event_loop),
@@ -928,6 +935,7 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::RenameTab
         | Action::NameBookmark
         | Action::ListBookmarks
+        | Action::CreateTrigger
         | Action::NewTab
         | Action::CloseTab
         | Action::NextTab

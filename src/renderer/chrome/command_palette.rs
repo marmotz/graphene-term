@@ -183,6 +183,8 @@ pub struct PaneContext {
     pub scroll_to_bottom: bool,
     /// The history can be searched: no full-screen application is shown.
     pub search: bool,
+    /// The text selection gives a pattern for a new trigger.
+    pub create_trigger: bool,
 }
 
 impl PaneContext {
@@ -254,6 +256,8 @@ impl PaneContext {
             scroll_to_top: timeline_scroll < max_timeline,
             scroll_to_bottom: timeline_scroll > 0 || timeline.current().scroll > 0,
             search: !live.mode().contains(TermMode::ALT_SCREEN),
+            // Only the pane knows the selected text.
+            create_trigger: false,
         }
     }
 }
@@ -341,6 +345,7 @@ pub fn available<P>(
         Action::ScrollToBottom => pane.scroll_to_bottom,
         Action::OpenSearch => pane.search,
         Action::Hints => context.pane.is_some(),
+        Action::CreateTrigger => pane.create_trigger,
     }
 }
 
@@ -2058,6 +2063,7 @@ mod tests {
             scroll_to_top: true,
             scroll_to_bottom: true,
             search: true,
+            create_trigger: true,
         };
         let full = Context {
             pane: Some(everything),
@@ -2087,6 +2093,22 @@ mod tests {
         // Without a pane, there is nothing to paste into.
         let no_pane = Context { pane: None, ..full };
         assert!(!available(Action::Paste, &ws, geometry(), &no_pane));
+    }
+
+    #[test]
+    fn creating_a_trigger_needs_a_text_selection() {
+        let ws = single_pane();
+        for create_trigger in [false, true] {
+            let context = Context {
+                pane: Some(PaneContext {
+                    create_trigger,
+                    ..PaneContext::default()
+                }),
+                ..context()
+            };
+            let shown = actions(&ws, &context).contains(&Action::CreateTrigger);
+            assert_eq!(shown, create_trigger);
+        }
     }
 
     #[test]

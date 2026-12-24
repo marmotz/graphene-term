@@ -200,6 +200,8 @@ Markierte Blöcke zählen nicht zum Verlauf: Sie haben ein eigenes Limit in Höh
 
 Ein Lesezeichen kann einen Namen tragen, muss aber nicht: Beim Markieren wird nie danach gefragt. Der Name wird in einem Feld wie beim Umbenennen eines Tabs eingegeben und erscheint oben rechts auf der Karte neben dem Symbol, auch bei einem eingeklappten Block; fehlt der Platz, wird er mit `…` gekürzt. Einen unmarkierten Block zu benennen markiert ihn. Ein leerer Name lässt das Lesezeichen ohne Namen, und das Entfernen des Lesezeichens löscht ihn.
 
+Ein [Trigger](triggers.md#lesezeichen) kann einen Block auch markieren, wenn die Ausgabe seines Befehls auf ein Muster passt.
+
 ## Strukturierte Ansicht
 
 Ist die Ausgabe eines Befehls JSON, JSON Lines, YAML, TOML, CSV, TSV oder eine
@@ -273,6 +275,9 @@ seiner Karte. Am Anfang oder Ende dieser Ausgabe geht das Scrollen im Verlauf we
 während der Eingabe den ganzen Verlauf des Bereichs und hebt jeden Treffer hervor; der
 aktuelle Treffer sticht in einer anderen Farbe hervor (zwei [Designfarben](themes.md),
 **Suchtreffer** und **Aktueller Suchtreffer**).
+
+[Trigger](triggers.md#hervorhebung) heben eigene Muster dauerhaft in der Ausgabe hervor,
+ohne die Suche zu öffnen.
 
 | Aktion                                 | Mit                                                 |
 |----------------------------------------|-----------------------------------------------------|
