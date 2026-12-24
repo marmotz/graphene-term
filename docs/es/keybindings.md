@@ -13,6 +13,9 @@ todas las acciones con su atajo actual. Los mismos atajos se usan en Linux y en 
 - [Campos de texto](#campos-de-texto)
 - [Hoja de referencia](#hoja-de-referencia)
 - [Cambiar los atajos](#cambiar-los-atajos)
+- [Secuencias de teclas](#secuencias-de-teclas)
+- [Modos](#modos)
+- [Ayuda de teclas](#ayuda-de-teclas)
 - [Protocolos de teclado](#protocolos-de-teclado)
 - [Nombres de las acciones](#nombres-de-las-acciones)
 
@@ -162,7 +165,11 @@ indica: ejecútala desde la paleta de comandos.
 ## Cambiar los atajos
 
 Use la sección **Teclado** de la pestaña de ajustes (`Ctrl+,`): haga clic en
-**+** tras los atajos de una acción y pulse el nuevo para añadirlo, o quite uno. Las
+**+** tras los atajos de una acción teclee sus teclas y pulse `Intro` para añadirlo, o quite uno: una tecla forma un atajo,
+varias una [secuencia](#secuencias-de-teclas), `Esc` cancela. Una secuencia que termina en
+`Intro` solo puede escribirse en el archivo. Si el atajo ya se usa, se ofrece
+reemplazarlo; uno que ejecutaría una acción y además iniciaría una secuencia solo puede
+cancelarse. Las
 acciones están agrupadas (Pestañas, Paneles, Portapapeles, Bloques, Desplazamiento y
 búsqueda, Fuente, Aplicación), cada grupo plegado al abrir la sección: haga clic en su
 encabezado para desplegarlo o plegarlo, o use **Desplegar todo** y **Plegar todo** a la
@@ -222,6 +229,78 @@ Reglas:
 - En una distribución de teclado sin letras latinas (cirílico, griego...), un atajo con
   letra corresponde a la tecla donde está esa letra en un teclado estadounidense.
 
+## Secuencias de teclas
+
+Un atajo también puede ser una **secuencia**: varios atajos tecleados uno tras otro, escritos separados por un espacio.
+
+```toml
+[keybindings]
+"Ctrl+A V" = "split_right"         # Ctrl+A, luego V
+"Ctrl+A R" = "switch_mode:resize"  # entra en un modo
+"Ctrl+Shift+T" = "none"            # libera la tecla para empezar una secuencia
+"Ctrl+Shift+T X" = "close_tab"
+```
+
+- Mientras se teclea una secuencia, sus teclas no llegan al programa. Una tecla que no la
+  continúa la cancela y se descarta, igual que `Escape`. Una tecla modificadora sola no
+  cambia nada.
+- Una secuencia sin terminar se abandona al cabo de cinco segundos: cámbielo con
+  [`[keyboard] sequence_timeout_ms`](configuration.md), `0` espera indefinidamente.
+- Un atajo no puede a la vez ejecutar una acción y empezar una secuencia: para que
+  `Ctrl+Shift+T` sea un prefijo, asígnele antes `"none"`. Una entrada en conflicto se
+  señala y se ignora.
+- Una secuencia tiene prioridad sobre el editor de entrada y la barra de búsqueda.
+  `Escape` no puede formar parte de una secuencia, y el espacio se escribe `Space`.
+- Las teclas de una secuencia nunca se [difunden](tabs-and-panes.md#difusión).
+
+## Modos
+
+Un **modo** sustituye los atajos por teclas simples hasta que salga de él, para redimensionar o moverse varias veces sin repetir un prefijo. Se entra con `switch_mode:<nombre>`, asignado a un atajo o a una secuencia. Ninguna tecla está asignada a un modo por defecto.
+
+| Modo | Teclas |
+|---|---|
+| `resize` | Flechas o `H` `J` `K` `L`: redimensionar el panel; `=`: igualar; `Enter`: salir |
+| `panes` | Flechas o `H` `J` `K` `L`: dar el foco; `V` / `S`: dividir a la derecha / abajo; `X`: cerrar; `Z`: zoom; `Tab`: panel siguiente; `R`: modo de redimensionado; `Enter`: salir |
+| `tabs` | `Left` `Right` o `H` `L`: anterior / siguiente; `Shift+Left` / `Shift+Right`: mover; `T`: nueva; `W`: cerrar; `N`: renombrar y salir; `1` a `9`: ir a la pestaña y salir; `Enter`: salir |
+| `scroll` | Flechas o `K` `J`: una línea; `PageUp` `PageDown`: una página; `Home` `End`: principio / final; `[` `]`: bloque anterior / siguiente; `Enter`: salir |
+
+La sección **Teclado** de la pestaña de ajustes muestra los modos bajo los atajos.
+Despliegue un modo para añadir una tecla (**+**, o **Añadir una tecla para…** para lo que
+todavía no ejecuta), quitar una (**×**) o marcar **Salir después**. **Modo nuevo** crea
+uno propio, que puede **Renombrar** (las entradas `switch_mode:` lo siguen) o
+**Eliminar** (se quitan los atajos y las teclas que entran en él). **Restablecer**
+devuelve sus teclas a un modo integrado modificado.
+El campo en lo alto de la lista **Añadir una tecla para…** la filtra por nombre.
+La primera línea de un modo desplegado contiene los atajos y las secuencias que entran en él: **+** añade uno.
+
+También puede cambiarlos, o declarar los suyos, en `keybindings.toml`:
+
+```toml
+[modes.resize]
+"Q" = "exit_mode"                  # añade una tecla a un modo integrado
+
+[modes.git]                        # su propio modo
+"S" = "split_down, exit"           # ejecuta y sale del modo
+"R" = "switch_mode:resize"         # sustituye el modo activo
+```
+
+- El nombre de un modo usa letras sin acento, cifras y `_`. Un modo solo admite atajos simples,
+  nunca secuencias.
+- `"none"` quita una tecla de un modo integrado.
+- `Escape` siempre sale del modo. Una tecla sin asignación no hace nada y no llega al
+  programa.
+- El modo se mantiene al cambiar de panel. Se abandona cuando la ventana pierde el
+  teclado, se abre un diálogo, un menú, la paleta o la pestaña de ajustes, o una recarga
+  lo elimina.
+
+## Ayuda de teclas
+
+Mientras escribe una secuencia o hay un modo activo, una insignia en la esquina inferior
+derecha de los paneles muestra las teclas pulsadas o el nombre del modo. Tras medio
+segundo, una lista en la parte inferior muestra las teclas que pueden seguir y lo que
+ejecutan. El tiempo de espera se ajusta con
+[`[keyboard] key_hints_delay_ms`](configuration.md); `0` muestra la lista al momento.
+
 ## Protocolos de teclado
 
 Algunos programas piden al terminal una codificación de teclado más rica, que distingue
@@ -263,6 +342,7 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `hints`                                  | Etiquetar los objetivos en pantalla               |
 | `create_trigger`                         | Abrir el editor de disparadores con el texto seleccionado (sin atajo por defecto) |
 | `scroll_page_up`, `scroll_page_down`     | Desplazar una página                              |
+| `scroll_line_up`, `scroll_line_down`     | Desplazar una línea |
 | `scroll_to_top`, `scroll_to_bottom`      | Inicio / final del historial                      |
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Tamaño de fuente |
 | `previous_block`, `next_block`           | Seleccionar el bloque de comando anterior / siguiente |
@@ -285,6 +365,7 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `new_tab`, `close_tab`                   | Abrir / cerrar una pestaña                        |
 | `rename_tab`                             | Renombrar la pestaña (sin atajo por defecto)      |
 | `next_tab`, `previous_tab`               | Recorrer las pestañas                             |
+| `move_tab_left`, `move_tab_right`        | Mover la pestaña un puesto, sin efecto en el extremo (sin atajo por defecto) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Ir a una pestaña por su número                    |
 | `command_palette`                        | Abrir la paleta de comandos                       |
 | `open_settings`                          | Mostrar la pestaña de ajustes                     |

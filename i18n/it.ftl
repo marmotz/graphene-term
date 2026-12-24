@@ -9,6 +9,10 @@ copy = Copia
 paste = Incolla
 scroll-page-up = Scorri su di una pagina
 scroll-page-down = Scorri giù di una pagina
+scroll-line-up = Scorri su di una riga
+scroll-line-down = Scorri giù di una riga
+move-tab-left = Sposta la scheda a sinistra
+move-tab-right = Sposta la scheda a destra
 scroll-to-top = Vai all'inizio
 scroll-to-bottom = Vai alla fine
 font-size-increase = Ingrandisci il carattere
@@ -223,6 +227,8 @@ settings-field = { $field ->
     [effects-animated] Anima i tuoi shader
     [effects-reduced-motion] Riduci il movimento
     [keyboard-ime] Metodo di input (IME)
+    [keyboard-sequence-timeout] Tempo tra i tasti di una sequenza (ms)
+    [keyboard-key-hints-delay] Ritardo dell'aiuto tasti (ms)
     [word-separators] Separatori di parole
     [tab-position] Posizione
     [theme-follow] Segui l'aspetto del sistema
@@ -297,6 +303,8 @@ settings-field-hint = { $field ->
     [effects-animated] Ridisegna di continuo i tuoi shader. Predefinito: disattivato.
     [effects-reduced-motion] Disattiva tutte le animazioni. Predefinito: disattivato.
     [keyboard-ime] Scrive tramite il metodo di input del sistema: testo CJK, emoji. Predefinito: attivo.
+    [keyboard-sequence-timeout] Tempo per digitare il tasto successivo di una sequenza; 0 attende senza limite. Predefinito: { $default }.
+    [keyboard-key-hints-delay] Attesa prima di elencare i tasti successivi di una sequenza o di una modalità. Predefinito: { $default }.
     [word-separators] Caratteri che terminano una parola con un doppio clic.
     [tab-position] Bordo della finestra dove si trova la barra delle schede. Predefinito: in alto.
     [theme-follow] Passa da un tema chiaro a uno scuro insieme al sistema. Predefinito: disattivo.
@@ -364,7 +372,10 @@ change-shortcut = Modifica
 remove-shortcut = Rimuovi questa scorciatoia
 no-shortcut = Nessuna scorciatoia
 press-shortcut = Premi una scorciatoia · Esc per annullare
+press-keys = Premi i tasti · Invio per confermare · Esc per annullare
 already-used-by = { $shortcut }: già usata da { $action }
+# $shortcut: the captured keys, $other: the sequence they overlap with.
+sequence-conflict = { $shortcut } è in conflitto con { $other }: una scorciatoia non può anche iniziare una sequenza
 replace = Sostituisci
 filter-actions = Filtra le azioni
 no-action-matches = Nessuna azione corrisponde
@@ -550,6 +561,10 @@ action-description = { $action ->
     [create-trigger] Crea un trigger dal testo selezionato, con la sua prima riga come modello.
     [scroll-page-up] Scorre su di una pagina, nel blocco selezionato o nella cronologia.
     [scroll-page-down] Scorre giù di una pagina, nel blocco selezionato o nella cronologia.
+    [scroll-line-up] Scorre su di una riga, nel blocco selezionato o nella cronologia.
+    [scroll-line-down] Scorre giù di una riga, nel blocco selezionato o nella cronologia.
+    [move-tab-left] Sposta la scheda attiva di un posto a sinistra.
+    [move-tab-right] Sposta la scheda attiva di un posto a destra.
     [scroll-to-top] Va all'inizio della cronologia.
     [scroll-to-bottom] Torna alla fine della cronologia, al prompt.
     [font-size-increase] Ingrandisce il testo del riquadro.
@@ -566,6 +581,28 @@ action-description = { $action ->
    *[quit-quick-terminal] Termina il quick terminal invece di nasconderlo.
 }
 palette-help = Aiuto
+mode-resize = Ridimensiona
+mode-panes = Riquadri
+mode-tabs = Schede
+mode-scroll = Scorrimento
+switch-to-mode = Modalità: { $name }
+enter-mode = Entra nella modalità { $name }
+exit-mode = Esci dalla modalità
+modes-title = Modalità
+modes-hint = Tasti singoli che sostituiscono le scorciatoie fino a Esc.
+new-mode = Nuova modalità
+mode-shortcut = Scorciatoie per entrare in questa modalità
+mode-name = Nome
+mode-name-error = { $error ->
+    [empty] Inserisci un nome
+    [invalid] Solo lettere senza accenti, cifre e «_»
+   *[taken] Esiste già una modalità con questo nome
+}
+leave-after = Esci dopo
+add-mode-key = Aggiungi un tasto per…
+# $name: the name of the mode.
+confirm-delete-mode = Eliminare la modalità «{ $name }»? Vengono rimossi anche i tasti che la attivano.
+restore = Ripristina
 # Suggerimenti contestuali: l'etichetta sopra il titolo, il titolo e il testo di ogni suggerimento.
 tip-badge = Suggerimento
 tip-title = { $tip ->
@@ -745,6 +782,11 @@ config-invalid-value = valore non valido per `{ $path }`: { $reason ->
     [missing-key] tasto mancante in "{ $shortcut }"
     [unknown-key-name] tasto sconosciuto "{ $key }" in "{ $shortcut }"
     [unknown-action] azione sconosciuta "{ $action }"
+    [sequence-prefix] un tasto non può essere insieme una scorciatoia e l'inizio di una sequenza: "{ $shortcut }"
+    [escape-reserved] "Escape" annulla sequenze e modalità e non può esservi assegnato
+    [sequence-in-mode] una modalità accetta solo tasti singoli
+    [unknown-mode] modalità sconosciuta "{ $mode }"
+    [mode-name] il nome di una modalità contiene solo lettere senza accenti, cifre e "_"
     [color-not-string] atteso un testo "#rrggbb"
     [not-a-color] `{ $text }` non è un colore "#rrggbb"
     [variable-name] non è un nome di variabile

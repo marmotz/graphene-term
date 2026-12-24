@@ -116,6 +116,8 @@ src/
                      entry
     hover.rs         pointer shape, hovered links and tooltips
     keyboard.rs      key presses, the actions they run, key fan-out to the broadcast targets
+    key_hints.rs     badge and list of the next keys of the sequence or mode: their content
+    key_state.rs     sequence being typed or active mode: where each key goes
     layouts.rs       opening a layout in new tabs, saving the window as one
     notices.rs       desktop notifications of the panes, unseen counts, window badge
     overlays.rs      dialog, command palette and context menus
@@ -305,6 +307,7 @@ src/
                        box layout, hit-testing, keys (pure)
       pane_bar.rs      pane title bar: bar / content split, title and close button layout,
                        hit-testing, press routing (pure)
+      key_hints.rs     layout of the mode badge and of the list of the next keys (pure)
       name_box.rs      box asking a name (tab, bookmark, layout): keys, layout centered like
                        the palette (pure)
       scene.rs         interface layer: pane title bars, tab bar, dividers, active pane border,
@@ -377,6 +380,7 @@ src/
                      over the content area, edits written to the files
     model.rs         SettingsModel: field values from Config, errors by key, locked state, edits ->
                      changes to write (pure)
+    model/modes.rs   the modes of the keyboard section: rows and changes of keybindings.toml (pure)
     trigger_editor.rs  the trigger being edited (pure but for the locks of PreviewSource):
                      validity, the TriggerOps saving it, the preview of its pattern
     snippets.rs      model of the snippets section (pure): roots of the tree (global folder, projects
@@ -388,6 +392,8 @@ src/
     view/
       mod.rs           egui drawing: sections sidebar, file problems, section fields (thin)
       shortcuts.rs     shortcuts section: capture of a key press, conflicts, list of bindings
+      modes.rs         modes list under it: the keys of each mode, new, renamed, deleted and
+                       restored modes
       ssh.rs           SSH section: the [ssh.hosts] exceptions, under the mode field
       profiles.rs      profiles section: list of profiles, their fields, the ordered rules
       layouts.rs       layouts section: default layout, list, tabs, scaled preview and pane fields

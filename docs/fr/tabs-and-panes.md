@@ -67,6 +67,8 @@ onglet commence avec le titre automatique. La boîte se modifie avec les
   de commande (voir [Éditeur de saisie](input-editor.md)) ; quand l'onglet a plusieurs
   panneaux, ils déplacent plutôt le focus.
 
+Pour vous déplacer, diviser ou redimensionner plusieurs fois de suite, ou gérer les onglets, liez un raccourci au [mode](keybindings.md#modes) `panes`, `resize` ou `tabs`.
+
 ## Barre de titre d'un panneau
 
 Chaque panneau a en haut une barre de titre qui affiche son titre (défini par le shell
@@ -151,7 +153,8 @@ Le compteur des notifications non vues reste visible par-dessus.
 
 `Ctrl+Shift+P` ouvre la palette de commandes : toutes les actions avec leur raccourci,
 « Insérer un snippet », puis vos [snippets](snippets.md), puis les onglets et panneaux ouverts, pour aller
-directement à l'un d'eux.
+directement à l'un d'eux. Elle propose aussi « Entrer dans le mode … » pour chaque
+[mode](keybindings.md#modes), avec le premier raccourci qui y mène.
 
 - Tapez pour filtrer. La recherche est approximative (`divdr` trouve « Diviser à
   droite ») et ignore la casse et les accents, sauf si vous tapez une majuscule ou une

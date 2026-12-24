@@ -9,6 +9,10 @@ copy = Kopieren
 paste = Einfügen
 scroll-page-up = Eine Seite nach oben blättern
 scroll-page-down = Eine Seite nach unten blättern
+scroll-line-up = Eine Zeile nach oben blättern
+scroll-line-down = Eine Zeile nach unten blättern
+move-tab-left = Tab nach links verschieben
+move-tab-right = Tab nach rechts verschieben
 scroll-to-top = Zum Anfang springen
 scroll-to-bottom = Zum Ende springen
 font-size-increase = Schrift vergrößern
@@ -223,6 +227,8 @@ settings-field = { $field ->
     [effects-animated] Eigene Shader animieren
     [effects-reduced-motion] Weniger Bewegung
     [keyboard-ime] Eingabemethode (IME)
+    [keyboard-sequence-timeout] Zeit zwischen den Tasten einer Folge (ms)
+    [keyboard-key-hints-delay] Verzögerung der Tastenhilfe (ms)
     [word-separators] Worttrennzeichen
     [tab-position] Position
     [theme-follow] Dem Erscheinungsbild des Systems folgen
@@ -297,6 +303,8 @@ settings-field-hint = { $field ->
     [effects-animated] Zeichnet eigene Shader fortlaufend neu. Standard: aus.
     [effects-reduced-motion] Schaltet alle Animationen aus. Standard: aus.
     [keyboard-ime] Tippt über die Eingabemethode des Systems: CJK-Text, Emoji. Standard: an.
+    [keyboard-sequence-timeout] Zeit für die nächste Taste einer Folge; 0 wartet unbegrenzt. Standard: { $default }.
+    [keyboard-key-hints-delay] Wartezeit, bevor die nächsten Tasten einer Folge oder eines Modus aufgelistet werden. Standard: { $default }.
     [word-separators] Zeichen, die bei einem Doppelklick ein Wort beenden.
     [tab-position] Fensterrand, an dem die Tableiste liegt. Standard: oben.
     [theme-follow] Wechselt mit dem System zwischen einem hellen und einem dunklen Theme. Standard: aus.
@@ -364,7 +372,10 @@ change-shortcut = Ändern
 remove-shortcut = Dieses Tastenkürzel entfernen
 no-shortcut = Kein Tastenkürzel
 press-shortcut = Drücken Sie ein Tastenkürzel · Esc zum Abbrechen
+press-keys = Drücken Sie die Tasten · Eingabe zum Bestätigen · Esc zum Abbrechen
 already-used-by = { $shortcut }: Bereits verwendet von { $action }
+# $shortcut: the captured keys, $other: the sequence they overlap with.
+sequence-conflict = { $shortcut } steht in Konflikt mit { $other }: Ein Tastenkürzel kann nicht zugleich eine Sequenz beginnen
 replace = Ersetzen
 filter-actions = Aktionen filtern
 no-action-matches = Keine Aktion passt
@@ -550,6 +561,10 @@ action-description = { $action ->
     [create-trigger] Erstellt aus dem ausgewählten Text einen Trigger mit dessen erster Zeile als Muster.
     [scroll-page-up] Blättert eine Seite nach oben, im ausgewählten Block oder im Verlauf.
     [scroll-page-down] Blättert eine Seite nach unten, im ausgewählten Block oder im Verlauf.
+    [scroll-line-up] Blättert eine Zeile nach oben, im gewählten Block oder im Verlauf.
+    [scroll-line-down] Blättert eine Zeile nach unten, im gewählten Block oder im Verlauf.
+    [move-tab-left] Verschiebt den aktiven Tab um eine Stelle nach links.
+    [move-tab-right] Verschiebt den aktiven Tab um eine Stelle nach rechts.
     [scroll-to-top] Springt an den Anfang des Verlaufs.
     [scroll-to-bottom] Springt zurück ans Ende des Verlaufs, zur Eingabeaufforderung.
     [font-size-increase] Vergrößert den Text des Bereichs.
@@ -566,6 +581,28 @@ action-description = { $action ->
    *[quit-quick-terminal] Beendet das Quick terminal, statt es auszublenden.
 }
 palette-help = Hilfe
+mode-resize = Größe ändern
+mode-panes = Bereiche
+mode-tabs = Tabs
+mode-scroll = Blättern
+switch-to-mode = Modus: { $name }
+enter-mode = In den Modus { $name } wechseln
+exit-mode = Modus verlassen
+modes-title = Modi
+modes-hint = Einzelne Tasten, die bis Escape die Tastenkürzel ersetzen.
+new-mode = Neuer Modus
+mode-shortcut = Tastenkürzel zum Aktivieren dieses Modus
+mode-name = Name
+mode-name-error = { $error ->
+    [empty] Geben Sie einen Namen ein
+    [invalid] Nur Buchstaben ohne Akzente, Ziffern und „_“
+   *[taken] Ein Modus mit diesem Namen existiert bereits
+}
+leave-after = Danach verlassen
+add-mode-key = Taste hinzufügen für…
+# $name: the name of the mode.
+confirm-delete-mode = Den Modus „{ $name }“ löschen? Die Tasten, die ihn aktivieren, werden ebenfalls entfernt.
+restore = Wiederherstellen
 # Kontextbezogene Tipps: die Marke über dem Titel, Titel und Text jedes Tipps.
 tip-badge = Tipp
 tip-title = { $tip ->
@@ -745,6 +782,11 @@ config-invalid-value = ungültiger Wert für `{ $path }`: { $reason ->
     [missing-key] fehlende Taste in "{ $shortcut }"
     [unknown-key-name] unbekannte Taste "{ $key }" in "{ $shortcut }"
     [unknown-action] unbekannte Aktion "{ $action }"
+    [sequence-prefix] eine Taste kann nicht zugleich ein Kürzel und der Anfang einer Folge sein: „{ $shortcut }“
+    [escape-reserved] „Escape“ bricht Folgen und Modi ab und lässt sich dort nicht belegen
+    [sequence-in-mode] ein Modus nimmt nur einzelne Tasten an
+    [unknown-mode] unbekannter Modus „{ $mode }“
+    [mode-name] ein Modusname enthält nur Buchstaben ohne Akzente, Ziffern und „_“
     [color-not-string] Text "#rrggbb" erwartet
     [not-a-color] `{ $text }` ist keine Farbe "#rrggbb"
     [variable-name] kein Variablenname

@@ -49,6 +49,7 @@ pub use self::values::{
 };
 pub use self::values::{LayoutsConfig, ProfilesConfig};
 pub use self::values::{OpenMode, OpenRule};
+pub use crate::input::keybindings::ModeTables;
 
 /// The fully commented default configuration, written on first launch.
 pub const DEFAULT_CONFIG: &str = include_str!("../../config.default.toml");
@@ -58,6 +59,14 @@ pub const CONFIG_FILE: &str = "config.toml";
 
 /// The keyboard shortcuts file template, written on first launch.
 pub const DEFAULT_KEYBINDINGS: &str = include_str!("../../keybindings.default.toml");
+
+/// Default and highest `[keyboard] sequence_timeout_ms`; 0 waits forever. The default
+/// leaves time to read the list of next keys.
+pub(crate) const DEFAULT_SEQUENCE_TIMEOUT_MS: u32 = 5000;
+pub(crate) const MAX_SEQUENCE_TIMEOUT_MS: u32 = 60_000;
+/// Default and highest `[keyboard] key_hints_delay_ms`; 0 shows the hints at once.
+pub(crate) const DEFAULT_KEY_HINTS_DELAY_MS: u32 = 500;
+pub(crate) const MAX_KEY_HINTS_DELAY_MS: u32 = 10_000;
 
 /// Name of the keyboard shortcuts file inside the config directory.
 pub const KEYBINDINGS_FILE: &str = "keybindings.toml";
@@ -82,6 +91,13 @@ pub const MAX_QUICK_TERMINAL_SIZE: u32 = 100;
 /// Upper bound of `quick_terminal.animation_ms`.
 pub const MAX_QUICK_TERMINAL_ANIMATION_MS: u32 = 1000;
 
+/// The tables of `keybindings.toml`.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub(crate) struct KeyTables {
+    pub(crate) keybindings: BTreeMap<String, String>,
+    pub(crate) modes: ModeTables,
+}
+
 /// The user configuration. `Default` holds the built-in values, so a missing or empty
 /// file behaves like no configuration at all.
 #[derive(Debug, Clone, PartialEq)]
@@ -98,6 +114,8 @@ pub struct Config {
     /// Valid `"keys" = "action"` pairs, applied on top of the default shortcuts by
     /// [`crate::input::keybindings::Keybindings`].
     pub keybindings: BTreeMap<String, String>,
+    /// The `[modes.<name>]` tables of `keybindings.toml`: the entries of each mode.
+    pub modes: ModeTables,
     pub updates: UpdatesConfig,
     pub notifications: NotificationsConfig,
     pub quick_terminal: QuickTerminalConfig,
@@ -138,7 +156,11 @@ impl Default for Config {
                 shape: CursorShape::Block,
                 blinking: false,
             },
-            keyboard: KeyboardConfig { ime: true },
+            keyboard: KeyboardConfig {
+                ime: true,
+                sequence_timeout_ms: DEFAULT_SEQUENCE_TIMEOUT_MS,
+                key_hints_delay_ms: DEFAULT_KEY_HINTS_DELAY_MS,
+            },
             word_separators: SEMANTIC_ESCAPE_CHARS.to_owned(),
             tab_position: TabPosition::Top,
             theme: ThemeConfig {
@@ -148,6 +170,7 @@ impl Default for Config {
                 unlocked: Vec::new(),
             },
             keybindings: BTreeMap::new(),
+            modes: ModeTables::new(),
             updates: UpdatesConfig {
                 check: true,
                 interval: UpdateInterval::Auto,
@@ -271,18 +294,15 @@ impl Config {
         (config, reader.errors, reader.unknown_keys)
     }
 
-    /// Parses `keybindings.toml`: returns the `[keybindings]` entries, the errors and the
-    /// unknown keys (only the `keybindings` table is known at the root). An invalid binding
-    /// keeps the action of `previous`; a TOML syntax error keeps `previous.keybindings`.
+    /// Parses `keybindings.toml`: returns the `[keybindings]` and `[modes.*]` entries, the
+    /// errors and the unknown keys. An invalid binding keeps the action of `previous`; an
+    /// entry that conflicts with another one is dropped; a TOML syntax error keeps the
+    /// previous tables.
     pub(crate) fn parse_keybindings(
         text: &str,
         previous: &Config,
         file: &Path,
-    ) -> (
-        BTreeMap<String, String>,
-        Vec<ConfigError>,
-        Vec<UnknownConfigKey>,
-    ) {
+    ) -> (KeyTables, Vec<ConfigError>, Vec<UnknownConfigKey>) {
         let mut reader = Reader {
             text,
             file,
@@ -299,7 +319,10 @@ impl Config {
                     ConfigMsg::Syntax(error.message().trim_end().to_owned()),
                 );
                 return (
-                    previous.keybindings.clone(),
+                    KeyTables {
+                        keybindings: previous.keybindings.clone(),
+                        modes: previous.modes.clone(),
+                    },
                     reader.errors,
                     reader.unknown_keys,
                 );
@@ -309,6 +332,10 @@ impl Config {
         let mut config = Config::default();
         for (key, value) in root.iter() {
             let name = key.get_ref().as_ref();
+            if name == "modes" {
+                reader.read_modes(value, &mut config.modes, &previous.modes);
+                continue;
+            }
             if name != "keybindings" {
                 reader.unknown_key(
                     None,
@@ -331,9 +358,17 @@ impl Config {
                 reader.read_section_key(name, sub_key, sub_value, &mut config, previous);
             }
         }
+        reader.check_key_tables(&root, &mut config);
         // Keys are visited in alphabetical order: report errors in file order.
         reader.errors.sort_by_key(|error| error.line);
-        (config.keybindings, reader.errors, reader.unknown_keys)
+        (
+            KeyTables {
+                keybindings: config.keybindings,
+                modes: config.modes,
+            },
+            reader.errors,
+            reader.unknown_keys,
+        )
     }
 
     /// The part of the configuration handled by `alacritty_terminal`.
@@ -449,7 +484,9 @@ mod tests {
         Vec<ConfigError>,
         Vec<UnknownConfigKey>,
     ) {
-        Config::parse_keybindings(text, &Config::default(), &keybindings_path())
+        let (tables, errors, unknown) =
+            Config::parse_keybindings(text, &Config::default(), &keybindings_path());
+        (tables.keybindings, errors, unknown)
     }
 
     fn theme(light: Option<&str>, dark: Option<&str>) -> ThemeConfig {
@@ -910,7 +947,10 @@ when = 'user == "root"'
                     shape: CursorShape::Beam,
                     blinking: true,
                 },
-                keyboard: KeyboardConfig { ime: false },
+                keyboard: KeyboardConfig {
+                    ime: false,
+                    ..Config::default().keyboard
+                },
                 word_separators: " ,".to_owned(),
                 tab_position: TabPosition::Left,
                 theme: ThemeConfig {
@@ -920,6 +960,7 @@ when = 'user == "root"'
                     unlocked: Vec::new(),
                 },
                 keybindings: BTreeMap::new(),
+                modes: ModeTables::new(),
                 updates: UpdatesConfig {
                     check: false,
                     interval: UpdateInterval::Days2,
@@ -1898,6 +1939,7 @@ when = 'user == "root"'
         let text = "[keybindings]\n\"Ctrl+Q\" = 1\n\"Ctrl+W\" = true\n";
         let (keybindings, errors, _) =
             Config::parse_keybindings(text, &previous, &keybindings_path());
+        let keybindings = keybindings.keybindings;
         assert_eq!(keybindings, previous.keybindings);
         assert_eq!(errors.len(), 2);
     }
@@ -1908,6 +1950,7 @@ when = 'user == "root"'
         let text = "[keybindings]\n\"Ctrl+Q\" = \"not_an_action\"\n\"Ctrl+PgUp\" = \"copy\"\n\"Ctrl+Alt+T\" = \"new_tab\"\n";
         let (keybindings, errors, unknown) =
             Config::parse_keybindings(text, &previous, &keybindings_path());
+        let keybindings = keybindings.keybindings;
         assert_eq!(
             keybindings,
             BTreeMap::from([
@@ -1931,6 +1974,7 @@ when = 'user == "root"'
         let previous = previous_with_shortcut();
         let (keybindings, errors, _) =
             Config::parse_keybindings("[keybindings\n", &previous, &keybindings_path());
+        let keybindings = keybindings.keybindings;
         assert_eq!(keybindings, previous.keybindings);
         assert_eq!(keys(&errors), vec![(None, ConfigErrorKind::Syntax)]);
         assert_eq!(errors[0].file, keybindings_path());
@@ -1939,8 +1983,7 @@ when = 'user == "root"'
     #[test]
     fn keybindings_file_only_knows_the_keybindings_table() {
         let text = "language = \"fr\"\n[font]\nsize = 12\n[keybindings]\n\"F7\" = \"copy\"\n";
-        let (keybindings, errors, unknown) =
-            Config::parse_keybindings(text, &Config::default(), &keybindings_path());
+        let (keybindings, errors, unknown) = parse_keybindings(text);
         assert_eq!(
             keybindings,
             BTreeMap::from([("F7".to_owned(), "copy".to_owned())])
@@ -2030,5 +2073,49 @@ when = 'user == "root"'
             "{}",
             errors[0].message(Lang::EnUs)
         );
+    }
+
+    #[test]
+    fn keybindings_file_reads_the_mode_tables() {
+        let text = "[keybindings]\n\"Ctrl+A G\" = \"switch_mode:git\"\n[modes.git]\n\"S\" = \"split_down, exit\"\n";
+        let (tables, errors, unknown) =
+            Config::parse_keybindings(text, &Config::default(), &keybindings_path());
+        assert_eq!((errors, unknown.len()), (vec![], 0));
+        assert_eq!(tables.keybindings.len(), 1);
+        assert_eq!(
+            tables.modes["git"],
+            BTreeMap::from([("S".to_owned(), "split_down, exit".to_owned())])
+        );
+    }
+
+    #[test]
+    fn a_refused_entry_is_dropped_and_located() {
+        let text = "[keybindings]\n\"Ctrl+Shift+T X\" = \"copy\"\n\"F7\" = \"switch_mode:nope\"\n[modes.git]\n\"A B\" = \"copy\"\n";
+        let (tables, errors, _) =
+            Config::parse_keybindings(text, &Config::default(), &keybindings_path());
+        assert!(tables.keybindings.is_empty());
+        assert!(tables.modes["git"].is_empty());
+        let lines: Vec<_> = errors.iter().map(|error| error.line).collect();
+        assert_eq!(lines, [Some(2), Some(3), Some(5)]);
+    }
+
+    #[test]
+    fn keyboard_sequence_delays_are_read_and_capped() {
+        let (config, errors) = parse("");
+        assert!(errors.is_empty());
+        assert_eq!(config.keyboard.sequence_timeout_ms, 5000);
+        assert_eq!(config.keyboard.key_hints_delay_ms, 500);
+        let (config, errors) =
+            parse("[keyboard]\nsequence_timeout_ms = 0\nkey_hints_delay_ms = 20000\n");
+        assert_eq!(errors.len(), 1);
+        assert_eq!(config.keyboard.sequence_timeout_ms, 0);
+        assert_eq!(config.keyboard.key_hints_delay_ms, MAX_KEY_HINTS_DELAY_MS);
+    }
+
+    #[test]
+    fn the_quick_terminal_hotkey_refuses_a_sequence() {
+        let (config, errors) = parse("[quick_terminal]\nhotkey = \"Ctrl+A V\"\n");
+        assert_eq!(errors.len(), 1);
+        assert_eq!(config.quick_terminal.hotkey, "");
     }
 }

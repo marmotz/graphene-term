@@ -68,6 +68,8 @@ Das Feld wird mit den [Tasten eines Textfelds](keybindings.md#textfelder) bearbe
   (siehe [Eingabeeditor](input-editor.md)); mit mehreren Bereichen im Tab bewegen sie
   stattdessen den Fokus.
 
+Um mehrmals hintereinander zu wechseln, zu teilen oder die Größe zu ändern oder Tabs zu verwalten, binden Sie ein Kürzel an den [Modus](keybindings.md#modi) `panes`, `resize` oder `tabs`.
+
 ## Titelleiste des Bereichs
 
 Jeder Bereich hat oben eine Titelleiste mit seinem Titel (von der Shell oder dem
@@ -157,7 +159,8 @@ Der Zähler ungesehener Benachrichtigungen bleibt darüber sichtbar.
 ## Befehlspalette
 
 `Ctrl+Shift+P` öffnet die Befehlspalette: jede Aktion mit ihrem Tastenkürzel, «Snippet einfügen»,
-dann Ihre [Snippets](snippets.md), dann die offenen Tabs und Bereiche, um zu einem zu springen.
+dann Ihre [Snippets](snippets.md), dann die offenen Tabs und Bereiche, um zu einem zu springen. Außerdem bietet sie «In den Modus … wechseln» für jeden
+[Modus](keybindings.md#modi), mit dem ersten dafür belegten Tastenkürzel.
 
 - Tippen zum Filtern. Die Suche ist unscharf (`nrt` findet „Nach rechts teilen“) und
   ignoriert Groß- und Kleinschreibung, außer Sie tippen einen Großbuchstaben.

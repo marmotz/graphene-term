@@ -8,6 +8,10 @@ copy = Copier
 paste = Coller
 scroll-page-up = Remonter d'une page
 scroll-page-down = Descendre d'une page
+scroll-line-up = Remonter d'une ligne
+scroll-line-down = Descendre d'une ligne
+move-tab-left = Déplacer l'onglet à gauche
+move-tab-right = Déplacer l'onglet à droite
 scroll-to-top = Aller tout en haut
 scroll-to-bottom = Aller tout en bas
 font-size-increase = Agrandir la police
@@ -222,6 +226,8 @@ settings-field = { $field ->
     [effects-animated] Animer vos shaders
     [effects-reduced-motion] Réduire les animations
     [keyboard-ime] Méthode de saisie (IME)
+    [keyboard-sequence-timeout] Délai entre les touches d'une séquence (ms)
+    [keyboard-key-hints-delay] Délai avant l'aide des touches (ms)
     [word-separators] Séparateurs de mots
     [tab-position] Emplacement
     [theme-follow] Suivre l'apparence du système
@@ -296,6 +302,8 @@ settings-field-hint = { $field ->
     [effects-animated] Redessine vos shaders en continu. Par défaut : désactivé.
     [effects-reduced-motion] Coupe toutes les animations. Par défaut : désactivé.
     [keyboard-ime] Saisit par la méthode d'entrée du système : texte CJK, emoji. Par défaut : activé.
+    [keyboard-sequence-timeout] Temps pour taper la touche suivante d'une séquence ; 0 attend sans limite. Défaut : { $default }.
+    [keyboard-key-hints-delay] Attente avant d'afficher les suites d'une séquence ou d'un mode. Défaut : { $default }.
     [word-separators] Caractères qui terminent un mot lors d'un double-clic.
     [tab-position] Bord de la fenêtre où se trouve la barre d'onglets. Par défaut : en haut.
     [theme-follow] Passe d'un thème clair à un thème sombre avec le système. Par défaut : désactivé.
@@ -363,7 +371,10 @@ change-shortcut = Modifier
 remove-shortcut = Supprimer ce raccourci
 no-shortcut = Aucun raccourci
 press-shortcut = Appuyez sur un raccourci · Échap pour annuler
+press-keys = Appuyez sur les touches · Entrée pour valider · Échap pour annuler
 already-used-by = { $shortcut } : Déjà utilisé par { $action }
+# $shortcut: the captured keys, $other: the sequence they overlap with.
+sequence-conflict = { $shortcut } entre en conflit avec { $other } : un raccourci ne peut pas aussi commencer une séquence
 replace = Remplacer
 filter-actions = Filtrer les actions
 no-action-matches = Aucune action ne correspond
@@ -549,6 +560,10 @@ action-description = { $action ->
     [create-trigger] Crée un trigger depuis le texte sélectionné, avec sa première ligne comme motif.
     [scroll-page-up] Remonte d'une page, dans le bloc sélectionné ou l'historique.
     [scroll-page-down] Descend d'une page, dans le bloc sélectionné ou l'historique.
+    [scroll-line-up] Remonte d'une ligne, dans le bloc sélectionné ou l'historique.
+    [scroll-line-down] Descend d'une ligne, dans le bloc sélectionné ou l'historique.
+    [move-tab-left] Déplace l'onglet actif d'un cran vers la gauche.
+    [move-tab-right] Déplace l'onglet actif d'un cran vers la droite.
     [scroll-to-top] Va tout en haut de l'historique.
     [scroll-to-bottom] Revient en bas de l'historique, à l'invite.
     [font-size-increase] Agrandit le texte du panneau.
@@ -565,6 +580,28 @@ action-description = { $action ->
    *[quit-quick-terminal] Arrête le quick terminal au lieu de le cacher.
 }
 palette-help = Aide
+mode-resize = Redimensionner
+mode-panes = Panneaux
+mode-tabs = Onglets
+mode-scroll = Défilement
+switch-to-mode = Mode : { $name }
+enter-mode = Entrer dans le mode { $name }
+exit-mode = Quitter le mode
+modes-title = Modes
+modes-hint = Des touches simples qui remplacent les raccourcis jusqu’à Échap.
+new-mode = Nouveau mode
+mode-shortcut = Raccourcis pour entrer dans ce mode
+mode-name = Nom
+mode-name-error = { $error ->
+    [empty] Saisissez un nom
+    [invalid] Lettres sans accent, chiffres et « _ » uniquement
+   *[taken] Un mode porte déjà ce nom
+}
+leave-after = Quitter ensuite
+add-mode-key = Ajouter une touche pour…
+# $name: the name of the mode.
+confirm-delete-mode = Supprimer le mode « { $name } » ? Les touches qui y entrent sont aussi retirées.
+restore = Rétablir
 # Astuces contextuelles : l'étiquette au-dessus du titre, le titre et le texte de chaque astuce.
 tip-badge = Astuce
 tip-title = { $tip ->
@@ -744,6 +781,11 @@ config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [missing-key] touche manquante dans "{ $shortcut }"
     [unknown-key-name] touche inconnue "{ $key }" dans "{ $shortcut }"
     [unknown-action] action inconnue "{ $action }"
+    [sequence-prefix] une touche ne peut pas être à la fois un raccourci et le début d'une séquence : « { $shortcut } »
+    [escape-reserved] « Escape » annule les séquences et les modes, on ne peut pas l'y lier
+    [sequence-in-mode] un mode n'accepte que des touches seules
+    [unknown-mode] mode inconnu « { $mode } »
+    [mode-name] un nom de mode ne contient que des lettres sans accent, des chiffres et « _ »
     [color-not-string] texte "#rrggbb" attendu
     [not-a-color] `{ $text }` n'est pas une couleur "#rrggbb"
     [variable-name] n'est pas un nom de variable

@@ -536,6 +536,15 @@ impl<P> Workspace<P> {
         true
     }
 
+    /// Moves the active tab one place toward `step` (-1 left, 1 right). `false` at the
+    /// edge, or without a tab.
+    pub fn move_active_tab(&mut self, step: isize) -> bool {
+        match self.active.checked_add_signed(step) {
+            Some(to) => self.move_tab(self.active, to),
+            None => false,
+        }
+    }
+
     /// Moves the pane `id` out of its tree into a new tab right after its tab, and
     /// shows it. `false` when it is the only pane of its tab, or unknown.
     pub fn detach(&mut self, id: PaneId) -> bool {
@@ -1507,6 +1516,22 @@ mod tests {
         assert!(ws.move_tab(3, 0));
         assert_eq!(ws.active_pane_id(), shown);
         assert!(!ws.move_tab(0, 4));
+    }
+
+    #[test]
+    fn move_active_tab_stops_at_the_edges() {
+        let mut ws = workspace(&[1, 1, 1]);
+        ws.select(0);
+        let shown = ws.active_pane_id();
+        assert!(!ws.move_active_tab(-1));
+        assert!(ws.move_active_tab(1));
+        assert_eq!(ws.active_index(), 1);
+        assert!(ws.move_active_tab(1));
+        assert!(!ws.move_active_tab(1));
+        assert_eq!(ws.active_index(), 2);
+        assert!(ws.move_active_tab(-1));
+        assert_eq!(ws.active_index(), 1);
+        assert_eq!(ws.active_pane_id(), shown);
     }
 
     #[test]

@@ -20,6 +20,8 @@ pub enum Action {
     Paste,
     ScrollPageUp,
     ScrollPageDown,
+    ScrollLineUp,
+    ScrollLineDown,
     ScrollToTop,
     ScrollToBottom,
     FontSizeIncrease,
@@ -73,6 +75,9 @@ pub enum Action {
     CloseTab,
     NextTab,
     PreviousTab,
+    /// Moves the active tab one place; nothing at the edge; no default key.
+    MoveTabLeft,
+    MoveTabRight,
     /// Shows the tab of this number, counted from 1.
     GoToTab(u8),
     /// Opens the command palette.
@@ -101,7 +106,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 56] = [
+    pub const ALL: [Action; 60] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -110,6 +115,8 @@ impl Action {
         Action::SplitDown,
         Action::NextTab,
         Action::PreviousTab,
+        Action::MoveTabLeft,
+        Action::MoveTabRight,
         Action::NextPane,
         Action::PreviousPane,
         Action::FocusPane(Direction::Left),
@@ -144,6 +151,8 @@ impl Action {
         Action::Hints,
         Action::ScrollPageUp,
         Action::ScrollPageDown,
+        Action::ScrollLineUp,
+        Action::ScrollLineDown,
         Action::ScrollToTop,
         Action::ScrollToBottom,
         Action::FontSizeIncrease,
@@ -175,6 +184,8 @@ impl Action {
             Action::Paste => "paste",
             Action::ScrollPageUp => "scroll_page_up",
             Action::ScrollPageDown => "scroll_page_down",
+            Action::ScrollLineUp => "scroll_line_up",
+            Action::ScrollLineDown => "scroll_line_down",
             Action::ScrollToTop => "scroll_to_top",
             Action::ScrollToBottom => "scroll_to_bottom",
             Action::FontSizeIncrease => "font_size_increase",
@@ -213,6 +224,8 @@ impl Action {
             Action::CloseTab => "close_tab",
             Action::NextTab => "next_tab",
             Action::PreviousTab => "previous_tab",
+            Action::MoveTabLeft => "move_tab_left",
+            Action::MoveTabRight => "move_tab_right",
             Action::GoToTab(number) => return format!("go_to_tab_{number}"),
             Action::CommandPalette => "command_palette",
             Action::Snippets => "snippets",
@@ -251,6 +264,8 @@ impl Action {
             Action::Paste => Msg::Paste,
             Action::ScrollPageUp => Msg::ScrollPageUp,
             Action::ScrollPageDown => Msg::ScrollPageDown,
+            Action::ScrollLineUp => Msg::ScrollLineUp,
+            Action::ScrollLineDown => Msg::ScrollLineDown,
             Action::ScrollToTop => Msg::ScrollToTop,
             Action::ScrollToBottom => Msg::ScrollToBottom,
             Action::FontSizeIncrease => Msg::FontSizeIncrease,
@@ -289,6 +304,8 @@ impl Action {
             Action::CloseTab => Msg::CloseTab,
             Action::NextTab => Msg::NextTab,
             Action::PreviousTab => Msg::PreviousTab,
+            Action::MoveTabLeft => Msg::MoveTabLeft,
+            Action::MoveTabRight => Msg::MoveTabRight,
             Action::GoToTab(number) => Msg::GoToTab(usize::from(number)),
             Action::CommandPalette => Msg::CommandPalette,
             Action::Snippets => Msg::InsertSnippet,
@@ -346,6 +363,8 @@ impl Action {
             | Action::RenameTab
             | Action::NextTab
             | Action::PreviousTab
+            | Action::MoveTabLeft
+            | Action::MoveTabRight
             | Action::GoToTab(_) => ActionGroup::Tabs,
             Action::SplitRight
             | Action::SplitDown
@@ -378,6 +397,8 @@ impl Action {
             Action::OpenSearch
             | Action::ScrollPageUp
             | Action::ScrollPageDown
+            | Action::ScrollLineUp
+            | Action::ScrollLineDown
             | Action::ScrollToTop
             | Action::ScrollToBottom => ActionGroup::Scroll,
             Action::FontSizeIncrease

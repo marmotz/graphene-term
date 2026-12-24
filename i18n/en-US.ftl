@@ -9,6 +9,10 @@ copy = Copy
 paste = Paste
 scroll-page-up = Scroll up one page
 scroll-page-down = Scroll down one page
+scroll-line-up = Scroll up one line
+scroll-line-down = Scroll down one line
+move-tab-left = Move tab left
+move-tab-right = Move tab right
 scroll-to-top = Scroll to top
 scroll-to-bottom = Scroll to bottom
 font-size-increase = Increase font size
@@ -231,6 +235,8 @@ settings-field = { $field ->
     [effects-animated] Animate your shaders
     [effects-reduced-motion] Reduced motion
     [keyboard-ime] Input method (IME)
+    [keyboard-sequence-timeout] Time between the keys of a sequence (ms)
+    [keyboard-key-hints-delay] Delay before the key hints (ms)
     [word-separators] Word separators
     [tab-position] Position
     [theme-follow] Follow the system appearance
@@ -305,6 +311,8 @@ settings-field-hint = { $field ->
     [effects-animated] Redraws your own shaders continuously. Default: off.
     [effects-reduced-motion] Turns every animation off. Default: off.
     [keyboard-ime] Types through the system input method: CJK text, emoji. Default: on.
+    [keyboard-sequence-timeout] Time to type the next key of a shortcut sequence; 0 waits forever. Default: { $default }.
+    [keyboard-key-hints-delay] Wait before the next keys of a sequence or a mode are listed. Default: { $default }.
     [word-separators] Characters that end a word when you double-click.
     [tab-position] Edge of the window the tab bar is on. Default: top.
     [theme-follow] Switches between a light and a dark theme with the system. Default: off.
@@ -373,8 +381,11 @@ change-shortcut = Change
 remove-shortcut = Remove this shortcut
 no-shortcut = No shortcut
 press-shortcut = Press a shortcut · Esc to cancel
+press-keys = Press the keys · Enter to confirm · Esc to cancel
 # $shortcut: key names of the captured shortcut, $action: label of the other action.
 already-used-by = { $shortcut }: Already used by { $action }
+# $shortcut: the captured keys, $other: the sequence they overlap with.
+sequence-conflict = { $shortcut } conflicts with { $other }: a shortcut cannot also start a sequence
 replace = Replace
 filter-actions = Filter actions
 no-action-matches = No action matches
@@ -566,6 +577,10 @@ action-description = { $action ->
     [create-trigger] Creates a trigger from the selected text, its first line as the pattern.
     [scroll-page-up] Scrolls up a page, in the selected block or the history.
     [scroll-page-down] Scrolls down a page, in the selected block or the history.
+    [scroll-line-up] Scrolls up one line, in the selected block or the history.
+    [scroll-line-down] Scrolls down one line, in the selected block or the history.
+    [move-tab-left] Moves the active tab one place to the left.
+    [move-tab-right] Moves the active tab one place to the right.
     [scroll-to-top] Goes to the top of the history.
     [scroll-to-bottom] Goes back to the bottom of the history, at the prompt.
     [font-size-increase] Makes the text of the pane bigger.
@@ -583,6 +598,28 @@ action-description = { $action ->
 }
 # Foot of the palette, after the F1 key.
 palette-help = Help
+mode-resize = Resize
+mode-panes = Panes
+mode-tabs = Tabs
+mode-scroll = Scroll
+switch-to-mode = Mode: { $name }
+enter-mode = Enter { $name } mode
+exit-mode = Exit mode
+modes-title = Modes
+modes-hint = Single keys that replace the shortcuts until Escape.
+new-mode = New mode
+mode-shortcut = Shortcuts entering this mode
+mode-name = Name
+mode-name-error = { $error ->
+    [empty] Enter a name
+    [invalid] Unaccented letters, digits and "_" only
+   *[taken] A mode already has this name
+}
+leave-after = Leave after
+add-mode-key = Add a key for…
+# $name: the name of the mode.
+confirm-delete-mode = Delete the mode "{ $name }"? The keys entering it are removed too.
+restore = Restore
 # Contextual tips: the label above the title, the title and the text of each tip.
 tip-badge = Tip
 tip-title = { $tip ->
@@ -792,6 +829,11 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [missing-key] missing key in "{ $shortcut }"
     [unknown-key-name] unknown key "{ $key }" in "{ $shortcut }"
     [unknown-action] unknown action "{ $action }"
+    [sequence-prefix] a key cannot be both a shortcut and the start of a sequence: "{ $shortcut }"
+    [escape-reserved] "Escape" cancels sequences and modes, it cannot be bound there
+    [sequence-in-mode] a mode only takes single keys
+    [unknown-mode] unknown mode "{ $mode }"
+    [mode-name] a mode name only has unaccented letters, digits and "_"
     [color-not-string] expected a "#rrggbb" string
     [not-a-color] `{ $text }` is not a "#rrggbb" color
     [variable-name] not a variable name

@@ -7,7 +7,7 @@ use std::path::Path;
 use alacritty_terminal::term::search::RegexSearch;
 use serde::de::DeserializeOwned;
 use toml::Spanned;
-use toml::de::{DeValue, ValueDeserializer};
+use toml::de::{DeTable, DeValue, ValueDeserializer};
 
 use super::error::{ConfigError, ConfigErrorKind, key_path};
 use super::rules::Rule;
@@ -16,11 +16,13 @@ use super::values::{
     UpdateInterval,
 };
 use super::{
-    Config, MAX_FONT_SIZE, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE,
-    MAX_SCROLLBACK_LINES, MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE, SshMode,
+    Config, MAX_FONT_SIZE, MAX_KEY_HINTS_DELAY_MS, MAX_QUICK_TERMINAL_ANIMATION_MS,
+    MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES, MAX_SEQUENCE_TIMEOUT_MS, MIN_FONT_SIZE,
+    MIN_QUICK_TERMINAL_SIZE, SshMode,
 };
 use crate::i18n::{ConfigMsg, HintPatternError, OpenRuleError, ValueError};
 use crate::input::keybindings;
+use crate::input::keybindings::ModeTables;
 
 pub(super) struct Reader<'a> {
     pub(super) text: &'a str,
@@ -220,6 +222,20 @@ impl Reader<'_> {
             }),
             ("ssh", "hosts") => self.read_ssh_hosts(value, &mut config.ssh.hosts, &previous.ssh.hosts),
             ("keyboard", "ime") => self.set(value, key_segments, path, &mut config.keyboard.ime, &previous.keyboard.ime, Checked::Valid),
+            ("keyboard", "sequence_timeout_ms") => self.set(value, key_segments, path, &mut config.keyboard.sequence_timeout_ms, &previous.keyboard.sequence_timeout_ms, |ms: u32| {
+                if ms <= MAX_SEQUENCE_TIMEOUT_MS {
+                    Checked::Valid(ms)
+                } else {
+                    Checked::Clamped(MAX_SEQUENCE_TIMEOUT_MS, Clamp::AboveMaximum { value: f64::from(ms), max: f64::from(MAX_SEQUENCE_TIMEOUT_MS) })
+                }
+            }),
+            ("keyboard", "key_hints_delay_ms") => self.set(value, key_segments, path, &mut config.keyboard.key_hints_delay_ms, &previous.keyboard.key_hints_delay_ms, |ms: u32| {
+                if ms <= MAX_KEY_HINTS_DELAY_MS {
+                    Checked::Valid(ms)
+                } else {
+                    Checked::Clamped(MAX_KEY_HINTS_DELAY_MS, Clamp::AboveMaximum { value: f64::from(ms), max: f64::from(MAX_KEY_HINTS_DELAY_MS) })
+                }
+            }),
             ("selection", "word_separators") => self.set(value, key_segments, path, &mut config.word_separators, &previous.word_separators, Checked::Valid),
             ("profiles", "default") => self.set(value, key_segments, path, &mut config.profiles.default, &previous.profiles.default, |name: String| {
                 Checked::Valid(Some(name).filter(|name| !name.is_empty()))
@@ -314,6 +330,104 @@ impl Reader<'_> {
                 matches!(value.get_ref(), DeValue::Table(_)),
                 Some(key.span()),
             ),
+        }
+    }
+
+    /// Reads the `[modes.<name>]` tables. A table with an invalid name is kept for
+    /// [`Self::check_key_tables`] to refuse it.
+    pub(super) fn read_modes(
+        &mut self,
+        value: &Spanned<DeValue<'_>>,
+        modes: &mut ModeTables,
+        previous: &ModeTables,
+    ) {
+        let DeValue::Table(tables) = value.get_ref() else {
+            self.error(
+                Some(value.span()),
+                Some("modes".to_owned()),
+                ConfigErrorKind::InvalidValue,
+                ConfigMsg::MustBeTable("modes".to_owned()),
+            );
+            return;
+        };
+        for (name, table) in tables.iter() {
+            let name = name.get_ref().as_ref();
+            let DeValue::Table(entries) = table.get_ref() else {
+                let path = key_path(&["modes", name]);
+                self.error(
+                    Some(table.span()),
+                    Some(path.clone()),
+                    ConfigErrorKind::InvalidValue,
+                    ConfigMsg::MustBeTable(path),
+                );
+                continue;
+            };
+            let mut mode = BTreeMap::new();
+            for (keys, value) in entries.iter() {
+                let keys = keys.get_ref().as_ref();
+                let previous_value = previous.get(name).and_then(|mode| mode.get(keys)).cloned();
+                let mut entry = previous_value.clone();
+                let segments = ["modes", name, keys];
+                self.set(
+                    value,
+                    &segments,
+                    &key_path(&segments),
+                    &mut entry,
+                    &previous_value,
+                    |value: String| match keybindings::parse_mode_binding(keys, &value) {
+                        Ok(_) => Checked::Valid(Some(value)),
+                        Err(reason) => Checked::Invalid(reason),
+                    },
+                );
+                if let Some(entry) = entry {
+                    mode.insert(keys.to_owned(), entry);
+                }
+            }
+            modes.insert(name.to_owned(), mode);
+        }
+    }
+
+    /// Reports and drops the entries that do not fit the others: a sequence that starts
+    /// like a shortcut, an unknown mode.
+    pub(super) fn check_key_tables(&mut self, root: &DeTable<'_>, config: &mut Config) {
+        let (_, rejected) = keybindings::Keybindings::build(&config.keybindings, &config.modes);
+        for keybindings::Rejected { path, reason } in rejected {
+            let segments: Vec<&str> = path.iter().map(String::as_str).collect();
+            let mut table = Some(root);
+            let mut span = None;
+            for segment in &segments {
+                let entry = table.and_then(|table| {
+                    table
+                        .iter()
+                        .find(|(key, _)| key.get_ref().as_ref() == *segment)
+                });
+                span = entry.map(|(key, _)| key.span());
+                table = match entry.map(|(_, value)| value.get_ref()) {
+                    Some(DeValue::Table(table)) => Some(table),
+                    _ => None,
+                };
+            }
+            match segments.as_slice() {
+                ["keybindings", keys] => {
+                    config.keybindings.remove(*keys);
+                }
+                ["modes", name] => {
+                    config.modes.remove(*name);
+                }
+                ["modes", name, keys] => {
+                    if let Some(mode) = config.modes.get_mut(*name) {
+                        mode.remove(*keys);
+                    }
+                }
+                _ => {}
+            }
+            let path = key_path(&segments);
+            self.error(
+                span,
+                Some(path.clone()),
+                ConfigErrorKind::InvalidValue,
+                ConfigMsg::InvalidValue { path, reason },
+            );
         }
     }
 

@@ -462,7 +462,10 @@ impl App {
             default_profile: self.config.profiles.default.clone(),
             rules: self.config.profiles.rules.clone(),
             tab_position: self.config.tab_position.into(),
-            keybindings: Keybindings::new(&self.config.keybindings),
+            keybindings: Keybindings::with_modes(&self.config.keybindings, &self.config.modes),
+            keys: Default::default(),
+            sequence_timeout_ms: self.config.keyboard.sequence_timeout_ms,
+            key_hints_delay_ms: self.config.keyboard.key_hints_delay_ms,
             snippets: self.config.snippets.clone(),
             first_frame: perf::FirstFrame::default(),
             redraw_stats: perf::RedrawStats::default(),
@@ -949,6 +952,7 @@ impl ApplicationHandler<UserEvent> for App {
             let deadline = earliest(deadline, session.select_all_tick(now));
             let deadline = earliest(deadline, session.rules_tick(now));
             let deadline = earliest(deadline, session.hint_tick(now));
+            let deadline = earliest(deadline, session.keys_tick(now));
             session.flush_panes();
             deadline
         });
@@ -1149,6 +1153,7 @@ impl App {
                     session.close_hints();
                     session.clear_composition();
                     session.forget_sent_keys();
+                    session.reset_keys();
                 }
                 if let Some(pane) = session.workspace.active_pane()
                     && let Some(bytes) = mouse::focus_report(focused, pane.mode())

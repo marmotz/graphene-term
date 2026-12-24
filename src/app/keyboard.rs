@@ -10,7 +10,7 @@ use winit::keyboard::{Key, ModifiersState, NamedKey, PhysicalKey};
 
 use crate::easter_eggs::honeycomb::Honeycomb;
 use crate::input::ime;
-use crate::input::keybindings::Binding;
+use crate::input::keybindings::{Binding, Command};
 use crate::input::keyboard_protocol::{KeyInput, SentKeys};
 use crate::input::line_edit::{self, FieldKey, LineEdit};
 use crate::input::{self, Action, Delivery, input_editor};
@@ -26,6 +26,7 @@ use crate::workspace::tree::Axis;
 
 use crate::renderer::chrome::dialog::{ReplaceLayout, SshModeRequest};
 
+use super::key_state::Routed;
 use super::{Overlay, Session};
 
 impl Session {
@@ -35,6 +36,8 @@ impl Session {
             match action {
                 Action::ScrollPageUp => self.tips.scrolled(page as isize, page),
                 Action::ScrollPageDown | Action::ScrollToBottom => self.tips.scrolled(-1, page),
+                Action::ScrollLineUp => self.tips.scrolled(1, page),
+                Action::ScrollLineDown => self.tips.scrolled(-1, page),
                 _ => {}
             }
         }
@@ -73,6 +76,8 @@ impl Session {
                 workspace.previous();
                 true
             }),
+            Action::MoveTabLeft => self.change_tab(|workspace| workspace.move_active_tab(-1)),
+            Action::MoveTabRight => self.change_tab(|workspace| workspace.move_active_tab(1)),
             Action::GoToTab(number) => {
                 let index = usize::from(number).saturating_sub(1);
                 self.change_tab(|workspace| workspace.select(index));
@@ -287,6 +292,11 @@ impl Session {
         if self.hint_press(event) {
             return;
         }
+        // Sequences and modes: what they take never reaches the search bar, the editor
+        // or the program, so it is not broadcast and owes no release.
+        if self.route_key(event, event_loop) {
+            return;
+        }
         if self.search_key(event, event_loop) {
             return;
         }
@@ -324,16 +334,79 @@ impl Session {
                 && Some(id) == active
                 && let Some(binding) = &binding
             {
-                match binding {
-                    Binding::Action(action) => {
-                        self.tips.shortcut_used(*action);
-                        self.run_action(*action, event_loop);
-                    }
-                    Binding::Launch(launch) => self.run_launch(launch.clone()),
-                }
+                self.run_binding(binding.clone(), event_loop);
                 return;
             }
         }
+    }
+
+    /// Gives the key to the sequences and the modes. Returns whether they took it.
+    fn route_key(&mut self, event: &KeyEvent, event_loop: &ActiveEventLoop) -> bool {
+        let before = self.keys.clone();
+        let routed = self.keys.route(
+            &self.keybindings,
+            &event.logical_key,
+            event.physical_key,
+            self.modifiers,
+            event.repeat,
+            Instant::now(),
+        );
+        if self.keys != before {
+            self.window.request_redraw();
+        }
+        match routed {
+            Routed::Pass => false,
+            Routed::Swallow => true,
+            Routed::Run(command) => {
+                self.run_command(command, event_loop);
+                true
+            }
+        }
+    }
+
+    /// Runs what a shortcut, a sequence or a key of a mode is bound to.
+    pub(super) fn run_command(&mut self, command: Command, event_loop: &ActiveEventLoop) {
+        match command {
+            Command::Binding(binding) => self.run_binding(binding, event_loop),
+            Command::SwitchMode(id) => self.keys.enter(id, Instant::now()),
+            Command::ExitMode => self.keys.reset(),
+        }
+        self.window.request_redraw();
+    }
+
+    fn run_binding(&mut self, binding: Binding, event_loop: &ActiveEventLoop) {
+        match binding {
+            Binding::Action(action) => {
+                self.tips.shortcut_used(action);
+                self.run_action(action, event_loop);
+            }
+            Binding::Launch(launch) => self.run_launch(launch),
+        }
+    }
+
+    /// Drops the sequence being typed and leaves the mode.
+    pub(super) fn reset_keys(&mut self) {
+        if !self.keys.is_normal() {
+            self.keys.reset();
+            self.window.request_redraw();
+        }
+    }
+
+    /// Leaves the sequence or the mode once something else has the keyboard (an overlay,
+    /// the settings tab), gives up a sequence left unfinished and shows the list of the
+    /// next keys. Returns when to call again.
+    pub(super) fn keys_tick(&mut self, now: Instant) -> Option<Instant> {
+        if self.overlay.is_some() || self.settings_shown() {
+            self.reset_keys();
+        }
+        let before = self.keys.clone();
+        let abandon = self.keys.expire(now, self.sequence_timeout_ms);
+        let hints = self.keys.show_hints(now, self.key_hints_delay_ms);
+        let deadline = abandon.into_iter().chain(hints).min();
+        if self.keys != before {
+            self.window.request_redraw();
+        }
+        deadline
     }
 
     /// Runs a copy, cut, paste or select all on the field of the open palette, name
@@ -499,7 +572,8 @@ impl Session {
             self.window.request_redraw();
             return;
         }
-        if self.overlay.is_some() || self.pane_dragging() {
+        // A sequence or a mode takes the keys: what the input method commits is dropped.
+        if self.overlay.is_some() || self.pane_dragging() || !self.keys.is_normal() {
             return;
         }
         if let ImeTarget::Search(id) = self.ime_target() {
@@ -898,6 +972,8 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
     match action {
         Action::ScrollPageUp => pane.scroll_page(1),
         Action::ScrollPageDown => pane.scroll_page(-1),
+        Action::ScrollLineUp => pane.scroll_line(1),
+        Action::ScrollLineDown => pane.scroll_line(-1),
         Action::ScrollToTop => pane.scroll_to_top(),
         Action::ScrollToBottom => pane.scroll_to_bottom(),
         Action::PreviousBlock => pane.navigate_block(Direction::Previous),
@@ -940,6 +1016,8 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::CloseTab
         | Action::NextTab
         | Action::PreviousTab
+        | Action::MoveTabLeft
+        | Action::MoveTabRight
         | Action::GoToTab(_)
         | Action::CommandPalette
         | Action::Snippets

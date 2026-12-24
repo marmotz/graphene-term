@@ -1121,6 +1121,15 @@ mod tests {
     }
 
     #[test]
+    fn scrolling_one_line_moves_the_view_by_one_row() {
+        let mut session = session(&[("a", 8), ("b", 8)]);
+        let before = view(&session, &rows_of(&session, 5));
+        scroll_timeline(&mut session.timeline, &session.term, 5, ROW_UNITS as isize);
+        let after = view(&session, &rows_of(&session, 5));
+        assert_eq!(after[1..], before[..before.len() - 1]);
+    }
+
+    #[test]
     fn a_pinned_block_taller_than_the_view_is_anchored_at_the_bottom() {
         let mut session = Session::new(1000);
         run(&mut session, "a", 1);

@@ -719,18 +719,26 @@ impl Pane {
         self.request_redraw();
     }
 
+    /// Scrolls `lines` rows, positive toward older rows: the selected block when it can
+    /// scroll, otherwise the timeline.
+    pub fn scroll_line(&self, lines: isize) {
+        self.scroll(self.keyboard_scroll_target(), lines);
+    }
+
     /// `Shift+PageUp/PageDown`: scrolls the selected block by a page when it can scroll,
     /// otherwise the timeline. `pages` is positive toward older rows.
     pub fn scroll_page(&self, pages: isize) {
-        let target = {
-            let term = self.terminal.term.lock();
-            let timeline = lock(&self.terminal.timeline);
-            let lines = term.screen_lines();
-            view::page_target(self.block_selection.focus(&timeline), |id| {
-                view::can_scroll(&timeline, &*term, id, lines)
-            })
-        };
-        self.scroll(target, pages * self.page_rows());
+        self.scroll(self.keyboard_scroll_target(), pages * self.page_rows());
+    }
+
+    /// What a scrolling shortcut moves.
+    fn keyboard_scroll_target(&self) -> ScrollTarget {
+        let term = self.terminal.term.lock();
+        let timeline = lock(&self.terminal.timeline);
+        let lines = term.screen_lines();
+        view::page_target(self.block_selection.focus(&timeline), |id| {
+            view::can_scroll(&timeline, &*term, id, lines)
+        })
     }
 
     /// Scrolls the timeline to its top.

@@ -4,6 +4,7 @@ pub mod badge;
 pub mod command_palette;
 pub mod context_menu;
 pub mod dialog;
+pub mod key_hints;
 pub mod name_box;
 pub mod pane_bar;
 pub mod scene;

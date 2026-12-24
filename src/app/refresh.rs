@@ -190,7 +190,14 @@ impl Session {
         // A menu still pointing at a theme previews it again over the new colors.
         self.menu_theme = None;
         self.theme = new.theme.clone();
-        self.keybindings = Keybindings::new(&new.keybindings);
+        // The ids of the modes follow the table: the active one is found again by name.
+        let keybindings = Keybindings::with_modes(&new.keybindings, &new.modes);
+        if self.keys.reload(&self.keybindings, &keybindings) {
+            self.window.request_redraw();
+        }
+        self.keybindings = keybindings;
+        self.sequence_timeout_ms = new.keyboard.sequence_timeout_ms;
+        self.key_hints_delay_ms = new.keyboard.key_hints_delay_ms;
         self.snippets = new.snippets.clone();
         self.lang = new.language.resolve(Lang::detect);
         self.triggers = self.triggers.updated(&new.triggers, self.lang);

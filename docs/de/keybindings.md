@@ -13,6 +13,9 @@ dieselben Tastenkürzel (mit `Ctrl`, nicht `Cmd`).
 - [Textfelder](#textfelder)
 - [Spickzettel](#spickzettel)
 - [Tastenkürzel ändern](#tastenkürzel-ändern)
+- [Tastenfolgen](#tastenfolgen)
+- [Modi](#modi)
+- [Tastenhilfe](#tastenhilfe)
 - [Tastaturprotokolle](#tastaturprotokolle)
 - [Aktionsnamen](#aktionsnamen)
 
@@ -165,8 +168,12 @@ Befehlspalette.
 ## Tastenkürzel ändern
 
 Verwenden Sie den Abschnitt **Tastatur** des Einstellungs-Tabs (`Ctrl+,`): Klicken
-Sie auf **+** nach den Tastenkürzeln einer Aktion und drücken Sie das neue, um es
-hinzuzufügen, oder entfernen Sie eines. Die Aktionen sind gruppiert (Tabs, Bereiche,
+Sie auf **+** nach den Tastenkürzeln einer Aktion tippen Sie seine Tasten und dann `Eingabe`, um es
+hinzuzufügen, oder entfernen Sie eines: Eine Taste ergibt ein Tastenkürzel, mehrere eine
+[Tastenfolge](#tastenfolgen), `Esc` bricht ab. Eine Sequenz, die auf `Eingabe` endet, lässt
+sich nur in der Datei schreiben. Ein bereits belegtes Kürzel kann ersetzt werden; eines,
+das eine Aktion ausführen und zugleich eine Sequenz beginnen würde, lässt sich nur
+abbrechen. Die Aktionen sind gruppiert (Tabs, Bereiche,
 Zwischenablage, Blöcke, Scrollen und Suche, Schrift, Anwendung), jede Gruppe beim
 Öffnen des Abschnitts eingeklappt: Klicken Sie auf ihre Überschrift, um sie aus- oder
 einzuklappen, oder verwenden Sie **Alle ausklappen** und **Alle einklappen** rechts in
@@ -229,6 +236,79 @@ Regeln:
   entspricht ein Buchstaben-Tastenkürzel der Taste, auf der dieser Buchstabe auf einer
   US-Tastatur liegt.
 
+## Tastenfolgen
+
+Ein Tastenkürzel kann auch eine **Folge** sein: mehrere Kürzel nacheinander, durch ein Leerzeichen getrennt geschrieben.
+
+```toml
+[keybindings]
+"Ctrl+A V" = "split_right"         # Ctrl+A, dann V
+"Ctrl+A R" = "switch_mode:resize"  # wechselt in einen Modus
+"Ctrl+Shift+T" = "none"            # gibt die Taste für eine Folge frei
+"Ctrl+Shift+T X" = "close_tab"
+```
+
+- Während Sie eine Folge tippen, erreichen ihre Tasten das Programm nicht. Eine Taste,
+  die sie nicht fortsetzt, bricht sie ab und wird verworfen, ebenso `Escape`. Eine
+  Zusatztaste allein ändert nichts.
+- Eine unvollendete Folge wird nach fünf Sekunden verworfen: Ändern Sie das mit
+  [`[keyboard] sequence_timeout_ms`](configuration.md), `0` wartet unbegrenzt.
+- Ein Kürzel kann nicht zugleich eine Aktion ausführen und eine Folge beginnen: Um
+  `Ctrl+Shift+T` zum Präfix zu machen, setzen Sie es zuerst auf `"none"`. Ein
+  widersprüchlicher Eintrag wird gemeldet und ignoriert.
+- Eine Folge hat Vorrang vor dem Eingabeeditor und der Suchleiste. `Escape` kann nicht
+  Teil einer Folge sein, und die Leertaste heißt `Space`.
+- Die Tasten einer Folge werden nie an andere Bereiche [übertragen](tabs-and-panes.md#broadcast).
+
+## Modi
+
+Ein **Modus** ersetzt die Kürzel durch einzelne Tasten, bis Sie ihn verlassen, um mehrmals die Größe zu ändern oder zu wechseln, ohne ein Präfix zu wiederholen. Sie betreten ihn mit `switch_mode:<Name>`, gebunden an ein Kürzel oder eine Folge. Standardmäßig ist keine Taste an einen Modus gebunden.
+
+| Modus | Tasten |
+|---|---|
+| `resize` | Pfeile oder `H` `J` `K` `L`: Bereich vergrößern/verkleinern; `=`: angleichen; `Enter`: verlassen |
+| `panes` | Pfeile oder `H` `J` `K` `L`: Fokus; `V` / `S`: nach rechts / unten teilen; `X`: schließen; `Z`: Zoom; `Tab`: nächster Bereich; `R`: Größenmodus; `Enter`: verlassen |
+| `tabs` | `Left` `Right` oder `H` `L`: vorheriger / nächster; `Shift+Left` / `Shift+Right`: verschieben; `T`: neu; `W`: schließen; `N`: umbenennen und verlassen; `1` bis `9`: zum Tab und verlassen; `Enter`: verlassen |
+| `scroll` | Pfeile oder `K` `J`: eine Zeile; `PageUp` `PageDown`: eine Seite; `Home` `End`: Anfang / Ende; `[` `]`: vorheriger / nächster Block; `Enter`: verlassen |
+
+Der Abschnitt **Tastatur** des Einstellungs-Tabs listet die Modi unter den
+Tastenkürzeln auf. Klappen Sie einen Modus auf, um eine Taste hinzuzufügen (**+**, oder
+**Taste hinzufügen für…** für das, was er noch nicht ausführt), eine zu entfernen (**×**)
+oder **Danach verlassen** anzukreuzen. **Neuer Modus** legt einen eigenen an, den Sie
+**Umbenennen** (die `switch_mode:`-Einträge folgen) oder **Löschen** können (die
+Tastenkürzel und Tasten, die ihn aktivieren, werden entfernt). **Wiederherstellen** gibt
+einem geänderten eingebauten Modus seine Tasten zurück.
+Das Feld oben in der Liste **Taste hinzufügen für…** filtert sie nach Namen.
+Die erste Zeile eines aufgeklappten Modus enthält die Tastenkürzel und Folgen, die ihn aktivieren: **+** fügt eines hinzu.
+
+Sie können sie auch in `keybindings.toml` ändern oder eigene deklarieren:
+
+```toml
+[modes.resize]
+"Q" = "exit_mode"                  # fügt einem eingebauten Modus eine Taste hinzu
+
+[modes.git]                        # Ihr eigener Modus
+"S" = "split_down, exit"           # führt aus und verlässt den Modus
+"R" = "switch_mode:resize"         # ersetzt den aktiven Modus
+```
+
+- Ein Modusname besteht aus Buchstaben ohne Akzente, Ziffern und `_`. Ein Modus nimmt nur
+  einzelne Kürzel, nie Folgen.
+- `"none"` entfernt eine Taste aus einem eingebauten Modus.
+- `Escape` verlässt den Modus immer. Eine nicht belegte Taste tut nichts und erreicht das
+  Programm nicht.
+- Der Modus bleibt beim Wechsel des Bereichs erhalten. Er endet, wenn das Fenster die
+  Tastatur verliert, ein Dialog, ein Menü, die Palette oder der Einstellungen-Tab sich
+  öffnet oder ein Neuladen ihn entfernt.
+
+## Tastenhilfe
+
+Während Sie eine Folge tippen oder ein Modus aktiv ist, zeigt eine Markierung unten
+rechts in den Bereichen die getippten Tasten oder den Namen des Modus. Nach einer halben
+Sekunde zeigt eine Liste unten, welche Tasten folgen können und was sie ausführen. Die
+Wartezeit legen Sie mit [`[keyboard] key_hints_delay_ms`](configuration.md) fest; `0`
+zeigt die Liste sofort.
+
 ## Tastaturprotokolle
 
 Manche Programme fordern vom Terminal eine reichere Tastaturkodierung an, die Tasten
@@ -270,6 +350,7 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `hints`                                  | Ziele auf dem Bildschirm beschriften              |
 | `create_trigger`                         | Den Trigger-Editor mit dem ausgewählten Text öffnen (kein Standard-Tastaturbefehl) |
 | `scroll_page_up`, `scroll_page_down`     | Eine Seite blättern                               |
+| `scroll_line_up`, `scroll_line_down`     | Eine Zeile blättern |
 | `scroll_to_top`, `scroll_to_bottom`      | Anfang / Ende des Verlaufs                        |
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Schriftgröße |
 | `previous_block`, `next_block`           | Den vorherigen / nächsten Befehlsblock auswählen  |
@@ -292,6 +373,7 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `new_tab`, `close_tab`                   | Einen Tab öffnen / schließen                      |
 | `rename_tab`                             | Den Tab umbenennen (kein Standard-Tastenkürzel)   |
 | `next_tab`, `previous_tab`               | Durch die Tabs wechseln                           |
+| `move_tab_left`, `move_tab_right`        | Den Tab um eine Stelle verschieben, am Rand wirkungslos (keine Standardbelegung) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Über seine Nummer zu einem Tab gehen              |
 | `command_palette`                        | Die Befehlspalette öffnen                         |
 | `open_settings`                          | Den Einstellungs-Tab anzeigen                     |

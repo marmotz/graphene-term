@@ -9,6 +9,10 @@ copy = Copiar
 paste = Pegar
 scroll-page-up = Subir una página
 scroll-page-down = Bajar una página
+scroll-line-up = Subir una línea
+scroll-line-down = Bajar una línea
+move-tab-left = Mover la pestaña a la izquierda
+move-tab-right = Mover la pestaña a la derecha
 scroll-to-top = Ir al principio
 scroll-to-bottom = Ir al final
 font-size-increase = Aumentar el tamaño de fuente
@@ -223,6 +227,8 @@ settings-field = { $field ->
     [effects-animated] Animar tus shaders
     [effects-reduced-motion] Reducir el movimiento
     [keyboard-ime] Método de entrada (IME)
+    [keyboard-sequence-timeout] Tiempo entre las teclas de una secuencia (ms)
+    [keyboard-key-hints-delay] Espera antes de la ayuda de teclas (ms)
     [word-separators] Separadores de palabras
     [tab-position] Posición
     [theme-follow] Seguir la apariencia del sistema
@@ -297,6 +303,8 @@ settings-field-hint = { $field ->
     [effects-animated] Redibuja tus shaders continuamente. Predeterminado: desactivado.
     [effects-reduced-motion] Desactiva todas las animaciones. Predeterminado: desactivado.
     [keyboard-ime] Escribe mediante el método de entrada del sistema: texto CJK, emoji. Predeterminado: activado.
+    [keyboard-sequence-timeout] Tiempo para pulsar la siguiente tecla de una secuencia; 0 espera sin límite. Por defecto: { $default }.
+    [keyboard-key-hints-delay] Espera antes de mostrar las teclas siguientes de una secuencia o de un modo. Por defecto: { $default }.
     [word-separators] Caracteres que terminan una palabra al hacer doble clic.
     [tab-position] Borde de la ventana donde está la barra de pestañas. Predeterminado: arriba.
     [theme-follow] Cambia entre un tema claro y uno oscuro con el sistema. Predeterminado: desactivado.
@@ -364,7 +372,10 @@ change-shortcut = Cambiar
 remove-shortcut = Quitar este atajo
 no-shortcut = Sin atajo
 press-shortcut = Pulse un atajo · Esc para cancelar
+press-keys = Pulse las teclas · Intro para confirmar · Esc para cancelar
 already-used-by = { $shortcut }: ya lo usa { $action }
+# $shortcut: the captured keys, $other: the sequence they overlap with.
+sequence-conflict = { $shortcut } entra en conflicto con { $other }: un atajo no puede además iniciar una secuencia
 replace = Reemplazar
 filter-actions = Filtrar las acciones
 no-action-matches = Ninguna acción coincide
@@ -550,6 +561,10 @@ action-description = { $action ->
     [create-trigger] Crea un disparador a partir del texto seleccionado, con su primera línea como patrón.
     [scroll-page-up] Sube una página, en el bloque seleccionado o el historial.
     [scroll-page-down] Baja una página, en el bloque seleccionado o el historial.
+    [scroll-line-up] Sube una línea, en el bloque seleccionado o en el historial.
+    [scroll-line-down] Baja una línea, en el bloque seleccionado o en el historial.
+    [move-tab-left] Mueve la pestaña activa un puesto a la izquierda.
+    [move-tab-right] Mueve la pestaña activa un puesto a la derecha.
     [scroll-to-top] Va al principio del historial.
     [scroll-to-bottom] Vuelve al final del historial, en el prompt.
     [font-size-increase] Agranda el texto del panel.
@@ -566,6 +581,28 @@ action-description = { $action ->
    *[quit-quick-terminal] Termina el quick terminal en lugar de ocultarlo.
 }
 palette-help = Ayuda
+mode-resize = Redimensionar
+mode-panes = Paneles
+mode-tabs = Pestañas
+mode-scroll = Desplazamiento
+switch-to-mode = Modo: { $name }
+enter-mode = Entrar en el modo { $name }
+exit-mode = Salir del modo
+modes-title = Modos
+modes-hint = Teclas sueltas que sustituyen a los atajos hasta Escape.
+new-mode = Modo nuevo
+mode-shortcut = Atajos para entrar en este modo
+mode-name = Nombre
+mode-name-error = { $error ->
+    [empty] Escriba un nombre
+    [invalid] Solo letras sin acento, cifras y «_»
+   *[taken] Ya existe un modo con este nombre
+}
+leave-after = Salir después
+add-mode-key = Añadir una tecla para…
+# $name: the name of the mode.
+confirm-delete-mode = ¿Eliminar el modo «{ $name }»? También se quitan las teclas que entran en él.
+restore = Restablecer
 # Consejos contextuales: la etiqueta sobre el título, el título y el texto de cada consejo.
 tip-badge = Consejo
 tip-title = { $tip ->
@@ -745,6 +782,11 @@ config-invalid-value = valor no válido para `{ $path }`: { $reason ->
     [missing-key] falta la tecla en "{ $shortcut }"
     [unknown-key-name] tecla desconocida "{ $key }" en "{ $shortcut }"
     [unknown-action] acción desconocida "{ $action }"
+    [sequence-prefix] una tecla no puede ser a la vez un atajo y el comienzo de una secuencia: "{ $shortcut }"
+    [escape-reserved] «Escape» cancela las secuencias y los modos, no se puede asignar en ellos
+    [sequence-in-mode] un modo solo admite teclas sueltas
+    [unknown-mode] modo desconocido "{ $mode }"
+    [mode-name] el nombre de un modo solo admite letras sin acento, cifras y "_"
     [color-not-string] se espera un texto "#rrggbb"
     [not-a-color] `{ $text }` no es un color "#rrggbb"
     [variable-name] no es un nombre de variable

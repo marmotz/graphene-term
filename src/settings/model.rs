@@ -2,6 +2,8 @@
 //! configuration, errors routed by key, the locked state of an unreadable file, and the
 //! changes an edit makes to `config.toml`. Pure; drawn by `view`.
 
+mod modes;
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -15,17 +17,19 @@ use crate::config::profiles;
 use crate::config::profiles::Profile;
 use crate::config::{
     self, BuiltinEffect, Config, ConfigError, ConfigErrorKind, CursorShape, EffectSource,
-    HintPattern, Language, MAX_FONT_SIZE, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE,
-    MAX_SCROLLBACK_LINES, MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE, OnClose, OpenMode, OpenRule,
-    QuickTerminalEdge, QuickTerminalScreen, SshMode, StartupMode, TabPosition, TriggerConfig,
-    UpdateInterval, WindowScope, WindowStartup,
+    HintPattern, Language, MAX_FONT_SIZE, MAX_KEY_HINTS_DELAY_MS, MAX_QUICK_TERMINAL_ANIMATION_MS,
+    MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES, MAX_SEQUENCE_TIMEOUT_MS, MIN_FONT_SIZE,
+    MIN_QUICK_TERMINAL_SIZE, OnClose, OpenMode, OpenRule, QuickTerminalEdge, QuickTerminalScreen,
+    SshMode, StartupMode, TabPosition, TriggerConfig, UpdateInterval, WindowScope, WindowStartup,
 };
 use crate::i18n::{
     self, ChoiceMsg, HintPatternError, Lang, Msg, SettingsField as Field, SettingsGroup,
     SettingsSection as Section, UiText,
 };
 use crate::input::Action;
-use crate::input::keybindings::{self, Binding, Keybindings, Launch, NONE_ACTION, Shortcut};
+use crate::input::keybindings::{
+    self, Binding, KeySequence, Keybindings, Launch, ModeId, NONE_ACTION,
+};
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
 use crate::theme::{self, ColorKey, NameError};
@@ -198,11 +202,20 @@ pub fn parse_hint_pattern(name: &str, regex: &str) -> Result<HintPattern, Msg> {
     })
 }
 
+pub use modes::ModeRow;
+
 /// A change to `config.toml`, by raw key segments (`["font", "size"]`).
 #[derive(Debug, Clone, PartialEq)]
 pub enum Change {
     Set(Vec<String>, Value),
     Remove(Vec<String>),
+    /// An empty table of `keybindings.toml`: a new mode.
+    AddTable(Vec<String>),
+    /// Renames a mode of `keybindings.toml`, with the `switch_mode:` naming it.
+    RenameMode {
+        from: String,
+        to: String,
+    },
 }
 
 /// A change to a theme file, made on the theme being edited
@@ -406,7 +419,11 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::ThemeLight,
             Field::ThemeDark,
         ],
-        Section::Keyboard => &[Field::KeyboardIme],
+        Section::Keyboard => &[
+            Field::KeyboardIme,
+            Field::KeyboardSequenceTimeout,
+            Field::KeyboardKeyHintsDelay,
+        ],
         Section::Notifications => &[
             Field::NotificationsProgram,
             Field::NotificationsCommandFinished,
@@ -465,6 +482,8 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
         Field::EffectsAnimated => &["effects", "animated"],
         Field::EffectsReducedMotion => &["effects", "reduced_motion"],
         Field::KeyboardIme => &["keyboard", "ime"],
+        Field::KeyboardSequenceTimeout => &["keyboard", "sequence_timeout_ms"],
+        Field::KeyboardKeyHintsDelay => &["keyboard", "key_hints_delay_ms"],
         Field::WordSeparators => &["selection", "word_separators"],
         Field::FilePaths => &["links", "file_paths"],
         Field::TabPosition => &["tabs", "position"],
@@ -574,6 +593,16 @@ pub fn widget(field: Field) -> Widget {
         Field::QuickTerminalAnimation => Widget::Number(NumberRange {
             min: 0.0,
             max: Some(f64::from(MAX_QUICK_TERMINAL_ANIMATION_MS)),
+            integer: true,
+        }),
+        Field::KeyboardSequenceTimeout => Widget::Number(NumberRange {
+            min: 0.0,
+            max: Some(f64::from(MAX_SEQUENCE_TIMEOUT_MS)),
+            integer: true,
+        }),
+        Field::KeyboardKeyHintsDelay => Widget::Number(NumberRange {
+            min: 0.0,
+            max: Some(f64::from(MAX_KEY_HINTS_DELAY_MS)),
             integer: true,
         }),
         Field::FontLigatures
@@ -762,7 +791,7 @@ impl SettingsModel {
             layout_files: BTreeMap::new(),
             font_families: Vec::new(),
             screens: Vec::new(),
-            keybindings: Keybindings::new(&config.keybindings),
+            keybindings: Keybindings::with_modes(&config.keybindings, &config.modes),
             dir,
             appearance,
             edited_theme,
@@ -920,7 +949,7 @@ impl SettingsModel {
         self.errors = errors.clone();
         self.appearance = appearance;
         self.write_error = None;
-        self.keybindings = Keybindings::new(&self.config.keybindings);
+        self.keybindings = Keybindings::with_modes(&self.config.keybindings, &self.config.modes);
         self.reload_edited_theme();
         self.read_snippet_roots();
         self.read_profiles();
@@ -933,7 +962,7 @@ impl SettingsModel {
         self.config = config;
         self.errors.config = config_errors;
         self.write_error = None;
-        self.keybindings = Keybindings::new(&self.config.keybindings);
+        self.keybindings = Keybindings::with_modes(&self.config.keybindings, &self.config.modes);
         self.reload_edited_theme();
         self.read_snippet_roots();
         self.read_profiles();
@@ -1225,6 +1254,12 @@ impl SettingsModel {
             Field::EffectsAnimated => Value::Bool(c.effects.animated),
             Field::EffectsReducedMotion => Value::Bool(c.effects.reduced_motion),
             Field::KeyboardIme => Value::Bool(c.keyboard.ime),
+            Field::KeyboardSequenceTimeout => {
+                Value::Integer(i64::from(c.keyboard.sequence_timeout_ms))
+            }
+            Field::KeyboardKeyHintsDelay => {
+                Value::Integer(i64::from(c.keyboard.key_hints_delay_ms))
+            }
             Field::WordSeparators => text(&c.word_separators),
             Field::FilePaths => Value::Bool(c.links.file_paths),
             Field::TabPosition => text(name_of(&TabPosition::VALUES, c.tab_position)),
@@ -1604,47 +1639,65 @@ impl SettingsModel {
 
     /// One row per action of the keyboard shortcuts section, with its shortcuts, in the
     /// order the help's cheat sheet shows too (see [`Keybindings::rows`]).
-    pub fn shortcut_rows(&self) -> Vec<(Action, Vec<Shortcut>)> {
+    pub fn shortcut_rows(&self) -> Vec<(Action, Vec<KeySequence>)> {
         self.keybindings.rows()
     }
 
     /// The rows of the shortcuts opening the layouts and the panes of the profiles.
-    pub fn launch_rows(&self) -> Vec<(Launch, Vec<Shortcut>)> {
+    pub fn launch_rows(&self) -> Vec<(Launch, Vec<KeySequence>)> {
         self.keybindings
             .launch_rows(&self.profile_choices, &self.layout_choices)
     }
 
     /// The action `shortcut` triggers now.
-    pub fn bound(&self, shortcut: Shortcut) -> Option<Binding> {
-        self.keybindings.bound(shortcut)
+    pub fn bound(&self, shortcut: impl Into<KeySequence>) -> Option<Binding> {
+        self.keybindings.bound(&shortcut.into())
     }
 
-    /// Binds `shortcut` to `action`; `Err` with the action it is already bound to, when
-    /// another one (see [`Self::replace_shortcut`]).
+    /// Binds `shortcut` to `action`; `Err` with what it conflicts with: another action
+    /// or a mode it already runs (see [`Self::replace_shortcut`]), or a sequence it
+    /// would start or be started by, which is refused.
     pub fn add_shortcut(
         &self,
         binding: impl Into<Binding>,
-        shortcut: Shortcut,
-    ) -> Result<Vec<Change>, Binding> {
+        shortcut: impl Into<KeySequence>,
+    ) -> Result<Vec<Change>, ShortcutConflict> {
+        let shortcut = shortcut.into();
         let binding = binding.into();
-        match self.bound(shortcut) {
+        match self.bound(shortcut.clone()) {
             Some(bound) if bound == binding => Ok(Vec::new()),
-            Some(other) => Err(other),
-            None => Ok(self.replace_shortcut(binding, shortcut)),
+            Some(other) => Err(ShortcutConflict::Binding(other)),
+            None => match self.keybindings.mode_bound(&shortcut) {
+                Some(mode) => Err(ShortcutConflict::Mode(mode)),
+                None => match self.keybindings.prefix_conflict(&shortcut) {
+                    Some(other) => Err(ShortcutConflict::Prefix(other)),
+                    None => Ok(self.replace_shortcut(binding, shortcut)),
+                },
+            },
         }
+    }
+
+    /// The title of the mode `id` in `lang`.
+    pub fn mode_title(&self, id: ModeId, lang: Lang) -> Option<UiText> {
+        self.keybindings.mode(id).map(|mode| mode.title(lang))
     }
 
     /// Binds `shortcut` to `action`, over any action it is bound to: the entries of the
     /// file naming it are replaced by `"<label>" = "<action>"`, or just removed when
     /// that is its default.
-    pub fn replace_shortcut(&self, binding: impl Into<Binding>, shortcut: Shortcut) -> Vec<Change> {
+    pub fn replace_shortcut(
+        &self,
+        binding: impl Into<Binding>,
+        shortcut: impl Into<KeySequence>,
+    ) -> Vec<Change> {
+        let shortcut = shortcut.into();
         let binding = binding.into();
-        if self.bound(shortcut).as_ref() == Some(&binding) {
+        if self.bound(shortcut.clone()).as_ref() == Some(&binding) {
             return Vec::new();
         }
         let label = shortcut.label();
-        let mut changes = self.remove_entries(shortcut, &label);
-        if is_default(shortcut, &binding) {
+        let mut changes = self.remove_entries(&shortcut, &label);
+        if is_default(&shortcut, &binding) {
             if self.config.keybindings.contains_key(&label) {
                 changes.push(Change::Remove(keybinding(&label)));
             }
@@ -1656,14 +1709,19 @@ impl SettingsModel {
 
     /// Unbinds `shortcut` from `action`: its entries in the file are removed, and a
     /// default shortcut of `action` is set to `"none"`.
-    pub fn remove_shortcut(&self, binding: impl Into<Binding>, shortcut: Shortcut) -> Vec<Change> {
+    pub fn remove_shortcut(
+        &self,
+        binding: impl Into<Binding>,
+        shortcut: impl Into<KeySequence>,
+    ) -> Vec<Change> {
+        let shortcut = shortcut.into();
         let binding = binding.into();
-        if self.bound(shortcut).as_ref() != Some(&binding) {
+        if self.bound(shortcut.clone()).as_ref() != Some(&binding) {
             return Vec::new();
         }
         let label = shortcut.label();
-        let mut changes = self.remove_entries(shortcut, &label);
-        if is_default(shortcut, &binding) {
+        let mut changes = self.remove_entries(&shortcut, &label);
+        if is_default(&shortcut, &binding) {
             changes.push(Change::Set(
                 keybinding(&label),
                 Value::Text(NONE_ACTION.to_owned()),
@@ -1676,11 +1734,13 @@ impl SettingsModel {
 
     /// Removals of the `[keybindings]` entries naming `shortcut` but written another
     /// way than `label` (`ctrl+shift+c`), so a single entry is left to set.
-    fn remove_entries(&self, shortcut: Shortcut, label: &str) -> Vec<Change> {
+    fn remove_entries(&self, shortcut: &KeySequence, label: &str) -> Vec<Change> {
         self.config
             .keybindings
             .keys()
-            .filter(|keys| keys.as_str() != label && Shortcut::parse(keys) == Ok(shortcut))
+            .filter(|keys| {
+                keys.as_str() != label && KeySequence::parse(keys).as_ref() == Ok(shortcut)
+            })
             .map(|keys| Change::Remove(keybinding(keys)))
             .collect()
     }
@@ -1695,8 +1755,22 @@ impl SettingsModel {
     }
 }
 
+/// What keeps a captured sequence from being bound.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ShortcutConflict {
+    /// Another action or launch runs it.
+    Binding(Binding),
+    /// It enters a mode.
+    Mode(ModeId),
+    /// This sequence starts it, or starts with it: it cannot be replaced.
+    Prefix(KeySequence),
+}
+
 /// Whether `shortcut` runs `binding` by default.
-fn is_default(shortcut: Shortcut, binding: &Binding) -> bool {
+fn is_default(shortcut: &KeySequence, binding: &Binding) -> bool {
+    let &[shortcut] = shortcut.keys() else {
+        return false;
+    };
     keybindings::default_action(shortcut)
         .map(Binding::Action)
         .as_ref()
@@ -1741,6 +1815,7 @@ fn section_of_key(key: &str) -> Option<Section> {
 
 #[cfg(test)]
 mod tests {
+    use crate::input::keybindings::Shortcut;
     use std::path::{Path, PathBuf};
 
     use super::*;
@@ -1758,7 +1833,7 @@ mod tests {
         errors.retain(|error| error.kind != ConfigErrorKind::Moved);
         let (keybindings, keybinding_errors, _) =
             Config::parse_keybindings(text, previous, &file());
-        config.keybindings = keybindings;
+        config.keybindings = keybindings.keybindings;
         errors.extend(
             keybinding_errors
                 .into_iter()
@@ -1970,7 +2045,14 @@ per_second = 0.2
 
     #[test]
     fn keyboard_section_has_the_ime_toggle() {
-        assert_eq!(section_fields(Section::Keyboard), &[Field::KeyboardIme]);
+        assert_eq!(
+            section_fields(Section::Keyboard),
+            &[
+                Field::KeyboardIme,
+                Field::KeyboardSequenceTimeout,
+                Field::KeyboardKeyHintsDelay
+            ]
+        );
         assert_eq!(widget(Field::KeyboardIme), Widget::Toggle);
         assert_eq!(path(Field::KeyboardIme), Some(&["keyboard", "ime"][..]));
     }
@@ -2330,6 +2412,25 @@ per_second = 0.2
         assert_eq!(
             m.edit(Field::QuickTerminalAnimation, Input::Text("1001".into())),
             Err(InputError::AtMost(1000.0))
+        );
+    }
+
+    #[test]
+    fn sequence_delays_are_bounded_numbers() {
+        let m = model("");
+        assert_eq!(m.text(Field::KeyboardSequenceTimeout), "5,000");
+        assert_eq!(m.text(Field::KeyboardKeyHintsDelay), "500");
+        assert_eq!(
+            m.edit(Field::KeyboardSequenceTimeout, Input::Text("0".into())),
+            Ok(set(&["keyboard", "sequence_timeout_ms"], Value::Integer(0)))
+        );
+        assert_eq!(
+            m.edit(Field::KeyboardSequenceTimeout, Input::Text("60001".into())),
+            Err(InputError::AtMost(60000.0))
+        );
+        assert_eq!(
+            m.edit(Field::KeyboardKeyHintsDelay, Input::Text("10001".into())),
+            Err(InputError::AtMost(10000.0))
         );
     }
 
@@ -2993,6 +3094,11 @@ per_second = 0.2
                     let path: Vec<&str> = path.iter().map(String::as_str).collect();
                     edit.remove(&path);
                 }
+                Change::AddTable(path) => {
+                    let path: Vec<&str> = path.iter().map(String::as_str).collect();
+                    edit.add_table(&path).unwrap();
+                }
+                Change::RenameMode { from, to } => edit.rename_mode(from, to),
             }
         }
         let text = edit.to_string();
@@ -3005,7 +3111,7 @@ per_second = 0.2
         m.shortcut_rows()
             .into_iter()
             .find(|(a, _)| *a == action)
-            .map(|(_, shortcuts)| shortcuts.into_iter().map(Shortcut::label).collect())
+            .map(|(_, shortcuts)| shortcuts.into_iter().map(|s| s.label()).collect())
             .unwrap_or_default()
     }
 
@@ -3196,7 +3302,7 @@ per_second = 0.2
         let taken = shortcut("Ctrl+Shift+T");
         assert_eq!(
             m.add_shortcut(Action::NextTab, taken),
-            Err(Action::NewTab.into())
+            Err(ShortcutConflict::Binding(Action::NewTab.into()))
         );
         let changes = m.replace_shortcut(Action::NextTab, taken);
         assert_eq!(
@@ -3624,10 +3730,13 @@ per_second = 0.2
             set(&["keybindings", "F9"], text("new_tab_profile:work"))
         );
         let m = model("[keybindings]\n\"F9\" = \"new_tab_profile:work\"\n");
-        assert!(m.launch_rows().contains(&(launch.clone(), vec![taken])));
+        assert!(
+            m.launch_rows()
+                .contains(&(launch.clone(), vec![taken.into()]))
+        );
         assert_eq!(
             m.add_shortcut(Action::Copy, taken),
-            Err(launch.clone().into())
+            Err(ShortcutConflict::Binding(launch.clone().into()))
         );
         assert_eq!(
             m.remove_shortcut(launch, taken),

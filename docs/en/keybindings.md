@@ -11,6 +11,9 @@ with their current shortcut. The same shortcuts are used on Linux and macOS (wit
 - [Text fields](#text-fields)
 - [Cheat sheet](#cheat-sheet)
 - [Changing shortcuts](#changing-shortcuts)
+- [Key sequences](#key-sequences)
+- [Modes](#modes)
+- [Key help](#key-help)
 - [Keyboard protocols](#keyboard-protocols)
 - [Action names](#action-names)
 
@@ -156,7 +159,10 @@ it from the command palette.
 ## Changing shortcuts
 
 Use the **Keyboard** section of the settings tab (`Ctrl+,`): click **+** after
-an action's shortcuts and press the new one to add it, or remove one. The actions are
+an action's shortcuts type its keys, then `Enter`, to add it, or remove one: one key makes a shortcut,
+several make a [sequence](#key-sequences), `Esc` cancels. A sequence ending with `Enter`
+can only be written in the file. A shortcut already used offers to replace it; one that
+would both run an action and start a sequence can only be cancelled. The actions are
 grouped (Tabs, Panes, Clipboard, Blocks, Scrolling and search, Font, Application), each
 group folded when the section opens: click its heading to unfold or fold it, or use
 **Unfold all** and **Fold all** at the right of the filter bar. A heading shows how many
@@ -213,6 +219,74 @@ Rules:
 - On a keyboard layout without Latin letters (Cyrillic, Greek...), a letter shortcut
   matches the key where that letter is on a US keyboard.
 
+## Key sequences
+
+A shortcut can also be a **sequence**: several shortcuts typed one after the other, written with a space between them.
+
+```toml
+[keybindings]
+"Ctrl+A V" = "split_right"         # Ctrl+A, then V
+"Ctrl+A R" = "switch_mode:resize"  # enters a mode
+"Ctrl+Shift+T" = "none"            # frees the key so it can start a sequence
+"Ctrl+Shift+T X" = "close_tab"
+```
+
+- While a sequence is being typed, its keys do not reach the program. A key that does not
+  continue it cancels it and is dropped, and so does `Escape`. A modifier pressed alone
+  changes nothing.
+- A sequence left unfinished is given up after five seconds: change it with
+  [`[keyboard] sequence_timeout_ms`](configuration.md), `0` waits forever.
+- A shortcut cannot both run an action and start a sequence: to make `Ctrl+Shift+T` a
+  prefix, set it to `"none"` first. A conflicting entry is reported and ignored.
+- A sequence wins over the input editor and the search bar. `Escape` cannot be part of
+  a sequence, and a space is written `Space`.
+- The keys of a sequence are never [broadcast](tabs-and-panes.md#broadcast).
+
+## Modes
+
+A **mode** replaces the shortcuts with single keys until you leave it, to resize or move several times without repeating a prefix. Enter one with `switch_mode:<name>`, bound to a shortcut or a sequence. No key is bound to a mode by default.
+
+| Mode | Keys |
+|---|---|
+| `resize` | Arrows or `H` `J` `K` `L`: resize the pane; `=`: equalise; `Enter`: leave |
+| `panes` | Arrows or `H` `J` `K` `L`: focus; `V` / `S`: split right / down; `X`: close; `Z`: zoom; `Tab`: next pane; `R`: resize mode; `Enter`: leave |
+| `tabs` | `Left` `Right` or `H` `L`: previous / next; `Shift+Left` / `Shift+Right`: move; `T`: new; `W`: close; `N`: rename and leave; `1` to `9`: go to the tab and leave; `Enter`: leave |
+| `scroll` | Arrows or `K` `J`: one line; `PageUp` `PageDown`: one page; `Home` `End`: top / bottom; `[` `]`: previous / next block; `Enter`: leave |
+
+The **Keyboard** section of the settings tab lists the modes under the shortcuts. Unfold a
+mode to add a key (**+**, or **Add a key for…** for something it does not run yet),
+remove one (**×**) or tick **Leave after**. **New mode** creates your own, which you can
+**Rename** (the `switch_mode:` entries follow) or **Delete** (the shortcuts and keys
+entering it are removed). **Restore** gives a changed built-in mode its keys back.
+The field at the top of the **Add a key for…** list filters it by name.
+The first line of an unfolded mode holds the shortcuts and sequences that enter it: **+** adds one.
+
+You can also change them, or declare your own, in `keybindings.toml`:
+
+```toml
+[modes.resize]
+"Q" = "exit_mode"                  # adds a key to a built-in mode
+
+[modes.git]                        # your own mode
+"S" = "split_down, exit"           # runs, then leaves the mode
+"R" = "switch_mode:resize"         # replaces the active mode
+```
+
+- A mode name uses unaccented letters, digits and `_`. A mode takes single shortcuts
+  only, never sequences.
+- `"none"` removes a key from a built-in mode.
+- `Escape` always leaves the mode. A key without a binding does nothing and does not
+  reach the program.
+- The mode stays when you change pane. It is left when the window loses the keyboard, a
+  dialog, menu, palette or the settings tab opens, or a reload removes it.
+
+## Key help
+
+While a sequence is being typed or a mode is active, a badge in the bottom right corner
+of the panes shows the keys typed or the name of the mode. After half a second, a list at
+the bottom shows the keys that can follow and what they run. Change the delay with
+[`[keyboard] key_hints_delay_ms`](configuration.md); `0` shows the list at once.
+
 ## Keyboard protocols
 
 Some programs ask the terminal for a richer keyboard encoding, which tells apart keys
@@ -253,6 +327,7 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `hints`                                  | Label the targets on screen                       |
 | `create_trigger`                         | Open the trigger editor on the selected text (no default shortcut) |
 | `scroll_page_up`, `scroll_page_down`     | Scroll a page                                     |
+| `scroll_line_up`, `scroll_line_down`     | Scroll one line |
 | `scroll_to_top`, `scroll_to_bottom`      | Top / bottom of the history                       |
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Font size |
 | `previous_block`, `next_block`           | Select the previous / next command block          |
@@ -275,6 +350,7 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `new_tab`, `close_tab`                   | Open / close a tab                                |
 | `rename_tab`                             | Rename the tab (no default shortcut)              |
 | `next_tab`, `previous_tab`               | Cycle through the tabs                            |
+| `move_tab_left`, `move_tab_right`        | Move the tab one place, nothing at the edge (no default shortcut) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Go to a tab by its number                         |
 | `command_palette`                        | Open the command palette                          |
 | `open_settings`                          | Show the settings tab                             |

@@ -29,7 +29,7 @@ use crate::easter_eggs::secrets::{self, Secret};
 use crate::help::HelpTopic;
 use crate::i18n::{self, Lang, Msg, UiText};
 use crate::input::Action;
-use crate::input::keybindings::{Binding, Keybindings, Launch};
+use crate::input::keybindings::{Binding, Keybindings, Launch, SWITCH_MODE_PREFIX};
 use crate::input::line_edit::{self, LineEdit};
 use crate::renderer::UiFont;
 use crate::snippets::{Origin, Snippet};
@@ -86,6 +86,8 @@ pub enum Command {
     Action(Action),
     /// Opens a layout or a pane of a profile, or saves the window as a layout.
     Launch(Launch),
+    /// Enters the mode of this name.
+    Mode(String),
     /// Shows the tab of this index.
     Tab(usize),
     /// Shows the tab of this pane and focuses it.
@@ -305,6 +307,8 @@ pub fn available<P>(
         Action::SplitDown => workspace.can_split(Axis::Vertical, geometry),
         Action::ClosePane => workspace.active_pane_id().is_some(),
         Action::NextTab | Action::PreviousTab => workspace.tabs().len() > 1,
+        Action::MoveTabLeft => workspace.active_index() > 0,
+        Action::MoveTabRight => workspace.active_index() + 1 < workspace.tabs().len(),
         Action::NextPane => workspace.next_pane().is_some(),
         Action::PreviousPane => workspace.previous_pane().is_some(),
         Action::FocusPane(direction) => workspace.neighbour(direction, geometry).is_some(),
@@ -339,8 +343,8 @@ pub fn available<P>(
         Action::PreviousBookmark => pane.previous_bookmark,
         Action::NextBookmark => pane.next_bookmark,
         Action::ListBookmarks => pane.list_bookmarks,
-        Action::ScrollPageUp => pane.scroll_page_up,
-        Action::ScrollPageDown => pane.scroll_page_down,
+        Action::ScrollPageUp | Action::ScrollLineUp => pane.scroll_page_up,
+        Action::ScrollPageDown | Action::ScrollLineDown => pane.scroll_page_down,
         Action::ScrollToTop => pane.scroll_to_top,
         Action::ScrollToBottom => pane.scroll_to_bottom,
         Action::OpenSearch => pane.search,
@@ -447,6 +451,27 @@ pub fn launch_entries(
             topic: None,
         })
         .collect()
+}
+
+/// The entry entering each mode, those shipped with Graphene first, with the first
+/// sequence bound to it.
+pub fn mode_entries(lang: Lang, keybindings: &Keybindings) -> Vec<Entry> {
+    keybindings
+        .modes()
+        .map(|(id, mode)| Entry {
+            command: Command::Mode(mode.name.clone()),
+            label: i18n::text(lang, &Msg::EnterMode(mode.title(lang).as_str().to_owned())),
+            shortcut: keybindings.mode_label(id),
+            keywords: String::new(),
+            description: None,
+            topic: None,
+        })
+        .collect()
+}
+
+/// The id of the mode `name` in the recent file, as `keybindings.toml` writes it.
+fn mode_recent_id(name: &str) -> String {
+    format!("{SWITCH_MODE_PREFIX}{name}")
 }
 
 /// The entry of each of `snippets`, in their order: the name as label, the description
@@ -711,6 +736,7 @@ impl CommandPalette {
         let id = match &entry.command {
             Command::Action(action) => Binding::from(*action).id(),
             Command::Launch(launch) => launch.id(),
+            Command::Mode(name) => mode_recent_id(name),
             _ => return None,
         };
         self.recent.iter().position(|recent| *recent == id)
@@ -840,7 +866,15 @@ pub fn save_recent(file: &Path, recent: &[String]) -> io::Result<()> {
 
 /// `recent` with `binding` moved, or added, to the front, at most [`MAX_RECENT`] long.
 pub fn remember(recent: &[String], binding: impl Into<Binding>) -> Vec<String> {
-    let id = binding.into().id();
+    remember_id(recent, binding.into().id())
+}
+
+/// [`remember`] for the mode `name`.
+pub fn remember_mode(recent: &[String], name: &str) -> Vec<String> {
+    remember_id(recent, mode_recent_id(name))
+}
+
+fn remember_id(recent: &[String], id: String) -> Vec<String> {
     std::iter::once(id.clone())
         .chain(recent.iter().filter(|recent| **recent != id).cloned())
         .take(MAX_RECENT)
@@ -1279,8 +1313,11 @@ impl PaletteLayout {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use super::*;
     use crate::i18n::Direction;
+    use crate::input::keybindings::ModeTables;
     use crate::terminal::layout::CellSize;
     use crate::timeline::BlockId;
     use crate::timeline::testing::{Session, start};
@@ -1692,6 +1729,7 @@ mod tests {
             .iter()
             .map(|e| match e.command {
                 Command::Action(_) | Command::Launch(_) => "action",
+                Command::Mode(_) => "mode",
                 Command::Snippet(_) => "snippet",
                 Command::Tab(_) | Command::Pane(_) => "tab",
                 Command::Secret(_) => "secret",
@@ -2076,6 +2114,8 @@ mod tests {
                 action,
                 Action::NextTab
                     | Action::PreviousTab
+                    | Action::MoveTabLeft
+                    | Action::MoveTabRight
                     | Action::NextPane
                     | Action::PreviousPane
                     | Action::FocusPane(_)
@@ -3087,6 +3127,39 @@ mod tests {
                 ("Split right: work", None),
                 ("Save as layout", None),
             ]
+        );
+    }
+
+    #[test]
+    fn modes_have_entries_with_their_first_sequence_and_are_remembered() {
+        let shortcuts = BTreeMap::from([("Ctrl+A R".to_owned(), "switch_mode:resize".to_owned())]);
+        let mut modes = ModeTables::new();
+        modes
+            .entry("git".to_owned())
+            .or_default()
+            .insert("S".to_owned(), "new_tab".to_owned());
+        let keybindings = Keybindings::with_modes(&shortcuts, &modes);
+        let entries = mode_entries(Lang::EnUs, &keybindings);
+        let found = |name: &str| {
+            entries
+                .iter()
+                .find(|entry| entry.command == Command::Mode(name.to_owned()))
+                .expect("listed")
+        };
+        assert_eq!(found("resize").label.as_str(), "Enter Resize mode");
+        assert_eq!(found("resize").shortcut.as_deref(), Some("Ctrl+A R"));
+        assert_eq!(found("git").label.as_str(), "Enter git mode");
+        assert_eq!(found("git").shortcut, None);
+
+        let recent = remember_mode(&["copy".to_owned()], "git");
+        assert_eq!(recent, ["switch_mode:git", "copy"]);
+        let mut palette = CommandPalette::new(Lang::EnUs, entries, recent);
+        assert_eq!(labels(&palette)[0], "Enter git mode");
+        typed(&mut palette, "resize");
+        assert_eq!(labels(&palette), ["Enter Resize mode"]);
+        assert_eq!(
+            palette.choose(0),
+            Some(Outcome::Run(Command::Mode("resize".to_owned())))
         );
     }
 

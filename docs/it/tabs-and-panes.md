@@ -68,6 +68,8 @@ parte con il titolo automatico. La casella si modifica con i
   comando (vedi [Editor di input](input-editor.md)); con più riquadri nella scheda,
   spostano invece il focus.
 
+Per spostarti, dividere o ridimensionare più volte di seguito, o gestire le schede, assegna una scorciatoia alla [modalità](keybindings.md#modalità) `panes`, `resize` o `tabs`.
+
 ## Barra del titolo del riquadro
 
 Ogni riquadro ha in alto una barra del titolo che mostra il suo titolo (impostato dalla
@@ -155,7 +157,8 @@ contatore delle notifiche non viste resta visibile sopra di essa.
 
 `Ctrl+Shift+P` apre la tavolozza dei comandi: tutte le azioni con la loro scorciatoia,
 «Inserisci uno snippet», poi i tuoi [snippet](snippets.md), poi le schede e i riquadri aperti, per saltare a uno
-di essi.
+di essi. Offre anche «Entra nella modalità …» per ogni
+[modalità](keybindings.md#modalità), con la prima scorciatoia che la attiva.
 
 - Digita per filtrare. La ricerca è approssimativa (`dvd` trova «Dividi a destra») e
   ignora maiuscole e minuscole, a meno che tu non digiti una lettera maiuscola.

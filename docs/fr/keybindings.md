@@ -11,6 +11,9 @@ sont les mêmes sous Linux et macOS (avec `Ctrl`, pas `Cmd`).
 - [Champs de texte](#champs-de-texte)
 - [Aide-mémoire](#aide-mémoire)
 - [Modifier les raccourcis](#modifier-les-raccourcis)
+- [Séquences de touches](#séquences-de-touches)
+- [Modes](#modes)
+- [Aide des touches](#aide-des-touches)
 - [Protocoles clavier](#protocoles-clavier)
 - [Noms des actions](#noms-des-actions)
 
@@ -164,8 +167,12 @@ raccourci l'indique : lancez-la depuis la palette de commandes.
 ## Modifier les raccourcis
 
 Utilisez la section **Clavier** de l'onglet des paramètres (`Ctrl+,`) :
-cliquez sur **+** après les raccourcis d'une action puis appuyez sur le nouveau pour
-l'ajouter, ou supprimez-en un. Les actions sont rangées par groupe (Onglets, Panneaux,
+cliquez sur **+** après les raccourcis d'une action tapez ses touches puis `Entrée` pour
+l'ajouter, ou supprimez-en un : une touche donne un raccourci, plusieurs une
+[séquence](#séquences-de-touches), `Échap` annule. Une séquence qui finit par `Entrée` ne
+peut s'écrire que dans le fichier. Un raccourci déjà utilisé propose de le remplacer ; un
+raccourci qui lancerait une action et commencerait aussi une séquence ne peut qu'être
+annulé. Les actions sont rangées par groupe (Onglets, Panneaux,
 Presse-papiers, Blocs, Défilement et recherche, Police, Application), chaque groupe
 replié à l'ouverture de la section : cliquez sur son en-tête pour le déplier ou le
 replier, ou utilisez **Tout déplier** et **Tout replier** à droite de la barre de filtre.
@@ -230,6 +237,77 @@ Règles :
 - Avec une disposition sans lettres latines (cyrillique, grec...), un raccourci avec
   une lettre correspond à la touche où se trouve cette lettre sur un clavier américain.
 
+## Séquences de touches
+
+Un raccourci peut aussi être une **séquence** : plusieurs raccourcis tapés l'un après l'autre, écrits séparés par une espace.
+
+```toml
+[keybindings]
+"Ctrl+A V" = "split_right"         # Ctrl+A, puis V
+"Ctrl+A R" = "switch_mode:resize"  # entre dans un mode
+"Ctrl+Shift+T" = "none"            # libère la touche pour commencer une séquence
+"Ctrl+Shift+T X" = "close_tab"
+```
+
+- Pendant la saisie d'une séquence, ses touches n'atteignent pas le programme. Une touche
+  qui ne la continue pas l'annule et est ignorée, comme `Escape`. Une touche de
+  modification seule ne change rien.
+- Une séquence laissée inachevée est abandonnée après cinq secondes : ce délai se règle
+  avec [`[keyboard] sequence_timeout_ms`](configuration.md), `0` attend indéfiniment.
+- Un raccourci ne peut pas à la fois lancer une action et commencer une séquence : pour
+  faire de `Ctrl+Shift+T` un préfixe, mettez-le d'abord à `"none"`. Une entrée en conflit
+  est signalée et ignorée.
+- Une séquence l'emporte sur l'éditeur de saisie et la barre de recherche. `Escape` ne
+  peut pas faire partie d'une séquence, et l'espace s'écrit `Space`.
+- Les touches d'une séquence ne sont jamais [diffusées](tabs-and-panes.md#diffusion).
+
+## Modes
+
+Un **mode** remplace les raccourcis par des touches simples jusqu'à ce que vous en sortiez, pour redimensionner ou vous déplacer plusieurs fois sans répéter de préfixe. On y entre avec `switch_mode:<nom>`, lié à un raccourci ou à une séquence. Aucune touche n'est liée à un mode par défaut.
+
+| Mode | Touches |
+|---|---|
+| `resize` | Flèches ou `H` `J` `K` `L` : redimensionner le panneau ; `=` : égaliser ; `Enter` : sortir |
+| `panes` | Flèches ou `H` `J` `K` `L` : donner le focus ; `V` / `S` : diviser à droite / en bas ; `X` : fermer ; `Z` : zoom ; `Tab` : panneau suivant ; `R` : mode de redimensionnement ; `Enter` : sortir |
+| `tabs` | `Left` `Right` ou `H` `L` : précédent / suivant ; `Shift+Left` / `Shift+Right` : déplacer ; `T` : nouveau ; `W` : fermer ; `N` : renommer et sortir ; `1` à `9` : aller à l'onglet et sortir ; `Enter` : sortir |
+| `scroll` | Flèches ou `K` `J` : une ligne ; `PageUp` `PageDown` : une page ; `Home` `End` : début / fin ; `[` `]` : bloc précédent / suivant ; `Enter` : sortir |
+
+La section **Clavier** de l'onglet des paramètres liste les modes sous les raccourcis.
+Dépliez un mode pour ajouter une touche (**+**, ou **Ajouter une touche pour…** pour ce
+qu'il n'exécute pas encore), en retirer une (**×**) ou cocher **Quitter ensuite**.
+**Nouveau mode** crée le vôtre, que vous pouvez **Renommer** (les entrées `switch_mode:`
+suivent) ou **Supprimer** (les raccourcis et les touches qui y entrent sont retirés).
+**Rétablir** rend ses touches à un mode intégré modifié.
+Le champ en haut de la liste **Ajouter une touche pour…** la filtre par nom.
+La première ligne d’un mode déplié contient les raccourcis et les séquences qui y font entrer : **+** en ajoute un.
+
+Vous pouvez aussi les modifier, ou déclarer les vôtres, dans `keybindings.toml` :
+
+```toml
+[modes.resize]
+"Q" = "exit_mode"                  # ajoute une touche à un mode intégré
+
+[modes.git]                        # votre propre mode
+"S" = "split_down, exit"           # exécute, puis sort du mode
+"R" = "switch_mode:resize"         # remplace le mode actif
+```
+
+- Un nom de mode s'écrit avec des lettres sans accent, des chiffres et `_`. Un mode ne prend que
+  des raccourcis simples, jamais de séquences.
+- `"none"` retire une touche d'un mode intégré.
+- `Escape` sort toujours du mode. Une touche sans liaison ne fait rien et n'atteint pas le
+  programme.
+- Le mode reste quand vous changez de panneau. Il est quitté quand la fenêtre perd le
+  clavier, qu'un dialogue, un menu, la palette ou l'onglet des paramètres s'ouvre, ou
+  qu'un rechargement le supprime.
+
+## Aide des touches
+
+Pendant la saisie d'une séquence ou dans un mode, un badge en bas à droite des panneaux
+affiche les touches tapées ou le nom du mode. Après une demi-seconde, une liste en bas
+montre les touches qui peuvent suivre et ce qu'elles lancent. Le délai se règle avec
+[`[keyboard] key_hints_delay_ms`](configuration.md) ; `0` affiche la liste aussitôt.
+
 ## Protocoles clavier
 
 Certains programmes demandent au terminal un encodage du clavier plus riche, qui
@@ -271,6 +349,7 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `hints`                                  | Étiqueter les cibles à l'écran                    |
 | `create_trigger`                         | Ouvrir l'éditeur de trigger sur le texte sélectionné (aucun raccourci par défaut) |
 | `scroll_page_up`, `scroll_page_down`     | Défiler d'une page                                |
+| `scroll_line_up`, `scroll_line_down`     | Défiler d'une ligne |
 | `scroll_to_top`, `scroll_to_bottom`      | Haut / bas de l'historique                        |
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Taille de police |
 | `previous_block`, `next_block`           | Sélectionner le bloc de commande précédent / suivant |
@@ -293,6 +372,7 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `new_tab`, `close_tab`                   | Ouvrir / fermer un onglet                         |
 | `rename_tab`                             | Renommer l'onglet (pas de raccourci par défaut)   |
 | `next_tab`, `previous_tab`               | Parcourir les onglets                             |
+| `move_tab_left`, `move_tab_right`        | Déplacer l'onglet d'un cran, sans effet au bord (aucun raccourci par défaut) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Aller à un onglet par son numéro                  |
 | `command_palette`                        | Ouvrir la palette de commandes                    |
 | `open_settings`                          | Afficher l'onglet des paramètres                  |

@@ -1150,3 +1150,15 @@ the pane cannot fade without hiding the character: `fade` keeps the block baked 
 captured frame and the scene blends the two colors of the cell with the blink opacity.
 `fade` makes the cursor blink whatever its style says: without a blink it would show
 nothing, and cursors do not blink by default.
+
+### Shortcut sequences and modes: one tree, no ambiguity
+
+The shortcuts are a tree of keys: a single shortcut is a leaf of the first level, a
+sequence a path of branches. Both live in one structure, so a conflict is seen when an
+entry is inserted. A key that is both a shortcut and the start of a sequence is refused
+(the longer entry is dropped and reported) rather than resolved by a timeout: the first
+key would otherwise be delayed or lost. A user frees it with `"none"` first.
+
+A tree leaf is a `Command`: what an action or a launch does, entering a mode or leaving
+it. Modes are not an `Action`: they are named by strings of the file, and `Action` stays
+`Copy` with a fixed list.

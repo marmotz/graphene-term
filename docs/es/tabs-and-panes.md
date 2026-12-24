@@ -68,6 +68,8 @@ con el título automático. El cuadro se edita con las
   de comandos (consulte [Editor de entrada](input-editor.md)); con varios paneles en la
   pestaña, mueven en cambio el foco.
 
+Para moverse, dividir o redimensionar varias veces seguidas, o gestionar las pestañas, asigne un atajo al [modo](keybindings.md#modos) `panes`, `resize` o `tabs`.
+
 ## Barra de título del panel
 
 Cada panel tiene arriba una barra de título que muestra su título (fijado por el shell o
@@ -151,7 +153,8 @@ contador de notificaciones no vistas sigue visible por encima.
 ## Paleta de comandos
 
 `Ctrl+Shift+P` abre la paleta de comandos: todas las acciones con su atajo, «Insertar un
-snippet», luego sus [snippets](snippets.md) y luego las pestañas y paneles abiertos, para saltar a uno.
+snippet», luego sus [snippets](snippets.md) y luego las pestañas y paneles abiertos, para saltar a uno. También ofrece «Entrar en el modo …» para cada
+[modo](keybindings.md#modos), con el primer atajo asignado a él.
 
 - Escriba para filtrar. La búsqueda es aproximada (`dder` encuentra «Dividir a la
   derecha») e ignora las mayúsculas, salvo que escriba una letra mayúscula.

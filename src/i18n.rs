@@ -303,6 +303,8 @@ pub enum SettingsField {
     EffectsAnimated,
     EffectsReducedMotion,
     KeyboardIme,
+    KeyboardSequenceTimeout,
+    KeyboardKeyHintsDelay,
     WordSeparators,
     /// Whether the paths of existing files are clickable.
     FilePaths,
@@ -337,7 +339,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 51] = [
+    pub const ALL: [SettingsField; 53] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -361,6 +363,8 @@ impl SettingsField {
         SettingsField::EffectsAnimated,
         SettingsField::EffectsReducedMotion,
         SettingsField::KeyboardIme,
+        SettingsField::KeyboardSequenceTimeout,
+        SettingsField::KeyboardKeyHintsDelay,
         SettingsField::WordSeparators,
         SettingsField::FilePaths,
         SettingsField::TabPosition,
@@ -617,6 +621,13 @@ pub enum ValueError {
         shortcut: String,
     },
     UnknownAction(String),
+    /// The sequence also being a shortcut, or the start of another one.
+    SequencePrefix(String),
+    /// `Escape` in a sequence or a mode: it cancels them.
+    EscapeReserved,
+    SequenceInMode,
+    UnknownMode(String),
+    ModeName,
     /// A color that is not a string.
     ColorNotString,
     /// A string that is not a `#rrggbb` color.
@@ -919,6 +930,10 @@ pub enum Msg {
     Paste,
     ScrollPageUp,
     ScrollPageDown,
+    ScrollLineUp,
+    ScrollLineDown,
+    MoveTabLeft,
+    MoveTabRight,
     ScrollToTop,
     ScrollToBottom,
     FontSizeIncrease,
@@ -1166,6 +1181,29 @@ pub enum Msg {
     ActionDescription(Action),
     /// Foot of the command palette, after the `F1` key: it opens the help.
     PaletteHelp,
+    ModeResize,
+    ModePanes,
+    ModeTabs,
+    ModeScroll,
+    /// What a key switching to the mode of that title runs.
+    SwitchToMode(String),
+    /// The palette entry entering the mode of that title.
+    EnterMode(String),
+    ExitMode,
+    /// Title of the modes list of the keyboard section.
+    ModesTitle,
+    ModesHint,
+    NewMode,
+    /// Label of the field naming a mode.
+    ModeName,
+    ModeShortcut,
+    ModeNameError(NameError),
+    /// Checkbox of a key of a mode: the mode is left once it ran.
+    LeaveAfter,
+    /// Choice of what a new key of a mode runs.
+    AddModeKey,
+    ConfirmDeleteMode(String),
+    Restore,
     /// The small label above the title of a contextual tip.
     TipBadge,
     /// Title of a contextual tip.
@@ -1270,10 +1308,17 @@ pub enum Msg {
     NoShortcut,
     /// Shown while the next key press is captured as a shortcut.
     PressShortcut,
+    PressKeys,
     /// A captured shortcut (its key names) is bound to this other action (its label).
     AlreadyUsedBy {
         shortcut: String,
         action: String,
+    },
+    /// A captured shortcut (its key names) overlaps the sequence `other`: one starts
+    /// the other.
+    SequenceConflict {
+        shortcut: String,
+        other: String,
     },
     /// Button binding a captured shortcut over the other action.
     Replace,
@@ -1895,6 +1940,10 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::Paste => "paste",
         Msg::ScrollPageUp => "scroll-page-up",
         Msg::ScrollPageDown => "scroll-page-down",
+        Msg::ScrollLineUp => "scroll-line-up",
+        Msg::ScrollLineDown => "scroll-line-down",
+        Msg::MoveTabLeft => "move-tab-left",
+        Msg::MoveTabRight => "move-tab-right",
         Msg::ScrollToTop => "scroll-to-top",
         Msg::ScrollToBottom => "scroll-to-bottom",
         Msg::FontSizeIncrease => "font-size-increase",
@@ -2124,6 +2173,35 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             "action-description"
         }
         Msg::PaletteHelp => "palette-help",
+        Msg::ModeResize => "mode-resize",
+        Msg::ModePanes => "mode-panes",
+        Msg::ModeTabs => "mode-tabs",
+        Msg::ModeScroll => "mode-scroll",
+        Msg::SwitchToMode(name) => {
+            args.set("name", name.as_str());
+            "switch-to-mode"
+        }
+        Msg::EnterMode(name) => {
+            args.set("name", name.as_str());
+            "enter-mode"
+        }
+        Msg::ExitMode => "exit-mode",
+        Msg::ModesTitle => "modes-title",
+        Msg::ModesHint => "modes-hint",
+        Msg::NewMode => "new-mode",
+        Msg::ModeName => "mode-name",
+        Msg::ModeShortcut => "mode-shortcut",
+        Msg::ModeNameError(error) => {
+            args.set("error", name_error_key(*error));
+            "mode-name-error"
+        }
+        Msg::LeaveAfter => "leave-after",
+        Msg::AddModeKey => "add-mode-key",
+        Msg::ConfirmDeleteMode(name) => {
+            args.set("name", name.as_str());
+            "confirm-delete-mode"
+        }
+        Msg::Restore => "restore",
         Msg::TipBadge => "tip-badge",
         Msg::TipTitle(tip) => {
             args.set("tip", tip.id().replace('_', "-"));
@@ -2256,10 +2334,16 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::RemoveShortcut => "remove-shortcut",
         Msg::NoShortcut => "no-shortcut",
         Msg::PressShortcut => "press-shortcut",
+        Msg::PressKeys => "press-keys",
         Msg::AlreadyUsedBy { shortcut, action } => {
             args.set("shortcut", shortcut.as_str());
             args.set("action", action.as_str());
             "already-used-by"
+        }
+        Msg::SequenceConflict { shortcut, other } => {
+            args.set("shortcut", shortcut.as_str());
+            args.set("other", other.as_str());
+            "sequence-conflict"
         }
         Msg::Replace => "replace",
         Msg::FilterActions => "filter-actions",
@@ -2912,6 +2996,17 @@ fn reason_fluent<'a>(reason: &'a ValueError, args: &mut FluentArgs<'a>) -> &'sta
             args.set("action", action.as_str());
             "unknown-action"
         }
+        ValueError::SequencePrefix(shortcut) => {
+            args.set("shortcut", shortcut.as_str());
+            "sequence-prefix"
+        }
+        ValueError::EscapeReserved => "escape-reserved",
+        ValueError::SequenceInMode => "sequence-in-mode",
+        ValueError::UnknownMode(mode) => {
+            args.set("mode", mode.as_str());
+            "unknown-mode"
+        }
+        ValueError::ModeName => "mode-name",
         ValueError::ColorNotString => "color-not-string",
         ValueError::NotAColor(text) => {
             args.set("text", text.as_str());
@@ -3041,6 +3136,8 @@ fn field_default(field: SettingsField) -> Option<f64> {
         }
         SettingsField::QuickTerminalSize => f64::from(config.quick_terminal.size),
         SettingsField::QuickTerminalAnimation => f64::from(config.quick_terminal.animation_ms),
+        SettingsField::KeyboardSequenceTimeout => f64::from(config.keyboard.sequence_timeout_ms),
+        SettingsField::KeyboardKeyHintsDelay => f64::from(config.keyboard.key_hints_delay_ms),
         _ => return None,
     })
 }
@@ -3071,6 +3168,8 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::EffectsAnimated => "effects-animated",
         SettingsField::EffectsReducedMotion => "effects-reduced-motion",
         SettingsField::KeyboardIme => "keyboard-ime",
+        SettingsField::KeyboardSequenceTimeout => "keyboard-sequence-timeout",
+        SettingsField::KeyboardKeyHintsDelay => "keyboard-key-hints-delay",
         SettingsField::WordSeparators => "word-separators",
         SettingsField::FilePaths => "file-paths",
         SettingsField::TabPosition => "tab-position",
@@ -3206,6 +3305,10 @@ mod tests {
             Msg::Paste => 1,
             Msg::ScrollPageUp => 2,
             Msg::ScrollPageDown => 3,
+            Msg::ScrollLineUp => 325,
+            Msg::ScrollLineDown => 326,
+            Msg::MoveTabLeft => 327,
+            Msg::MoveTabRight => 328,
             Msg::ScrollToTop => 4,
             Msg::ScrollToBottom => 5,
             Msg::FontSizeIncrease => 6,
@@ -3286,6 +3389,8 @@ mod tests {
             Msg::NoShortcut => 55,
             Msg::PressShortcut => 56,
             Msg::AlreadyUsedBy { .. } => 57,
+            Msg::PressKeys => 336,
+            Msg::SequenceConflict { .. } => 337,
             Msg::Replace => 58,
             Msg::ThemeEditor => 69,
             Msg::EditedTheme => 70,
@@ -3394,6 +3499,23 @@ mod tests {
             Msg::HelpSheetKey(_) => 155,
             Msg::ActionDescription(_) => 156,
             Msg::PaletteHelp => 157,
+            Msg::ModeResize => 329,
+            Msg::ModePanes => 330,
+            Msg::ModeTabs => 331,
+            Msg::ModeScroll => 332,
+            Msg::SwitchToMode(_) => 333,
+            Msg::EnterMode(_) => 335,
+            Msg::ExitMode => 334,
+            Msg::ModesTitle => 338,
+            Msg::ModesHint => 339,
+            Msg::NewMode => 340,
+            Msg::ModeName => 341,
+            Msg::ModeShortcut => 347,
+            Msg::ModeNameError(_) => 342,
+            Msg::LeaveAfter => 343,
+            Msg::AddModeKey => 344,
+            Msg::ConfirmDeleteMode(_) => 345,
+            Msg::Restore => 346,
             Msg::ShowWelcome => 158,
             Msg::TipBadge => 159,
             Msg::TipTitle(_) => 160,
@@ -3530,7 +3652,7 @@ mod tests {
             Msg::CreateTrigger => 324,
         }
     }
-    const VARIANT_COUNT: usize = 325;
+    const VARIANT_COUNT: usize = 348;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3646,9 +3768,14 @@ mod tests {
             ValueError::Ratio => 17,
             ValueError::TabTables => 18,
             ValueError::NotString => 19,
+            ValueError::SequencePrefix(_) => 20,
+            ValueError::EscapeReserved => 21,
+            ValueError::SequenceInMode => 22,
+            ValueError::UnknownMode(_) => 23,
+            ValueError::ModeName => 24,
         }
     }
-    const REASON_COUNT: usize = 20;
+    const REASON_COUNT: usize = 25;
 
     /// Every reason of a rejected value.
     fn reasons() -> Vec<ValueError> {
@@ -3663,6 +3790,11 @@ mod tests {
             ValueError::GreaterThanZero,
             ValueError::NotEmpty,
             ValueError::NotString,
+            ValueError::SequencePrefix("Ctrl+A".into()),
+            ValueError::EscapeReserved,
+            ValueError::SequenceInMode,
+            ValueError::UnknownMode("git".into()),
+            ValueError::ModeName,
             ValueError::InvalidFeature("liga=x".into()),
             ValueError::EmptyScreen,
             ValueError::UnknownModifier {
@@ -3844,6 +3976,10 @@ mod tests {
             Msg::Paste,
             Msg::ScrollPageUp,
             Msg::ScrollPageDown,
+            Msg::ScrollLineUp,
+            Msg::ScrollLineDown,
+            Msg::MoveTabLeft,
+            Msg::MoveTabRight,
             Msg::ScrollToTop,
             Msg::ScrollToBottom,
             Msg::FontSizeIncrease,
@@ -4151,6 +4287,11 @@ mod tests {
                 shortcut: "Ctrl+C".into(),
                 action: "Copy".into(),
             },
+            Msg::PressKeys,
+            Msg::SequenceConflict {
+                shortcut: "Ctrl+A".into(),
+                other: "Ctrl+A V".into(),
+            },
             Msg::Replace,
             Msg::FilterActions,
             Msg::NoActionMatches,
@@ -4200,6 +4341,27 @@ mod tests {
         messages.extend(Action::ALL.map(Msg::ActionDescription));
         messages.extend(Format::ALL.map(Msg::ExportFormat));
         messages.push(Msg::PaletteHelp);
+        messages.extend([
+            Msg::ModeResize,
+            Msg::ModePanes,
+            Msg::ModeTabs,
+            Msg::ModeScroll,
+            Msg::SwitchToMode("git".into()),
+            Msg::EnterMode("git".into()),
+            Msg::ExitMode,
+            Msg::ModesTitle,
+            Msg::ModesHint,
+            Msg::NewMode,
+            Msg::ModeName,
+            Msg::ModeShortcut,
+            Msg::LeaveAfter,
+            Msg::AddModeKey,
+            Msg::ConfirmDeleteMode("git".into()),
+            Msg::Restore,
+        ]);
+        messages.extend(
+            [NameError::Empty, NameError::Invalid, NameError::Taken].map(Msg::ModeNameError),
+        );
         messages.push(Msg::TipBadge);
         messages.extend(Tip::ALL.map(Msg::TipTitle));
         messages.extend(Tip::ALL.map(Msg::TipText));
@@ -4964,6 +5126,7 @@ mod tests {
             Msg::ActionGroup(ActionGroup::Application),
             Msg::TipViaPalette,
             Msg::LayoutTag,
+            Msg::ModesTitle,
             Msg::SnippetGlobal,
             Msg::ProfileEditor(ProfileMsg::Points),
             Msg::ActionGroupCount {

@@ -13,6 +13,9 @@ scorciatoie valgono su Linux e su macOS (con `Ctrl`, non `Cmd`).
 - [Campi di testo](#campi-di-testo)
 - [Promemoria](#promemoria)
 - [Cambiare le scorciatoie](#cambiare-le-scorciatoie)
+- [Sequenze di tasti](#sequenze-di-tasti)
+- [Modalità](#modalità)
+- [Aiuto sui tasti](#aiuto-sui-tasti)
 - [Protocolli di tastiera](#protocolli-di-tastiera)
 - [Nomi delle azioni](#nomi-delle-azioni)
 
@@ -163,8 +166,11 @@ scorciatoia lo indica: avviala dalla tavolozza dei comandi.
 ## Cambiare le scorciatoie
 
 Usa la sezione **Tastiera** della scheda delle impostazioni (`Ctrl+,`):
-fai clic su **+** dopo le scorciatoie di un'azione e premi la nuova per aggiungerla, o
-rimuovine una. Le azioni sono raggruppate (Schede, Riquadri, Appunti, Blocchi,
+fai clic su **+** dopo le scorciatoie di un'azione digita i suoi tasti e poi `Invio` per aggiungerla, o
+rimuovine una: un tasto forma una scorciatoia, più tasti una
+[sequenza](#sequenze-di-tasti), `Esc` annulla. Una sequenza che termina con `Invio` si può
+scrivere solo nel file. Una scorciatoia già usata si può sostituire; una che eseguirebbe
+un'azione e inizierebbe anche una sequenza si può solo annullare. Le azioni sono raggruppate (Schede, Riquadri, Appunti, Blocchi,
 Scorrimento e ricerca, Carattere, Applicazione), ogni gruppo compresso quando si apre
 la sezione: fai clic sulla sua intestazione per espanderlo o comprimerlo, o usa
 **Espandi tutto** e **Comprimi tutto** a destra della barra del filtro.
@@ -224,6 +230,78 @@ Regole:
   con una lettera corrisponde al tasto dove si trova quella lettera su una tastiera
   statunitense.
 
+## Sequenze di tasti
+
+Una scorciatoia può anche essere una **sequenza**: più scorciatoie digitate una dopo l'altra, scritte separate da uno spazio.
+
+```toml
+[keybindings]
+"Ctrl+A V" = "split_right"         # Ctrl+A, poi V
+"Ctrl+A R" = "switch_mode:resize"  # entra in una modalità
+"Ctrl+Shift+T" = "none"            # libera il tasto per iniziare una sequenza
+"Ctrl+Shift+T X" = "close_tab"
+```
+
+- Mentre si digita una sequenza, i suoi tasti non arrivano al programma. Un tasto che non
+  la continua la annulla e viene scartato, come `Escape`. Un tasto modificatore da solo
+  non cambia nulla.
+- Una sequenza incompleta viene abbandonata dopo cinque secondi: si cambia con
+  [`[keyboard] sequence_timeout_ms`](configuration.md), `0` attende per sempre.
+- Una scorciatoia non può insieme eseguire un'azione e iniziare una sequenza: per fare di
+  `Ctrl+Shift+T` un prefisso, assegnale prima `"none"`. Una voce in conflitto viene
+  segnalata e ignorata.
+- Una sequenza prevale sull'editor di input e sulla barra di ricerca. `Escape` non può
+  far parte di una sequenza, e lo spazio si scrive `Space`.
+- I tasti di una sequenza non vengono mai [trasmessi](tabs-and-panes.md#broadcast).
+
+## Modalità
+
+Una **modalità** sostituisce le scorciatoie con tasti singoli finché non ne esci, per ridimensionare o spostarti più volte senza ripetere un prefisso. Si entra con `switch_mode:<nome>`, assegnato a una scorciatoia o a una sequenza. Per impostazione predefinita nessun tasto è assegnato a una modalità.
+
+| Modalità | Tasti |
+|---|---|
+| `resize` | Frecce o `H` `J` `K` `L`: ridimensiona il riquadro; `=`: uguaglia; `Enter`: esci |
+| `panes` | Frecce o `H` `J` `K` `L`: sposta il focus; `V` / `S`: dividi a destra / in basso; `X`: chiudi; `Z`: zoom; `Tab`: riquadro successivo; `R`: modalità ridimensionamento; `Enter`: esci |
+| `tabs` | `Left` `Right` o `H` `L`: precedente / successiva; `Shift+Left` / `Shift+Right`: sposta; `T`: nuova; `W`: chiudi; `N`: rinomina ed esci; `1` a `9`: vai alla scheda ed esci; `Enter`: esci |
+| `scroll` | Frecce o `K` `J`: una riga; `PageUp` `PageDown`: una pagina; `Home` `End`: inizio / fine; `[` `]`: blocco precedente / successivo; `Enter`: esci |
+
+La sezione **Tastiera** della scheda delle impostazioni elenca le modalità sotto le
+scorciatoie. Espandi una modalità per aggiungere un tasto (**+**, o **Aggiungi un tasto
+per…** per ciò che non esegue ancora), rimuoverne uno (**×**) o spuntare **Esci dopo**.
+**Nuova modalità** ne crea una tua, che puoi **Rinominare** (le voci `switch_mode:` la
+seguono) o **Eliminare** (vengono rimossi le scorciatoie e i tasti che la attivano).
+**Ripristina** restituisce i suoi tasti a una modalità integrata modificata.
+Il campo in cima all’elenco **Aggiungi un tasto per…** lo filtra per nome.
+La prima riga di una modalità espansa contiene le scorciatoie e le sequenze che la attivano: **+** ne aggiunge una.
+
+Puoi anche modificarle, o dichiararne di tue, in `keybindings.toml`:
+
+```toml
+[modes.resize]
+"Q" = "exit_mode"                  # aggiunge un tasto a una modalità integrata
+
+[modes.git]                        # la tua modalità
+"S" = "split_down, exit"           # esegue, poi esce dalla modalità
+"R" = "switch_mode:resize"         # sostituisce la modalità attiva
+```
+
+- Il nome di una modalità usa lettere senza accenti, cifre e `_`. Una modalità accetta solo
+  scorciatoie singole, mai sequenze.
+- `"none"` toglie un tasto da una modalità integrata.
+- `Escape` esce sempre dalla modalità. Un tasto senza assegnazione non fa nulla e non
+  arriva al programma.
+- La modalità resta quando cambi riquadro. Si esce quando la finestra perde la tastiera,
+  si apre una finestra di dialogo, un menu, la tavolozza o la scheda delle impostazioni,
+  oppure un ricaricamento la rimuove.
+
+## Aiuto sui tasti
+
+Mentre si digita una sequenza o è attiva una modalità, un indicatore nell'angolo in basso
+a destra dei riquadri mostra i tasti digitati o il nome della modalità. Dopo mezzo
+secondo, un elenco in basso mostra i tasti che possono seguire e cosa eseguono. L'attesa
+si imposta con [`[keyboard] key_hints_delay_ms`](configuration.md); `0` mostra l'elenco
+subito.
+
 ## Protocolli di tastiera
 
 Alcuni programmi chiedono al terminale una codifica della tastiera più ricca, che
@@ -265,6 +343,7 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `hints`                                  | Etichettare gli elementi a schermo                |
 | `create_trigger`                         | Aprire l'editor dei trigger sul testo selezionato (nessuna scorciatoia predefinita) |
 | `scroll_page_up`, `scroll_page_down`     | Scorrere di una pagina                            |
+| `scroll_line_up`, `scroll_line_down`     | Scorrere di una riga |
 | `scroll_to_top`, `scroll_to_bottom`      | Inizio / fine della cronologia                    |
 | `font_size_increase`, `font_size_decrease`, `font_size_reset`, `font_size_reset_all` | Dimensione del carattere |
 | `previous_block`, `next_block`           | Selezionare il blocco di comando precedente / successivo |
@@ -287,6 +366,7 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `new_tab`, `close_tab`                   | Aprire / chiudere una scheda                      |
 | `rename_tab`                             | Rinominare la scheda (nessuna scorciatoia predefinita) |
 | `next_tab`, `previous_tab`               | Scorrere le schede                                |
+| `move_tab_left`, `move_tab_right`        | Spostare la scheda di un posto, senza effetto al bordo (nessuna scorciatoia predefinita) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Andare a una scheda tramite il suo numero         |
 | `command_palette`                        | Aprire la tavolozza dei comandi                   |
 | `open_settings`                          | Mostrare la scheda delle impostazioni             |
