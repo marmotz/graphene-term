@@ -600,6 +600,7 @@ mode-panes = Panes
 mode-tabs = Tabs
 mode-scroll = Scroll
 switch-to-mode = Mode: { $name }
+enter-mode = Enter { $name } mode
 exit-mode = Exit mode
 # Contextual tips: the label above the title, the title and the text of each tip.
 tip-badge = Tip

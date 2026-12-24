@@ -1,0 +1,22 @@
+type = "feature"
+guide = "tabs-and-panes.md#command-palette"
+
+en = """
+The command palette lists an entry to enter each mode, with the shortcut bound to it.
+"""
+
+fr = """
+La palette de commandes propose d'entrer dans chaque mode, avec le raccourci qui y mène.
+"""
+
+es = """
+La paleta de comandos ofrece entrar en cada modo, con el atajo asignado.
+"""
+
+de = """
+Die Befehlspalette bietet an, in jeden Modus zu wechseln, mit dem dafür belegten Tastenkürzel.
+"""
+
+it = """
+La tavolozza dei comandi permette di entrare in ogni modalità, con la scorciatoia che la attiva.
+"""

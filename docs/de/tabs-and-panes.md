@@ -159,7 +159,8 @@ Der Zähler ungesehener Benachrichtigungen bleibt darüber sichtbar.
 ## Befehlspalette
 
 `Ctrl+Shift+P` öffnet die Befehlspalette: jede Aktion mit ihrem Tastenkürzel, «Snippet einfügen»,
-dann Ihre [Snippets](snippets.md), dann die offenen Tabs und Bereiche, um zu einem zu springen.
+dann Ihre [Snippets](snippets.md), dann die offenen Tabs und Bereiche, um zu einem zu springen. Außerdem bietet sie «In den Modus … wechseln» für jeden
+[Modus](keybindings.md#modi), mit dem ersten dafür belegten Tastenkürzel.
 
 - Tippen zum Filtern. Die Suche ist unscharf (`nrt` findet „Nach rechts teilen“) und
   ignoriert Groß- und Kleinschreibung, außer Sie tippen einen Großbuchstaben.

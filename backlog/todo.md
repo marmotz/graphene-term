@@ -18,7 +18,7 @@ _terminé — voir [technical.md](features/regex-triggers/technical.md)_ — 7/7
 
 ## Raccourcis modaux et enchaînés ·  [overview](features/modal-keybindings/overview.md)
 
-_tâches créées — voir [technical.md](features/modal-keybindings/technical.md)_ — 4/7 tasks done
+_tâches créées — voir [technical.md](features/modal-keybindings/technical.md)_ — 5/7 tasks done
 
 | Done | Issue                                                       | Title                                                                     | Blocked by |
 |------|-------------------------------------------------------------|---------------------------------------------------------------------------|------------|
@@ -26,7 +26,7 @@ _tâches créées — voir [technical.md](features/modal-keybindings/technical.m
 | [x]  | [#389](https://github.com/marmotz/graphene-term/issues/389) | feat(keybindings): parse shortcut sequences and modes in keybindings.toml | #388       |
 | [x]  | [#390](https://github.com/marmotz/graphene-term/issues/390) | feat(keybindings): route shortcut sequences and modes in the window       | #389       |
 | [x]  | [#391](https://github.com/marmotz/graphene-term/issues/391) | feat(keybindings): show the active mode and the next keys                 | #390       |
-| [ ]  | [#392](https://github.com/marmotz/graphene-term/issues/392) | feat(palette): list the modes in the command palette                      | #390       |
+| [x]  | [#392](https://github.com/marmotz/graphene-term/issues/392) | feat(palette): list the modes in the command palette                      | #390       |
 | [ ]  | [#393](https://github.com/marmotz/graphene-term/issues/393) | feat(settings): capture shortcut sequences                                | #389       |
 | [ ]  | [#394](https://github.com/marmotz/graphene-term/issues/394) | feat(settings): manage the modes                                          | #393       |
 

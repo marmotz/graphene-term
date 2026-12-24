@@ -583,6 +583,7 @@ mode-panes = Paneles
 mode-tabs = Pestañas
 mode-scroll = Desplazamiento
 switch-to-mode = Modo: { $name }
+enter-mode = Entrar en el modo { $name }
 exit-mode = Salir del modo
 # Consejos contextuales: la etiqueta sobre el título, el título y el texto de cada consejo.
 tip-badge = Consejo

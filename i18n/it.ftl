@@ -583,6 +583,7 @@ mode-panes = Riquadri
 mode-tabs = Schede
 mode-scroll = Scorrimento
 switch-to-mode = Modalità: { $name }
+enter-mode = Entra nella modalità { $name }
 exit-mode = Esci dalla modalità
 # Suggerimenti contestuali: l'etichetta sopra il titolo, il titolo e il testo di ogni suggerimento.
 tip-badge = Suggerimento

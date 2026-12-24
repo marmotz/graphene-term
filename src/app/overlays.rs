@@ -12,7 +12,7 @@ use crate::easter_eggs;
 use crate::easter_eggs::art::ArtLayout;
 use crate::easter_eggs::secrets::{self, Secret};
 use crate::i18n::{self, ConfigMsg, Lang, Msg};
-use crate::input::keybindings::{Binding, Launch};
+use crate::input::keybindings::{Command as KeyCommand, Launch};
 use crate::input::mouse;
 use crate::platform::clipboard;
 use crate::platform::opener;
@@ -226,6 +226,7 @@ impl Session {
             &layouts,
             |action| command_palette::available(action, &self.workspace, self.geometry(), &context),
         ));
+        entries.extend(command_palette::mode_entries(self.lang, &self.keybindings));
         self.overlay = Some(Overlay::Palette {
             picker: None,
             palette: Box::new(CommandPalette::new(self.lang, entries, recent)),
@@ -641,12 +642,19 @@ impl Session {
         };
         match command {
             Command::Action(action) => {
-                remember_recent(palette.recent(), action);
+                save_recent(&command_palette::remember(palette.recent(), action));
                 self.run_action(action, event_loop);
             }
             Command::Launch(launch) => {
-                remember_recent(palette.recent(), launch.clone());
+                save_recent(&command_palette::remember(palette.recent(), launch.clone()));
                 self.run_launch(launch);
+            }
+            Command::Mode(name) => {
+                // Looked up again: a reload may have removed it meanwhile.
+                if let Some(id) = self.keybindings.mode_id(&name) {
+                    save_recent(&command_palette::remember_mode(palette.recent(), &name));
+                    self.run_command(KeyCommand::SwitchMode(id), event_loop);
+                }
             }
             Command::Tab(index) => self.change_tab(|workspace| workspace.select(index)),
             Command::Pane(id) => self.focus_pane(id),
@@ -940,13 +948,12 @@ fn launch_names() -> (Vec<String>, Vec<String>) {
         .unwrap_or_default()
 }
 
-/// Puts `binding` first in the palette's recent file; a failure is only logged.
-fn remember_recent(recent: &[String], binding: impl Into<Binding>) {
+/// Writes the palette's recent file; a failure is only logged.
+fn save_recent(recent: &[String]) {
     let Some(path) = command_palette::recent_path() else {
         return;
     };
-    let recent = command_palette::remember(recent, binding);
-    if let Err(error) = command_palette::save_recent(&path, &recent) {
+    if let Err(error) = command_palette::save_recent(&path, recent) {
         log::warn!("cannot write {}: {error}", path.display());
     }
 }

@@ -582,6 +582,7 @@ mode-panes = Panneaux
 mode-tabs = Onglets
 mode-scroll = Défilement
 switch-to-mode = Mode : { $name }
+enter-mode = Entrer dans le mode { $name }
 exit-mode = Quitter le mode
 # Astuces contextuelles : l'étiquette au-dessus du titre, le titre et le texte de chaque astuce.
 tip-badge = Astuce

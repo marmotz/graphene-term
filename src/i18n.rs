@@ -1187,6 +1187,8 @@ pub enum Msg {
     ModeScroll,
     /// What a key switching to the mode of that title runs.
     SwitchToMode(String),
+    /// The palette entry entering the mode of that title.
+    EnterMode(String),
     ExitMode,
     /// The small label above the title of a contextual tip.
     TipBadge,
@@ -2157,6 +2159,10 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::SwitchToMode(name) => {
             args.set("name", name.as_str());
             "switch-to-mode"
+        }
+        Msg::EnterMode(name) => {
+            args.set("name", name.as_str());
+            "enter-mode"
         }
         Msg::ExitMode => "exit-mode",
         Msg::TipBadge => "tip-badge",
@@ -3453,6 +3459,7 @@ mod tests {
             Msg::ModeTabs => 331,
             Msg::ModeScroll => 332,
             Msg::SwitchToMode(_) => 333,
+            Msg::EnterMode(_) => 335,
             Msg::ExitMode => 334,
             Msg::ShowWelcome => 158,
             Msg::TipBadge => 159,
@@ -3590,7 +3597,7 @@ mod tests {
             Msg::CreateTrigger => 324,
         }
     }
-    const VARIANT_COUNT: usize = 335;
+    const VARIANT_COUNT: usize = 336;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -4280,6 +4287,7 @@ mod tests {
             Msg::ModeTabs,
             Msg::ModeScroll,
             Msg::SwitchToMode("git".into()),
+            Msg::EnterMode("git".into()),
             Msg::ExitMode,
         ]);
         messages.push(Msg::TipBadge);

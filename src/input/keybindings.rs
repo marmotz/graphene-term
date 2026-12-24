@@ -380,7 +380,7 @@ impl From<Shortcut> for KeySequence {
 }
 
 /// Value of a `keybindings.toml` entry that enters a mode, followed by its name.
-const SWITCH_MODE_PREFIX: &str = "switch_mode:";
+pub(crate) const SWITCH_MODE_PREFIX: &str = "switch_mode:";
 /// Value of a `keybindings.toml` entry that leaves the mode.
 const EXIT_MODE: &str = "exit_mode";
 /// Suffix, after a comma, of a mode entry that leaves the mode once run.
@@ -1063,6 +1063,13 @@ impl Keybindings {
 
     /// What `sequence` runs, `None` when unbound or only the start of longer ones.
     fn leaf(&self, sequence: &KeySequence) -> Option<&Binding> {
+        match self.bound_command(sequence)? {
+            Command::Binding(binding) => Some(binding),
+            Command::SwitchMode(_) | Command::ExitMode => None,
+        }
+    }
+
+    fn bound_command(&self, sequence: &KeySequence) -> Option<&Command> {
         let (last, prefix) = sequence.keys().split_last()?;
         let mut level = &self.tree;
         for shortcut in prefix {
@@ -1072,9 +1079,18 @@ impl Keybindings {
             }
         }
         match level.get(last) {
-            Some(Node::Leaf(Command::Binding(binding))) => Some(binding),
+            Some(Node::Leaf(command)) => Some(command),
             _ => None,
         }
+    }
+
+    /// The first sequence entering the mode `id`, as the command palette shows it.
+    pub fn mode_label(&self, id: ModeId) -> Option<String> {
+        let target = Command::SwitchMode(id);
+        self.order
+            .iter()
+            .find(|sequence| self.bound_command(sequence) == Some(&target))
+            .map(KeySequence::label)
     }
 
     /// The sequences bound to `action`, each once: its defaults still bound, then the

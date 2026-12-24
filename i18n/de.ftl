@@ -583,6 +583,7 @@ mode-panes = Bereiche
 mode-tabs = Tabs
 mode-scroll = Blättern
 switch-to-mode = Modus: { $name }
+enter-mode = In den Modus { $name } wechseln
 exit-mode = Modus verlassen
 # Kontextbezogene Tipps: die Marke über dem Titel, Titel und Text jedes Tipps.
 tip-badge = Tipp

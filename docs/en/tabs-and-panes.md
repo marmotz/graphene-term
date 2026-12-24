@@ -146,7 +146,8 @@ notifications stays visible above it.
 
 `Ctrl+Shift+P` opens the command palette: every action with its shortcut, **Insert a snippet**,
 then your [snippets](snippets.md), then the open tabs and panes, to jump to one, then
-the [layouts and profiles](profiles-and-layouts.md#shortcuts-palette-and-menu).
+the [layouts and profiles](profiles-and-layouts.md#shortcuts-palette-and-menu), and
+**Enter … mode** for each [mode](keybindings.md#modes), with the first shortcut bound to it.
 
 - Type to filter. The search is fuzzy (`spr` finds "Split right") and ignores case,
   unless you type an uppercase letter.
