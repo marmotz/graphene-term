@@ -303,6 +303,9 @@ Le bouton **Journal des versions** sous ces paramètres ouvre le journal des ver
 
 Un changement s'applique à la notification suivante.
 
+Les notifications des [triggers](triggers.md#notifications) sont demandées dans
+`triggers.toml` : ces réglages ne les désactivent pas.
+
 #### `[notifications.rate_limit]`
 
 Empêche un programme qui boucle d'inonder le bureau : quelques notifications d'affilée

@@ -3,6 +3,7 @@
 
 pub mod highlights;
 pub mod presets;
+mod scan;
 
 use alacritty_terminal::term::search::RegexSearch;
 
@@ -96,6 +97,16 @@ impl Triggers {
     pub fn list(&self) -> &[Trigger] {
         &self.list
     }
+}
+
+/// Every built-in trigger, for the benchmarks.
+pub fn all_presets() -> Triggers {
+    let text: String = TriggerPreset::ALL
+        .iter()
+        .map(|preset| format!("[[trigger]]\npreset = \"{}\"\n", preset.id()))
+        .collect();
+    let (configs, _) = crate::config::parse_triggers(&text);
+    Triggers::default().updated(&configs, Lang::EnUs)
 }
 
 /// `None` for a pattern that does not compile: the reader of the file already rejects it.

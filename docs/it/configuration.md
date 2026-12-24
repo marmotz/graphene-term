@@ -302,6 +302,9 @@ Il pulsante **Registro delle versioni** sotto queste impostazioni apre il regist
 
 Una modifica si applica alla notifica successiva.
 
+Le notifiche dei [trigger](triggers.md#notifiche) si richiedono in `triggers.toml`:
+queste impostazioni non le disattivano.
+
 #### `[notifications.rate_limit]`
 
 Impedisce a un programma in loop di inondare il desktop: alcune notifiche di fila

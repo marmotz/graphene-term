@@ -1021,6 +1021,24 @@ editing code (`ConfigEdit`, completion of the defaults, pruning) only knows tabl
 keys, and would have had to learn arrays of tables. A built-in trigger is written by its
 name (`preset`), its pattern is not copied: it follows the version of Graphene.
 
+### Two passes of the trigger scanner
+
+The triggers that notify are searched twice. After each read, the screen of the running
+command down to the cursor line: a password prompt ends with no newline and is notified at
+once. On the `end` signal, the whole output, history included: it catches the lines that
+left the screen between two reads, without counting lines. A match seen twice does nothing
+more, each trigger acting once per command. Following the last line searched is wrong once
+the history of the live grid is full (alacritty does not count the dropped lines), and
+searching the raw bytes would see escape sequences and overwrites.
+
+The replay of a journal is not a separate pause: the timeline already knows it replays
+(`set_replaying`), and a match then uses its trigger up without a notice, so a running
+command is not notified again after a window attaches back.
+
+The `triggers` benchmark reads the `cat` recording in 4 KiB reads: 1.5 ms without
+triggers, 3.2 ms with the four built-in ones, about 80 µs per read. The cost follows the
+number of reads, not their size, and ends for a trigger once it has matched.
+
 ### Highlights computed at drawing
 
 The highlights of the triggers are not stored: each new frame searches the logical lines

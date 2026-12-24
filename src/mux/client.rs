@@ -1930,6 +1930,7 @@ mod tests {
 
     use crate::mux::journal::Journal;
     use crate::renderer::graphics::ImageStore;
+    use crate::timeline::PaneNotice;
     use crate::timeline::testing::{TOKEN, end, prompt, start, texts};
 
     /// Keeps the events of a pane, through its replay gate.
@@ -2095,6 +2096,27 @@ mod tests {
             [Some(Duration::from_millis(1500)), None, None]
         );
         assert!(durations[3].is_some());
+    }
+
+    #[test]
+    fn a_replayed_match_is_never_notified_again() {
+        let (configs, errors) = crate::config::parse_triggers(
+            "[[trigger]]\nname = \"t\"\npattern = \"boom\"\nnotify = true\n",
+        );
+        assert!(errors.is_empty());
+        let triggers = crate::timeline::triggers::Triggers::default()
+            .updated(&configs, crate::i18n::Lang::EnUs);
+        let stream = format!("{}boom\r\n", start("a"));
+        let (mut replayed, _) = pane(100);
+        lock(&replayed.timeline).set_triggers(triggers);
+        replayed.replay(0, false, stream.as_bytes());
+        replayed.parse(b"boom\r\n");
+        replayed.parse(end(0).as_bytes());
+        let notices = lock(&replayed.timeline).take_notices();
+        assert!(
+            matches!(notices[..], [PaneNotice::CommandFinished { .. }]),
+            "{notices:?}"
+        );
     }
 
     #[test]

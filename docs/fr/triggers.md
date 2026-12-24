@@ -74,6 +74,18 @@ l'historique dès que le fichier est enregistré. Il a besoin de
 l'[intégration shell](command-blocks.md#intégration-shell) : un panneau sans elle n'a
 aucune sortie de commande à parcourir.
 
+## Notifications
+
+Un trigger avec `notify` envoie une notification quand la sortie d'une commande lui
+correspond : son titre est le nom du trigger, son corps la ligne, coupée à 200 caractères.
+Il notifie une fois par commande, à la première correspondance, dès que la ligne apparaît,
+invite sans retour à la ligne comme `Password:` comprise.
+
+Comme les autres notifications, elle n'apparaît pas pour le panneau que vous regardez,
+elle est comptée sur son onglet et respecte la
+[limite de débit](configuration.md#notificationsrate_limit). Rien n'est envoyé pour le
+texte de l'invite, pour un programme plein écran ni sans l'intégration shell.
+
 ## Limites
 
 Une correspondance tient dans une ligne, repliements compris.

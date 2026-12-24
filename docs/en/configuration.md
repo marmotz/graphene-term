@@ -290,6 +290,9 @@ The **Version log** button under these settings opens the version log, the whole
 
 A change applies to the next notification.
 
+The notifications of [triggers](triggers.md#notifications) are asked for in
+`triggers.toml`: these settings do not turn them off.
+
 #### `[notifications.rate_limit]`
 
 Keeps a program that loops from flooding the desktop: a few notifications in a row all

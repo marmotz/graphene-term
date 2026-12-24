@@ -41,9 +41,10 @@ décommenter la ligne ci-dessous.
 - **Recherche dans l'historique** avec `Ctrl+Shift+F` : toutes les occurrences
   surlignées, bascules casse, regex et mot entier, filtres commande / sortie et code de
   retour : [recherche dans l'historique](docs/fr/command-blocks.md#rechercher-dans-lhistorique).
-- **Surlignage de la sortie** : colorer les correspondances de vos propres motifs, ou leur
-  ligne entière, dans la sortie des commandes, avec des motifs fournis pour les erreurs et
-  les avertissements : [triggers](docs/fr/triggers.md#surlignage).
+- **Triggers sur la sortie** : colorer les correspondances de vos propres motifs, ou leur
+  ligne entière, dans la sortie des commandes, ou être notifié à la première, avec des
+  motifs fournis pour les erreurs, les avertissements, les fins de compilation et les
+  demandes de mot de passe : [triggers](docs/fr/triggers.md).
 - **Intégration shell automatique** pour zsh, bash et fish, sans modifier vos fichiers
   de configuration : [intégration shell](docs/fr/command-blocks.md#intégration-shell).
 - **Sessions SSH** : joignez un hôte avec `ssh` et gardez-y les blocs de commande et

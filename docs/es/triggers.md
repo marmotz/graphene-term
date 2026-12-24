@@ -74,6 +74,18 @@ mientras se muestra un programa a pantalla completa. Se aplica a todo el histori
 cuanto se guarda el archivo. Necesita la integración con el shell: un panel sin ella no
 tiene salida de comandos que recorrer.
 
+## Notificaciones
+
+Un trigger con `notify` envía una notificación cuando la salida de un comando coincide
+con él: su título es el nombre del trigger y su cuerpo la línea, cortada a 200 caracteres.
+Notifica una vez por comando, en la primera coincidencia, en cuanto aparece la línea,
+incluida una petición sin salto de línea como `Password:`.
+
+Como las demás notificaciones, no se muestra para el panel que está mirando, se cuenta en
+su pestaña y respeta el
+[límite de frecuencia](configuration.md#notificationsrate_limit). No se envía nada por el
+texto del prompt, por un programa a pantalla completa ni sin la integración con el shell.
+
 ## Límites
 
 Una coincidencia cabe en una línea, incluidas sus partes ajustadas.

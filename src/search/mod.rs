@@ -475,6 +475,24 @@ fn find<L>(
     matches
 }
 
+/// The first match of [`find_in`], without searching the lines after it.
+pub(crate) fn find_first<L>(
+    term: &Term<L>,
+    regex: &mut RegexSearch,
+    start: Point,
+    end: Point,
+) -> Option<RangeInclusive<Point>> {
+    let mut from = start;
+    while from <= end {
+        let to = term.line_search_right(from).min(end);
+        if let Some(found) = find_in(term, regex, from, to).into_iter().next() {
+            return Some(found);
+        }
+        from = Point::new(to.line + 1, Column(0));
+    }
+    None
+}
+
 /// The matches of `regex` between `start` and `end`, both included, left to right and
 /// top to bottom. Nothing when `start` is after `end`.
 ///

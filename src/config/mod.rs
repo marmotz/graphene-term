@@ -357,8 +357,8 @@ impl Config {
     }
 }
 
-/// Reads the text of a `triggers.toml`, for the tests of the other modules.
-#[cfg(test)]
+/// Reads the text of a `triggers.toml`, for the benchmarks and the tests of the other
+/// modules.
 pub(crate) fn parse_triggers(text: &str) -> (Vec<TriggerConfig>, Vec<ConfigError>) {
     triggers::parse(text, &[], Path::new(TRIGGERS_FILE))
 }

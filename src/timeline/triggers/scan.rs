@@ -1,0 +1,184 @@
+//! The output of the running command searched as it arrives, for the actions of the
+//! triggers that happen once: notifications.
+
+use alacritty_terminal::grid::Dimensions;
+use alacritty_terminal::index::{Column, Line, Point};
+use alacritty_terminal::term::{Term, TermMode};
+
+use crate::search;
+use crate::timeline::{PaneNotice, Phase, Timeline};
+
+/// Characters of the line a notification shows, at most.
+const LINE_LIMIT: usize = 200;
+
+impl Timeline {
+    /// Searches the screen of the running command down to the cursor, its line
+    /// included: a password prompt ends with no newline. Called after each read.
+    /// Nothing at the prompt or on the alternate screen. A match of replayed output
+    /// uses up its trigger without any action: it happened when first written.
+    pub fn scan_triggers<L>(&mut self, term: &Term<L>) {
+        if self.current.phase != Phase::Running || term.mode().contains(TermMode::ALT_SCREEN) {
+            return;
+        }
+        let cursor = term.grid().cursor.point.line;
+        self.scan_lines(
+            term,
+            term.line_search_left(Point::new(Line(0), Column(0))),
+            term.line_search_right(Point::new(cursor, term.last_column())),
+        );
+    }
+
+    /// Searches the whole output of the command that ends, history included, for the
+    /// lines that left the screen between two reads.
+    pub(in crate::timeline) fn scan_output_triggers<L>(&mut self, term: &Term<L>) {
+        self.scan_lines(
+            term,
+            Point::new(term.topmost_line(), Column(0)),
+            Point::new(term.bottommost_line(), term.last_column()),
+        );
+    }
+
+    fn scan_lines<L>(&mut self, term: &Term<L>, start: Point, end: Point) {
+        for trigger in &mut self.triggers.list {
+            if !trigger.notify || self.current.fired.contains(&trigger.id) {
+                continue;
+            }
+            let Some(found) = search::find_first(term, &mut trigger.search, start, end) else {
+                continue;
+            };
+            self.current.fired.insert(trigger.id);
+            if self.replaying {
+                continue;
+            }
+            let line = term.bounds_to_string(
+                term.line_search_left(*found.start()),
+                term.line_search_right(*found.end()),
+            );
+            self.notices.push(PaneNotice::Trigger {
+                name: trigger.name.clone(),
+                line: line.trim().chars().take(LINE_LIMIT).collect(),
+            });
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::i18n::Lang;
+    use crate::timeline::testing::{Session, end, start};
+    use crate::timeline::triggers::Triggers;
+
+    const BOOM: &str = "[[trigger]]\nname = \"t\"\npattern = \"boom\"\nnotify = true\n";
+
+    fn triggers(text: &str) -> Triggers {
+        let (configs, errors) = crate::config::parse_triggers(text);
+        assert_eq!(errors, Vec::new());
+        Triggers::default().updated(&configs, Lang::EnUs)
+    }
+
+    fn session(text: &str) -> Session {
+        let mut session = Session::new(100);
+        session.timeline.set_triggers(triggers(text));
+        session
+    }
+
+    /// Feeds `bytes` as one read, then scans.
+    fn read(session: &mut Session, bytes: &str) {
+        session.feed(bytes);
+        session.timeline.scan_triggers(&session.term);
+    }
+
+    /// The lines of the trigger notices queued.
+    fn lines(session: &mut Session) -> Vec<String> {
+        session
+            .timeline
+            .take_notices()
+            .into_iter()
+            .filter_map(|notice| match notice {
+                PaneNotice::Trigger { line, .. } => Some(line),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn only_the_first_match_of_a_command_is_notified() {
+        let mut session = session(BOOM);
+        read(&mut session, &start("a"));
+        read(&mut session, "  boom one\r\nboom two\r\n");
+        assert_eq!(lines(&mut session), ["boom one"]);
+        read(&mut session, "boom three\r\n");
+        read(&mut session, &end(0));
+        assert_eq!(lines(&mut session), [""; 0]);
+        // The next command has its own.
+        read(&mut session, &start("b"));
+        read(&mut session, "boom\r\n");
+        assert_eq!(lines(&mut session), ["boom"]);
+    }
+
+    #[test]
+    fn a_prompt_without_a_newline_is_notified_at_once() {
+        let mut session = session("[[trigger]]\npreset = \"password\"\n");
+        read(&mut session, &start("sudo ls"));
+        read(&mut session, "Password: ");
+        assert_eq!(lines(&mut session), ["Password:"]);
+    }
+
+    #[test]
+    fn a_line_gone_to_the_history_between_two_reads_is_caught_at_the_end() {
+        let mut session = session(BOOM);
+        read(&mut session, &start("a"));
+        read(&mut session, &format!("boom\r\n{}", "x\r\n".repeat(20)));
+        assert_eq!(lines(&mut session), [""; 0]);
+        read(&mut session, &end(0));
+        assert_eq!(lines(&mut session), ["boom"]);
+    }
+
+    #[test]
+    fn a_wrapped_line_is_notified_whole_and_shortened() {
+        let mut session = session(BOOM);
+        read(&mut session, &start("a"));
+        read(&mut session, &format!("{}boom", "a".repeat(30)));
+        assert_eq!(lines(&mut session), [format!("{}boom", "a".repeat(30))]);
+        read(&mut session, &end(0));
+        read(&mut session, &start("b"));
+        read(&mut session, &format!("boom{}", "b".repeat(300)));
+        assert_eq!(lines(&mut session)[0].chars().count(), LINE_LIMIT);
+    }
+
+    #[test]
+    fn nothing_is_notified_at_the_prompt_nor_on_the_alternate_screen() {
+        let mut session = session(BOOM);
+        read(&mut session, "$ echo boom");
+        assert_eq!(lines(&mut session), [""; 0]);
+        read(&mut session, &format!("\r\n{}\x1b[?1049hboom", start("a")));
+        assert_eq!(lines(&mut session), [""; 0]);
+    }
+
+    #[test]
+    fn replayed_matches_use_up_their_trigger_without_a_notice() {
+        let mut session = session(BOOM);
+        session.timeline.set_replaying(true);
+        read(&mut session, &start("a"));
+        read(&mut session, "boom\r\n");
+        session.timeline.set_replaying(false);
+        read(&mut session, "boom\r\n");
+        assert_eq!(lines(&mut session), [""; 0]);
+    }
+
+    #[test]
+    fn a_trigger_without_notification_is_not_scanned_and_a_reload_keeps_what_fired() {
+        let mut session =
+            session("[[trigger]]\nname = \"h\"\npattern = \"boom\"\nhighlight = \"line\"\n");
+        read(&mut session, &start("a"));
+        read(&mut session, "boom\r\n");
+        assert_eq!(lines(&mut session), [""; 0]);
+        session.timeline.set_triggers(triggers(BOOM));
+        read(&mut session, "x");
+        assert_eq!(lines(&mut session), ["boom"]);
+        session.timeline.set_triggers(triggers(BOOM));
+        read(&mut session, "x");
+        assert_eq!(lines(&mut session), [""; 0]);
+    }
+}

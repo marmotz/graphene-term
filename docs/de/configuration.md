@@ -302,6 +302,9 @@ Die Schaltfläche **Versionsprotokoll** unter diesen Einstellungen öffnet das V
 
 Eine Änderung gilt ab der nächsten Benachrichtigung.
 
+Die Benachrichtigungen der [Trigger](triggers.md#benachrichtigungen) werden in
+`triggers.toml` verlangt: Diese Einstellungen schalten sie nicht ab.
+
 #### `[notifications.rate_limit]`
 
 Hält ein Programm in einer Schleife davon ab, den Desktop zu überfluten: Einige

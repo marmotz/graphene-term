@@ -72,6 +72,18 @@ not while a full-screen program is shown. It applies to the whole history as soo
 file is saved. It needs the [shell integration](command-blocks.md#shell-integration): a
 pane without it has no command output to search.
 
+## Notifications
+
+A trigger with `notify` sends a desktop notification when the output of a command matches
+it: its title is the name of the trigger, its body the line, cut at 200 characters. It
+notifies once per command, at the first match, as soon as the line appears, a prompt with
+no line break such as `Password:` included.
+
+As the other notifications, it is not shown for the pane you are looking at, it is counted
+on its tab, and it obeys the [rate limit](configuration.md#notificationsrate_limit).
+Nothing is sent for the text of the prompt, for a full-screen program or without the shell
+integration.
+
 ## Limits
 
 A match stays within one line, wrapped rows included.

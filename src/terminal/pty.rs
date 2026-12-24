@@ -376,6 +376,7 @@ impl OutputReader {
                 self.patches.push(OutputPatch { start, end, bytes });
             }
         }
+        timeline.scan_triggers(term);
         if let Some(&last) = bytes.last() {
             self.after_esc = last == 0x1b;
         }
@@ -405,6 +406,7 @@ impl OutputReader {
         // The flushed bytes may leave the alternate screen: release the signals held
         // meanwhile.
         timeline.apply(term, Chunk::Bytes(&[]), Instant::now());
+        timeline.scan_triggers(term);
     }
 }
 

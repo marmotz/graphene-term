@@ -76,6 +76,19 @@ Befehl, und nichts, solange ein Vollbildprogramm angezeigt wird. Es gilt für de
 Verlauf, sobald die Datei gespeichert ist. Dafür ist die Shell-Integration nötig: Ein
 Bereich ohne sie hat keine Befehlsausgabe zum Durchsuchen.
 
+## Benachrichtigungen
+
+Ein Trigger mit `notify` sendet eine Benachrichtigung, wenn die Ausgabe eines Befehls zu
+ihm passt: Ihr Titel ist der Name des Triggers, ihr Text die Zeile, nach 200 Zeichen
+abgeschnitten. Er benachrichtigt einmal pro Befehl, beim ersten Treffer, sobald die Zeile
+erscheint, auch bei einer Abfrage ohne Zeilenumbruch wie `Password:`.
+
+Wie die anderen Benachrichtigungen wird sie für den Bereich, den Sie gerade ansehen,
+nicht gezeigt, an seinem Tab gezählt und durch die
+[Ratenbegrenzung](configuration.md#notificationsrate_limit) beschränkt. Nichts wird für
+den Text des Prompts, für ein Vollbildprogramm oder ohne die Shell-Integration
+gesendet.
+
 ## Grenzen
 
 Ein Treffer bleibt innerhalb einer Zeile, umbrochene Teile eingeschlossen.

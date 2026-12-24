@@ -75,6 +75,19 @@ nulla mentre è mostrato un programma a schermo intero. Si applica a tutta la cr
 appena il file viene salvato. Richiede l'integrazione con la shell: un pannello senza di
 essa non ha output di comandi da esaminare.
 
+## Notifiche
+
+Un trigger con `notify` invia una notifica quando l'output di un comando gli corrisponde:
+il titolo è il nome del trigger, il corpo la riga, troncata a 200 caratteri. Notifica una
+volta per comando, alla prima corrispondenza, appena la riga compare, compresa una
+richiesta senza a capo come `Password:`.
+
+Come le altre notifiche, non viene mostrata per il pannello che state guardando, viene
+contata sulla sua scheda e rispetta il
+[limite di frequenza](configuration.md#notificationsrate_limit). Non viene inviato nulla
+per il testo del prompt, per un programma a schermo intero né senza l'integrazione con la
+shell.
+
 ## Limiti
 
 Una corrispondenza resta entro una riga, comprese le parti mandate a capo.

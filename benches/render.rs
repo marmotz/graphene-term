@@ -2,6 +2,8 @@
 //!
 //! - `parse`: bytes into a fresh session (`Term` and command block timeline), through
 //!   the PTY loop's `process`;
+//! - `triggers`: the output of a running command read by `OutputReader`, without and
+//!   with the built-in triggers;
 //! - `frame`: view rows + `Frame::capture` + `scene::build`;
 //! - `glyphs_cold` / `glyphs_warm`: glyph cache lookups for every visible cell, with a
 //!   cache emptied before each pass (rasterization and atlas placement included) or
@@ -43,7 +45,7 @@ use criterion::{BatchSize, Criterion, Throughput, criterion_group, criterion_mai
 use graphene::bench::{
     BlockSelection, CellSize, FontOptions, Frame, FrameCache, GlyphKey, Glyphs, GridLayout,
     GridSize, Headless, ImageStore, Keyboard, OutputReader, Palette, Query, Rect, Scanner,
-    Searcher, Timeline, pack_argb32, process, scene, scroll_block, view_rows,
+    Searcher, Timeline, all_presets, pack_argb32, process, scene, scroll_block, view_rows,
 };
 
 /// Terminal size of the recordings.
@@ -203,6 +205,49 @@ fn parse(c: &mut Criterion) {
             b.iter_batched_ref(
                 new_session,
                 |session| feed(session, black_box(&bytes)),
+                BatchSize::SmallInput,
+            )
+        });
+    }
+    group.finish();
+}
+
+/// The output of a running command read as the PTY loop reads it, without and with the
+/// built-in triggers scanning it.
+fn triggers(c: &mut Criterion) {
+    let cat = FIXTURES
+        .iter()
+        .find(|fixture| fixture.name == "cat")
+        .unwrap();
+    // "Y2F0" is "cat" in base64.
+    let mut bytes = format!("$ cat\r\n\x1b]6973;{TOKEN};start;Y2F0\x07").into_bytes();
+    bytes.extend_from_slice(cat.bytes);
+    let mut group = c.benchmark_group("triggers");
+    group.throughput(Throughput::Bytes(bytes.len() as u64));
+    for (name, presets) in [("cat_without", false), ("cat_presets", true)] {
+        group.bench_function(name, |b| {
+            b.iter_batched_ref(
+                || {
+                    let mut session = new_session();
+                    if presets {
+                        session.timeline.set_triggers(all_presets());
+                    }
+                    let size = WindowSize {
+                        num_lines: LINES as u16,
+                        num_cols: COLUMNS as u16,
+                        cell_width: 8,
+                        cell_height: 19,
+                    };
+                    let images = Arc::new(Mutex::new(ImageStore::default()));
+                    (session, OutputReader::new(TOKEN, images, size))
+                },
+                |(session, reader)| {
+                    // As much at once as a PTY read gives.
+                    for read in black_box(&bytes).chunks(4096) {
+                        let Session { term, timeline } = session;
+                        reader.parse(term, timeline, read, Instant::now());
+                    }
+                },
                 BatchSize::SmallInput,
             )
         });
@@ -525,6 +570,7 @@ fn replay(c: &mut Criterion) {
 criterion_group!(
     benches,
     parse,
+    triggers,
     frame,
     frame_panes,
     glyphs,

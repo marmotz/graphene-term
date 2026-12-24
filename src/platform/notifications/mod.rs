@@ -41,6 +41,8 @@ pub fn wanted(notice: &Notice, config: &NotificationsConfig) -> bool {
         Notice::Pane(PaneNotice::CommandFinished { duration, .. }) => {
             config.command_finished && *duration >= Duration::from_secs(config.command_threshold)
         }
+        // Asked for by the trigger itself, in `triggers.toml`.
+        Notice::Pane(PaneNotice::Trigger { .. }) => true,
         Notice::Bell => config.bell,
     }
 }
@@ -76,6 +78,9 @@ pub fn content(notice: &Notice, pane_title: Option<&str>, lang: Lang) -> (UiText
                 duration.after(format!("{command} · "))
             };
             (i18n::text(lang, &title), body)
+        }
+        Notice::Pane(PaneNotice::Trigger { name, line }) => {
+            (UiText::user(name.clone()), UiText::user(line.clone()))
         }
         Notice::Bell => (pane_title(), i18n::text(lang, &Msg::Bell)),
     }
@@ -211,6 +216,25 @@ mod tests {
             duration: Duration::from_millis(9_999),
         });
         assert!(!wanted(&just_below, &config));
+    }
+
+    #[test]
+    fn a_trigger_is_notified_with_every_source_off_and_shows_its_name_and_line() {
+        let off = NotificationsConfig {
+            program: false,
+            command_finished: false,
+            bell: false,
+            ..config()
+        };
+        let notice = Notice::Pane(PaneNotice::Trigger {
+            name: "Errors".into(),
+            line: "error: boom".into(),
+        });
+        assert!(wanted(&notice, &off));
+        assert_eq!(
+            shown(&notice, Some("~/src"), Lang::EnUs),
+            ("Errors".into(), "error: boom".into())
+        );
     }
 
     #[test]

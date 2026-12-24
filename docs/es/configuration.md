@@ -300,6 +300,9 @@ El botón **Registro de versiones** bajo estos ajustes abre el registro de versi
 
 Un cambio se aplica a la siguiente notificación.
 
+Las notificaciones de los [triggers](triggers.md#notificaciones) se piden en
+`triggers.toml`: estos ajustes no las desactivan.
+
 #### `[notifications.rate_limit]`
 
 Evita que un programa en bucle inunde el escritorio: unas cuantas notificaciones

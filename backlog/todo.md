@@ -4,13 +4,13 @@
 
 ## Triggers sur regex ·  [overview](features/regex-triggers/overview.md)
 
-_tâches créées — voir [technical.md](features/regex-triggers/technical.md)_ — 2/7 tasks done
+_tâches créées — voir [technical.md](features/regex-triggers/technical.md)_ — 3/7 tasks done
 
 | Done | Issue                                                       | Title                                                             | Blocked by       |
 |------|-------------------------------------------------------------|-------------------------------------------------------------------|------------------|
 | [x]  | [#430](https://github.com/marmotz/graphene-term/issues/430) | feat(triggers): read triggers.toml and the built-in triggers      | —                |
 | [x]  | [#433](https://github.com/marmotz/graphene-term/issues/433) | feat(triggers): highlight trigger matches in command output       | #430             |
-| [ ]  | [#434](https://github.com/marmotz/graphene-term/issues/434) | feat(triggers): notify when a command's output matches a trigger  | #430             |
+| [x]  | [#434](https://github.com/marmotz/graphene-term/issues/434) | feat(triggers): notify when a command's output matches a trigger  | #430             |
 | [ ]  | [#435](https://github.com/marmotz/graphene-term/issues/435) | feat(triggers): bookmark the block whose output matches a trigger | #434, #366, #367 |
 | [ ]  | [#438](https://github.com/marmotz/graphene-term/issues/438) | feat(settings): triggers section to turn the built-in triggers on | #430             |
 | [ ]  | [#440](https://github.com/marmotz/graphene-term/issues/440) | feat(settings): trigger editor with a live preview                | #438             |

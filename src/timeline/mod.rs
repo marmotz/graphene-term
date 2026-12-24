@@ -20,7 +20,7 @@ pub mod structured;
 pub mod triggers;
 pub mod view;
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::mem;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -41,7 +41,7 @@ use crate::timeline::ssh::{Level, SshEvent};
 use crate::timeline::structured::copy::{self, Extract, Job, ViewMenu};
 use crate::timeline::structured::live::LiveScan;
 use crate::timeline::structured::{Detection, Format, Structured, StructuredView};
-use crate::timeline::triggers::Triggers;
+use crate::timeline::triggers::{TriggerId, Triggers};
 use crate::timeline::view::RowSource;
 
 /// Identifier of a command block, increasing with time.
@@ -188,6 +188,9 @@ pub struct Current {
     pub structured: Structured,
     /// Analysis of the output while the command runs.
     live_scan: LiveScan,
+    /// The triggers whose actions already happened in this block: each acts once per
+    /// command.
+    fired: HashSet<TriggerId>,
 }
 
 impl Current {
@@ -213,6 +216,7 @@ impl Current {
             host: None,
             structured: Structured::default(),
             live_scan: LiveScan::default(),
+            fired: HashSet::new(),
         }
     }
 
@@ -259,6 +263,13 @@ pub enum PaneNotice {
         /// Duration sent by the shell, else time between the `start` and `end`
         /// signals.
         duration: Duration,
+    },
+    /// The output of the running command matched a trigger asking for a notification.
+    Trigger {
+        /// Name of the trigger.
+        name: String,
+        /// The logical line of the match, trimmed and shortened.
+        line: String,
     },
 }
 
@@ -940,6 +951,10 @@ impl Timeline {
                     status,
                     duration: duration.unwrap_or_default(),
                 });
+                // The lines that reached the history between two reads.
+                if !replayed {
+                    self.scan_output_triggers(term);
+                }
                 let output = detach(term, self.scrollback);
                 let block = self.finish(term, output, status, offset);
                 // A `clear` command: its block is empty, the next prompt goes on top.
