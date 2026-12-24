@@ -186,6 +186,7 @@ settings-section = { $section ->
     [tabs] Schede
     [theme] Tema
     [keyboard] Tastiera
+    [triggers] Trigger
     [notifications] Notifiche
     [quick-terminal] Quick terminal
     [help] Aiuto
@@ -255,6 +256,8 @@ settings-group = { $group ->
     [layout-list] Layout
     [profile-list] Profili
     [rules] Regole
+    [built-in-triggers] Trigger inclusi
+    [own-triggers] I tuoi trigger
     [startup] Avvio
     [appearance] Aspetto
     [effects] Effetti
@@ -941,6 +944,34 @@ trigger-preset-errors = Errori
 trigger-preset-warnings = Avvisi
 trigger-preset-build-finished = Compilazione o test terminati
 trigger-preset-password = Richiesta di password
+trigger-preset-description = { $preset ->
+    [errors] Evidenzia in rosso le righe di errore.
+    [warnings] Evidenzia in giallo le righe di avviso.
+    [build-finished] Ti avvisa quando termina una compilazione o un’esecuzione di test.
+   *[password] Ti avvisa quando un comando chiede una password.
+}
+trigger-highlights-match = Evidenzia la corrispondenza ({ $color ->
+    [red] rosso
+    [yellow] giallo
+    [green] verde
+    [blue] blu
+    [magenta] magenta
+   *[cyan] ciano
+})
+trigger-highlights-line = Evidenzia la riga ({ $color ->
+    [red] rosso
+    [yellow] giallo
+    [green] verde
+    [blue] blu
+    [magenta] magenta
+   *[cyan] ciano
+})
+trigger-notifies = Invia una notifica
+trigger-bookmarks = Aggiunge un segnalibro al blocco
+trigger-does-nothing = Non fa nulla
+triggers-empty = Nessun trigger personale. Aggiungili in triggers.toml.
+triggers-guide = Come scrivere un trigger
+confirm-delete-trigger = Eliminare il trigger «{ $name }»?
 config-trigger-missing-key = { $path }: il trigger non ha "{ $key }" e viene ignorato
 config-trigger-text = `{ $path }`: è previsto un testo non vuoto; il trigger viene ignorato
 config-trigger-boolean = `{ $path }`: è previsto true o false; il trigger viene ignorato

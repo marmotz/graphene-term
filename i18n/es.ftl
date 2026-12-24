@@ -186,6 +186,7 @@ settings-section = { $section ->
     [tabs] Pestañas
     [theme] Tema
     [keyboard] Teclado
+    [triggers] Disparadores
     [notifications] Notificaciones
     [quick-terminal] Quick terminal
     [help] Ayuda
@@ -255,6 +256,8 @@ settings-group = { $group ->
     [layout-list] Diseños
     [profile-list] Perfiles
     [rules] Reglas
+    [built-in-triggers] Disparadores incluidos
+    [own-triggers] Sus disparadores
     [startup] Inicio
     [appearance] Apariencia
     [effects] Efectos
@@ -938,6 +941,34 @@ trigger-preset-errors = Errores
 trigger-preset-warnings = Advertencias
 trigger-preset-build-finished = Compilación o pruebas terminadas
 trigger-preset-password = Solicitud de contraseña
+trigger-preset-description = { $preset ->
+    [errors] Resalta en rojo las líneas de error.
+    [warnings] Resalta en amarillo las líneas de advertencia.
+    [build-finished] Le avisa cuando termina una compilación o una ejecución de pruebas.
+   *[password] Le avisa cuando un comando pide una contraseña.
+}
+trigger-highlights-match = Resalta la coincidencia ({ $color ->
+    [red] rojo
+    [yellow] amarillo
+    [green] verde
+    [blue] azul
+    [magenta] magenta
+   *[cyan] cian
+})
+trigger-highlights-line = Resalta la línea ({ $color ->
+    [red] rojo
+    [yellow] amarillo
+    [green] verde
+    [blue] azul
+    [magenta] magenta
+   *[cyan] cian
+})
+trigger-notifies = Avisa
+trigger-bookmarks = Marca el bloque
+trigger-does-nothing = No hace nada
+triggers-empty = No tiene disparadores propios. Añádalos en triggers.toml.
+triggers-guide = Cómo escribir un disparador
+confirm-delete-trigger = ¿Eliminar el disparador «{ $name }»?
 config-trigger-missing-key = { $path }: el disparador no tiene "{ $key }" y se ignora
 config-trigger-text = `{ $path }`: se esperaba un texto no vacío; el disparador se ignora
 config-trigger-boolean = `{ $path }`: se esperaba true o false; el disparador se ignora

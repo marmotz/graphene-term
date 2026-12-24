@@ -18,6 +18,7 @@ pub mod layouts;
 mod migration;
 pub mod profiles;
 mod prune;
+pub mod triggers;
 use self::completion::OptionLine;
 pub(crate) use self::completion::{
     complete_defaults, complete_keybindings_defaults, default_file_text, default_keybindings_text,

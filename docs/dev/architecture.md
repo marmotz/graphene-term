@@ -854,6 +854,11 @@ and HTTP code (`update::fetch_latest`) stay thin.
   text from the foreground, accent from `ui.palette_match`, borders from
   `ui.pane_border`, controls from the tab bar colors). Rebuilt by `App::reload_config`,
   so on `UserEvent::ConfigChanged` and on a system appearance change.
+- The **Triggers** section (`view/triggers.rs`) edits `triggers.toml`, not
+  `config.toml`: its `TriggerOp`s (`config::edit::triggers`) address an entry by its
+  place among the `[[trigger]]` ones, keep the comments and write atomically, then the
+  configuration is read again. A syntax error of that file locks this section only
+  (`SettingsModel::triggers_locked`), and those of the other files do not lock it.
 
 ## Help panel
 

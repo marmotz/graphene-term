@@ -5,9 +5,21 @@
 Un trigger cherche un motif dans la sortie de vos commandes. Chacun dit ce que fait une
 correspondance : la surligner, vous notifier, ou poser un signet sur le bloc de la commande.
 
-Les triggers se règlent dans `triggers.toml`, un fichier à part à côté de
-[`config.toml`](configuration.md#emplacement-des-fichiers). Graphene ne le crée pas :
-écrivez-le vous-même. Les changements enregistrés s'appliquent sans redémarrer.
+Activez les triggers prêts à l'emploi dans les paramètres, ou écrivez `triggers.toml`, un
+fichier à part à côté de [`config.toml`](configuration.md#emplacement-des-fichiers). Vos
+propres triggers s'écrivent dans le fichier. Les changements enregistrés s'appliquent sans
+redémarrer.
+
+## Dans les paramètres
+
+La section **Triggers** de l'[onglet des paramètres](configuration.md#onglet-des-paramètres)
+liste les triggers prêts à l'emploi, chacun avec son interrupteur et ce qu'il cherche : en
+activer un écrit son entrée dans `triggers.toml` ; le désactiver retire l'entrée, ou la
+garde avec `enabled = false` quand elle change les actions. En dessous viennent vos
+triggers, dans l'ordre du fichier, chacun avec son interrupteur, ses actions et un bouton
+**Supprimer**, à confirmer. Les commentaires du fichier sont conservés. Tant que le fichier
+n'est pas un TOML valide, la section ne peut pas être modifiée : corrigez le fichier à la
+main.
 
 ## Le fichier des triggers
 

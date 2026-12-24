@@ -8,9 +8,21 @@ Ein Trigger sucht ein Muster in der Ausgabe Ihrer Befehle. Jeder legt fest, was 
 bewirkt: ihn hervorheben, Sie benachrichtigen oder ein Lesezeichen auf den Befehlsblock
 setzen.
 
-Trigger werden in `triggers.toml` eingerichtet, einer eigenen Datei neben
-[`config.toml`](configuration.md#speicherorte-der-dateien). Graphene legt sie nicht an:
-Schreiben Sie sie selbst. Gespeicherte Änderungen gelten ohne Neustart.
+Schalten Sie die mitgelieferten Trigger in den Einstellungen ein, oder schreiben Sie
+`triggers.toml`, eine eigene Datei neben
+[`config.toml`](configuration.md#speicherorte-der-dateien). Eigene Trigger werden in der
+Datei geschrieben. Gespeicherte Änderungen gelten ohne Neustart.
+
+## In den Einstellungen
+
+Der Abschnitt **Trigger** des [Einstellungs-Tabs](configuration.md#einstellungs-tab) listet die
+mitgelieferten Trigger auf, jeden mit seinem Schalter und dem, wonach er sucht:
+Einschalten schreibt seinen Eintrag in `triggers.toml`; Ausschalten entfernt den Eintrag
+oder behält ihn mit `enabled = false`, wenn er die Aktionen ändert. Darunter folgen Ihre
+Trigger in der Reihenfolge der Datei, jeder mit Schalter, Aktionen und einer Schaltfläche
+**Löschen**, die bestätigt werden muss. Die Kommentare der Datei bleiben erhalten. Solange
+die Datei kein gültiges TOML ist, lässt sich der Abschnitt nicht bearbeiten: Korrigieren Sie
+die Datei von Hand.
 
 ## Die Trigger-Datei
 

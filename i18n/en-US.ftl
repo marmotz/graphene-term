@@ -194,6 +194,7 @@ settings-section = { $section ->
     [tabs] Tabs
     [theme] Theme
     [keyboard] Keyboard
+    [triggers] Triggers
     [notifications] Notifications
     [quick-terminal] Quick terminal
     [help] Help
@@ -263,6 +264,8 @@ settings-group = { $group ->
     [layout-list] Layouts
     [profile-list] Profiles
     [rules] Rules
+    [built-in-triggers] Built-in triggers
+    [own-triggers] Your triggers
     [startup] Startup
     [appearance] Appearance
     [effects] Effects
@@ -989,6 +992,34 @@ trigger-preset-errors = Errors
 trigger-preset-warnings = Warnings
 trigger-preset-build-finished = Build or tests finished
 trigger-preset-password = Password prompt
+trigger-preset-description = { $preset ->
+    [errors] Highlights error lines in red.
+    [warnings] Highlights warning lines in yellow.
+    [build-finished] Notifies you when a build or a test run ends.
+   *[password] Notifies you when a command asks for a password.
+}
+trigger-highlights-match = Highlights the match ({ $color ->
+    [red] red
+    [yellow] yellow
+    [green] green
+    [blue] blue
+    [magenta] magenta
+   *[cyan] cyan
+})
+trigger-highlights-line = Highlights the line ({ $color ->
+    [red] red
+    [yellow] yellow
+    [green] green
+    [blue] blue
+    [magenta] magenta
+   *[cyan] cyan
+})
+trigger-notifies = Notifies
+trigger-bookmarks = Bookmarks the block
+trigger-does-nothing = Does nothing
+triggers-empty = No trigger of your own. Add them in triggers.toml.
+triggers-guide = How to write a trigger
+confirm-delete-trigger = Delete the trigger "{ $name }"?
 config-trigger-missing-key = { $path }: the trigger has no "{ $key }" and is ignored
 config-trigger-text = `{ $path }`: expected a non-empty text; the trigger is ignored
 config-trigger-boolean = `{ $path }`: expected true or false; the trigger is ignored

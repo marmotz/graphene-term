@@ -10,6 +10,7 @@ mod shortcuts;
 mod snippets;
 mod ssh;
 mod theme_editor;
+mod triggers;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -26,6 +27,7 @@ use super::model::{self, Change, FILE_CHOICE, Input, InputError, SettingsModel, 
 use super::snippets::SnippetOp;
 use crate::config::edit::layouts::LayoutOp;
 use crate::config::edit::profiles::ProfileOp;
+use crate::config::edit::triggers::TriggerOp;
 use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsSection, UiText};
 #[cfg(test)]
 use crate::input::Action;
@@ -127,6 +129,8 @@ pub struct View {
     /// What is selected and pending in the profiles section.
     profiles: profiles::ProfilesUi,
     layouts: layouts::LayoutsUi,
+    /// What is pending in the triggers section.
+    triggers: triggers::TriggersUi,
     /// Vertical scroll offset of the section, as drawn last.
     scroll: f32,
     /// Scroll offset to apply at the next frame.
@@ -162,6 +166,8 @@ pub struct Edits {
     pub profile_ops: Vec<ProfileOp>,
     /// Changes to the layout files.
     pub layout_ops: Vec<LayoutOp>,
+    /// Changes to `triggers.toml`.
+    pub trigger_ops: Vec<TriggerOp>,
     /// The name the window is to be saved under, as a layout.
     pub save_layout: Option<String>,
     /// The theme to show in the theme editor instead of the edited one.
@@ -184,6 +190,7 @@ impl Edits {
             && self.snippet_ops.is_empty()
             && self.profile_ops.is_empty()
             && self.layout_ops.is_empty()
+            && self.trigger_ops.is_empty()
             && self.save_layout.is_none()
             && self.edit_theme.is_none()
             && !self.open_themes_dir
@@ -339,6 +346,7 @@ impl View {
         self.new_host = ssh::NewHost::default();
         self.profiles.reset_inputs();
         self.layouts.reset_inputs();
+        self.triggers.clear();
     }
 
     /// Whether the next key press is captured as a shortcut, so it must not reach egui.
@@ -354,6 +362,7 @@ impl View {
             || self.snippets.escape()
             || self.profiles.escape()
             || self.layouts.escape()
+            || self.triggers.escape()
             || self.naming.take().is_some()
             || std::mem::take(&mut self.confirm_delete)
     }
@@ -406,9 +415,13 @@ impl View {
                 ui.show_heading(label(Msg::Section(self.section)));
                 ui.separator();
                 // The keyboard section covers two files: each block locks on its own.
-                let enabled = (self.section == SettingsSection::Keyboard
-                    || model.locked().is_none())
-                    && model.unavailable(self.section).is_none();
+                // The triggers have a file of their own.
+                let locked = match self.section {
+                    SettingsSection::Keyboard => None,
+                    SettingsSection::Triggers => model.triggers_locked(),
+                    _ => model.locked(),
+                };
+                let enabled = locked.is_none() && model.unavailable(self.section).is_none();
                 ui.add_enabled_ui(enabled, |ui| {
                     self.section_body(ui, lang, model, &mut edits);
                 });
@@ -453,6 +466,7 @@ impl View {
         self.snippets.clear();
         self.profiles.clear();
         self.layouts.clear();
+        self.triggers.clear();
         self.filter = ShortcutFilter::None;
         self.focus_filter = section == SettingsSection::Keyboard;
         self.unfolded.clear();
@@ -542,6 +556,13 @@ impl View {
                 error_label(ui, message);
             }
             self.snippets_section(ui, lang, model, edits);
+            return;
+        }
+        if self.section == SettingsSection::Triggers {
+            for message in model.section_errors(self.section) {
+                error_label(ui, message);
+            }
+            self.triggers_section(ui, lang, model, edits);
             return;
         }
         let Edits {
@@ -1129,7 +1150,12 @@ fn file_problems(ui: &mut Ui, lang: Lang, model: &SettingsModel, section: Settin
     let shortcuts = (section == SettingsSection::Keyboard)
         .then(|| model.shortcuts_locked())
         .flatten();
-    for error in model.locked().into_iter().chain(shortcuts) {
+    let locked = if section == SettingsSection::Triggers {
+        model.triggers_locked()
+    } else {
+        model.locked()
+    };
+    for error in locked.into_iter().chain(shortcuts) {
         error_label(ui, error.text(lang));
         ui.show_label(UiText::user(error.file.display().to_string()));
         ui.show_label(label(Msg::FixFileByHand));
@@ -1213,6 +1239,7 @@ fn section_icon(section: SettingsSection) -> char {
         SettingsSection::Layouts => '\u{e6d6}',       // layout
         SettingsSection::Keyboard => '\u{e2d8}',      // keyboard
         SettingsSection::Notifications => '\u{e0ce}', // bell
+        SettingsSection::Triggers => '\u{e1d6}',      // crosshair
         SettingsSection::QuickTerminal => '\u{e2de}', // lightning
         SettingsSection::Snippets => '\u{e1bc}',      // code
         SettingsSection::Ssh => '\u{eae8}',           // terminal-window
@@ -1314,6 +1341,7 @@ mod tests {
     use crate::config::Config;
     use crate::i18n::{SettingsGroup, SnippetHint, SnippetLabel};
     use crate::theme::appearance::Appearance;
+    use crate::timeline::triggers::TriggerPreset;
 
     fn model(text: &str) -> SettingsModel {
         let file = std::path::PathBuf::from("/tmp/config.toml");
@@ -4863,5 +4891,163 @@ mod tests {
                 Binding::from_id("new_tab_profile:work").expect("id"),
             ]
         );
+    }
+
+    const TRIGGERS: &str = concat!(
+        "[[trigger]]\npreset = \"errors\"\n",
+        "[[trigger]]\nname = \"Deploy\"\npattern = \"deployed\"\n",
+        "highlight = \"line\"\ncolor = \"green\"\nnotify = true\nbookmark = true\n",
+        "[[trigger]]\nname = \"Idle\"\npattern = \"idle\"\nenabled = false\n",
+    );
+
+    /// The model of a `triggers.toml` holding `text`.
+    fn triggers_model(text: &str) -> SettingsModel {
+        let (triggers, errors) = crate::config::parse_triggers(text);
+        let config = Config {
+            triggers,
+            ..Config::default()
+        };
+        SettingsModel::new(
+            &config,
+            &LoadErrors {
+                config: errors,
+                theme: Vec::new(),
+                ..Default::default()
+            },
+            None,
+            Appearance::Dark,
+        )
+    }
+
+    fn triggers_texts(mut view: View, model: &SettingsModel) -> Vec<(String, Rect)> {
+        view.section = SettingsSection::Triggers;
+        let ctx = context();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(ui, Lang::Fr, model);
+        });
+        output.textures_delta.clear();
+        in_section(&drawn_texts(&output))
+    }
+
+    #[test]
+    fn the_triggers_section_lists_the_built_in_ones_then_those_of_the_user() {
+        let model = triggers_model(TRIGGERS);
+        assert!(model.preset_on(TriggerPreset::Errors));
+        assert!(!model.preset_on(TriggerPreset::Password));
+        let texts = triggers_texts(View::default(), &model);
+
+        let errors = rect_of(&texts, &TriggerPreset::Errors.name(Lang::Fr));
+        let description = rect_of(&texts, "Surligne en rouge les lignes d’erreur.");
+        assert!(description.top() >= errors.bottom(), "{texts:?}");
+        let mut last = errors.top();
+        for preset in &TriggerPreset::ALL[1..] {
+            let rect = rect_of(&texts, &preset.name(Lang::Fr));
+            assert!(rect.top() > last);
+            last = rect.top();
+        }
+        let deploy = rect_of(&texts, "Deploy");
+        assert!(deploy.top() > last, "{texts:?}");
+        let delete = rect_of(&texts, "Supprimer");
+        assert!(delete.left() > deploy.right(), "{texts:?}");
+        assert!((delete.center().y - deploy.center().y).abs() <= 2.0);
+        assert_eq!(count(&texts, "Supprimer"), 2, "no button on a built-in one");
+        let actions = rect_of(
+            &texts,
+            "Surligne la ligne (vert) \u{b7} Notifie \u{b7} Pose un signet sur le bloc",
+        );
+        assert!(actions.top() >= deploy.bottom());
+        assert_eq!(count(&texts, "Ne fait rien"), 1);
+    }
+
+    #[test]
+    fn deleting_a_trigger_is_confirmed_and_escape_cancels() {
+        let model = triggers_model(TRIGGERS);
+        let mut view = View::default();
+        view.triggers.deleting = Some(1);
+        let texts = triggers_texts(view, &model);
+        assert_eq!(count(&texts, "Annuler"), 1, "{texts:?}");
+        let mut view = View::default();
+        view.triggers.deleting = Some(1);
+        assert!(view.escape());
+        assert!(!view.escape());
+    }
+
+    #[test]
+    fn a_broken_triggers_file_locks_its_section_only() {
+        let model = triggers_model("[[trigger]\n");
+        assert!(model.triggers_locked().is_some());
+        assert!(model.locked().is_none());
+        assert!(model.shortcuts_locked().is_none());
+        let texts = triggers_texts(View::default(), &model);
+        assert!(
+            texts.iter().any(|(text, _)| text.contains("triggers.toml")),
+            "{texts:?}"
+        );
+    }
+
+    #[test]
+    fn the_errors_of_the_triggers_file_show_in_their_section() {
+        let model = triggers_model("[[trigger]]\nname = \"x\"\n");
+        assert_eq!(model.section_errors(SettingsSection::Triggers).len(), 1);
+        assert!(model.other_errors().is_empty());
+        assert!(model.triggers_locked().is_none());
+    }
+
+    /// The changes made by a click on `wanted`, drawn in the triggers section.
+    fn click_trigger_text(model: &SettingsModel, wanted: &str) -> Vec<TriggerOp> {
+        let mut view = View {
+            section: SettingsSection::Triggers,
+            ..View::default()
+        };
+        let ctx = context();
+        let mut frame = |events: Vec<egui::Event>| {
+            let mut ops = Vec::new();
+            let input = egui::RawInput {
+                events,
+                ..egui::RawInput::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                ops.extend(view.show(ui, Lang::Fr, model).trigger_ops);
+            });
+            output.textures_delta.clear();
+            (output, ops)
+        };
+        let (output, _) = frame(Vec::new());
+        let pos = rect_of(&in_section(&drawn_texts(&output)), wanted).center();
+        let button = |pressed| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        frame(vec![egui::Event::PointerMoved(pos), button(true)]);
+        frame(vec![button(false)]).1
+    }
+
+    #[test]
+    fn the_switches_of_the_triggers_section_write_their_file() {
+        let model = triggers_model(TRIGGERS);
+        let name = |preset: TriggerPreset| preset.name(Lang::Fr);
+        assert_eq!(
+            click_trigger_text(&model, &name(TriggerPreset::Errors)),
+            [TriggerOp::DisablePreset(TriggerPreset::Errors)]
+        );
+        assert_eq!(
+            click_trigger_text(&model, &name(TriggerPreset::Password)),
+            [TriggerOp::EnablePreset(TriggerPreset::Password)]
+        );
+        assert_eq!(
+            click_trigger_text(&model, "Idle"),
+            [TriggerOp::SetEnabled {
+                index: 2,
+                enabled: true
+            }]
+        );
+    }
+
+    #[test]
+    fn the_guide_link_of_the_triggers_section_points_to_a_heading() {
+        let page = include_str!("../../../docs/en/triggers.md");
+        assert!(crate::help::guide::with_anchors(page).contains("the-triggers-file"));
     }
 }

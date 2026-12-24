@@ -7,9 +7,19 @@
 Un disparador busca un patrón en la salida de sus comandos. Cada uno indica qué hace una
 coincidencia: resaltarla, notificarle o poner un marcador en el bloque del comando.
 
-Los disparadores se configuran en `triggers.toml`, un archivo aparte junto a
-[`config.toml`](configuration.md#ubicación-de-los-archivos). Graphene no lo crea:
-escríbalo usted. Los cambios guardados se aplican sin reiniciar.
+Active los disparadores incluidos en los ajustes, o escriba `triggers.toml`, un archivo
+aparte junto a [`config.toml`](configuration.md#ubicación-de-los-archivos). Sus propios
+disparadores se escriben en el archivo. Los cambios guardados se aplican sin reiniciar.
+
+## En los ajustes
+
+La sección **Disparadores** de la [pestaña de ajustes](configuration.md#pestaña-de-ajustes) enumera
+los disparadores incluidos, cada uno con su interruptor y lo que busca: activar uno escribe
+su entrada en `triggers.toml`; desactivarlo quita la entrada, o la conserva con
+`enabled = false` cuando cambia las acciones. Debajo están sus disparadores, en el orden del
+archivo, cada uno con su interruptor, sus acciones y un botón **Eliminar**, que pide
+confirmación. Los comentarios del archivo se conservan. Mientras el archivo no sea TOML
+válido, la sección no se puede editar: corrija el archivo a mano.
 
 ## El archivo de disparadores
 

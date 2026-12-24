@@ -8,6 +8,8 @@
 # This message overrides the whole selector: keep branches that match en-US so every
 # settings group keeps its own label.
 settings-group = { $group ->
+    [built-in-triggers] Built-in triggers
+    [own-triggers] Your triggers
     [layout-list] Layouts
     [profile-list] Profiles
     [open-rules] Open rules

@@ -5,9 +5,19 @@
 A trigger looks for a pattern in the output of your commands. Each one says what a match
 does: highlight it, notify you, or bookmark the command block.
 
-Triggers are set in `triggers.toml`, a file of its own next to
-[`config.toml`](configuration.md#file-locations). Graphene does not create it: write it
-yourself. Saved changes apply without restarting.
+Turn the built-in triggers on in the settings, or write `triggers.toml`, a file of its own
+next to [`config.toml`](configuration.md#file-locations). Your own triggers are written in
+the file. Saved changes apply without restarting.
+
+## In the settings
+
+The **Triggers** section of the [settings tab](configuration.md#settings-tab) lists the
+built-in triggers, each with its switch and what it looks for: turning one on writes its
+entry to `triggers.toml`; turning it off removes the entry, or keeps it with
+`enabled = false` when it changes the actions. Below are your own triggers, in the order of
+the file, each with its switch, its actions and a **Delete** button, to be confirmed. The
+comments of the file are kept. While the file is not valid TOML, the section cannot be
+edited: fix the file by hand.
 
 ## The triggers file
 

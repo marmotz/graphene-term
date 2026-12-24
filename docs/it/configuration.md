@@ -120,6 +120,8 @@ chiusura.
   che li cambiano. Vedi [Modifica nelle impostazioni](profiles-and-layouts.md#modifica-nelle-impostazioni).
 - **Layout**: il layout predefinito, l'elenco dei layout e un'anteprima dove modificarne
   schede e riquadri. Vedi [Modificare i layout nelle impostazioni](profiles-and-layouts.md#modificare-i-layout-nelle-impostazioni).
+- **Trigger**: i [trigger](triggers.md#nelle-impostazioni) inclusi da attivare, e i tuoi, da
+  attivare, disattivare o eliminare.
 - **Snippet**: l'interruttore delle cartelle di progetto, le cartelle che aggiungi e un
   editor dei file degli snippet. Vedi [Modificare gli snippet](snippets.md#modificare-gli-snippet).
 - I numeri sono mostrati nel formato della lingua dell'interfaccia (`1,280` in inglese,

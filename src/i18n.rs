@@ -13,7 +13,7 @@
 use std::sync::LazyLock;
 
 use crate::timeline::export::Format;
-use crate::timeline::triggers::TriggerPreset;
+use crate::timeline::triggers::{TriggerColor, TriggerPreset};
 use fluent_bundle::concurrent::FluentBundle;
 use fluent_bundle::memoizer::MemoizerKind;
 use fluent_bundle::{FluentArgs, FluentError, FluentResource, FluentValue};
@@ -198,6 +198,7 @@ pub enum SettingsSection {
     Layouts,
     Keyboard,
     Notifications,
+    Triggers,
     QuickTerminal,
     Snippets,
     Ssh,
@@ -207,7 +208,7 @@ pub enum SettingsSection {
 
 impl SettingsSection {
     /// Every section, in sidebar order.
-    pub const ALL: [SettingsSection; 20] = [
+    pub const ALL: [SettingsSection; 21] = [
         SettingsSection::Language,
         SettingsSection::Font,
         SettingsSection::Window,
@@ -223,6 +224,7 @@ impl SettingsSection {
         SettingsSection::Layouts,
         SettingsSection::Keyboard,
         SettingsSection::Notifications,
+        SettingsSection::Triggers,
         SettingsSection::QuickTerminal,
         SettingsSection::Snippets,
         SettingsSection::Ssh,
@@ -248,11 +250,13 @@ pub enum SettingsGroup {
     ProfileList,
     Rules,
     LayoutList,
+    BuiltInTriggers,
+    OwnTriggers,
 }
 
 impl SettingsGroup {
     #[cfg(test)]
-    pub const ALL: [SettingsGroup; 14] = [
+    pub const ALL: [SettingsGroup; 16] = [
         SettingsGroup::Startup,
         SettingsGroup::Appearance,
         SettingsGroup::Effects,
@@ -267,6 +271,8 @@ impl SettingsGroup {
         SettingsGroup::ProfileList,
         SettingsGroup::Rules,
         SettingsGroup::LayoutList,
+        SettingsGroup::BuiltInTriggers,
+        SettingsGroup::OwnTriggers,
     ];
 }
 
@@ -1384,6 +1390,17 @@ pub enum Msg {
     HintPatternAdd,
     /// Name of a built-in trigger.
     TriggerPreset(TriggerPreset),
+    /// What a built-in trigger looks for, under its switch in the settings.
+    TriggerPresetDescription(TriggerPreset),
+    /// What a match of a trigger does, in the settings.
+    TriggerHighlightsMatch(TriggerColor),
+    TriggerHighlightsLine(TriggerColor),
+    TriggerNotifies,
+    TriggerBookmarks,
+    TriggerDoesNothing,
+    TriggersEmpty,
+    TriggersGuide,
+    ConfirmDeleteTrigger(String),
     HintPatternRemove,
     HintPatternNeedsName,
     HintPatternNeedsRegex,
@@ -2330,6 +2347,27 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             TriggerPreset::BuildFinished => "trigger-preset-build-finished",
             TriggerPreset::Password => "trigger-preset-password",
         },
+        Msg::TriggerPresetDescription(preset) => {
+            args.set("preset", preset.id());
+            "trigger-preset-description"
+        }
+        Msg::TriggerHighlightsMatch(color) => {
+            args.set("color", color.name());
+            "trigger-highlights-match"
+        }
+        Msg::TriggerHighlightsLine(color) => {
+            args.set("color", color.name());
+            "trigger-highlights-line"
+        }
+        Msg::TriggerNotifies => "trigger-notifies",
+        Msg::TriggerBookmarks => "trigger-bookmarks",
+        Msg::TriggerDoesNothing => "trigger-does-nothing",
+        Msg::TriggersEmpty => "triggers-empty",
+        Msg::TriggersGuide => "triggers-guide",
+        Msg::ConfirmDeleteTrigger(name) => {
+            args.set("name", name.as_str());
+            "confirm-delete-trigger"
+        }
         Msg::HintPatternRemove => "hint-pattern-remove",
         Msg::HintPatternNeedsName => "hint-pattern-needs-name",
         Msg::HintPatternNeedsRegex => "hint-pattern-needs-regex",
@@ -2893,6 +2931,8 @@ fn group_key(group: SettingsGroup) -> &'static str {
         SettingsGroup::ProfileList => "profile-list",
         SettingsGroup::Rules => "rules",
         SettingsGroup::LayoutList => "layout-list",
+        SettingsGroup::BuiltInTriggers => "built-in-triggers",
+        SettingsGroup::OwnTriggers => "own-triggers",
     }
 }
 
@@ -2913,6 +2953,7 @@ fn section_key(section: SettingsSection) -> &'static str {
         SettingsSection::Layouts => "layouts",
         SettingsSection::Keyboard => "keyboard",
         SettingsSection::Notifications => "notifications",
+        SettingsSection::Triggers => "triggers",
         SettingsSection::QuickTerminal => "quick-terminal",
         SettingsSection::Snippets => "snippets",
         SettingsSection::Ssh => "ssh",
@@ -3402,9 +3443,18 @@ mod tests {
             Msg::ExportShown => 293,
             Msg::ExportAllData => 294,
             Msg::TriggerPreset(_) => 295,
+            Msg::TriggerPresetDescription(_) => 296,
+            Msg::TriggerHighlightsMatch(_) => 297,
+            Msg::TriggerHighlightsLine(_) => 298,
+            Msg::TriggerNotifies => 299,
+            Msg::TriggerBookmarks => 300,
+            Msg::TriggerDoesNothing => 301,
+            Msg::TriggersEmpty => 302,
+            Msg::TriggersGuide => 303,
+            Msg::ConfirmDeleteTrigger(_) => 304,
         }
     }
-    const VARIANT_COUNT: usize = 296;
+    const VARIANT_COUNT: usize = 305;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3914,6 +3964,18 @@ mod tests {
             Msg::TriggerPreset(TriggerPreset::Warnings),
             Msg::TriggerPreset(TriggerPreset::BuildFinished),
             Msg::TriggerPreset(TriggerPreset::Password),
+            Msg::TriggerPresetDescription(TriggerPreset::Errors),
+            Msg::TriggerPresetDescription(TriggerPreset::Warnings),
+            Msg::TriggerPresetDescription(TriggerPreset::BuildFinished),
+            Msg::TriggerPresetDescription(TriggerPreset::Password),
+            Msg::TriggerHighlightsMatch(TriggerColor::Red),
+            Msg::TriggerHighlightsLine(TriggerColor::Red),
+            Msg::TriggerNotifies,
+            Msg::TriggerBookmarks,
+            Msg::TriggerDoesNothing,
+            Msg::TriggersEmpty,
+            Msg::TriggersGuide,
+            Msg::ConfirmDeleteTrigger("Deploy".into()),
             Msg::HintPatternRemove,
             Msg::HintPatternNeedsName,
             Msg::HintPatternNeedsRegex,
@@ -4782,6 +4844,7 @@ mod tests {
             Msg::ExportFormat(Format::Markdown),
             Msg::ExportFormat(Format::Html),
             Msg::Section(SettingsSection::Notifications),
+            Msg::Section(SettingsSection::Triggers),
             Msg::Section(SettingsSection::QuickTerminal),
             Msg::Section(SettingsSection::Snippets),
             Msg::Section(SettingsSection::Ssh),

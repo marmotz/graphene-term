@@ -118,6 +118,8 @@ plegadas siguen plegadas. Cada ventana conserva su propia posición hasta que se
   que los cambian. Consulte [Editar en los ajustes](profiles-and-layouts.md#editar-en-los-ajustes).
 - **Diseños**: la disposición predeterminada, la lista de disposiciones y una vista previa
   para editar sus pestañas y paneles. Consulte [Editar las disposiciones en los ajustes](profiles-and-layouts.md#editar-las-disposiciones-en-los-ajustes).
+- **Disparadores**: los [disparadores](triggers.md#en-los-ajustes) incluidos que activar, y los
+  suyos, que activar, desactivar o eliminar.
 - **Snippets**: el interruptor de las carpetas de proyecto, las carpetas que añade y un
   editor de los archivos de snippets. Consulte [Editar los snippets](snippets.md#editar-los-snippets).
 - Los números se muestran en el formato del idioma de la interfaz (`1,280` en inglés,

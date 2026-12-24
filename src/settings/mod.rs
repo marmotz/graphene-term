@@ -19,6 +19,7 @@ use winit::window::Window;
 use crate::config::edit::ConfigEdit;
 use crate::config::edit::layouts::LayoutOp;
 use crate::config::edit::profiles::ProfileOp;
+use crate::config::edit::triggers::TriggerOp;
 use crate::config::{self, Config, ConfigError};
 use crate::i18n::{Lang, SettingsField, SettingsSection};
 use crate::platform::opener;
@@ -225,6 +226,7 @@ impl SettingsTab {
         self.write_snippet_ops(&edits.snippet_ops);
         self.write_profile_ops(&edits.profile_ops);
         self.write_layout_ops(&edits.layout_ops);
+        self.write_trigger_ops(&edits.trigger_ops);
         if let Some(name) = &edits.save_layout {
             self.save_layout = Some(name.clone());
         }
@@ -290,6 +292,21 @@ impl SettingsTab {
         // Renames also change `config.toml` and the shortcuts.
         let (config, errors) = config::reload_from(&self.dir, self.model.config());
         self.model.written(config, errors);
+    }
+
+    /// Writes the changes of the triggers section, in order, up to the first that fails,
+    /// then reads the configuration again.
+    fn write_trigger_ops(&mut self, ops: &[TriggerOp]) {
+        if ops.is_empty() {
+            return;
+        }
+        let failed = ops.iter().find_map(|op| op.write(&self.dir).err());
+        let (config, errors) = config::reload_from(&self.dir, self.model.config());
+        self.model.written(config, errors);
+        if let Some(error) = failed {
+            log::warn!("{}", error.text(Lang::EnUs));
+            self.model.write_failed(&error);
+        }
     }
 
     /// The name the window is to be saved under, as asked by the layouts section.
@@ -927,5 +944,18 @@ mod tests {
         // The picker closed: the active theme as loaded, once.
         assert_eq!(preview.update(None, active), Some(active()));
         assert_eq!(preview.update(None, active), None);
+    }
+
+    #[test]
+    fn a_trigger_change_is_written_and_read_back() {
+        let dir = temporary_dir("triggers");
+        std::fs::write(dir.join(config::TRIGGERS_FILE), "# mine\n").unwrap();
+        TriggerOp::EnablePreset(crate::timeline::triggers::TriggerPreset::Password)
+            .write(&dir)
+            .unwrap();
+        let (config, errors) = config::reload_from(&dir, &Config::default());
+        assert_eq!(errors, vec![]);
+        assert_eq!(config.triggers.len(), 1);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

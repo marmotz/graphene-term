@@ -45,6 +45,30 @@ const COLORS: [(&str, TriggerColor); 6] = [
     ("cyan", TriggerColor::Cyan),
 ];
 
+impl HighlightMode {
+    /// The name written in `triggers.toml`.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Match => "match",
+            Self::Line => "line",
+        }
+    }
+}
+
+impl TriggerColor {
+    /// The name written in `triggers.toml`.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Red => "red",
+            Self::Yellow => "yellow",
+            Self::Green => "green",
+            Self::Blue => "blue",
+            Self::Magenta => "magenta",
+            Self::Cyan => "cyan",
+        }
+    }
+}
+
 /// The keys of one entry, as written.
 #[derive(Default)]
 struct Keys<'a, 'de> {
