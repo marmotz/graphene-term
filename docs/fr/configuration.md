@@ -123,6 +123,12 @@ les raccourcis des actions. Quand elle trouve des actions, la liste des raccourc
 qu'elles, comme si vous aviez tapé le texte dans son filtre ; les modes trouvés se déplient.
 Effacer la recherche rend le filtre ainsi que les groupes et les modes dépliés avant.
 
+Elle trouve aussi les noms de vos profils, layouts, snippets et triggers, mais pas leur
+contenu (commandes, motifs), ainsi que les textes de l'éditeur de thème, avec le nom de
+chaque couleur, des triggers prêts à l'emploi, des règles d'ouverture, des motifs de hints, des
+hôtes SSH et des règles de profil. Un snippet trouvé s'affiche dans son emplacement, ses
+dossiers ouverts ; effacer la recherche rend l'emplacement et les dossiers repliés avant.
+
 En revenant sur l'onglet, vous retrouvez la section, la recherche, la position de défilement, le
 filtre des raccourcis, les groupes et les modes dépliés tels que vous les avez laissés, et les
 dossiers de snippets repliés le restent. Chaque fenêtre garde sa propre position jusqu'à

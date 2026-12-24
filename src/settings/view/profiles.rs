@@ -198,10 +198,8 @@ impl View {
                 ui.set_width(LIST_WIDTH);
                 for name in names {
                     let selected = state.selected.as_ref() == Some(name);
-                    if ui
-                        .show_selectable(selected, UiText::user(name.clone()))
-                        .clicked()
-                    {
+                    let shown = self.marks.text(UiText::user(name.clone()));
+                    if self.marks.selectable(ui, selected, shown).clicked() {
                         state.select(name.clone());
                     }
                 }
@@ -575,7 +573,8 @@ impl View {
         let label = |msg: ProfileMsg| i18n::text(lang, &Msg::ProfileEditor(msg));
         let names = model.profile_names();
         let rules = model.rules();
-        ui.show_label(label(ProfileMsg::RulesHint).weak().small());
+        let hint = self.marks.text(label(ProfileMsg::RulesHint));
+        self.marks.label(ui, hint.weak().small());
         ui.add_space(HINT_GAP);
         if rules.is_empty() {
             ui.show_label(label(ProfileMsg::NoRules).weak());
@@ -622,7 +621,8 @@ impl View {
             });
         }
         ui.add_space(HINT_GAP * 2.0);
-        ui.show_label(label(ProfileMsg::NewRule));
+        let new = self.marks.text(label(ProfileMsg::NewRule));
+        self.marks.label(ui, new);
         ui.horizontal(|ui| {
             let new = &mut self.profiles.new_rule;
             if !names.contains(&new.profile) {

@@ -124,6 +124,12 @@ scorciatoie delle azioni. Quando trova delle azioni, l'elenco delle scorciatoie 
 quelle, come se avessi scritto il testo nel suo filtro; le modalità trovate si espandono.
 Cancellare la ricerca restituisce il filtro e i gruppi e le modalità espansi prima.
 
+Trova anche i nomi dei tuoi profili, layout, snippet e trigger, ma non il loro contenuto
+(comandi, modelli), e i testi dell'editor dei temi, con il nome di ogni colore, dei trigger
+integrati, delle regole di apertura, dei modelli di hint, degli host SSH e delle regole di
+profilo. Uno snippet trovato è mostrato nella sua posizione, con le cartelle aperte;
+cancellare la ricerca restituisce la posizione e le cartelle chiuse prima.
+
 Quando torni sulla scheda, ritrovi la sezione, la ricerca, la posizione di scorrimento, il filtro
 delle scorciatoie, i gruppi e le modalità espansi come li avevi lasciati, e le cartelle di snippet
 chiuse restano chiuse. Ogni finestra conserva la propria posizione fino alla sua

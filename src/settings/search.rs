@@ -70,6 +70,10 @@ pub enum Target {
     Group,
     /// The title of a box of its page.
     Box(SettingsGroup),
+    /// A fixed text of a box of its page, as shown, see [`SettingsModel::box_texts`].
+    Text(String),
+    /// The name of a profile, a layout, a snippet or a trigger of the user.
+    Entry(String),
     /// The label, the hint or the key of a field.
     Field(Field),
     /// The title of the shortcuts list.
@@ -135,6 +139,21 @@ pub fn matches(model: &SettingsModel, lang: Lang, query: &Query) -> Matches {
                             || model::key(field).is_some_and(|key| query.found_in(&key))
                     })
                     .map(Target::Field),
+            );
+            targets.extend(
+                model
+                    .box_texts(section)
+                    .iter()
+                    .map(|msg| i18n::text(lang, msg).into_string())
+                    .filter(|text| query.found_in(text))
+                    .map(Target::Text),
+            );
+            targets.extend(
+                model
+                    .entry_names(section)
+                    .into_iter()
+                    .filter(|name| query.found_in(name))
+                    .map(Target::Entry),
             );
             if section == SettingsSection::Keyboard {
                 targets.extend(keyboard_targets(model, lang, query));
@@ -366,6 +385,93 @@ mod tests {
             let found = search(&model, Lang::Fr, &mode.title);
             assert!(targets(&found, SettingsSection::Keyboard).contains(&Target::Mode(mode.name)));
         }
+    }
+
+    #[test]
+    fn the_fixed_texts_of_the_boxes_find_their_section() {
+        let model = model("");
+        for lang in i18n::LANGS {
+            for section in SettingsSection::ALL {
+                for msg in model.box_texts(section) {
+                    let text = i18n::text(lang, &msg).into_string();
+                    let found = search(&model, lang, &text);
+                    assert!(
+                        targets(&found, section).contains(&Target::Text(text.clone())),
+                        "{lang:?} {section:?} {text:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_columns_of_an_empty_table_are_not_found() {
+        let rule = "[links]\nopen = [{ extensions = [\"md\"], command = \"vim {file}\" }]\n";
+        let pattern = "[hints]\npatterns = [{ name = \"ticket\", regex = \"T-[0-9]+\" }]\n";
+        for (section, text, column) in [
+            (SettingsSection::Links, rule, Msg::OpenRuleExtensions),
+            (SettingsSection::Hints, pattern, Msg::HintPatternRegex),
+        ] {
+            let column = i18n::text(Lang::Fr, &column).into_string();
+            let target = Target::Text(column.clone());
+            for (model, shown) in [(model(""), false), (model(text), true)] {
+                let found = search(&model, Lang::Fr, &column);
+                assert_eq!(targets(&found, section).contains(&target), shown);
+            }
+        }
+    }
+
+    #[test]
+    fn the_entries_of_the_user_are_found_by_their_name_not_their_values() {
+        let dir = std::env::temp_dir().join(format!("graphene-search-{}", std::process::id()));
+        // A leftover of an earlier run, if any.
+        let _ = std::fs::remove_dir_all(&dir);
+        for (file, text) in [
+            ("profiles/qzprofile.toml", "command = [\"qzvalue\"]\n"),
+            (
+                "layouts/qzlayout.toml",
+                "[[tab]]\n[tab.pane]\ncommand = [\"qzvalue\"]\n",
+            ),
+            (
+                "snippets/deep/qzsnippet.toml",
+                "command = \"qzvalue\"\ndescription = \"qzvalue\"\n",
+            ),
+        ] {
+            let path = dir.join(file);
+            std::fs::create_dir_all(path.parent().expect("a folder")).expect("folder");
+            std::fs::write(path, text).expect("file");
+        }
+        let config = Config {
+            triggers: crate::config::parse_triggers(
+                "[[trigger]]\nname = \"Qztrigger\"\npattern = \"qzvalue\"\n",
+            )
+            .0,
+            ..Config::default()
+        };
+        let mut model = SettingsModel::new(
+            &config,
+            &LoadErrors::default(),
+            Some(dir.clone()),
+            Appearance::Dark,
+        );
+        model.set_snippet_env(crate::settings::snippets::Env {
+            global: Some(dir.join("snippets")),
+            ..Default::default()
+        });
+        std::fs::remove_dir_all(&dir).expect("removed");
+        for (section, name) in [
+            (SettingsSection::Profiles, "qzprofile"),
+            (SettingsSection::Layouts, "qzlayout"),
+            (SettingsSection::Snippets, "qzsnippet"),
+            (SettingsSection::Triggers, "Qztrigger"),
+        ] {
+            let found = search(&model, Lang::EnUs, &name.to_uppercase());
+            assert!(
+                targets(&found, section).contains(&Target::Entry(name.into())),
+                "{section:?}: {found:?}"
+            );
+        }
+        assert!(search(&model, Lang::EnUs, "qzvalue").is_empty());
     }
 
     #[test]

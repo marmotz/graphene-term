@@ -24,8 +24,8 @@ use crate::config::{
     SshMode, StartupMode, TabPosition, TriggerConfig, UpdateInterval, WindowScope, WindowStartup,
 };
 use crate::i18n::{
-    self, ChoiceMsg, HintPatternError, Lang, Msg, SettingsField as Field, SettingsGroup,
-    SettingsSection as Section, UiText,
+    self, ChoiceMsg, HintPatternError, Lang, Msg, ProfileMsg, SettingsField as Field,
+    SettingsGroup, SettingsSection as Section, UiText,
 };
 use crate::input::keybindings::{
     self, Binding, KeySequence, Keybindings, Launch, ModeId, NONE_ACTION,
@@ -33,7 +33,7 @@ use crate::input::keybindings::{
 use crate::input::{Action, ActionGroup};
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
-use crate::theme::{self, ColorKey, NameError};
+use crate::theme::{self, ColorGroup, ColorKey, NameError};
 use crate::timeline::triggers::TriggerPreset;
 
 /// Errors of the last load of the configuration file, of its theme and of the profiles.
@@ -1279,6 +1279,89 @@ impl SettingsModel {
             .filter(|(_, fields)| fields.iter().any(|&field| self.visible(field)))
             .filter_map(|&(title, _)| title);
         of_fields.chain(own_boxes(section).iter().copied())
+    }
+
+    /// The fixed texts drawn in the own boxes of `section`, but their titles: hints,
+    /// columns, theme colors and built-in triggers. A message of an empty list is not
+    /// one of them.
+    pub fn box_texts(&self, section: Section) -> Vec<Msg> {
+        let columns = |shown: bool, columns: &[Msg]| {
+            let shown = if shown { columns } else { &[] };
+            shown.to_vec()
+        };
+        match section {
+            Section::Ssh => vec![Msg::SshHostsHint, Msg::SshHostNew],
+            Section::Links => {
+                let mut texts = vec![Msg::OpenRulesHint];
+                texts.extend(columns(
+                    !self.open_rules().is_empty(),
+                    &[
+                        Msg::OpenRuleExtensions,
+                        Msg::OpenRuleCommand,
+                        Msg::OpenRuleMode,
+                    ],
+                ));
+                texts
+            }
+            Section::Hints => {
+                let mut texts = vec![Msg::HintPatternsHint];
+                texts.extend(columns(
+                    !self.hint_patterns().is_empty(),
+                    &[Msg::HintPatternName, Msg::HintPatternRegex],
+                ));
+                texts
+            }
+            Section::Profiles => [ProfileMsg::RulesHint, ProfileMsg::NewRule]
+                .map(Msg::ProfileEditor)
+                .to_vec(),
+            Section::Triggers => TriggerPreset::ALL
+                .into_iter()
+                .flat_map(|preset| {
+                    [
+                        Msg::TriggerPreset(preset),
+                        Msg::TriggerPresetDescription(preset),
+                    ]
+                })
+                .collect(),
+            Section::Theme => {
+                let colors = ColorGroup::ALL.into_iter().flat_map(|group| {
+                    let names = group.keys().map(Msg::ThemeColor);
+                    std::iter::once(Msg::ThemeColorGroup(group)).chain(names)
+                });
+                [
+                    Msg::ThemeEditor,
+                    Msg::ThemeEditorIntro,
+                    Msg::EditedTheme,
+                    Msg::ThemeColorsHint,
+                    Msg::KeepTextColor,
+                ]
+                .into_iter()
+                .chain(colors)
+                .collect()
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    /// The names the user gave to what `section` lists: profiles, layouts, snippets of
+    /// every location or triggers.
+    pub fn entry_names(&self, section: Section) -> Vec<String> {
+        match section {
+            Section::Profiles => self.profile_names().to_vec(),
+            Section::Layouts => self.layout_names().to_vec(),
+            Section::Snippets => self
+                .snippet_roots
+                .iter()
+                .flat_map(|root| snippets::snippet_names(&root.tree))
+                .collect(),
+            Section::Triggers => self
+                .triggers()
+                .iter()
+                .filter(|trigger| trigger.preset.is_none())
+                .map(|trigger| trigger.name.clone())
+                .collect(),
+            _ => Vec::new(),
+        }
     }
 
     /// Current value of a field that has a key.

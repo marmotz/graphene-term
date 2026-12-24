@@ -32,7 +32,8 @@ impl View {
         let label = |msg: Msg| i18n::text(lang, &msg);
         self.marks.title(ui, lang, SettingsGroup::Hosts);
         group(ui, None, |ui| {
-            ui.show_label(label(Msg::SshHostsHint).weak().small());
+            let hint = self.marks.text(label(Msg::SshHostsHint));
+            self.marks.label(ui, hint.weak().small());
             ui.add_space(ROW_GAP);
             if model.ssh_hosts().next().is_none() {
                 ui.show_label(label(Msg::SshHostsEmpty).weak());
@@ -61,7 +62,8 @@ impl View {
                     }
                 });
             ui.add_space(HINT_GAP);
-            ui.show_label(label(Msg::SshHostNew));
+            let new = self.marks.text(label(Msg::SshHostNew));
+            self.marks.label(ui, new);
             // Outside the grid, whose first column would squeeze the field.
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = COLUMN_GAP;

@@ -12,13 +12,15 @@ use egui::{
     Align, Button, CollapsingHeader, ComboBox, Frame, Grid, Layout, Margin, TextEdit, TextStyle, Ui,
 };
 
+use super::marks::Marks;
 use super::{BOX_MARGIN, Edits, FIELD_WIDTH, View, error_label, field_hint, warn_label};
 use crate::i18n::{self, Lang, Msg, SettingsField as Field, SnippetHint, SnippetLabel, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::{Input, SettingsModel};
+use crate::settings::search::Query;
 use crate::settings::snippets::{
     Category, Draft, FolderError, NameProblem, ParamDraft, Root, RootKind, RootLabel, SnippetOp,
-    categories, check_name, destinations, filter, root_labels,
+    categories, check_name, destinations, filter, folders_holding, root_labels,
 };
 use crate::snippets::tree::{Notice, Tree};
 
@@ -86,11 +88,23 @@ pub struct SnippetsUi {
     anchor: Option<PathBuf>,
     /// The folders of the tree the user closed, kept when the section is left.
     pub(super) closed: BTreeSet<PathBuf>,
+    /// What the user had before the search of the settings showed the snippets it finds,
+    /// given back with it.
+    before_search: Option<BeforeSearch>,
+}
+
+/// What a search of the settings changes in the section.
+#[derive(Debug, Clone)]
+struct BeforeSearch {
+    selected: Option<PathBuf>,
+    search: String,
+    closed: BTreeSet<PathBuf>,
 }
 
 /// What the drawing of a location needs besides the state.
 struct Ctx<'a> {
     lang: Lang,
+    marks: &'a Marks,
     /// The location shown, with its whole tree.
     root: &'a Root,
     /// Whether a search reduces the tree: the categories are then all open.
@@ -101,6 +115,7 @@ impl SnippetsUi {
     /// Drops what is pending: a name, a move, a deletion, a form. The folders the user
     /// closed and the location shown stay.
     pub fn clear(&mut self) {
+        self.give_back();
         let closed = std::mem::take(&mut self.closed);
         let selected = self.selected.take();
         *self = Self {
@@ -110,12 +125,81 @@ impl SnippetsUi {
         };
     }
 
-    /// Dismisses what is pending, for `Escape`; `false` when nothing was.
-    pub fn escape(&mut self) -> bool {
-        let pending = self.naming.is_some()
+    /// Whether a name, a move, a deletion or a form waits for the user.
+    pub(super) fn pending(&self) -> bool {
+        self.naming.is_some()
             || self.moving.is_some()
             || self.confirm.is_some()
-            || self.draft.is_some();
+            || self.draft.is_some()
+    }
+
+    /// Shows the snippets of `roots` whose name holds `query`: in the location shown, or
+    /// else in the first one that has some, their folders open. What an earlier search
+    /// changed is given back first.
+    pub(super) fn adapt(&mut self, roots: &[Root], query: Option<&Query>) {
+        self.give_back();
+        let Some(query) = query else {
+            return;
+        };
+        let holding = |root: &Root| {
+            let folders = folders_holding(&root.tree, |name| query.found_in(name));
+            (!folders.is_empty()).then(|| (root.dir.clone(), folders))
+        };
+        let shown = roots.get(self.shown_index(roots)).and_then(holding);
+        let Some((dir, folders)) = shown.or_else(|| roots.iter().find_map(holding)) else {
+            return;
+        };
+        self.before_search = Some(BeforeSearch {
+            selected: self.selected.replace(dir),
+            search: std::mem::take(&mut self.search),
+            closed: self.closed.clone(),
+        });
+        self.closed.retain(|folder| !folders.contains(folder));
+    }
+
+    /// Gives back what the search of the settings changed.
+    fn give_back(&mut self) {
+        if let Some(before) = self.before_search.take() {
+            self.selected = before.selected;
+            self.search = before.search;
+            self.closed = before.closed;
+        }
+    }
+
+    /// The folders the user closed, those a search opens included.
+    pub(super) fn closed_by_user(&self) -> &BTreeSet<PathBuf> {
+        self.before_search
+            .as_ref()
+            .map_or(&self.closed, |before| &before.closed)
+    }
+
+    /// The place in `roots` of the location shown.
+    fn shown_index(&self, roots: &[Root]) -> usize {
+        self.selected
+            .as_ref()
+            .and_then(|dir| roots.iter().position(|root| &root.dir == dir))
+            .unwrap_or(0)
+    }
+
+    /// Closes the folder `key` when open, opens it otherwise; a search of the settings
+    /// gives it back so.
+    pub(super) fn toggle(&mut self, key: &Path) {
+        let open = self.closed.remove(key);
+        if !open {
+            self.closed.insert(key.to_path_buf());
+        }
+        if let Some(before) = &mut self.before_search {
+            if open {
+                before.closed.remove(key);
+            } else {
+                before.closed.insert(key.to_path_buf());
+            }
+        }
+    }
+
+    /// Dismisses what is pending, for `Escape`; `false` when nothing was.
+    pub fn escape(&mut self) -> bool {
+        let pending = self.pending();
         self.naming = None;
         self.moving = None;
         self.confirm = None;
@@ -359,15 +443,18 @@ impl SnippetsUi {
 
     /// The location shown: the selector and the button adding one, then the path of the
     /// location, the field adding one when it is open, the search and the tree.
-    fn location(&mut self, ui: &mut Ui, lang: Lang, model: &SettingsModel, edits: &mut Edits) {
+    fn location(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        marks: &Marks,
+        edits: &mut Edits,
+    ) {
         let label = |msg: Msg| i18n::text(lang, &msg);
         let roots = model.snippet_roots();
         let home = model.snippet_env().home.as_deref();
-        let index = self
-            .selected
-            .as_ref()
-            .and_then(|dir| roots.iter().position(|root| &root.dir == dir))
-            .unwrap_or(0);
+        let index = self.shown_index(roots);
         let labels = root_labels(roots);
         ui.horizontal(|ui| {
             if let Some(current) = labels.get(index) {
@@ -386,6 +473,9 @@ impl SnippetsUi {
                 if picked != index {
                     self.escape();
                     self.selected = Some(roots[picked].dir.clone());
+                    if let Some(before) = &mut self.before_search {
+                        before.selected.clone_from(&self.selected);
+                    }
                 }
             }
             if ui.show_button(label(Msg::SnippetsAddFolder)).clicked() {
@@ -437,6 +527,7 @@ impl SnippetsUi {
         };
         let cx = Ctx {
             lang,
+            marks,
             root,
             searching,
         };
@@ -448,11 +539,16 @@ impl SnippetsUi {
     fn toolbar(&mut self, ui: &mut Ui, lang: Lang, root: &Root, edits: &mut Edits) {
         let label = |msg: Msg| i18n::text(lang, &msg);
         ui.horizontal_wrapped(|ui| {
-            ui.add(
+            let typed = ui.add(
                 TextEdit::singleline(&mut self.search)
                     .hint_text(label(Msg::SnippetsSearch))
                     .desired_width(FIELD_WIDTH),
             );
+            if typed.changed()
+                && let Some(before) = &mut self.before_search
+            {
+                before.search.clone_from(&self.search);
+            }
             if small_button(ui, label(Msg::SnippetsNewCategory)) {
                 self.start_naming(NameTarget::NewFolder(root.tree.path.clone()), String::new());
             }
@@ -499,15 +595,18 @@ impl SnippetsUi {
         forced: bool,
         body: impl FnOnce(&mut Self, &mut Ui),
     ) {
-        let mut header = CollapsingHeader::new(title).id_salt(key);
-        header = if cx.searching || forced {
-            header.open(Some(true))
-        } else {
-            header.default_open(!self.closed.contains(key))
-        };
-        let shown = header.show(ui, |ui| body(self, ui));
-        if !cx.searching && !forced && shown.header_response.clicked() && !self.closed.remove(key) {
-            self.closed.insert(key.to_path_buf());
+        let forced = cx.searching || forced;
+        let open = forced || !self.closed.contains(key);
+        let shown = CollapsingHeader::new(title)
+            .id_salt(key)
+            // The first time, without unfolding.
+            .default_open(open)
+            .open(Some(open))
+            .show(ui, |ui| body(self, ui));
+        cx.marks.folding(open, shown.openness);
+        if !forced && shown.header_response.clicked() {
+            self.toggle(key);
+            ui.ctx().request_repaint();
         }
     }
 
@@ -620,7 +719,8 @@ impl SnippetsUi {
                     ui.separator();
                     ui.horizontal(|ui| {
                         ui.vertical(|ui| {
-                            ui.show_label(UiText::user(&snippet.name));
+                            let name = cx.marks.text(UiText::user(&snippet.name));
+                            cx.marks.label(ui, name);
                             let line = preview(&snippet.command);
                             if !line.is_empty() {
                                 ui.show_label(UiText::user(line).weak().small());
@@ -880,7 +980,7 @@ impl View {
             field_hint(ui, &self.marks, lang, field, &mut edits.help)
         });
         ui.add_space(12.0);
-        self.snippets.location(ui, lang, model, edits);
+        self.snippets.location(ui, lang, model, &self.marks, edits);
     }
 }
 

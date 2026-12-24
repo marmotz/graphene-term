@@ -135,7 +135,7 @@ pub struct View {
     unfolded: BTreeSet<Group>,
     /// The groups unfolded before a filter was set, given back when it is cleared.
     unfolded_before_filter: Option<BTreeSet<Group>>,
-    /// The search the shortcuts and the modes were last adapted to.
+    /// The search the section was last adapted to, see [`Self::adapt`].
     adapted_to: Option<Query>,
     /// What the shortcuts list was narrowed to before the search narrowed it, given
     /// back when the search no longer does; `None` when the filter is the user's.
@@ -344,7 +344,7 @@ impl View {
             unfolded_modes: self.modes_ui.unfolded.clone(),
             modes_before_search: self.modes_before_search.clone(),
             added: self.added.clone(),
-            closed_folders: self.snippets.closed.clone(),
+            closed_folders: self.snippets.closed_by_user().clone(),
         }
     }
 
@@ -356,7 +356,8 @@ impl View {
             section: memory.section,
             // The page comes back where it was, not at the first match.
             scrolled_to: query.clone().map(|query| (memory.section, query)),
-            adapted_to: query,
+            // The snippets are adapted again: only what the user closed is kept.
+            adapted_to: query.filter(|_| memory.section == SettingsSection::Keyboard),
             search: memory.search,
             focus_search: true,
             scroll: memory.scroll,
@@ -467,7 +468,7 @@ impl View {
                     });
                 });
             });
-        self.adapt_shortcuts(lang, model);
+        self.adapt(lang, model);
         let mut frame = Frame::central_panel(ui.style());
         frame.inner_margin.left = CONTENT_MARGIN;
         frame.inner_margin.right = CONTENT_MARGIN;
@@ -501,10 +502,13 @@ impl View {
             if !ui.ctx().will_discard() {
                 self.scroll = output.state.clamped_offset().y;
                 self.restore_scroll = None;
-                self.scrolled_to = self
-                    .marks
-                    .query()
-                    .map(|query| (self.section, query.clone()));
+                // A folder unfolding moves the match: scrolled to again until it is open.
+                if !self.marks.is_moving() {
+                    self.scrolled_to = self
+                        .marks
+                        .query()
+                        .map(|query| (self.section, query.clone()));
+                }
             }
         });
         // The sidebar, drawn first, may have left the section of the open picker.
@@ -683,15 +687,29 @@ impl View {
         self.conflict = None;
     }
 
-    /// In the keyboard section, when the search changed: narrows the shortcuts list to
-    /// the actions it finds, if any, and unfolds the modes it finds. What it no longer
-    /// finds comes back as the user left it.
-    fn adapt_shortcuts(&mut self, lang: Lang, model: &SettingsModel) {
+    /// When the search changed, makes what it finds in the section visible. What it no
+    /// longer finds comes back as the user left it.
+    fn adapt(&mut self, lang: Lang, model: &SettingsModel) {
         let query = self.marks.query();
-        if self.section != SettingsSection::Keyboard || self.adapted_to.as_ref() == query {
+        if self.adapted_to.as_ref() == query {
             return;
         }
         let query = query.cloned();
+        match self.section {
+            SettingsSection::Keyboard => self.adapt_shortcuts(lang, model, query.as_ref()),
+            // Another location would drop what the user is typing.
+            SettingsSection::Snippets if self.snippets.pending() => return,
+            SettingsSection::Snippets => {
+                self.snippets.adapt(model.snippet_roots(), query.as_ref());
+            }
+            _ => {}
+        }
+        self.adapted_to = query;
+    }
+
+    /// Narrows the shortcuts list to the actions `query` finds, if any, and unfolds the
+    /// modes it finds.
+    fn adapt_shortcuts(&mut self, lang: Lang, model: &SettingsModel, query: Option<&Query>) {
         // The row or the mode waiting for a key may no longer be shown.
         self.capturing = None;
         let kept = |filter: &ShortcutFilter| -> Vec<Binding> {
@@ -701,7 +719,7 @@ impl View {
                 .collect()
         };
         let search = ShortcutFilter::Text(self.search.trim().to_owned());
-        let found = query.as_ref().map(|_| kept(&search)).unwrap_or_default();
+        let found = query.map(|_| kept(&search)).unwrap_or_default();
         if !found.is_empty() {
             let before = self
                 .filter_before_search
@@ -728,7 +746,6 @@ impl View {
         } else if let Some(before) = self.modes_before_search.take() {
             self.modes_ui.unfold_only(before);
         }
-        self.adapted_to = query;
     }
 
     /// Folds `group` when unfolded, unfolds it otherwise.
@@ -5683,6 +5700,196 @@ mod tests {
             let parts = highlighted(&drawn(&ctx, &mut view, &model(""), 1600.0));
             assert!(parts.contains(&(title.clone(), title.clone())), "{parts:?}");
         }
+    }
+
+    #[test]
+    fn the_fixed_texts_of_the_own_boxes_are_highlighted() {
+        let ctx = marking_context();
+        let full = model(
+            "[links]\nopen = [{ extensions = [\"md\"], command = \"vim {file}\" }]\n\
+             [hints]\npatterns = [{ name = \"ticket\", regex = \"T-[0-9]+\" }]\n",
+        );
+        for model in [model(""), full] {
+            for section in SettingsSection::ALL {
+                for msg in model.box_texts(section) {
+                    let text = french(msg);
+                    let mut view = view_searching(section, &text);
+                    let parts = highlighted(&drawn(&ctx, &mut view, &model, 4000.0));
+                    assert!(
+                        parts.contains(&(text.clone(), text.clone())),
+                        "{section:?} {text:?}: {parts:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_names_the_user_gave_are_highlighted_in_their_lists() {
+        let dir = SnippetDir::new("entries");
+        dir.write("profiles/production.toml", "");
+        dir.write("profiles/work.toml", "");
+        dir.write("layouts/production.toml", "[[tab]]\n[tab.pane]\n");
+        let lists = model_in(&dir.0, "");
+        let triggers =
+            triggers_model("[[trigger]]\nname = \"Production down\"\npattern = \"ko\"\n");
+        dir.write("global/production.toml", "command = \"ls\"\n");
+        let snippets = snippets_model("", &dir, None);
+        let ctx = marking_context();
+        for (section, model) in [
+            (SettingsSection::Profiles, &lists),
+            (SettingsSection::Layouts, &lists),
+            (SettingsSection::Triggers, &triggers),
+            (SettingsSection::Snippets, &snippets),
+        ] {
+            let mut view = view_searching(section, "PRODUCTION");
+            let parts = highlighted(&drawn(&ctx, &mut view, model, 1600.0));
+            assert_eq!(parts.len(), 1, "{section:?}: {parts:?}");
+            assert_eq!(search::fold(&parts[0].0), "production");
+        }
+    }
+
+    #[test]
+    fn the_theme_editor_scrolls_to_the_color_found() {
+        let name = french(Msg::ThemeColor(ColorKey::SelectionForeground));
+        let mut view = view_searching(SettingsSection::Theme, &name);
+        let output = drawn(&context(), &mut view, &model(""), LOW);
+        let row = last_rect_of(&drawn_texts(&output), &name);
+        assert!(view.scroll > 0.0);
+        assert!(row.top() > 0.0 && row.bottom() < LOW, "{row:?}");
+    }
+
+    /// A global location with `docker / compose / up` and a project with `ship`.
+    fn two_locations(name: &str) -> (SnippetDir, SettingsModel) {
+        let dir = SnippetDir::new(name);
+        dir.write("global/docker/compose/up.toml", "command = \"ls\"\n");
+        dir.write("global/git/log.toml", "command = \"git log\"\n");
+        dir.write(
+            "app/.graphene/snippets/ship.toml",
+            "command = \"deploy up\"\n",
+        );
+        let folders = format!("[snippets]\nfolders = [{:?}]\n", dir.0.join("app"));
+        let model = snippets_model(&folders, &dir, None);
+        assert_eq!(model.snippet_roots().len(), 2);
+        (dir, model)
+    }
+
+    /// Draws the snippets section of `view` searching `text`; returns the texts of the
+    /// page.
+    fn search_snippets(
+        ctx: &egui::Context,
+        view: &mut View,
+        model: &SettingsModel,
+        text: &str,
+    ) -> Vec<(String, Rect)> {
+        view.section = SettingsSection::Snippets;
+        view.search = text.into();
+        let mut texts = drawn_texts(&drawn(ctx, view, model, 1600.0));
+        texts.retain(|(_, rect)| rect.left() > SIDEBAR_WIDTH);
+        texts
+    }
+
+    #[test]
+    fn a_search_opens_the_folders_of_the_snippets_it_finds_until_it_changes() {
+        let (dir, model) = two_locations("found-folders");
+        let folders = ["docker", "docker/compose", "git"].map(|f| dir.0.join("global").join(f));
+        let closed = BTreeSet::from(folders.clone());
+        let mut view = View::default();
+        view.snippets.closed = closed.clone();
+        view.snippets.search = "zzz".into();
+        let ctx = context();
+        search_snippets(&ctx, &mut view, &model, "");
+        // The command of `ship` holds the text too, but it is not searched.
+        search_snippets(&ctx, &mut view, &model, "up");
+        assert_eq!(view.snippets.closed, BTreeSet::from([folders[2].clone()]));
+        assert_eq!(view.snippets.search, "");
+        // Folders closed by the search only are not kept with the tab.
+        assert_eq!(view.memory().closed_folders, closed);
+        // What the user opens meanwhile stays open.
+        view.snippets.toggle(&folders[2]);
+        search_snippets(&ctx, &mut view, &model, "");
+        assert_eq!(
+            view.snippets.closed,
+            BTreeSet::from([folders[0].clone(), folders[1].clone()])
+        );
+        assert_eq!(view.snippets.search, "zzz");
+    }
+
+    #[test]
+    fn a_search_shows_the_location_holding_the_snippet_found_then_gives_back_the_other() {
+        let (_dir, model) = two_locations("found-location");
+        let ctx = context();
+        let mut view = View::default();
+        let texts = search_snippets(&ctx, &mut view, &model, "");
+        assert_eq!(count(&texts, "ship"), 0);
+        let texts = search_snippets(&ctx, &mut view, &model, "ship");
+        assert_eq!(count(&texts, "ship"), 1);
+        // Found in the location of the user again.
+        search_snippets(&ctx, &mut view, &model, "log");
+        assert_eq!(
+            view.snippets.selected.as_ref(),
+            Some(&model.snippet_roots()[0].dir)
+        );
+        search_snippets(&ctx, &mut view, &model, "ship");
+        view.select_section(SettingsSection::Font);
+        assert_eq!(view.snippets.selected, None);
+    }
+
+    #[test]
+    fn a_search_leaves_a_snippet_being_typed_in_its_location() {
+        let (_dir, model) = two_locations("found-typing");
+        let ctx = context();
+        let mut view = View::default();
+        view.snippets
+            .start_snippet(model.snippet_roots()[0].tree.path.clone());
+        search_snippets(&ctx, &mut view, &model, "ship");
+        assert_eq!(view.snippets.selected, None);
+        assert!(view.snippets.draft.is_some());
+        // Once the form is closed, the snippet found shows.
+        view.snippets.escape();
+        let texts = search_snippets(&ctx, &mut view, &model, "ship");
+        assert_eq!(count(&texts, "ship"), 1);
+    }
+
+    #[test]
+    fn the_page_scrolls_to_a_snippet_once_its_folder_is_unfolded() {
+        let dir = SnippetDir::new("found-scroll");
+        for index in 0..20 {
+            dir.write(&format!("global/a/s{index:02}.toml"), "command = \"ls\"\n");
+        }
+        dir.write("global/z/target.toml", "command = \"ls\"\n");
+        let model = snippets_model("", &dir, None);
+        let ctx = context();
+        let mut view = View::default();
+        view.snippets.closed.insert(dir.0.join("global/z"));
+        view.section = SettingsSection::Snippets;
+        let mut time = 1.0;
+        let mut draw = |view: &mut View| {
+            time += 0.02;
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1000.0, LOW))),
+                time: Some(time),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                view.show(ui, Lang::Fr, &model);
+            });
+            output.textures_delta.clear();
+            output
+        };
+        // Drawn folded first, so that it unfolds.
+        for _ in 0..3 {
+            draw(&mut view);
+        }
+        view.search = "target".into();
+        draw(&mut view);
+        assert_eq!(view.scrolled_to, None, "still unfolding");
+        for _ in 0..30 {
+            draw(&mut view);
+        }
+        assert!(view.scrolled_to.is_some());
+        let row = last_rect_of(&drawn_texts(&draw(&mut view)), "target");
+        assert!(row.top() > 0.0 && row.bottom() < LOW, "{row:?}");
     }
 
     /// Height of a window too low for the window section.

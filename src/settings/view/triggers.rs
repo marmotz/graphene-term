@@ -1,7 +1,7 @@
 //! The triggers section: a switch per built-in trigger, then the triggers of the user,
 //! each with its switch, what it does and the button deleting it.
 
-use egui::{Align, Layout, RichText, Ui};
+use egui::{Align, Layout, Ui};
 
 use super::{Edits, HINT_GAP, ROW_GAP, View, group, warn_label};
 use crate::config::TriggerConfig;
@@ -79,9 +79,9 @@ impl View {
         group(ui, None, |ui| {
             for preset in TriggerPreset::ALL {
                 let mut on = model.preset_on(preset);
-                let name = RichText::new(label(Msg::TriggerPreset(preset))).strong();
+                let name = self.marks.text(label(Msg::TriggerPreset(preset))).strong();
                 ui.horizontal(|ui| {
-                    if ui.checkbox(&mut on, name).changed() {
+                    if self.marks.checkbox(ui, &mut on, name).changed() {
                         edits.trigger_ops.push(if on {
                             TriggerOp::EnablePreset(preset)
                         } else {
@@ -97,7 +97,7 @@ impl View {
                 });
                 ui.indent((preset, "description"), |ui| {
                     let text = label(Msg::TriggerPresetDescription(preset));
-                    ui.show_label(text.weak().small());
+                    self.marks.label(ui, self.marks.text(text).weak().small());
                 });
                 ui.add_space(HINT_GAP);
             }
@@ -145,8 +145,8 @@ impl View {
         let deleting = self.triggers.deleting == Some(index);
         ui.horizontal(|ui| {
             let mut on = trigger.enabled;
-            let name = RichText::new(UiText::user(trigger.name.clone())).strong();
-            if ui.checkbox(&mut on, name).changed() {
+            let name = self.marks.text(UiText::user(trigger.name.clone())).strong();
+            if self.marks.checkbox(ui, &mut on, name).changed() {
                 ops.push(TriggerOp::SetEnabled { index, enabled: on });
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {

@@ -125,6 +125,12 @@ als hätten Sie den Text in ihren Filter getippt; die gefundenen Modi klappen au
 Löschen der Suche stellt den Filter sowie die vorher ausgeklappten Gruppen und Modi wieder
 her.
 
+Sie findet auch die Namen Ihrer Profile, Layouts, Snippets und Trigger, aber nicht deren
+Inhalt (Befehle, Muster), sowie die Texte des Design-Editors mit dem Namen jeder Farbe, der
+mitgelieferten Trigger, der Öffnungsregeln, der Hint-Muster, der SSH-Hosts und der
+Profilregeln. Ein gefundenes Snippet erscheint an seinem Speicherort mit geöffneten Ordnern;
+das Löschen der Suche stellt den Speicherort und die vorher eingeklappten Ordner wieder her.
+
 Wenn Sie zum Tab zurückkehren, finden Sie den Abschnitt, die Suche, die Bildlaufposition, den
 Filter der Tastenkürzel und die aufgeklappten Gruppen und Modi so vor, wie Sie sie verlassen
 haben, und eingeklappte Snippet-Ordner bleiben eingeklappt. Jedes Fenster behält seine

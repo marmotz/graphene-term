@@ -16,13 +16,16 @@ use crate::settings::search::Query;
 pub(super) struct Marks {
     query: Option<Query>,
     first: Cell<Option<Rect>>,
+    /// Whether a part of the page is still folding or unfolding, so its texts are not at their
+    /// place yet.
+    moving: Cell<bool>,
 }
 
 impl Marks {
     pub fn new(query: Option<Query>) -> Self {
         Self {
             query,
-            first: Cell::default(),
+            ..Self::default()
         }
     }
 
@@ -33,6 +36,18 @@ impl Marks {
     /// Where the first highlighted text of the page was drawn.
     pub fn first(&self) -> Option<Rect> {
         self.first.get()
+    }
+
+    /// Takes how much is shown, from 0 to 1, of a part of the page that is `open` or
+    /// folded.
+    pub fn folding(&self, open: bool, openness: f32) {
+        if openness != if open { 1.0 } else { 0.0 } {
+            self.moving.set(true);
+        }
+    }
+
+    pub fn is_moving(&self) -> bool {
+        self.moving.get()
     }
 
     /// `text` with what the search finds in it highlighted.
@@ -91,6 +106,12 @@ impl Marks {
         let marked = text.is_highlighted();
         let text = text.into_widget_text(ui, TextStyle::Button);
         self.note(marked, ui.checkbox(on, text))
+    }
+
+    /// Draws `text`, an entry of a list of the page.
+    pub fn selectable(&self, ui: &mut Ui, selected: bool, text: Shown) -> Response {
+        let marked = text.is_highlighted();
+        self.note(marked, ui.show_selectable(selected, text))
     }
 
     /// Draws the bold title of a box, above it.

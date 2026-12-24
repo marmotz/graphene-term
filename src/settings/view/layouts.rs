@@ -8,6 +8,7 @@ use egui::{
     Ui, Vec2,
 };
 
+use super::marks::Marks;
 use super::profiles::{arrow_button, join_command, name_list, non_empty, split_command};
 use super::{Edits, FIELD_WIDTH, HINT_GAP, ROW_GAP, View, error_label, group, square_button};
 use crate::config::edit::layouts::{self as edit, LayoutDraft, LayoutOp};
@@ -629,13 +630,20 @@ impl View {
         self.field_groups(ui, lang, model, &mut edits.changes, &mut edits.help);
         self.marks.title(ui, lang, SettingsGroup::LayoutList);
         group(ui, None, |ui| {
-            self.layouts.body(ui, lang, model, edits);
+            self.layouts.body(ui, lang, model, &self.marks, edits);
         });
     }
 }
 
 impl LayoutsUi {
-    fn body(&mut self, ui: &mut Ui, lang: Lang, model: &SettingsModel, edits: &mut Edits) {
+    fn body(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        marks: &Marks,
+        edits: &mut Edits,
+    ) {
         let label = |msg: Msg| i18n::text(lang, &msg);
         let names = model.layout_names();
         if self
@@ -654,10 +662,8 @@ impl LayoutsUi {
                 ui.set_width(LIST_WIDTH);
                 for name in names {
                     let selected = self.selected.as_ref() == Some(name);
-                    if ui
-                        .show_selectable(selected, UiText::user(name.clone()))
-                        .clicked()
-                    {
+                    let shown = marks.text(UiText::user(name.clone()));
+                    if marks.selectable(ui, selected, shown).clicked() {
                         self.select(name.clone());
                     }
                 }

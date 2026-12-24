@@ -50,7 +50,7 @@ _tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ �
 
 ## Réorganisation des paramètres  ·  [overview](features/settings-reorganization/overview.md)
 
-_tâches créées, voir [technical.md](features/settings-reorganization/technical.md)_ — 4/5 tasks done
+_terminé, voir [technical.md](features/settings-reorganization/technical.md)_ — 5/5 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
@@ -58,4 +58,4 @@ _tâches créées, voir [technical.md](features/settings-reorganization/technica
 | [x]  | [#521](https://github.com/marmotz/graphene-term/issues/521) | feat(settings): search settings and hide unmatched sections | #520 |
 | [x]  | [#522](https://github.com/marmotz/graphene-term/issues/522) | feat(settings): highlight matching settings in the page | #521 |
 | [x]  | [#523](https://github.com/marmotz/graphene-term/issues/523) | feat(settings): search keyboard actions and modes | #522 |
-| [ ]  | [#524](https://github.com/marmotz/graphene-term/issues/524) | feat(settings): search custom blocks and user entries | #522 |
+| [x]  | [#524](https://github.com/marmotz/graphene-term/issues/524) | feat(settings): search custom blocks and user entries | #522 |

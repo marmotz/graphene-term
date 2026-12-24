@@ -154,13 +154,16 @@ impl View {
         let label = |msg: Msg| i18n::text(lang, &msg);
         let editable = !model.edited_is_built_in();
         ui.add_space(24.0 - GROUP_GAP);
-        ui.show_heading(label(Msg::ThemeEditor));
+        self.marks
+            .heading(ui, self.marks.text(label(Msg::ThemeEditor)));
         ui.separator();
-        ui.show_label(label(Msg::ThemeEditorIntro));
+        self.marks
+            .label(ui, self.marks.text(label(Msg::ThemeEditorIntro)));
         ui.add_space(8.0);
         group(ui, None, |ui| {
             ui.horizontal(|ui| {
-                ui.show_label(label(Msg::EditedTheme));
+                self.marks
+                    .label(ui, self.marks.text(label(Msg::EditedTheme)));
                 if let Some(name) = theme_selector(ui, model) {
                     self.switch_theme(model, name, edits);
                 }
@@ -213,7 +216,8 @@ impl View {
                 warn_label(ui, label(Msg::BuiltInTheme));
             }
         });
-        ui.show_label(label(Msg::ThemeColorsHint).weak());
+        let hint = self.marks.text(label(Msg::ThemeColorsHint));
+        self.marks.label(ui, hint.weak());
         ui.add_space(4.0);
         let group_size = ui
             .style()
@@ -228,16 +232,16 @@ impl View {
                     for (index, group) in ColorGroup::ALL.into_iter().enumerate() {
                         ui.vertical(|ui| {
                             ui.add_space(if index == 0 { 4.0 } else { 14.0 });
-                            ui.show_label(
-                                label(Msg::ThemeColorGroup(group)).strong().size(group_size),
-                            );
+                            let title = self.marks.text(label(Msg::ThemeColorGroup(group)));
+                            self.marks.label(ui, title.strong().size(group_size));
                         });
                         ui.show_label(UiText::default());
                         ui.end_row();
                         for key in group.keys() {
                             ui.horizontal(|ui| {
                                 ui.add_space(COLOR_INDENT);
-                                ui.show_label(label(Msg::ThemeColor(key)));
+                                let name = self.marks.text(label(Msg::ThemeColor(key)));
+                                self.marks.label(ui, name);
                             });
                             ui.push_id(key, |ui| {
                                 ui.horizontal(|ui| self.color_row(ui, lang, model, key, edits));
@@ -342,10 +346,8 @@ impl View {
         }
         if key == ColorKey::SelectionForeground {
             let mut keep = saved.is_none();
-            if ui
-                .checkbox(&mut keep, i18n::text(lang, &Msg::KeepTextColor))
-                .changed()
-            {
+            let text = self.marks.text(i18n::text(lang, &Msg::KeepTextColor));
+            if self.marks.checkbox(ui, &mut keep, text).changed() {
                 let color = (!keep).then_some(palette.foreground);
                 edits.push_theme_op(model, ThemeOp::SetColor(key, color));
             }
