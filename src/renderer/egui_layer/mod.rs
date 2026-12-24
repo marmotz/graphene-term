@@ -4,6 +4,7 @@
 //! the keyboard, the input method and the clipboard between them.
 
 pub mod fonts;
+pub mod search_box;
 pub mod text;
 mod visuals;
 

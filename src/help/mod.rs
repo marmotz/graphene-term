@@ -24,13 +24,14 @@ use std::sync::Arc;
 use egui::style::StyleModifier;
 use egui::{
     Align, CentralPanel, Color32, ComboBox, CornerRadius, CursorIcon, FontId, Frame, Id, Layout,
-    Margin, OpenUrl, Panel, Pos2, Rect, Response, ScrollArea, Sense, Shape, Stroke, TextEdit, Ui,
-    UiBuilder, pos2, vec2,
+    Margin, OpenUrl, Panel, Pos2, Rect, Response, ScrollArea, Sense, Shape, Stroke, Ui, UiBuilder,
+    pos2, vec2,
 };
 
 use crate::i18n::{self, Lang, Msg, SettingsField, UiText};
 use crate::input::Action;
 use crate::input::keybindings::Keybindings;
+use crate::renderer::egui_layer::search_box::{cross, search_box};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings;
 use crate::terminal::layout::Rect as Area;
@@ -615,7 +616,7 @@ impl HelpPanel {
             "help_search",
             lang,
             Msg::HelpSearch,
-            theme,
+            theme.search_box(),
         );
         self.note_control(&field.response);
         if field.cleared
@@ -969,70 +970,6 @@ fn page_columns(width: f32) -> (f32, f32) {
     (left, content)
 }
 
-/// What a search box did in a frame.
-struct SearchBox {
-    response: Response,
-    /// Its button emptied it.
-    cleared: bool,
-}
-
-/// A one-line field with a magnifier on its left, `hint` while it is empty, and a button
-/// emptying it on its right while it holds text; `id` tells it from the other fields.
-fn search_box(
-    ui: &mut Ui,
-    text: &mut String,
-    id: &str,
-    lang: Lang,
-    hint: Msg,
-    theme: &Theme,
-) -> SearchBox {
-    let output = TextEdit::singleline(text)
-        .id_salt(id)
-        .hint_text(i18n::text(lang, &hint))
-        .margin(Margin {
-            left: 32,
-            right: 30,
-            top: 7,
-            bottom: 7,
-        })
-        .desired_width(f32::INFINITY)
-        .show(ui);
-    let response = output.response.response;
-    let rect = response.rect;
-    let painter = ui.painter();
-    for shape in icon_shapes(
-        Icon::Search,
-        pos2(rect.left() + 17.0, rect.center().y),
-        theme.muted,
-    ) {
-        painter.add(shape);
-    }
-    let mut cleared = false;
-    if !text.is_empty() {
-        let clear =
-            Rect::from_center_size(pos2(rect.right() - 16.0, rect.center().y), vec2(22.0, 22.0));
-        let button = ui
-            .interact(clear, Id::unique((id, "clear")), Sense::click())
-            .on_hover_cursor(CursorIcon::PointingHand)
-            .on_hover_text(i18n::text(lang, &Msg::HelpClearSearch));
-        let color = if button.hovered() {
-            ui.painter()
-                .rect_filled(clear, CornerRadius::same(RADIUS), theme.hover);
-            theme.heading
-        } else {
-            theme.muted
-        };
-        for shape in icon_shapes(Icon::Close, clear.center(), color) {
-            ui.painter().add(shape);
-        }
-        if button.clicked() {
-            text.clear();
-            cleared = true;
-        }
-    }
-    SearchBox { response, cleared }
-}
-
 /// A section found by the search: its title, its page under it in small text; the
 /// row is tinted under the mouse.
 fn hit_row(ui: &mut Ui, hit: &Hit, theme: &Theme, faces: &Faces) -> Response {
@@ -1093,7 +1030,6 @@ enum Icon {
     Sun,
     /// Switches to the dark shade.
     Moon,
-    Search,
     /// Opens outside the application.
     External,
 }
@@ -1136,19 +1072,7 @@ fn icon_shapes(icon: Icon, center: Pos2, color: Color32) -> Vec<Shape> {
     match icon {
         Icon::Back => vec![Shape::line(chevron(center, 4.5, Side::Left), stroke)],
         Icon::Forward => vec![Shape::line(chevron(center, 4.5, Side::Right), stroke)],
-        Icon::Close => {
-            let half = 4.5;
-            vec![
-                Shape::line_segment(
-                    [center + vec2(-half, -half), center + vec2(half, half)],
-                    stroke,
-                ),
-                Shape::line_segment(
-                    [center + vec2(half, -half), center + vec2(-half, half)],
-                    stroke,
-                ),
-            ]
-        }
+        Icon::Close => cross(center, color),
         Icon::Sun => {
             let mut shapes = vec![Shape::circle_stroke(center, 3.4, stroke)];
             for ray in 0..8 {
@@ -1162,16 +1086,6 @@ fn icon_shapes(icon: Icon, center: Pos2, color: Color32) -> Vec<Shape> {
             shapes
         }
         Icon::Moon => crescent(center, color),
-        Icon::Search => {
-            let lens = center + vec2(-1.5, -1.5);
-            vec![
-                Shape::circle_stroke(lens, 4.6, stroke),
-                Shape::line_segment(
-                    [lens + vec2(3.4, 3.4), lens + vec2(7.0, 7.0)],
-                    Stroke::new(1.8, color),
-                ),
-            ]
-        }
         Icon::External => {
             let stroke = Stroke::new(1.2, color);
             let tip = center + vec2(3.5, -3.5);
