@@ -39,7 +39,7 @@ use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::theme::{ColorKey, NameError, parse_color};
 
 /// Smallest width of the sections sidebar, in points: it widens for longer names.
-const SIDEBAR_WIDTH: f32 = 180.0;
+const SIDEBAR_WIDTH: f32 = 220.0;
 /// Size of the sidebar icons relative to the section names; also the width of their
 /// column.
 const ICON_SCALE: f32 = 2.0;
