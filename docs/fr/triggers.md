@@ -86,6 +86,13 @@ elle est comptée sur son onglet et respecte la
 [limite de débit](configuration.md#notificationsrate_limit). Rien n'est envoyé pour le
 texte de l'invite, pour un programme plein écran ni sans l'intégration shell.
 
+## Signets
+
+Un déclencheur avec `bookmark` pose un [signet](command-blocks.md#signets) sur le bloc de
+la commande dès que la sortie correspond, au nom du déclencheur. Un signet sans nom
+reçoit ce nom ; un signet que vous avez nommé reste tel quel. Il n'agit qu'une fois par
+commande : un signet que vous retirez pendant la commande ne revient pas.
+
 ## Limites
 
 Une correspondance tient dans une ligne, repliements compris.

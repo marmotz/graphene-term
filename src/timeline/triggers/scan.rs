@@ -1,5 +1,5 @@
 //! The output of the running command searched as it arrives, for the actions of the
-//! triggers that happen once: notifications.
+//! triggers that happen once: notifications and bookmarks.
 
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Line, Point};
@@ -39,8 +39,9 @@ impl Timeline {
     }
 
     fn scan_lines<L>(&mut self, term: &Term<L>, start: Point, end: Point) {
+        let mut bookmark = None;
         for trigger in &mut self.triggers.list {
-            if !trigger.notify || self.current.fired.contains(&trigger.id) {
+            if !(trigger.notify || trigger.bookmark) || self.current.fired.contains(&trigger.id) {
                 continue;
             }
             let Some(found) = search::find_first(term, &mut trigger.search, start, end) else {
@@ -48,6 +49,13 @@ impl Timeline {
             };
             self.current.fired.insert(trigger.id);
             if self.replaying {
+                continue;
+            }
+            // The first of the file names the bookmark.
+            if trigger.bookmark {
+                bookmark.get_or_insert_with(|| trigger.name.clone());
+            }
+            if !trigger.notify {
                 continue;
             }
             let line = term.bounds_to_string(
@@ -59,6 +67,18 @@ impl Timeline {
                 line: line.trim().chars().take(LINE_LIMIT).collect(),
             });
         }
+        if let Some(name) = bookmark {
+            self.bookmark_current(&name);
+        }
+    }
+
+    /// Marks the running command with the name of a trigger. A bookmark already named
+    /// is left as it is.
+    fn bookmark_current(&mut self, name: &str) {
+        let id = self.current.id;
+        if self.bookmark(id).is_none_or(|mark| mark.name.is_none()) {
+            self.name_bookmark(id, name);
+        }
     }
 }
 
@@ -66,6 +86,7 @@ impl Timeline {
 mod tests {
     use super::*;
     use crate::i18n::Lang;
+    use crate::timeline::BlockId;
     use crate::timeline::testing::{Session, end, start};
     use crate::timeline::triggers::Triggers;
 
@@ -165,6 +186,95 @@ mod tests {
         session.timeline.set_replaying(false);
         read(&mut session, "boom\r\n");
         assert_eq!(lines(&mut session), [""; 0]);
+    }
+
+    const MARK: &str = "[[trigger]]\nname = \"mark\"\npattern = \"boom\"\nbookmark = true\n";
+
+    /// The name of the bookmark of the running command: `None` when unmarked.
+    fn mark(session: &Session) -> Option<Option<String>> {
+        let id = session.timeline.current().id;
+        session.timeline.bookmark(id).map(|mark| mark.name.clone())
+    }
+
+    fn named(name: &str) -> Option<Option<String>> {
+        Some(Some(name.to_owned()))
+    }
+
+    #[test]
+    fn a_match_bookmarks_the_block_with_the_name_of_the_trigger() {
+        let mut session = session(MARK);
+        read(&mut session, &start("a"));
+        read(&mut session, "ok\r\n");
+        assert_eq!(mark(&session), None);
+        read(&mut session, "boom\r\n");
+        assert_eq!(mark(&session), named("mark"));
+        assert_eq!(lines(&mut session), [""; 0]);
+        assert!(session.timeline.take_keep().is_some());
+        read(&mut session, &end(0));
+        assert!(session.timeline.bookmark(BlockId(0)).is_some());
+    }
+
+    #[test]
+    fn a_match_caught_at_the_end_bookmarks_the_finished_block() {
+        let mut session = session(MARK);
+        read(&mut session, &start("a"));
+        read(&mut session, &format!("boom\r\n{}", "x\r\n".repeat(20)));
+        read(&mut session, &end(0));
+        let bookmark = session.timeline.bookmark(BlockId(0)).expect("marked");
+        assert_eq!(bookmark.name.as_deref(), Some("mark"));
+    }
+
+    #[test]
+    fn a_trigger_names_an_unnamed_bookmark_and_keeps_a_named_one() {
+        let mut session = session(MARK);
+        read(&mut session, &start("a"));
+        let id = session.timeline.current().id;
+        session.timeline.add_bookmark(id);
+        read(&mut session, "boom\r\n");
+        assert_eq!(mark(&session), named("mark"));
+        read(&mut session, &end(0));
+        read(&mut session, &start("b"));
+        let id = session.timeline.current().id;
+        session.timeline.name_bookmark(id, "mine");
+        read(&mut session, "boom\r\n");
+        assert_eq!(mark(&session), named("mine"));
+    }
+
+    #[test]
+    fn a_removed_bookmark_is_not_set_again() {
+        let mut session = session(MARK);
+        read(&mut session, &start("a"));
+        read(&mut session, "boom\r\n");
+        let id = session.timeline.current().id;
+        session.timeline.remove_bookmark(id);
+        read(&mut session, "boom\r\n");
+        assert_eq!(mark(&session), None);
+        read(&mut session, &end(0));
+        assert_eq!(session.timeline.bookmark(id), None);
+    }
+
+    #[test]
+    fn replayed_output_is_not_bookmarked() {
+        let mut session = session(MARK);
+        session.timeline.set_replaying(true);
+        read(&mut session, &start("a"));
+        read(&mut session, "boom\r\n");
+        session.timeline.set_replaying(false);
+        read(&mut session, "boom\r\n");
+        assert_eq!(mark(&session), None);
+    }
+
+    #[test]
+    fn the_first_trigger_of_the_file_names_the_bookmark_and_both_actions_run() {
+        let text = format!(
+            "{MARK}notify = true\n{}",
+            MARK.replace("\"mark\"", "\"other\"")
+        );
+        let mut session = session(&text);
+        read(&mut session, &start("a"));
+        read(&mut session, "boom\r\n");
+        assert_eq!(mark(&session), named("mark"));
+        assert_eq!(lines(&mut session), ["boom"]);
     }
 
     #[test]

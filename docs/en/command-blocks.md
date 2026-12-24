@@ -191,6 +191,8 @@ Marked blocks do not count in the history: they have a limit of their own, equal
 
 A bookmark can carry a name, optional: marking never asks for one. The name is typed in a box like the tab rename one, and shows at the top right of the card, next to the icon, also on a folded block; it is cut with `…` when room is missing. Naming an unmarked block marks it. An empty name leaves the bookmark without one, and removing the bookmark erases it.
 
+A [trigger](triggers.md#bookmarks) can also mark a block when the output of its command matches a pattern.
+
 ## Structured view
 
 When the output of a command is JSON, JSON Lines, YAML, TOML, CSV, TSV or a

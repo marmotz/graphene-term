@@ -446,7 +446,7 @@ src/
     triggers.rs      compiled triggers (pure): the enabled entries with their regex, a generation
     triggers/
       scan.rs        the output of the running command searched after each read, and at its
-                     end, for the notifications of the triggers
+                     end, for the notifications and bookmarks of the triggers
       highlights.rs  the cells the highlighting triggers color in the rows shown, computed at
                      each new frame (the output grids and the running live grid only)
       presets.rs     the built-in triggers: patterns and default actions (recorded outputs in
@@ -1288,12 +1288,13 @@ Renderer::render(pane frames, interface rects)
   Each detach hands the session a fresh grid, so a command can never redraw an older
   block. A frozen grid lives in a `Term<VoidListener>` sized to its content rows, so
   selection, `bounds_to_string` and reflow work on it unchanged.
-- The triggers that act once (`notify`) are searched by `Timeline::scan_triggers` at the
+- The triggers that act once (`notify`, `bookmark`) are searched by `Timeline::scan_triggers` at the
   end of each `OutputReader::parse` (screen of the live grid down to the cursor, while a
   command runs, never on the alternate screen) and over the whole output on the `end`
   signal, before it is detached. `Current::fired` holds the triggers already used up by
-  the command; a match queues `PaneNotice::Trigger`. During a replay, matches only fill
-  `fired`.
+  the command; a match queues `PaneNotice::Trigger` and/or bookmarks the current block
+  (`bookmarks::name_bookmark`, unless already named). During a replay, matches only fill
+  `fired`: the bookmarks come back from the layout.
 - A finished block keeps how long its command ran (`Block::duration`). The shell sends
   `duration;<ms>` just before `end` (zsh and Bash 5 from `EPOCHREALTIME`, fish from
   `CMD_DURATION`); an invalid value is ignored. Without it, the time between `start` and

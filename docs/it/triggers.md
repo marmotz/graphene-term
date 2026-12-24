@@ -88,6 +88,13 @@ contata sulla sua scheda e rispetta il
 per il testo del prompt, per un programma a schermo intero né senza l'integrazione con la
 shell.
 
+## Segnalibri
+
+Un trigger con `bookmark` mette un [segnalibro](command-blocks.md#segnalibri) sul blocco del
+comando appena l'output corrisponde, con il nome del trigger. Un segnalibro senza nome
+riceve quel nome; uno che hai nominato resta com'è. Agisce una volta per comando: un
+segnalibro che rimuovi mentre il comando è in esecuzione non torna.
+
 ## Limiti
 
 Una corrispondenza resta entro una riga, comprese le parti mandate a capo.

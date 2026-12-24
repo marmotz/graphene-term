@@ -197,6 +197,8 @@ Los bloques marcados no cuentan en el historial: tienen su propio límite, igual
 
 Un marcador puede llevar un nombre, opcional: marcar nunca lo pide. El nombre se escribe en un cuadro como el de renombrar una pestaña y aparece arriba a la derecha de la tarjeta, junto al icono, también en un bloque plegado; se corta con `…` si falta sitio. Nombrar un bloque sin marcar lo marca. Un nombre vacío deja el marcador sin nombre, y quitar el marcador lo borra.
 
+Un [disparador](triggers.md#marcadores) también puede marcar un bloque cuando la salida de su comando coincide con un patrón.
+
 ## Vista estructurada
 
 Cuando la salida de un comando es JSON, JSON Lines, YAML, TOML, CSV, TSV o una

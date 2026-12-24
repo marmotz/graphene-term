@@ -200,6 +200,8 @@ Markierte Blöcke zählen nicht zum Verlauf: Sie haben ein eigenes Limit in Höh
 
 Ein Lesezeichen kann einen Namen tragen, muss aber nicht: Beim Markieren wird nie danach gefragt. Der Name wird in einem Feld wie beim Umbenennen eines Tabs eingegeben und erscheint oben rechts auf der Karte neben dem Symbol, auch bei einem eingeklappten Block; fehlt der Platz, wird er mit `…` gekürzt. Einen unmarkierten Block zu benennen markiert ihn. Ein leerer Name lässt das Lesezeichen ohne Namen, und das Entfernen des Lesezeichens löscht ihn.
 
+Ein [Trigger](triggers.md#lesezeichen) kann einen Block auch markieren, wenn die Ausgabe seines Befehls auf ein Muster passt.
+
 ## Strukturierte Ansicht
 
 Ist die Ausgabe eines Befehls JSON, JSON Lines, YAML, TOML, CSV, TSV oder eine

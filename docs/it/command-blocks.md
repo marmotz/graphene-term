@@ -197,6 +197,8 @@ I blocchi contrassegnati non contano nella cronologia: hanno un limite proprio, 
 
 Un segnalibro può avere un nome, facoltativo: contrassegnare non lo chiede mai. Il nome si scrive in un riquadro come quello per rinominare una scheda e compare in alto a destra della card, accanto all'icona, anche su un blocco compresso; se manca spazio viene troncato con `…`. Dare un nome a un blocco non contrassegnato lo contrassegna. Un nome vuoto lascia il segnalibro senza nome, e rimuovere il segnalibro lo cancella.
 
+Un [trigger](triggers.md#segnalibri) può anche contrassegnare un blocco quando l'output del suo comando corrisponde a un modello.
+
 ## Vista strutturata
 
 Quando l'output di un comando è JSON, JSON Lines, YAML, TOML, CSV, TSV o una

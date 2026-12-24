@@ -38,7 +38,7 @@ uncomment the line below.
   whole-word toggles, command / output and exit status filters:
   [history search](docs/en/command-blocks.md#searching-the-history).
 - **Triggers on the output**: color the matches of your own patterns, or their whole line,
-  in the output of commands, or get a notification at the first match, with built-in ones
+  in the output of commands, or get a notification or a block bookmark at the first match, with built-in ones
   for errors, warnings, ends of builds and password prompts:
   [triggers](docs/en/triggers.md).
 - **Automatic shell integration** for zsh, bash and fish, without editing your

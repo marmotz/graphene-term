@@ -42,7 +42,7 @@ décommenter la ligne ci-dessous.
   surlignées, bascules casse, regex et mot entier, filtres commande / sortie et code de
   retour : [recherche dans l'historique](docs/fr/command-blocks.md#rechercher-dans-lhistorique).
 - **Triggers sur la sortie** : colorer les correspondances de vos propres motifs, ou leur
-  ligne entière, dans la sortie des commandes, ou être notifié à la première, avec des
+  ligne entière, dans la sortie des commandes, ou être notifié ou poser un signet sur le bloc à la première, avec des
   motifs fournis pour les erreurs, les avertissements, les fins de compilation et les
   demandes de mot de passe : [triggers](docs/fr/triggers.md).
 - **Intégration shell automatique** pour zsh, bash et fish, sans modifier vos fichiers

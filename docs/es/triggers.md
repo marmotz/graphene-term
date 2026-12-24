@@ -86,6 +86,13 @@ su pestaña y respeta el
 [límite de frecuencia](configuration.md#notificationsrate_limit). No se envía nada por el
 texto del prompt, por un programa a pantalla completa ni sin la integración con el shell.
 
+## Marcadores
+
+Un disparador con `bookmark` pone un [marcador](command-blocks.md#marcadores) en el bloque
+del comando en cuanto la salida coincide, con el nombre del disparador. Un marcador sin
+nombre recibe ese nombre; uno que usted haya nombrado no cambia. Actúa una vez por
+comando: un marcador que quite mientras el comando se ejecuta no vuelve.
+
 ## Límites
 
 Una coincidencia cabe en una línea, incluidas sus partes ajustadas.

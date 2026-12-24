@@ -84,6 +84,13 @@ on its tab, and it obeys the [rate limit](configuration.md#notificationsrate_lim
 Nothing is sent for the text of the prompt, for a full-screen program or without the shell
 integration.
 
+## Bookmarks
+
+A trigger with `bookmark` [bookmarks](command-blocks.md#bookmarks) the command block as
+soon as the output matches, and names the bookmark after the trigger. A bookmark without
+a name gets that name; one you named is left as it is. It acts once per command: a
+bookmark you remove while the command runs does not come back.
+
 ## Limits
 
 A match stays within one line, wrapped rows included.

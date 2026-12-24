@@ -89,6 +89,14 @@ nicht gezeigt, an seinem Tab gezählt und durch die
 den Text des Prompts, für ein Vollbildprogramm oder ohne die Shell-Integration
 gesendet.
 
+## Lesezeichen
+
+Ein Trigger mit `bookmark` setzt ein [Lesezeichen](command-blocks.md#lesezeichen) auf den
+Befehlsblock, sobald die Ausgabe passt, und benennt es nach dem Trigger. Ein Lesezeichen
+ohne Namen erhält diesen Namen; ein von Ihnen benanntes bleibt unverändert. Er wirkt
+einmal pro Befehl: Ein Lesezeichen, das Sie während des Befehls entfernen, kommt nicht
+zurück.
+
 ## Grenzen
 
 Ein Treffer bleibt innerhalb einer Zeile, umbrochene Teile eingeschlossen.
