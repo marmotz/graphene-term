@@ -93,11 +93,19 @@ dopo un prefisso tradotto.
 Le impostazioni sono la prima scheda della finestra, l'icona a cursori all'inizio della
 barra delle schede. Mostrala con un clic sull'icona, `Ctrl+,`, **Impostazioni** nella
 [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), o il menu del clic
-destro; lasciala con un clic su un'altra scheda o con `Escape`. Non viene mai chiusa. Mostra le stesse sezioni del file (lingua, carattere,
-finestra, cronologia, cursore, effetti, selezione, schede, tema, profili, tastiera,
-notifiche, quick terminal, snippet, SSH, aggiornamenti, aiuto), e ogni modifica viene scritta
-subito in `config.toml`, o in `keybindings.toml` per le scorciatoie da tastiera,
-conservando i commenti dei file, poi applicata come una modifica a mano.
+destro; lasciala con un clic su un'altra scheda o con `Escape`. Non viene mai chiusa. Ogni modifica
+viene scritta subito in `config.toml`, o in `keybindings.toml` per le scorciatoie da
+tastiera, conservando i commenti dei file, poi applicata come una modifica a mano.
+
+La barra laterale presenta le sezioni per gruppi:
+
+| Gruppo | Sezioni |
+|---|---|
+| Aspetto | **Tema**, **Carattere**, **Cursore**, **Effetti**, **Finestra**, **Schede** |
+| Terminale | **Cronologia**, **Selezione**, **Collegamenti**, **Hints**, **Notifiche** |
+| Tastiera e automazione | **Tastiera**, **Snippet**, **Trigger**, **Quick terminal** |
+| Sessioni | **Profili**, **Layout**, **SSH** |
+| Applicazione | **Lingua**, **Aggiornamenti**, **Aiuto** |
 
 Quando torni sulla scheda, ritrovi la sezione, la posizione di scorrimento, il filtro
 delle scorciatoie e i gruppi espansi come li avevi lasciati, e le cartelle di snippet

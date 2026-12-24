@@ -1901,7 +1901,7 @@ mod tests {
                     assert_eq!(sections, [Section::Cursor, Section::Effects]);
                 }
                 Field::EffectsWindow | Field::EffectsWindowScope => {
-                    assert_eq!(sections, [Section::Window, Section::Effects]);
+                    assert_eq!(sections, [Section::Effects, Section::Window]);
                 }
                 _ => assert_eq!(sections.len(), 1, "{field:?}"),
             }

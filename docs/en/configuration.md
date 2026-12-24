@@ -87,11 +87,19 @@ that cannot be read or written) stay in English, after a translated prefix.
 The settings are the first tab of the window, the sliders icon at the start of the tab
 bar. Show it with a click on the icon, `Ctrl+,`, **Settings** in the
 [command palette](tabs-and-panes.md#command-palette), or the right-click menu; leave it
-with a click on another tab or with `Escape`. It is never closed. It shows the same sections as the file (language, font,
-window, scrollback, cursor, effects, selection, tabs, theme, profiles, keyboard, notifications,
-quick terminal, snippets, SSH, updates, help), and each change is written at once to `config.toml`, or to
-`keybindings.toml` for keyboard shortcuts, keeping the files' comments, then applied like
-a hand edit.
+with a click on another tab or with `Escape`. It is never closed. Each change is
+written at once to `config.toml`, or to `keybindings.toml` for keyboard shortcuts, keeping
+the files' comments, then applied like a hand edit.
+
+The sidebar lists the sections in groups:
+
+| Group | Sections |
+|---|---|
+| Appearance | **Theme**, **Font**, **Cursor**, **Effects**, **Window**, **Tabs** |
+| Terminal | **Scrollback**, **Selection**, **Links**, **Hints**, **Notifications** |
+| Keyboard and automation | **Keyboard**, **Snippets**, **Triggers**, **Quick terminal** |
+| Sessions | **Profiles**, **Layouts**, **SSH** |
+| Application | **Language**, **Updates**, **Help** |
 
 Coming back to the tab, you find the section, the scroll position, the shortcuts filter
 and the unfolded groups as you left them, and the closed snippet folders stay closed.

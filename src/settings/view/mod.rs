@@ -32,7 +32,7 @@ use super::snippets::SnippetOp;
 use crate::config::edit::layouts::LayoutOp;
 use crate::config::edit::profiles::ProfileOp;
 use crate::config::edit::triggers::TriggerOp;
-use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsSection, UiText};
+use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsSection, SidebarGroup, UiText};
 #[cfg(test)]
 use crate::input::Action;
 use crate::input::ActionGroup;
@@ -48,6 +48,8 @@ const SIDEBAR_WIDTH: f32 = 220.0;
 const ICON_SCALE: f32 = 2.0;
 /// Space between the icon column and the section name, in points.
 const ICON_GAP: f32 = 12.0;
+/// Space above the title of a sidebar group, but the first, in points.
+const SIDEBAR_GROUP_GAP: f32 = 12.0;
 /// Horizontal margin of the settings area, in points.
 const CONTENT_MARGIN: i8 = 24;
 /// Space between a control of the settings grid and its hint, below it.
@@ -405,14 +407,21 @@ impl View {
                     ui.with_layout(Layout::top_down(Align::Min), |ui| {
                         ScrollArea::vertical().show(ui, |ui| {
                             ui.add_space(8.0);
-                            for section in SettingsSection::ALL {
-                                let selected = self.section == section;
-                                let name = label(Msg::Section(section));
-                                if section_row(ui, selected, section_icon(section), name).clicked()
-                                    && !selected
-                                    && let Some(op) = self.select_section(section)
-                                {
-                                    edits.push_theme_op(model, op);
+                            for (index, group) in SidebarGroup::ALL.into_iter().enumerate() {
+                                if index > 0 {
+                                    ui.add_space(SIDEBAR_GROUP_GAP);
+                                }
+                                group_title(ui, label(Msg::SidebarGroup(group)));
+                                for &section in group.sections() {
+                                    let selected = self.section == section;
+                                    let name = label(Msg::Section(section));
+                                    let icon = section_icon(section);
+                                    if section_row(ui, selected, icon, name).clicked()
+                                        && !selected
+                                        && let Some(op) = self.select_section(section)
+                                    {
+                                        edits.push_theme_op(model, op);
+                                    }
                                 }
                             }
                         });
@@ -1267,22 +1276,35 @@ fn section_icon(section: SettingsSection) -> char {
     }
 }
 
-/// Width of the rows of the sections sidebar showing every name on one line, with the
-/// font of the window.
+/// Width of the rows of the sections sidebar showing every section name and group title
+/// on one line, with the fonts of the window.
 fn sidebar_width(ui: &Ui, lang: Lang) -> f32 {
+    let widest = |texts: &[UiText], font: &FontId| {
+        texts
+            .iter()
+            .map(|text| {
+                ui.painter()
+                    .layout_no_wrap(text.to_string(), font.clone(), Color32::PLACEHOLDER)
+                    .size()
+                    .x
+            })
+            .fold(0.0, f32::max)
+    };
     let font = TextStyle::Body.resolve(ui.style());
-    let name = SettingsSection::ALL
-        .into_iter()
-        .map(|section| {
-            let name = i18n::text(lang, &Msg::Section(section)).into_string();
-            ui.painter()
-                .layout_no_wrap(name, font.clone(), Color32::PLACEHOLDER)
-                .size()
-                .x
-        })
-        .fold(0.0, f32::max);
-    let icon = font.size * ICON_SCALE;
-    (2.0 * ui.spacing().button_padding.x + icon + ICON_GAP + name).ceil()
+    let names = SettingsSection::ALL.map(|section| i18n::text(lang, &Msg::Section(section)));
+    let titles = SidebarGroup::ALL.map(|group| i18n::text(lang, &Msg::SidebarGroup(group)));
+    let row = font.size * ICON_SCALE + ICON_GAP + widest(&names, &font);
+    let title = widest(&titles, &TextStyle::Small.resolve(ui.style()));
+    (2.0 * ui.spacing().button_padding.x + row.max(title)).ceil()
+}
+
+/// The title of a group of the sections sidebar, on the left edge of the icons. It
+/// takes no click.
+fn group_title(ui: &mut Ui, title: UiText) {
+    ui.horizontal(|ui| {
+        ui.add_space(ui.spacing().button_padding.x);
+        ui.add(Label::new(RichText::new(title).weak().small()).selectable(false));
+    });
 }
 
 /// A row of the sections sidebar: the icon in its own column, then the name, which
@@ -2101,6 +2123,78 @@ mod tests {
             assert!((center - icon_centers[0]).abs() < 1.0, "{icon_centers:?}");
             assert!((left - name_lefts[0]).abs() < 0.1, "{name_lefts:?}");
         }
+    }
+
+    #[test]
+    fn each_sidebar_group_has_a_small_title_above_its_sections() {
+        let model = model("");
+        let mut view = View::default();
+        let ctx = context();
+        ctx.all_styles_mut(|style| style.text_styles = fonts::text_styles());
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1000.0, 1600.0))),
+            ..Default::default()
+        };
+        let mut output = ctx.run_ui(input, |ui| {
+            view.show(ui, Lang::De, &model);
+        });
+        output.textures_delta.clear();
+        let texts = drawn_texts(&output);
+        let mut above = f32::NEG_INFINITY;
+        for group in SidebarGroup::ALL {
+            let title = i18n::text(Lang::De, &Msg::SidebarGroup(group)).into_string();
+            let shape = text_shape(&output, &title);
+            assert_eq!(shape.galley.rows.len(), 1, "{title:?}");
+            let title = rect_of(&texts, &title);
+            assert!(title.top() > above, "{group:?}: {title:?}");
+            above = title.bottom();
+            for &section in group.sections() {
+                let name = i18n::text(Lang::De, &Msg::Section(section)).into_string();
+                let name_shape = text_shape(&output, &name);
+                let size = |text: &egui::epaint::TextShape| {
+                    text.galley.job.sections[0].format.font_id.size
+                };
+                assert!(size(&shape) < size(&name_shape));
+                let icon = ink_of(&output, &section_icon(section).to_string());
+                assert!(title.left() <= icon.left(), "{title:?} vs {icon:?}");
+                let name = rect_of(&texts, &name);
+                assert!(name.top() >= above, "{section:?}: {name:?} vs {above}");
+                above = name.bottom();
+            }
+        }
+    }
+
+    #[test]
+    fn a_click_on_a_group_title_changes_nothing() {
+        let model = model("");
+        let mut view = View {
+            section: SettingsSection::Cursor,
+            ..View::default()
+        };
+        let ctx = context();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(ui, Lang::Fr, &model);
+        });
+        output.textures_delta.clear();
+        let pos = rect_of(
+            &drawn_texts(&output),
+            &i18n::text(Lang::Fr, &Msg::SidebarGroup(SidebarGroup::Terminal)),
+        )
+        .center();
+        let button = |pressed| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        frame(
+            &ctx,
+            &mut view,
+            &model,
+            vec![egui::Event::PointerMoved(pos), button(true)],
+        );
+        frame(&ctx, &mut view, &model, vec![button(false)]);
+        assert_eq!(view.section, SettingsSection::Cursor);
     }
 
     #[test]
@@ -4071,7 +4165,10 @@ mod tests {
     #[test]
     fn the_titles_and_labels_keep_the_arrow() {
         let model = model("");
-        let mut view = View::default();
+        let mut view = View {
+            section: SettingsSection::Language,
+            ..View::default()
+        };
         let ctx = context();
         let mut draw = |pointer: Option<Pos2>| {
             let input = egui::RawInput {

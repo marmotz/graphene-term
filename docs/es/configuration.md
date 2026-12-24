@@ -93,11 +93,20 @@ traducido.
 Los ajustes son la primera pestaña de la ventana, el icono de controles deslizantes al
 principio de la barra de pestañas. Muéstrela con un clic en el icono, `Ctrl+,`,
 **Ajustes** en la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos), o el menú
-del clic derecho; salga con un clic en otra pestaña o con `Escape`. Nunca se cierra. Muestra las mismas secciones que el archivo (idioma, fuente,
-ventana, historial, cursor, efectos, selección, pestañas, tema, perfiles, teclado,
-notificaciones, quick terminal, snippets, SSH, actualizaciones, ayuda), y cada cambio se escribe al instante
-en `config.toml`, o en `keybindings.toml` para los atajos de teclado, conservando los
-comentarios de los archivos, y luego se aplica como una edición a mano.
+del clic derecho; salga con un clic en otra pestaña o con `Escape`. Nunca se cierra. Cada cambio
+se escribe al instante en `config.toml`, o en `keybindings.toml` para los atajos de
+teclado, conservando los comentarios de los archivos, y luego se aplica como una edición
+a mano.
+
+La barra lateral presenta las secciones por grupos:
+
+| Grupo | Secciones |
+|---|---|
+| Apariencia | **Tema**, **Fuente**, **Cursor**, **Efectos**, **Ventana**, **Pestañas** |
+| Terminal | **Historial**, **Selección**, **Enlaces**, **Hints**, **Notificaciones** |
+| Teclado y automatización | **Teclado**, **Snippets**, **Disparadores**, **Quick terminal** |
+| Sesiones | **Perfiles**, **Diseños**, **SSH** |
+| Aplicación | **Idioma**, **Actualizaciones**, **Ayuda** |
 
 Al volver a la pestaña, encuentra la sección, la posición de desplazamiento, el filtro
 de los atajos y los grupos desplegados tal como los dejó, y las carpetas de snippets

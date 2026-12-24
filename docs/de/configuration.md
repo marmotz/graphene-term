@@ -92,12 +92,20 @@ Englisch, nach einem übersetzten Präfix.
 Die Einstellungen sind der erste Tab des Fensters, das Schieberegler-Symbol am Anfang der
 Tableiste. Zeigen Sie ihn mit einem Klick auf das Symbol, `Ctrl+,`, **Einstellungen**
 in der [Befehlspalette](tabs-and-panes.md#befehlspalette) oder dem Kontextmenü an;
-verlassen Sie ihn mit einem Klick auf einen anderen Tab oder mit `Escape`. Er wird nie geschlossen. Er zeigt dieselben Abschnitte wie die Datei
-(Sprache, Schrift, Fenster, Verlauf, Cursor, Effekte, Auswahl, Tabs, Design, Profile, Tastatur,
-Benachrichtigungen, Quick terminal, Snippets, SSH, Aktualisierungen, Hilfe), und jede Änderung
+verlassen Sie ihn mit einem Klick auf einen anderen Tab oder mit `Escape`. Er wird nie geschlossen. Jede Änderung
 wird sofort in `config.toml` geschrieben, oder in `keybindings.toml` für die
 Tastenkürzel, unter Beibehaltung der Kommentare der Dateien, und dann wie eine
 Bearbeitung von Hand angewendet.
+
+Die Seitenleiste zeigt die Abschnitte in Gruppen:
+
+| Gruppe | Abschnitte |
+|---|---|
+| Darstellung | **Design**, **Schrift**, **Cursor**, **Effekte**, **Fenster**, **Tabs** |
+| Terminal | **Verlauf**, **Auswahl**, **Links**, **Hints**, **Benachrichtigungen** |
+| Tastatur und Automatisierung | **Tastatur**, **Snippets**, **Trigger**, **Quick terminal** |
+| Sitzungen | **Profile**, **Layouts**, **SSH** |
+| Anwendung | **Sprache**, **Aktualisierungen**, **Hilfe** |
 
 Wenn Sie zum Tab zurückkehren, finden Sie den Abschnitt, die Bildlaufposition, den
 Filter der Tastenkürzel und die aufgeklappten Gruppen so vor, wie Sie sie verlassen

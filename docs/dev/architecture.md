@@ -759,8 +759,9 @@ and HTTP code (`update::fetch_latest`) stay thin.
 - Why not a second window: under Cinnamon X11 a settings window stayed under the quick
   terminal, a dock window: the window manager raises docks when the pointer enters
   them, and forgets `WM_TRANSIENT_FOR` when the quick terminal is unmapped at each hide.
-- Layout (`settings/view/mod.rs`): a sidebar with one entry per section (`i18n::SettingsSection::ALL`)
-  and the selected section's fields (label, widget, errors under it); labels
+- Layout (`settings/view/mod.rs`): a sidebar with one entry per section, under the
+  titles of `i18n::SidebarGroup` (`SidebarGroup::sections` gives the order, the same as
+  `SettingsSection::ALL`), and the selected section's fields (label, widget, errors under it); labels
   in the configuration's resolved language (`Msg::Field(SettingsField)`), written
   through the `UiText` wrappers of `renderer/egui_layer/text.rs` (egui's own text methods are
   disallowed by `clippy.toml`). Text uses the

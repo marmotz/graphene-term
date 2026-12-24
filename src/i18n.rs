@@ -183,25 +183,25 @@ pub enum CloseTarget {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum SettingsSection {
     #[default]
-    Language,
+    Theme,
     Font,
-    Window,
-    Scrollback,
     Cursor,
     Effects,
+    Window,
+    Tabs,
+    Scrollback,
     Selection,
     Links,
     Hints,
-    Tabs,
-    Theme,
-    Profiles,
-    Layouts,
-    Keyboard,
     Notifications,
+    Keyboard,
+    Snippets,
     Triggers,
     QuickTerminal,
-    Snippets,
+    Profiles,
+    Layouts,
     Ssh,
+    Language,
     Updates,
     Help,
 }
@@ -209,28 +209,86 @@ pub enum SettingsSection {
 impl SettingsSection {
     /// Every section, in sidebar order.
     pub const ALL: [SettingsSection; 21] = [
-        SettingsSection::Language,
+        SettingsSection::Theme,
         SettingsSection::Font,
-        SettingsSection::Window,
-        SettingsSection::Scrollback,
         SettingsSection::Cursor,
         SettingsSection::Effects,
+        SettingsSection::Window,
+        SettingsSection::Tabs,
+        SettingsSection::Scrollback,
         SettingsSection::Selection,
         SettingsSection::Links,
         SettingsSection::Hints,
-        SettingsSection::Tabs,
-        SettingsSection::Theme,
-        SettingsSection::Profiles,
-        SettingsSection::Layouts,
-        SettingsSection::Keyboard,
         SettingsSection::Notifications,
+        SettingsSection::Keyboard,
+        SettingsSection::Snippets,
         SettingsSection::Triggers,
         SettingsSection::QuickTerminal,
-        SettingsSection::Snippets,
+        SettingsSection::Profiles,
+        SettingsSection::Layouts,
         SettingsSection::Ssh,
+        SettingsSection::Language,
         SettingsSection::Updates,
         SettingsSection::Help,
     ];
+}
+
+/// A titled group of sections in the sidebar of the settings tab.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SidebarGroup {
+    Appearance,
+    Terminal,
+    Automation,
+    Sessions,
+    Application,
+}
+
+impl SidebarGroup {
+    /// Every group, in sidebar order.
+    pub const ALL: [SidebarGroup; 5] = [
+        SidebarGroup::Appearance,
+        SidebarGroup::Terminal,
+        SidebarGroup::Automation,
+        SidebarGroup::Sessions,
+        SidebarGroup::Application,
+    ];
+
+    /// The sections of the group, in sidebar order.
+    pub fn sections(self) -> &'static [SettingsSection] {
+        match self {
+            SidebarGroup::Appearance => &[
+                SettingsSection::Theme,
+                SettingsSection::Font,
+                SettingsSection::Cursor,
+                SettingsSection::Effects,
+                SettingsSection::Window,
+                SettingsSection::Tabs,
+            ],
+            SidebarGroup::Terminal => &[
+                SettingsSection::Scrollback,
+                SettingsSection::Selection,
+                SettingsSection::Links,
+                SettingsSection::Hints,
+                SettingsSection::Notifications,
+            ],
+            SidebarGroup::Automation => &[
+                SettingsSection::Keyboard,
+                SettingsSection::Snippets,
+                SettingsSection::Triggers,
+                SettingsSection::QuickTerminal,
+            ],
+            SidebarGroup::Sessions => &[
+                SettingsSection::Profiles,
+                SettingsSection::Layouts,
+                SettingsSection::Ssh,
+            ],
+            SidebarGroup::Application => &[
+                SettingsSection::Language,
+                SettingsSection::Updates,
+                SettingsSection::Help,
+            ],
+        }
+    }
 }
 
 /// A titled group of fields in a section of the settings tab.
@@ -1225,6 +1283,8 @@ pub enum Msg {
     FixesCount(usize),
     /// Sidebar entry of the settings tab.
     Section(SettingsSection),
+    /// Title of a group of sections in the sidebar of the settings tab.
+    SidebarGroup(SidebarGroup),
     /// Title of a group of settings fields.
     SettingsGroup(SettingsGroup),
     /// Label of a settings field.
@@ -2230,6 +2290,10 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             args.set("section", section_key(*section));
             "settings-section"
         }
+        Msg::SidebarGroup(group) => {
+            args.set("group", sidebar_group_key(*group));
+            "settings-sidebar-group"
+        }
         Msg::SettingsGroup(group) => {
             args.set("group", group_key(*group));
             "settings-group"
@@ -3087,6 +3151,17 @@ fn group_key(group: SettingsGroup) -> &'static str {
     }
 }
 
+/// Selector key of a group of the settings sidebar in the Fluent files.
+fn sidebar_group_key(group: SidebarGroup) -> &'static str {
+    match group {
+        SidebarGroup::Appearance => "appearance",
+        SidebarGroup::Terminal => "terminal",
+        SidebarGroup::Automation => "automation",
+        SidebarGroup::Sessions => "sessions",
+        SidebarGroup::Application => "application",
+    }
+}
+
 fn section_key(section: SettingsSection) -> &'static str {
     match section {
         SettingsSection::Language => "language",
@@ -3369,6 +3444,7 @@ mod tests {
             Msg::QuitQuickTerminal => 128,
             Msg::RestartGraphene => 163,
             Msg::Section(_) => 42,
+            Msg::SidebarGroup(_) => 348,
             Msg::Field(_) => 43,
             Msg::SystemMonospace => 44,
             Msg::UnknownKeys => 45,
@@ -3652,7 +3728,7 @@ mod tests {
             Msg::CreateTrigger => 324,
         }
     }
-    const VARIANT_COUNT: usize = 348;
+    const VARIANT_COUNT: usize = 349;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -4330,6 +4406,7 @@ mod tests {
         messages.extend(DIRECTIONS.map(Msg::ResizePane));
         messages.extend(TARGETS.map(Msg::ConfirmCloseTitle));
         messages.extend(SettingsSection::ALL.map(Msg::Section));
+        messages.extend(SidebarGroup::ALL.map(Msg::SidebarGroup));
         messages.extend(SettingsGroup::ALL.map(Msg::SettingsGroup));
         messages.extend(SettingsField::ALL.map(Msg::Field));
         messages.extend(SettingsField::ALL.map(Msg::FieldHint));
@@ -4909,6 +4986,7 @@ mod tests {
             DIRECTIONS.map(Msg::FocusPane).to_vec(),
             DIRECTIONS.map(Msg::ResizePane).to_vec(),
             TARGETS.map(Msg::ConfirmCloseTitle).to_vec(),
+            SidebarGroup::ALL.map(Msg::SidebarGroup).to_vec(),
             SettingsGroup::ALL.map(Msg::SettingsGroup).to_vec(),
             SettingsField::ALL.map(Msg::Field).to_vec(),
             SettingsField::ALL.map(Msg::FieldHint).to_vec(),
@@ -5115,6 +5193,9 @@ mod tests {
             Msg::Section(SettingsSection::Snippets),
             Msg::Section(SettingsSection::Ssh),
             Msg::Section(SettingsSection::Layouts),
+            Msg::SidebarGroup(SidebarGroup::Terminal),
+            Msg::SidebarGroup(SidebarGroup::Sessions),
+            Msg::SidebarGroup(SidebarGroup::Application),
             Msg::OpenRuleExtensions,
             Msg::SettingsGroup(SettingsGroup::LayoutList),
             Msg::LayoutEditor(LayoutMsg::Shell),
@@ -5253,6 +5334,18 @@ mod tests {
             Some(f64::from(config.quick_terminal.animation_ms))
         );
         assert_eq!(field_default(SettingsField::CursorShape), None);
+    }
+
+    #[test]
+    fn the_sidebar_groups_hold_every_section_in_order() {
+        let grouped: Vec<_> = SidebarGroup::ALL
+            .into_iter()
+            .flat_map(SidebarGroup::sections)
+            .copied()
+            .collect();
+        assert_eq!(grouped, SettingsSection::ALL);
+        // The settings open on the first section of the sidebar.
+        assert_eq!(SettingsSection::default(), SettingsSection::ALL[0]);
     }
 
     #[test]

@@ -1,0 +1,22 @@
+type = "feature"
+guide = "configuration.md#settings-tab"
+
+en = """
+The sidebar of the settings sorts its sections into titled groups: Appearance, Terminal, Keyboard and automation, Sessions and Application.
+"""
+
+fr = """
+La barre latérale des paramètres range ses sections dans des groupes titrés : Apparence, Terminal, Clavier et automatisation, Sessions et Application.
+"""
+
+es = """
+La barra lateral de los ajustes ordena sus secciones en grupos con título: Apariencia, Terminal, Teclado y automatización, Sesiones y Aplicación.
+"""
+
+de = """
+Die Seitenleiste der Einstellungen ordnet ihre Abschnitte in betitelte Gruppen: Darstellung, Terminal, Tastatur und Automatisierung, Sitzungen und Anwendung.
+"""
+
+it = """
+La barra laterale delle impostazioni ordina le sue sezioni in gruppi con titolo: Aspetto, Terminale, Tastiera e automazione, Sessioni e Applicazione.
+"""

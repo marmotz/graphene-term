@@ -211,6 +211,14 @@ settings-section = { $section ->
     [hints] Hints
    *[updates] Updates
 }
+# Title of a group of sections in the sidebar of the settings.
+settings-sidebar-group = { $group ->
+    [appearance] Appearance
+    [terminal] Terminal
+    [automation] Keyboard and automation
+    [sessions] Sessions
+   *[application] Application
+}
 settings-field = { $field ->
     [language] Language
     [font-family] Family

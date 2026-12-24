@@ -93,12 +93,19 @@ Les paramètres sont le premier onglet de la fenêtre, l'icône de réglages au 
 barre d'onglets. Affichez-le d'un clic sur l'icône, avec `Ctrl+,`, avec **Paramètres**
 dans la [palette de commandes](tabs-and-panes.md#palette-de-commandes), ou depuis le
 menu du clic droit ; quittez-le d'un clic sur un autre onglet ou avec `Échap`. Il ne se
-ferme jamais. Il présente les mêmes sections que le fichier (**Langue**, **Police**,
-**Fenêtre**, **Historique**, **Curseur**, **Effets**, **Sélection**, **Onglets**, **Thème**,
-**Profils**, **Clavier**, **Notifications**, **Quick terminal**, **Snippets**, **SSH**, **Mises à jour**, **Aide**), et
-chaque changement est écrit aussitôt dans `config.toml`, ou dans `keybindings.toml` pour
-les raccourcis clavier, en conservant les commentaires des fichiers, puis appliqué comme
-une modification à la main.
+ferme jamais. Chaque changement est écrit aussitôt dans `config.toml`, ou dans
+`keybindings.toml` pour les raccourcis clavier, en conservant les commentaires des
+fichiers, puis appliqué comme une modification à la main.
+
+La barre latérale présente les sections par groupes :
+
+| Groupe | Sections |
+|---|---|
+| Apparence | **Thème**, **Police**, **Curseur**, **Effets**, **Fenêtre**, **Onglets** |
+| Terminal | **Historique**, **Sélection**, **Liens**, **Hints**, **Notifications** |
+| Clavier et automatisation | **Clavier**, **Snippets**, **Triggers**, **Quick terminal** |
+| Sessions | **Profils**, **Layouts**, **SSH** |
+| Application | **Langue**, **Mises à jour**, **Aide** |
 
 En revenant sur l'onglet, vous retrouvez la section, la position de défilement, le
 filtre des raccourcis et les groupes dépliés tels que vous les avez laissés, et les
