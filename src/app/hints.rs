@@ -21,6 +21,7 @@ use crate::terminal::layout::{GridLayout, Rect};
 use crate::terminal::links::{self, Link};
 use crate::terminal::pane;
 use crate::terminal::path_lookup::{self, BatchKey, FoundPath};
+use crate::timeline::triggers::highlights;
 use crate::timeline::view::{RowSource, ViewRow};
 
 use super::{Overlay, Session, redraw};
@@ -137,6 +138,8 @@ impl Session {
                 &pane.block_selection,
             );
             frame.attach_images(&graphics::lock(&pane.terminal.images));
+            let found = highlights::highlights(&mut timeline, &rows, &term);
+            frame.highlight_triggers(&rows, &found, &palette);
             if let Some(search) = &pane.search {
                 let (matches, current) = redraw::search_highlights(search, &rows, &*term);
                 frame.highlight_matches(&rows, &matches, current, &palette.ui);

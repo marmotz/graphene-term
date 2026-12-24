@@ -60,6 +60,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Configuration parsed key by key](#configuration-parsed-key-by-key)
   - [Light/dark appearance from the XDG desktop portal](#lightdark-appearance-from-the-xdg-desktop-portal)
   - [Triggers in their own file](#triggers-in-their-own-file)
+  - [Highlights computed at drawing](#highlights-computed-at-drawing)
 - [Project tooling](#project-tooling)
   - [Changesets: own Node.js script](#changesets-own-nodejs-script)
   - [Changelog: TOML source, generated Markdown, TOML changesets](#changelog-toml-source-generated-markdown-toml-changesets)
@@ -1019,6 +1020,18 @@ Triggers live in `triggers.toml`, not in `[[trigger]]` tables of `config.toml`: 
 editing code (`ConfigEdit`, completion of the defaults, pruning) only knows tables of
 keys, and would have had to learn arrays of tables. A built-in trigger is written by its
 name (`preset`), its pattern is not copied: it follows the version of Graphene.
+
+### Highlights computed at drawing
+
+The highlights of the triggers are not stored: each new frame searches the logical lines
+of the output it shows (`triggers::highlights`). A reloaded `triggers.toml` thus applies
+to the whole history at once, and nothing is searched again as output arrives beyond the
+rows on screen. A `Searcher` per trigger over the history would search the whole live grid
+at each read. The generation of the set is in the key of the cached frames.
+
+Logical lines are searched one at a time (`search::find_in`, also used by the history
+search): the regex engine of the terminal stops at the first line that does not match when
+every alternative of a pattern is anchored with `^`.
 
 ## Project tooling
 

@@ -59,6 +59,19 @@ None is active until the file names it.
 A `preset` entry may change `highlight`, `color`, `notify`, `bookmark` and `enabled`. The
 other keys are refused: the pattern stays the one of Graphene, and follows its versions.
 
+## Highlighting
+
+A trigger with `highlight` tints the background of what it matches with its color of the
+[theme](themes.md): the match itself (`"match"`) or the whole line, wrapped rows included
+(`"line"`). The text keeps its colors. Where two triggers cover the same text, the last
+one of the file wins, and the matches of the [history search](command-blocks.md#searching-the-history)
+show on top.
+
+Only the output of commands is highlighted, never the prompt or the typed command, and
+not while a full-screen program is shown. It applies to the whole history as soon as the
+file is saved. It needs the [shell integration](command-blocks.md#shell-integration): a
+pane without it has no command output to search.
+
 ## Limits
 
 A match stays within one line, wrapped rows included.

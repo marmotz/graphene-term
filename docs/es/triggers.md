@@ -61,6 +61,19 @@ Ninguno está activo mientras el archivo no lo nombre.
 Una entrada `preset` puede cambiar `highlight`, `color`, `notify`, `bookmark` y `enabled`.
 Las demás claves se rechazan: el patrón sigue siendo el de Graphene y sigue sus versiones.
 
+## Resaltado
+
+Un trigger con `highlight` tiñe el fondo de lo que encuentra con su color del
+[tema](themes.md): solo la coincidencia (`"match"`) o la línea entera, incluidas las
+filas ajustadas (`"line"`). El texto conserva sus colores. Cuando dos triggers cubren el
+mismo texto, gana el último del archivo, y las coincidencias de la búsqueda en el
+historial se muestran por encima.
+
+Solo se resalta la salida de los comandos, nunca el prompt ni el comando escrito, y nada
+mientras se muestra un programa a pantalla completa. Se aplica a todo el historial en
+cuanto se guarda el archivo. Necesita la integración con el shell: un panel sin ella no
+tiene salida de comandos que recorrer.
+
 ## Límites
 
 Una coincidencia cabe en una línea, incluidas sus partes ajustadas.

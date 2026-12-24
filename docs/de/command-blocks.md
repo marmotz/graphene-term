@@ -274,6 +274,9 @@ während der Eingabe den ganzen Verlauf des Bereichs und hebt jeden Treffer herv
 aktuelle Treffer sticht in einer anderen Farbe hervor (zwei [Designfarben](themes.md),
 **Suchtreffer** und **Aktueller Suchtreffer**).
 
+[Trigger](triggers.md#hervorhebung) heben eigene Muster dauerhaft in der Ausgabe hervor,
+ohne die Suche zu öffnen.
+
 | Aktion                                 | Mit                                                 |
 |----------------------------------------|-----------------------------------------------------|
 | Die Suchleiste öffnen oder ihr die Tastatur zurückgeben | `Ctrl+Shift+F` oder **Im Verlauf suchen** in der Befehlspalette |

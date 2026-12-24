@@ -59,6 +59,21 @@ Aucun n'est actif tant que le fichier ne le nomme pas.
 Une entrée `preset` peut changer `highlight`, `color`, `notify`, `bookmark` et `enabled`.
 Les autres clés sont refusées : le motif reste celui de Graphene et suit ses versions.
 
+## Surlignage
+
+Un trigger avec `highlight` teinte le fond de ce qu'il trouve avec sa couleur du
+[thème](themes.md) : la correspondance seule (`"match"`) ou la ligne entière, repliements
+compris (`"line"`). Le texte garde ses couleurs. Quand deux triggers couvrent le même
+texte, le dernier du fichier l'emporte, et les correspondances de la
+[recherche dans l'historique](command-blocks.md#rechercher-dans-lhistorique) passent
+par-dessus.
+
+Seule la sortie des commandes est surlignée, jamais l'invite ni la commande saisie, et
+rien pendant qu'un programme plein écran est affiché. Le surlignage s'applique à tout
+l'historique dès que le fichier est enregistré. Il a besoin de
+l'[intégration shell](command-blocks.md#intégration-shell) : un panneau sans elle n'a
+aucune sortie de commande à parcourir.
+
 ## Limites
 
 Une correspondance tient dans une ligne, repliements compris.

@@ -271,6 +271,9 @@ todo el historial del panel mientras escribe, y resalta cada coincidencia; la
 coincidencia actual destaca en otro color (dos [colores del tema](themes.md),
 **Coincidencias de la búsqueda** y **Coincidencia actual de la búsqueda**).
 
+Los [triggers](triggers.md#resaltado) resaltan permanentemente sus propios patrones en la
+salida, sin abrir la búsqueda.
+
 | Hacer esto                             | Con                                                 |
 |----------------------------------------|-----------------------------------------------------|
 | Abrir la barra de búsqueda, o devolverle el teclado | `Ctrl+Shift+F`, o **Buscar en el historial** en la paleta de comandos |

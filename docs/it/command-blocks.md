@@ -271,6 +271,9 @@ tutta la cronologia del riquadro mentre scrivi, ed evidenzia ogni corrispondenza
 corrispondenza corrente risalta in un altro colore (due [colori del tema](themes.md),
 **Corrispondenze della ricerca** e **Corrispondenza corrente della ricerca**).
 
+I [trigger](triggers.md#evidenziazione) evidenziano sempre i vostri modelli nell'output,
+senza aprire la ricerca.
+
 | Per fare questo                        | Con                                                 |
 |----------------------------------------|-----------------------------------------------------|
 | Aprire la barra di ricerca, o ridarle la tastiera | `Ctrl+Shift+F`, o **Cerca nella cronologia** nella tavolozza dei comandi |

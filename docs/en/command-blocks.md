@@ -261,6 +261,9 @@ whole history of the pane as you type, and highlights every match; the current m
 stands out in another color (two [theme colors](themes.md), **Search matches** and
 **Current search match**).
 
+[Triggers](triggers.md#highlighting) highlight patterns of your own in the output all the
+time, without opening the search.
+
 | Do this                                | With                                                |
 |----------------------------------------|-----------------------------------------------------|
 | Open the search bar, or give it the keyboard back | `Ctrl+Shift+F`, or **Search the history** in the command palette |

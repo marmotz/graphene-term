@@ -63,6 +63,19 @@ Ein `preset`-Eintrag darf `highlight`, `color`, `notify`, `bookmark` und `enable
 Die anderen Schlüssel werden abgelehnt: Das Muster bleibt das von Graphene und folgt
 dessen Versionen.
 
+## Hervorhebung
+
+Ein Trigger mit `highlight` tönt den Hintergrund dessen, was er findet, mit seiner Farbe
+des [Themas](themes.md): nur den Treffer (`"match"`) oder die ganze Zeile,
+umbrochene Zeilen inbegriffen (`"line"`). Der Text behält seine Farben. Decken zwei
+Trigger denselben Text ab, gewinnt der letzte der Datei, und die Treffer der
+Verlaufssuche liegen darüber.
+
+Hervorgehoben wird nur die Ausgabe von Befehlen, nie der Prompt oder der eingegebene
+Befehl, und nichts, solange ein Vollbildprogramm angezeigt wird. Es gilt für den ganzen
+Verlauf, sobald die Datei gespeichert ist. Dafür ist die Shell-Integration nötig: Ein
+Bereich ohne sie hat keine Befehlsausgabe zum Durchsuchen.
+
 ## Grenzen
 
 Ein Treffer bleibt innerhalb einer Zeile, umbrochene Teile eingeschlossen.

@@ -1,6 +1,7 @@
 //! Triggers: patterns looked for in the output of commands, and what a match does. The
 //! compiled set, built from the entries of `triggers.toml`.
 
+pub mod highlights;
 pub mod presets;
 
 use alacritty_terminal::term::search::RegexSearch;

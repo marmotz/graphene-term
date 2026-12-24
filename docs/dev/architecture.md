@@ -445,6 +445,8 @@ src/
     mod.rs           command blocks: finished blocks frozen in their own Term, current block (pure)
     triggers.rs      compiled triggers (pure): the enabled entries with their regex, a generation
     triggers/
+      highlights.rs  the cells the highlighting triggers color in the rows shown, computed at
+                     each new frame (the output grids and the running live grid only)
       presets.rs     the built-in triggers: patterns and default actions (recorded outputs in
                      fixtures/)
     block_actions.rs  target blocks, block navigation, copied block / command / output (pure)

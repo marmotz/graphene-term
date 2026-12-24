@@ -23,6 +23,7 @@ use crate::terminal::pane::{self, Pane};
 use crate::terminal::progress::{self, ProgressView};
 use crate::theme::palette::Palette;
 use crate::timeline::BlockId;
+use crate::timeline::triggers::highlights;
 use crate::timeline::view::{RowSource, ViewRow};
 use crate::workspace::drop;
 
@@ -57,6 +58,8 @@ pub(super) struct FrameKey {
     preedit: Option<(Preedit, bool)>,
     /// Revision of the hint mode of the pane, drawn over its frozen screen.
     hints: Option<u64>,
+    /// Generation of the triggers, whose matches are highlighted.
+    triggers: u64,
 }
 
 /// The matches of `search` whose source shows in `view`, in the lines of its rows, with
@@ -274,6 +277,7 @@ impl Session {
                     search: None,
                     preedit: None,
                     hints: Some(mode.revision()),
+                    triggers: 0,
                 };
                 self.frames.update(id, Some(key), || {
                     let mut frame = mode.base.clone();
@@ -345,6 +349,7 @@ impl Session {
                 search: pane.search.as_ref().map(SearchState::revision),
                 preedit: preedit.clone(),
                 hints: None,
+                triggers: timeline.triggers_generation(),
             });
             let palette = &*pane_palette;
             let lang = self.lang;
@@ -359,6 +364,8 @@ impl Session {
                     &pane.block_selection,
                 );
                 frame.attach_images(&graphics::lock(&pane.terminal.images));
+                let found = highlights::highlights(&mut timeline, &rows, &term);
+                frame.highlight_triggers(&rows, &found, palette);
                 if let Some((view, thickness)) = progress {
                     frame.show_progress(view, thickness);
                 }

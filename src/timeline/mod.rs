@@ -1087,6 +1087,11 @@ impl Timeline {
         self.triggers = triggers;
     }
 
+    /// Changes each time the triggers do, to draw the panes again.
+    pub fn triggers_generation(&self) -> u64 {
+        self.triggers.generation()
+    }
+
     /// Drops the oldest blocks, whole, under two independent caps equal to the
     /// scrollback: one on the rows of the blocks without a bookmark (the current header
     /// included), one on the rows of the bookmarked blocks, of which the newest is

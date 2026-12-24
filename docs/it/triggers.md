@@ -62,6 +62,19 @@ Nessuno è attivo finché il file non lo nomina.
 Una voce `preset` può cambiare `highlight`, `color`, `notify`, `bookmark` ed `enabled`. Le
 altre chiavi vengono rifiutate: il modello resta quello di Graphene e ne segue le versioni.
 
+## Evidenziazione
+
+Un trigger con `highlight` colora lo sfondo di ciò che trova con il suo colore del
+[tema](themes.md): solo la corrispondenza (`"match"`) o la riga intera, comprese le righe
+mandate a capo (`"line"`). Il testo mantiene i suoi colori. Quando due trigger coprono lo
+stesso testo, vince l'ultimo del file, e le corrispondenze della ricerca nella cronologia
+compaiono sopra.
+
+Viene evidenziato solo l'output dei comandi, mai il prompt né il comando digitato, e
+nulla mentre è mostrato un programma a schermo intero. Si applica a tutta la cronologia
+appena il file viene salvato. Richiede l'integrazione con la shell: un pannello senza di
+essa non ha output di comandi da esaminare.
+
 ## Limiti
 
 Una corrispondenza resta entro una riga, comprese le parti mandate a capo.

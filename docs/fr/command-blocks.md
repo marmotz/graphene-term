@@ -271,6 +271,9 @@ cherche dans tout l'historique du pane pendant la frappe et surligne chaque occu
 l'occurrence courante ressort dans une autre couleur (deux [couleurs de thème](themes.md),
 **Occurrences de la recherche** et **Occurrence courante de la recherche**).
 
+Les [triggers](triggers.md#surlignage) surlignent en permanence vos propres motifs dans la
+sortie, sans ouvrir la recherche.
+
 | Pour                                   | Utilisez                                            |
 |----------------------------------------|-----------------------------------------------------|
 | Ouvrir la barre de recherche, ou lui redonner le clavier | `Ctrl+Shift+F`, ou **Rechercher dans l'historique** dans la palette de commandes |
