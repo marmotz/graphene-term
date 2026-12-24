@@ -381,6 +381,8 @@ src/
                      over the content area, edits written to the files
     model.rs         SettingsModel: field values from Config, errors by key, locked state, edits ->
                      changes to write (pure)
+    search.rs        what the search field finds: Query, the sections holding a match and what
+                     matches in each (pure)
     model/modes.rs   the modes of the keyboard section: rows and changes of keybindings.toml (pure)
     trigger_editor.rs  the trigger being edited (pure but for the locks of PreviewSource):
                      validity, the TriggerOps saving it, the preview of its pattern
@@ -519,7 +521,7 @@ Pure modules (`config/mod`, `config/reader`, `config/values`, `i18n`, `input/ime
 `input/input_editor`, `input/keybindings`, `input/line_edit`, `input/mod`, `input/mouse`, `renderer/atlas`,
 `renderer/banner`, `renderer/chrome`, `renderer/cursor_blink`, `renderer/frame`,
 `renderer/graphics/sequence`, `renderer/graphics/store`, `renderer/scene`, `search/mod`,
-`search/pane_search`, `search/selection`, `settings/model`, `renderer/egui_layer/visuals`,
+`search/pane_search`, `search/selection`, `settings/model`, `settings/search`, `renderer/egui_layer/visuals`,
 `terminal/layout`, `terminal/links`, `theme/mod`, `theme/palette`,
 `timeline/block_actions`, `timeline/fold_animation`, `timeline/mod`, `timeline/signals`,
 `timeline/view`, `timeline/export`, `timeline/structured`, `update`, `workspace`) hold the logic and are unit tested. GPU, window
@@ -772,6 +774,15 @@ and HTTP code (`update::fetch_latest`) stay thin.
   Phosphor (`fonts::ICONS`, `assets/fonts/`, rebuilt by `scripts/subset-icon-font.py`). In an open combo box,
   typing the start of a choice highlights it and scrolls to it, `Enter` picks it; the
   typed text starts over after a one-second pause.
+- Search (`settings/search.rs`): `matches(model, lang, query)` lists the sections holding the
+  text of `View.search`, with what matches in each (`Target`): section and group names,
+  labels, hints and keys of the visible fields, compared once folded (`fold`: case, accents,
+  no-break spaces). It runs at each frame of a search, without a cache. The sidebar hides the
+  other sections; when the text changes and the section shown is not found, the first one
+  found opens. The text is kept in `ViewMemory`. The field is the help panel's
+  (`renderer/egui_layer/search_box.rs`); it takes the focus when the tab opens and on the shortcut of
+  `Action::OpenSearch`, read by `SettingsTab::window_event` with the shortcuts of the
+  model. `Escape` clears it, and leaves the tab from the empty field.
 - Boxes: `model::section_groups` splits the fields of a section into the boxes the view
   draws with `view::group` (also used by the theme editor), one grid per box. The label
   column of every grid of a section is as wide as its longest label, so the controls line

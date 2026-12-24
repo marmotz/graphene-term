@@ -107,7 +107,14 @@ La barra laterale presenta le sezioni per gruppi:
 | Sessioni | **Profili**, **Layout**, **SSH** |
 | Applicazione | **Lingua**, **Aggiornamenti**, **Aiuto** |
 
-Quando torni sulla scheda, ritrovi la sezione, la posizione di scorrimento, il filtro
+Il campo sopra le sezioni cerca nelle impostazioni: scrivi una parte del nome di una sezione
+o di un gruppo, dell'etichetta o della riga breve di un'impostazione, o della sua chiave nel
+file (`font.size`), senza badare a maiuscole e accenti. La barra laterale mostra allora solo
+le sezioni che la contengono, e si apre la prima se la sezione mostrata non è tra queste. Il
+campo ha la tastiera all'apertura della scheda, e `Ctrl+Shift+F` gliela ridà. La croce del
+campo o `Escape` cancella la ricerca; quando il campo è vuoto, `Escape` lascia la scheda.
+
+Quando torni sulla scheda, ritrovi la sezione, la ricerca, la posizione di scorrimento, il filtro
 delle scorciatoie e i gruppi espansi come li avevi lasciati, e le cartelle di snippet
 chiuse restano chiuse. Ogni finestra conserva la propria posizione fino alla sua
 chiusura.

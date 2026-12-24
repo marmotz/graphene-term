@@ -132,8 +132,8 @@ décommenter la ligne ci-dessous.
   masqué par `graphene --quick-toggle` (macOS et X11), démarré et restauré avec la session,
   quitté par `graphene --quick-quit` :
   [quick terminal](docs/fr/quick-terminal.md).
-- **Fenêtre des paramètres**, chaque paramètre expliqué avec un lien vers son aide,
-  rechargement à chaud de la configuration, taille de fenêtre mémorisée, notification de
+- **Fenêtre des paramètres** avec un champ de recherche, chaque paramètre expliqué avec un
+  lien vers son aide, rechargement à chaud de la configuration, taille de fenêtre mémorisée, notification de
   mise à jour, redémarrage sur la version qui vient d'être installée en gardant onglets
   et programmes, ou à la demande avec `graphene --restart` ou la palette de commandes :
   [configuration](docs/fr/configuration.md).

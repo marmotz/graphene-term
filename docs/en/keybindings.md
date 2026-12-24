@@ -69,7 +69,7 @@ See [Command blocks](command-blocks.md).
 
 | Keys                           | Action                                                       |
 |--------------------------------|--------------------------------------------------------------|
-| `Ctrl+Shift+F`                 | Open the search bar of the active pane, or give it the keyboard back |
+| `Ctrl+Shift+F`                 | Open the search bar of the active pane, or give it the keyboard back; in the settings, go to the search field |
 | `Enter` / `Shift+Enter`        | In the bar: go to the older / more recent match              |
 | `Escape`                       | In the bar: close it                                         |
 

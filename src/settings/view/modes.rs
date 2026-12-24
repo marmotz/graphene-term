@@ -8,7 +8,6 @@ use egui::{
     ScrollArea, Sense, TextEdit, Ui, Vec2,
 };
 
-use super::shortcuts::fold;
 use super::{
     ADD_MARK, Capture, FIELD_WIDTH, HINT_GAP, LABEL_SHARE, ROW_MARGIN, SHORTCUTS_GAP, View, chip,
     chip_width, column, error_label, square_button, warn_label,
@@ -17,6 +16,7 @@ use crate::i18n::{self, Lang, Msg, UiText};
 use crate::input::keybindings::{KeySequence, Shortcut, Target};
 use crate::renderer::egui_layer::text::{Style, Texts, with_arrow};
 use crate::settings::model::{Change, ModeRow, SettingsModel, ShortcutConflict};
+use crate::settings::search::fold;
 use crate::theme::NameError;
 
 const NAME_WIDTH: f32 = 160.0;

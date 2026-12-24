@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use alacritty_terminal::vte::ansi::Rgb;
 use cosmic_text::fontdb;
+use winit::keyboard::{Key, ModifiersState, PhysicalKey};
 
 use super::snippets;
 use crate::config::edit::profiles::RuleEntry;
@@ -513,6 +514,12 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
         Field::SshIntegration => &["ssh", "integration"],
         Field::DefaultProfile => &["profiles", "default"],
     })
+}
+
+/// Key of `field` as written in the documentation, `font.size`; `None` for the appearance
+/// toggle, which has none.
+pub fn key(field: Field) -> Option<String> {
+    path(field).map(|path| path.join("."))
 }
 
 /// Where the configuration reference documents `field`: its table, empty for a key at
@@ -1637,6 +1644,11 @@ impl SettingsModel {
             .collect()
     }
 
+    /// The action a key event runs with the shortcuts of the files.
+    pub fn action(&self, key: &Key, physical: PhysicalKey, mods: ModifiersState) -> Option<Action> {
+        self.keybindings.action(key, physical, mods)
+    }
+
     /// One row per action of the keyboard shortcuts section, with its shortcuts, in the
     /// order the help's cheat sheet shows too (see [`Keybindings::rows`]).
     pub fn shortcut_rows(&self) -> Vec<(Action, Vec<KeySequence>)> {
@@ -1817,6 +1829,7 @@ fn section_of_key(key: &str) -> Option<Section> {
 mod tests {
     use crate::input::keybindings::Shortcut;
     use std::path::{Path, PathBuf};
+    use winit::keyboard::KeyCode;
 
     use super::*;
     use crate::config::{ConfigError, ConfigErrorKind};
@@ -3742,5 +3755,24 @@ per_second = 0.2
             m.remove_shortcut(launch, taken),
             vec![Change::Remove(keybinding("F9"))]
         );
+    }
+
+    #[test]
+    fn a_key_event_gives_the_action_of_the_configured_shortcuts() {
+        let ctrl_shift = ModifiersState::CONTROL | ModifiersState::SHIFT;
+        let action = |model: &SettingsModel, key: &str, code, mods| {
+            model.action(&Key::Character(key.into()), PhysicalKey::Code(code), mods)
+        };
+        let config = Config::default();
+        let model = SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark);
+        let search = Some(Action::OpenSearch);
+        assert_eq!(action(&model, "F", KeyCode::KeyF, ctrl_shift), search);
+        let config = Config {
+            keybindings: BTreeMap::from([("Ctrl+Alt+Y".to_owned(), "open_search".to_owned())]),
+            ..Config::default()
+        };
+        let model = SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark);
+        let ctrl_alt = ModifiersState::CONTROL | ModifiersState::ALT;
+        assert_eq!(action(&model, "y", KeyCode::KeyY, ctrl_alt), search);
     }
 }

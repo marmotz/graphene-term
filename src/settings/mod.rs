@@ -4,6 +4,7 @@
 //! tab.
 
 mod model;
+mod search;
 mod snippets;
 mod trigger_editor;
 mod view;
@@ -23,6 +24,7 @@ use crate::config::edit::profiles::ProfileOp;
 use crate::config::edit::triggers::TriggerOp;
 use crate::config::{self, Config, ConfigError};
 use crate::i18n::{Lang, SettingsField, SettingsSection};
+use crate::input::Action;
 use crate::platform::opener;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::theme;
@@ -179,11 +181,24 @@ impl SettingsTab {
                 self.window.request_redraw();
                 return Outcome::Keep;
             }
+            // The search shortcut goes to the search field, whatever has the focus.
+            WindowEvent::KeyboardInput { event: key, .. }
+                if key.state == ElementState::Pressed
+                    && self
+                        .model
+                        .action(&key.logical_key, key.physical_key, self.modifiers)
+                        == Some(Action::OpenSearch) =>
+            {
+                self.view.focus_search();
+                self.window.request_redraw();
+                return Outcome::Keep;
+            }
             // Escape alone leaves the tab, unless egui uses it (an open popup, a focused
-            // field) or it dismisses a shortcut conflict.
+            // field) or it dismisses a shortcut conflict or the search. The search field
+            // has the focus when the tab opens: while empty, it lets Escape through.
             WindowEvent::KeyboardInput { event: key, .. }
                 if leaves_on_escape(&key.logical_key, key.state, self.modifiers)
-                    && !layer.uses_escape() =>
+                    && (!layer.uses_escape() || self.view.in_empty_search()) =>
             {
                 if self.view.escape() {
                     self.window.request_redraw();

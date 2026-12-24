@@ -1,0 +1,231 @@
+//! What the search field of the settings finds: the sections holding a match, and what
+//! matches in each. Pure; the sidebar of `view` hides the others.
+
+use nucleo_matcher::chars;
+
+use super::model::{self, SettingsModel};
+use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsSection, SidebarGroup};
+
+/// `text` without accents and in lower case, to compare names loosely. Each character
+/// gives one character, so a position in the result is the same in `text`.
+pub fn fold(text: &str) -> String {
+    text.chars()
+        .map(|c| match c {
+            '\u{2019}' => '\'',
+            // The no-break spaces of the French texts.
+            c if c.is_whitespace() => ' ',
+            c => chars::to_lower_case(chars::normalize(c)),
+        })
+        .collect()
+}
+
+/// A text searched, ready to be compared.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Query(String);
+
+impl Query {
+    /// The search of `typed`, `None` when it is blank.
+    pub fn new(typed: &str) -> Option<Self> {
+        let text = fold(typed.trim());
+        (!text.is_empty()).then_some(Self(text))
+    }
+
+    /// Whether `text` contains the search, case and accents aside.
+    pub fn found_in(&self, text: &str) -> bool {
+        fold(text).contains(&self.0)
+    }
+}
+
+/// What matches in a section.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Target {
+    /// Its name.
+    Section,
+    /// The title of its group in the sidebar.
+    Group,
+    /// The label, the hint or the key of a field.
+    Field(Field),
+}
+
+/// The sections holding a match, in the order of the sidebar, with what matches.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Matches(Vec<(SettingsSection, Vec<Target>)>);
+
+impl Matches {
+    /// Whether something matches in `section`.
+    pub fn contains(&self, section: SettingsSection) -> bool {
+        self.0.iter().any(|(found, _)| *found == section)
+    }
+
+    /// The first section holding a match.
+    pub fn first(&self) -> Option<SettingsSection> {
+        self.0.first().map(|(section, _)| *section)
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+/// What `query` finds in the settings of `model`, in the texts shown in `lang` and the
+/// keys of the configuration file.
+pub fn matches(model: &SettingsModel, lang: Lang, query: &Query) -> Matches {
+    let found = |msg: Msg| query.found_in(&i18n::text(lang, &msg));
+    let mut matches = Vec::new();
+    for group in SidebarGroup::ALL {
+        let in_group = found(Msg::SidebarGroup(group));
+        for &section in group.sections() {
+            let mut targets = Vec::new();
+            if in_group {
+                targets.push(Target::Group);
+            }
+            if found(Msg::Section(section)) {
+                targets.push(Target::Section);
+            }
+            let fields = model::section_fields(section).iter().copied();
+            targets.extend(
+                fields
+                    .filter(|&field| model.visible(field))
+                    .filter(|&field| {
+                        found(Msg::Field(field))
+                            || found(Msg::FieldHint(field))
+                            || model::key(field).is_some_and(|key| query.found_in(&key))
+                    })
+                    .map(Target::Field),
+            );
+            if !targets.is_empty() {
+                matches.push((section, targets));
+            }
+        }
+    }
+    Matches(matches)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::Config;
+    use crate::settings::model::LoadErrors;
+    use crate::theme::appearance::Appearance;
+
+    fn model(text: &str) -> SettingsModel {
+        let file = std::path::Path::new("/tmp/config.toml");
+        let (config, errors) = Config::parse(text, &Config::default(), file);
+        assert_eq!(errors, vec![]);
+        SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark)
+    }
+
+    fn search(model: &SettingsModel, lang: Lang, typed: &str) -> Matches {
+        matches(model, lang, &Query::new(typed).expect("a search"))
+    }
+
+    fn targets(matches: &Matches, section: SettingsSection) -> &[Target] {
+        matches
+            .0
+            .iter()
+            .find(|(found, _)| *found == section)
+            .map_or(&[], |(_, targets)| targets)
+    }
+
+    #[test]
+    fn a_blank_text_is_no_search() {
+        assert_eq!(Query::new(""), None);
+        assert_eq!(Query::new("  \u{a0}"), None);
+        assert_eq!(Query::new(" Thème "), Query::new("theme"));
+    }
+
+    #[test]
+    fn a_folded_text_keeps_its_positions() {
+        for text in [
+            "Écran d\u{2019}accueil",
+            "Taille\u{a0}: 1\u{202f}280",
+            "İstanbul ß",
+        ] {
+            assert_eq!(fold(text).chars().count(), text.chars().count(), "{text}");
+        }
+        assert_eq!(fold("L\u{2019}Été\u{a0}!"), "l'ete !");
+    }
+
+    #[test]
+    fn every_shown_field_is_found_by_its_label_its_hint_and_its_key() {
+        let models = [
+            model(""),
+            model("[theme]\nlight = \"gruvbox-light\"\ndark = \"gruvbox-dark\"\n"),
+        ];
+        for lang in i18n::LANGS {
+            for field in Field::ALL {
+                let shown: Vec<_> = models.iter().filter(|m| m.visible(field)).collect();
+                assert!(!shown.is_empty(), "{field:?}");
+                let texts = [Msg::Field(field), Msg::FieldHint(field)]
+                    .map(|msg| i18n::text(lang, &msg).into_string())
+                    .into_iter()
+                    .chain(model::key(field));
+                for text in texts {
+                    for model in &shown {
+                        let found = search(model, lang, &text);
+                        for section in SettingsSection::ALL {
+                            assert_eq!(
+                                targets(&found, section).contains(&Target::Field(field)),
+                                model::section_fields(section).contains(&field),
+                                "{lang:?} {text:?} {section:?}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_hidden_field_is_not_found() {
+        let found = search(&model(""), Lang::EnUs, "theme.light");
+        assert!(found.is_empty(), "{found:?}");
+        let found = search(&model(""), Lang::EnUs, "theme.name");
+        assert_eq!(found.first(), Some(SettingsSection::Theme));
+    }
+
+    #[test]
+    fn a_section_is_found_by_its_name_without_case_nor_accents() {
+        let found = search(&model(""), Lang::Fr, "THEME");
+        assert!(targets(&found, SettingsSection::Theme).contains(&Target::Section));
+        assert_eq!(found.first(), Some(SettingsSection::Theme));
+    }
+
+    #[test]
+    fn a_group_name_finds_all_its_sections() {
+        for group in SidebarGroup::ALL {
+            let title = i18n::text(Lang::De, &Msg::SidebarGroup(group));
+            let found = search(&model(""), Lang::De, &title);
+            for &section in group.sections() {
+                assert!(targets(&found, section).contains(&Target::Group));
+            }
+        }
+    }
+
+    #[test]
+    fn the_sections_found_follow_the_sidebar() {
+        let found = search(&model(""), Lang::EnUs, "e");
+        let order: Vec<_> = found.0.iter().map(|(section, _)| *section).collect();
+        let expected: Vec<_> = SettingsSection::ALL
+            .into_iter()
+            .filter(|&section| found.contains(section))
+            .collect();
+        assert_eq!(order, expected);
+        assert!(order.len() > 1);
+    }
+
+    #[test]
+    fn english_is_not_searched_in_another_language() {
+        assert!(search(&model(""), Lang::Fr, "ligatures").contains(SettingsSection::Font));
+        assert!(search(&model(""), Lang::EnUs, "blinking").contains(SettingsSection::Cursor));
+        let french = search(&model(""), Lang::Fr, "Scrollback and");
+        assert!(french.is_empty(), "{french:?}");
+    }
+
+    #[test]
+    fn a_text_found_nowhere_gives_nothing() {
+        let found = search(&model(""), Lang::EnUs, "zzzz");
+        assert!(found.is_empty());
+        assert_eq!(found.first(), None);
+    }
+}

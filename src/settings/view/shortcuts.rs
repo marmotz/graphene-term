@@ -4,7 +4,6 @@ use egui::{
     Align, Button, Color32, CursorIcon, FontId, Frame, Label, Layout, Margin, Pos2, Rect, RichText,
     Sense, Shape, TextEdit, TextStyle, Ui, UiBuilder, Vec2,
 };
-use nucleo_matcher::chars;
 use winit::keyboard::{Key, ModifiersState, NamedKey, PhysicalKey};
 
 use super::modes::ModeConflict;
@@ -18,6 +17,7 @@ use crate::input::ActionGroup;
 use crate::input::keybindings::{Binding, KeySequence, Shortcut};
 use crate::renderer::egui_layer::text::{Style, Texts, with_arrow};
 use crate::settings::model::{Change, Input, SettingsModel, ShortcutConflict};
+use crate::settings::search::fold;
 
 /// An action or a launch of the shortcuts list and its shortcuts.
 pub(super) type Row = (Binding, Vec<KeySequence>);
@@ -79,13 +79,6 @@ pub(super) fn filtered(rows: Vec<Row>, filter: &ShortcutFilter, lang: Lang) -> V
             .filter(|(binding, _)| bindings.contains(binding))
             .collect(),
     }
-}
-
-/// `text` without accents and in lower case, to compare names loosely.
-pub(super) fn fold(text: &str) -> String {
-    text.chars()
-        .map(|c| chars::to_lower_case(chars::normalize(c)))
-        .collect()
 }
 
 /// Adds `key` to the keys of a sequence; `Escape` cannot be part of one.

@@ -72,7 +72,7 @@ Siehe [Befehlsblöcke](command-blocks.md).
 
 | Tasten                         | Aktion                                                       |
 |--------------------------------|--------------------------------------------------------------|
-| `Ctrl+Shift+F`                 | Die Suchleiste des aktiven Bereichs öffnen oder ihr die Tastatur zurückgeben |
+| `Ctrl+Shift+F`                 | Die Suchleiste des aktiven Bereichs öffnen oder ihr die Tastatur zurückgeben; in den Einstellungen zum Suchfeld gehen |
 | `Enter` / `Shift+Enter`        | In der Leiste: zum älteren / neueren Treffer gehen           |
 | `Escape`                       | In der Leiste: sie schließen                                 |
 

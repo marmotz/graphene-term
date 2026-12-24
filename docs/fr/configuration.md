@@ -107,7 +107,15 @@ La barre latérale présente les sections par groupes :
 | Sessions | **Profils**, **Layouts**, **SSH** |
 | Application | **Langue**, **Mises à jour**, **Aide** |
 
-En revenant sur l'onglet, vous retrouvez la section, la position de défilement, le
+Le champ au-dessus des sections cherche dans les paramètres : tapez une partie du nom
+d'une section ou d'un groupe, du libellé ou de la ligne courte d'un paramètre, ou de sa clé
+dans le fichier (`font.size`), sans tenir compte de la casse ni des accents. La barre
+latérale ne présente alors que les sections qui la contiennent, et la première s'ouvre si la
+section affichée n'en fait pas partie. Le champ a le clavier à l'ouverture de l'onglet, et
+`Ctrl+Shift+F` le lui redonne. La croix du champ ou `Échap` efface la recherche ; une fois le
+champ vide, `Échap` quitte l'onglet.
+
+En revenant sur l'onglet, vous retrouvez la section, la recherche, la position de défilement, le
 filtre des raccourcis et les groupes dépliés tels que vous les avez laissés, et les
 dossiers de snippets repliés le restent. Chaque fenêtre garde sa propre position jusqu'à
 sa fermeture.

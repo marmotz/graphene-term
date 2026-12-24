@@ -108,7 +108,15 @@ La barra lateral presenta las secciones por grupos:
 | Sesiones | **Perfiles**, **Diseños**, **SSH** |
 | Aplicación | **Idioma**, **Actualizaciones**, **Ayuda** |
 
-Al volver a la pestaña, encuentra la sección, la posición de desplazamiento, el filtro
+El campo situado sobre las secciones busca en los ajustes: escriba una parte del nombre de
+una sección o de un grupo, de la etiqueta o de la línea corta de un ajuste, o de su clave en
+el archivo (`font.size`), sin tener en cuenta mayúsculas ni acentos. La barra lateral solo
+presenta entonces las secciones que la contienen, y se abre la primera si la sección mostrada
+no está entre ellas. El campo tiene el teclado al abrir la pestaña, y `Ctrl+Shift+F` se lo
+devuelve. La cruz del campo o `Escape` borra la búsqueda; con el campo vacío, `Escape` sale
+de la pestaña.
+
+Al volver a la pestaña, encuentra la sección, la búsqueda, la posición de desplazamiento, el filtro
 de los atajos y los grupos desplegados tal como los dejó, y las carpetas de snippets
 plegadas siguen plegadas. Cada ventana conserva su propia posición hasta que se cierra.
 

@@ -107,7 +107,15 @@ Die Seitenleiste zeigt die Abschnitte in Gruppen:
 | Sitzungen | **Profile**, **Layouts**, **SSH** |
 | Anwendung | **Sprache**, **Aktualisierungen**, **Hilfe** |
 
-Wenn Sie zum Tab zurückkehren, finden Sie den Abschnitt, die Bildlaufposition, den
+Das Feld über den Abschnitten durchsucht die Einstellungen: Tippen Sie einen Teil des Namens
+eines Abschnitts oder einer Gruppe, der Beschriftung oder der kurzen Zeile einer Einstellung
+oder ihres Schlüssels in der Datei (`font.size`), ohne Rücksicht auf Groß- und
+Kleinschreibung oder Akzente. Die Seitenleiste zeigt dann nur die Abschnitte, die ihn
+enthalten, und der erste öffnet sich, wenn der angezeigte Abschnitt nicht dazugehört. Das
+Feld hat beim Öffnen des Tabs die Tastatur, und `Ctrl+Shift+F` gibt sie ihm zurück. Das Kreuz
+im Feld oder `Escape` löscht die Suche; ist das Feld leer, verlässt `Escape` den Tab.
+
+Wenn Sie zum Tab zurückkehren, finden Sie den Abschnitt, die Suche, die Bildlaufposition, den
 Filter der Tastenkürzel und die aufgeklappten Gruppen so vor, wie Sie sie verlassen
 haben, und eingeklappte Snippet-Ordner bleiben eingeklappt. Jedes Fenster behält seine
 eigene Position, bis es geschlossen wird.
