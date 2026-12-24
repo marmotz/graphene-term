@@ -1,34 +1,6 @@
-<!-- backlog-sync 2026-12-23T22:13Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
+<!-- backlog-sync 2026-12-24T19:05Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
 
 # Backlog
-
-## Triggers sur regex ·  [overview](features/regex-triggers/overview.md)
-
-_terminé — voir [technical.md](features/regex-triggers/technical.md)_ — 7/7 tasks done
-
-| Done | Issue                                                       | Title                                                             | Blocked by       |
-|------|-------------------------------------------------------------|-------------------------------------------------------------------|------------------|
-| [x]  | [#430](https://github.com/marmotz/graphene-term/issues/430) | feat(triggers): read triggers.toml and the built-in triggers      | —                |
-| [x]  | [#433](https://github.com/marmotz/graphene-term/issues/433) | feat(triggers): highlight trigger matches in command output       | #430             |
-| [x]  | [#434](https://github.com/marmotz/graphene-term/issues/434) | feat(triggers): notify when a command's output matches a trigger  | #430             |
-| [x]  | [#435](https://github.com/marmotz/graphene-term/issues/435) | feat(triggers): bookmark the block whose output matches a trigger | #434, #366, #367 |
-| [x]  | [#438](https://github.com/marmotz/graphene-term/issues/438) | feat(settings): triggers section to turn the built-in triggers on | #430             |
-| [x]  | [#440](https://github.com/marmotz/graphene-term/issues/440) | feat(settings): trigger editor with a live preview                | #438             |
-| [x]  | [#442](https://github.com/marmotz/graphene-term/issues/442) | feat(triggers): create a trigger from the selection               | #440             |
-
-## Raccourcis modaux et enchaînés ·  [overview](features/modal-keybindings/overview.md)
-
-_terminé — voir [technical.md](features/modal-keybindings/technical.md)_ — 7/7 tasks done
-
-| Done | Issue                                                       | Title                                                                     | Blocked by |
-|------|-------------------------------------------------------------|---------------------------------------------------------------------------|------------|
-| [x]  | [#388](https://github.com/marmotz/graphene-term/issues/388) | feat(keybindings): add line scrolling and tab moving actions              | —          |
-| [x]  | [#389](https://github.com/marmotz/graphene-term/issues/389) | feat(keybindings): parse shortcut sequences and modes in keybindings.toml | #388       |
-| [x]  | [#390](https://github.com/marmotz/graphene-term/issues/390) | feat(keybindings): route shortcut sequences and modes in the window       | #389       |
-| [x]  | [#391](https://github.com/marmotz/graphene-term/issues/391) | feat(keybindings): show the active mode and the next keys                 | #390       |
-| [x]  | [#392](https://github.com/marmotz/graphene-term/issues/392) | feat(palette): list the modes in the command palette                      | #390       |
-| [x]  | [#393](https://github.com/marmotz/graphene-term/issues/393) | feat(settings): capture shortcut sequences                                | #389       |
-| [x]  | [#394](https://github.com/marmotz/graphene-term/issues/394) | feat(settings): manage the modes                                          | #393       |
 
 ## Pilotage externe ·  [overview](features/remote-control/overview.md)
 
@@ -76,12 +48,14 @@ _tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ �
 | [ ]  | [#352](https://github.com/marmotz/graphene-term/issues/352) | feat(settings): configure the assistant                     | #343, #344, #346, #347, #399 |
 | [x]  | [#348](https://github.com/marmotz/graphene-term/issues/348) | refactor(settings): share the egui drawing with other views | —                            |
 
-## Bugs
+## Réorganisation des paramètres  ·  [overview](features/settings-reorganization/overview.md)
 
-### Impossible de remonter aux commandes précédentes avec un bloc pleine hauteur ·  [overview](bugs/tall-block-blocks-history-scroll/overview.md)
+_tâches créées, voir [technical.md](features/settings-reorganization/technical.md)_ — 0/5 tasks done
 
-_terminé — voir [technical.md](bugs/tall-block-blocks-history-scroll/technical.md)_ — 1/1 tasks done
-
-| Done | Issue                                                       | Title                                                                | Blocked by |
-|------|-------------------------------------------------------------|----------------------------------------------------------------------|------------|
-| [x]  | [#516](https://github.com/marmotz/graphene-term/issues/516) | fix(blocks): keep scrolling the history past the top of a tall block | —          |
+| Done | Issue | Title | Blocked by |
+|------|-------|-------|------------|
+| [ ]  | [#520](https://github.com/marmotz/graphene-term/issues/520) | feat(settings): group the sidebar sections | — |
+| [ ]  | [#521](https://github.com/marmotz/graphene-term/issues/521) | feat(settings): search settings and hide unmatched sections | #520 |
+| [ ]  | [#522](https://github.com/marmotz/graphene-term/issues/522) | feat(settings): highlight matching settings in the page | #521 |
+| [ ]  | [#523](https://github.com/marmotz/graphene-term/issues/523) | feat(settings): search keyboard actions and modes | #522 |
+| [ ]  | [#524](https://github.com/marmotz/graphene-term/issues/524) | feat(settings): search custom blocks and user entries | #522 |
