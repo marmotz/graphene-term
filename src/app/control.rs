@@ -245,6 +245,9 @@ impl Session {
             return Err(ControlError::Unsupported);
         };
         let pane = self.workspace.pane_mut(id).ok_or(ControlError::NotFound)?;
+        if pane.terminal.tmux.active() {
+            return Err(ControlError::TmuxControl);
+        }
         for bytes in bytes(pane.mode(), pane.modify_other_keys())? {
             pane.type_bytes(bytes);
         }

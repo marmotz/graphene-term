@@ -1955,6 +1955,24 @@ fn ctl_types_in_a_detached_pane_in_order_and_in_the_mode_of_its_program() {
 }
 
 #[test]
+fn ctl_does_not_type_in_a_detached_pane_that_controls_tmux() {
+    let server = Server::start();
+    let script = "printf '\\033P1000p%%message ready\\r\\n'; exec sleep 60";
+    let kept = server.keep(&[script]);
+    let target = on_pane(kept.panes[0]);
+    for action in [typed("kill-server\n"), up()] {
+        assert_eq!(
+            server.ask(action, target.clone()).answered(),
+            Err(ControlError::TmuxControl)
+        );
+    }
+    let pane = kept.panes[0].uuid.to_string();
+    let (code, _, stderr) = run_ctl(&server, &["send-text", "--pane", &pane, "x"]);
+    assert_eq!(code, 1);
+    assert!(stderr.contains("tmux send-keys"), "{stderr}");
+}
+
+#[test]
 fn ctl_closes_a_detached_pane_tab_or_window_with_its_programs() {
     let server = Server::start();
     let _other = server.connect();

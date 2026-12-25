@@ -158,6 +158,20 @@ pub fn starts_inside(bytes: &[u8]) -> bool {
         .any(|line| LINES.iter().any(|start| line.starts_with(start)))
 }
 
+/// Whether the output `bytes`, in parts, ends inside the protocol; `inside` says whether it
+/// starts there.
+pub fn ends_inside<'a>(inside: bool, parts: impl IntoIterator<Item = &'a [u8]>) -> bool {
+    let mut detector = if inside {
+        Detector::inside()
+    } else {
+        Detector::default()
+    };
+    for part in parts {
+        detector.feed(part);
+    }
+    detector.in_control()
+}
+
 /// Index after the first `byte` of `bytes[from..]`, or the end.
 fn after(bytes: &[u8], from: usize, byte: u8) -> usize {
     bytes[from..]
@@ -330,5 +344,18 @@ mod tests {
         ] {
             assert!(!starts_inside(outside), "{}", outside.escape_ascii());
         }
+    }
+
+    #[test]
+    fn the_output_ends_inside_the_protocol_until_its_end() {
+        let on = b"$ \x1bP1000p%output %1 a\r\n";
+        let off = b"%exit\r\n\x1b\\$ ";
+        assert!(ends_inside(false, [&on[..]]));
+        assert!(!ends_inside(false, [&on[..], off]));
+        assert!(!ends_inside(false, [&off[..]]));
+        assert!(!ends_inside(true, [&off[..]]));
+        assert!(ends_inside(true, [&b"%output %1 a\r\n"[..]]));
+        // The marker may be in two parts.
+        assert!(ends_inside(false, [&on[..5], &on[5..]]));
     }
 }

@@ -347,3 +347,6 @@ termina con l'evento successivo.
 - Dopo un aggiornamento di Graphene, il primo `graphene ctl` porta il processo in background
   alla nuova versione, come fa l'apertura di una finestra: le finestre della versione
   precedente si chiudono e si riaprono, con i loro programmi ancora in esecuzione.
+- `send-text` e `send-key` vengono rifiutati nel riquadro di controllo di una
+  [sessione tmux](tmux.md), che eseguirebbe ciò che è digitato come suoi comandi: usa
+  `tmux send-keys`.
