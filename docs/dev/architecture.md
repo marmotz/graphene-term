@@ -480,6 +480,7 @@ src/
     window_state.rs  window.json state file: last window size and maximized state
                      (window.startup_mode)
     export.rs        export.json state file: format of the last export
+    assistant.rs     assistant.json state file: the provider used last
     help.rs          help.json state file: help panel width and shade, welcome page and tips seen,
                      merged with the file on each save (the quick terminal writes it too)
   terminal/

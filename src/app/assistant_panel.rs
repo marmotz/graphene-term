@@ -16,6 +16,7 @@ use crate::assistant::{Action as Asked, Draft, RequestId, prompt, worker};
 use crate::config::{AiConfig, AiPreview};
 use crate::help::MIN_COLUMNS;
 use crate::platform::opener;
+use crate::state::assistant::{self as state, AssistantState};
 use crate::terminal::layout::Rect;
 use crate::terminal::{PaneId, UserEvent};
 use crate::timeline::BlockId;
@@ -38,6 +39,8 @@ pub(super) struct AssistantUi {
     /// The panel gave the keyboard back: the terminal's input method is restored after
     /// the next frame, past what egui asks in it.
     restore_ime: bool,
+    /// The provider the last request was sent to, in this window or a former one.
+    last_provider: Option<String>,
 }
 
 impl AssistantUi {
@@ -50,7 +53,21 @@ impl AssistantUi {
             probing: HashSet::new(),
             generation: 0,
             restore_ime: false,
+            last_provider: state::path().and_then(|file| AssistantState::load(&file).last_provider),
         }
+    }
+}
+
+/// Writes the provider used last, for the next launch.
+fn remember(name: &str) {
+    let Some(file) = state::path() else {
+        return;
+    };
+    let written = AssistantState {
+        last_provider: Some(name.to_owned()),
+    };
+    if let Err(error) = written.save(&file) {
+        log::debug!("cannot remember the assistant provider: {error}");
     }
 }
 
@@ -225,7 +242,8 @@ impl Session {
             .and_then(|pane| pane.assistant.provider.as_ref())
             .filter(|name| self.assistant.config.providers.contains_key(*name));
         picked.cloned().or_else(|| {
-            let (name, _) = self.assistant.config.default_provider()?;
+            let last = self.assistant.last_provider.as_deref();
+            let (name, _) = self.assistant.config.default_provider(last)?;
             Some(name.to_owned())
         })
     }
@@ -400,6 +418,14 @@ impl Session {
         let Some(sending) = chat.start(name) else {
             return;
         };
+        if self.assistant.config.follows_last_used() {
+            // The conversation keeps its provider when another pane uses another one.
+            chat.provider.get_or_insert_with(|| name.to_owned());
+        }
+        if self.assistant.last_provider.as_deref() != Some(name) {
+            self.assistant.last_provider = Some(name.to_owned());
+            remember(name);
+        }
         let request = Request {
             system: prompt::system(prompt::language_name(self.lang)),
             messages: sending.messages,

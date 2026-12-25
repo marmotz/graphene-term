@@ -470,7 +470,7 @@ Both keys can also be edited in the **Hints** section of the settings: the label
 | Setting | Default | Values |
 |---|---|---|
 | `enabled` | `false` | `true` or `false`: the AI assistant. |
-| `provider` | `""` | Default provider: the name of an `[ai.providers.<name>]` table. Empty for the first one in alphabetical order. |
+| `provider` | `""` | Default provider: the name of an `[ai.providers.<name>]` table. Empty for the first one in alphabetical order. `"@last-used"` for the one the last request was sent to. |
 
 Each `[ai.providers.<name>]` table describes a provider. Its name only has unaccented letters, digits, `-` and `_`.
 

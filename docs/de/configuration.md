@@ -494,7 +494,7 @@ Beide Schlüssel lassen sich auch im Bereich **Hints** der Einstellungen bearbei
 | Einstellung | Standard | Werte |
 |---|---|---|
 | `enabled` | `false` | `true` oder `false`: der KI-Assistent. |
-| `provider` | `""` | Standardanbieter: der Name einer Tabelle `[ai.providers.<name>]`. Leer für den ersten in alphabetischer Reihenfolge. |
+| `provider` | `""` | Standardanbieter: der Name einer Tabelle `[ai.providers.<name>]`. Leer für den ersten in alphabetischer Reihenfolge. `"@last-used"` für den der zuletzt gesendeten Anfrage. |
 
 Jede Tabelle `[ai.providers.<name>]` beschreibt einen Anbieter. Sein Name enthält nur Buchstaben ohne Akzente, Ziffern, `-` und `_`.
 

@@ -491,7 +491,7 @@ Entrambe le chiavi si possono modificare anche nella sezione **Hints** delle imp
 | Impostazione | Predefinito | Valori |
 |---|---|---|
 | `enabled` | `false` | `true` o `false`: l'assistente IA. |
-| `provider` | `""` | Provider predefinito: il nome di una tabella `[ai.providers.<nome>]`. Vuoto per il primo in ordine alfabetico. |
+| `provider` | `""` | Provider predefinito: il nome di una tabella `[ai.providers.<nome>]`. Vuoto per il primo in ordine alfabetico. `"@last-used"` per quello dell’ultima richiesta inviata. |
 
 Ogni tabella `[ai.providers.<nome>]` descrive un provider. Il suo nome contiene solo lettere senza accenti, cifre, `-` e `_`.
 

@@ -12,6 +12,7 @@ use cosmic_text::fontdb;
 use winit::keyboard::{Key, ModifiersState, PhysicalKey};
 
 use super::snippets;
+use crate::config::LAST_USED;
 use crate::config::edit::profiles::RuleEntry;
 use crate::config::layouts::{self, LayoutFile};
 use crate::config::profiles;
@@ -1689,6 +1690,10 @@ impl SettingsModel {
                     value: String::new(),
                     label: Some(Msg::AiSettings(AiText::FirstProvider)),
                 }];
+                choices.push(Choice {
+                    value: LAST_USED.to_owned(),
+                    label: Some(Msg::AiSettings(AiText::LastUsedProvider)),
+                });
                 choices.extend(named(&self.ai_provider_names()));
                 choices
             }
@@ -4040,7 +4045,11 @@ per_second = 0.2
             .into_iter()
             .map(|choice| choice.value)
             .collect();
-        assert_eq!(choices, ["", "a", "b"]);
+        assert_eq!(choices, ["", "@last-used", "a", "b"]);
+        assert_eq!(
+            model.edit(Field::AiProvider, Input::Choice("@last-used".to_owned())),
+            Ok(set(&["ai", "provider"], text("@last-used")))
+        );
         assert_eq!(
             model.edit(Field::AiProvider, Input::Choice("b".to_owned())),
             Ok(set(&["ai", "provider"], text("b")))

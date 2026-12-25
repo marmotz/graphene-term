@@ -1182,6 +1182,7 @@ choice-ai-preview = { $preview ->
     [always] Antes de cada envío
 }
 settings-ai-first-provider = El primero de la lista
+settings-ai-last-used-provider = El último utilizado
 settings-ai-providers-hint = Los modelos que el asistente puede consultar: un comando ya instalado o una API.
 settings-ai-no-providers = Todavía no hay ningún proveedor.
 settings-ai-new-provider = Nuevo proveedor

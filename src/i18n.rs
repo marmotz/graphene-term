@@ -301,6 +301,7 @@ impl SidebarGroup {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AiText {
     FirstProvider,
+    LastUsedProvider,
     ProvidersHint,
     NoProviders,
     NewProvider,
@@ -355,8 +356,9 @@ pub enum AiText {
 
 impl AiText {
     #[cfg(test)]
-    pub const ALL: [AiText; 51] = [
+    pub const ALL: [AiText; 52] = [
         AiText::FirstProvider,
+        AiText::LastUsedProvider,
         AiText::ProvidersHint,
         AiText::NoProviders,
         AiText::NewProvider,
@@ -3676,6 +3678,7 @@ fn field_key(field: SettingsField) -> &'static str {
 fn ai_key(text: AiText) -> &'static str {
     match text {
         AiText::FirstProvider => "settings-ai-first-provider",
+        AiText::LastUsedProvider => "settings-ai-last-used-provider",
         AiText::ProvidersHint => "settings-ai-providers-hint",
         AiText::NoProviders => "settings-ai-no-providers",
         AiText::NewProvider => "settings-ai-new-provider",

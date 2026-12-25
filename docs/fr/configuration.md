@@ -492,7 +492,7 @@ Les deux clés se modifient aussi dans la section **Hints** des réglages : les 
 | Paramètre | Défaut | Valeurs |
 |---|---|---|
 | `enabled` | `false` | `true` ou `false` : l'assistant IA. |
-| `provider` | `""` | Fournisseur par défaut : le nom d'une table `[ai.providers.<nom>]`. Vide pour le premier dans l'ordre alphabétique. |
+| `provider` | `""` | Fournisseur par défaut : le nom d'une table `[ai.providers.<nom>]`. Vide pour le premier dans l'ordre alphabétique. `"@last-used"` pour celui de la dernière demande envoyée. |
 
 Chaque table `[ai.providers.<nom>]` décrit un fournisseur. Son nom ne contient que des lettres sans accent, des chiffres, `-` et `_`.
 

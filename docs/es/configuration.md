@@ -489,7 +489,7 @@ Las dos claves también se pueden editar en la sección **Hints** de los ajustes
 | Ajuste | Predeterminado | Valores |
 |---|---|---|
 | `enabled` | `false` | `true` o `false`: el asistente de IA. |
-| `provider` | `""` | Proveedor predeterminado: el nombre de una tabla `[ai.providers.<nombre>]`. Vacío para el primero en orden alfabético. |
+| `provider` | `""` | Proveedor predeterminado: el nombre de una tabla `[ai.providers.<nombre>]`. Vacío para el primero en orden alfabético. `"@last-used"` para el de la última petición enviada. |
 
 Cada tabla `[ai.providers.<nombre>]` describe un proveedor. Su nombre solo admite letras sin acento, cifras, `-` y `_`.
 

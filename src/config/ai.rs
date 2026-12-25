@@ -14,6 +14,8 @@ use crate::i18n::{ConfigMsg, ValueError};
 
 /// The table of the providers, as written in the file.
 const PROVIDERS: &str = "ai.providers";
+/// The value of `ai.provider` asking for the provider used last. Not a provider name.
+pub const LAST_USED: &str = "@last-used";
 
 /// How a provider is reached.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -148,10 +150,19 @@ pub struct AiConfig {
 }
 
 impl AiConfig {
+    /// Whether the default provider is the one used last.
+    pub fn follows_last_used(&self) -> bool {
+        self.provider.as_deref() == Some(LAST_USED)
+    }
+
     /// The default provider with its name: the one `provider` names, or the first one
     /// when it is not set. A name without a provider gives none, never another one.
-    pub fn default_provider(&self) -> Option<(&str, &AiProvider)> {
+    /// With [`LAST_USED`], `last` is it, or the first one while it names no provider.
+    pub fn default_provider(&self, last: Option<&str>) -> Option<(&str, &AiProvider)> {
         match &self.provider {
+            Some(name) if name == LAST_USED => last
+                .and_then(|last| self.providers.get_key_value(last))
+                .or_else(|| self.providers.first_key_value()),
             Some(name) => self.providers.get_key_value(name),
             None => self.providers.first_key_value(),
         }
@@ -562,7 +573,7 @@ impl Reader<'_> {
                 .any(|(key, _)| key.get_ref().as_ref() == name.as_ref()),
             _ => false,
         };
-        if !name.is_empty() && !known {
+        if !name.is_empty() && name.as_ref() != LAST_USED && !known {
             let detail = ConfigMsg::UnknownProvider(name.to_string());
             self.ai_error(value, "ai.provider".to_owned(), detail);
         }
@@ -879,12 +890,12 @@ api_key_env = "ANTHROPIC_API_KEY"
         let tables = "[ai.providers.b]\ntype = \"codex\"\n[ai.providers.a]\ntype = \"codex\"\n";
         let default = |head: &str| {
             let (ai, _) = parse(&format!("{head}{tables}"));
-            ai.default_provider().map(|(name, _)| name.to_owned())
+            ai.default_provider(None).map(|(name, _)| name.to_owned())
         };
         assert_eq!(default("").as_deref(), Some("a"));
         assert_eq!(default("[ai]\nprovider = \"b\"\n").as_deref(), Some("b"));
         assert_eq!(default("[ai]\nprovider = \"c\"\n"), None);
-        assert_eq!(AiConfig::default().default_provider(), None);
+        assert_eq!(AiConfig::default().default_provider(None), None);
     }
 
     #[test]
@@ -948,5 +959,19 @@ api_key_env = "ANTHROPIC_API_KEY"
         ] {
             assert_eq!(check_base_url(url), Err(ValueError::BaseUrl), "{url}");
         }
+    }
+
+    #[test]
+    fn the_last_used_provider_can_be_the_default_one() {
+        let (ai, errors) = parse(
+            "[ai]\nprovider = \"@last-used\"\n[ai.providers.a]\ntype = \"codex\"\n\
+             [ai.providers.b]\ntype = \"codex\"\n",
+        );
+        assert_eq!(errors, vec![]);
+        assert!(ai.follows_last_used());
+        let chosen = |last| ai.default_provider(last).map(|(name, _)| name);
+        assert_eq!(chosen(Some("b")), Some("b"));
+        assert_eq!(chosen(Some("gone")), Some("a"));
+        assert_eq!(chosen(None), Some("a"));
     }
 }

@@ -24,9 +24,9 @@ mod triggers;
 mod values;
 pub mod watcher;
 pub use self::ai::{
-    AiAuth, AiConfig, AiPreview, AiProvider, AiProviderType, check_base_url, check_header,
-    check_header_name, check_header_value, is_auth_header, is_local_host, is_provider_name,
-    is_variable_name,
+    AiAuth, AiConfig, AiPreview, AiProvider, AiProviderType, LAST_USED, check_base_url,
+    check_header, check_header_name, check_header_value, is_auth_header, is_local_host,
+    is_provider_name, is_variable_name,
 };
 pub use self::error::{ConfigError, ConfigErrorKind, key_path};
 pub(crate) use self::files::reload_from;

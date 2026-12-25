@@ -112,7 +112,7 @@ impl AssistantUi {
             }
         }
         if self.form.is_none() {
-            let first = ai.default_provider().or_else(|| {
+            let first = ai.default_provider(None).or_else(|| {
                 let first = ai.providers.first_key_value();
                 first.map(|(name, provider)| (name.as_str(), provider))
             });
