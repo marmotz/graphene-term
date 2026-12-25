@@ -821,10 +821,22 @@ impl<P> Workspace<P> {
         geometry: Geometry,
         spawn: impl FnOnce(PaneId) -> Option<P>,
     ) -> Option<PaneId> {
+        self.split_at(axis, 0.5, geometry, spawn)
+    }
+
+    /// [`Workspace::split`], the new pane taking the `share` of the active one, between
+    /// 0 and 1.
+    pub fn split_at(
+        &mut self,
+        axis: Axis,
+        share: f32,
+        geometry: Geometry,
+        spawn: impl FnOnce(PaneId) -> Option<P>,
+    ) -> Option<PaneId> {
         let target = self.active_pane_id()?;
         let id = self.allocate_id();
         let tab = self.tabs.get_mut(self.active)?;
-        if !tab.tree.split(target, axis, id, geometry) {
+        if !tab.tree.split_at(target, axis, id, share, geometry) {
             return None;
         }
         let Some(pane) = spawn(id) else {
@@ -902,12 +914,17 @@ impl<P> Workspace<P> {
 
     /// Whether [`Self::split`] along `axis` would fit the active pane of the shown tab.
     pub fn can_split(&self, axis: Axis, geometry: Geometry) -> bool {
+        self.can_split_at(axis, 0.5, geometry)
+    }
+
+    /// Whether [`Self::split_at`] along `axis` would fit the active pane of the shown tab.
+    pub fn can_split_at(&self, axis: Axis, share: f32, geometry: Geometry) -> bool {
         let Some(tab) = self.active_tab() else {
             return false;
         };
         let mut tree = tab.tree.clone();
         let probe = PaneId(self.next_id);
-        tree.split(tab.active, axis, probe, geometry)
+        tree.split_at(tab.active, axis, probe, share, geometry)
     }
 
     /// Whether [`Self::resize_active`] toward `direction` would move a divider.

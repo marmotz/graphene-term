@@ -31,7 +31,7 @@ paramètres) sont ceux de l'interface en français : voir le paramètre `languag
 | [Snippets](snippets.md)                                     | Commandes enregistrées dans des fichiers, insérées depuis la palette de commandes |
 | [Éditeur de snippets](snippet-editor.md)                    | Créer et modifier les snippets dans l'onglet des paramètres |
 | [Quick terminal](quick-terminal.md)                        | Un terminal résident attaché à un bord de l'écran, affiché par une commande |
-| [Pilotage](remote-control.md)                              | Lister les fenêtres, onglets et panneaux depuis la ligne de commande ou un script |
+| [Pilotage](remote-control.md)                              | Piloter les fenêtres, onglets et panneaux depuis la ligne de commande ou un script |
 
 ## Personnaliser Graphene
 

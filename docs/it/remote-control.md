@@ -5,7 +5,7 @@
 # Controllo remoto
 
 Il comando `graphene ctl` parla con il Graphene in esecuzione da una shell o da uno script.
-Elenca le finestre, le schede e i riquadri, con le loro directory e i comandi in esecuzione.
+Elenca le finestre, le schede e i riquadri, li apre, li chiude, dà loro il focus e vi scrive.
 
 `graphene ctl --help` elenca le azioni, e `graphene ctl <azione> --help` le opzioni di una
 di esse.
@@ -43,9 +43,9 @@ Un identificatore resta lo stesso finché esiste la sua finestra, scheda o riqua
 quando la finestra viene chiusa conservando i suoi programmi e poi ripresa. I programmi di un
 riquadro trovano il suo identificatore nella variabile `GRAPHENE_PANE_ID`.
 
-## Scegliere cosa elencare
+## Scegliere una destinazione
 
-| Opzione           | Conserva                                                                |
+| Opzione           | Destinazione                                                            |
 |-------------------|-------------------------------------------------------------------------|
 | `--window <id>`   | La finestra con questo identificatore                                   |
 | `--tab <id>`      | La scheda con questo identificatore                                     |
@@ -69,10 +69,77 @@ graphene ctl list --pane "$GRAPHENE_PANE_ID"
 Il testo è cercato così com'è, distinguendo maiuscole e minuscole. Quando nulla corrisponde,
 il comando mostra un errore e termina con il codice 1.
 
+`list` mostra tutto ciò che corrisponde, e tutto senza destinazione. Le azioni seguenti
+accettano una sola destinazione:
+
+- Senza destinazione, si applicano al riquadro in cui gira il comando o, fuori da Graphene,
+  al riquadro attivo dell'ultima finestra che ha avuto il focus.
+- Una finestra indica la sua scheda attiva, e una scheda il suo riquadro attivo.
+- Quando `--match` trova più destinazioni, non viene fatto nulla: l'errore le elenca con i
+  loro identificatori.
+
+## Aprire schede e dividere riquadri
+
+```bash
+graphene ctl new-tab --title logs --cwd /var/log -- tail -f syslog
+graphene ctl split --direction down --ratio 0.3
+```
+
+`new-tab` apre una scheda nella finestra di destinazione, `split` taglia in due il riquadro
+di destinazione. Il nuovo riquadro esegue il programma scritto dopo `--`, o la tua shell se
+non c'è, e prende il focus.
+
+| Opzione              | Azione             | Effetto                                                                           |
+|----------------------|--------------------|-----------------------------------------------------------------------------------|
+| `--cwd <cartella>`   | `new-tab`, `split` | Parte in questa cartella, invece che in quella del riquadro attivo                |
+| `--title <testo>`    | `new-tab`          | Dà un nome alla scheda                                                            |
+| `--direction <lato>` | `split`            | Mette il nuovo riquadro a destra (`right`, predefinito) o sotto (`down`)          |
+| `--ratio <numero>`   | `split`            | Dà al nuovo riquadro questa parte di quello diviso, tra 0 e 1 (`0.5` predefinito) |
+
+Entrambe mostrano gli identificatori della finestra, della scheda e del nuovo riquadro:
+
+```text
+window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04
+tab 0197a3c8-22b1-7c40-a5d6-4e3f2a1b0c9d
+pane 0197a3c8-22b0-7f12-91c3-8d7e6f5a4b3c
+```
+
+## Dare il focus e chiudere
+
+```bash
+graphene ctl focus --match title:logs
+graphene ctl close --tab 0197a3c8-22b1-7c40-a5d6-4e3f2a1b0c9d
+```
+
+Entrambe si applicano alla finestra di `--window` (o di `--match kind:`), alla scheda di
+`--tab`, altrimenti a un riquadro.
+
+- `focus` mostra la destinazione e porta la sua finestra in primo piano. Con Wayland, il
+  desktop può lasciare la finestra dietro le altre: il comando lo dice.
+- `close` non chiede mai conferma, nemmeno con un programma in esecuzione. Una finestra
+  segue [`on_close`](tabs-and-panes.md#chiusura-e-conferma): i suoi programmi continuano in
+  background con `keep`, e si fermano con `stop` come con `ask`.
+
+## Scrivere in un riquadro
+
+```bash
+graphene ctl send-text --match cwd:~/app $'cargo test\n'
+graphene ctl send-text --stdin --pane "$pane" < commands.txt
+graphene ctl send-key --match title:build ctrl+c up enter
+```
+
+`send-text` digita il testo così com'è, o quello del suo standard input con `--stdin` (1 MiB
+al massimo). Un a capo preme `Invio`: senza, la shell aspetta con il testo al suo prompt.
+`send-key` preme i tasti uno dopo l'altro, scritti come nelle
+[scorciatoie da tastiera](keybindings.md). Scrivi `--` prima di un testo che inizia con un
+trattino.
+
+Solo il riquadro di destinazione li riceve, anche quando l'input va a più riquadri.
+
 ## Usarlo in uno script
 
-`--json` mostra un oggetto JSON: `windows`, ognuna con le sue `tabs`, ognuna con i suoi
-`panes`.
+`--json` mostra un oggetto JSON. Quello di `list` contiene `windows`, ognuna con le sue
+`tabs`, ognuna con i suoi `panes`.
 
 ```bash
 graphene ctl list --json
@@ -84,14 +151,23 @@ graphene ctl list --json
 | Scheda   | `id`, `title`, `active`, `panes`                                                 |
 | Riquadro | `id`, `title`, `cwd` e `command` (`null` quando sono sconosciuti), `active`      |
 
+`new-tab` e `split` mostrano gli identificatori `window`, `tab` e `pane`; `focus` mostra
+`raised`, `false` quando la finestra può essere rimasta dietro le altre; le altre azioni
+mostrano un oggetto vuoto.
+
+```bash
+pane=$(graphene ctl split --json | jq -r .pane)
+graphene ctl send-text --pane "$pane" $'make\n'
+```
+
 Gli errori vanno sullo standard error, e il codice di uscita li distingue:
 
 | Codice | Significato                                                                        |
 |--------|------------------------------------------------------------------------------------|
 | 0      | Fatto                                                                              |
-| 1      | Rifiutato: nulla corrisponde, o il Graphene in esecuzione non può rispondere       |
+| 1      | Rifiutato: nessuna o più destinazioni corrispondono, o l'azione è impossibile      |
 | 2      | Argomenti errati                                                                   |
-| 3      | Graphene non è in esecuzione: `graphene ctl list` non lo avvia mai                 |
+| 3      | Graphene non è in esecuzione: `graphene ctl` non lo avvia mai                      |
 | 4      | Il controllo remoto è disattivato                                                  |
 
 ## Disattivarlo
@@ -110,6 +186,9 @@ La modifica vale dal comando successivo, senza riavviare Graphene.
 
 ## Limiti
 
+- Una finestra staccata è soltanto elencata: riaprila prima di agire su di essa.
+- Una finestra che non risponde entro 2 secondi viene abbandonata con un errore, ma può
+  ancora eseguire l'azione più tardi.
 - Una finestra che esegue da sola i suoi programmi, come dice l'avviso in alto (vedi
   [Chiusura](tabs-and-panes.md#chiusura-e-conferma)), non è elencata.
 - Dopo un aggiornamento di Graphene, il primo `graphene ctl` porta il processo in background

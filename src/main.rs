@@ -166,8 +166,9 @@ Usage: graphene [options] [-e|-E <program> [args...]]
        graphene ctl <action> [target] [options]
 
 Commands:
-  ctl                       Drive the running Graphene: list its windows, tabs and
-                            panes. See `graphene ctl --help`.
+  ctl                       Drive the running Graphene: list, open, focus and close its
+                            windows, tabs and panes, type in them. See
+                            `graphene ctl --help`.
 
 Options:
   --columns <n>             Size the window to <n> columns

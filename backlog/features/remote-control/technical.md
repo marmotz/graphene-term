@@ -99,8 +99,13 @@ Ajouts à [src/mux/protocol.rs](../../../src/mux/protocol.rs). Messages JSON
 ### Serveur → fenêtre
 
 - `ServerMessage::Command { request, action, target }` (`0x0D`) : action à exécuter par la
-  fenêtre, la cible déjà résolue en ids. Réponse `ClientMessage::CommandDone { request,
-  result }` (`0x12`). Le serveur attend 2 s au plus, puis répond `ControlError::Timeout`.
+  fenêtre, la cible déjà résolue en un id (fenêtre, onglet ou pane selon l'action). Réponse
+  `ClientMessage::CommandDone { request, result }` (`0x12`). Le serveur attend 2 s au plus
+  (après 2 s au plus pour la description de la fenêtre), puis répond `ControlError::Timeout`.
+  Un numéro de commande ne resert jamais : une réponse tardive est ignorée. Une fenêtre qui
+  part sans répondre a fait un `close`, sinon `ControlError::WindowGone`.
+- Les créations répondent `Reply::Created { window, tab, pane }`, `focus` répond
+  `Reply::Focused { raised }`, le reste `Reply::Done`.
 - `ServerMessage::Watching { on: bool }` (`0x0F`) : envoyé à chaque fenêtre quand le premier
   abonné arrive ou que le dernier part ; une fenêtre n'émet ses événements que si `on`.
 - `ClientMessage::Event(Event)` (`0x13`) : événement d'une fenêtre, diffusé aux abonnés.
@@ -149,6 +154,10 @@ les règles des autres options. `--help` sur `ctl` et sur chaque action.
   `GRAPHENE_PANE_ID`, sinon le pane actif de la dernière fenêtre qui a eu le focus. Une
   cible ambiguë pour une action qui en veut une seule est une erreur qui liste les
   candidats.
+- `close` et `focus` s'appliquent à la plus petite condition donnée : pane (`--pane`, un
+  filtre autre que `kind:`, ou aucune cible), onglet (`--tab`), sinon fenêtre.
+- `--ratio` est la part du nouveau pane, entre 0 et 1 exclus. `--title` n'existe pas pour
+  `split` : un pane n'a pas de titre à lui.
 - **Blocs** : `--block 1` est le dernier bloc terminé, `2` l'avant-dernier ; pas d'id de
   bloc exposé (les `BlockId` ne sont pas les mêmes dans la fenêtre et dans un rejeu).
 - **Touches** : `Shortcut::parse` ([src/input/keybindings.rs:177](../../../src/input/keybindings.rs))
@@ -211,12 +220,15 @@ pour un `Replay`. Construits à la demande, jetés après la réponse : aucun é
   action, target }` (`client::ControlCommand`, variant à côté de `UserEvent::Quick`,
   [src/terminal/mod.rs:46](../../../src/terminal/mod.rs)). La réponse repart par la `Connection`
   en `CommandDone`.
-- **Exécution** : chaque action réutilise le chemin de l'interface, pour un résultat
-  identique à un raccourci : `run_action` ([src/app/keyboard.rs:27](../../../src/app/keyboard.rs))
-  avec `NewTab`, `SplitRight`, `SplitDown`, `ClosePane`, `CloseTab`, `Quit` après avoir donné
-  le focus à la cible ; les variantes avec profil ou layout passent par `Launch` et
-  `Session::open_layout` de [Layouts](../layouts/technical.md#accès-une-fois-lancé). `--cwd`,
-  `--title` et `-- <commande>` s'ajoutent comme surcharge du pane créé.
+- **Exécution** : chaque action réutilise les fonctions derrière `run_action`
+  (`Session::new_tab_with`, `split_with`, `close`, `close_keeping`), pour un résultat
+  identique à un raccourci ; `run_action` lui-même ne rend ni les ids créés ni les échecs, et
+  `ClosePane` / `Quit` peuvent ouvrir une boîte de dialogue. `PaneStart`
+  ([src/app/panes.rs](../../../src/app/panes.rs)) porte le profil et les surcharges `--cwd` et
+  `-- <commande>` du pane créé ; les variantes avec layout passeront par
+  `Session::open_layout` de [Layouts](../layouts/technical.md#accès-une-fois-lancé).
+- `send-text` et `send-key` n'écrivent que dans le pane cible, jamais dans ceux de la saisie
+  groupée ; un retour à la ligne est la touche `Entrée`, sans collage encadré.
 - `close` d'une fenêtre suit `window.on_close` sans boîte de dialogue : `ask` vaut `stop`
   (personne n'est là pour répondre ; le script a demandé la fermeture).
 - `focus` montre l'onglet, donne le focus au pane, puis `Window::focus_window` (sous

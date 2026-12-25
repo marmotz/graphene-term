@@ -5,8 +5,8 @@
 # Fernsteuerung
 
 Der Befehl `graphene ctl` spricht das laufende Graphene aus einer Shell oder einem Skript
-an. Er listet die Fenster, Tabs und Bereiche auf, mit ihren Verzeichnissen und laufenden
-Befehlen.
+an. Er listet die Fenster, Tabs und Bereiche auf, öffnet und schließt sie, gibt ihnen den
+Fokus und schreibt in sie.
 
 `graphene ctl --help` listet die Aktionen auf, `graphene ctl <Aktion> --help` die Optionen
 einer Aktion.
@@ -44,9 +44,9 @@ Eine Kennung bleibt gleich, solange ihr Fenster, Tab oder Bereich besteht, auch 
 Fenster geschlossen wird, seine Programme behält und später übernommen wird. Die Programme
 eines Bereichs finden seine Kennung in der Variablen `GRAPHENE_PANE_ID`.
 
-## Auswählen, was aufgelistet wird
+## Ein Ziel auswählen
 
-| Option            | Behält                                                                  |
+| Option            | Ziel                                                                    |
 |-------------------|-------------------------------------------------------------------------|
 | `--window <id>`   | Das Fenster mit dieser Kennung                                          |
 | `--tab <id>`      | Den Tab mit dieser Kennung                                              |
@@ -70,10 +70,77 @@ graphene ctl list --pane "$GRAPHENE_PANE_ID"
 Der Text wird unverändert gesucht, Groß- und Kleinschreibung zählen. Passt nichts, zeigt der
 Befehl einen Fehler und endet mit dem Code 1.
 
+`list` zeigt alles, was passt, und ohne Ziel alles. Die folgenden Aktionen nehmen ein
+einziges Ziel:
+
+- Ohne Ziel gelten sie für den Bereich, in dem der Befehl läuft, oder außerhalb von Graphene
+  für den aktiven Bereich des Fensters, das zuletzt den Fokus hatte.
+- Ein Fenster steht für seinen aktiven Tab, ein Tab für seinen aktiven Bereich.
+- Findet `--match` mehrere Ziele, geschieht nichts: Der Fehler listet sie mit ihren
+  Kennungen auf.
+
+## Tabs öffnen und Bereiche teilen
+
+```bash
+graphene ctl new-tab --title logs --cwd /var/log -- tail -f syslog
+graphene ctl split --direction down --ratio 0.3
+```
+
+`new-tab` öffnet einen Tab im Zielfenster, `split` teilt den Zielbereich in zwei. Der neue
+Bereich führt das nach `--` geschriebene Programm aus, ohne Programm Ihre Shell, und erhält
+den Fokus.
+
+| Option                | Aktion             | Wirkung                                                                               |
+|-----------------------|--------------------|---------------------------------------------------------------------------------------|
+| `--cwd <Ordner>`      | `new-tab`, `split` | Startet in diesem Ordner statt in dem des aktiven Bereichs                            |
+| `--title <Text>`      | `new-tab`          | Benennt den Tab                                                                       |
+| `--direction <Seite>` | `split`            | Setzt den neuen Bereich nach rechts (`right`, Standard) oder nach unten (`down`)      |
+| `--ratio <Zahl>`      | `split`            | Gibt dem neuen Bereich diesen Anteil des geteilten, zwischen 0 und 1 (Standard `0.5`) |
+
+Beide geben die Kennungen des Fensters, des Tabs und des neuen Bereichs aus:
+
+```text
+window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04
+tab 0197a3c8-22b1-7c40-a5d6-4e3f2a1b0c9d
+pane 0197a3c8-22b0-7f12-91c3-8d7e6f5a4b3c
+```
+
+## Fokus geben und schließen
+
+```bash
+graphene ctl focus --match title:logs
+graphene ctl close --tab 0197a3c8-22b1-7c40-a5d6-4e3f2a1b0c9d
+```
+
+Beide gelten für das Fenster von `--window` (oder von `--match kind:`), für den Tab von
+`--tab`, sonst für einen Bereich.
+
+- `focus` zeigt das Ziel und holt sein Fenster nach vorn. Unter Wayland kann der Desktop das
+  Fenster hinter den anderen lassen: Der Befehl sagt es.
+- `close` fragt nie nach, auch wenn ein Programm läuft. Ein Fenster folgt
+  [`on_close`](tabs-and-panes.md#schließen-und-bestätigung): Seine Programme laufen mit
+  `keep` im Hintergrund weiter und enden mit `stop` ebenso wie mit `ask`.
+
+## In einen Bereich schreiben
+
+```bash
+graphene ctl send-text --match cwd:~/app $'cargo test\n'
+graphene ctl send-text --stdin --pane "$pane" < commands.txt
+graphene ctl send-key --match title:build ctrl+c up enter
+```
+
+`send-text` tippt den Text unverändert, mit `--stdin` den der Standardeingabe (höchstens
+1 MiB). Ein Zeilenumbruch drückt die `Eingabetaste`: Ohne ihn wartet die Shell mit dem Text
+an ihrer Eingabeaufforderung. `send-key` drückt Tasten nacheinander, geschrieben wie in den
+[Tastenkürzeln](keybindings.md). Schreiben Sie `--` vor einen Text, der mit einem Strich
+beginnt.
+
+Nur der Zielbereich erhält sie, auch wenn die Eingabe an mehrere Bereiche geht.
+
 ## In einem Skript verwenden
 
-`--json` gibt ein JSON-Objekt aus: `windows`, jedes mit seinen `tabs`, jeder mit seinen
-`panes`.
+`--json` gibt ein JSON-Objekt aus. Das von `list` enthält `windows`, jedes mit seinen
+`tabs`, jeder mit seinen `panes`.
 
 ```bash
 graphene ctl list --json
@@ -85,14 +152,23 @@ graphene ctl list --json
 | Tab     | `id`, `title`, `active`, `panes`                                                  |
 | Bereich | `id`, `title`, `cwd` und `command` (`null`, wenn unbekannt), `active`             |
 
+`new-tab` und `split` geben die Kennungen `window`, `tab` und `pane` aus; `focus` gibt
+`raised` aus, `false`, wenn das Fenster hinter den anderen geblieben sein kann; die anderen
+Aktionen geben ein leeres Objekt aus.
+
+```bash
+pane=$(graphene ctl split --json | jq -r .pane)
+graphene ctl send-text --pane "$pane" $'make\n'
+```
+
 Fehler gehen auf die Standardfehlerausgabe, und der Exit-Code unterscheidet sie:
 
 | Code | Bedeutung                                                                            |
 |------|--------------------------------------------------------------------------------------|
 | 0    | Erledigt                                                                             |
-| 1    | Abgelehnt: nichts passt, oder das laufende Graphene kann nicht antworten             |
+| 1    | Abgelehnt: kein oder mehrere Ziele passen, oder die Aktion ist nicht möglich         |
 | 2    | Falsche Argumente                                                                    |
-| 3    | Graphene läuft nicht: `graphene ctl list` startet es nie                             |
+| 3    | Graphene läuft nicht: `graphene ctl` startet es nie                                  |
 | 4    | Die Fernsteuerung ist ausgeschaltet                                                  |
 
 ## Ausschalten
@@ -111,6 +187,10 @@ Die Änderung gilt ab dem nächsten Befehl, ohne Neustart von Graphene.
 
 ## Grenzen
 
+- Ein abgetrenntes Fenster wird nur aufgelistet: Öffnen Sie es wieder, bevor Sie darauf
+  einwirken.
+- Ein Fenster, das nicht innerhalb von 2 Sekunden antwortet, wird mit einem Fehler
+  aufgegeben, kann die Aktion aber später noch ausführen.
 - Ein Fenster, das seine Programme selbst ausführt, wie der Hinweis an seinem oberen Rand
   sagt (siehe [Schließen](tabs-and-panes.md#schließen-und-bestätigung)), wird nicht
   aufgelistet.

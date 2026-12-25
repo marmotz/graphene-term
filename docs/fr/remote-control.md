@@ -3,8 +3,8 @@
 # Pilotage
 
 La commande `graphene ctl` s'adresse au Graphene en cours d'exécution depuis un shell ou un
-script. Elle liste les fenêtres, les onglets et les panneaux, avec leurs dossiers et leurs
-commandes en cours.
+script. Elle liste les fenêtres, les onglets et les panneaux, les ouvre, les ferme, leur
+donne le focus et y écrit.
 
 `graphene ctl --help` liste les actions, et `graphene ctl <action> --help` les options de
 l'une d'elles.
@@ -42,9 +42,9 @@ Un identifiant reste le même tant que sa fenêtre, son onglet ou son panneau ex
 quand la fenêtre est fermée en gardant ses programmes puis reprise. Les programmes d'un
 panneau trouvent son identifiant dans la variable `GRAPHENE_PANE_ID`.
 
-## Choisir ce qui est listé
+## Choisir une cible
 
-| Option            | Garde                                                                   |
+| Option            | Cible                                                                   |
 |-------------------|-------------------------------------------------------------------------|
 | `--window <id>`   | La fenêtre qui a cet identifiant                                        |
 | `--tab <id>`      | L'onglet qui a cet identifiant                                          |
@@ -68,10 +68,76 @@ graphene ctl list --pane "$GRAPHENE_PANE_ID"
 Le texte est cherché tel quel, en distinguant majuscules et minuscules. Quand rien ne
 correspond, la commande affiche une erreur et se termine avec le code 1.
 
+`list` affiche tout ce qui correspond, et tout sans cible. Les actions qui suivent prennent
+une seule cible :
+
+- Sans cible, elles s'appliquent au panneau où tourne la commande ou, hors de Graphene, au
+  panneau actif de la dernière fenêtre qui a eu le focus.
+- Une fenêtre désigne son onglet actif, et un onglet son panneau actif.
+- Quand `--match` trouve plusieurs cibles, rien n'est fait : l'erreur les liste avec leurs
+  identifiants.
+
+## Ouvrir des onglets et diviser des panneaux
+
+```bash
+graphene ctl new-tab --title logs --cwd /var/log -- tail -f syslog
+graphene ctl split --direction down --ratio 0.3
+```
+
+`new-tab` ouvre un onglet dans la fenêtre cible, `split` coupe le panneau cible en deux. Le
+nouveau panneau lance le programme écrit après `--`, ou votre shell sans programme, et prend
+le focus.
+
+| Option               | Action             | Effet                                                                                  |
+|----------------------|--------------------|----------------------------------------------------------------------------------------|
+| `--cwd <dossier>`    | `new-tab`, `split` | Démarre dans ce dossier, au lieu de celui du panneau actif                             |
+| `--title <texte>`    | `new-tab`          | Nomme l'onglet                                                                         |
+| `--direction <côté>` | `split`            | Place le nouveau panneau à droite (`right`, par défaut) ou en dessous (`down`)         |
+| `--ratio <nombre>`   | `split`            | Donne au nouveau panneau cette part du panneau divisé, entre 0 et 1 (`0.5` par défaut) |
+
+Les deux affichent les identifiants de la fenêtre, de l'onglet et du nouveau panneau :
+
+```text
+window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04
+tab 0197a3c8-22b1-7c40-a5d6-4e3f2a1b0c9d
+pane 0197a3c8-22b0-7f12-91c3-8d7e6f5a4b3c
+```
+
+## Donner le focus et fermer
+
+```bash
+graphene ctl focus --match title:logs
+graphene ctl close --tab 0197a3c8-22b1-7c40-a5d6-4e3f2a1b0c9d
+```
+
+Les deux s'appliquent à la fenêtre de `--window` (ou de `--match kind:`), à l'onglet de
+`--tab`, sinon à un panneau.
+
+- `focus` affiche la cible et met sa fenêtre au premier plan. Sous Wayland, le bureau peut
+  laisser la fenêtre derrière les autres : la commande le dit.
+- `close` ne demande jamais de confirmation, même quand un programme tourne. Une fenêtre
+  suit [`on_close`](tabs-and-panes.md#fermeture-et-confirmation) : ses programmes continuent
+  en arrière-plan avec `keep`, et s'arrêtent avec `stop` comme avec `ask`.
+
+## Écrire dans un panneau
+
+```bash
+graphene ctl send-text --match cwd:~/app $'cargo test\n'
+graphene ctl send-text --stdin --pane "$pane" < commands.txt
+graphene ctl send-key --match title:build ctrl+c up enter
+```
+
+`send-text` tape le texte tel quel, ou celui de son entrée standard avec `--stdin` (1 Mio au
+plus). Un retour à la ligne appuie sur `Entrée` : sans lui, le shell attend avec le texte à
+son invite. `send-key` appuie sur des touches l'une après l'autre, écrites comme dans les
+[raccourcis clavier](keybindings.md). Écrivez `--` avant un texte qui commence par un tiret.
+
+Seul le panneau cible les reçoit, même quand la saisie va à plusieurs panneaux.
+
 ## L'utiliser dans un script
 
-`--json` affiche un objet JSON : `windows`, chacune avec ses `tabs`, chacun avec ses
-`panes`.
+`--json` affiche un objet JSON. Celui de `list` contient `windows`, chacune avec ses
+`tabs`, chacun avec ses `panes`.
 
 ```bash
 graphene ctl list --json
@@ -83,14 +149,23 @@ graphene ctl list --json
 | Onglet  | `id`, `title`, `active`, `panes`                                                  |
 | Panneau | `id`, `title`, `cwd` et `command` (`null` quand ils sont inconnus), `active`      |
 
+`new-tab` et `split` affichent les identifiants `window`, `tab` et `pane` ; `focus` affiche
+`raised`, `false` quand la fenêtre a pu rester derrière les autres ; les autres actions
+affichent un objet vide.
+
+```bash
+pane=$(graphene ctl split --json | jq -r .pane)
+graphene ctl send-text --pane "$pane" $'make\n'
+```
+
 Les erreurs vont sur la sortie d'erreur, et le code de sortie les distingue :
 
 | Code | Signification                                                                        |
 |------|--------------------------------------------------------------------------------------|
 | 0    | Fait                                                                                 |
-| 1    | Refusé : rien ne correspond, ou le Graphene en cours ne peut pas répondre            |
+| 1    | Refusé : aucune ou plusieurs cibles correspondent, ou l'action est impossible        |
 | 2    | Arguments incorrects                                                                 |
-| 3    | Graphene ne tourne pas : `graphene ctl list` ne le démarre jamais                    |
+| 3    | Graphene ne tourne pas : `graphene ctl` ne le démarre jamais                         |
 | 4    | Le pilotage est désactivé                                                            |
 
 ## Le désactiver
@@ -109,6 +184,9 @@ Le changement s'applique à la commande suivante, sans redémarrer Graphene.
 
 ## Limites
 
+- Une fenêtre détachée est seulement listée : rouvrez-la avant d'agir dessus.
+- Une fenêtre qui ne répond pas en 2 secondes est abandonnée avec une erreur, mais peut
+  encore exécuter l'action plus tard.
 - Une fenêtre qui fait tourner ses programmes elle-même, comme le dit le bandeau en haut
   (voir [Fermeture](tabs-and-panes.md#fermeture-et-confirmation)), n'est pas listée.
 - Après une mise à jour de Graphene, le premier `graphene ctl` fait passer le processus

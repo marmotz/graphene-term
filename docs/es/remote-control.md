@@ -5,8 +5,8 @@
 # Control remoto
 
 El comando `graphene ctl` se comunica con el Graphene en ejecución desde un shell o un
-script. Lista las ventanas, las pestañas y los paneles, con sus directorios y los comandos
-en ejecución.
+script. Lista las ventanas, las pestañas y los paneles, los abre, los cierra, les da el foco
+y escribe en ellos.
 
 `graphene ctl --help` lista las acciones, y `graphene ctl <acción> --help` las opciones de
 una de ellas.
@@ -44,9 +44,9 @@ Un identificador es el mismo mientras exista su ventana, pestaña o panel, inclu
 ventana se cierra conservando sus programas y luego se recupera. Los programas de un panel
 encuentran su identificador en la variable `GRAPHENE_PANE_ID`.
 
-## Elegir qué listar
+## Elegir un destino
 
-| Opción            | Conserva                                                                |
+| Opción            | Destino                                                                 |
 |-------------------|-------------------------------------------------------------------------|
 | `--window <id>`   | La ventana con este identificador                                       |
 | `--tab <id>`      | La pestaña con este identificador                                       |
@@ -70,10 +70,76 @@ graphene ctl list --pane "$GRAPHENE_PANE_ID"
 El texto se busca tal cual, distinguiendo mayúsculas y minúsculas. Cuando nada coincide, el
 comando muestra un error y termina con el código 1.
 
+`list` muestra todo lo que coincide, y todo si no hay destino. Las acciones siguientes
+aceptan un solo destino:
+
+- Sin destino, se aplican al panel donde se ejecuta el comando o, fuera de Graphene, al
+  panel activo de la última ventana que tuvo el foco.
+- Una ventana designa su pestaña activa, y una pestaña su panel activo.
+- Cuando `--match` encuentra varios destinos, no se hace nada: el error los lista con sus
+  identificadores.
+
+## Abrir pestañas y dividir paneles
+
+```bash
+graphene ctl new-tab --title logs --cwd /var/log -- tail -f syslog
+graphene ctl split --direction down --ratio 0.3
+```
+
+`new-tab` abre una pestaña en la ventana de destino, `split` corta en dos el panel de
+destino. El panel nuevo ejecuta el programa escrito después de `--`, o su shell si no hay
+ninguno, y toma el foco.
+
+| Opción               | Acción             | Efecto                                                                           |
+|----------------------|--------------------|----------------------------------------------------------------------------------|
+| `--cwd <carpeta>`    | `new-tab`, `split` | Empieza en esta carpeta, en lugar de la del panel activo                         |
+| `--title <texto>`    | `new-tab`          | Da nombre a la pestaña                                                           |
+| `--direction <lado>` | `split`            | Pone el panel nuevo a la derecha (`right`, por defecto) o debajo (`down`)        |
+| `--ratio <número>`   | `split`            | Da al panel nuevo esta parte del panel dividido, entre 0 y 1 (`0.5` por defecto) |
+
+Ambas muestran los identificadores de la ventana, la pestaña y el panel nuevo:
+
+```text
+window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04
+tab 0197a3c8-22b1-7c40-a5d6-4e3f2a1b0c9d
+pane 0197a3c8-22b0-7f12-91c3-8d7e6f5a4b3c
+```
+
+## Dar el foco y cerrar
+
+```bash
+graphene ctl focus --match title:logs
+graphene ctl close --tab 0197a3c8-22b1-7c40-a5d6-4e3f2a1b0c9d
+```
+
+Ambas se aplican a la ventana de `--window` (o de `--match kind:`), a la pestaña de `--tab`,
+o si no a un panel.
+
+- `focus` muestra el destino y trae su ventana al frente. En Wayland, el escritorio puede
+  dejar la ventana detrás de las demás: el comando lo indica.
+- `close` nunca pide confirmación, ni siquiera con un programa en ejecución. Una ventana
+  sigue [`on_close`](tabs-and-panes.md#cierre-y-confirmación): sus programas continúan en
+  segundo plano con `keep`, y se detienen con `stop` igual que con `ask`.
+
+## Escribir en un panel
+
+```bash
+graphene ctl send-text --match cwd:~/app $'cargo test\n'
+graphene ctl send-text --stdin --pane "$pane" < commands.txt
+graphene ctl send-key --match title:build ctrl+c up enter
+```
+
+`send-text` escribe el texto tal cual, o el de su entrada estándar con `--stdin` (1 MiB como
+máximo). Un salto de línea pulsa `Intro`: sin él, el shell espera con el texto en su prompt.
+`send-key` pulsa teclas una tras otra, escritas como en los
+[atajos de teclado](keybindings.md). Escriba `--` antes de un texto que empieza por un guion.
+
+Solo el panel de destino los recibe, incluso cuando la entrada va a varios paneles.
+
 ## Usarlo en un script
 
-`--json` muestra un objeto JSON: `windows`, cada una con sus `tabs`, cada una con sus
-`panes`.
+`--json` muestra un objeto JSON. El de `list` contiene `windows`, cada una con sus `tabs`,
+cada una con sus `panes`.
 
 ```bash
 graphene ctl list --json
@@ -85,14 +151,23 @@ graphene ctl list --json
 | Pestaña | `id`, `title`, `active`, `panes`                                                  |
 | Panel   | `id`, `title`, `cwd` y `command` (`null` cuando se desconocen), `active`          |
 
+`new-tab` y `split` muestran los identificadores `window`, `tab` y `pane`; `focus` muestra
+`raised`, `false` cuando la ventana puede haber quedado detrás de las demás; las otras
+acciones muestran un objeto vacío.
+
+```bash
+pane=$(graphene ctl split --json | jq -r .pane)
+graphene ctl send-text --pane "$pane" $'make\n'
+```
+
 Los errores van a la salida de error, y el código de salida los distingue:
 
 | Código | Significado                                                                        |
 |--------|------------------------------------------------------------------------------------|
 | 0      | Hecho                                                                              |
-| 1      | Rechazado: nada coincide, o el Graphene en ejecución no puede responder            |
+| 1      | Rechazado: ningún destino o varios coinciden, o la acción es imposible             |
 | 2      | Argumentos incorrectos                                                             |
-| 3      | Graphene no se está ejecutando: `graphene ctl list` nunca lo inicia                |
+| 3      | Graphene no se está ejecutando: `graphene ctl` nunca lo inicia                     |
 | 4      | El control remoto está desactivado                                                 |
 
 ## Desactivarlo
@@ -110,6 +185,9 @@ El cambio se aplica al comando siguiente, sin reiniciar Graphene.
 
 ## Límites
 
+- Una ventana separada solo se lista: vuelva a abrirla antes de actuar sobre ella.
+- Una ventana que no responde en 2 segundos se abandona con un error, pero aún puede
+  realizar la acción más tarde.
 - Una ventana que ejecuta ella misma sus programas, como dice el aviso en su parte superior
   (consulte [Cierre](tabs-and-panes.md#cierre-y-confirmación)), no se lista.
 - Tras una actualización de Graphene, el primer `graphene ctl` pasa el proceso en segundo

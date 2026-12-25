@@ -47,9 +47,84 @@ pub enum Action {
     /// Asked by the server to a window: its tabs and panes, answered by
     /// [`Reply::Described`].
     Describe,
+    /// Opens a tab in a window, answered by [`Reply::Created`].
+    NewTab {
+        /// The title given to the tab, as if the user renamed it.
+        #[serde(default)]
+        title: Option<String>,
+        #[serde(default)]
+        launch: PaneLaunch,
+    },
+    /// Splits a pane, answered by [`Reply::Created`].
+    Split {
+        #[serde(default)]
+        side: SplitSide,
+        #[serde(default)]
+        share: Share,
+        #[serde(default)]
+        launch: PaneLaunch,
+    },
+    /// Closes a pane, a tab or a window without asking, answered by [`Reply::Done`].
+    Close,
+    /// Gives the focus to a pane, a tab or a window, answered by [`Reply::Focused`].
+    Focus,
+    /// Types `text` in a pane, answered by [`Reply::Done`].
+    SendText {
+        #[serde(default)]
+        text: String,
+    },
+    /// Presses `keys`, written as in the shortcuts of the configuration, in a pane;
+    /// answered by [`Reply::Done`].
+    SendKey {
+        #[serde(default)]
+        keys: Vec<String>,
+    },
     #[default]
     #[serde(other)]
     Unknown,
+}
+
+/// What a new pane runs, and where; by default, as one opened from the window.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PaneLaunch {
+    /// An absolute directory.
+    pub cwd: Option<String>,
+    /// The program then its arguments, instead of the shell.
+    pub command: Option<Vec<String>>,
+}
+
+/// Where the new pane of a split goes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum SplitSide {
+    #[default]
+    Right,
+    Down,
+}
+
+/// The part of the split pane its new pane takes, in thousandths.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Share(u16);
+
+impl Default for Share {
+    fn default() -> Self {
+        Self(500)
+    }
+}
+
+impl Share {
+    /// Reads a number between 0 and 1, both excluded.
+    pub fn parse(text: &str) -> Option<Self> {
+        let thousandths = (text.parse::<f32>().ok()? * 1000.0).round();
+        (1.0..=999.0)
+            .contains(&thousandths)
+            .then_some(Self(thousandths as u16))
+    }
+
+    pub fn ratio(self) -> f32 {
+        f32::from(self.0) / 1000.0
+    }
 }
 
 /// What an action applies to. The conditions add up; without any, the pane the command
@@ -73,6 +148,32 @@ impl Target {
             || self.pane.is_some()
             || !self.filters.is_empty()
     }
+
+    /// What the conditions designate, for an action that takes a pane, a tab or a
+    /// window: the smallest of them. The filters read the panes, except the kind, which
+    /// is the one of a window. A pane without any condition.
+    pub fn level(&self) -> Level {
+        let by_pane = self
+            .filters
+            .iter()
+            .any(|filter| !matches!(filter, Filter::Kind(_)));
+        if self.pane.is_some() || by_pane || !self.is_explicit() {
+            Level::Pane
+        } else if self.tab.is_some() {
+            Level::Tab
+        } else {
+            Level::Window
+        }
+    }
+}
+
+/// What an action applies to, from the largest to the smallest: two matches in the same
+/// window are one target for an action on a window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Level {
+    Window,
+    Tab,
+    Pane,
 }
 
 /// One `--match` condition.
@@ -113,6 +214,29 @@ impl From<WindowKind> for Kind {
 pub enum Reply {
     Windows(Snapshot),
     Described(WindowInfo),
+    Created(Created),
+    Focused(Focused),
+    /// The action was done, with nothing to tell.
+    Done,
+}
+
+/// The ids of a new pane, of its tab and of its window. The names of the fields are those
+/// of `--json`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Created {
+    /// Added by the server: a window does not know its own id.
+    pub window: Uuid,
+    pub tab: Uuid,
+    pub pane: Uuid,
+}
+
+/// How far a focus went. The name of the field is the one of `--json`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Focused {
+    /// `false` when the desktop may have left the window behind the others.
+    pub raised: bool,
 }
 
 /// Why an action was refused.
@@ -129,6 +253,22 @@ pub enum ControlError {
     CurrentPaneGone,
     /// The action wants one target, and several match.
     Ambiguous { candidates: Vec<Candidate> },
+    /// The window did not answer in time. It may still do the action later.
+    Timeout,
+    /// The window closed before it answered.
+    WindowGone,
+    /// The window is of a version older than the remote control.
+    WindowTooOld,
+    /// The window is kept in the background, where the action cannot be done.
+    Detached,
+    /// The pane is too small for the split.
+    NoRoom,
+    /// The program of the new pane could not be started.
+    SpawnFailed,
+    /// The directory of the new pane does not exist.
+    NoDirectory { path: String },
+    /// The key is not one, or types nothing in the program of the pane.
+    InvalidKey { key: String },
 }
 
 /// One of the matches of an ambiguous target.
@@ -161,6 +301,25 @@ impl fmt::Display for ControlError {
                     )?;
                 }
                 Ok(())
+            }
+            Self::Timeout => {
+                f.write_str("the window did not answer in time; it may still do the action")
+            }
+            Self::WindowGone => f.write_str("the window closed before it answered"),
+            Self::WindowTooOld => f.write_str(
+                "the window runs a version of Graphene too old to be controlled; \
+                 close it and open it again",
+            ),
+            Self::Detached => {
+                f.write_str("the window is detached: open it again to do this action in it")
+            }
+            Self::NoRoom => f.write_str("the pane is too small to be split this way"),
+            Self::SpawnFailed => f.write_str("the program of the new pane cannot be started"),
+            Self::NoDirectory { path } => {
+                write!(f, "no such directory: {}", cli::printable(path))
+            }
+            Self::InvalidKey { key } => {
+                write!(f, "the key '{}' cannot be sent", cli::printable(key))
             }
         }
     }
@@ -279,6 +438,36 @@ pub(crate) mod tests {
         assert_eq!(request.request, 3);
         assert_eq!(request.action, Action::Unknown);
         assert!(!request.target.is_explicit());
+    }
+
+    #[test]
+    fn a_share_is_a_number_between_0_and_1() {
+        assert_eq!(Share::parse("0.3").map(Share::ratio), Some(0.3));
+        assert_eq!(Share::default().ratio(), 0.5);
+        for text in ["0", "1", "1.5", "-0.2", "30%", "NaN", "inf", ""] {
+            assert_eq!(Share::parse(text), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn the_smallest_condition_tells_what_is_designated() {
+        let id = Some(Uuid::from_u128(1));
+        let target = |window, tab, pane, filters: &[Filter]| Target {
+            window,
+            tab,
+            pane,
+            filters: filters.to_vec(),
+            current: id,
+        };
+        let quick = Filter::Kind(Kind::Quick);
+        let title = Filter::Title("a".into());
+        assert_eq!(target(None, None, None, &[]).level(), Level::Pane);
+        assert_eq!(target(id, None, None, &[]).level(), Level::Window);
+        assert_eq!(target(id, id, None, &[]).level(), Level::Tab);
+        assert_eq!(target(id, id, id, &[]).level(), Level::Pane);
+        let by_kind = target(None, None, None, std::slice::from_ref(&quick));
+        assert_eq!(by_kind.level(), Level::Window);
+        assert_eq!(target(id, None, None, &[quick, title]).level(), Level::Pane);
     }
 
     #[test]

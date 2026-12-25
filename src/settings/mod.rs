@@ -567,8 +567,9 @@ fn write_file(
     })
 }
 
-/// Whether the process runs under Wayland, where the quick terminal is unavailable.
-fn is_wayland(event_loop: &ActiveEventLoop) -> bool {
+/// Whether the process runs under Wayland, where the quick terminal is unavailable and a
+/// window cannot bring itself to the front.
+pub(crate) fn is_wayland(event_loop: &ActiveEventLoop) -> bool {
     #[cfg(target_os = "linux")]
     {
         use winit::platform::wayland::ActiveEventLoopExtWayland;

@@ -3,7 +3,7 @@
 # Remote control
 
 The `graphene ctl` command talks to the running Graphene from a shell or a script. It
-lists the windows, tabs and panes, with their directories and running commands.
+lists the windows, tabs and panes, opens, closes and focuses them, and types in them.
 
 `graphene ctl --help` lists the actions, and `graphene ctl <action> --help` the options of
 one of them.
@@ -41,9 +41,9 @@ An id stays the same as long as its window, tab or pane lives, even when the win
 closed keeping its programs, then taken back. The programs of a pane find its id in the
 `GRAPHENE_PANE_ID` variable.
 
-## Choose what to list
+## Choose a target
 
-| Option            | Keeps                                                                   |
+| Option            | Target                                                                  |
 |-------------------|-------------------------------------------------------------------------|
 | `--window <id>`   | The window with this id                                                 |
 | `--tab <id>`      | The tab with this id                                                    |
@@ -67,9 +67,75 @@ graphene ctl list --pane "$GRAPHENE_PANE_ID"
 The text is searched as is, upper and lower case apart. When nothing matches, the command
 prints an error and exits with the code 1.
 
+`list` shows everything that matches, and everything without a target. The actions below
+take a single target:
+
+- Without a target, they apply to the pane the command runs in, or, outside Graphene, to
+  the active pane of the window that had the focus last.
+- A window stands for its active tab, and a tab for its active pane.
+- When `--match` finds several targets, nothing is done: the error lists them with their
+  ids.
+
+## Open tabs and split panes
+
+```bash
+graphene ctl new-tab --title logs --cwd /var/log -- tail -f syslog
+graphene ctl split --direction down --ratio 0.3
+```
+
+`new-tab` opens a tab in the target window, `split` cuts the target pane in two. The new
+pane runs the program written after `--`, or your shell without one, and takes the focus.
+
+| Option               | Action             | Effect                                                                            |
+|----------------------|--------------------|-----------------------------------------------------------------------------------|
+| `--cwd <folder>`     | `new-tab`, `split` | Starts in this folder, instead of the one of the active pane                      |
+| `--title <text>`     | `new-tab`          | Names the tab                                                                     |
+| `--direction <side>` | `split`            | Puts the new pane on the right (`right`, by default) or below (`down`)            |
+| `--ratio <number>`   | `split`            | Gives the new pane this part of the split one, between 0 and 1 (`0.5` by default) |
+
+Both print the ids of the window, the tab and the new pane:
+
+```text
+window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04
+tab 0197a3c8-22b1-7c40-a5d6-4e3f2a1b0c9d
+pane 0197a3c8-22b0-7f12-91c3-8d7e6f5a4b3c
+```
+
+## Focus and close
+
+```bash
+graphene ctl focus --match title:logs
+graphene ctl close --tab 0197a3c8-22b1-7c40-a5d6-4e3f2a1b0c9d
+```
+
+Both apply to the window of `--window` (or of `--match kind:`), to the tab of `--tab`,
+else to a pane.
+
+- `focus` shows the target and brings its window to the front. Under Wayland, the desktop
+  may leave the window behind the others: the command says so.
+- `close` never asks, even while a program runs. A window follows
+  [`on_close`](tabs-and-panes.md#closing-and-confirmation): its programs go on in the
+  background with `keep`, and stop with `stop` as with `ask`.
+
+## Type in a pane
+
+```bash
+graphene ctl send-text --match cwd:~/app $'cargo test\n'
+graphene ctl send-text --stdin --pane "$pane" < commands.txt
+graphene ctl send-key --match title:build ctrl+c up enter
+```
+
+`send-text` types the text as is, or the one of its standard input with `--stdin` (1 MiB
+at most). A line break presses `Enter`: without one, the shell waits with the text at its
+prompt. `send-key` presses keys one after the other, written as in the
+[keyboard shortcuts](keybindings.md). Write `--` before a text that starts with a dash.
+
+Only the target pane receives them, even when the input goes to several panes.
+
 ## Use it in a script
 
-`--json` prints a JSON object: `windows`, each with its `tabs`, each with its `panes`.
+`--json` prints a JSON object. The one of `list` holds `windows`, each with its `tabs`,
+each with its `panes`.
 
 ```bash
 graphene ctl list --json
@@ -81,14 +147,23 @@ graphene ctl list --json
 | Tab    | `id`, `title`, `active`, `panes`                                                   |
 | Pane   | `id`, `title`, `cwd` and `command` (`null` when unknown), `active`                 |
 
+`new-tab` and `split` print the ids `window`, `tab` and `pane`; `focus` prints `raised`,
+`false` when the window may have stayed behind the others; the other actions print an empty
+object.
+
+```bash
+pane=$(graphene ctl split --json | jq -r .pane)
+graphene ctl send-text --pane "$pane" $'make\n'
+```
+
 Errors go to the standard error, and the exit code tells them apart:
 
 | Code | Meaning                                                                              |
 |------|--------------------------------------------------------------------------------------|
 | 0    | Done                                                                                 |
-| 1    | Refused: nothing matches, or the running Graphene cannot answer                      |
+| 1    | Refused: nothing or several targets match, or the action cannot be done              |
 | 2    | Wrong arguments                                                                      |
-| 3    | Graphene is not running: `graphene ctl list` never starts it                         |
+| 3    | Graphene is not running: `graphene ctl` never starts it                              |
 | 4    | Remote control is turned off                                                         |
 
 ## Turn it off
@@ -106,6 +181,9 @@ The change applies to the next command, without restarting Graphene.
 
 ## Limits
 
+- A detached window is only listed: open it again before acting on it.
+- A window that does not answer within 2 seconds is given up with an error, but may still
+  do the action later.
 - A window that runs its programs itself, as the banner at its top says (see
   [Closing](tabs-and-panes.md#closing-and-confirmation)), is not listed.
 - After an update of Graphene, the first `graphene ctl` moves the background process to

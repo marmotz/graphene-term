@@ -4,8 +4,9 @@
 //! The server knows the panes, their directories and their programs; the tabs and the
 //! titles live in the windows. It relays [`Action::Describe`] to each attached window
 //! and puts their answers together with what it reads in the layout blob of the
-//! detached ones. Nothing blocks its loop: a request waits in [`Relays`] for the
-//! windows, [`RELAY_TIMEOUT`] at most.
+//! detached ones. An action on a pane, a tab or a window is resolved on that state, then
+//! relayed to the window concerned. Nothing blocks its loop: a request waits in
+//! [`Relays`] for the windows, [`RELAY_TIMEOUT`] at most for each of the two steps.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -16,7 +17,8 @@ use uuid::Uuid;
 use super::Server;
 use super::registry::{ClientId, Window};
 use crate::mux::control::{
-    Action, ControlError, PaneInfo, Reply, Request, Snapshot, TabInfo, Target, WindowInfo, target,
+    Action, ControlError, Created, Level, PaneInfo, Reply, Request, Snapshot, TabInfo, Target,
+    WindowInfo, target,
 };
 use crate::mux::layout::Layout;
 use crate::mux::protocol::{CONTROL_HANDOFF_FORMAT, ServerMessage, ServerPaneId, WindowId};
@@ -40,16 +42,37 @@ pub(super) enum Role {
 /// The requests waiting for the answers of windows.
 #[derive(Default)]
 pub(super) struct Relays {
-    /// Number of the last command sent to a window.
+    /// Number of the last command sent to a window, never used again: the late answer to
+    /// a command given up is not taken for the one of another.
     last: u64,
     lists: Vec<PendingList>,
+    actions: Vec<PendingAction>,
 }
 
-/// A `list` whose windows were asked to describe themselves.
+/// An action relayed to the window it applies to.
+struct PendingAction {
+    client: ClientId,
+    request: u64,
+    /// The number of the command sent to the window.
+    command: u64,
+    /// The window asked, and its client.
+    window: WindowId,
+    asked: ClientId,
+    /// The action closes something: the window may leave instead of answering.
+    closes: bool,
+    result: Option<Result<Reply, ControlError>>,
+    deadline: Instant,
+}
+
+/// A `list`, or an action to resolve, whose windows were asked to describe themselves.
 struct PendingList {
     client: ClientId,
     request: u64,
+    /// The action to relay once its target is found; `None` for a `list`.
+    action: Option<Action>,
     target: Target,
+    /// The window of the pane designated by its id, when it is one of the server's.
+    owner: Option<WindowId>,
     /// The windows asked, by the number of the command each was sent, with their client.
     waiting: BTreeMap<u64, (WindowId, ClientId)>,
     /// What each window asked answered, `None` when it did not or refused.
@@ -63,23 +86,60 @@ impl Relays {
     pub(super) fn timeout(&self, now: Instant) -> Option<Duration> {
         self.lists
             .iter()
-            .map(|list| list.deadline.saturating_duration_since(now))
+            .map(|list| list.deadline)
+            .chain(self.actions.iter().map(|action| action.deadline))
+            .map(|deadline| deadline.saturating_duration_since(now))
             .min()
     }
 
     /// Records the answer of `client` to the command numbered `command`. An answer that
     /// comes too late, or from another window than the one asked, is ignored.
-    fn answered(&mut self, client: ClientId, command: u64, window: Option<WindowInfo>) {
+    fn answered(&mut self, client: ClientId, command: u64, result: Result<Reply, ControlError>) {
+        if let Some(action) = self
+            .actions
+            .iter_mut()
+            .find(|action| action.command == command && action.asked == client)
+        {
+            action.result = Some(result);
+            return;
+        }
         for list in &mut self.lists {
             if let Some(&(id, asked)) = list.waiting.get(&command)
                 && asked == client
             {
                 list.waiting.remove(&command);
-                list.described.insert(id, window);
+                list.described.insert(id, description(result));
                 return;
             }
         }
         log::debug!("ignored an answer to the command {command}");
+    }
+}
+
+/// The window described by the answer to [`Action::Describe`], `None` for any other.
+fn description(result: Result<Reply, ControlError>) -> Option<WindowInfo> {
+    match result {
+        Ok(Reply::Described(window)) => Some(window),
+        Ok(other) => {
+            log::debug!("unexpected answer of a window: {other:?}");
+            None
+        }
+        Err(error) => {
+            log::debug!("a window refused to describe itself: {error}");
+            None
+        }
+    }
+}
+
+/// The level `action` applies to on `target`, `None` for one that is not relayed.
+fn level_of(action: &Action, target: &Target) -> Option<Level> {
+    match action {
+        Action::NewTab { .. } => Some(Level::Window),
+        Action::Split { .. } | Action::SendText { .. } | Action::SendKey { .. } => {
+            Some(Level::Pane)
+        }
+        Action::Close | Action::Focus => Some(target.level()),
+        Action::List | Action::Describe | Action::Unknown => None,
     }
 }
 
@@ -106,8 +166,13 @@ impl Server {
         };
         let error = match request.action {
             _ if !allowed => ControlError::Disabled,
-            Action::List => return self.start_list(id, request.request, request.target),
-            Action::Describe | Action::Unknown => ControlError::Unsupported,
+            Action::List => {
+                return self.describe_windows(id, request.request, None, request.target);
+            }
+            action if level_of(&action, &request.target).is_some() => {
+                return self.describe_windows(id, request.request, Some(action), request.target);
+            }
+            _ => ControlError::Unsupported,
         };
         self.reply(id, request.request, Err(error));
     }
@@ -123,38 +188,91 @@ impl Server {
             .is_some_and(|client| client.handoff_format >= CONTROL_HANDOFF_FORMAT)
     }
 
-    /// Asks every attached window to describe itself, for the `list` numbered `request`
-    /// of `id`, answered by [`Server::settle_controls`].
-    fn start_list(&mut self, id: ClientId, request: u64, target: Target) {
+    /// The window of the pane that `target` designates by its id, or by default as the
+    /// one the command was started from; `None` when it designates none this way. The
+    /// server knows every pane: one it does not find is an error at once.
+    fn owner(&self, target: &Target) -> Result<Option<WindowId>, ControlError> {
+        let (uuid, missing) = match (target.pane, target.current) {
+            (Some(pane), _) => (pane, ControlError::NotFound),
+            (None, Some(current)) if !target.is_explicit() => {
+                (current, ControlError::CurrentPaneGone)
+            }
+            _ => return Ok(None),
+        };
+        self.panes
+            .iter()
+            .find(|(_, pane)| pane.uuid == uuid)
+            .and_then(|(pane, _)| self.registry.window_of_pane(*pane))
+            .map(Some)
+            .ok_or(missing)
+    }
+
+    /// Asks the attached windows to describe themselves, for the request numbered
+    /// `request` of `id`, a `list` or `action`: [`Server::settle_controls`] goes on once
+    /// they answered. An action whose window is known only asks that one, so that
+    /// another one, stuck, does not hold it back.
+    fn describe_windows(
+        &mut self,
+        id: ClientId,
+        request: u64,
+        action: Option<Action>,
+        target: Target,
+    ) {
+        let owner = match (&action, self.owner(&target)) {
+            (_, Ok(owner)) => owner,
+            // Narrowed to nothing once the windows are known.
+            (None, Err(_)) => None,
+            (Some(_), Err(error)) => return self.reply(id, request, Err(error)),
+        };
         let asked: Vec<_> = self
             .registry
             .windows()
             .iter()
             .filter_map(|(window, state)| Some((*window, state.client?)))
             .filter(|(_, client)| self.is_controllable(*client))
+            .filter(|(window, _)| {
+                action.is_none()
+                    || match (owner, target.window) {
+                        (Some(owner), _) => owner == *window,
+                        (None, Some(uuid)) => self
+                            .registry
+                            .get(*window)
+                            .is_some_and(|window| window.uuid == uuid),
+                        (None, None) => true,
+                    }
+            })
             .collect();
         let mut waiting = BTreeMap::new();
         for (window, client) in asked {
-            self.relays.last += 1;
-            let command = self.relays.last;
+            let command = self.command(client, Action::Describe, Target::default());
             waiting.insert(command, (window, client));
-            self.send(
-                client,
-                &ServerMessage::Command {
-                    request: command,
-                    action: Action::Describe,
-                    target: Target::default(),
-                },
-            );
         }
         self.relays.lists.push(PendingList {
             client: id,
             request,
+            action,
             target,
+            owner,
             waiting,
             described: BTreeMap::new(),
             deadline: Instant::now() + RELAY_TIMEOUT,
         });
+    }
+
+    /// Sends `action` on `target` to the window of `client`, and returns the number of
+    /// the command.
+    fn command(&mut self, client: ClientId, action: Action, target: Target) -> u64 {
+        self.relays.last += 1;
+        let request = self.relays.last;
+        self.send(
+            client,
+            &ServerMessage::Command {
+                request,
+                action,
+                target,
+            },
+        );
+        request
     }
 
     /// Takes the answer of the window of `id` to the command numbered `command`.
@@ -164,23 +282,13 @@ impl Server {
         command: u64,
         result: Result<Reply, ControlError>,
     ) {
-        let window = match result {
-            Ok(Reply::Described(window)) => Some(window),
-            Ok(other) => {
-                log::debug!("unexpected answer of a window: {other:?}");
-                None
-            }
-            Err(error) => {
-                log::debug!("a window refused a command: {error}");
-                None
-            }
-        };
-        self.relays.answered(id, command, window);
+        self.relays.answered(id, command, result);
     }
 
-    /// Answers the requests that wait for nothing more at `now`: every window asked
+    /// Goes on with the requests that wait for nothing more at `now`: every window asked
     /// answered or left, or the time is up. Called at the end of each turn of the loop.
     pub(super) fn settle_controls(&mut self, now: Instant) {
+        self.settle_actions(now);
         let mut lists = std::mem::take(&mut self.relays.lists);
         lists.retain_mut(|list| {
             if !self.clients.contains_key(&list.client) {
@@ -196,14 +304,98 @@ impl Server {
                 list.described.insert(window, None);
             }
             let snapshot = self.snapshot(&mut list.described);
-            let result = target::narrow(snapshot, &list.target).map(Reply::Windows);
-            self.reply(list.client, list.request, result);
-            if let Some(client) = self.clients.get_mut(&list.client) {
-                client.flush();
-            }
+            let result = match list.action.take() {
+                None => target::narrow(snapshot, &list.target).map(Reply::Windows),
+                Some(action) => match self.relay(list, action, &snapshot, now) {
+                    Ok(()) => return false,
+                    Err(error) => Err(error),
+                },
+            };
+            self.answer(list.client, list.request, result);
             false
         });
         self.relays.lists = lists;
+    }
+
+    /// Answers the actions whose window answered or left, or whose time is up at `now`.
+    fn settle_actions(&mut self, now: Instant) {
+        let mut actions = std::mem::take(&mut self.relays.actions);
+        actions.retain_mut(|action| {
+            if !self.clients.contains_key(&action.client) {
+                return false;
+            }
+            let left = self.registry.window_of(action.asked) != Some(action.window);
+            let result = match action.result.take() {
+                Some(Ok(Reply::Created(created))) => Ok(Reply::Created(Created {
+                    window: self
+                        .registry
+                        .get(action.window)
+                        .map(|window| window.uuid)
+                        .unwrap_or_default(),
+                    ..created
+                })),
+                Some(result) => result,
+                None if left && action.closes => Ok(Reply::Done),
+                None if left => Err(ControlError::WindowGone),
+                None if now >= action.deadline => {
+                    log::warn!("window {} did not do a remote action", action.window.0);
+                    Err(ControlError::Timeout)
+                }
+                None => return true,
+            };
+            self.answer(action.client, action.request, result);
+            false
+        });
+        self.relays.actions = actions;
+    }
+
+    /// Answers the request numbered `request` of `id` at once.
+    fn answer(&mut self, id: ClientId, request: u64, result: Result<Reply, ControlError>) {
+        self.reply(id, request, result);
+        if let Some(client) = self.clients.get_mut(&id) {
+            client.flush();
+        }
+    }
+
+    /// Finds in `snapshot` what the request `list` designates for `action`, and relays it
+    /// to its window with the ids found.
+    fn relay(
+        &mut self,
+        list: &PendingList,
+        action: Action,
+        snapshot: &Snapshot,
+        now: Instant,
+    ) -> Result<(), ControlError> {
+        let (window, target) = {
+            let owner = list
+                .owner
+                .and_then(|owner| self.registry.get(owner))
+                .map(|window| window.uuid);
+            resolve(snapshot, &action, &list.target, owner)?
+        };
+        let (window, asked) = self
+            .registry
+            .windows()
+            .iter()
+            .find(|(_, state)| state.uuid == window)
+            .and_then(|(id, state)| Some((*id, state.client?)))
+            .ok_or(ControlError::WindowGone)?;
+        let closes = action == Action::Close;
+        let command = self.command(asked, action, target);
+        if let Some(client) = self.clients.get_mut(&asked) {
+            client.flush();
+        }
+        self.relays.actions.push(PendingAction {
+            client: list.client,
+            request: list.request,
+            command,
+            window,
+            asked,
+            closes,
+            result: None,
+            deadline: now + RELAY_TIMEOUT,
+        });
+        Ok(())
     }
 
     /// The state of every window, those attached as `described` by themselves.
@@ -290,6 +482,41 @@ impl Server {
             },
         ))
     }
+}
+
+/// The id of the window to relay `action` to, and its target there: the one thing that
+/// `target` designates in `snapshot`, by its id. `owner` is the window of the pane
+/// designated, when the server knows it.
+fn resolve(
+    snapshot: &Snapshot,
+    action: &Action,
+    target: &Target,
+    owner: Option<Uuid>,
+) -> Result<(Uuid, Target), ControlError> {
+    let level = level_of(action, target).ok_or(ControlError::Unsupported)?;
+    // The window that had the focus last may be one that did not answer: no guess.
+    if !target.is_explicit()
+        && target.current.is_none()
+        && let Some(error @ ControlError::Timeout) = target::unknown_tabs(snapshot, target, owner)
+    {
+        return Err(error);
+    }
+    let found = target::resolve(snapshot, target, level).map_err(|error| match error {
+        ControlError::NotFound | ControlError::CurrentPaneGone => {
+            target::unknown_tabs(snapshot, target, owner).unwrap_or(error)
+        }
+        error => error,
+    })?;
+    if !found.window.attached {
+        return Err(ControlError::Detached);
+    }
+    let mut relayed = Target::default();
+    match level {
+        Level::Window => relayed.window = Some(found.window.id),
+        Level::Tab => relayed.tab = Some(found.tab.id),
+        Level::Pane => relayed.pane = Some(found.pane.id),
+    }
+    Ok((found.window.id, relayed))
 }
 
 /// The state of the detached window `window`, saved as `layout`: `running` tells the id,
@@ -522,7 +749,9 @@ mod tests {
         PendingList {
             client: ClientId(9),
             request: 1,
+            action: None,
             target: Target::default(),
+            owner: None,
             waiting: waiting
                 .iter()
                 .map(|&(command, client)| (command, (WindowId(client.0), client)))
@@ -538,14 +767,106 @@ mod tests {
         relays
             .lists
             .push(pending(Instant::now(), &[(1, A), (2, B)]));
-        relays.answered(B, 1, Some(WindowInfo::default()));
+        let window = || Ok(Reply::Described(WindowInfo::default()));
+        relays.answered(B, 1, window());
         assert_eq!(relays.lists[0].waiting.len(), 2);
-        relays.answered(A, 1, Some(WindowInfo::default()));
-        relays.answered(A, 1, None);
+        relays.answered(A, 1, window());
+        relays.answered(A, 1, Err(ControlError::Unsupported));
         assert_eq!(relays.lists[0].waiting.len(), 1);
         assert_eq!(
             relays.lists[0].described.get(&WindowId(A.0)),
             Some(&Some(WindowInfo::default()))
+        );
+    }
+
+    #[test]
+    fn a_late_answer_is_not_taken_for_the_one_of_the_next_action() {
+        let action = |command| PendingAction {
+            client: ClientId(9),
+            request: 1,
+            command,
+            window: WindowId(A.0),
+            asked: A,
+            closes: false,
+            result: None,
+            deadline: Instant::now(),
+        };
+        let mut relays = Relays::default();
+        // The command 1 was given up.
+        relays.actions.push(action(2));
+        relays.answered(A, 1, Ok(Reply::Done));
+        relays.answered(B, 2, Ok(Reply::Done));
+        assert_eq!(relays.actions[0].result, None);
+        relays.answered(A, 2, Ok(Reply::Done));
+        assert_eq!(relays.actions[0].result, Some(Ok(Reply::Done)));
+    }
+
+    #[test]
+    fn an_action_is_relayed_on_the_ids_of_its_level() {
+        use crate::mux::control::tests::{pane, tab, window};
+        let id = |id| Some(Uuid::from_u128(id));
+        let mut kept = window(
+            2,
+            None,
+            vec![tab(21, "", 0, vec![pane(211, "", "/", None)])],
+        );
+        kept.attached = false;
+        let mut snapshot = Snapshot {
+            windows: vec![
+                window(
+                    1,
+                    Some(5),
+                    vec![tab(11, "", 0, vec![pane(111, "", "/", None)])],
+                ),
+                kept,
+            ],
+        };
+        let relayed = |snapshot: &Snapshot, action: &Action, target: &Target| {
+            resolve(snapshot, action, target, None).map(|(window, target)| {
+                assert_eq!(window, Uuid::from_u128(1));
+                (target.window, target.tab, target.pane)
+            })
+        };
+        let new_tab = Action::NewTab {
+            title: None,
+            launch: Default::default(),
+        };
+        let none = Target::default();
+        assert_eq!(relayed(&snapshot, &new_tab, &none), Ok((id(1), None, None)));
+        assert_eq!(
+            relayed(&snapshot, &Action::Close, &none),
+            Ok((None, None, id(111)))
+        );
+        let by_tab = Target {
+            tab: id(11),
+            ..Target::default()
+        };
+        assert_eq!(
+            relayed(&snapshot, &Action::Focus, &by_tab),
+            Ok((None, id(11), None))
+        );
+        let detached = Target {
+            pane: id(211),
+            ..Target::default()
+        };
+        assert_eq!(
+            relayed(&snapshot, &Action::Close, &detached),
+            Err(ControlError::Detached)
+        );
+        // The silent window may be the one that had the focus last.
+        snapshot.windows.push(WindowInfo {
+            id: Uuid::from_u128(3),
+            attached: true,
+            controllable: true,
+            ..WindowInfo::default()
+        });
+        assert_eq!(
+            relayed(&snapshot, &Action::Close, &none),
+            Err(ControlError::Timeout)
+        );
+        assert_eq!(
+            relayed(&snapshot, &Action::Close, &by_tab),
+            Ok((None, id(11), None))
         );
     }
 

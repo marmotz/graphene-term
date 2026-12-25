@@ -1,20 +1,11 @@
 //! Which windows, tabs and panes a [`Target`] designates in a [`Snapshot`]. Pure, so
 //! that the rules are tested on states written by hand.
 
-use super::{Candidate, ControlError, Filter, PaneInfo, Snapshot, TabInfo, Target, WindowInfo};
+use uuid::Uuid;
 
-/// What an action applies to: two matches in the same window are one target for an
-/// action on a window.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the actions on one target (issue #418)")
-)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Level {
-    Window,
-    Tab,
-    Pane,
-}
+use super::{
+    Candidate, ControlError, Filter, Level, PaneInfo, Snapshot, TabInfo, Target, WindowInfo,
+};
 
 /// The one pane a [`Target`] designates, with its tab and window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -106,11 +97,8 @@ pub fn narrow(mut snapshot: Snapshot, target: &Target) -> Result<Snapshot, Contr
 /// - Without explicit target: the pane the command was started from, else the active
 ///   pane of the window that had the focus last.
 /// - With ids only: that pane, or the active one of the window or tab designated.
-/// - With filters: the pane, tab or window that matches, an error when several do.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the actions on one target (issue #418)")
-)]
+/// - With filters: the pane, tab or window that matches, an error when several do. The
+///   active pane stands for a window designated by its kind alone.
 pub fn resolve<'a>(
     snapshot: &'a Snapshot,
     target: &Target,
@@ -131,6 +119,7 @@ pub fn resolve<'a>(
     let matching: Vec<_> = panes(snapshot)
         .filter(|found| designates(target, *found))
         .collect();
+    let level = level.min(target.level());
     let candidate = |found: &Found<'_>| match level {
         Level::Window => Candidate {
             id: found.window.id,
@@ -165,10 +154,27 @@ pub fn resolve<'a>(
     }
 }
 
+/// Why nothing of `snapshot` matches `target` when a window whose tabs are not known may
+/// be the reason; `owner` is the window of the pane designated, when the server knows it.
+pub fn unknown_tabs(
+    snapshot: &Snapshot,
+    target: &Target,
+    owner: Option<Uuid>,
+) -> Option<ControlError> {
+    let designated = target.window.or(owner);
+    let mut unknown = snapshot
+        .windows
+        .iter()
+        .filter(|window| designated.is_none_or(|id| id == window.id));
+    if unknown.clone().any(|window| !window.responding) {
+        return Some(ControlError::Timeout);
+    }
+    let told = designated.is_some() || !target.is_explicit();
+    (told && unknown.any(|window| !window.controllable)).then_some(ControlError::WindowTooOld)
+}
+
 #[cfg(test)]
 mod tests {
-    use uuid::Uuid;
-
     use super::*;
     use crate::mux::control::Kind;
     use crate::mux::control::tests::{pane, tab, window};
@@ -363,9 +369,38 @@ mod tests {
         assert_eq!(ids, [111, 112]);
         assert_eq!(resolved(&target, Level::Tab), Ok(112));
         assert_eq!(resolved(&target, Level::Window), Ok(112));
+        // The kind designates a window, not each of its panes.
+        let normal = matching(&[Filter::Kind(Kind::Normal)]);
+        assert_eq!(resolved(&normal, Level::Pane), Ok(112));
         assert_eq!(
             resolved(&matching(&[Filter::Cmd("emacs".into())]), Level::Pane),
             Err(ControlError::NotFound)
         );
+    }
+
+    #[test]
+    fn a_window_without_known_tabs_explains_why_nothing_matches() {
+        let explain = |target: &Target, owner| unknown_tabs(&snapshot(), target, owner);
+        let window = |id: u128| Target {
+            window: Some(Uuid::from_u128(id)),
+            ..Target::default()
+        };
+        // Window 3 neither answered nor knows the remote control.
+        assert_eq!(explain(&window(3), None), Some(ControlError::Timeout));
+        assert_eq!(explain(&window(1), None), None);
+        assert_eq!(
+            explain(&Target::default(), id(3)),
+            Some(ControlError::Timeout)
+        );
+        assert_eq!(explain(&Target::default(), id(1)), None);
+
+        let mut old = snapshot();
+        old.windows[2].responding = true;
+        let too_old = Some(ControlError::WindowTooOld);
+        assert_eq!(unknown_tabs(&old, &window(3), None), too_old);
+        assert_eq!(unknown_tabs(&old, &Target::default(), id(3)), too_old);
+        // Another window may match: this one is not what was asked for.
+        let title = matching(&[Filter::Title("x".into())]);
+        assert_eq!(unknown_tabs(&old, &title, None), None);
     }
 }

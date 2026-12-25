@@ -12,10 +12,13 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use winit::keyboard::{Key, KeyCode, ModifiersState, NamedKey, PhysicalKey};
+use winit::keyboard::{
+    Key, KeyCode, KeyLocation, ModifiersState, NamedKey, NativeKeyCode, PhysicalKey,
+};
 
 use crate::i18n::{self, ConfigMsg, Direction, Lang, Msg, UiText, ValueError};
 use crate::input::Action;
+use crate::input::keyboard_protocol::{KeyEventKind, KeyInput};
 
 /// Action name that removes a shortcut, so its key goes to the shell.
 pub const NONE_ACTION: &str = "none";
@@ -257,6 +260,43 @@ impl Shortcut {
         Shortcut {
             key: KeyId::Char(c),
             mods: mods - ModifiersState::SHIFT,
+        }
+    }
+
+    /// The press of the shortcut, as if typed on a keyboard: `Shift` applied to a letter,
+    /// without a physical key.
+    pub(crate) fn press(self) -> KeyInput {
+        let character = match self.key {
+            KeyId::Named(named) => {
+                let text = (named == NamedKey::Space).then(|| " ".to_owned());
+                return self.press_of(Key::Named(named), Key::Named(named), text);
+            }
+            KeyId::Char(c) => c.to_string(),
+            KeyId::Digit(digit) => digit.to_string(),
+        };
+        let typed = if self.mods.shift_key() {
+            character.to_uppercase()
+        } else {
+            character.clone()
+        };
+        self.press_of(
+            Key::Character(typed.as_str().into()),
+            Key::Character(character.into()),
+            Some(typed),
+        )
+    }
+
+    fn press_of(self, key: Key, unmodified: Key, text: Option<String>) -> KeyInput {
+        KeyInput {
+            key,
+            unmodified,
+            physical: PhysicalKey::Unidentified(NativeKeyCode::Unidentified),
+            location: KeyLocation::Standard,
+            text,
+            mods: self.mods,
+            caps_lock: false,
+            num_lock: false,
+            kind: KeyEventKind::Press,
         }
     }
 

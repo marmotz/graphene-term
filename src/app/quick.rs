@@ -20,6 +20,7 @@ use crate::workspace::Workspace;
 
 use super::Session;
 use super::application::{App, earliest};
+use super::panes::PaneStart;
 
 /// How long the quick terminal window is given the keyboard focus at each tick until it
 /// has it.
@@ -640,7 +641,7 @@ impl Session {
         let padding = self.padding * self.window.scale_factor() as f32;
         let layout = GridLayout::new(geometry.area, geometry.cell, padding);
         let home = std::env::var_os("HOME").map(PathBuf::from);
-        let spawn = self.pane_spawner(None, home, layout, 0.0);
+        let spawn = self.pane_spawner(PaneStart::default(), home, layout, 0.0);
         if !reset_workspace(&mut self.workspace, spawn) {
             return false;
         }
@@ -653,16 +654,7 @@ impl Session {
 /// Whether the quick terminal can run on the platform of `event_loop`: not under
 /// Wayland.
 pub(super) fn quick_supported(event_loop: &ActiveEventLoop) -> bool {
-    #[cfg(target_os = "linux")]
-    {
-        use winit::platform::wayland::ActiveEventLoopExtWayland;
-        !event_loop.is_wayland()
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        let _ = event_loop;
-        true
-    }
+    !crate::settings::is_wayland(event_loop)
 }
 
 #[cfg(test)]

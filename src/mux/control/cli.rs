@@ -1,9 +1,15 @@
 //! The command line of `graphene ctl`: its arguments, its help and what it prints.
 //! Pure, apart from the environment read by [`Env::current`].
 
+use std::path::{Path, PathBuf};
+
 use uuid::Uuid;
 
-use super::{Action, Filter, Kind, PANE_ID_VAR, PaneInfo, Reply, Snapshot, Target, WindowInfo};
+use super::{
+    Action, Created, Filter, Kind, PANE_ID_VAR, PaneInfo, PaneLaunch, Reply, Share, Snapshot,
+    SplitSide, Target, WindowInfo,
+};
+use crate::input::keybindings::Shortcut;
 
 /// What `graphene ctl` was asked to do.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -15,6 +21,8 @@ pub enum Invocation {
         target: Target,
         /// Prints JSON instead of a text for the user.
         json: bool,
+        /// The text of [`Action::SendText`] is read from the standard input.
+        stdin: bool,
     },
 }
 
@@ -25,6 +33,8 @@ pub struct Env {
     pub home: Option<String>,
     /// [`PANE_ID_VAR`].
     pub pane: Option<String>,
+    /// The current directory, which a relative `--cwd` starts from.
+    pub cwd: Option<PathBuf>,
 }
 
 impl Env {
@@ -32,29 +42,119 @@ impl Env {
         Self {
             home: std::env::var("HOME").ok(),
             pane: std::env::var(PANE_ID_VAR).ok(),
+            // Without one, a relative `--cwd` is refused.
+            cwd: std::env::current_dir().ok(),
         }
     }
 }
 
 /// An action of the command line.
 struct ActionSpec {
+    verb: Verb,
     name: &'static str,
+    /// What follows the name in the usage line.
+    usage: &'static str,
     /// One line for the help of `graphene ctl`.
     summary: &'static str,
     /// What follows the usage line in the help of the action.
     help: &'static str,
-    action: Action,
 }
 
-const ACTIONS: [ActionSpec; 1] = [ActionSpec {
-    name: "list",
-    summary: "List the windows, tabs and panes with their ids",
-    help: "\
+/// The actions of [`ACTIONS`], which tell the arguments they take in [`Extras::action`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Verb {
+    List,
+    NewTab,
+    Split,
+    Close,
+    Focus,
+    SendText,
+    SendKey,
+}
+
+const ACTIONS: [ActionSpec; 7] = [
+    ActionSpec {
+        verb: Verb::List,
+        name: "list",
+        usage: "[target] [options]",
+        summary: "List the windows, tabs and panes with their ids",
+        help: "\
 Lists the windows, tabs and panes with their ids, titles, directories and running
 commands. With a target, only what matches is listed.
 ",
-    action: Action::List,
-}];
+    },
+    ActionSpec {
+        verb: Verb::NewTab,
+        name: "new-tab",
+        usage: "[target] [options] [-- <program> [args...]]",
+        summary: "Open a tab in a window, and print its ids",
+        help: "\
+Opens a tab in the target window and prints the ids of the window, the tab and its pane.
+The pane runs <program>, or your shell without one.
+
+  --cwd <folder>       Start in <folder>
+  --title <text>       Name the tab <text>
+",
+    },
+    ActionSpec {
+        verb: Verb::Split,
+        name: "split",
+        usage: "[target] [options] [-- <program> [args...]]",
+        summary: "Split a pane in two, and print the ids of the new one",
+        help: "\
+Splits the target pane and prints the ids of the window, the tab and the new pane. The
+new pane runs <program>, or your shell without one.
+
+  --direction <side>   Put the new pane on the right (right, the default) or below (down)
+  --ratio <number>     Give the new pane this part of the split one, between 0 and 1
+                       (0.5 by default)
+  --cwd <folder>       Start in <folder>
+",
+    },
+    ActionSpec {
+        verb: Verb::Close,
+        name: "close",
+        usage: "[target] [options]",
+        summary: "Close a pane, a tab or a window",
+        help: "\
+Closes the target without asking, even while a program runs in it: the window of
+--window, the tab of --tab, else a pane. A window keeps its programs in the background
+only when window.on_close is \"keep\".
+",
+    },
+    ActionSpec {
+        verb: Verb::Focus,
+        name: "focus",
+        usage: "[target] [options]",
+        summary: "Give the focus to a pane, a tab or a window",
+        help: "\
+Shows the target and gives it the focus: the window of --window, the tab of --tab, else a
+pane. Under Wayland, the desktop may leave the window behind the others.
+",
+    },
+    ActionSpec {
+        verb: Verb::SendText,
+        name: "send-text",
+        usage: "[target] [options] [--] <text>",
+        summary: "Type a text in a pane",
+        help: "\
+Types <text> in the target pane, as is. A line break presses Enter: without one, the shell
+waits with the text at its prompt.
+
+  --stdin              Type what the standard input holds instead of <text>
+",
+    },
+    ActionSpec {
+        verb: Verb::SendKey,
+        name: "send-key",
+        usage: "[target] [options] [--] <key>...",
+        summary: "Press keys in a pane",
+        help: "\
+Presses each <key> in the target pane, in order. A key is written as in the keyboard
+shortcuts of the configuration: enter, escape, up, f5, ctrl+c, alt+shift+x.
+",
+    },
+];
 
 /// The options every action takes.
 const OPTIONS: &str = "\
@@ -77,7 +177,7 @@ Options:
 const EXIT_CODES: &str = "\
 Exit codes:
   0  done
-  1  refused: nothing matches, several targets match, the server cannot answer
+  1  refused: nothing matches, several targets match, the action cannot be done
   2  wrong arguments
   3  no Graphene server runs
   4  remote control is disabled (window.remote_control)
@@ -106,8 +206,8 @@ Actions:
 /// The help of the action `spec`.
 fn action_help(spec: &ActionSpec) -> String {
     format!(
-        "Usage: graphene ctl {} [target] [options]\n\n{}\n{OPTIONS}",
-        spec.name, spec.help
+        "Usage: graphene ctl {} {}\n\n{}\n{OPTIONS}",
+        spec.name, spec.usage, spec.help
     )
 }
 
@@ -124,6 +224,11 @@ pub fn parse(args: &[String], env: &Env) -> Result<Invocation, String> {
             "unknown action '{name}'; run 'graphene ctl --help' for the list"
         ));
     };
+    // What follows `--` is a program or a text, whatever it looks like.
+    let (options, words) = match options.iter().position(|option| option == "--") {
+        Some(end) => (&options[..end], Some(&options[end + 1..])),
+        None => (options, None),
+    };
     if options.iter().any(|option| is_help(option)) {
         return Ok(Invocation::Help(action_help(spec)));
     }
@@ -137,6 +242,7 @@ pub fn parse(args: &[String], env: &Env) -> Result<Invocation, String> {
         ..Target::default()
     };
     let mut json = false;
+    let mut extras = Extras::default();
     let mut options = options.iter();
     while let Some(option) = options.next() {
         let mut value = || {
@@ -150,18 +256,155 @@ pub fn parse(args: &[String], env: &Env) -> Result<Invocation, String> {
             "--tab" => set_id(&mut target.tab, option, value()?)?,
             "--pane" => set_id(&mut target.pane, option, value()?)?,
             "--match" => target.filters.push(filter(value()?, env.home.as_deref())?),
-            _ => {
-                return Err(format!(
-                    "unknown argument '{option}'; run 'graphene ctl {name} --help' for the options"
-                ));
-            }
+            _ if extras.read(spec.verb, option, value, env)? => {}
+            _ => return Err(unknown_argument(option, name)),
         }
     }
+    if let Some(words) = words {
+        if !matches!(
+            spec.verb,
+            Verb::NewTab | Verb::Split | Verb::SendText | Verb::SendKey
+        ) {
+            return Err(unknown_argument("--", name));
+        }
+        extras.words.extend_from_slice(words);
+        if extras.words.is_empty() {
+            return Err(format!("nothing follows '--' in {name}"));
+        }
+    }
+    let stdin = extras.stdin;
     Ok(Invocation::Run {
-        action: spec.action.clone(),
+        action: extras.action(spec.verb)?,
         target,
         json,
+        stdin,
     })
+}
+
+fn unknown_argument(argument: &str, action: &str) -> String {
+    format!("unknown argument '{argument}'; run 'graphene ctl {action} --help' for the options")
+}
+
+/// The arguments that only some actions take.
+#[derive(Debug, Default)]
+struct Extras {
+    cwd: Option<String>,
+    title: Option<String>,
+    side: SplitSide,
+    share: Share,
+    stdin: bool,
+    /// The program, the text or the keys.
+    words: Vec<String>,
+}
+
+impl Extras {
+    /// Reads `option` of the action `verb`, whose value comes from `value`. `false` when
+    /// the action does not take it.
+    fn read<'a>(
+        &mut self,
+        verb: Verb,
+        option: &str,
+        value: impl FnOnce() -> Result<&'a String, String>,
+        env: &Env,
+    ) -> Result<bool, String> {
+        match (verb, option) {
+            (Verb::NewTab | Verb::Split, "--cwd") => {
+                self.cwd = Some(directory(value()?, env.cwd.as_deref())?);
+            }
+            (Verb::NewTab, "--title") => self.title = Some(value()?.clone()),
+            (Verb::Split, "--direction") => {
+                self.side = match value()?.as_str() {
+                    "right" => SplitSide::Right,
+                    "down" => SplitSide::Down,
+                    other => {
+                        return Err(format!("--direction requires right or down, not '{other}'"));
+                    }
+                }
+            }
+            (Verb::Split, "--ratio") => {
+                let text = value()?;
+                self.share = Share::parse(text).ok_or_else(|| {
+                    format!("--ratio requires a number between 0 and 1, not '{text}'")
+                })?;
+            }
+            (Verb::SendText, "--stdin") => self.stdin = true,
+            (Verb::SendText | Verb::SendKey, word) if !word.starts_with('-') || word == "-" => {
+                self.words.push(word.to_owned());
+            }
+            _ => return Ok(false),
+        }
+        Ok(true)
+    }
+
+    /// The action `verb` with these arguments.
+    fn action(mut self, verb: Verb) -> Result<Action, String> {
+        let command = (!self.words.is_empty()).then(|| self.words.clone());
+        let launch = PaneLaunch {
+            cwd: self.cwd,
+            command,
+        };
+        Ok(match verb {
+            Verb::List => Action::List,
+            Verb::NewTab => Action::NewTab {
+                title: self.title,
+                launch,
+            },
+            Verb::Split => Action::Split {
+                side: self.side,
+                share: self.share,
+                launch,
+            },
+            Verb::Close => Action::Close,
+            Verb::Focus => Action::Focus,
+            Verb::SendText => {
+                let text = match (self.words.len(), self.stdin) {
+                    (0, true) => String::new(),
+                    (1, false) => self.words.remove(0),
+                    (0, false) => return Err("send-text requires a text, or --stdin".to_owned()),
+                    (_, true) => {
+                        return Err("send-text takes a text or --stdin, not both".to_owned());
+                    }
+                    (_, false) => {
+                        return Err(
+                            "send-text takes a single text: put it between quotes".to_owned()
+                        );
+                    }
+                };
+                Action::SendText { text }
+            }
+            Verb::SendKey => {
+                if self.words.is_empty() {
+                    return Err("send-key requires a key, such as enter or ctrl+c".to_owned());
+                }
+                if let Some(key) = self.words.iter().find(|key| Shortcut::parse(key).is_err()) {
+                    return Err(format!(
+                        "unknown key '{key}': expected a key such as a, enter, f5 or ctrl+c"
+                    ));
+                }
+                Action::SendKey { keys: self.words }
+            }
+        })
+    }
+}
+
+/// The absolute path of the folder `path` given on the command line, from `base`.
+fn directory(path: &str, base: Option<&Path>) -> Result<String, String> {
+    if path.is_empty() {
+        return Err("--cwd requires a folder".to_owned());
+    }
+    let path = Path::new(path);
+    let absolute = match base {
+        Some(base) => base.join(path),
+        None if path.is_absolute() => path.to_owned(),
+        None => return Err("--cwd requires an absolute folder here".to_owned()),
+    };
+    // Rebuilt from its components: without the `.` ones.
+    absolute
+        .components()
+        .collect::<PathBuf>()
+        .into_os_string()
+        .into_string()
+        .map_err(|path| format!("--cwd: {} is not valid UTF-8", path.display()))
 }
 
 fn is_help(arg: &str) -> bool {
@@ -215,26 +458,28 @@ fn expand_home(path: &str, home: Option<&str>) -> String {
 
 /// What to print for `reply`, with its last line break.
 pub fn output(reply: Reply, json: bool) -> String {
-    let snapshot = match reply {
-        Reply::Windows(snapshot) => snapshot,
-        // Never sent to the command: the server asks it to the windows.
-        Reply::Described(window) => Snapshot {
-            windows: vec![window],
-        },
-    };
-    if json {
-        to_json(&snapshot)
-    } else {
-        tree(&snapshot)
+    match reply {
+        Reply::Windows(snapshot) if json => to_json(&snapshot),
+        Reply::Windows(snapshot) => tree(&snapshot),
+        Reply::Created(created) if json => to_json(&created),
+        Reply::Created(Created { window, tab, pane }) => {
+            format!("window {window}\ntab {tab}\npane {pane}\n")
+        }
+        Reply::Focused(focused) if json => to_json(&focused),
+        Reply::Focused(focused) if focused.raised => String::new(),
+        Reply::Focused(_) => "the desktop may have left the window behind the others\n".to_owned(),
+        // The server asks the windows for the first one, and never forwards it.
+        Reply::Described(_) | Reply::Done if json => "{}\n".to_owned(),
+        Reply::Described(_) | Reply::Done => String::new(),
     }
 }
 
 #[expect(
     clippy::expect_used,
-    reason = "a snapshot only holds types that serialize to JSON"
+    reason = "the answers only hold types that serialize to JSON"
 )]
-fn to_json(snapshot: &Snapshot) -> String {
-    let mut text = serde_json::to_string_pretty(snapshot).expect("the snapshot serializes");
+fn to_json(answer: &impl serde::Serialize) -> String {
+    let mut text = serde_json::to_string_pretty(answer).expect("the answer serializes");
     text.push('\n');
     text
 }
@@ -354,6 +599,7 @@ mod tests {
         let env = Env {
             home: Some("/home/me".into()),
             pane: pane.map(str::to_owned),
+            cwd: Some("/work".into()),
         };
         parse(&args, &env)
     }
@@ -363,7 +609,97 @@ mod tests {
             action: Action::List,
             target,
             json,
+            stdin: false,
         })
+    }
+
+    /// The action read from `args`, and whether its text comes from the input.
+    fn action(args: &[&str]) -> (Action, bool) {
+        match parsed(args) {
+            Ok(Invocation::Run { action, stdin, .. }) => (action, stdin),
+            other => panic!("{args:?}: {other:?}"),
+        }
+    }
+
+    fn words(words: &[&str]) -> Vec<String> {
+        words.iter().map(|word| (*word).to_owned()).collect()
+    }
+
+    #[test]
+    fn new_panes_take_a_directory_and_a_program() {
+        let new_tab = |title: Option<&str>, cwd: Option<&str>, command: Option<&[&str]>| {
+            let launch = PaneLaunch {
+                cwd: cwd.map(str::to_owned),
+                command: command.map(words),
+            };
+            let title = title.map(str::to_owned);
+            (Action::NewTab { title, launch }, false)
+        };
+        assert_eq!(action(&["new-tab"]), new_tab(None, None, None));
+        let args = [
+            "new-tab", "--title", "logs", "--cwd", "./a", "--", "tail", "--help",
+        ];
+        assert_eq!(
+            action(&args),
+            new_tab(Some("logs"), Some("/work/a"), Some(&["tail", "--help"]))
+        );
+        assert_eq!(
+            action(&["new-tab", "--cwd", "/tmp"]),
+            new_tab(None, Some("/tmp"), None)
+        );
+        let (split, _) = action(&["split"]);
+        assert_eq!(
+            split,
+            Action::Split {
+                side: SplitSide::Right,
+                share: Share::default(),
+                launch: PaneLaunch::default(),
+            }
+        );
+        let args = [
+            "split",
+            "--direction",
+            "down",
+            "--ratio",
+            "0.25",
+            "--",
+            "top",
+        ];
+        let (split, _) = action(&args);
+        assert_eq!(
+            split,
+            Action::Split {
+                side: SplitSide::Down,
+                share: Share::parse("0.25").unwrap(),
+                launch: PaneLaunch {
+                    cwd: None,
+                    command: Some(words(&["top"])),
+                },
+            }
+        );
+    }
+
+    #[test]
+    fn close_and_focus_only_take_a_target() {
+        assert_eq!(action(&["close", "--tab", ID]).0, Action::Close);
+        assert_eq!(action(&["focus"]).0, Action::Focus);
+    }
+
+    #[test]
+    fn texts_and_keys_are_read_as_they_are() {
+        let text = |text: &str| Action::SendText { text: text.into() };
+        assert_eq!(action(&["send-text", "ls\n"]), (text("ls\n"), false));
+        assert_eq!(
+            action(&["send-text", "--", "--help"]),
+            (text("--help"), false)
+        );
+        assert_eq!(action(&["send-text", "--stdin"]), (text(""), true));
+        let keys = |keys: &[&str]| (Action::SendKey { keys: words(keys) }, false);
+        assert_eq!(
+            action(&["send-key", "ctrl+c", "--json", "enter"]),
+            keys(&["ctrl+c", "enter"])
+        );
+        assert_eq!(action(&["send-key", "-"]), keys(&["-"]));
     }
 
     #[test]
@@ -440,6 +776,19 @@ mod tests {
             (&["list", "--match", "cmd:"], "--match requires"),
             (&["list", "--match", "pid:3"], "--match requires"),
             (&["list", "--match", "kind:big"], "unknown kind 'big'"),
+            (&["list", "--cwd", "/"], "unknown argument '--cwd'"),
+            (&["close", "--", "x"], "unknown argument '--'"),
+            (&["split", "--title", "x"], "unknown argument '--title'"),
+            (&["new-tab", "vim"], "unknown argument 'vim'"),
+            (&["new-tab", "--"], "nothing follows '--'"),
+            (&["new-tab", "--cwd", ""], "--cwd requires a folder"),
+            (&["split", "--direction", "up"], "requires right or down"),
+            (&["split", "--ratio", "2"], "a number between 0 and 1"),
+            (&["send-text"], "requires a text"),
+            (&["send-text", "a", "b"], "a single text"),
+            (&["send-text", "a", "--stdin"], "not both"),
+            (&["send-key"], "requires a key"),
+            (&["send-key", "enter", "foo"], "unknown key 'foo'"),
         ] {
             let error = parsed(args).expect_err(expected);
             assert!(error.contains(expected), "{args:?}: {error}");
@@ -462,6 +811,31 @@ mod tests {
             assert!(text.contains("--match"));
         }
         assert!(general.lines().all(|line| line.chars().count() <= 90));
+    }
+
+    #[test]
+    fn the_other_answers_are_printed_for_the_user_or_as_json() {
+        let id = Uuid::from_u128;
+        let created = Reply::Created(Created {
+            window: id(1),
+            tab: id(2),
+            pane: id(10),
+        });
+        assert_eq!(
+            output(created.clone(), false),
+            format!("window {}\ntab {}\npane {ID}\n", id(1), id(2))
+        );
+        let json: serde_json::Value = serde_json::from_str(&output(created, true)).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({ "window": id(1), "tab": id(2), "pane": id(10) })
+        );
+        let focused = |raised| Reply::Focused(super::super::Focused { raised });
+        assert_eq!(output(focused(true), false), "");
+        assert!(output(focused(false), false).contains("behind the others"));
+        assert_eq!(output(focused(false), true), "{\n  \"raised\": false\n}\n");
+        assert_eq!(output(Reply::Done, false), "");
+        assert_eq!(output(Reply::Done, true), "{}\n");
     }
 
     fn snapshot() -> Snapshot {

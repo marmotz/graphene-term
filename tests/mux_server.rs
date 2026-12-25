@@ -16,8 +16,9 @@ use std::time::{Duration, Instant};
 
 use graphene::mux_protocol::{
     Action, AttachedPane, AttachedWindow, CONTROL_HANDOFF_FORMAT, ClientMessage, ControlError,
-    HANDOFF_FORMAT, Hello, KEEP_HANDOFF_FORMAT, PaneInfo, PtySize, Reply, Request, ServerMessage,
-    ServerPaneId, Spawn, SpawnedPane, TabInfo, WindowId, WindowInfo, read_frame, write_frame,
+    Created, HANDOFF_FORMAT, Hello, KEEP_HANDOFF_FORMAT, PaneInfo, PaneLaunch, PtySize, Reply,
+    Request, ServerMessage, ServerPaneId, Spawn, SpawnedPane, TabInfo, Target, WindowId,
+    WindowInfo, read_frame, write_frame,
 };
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -954,6 +955,25 @@ impl Client {
         }
     }
 
+    /// Describes this window, of one tab per pane of `panes`, then waits for the action
+    /// relayed to it and returns it with its number and its target.
+    fn relayed(&mut self, panes: &[SpawnedPane]) -> (u64, Action, Target) {
+        let request = self.asked_to_describe();
+        self.describe(request, panes);
+        match self.recv_control() {
+            ServerMessage::Command {
+                request,
+                action,
+                target,
+            } => (request, action, target),
+            other => panic!("expected Command, got {other:?}"),
+        }
+    }
+
+    fn done(&mut self, request: u64, result: Result<Reply, ControlError>) {
+        self.send(ClientMessage::CommandDone { request, result });
+    }
+
     /// Answers the command `request` with a window of one tab per pane of `panes`.
     fn describe(&mut self, request: u64, panes: &[SpawnedPane]) {
         let tabs = panes
@@ -1155,6 +1175,173 @@ fn ctl_does_not_wait_for_ever_for_a_silent_window_nor_ask_an_older_one() {
         older.recv_control(),
         ServerMessage::Windows { .. }
     ));
+}
+
+/// The target of an action on `pane`, as relayed to its window.
+fn on_pane(pane: SpawnedPane) -> Target {
+    Target {
+        pane: Some(pane.uuid),
+        ..Target::default()
+    }
+}
+
+#[test]
+fn ctl_has_the_window_do_an_action_and_prints_the_ids_created() {
+    let server = Server::start();
+    let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    let (id, uuid) = window.create_identified_window();
+    let pane = window.spawn_in(id, "sleep", &["60"], None);
+
+    let args = [
+        "new-tab", "--json", "--title", "logs", "--cwd", "/", "--", "top", "-d", "1",
+    ];
+    let new_tab = ctl(&server.root, &args).spawn().unwrap();
+    let (request, action, target) = window.relayed(&[pane]);
+    assert_eq!(
+        action,
+        Action::NewTab {
+            title: Some("logs".into()),
+            launch: PaneLaunch {
+                cwd: Some("/".into()),
+                command: Some(vec!["top".into(), "-d".into(), "1".into()]),
+            },
+        }
+    );
+    // The window that had the focus last, as nothing else is designated.
+    assert_eq!(target.window, Some(uuid));
+    let created = Created {
+        tab: Uuid::from_u128(7),
+        pane: Uuid::from_u128(8),
+        ..Created::default()
+    };
+    window.done(request, Ok(Reply::Created(created)));
+    let (code, stdout, stderr) = outcome(new_tab);
+    assert_eq!(code, 0, "{stderr}");
+    assert_eq!(
+        serde_json::from_str::<Value>(&stdout).unwrap(),
+        json!({ "window": uuid, "tab": created.tab, "pane": created.pane })
+    );
+
+    // The pane of the shell that runs the command, and what the window refuses.
+    let split = ctl(&server.root, &["split", "--direction", "down"])
+        .env("GRAPHENE_PANE_ID", pane.uuid.to_string())
+        .spawn()
+        .unwrap();
+    let (request, _, target) = window.relayed(&[pane]);
+    assert_eq!(target, on_pane(pane));
+    window.done(request, Err(ControlError::NoRoom));
+    let (code, stdout, stderr) = outcome(split);
+    assert_eq!((code, stdout.as_str()), (1, ""));
+    assert!(stderr.contains("too small"));
+}
+
+#[test]
+fn ctl_sends_the_text_of_its_input() {
+    use std::io::Write;
+    let server = Server::start();
+    let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    let (id, _) = window.create_identified_window();
+    let pane = window.spawn_in(id, "sleep", &["60"], None);
+    let target = pane.uuid.to_string();
+    let mut send = ctl(&server.root, &["send-text", "--stdin", "--pane", &target])
+        .stdin(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdin = send.stdin.take().unwrap();
+    stdin.write_all("écho\n".as_bytes()).unwrap();
+    drop(stdin);
+    let (request, action, target) = window.relayed(&[pane]);
+    assert_eq!(
+        action,
+        Action::SendText {
+            text: "écho\n".into()
+        }
+    );
+    assert_eq!(target, on_pane(pane));
+    window.done(request, Ok(Reply::Done));
+    assert_eq!(outcome(send), (0, String::new(), String::new()));
+}
+
+#[test]
+fn ctl_gives_up_on_a_window_that_does_not_act_and_ignores_its_late_answer() {
+    let server = Server::start();
+    let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    let (id, _) = window.create_identified_window();
+    let pane = window.spawn_in(id, "sleep", &["60"], None);
+
+    let started = Instant::now();
+    let focus = ctl(&server.root, &["focus"]).spawn().unwrap();
+    let (late, _, _) = window.relayed(&[pane]);
+    let (code, _, stderr) = outcome(focus);
+    assert_eq!(code, 1);
+    assert!(stderr.contains("did not answer in time"), "{stderr}");
+    assert!(started.elapsed() >= Duration::from_secs(2));
+
+    let close = ctl(&server.root, &["close"]).spawn().unwrap();
+    let (request, _, _) = window.relayed(&[pane]);
+    window.done(late, Err(ControlError::NoRoom));
+    window.done(request, Ok(Reply::Done));
+    assert_eq!(outcome(close), (0, String::new(), String::new()));
+}
+
+#[test]
+fn ctl_takes_a_window_that_leaves_as_closed_but_not_as_having_done_the_rest() {
+    let server = Server::start();
+    // The server stops with its last client.
+    let _other = server.connect();
+    for (action, expected) in [("close", 0), ("focus", 1)] {
+        let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+        let (id, uuid) = window.create_identified_window();
+        let pane = window.spawn_in(id, "sleep", &["60"], None);
+        let ctl = ctl(&server.root, &[action, "--window", &uuid.to_string()])
+            .spawn()
+            .unwrap();
+        let (_, _, target) = window.relayed(&[pane]);
+        assert_eq!(target.window, Some(uuid));
+        window.send(ClientMessage::CloseWindow);
+        drop(window);
+        let (code, _, stderr) = outcome(ctl);
+        assert_eq!(code, expected, "{action}: {stderr}");
+    }
+}
+
+#[test]
+fn ctl_only_waits_for_the_window_it_acts_on() {
+    let server = Server::start();
+    let mut stuck = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    let (id, stuck_uuid) = stuck.create_identified_window();
+    let stuck_pane = stuck.spawn_in(id, "sleep", &["60"], None);
+    let mut older = server.connect_reading(CONTROL_HANDOFF_FORMAT - 1);
+    let (id, older_uuid) = older.create_identified_window();
+    older.spawn(id, "sleep", &["60"]);
+    let mut kept = server.connect();
+    let (id, _) = kept.create_identified_window();
+    let kept_pane = kept.spawn_in(id, "sleep", &["60"], None);
+    kept.send(ClientMessage::Detach);
+    let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    let (id, _) = window.create_identified_window();
+    let pane = window.spawn_in(id, "sleep", &["60"], None);
+
+    let started = Instant::now();
+    let args = ["send-key", "enter", "--pane", &pane.uuid.to_string()];
+    let send = ctl(&server.root, &args).spawn().unwrap();
+    let (request, _, _) = window.relayed(&[pane]);
+    window.done(request, Ok(Reply::Done));
+    assert_eq!(outcome(send).0, 0);
+    assert!(started.elapsed() < Duration::from_secs(2));
+
+    let refused = |option: &str, id: Uuid, reason: &str| {
+        let (code, _, stderr) = run_ctl(&server, &["send-text", "x", option, &id.to_string()]);
+        assert_eq!(code, 1);
+        assert!(stderr.contains(reason), "{stderr}");
+    };
+    refused("--window", older_uuid, "too old");
+    refused("--pane", kept_pane.uuid, "detached");
+    refused("--window", stuck_uuid, "did not answer in time");
+    refused("--pane", stuck_pane.uuid, "did not answer in time");
+    let started = Instant::now();
+    refused("--pane", Uuid::from_u128(1), "no window, tab or pane");
+    assert!(started.elapsed() < Duration::from_secs(2));
 }
 
 #[test]

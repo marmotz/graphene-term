@@ -1,6 +1,7 @@
 //! Dialog, command palette and context menus of a session.
 
 use super::SettingsRequest;
+use super::panes::PaneStart;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -684,17 +685,17 @@ impl Session {
             Launch::OpenLayout(name) => self.open_layout(&name, false),
             Launch::NewTab(name) => {
                 if self.profile_found(&name) {
-                    self.new_tab_with(Some(&name));
+                    self.new_tab_with(PaneStart::profile(&name));
                 }
             }
             Launch::SplitRight(name) => {
                 if self.profile_found(&name) {
-                    self.split_with(Axis::Horizontal, Some(&name));
+                    self.split_with(Axis::Horizontal, 0.5, PaneStart::profile(&name));
                 }
             }
             Launch::SplitDown(name) => {
                 if self.profile_found(&name) {
-                    self.split_with(Axis::Vertical, Some(&name));
+                    self.split_with(Axis::Vertical, 0.5, PaneStart::profile(&name));
                 }
             }
             Launch::SaveLayout => self.open_save_layout(),

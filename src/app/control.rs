@@ -1,29 +1,221 @@
 //! The window side of the remote control: the actions the multiplexing server asks for
 //! `graphene ctl`, done on the UI thread.
 
+use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use alacritty_terminal::term::TermMode;
 use uuid::Uuid;
+use winit::event_loop::ActiveEventLoop;
 
+use crate::config::OnClose;
+use crate::input::keybindings::Shortcut;
+use crate::input::keyboard_protocol;
 use crate::mux::client::ControlCommand;
-use crate::mux::control::{Action, ControlError, Kind, PaneInfo, Reply, TabInfo, WindowInfo};
+use crate::mux::control::{
+    Action, ControlError, Created, Focused, Kind, PaneInfo, PaneLaunch, Reply, Share, SplitSide,
+    TabInfo, Target, WindowInfo,
+};
+use crate::renderer::chrome::dialog;
+use crate::settings::is_wayland;
+use crate::terminal::PaneId;
 use crate::terminal::pane::{Pane, lock};
 use crate::timeline::Phase;
+use crate::workspace::tree::Axis;
 use crate::workspace::{TitleSource, Workspace};
 
-use super::Session;
+use super::panes::PaneStart;
 use super::quick::WindowMode;
+use super::{Drag, Session};
 
 impl Session {
     /// Does `command` in this window of `mode` and answers the server.
-    pub(super) fn control(&mut self, command: ControlCommand, mode: WindowMode) {
+    pub(super) fn control(
+        &mut self,
+        command: ControlCommand,
+        mode: WindowMode,
+        event_loop: &ActiveEventLoop,
+    ) {
+        let place = || {
+            place(&self.workspace, &command.target, |pane| {
+                pane.terminal.uuid()
+            })
+        };
         let result = match command.action {
             Action::Describe => Ok(Reply::Described(self.describe(mode))),
+            Action::NewTab { title, launch } => self.remote_new_tab(title.as_deref(), launch),
+            Action::Split {
+                side,
+                share,
+                launch,
+            } => place().and_then(|place| self.remote_split(place, side, share, launch)),
+            Action::Close => place().map(|place| self.remote_close(place, event_loop)),
+            Action::Focus => place().map(|place| self.remote_focus(place, event_loop)),
+            Action::SendText { text } => place().and_then(|place| {
+                self.remote_type(place, |_, _| Ok(vec![typed_text(&text).into_bytes()]))
+            }),
+            Action::SendKey { keys } => place().and_then(|place| {
+                self.remote_type(place, |mode, level| key_presses(&keys, mode, level))
+            }),
             Action::List | Action::Unknown => Err(ControlError::Unsupported),
         };
         if let Some(connection) = self.host.connection() {
             connection.command_done(command.request, result);
         }
+    }
+
+    /// Opens a tab as the shortcut does, titled `title`, its pane started by `launch`.
+    fn remote_new_tab(
+        &mut self,
+        title: Option<&str>,
+        launch: PaneLaunch,
+    ) -> Result<Reply, ControlError> {
+        let start = pane_start(launch, Path::is_dir)?;
+        self.end_drag();
+        let id = self.new_tab_with(start).ok_or(ControlError::SpawnFailed)?;
+        if let Some(title) = title {
+            self.workspace
+                .rename_tab(self.workspace.active_index(), title);
+            self.refresh_title();
+        }
+        self.created(id)
+    }
+
+    /// Splits the pane at `place` as the shortcut does once it has the focus.
+    fn remote_split(
+        &mut self,
+        place: Place,
+        side: SplitSide,
+        share: Share,
+        launch: PaneLaunch,
+    ) -> Result<Reply, ControlError> {
+        let start = pane_start(launch, Path::is_dir)?;
+        let axis = match side {
+            SplitSide::Right => Axis::Horizontal,
+            SplitSide::Down => Axis::Vertical,
+        };
+        let before = self.workspace.active_pane_id();
+        self.show_place(place);
+        let opened = if self
+            .workspace
+            .can_split_at(axis, share.ratio(), self.geometry())
+        {
+            self.split_with(axis, share.ratio(), start)
+                .ok_or(ControlError::SpawnFailed)
+        } else {
+            Err(ControlError::NoRoom)
+        };
+        match opened {
+            Ok(id) => self.created(id),
+            Err(error) => {
+                if let Some(before) = before {
+                    self.focus_pane(before);
+                }
+                Err(error)
+            }
+        }
+    }
+
+    /// The ids of the new pane `id` and of its tab.
+    fn created(&self, id: PaneId) -> Result<Reply, ControlError> {
+        let tab = self
+            .workspace
+            .tab_of(id)
+            .and_then(|index| self.workspace.tabs().get(index));
+        let pane = self
+            .workspace
+            .pane(id)
+            .and_then(|pane| pane.terminal.uuid());
+        match (tab, pane) {
+            (Some(tab), Some(pane)) => Ok(Reply::Created(Created {
+                tab: tab.id,
+                pane,
+                ..Created::default()
+            })),
+            _ => Err(ControlError::SpawnFailed),
+        }
+    }
+
+    /// Closes what is at `place` without asking.
+    fn remote_close(&mut self, place: Place, event_loop: &ActiveEventLoop) -> Reply {
+        let target = match place {
+            Place::Pane(id) => dialog::Target::Pane(id),
+            Place::Tab(index) => match dialog::Target::tab(&self.workspace, index) {
+                Some(target) => target,
+                None => return Reply::Done,
+            },
+            Place::Window => dialog::Target::Window,
+        };
+        // As `request_close`: nothing goes on in the background without a program.
+        let background = place == Place::Window
+            && !self.quick
+            && !self.host.is_local()
+            && self
+                .workspace
+                .panes()
+                .any(|(_, pane)| pane.terminal.foreground_program().is_some());
+        if keeps_programs(self.on_close, background) {
+            self.close_keeping(event_loop);
+        } else {
+            self.close(&target, event_loop);
+        }
+        Reply::Done
+    }
+
+    /// Shows what is at `place`, gives it the focus and brings the window to the front.
+    fn remote_focus(&mut self, place: Place, event_loop: &ActiveEventLoop) -> Reply {
+        self.show_place(place);
+        let minimized = self.window.is_minimized() == Some(true);
+        if minimized {
+            self.window.set_minimized(false);
+        }
+        self.window.focus_window();
+        Reply::Focused(Focused {
+            raised: self.focused || !(minimized || is_wayland(event_loop)),
+        })
+    }
+
+    /// Shows the tab or the pane at `place` in the window, with the focus.
+    fn show_place(&mut self, place: Place) {
+        if place == Place::Window {
+            return;
+        }
+        self.end_drag();
+        match place {
+            Place::Pane(id) => {
+                self.leave_settings();
+                self.focus_pane(id);
+            }
+            Place::Tab(index) => self.change_tab(|workspace| workspace.select(index)),
+            Place::Window => {}
+        }
+    }
+
+    /// Gives up a gesture on the tabs or the panes, about to change under it.
+    fn end_drag(&mut self) {
+        match self.drag {
+            Some(Drag::Pane { .. }) => self.cancel_pane_drag(),
+            Some(Drag::Tab { .. } | Drag::Divider { .. }) => self.drag = None,
+            _ => {}
+        }
+    }
+
+    /// Types in the pane at `place`, and in no other, what `bytes` makes for its mode and
+    /// its modifyOtherKeys level.
+    fn remote_type(
+        &mut self,
+        place: Place,
+        bytes: impl FnOnce(TermMode, u8) -> Result<Vec<Vec<u8>>, ControlError>,
+    ) -> Result<Reply, ControlError> {
+        let Place::Pane(id) = place else {
+            return Err(ControlError::Unsupported);
+        };
+        let pane = self.workspace.pane_mut(id).ok_or(ControlError::NotFound)?;
+        for bytes in bytes(pane.mode(), pane.modify_other_keys())? {
+            pane.type_bytes(bytes);
+        }
+        self.window.request_redraw();
+        Ok(Reply::Done)
     }
 
     /// The state of this window. The server adds what it knows itself: the id of the
@@ -49,6 +241,85 @@ impl Session {
             ..WindowInfo::default()
         }
     }
+}
+
+/// What a relayed target designates in the window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Place {
+    Window,
+    /// The tab of this index.
+    Tab(usize),
+    Pane(PaneId),
+}
+
+/// Where `target`, whose ids the server found, is in `workspace`: it may have closed
+/// since. `identify` tells the id of a pane.
+fn place<P>(
+    workspace: &Workspace<P>,
+    target: &Target,
+    identify: impl Fn(&P) -> Option<Uuid>,
+) -> Result<Place, ControlError> {
+    let found = match (target.pane, target.tab) {
+        (Some(uuid), _) => workspace
+            .panes()
+            .find(|(_, pane)| identify(pane) == Some(uuid))
+            .map(|(id, _)| Place::Pane(id)),
+        (None, Some(uuid)) => workspace
+            .tabs()
+            .iter()
+            .position(|tab| tab.id == uuid)
+            .map(Place::Tab),
+        (None, None) => Some(Place::Window),
+    };
+    found.ok_or(ControlError::NotFound)
+}
+
+/// What a new pane asked by `launch` starts with, refused when its directory is not one
+/// for `is_dir`.
+fn pane_start(
+    launch: PaneLaunch,
+    is_dir: impl Fn(&Path) -> bool,
+) -> Result<PaneStart<'static>, ControlError> {
+    if let Some(path) = &launch.cwd
+        && !is_dir(Path::new(path))
+    {
+        return Err(ControlError::NoDirectory { path: path.clone() });
+    }
+    Ok(PaneStart {
+        profile: None,
+        cwd: launch.cwd.map(PathBuf::from),
+        program: launch.command.filter(|command| !command.is_empty()),
+    })
+}
+
+/// Whether closing the window keeps its programs, `background` telling whether it can:
+/// only when the setting says so, for there is no one to ask.
+fn keeps_programs(on_close: OnClose, background: bool) -> bool {
+    background && on_close == OnClose::Keep
+}
+
+/// `text` as typed on a keyboard: a line break is the `Enter` key.
+fn typed_text(text: &str) -> String {
+    text.replace("\r\n", "\r").replace('\n', "\r")
+}
+
+/// What pressing `keys` in turn writes to a program in `mode`, with this modifyOtherKeys
+/// level. Nothing is pressed when one of them is wrong.
+fn key_presses(
+    keys: &[String],
+    mode: TermMode,
+    modify_other_keys: u8,
+) -> Result<Vec<Vec<u8>>, ControlError> {
+    keys.iter()
+        .map(|key| {
+            Shortcut::parse(key)
+                .ok()
+                .and_then(|shortcut| {
+                    keyboard_protocol::encode(&shortcut.press(), mode, modify_other_keys)
+                })
+                .ok_or_else(|| ControlError::InvalidKey { key: key.clone() })
+        })
+        .collect()
 }
 
 /// The command line running in `pane`, as its shell integration tells it.
@@ -161,6 +432,102 @@ mod tests {
             }]
         );
         assert_eq!(tabs[1].panes[0].command, None);
+    }
+
+    #[test]
+    fn a_target_is_found_by_the_ids_of_the_server() {
+        let mut workspace = Workspace::new();
+        let mut open = |id| {
+            let pane = workspace.allocate_id();
+            let fake = Fake {
+                id: Some(id),
+                title: "",
+                command: None,
+            };
+            workspace.new_tab(pane, fake);
+            pane
+        };
+        let (_, second) = (open(1), open(2));
+        let find = |target: Target| {
+            place(&workspace, &target, |pane: &Fake| {
+                pane.id.map(Uuid::from_u128)
+            })
+        };
+        let by_pane = |id| Target {
+            pane: Some(Uuid::from_u128(id)),
+            ..Target::default()
+        };
+        let by_tab = |tab| Target {
+            tab: Some(tab),
+            ..Target::default()
+        };
+        assert_eq!(find(by_pane(2)), Ok(Place::Pane(second)));
+        assert_eq!(find(by_pane(3)), Err(ControlError::NotFound));
+        assert_eq!(find(by_tab(workspace.tabs()[1].id)), Ok(Place::Tab(1)));
+        assert_eq!(find(by_tab(Uuid::nil())), Err(ControlError::NotFound));
+        assert_eq!(find(Target::default()), Ok(Place::Window));
+    }
+
+    #[test]
+    fn a_new_pane_starts_in_a_directory_that_exists() {
+        let launch = PaneLaunch {
+            cwd: Some("/work".into()),
+            command: Some(vec!["top".into()]),
+        };
+        let start = pane_start(launch.clone(), |_| true).unwrap();
+        assert_eq!(start.cwd, Some(PathBuf::from("/work")));
+        assert_eq!(start.program, Some(vec!["top".to_owned()]));
+        assert_eq!(
+            pane_start(launch, |_| false).unwrap_err(),
+            ControlError::NoDirectory {
+                path: "/work".into()
+            }
+        );
+        let start = pane_start(PaneLaunch::default(), |_| false).unwrap();
+        assert_eq!((start.cwd, start.program), (None, None));
+    }
+
+    #[test]
+    fn a_window_closed_remotely_keeps_its_programs_only_when_the_setting_says_so() {
+        assert!(keeps_programs(OnClose::Keep, true));
+        assert!(!keeps_programs(OnClose::Keep, false));
+        // No one is there to answer.
+        assert!(!keeps_programs(OnClose::Ask, true));
+        assert!(!keeps_programs(OnClose::Stop, true));
+    }
+
+    #[test]
+    fn a_text_is_typed_with_enter_at_its_line_breaks() {
+        assert_eq!(typed_text("ls\n"), "ls\r");
+        assert_eq!(typed_text("a\r\nb\rc \u{e9}"), "a\rb\rc \u{e9}");
+    }
+
+    #[test]
+    fn keys_are_encoded_for_the_mode_of_the_program() {
+        let press = |keys: &[&str], mode| {
+            let keys: Vec<_> = keys.iter().map(|key| (*key).to_owned()).collect();
+            key_presses(&keys, mode, 0).map(|bytes| bytes.concat())
+        };
+        let plain = TermMode::empty();
+        assert_eq!(
+            press(
+                &["ctrl+c", "enter", "a", "shift+a", "alt+x", "space"],
+                plain
+            ),
+            Ok(b"\x03\raA\x1bx ".to_vec())
+        );
+        assert_eq!(press(&["up"], plain), Ok(b"\x1b[A".to_vec()));
+        assert_eq!(press(&["up"], TermMode::APP_CURSOR), Ok(b"\x1bOA".to_vec()));
+        assert_eq!(
+            press(&["ctrl+c", "alt+1"], TermMode::DISAMBIGUATE_ESC_CODES),
+            Ok(b"\x1b[99;5u\x1b[49;3u".to_vec())
+        );
+        for wrong in ["foo", "copy"] {
+            assert_eq!(
+                press(&["a", wrong], plain),
+                Err(ControlError::InvalidKey { key: wrong.into() })
+            );
+        }
     }
 
     #[test]

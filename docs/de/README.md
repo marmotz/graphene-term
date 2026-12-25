@@ -33,7 +33,7 @@ Einstellungen) sind die der deutschen Oberfläche: siehe die Einstellung `langua
 | [Snippets](snippets.md)                                    | In Dateien gespeicherte Befehle, über die Befehlspalette eingefügt         |
 | [Snippet-Editor](snippet-editor.md)                        | Snippets im Einstellungs-Tab anlegen und bearbeiten |
 | [Quick terminal](quick-terminal.md)                        | Ein residentes Terminal an einem Bildschirmrand, per Befehl eingeblendet   |
-| [Fernsteuerung](remote-control.md)                         | Fenster, Tabs und Bereiche von der Befehlszeile oder einem Skript aus auflisten |
+| [Fernsteuerung](remote-control.md)                         | Fenster, Tabs und Bereiche von der Befehlszeile oder einem Skript aus steuern |
 
 ## Graphene anpassen
 

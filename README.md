@@ -74,9 +74,10 @@ uncomment the line below.
   again with its screens, scrollback and command blocks, even after an update. An icon
   in the notification area (the menu bar on macOS) reopens them or stops them:
   [tabs and panes](docs/en/tabs-and-panes.md#closing-and-confirmation).
-- **Remote control**: `graphene ctl list` shows the windows, tabs and panes with their
-  directories and running commands, as text or JSON for your scripts, those kept in the
-  background included: [remote control](docs/en/remote-control.md).
+- **Remote control**: from the command line or a script, `graphene ctl` lists the windows,
+  tabs and panes with their directories and running commands, opens tabs, splits, focuses
+  and closes panes, and types text or keys in them, with JSON output:
+  [remote control](docs/en/remote-control.md).
 - **Per-pane font size**, zoomed with `Ctrl+=` / `Ctrl+-` or `Ctrl` + mouse wheel:
   [keyboard shortcuts](docs/en/keybindings.md#scrolling-and-font-size).
 - **Font ligatures** and OpenType features: [font settings](docs/en/configuration.md#font).

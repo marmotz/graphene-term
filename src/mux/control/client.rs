@@ -2,6 +2,7 @@
 //! answer.
 
 use std::fmt;
+use std::io::Read;
 use std::path::Path;
 use std::time::Duration;
 
@@ -9,7 +10,8 @@ use super::{Action, ControlError, Reply, Request, Target};
 use crate::mux::client::{ConnectError, Launcher, open_running, receive, send, unexpected};
 use crate::mux::protocol::{CONTROL_HANDOFF_FORMAT, ClientMessage, ServerMessage};
 
-/// How long the answer may take: longer than the server waits for the windows.
+/// How long the answer may take: longer than the server waits for the windows, first to
+/// describe themselves, then to do the action.
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Why `graphene ctl` failed.
@@ -23,6 +25,8 @@ pub enum Failure {
     Server(ConnectError),
     /// The server refused the action.
     Refused(ControlError),
+    /// The text to send cannot be read from the standard input.
+    Input(String),
 }
 
 impl Failure {
@@ -31,7 +35,7 @@ impl Failure {
         match self {
             Self::NoServer(_) => 3,
             Self::Refused(ControlError::Disabled) => 4,
-            Self::TooOld(_) | Self::Server(_) | Self::Refused(_) => 1,
+            Self::TooOld(_) | Self::Server(_) | Self::Refused(_) | Self::Input(_) => 1,
         }
     }
 }
@@ -39,7 +43,7 @@ impl Failure {
 impl fmt::Display for Failure {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NoServer(reason) => f.write_str(reason),
+            Self::NoServer(reason) | Self::Input(reason) => f.write_str(reason),
             Self::TooOld(version) => write!(
                 f,
                 "the running server ({version}) is too old for remote control; \
@@ -49,6 +53,22 @@ impl fmt::Display for Failure {
             Self::Refused(error) => write!(f, "{error}"),
         }
     }
+}
+
+/// The longest text read from the standard input, in bytes.
+const MAX_INPUT: u64 = 1024 * 1024;
+
+/// The text `input` holds, for [`Action::SendText`].
+pub fn read_text(input: impl Read) -> Result<String, Failure> {
+    let mut text = String::new();
+    input
+        .take(MAX_INPUT + 1)
+        .read_to_string(&mut text)
+        .map_err(|error| Failure::Input(format!("cannot read the standard input: {error}")))?;
+    if text.len() as u64 > MAX_INPUT {
+        return Err(Failure::Input("the text to send exceeds 1 MiB".into()));
+    }
+    Ok(text)
 }
 
 /// Asks the server of the runtime folder `dir` for `action` on `target`. A server of an
@@ -151,6 +171,17 @@ mod tests {
             Ok(reply.clone()),
         );
         assert_eq!(answer.unwrap(), reply);
+    }
+
+    #[test]
+    fn the_text_to_send_is_utf8_of_a_bounded_length() {
+        assert_eq!(read_text("é\n".as_bytes()).unwrap(), "é\n");
+        let limit = "a".repeat(MAX_INPUT as usize);
+        assert_eq!(read_text(limit.as_bytes()).unwrap(), limit);
+        let long = read_text(format!("{limit}a").as_bytes()).unwrap_err();
+        assert_eq!(long.exit_code(), 1);
+        assert!(long.to_string().contains("1 MiB"));
+        assert!(read_text(&b"\xff"[..]).is_err());
     }
 
     #[test]

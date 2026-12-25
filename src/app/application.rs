@@ -27,6 +27,7 @@ use crate::i18n::Lang;
 use crate::input::ime::Composition;
 use crate::input::keybindings::Keybindings;
 use crate::input::mouse;
+use crate::mux::control::Action;
 use crate::perf;
 use crate::platform::notifications::limit::Bucket;
 use crate::platform::notifications::{self, Badge};
@@ -1019,6 +1020,13 @@ impl ApplicationHandler<UserEvent> for App {
             | UserEvent::NotificationClicked(_)
             | UserEvent::ExportPath { .. } => {}
         }
+        // Hidden, the quick terminal has nothing to give the focus to.
+        if let UserEvent::Control(command) = &event
+            && command.action == Action::Focus
+            && self.quick_state().is_some()
+        {
+            self.show_quick(event_loop);
+        }
         let Some(session) = self.session.as_mut() else {
             return;
         };
@@ -1035,7 +1043,7 @@ impl ApplicationHandler<UserEvent> for App {
                 }
                 session.handle_terminal_event(pane, event, event_loop)
             }
-            UserEvent::Control(command) => session.control(command, self.mode),
+            UserEvent::Control(command) => session.control(command, self.mode, event_loop),
             UserEvent::Update(release) => {
                 session.update.set(release);
                 // The banner may show or hide: the panes make room for it.

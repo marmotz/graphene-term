@@ -100,8 +100,8 @@ src/
                      reload
     attach.rs        a detached window taken back (layout rebuilt, panes attached), the others
                      reopened with --attach, the layout kept on the server
-    control.rs       remote control: the actions the server asks for `graphene ctl`, the window
-                     described with the ids of its tabs and panes
+    control.rs       remote control: the actions the server asks for `graphene ctl` (open, split,
+                     close, focus, type), the window described with the ids of its tabs and panes
     copy_paste.rs    clipboard and primary selection, paste fan-out to the broadcast targets
     effects.rs       Effects: what the cursor effect paints and when its next frame is due
     egui.rs          egui layer of the session: created for a view and dropped without any,
@@ -209,8 +209,8 @@ src/
       mod.rs           `graphene --mux` server: lock, socket, peer uid check, poll loop over
                        clients, PTY masters and the wake-up pipe; lifetime; handover to a new binary
                        (Upgrade, --resume)
-      control.rs       connections of `graphene ctl`, requests relayed to the windows, detached
-                       windows described from their layout
+      control.rs       connections of `graphene ctl`, targets resolved and actions relayed to the
+                       windows, detached windows described from their layout
       handoff.rs       state handed over to the new binary through exec: header and pane bytes, one
                        reader per format (pure)
       pty.rs           PanePty: openpty + fork/setsid/TIOCSCTTY/exec, resize, foreground
@@ -2420,6 +2420,20 @@ command line and its JSON are for the users.
   in `Relays`. At the end of each turn, `Server::settle_controls` answers the requests whose
   windows all answered or left, or whose 2 s (`RELAY_TIMEOUT`) are over; the `poll` timeout
   is the nearest deadline. Then `target::narrow` keeps what the target designates.
+- **Actions** (`new-tab`, `split`, `close`, `focus`, `send-text`, `send-key`): the windows
+  describe themselves first, only the one concerned when the target gives a window or a pane
+  (the server knows the window of each pane), so that a stuck window does not hold back the
+  others. `target::resolve` then finds the single target at the level of the action
+  (`level_of`: a window, a pane, or what the target designates for `close` and `focus`), and
+  a second `Command` carries the action with the id found. It has 2 s of its own
+  (`PendingAction`). The number of a command is never used again: the late answer to one
+  given up is ignored. A window that leaves instead of answering did a `close`, and nothing
+  else (`WindowGone`). The server adds the id of the window to `Reply::Created`.
+- **In the window**: an action takes the path of the shortcuts (`new_tab_with`,
+  `split_with`, `close`), `PaneStart` carrying the directory and program asked for. `close`
+  never opens the dialog, and `on_close = "ask"` stops the programs. `send-key` parses a
+  `Shortcut` and encodes its `press` for the mode of the pane, like a key of the keyboard;
+  what is typed goes to the target pane only, never to the broadcast ones.
 - **Who knows what**: the window gives its tabs, titles, focus and the command line of the
   running block; the server adds the UUID of the window, and the directory and foreground
   program of each pane, read from its PTYs, so that the UI thread never waits for them.

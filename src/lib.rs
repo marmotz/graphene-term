@@ -114,14 +114,18 @@ pub fn parse_ctl(args: &[String]) -> Result<CtlInvocation, String> {
 /// `graphene ctl`: has the multiplexing server do what `invocation` says, and returns
 /// the text to print. Starts nothing.
 pub fn ctl(invocation: CtlInvocation) -> Result<String, CtlFailure> {
-    let (action, target, json) = match invocation {
+    let (mut action, target, json, stdin) = match invocation {
         CtlInvocation::Help(text) => return Ok(text),
         CtlInvocation::Run {
             action,
             target,
             json,
-        } => (action, target, json),
+            stdin,
+        } => (action, target, json, stdin),
     };
+    if stdin && let mux::control::Action::SendText { text } = &mut action {
+        *text = mux::control::client::read_text(std::io::stdin().lock())?;
+    }
     let dir = config::runtime_dir()
         .map_err(|error| CtlFailure::NoServer(format!("no runtime folder: {error}")))?;
     let reply = mux::control::client::request(&dir, action, target)?;
@@ -156,7 +160,8 @@ pub fn run_mux(resume: Option<i32>) -> anyhow::Result<()> {
 #[doc(hidden)]
 pub mod mux_protocol {
     pub use crate::mux::control::{
-        Action, ControlError, Kind, PaneInfo, Reply, Request, TabInfo, Target, WindowInfo,
+        Action, ControlError, Created, Focused, Kind, PaneInfo, PaneLaunch, Reply, Request, Share,
+        SplitSide, TabInfo, Target, WindowInfo,
     };
     pub use crate::mux::protocol::{
         AttachedPane, AttachedWindow, CONTROL_HANDOFF_FORMAT, ClientMessage, Hello,

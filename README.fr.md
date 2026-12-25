@@ -81,9 +81,10 @@ décommenter la ligne ci-dessous.
   commande, même après une mise à jour. Une icône de la zone de notification (la barre
   des menus sous macOS) les rouvre ou les arrête :
   [onglets et panneaux](docs/fr/tabs-and-panes.md#fermeture-et-confirmation).
-- **Pilotage** : `graphene ctl list` affiche les fenêtres, onglets et panneaux avec leurs
-  répertoires et leurs commandes en cours, en texte ou en JSON pour vos scripts, y compris
-  ceux gardés en arrière-plan : [pilotage](docs/fr/remote-control.md).
+- **Pilotage** : depuis la ligne de commande ou un script, `graphene ctl` liste les
+  fenêtres, onglets et panneaux avec leurs répertoires et leurs commandes en cours, ouvre
+  des onglets, divise, ferme les panneaux ou leur donne le focus, et y tape du texte ou des
+  touches, avec une sortie JSON : [pilotage](docs/fr/remote-control.md).
 - **Taille de police par panneau**, avec `Ctrl+=` / `Ctrl+-` ou `Ctrl` + molette :
   [raccourcis clavier](docs/fr/keybindings.md#défilement-et-taille-de-police).
 - **Ligatures** et fonctionnalités OpenType des polices :

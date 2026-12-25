@@ -1072,7 +1072,10 @@ impl ServerMessage {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mux::control::{Candidate, Filter, Kind, PaneInfo, Snapshot, TabInfo, WindowInfo};
+    use crate::mux::control::{
+        Candidate, Created, Filter, Focused, Kind, PaneInfo, PaneLaunch, Share, Snapshot,
+        SplitSide, TabInfo, WindowInfo,
+    };
 
     fn client_messages() -> Vec<ClientMessage> {
         let pane = ServerPaneId(7);
@@ -1144,6 +1147,33 @@ mod tests {
                 action: Action::List,
                 target: every_condition(),
             }),
+            ClientMessage::Control(Request {
+                request: 4,
+                action: Action::NewTab {
+                    title: Some("logs".into()),
+                    launch: PaneLaunch {
+                        cwd: Some("/tmp".into()),
+                        command: Some(vec!["top".into()]),
+                    },
+                },
+                target: Target::default(),
+            }),
+            ClientMessage::CommandDone {
+                request: 6,
+                result: Ok(Reply::Created(Created {
+                    window: Uuid::from_u128(1),
+                    tab: Uuid::from_u128(2),
+                    pane: Uuid::from_u128(3),
+                })),
+            },
+            ClientMessage::CommandDone {
+                request: 7,
+                result: Ok(Reply::Focused(Focused { raised: true })),
+            },
+            ClientMessage::CommandDone {
+                request: 8,
+                result: Ok(Reply::Done),
+            },
             ClientMessage::CommandDone {
                 request: 4,
                 result: Ok(Reply::Described(WindowInfo {
@@ -1285,10 +1315,47 @@ mod tests {
                     }],
                 }),
             },
+            ServerMessage::ControlReply {
+                request: 6,
+                result: Err(ControlError::NoDirectory { path: "/a".into() }),
+            },
             ServerMessage::Command {
                 request: 6,
                 action: Action::Describe,
                 target: every_condition(),
+            },
+            ServerMessage::Command {
+                request: 7,
+                action: Action::Split {
+                    side: SplitSide::Down,
+                    share: Share::parse("0.3").unwrap(),
+                    launch: PaneLaunch::default(),
+                },
+                target: every_condition(),
+            },
+            ServerMessage::Command {
+                request: 8,
+                action: Action::Close,
+                target: Target::default(),
+            },
+            ServerMessage::Command {
+                request: 9,
+                action: Action::Focus,
+                target: Target::default(),
+            },
+            ServerMessage::Command {
+                request: 10,
+                action: Action::SendText {
+                    text: "é\r\n".into(),
+                },
+                target: Target::default(),
+            },
+            ServerMessage::Command {
+                request: 11,
+                action: Action::SendKey {
+                    keys: vec!["ctrl+c".into()],
+                },
+                target: Target::default(),
             },
         ]
     }
