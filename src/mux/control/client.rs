@@ -267,10 +267,11 @@ fn wait_event(stream: &UnixStream, output: BorrowedFd<'_>) -> io::Result<bool> {
         events,
         revents: 0,
     };
-    // Without any event asked, `output` only reports its end.
+    // `output` only reports its end. Linux does so whatever is asked, but macOS watches
+    // nothing without an event.
     let mut fds = [
         entry(stream.as_raw_fd(), libc::POLLIN),
-        entry(output.as_raw_fd(), 0),
+        entry(output.as_raw_fd(), libc::POLLHUP),
     ];
     loop {
         // SAFETY: `fds` is a valid array of `fds.len()` entries.

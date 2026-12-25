@@ -12,6 +12,7 @@ use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use graphene::mux_protocol::{
@@ -25,6 +26,9 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 const TIMEOUT: Duration = Duration::from_secs(10);
+/// How long a `graphene ctl` may run, more than it waits for the server: a stuck one fails
+/// its test instead of blocking the whole run.
+const CTL_TIMEOUT: Duration = Duration::from_secs(60);
 /// Size of the panes spawned by the tests.
 const SIZE: PtySize = PtySize {
     cols: 80,
@@ -931,7 +935,13 @@ fn run_ctl(server: &Server, args: &[&str]) -> (i32, String, String) {
 }
 
 fn outcome(ctl: Child) -> (i32, String, String) {
-    let output = ctl.wait_with_output().unwrap();
+    let (done, output) = mpsc::channel();
+    // A stuck command ends with its server, that the failed test stops.
+    std::thread::spawn(move || done.send(ctl.wait_with_output()));
+    let output = output
+        .recv_timeout(CTL_TIMEOUT)
+        .expect("graphene ctl is stuck")
+        .unwrap();
     (
         output.status.code().expect("an exit code"),
         String::from_utf8(output.stdout).unwrap(),
