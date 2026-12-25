@@ -73,6 +73,8 @@ pub struct Kitty {
     /// The in-line sequence of the images sent by temporary file or shared memory is kept
     /// for [`take_inline`](Self::take_inline).
     inline_media: bool,
+    /// See [`set_keep_sources`](Self::set_keep_sources).
+    keep_sources: bool,
     /// The command running is one of them.
     rewriting: bool,
     /// The base64 data it read, once decoded.
@@ -96,6 +98,7 @@ impl Kitty {
             cell_width: DEFAULT_CELL.0,
             cell_height: DEFAULT_CELL.1,
             inline_media: false,
+            keep_sources: false,
             rewriting: false,
             encoded: None,
             inline: None,
@@ -112,6 +115,12 @@ impl Kitty {
     /// See [`set_inline_media`](Self::set_inline_media).
     pub fn inline_media(&self) -> bool {
         self.inline_media
+    }
+
+    /// Whether the temporary files and shared memory (`t=t`, `t=s`), which reading
+    /// deletes, are left for another reader: their images then fail to load.
+    pub fn set_keep_sources(&mut self, keep: bool) {
+        self.keep_sources = keep;
     }
 
     /// The payload, sent in line, of the last command handled when it was rewritten (see
@@ -199,6 +208,9 @@ impl Kitty {
     /// failure gives the same error, and the data is kept for
     /// [`take_inline`](Self::take_inline) while a command is rewritten.
     fn load_pixels(&mut self, command: &Command, data: &[u8]) -> Result<Arc<Pixels>, Error> {
+        if self.keep_sources && matches!(command.medium, b't' | b's') {
+            return Err(Error::unreadable());
+        }
         let bytes = load(command, data)?;
         if command.medium == b'd' {
             return decode(command, bytes);
@@ -907,6 +919,21 @@ mod tests {
         assert_eq!(replayed.run_raw(&inline), ok("i=5"));
         assert_eq!(replayed.store.get(5).unwrap().frames[0].rgba, pixels);
         assert_eq!(replayed.cells(), setup.cells());
+    }
+
+    #[test]
+    fn a_source_kept_for_another_reader_is_not_read() {
+        let mut setup = Setup::new();
+        setup.kitty.set_keep_sources(true);
+        let pixels = rgba(1, 1, 3);
+        let (path, name) =
+            crate::renderer::graphics::testing::temp_image_file("kept-source", &pixels);
+        setup.run_raw(&format!("a=T,f=32,s=1,v=1,i=5,t=t;{name}"));
+        assert!(path.exists());
+        assert!(setup.store.get(5).is_none());
+        // One sent in line has no source to lose.
+        assert_eq!(setup.run("a=t,f=32,s=1,v=1,i=1", &pixels), ok("i=1"));
+        std::fs::remove_file(&path).unwrap();
     }
 
     #[test]

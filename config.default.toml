@@ -34,6 +34,8 @@
 # startup = "fresh"
 ## Closing a window while programs run in it: "ask", "keep" (they go on in the background) or "stop".
 # on_close = "ask"
+## Let `graphene ctl` list the windows, tabs and panes from the command line or a script (true or false).
+# remote_control = true
 
 # [scrollback]
 ## Number of history lines to keep, up to 100000.

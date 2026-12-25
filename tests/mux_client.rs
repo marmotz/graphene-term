@@ -52,11 +52,14 @@ impl Root {
     /// Starts this build's server on this root, away from the session bus.
     fn launcher(&self) -> Launcher {
         let root = self.0.to_string_lossy().into_owned();
+        let config = self.0.join("config").to_string_lossy().into_owned();
         Launcher {
             program: PathBuf::from(env!("CARGO_BIN_EXE_graphene")),
             env: vec![
                 ("XDG_RUNTIME_DIR".to_owned(), root.clone()),
                 ("TMPDIR".to_owned(), root),
+                // The server reads the configuration, never the user's.
+                ("XDG_CONFIG_HOME".to_owned(), config),
                 (
                     "DBUS_SESSION_BUS_ADDRESS".to_owned(),
                     "unix:path=/nonexistent".to_owned(),
@@ -128,6 +131,57 @@ fn a_window_starts_the_server_and_runs_its_program_there() {
     drop(shell);
     // Nothing left to keep: the server stops.
     assert!(eventually(|| !socket(&root.dir()).exists()));
+}
+
+/// Runs `graphene ctl list --json` on the server of `root` while `meanwhile` runs, and
+/// returns the first window it prints.
+fn first_listed(root: &Root, meanwhile: impl FnOnce()) -> serde_json::Value {
+    let ctl = std::process::Command::new(env!("CARGO_BIN_EXE_graphene"))
+        .args(["ctl", "list", "--json"])
+        .envs(root.launcher().env)
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    meanwhile();
+    let output = ctl.wait_with_output().unwrap();
+    assert!(output.status.success());
+    let mut snapshot: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    snapshot["windows"][0].take()
+}
+
+#[test]
+fn a_window_answers_the_remote_control_with_the_ids_of_its_panes() {
+    let root = Root::new();
+    let id = root.0.join("id");
+    let script = format!(
+        "printf '%s\\n' \"$GRAPHENE_PANE_ID\" > {}; exec sleep 30",
+        id.display()
+    );
+    let shell = root.start(&["sh", "-c", &script]);
+    // A window that cannot take the action yet refuses it at once.
+    let window = first_listed(&root, || {});
+    assert_eq!(window["responding"], false);
+
+    let commands = shell.take_commands();
+    let answer = |shell: &RemoteShell, commands: &std::sync::mpsc::Receiver<_>| {
+        let command = commands.recv_timeout(TIMEOUT).unwrap();
+        shell.describe(&command, "build");
+    };
+    let window = first_listed(&root, || answer(&shell, &commands));
+    assert_eq!(window["title"], "build");
+    assert!(eventually(
+        || std::fs::read_to_string(&id).is_ok_and(|text| text.ends_with('\n'))
+    ));
+    let id = std::fs::read_to_string(&id).unwrap();
+    let pane = &window["tabs"][0]["panes"][0];
+    assert_eq!(pane["id"], id.trim());
+
+    // The next window that takes the pane back is told the same.
+    drop(shell);
+    let shell = RemoteShell::reattach(&root.dir(), &root.launcher()).unwrap();
+    let commands = shell.take_commands();
+    let window = first_listed(&root, || answer(&shell, &commands));
+    assert_eq!(window["tabs"][0]["panes"][0]["id"], id.trim());
 }
 
 #[test]
@@ -619,4 +673,34 @@ fn an_image_sent_while_detached_is_lost_once_its_source_is_gone() {
     );
     assert!(!taken.has_image(9));
     taken.close_window();
+}
+
+#[test]
+fn a_window_is_told_that_someone_watches_even_before_it_listens() {
+    use std::io::BufRead;
+    let root = Root::new();
+    let shell = root.start(&["sleep", "30"]);
+    let mut ctl = std::process::Command::new(env!("CARGO_BIN_EXE_graphene"))
+        .args(["ctl", "watch"])
+        .envs(root.launcher().env)
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let told = shell.take_watching().recv_timeout(TIMEOUT).unwrap();
+    assert!(told.on && !told.opened);
+    // The last one is told again to who listens from now on.
+    let watching = shell.take_watching();
+    assert_eq!(watching.try_recv(), Ok(told));
+
+    let tab = uuid::Uuid::from_u128(1);
+    shell.tell_tab_opened(tab);
+    let mut line = String::new();
+    std::io::BufReader::new(ctl.stdout.take().unwrap())
+        .read_line(&mut line)
+        .unwrap();
+    assert!(line.starts_with("tab-opened  window "), "{line}");
+    assert!(line.ends_with(&format!("  tab {tab}\n")), "{line}");
+    assert!(ctl.wait().unwrap().success());
+    assert!(!watching.recv_timeout(TIMEOUT).unwrap().on);
+    shell.close_window();
 }

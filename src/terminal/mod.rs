@@ -29,11 +29,13 @@ use alacritty_terminal::sync::FairMutex;
 use alacritty_terminal::term::test::TermSize;
 use alacritty_terminal::term::{Config, Term};
 use alacritty_terminal::tty;
+use uuid::Uuid;
 use winit::event_loop::EventLoopProxy;
 
 use crate::config::profiles::Profile;
 use crate::input::keyboard_protocol::ModifyOtherKeys;
 use crate::mux::client::{self, Connection, DirCache, Launcher, PaneOutput, ReplayGate};
+use crate::mux::control::PANE_ID_VAR;
 use crate::mux::layout::{BookmarkLayout, Layout};
 use crate::mux::protocol::{DetachedWindow, ServerPaneId, WindowId};
 use crate::renderer::graphics::ImageStore;
@@ -67,11 +69,15 @@ pub enum UserEvent {
         allow(dead_code, reason = "sent by the OS notification backends")
     )]
     NotificationClicked(PaneId),
+    /// Whether `graphene ctl watch` wants the events of the window.
+    Watching(crate::mux::client::Watching),
     /// The answer of the save dialog of an export window: `None` when dismissed.
     ExportPath {
         window: u64,
         path: Option<std::path::PathBuf>,
     },
+    /// An action of the remote control, asked by the multiplexing server.
+    Control(crate::mux::client::ControlCommand),
     /// A command of the quick terminal socket.
     Quick(crate::quick_terminal::QuickCommand),
     /// The answer of the `path-lookup` thread for the path under the pointer.
@@ -215,11 +221,12 @@ pub enum Host {
 impl Host {
     /// Connects to the multiplexing server of this user, starting it when none runs;
     /// [`Host::Local`] when it cannot be reached within [`client::CONNECT_WAIT`] or is of
-    /// a newer version.
-    pub fn connect() -> Self {
+    /// a newer version. `token` is the one given by the `graphene ctl` that started this
+    /// window.
+    pub fn connect(token: Option<Uuid>) -> Self {
         let host = match crate::config::runtime_dir() {
             Ok(dir) => match Launcher::current() {
-                Ok(launcher) => Self::connect_to(&dir, &launcher),
+                Ok(launcher) => Self::connect_to(&dir, &launcher, token),
                 Err(error) => {
                     log::warn!("programs run in the window: no path to this binary: {error}");
                     Self::Local
@@ -238,8 +245,8 @@ impl Host {
     }
 
     /// Connects to the server of the runtime folder `dir`, started by `launcher`.
-    pub fn connect_to(dir: &Path, launcher: &Launcher) -> Self {
-        match Connection::open_window(dir, launcher) {
+    pub fn connect_to(dir: &Path, launcher: &Launcher, token: Option<Uuid>) -> Self {
+        match Connection::open_window(dir, launcher, token) {
             Ok(connection) => Self::Remote(Arc::new(connection)),
             Err(error) => {
                 log::warn!("programs run in the window: {error}");
@@ -310,7 +317,7 @@ impl Host {
             reopen(window.id);
         }
         if taken.is_none()
-            && let Err(error) = connection.create_window()
+            && let Err(error) = connection.create_window(None)
         {
             log::warn!("programs run in the window: {error}");
             return Some((Self::Local, None));
@@ -527,7 +534,7 @@ impl Terminal {
             Host::Local => {
                 let options = tty::Options {
                     shell: launch.map(|launch| tty::Shell::new(launch.program, launch.args)),
-                    env,
+                    env: local_env(env),
                     working_directory: cwd,
                     ..Default::default()
                 };
@@ -659,6 +666,16 @@ impl Terminal {
         match &self.backend {
             Backend::Local { .. } => None,
             Backend::Remote { pane, .. } => Some(*pane),
+        }
+    }
+
+    /// The id of this terminal shown to the user, `None` when it runs in this process.
+    pub fn uuid(&self) -> Option<uuid::Uuid> {
+        match &self.backend {
+            Backend::Local { .. } => None,
+            Backend::Remote {
+                connection, pane, ..
+            } => connection.pane_uuid(*pane),
         }
     }
 
@@ -932,6 +949,13 @@ fn remote_env(
     env
 }
 
+/// The variables `env` of a pane run by this process, which the server does not know: its
+/// id is emptied, not to be taken for the pane the window was started from.
+fn local_env(mut env: HashMap<String, String>) -> HashMap<String, String> {
+    env.insert(PANE_ID_VAR.to_owned(), String::new());
+    env
+}
+
 /// The directory a remote pane starts in: `cwd` when given, else `current`, the
 /// directory of this window as a local PTY inherits it. The server's own directory is
 /// `/`, never where Graphene was launched.
@@ -1084,6 +1108,17 @@ mod tests {
     }
 
     #[test]
+    fn a_pane_of_the_window_itself_has_no_id() {
+        let env = HashMap::from([
+            ("TERM".to_owned(), "xterm-256color".to_owned()),
+            (PANE_ID_VAR.to_owned(), "of-another-pane".to_owned()),
+        ]);
+        let env = local_env(env);
+        assert_eq!(env[PANE_ID_VAR], "");
+        assert_eq!(env["TERM"], "xterm-256color");
+    }
+
+    #[test]
     fn hex_is_lowercase_and_padded() {
         assert_eq!(hex(&[0x00, 0x0f, 0xab]), "000fab");
     }
@@ -1135,7 +1170,7 @@ mod tests {
             program: PathBuf::from("/nonexistent/graphene"),
             env: Vec::new(),
         };
-        let host = Host::connect_to(&dir, &launcher);
+        let host = Host::connect_to(&dir, &launcher, None);
         std::fs::remove_dir_all(&dir).unwrap();
         assert!(host.is_local());
         // Closing such a window has nothing to tell a server.

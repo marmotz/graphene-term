@@ -273,6 +273,8 @@ Une fois les profils et les layouts créés, lancez-les depuis :
 - la [palette de commandes](tabs-and-panes.md#palette-de-commandes) : **Ouvrir le layout**,
   **Nouvel onglet**, **Scinder à droite** et **Scinder en bas** pour chaque profil, et
   **Enregistrer comme layout** ;
+- un script, avec [`graphene ctl`](remote-control.md#ouvrir-des-fenêtres-onglets-et-panneaux) :
+  `new-tab --profile prod` ou `open-layout dev` ;
 - un raccourci à vous, réglé dans le groupe **Layouts et profils** de la section
   **Clavier** de l'[onglet des paramètres](configuration.md#onglet-des-paramètres), ou dans
   [`keybindings.toml`](keybindings.md#noms-des-actions) :

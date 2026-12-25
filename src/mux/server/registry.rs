@@ -4,6 +4,8 @@
 
 use std::collections::BTreeMap;
 
+use uuid::Uuid;
+
 use crate::mux::protocol::{DetachedWindow, ServerPaneId, WindowId};
 
 /// A connection of the server, unique for the life of the server.
@@ -13,9 +15,12 @@ pub struct ClientId(pub u64);
 /// One server window.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Window {
+    /// The id shown to the user, drawn when the window is created and kept until it is
+    /// forgotten, whoever is attached to it.
+    pub uuid: Uuid,
     /// Panes in creation order.
     pub panes: Vec<ServerPaneId>,
-    /// The opaque blob last written by `SetLayout`.
+    /// The blob last written by `SetLayout`.
     pub layout: String,
     /// The client attached to the window, `None` once it is detached.
     pub client: Option<ClientId>,
@@ -96,6 +101,7 @@ impl Registry {
         self.windows.insert(
             id,
             Window {
+                uuid: Uuid::now_v7(),
                 client: Some(client),
                 ..Window::default()
             },
@@ -180,6 +186,15 @@ impl Registry {
         };
         window.layout = layout;
         true
+    }
+
+    /// Replaces the layout blob of the detached window `window`.
+    pub fn replace_layout(&mut self, window: WindowId, layout: String) {
+        if let Some(window) = self.windows.get_mut(&window)
+            && window.client.is_none()
+        {
+            window.layout = layout;
+        }
     }
 
     /// Forgets `window` and returns its panes, for `CloseWindow`.
@@ -284,6 +299,20 @@ mod tests {
                 panes: vec![pane(1), pane(2)],
             }]
         );
+    }
+
+    #[test]
+    fn a_window_keeps_its_uuid_when_detached_then_attached() {
+        let mut registry = Registry::new();
+        let window = window_with(&mut registry, A, &[1]);
+        let other = window_with(&mut registry, B, &[2]);
+        let uuid = registry.get(window).unwrap().uuid;
+        assert_eq!(uuid.get_version_num(), 7);
+        assert_ne!(uuid, registry.get(other).unwrap().uuid);
+        registry.detach(A, 10);
+        assert_eq!(registry.get(window).unwrap().uuid, uuid);
+        assert_eq!(registry.attach(window, A, 20), Ok(()));
+        assert_eq!(registry.get(window).unwrap().uuid, uuid);
     }
 
     #[test]

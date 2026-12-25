@@ -225,6 +225,7 @@ settings-field = { $field ->
     [background-opacity] Opacidad del fondo
     [window-progress] Mostrar el progreso de los programas
     [on-close] Al cerrar una ventana
+    [remote-control] Permitir el control remoto
     [scrollback-lines] Líneas conservadas
     [cursor-shape] Forma
     [cursor-blinking] Parpadeo
@@ -276,6 +277,7 @@ settings-group = { $group ->
     [appearance] Apariencia
     [effects] Efectos
     [closing] Cierre
+    [remote-control] Control remoto
     [triggers] Activadores
     [limits] Límites
     [display] Visualización
@@ -301,6 +303,7 @@ settings-field-hint = { $field ->
     [background-opacity] De 0 (transparente) a 1 (opaco). Predeterminado: { $default }.
     [window-progress] Progreso en las pestañas y la barra de tareas. Predeterminado: activado.
     [on-close] Qué hace el cierre de una ventana con los programas aún en marcha. Predeterminado: preguntar.
+    [remote-control] El comando graphene ctl puede listar las ventanas, pestañas y paneles. Predeterminado: activado.
     [scrollback-lines] Líneas de historial que guarda cada panel. Predeterminado: { $default }.
     [cursor-shape] Forma del cursor; los programas pueden cambiarla. Predeterminado: bloque.
     [cursor-blinking] Hace parpadear el cursor; los programas pueden cambiarlo. Predeterminado: desactivado.

@@ -28,6 +28,9 @@ mod workspace;
 
 pub use app::{GridSize, Program};
 pub use mux::client::RestartOutcome;
+pub use mux::control::ControlLaunch;
+pub use mux::control::cli::Invocation as CtlInvocation;
+pub use mux::control::client::Failure as CtlFailure;
 
 /// Version of this build, computed by `build.rs`.
 pub const VERSION: &str = env!("GRAPHENE_VERSION");
@@ -41,7 +44,8 @@ pub const VERSION: &str = env!("GRAPHENE_VERSION");
 /// `attach` is a detached window of the multiplexing server handed over by the launch
 /// that took back the most recent one (`--attach`): nothing opens when it is gone or
 /// already taken back. `layout` (`--layout`) is the layout the window opens, instead of
-/// what `window.startup` says.
+/// what `window.startup` says. `control` is what the `graphene ctl` that started this
+/// window asked (`--control-token`): a new window, outside the saved session.
 pub fn run(
     program: Option<Program>,
     grid: GridSize,
@@ -49,23 +53,33 @@ pub fn run(
     restore_session: Option<std::path::PathBuf>,
     attach: Option<u64>,
     layout: Option<String>,
+    control: Option<ControlLaunch>,
 ) -> anyhow::Result<()> {
-    app::run(program, grid, no_restore, restore_session, attach, layout)
+    app::run(
+        program,
+        grid,
+        no_restore,
+        restore_session,
+        attach,
+        layout,
+        control,
+    )
 }
 
 /// Runs the resident quick terminal process (`graphene --quick`), hidden at startup
 /// when `hidden`, and returns its exit code: `4` when the quick terminal is disabled,
 /// `3` under Wayland, where it cannot run.
 /// Exits at once, with `0`, when another quick terminal process runs, after asking it
-/// to toggle its window unless `hidden`.
+/// to toggle its window, or to show it with `show`, unless `hidden`.
 ///
 /// `restore_session` and `attach` are the window it reopens, as for [`run`].
 pub fn run_quick(
     hidden: bool,
+    show: bool,
     restore_session: Option<std::path::PathBuf>,
     attach: Option<u64>,
 ) -> anyhow::Result<i32> {
-    app::run_quick(hidden, restore_session, attach)
+    app::run_quick(hidden, show, restore_session, attach)
 }
 
 /// The message to print for the exit code `code` of [`run_quick`], if any.
@@ -104,6 +118,45 @@ pub fn restart() -> Result<RestartOutcome, String> {
     mux::client::restart_server(&dir, &launcher)
 }
 
+/// Reads the arguments that follow `graphene ctl`. The error is the message to print.
+pub fn parse_ctl(args: &[String]) -> Result<CtlInvocation, String> {
+    mux::control::cli::parse(args, &mux::control::cli::Env::current())
+}
+
+/// `graphene ctl`: has the multiplexing server do what `invocation` says, and returns
+/// the text to print. Starts the server and a window only for an action that opens one.
+/// The events of `watch` are printed as they come instead.
+pub fn ctl(invocation: CtlInvocation) -> Result<String, CtlFailure> {
+    let (mut action, target, json, stdin) = match invocation {
+        CtlInvocation::Help(text) => return Ok(text),
+        CtlInvocation::Run {
+            action,
+            target,
+            json,
+            stdin,
+        } => (action, target, json, stdin),
+    };
+    if stdin && let mux::control::Action::SendText { text } = &mut action {
+        *text = mux::control::client::read_text(std::io::stdin().lock())?;
+    }
+    let dir = config::runtime_dir()
+        .map_err(|error| CtlFailure::NoServer(format!("no runtime folder: {error}")))?;
+    if let mux::control::Action::Watch { events } = action {
+        use std::os::fd::AsFd;
+        mux::control::client::watch(
+            &dir,
+            mux::client::Launcher::current,
+            events,
+            std::io::stdout().as_fd(),
+            |event| platform::cli_output::write_more(&mux::control::cli::event_line(event, json)),
+        )?;
+        return Ok(String::new());
+    }
+    let reply =
+        mux::control::client::request(&dir, mux::client::Launcher::current, action, target)?;
+    Ok(mux::control::cli::output(reply, json))
+}
+
 /// Whether `--quick-toggle` may go on for `quick`: the error message when the quick
 /// terminal is disabled.
 fn toggle_gate(quick: &config::QuickTerminalConfig) -> Result<(), String> {
@@ -131,9 +184,16 @@ pub fn run_mux(resume: Option<i32>) -> anyhow::Result<()> {
 /// The multiplexing protocol, for the integration tests of the server. Not a stable API.
 #[doc(hidden)]
 pub mod mux_protocol {
+    pub use crate::mux::control::events::{Change, Event, EventKind};
+    pub use crate::mux::control::{
+        Action, BlockStatus, BlockText, ControlError, Created, CreatedTab, Filter, Focused, Kind,
+        PaneInfo, PaneLaunch, Reply, Request, Share, SplitSide, TabInfo, Target, TextRange,
+        WindowInfo,
+    };
     pub use crate::mux::protocol::{
-        ClientMessage, Hello, KEEP_HANDOFF_FORMAT, PtySize, ServerMessage, ServerPaneId, Spawn,
-        WindowId, read_frame, write_frame,
+        AttachedPane, AttachedWindow, CONTROL_HANDOFF_FORMAT, ClientMessage, Hello,
+        KEEP_HANDOFF_FORMAT, PtySize, ServerMessage, ServerPaneId, Spawn, SpawnedPane, WindowId,
+        read_frame, write_frame,
     };
     pub use crate::mux::server::HANDOFF_FORMAT;
 }
@@ -148,7 +208,7 @@ pub mod mux_client {
 /// The command-line output, for the binary. Not a stable API.
 #[doc(hidden)]
 pub mod cli_output {
-    pub use crate::platform::cli_output::{eprintln, print, println};
+    pub use crate::platform::cli_output::{eprintln, print, println, write};
 }
 
 /// Lists and optionally removes unknown entries from the user's configuration file.

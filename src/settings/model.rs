@@ -344,6 +344,7 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
                 &[Field::EffectsWindow, Field::EffectsWindowScope],
             ),
             (Some(SettingsGroup::Closing), &[Field::OnClose]),
+            (Some(SettingsGroup::RemoteControl), &[Field::RemoteControl]),
         ],
         Section::Cursor => &[
             (None, &[Field::CursorShape, Field::CursorBlinking]),
@@ -440,6 +441,7 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::EffectsWindow,
             Field::EffectsWindowScope,
             Field::OnClose,
+            Field::RemoteControl,
         ],
         Section::Scrollback => &[Field::ScrollbackLines],
         Section::Cursor => &[
@@ -519,6 +521,7 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
         Field::WindowStartup => &["window", "startup"],
         Field::DefaultLayout => &["layouts", "default"],
         Field::OnClose => &["window", "on_close"],
+        Field::RemoteControl => &["window", "remote_control"],
         Field::ScrollbackLines => &["scrollback", "lines"],
         Field::CursorShape => &["cursor", "shape"],
         Field::CursorBlinking => &["cursor", "blinking"],
@@ -665,6 +668,7 @@ pub fn widget(field: Field) -> Widget {
         | Field::UpdatesCheck
         | Field::UpdatesWhatsNew
         | Field::WindowProgress
+        | Field::RemoteControl
         | Field::ThemeFollow
         | Field::NotificationsProgram
         | Field::NotificationsCommandFinished
@@ -1412,6 +1416,7 @@ impl SettingsModel {
             Field::WindowStartup => text(name_of(&WindowStartup::VALUES, c.window.startup)),
             Field::DefaultLayout => text(c.layouts.default.as_deref().unwrap_or_default()),
             Field::OnClose => text(name_of(&OnClose::VALUES, c.window.on_close)),
+            Field::RemoteControl => Value::Bool(c.window.remote_control),
             Field::ScrollbackLines => Value::Integer(c.scrollback_lines as i64),
             Field::CursorShape => text(name_of(&CursorShape::VALUES, c.cursor.shape)),
             Field::CursorBlinking => Value::Bool(c.cursor.blinking),
@@ -2149,6 +2154,7 @@ padding = 4.0
 background_opacity = 0.9
 progress = false
 on_close = "keep"
+remote_control = false
 [scrollback]
 lines = 500
 [cursor]
@@ -2204,6 +2210,7 @@ per_second = 0.2
         assert!(!m.on(Field::UpdatesCheck));
         assert!(!m.on(Field::UpdatesWhatsNew));
         assert!(!m.on(Field::WindowProgress));
+        assert!(!m.on(Field::RemoteControl));
         assert!(!m.on(Field::ThemeFollow));
         assert!(!m.on(Field::NotificationsProgram));
         assert!(!m.on(Field::NotificationsCommandFinished));
@@ -2221,6 +2228,7 @@ per_second = 0.2
         assert!(m.on(Field::UpdatesCheck));
         assert!(m.on(Field::UpdatesWhatsNew));
         assert!(m.on(Field::WindowProgress));
+        assert!(m.on(Field::RemoteControl));
         assert_eq!(m.text(Field::WindowStartup), "fresh");
         assert_eq!(m.text(Field::OnClose), "ask");
         assert!(m.on(Field::KeyboardIme));
@@ -2244,6 +2252,23 @@ per_second = 0.2
         );
         assert_eq!(widget(Field::KeyboardIme), Widget::Toggle);
         assert_eq!(path(Field::KeyboardIme), Some(&["keyboard", "ime"][..]));
+    }
+
+    #[test]
+    fn window_section_has_the_remote_control_toggle_in_a_group_of_its_own() {
+        assert_eq!(
+            section_groups(Section::Window).last(),
+            Some(&(
+                Some(SettingsGroup::RemoteControl),
+                &[Field::RemoteControl][..]
+            ))
+        );
+        assert_eq!(widget(Field::RemoteControl), Widget::Toggle);
+        let m = model("");
+        assert_eq!(
+            m.edit(Field::RemoteControl, Input::Toggle(false)),
+            Ok(set(&["window", "remote_control"], Value::Bool(false)))
+        );
     }
 
     #[test]

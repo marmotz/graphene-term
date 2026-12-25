@@ -225,6 +225,7 @@ settings-field = { $field ->
     [background-opacity] Opacità dello sfondo
     [window-progress] Mostra l'avanzamento dei programmi
     [on-close] Alla chiusura di una finestra
+    [remote-control] Consenti il controllo remoto
     [scrollback-lines] Righe conservate
     [cursor-shape] Forma
     [cursor-blinking] Lampeggio
@@ -276,6 +277,7 @@ settings-group = { $group ->
     [appearance] Aspetto
     [effects] Effetti
     [closing] Chiusura
+    [remote-control] Controllo remoto
     [triggers] Attivazione
     [limits] Limiti
     [display] Visualizzazione
@@ -301,6 +303,7 @@ settings-field-hint = { $field ->
     [background-opacity] Da 0 (trasparente) a 1 (opaco). Predefinito: { $default }.
     [window-progress] Avanzamento nelle schede e nella barra. Predefinito: attivo.
     [on-close] Cosa fa la chiusura di una finestra ai programmi ancora in esecuzione. Predefinito: chiedi.
+    [remote-control] Il comando graphene ctl può elencare finestre, schede e riquadri. Predefinito: attivo.
     [scrollback-lines] Righe di cronologia tenute da ogni riquadro. Predefinito: { $default }.
     [cursor-shape] Forma del cursore; i programmi possono cambiarla. Predefinito: blocco.
     [cursor-blinking] Fa lampeggiare il cursore; i programmi possono cambiarlo. Predefinito: disattivo.

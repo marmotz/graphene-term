@@ -276,6 +276,8 @@ Una volta creati profili e layout, avviali da:
 - la [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi): **Apri il layout**,
   **Nuova scheda**, **Dividi a destra** e **Dividi in basso** per ogni profilo, e
   **Salva come layout**;
+- uno script, con [`graphene ctl`](remote-control.md#aprire-finestre-schede-e-riquadri):
+  `new-tab --profile prod` o `open-layout dev`;
 - una tua scorciatoia, impostata nel gruppo **Layout e profili** della sezione
   **Tastiera** della [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni),
   o in [`keybindings.toml`](keybindings.md#nomi-delle-azioni):

@@ -473,7 +473,9 @@ impl View {
         frame.inner_margin.left = CONTENT_MARGIN;
         frame.inner_margin.right = CONTENT_MARGIN;
         CentralPanel::default().frame(frame).show(ui, |ui| {
-            let mut area = ScrollArea::vertical();
+            // An animated area keeps the target of a discarded pass and adds the next one to
+            // it, past the match.
+            let mut area = ScrollArea::vertical().animated(!self.must_show_match());
             if let Some(offset) = self.restore_scroll {
                 area = area.vertical_scroll_offset(offset);
             }
@@ -519,15 +521,24 @@ impl View {
         edits
     }
 
-    /// Where the first match of the page is, until the page has scrolled to it: once per
-    /// section and per search.
+    /// Whether the page has yet to scroll to its first match: once per section and per
+    /// search.
+    fn must_show_match(&self) -> bool {
+        self.marks.query().is_some_and(|query| {
+            !self
+                .scrolled_to
+                .as_ref()
+                .is_some_and(|(section, scrolled)| *section == self.section && scrolled == query)
+        })
+    }
+
+    /// Where the first match of the page is, until the page has scrolled to it.
     fn match_to_show(&self) -> Option<Rect> {
-        let query = self.marks.query()?;
-        let done = self
-            .scrolled_to
-            .as_ref()
-            .is_some_and(|(section, scrolled)| *section == self.section && scrolled == query);
-        if done { None } else { self.marks.first() }
+        if self.must_show_match() {
+            self.marks.first()
+        } else {
+            None
+        }
     }
 
     /// The search field, over the sections; returns whether its text changed. `Escape`
@@ -5686,6 +5697,7 @@ mod tests {
         let ctx = marking_context();
         for (section, title) in [
             (SettingsSection::Window, SettingsGroup::Closing),
+            (SettingsSection::Window, SettingsGroup::RemoteControl),
             (SettingsSection::Links, SettingsGroup::OpenRules),
             (SettingsSection::Hints, SettingsGroup::HintPatterns),
             (SettingsSection::Ssh, SettingsGroup::Hosts),
@@ -5938,10 +5950,21 @@ mod tests {
 
     #[test]
     fn a_section_clicked_during_a_search_scrolls_to_its_first_match() {
+        // Far down the window section, but not at its end.
+        for (path, field) in [
+            ("window.progress", Field::WindowProgress),
+            ("effects.window_scope", Field::EffectsWindowScope),
+        ] {
+            clicking_the_window_section_shows(path, field);
+        }
+    }
+
+    /// Searches `path` from the effects section, clicks the window section in the sidebar
+    /// and checks that the label of `field` is shown.
+    fn clicking_the_window_section_shows(path: &str, field: Field) {
         let model = model("");
         let ctx = context();
-        // Found in the effects section, shown, and at the end of the window section.
-        let mut view = view_searching(SettingsSection::Effects, "effects.window_scope");
+        let mut view = view_searching(SettingsSection::Effects, path);
         let output = drawn(&ctx, &mut view, &model, LOW);
         let row = rect_of(
             &drawn_texts(&output),
@@ -5969,12 +5992,12 @@ mod tests {
         }
         assert_eq!(view.section, SettingsSection::Window);
         let output = drawn(&ctx, &mut view, &model, LOW);
-        let label = last_rect_of(
-            &drawn_texts(&output),
-            &french(Msg::Field(Field::EffectsWindowScope)),
-        );
+        let label = last_rect_of(&drawn_texts(&output), &french(Msg::Field(field)));
         assert!(view.scroll > 0.0);
-        assert!(label.top() > 0.0 && label.bottom() < LOW, "{label:?}");
+        assert!(
+            label.top() > 0.0 && label.bottom() < LOW,
+            "{path} {label:?}"
+        );
     }
 
     #[test]

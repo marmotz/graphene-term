@@ -46,6 +46,9 @@ finestre o nelle scorciatoie da tastiera del tuo sistema (per esempio `F12`).
 C'è sempre un solo quick terminal per utente: eseguire il comando più volte insieme non
 ne apre mai un secondo.
 
+Per mostrarlo o nasconderlo qualunque sia il suo stato, per esempio da uno script, usa
+[`graphene ctl show` e `graphene ctl hide`](remote-control.md#mostrare-e-nascondere-il-quick-terminal).
+
 ## Scorciatoia globale
 
 Invece di associare il comando nel tuo sistema, puoi dare al quick terminal una

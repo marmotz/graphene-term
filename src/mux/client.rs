@@ -15,6 +15,7 @@
 //! clipboard, bell).
 
 use std::collections::HashMap;
+use std::ffi::OsString;
 use std::fmt;
 use std::io::{self, Read};
 use std::net::Shutdown;
@@ -22,7 +23,7 @@ use std::os::unix::fs::MetadataExt;
 use std::os::unix::net::UnixStream;
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitStatus, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, SyncSender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -34,10 +35,15 @@ use alacritty_terminal::term::test::TermSize;
 use alacritty_terminal::term::{Term, TermMode};
 use semver::Version;
 
+use uuid::Uuid;
+
+use super::control::events::{Change, Event as ControlEvent};
+use super::control::{Action, ControlError, Reply, Target};
 use super::layout::BookmarkLayout;
 use super::protocol::{
-    ClientMessage, DetachedWindow, ForegroundProgram, FrameDecoder, Hello, KEEP_HANDOFF_FORMAT,
-    ProtocolError, PtySize, ServerMessage, ServerPaneId, Spawn, WindowId, read_frame, write_frame,
+    AttachedPane, ClientMessage, DetachedWindow, ForegroundProgram, FrameDecoder, Hello,
+    KEEP_HANDOFF_FORMAT, ProtocolError, PtySize, ServerMessage, ServerPaneId, Spawn, WindowId,
+    read_frame, write_frame,
 };
 use super::server::{HANDOFF_FORMAT, socket_path};
 use crate::terminal::pty::{OutputPatch, OutputReader};
@@ -156,6 +162,28 @@ impl Launcher {
         let mut intermediate = command.spawn()?;
         intermediate.wait()?;
         Ok(())
+    }
+
+    /// Starts `program` with `args`, a window, in a session of its own: it outlives this
+    /// process and its terminal. The caller waits for it, or leaves it to `init`.
+    pub fn open_window(&self, args: &[OsString]) -> io::Result<Child> {
+        let mut command = Command::new(&self.program);
+        command
+            .args(args)
+            .envs(self.env.iter().map(|(key, value)| (key, value)))
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        // SAFETY: `setsid` is async-signal-safe, as `pre_exec` requires.
+        unsafe {
+            command.pre_exec(|| {
+                if libc::setsid() == -1 {
+                    return Err(io::Error::last_os_error());
+                }
+                Ok(())
+            });
+        }
+        command.spawn()
     }
 }
 
@@ -348,6 +376,38 @@ fn connect_existing(dir: &Path) -> io::Result<Option<UnixStream>> {
     }
 }
 
+/// Connects to the server of `dir` for `graphene ctl` and greets it. When none runs, it is
+/// started if `start`, else `None`. A server of an older version is first handed over to
+/// the binary of `launcher`, as [`Connection::open`] does; one that cannot be is used as it is.
+pub(super) fn open_running(
+    dir: &Path,
+    launcher: impl Fn() -> io::Result<Launcher>,
+    start: bool,
+) -> Result<Option<(UnixStream, Hello)>, ConnectError> {
+    let reach = || {
+        let stream = match connect_existing(dir) {
+            Ok(None) if start => launcher().and_then(|launcher| connect(dir, &launcher).map(Some)),
+            stream => stream,
+        };
+        stream.map_err(ConnectError::Unreachable)
+    };
+    let Some(stream) = reach()? else {
+        return Ok(None);
+    };
+    // It may be handing over already, and greets once the new binary runs.
+    let (mut stream, mut hello) = greet_on(stream, UPGRADE_TIMEOUT)?;
+    if upgradable(&hello, &crate::update::current_version()) {
+        let launcher = launcher().map_err(ConnectError::Unreachable)?;
+        hand_over(stream, &launcher.program)?;
+        let Some(again) = reach()? else {
+            return Ok(None);
+        };
+        (stream, hello) = greet_on(again, UPGRADE_TIMEOUT)?;
+    }
+    say_hello(&mut stream)?;
+    Ok(Some((stream, hello)))
+}
+
 /// Hands the server of `dir` over to the binary of `launcher`, whatever its version,
 /// and checks that the same server listens again. Never starts a server.
 ///
@@ -510,7 +570,7 @@ impl ReplayGate {
 
 /// What the window sends back to the server once a pane's output is parsed.
 #[derive(Debug, Default)]
-struct Parsed {
+pub(super) struct Parsed {
     /// The kitty graphics replies, for the program.
     replies: Vec<u8>,
     /// The images rewritten in line, for the journal: sent before `trim`, whose offset
@@ -596,7 +656,7 @@ impl<L: EventListener> PaneOutput<L> {
     /// Parses `bytes`, a range the server kept of output its journal dropped, which
     /// starts at the absolute offset `start`. The ranges come oldest first, before
     /// [`PaneOutput::replay`].
-    fn replay_kept(&mut self, start: u64, bytes: &[u8]) {
+    pub(super) fn replay_kept(&mut self, start: u64, bytes: &[u8]) {
         if !lock(&self.timeline).is_replaying() {
             self.begin_replay();
         }
@@ -639,7 +699,7 @@ impl<L: EventListener> PaneOutput<L> {
     /// folds are applied. An image sent by file while no window was attached is
     /// rewritten in line if its source is still there. Returns what to send back: no
     /// replies, the program does not wait for them any more.
-    fn replay(&mut self, from_offset: u64, truncated: bool, bytes: &[u8]) -> Parsed {
+    pub(super) fn replay(&mut self, from_offset: u64, truncated: bool, bytes: &[u8]) -> Parsed {
         let kept = lock(&self.timeline).is_replaying();
         if !kept {
             self.begin_replay();
@@ -750,6 +810,36 @@ enum Pending<L: EventListener> {
     },
 }
 
+/// An action of the remote control the server asks the window for, to answer with
+/// [`Connection::command_done`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ControlCommand {
+    pub request: u64,
+    pub action: Action,
+    pub target: Target,
+}
+
+/// Takes the actions of the remote control, on the reader thread.
+type CommandHandler = Box<dyn Fn(ControlCommand) + Send>;
+
+/// Whether the server wants the events of the window ([`ServerMessage::Watching`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Watching {
+    pub on: bool,
+    /// The window just opened: the focus it has is news too.
+    pub opened: bool,
+}
+
+/// Takes what [`Watching`] says, on the reader thread.
+type WatchingHandler = Box<dyn Fn(Watching) + Send>;
+
+/// The last [`Watching`] received, and who takes it.
+#[derive(Default)]
+struct WatchingSlot {
+    last: Option<Watching>,
+    handler: Option<WatchingHandler>,
+}
+
 /// What the window and its reader thread share.
 struct Inner<L: EventListener> {
     writer: Mutex<UnixStream>,
@@ -762,6 +852,12 @@ struct Inner<L: EventListener> {
     control_turn: Mutex<()>,
     next_request: AtomicU64,
     panes: Mutex<HashMap<ServerPaneId, Arc<Mutex<PaneOutput<L>>>>>,
+    /// The id shown to the user of each pane, kept once its program ended: the window
+    /// may still show it.
+    uuids: Mutex<HashMap<ServerPaneId, Uuid>>,
+    /// `None` until the window can take them.
+    commands: Mutex<Option<CommandHandler>>,
+    watching: Mutex<WatchingSlot>,
     pending: Mutex<HashMap<u64, Pending<L>>>,
     /// The server takes [`ClientMessage::Keep`].
     keeps: bool,
@@ -783,10 +879,14 @@ pub struct Connection<L: EventListener> {
 
 impl<L: EventListener + Clone + Send + 'static> Connection<L> {
     /// Connects to the server of `dir` (see [`connect`]), greets it and creates the
-    /// window of this connection.
-    pub fn open_window(dir: &Path, launcher: &Launcher) -> Result<Self, ConnectError> {
+    /// window of this connection, with `token` (see [`Connection::create_window`]).
+    pub fn open_window(
+        dir: &Path,
+        launcher: &Launcher,
+        token: Option<Uuid>,
+    ) -> Result<Self, ConnectError> {
         let connection = Self::open(dir, launcher)?;
-        connection.create_window()?;
+        connection.create_window(token)?;
         Ok(connection)
     }
 
@@ -843,6 +943,9 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
             control_turn: Mutex::new(()),
             next_request: AtomicU64::new(0),
             panes: Mutex::new(HashMap::new()),
+            uuids: Mutex::new(HashMap::new()),
+            commands: Mutex::new(None),
+            watching: Mutex::new(WatchingSlot::default()),
             pending: Mutex::new(HashMap::new()),
             keeps: hello.handoff_format >= KEEP_HANDOFF_FORMAT,
             keep_turn: Mutex::new(()),
@@ -855,10 +958,11 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
         Ok(Self { inner })
     }
 
-    /// Creates the server window of this connection, empty.
-    pub fn create_window(&self) -> Result<WindowId, ConnectError> {
-        match self.inner.control(&ClientMessage::CreateWindow)? {
-            ServerMessage::WindowCreated { window } => {
+    /// Creates the server window of this connection, empty. `token` is the one given by
+    /// the `graphene ctl` that started this window.
+    pub fn create_window(&self, token: Option<Uuid>) -> Result<WindowId, ConnectError> {
+        match self.inner.control(&ClientMessage::CreateWindow { token })? {
+            ServerMessage::WindowCreated { window, .. } => {
                 *lock(&self.inner.window) = Some(window);
                 Ok(window)
             }
@@ -901,10 +1005,11 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
         // Each pane answers with the size its output was recorded at: the reader
         // thread keeps it in the pane output while the answer passes by, since the
         // replays follow on that thread (issue #461); only the panes are kept here.
-        let result = result.map(|panes| {
-            panes
+        let result = result.map(|attached| {
+            attached
+                .panes
                 .into_iter()
-                .map(|(pane, _size)| pane)
+                .map(|pane| pane.pane)
                 .collect::<Vec<_>>()
         });
         let mut panes = lock(&self.inner.panes);
@@ -970,6 +1075,41 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
         })
     }
 
+    /// Has `handler` take the actions of the remote control. Those that came before are
+    /// refused.
+    pub fn on_command(&self, handler: impl Fn(ControlCommand) + Send + 'static) {
+        *lock(&self.inner.commands) = Some(Box::new(handler));
+    }
+
+    /// Answers the [`ControlCommand`] numbered `request`.
+    pub fn command_done(&self, request: u64, result: Result<Reply, ControlError>) {
+        self.inner
+            .send(&ClientMessage::CommandDone { request, result });
+    }
+
+    /// Has `handler` told whether the server wants the events of the window, at once when
+    /// it already said so: the window is created before it can take them.
+    pub fn on_watching(&self, handler: impl Fn(Watching) + Send + 'static) {
+        let mut slot = lock(&self.inner.watching);
+        if let Some(last) = slot.last {
+            handler(last);
+        }
+        slot.handler = Some(Box::new(handler));
+    }
+
+    /// Tells the server what happened in the window, which it asked for
+    /// ([`Connection::on_watching`]).
+    pub fn tell(&self, change: Change) {
+        let window = Uuid::nil();
+        self.inner
+            .send(&ClientMessage::Event(ControlEvent { change, window }));
+    }
+
+    /// The id of `pane` shown to the user, `None` when the server is too old to tell.
+    pub fn pane_uuid(&self, pane: ServerPaneId) -> Option<Uuid> {
+        lock(&self.inner.uuids).get(&pane).copied()
+    }
+
     /// The server window of this connection, once created or attached.
     pub fn window(&self) -> Option<WindowId> {
         *lock(&self.inner.window)
@@ -1031,6 +1171,7 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
     /// Stops the program of `pane` and forgets its output.
     pub fn close_pane(&self, pane: ServerPaneId) {
         lock(&self.inner.panes).remove(&pane);
+        lock(&self.inner.uuids).remove(&pane);
         self.inner.send(&ClientMessage::ClosePane { pane });
     }
 
@@ -1304,9 +1445,12 @@ impl<L: EventListener + Clone> Inner<L> {
                 // size the server does not know (`cols = 0`, or an old server
                 // that sends none) reads as no recorded size, and the replay
                 // runs in the grid of the pane as before (issue #461).
-                if let Ok(panes) = &result {
+                if let Ok(attached) = &result {
+                    for AttachedPane { pane, uuid, .. } in &attached.panes {
+                        self.identify(*pane, *uuid);
+                    }
                     let outputs = lock(&self.panes);
-                    for (pane, size) in panes {
+                    for AttachedPane { pane, size, .. } in &attached.panes {
                         if let Some(output) = outputs.get(pane) {
                             lock(output).recorded = (size.cols != 0).then(|| window_size(*size));
                         }
@@ -1322,6 +1466,10 @@ impl<L: EventListener + Clone> Inner<L> {
             }
             ServerMessage::Spawned { request, result } => {
                 let pending = lock(&self.pending).remove(&request);
+                if let Ok(spawned) = &result {
+                    self.identify(spawned.pane, spawned.uuid);
+                }
+                let result = result.map(|spawned| spawned.pane);
                 if let Some(Pending::Spawn { output, reply }) = pending {
                     if let Ok(pane) = result {
                         lock(&self.panes).insert(pane, output);
@@ -1363,7 +1511,39 @@ impl<L: EventListener + Clone> Inner<L> {
                 let pending = lock(&self.pending).remove(&request);
                 self.dir_answered(pending, path);
             }
+            ServerMessage::Command {
+                request,
+                action,
+                target,
+            } => match &*lock(&self.commands) {
+                Some(handler) => handler(ControlCommand {
+                    request,
+                    action,
+                    target,
+                }),
+                None => {
+                    self.send(&ClientMessage::CommandDone {
+                        request,
+                        result: Err(ControlError::Unsupported),
+                    });
+                }
+            },
+            ServerMessage::Watching { on, opened } => {
+                let watching = Watching { on, opened };
+                let mut slot = lock(&self.watching);
+                slot.last = Some(watching);
+                if let Some(handler) = &slot.handler {
+                    handler(watching);
+                }
+            }
             other => log::debug!("unexpected message of the multiplexing server: {other:?}"),
+        }
+    }
+
+    /// Records the id of `pane` shown to the user, nil from a server too old to tell.
+    fn identify(&self, pane: ServerPaneId, uuid: Uuid) {
+        if !uuid.is_nil() {
+            lock(&self.uuids).insert(pane, uuid);
         }
     }
 
@@ -1464,11 +1644,11 @@ fn window_size(size: PtySize) -> WindowSize {
     }
 }
 
-fn send(stream: &mut UnixStream, message: &ClientMessage) -> Result<(), ConnectError> {
+pub(super) fn send(stream: &mut UnixStream, message: &ClientMessage) -> Result<(), ConnectError> {
     write_frame(stream, &message.to_frame()).map_err(ConnectError::Unreachable)
 }
 
-fn receive(stream: &mut UnixStream) -> Result<ServerMessage, ConnectError> {
+pub(super) fn receive(stream: &mut UnixStream) -> Result<ServerMessage, ConnectError> {
     match read_frame(stream)? {
         Some(frame) => Ok(ServerMessage::from_frame(&frame)?),
         None => Err(ConnectError::Unreachable(
@@ -1477,7 +1657,7 @@ fn receive(stream: &mut UnixStream) -> Result<ServerMessage, ConnectError> {
     }
 }
 
-fn unexpected(message: &ServerMessage) -> ConnectError {
+pub(super) fn unexpected(message: &ServerMessage) -> ConnectError {
     ConnectError::Protocol(ProtocolError::Io(io::Error::other(format!(
         "unexpected {message:?}"
     ))))
@@ -2559,11 +2739,14 @@ pub mod testing {
     use alacritty_terminal::sync::FairMutex;
     use alacritty_terminal::term::test::TermSize;
     use alacritty_terminal::term::{Config, Term};
+    use uuid::Uuid;
 
     use super::{
-        Connection, HANDSHAKE_TIMEOUT, Launcher, PaneOutput, ReplayGate, RestartOutcome, greet,
-        hand_over, lock, restart_server,
+        Connection, ControlCommand, HANDSHAKE_TIMEOUT, Launcher, PaneOutput, ReplayGate,
+        RestartOutcome, Watching, greet, hand_over, lock, restart_server,
     };
+    use crate::mux::control::events::Change;
+    use crate::mux::control::{PaneInfo, Reply, TabInfo, WindowInfo};
     use crate::mux::protocol::{ServerPaneId, WindowId};
     use crate::renderer::graphics::ImageStore;
     use crate::terminal::pty::OutputReader;
@@ -2656,7 +2839,7 @@ pub mod testing {
     impl RemoteShell {
         pub fn start(dir: &Path, launcher: &Launcher, argv: &[&str]) -> Result<Self, String> {
             let connection =
-                Connection::open_window(dir, launcher).map_err(|error| error.to_string())?;
+                Connection::open_window(dir, launcher, None).map_err(|error| error.to_string())?;
             let (output, term, timeline, events, images) = output(SIZE);
             let pane = connection.spawn(
                 argv[0].to_owned(),
@@ -2736,6 +2919,59 @@ pub mod testing {
         /// Whether the server closed the connection while the program ran.
         pub fn interrupted(&self) -> bool {
             self.connection.interrupted()
+        }
+
+        /// Has the window take the actions of the remote control, which it refuses until
+        /// then.
+        pub fn take_commands(&self) -> Receiver<ControlCommand> {
+            let (sender, commands) = mpsc::channel();
+            self.connection.on_command(move |command| {
+                #[expect(
+                    clippy::let_underscore_must_use,
+                    reason = "the test may already be over"
+                )]
+                let _ = sender.send(command);
+            });
+            commands
+        }
+
+        /// Takes whether the server wants the events of the window.
+        pub fn take_watching(&self) -> Receiver<Watching> {
+            let (sender, watching) = mpsc::channel();
+            self.connection.on_watching(move |told| {
+                #[expect(
+                    clippy::let_underscore_must_use,
+                    reason = "the test may already be over"
+                )]
+                let _ = sender.send(told);
+            });
+            watching
+        }
+
+        /// Tells the server that the tab `tab` opened.
+        pub fn tell_tab_opened(&self, tab: Uuid) {
+            self.connection.tell(Change::TabOpened { tab });
+        }
+
+        /// Answers `command` with a window of one tab, `title`, holding the pane.
+        pub fn describe(&self, command: &ControlCommand, title: &str) {
+            let pane = PaneInfo {
+                id: self.connection.pane_uuid(self.pane).unwrap_or_default(),
+                active: true,
+                ..PaneInfo::default()
+            };
+            let tab = TabInfo {
+                title: title.to_owned(),
+                active: true,
+                panes: vec![pane],
+                ..TabInfo::default()
+            };
+            let window = WindowInfo {
+                tabs: vec![tab],
+                ..WindowInfo::default()
+            };
+            self.connection
+                .command_done(command.request, Ok(Reply::Described(window)));
         }
 
         /// The id of the window on the server.

@@ -9,6 +9,8 @@ pub mod tree;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
+use uuid::Uuid;
+
 use crate::config::TabPosition;
 use crate::i18n::Direction;
 use crate::state::session::{NodeSnapshot, TabSnapshot};
@@ -85,6 +87,9 @@ impl TabBarPosition {
 /// zoomed to the whole tab.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tab {
+    /// The id shown to the user, kept as long as the tab lives and given back by its
+    /// snapshot.
+    pub id: Uuid,
     pub tree: Node,
     pub active: PaneId,
     pub zoomed: bool,
@@ -99,6 +104,7 @@ pub struct Tab {
 impl Tab {
     fn new(pane: PaneId) -> Self {
         Self {
+            id: Uuid::now_v7(),
             tree: Node::Leaf(pane),
             active: pane,
             zoomed: false,
@@ -364,6 +370,7 @@ impl<P> Workspace<P> {
                 shown = Some(self.tabs.len());
             }
             self.tabs.push(Tab {
+                id: saved.id,
                 tree,
                 active,
                 zoomed,
@@ -578,6 +585,7 @@ impl<P> Workspace<P> {
         let broadcast = std::mem::take(&mut self.tabs[index].broadcast);
         let custom_title = self.tabs[index].custom_title.take();
         self.tabs[index] = Tab {
+            id: self.tabs[index].id,
             tree,
             active: id,
             zoomed: false,
@@ -813,10 +821,22 @@ impl<P> Workspace<P> {
         geometry: Geometry,
         spawn: impl FnOnce(PaneId) -> Option<P>,
     ) -> Option<PaneId> {
+        self.split_at(axis, 0.5, geometry, spawn)
+    }
+
+    /// [`Workspace::split`], the new pane taking the `share` of the active one, between
+    /// 0 and 1.
+    pub fn split_at(
+        &mut self,
+        axis: Axis,
+        share: f32,
+        geometry: Geometry,
+        spawn: impl FnOnce(PaneId) -> Option<P>,
+    ) -> Option<PaneId> {
         let target = self.active_pane_id()?;
         let id = self.allocate_id();
         let tab = self.tabs.get_mut(self.active)?;
-        if !tab.tree.split(target, axis, id, geometry) {
+        if !tab.tree.split_at(target, axis, id, share, geometry) {
             return None;
         }
         let Some(pane) = spawn(id) else {
@@ -894,12 +914,17 @@ impl<P> Workspace<P> {
 
     /// Whether [`Self::split`] along `axis` would fit the active pane of the shown tab.
     pub fn can_split(&self, axis: Axis, geometry: Geometry) -> bool {
+        self.can_split_at(axis, 0.5, geometry)
+    }
+
+    /// Whether [`Self::split_at`] along `axis` would fit the active pane of the shown tab.
+    pub fn can_split_at(&self, axis: Axis, share: f32, geometry: Geometry) -> bool {
         let Some(tab) = self.active_tab() else {
             return false;
         };
         let mut tree = tab.tree.clone();
         let probe = PaneId(self.next_id);
-        tree.split(tab.active, axis, probe, geometry)
+        tree.split_at(tab.active, axis, probe, share, geometry)
     }
 
     /// Whether [`Self::resize_active`] toward `direction` would move a divider.
@@ -996,12 +1021,13 @@ impl<P: TitleSource> Workspace<P> {
 impl<P: TitleSource + FontOffsetSource + ProfileSource> Workspace<P> {
     /// What the session saves of the tabs: each split tree with its ratios and the
     /// current directory and font offset of each pane, the custom title, the active pane by its rank
-    /// among the leaves, the zoom; and the index of the shown tab.
+    /// among the leaves, the zoom, the id; and the index of the shown tab.
     pub fn snapshot(&self) -> (Vec<TabSnapshot>, usize) {
         let tabs = self
             .tabs
             .iter()
             .map(|tab| TabSnapshot {
+                id: tab.id,
                 title: tab.custom_title.clone(),
                 tree: self.node_snapshot(&tab.tree),
                 active: tab
@@ -1934,6 +1960,7 @@ mod tests {
         assert_eq!(
             tabs[1],
             TabSnapshot {
+                id: ws.tabs()[1].id,
                 title: None,
                 tree: NodeSnapshot::Pane {
                     cwd: None,
@@ -1962,6 +1989,28 @@ mod tests {
                 ..Fake::default()
             })
         })
+    }
+
+    #[test]
+    fn tabs_keep_their_id_and_a_pane_moved_to_a_new_tab_gets_another() {
+        let mut ws = workspace(&[3, 1]);
+        let (first, second) = (ws.tabs()[0].id, ws.tabs()[1].id);
+        assert_ne!(first, second);
+        assert_eq!(first.get_version_num(), 7);
+        assert!(ws.move_tab(0, 1));
+        assert_eq!([ws.tabs()[0].id, ws.tabs()[1].id], [second, first]);
+
+        let leaves = ws.tabs()[1].tree.leaves();
+        assert!(ws.detach(leaves[0]));
+        assert!(ws.move_pane_to_new_tab(leaves[1]));
+        let ids: BTreeSet<_> = ws.tabs().iter().map(|tab| tab.id).collect();
+        assert_eq!(ids.len(), 4);
+        assert!(ids.contains(&first) && ids.contains(&second));
+
+        // The tab a pane is moved into stays the same tab.
+        let target = ws.tabs()[0].tree.leaves()[0];
+        assert!(ws.move_pane(leaves[0], target, Direction::Right, geometry()));
+        assert_eq!(ws.active_tab().map(|tab| tab.id), Some(second));
     }
 
     #[test]

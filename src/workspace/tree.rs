@@ -291,7 +291,20 @@ impl Node {
     /// Refused (`false`) when `target` is not in the tree or either half would be
     /// under [`MIN_PANE_COLUMNS`] or [`MIN_PANE_LINES`].
     pub fn split(&mut self, target: PaneId, axis: Axis, new: PaneId, geometry: Geometry) -> bool {
-        self.split_with(target, axis, new, Branch::Second, geometry)
+        self.split_at(target, axis, new, 0.5, geometry)
+    }
+
+    /// [`Node::split`], the pane `new` taking the `share` of the length of `target`,
+    /// between 0 and 1.
+    pub fn split_at(
+        &mut self,
+        target: PaneId,
+        axis: Axis,
+        new: PaneId,
+        share: f32,
+        geometry: Geometry,
+    ) -> bool {
+        self.split_with(target, axis, (new, Branch::Second), 1.0 - share, geometry)
     }
 
     /// Splits the pane `target` in two halves along `Axis::of(side)`, the pane `moved`
@@ -308,16 +321,17 @@ impl Node {
             Direction::Left | Direction::Up => Branch::First,
             Direction::Right | Direction::Down => Branch::Second,
         };
-        self.split_with(target, Axis::of(side), moved, branch, geometry)
+        self.split_with(target, Axis::of(side), (moved, branch), 0.5, geometry)
     }
 
-    /// Splits the pane `target` along `axis`, the pane `new` on the `branch` half.
+    /// Splits the pane `target` along `axis` at `ratio`, the length of the first child
+    /// over the whole; the pane `new` is on the `branch` side.
     fn split_with(
         &mut self,
         target: PaneId,
         axis: Axis,
-        new: PaneId,
-        branch: Branch,
+        (new, branch): (PaneId, Branch),
+        ratio: f32,
         geometry: Geometry,
     ) -> bool {
         debug_assert!(!self.contains(new), "pane {new:?} is already in the tree");
@@ -328,7 +342,7 @@ impl Node {
         let cell = axis.cell(geometry.cell);
         let min = axis.min_pane(geometry);
         let available = axis.length(rect) - geometry.divider;
-        let first = round_to_cell(available * 0.5, cell);
+        let first = round_to_cell(available * ratio, cell);
         if first + EPSILON < min || available - first + EPSILON < min {
             return false;
         }
@@ -339,7 +353,7 @@ impl Node {
         if let Some(node) = self.node_mut(&path) {
             *node = Node::Split {
                 axis,
-                ratio: 0.5,
+                ratio,
                 first: Box::new(Node::Leaf(first)),
                 second: Box::new(Node::Leaf(second)),
             };
@@ -847,6 +861,23 @@ mod tests {
         assert!(!tree.swap(id(9), id(1)));
         assert!(!tree.swap(id(2), id(2)));
         assert_eq!(tree, before);
+    }
+
+    #[test]
+    fn a_split_gives_the_new_pane_its_share() {
+        let g = geometry(1001.0, 601.0);
+        let mut tree = Node::Leaf(id(1));
+        assert!(tree.split_at(id(1), Axis::Horizontal, id(2), 0.25, g));
+        let layout = tree.layout(g);
+        let width = |pane| {
+            let (_, rect) = layout.panes.iter().find(|(id, _)| *id == pane).unwrap();
+            rect.width
+        };
+        assert_eq!((width(id(1)), width(id(2))), (750.0, 250.0));
+        // Refused when that share is too small, though a half would fit.
+        let mut tree = Node::Leaf(id(1));
+        assert!(!tree.split_at(id(1), Axis::Horizontal, id(2), 0.05, g));
+        assert_eq!(tree, Node::Leaf(id(1)));
     }
 
     #[test]

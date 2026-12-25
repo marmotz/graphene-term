@@ -1,7 +1,7 @@
 //! Wake-ups of the server loop from outside its descriptors: `SIGCHLD` (a pane's
 //! process ended), on Linux the end of the D-Bus session bus (the user's session is
-//! over), and a choice in the menu of the icon ([`super::tray`]). Each writes one byte
-//! to a pipe that the loop polls.
+//! over), a choice in the menu of the icon ([`super::tray`]), and the end of the replay of
+//! a detached pane ([`super::replays`]). Each writes one byte to a pipe that the loop polls.
 
 use std::io;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
@@ -15,6 +15,8 @@ const CHILD: u8 = b'c';
 const SESSION_END: u8 = b's';
 /// Byte written when the user chose an entry of the menu of the icon.
 const TRAY: u8 = b't';
+/// Byte written when the replay of a detached pane ended.
+const REPLAY: u8 = b'r';
 
 /// Write end of the pipe, for the signal handler. `-1` until [`Wake::install`].
 static SIGNAL_FD: AtomicI32 = AtomicI32::new(-1);
@@ -132,6 +134,12 @@ impl Notifier {
         write_byte(self.0.as_raw_fd(), SESSION_END);
     }
 
+    /// Tells the loop that the replay it waits for ended. It only has to wake up: it
+    /// looks at the replays on every turn.
+    pub fn replay(&self) {
+        write_byte(self.0.as_raw_fd(), REPLAY);
+    }
+
     /// Tells the loop that the icon queued an action.
     pub fn tray(&self) {
         write_byte(self.0.as_raw_fd(), TRAY);
@@ -211,6 +219,7 @@ mod tests {
         assert_eq!(wake.drain(), Events::default());
         wake.notifier().unwrap().session_end();
         wake.notifier().unwrap().tray();
+        wake.notifier().unwrap().replay();
         write_byte(wake.write.as_raw_fd(), CHILD);
         assert_eq!(
             wake.drain(),

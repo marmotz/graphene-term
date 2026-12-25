@@ -13,6 +13,8 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Remote panes: one connection per window, parsed in the window](#remote-panes-one-connection-per-window-parsed-in-the-window)
   - [Detached windows: replayed, offsets at string terminators](#detached-windows-replayed-offsets-at-string-terminators)
   - [Runtime folder: checked and closed through its descriptor](#runtime-folder-checked-and-closed-through-its-descriptor)
+  - [Remote control: routed through the server](#remote-control-routed-through-the-server)
+  - [Ids shown to the user: UUID v7](#ids-shown-to-the-user-uuid-v7)
   - [Lint policy in `Cargo.toml`](#lint-policy-in-cargotoml)
   - [Explicit imports](#explicit-imports)
 - [Images](#images)
@@ -199,6 +201,47 @@ connections: an observer `O`, whose `Hello` from the server proves it was accept
 command connection `C` sending `Upgrade`. Once `C` is closed, `O` closed means the `exec`
 happened, `O` still open after a short grace means the server refused or failed. A
 controller never starts a server, and a newer server than the binary is refused.
+
+### Remote control: routed through the server
+
+`graphene ctl` talks to the multiplexing server only, which relays to the windows. The
+server is the single process that knows every window, those kept in the background included,
+and its socket is already private (folder in `0700`, uid of each peer checked). A socket per
+window would reach the windows that run their programs themselves, but not the detached
+ones, and would need a listening thread in each. The protocol stays internal: a public one
+would be a contract to maintain, where the command line and its JSON are enough for
+scripts.
+
+The server answers from its single `poll` loop, so a request waits in a list for the windows
+instead of blocking. What the server can read itself (directory, foreground program) is not
+asked to the window, whose UI thread would have to ask the server back.
+
+A new window is started by `graphene ctl`, not by the server: it has the display, the
+folder and the environment of the shell or script that asks, where those of the server date
+from the first window. The server still decides (setting, need of a window) and draws the
+token, so nothing starts when it refuses. The token goes through `CreateWindow` rather than
+matching the process id, which an AppImage or a wrapper script would change.
+
+An unknown message closes the connection, so a peer is only sent the messages of the remote
+control when its `Hello` reads the handover format that shipped with them, as for `Keep`:
+the version string does not tell, since development builds can carry any version.
+
+The events of `graphene ctl watch` come from comparing states (the registry in the server,
+the tabs, panes and focus in a window) rather than from a call at each place that changes
+them: a new shortcut or gesture cannot forget one, and each change is told once. A window
+only does so while someone watches. A watcher that does not keep up is dropped with an error
+rather than slowed down for (it would hold back the windows) or served with holes (a script
+could not tell).
+
+The arguments are parsed by hand like the other options: `clap` would be a dependency for a
+table of a few actions.
+
+### Ids shown to the user: UUID v7
+
+Windows, tabs and panes are named by a UUID v7 outside of Graphene, drawn by who creates
+them. The numbers of the server (`WindowId`, `ServerPaneId`) start again with each server and
+a tab has none: an id kept by a script would then designate something else. Version 7 sorts
+by creation date, which orders windows that never had the focus.
 
 ### Lint policy in `Cargo.toml`
 

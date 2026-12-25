@@ -150,6 +150,7 @@ impl Default for Config {
                 progress: true,
                 startup: WindowStartup::Fresh,
                 on_close: OnClose::Ask,
+                remote_control: true,
             },
             scrollback_lines: 10_000,
             cursor: CursorConfig {
@@ -832,6 +833,7 @@ background_opacity = 0.8
 progress = false
 startup = "layout"
 on_close = "keep"
+remote_control = false
 
 [scrollback]
 lines = 5000
@@ -941,6 +943,7 @@ when = 'user == "root"'
                     progress: false,
                     startup: WindowStartup::Layout,
                     on_close: OnClose::Keep,
+                    remote_control: false,
                 },
                 scrollback_lines: 5000,
                 cursor: CursorConfig {

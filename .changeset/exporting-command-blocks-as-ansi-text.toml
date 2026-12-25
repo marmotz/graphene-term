@@ -1,0 +1,21 @@
+type = "fix"
+
+en = """
+Exporting command blocks as ANSI text keeps double, curly, dotted and dashed underlines instead of turning them into plain ones.
+"""
+
+fr = """
+L'export des blocs de commande en texte ANSI garde les soulignements doubles, ondulés, pointillés et en tirets au lieu de les rendre simples.
+"""
+
+es = """
+La exportación de los bloques de comando como texto ANSI conserva los subrayados dobles, ondulados, punteados y discontinuos en lugar de convertirlos en simples.
+"""
+
+de = """
+Der Export von Befehlsblöcken als ANSI-Text behält doppelte, gewellte, gepunktete und gestrichelte Unterstreichungen, statt sie durch einfache zu ersetzen.
+"""
+
+it = """
+L'esportazione dei blocchi di comando come testo ANSI mantiene le sottolineature doppie, ondulate, punteggiate e tratteggiate invece di renderle semplici.
+"""

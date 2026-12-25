@@ -46,6 +46,9 @@ ventanas o en los atajos de teclado de su sistema (por ejemplo `F12`).
 Solo hay un quick terminal por usuario: ejecutar el comando varias veces a la vez nunca
 abre un segundo.
 
+Para mostrarlo u ocultarlo sea cual sea su estado, por ejemplo desde un script, use
+[`graphene ctl show` y `graphene ctl hide`](remote-control.md#mostrar-y-ocultar-el-quick-terminal).
+
 ## Atajo global
 
 En lugar de asignar el comando en su sistema, puede dar al quick terminal un atajo

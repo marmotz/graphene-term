@@ -15,36 +15,55 @@ use crate::terminal::pane::Pane;
 use crate::terminal::{EventProxy, Host, SpawnSpec, Terminal};
 use crate::workspace::SavedPane;
 use alacritty_terminal::term::Config as TermConfig;
+use uuid::Uuid;
 
 use super::application::spawn_restored_window;
 use super::panes::{NewPane, launch_spec};
 use super::{Overlay, Session};
 
 impl Session {
-    /// Opens the layout `name` in new tabs after the last one, and shows its active
-    /// tab. With `replace_fresh`, a window still holding its single unused pane loses
-    /// it; nothing else is closed. A pane that cannot start is left out; what goes
-    /// wrong shows in the banner.
-    pub(super) fn open_layout(&mut self, name: &str, replace_fresh: bool) {
+    /// Reads the layout `name` and opens it as [`Self::append_layout`] does, or says in
+    /// the banner that there is none. Whether a tab opened.
+    pub(super) fn open_layout(&mut self, name: &str, replace_fresh: bool) -> bool {
         let config_dir = config::config_dir();
         let home = std::env::var_os("HOME").map(PathBuf::from);
-        let Some((layout, mut errors)) = config_dir
+        let Some((layout, errors)) = config_dir
             .as_deref()
             .and_then(|dir| layouts::load(dir, name, home.as_deref()))
         else {
             let file = config_dir.unwrap_or_default().join(layouts::LAYOUTS_DIR);
             let detail = ConfigMsg::UnknownLayout(name.to_owned());
             self.show_layout_errors(&[layout_error(file, detail)]);
-            return;
+            return false;
         };
+        !self
+            .append_layout(name, &layout, errors, replace_fresh)
+            .is_empty()
+    }
+
+    /// Opens `layout`, named `name`, in new tabs after the last one, and shows its active
+    /// tab. With `replace_fresh`, a window still holding its single unused pane loses
+    /// it; nothing else is closed. A pane that cannot start is left out; what goes
+    /// wrong shows in the banner, after the `errors` of the file. The ids of the tabs
+    /// opened.
+    pub(super) fn append_layout(
+        &mut self,
+        name: &str,
+        layout: &LayoutFile,
+        mut errors: Vec<ConfigError>,
+        replace_fresh: bool,
+    ) -> Vec<Uuid> {
+        let config_dir = config::config_dir();
+        let home = std::env::var_os("HOME").map(PathBuf::from);
         let file = config_dir
             .as_deref()
             .and_then(|dir| layouts::file(dir, name))
             .unwrap_or_default();
         self.leave_settings();
         let Some((cwd, pane_layout, _)) = self.new_pane_start(NewPane::Tab) else {
-            return;
+            return Vec::new();
         };
+        let first = self.workspace.tabs().len();
         let opened = layout.open();
         let mut leaves = opened.leaves.into_iter();
         let old = self.workspace.active_pane_id();
@@ -93,11 +112,16 @@ impl Session {
             errors.push(layout_error(file, detail));
         }
         self.show_layout_errors(&errors);
+        let opened = self.workspace.tabs()[first..]
+            .iter()
+            .map(|tab| tab.id)
+            .collect();
         if added {
             self.focus_changed(old);
             self.close_fresh_pane(fresh);
             self.tips.tab_opened(self.workspace.tabs().len());
         }
+        opened
     }
 
     /// The pane of a window that holds only it, with no command run yet.

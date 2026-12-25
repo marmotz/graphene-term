@@ -2,9 +2,11 @@
 //! when a later window takes it back: the saved window of the session (tabs, split
 //! trees and ratios, active tab and panes, custom titles, zoom, window size and place)
 //! and, for each pane, what is needed to show it again (its server pane, the token of
-//! its block signals, its folded blocks). The server never reads it.
+//! its block signals, its folded blocks). The server only reads it to describe a detached
+//! window to `graphene ctl`.
 
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use crate::mux::protocol::ServerPaneId;
 use crate::state::session::{
@@ -93,6 +95,7 @@ impl Layout {
         let tabs = panes
             .iter()
             .map(|_| TabSnapshot {
+                id: Uuid::now_v7(),
                 title: None,
                 tree: NodeSnapshot::Pane {
                     cwd: None,
@@ -155,6 +158,7 @@ mod tests {
             window: state(),
             placement: None,
             tabs: vec![TabSnapshot {
+                id: Uuid::from_u128(1),
                 title: Some("build".into()),
                 tree: NodeSnapshot::Split {
                     axis: Axis::Horizontal,

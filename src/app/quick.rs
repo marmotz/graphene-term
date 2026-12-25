@@ -20,6 +20,7 @@ use crate::workspace::Workspace;
 
 use super::Session;
 use super::application::{App, earliest};
+use super::panes::PaneStart;
 
 /// How long the quick terminal window is given the keyboard focus at each tick until it
 /// has it.
@@ -123,6 +124,32 @@ impl QuickState {
             self.blur_deadline = None;
         }
         due
+    }
+}
+
+/// What a command does to the window, given whether it shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum QuickStep {
+    /// The hidden window slides in and takes the focus.
+    Appear,
+    /// The window that shows takes the focus, where it is.
+    Raise,
+    /// The window slides out.
+    Leave,
+    /// The window is hidden already, or about to be.
+    Stay,
+    Quit,
+}
+
+impl QuickStep {
+    pub(super) fn of(command: QuickCommand, shown: bool) -> Self {
+        match (command, shown) {
+            (QuickCommand::Show | QuickCommand::Toggle, false) => Self::Appear,
+            (QuickCommand::Show, true) => Self::Raise,
+            (QuickCommand::Hide | QuickCommand::Toggle, true) => Self::Leave,
+            (QuickCommand::Hide, false) => Self::Stay,
+            (QuickCommand::Quit, _) => Self::Quit,
+        }
     }
 }
 
@@ -380,15 +407,31 @@ impl App {
         state_of(&mut self.mode)
     }
 
-    /// Handles a command of the quick terminal socket.
+    /// Handles a command of the quick terminal socket, or of the remote control.
     pub(super) fn quick_command(&mut self, event_loop: &ActiveEventLoop, command: QuickCommand) {
         let Some(shown) = self.quick_state().map(|state| state.shown) else {
             return;
         };
-        match (command, shown) {
-            (QuickCommand::Show, _) | (QuickCommand::Toggle, false) => self.show_quick(event_loop),
-            (QuickCommand::Hide, _) | (QuickCommand::Toggle, true) => self.hide_quick(event_loop),
-            (QuickCommand::Quit, _) => self.quit_quick(event_loop),
+        match QuickStep::of(command, shown) {
+            QuickStep::Appear => self.show_quick(event_loop),
+            QuickStep::Raise => self.raise_quick(),
+            QuickStep::Leave => self.hide_quick(event_loop),
+            QuickStep::Stay => {}
+            QuickStep::Quit => self.quit_quick(event_loop),
+        }
+    }
+
+    /// Gives the focus to the quick terminal that shows, which stays if it was about to
+    /// hide.
+    fn raise_quick(&mut self) {
+        if let Some(state) = state_of(&mut self.mode) {
+            state.blur_deadline = None;
+            #[cfg(target_os = "linux")]
+            state.ask_focus(Instant::now());
+        }
+        if let Some(session) = self.session.as_ref() {
+            session.window.focus_window();
+            session.window.request_redraw();
         }
     }
 
@@ -401,7 +444,7 @@ impl App {
         };
         session.request_close(Target::QuickTerminal, event_loop);
         if !event_loop.exiting() {
-            self.show_quick(event_loop);
+            self.quick_command(event_loop, QuickCommand::Show);
         }
     }
 
@@ -640,7 +683,7 @@ impl Session {
         let padding = self.padding * self.window.scale_factor() as f32;
         let layout = GridLayout::new(geometry.area, geometry.cell, padding);
         let home = std::env::var_os("HOME").map(PathBuf::from);
-        let spawn = self.pane_spawner(None, home, layout, 0.0);
+        let spawn = self.pane_spawner(PaneStart::default(), home, layout, 0.0);
         if !reset_workspace(&mut self.workspace, spawn) {
             return false;
         }
@@ -653,16 +696,7 @@ impl Session {
 /// Whether the quick terminal can run on the platform of `event_loop`: not under
 /// Wayland.
 pub(super) fn quick_supported(event_loop: &ActiveEventLoop) -> bool {
-    #[cfg(target_os = "linux")]
-    {
-        use winit::platform::wayland::ActiveEventLoopExtWayland;
-        !event_loop.is_wayland()
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        let _ = event_loop;
-        true
-    }
+    !crate::settings::is_wayland(event_loop)
 }
 
 #[cfg(test)]
@@ -686,6 +720,30 @@ mod tests {
         assert_eq!(
             matches!(placement.position, Position::Logical(_)),
             cfg!(target_os = "macos")
+        );
+    }
+
+    #[test]
+    fn showing_or_hiding_twice_never_toggles() {
+        use QuickCommand::{Hide, Quit, Show, Toggle};
+        let steps = |shown| [Show, Hide, Toggle, Quit].map(|command| QuickStep::of(command, shown));
+        assert_eq!(
+            steps(false),
+            [
+                QuickStep::Appear,
+                QuickStep::Stay,
+                QuickStep::Appear,
+                QuickStep::Quit
+            ]
+        );
+        assert_eq!(
+            steps(true),
+            [
+                QuickStep::Raise,
+                QuickStep::Leave,
+                QuickStep::Leave,
+                QuickStep::Quit
+            ]
         );
     }
 

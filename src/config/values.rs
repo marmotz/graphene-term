@@ -301,6 +301,8 @@ pub struct WindowConfig {
     pub startup: WindowStartup,
     /// What closing the window does to the programs still running in it.
     pub on_close: OnClose,
+    /// Whether `graphene ctl` may drive the windows. Read by the multiplexing server.
+    pub remote_control: bool,
 }
 
 /// `quick_terminal.edge`: the screen edge the quick terminal is attached to.

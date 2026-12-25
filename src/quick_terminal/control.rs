@@ -1,6 +1,7 @@
 //! Processes of the quick terminal: the single resident instance, its command socket,
-//! the `graphene --quick-toggle` client that talks to it or starts it, and the
-//! `graphene --quick-quit` one that ends it.
+//! the `graphene --quick-toggle` client that talks to it or starts it, the
+//! `graphene --quick-quit` one that ends it, and what `graphene ctl show` does when the
+//! multiplexing server knows no quick terminal ([`show`]).
 //!
 //! Both files live in the runtime folder (`config::runtime_dir`), whose `0700` mode is
 //! the only protection of the socket:
@@ -25,6 +26,9 @@ pub const WAYLAND_EXIT_CODE: i32 = 3;
 /// Exit code of a `--quick` process that does not run because the quick terminal is
 /// disabled (`quick_terminal.enabled = false`).
 pub const DISABLED_EXIT_CODE: i32 = 4;
+/// Option of `--quick`, internal: when another quick terminal runs, it is shown rather
+/// than toggled.
+pub const SHOW_OPTION: &str = "--show";
 /// Time `--quick-toggle` waits for a new quick terminal process to answer, and a second
 /// `--quick` process for the first to listen.
 const STARTUP_WAIT: Duration = Duration::from_secs(5);
@@ -44,14 +48,14 @@ pub fn socket_path(dir: &Path) -> PathBuf {
 }
 
 /// Takes the single instance lock of the runtime folder `dir`. `None` when another
-/// process holds it: that process is asked to toggle its window, unless `hidden`, and
-/// this one must exit. The lock lasts as long as the returned file is open.
-pub fn claim(dir: &Path, hidden: bool) -> io::Result<Option<File>> {
+/// process holds it: that process is told `command`, if any, and this one must exit. The
+/// lock lasts as long as the returned file is open.
+pub fn claim(dir: &Path, command: Option<QuickCommand>) -> io::Result<Option<File>> {
     if let Some(lock) = try_lock(&lock_path(dir))? {
         return Ok(Some(lock));
     }
-    if !hidden {
-        send_retrying(&socket_path(dir), QuickCommand::Toggle, STARTUP_WAIT)?;
+    if let Some(command) = command {
+        send_retrying(&socket_path(dir), command, STARTUP_WAIT)?;
     }
     Ok(None)
 }
@@ -169,14 +173,14 @@ fn send_retrying(socket: &Path, command: QuickCommand, wait: Duration) -> io::Re
     }
 }
 
-/// Why `graphene --quick-toggle` failed.
+/// Why the quick terminal could not be toggled or shown.
 #[derive(Debug, PartialEq, Eq)]
 pub enum ToggleError {
     /// The session is Wayland, where the quick terminal is unavailable.
     Wayland,
     /// The quick terminal is disabled in the configuration.
     Disabled,
-    /// Any other failure, described.
+    /// It could not be started, for this reason.
     Failed(String),
 }
 
@@ -188,7 +192,7 @@ impl fmt::Display for ToggleError {
                 "the quick terminal is disabled, set enabled = true in the [quick_terminal] \
                  section of config.toml, or turn it on in the settings",
             ),
-            Self::Failed(reason) => write!(f, "cannot toggle the quick terminal: {reason}"),
+            Self::Failed(reason) => write!(f, "cannot start the quick terminal: {reason}"),
         }
     }
 }
@@ -196,7 +200,24 @@ impl fmt::Display for ToggleError {
 /// `graphene --quick-toggle`: toggles the resident quick terminal of the runtime folder
 /// `dir`, or starts it, shown, when there is none.
 pub fn toggle(dir: &Path) -> Result<(), ToggleError> {
-    toggle_with(&socket_path(dir), || spawn_quick(false), STARTUP_WAIT)
+    let spawn = || spawn_quick(None);
+    reach(&socket_path(dir), QuickCommand::Toggle, spawn, STARTUP_WAIT)
+}
+
+/// Shows the resident quick terminal of the runtime folder `dir`, or starts it, shown,
+/// when there is none. Several calls at once show the same one and never hide it.
+pub fn show(dir: &Path) -> Result<(), ToggleError> {
+    let spawn = || spawn_quick(Some(SHOW_OPTION));
+    reach(&socket_path(dir), QuickCommand::Show, spawn, STARTUP_WAIT)
+}
+
+/// Why a `--quick` process that ended with `code` opened no window, when the code tells.
+pub fn refusal(code: i32) -> Option<ToggleError> {
+    match code {
+        WAYLAND_EXIT_CODE => Some(ToggleError::Wayland),
+        DISABLED_EXIT_CODE => Some(ToggleError::Disabled),
+        _ => None,
+    }
 }
 
 /// `graphene --quick-quit`: asks the resident quick terminal of the runtime folder `dir`
@@ -225,7 +246,7 @@ pub fn start_hidden(dir: &Path, release_dir: Option<&Path>) -> io::Result<bool> 
         .chain(release_dir)
         .map(socket_path)
         .collect();
-    start_hidden_with(&sockets, || spawn_quick(true))
+    start_hidden_with(&sockets, || spawn_quick(Some("--hidden")))
 }
 
 /// Starts `spawn` unless a process listens on one of `sockets`, and waits for it to end: a
@@ -242,14 +263,15 @@ fn start_hidden_with(
     Ok(true)
 }
 
-/// Sends `toggle` on `socket`; when nothing listens, starts the quick terminal with
-/// `spawn` and waits up to `wait` for it to listen or exit.
-fn toggle_with(
+/// Sends `command` on `socket`; when nothing listens, starts the quick terminal, shown,
+/// with `spawn` and waits up to `wait` for it to listen or exit.
+fn reach(
     socket: &Path,
+    command: QuickCommand,
     spawn: impl FnOnce() -> io::Result<Child>,
     wait: Duration,
 ) -> Result<(), ToggleError> {
-    if send(socket, QuickCommand::Toggle).is_ok() {
+    if send(socket, command).is_ok() {
         return Ok(());
     }
     let mut child = spawn().map_err(|error| ToggleError::Failed(error.to_string()))?;
@@ -258,14 +280,12 @@ fn toggle_with(
         match child.try_wait() {
             Ok(Some(status)) => {
                 // A second process that found the lock taken exits with 0 once it
-                // sent `toggle` to the first.
+                // sent its command to the first.
                 return match status.code() {
                     Some(0) => Ok(()),
-                    Some(WAYLAND_EXIT_CODE) => Err(ToggleError::Wayland),
-                    Some(DISABLED_EXIT_CODE) => Err(ToggleError::Disabled),
-                    _ => Err(ToggleError::Failed(format!(
-                        "the quick terminal process stopped ({status})"
-                    ))),
+                    code => Err(code.and_then(refusal).unwrap_or_else(|| {
+                        ToggleError::Failed(format!("the process stopped ({status})"))
+                    })),
                 };
             }
             Ok(None) => {}
@@ -277,7 +297,7 @@ fn toggle_with(
         }
         if Instant::now() >= deadline {
             return Err(ToggleError::Failed(format!(
-                "the quick terminal did not start within {} s",
+                "it did not start within {} s",
                 wait.as_secs()
             )));
         }
@@ -285,15 +305,13 @@ fn toggle_with(
     }
 }
 
-/// Starts `graphene --quick`, with `--hidden` when `hidden`, in a session of its own,
-/// detached from the terminal of the caller, so that it outlives it.
-fn spawn_quick(hidden: bool) -> io::Result<Child> {
+/// Starts `graphene --quick`, with `option` when given, in a session of its own, detached
+/// from the terminal of the caller, so that it outlives it.
+fn spawn_quick(option: Option<&str>) -> io::Result<Child> {
     use std::os::unix::process::CommandExt;
     let mut command = Command::new(crate::update::installed::executable()?);
     command.arg("--quick");
-    if hidden {
-        command.arg("--hidden");
-    }
+    command.args(option);
     command
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -350,7 +368,12 @@ mod tests {
         let received = server(&dir);
         let spawned = || -> io::Result<Child> { panic!("nothing to start") };
         assert_eq!(
-            toggle_with(&socket_path(&dir), spawned, STARTUP_WAIT),
+            reach(
+                &socket_path(&dir),
+                QuickCommand::Toggle,
+                spawned,
+                STARTUP_WAIT
+            ),
             Ok(())
         );
         assert_eq!(
@@ -387,7 +410,10 @@ mod tests {
             started = Some(bind(&dir).unwrap());
             shell("sleep 10")
         };
-        assert_eq!(toggle_with(&socket, spawn, STARTUP_WAIT), Ok(()));
+        assert_eq!(
+            reach(&socket, QuickCommand::Toggle, spawn, STARTUP_WAIT),
+            Ok(())
+        );
         assert!(started.is_some());
         std::fs::remove_dir_all(&dir).unwrap();
     }
@@ -397,7 +423,12 @@ mod tests {
         let dir = runtime("wayland");
         let socket = socket_path(&dir);
         assert_eq!(
-            toggle_with(&socket, || shell("exit 3"), STARTUP_WAIT),
+            reach(
+                &socket,
+                QuickCommand::Toggle,
+                || shell("exit 3"),
+                STARTUP_WAIT
+            ),
             Err(ToggleError::Wayland)
         );
         assert_eq!(
@@ -405,12 +436,22 @@ mod tests {
             "the quick terminal is not available under Wayland"
         );
         assert!(matches!(
-            toggle_with(&socket, || shell("exit 1"), STARTUP_WAIT),
+            reach(
+                &socket,
+                QuickCommand::Toggle,
+                || shell("exit 1"),
+                STARTUP_WAIT
+            ),
             Err(ToggleError::Failed(_))
         ));
         // A second process that handed `toggle` to the first.
         assert_eq!(
-            toggle_with(&socket, || shell("exit 0"), STARTUP_WAIT),
+            reach(
+                &socket,
+                QuickCommand::Toggle,
+                || shell("exit 0"),
+                STARTUP_WAIT
+            ),
             Ok(())
         );
         std::fs::remove_dir_all(&dir).unwrap();
@@ -421,7 +462,12 @@ mod tests {
         let dir = runtime("disabled");
         let socket = socket_path(&dir);
         assert_eq!(
-            toggle_with(&socket, || shell("exit 4"), STARTUP_WAIT),
+            reach(
+                &socket,
+                QuickCommand::Toggle,
+                || shell("exit 4"),
+                STARTUP_WAIT
+            ),
             Err(ToggleError::Disabled)
         );
         assert_eq!(
@@ -436,8 +482,9 @@ mod tests {
     fn toggle_gives_up_when_the_process_never_listens() {
         let dir = runtime("timeout");
         let mut child = None;
-        let result = toggle_with(
+        let result = reach(
             &socket_path(&dir),
+            QuickCommand::Toggle,
             || {
                 let spawned = shell("sleep 10")?;
                 child = Some(spawned.id());
@@ -484,17 +531,17 @@ mod tests {
     #[test]
     fn second_instance_toggles_the_first_and_exits() {
         let dir = runtime("single");
-        let first = claim(&dir, false).unwrap();
+        let first = claim(&dir, Some(QuickCommand::Toggle)).unwrap();
         assert!(first.is_some());
         let received = server(&dir);
 
-        assert!(claim(&dir, false).unwrap().is_none());
+        assert!(claim(&dir, Some(QuickCommand::Toggle)).unwrap().is_none());
         assert_eq!(
             received.recv_timeout(Duration::from_secs(5)),
             Ok(QuickCommand::Toggle)
         );
         // Started hidden, it leaves the first one alone.
-        assert!(claim(&dir, true).unwrap().is_none());
+        assert!(claim(&dir, None).unwrap().is_none());
         assert!(received.recv_timeout(Duration::from_millis(200)).is_err());
 
         // The lock is free once the first process is gone. A child another test forks
@@ -502,12 +549,34 @@ mod tests {
         // the claim is tried again for a while.
         drop(first);
         let deadline = Instant::now() + Duration::from_secs(2);
-        let mut lock = claim(&dir, true).unwrap();
+        let mut lock = claim(&dir, None).unwrap();
         while lock.is_none() && Instant::now() < deadline {
             std::thread::sleep(POLL_INTERVAL);
-            lock = claim(&dir, true).unwrap();
+            lock = claim(&dir, None).unwrap();
         }
         assert!(lock.is_some());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn showing_never_toggles_the_one_that_runs() {
+        let dir = runtime("show");
+        let _lock = claim(&dir, None).unwrap().unwrap();
+        // Two at once: neither finds a quick terminal, and the lock is taken.
+        let shows = [(); 2].map(|()| {
+            let dir = dir.clone();
+            std::thread::spawn(move || claim(&dir, Some(QuickCommand::Show)).unwrap().is_none())
+        });
+        let received = server(&dir);
+        assert!(shows.into_iter().all(|show| show.join().unwrap()));
+        // Nor does one that reaches it.
+        show(&dir).unwrap();
+        for _ in 0..3 {
+            assert_eq!(
+                received.recv_timeout(Duration::from_secs(5)),
+                Ok(QuickCommand::Show)
+            );
+        }
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

@@ -1,0 +1,21 @@
+type = "fix"
+
+en = """
+Quitting the quick terminal while it shows no longer slides it in again before asking for the confirmation.
+"""
+
+fr = """
+Quitter le quick terminal pendant qu'il est affiché ne le fait plus glisser de nouveau à l'écran avant de demander la confirmation.
+"""
+
+es = """
+Salir del quick terminal mientras se muestra ya no lo vuelve a deslizar en la pantalla antes de pedir la confirmación.
+"""
+
+de = """
+Beim Beenden des sichtbaren Quick terminals gleitet es vor der Rückfrage nicht mehr erneut herein.
+"""
+
+it = """
+Uscire dal quick terminal mentre è visibile non lo fa più scorrere di nuovo sullo schermo prima di chiedere la conferma.
+"""

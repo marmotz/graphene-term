@@ -225,6 +225,7 @@ settings-field = { $field ->
     [background-opacity] Deckkraft des Hintergrunds
     [window-progress] Fortschritt der Programme anzeigen
     [on-close] Beim Schließen eines Fensters
+    [remote-control] Fernsteuerung erlauben
     [scrollback-lines] Behaltene Zeilen
     [cursor-shape] Form
     [cursor-blinking] Blinken
@@ -276,6 +277,7 @@ settings-group = { $group ->
     [appearance] Darstellung
     [effects] Effekte
     [closing] Schließen
+    [remote-control] Fernsteuerung
     [triggers] Auslöser
     [limits] Grenzen
     [display] Anzeige
@@ -301,6 +303,7 @@ settings-field-hint = { $field ->
     [background-opacity] Von 0 (durchsichtig) bis 1 (deckend). Standard: { $default }.
     [window-progress] Fortschritt in Tabs und Taskleiste. Standard: an.
     [on-close] Was das Schließen eines Fensters mit noch laufenden Programmen macht. Standard: fragen.
+    [remote-control] Der Befehl graphene ctl kann Fenster, Tabs und Bereiche auflisten. Standard: an.
     [scrollback-lines] Verlaufszeilen, die jeder Bereich behält. Standard: { $default }.
     [cursor-shape] Form des Cursors; Programme können sie ändern. Standard: Block.
     [cursor-blinking] Lässt den Cursor blinken; Programme können das ändern. Standard: aus.

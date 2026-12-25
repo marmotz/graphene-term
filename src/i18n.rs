@@ -298,6 +298,7 @@ pub enum SettingsGroup {
     Appearance,
     Effects,
     Closing,
+    RemoteControl,
     Triggers,
     Limits,
     Display,
@@ -314,11 +315,12 @@ pub enum SettingsGroup {
 
 impl SettingsGroup {
     #[cfg(test)]
-    pub const ALL: [SettingsGroup; 16] = [
+    pub const ALL: [SettingsGroup; 17] = [
         SettingsGroup::Startup,
         SettingsGroup::Appearance,
         SettingsGroup::Effects,
         SettingsGroup::Closing,
+        SettingsGroup::RemoteControl,
         SettingsGroup::Triggers,
         SettingsGroup::Limits,
         SettingsGroup::Display,
@@ -352,6 +354,7 @@ pub enum SettingsField {
     WindowStartup,
     DefaultLayout,
     OnClose,
+    RemoteControl,
     ScrollbackLines,
     CursorShape,
     CursorBlinking,
@@ -397,7 +400,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 53] = [
+    pub const ALL: [SettingsField; 54] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -412,6 +415,7 @@ impl SettingsField {
         SettingsField::WindowStartup,
         SettingsField::DefaultLayout,
         SettingsField::OnClose,
+        SettingsField::RemoteControl,
         SettingsField::ScrollbackLines,
         SettingsField::CursorShape,
         SettingsField::CursorBlinking,
@@ -3136,6 +3140,7 @@ fn group_key(group: SettingsGroup) -> &'static str {
         SettingsGroup::Appearance => "appearance",
         SettingsGroup::Effects => "effects",
         SettingsGroup::Closing => "closing",
+        SettingsGroup::RemoteControl => "remote-control",
         SettingsGroup::Triggers => "triggers",
         SettingsGroup::Limits => "limits",
         SettingsGroup::Display => "display",
@@ -3234,6 +3239,7 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::WindowStartup => "window-startup",
         SettingsField::DefaultLayout => "default-layout",
         SettingsField::OnClose => "on-close",
+        SettingsField::RemoteControl => "remote-control",
         SettingsField::ScrollbackLines => "scrollback-lines",
         SettingsField::CursorShape => "cursor-shape",
         SettingsField::CursorBlinking => "cursor-blinking",

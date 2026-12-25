@@ -26,6 +26,7 @@ choices are in [decisions.md](decisions.md).
   - [Multiplexing server](#multiplexing-server)
   - [Remote panes](#remote-panes)
   - [Detached windows](#detached-windows)
+  - [Remote control](#remote-control)
 
 ## Stack
 
@@ -82,9 +83,9 @@ The text of these pages shortens paths to the last modules, as the code does aft
 src/
   main.rs          binary entry point: --help, --version, --prune-config, --quick-toggle,
                    --quick-quit, --quick [--hidden] [--restore-session <file>], --restart (controller
-                   without a window, alone),
-                   -e <program>, internal --mux [--resume <fd>] and --attach <window> (also with
-                   --quick),
+                   without a window, alone), ctl <action> (first argument),
+                   -e <program>, internal --mux [--resume <fd>], --attach <window> (also with
+                   --quick), --show (with --quick) and --control-token <id> [--control-start <json>],
                    logger setup, calls lib::run
   lib.rs           library root (modules, VERSION, run); `bench` re-exports for benches/
   build_version.rs  version string from the crate version and GRAPHENE_CHANNEL, shared with build.rs
@@ -99,6 +100,9 @@ src/
                      reload
     attach.rs        a detached window taken back (layout rebuilt, panes attached), the others
                      reopened with --attach, the layout kept on the server
+    control.rs       remote control: the actions the server asks for `graphene ctl` (open, split,
+                     close, focus, type, read), the window described with the ids of its tabs and panes,
+                     its events told while `graphene ctl watch` runs
     copy_paste.rs    clipboard and primary selection, paste fan-out to the broadcast targets
     effects.rs       Effects: what the cursor effect paints and when its next frame is due
     egui.rs          egui layer of the session: created for a view and dropped without any,
@@ -188,7 +192,21 @@ src/
     client.rs        window connection to the server: connect or start it (double fork + setsid),
                      Hello, CreateWindow / ListDetached / Attach, reader thread parsing each pane's
                      output and replaying the journals (ReplayGate), Trim, requests and answers;
-                     `ServerIdentity` (socket file), `restart_server` (two-connection controller)
+                     `ServerIdentity` (socket file), `restart_server` (two-connection controller),
+                     `open_running` (`graphene ctl`, starts a server only to open a window)
+    control/
+      mod.rs           remote control: requests, replies, targets, errors and the Snapshot of the
+                       windows that `--json` prints (pure)
+      cli.rs           `graphene ctl`: actions, arguments, help, readable tree and JSON (pure)
+      client.rs        one request to the server and its answer, or the events of `watch`; failures
+                       and exit codes
+      events.rs        the events of `watch`, drawn by comparing two states of a window (pure)
+      headless.rs      a detached pane replayed from a copy of its journal, to read it or to
+                       encode keys for the mode of its program
+      named.rs         profile or layout asked by name: read and checked before anything opens
+      target.rs        what a target (ids, filters, current pane) designates in a Snapshot (pure)
+      text.rs          what `get-text` answers, from a Term and its Timeline (pure)
+      typing.rs        what `send-text` and `send-key` write to a pane (pure)
     journal.rs       per-pane journal of the server: raw output ring in absolute offsets, trim, 64
                      MiB cap cut at a newline, patch, protected ranges kept as segments (pure)
     layout.rs        layout blob of a window kept by the server: saved window and, per pane, its
@@ -199,6 +217,11 @@ src/
       mod.rs           `graphene --mux` server: lock, socket, peer uid check, poll loop over
                        clients, PTY masters and the wake-up pipe; lifetime; handover to a new binary
                        (Upgrade, --resume)
+      control.rs       connections of `graphene ctl`, targets resolved and actions relayed to the
+                       windows, detached windows described from their layout
+      replays.rs       actions on detached panes: queue, replay thread, one at a time
+      watchers.rs      the `graphene ctl watch` connected: windows compared at each turn, events of
+                       the windows and of the server told, slow readers given up
       handoff.rs       state handed over to the new binary through exec: header and pane bytes, one
                        reader per format (pure)
       pty.rs           PanePty: openpty + fork/setsid/TIOCSCTTY/exec, resize, foreground
@@ -255,7 +278,7 @@ src/
                      (hidden_origin, slide_position, Slide) (pure)
     autostart.rs     session autostart entry following quick_terminal.autostart
     control.rs       quick.lock single instance (flock), quick.sock command thread, --quick-toggle
-                     and --quick-quit clients, hidden start for the hotkey; --quick exit codes (3 Wayland, 4 disabled)
+                     and --quick-quit clients, `show` for graphene ctl, hidden start for the hotkey; --quick exit codes (3 Wayland, 4 disabled)
     macos.rs         macOS: cursor (NSEvent), visible screen area (NSScreen), Spaces behavior
                      (NSWindow)
   renderer/
@@ -467,6 +490,8 @@ src/
     block_actions.rs  target blocks, block navigation, copied block / command / output (pure)
     block_selection.rs  selected blocks of a pane: range anchor and last block targeted (pure)
     bookmarks.rs     bookmarks of the blocks: mark, unmark, name (pure)
+    pane_text.rs     text of a pane read by a program: screen, history, one block, plain or with
+                     its SGR sequences (pure)
     export/          exported blocks (pure)
       mod.rs         Document::capture: command, status, duration and styled lines of the
                      finished blocks; unstyled text
@@ -524,7 +549,8 @@ Pure modules (`config/mod`, `config/reader`, `config/values`, `i18n`, `input/ime
 `renderer/graphics/sequence`, `renderer/graphics/store`, `renderer/scene`, `search/mod`,
 `search/pane_search`, `search/selection`, `settings/model`, `settings/search`, `renderer/egui_layer/visuals`,
 `terminal/layout`, `terminal/links`, `theme/mod`, `theme/palette`,
-`timeline/block_actions`, `timeline/fold_animation`, `timeline/mod`, `timeline/signals`,
+`timeline/block_actions`, `timeline/fold_animation`, `timeline/mod`, `timeline/pane_text`,
+`timeline/signals`,
 `timeline/view`, `timeline/export`, `timeline/structured`, `update`, `workspace`) hold the logic and are unit tested. GPU, window
 and HTTP code (`update::fetch_latest`) stay thin.
 
@@ -588,8 +614,8 @@ and HTTP code (`update::fetch_latest`) stay thin.
 
 - `config::layouts::LayoutFile` is a list of tabs, each a tree shaped like
   `NodeSnapshot` whose leaves also carry `command` and `env` (`LeafSpec`).
-- `Session::open_layout` turns it into `TabSnapshot`s plus one `LeafSpec` per leaf, depth
-  first, and appends them with `Workspace::append`, the path of session restore. Each leaf
+- `Session::open_layout` reads it and `append_layout` turns it into `TabSnapshot`s plus one
+  `LeafSpec` per leaf, depth first, and appends them with `Workspace::append`, the path of session restore. Each leaf
   starts from its profile (else the default one) under its own command, directory and
   variables. Layouts are read when opened, nothing is cached.
 - `Session::save_layout` captures `Workspace::snapshot` into a `LayoutFile` and writes it
@@ -2045,21 +2071,30 @@ is reset with the glyph cache, and the frame is resolved again.
   batch is decoded in linear time. Once no complete frame is left, it drops the bytes
   already returned in one go, and gives back the memory a big frame took (it keeps at
   most 256 KiB, unless the incomplete frame is larger).
-- `ClientMessage` (window to server) and `ServerMessage` (server to window) each have
-  their own type bytes. Control messages are JSON, one struct per message with
+- `ClientMessage` (window, or `graphene ctl`, to server) and `ServerMessage` (the other
+  way) each have their own type bytes. Control messages are JSON, one struct per message with
   `#[serde(default)]`: unknown fields are ignored, missing ones take their default.
 - `Input`, `Output`, `Replay` and `Patch` are raw: little-endian `u64` header fields
   (pane, offsets, `truncated`) then the bytes, so the pane stream is never encoded.
 - Requests that need an answer carry a `request` number echoed back: `Spawn` ->
   `Spawned` (the new `ServerPaneId` or the error), `QueryForeground` -> `Foreground`,
-  `QueryCwd` -> `Cwd`. `CreateWindow` is answered by `WindowCreated`, `ListDetached` by
-  `Windows`.
+  `QueryCwd` -> `Cwd`, `Control` -> `ControlReply`, and from the server to a window,
+  `Command` -> `CommandDone` (see [Remote control](#remote-control)). `Watching` (server to
+  window), `Event` (window to server) and `ControlEvent` (server to `graphene ctl`) have no
+  answer. `CreateWindow` is
+  answered by `WindowCreated`, `ListDetached` by `Windows`.
 - Frozen for life: `Hello` (type `0x01` both ways, `{"version","handoff_format"}`) and
   `Upgrade` (type `0xFF`, `{"exe"}`). Their exact bytes are fixed by tests, so any
   window can ask any older server to hand over to a newer binary. Everything else may
   change between versions.
 - `ServerPaneId` and `WindowId` are the server's ids; windows keep their own `PaneId`
   and map it to the `ServerPaneId`.
+- UUIDs (v7) are the ids meant for the user, never used to address a message. The server
+  draws the one of a window at `CreateWindow` and the one of a pane at `Spawn`, and gives
+  them in `WindowCreated`, `Spawned` and `Attached` (nil from a server older than them).
+  They last as long as the window or the pane, through detach, attach and handover. The
+  window draws the one of a tab (`workspace::Tab::id`), which follows its `TabSnapshot`
+  in the layout blob and the saved session; a snapshot without id gets a new one.
 
 ### Pane journal
 
@@ -2121,8 +2156,9 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
 - **PTYs** (`pty.rs`): `openpty`, then `std::process::Command` with a `pre_exec` that calls
   `setsid` and `TIOCSCTTY`, the slave as stdio. The master is non-blocking, `FD_CLOEXEC`
   and `IUTF8` (as alacritty's PTYs); the server owns it as a raw descriptor, which the handover passes on.
-  `Spawn.env` is set on top of the server's environment; a `cwd` that is not a folder is
-  ignored. The foreground program is `tcgetpgrp(master)` when it is not the pane's own
+  `Spawn.env` is set on top of the server's environment, then `GRAPHENE_PANE_ID` (the UUID
+  of the pane) on top of both (a pane of `Host::Local` gets it empty);
+  a `cwd` that is not a folder is ignored. The foreground program is `tcgetpgrp(master)` when it is not the pane's own
   process, named with `process::program_name` (`/proc` on Linux, `proc_name` on macOS);
   the current folder comes from `process::current_dir`.
 - **Windows** (`registry.rs`): `CreateWindow` creates a window attached to the client,
@@ -2196,11 +2232,12 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
   `Session::follow_server`); the listener stays open, so a window that connects during
   the handover waits in its backlog. If `exec` fails, the flags are set back, the
   connection of the window is closed and the server goes on.
-- **State** (format 2): `GRPHMUXH`, the format (`u32` LE), the length (`u64` LE) of a
+- **State** (format 3): `GRPHMUXH`, the format (`u32` LE), the length (`u64` LE) of a
   JSON header (descriptors of the listener and the lock, last pane and window ids, the
   windows with their panes and blob, each pane's master, pid, journal start, length and
   `truncated`, pending input length, `eof`, and since format 2 the protected ranges and
-  the start and length of each segment), then each pane's journal, segments and pending
+  the start and length of each segment, and since format 3 the UUID of each window and
+  pane, drawn again when an older state is read), then each pane's journal, segments and pending
   input.
   `handoff::read` reads every format up to `FORMAT`; a change of what is written needs a
   new format and a reader that converts the older ones (`tests/fixtures/handoff/` keeps
@@ -2378,3 +2415,144 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
   once the server runs. At launch it runs alongside the GPU setup, which stays the
   longest step: "multiplexing server connected" 7 ms after "window created", "shell
   spawned" 2 ms after "glyphs ready", the first frame unchanged.
+
+### Remote control
+
+`graphene ctl <action>` (`Command::Ctl`, `lib::ctl`) is one more client of the server; the
+user documentation is `docs/en/remote-control.md`. The messages are internal, only the
+command line and its JSON are for the users.
+
+- **Command** (`mux::control::client`): `open_running` connects to `mux.sock`, starting a
+  server only for `new-window` and for a `new-tab` or an `open-layout` without target, hands
+  an older one over to the installed binary as a window does, then sends its `Hello` and one `Control(Request { request, action, target })`, answered by
+  `ControlReply` with a `Reply` or a `ControlError`. `Failure::exit_code` gives the exit
+  code. A server whose `handoff_format` is below `CONTROL_HANDOFF_FORMAT` (3) does not know
+  these messages: nothing is sent to it.
+- **Role**: the first `Control` makes a connection the one of a `graphene ctl`
+  (`Role::Control`), with `window.remote_control` read from the configuration at that time;
+  it may then only send `Control`. A client that has a window is dropped if it sends one.
+- **`list`** (`mux::server::control`): the server sends `Command { action: Describe }` to
+  each attached window whose `Hello` reads `CONTROL_HANDOFF_FORMAT`, and keeps the request
+  in `Relays`. At the end of each turn, `Server::settle_controls` answers the requests whose
+  windows all answered or left, or whose 2 s (`RELAY_TIMEOUT`) are over; the `poll` timeout
+  is the nearest deadline. Then `target::narrow` keeps what the target designates.
+- **Actions** (`new-tab`, `open-layout`, `split`, `close`, `focus`, `send-text`,
+  `send-key`, `get-text`): the windows
+  describe themselves first, only the one concerned when the target gives a window or a pane
+  (the server knows the window of each pane), so that a stuck window does not hold back the
+  others. `target::resolve` then finds the single target at the level of the action
+  (`level_of`: a window, a pane, or what the target designates for `close` and `focus`), and
+  a second `Command` carries the action with the id found. It has 2 s of its own
+  (`PendingAction`). The number of a command is never used again: the late answer to one
+  given up is ignored. A window that leaves instead of answering did a `close`, and nothing
+  else (`WindowGone`). The server adds the id of the window to `Reply::Created`.
+- **New window** (`new-window`, and `new-tab` or `open-layout` without target when no
+  attached window can be controlled): the server draws a token, keeps the request (`PendingWindow`) and answers
+  `Reply::Open { token }`. The command then starts `graphene --control-token <id>
+  --control-start <json>` (`Launcher::open_window`, `setsid`; the JSON is a `WindowStart`:
+  title, directory, program, profile, layout), and waits for the final answer on the same connection. The
+  window neither restores the session, nor takes a detached window back, nor saves itself, as
+  with `-e`; it gives the token in `CreateWindow { token }`. Its first `Spawned` is followed
+  by a `Describe`, whose answer gives the ids of the tab and the pane: the handler of the
+  window is set before it spawns, and the event waits for the session. The server gives up
+  after 10 s (`OPEN_TIMEOUT`, `NotOpened`), at once when the window leaves (`WindowGone`) or
+  its program does not start (`SpawnFailed`), and forgets the request when the command
+  leaves. A window that ends before `CreateWindow` is only seen by the command, which waits
+  for its process: it gives up 1 s after its end (`EXIT_GRACE`), the time for the server to
+  tell more. With the remote control turned off, `Disabled` comes instead of `Open`, so no
+  window is started.
+- **Profiles and layouts** (`mux::control::named`): the names are the ones of the files, as in
+  the interface. The command checks them between `Reply::Open` and the start of the window, so
+  that a wrong name leaves no window behind and `Disabled` still comes first; an attached
+  window checks them before it changes anything. `UnknownProfile`, `UnknownLayout` and
+  `InvalidLayout` (a file that gives no tab) are the errors; a smaller mistake only shows the
+  banner. A window started with a layout opens it as `--layout` does
+  (`Restore::requested_layout`), and closes itself when none of its panes starts.
+  `Reply::Created` then lists every tab with its panes in `tabs`; `window`, `tab` and `pane`
+  are the ones shown.
+- **In the window**: an action takes the path of the shortcuts (`new_tab_with`,
+  `split_with`, `append_layout`, `close`), `PaneStart` carrying the profile, and the directory
+  and program that win over its own. `close`
+  never opens the dialog, and `on_close = "ask"` stops the programs. `send-key` parses a
+  `Shortcut` and encodes its `press` for the mode of the pane, like a key of the keyboard;
+  what is typed goes to the target pane only, never to the broadcast ones.
+- **Reading** (`get-text`): `mux::control::text::read` only takes a `Term` and its
+  `Timeline`, so that a pane replayed without a window answers the same. `pane_text` lines up
+  the header and the output of each block, then the live grid, whatever the view folds or
+  scrolls. The screen is the last rows of that, from the block pinned by the last clear on:
+  the live grid alone only holds the current block. On the alternate screen, it is the live
+  grid, and the history leaves out what the current command printed before, which
+  `alacritty_terminal` keeps private. Plain text is what copying gives (`bounds_to_string`,
+  `block_actions::text`), styled text what the ANSI export draws (`export::styled_lines`,
+  `export::ansi`). A text over `MAX_TEXT`, 1 MiB under the largest frame, is refused
+  (`TextTooLong`): the peer would close the connection.
+- **Detached windows** (`mux::server::replays`): `target::resolve` finds the target as for
+  the others, and `Destination::Detached` has the server do the action itself. `close` takes
+  the panes out of the registry and hangs them up, whatever `on_close` says; `send-text`
+  writes to the input queue of the pane; `new-tab`, `open-layout`, `split` and `focus` are refused
+  (`ControlError::Detached`), for only a window changes its layout. `get-text` and `send-key`
+  need the terminal, which nobody keeps up to date: `mux::control::headless::run` replays the
+  journal, and the segments kept for the bookmarks, with the `PaneOutput` of the windows, at
+  the size of the PTY and with the block token of the layout. It then answers with
+  `text::read`, or encodes the keys for the mode found. What a window would send back
+  (`Trim`, image patches) is dropped, and the image files that reading deletes are left for
+  the window that takes the pane back (`OutputReader::keep_image_sources`).
+- **Replay thread**: `mux-control-replay` works on a copy of the journal, made when its turn
+  comes, sends its outcome on a channel and wakes the loop through the pipe of `wake.rs`,
+  even when it panics (`ReplayFailed`). One runs at a time, the others wait in order. Each
+  action has 10 s (`REPLAY_TIMEOUT`, `ReplayTimeout`), its wait included; a thread cannot be
+  stopped, so one given up keeps its place until it ends. A `send-text` waits behind the keys
+  of the same pane, to keep the order, and only then. If the window is taken back meanwhile,
+  what is left to do is relayed to it; if the pane ended, a text already read is still
+  answered. A handover closes the connection of the command, like those of the windows.
+- **`show`**: the server never starts a window, whose display and environment are those of
+  the command: it answers `Reply::Attach { window, kind }`, and the command starts `graphene
+  --attach <id>` (with `--quick` for the quick terminal) as it does for `new-window`. The
+  final answer comes once a window attached it, under the same 10 s. A normal window already
+  attached is answered at once.
+- **Quick terminal** (`show`, `hide`): it describes itself with its kind and `hidden`, and
+  takes both actions by the relay: `App::user_event` turns them into the `QuickCommand` of
+  its socket (`app::control::quick_command`, `focus` too) before `Session::control` answers.
+  `QuickStep::of` makes them safe to repeat. `kind:quick` alone designates the one that runs,
+  whatever another left detached (`resolve_quick`). When the server knows none, `show` is
+  answered by `Reply::StartQuick`, and the command does the rest without the server
+  (`quick_terminal::control::show`): it sends `show` on `quick.sock`, else starts `--quick
+  --show`, which passes `show`, never `toggle`, to the process that holds the lock. So
+  several `show` at once, a quick terminal still starting or one in `Host::Local` all end up
+  shown. Without explicit target, a hidden window comes after those on the screen, and
+  `new-tab` and `open-layout` open a window rather than tabs nobody sees (`Destination::NewWindow`).
+- **Events** (`watch`, `mux::server::watchers`): `Action::Watch` is answered by
+  `Reply::Done`, then by one `ControlEvent` for each event of the types asked, until the
+  connection closes or a `ControlReply` gives an error. The server finds the windows opened,
+  detached and closed by comparing the registry at the end of each turn (`settle_events`), so
+  no path is missed nor told twice; it tells `pane-exited` when it reaps a program, and
+  compares the description of a detached window around what closes a part of it
+  (`change_window`). The windows tell the rest: `Watching { on }` reaches those that read
+  `CONTROL_HANDOFF_FORMAT` with the first watcher, after the last one, and when a window
+  opens meanwhile (`opened`: the focus it has is then news). Nothing is compared nor sent
+  otherwise. The server fills in the id of the window and only takes the types that are for
+  a window to tell.
+- **Events of a window** (`app::control`): `Session::tell_changes` compares, once the events
+  of a turn are handled, the ids of the tabs, panes and focused pane (`events::Shape`) with
+  the ones of the last time (`events::changes`), whatever changed them; `command-finished`
+  comes from `PaneNotice::CommandFinished`. A window that closes tells nothing:
+  `window-closed` stands for its tabs and panes.
+- **Slow or gone readers**: a watcher with more than 1 MiB of events waiting (`BACKLOG`) gets
+  `EventsLost` and is no longer told anything, so neither the memory of the server nor the
+  windows depend on it. The command polls its standard output along with the socket, to end
+  as soon as its reader is gone and not at the next event. `window.remote_control` is read
+  again with the events, once per second at most. A server that closes the connection
+  (stop, handover) ends the command with the code 3: it does not connect again, since the
+  events in between would be lost without a word.
+- **Who knows what**: the window gives its tabs, titles, focus and the command line of the
+  running block; the server adds the UUID of the window, and the directory and foreground
+  program of each pane, read from its PTYs, so that the UI thread never waits for them.
+- **Special windows**: a detached window is described from its layout blob
+  (`describe_detached`); a blob whose tabs have no id yet is written back with those just
+  drawn, so that they stay the same. A silent window is listed with `responding: false`, an
+  older one with `controllable: false`, both without tabs.
+- **Window** (`app::control`): the `mux reader` thread passes `Command` to the handler set
+  by `Connection::on_command`, which sends `UserEvent::Control` to the UI thread;
+  `Session::control` answers with `CommandDone`. Before the handler is set, the reader
+  thread refuses at once. `Connection` keeps the UUID of each `ServerPaneId`.
+- A window in `Host::Local` has no connection: it is neither listed nor controlled.

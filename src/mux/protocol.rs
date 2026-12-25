@@ -25,6 +25,10 @@ use std::path::PathBuf;
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use super::control::events::Event;
+use super::control::{Action, ControlError, Reply, Request, Target};
 
 /// Size of the frame header: the `u32` length and the `u8` type.
 pub const HEADER_LEN: usize = 5;
@@ -40,6 +44,10 @@ const RETAINED_CAPACITY: usize = 256 * 1024;
 /// Handover format from which both sides know [`ClientMessage::Keep`] and
 /// [`ServerMessage::ReplayKept`].
 pub const KEEP_HANDOFF_FORMAT: u32 = 2;
+
+/// Handover format from which both sides know the remote control:
+/// [`ClientMessage::Control`], [`ServerMessage::Command`] and their answers.
+pub const CONTROL_HANDOFF_FORMAT: u32 = 3;
 
 /// A pane of the server, unique for the life of the server (handovers included).
 /// Windows keep their own `PaneId` and map it to this one.
@@ -106,6 +114,34 @@ pub struct DetachedWindow {
     pub panes: Vec<ServerPaneId>,
 }
 
+/// A pane just started: its id in the protocol, and the one shown to the user.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SpawnedPane {
+    pub pane: ServerPaneId,
+    /// Kept as long as the pane lives, handovers included. Nil from a server too old to
+    /// tell.
+    pub uuid: Uuid,
+}
+
+/// A window just attached.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AttachedWindow {
+    /// The id shown to the user. Nil from a server too old to tell.
+    pub uuid: Uuid,
+    pub panes: Vec<AttachedPane>,
+}
+
+/// A pane of a window just attached.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AttachedPane {
+    pub pane: ServerPaneId,
+    /// The id shown to the user. Nil from a server too old to tell.
+    pub uuid: Uuid,
+    /// The size its output was recorded at, [`PtySize::default`] when the server does
+    /// not know it.
+    pub size: PtySize,
+}
+
 /// The program in the foreground of a pane.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -125,7 +161,10 @@ pub enum ClientMessage {
     /// Asks for [`ServerMessage::Windows`].
     ListDetached,
     /// Creates an empty server window, answered by [`ServerMessage::WindowCreated`].
-    CreateWindow,
+    CreateWindow {
+        /// Given to the window by the `graphene ctl` that started it.
+        token: Option<Uuid>,
+    },
     /// Attaches this client to a detached window: the server answers with
     /// [`ServerMessage::Attached`], then sends a [`ServerMessage::Replay`] for each
     /// pane, then its [`ServerMessage::Output`].
@@ -184,6 +223,19 @@ pub enum ClientMessage {
         request: u64,
         pane: ServerPaneId,
     },
+    /// Asks for an action of the remote control, answered by
+    /// [`ServerMessage::ControlReply`]. The first one makes the connection the one of
+    /// `graphene ctl`, which never has a window. Only understood by a server whose
+    /// `handoff_format` is at least [`CONTROL_HANDOFF_FORMAT`].
+    Control(Request),
+    /// The answer to the [`ServerMessage::Command`] numbered `request`.
+    CommandDone {
+        request: u64,
+        result: Result<Reply, ControlError>,
+    },
+    /// Something that happened in the window. Only sent between a
+    /// [`ServerMessage::Watching`] that is `on` and the next one.
+    Event(Event),
     /// Tells the server to hand over to the binary `exe`. Frozen for life.
     Upgrade {
         exe: PathBuf,
@@ -202,19 +254,20 @@ pub enum ServerMessage {
     /// The window created by [`ClientMessage::CreateWindow`], now attached.
     WindowCreated {
         window: WindowId,
+        /// The id shown to the user, kept as long as the window lives, handovers
+        /// included. Nil from a server too old to tell.
+        uuid: Uuid,
     },
     /// The answer to [`ClientMessage::Attach`]: the panes of `window`, whose
     /// [`ServerMessage::Replay`] follow, or why the window cannot be attached.
-    /// Each pane carries the size its output was recorded at,
-    /// [`PtySize::default`] when the server does not know it.
     Attached {
         window: WindowId,
-        result: Result<Vec<(ServerPaneId, PtySize)>, String>,
+        result: Result<AttachedWindow, String>,
     },
     /// The pane started by the [`Spawn`] numbered `request`, or why it failed.
     Spawned {
         request: u64,
-        result: Result<ServerPaneId, String>,
+        result: Result<SpawnedPane, String>,
     },
     /// The journal of `pane` from the absolute offset `from_offset` (raw). `truncated`
     /// says that bytes were dropped by the size cap, not by [`ClientMessage::Trim`].
@@ -251,6 +304,28 @@ pub enum ServerMessage {
         request: u64,
         path: Option<PathBuf>,
     },
+    /// The answer to the [`ClientMessage::Control`] numbered `request`.
+    ControlReply {
+        request: u64,
+        result: Result<Reply, ControlError>,
+    },
+    /// Asks the window for an action of the remote control, answered by
+    /// [`ClientMessage::CommandDone`]. Only sent to a window whose `handoff_format` is
+    /// at least [`CONTROL_HANDOFF_FORMAT`].
+    Command {
+        request: u64,
+        action: Action,
+        target: Target,
+    },
+    /// An event told to a `graphene ctl watch` ([`Action::Watch`]).
+    ControlEvent(Event),
+    /// Whether the window is to tell what happens in it. Only sent to a window whose
+    /// `handoff_format` is at least [`CONTROL_HANDOFF_FORMAT`].
+    Watching {
+        on: bool,
+        /// The window just opened or was just attached: the focus it has is news too.
+        opened: bool,
+    },
 }
 
 /// Type bytes of the client messages. `HELLO` and `UPGRADE` are frozen for life.
@@ -271,6 +346,9 @@ mod client_type {
     pub const QUERY_FOREGROUND: u8 = 0x0E;
     pub const QUERY_CWD: u8 = 0x0F;
     pub const KEEP: u8 = 0x10;
+    pub const CONTROL: u8 = 0x11;
+    pub const COMMAND_DONE: u8 = 0x12;
+    pub const EVENT: u8 = 0x13;
     pub const UPGRADE: u8 = 0xFF;
 }
 
@@ -287,6 +365,10 @@ mod server_type {
     pub const CWD: u8 = 0x09;
     pub const ATTACHED: u8 = 0x0A;
     pub const REPLAY_KEPT: u8 = 0x0B;
+    pub const CONTROL_REPLY: u8 = 0x0C;
+    pub const COMMAND: u8 = 0x0D;
+    pub const CONTROL_EVENT: u8 = 0x0E;
+    pub const WATCHING: u8 = 0x0F;
 }
 
 /// Why a frame could not be read or understood.
@@ -450,8 +532,11 @@ mod json {
     use std::path::PathBuf;
 
     use serde::{Deserialize, Serialize};
+    use uuid::Uuid;
 
-    use super::{DetachedWindow, ForegroundProgram, PtySize, ServerPaneId, WindowId};
+    use super::{
+        ControlError, DetachedWindow, ForegroundProgram, PtySize, Reply, ServerPaneId, WindowId,
+    };
 
     #[derive(Default, Serialize, Deserialize)]
     #[serde(default)]
@@ -517,9 +602,31 @@ mod json {
 
     #[derive(Default, Serialize, Deserialize)]
     #[serde(default)]
+    pub struct Watching {
+        pub on: bool,
+        pub opened: bool,
+    }
+
+    #[derive(Default, Serialize, Deserialize)]
+    #[serde(default)]
+    pub struct CreateWindow {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub token: Option<Uuid>,
+    }
+
+    #[derive(Default, Serialize, Deserialize)]
+    #[serde(default)]
+    pub struct WindowCreated {
+        pub window: WindowId,
+        pub uuid: Uuid,
+    }
+
+    #[derive(Default, Serialize, Deserialize)]
+    #[serde(default)]
     pub struct Spawned {
         pub request: u64,
         pub pane: Option<ServerPaneId>,
+        pub uuid: Uuid,
         pub error: Option<String>,
     }
 
@@ -531,6 +638,10 @@ mod json {
         /// Size each pane's output was recorded at, aligned with `panes`. A server
         /// older than the field sends none, and the missing sizes read as unknown.
         pub sizes: Vec<PtySize>,
+        pub uuid: Uuid,
+        /// Id shown to the user of each pane, aligned with `panes`. A server older than
+        /// the field sends none, and the missing ids read as nil.
+        pub pane_uuids: Vec<Uuid>,
         pub error: Option<String>,
     }
 
@@ -553,6 +664,31 @@ mod json {
     pub struct Cwd {
         pub request: u64,
         pub path: Option<PathBuf>,
+    }
+
+    /// The answer to an action of the remote control: `reply`, else `error`.
+    #[derive(Default, Serialize, Deserialize)]
+    #[serde(default)]
+    pub struct Outcome {
+        pub request: u64,
+        pub reply: Option<Reply>,
+        pub error: Option<ControlError>,
+    }
+
+    impl Outcome {
+        pub fn new(request: u64, result: &Result<Reply, ControlError>) -> Self {
+            Self {
+                request,
+                reply: result.as_ref().ok().cloned(),
+                error: result.as_ref().err().cloned(),
+            }
+        }
+
+        /// The result, refused as not supported when it holds neither.
+        pub fn result(self) -> Result<Reply, ControlError> {
+            self.reply
+                .ok_or_else(|| self.error.unwrap_or(ControlError::Unsupported))
+        }
     }
 }
 
@@ -598,7 +734,9 @@ impl ClientMessage {
         match self {
             Self::Hello(hello) => json_frame(t::HELLO, hello),
             Self::ListDetached => json_frame(t::LIST_DETACHED, &json::Empty {}),
-            Self::CreateWindow => json_frame(t::CREATE_WINDOW, &json::Empty {}),
+            Self::CreateWindow { token } => {
+                json_frame(t::CREATE_WINDOW, &json::CreateWindow { token: *token })
+            }
             Self::Attach { window } => json_frame(t::ATTACH, &json::Window { window: *window }),
             Self::Spawn(spawn) => json_frame(t::SPAWN, spawn),
             Self::Input { pane, bytes } => raw_frame(t::INPUT, &[pane.0], bytes),
@@ -652,6 +790,11 @@ impl ClientMessage {
                     pane: *pane,
                 },
             ),
+            Self::Control(request) => json_frame(t::CONTROL, request),
+            Self::CommandDone { request, result } => {
+                json_frame(t::COMMAND_DONE, &json::Outcome::new(*request, result))
+            }
+            Self::Event(event) => json_frame(t::EVENT, event),
             Self::Upgrade { exe } => json_frame(t::UPGRADE, &json::Upgrade { exe: exe.clone() }),
         }
     }
@@ -662,7 +805,9 @@ impl ClientMessage {
         Ok(match frame.kind {
             t::HELLO => Self::Hello(from_json(payload)?),
             t::LIST_DETACHED => Self::ListDetached,
-            t::CREATE_WINDOW => Self::CreateWindow,
+            t::CREATE_WINDOW => Self::CreateWindow {
+                token: from_json::<json::CreateWindow>(payload)?.token,
+            },
             t::ATTACH => Self::Attach {
                 window: from_json::<json::Window>(payload)?.window,
             },
@@ -726,6 +871,15 @@ impl ClientMessage {
                     pane: query.pane,
                 }
             }
+            t::CONTROL => Self::Control(from_json(payload)?),
+            t::COMMAND_DONE => {
+                let outcome: json::Outcome = from_json(payload)?;
+                Self::CommandDone {
+                    request: outcome.request,
+                    result: outcome.result(),
+                }
+            }
+            t::EVENT => Self::Event(from_json(payload)?),
             t::UPGRADE => Self::Upgrade {
                 exe: from_json::<json::Upgrade>(payload)?.exe,
             },
@@ -745,38 +899,42 @@ impl ServerMessage {
                     windows: windows.clone(),
                 },
             ),
-            Self::WindowCreated { window } => {
-                json_frame(t::WINDOW_CREATED, &json::Window { window: *window })
-            }
+            Self::WindowCreated { window, uuid } => json_frame(
+                t::WINDOW_CREATED,
+                &json::WindowCreated {
+                    window: *window,
+                    uuid: *uuid,
+                },
+            ),
             Self::Attached { window, result } => {
-                let (panes, sizes, error) = match result {
-                    Ok(panes) => (
-                        panes.iter().map(|(pane, _)| *pane).collect(),
-                        panes.iter().map(|(_, size)| *size).collect(),
-                        None,
-                    ),
-                    Err(error) => (Vec::new(), Vec::new(), Some(error.clone())),
-                };
-                json_frame(
-                    t::ATTACHED,
-                    &json::Attached {
+                let attached = match result {
+                    Ok(attached) => json::Attached {
                         window: *window,
-                        panes,
-                        sizes,
-                        error,
+                        panes: attached.panes.iter().map(|pane| pane.pane).collect(),
+                        sizes: attached.panes.iter().map(|pane| pane.size).collect(),
+                        uuid: attached.uuid,
+                        pane_uuids: attached.panes.iter().map(|pane| pane.uuid).collect(),
+                        error: None,
                     },
-                )
+                    Err(error) => json::Attached {
+                        window: *window,
+                        error: Some(error.clone()),
+                        ..json::Attached::default()
+                    },
+                };
+                json_frame(t::ATTACHED, &attached)
             }
             Self::Spawned { request, result } => {
-                let (pane, error) = match result {
-                    Ok(pane) => (Some(*pane), None),
-                    Err(error) => (None, Some(error.clone())),
+                let (pane, uuid, error) = match result {
+                    Ok(spawned) => (Some(spawned.pane), spawned.uuid, None),
+                    Err(error) => (None, Uuid::nil(), Some(error.clone())),
                 };
                 json_frame(
                     t::SPAWNED,
                     &json::Spawned {
                         request: *request,
                         pane,
+                        uuid,
                         error,
                     },
                 )
@@ -816,6 +974,29 @@ impl ServerMessage {
                     path: path.clone(),
                 },
             ),
+            Self::ControlReply { request, result } => {
+                json_frame(t::CONTROL_REPLY, &json::Outcome::new(*request, result))
+            }
+            Self::Command {
+                request,
+                action,
+                target,
+            } => json_frame(
+                t::COMMAND,
+                &Request {
+                    request: *request,
+                    action: action.clone(),
+                    target: target.clone(),
+                },
+            ),
+            Self::ControlEvent(event) => json_frame(t::CONTROL_EVENT, event),
+            Self::Watching { on, opened } => json_frame(
+                t::WATCHING,
+                &json::Watching {
+                    on: *on,
+                    opened: *opened,
+                },
+            ),
         }
     }
 
@@ -827,20 +1008,29 @@ impl ServerMessage {
             t::WINDOWS => Self::Windows {
                 windows: from_json::<json::Windows>(payload)?.windows,
             },
-            t::WINDOW_CREATED => Self::WindowCreated {
-                window: from_json::<json::Window>(payload)?.window,
-            },
+            t::WINDOW_CREATED => {
+                let created: json::WindowCreated = from_json(payload)?;
+                Self::WindowCreated {
+                    window: created.window,
+                    uuid: created.uuid,
+                }
+            }
             t::ATTACHED => {
                 let attached: json::Attached = from_json(payload)?;
                 let result = match attached.error {
                     Some(error) => Err(error),
-                    // A server older than `sizes` sends none: the missing sizes read
-                    // as the default, which the window treats as unknown.
-                    None => Ok(attached
-                        .panes
-                        .into_iter()
-                        .zip(attached.sizes.into_iter().chain(repeat(PtySize::default())))
-                        .collect()),
+                    // A server older than `sizes` or `pane_uuids` sends none: the
+                    // missing ones read as the default, taken as unknown.
+                    None => Ok(AttachedWindow {
+                        uuid: attached.uuid,
+                        panes: attached
+                            .panes
+                            .into_iter()
+                            .zip(attached.sizes.into_iter().chain(repeat(PtySize::default())))
+                            .zip(attached.pane_uuids.into_iter().chain(repeat(Uuid::nil())))
+                            .map(|((pane, size), uuid)| AttachedPane { pane, uuid, size })
+                            .collect(),
+                    }),
                 };
                 Self::Attached {
                     window: attached.window,
@@ -850,7 +1040,10 @@ impl ServerMessage {
             t::SPAWNED => {
                 let spawned: json::Spawned = from_json(payload)?;
                 let result = match spawned.pane {
-                    Some(pane) => Ok(pane),
+                    Some(pane) => Ok(SpawnedPane {
+                        pane,
+                        uuid: spawned.uuid,
+                    }),
                     None => Err(spawned.error.unwrap_or_default()),
                 };
                 Self::Spawned {
@@ -896,6 +1089,29 @@ impl ServerMessage {
                     program: foreground.program,
                 }
             }
+            t::CONTROL_REPLY => {
+                let outcome: json::Outcome = from_json(payload)?;
+                Self::ControlReply {
+                    request: outcome.request,
+                    result: outcome.result(),
+                }
+            }
+            t::COMMAND => {
+                let command: Request = from_json(payload)?;
+                Self::Command {
+                    request: command.request,
+                    action: command.action,
+                    target: command.target,
+                }
+            }
+            t::CONTROL_EVENT => Self::ControlEvent(from_json(payload)?),
+            t::WATCHING => {
+                let watching: json::Watching = from_json(payload)?;
+                Self::Watching {
+                    on: watching.on,
+                    opened: watching.opened,
+                }
+            }
             t::CWD => {
                 let cwd: json::Cwd = from_json(payload)?;
                 Self::Cwd {
@@ -911,6 +1127,11 @@ impl ServerMessage {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::mux::control::events::{Change, EventKind};
+    use crate::mux::control::{
+        BlockStatus, BlockText, Candidate, Created, CreatedTab, Filter, Focused, Kind, PaneInfo,
+        PaneLaunch, Share, Snapshot, SplitSide, TabInfo, TextRange, WindowInfo,
+    };
 
     fn client_messages() -> Vec<ClientMessage> {
         let pane = ServerPaneId(7);
@@ -920,7 +1141,10 @@ mod tests {
                 handoff_format: 2,
             }),
             ClientMessage::ListDetached,
-            ClientMessage::CreateWindow,
+            ClientMessage::CreateWindow { token: None },
+            ClientMessage::CreateWindow {
+                token: Some(Uuid::from_u128(5)),
+            },
             ClientMessage::Attach {
                 window: WindowId(3),
             },
@@ -977,15 +1201,125 @@ mod tests {
             ClientMessage::ClosePane { pane },
             ClientMessage::QueryForeground { request: 1, pane },
             ClientMessage::QueryCwd { request: 2, pane },
+            ClientMessage::Control(Request {
+                request: 3,
+                action: Action::List,
+                target: every_condition(),
+            }),
+            ClientMessage::Control(Request {
+                request: 4,
+                action: Action::NewTab {
+                    title: Some("logs".into()),
+                    launch: PaneLaunch {
+                        profile: Some("work".into()),
+                        cwd: Some("/tmp".into()),
+                        command: Some(vec!["top".into()]),
+                    },
+                },
+                target: Target::default(),
+            }),
+            ClientMessage::Control(Request {
+                request: 10,
+                action: Action::NewWindow {
+                    title: None,
+                    layout: Some("dev".into()),
+                    launch: PaneLaunch::default(),
+                },
+                target: Target::default(),
+            }),
+            ClientMessage::Control(Request {
+                request: 11,
+                action: Action::OpenLayout {
+                    name: "my dev".into(),
+                },
+                target: Target::default(),
+            }),
+            ClientMessage::CommandDone {
+                request: 11,
+                result: Err(ControlError::InvalidLayout {
+                    name: "my dev".into(),
+                    reason: "it has no tab".into(),
+                }),
+            },
+            ClientMessage::CommandDone {
+                request: 6,
+                result: Ok(Reply::Created(Created {
+                    window: Uuid::from_u128(1),
+                    tab: Uuid::from_u128(2),
+                    pane: Uuid::from_u128(3),
+                    tabs: vec![CreatedTab {
+                        tab: Uuid::from_u128(2),
+                        panes: vec![Uuid::from_u128(3)],
+                    }],
+                })),
+            },
+            ClientMessage::CommandDone {
+                request: 7,
+                result: Ok(Reply::Focused(Focused { raised: true })),
+            },
+            ClientMessage::CommandDone {
+                request: 8,
+                result: Ok(Reply::Done),
+            },
+            ClientMessage::CommandDone {
+                request: 4,
+                result: Ok(Reply::Described(WindowInfo {
+                    title: "build".into(),
+                    tabs: vec![TabInfo {
+                        id: Uuid::from_u128(1),
+                        panes: vec![PaneInfo {
+                            cwd: Some("/tmp".into()),
+                            command: Some("make".into()),
+                            ..PaneInfo::default()
+                        }],
+                        ..TabInfo::default()
+                    }],
+                    ..WindowInfo::default()
+                })),
+            },
+            ClientMessage::CommandDone {
+                request: 5,
+                result: Err(ControlError::Unsupported),
+            },
+            ClientMessage::Control(Request {
+                request: 9,
+                action: Action::Watch {
+                    events: vec![EventKind::TabOpened, EventKind::CommandFinished],
+                },
+                target: Target::default(),
+            }),
+            ClientMessage::Event(finished()),
             ClientMessage::Upgrade {
                 exe: PathBuf::from("/usr/bin/graphene"),
             },
         ]
     }
 
+    fn finished() -> Event {
+        Event {
+            change: Change::CommandFinished {
+                tab: Uuid::from_u128(1),
+                pane: Uuid::from_u128(2),
+                command: "make".into(),
+                exit_code: Some(2),
+                duration_ms: 1500,
+            },
+            window: Uuid::from_u128(3),
+        }
+    }
+
     fn server_messages() -> Vec<ServerMessage> {
         let pane = ServerPaneId(7);
         vec![
+            ServerMessage::ControlEvent(finished()),
+            ServerMessage::Watching {
+                on: true,
+                opened: true,
+            },
+            ServerMessage::Watching {
+                on: false,
+                opened: false,
+            },
             ServerMessage::Hello(Hello {
                 version: "1.2.3".into(),
                 handoff_format: 2,
@@ -1000,22 +1334,31 @@ mod tests {
             },
             ServerMessage::WindowCreated {
                 window: WindowId(5),
+                uuid: Uuid::from_u128(5),
             },
             ServerMessage::Attached {
                 window: WindowId(4),
-                result: Ok(vec![
-                    (
-                        pane,
-                        PtySize {
-                            cols: 80,
-                            rows: 24,
-                            cell_width: 9,
-                            cell_height: 18,
+                result: Ok(AttachedWindow {
+                    uuid: Uuid::from_u128(4),
+                    panes: vec![
+                        AttachedPane {
+                            pane,
+                            uuid: Uuid::from_u128(7),
+                            size: PtySize {
+                                cols: 80,
+                                rows: 24,
+                                cell_width: 9,
+                                cell_height: 18,
+                            },
                         },
-                    ),
-                    // A pane whose size the server does not know.
-                    (ServerPaneId(8), PtySize::default()),
-                ]),
+                        // A pane whose size the server does not know.
+                        AttachedPane {
+                            pane: ServerPaneId(8),
+                            uuid: Uuid::from_u128(8),
+                            size: PtySize::default(),
+                        },
+                    ],
+                }),
             },
             ServerMessage::Attached {
                 window: WindowId(4),
@@ -1023,7 +1366,10 @@ mod tests {
             },
             ServerMessage::Spawned {
                 request: 9,
-                result: Ok(pane),
+                result: Ok(SpawnedPane {
+                    pane,
+                    uuid: Uuid::from_u128(7),
+                }),
             },
             ServerMessage::Spawned {
                 request: 10,
@@ -1071,7 +1417,133 @@ mod tests {
                 request: 3,
                 path: Some(PathBuf::from("/tmp")),
             },
+            ServerMessage::ControlReply {
+                request: 4,
+                result: Ok(Reply::Windows(Snapshot {
+                    windows: vec![WindowInfo::default()],
+                })),
+            },
+            ServerMessage::ControlReply {
+                request: 5,
+                result: Err(ControlError::Ambiguous {
+                    candidates: vec![Candidate {
+                        id: Uuid::from_u128(1),
+                        title: "vim".into(),
+                    }],
+                }),
+            },
+            ServerMessage::ControlReply {
+                request: 6,
+                result: Err(ControlError::NoDirectory { path: "/a".into() }),
+            },
+            ServerMessage::Command {
+                request: 6,
+                action: Action::Describe,
+                target: every_condition(),
+            },
+            ServerMessage::Command {
+                request: 7,
+                action: Action::Split {
+                    side: SplitSide::Down,
+                    share: Share::parse("0.3").unwrap(),
+                    launch: PaneLaunch::default(),
+                },
+                target: every_condition(),
+            },
+            ServerMessage::Command {
+                request: 8,
+                action: Action::Close,
+                target: Target::default(),
+            },
+            ServerMessage::Command {
+                request: 9,
+                action: Action::Focus,
+                target: Target::default(),
+            },
+            ServerMessage::Command {
+                request: 10,
+                action: Action::SendText {
+                    text: "é\r\n".into(),
+                },
+                target: Target::default(),
+            },
+            ServerMessage::Command {
+                request: 11,
+                action: Action::SendKey {
+                    keys: vec!["ctrl+c".into()],
+                },
+                target: Target::default(),
+            },
+            ServerMessage::Command {
+                request: 12,
+                action: Action::GetText {
+                    range: TextRange::Block { number: 2 },
+                    ansi: true,
+                },
+                target: Target::default(),
+            },
+            ServerMessage::ControlReply {
+                request: 13,
+                result: Ok(Reply::Text {
+                    text: "\x1b[1mé\n".into(),
+                }),
+            },
+            ServerMessage::ControlReply {
+                request: 14,
+                result: Ok(Reply::Block(BlockText {
+                    command: Some("make".into()),
+                    output: "a".into(),
+                    status: BlockStatus::Failure,
+                    exit_code: Some(2),
+                })),
+            },
+            ServerMessage::ControlReply {
+                request: 15,
+                result: Err(ControlError::NoBlock { count: 3 }),
+            },
+            ServerMessage::ControlReply {
+                request: 16,
+                result: Ok(Reply::Attach {
+                    window: 4,
+                    kind: Kind::Quick,
+                }),
+            },
+            ServerMessage::ControlReply {
+                request: 17,
+                result: Err(ControlError::ReplayTimeout),
+            },
         ]
+    }
+
+    /// A target with every kind of condition.
+    fn every_condition() -> Target {
+        Target {
+            window: Some(Uuid::from_u128(1)),
+            tab: Some(Uuid::from_u128(2)),
+            pane: Some(Uuid::from_u128(3)),
+            filters: vec![
+                Filter::Title("a".into()),
+                Filter::Cwd("/b".into()),
+                Filter::Cmd("c".into()),
+                Filter::Kind(Kind::Quick),
+            ],
+            current: Some(Uuid::from_u128(4)),
+        }
+    }
+
+    #[test]
+    fn an_empty_outcome_is_refused_as_not_supported() {
+        let frame = Frame {
+            kind: server_type::CONTROL_REPLY,
+            payload: br#"{"request":2,"new":true}"#.to_vec(),
+        };
+        assert_eq!(
+            ServerMessage::from_frame(&frame).unwrap(),
+            ServerMessage::ControlReply {
+                request: 2,
+                result: Err(ControlError::Unsupported),
+            }
+        );
     }
 
     /// Encodes `frame`, feeds the bytes through a decoder in one go and decodes it.
@@ -1280,6 +1752,35 @@ mod tests {
     }
 
     #[test]
+    fn answers_without_uuids_decode_nil_ones() {
+        // A server older than the fields answers without them.
+        let decode = |kind, payload: &[u8]| {
+            ServerMessage::from_frame(&Frame {
+                kind,
+                payload: payload.to_vec(),
+            })
+            .unwrap()
+        };
+        assert_eq!(
+            decode(server_type::WINDOW_CREATED, br#"{"window":5}"#),
+            ServerMessage::WindowCreated {
+                window: WindowId(5),
+                uuid: Uuid::nil(),
+            }
+        );
+        assert_eq!(
+            decode(server_type::SPAWNED, br#"{"request":9,"pane":7}"#),
+            ServerMessage::Spawned {
+                request: 9,
+                result: Ok(SpawnedPane {
+                    pane: ServerPaneId(7),
+                    uuid: Uuid::nil(),
+                }),
+            }
+        );
+    }
+
+    #[test]
     fn unknown_fields_are_ignored_and_missing_ones_default() {
         let frame = Frame {
             kind: client_type::SPAWN,
@@ -1314,8 +1815,8 @@ mod tests {
     }
 
     #[test]
-    fn an_attached_answer_without_sizes_decodes_the_default_size_per_pane() {
-        // A server older than the field answers without `sizes`.
+    fn an_attached_answer_without_sizes_or_uuids_decodes_the_default_ones_per_pane() {
+        // A server older than the fields answers without them.
         let frame = Frame {
             kind: server_type::ATTACHED,
             payload: br#"{"window":4,"panes":[7,8]}"#.to_vec(),
@@ -1324,10 +1825,16 @@ mod tests {
             ServerMessage::from_frame(&frame).unwrap(),
             ServerMessage::Attached {
                 window: WindowId(4),
-                result: Ok(vec![
-                    (ServerPaneId(7), PtySize::default()),
-                    (ServerPaneId(8), PtySize::default()),
-                ]),
+                result: Ok(AttachedWindow {
+                    uuid: Uuid::nil(),
+                    panes: [7, 8]
+                        .map(|pane| AttachedPane {
+                            pane: ServerPaneId(pane),
+                            uuid: Uuid::nil(),
+                            size: PtySize::default(),
+                        })
+                        .to_vec(),
+                }),
             }
         );
     }
@@ -1344,15 +1851,19 @@ mod tests {
             ServerMessage::from_frame(&frame).unwrap(),
             ServerMessage::Attached {
                 window: WindowId(4),
-                result: Ok(vec![(
-                    ServerPaneId(7),
-                    PtySize {
-                        cols: 80,
-                        rows: 24,
-                        cell_width: 9,
-                        cell_height: 18,
-                    },
-                )]),
+                result: Ok(AttachedWindow {
+                    uuid: Uuid::nil(),
+                    panes: vec![AttachedPane {
+                        pane: ServerPaneId(7),
+                        uuid: Uuid::nil(),
+                        size: PtySize {
+                            cols: 80,
+                            rows: 24,
+                            cell_width: 9,
+                            cell_height: 18,
+                        },
+                    }],
+                }),
             }
         );
     }

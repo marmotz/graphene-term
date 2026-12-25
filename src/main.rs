@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use graphene::{GridSize, Program, RestartOutcome, cli_output};
+use graphene::{ControlLaunch, CtlInvocation, GridSize, Program, RestartOutcome, cli_output};
 
 fn main() -> anyhow::Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
@@ -25,6 +25,13 @@ fn dispatch(command: Command) -> anyhow::Result<()> {
             cli_output::println(format_args!("graphene {}", graphene::VERSION));
             Ok(())
         }
+        Command::Ctl(invocation) => match graphene::ctl(invocation) {
+            Ok(text) => Ok(cli_output::write(&text)?),
+            Err(failure) => {
+                cli_output::eprintln(format_args!("graphene: {failure}"));
+                std::process::exit(failure.exit_code())
+            }
+        },
         Command::PruneConfig { yes } => {
             env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn"))
                 .init();
@@ -39,13 +46,14 @@ fn dispatch(command: Command) -> anyhow::Result<()> {
         },
         Command::Quick {
             hidden,
+            show,
             restore_session,
             attach,
         } => {
             graphene::start_perf_clock();
             env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn"))
                 .init();
-            match graphene::run_quick(hidden, restore_session, attach)? {
+            match graphene::run_quick(hidden, show, restore_session, attach)? {
                 0 => Ok(()),
                 code => {
                     if let Some(message) = graphene::quick_exit_message(code) {
@@ -67,11 +75,20 @@ fn dispatch(command: Command) -> anyhow::Result<()> {
             restore_session,
             attach,
             layout,
+            control,
         } => {
             graphene::start_perf_clock();
             env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn"))
                 .init();
-            graphene::run(program, grid, no_restore, restore_session, attach, layout)
+            graphene::run(
+                program,
+                grid,
+                no_restore,
+                restore_session,
+                attach,
+                layout,
+                control,
+            )
         }
     }
 }
@@ -89,6 +106,7 @@ fn restart_next(result: Result<RestartOutcome, String>) -> Result<Option<Command
             restore_session: None,
             attach: None,
             layout: None,
+            control: None,
         })),
     }
 }
@@ -107,6 +125,8 @@ enum Command {
     /// Prints the command line help.
     Help,
     Version,
+    /// Drives the running Graphene (`graphene ctl <action>`), without opening a window.
+    Ctl(CtlInvocation),
     PruneConfig {
         yes: bool,
     },
@@ -118,10 +138,12 @@ enum Command {
     /// Quits the quick terminal when it runs.
     QuickQuit,
     /// Runs the resident quick terminal process (internal, started by `QuickToggle`),
-    /// its window hidden until a command shows it when `hidden`. `restore_session` and
-    /// `attach` are the window it reopens, as for `Run`.
+    /// its window hidden until a command shows it when `hidden`. With `show` (`--show`,
+    /// internal, left out of the help), one that runs already is shown, not toggled.
+    /// `restore_session` and `attach` are the window it reopens, as for `Run`.
     Quick {
         hidden: bool,
+        show: bool,
         restore_session: Option<PathBuf>,
         attach: Option<u64>,
     },
@@ -140,7 +162,9 @@ enum Command {
     /// <window>`, internal, left out of the help) is a detached window of the
     /// multiplexing server handed over by the launch that took back the most recent one;
     /// nothing opens when it is gone or already taken back. `layout` (`--layout <name>`)
-    /// is the layout the window opens, instead of what `window.startup` says.
+    /// is the layout the window opens, instead of what `window.startup` says. `control`
+    /// (`--control-token <id>` and `--control-start <json>`, internal, left out of the
+    /// help) is what the `graphene ctl` that started this window asked.
     Run {
         program: Option<Program>,
         grid: GridSize,
@@ -148,12 +172,19 @@ enum Command {
         restore_session: Option<PathBuf>,
         attach: Option<u64>,
         layout: Option<String>,
+        control: Option<ControlLaunch>,
     },
 }
 
 /// Command line help, printed by `--help` and `-h`.
 const HELP: &str = "\
 Usage: graphene [options] [-e|-E <program> [args...]]
+       graphene ctl <action> [target] [options]
+
+Commands:
+  ctl                       Drive the running Graphene: list, open, focus and close its
+                            windows, tabs and panes, type in them, watch
+                            what happens. See `graphene ctl --help`.
 
 Options:
   --columns <n>             Size the window to <n> columns
@@ -197,19 +228,30 @@ const FLAGS: [&str; 9] = [
 ];
 
 /// Internal options without a value, left out of the help.
-const HIDDEN: [&str; 1] = ["--mux"];
+const HIDDEN: [&str; 2] = ["--mux", "--show"];
 
 /// Options followed by a value, checked by `count` and `value`.
 const VALUED: [&str; 4] = ["--columns", "--lines", "--restore-session", "--layout"];
 
 /// Internal options followed by a value, left out of the help.
-const HIDDEN_VALUED: [&str; 2] = ["--attach", "--resume"];
+const HIDDEN_VALUED: [&str; 4] = [
+    "--attach",
+    "--resume",
+    ControlLaunch::TOKEN_OPTION,
+    ControlLaunch::START_OPTION,
+];
 
 /// Parses the arguments. `-e` (or `-E`, which keeps the window open once the program
 /// ends) takes every following argument as the program and its arguments, so options
 /// after it belong to the program; the first of `-e` and `-E` wins. `--help` wins over every other
-/// option, and any argument before `-e` that is not an option is an error.
+/// option, and any argument before `-e` that is not an option is an error. `ctl` as the
+/// first argument is a command with arguments of its own.
 fn command(args: &[String]) -> Result<Command, String> {
+    if let Some((first, rest)) = args.split_first()
+        && first == "ctl"
+    {
+        return graphene::parse_ctl(rest).map(Command::Ctl);
+    }
     let (options, program) = match args.iter().position(|arg| arg == "-e" || arg == "-E") {
         Some(index) => {
             let option = &args[index];
@@ -271,6 +313,7 @@ fn command(args: &[String]) -> Result<Command, String> {
     } else if options.iter().any(|arg| arg == "--quick") {
         Command::Quick {
             hidden: options.iter().any(|arg| arg == "--hidden"),
+            show: options.iter().any(|arg| arg == "--show"),
             restore_session: session_file(options)?,
             attach: window(options)?,
         }
@@ -285,6 +328,7 @@ fn command(args: &[String]) -> Result<Command, String> {
             restore_session: session_file(options)?,
             attach: window(options)?,
             layout,
+            control: control(options)?,
         }
     })
 }
@@ -326,6 +370,18 @@ fn window(options: &[String]) -> Result<Option<u64>, String> {
         Some(Ok(window)) => Ok(Some(window)),
         _ => Err("--attach requires a window number".to_owned()),
     }
+}
+
+/// What the `graphene ctl` that started this window asked, given to `--control-token` and
+/// `--control-start`.
+fn control(options: &[String]) -> Result<Option<ControlLaunch>, String> {
+    let value = |name: &str| {
+        let index = options.iter().position(|arg| arg == name)?;
+        Some(options.get(index + 1).map_or("", String::as_str))
+    };
+    value(ControlLaunch::TOKEN_OPTION)
+        .map(|token| ControlLaunch::parse(token, value(ControlLaunch::START_OPTION)))
+        .transpose()
 }
 
 /// The descriptor given to `--resume`, as the next argument.
@@ -382,6 +438,7 @@ mod tests {
             restore_session: None,
             attach: None,
             layout: None,
+            control: None,
         }
     }
 
@@ -399,6 +456,53 @@ mod tests {
     }
 
     #[test]
+    fn ctl_has_arguments_of_its_own_and_shows_in_the_help() {
+        assert!(matches!(
+            command(&args(&["ctl", "list", "--json"])),
+            Ok(Command::Ctl(CtlInvocation::Run { json: true, .. }))
+        ));
+        assert!(matches!(
+            command(&args(&["ctl", "--help"])),
+            Ok(Command::Ctl(CtlInvocation::Help(_)))
+        ));
+        assert!(command(&args(&["ctl"])).is_err());
+        assert!(HELP.contains("graphene ctl <action>"));
+        // Only as the first argument.
+        assert_eq!(
+            command(&args(&["--no-restore", "ctl", "list"])),
+            Err("unknown argument 'ctl'; run 'graphene --help' for the options".to_owned())
+        );
+        assert_eq!(command(&args(&["-e", "ctl"])), Ok(run(execute(&["ctl"]))));
+    }
+
+    #[test]
+    fn a_window_started_by_ctl_reads_what_it_asked() {
+        let token = "00000000-0000-0000-0000-000000000007";
+        let start = r#"{"title":"-e","launch":{"command":["vim","--help"]}}"#;
+        let list = ["--control-token", token, "--control-start", start];
+        let Ok(Command::Run {
+            program: None,
+            control: Some(control),
+            ..
+        }) = command(&args(&list))
+        else {
+            panic!("not a window started by ctl");
+        };
+        assert_eq!(control, ControlLaunch::parse(token, Some(start)).unwrap());
+        assert_eq!(
+            control.args(),
+            ControlLaunch::parse(token, Some(start)).unwrap().args()
+        );
+        for list in [
+            &["--control-token"][..],
+            &["--control-token", "7"],
+            &["--control-token", token, "--control-start"],
+        ] {
+            assert!(command(&args(list)).is_err(), "{list:?}");
+        }
+    }
+
+    #[test]
     fn help_after_execute_belongs_to_the_program() {
         assert_eq!(
             command(&args(&["-e", "vim", "--help"])),
@@ -409,6 +513,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
     }
@@ -497,6 +602,7 @@ mod tests {
                 restore_session: None,
                 attach: Some(12),
                 layout: None,
+                control: None,
             })
         );
         for option in HIDDEN_VALUED {
@@ -526,6 +632,7 @@ mod tests {
     fn quick(hidden: bool, restore_session: Option<&str>, attach: Option<u64>) -> Command {
         Command::Quick {
             hidden,
+            show: false,
             restore_session: restore_session.map(PathBuf::from),
             attach,
         }
@@ -557,6 +664,8 @@ mod tests {
             command(&args(&["--quick", "--hidden"])),
             Ok(quick(true, None, None))
         );
+        let shown = command(&args(&["--quick", "--show"]));
+        assert!(matches!(shown, Ok(Command::Quick { show: true, .. })));
         // `--hidden` alone is not an option of an ordinary window.
         assert_eq!(
             command(&args(&["--hidden"])),
@@ -567,6 +676,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
     }
@@ -582,6 +692,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
     }
@@ -597,6 +708,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
     }
@@ -644,6 +756,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
     }
@@ -678,6 +791,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
     }
@@ -708,6 +822,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
         assert_eq!(
@@ -722,6 +837,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
     }
@@ -737,6 +853,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
         // After `-e`, it belongs to the program.
@@ -749,6 +866,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
     }
@@ -791,6 +909,7 @@ mod tests {
                 restore_session: Some(PathBuf::from("/state/sessions/pending-0.json")),
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
         assert!(command(&args(&["--restore-session"])).is_err());
@@ -805,6 +924,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
     }
@@ -834,6 +954,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
     }
@@ -903,6 +1024,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             }))
         );
     }

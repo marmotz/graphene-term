@@ -15,14 +15,15 @@ use std::io::{self, Read, Write};
 use std::os::fd::RawFd;
 
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 /// Newest format this binary writes; it reads every format from 1 to this one.
-pub const FORMAT: u32 = 2;
+pub const FORMAT: u32 = 3;
 
 /// The first bytes of a handed over state.
 const MAGIC: [u8; 8] = *b"GRPHMUXH";
 
-/// The header written and read by formats 1 and 2, with the descriptors as numbers valid in
+/// The header written and read by formats 1 to 3, with the descriptors as numbers valid in
 /// the process across `execve`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Header {
@@ -46,6 +47,10 @@ pub struct WindowState {
     pub panes: Vec<u64>,
     pub layout: String,
     pub detached_at_ms: u64,
+    /// The id shown to the user. Since format 3: a new one is drawn for a window of an
+    /// older format.
+    #[serde(default = "Uuid::now_v7")]
+    pub uuid: Uuid,
 }
 
 /// A pane, its bytes stored after the header.
@@ -70,6 +75,10 @@ pub struct PaneState {
     /// The segments kept apart from the journal, oldest first. Since format 2.
     #[serde(default)]
     pub kept: Vec<KeptState>,
+    /// The id shown to the user. Since format 3: a new one is drawn for a pane of an
+    /// older format.
+    #[serde(default = "Uuid::now_v7")]
+    pub uuid: Uuid,
 }
 
 /// A segment of a journal, its bytes stored after those of the journal.
@@ -125,8 +134,9 @@ pub fn read(input: &mut impl Read) -> io::Result<State> {
     let mut format = [0u8; 4];
     input.read_exact(&mut format)?;
     match u32::from_le_bytes(format) {
-        // Format 1 has no segment: its panes read with none.
-        1 | 2 => read_panes(input),
+        // Format 1 has no segment: its panes read with none. Formats 1 and 2 have no
+        // UUID: their windows and panes get new ones.
+        1..=3 => read_panes(input),
         format => Err(invalid(&format!("unknown handover format {format}"))),
     }
 }
@@ -174,7 +184,8 @@ fn invalid(message: &str) -> io::Error {
 mod tests {
     use super::*;
 
-    /// The state frozen in `tests/fixtures/handoff/format-1.bin`.
+    /// The state frozen in `tests/fixtures/handoff/format-1.bin`, which has no UUID: they
+    /// are nil here.
     fn reference() -> State {
         State {
             header: Header {
@@ -188,12 +199,14 @@ mod tests {
                         panes: vec![5, 7],
                         layout: "{\"version\":1}".into(),
                         detached_at_ms: 1_764_300_000_000,
+                        uuid: Uuid::nil(),
                     },
                     WindowState {
                         id: 2,
                         panes: vec![6],
                         layout: String::new(),
                         detached_at_ms: 1_764_300_000_500,
+                        uuid: Uuid::nil(),
                     },
                 ],
                 panes: vec![
@@ -208,6 +221,7 @@ mod tests {
                         eof: false,
                         protected: Vec::new(),
                         kept: Vec::new(),
+                        uuid: Uuid::nil(),
                     },
                     PaneState {
                         id: 6,
@@ -220,6 +234,7 @@ mod tests {
                         eof: true,
                         protected: Vec::new(),
                         kept: Vec::new(),
+                        uuid: Uuid::nil(),
                     },
                     PaneState {
                         id: 7,
@@ -232,6 +247,7 @@ mod tests {
                         eof: false,
                         protected: Vec::new(),
                         kept: Vec::new(),
+                        uuid: Uuid::nil(),
                     },
                 ],
             },
@@ -252,7 +268,7 @@ mod tests {
     }
 
     /// The state frozen in `tests/fixtures/handoff/format-2.bin`: [`reference`] with
-    /// protected ranges and segments.
+    /// protected ranges and segments, still without UUID.
     fn reference_2() -> State {
         let mut state = reference();
         state.header.panes[2].protected = vec![(0, 4), (6, 11), (12, 18)];
@@ -261,6 +277,34 @@ mod tests {
             KeptState { start: 6, len: 5 },
         ];
         state.panes[2].kept = vec![b"one\n".to_vec(), b"three".to_vec()];
+        state
+    }
+
+    /// The state frozen in `tests/fixtures/handoff/format-3.bin`: [`reference_2`] with
+    /// the UUIDs of its windows and panes.
+    fn reference_3() -> State {
+        let mut state = reference_2();
+        let uuid = |n: u128| Uuid::from_u128(0x019a_c9b3_1c00_7000_8000_0000_0000_0000 + n);
+        for window in &mut state.header.windows {
+            window.uuid = uuid(u128::from(window.id));
+        }
+        for pane in &mut state.header.panes {
+            pane.uuid = uuid(0x100 + u128::from(pane.id));
+        }
+        state
+    }
+
+    /// `state`, read from a format without UUID, with those it was given set to nil like
+    /// in the references, once checked: each is new.
+    fn without_uuids(mut state: State) -> State {
+        let windows = state.header.windows.iter_mut().map(|it| &mut it.uuid);
+        let panes = state.header.panes.iter_mut().map(|it| &mut it.uuid);
+        let mut seen = std::collections::BTreeSet::new();
+        for uuid in windows.chain(panes) {
+            assert_eq!(uuid.get_version_num(), 7);
+            assert!(seen.insert(*uuid), "{uuid} given twice");
+            *uuid = Uuid::nil();
+        }
         state
     }
 
@@ -285,28 +329,40 @@ mod tests {
         "/tests/fixtures/handoff/format-2.bin"
     ));
 
+    const FORMAT_3: &[u8] = include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/handoff/format-3.bin"
+    ));
+
     #[test]
     fn a_state_reads_back_as_written() {
-        let state = reference_2();
+        let state = reference_3();
         assert_eq!(read(&mut encode(&state).as_slice()).unwrap(), state);
     }
 
     #[test]
     fn the_frozen_state_of_format_1_is_still_read() {
-        assert_eq!(read(&mut &FORMAT_1[..]).unwrap(), reference());
+        let state = read(&mut &FORMAT_1[..]).unwrap();
+        assert_eq!(without_uuids(state), reference());
     }
 
     #[test]
     fn the_frozen_state_of_format_2_is_still_read() {
-        assert_eq!(read(&mut &FORMAT_2[..]).unwrap(), reference_2());
+        let state = read(&mut &FORMAT_2[..]).unwrap();
+        assert_eq!(without_uuids(state), reference_2());
     }
 
     #[test]
-    fn format_2_is_still_written_as_frozen() {
+    fn the_frozen_state_of_format_3_is_still_read() {
+        assert_eq!(read(&mut &FORMAT_3[..]).unwrap(), reference_3());
+    }
+
+    #[test]
+    fn format_3_is_still_written_as_frozen() {
         // A change of what this format writes needs a new format, and a reader for the
         // states that older binaries write.
-        assert_eq!(FORMAT, 2);
-        assert_eq!(encode(&reference_2()), FORMAT_2);
+        assert_eq!(FORMAT, 3);
+        assert_eq!(encode(&reference_3()), FORMAT_3);
     }
 
     #[test]

@@ -1,0 +1,22 @@
+type = "feature"
+guide = "remote-control.md"
+
+en = """
+Control Graphene from the command line: `graphene ctl list` lists the windows, tabs and panes with their ids, directories and running commands, as a tree or as JSON for your scripts, and narrows the list with `--match`. The new setting **Allow remote control** turns it off.
+"""
+
+fr = """
+Pilotez Graphene depuis la ligne de commande : `graphene ctl list` liste les fenêtres, onglets et panneaux avec leurs identifiants, répertoires et commandes en cours, en arbre ou en JSON pour vos scripts, et restreint la liste avec `--match`. Le nouveau paramètre **Autoriser le pilotage** permet de le désactiver.
+"""
+
+es = """
+Controle Graphene desde la línea de comandos: `graphene ctl list` lista las ventanas, pestañas y paneles con sus identificadores, directorios y comandos en ejecución, en árbol o en JSON para sus scripts, y acota la lista con `--match`. El nuevo ajuste **Permitir el control remoto** permite desactivarlo.
+"""
+
+de = """
+Steuern Sie Graphene von der Befehlszeile aus: `graphene ctl list` listet Fenster, Tabs und Bereiche mit ihren Kennungen, Verzeichnissen und laufenden Befehlen auf, als Baum oder als JSON für Ihre Skripte, und grenzt die Liste mit `--match` ein. Die neue Einstellung **Fernsteuerung erlauben** schaltet es aus.
+"""
+
+it = """
+Controlla Graphene dalla riga di comando: `graphene ctl list` elenca finestre, schede e riquadri con i loro identificatori, directory e comandi in esecuzione, ad albero o in JSON per i tuoi script, e restringe l'elenco con `--match`. La nuova impostazione **Consenti il controllo remoto** lo disattiva.
+"""

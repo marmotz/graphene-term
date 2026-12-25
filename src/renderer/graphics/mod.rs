@@ -147,6 +147,12 @@ impl StoreHandler {
         self.kitty.inline_media()
     }
 
+    /// Whether the sources that reading an image deletes are left alone (see
+    /// [`kitty::Kitty::set_keep_sources`]).
+    pub fn set_keep_sources(&mut self, keep: bool) {
+        self.kitty.set_keep_sources(keep);
+    }
+
     /// The last kitty sequence handled, when it was rewritten in line.
     pub fn take_inline(&mut self) -> Option<Inline> {
         self.inline.take()

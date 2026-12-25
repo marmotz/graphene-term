@@ -81,6 +81,13 @@ décommenter la ligne ci-dessous.
   commande, même après une mise à jour. Une icône de la zone de notification (la barre
   des menus sous macOS) les rouvre ou les arrête :
   [onglets et panneaux](docs/fr/tabs-and-panes.md#fermeture-et-confirmation).
+- **Pilotage** : depuis la ligne de commande ou un script, `graphene ctl` liste les
+  fenêtres, onglets et panneaux avec leurs répertoires et leurs commandes en cours, ouvre
+  des fenêtres et des onglets, avec un profil ou tout un layout, divise, ferme les panneaux ou leur donne le focus, y tape
+  du texte ou des touches, lit leur écran, leur historique ou leurs blocs de commande,
+  même dans les fenêtres gardées en arrière-plan, affiche et masque le quick terminal, et
+  signale ce qui se passe en direct (commande terminée, panneau fermé, focus déplacé),
+  avec une sortie JSON : [pilotage](docs/fr/remote-control.md).
 - **Taille de police par panneau**, avec `Ctrl+=` / `Ctrl+-` ou `Ctrl` + molette :
   [raccourcis clavier](docs/fr/keybindings.md#défilement-et-taille-de-police).
 - **Ligatures** et fonctionnalités OpenType des polices :
@@ -194,6 +201,8 @@ machine de test et la façon de les reproduire sont dans
 | Changement de profil automatique par règles                                                 | ✅             | ❌               | ❌           | ⚠️¹⁶            | ❌               | ❌                    |
 | Palette de commandes (recherche approximative)                                              | ✅             | ❌               | ✅           | ✅               | ❌               | ❌                    |
 | Programmes qui survivent à la fermeture ou au plantage de la fenêtre                        | ✅             | ❌               | ❌           | ⚠️¹⁰             | ❌               | ❌                    |
+| Lister les fenêtres, onglets et panneaux en ligne de commande                               | ✅             | ❌               | ⚠️²¹        | ✅               | ⚠️²²            | ❌                    |
+| Écrire dans un panneau et lire son texte depuis la ligne de commande                        | ✅             | ❌               | ⚠️²¹        | ✅               | ❌               | ❌                    |
 | **Interaction**                                                                             |                |                  |              |                  |                  |                       |
 | Liens cliquables (OSC 8 et URL détectées)                                                   | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |
 | Hints au clavier : étiquettes sur les URL à l'écran pour les copier ou les ouvrir | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
@@ -237,6 +246,9 @@ machine de test et la façon de les reproduire sont dans
 18. GNOME Terminal copie en HTML une sélection faite à la main.
 19. Kitty : au clavier (`Ctrl+Shift+P`, puis `N`), pas au clic.
 20. Kitty : avec les marques (*marks*), activées par un raccourci ou une commande.
+21. Kitty : avec `kitten @`, une fois `allow_remote_control` activé.
+22. Terminator : `remotinator` liste les identifiants des terminaux, puis donne l'onglet et
+    la fenêtre d'un seul à la fois.
 
 ## Installation
 

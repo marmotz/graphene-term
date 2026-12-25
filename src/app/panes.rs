@@ -7,6 +7,7 @@ use winit::event_loop::ActiveEventLoop;
 
 use crate::config::{self, profiles};
 use crate::input::mouse;
+use crate::mux::control::PaneLaunch;
 use crate::platform::editor::Launch;
 use crate::renderer::chrome::dialog::{Answer, CloseRequest, Target};
 use crate::state::session::{Placement, SESSION_VERSION, WindowKind, WindowSnapshot};
@@ -63,12 +64,12 @@ impl Session {
         Some((cwd, active.layout, place.font_offset(active.font_offset)))
     }
 
-    /// A closure spawning the pane of a given id with the profile `requested`, else the
-    /// default one, starting in the profile's directory, else in `cwd`, with `layout`,
-    /// its font `font_offset` points away from the configured size.
+    /// A closure spawning the pane of a given id as `start` asks, else with the default
+    /// profile, starting in the profile's directory, else in `cwd`, with `layout`, its
+    /// font `font_offset` points away from the configured size.
     pub(super) fn pane_spawner(
         &self,
-        requested: Option<&str>,
+        start: PaneStart<'_>,
         cwd: Option<PathBuf>,
         layout: GridLayout,
         font_offset: f32,
@@ -77,11 +78,12 @@ impl Session {
         let host = self.host.clone();
         let (spec, profile) = launch_spec(
             config::config_dir().as_deref(),
-            requested,
+            start.profile,
             self.default_profile.as_deref(),
             cwd,
             std::env::var_os("HOME").map(PathBuf::from),
         );
+        let spec = start.over(spec);
         move |id| match Terminal::spawn(
             &host,
             EventProxy::new(proxy, id),
@@ -103,20 +105,26 @@ impl Session {
 
     /// Splits the active pane along `axis`; the new pane takes the focus.
     pub(super) fn split(&mut self, axis: Axis) {
-        self.split_with(axis, None);
+        self.split_with(axis, 0.5, PaneStart::default());
     }
 
-    /// [`Self::split`], the new pane running the profile `requested`.
-    pub(super) fn split_with(&mut self, axis: Axis, requested: Option<&str>) {
-        let Some((cwd, layout, font_offset)) = self.new_pane_start(NewPane::Split) else {
-            return;
-        };
+    /// [`Self::split`], the new pane started as `start` asks and taking the `share` of
+    /// the active one, between 0 and 1. The new pane, `None` when it did not open.
+    pub(super) fn split_with(
+        &mut self,
+        axis: Axis,
+        share: f32,
+        start: PaneStart<'_>,
+    ) -> Option<PaneId> {
+        let (cwd, layout, font_offset) = self.new_pane_start(NewPane::Split)?;
         let old = self.workspace.active_pane_id();
-        let spawn = self.pane_spawner(requested, cwd, layout, font_offset);
-        if self.workspace.split(axis, self.geometry(), spawn).is_some() {
-            self.focus_changed(old);
-            self.tips_split();
-        }
+        let spawn = self.pane_spawner(start, cwd, layout, font_offset);
+        let id = self
+            .workspace
+            .split_at(axis, share, self.geometry(), spawn)?;
+        self.focus_changed(old);
+        self.tips_split();
+        Some(id)
     }
 
     /// Runs the editor of `launch` next to the pane `beside` (see
@@ -164,22 +172,21 @@ impl Session {
 
     /// Opens a tab after the last one and shows it.
     pub(super) fn new_tab(&mut self) {
-        self.new_tab_with(None);
+        self.new_tab_with(PaneStart::default());
     }
 
-    /// [`Self::new_tab`], its pane running the profile `requested`.
-    pub(super) fn new_tab_with(&mut self, requested: Option<&str>) {
+    /// [`Self::new_tab`], its pane started as `start` asks. The new pane, `None` when it
+    /// did not open.
+    pub(super) fn new_tab_with(&mut self, start: PaneStart<'_>) -> Option<PaneId> {
         self.leave_settings();
-        let Some((cwd, layout, font_offset)) = self.new_pane_start(NewPane::Tab) else {
-            return;
-        };
+        let (cwd, layout, font_offset) = self.new_pane_start(NewPane::Tab)?;
         let old = self.workspace.active_pane_id();
         let id = self.workspace.allocate_id();
-        if let Some(pane) = self.pane_spawner(requested, cwd, layout, font_offset)(id) {
-            self.workspace.new_tab(id, pane);
-            self.focus_changed(old);
-            self.tips.tab_opened(self.workspace.tabs().len());
-        }
+        let pane = self.pane_spawner(start, cwd, layout, font_offset)(id)?;
+        self.workspace.new_tab(id, pane);
+        self.focus_changed(old);
+        self.tips.tab_opened(self.workspace.tabs().len());
+        Some(id)
     }
 
     /// Shows the tab chosen by `select` on the workspace, when it changes the shown tab;
@@ -337,6 +344,44 @@ impl Session {
         }
         // The new active pane gets the focus-in; the closed one is gone.
         self.focus_changed(old);
+    }
+}
+
+/// What a new pane is asked to start with, over the profile and the directory it takes
+/// by default.
+#[derive(Debug, Clone, Default)]
+pub(super) struct PaneStart<'a> {
+    /// The profile it runs, else the default one.
+    pub profile: Option<&'a str>,
+    /// Its directory, before the one of the profile.
+    pub cwd: Option<PathBuf>,
+    /// Its program and arguments, instead of those of the profile.
+    pub program: Option<Vec<String>>,
+}
+
+impl<'a> PaneStart<'a> {
+    /// A pane running the profile `name`.
+    pub(super) fn profile(name: &'a str) -> Self {
+        Self {
+            profile: Some(name),
+            ..Self::default()
+        }
+    }
+
+    /// A pane started by `graphene ctl` as `launch` asks.
+    pub(super) fn of(launch: &'a PaneLaunch) -> Self {
+        Self {
+            profile: launch.profile.as_deref(),
+            cwd: launch.cwd.as_ref().map(PathBuf::from),
+            program: launch.command.clone().filter(|command| !command.is_empty()),
+        }
+    }
+
+    /// `spec` with the directory and the program asked for.
+    pub(super) fn over(self, mut spec: SpawnSpec) -> SpawnSpec {
+        spec.cwd = self.cwd.or(spec.cwd);
+        spec.program = self.program.or(spec.program);
+        spec
     }
 }
 
@@ -522,6 +567,23 @@ mod tests {
         assert_eq!(program.cwd, None);
         assert_eq!(program.env, spec.env);
         assert_eq!(with_program(spec.clone(), None), spec);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn what_a_pane_is_asked_to_start_with_wins_over_the_profile() {
+        let dir = config_dir("start");
+        let (spec, _) = launch_spec(Some(&dir), None, Some("work"), None, None);
+        assert_eq!(PaneStart::default().over(spec.clone()), spec);
+        let start = PaneStart {
+            cwd: Some("/tmp".into()),
+            program: Some(vec!["vim".to_owned()]),
+            ..PaneStart::default()
+        };
+        let started = start.over(spec.clone());
+        assert_eq!(started.cwd, Some(PathBuf::from("/tmp")));
+        assert_eq!(started.program, Some(vec!["vim".to_owned()]));
+        assert_eq!(started.env, spec.env);
         std::fs::remove_dir_all(dir).unwrap();
     }
 
