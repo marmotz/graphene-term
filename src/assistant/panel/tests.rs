@@ -154,7 +154,7 @@ fn without_provider_the_panel_says_where_to_add_one() {
         Some(&mut Chat::default()),
         none,
     );
-    assert!(has(&texts, "[ai.providers]"), "{texts:?}");
+    assert!(has(&texts, "in the settings"), "{texts:?}");
 }
 
 #[test]

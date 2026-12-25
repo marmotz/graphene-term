@@ -507,6 +507,8 @@ Chaque table `[ai.providers.<nom>]` décrit un fournisseur. Son nom ne contient 
 
 Une clé d'API ne s'écrit jamais dans ce fichier : une clé `api_key` est signalée et ignorée. Un fournisseur avec une valeur invalide ou sans une clé obligatoire est ignoré en entier, ou reste tel qu'il était quand le fichier est rechargé.
 
+Ces clés ont aussi leurs contrôles dans la section **Assistant IA** des réglages, qui enregistre une clé d’API dans le trousseau du système et teste un fournisseur.
+
 ```toml
 [ai]
 enabled = true

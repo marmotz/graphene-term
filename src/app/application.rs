@@ -848,6 +848,14 @@ impl App {
                 &self.palette,
             )
         });
+        let proxy = self.proxy.clone();
+        let replies: crate::settings::Replies = std::sync::Arc::new(move |reply| {
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "it only fails once the application is closing"
+            )]
+            let _ = proxy.send_event(UserEvent::AssistantSettings(reply));
+        });
         let settings = SettingsTab::open(
             event_loop,
             session.window.clone(),
@@ -864,6 +872,7 @@ impl App {
                     pane.terminal.timeline.clone(),
                 )
             }),
+            replies,
         );
         session.show_settings(settings, layer);
     }
@@ -1058,6 +1067,7 @@ impl ApplicationHandler<UserEvent> for App {
             | UserEvent::Tmux(..)
             | UserEvent::Assistant(..)
             | UserEvent::AssistantLocality(..)
+            | UserEvent::AssistantSettings(..)
             | UserEvent::Control(_)
             | UserEvent::Watching(_)
             | UserEvent::PathFound { .. }
@@ -1093,6 +1103,11 @@ impl ApplicationHandler<UserEvent> for App {
             }
             UserEvent::Tmux(pane, event) => session.handle_tmux_event(pane, &event),
             UserEvent::Assistant(pane, id, event) => session.assistant_event(pane, id, event),
+            UserEvent::AssistantSettings(reply) => {
+                if let Some(settings) = session.settings.as_mut() {
+                    settings.assistant_reply(reply);
+                }
+            }
             UserEvent::AssistantLocality(name, generation, locality) => {
                 session.set_locality(name, generation, locality);
             }

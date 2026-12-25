@@ -210,6 +210,7 @@ settings-section = { $section ->
     [links] Links
     [hints] Hints
    *[updates] Updates
+    [assistant] Assistant
 }
 # Title of a group of sections in the sidebar of the settings.
 settings-sidebar-group = { $group ->
@@ -274,6 +275,8 @@ settings-field = { $field ->
     [default-profile] Default profile
     [file-paths] Clickable file paths
    *[quick-terminal-autostart] Start with the session
+    [ai-enabled] Turn the assistant on
+    [ai-provider] Default provider
 }
 # Title of a group of fields in a section of the settings tab.
 settings-group = { $group ->
@@ -294,6 +297,7 @@ settings-group = { $group ->
     [open-rules] Open rules
     [hint-patterns] Custom patterns
    *[behavior] Behavior
+    [providers] Providers
 }
 # Line under each field of the settings tab: what it does and its default.
 # $default: the default of a number field, formatted for the language.
@@ -352,6 +356,8 @@ settings-field-hint = { $field ->
     [default-profile] Profile of the panes opened without one, from the profiles folder. Default: none.
     [file-paths] Paths of existing files in the output open in your editor, at their line. On by default.
    *[quick-terminal-autostart] Starts it hidden when you log in. Default: off.
+    [ai-enabled] Ask a model to explain, correct or propose a command. Default: off.
+    [ai-provider] The provider a conversation starts with. Default: the first one.
 }
 choice-effect = { $effect ->
    *[off] Off
@@ -1160,7 +1166,7 @@ assistant-title = Assistant
 assistant-local = local
 assistant-remote = remote
 assistant-checking = checking…
-assistant-no-provider = No provider is configured. Add one in the [ai.providers] tables of the configuration file.
+assistant-no-provider = No provider is configured. Add one in the settings, under Assistant.
 assistant-you = You
 assistant-sent = Content sent
 assistant-will-send = Content to be sent
@@ -1200,3 +1206,50 @@ assistant-insert = Insert
 assistant-insert-not-at-prompt = The shell must be waiting at its prompt, with shell integration.
 assistant-insert-control-character = This command holds control characters: copy and check it.
 assistant-insert-several-lines = Several lines: without bracketed paste, they would run.
+
+## Assistant section of the settings
+
+choice-ai-type = { $kind ->
+   *[claude-code] Claude Code
+    [codex] Codex
+    [openai] OpenAI-compatible API
+    [anthropic] Anthropic API
+}
+choice-ai-preview = { $preview ->
+   *[auto] Before sending to a remote provider
+    [always] Before every sending
+}
+settings-ai-first-provider = First in the list
+settings-ai-providers-hint = The models the assistant can ask: a command already installed, or an API.
+settings-ai-no-providers = No provider yet.
+settings-ai-new-provider = New provider
+settings-ai-name = Name
+settings-ai-name-hint = Letters, digits, - and _. It cannot be changed afterwards.
+settings-ai-name-taken = A provider already has this name.
+settings-ai-type = Type
+settings-ai-type-hint = A command uses its own account; an API needs a key, unless it is local.
+settings-ai-model = Model
+settings-ai-model-hint = Required for an API. A command has its own default.
+settings-ai-address = Address
+settings-ai-address-hint = Default: the public address of the API. http only for this computer.
+settings-ai-key-variable = Key variable
+settings-ai-key-variable-hint = Environment variable holding the key. When set, the keychain is not read.
+settings-ai-key = API key
+settings-ai-key-hint = Saved to the system keychain, never shown again.
+settings-ai-key-placeholder = Type a key to store it
+settings-ai-key-remove = Remove the key
+settings-ai-key-stored = Key stored in the keychain.
+settings-ai-key-removed = Key removed from the keychain.
+settings-ai-use-variable = Without a keychain, put the key in an environment variable and name it above.
+settings-ai-command = Command
+settings-ai-command-hint = Path of the command. Default: searched in PATH.
+settings-ai-preview = Show the content
+settings-ai-preview-hint = A local API receives it at once unless set to every sending.
+settings-ai-save = Save
+settings-ai-delete = Delete
+settings-ai-delete-confirm = Delete this provider and its stored key?
+settings-ai-cancel = Cancel
+settings-ai-test = Test
+settings-ai-test-hint = Sends one fixed sentence, nothing from your terminal.
+settings-ai-testing = Testing…
+settings-ai-test-ok = The provider answered.

@@ -10,13 +10,6 @@ use crate::config::{AiPreview, AiProvider, CONFIG_FILE, ConfigError};
 use crate::i18n::{ConfigMsg, ValueError};
 
 /// One change to the providers of the assistant.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "used by the assistant section of the settings (#352)"
-    )
-)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AiOp {
     /// Adds the provider `name`, or writes its keys over its table.
@@ -30,13 +23,6 @@ pub enum AiOp {
 
 impl AiOp {
     /// Writes the change to the `config.toml` of `dir`, creating it when missing.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "used by the assistant section of the settings (#352)"
-        )
-    )]
     pub fn write(&self, dir: &Path) -> Result<(), ConfigError> {
         write(&dir.join(CONFIG_FILE), default_file_text, |edit| {
             self.apply(edit)

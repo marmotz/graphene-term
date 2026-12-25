@@ -201,6 +201,7 @@ settings-section = { $section ->
     [links] Liens
     [hints] Hints
    *[updates] Mises à jour
+    [assistant] Assistant IA
 }
 # Titre d'un groupe de sections dans la barre latérale des réglages.
 settings-sidebar-group = { $group ->
@@ -265,6 +266,8 @@ settings-field = { $field ->
     [default-profile] Profil par défaut
     [file-paths] Chemins de fichiers cliquables
    *[quick-terminal-autostart] Démarrer avec la session
+    [ai-enabled] Activer l'assistant
+    [ai-provider] Fournisseur par défaut
 }
 # Title of a group of fields in a section of the settings tab.
 settings-group = { $group ->
@@ -285,6 +288,7 @@ settings-group = { $group ->
     [open-rules] Règles d’ouverture
     [hint-patterns] Motifs personnalisés
    *[behavior] Comportement
+    [providers] Fournisseurs
 }
 # Ligne sous chaque champ de l'onglet réglages : son effet et sa valeur par défaut.
 # $default : valeur par défaut d'un champ numérique, formatée pour la langue.
@@ -343,6 +347,8 @@ settings-field-hint = { $field ->
     [default-profile] Profil des panes ouverts sans profil, pris dans le dossier profiles. Par défaut : aucun.
     [file-paths] Les chemins de fichiers existants affichés s’ouvrent dans votre éditeur, à la bonne ligne. Activé par défaut.
    *[quick-terminal-autostart] Le lance masqué à l'ouverture de la session. Par défaut : désactivé.
+    [ai-enabled] Demander à un modèle d’expliquer, corriger ou proposer une commande. Par défaut : désactivé.
+    [ai-provider] Fournisseur avec lequel commence une conversation. Par défaut : le premier.
 }
 choice-effect = { $effect ->
    *[off] Aucun
@@ -1111,7 +1117,7 @@ assistant-title = Assistant
 assistant-local = local
 assistant-remote = distant
 assistant-checking = vérification…
-assistant-no-provider = Aucun fournisseur n'est configuré. Ajoutez-en un dans les tables [ai.providers] du fichier de configuration.
+assistant-no-provider = Aucun fournisseur n'est configuré. Ajoutez-en un dans les réglages, sous Assistant IA.
 assistant-you = Vous
 assistant-sent = Contenu envoyé
 assistant-will-send = Contenu à envoyer
@@ -1151,3 +1157,50 @@ assistant-insert = Insérer
 assistant-insert-not-at-prompt = Le shell doit attendre à son invite, avec l’intégration shell.
 assistant-insert-control-character = Cette commande contient des caractères de contrôle : copiez-la et vérifiez-la.
 assistant-insert-several-lines = Plusieurs lignes : sans « bracketed paste », elles s’exécuteraient.
+
+## Assistant section of the settings
+
+choice-ai-type = { $kind ->
+   *[claude-code] Claude Code
+    [codex] Codex
+    [openai] API au format OpenAI
+    [anthropic] API Anthropic
+}
+choice-ai-preview = { $preview ->
+   *[auto] Avant un envoi à un fournisseur distant
+    [always] Avant chaque envoi
+}
+settings-ai-first-provider = Le premier de la liste
+settings-ai-providers-hint = Les modèles que l’assistant peut interroger : une commande déjà installée, ou une API.
+settings-ai-no-providers = Aucun fournisseur pour l’instant.
+settings-ai-new-provider = Nouveau fournisseur
+settings-ai-name = Nom
+settings-ai-name-hint = Lettres, chiffres, - et _. Il ne peut plus être changé ensuite.
+settings-ai-name-taken = Un fournisseur porte déjà ce nom.
+settings-ai-type = Type
+settings-ai-type-hint = Une commande utilise son propre compte ; une API demande une clé, sauf si elle est locale.
+settings-ai-model = Modèle
+settings-ai-model-hint = Obligatoire pour une API. Une commande a le sien par défaut.
+settings-ai-address = Adresse
+settings-ai-address-hint = Par défaut : l’adresse publique de l’API. http seulement vers cet ordinateur.
+settings-ai-key-variable = Variable de la clé
+settings-ai-key-variable-hint = Variable d’environnement qui contient la clé. Si elle est renseignée, le trousseau n’est pas lu.
+settings-ai-key = Clé d’API
+settings-ai-key-hint = Enregistrée dans le trousseau du système, jamais réaffichée.
+settings-ai-key-placeholder = Saisir une clé à enregistrer
+settings-ai-key-remove = Retirer la clé
+settings-ai-key-stored = Clé enregistrée dans le trousseau.
+settings-ai-key-removed = Clé retirée du trousseau.
+settings-ai-use-variable = Sans trousseau, placez la clé dans une variable d’environnement et indiquez son nom ci-dessus.
+settings-ai-command = Commande
+settings-ai-command-hint = Chemin de la commande. Par défaut : cherchée dans le PATH.
+settings-ai-preview = Montrer le contenu
+settings-ai-preview-hint = Une API locale le reçoit directement, sauf avec « avant chaque envoi ».
+settings-ai-save = Enregistrer
+settings-ai-delete = Supprimer
+settings-ai-delete-confirm = Supprimer ce fournisseur et sa clé enregistrée ?
+settings-ai-cancel = Annuler
+settings-ai-test = Tester
+settings-ai-test-hint = Envoie une phrase fixe, rien de votre terminal.
+settings-ai-testing = Test en cours…
+settings-ai-test-ok = Le fournisseur a répondu.

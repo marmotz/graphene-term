@@ -17,9 +17,19 @@ impostazioni non compare nulla di esso e non viene mai inviato nulla.
 
 ## Attivarlo
 
-Impostare `enabled = true` e descrivere un fornitore nel file di configurazione: un comando
-già in uso (Claude Code, Codex), un'API locale come Ollama, o un'API remota con la propria
-chiave.
+Aprire le impostazioni, sezione **Assistente IA** (in *Automazione*), poi:
+
+1. Attivare **Attiva l'assistente**.
+2. Premere **Nuovo fornitore** e compilare il modulo: un comando già in uso (Claude Code,
+   Codex), un'API locale come Ollama, o un'API remota con la propria chiave.
+3. Premere **Prova**, poi **Salva**. La prova invia una frase fissa, niente del terminale.
+
+Una chiave API viene salvata nel portachiavi di sistema e non viene più mostrata. Senza
+portachiavi, metterla in una variabile d'ambiente e indicarne il nome in **Variabile della
+chiave**. Con più fornitori, **Fornitore predefinito** sceglie quello con cui inizia una
+conversazione. **Elimina** rimuove un fornitore e la chiave salvata, dopo una conferma.
+
+Lo stesso si può scrivere nel file di configurazione:
 
 ```toml
 [ai]

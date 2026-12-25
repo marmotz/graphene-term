@@ -1,6 +1,7 @@
 //! egui drawing of the settings tab: the sections sidebar, the file problems at the
 //! top and the selected section's fields.
 
+mod assistant;
 mod hint_patterns;
 mod layouts;
 mod marks;
@@ -29,6 +30,7 @@ use egui::{
     TextWrapMode, Ui, UiBuilder, Vec2, WidgetInfo, WidgetText,
 };
 
+use super::assistant::AssistantOp;
 use super::model::{
     self, Change, FILE_CHOICE, Input, InputError, SettingsModel, ShortcutConflict,
     ShortcutGroup as Group, ThemeOp, Widget,
@@ -92,7 +94,11 @@ const GROUP_GAP: f32 = 12.0;
 /// Switches of the effects section, drawn under its lists.
 const EFFECT_SWITCHES: [Field; 2] = [Field::EffectsAnimated, Field::EffectsReducedMotion];
 /// Switches heading their section, above the rest and outside the boxes.
-const HEAD_SWITCHES: [Field; 2] = [Field::QuickTerminalEnabled, Field::FilePaths];
+const HEAD_SWITCHES: [Field; 3] = [
+    Field::QuickTerminalEnabled,
+    Field::FilePaths,
+    Field::AiEnabled,
+];
 /// Path shown in the empty field of a user shader.
 const SHADER_EXAMPLE: &str = "shaders/effect.wgsl";
 
@@ -159,6 +165,8 @@ pub struct View {
     open_rules: open_rules::OpenRulesUi,
     /// The rows of the patterns table of the hints section.
     hint_patterns: hint_patterns::HintPatternsUi,
+    /// The provider being edited in the assistant section.
+    assistant: assistant::AssistantUi,
     /// The host exception being added in the SSH section.
     new_host: ssh::NewHost,
     /// What is selected and pending in the profiles section.
@@ -207,6 +215,8 @@ pub struct Edits {
     pub layout_ops: Vec<LayoutOp>,
     /// Changes to `triggers.toml`.
     pub trigger_ops: Vec<TriggerOp>,
+    /// What the assistant section asks of the file, the keychain and the providers.
+    pub assistant_ops: Vec<AssistantOp>,
     /// The name the window is to be saved under, as a layout.
     pub save_layout: Option<String>,
     /// The theme to show in the theme editor instead of the edited one.
@@ -230,6 +240,7 @@ impl Edits {
             && self.profile_ops.is_empty()
             && self.layout_ops.is_empty()
             && self.trigger_ops.is_empty()
+            && self.assistant_ops.is_empty()
             && self.save_layout.is_none()
             && self.edit_theme.is_none()
             && !self.open_themes_dir
@@ -866,6 +877,10 @@ impl View {
         }
         if self.section == SettingsSection::Ssh {
             self.ssh_hosts(ui, lang, model, changes);
+        }
+        if self.section == SettingsSection::Assistant {
+            self.assistant_providers(ui, lang, model, &mut edits.assistant_ops);
+            return;
         }
         if self.section == SettingsSection::Effects {
             ui.add_space(4.0);
@@ -1514,6 +1529,7 @@ fn section_icon(section: SettingsSection) -> char {
         SettingsSection::QuickTerminal => '\u{e2de}', // lightning
         SettingsSection::Snippets => '\u{e1bc}',      // code
         SettingsSection::Ssh => '\u{eae8}',           // terminal-window
+        SettingsSection::Assistant => '\u{f000}',     // robot, drawn by the subset script
         SettingsSection::Updates => '\u{e094}',       // arrows-clockwise
         SettingsSection::Help => '\u{e3e8}',          // question
     }
@@ -1627,6 +1643,9 @@ fn version_label(ui: &mut Ui) -> egui::Response {
 mod tests {
     use super::*;
     use crate::config::OpenMode;
+    use crate::i18n::AiText;
+    use crate::platform::keychain::KeychainError;
+    use crate::settings::assistant::Reply;
 
     use egui::Shape;
     use winit::keyboard::{Key, KeyCode, ModifiersState, NamedKey, PhysicalKey};
@@ -3125,7 +3144,7 @@ mod tests {
                 let switch = match section {
                     SettingsSection::QuickTerminal => 1,
                     SettingsSection::Snippets => 1,
-                    SettingsSection::Links => 1,
+                    SettingsSection::Links | SettingsSection::Assistant => 1,
                     SettingsSection::Effects => EFFECT_SWITCHES.len(),
                     _ => 0,
                 };
@@ -6743,5 +6762,196 @@ mod tests {
     fn the_guide_link_of_the_triggers_section_points_to_a_heading() {
         let page = include_str!("../../../docs/en/triggers.md");
         assert!(crate::help::guide::with_anchors(page).contains("the-triggers-file"));
+    }
+
+    const PROVIDERS: &str = "[ai.providers.cli]\ntype = \"claude-code\"\n\
+        [ai.providers.web]\ntype = \"anthropic\"\nmodel = \"m\"\n";
+
+    fn assistant_text(text: AiText) -> String {
+        french(Msg::AiSettings(text))
+    }
+
+    #[test]
+    fn the_assistant_section_lists_the_providers_above_the_form_of_one() {
+        let (texts, width) = section_texts(View::default(), SettingsSection::Assistant, PROVIDERS);
+        let texts = in_section(&texts);
+        let enabled = rect_of(&texts, &french(Msg::Field(Field::AiEnabled)));
+        let listed = rect_of(&texts, "web");
+        let kind = rect_of(&texts, &assistant_text(AiText::Type));
+        let save = rect_of(&texts, &assistant_text(AiText::Save));
+        assert!(enabled.bottom() <= listed.top() && listed.bottom() <= kind.top());
+        assert!(kind.bottom() <= save.top() && save.right() <= width);
+        // The first provider is open: a command, without the keys of an API.
+        assert_eq!(count(&texts, &assistant_text(AiText::Command)), 1);
+        assert_eq!(count(&texts, &assistant_text(AiText::Key)), 0);
+        for shown in [AiText::Test, AiText::Delete, AiText::NewProvider] {
+            assert_eq!(count(&texts, &assistant_text(shown)), 1, "{shown:?}");
+        }
+        assert_eq!(count(&texts, &assistant_text(AiText::NoProviders)), 0);
+    }
+
+    #[test]
+    fn an_api_provider_has_its_address_and_key_fields() {
+        let toml = format!("[ai]\nprovider = \"web\"\n{PROVIDERS}");
+        let (texts, _) = section_texts(View::default(), SettingsSection::Assistant, &toml);
+        let texts = in_section(&texts);
+        for shown in [
+            AiText::Address,
+            AiText::KeyVariable,
+            AiText::Key,
+            AiText::KeyRemove,
+            AiText::KeyPlaceholder,
+        ] {
+            assert_eq!(count(&texts, &assistant_text(shown)), 1, "{shown:?}");
+        }
+        assert_eq!(count(&texts, &assistant_text(AiText::Command)), 0);
+    }
+
+    #[test]
+    fn without_provider_the_assistant_section_offers_to_add_one() {
+        let (texts, _) = section_texts(View::default(), SettingsSection::Assistant, "");
+        let texts = in_section(&texts);
+        assert_eq!(count(&texts, &assistant_text(AiText::NoProviders)), 1);
+        assert_eq!(count(&texts, &assistant_text(AiText::NewProvider)), 1);
+        assert_eq!(count(&texts, &assistant_text(AiText::Save)), 0);
+    }
+
+    #[test]
+    fn a_click_on_test_asks_it_once_and_shows_it_running_then_its_result() {
+        let model = model(PROVIDERS);
+        let ctx = context();
+        let mut view = View {
+            section: SettingsSection::Assistant,
+            ..View::default()
+        };
+        let run = |view: &mut View, events: Vec<egui::Event>| {
+            let mut edits = Edits::default();
+            let input = egui::RawInput {
+                events,
+                ..egui::RawInput::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                edits = view.show(ui, Lang::Fr, &model);
+            });
+            output.textures_delta.clear();
+            (edits, drawn_texts(&output))
+        };
+        run(&mut view, Vec::new());
+        let (_, texts) = run(&mut view, Vec::new());
+        let at = rect_of(&texts, &assistant_text(AiText::Test)).center();
+        let button = |pressed| egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::default(),
+        };
+        run(&mut view, vec![egui::Event::PointerMoved(at), button(true)]);
+        let (edits, _) = run(&mut view, vec![button(false)]);
+        let [AssistantOp::Test { id, name, key, .. }] = edits.assistant_ops.as_slice() else {
+            panic!("{:?}", edits.assistant_ops);
+        };
+        assert_eq!((name.as_str(), key), ("cli", &None));
+        let id = *id;
+        let cancel = view.test_cancel(id).unwrap();
+        let (_, texts) = run(&mut view, Vec::new());
+        assert_eq!(count(&texts, &assistant_text(AiText::Testing)), 1);
+        // The reply of another test is not this one's.
+        view.assistant_reply(Reply::Test {
+            id: id + 1,
+            result: Ok(()),
+        });
+        assert!(view.test_cancel(id).is_some());
+        view.assistant_reply(Reply::Test { id, result: Ok(()) });
+        let (_, texts) = run(&mut view, Vec::new());
+        assert_eq!(count(&texts, &assistant_text(AiText::TestOk)), 1);
+        assert!(!cancel.is_cancelled());
+    }
+
+    #[test]
+    fn leaving_the_view_cancels_the_running_test() {
+        let model = model(PROVIDERS);
+        let ctx = context();
+        let mut view = View {
+            section: SettingsSection::Assistant,
+            ..View::default()
+        };
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            view.show(ui, Lang::Fr, &model);
+        });
+        output.textures_delta.clear();
+        let cancel = view.start_test_for_tests();
+        drop(view);
+        assert!(cancel.is_cancelled());
+    }
+
+    #[test]
+    fn a_keychain_without_service_proposes_the_variable() {
+        let toml = "[ai.providers.web]\ntype = \"anthropic\"\nmodel = \"m\"\n";
+        let model = model(toml);
+        let ctx = context();
+        let mut view = View {
+            section: SettingsSection::Assistant,
+            ..View::default()
+        };
+        let run = |view: &mut View| {
+            let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+                view.show(ui, Lang::Fr, &model);
+            });
+            output.textures_delta.clear();
+            drawn_texts(&output)
+        };
+        run(&mut view);
+        view.assistant_reply(Reply::Key {
+            name: "web".into(),
+            result: Err(KeychainError::Unavailable),
+        });
+        let texts = run(&mut view);
+        assert_eq!(count(&texts, &assistant_text(AiText::UseVariable)), 1);
+    }
+
+    #[test]
+    fn a_provider_is_removed_only_once_confirmed() {
+        let model = model(PROVIDERS);
+        let ctx = context();
+        let mut view = View {
+            section: SettingsSection::Assistant,
+            ..View::default()
+        };
+        let mut run = |events: Vec<egui::Event>| {
+            let mut edits = Edits::default();
+            let input = egui::RawInput {
+                events,
+                ..egui::RawInput::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                edits = view.show(ui, Lang::Fr, &model);
+            });
+            output.textures_delta.clear();
+            (edits, drawn_texts(&output))
+        };
+        let mut click = |at: Pos2| {
+            let button = |pressed| egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::default(),
+            };
+            run(vec![egui::Event::PointerMoved(at), button(true)]);
+            let asked = run(vec![button(false)]).0.assistant_ops;
+            (asked, run(Vec::new()).1)
+        };
+        let delete = assistant_text(AiText::Delete);
+        let (_, texts) = click(Pos2::ZERO);
+        let (asked, texts) = click(rect_of(&texts, &delete).center());
+        assert_eq!(asked, []);
+        assert_eq!(count(&texts, &assistant_text(AiText::DeleteConfirm)), 1);
+        let (asked, _) = click(last_rect_of(&texts, &delete).center());
+        assert_eq!(
+            asked,
+            [AssistantOp::Remove {
+                name: "cli".into(),
+                kind: crate::config::AiProviderType::ClaudeCode,
+            }]
+        );
     }
 }

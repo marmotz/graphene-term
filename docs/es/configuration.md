@@ -504,6 +504,8 @@ Cada tabla `[ai.providers.<nombre>]` describe un proveedor. Su nombre solo admit
 
 Una clave de API nunca se escribe en este archivo: una clave `api_key` se señala y se ignora. Un proveedor con un valor no válido o sin una clave obligatoria se ignora por completo, o queda como estaba cuando se recarga el archivo.
 
+Estas claves también tienen sus controles en la sección **Asistente de IA** de los ajustes, que guarda una clave de API en el llavero del sistema y prueba un proveedor.
+
 ```toml
 [ai]
 enabled = true

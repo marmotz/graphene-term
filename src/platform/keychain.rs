@@ -17,10 +17,6 @@ const SERVICE: &str = "graphene-term";
 pub struct Secret(String);
 
 impl Secret {
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by the settings of the assistant (#352)")
-    )]
     pub fn new(value: impl Into<String>) -> Self {
         Self(value.into())
     }
@@ -76,10 +72,6 @@ impl fmt::Display for KeychainError {
 impl std::error::Error for KeychainError {}
 
 /// Where the secrets are kept: the system, or a map in the tests.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the providers of the assistant (#345)")
-)]
 pub trait Keychain: Send {
     /// The secret of `account`.
     fn read(&self, account: &str) -> Result<Secret, KeychainError>;
@@ -94,10 +86,6 @@ pub trait Keychain: Send {
 pub struct SystemKeychain;
 
 /// Runs `job` with `keychain` on a thread of its own. `job` hands its result over itself.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the settings of the assistant (#352)")
-)]
 pub fn in_background<K: Keychain + 'static>(
     keychain: K,
     job: impl FnOnce(&K) + Send + 'static,

@@ -506,6 +506,8 @@ Ogni tabella `[ai.providers.<nome>]` descrive un provider. Il suo nome contiene 
 
 Una chiave API non va mai scritta in questo file: una chiave `api_key` viene segnalata e ignorata. Un provider con un valore non valido o senza una chiave obbligatoria viene ignorato per intero, o resta com'era quando il file viene ricaricato.
 
+Queste chiavi hanno anche i loro controlli nella sezione **Assistente IA** delle impostazioni, che salva una chiave API nel portachiavi di sistema e prova un fornitore.
+
 ```toml
 [ai]
 enabled = true

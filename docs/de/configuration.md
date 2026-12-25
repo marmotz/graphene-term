@@ -509,6 +509,8 @@ Jede Tabelle `[ai.providers.<name>]` beschreibt einen Anbieter. Sein Name enthä
 
 Ein API-Schlüssel gehört nie in diese Datei: ein Schlüssel `api_key` wird gemeldet und ignoriert. Ein Anbieter mit einem ungültigen Wert oder ohne einen erforderlichen Schlüssel wird ganz ignoriert oder bleibt beim Neuladen der Datei, wie er war.
 
+Diese Schlüssel haben auch Bedienelemente im Abschnitt **KI-Assistent** der Einstellungen, der einen API-Schlüssel im Schlüsselbund des Systems speichert und einen Anbieter testet.
+
 ```toml
 [ai]
 enabled = true

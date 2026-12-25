@@ -17,8 +17,20 @@ los ajustes y nunca se envía nada.
 
 ## Activarlo
 
-Ponga `enabled = true` y describa un proveedor en el archivo de configuración: un comando
-que ya use (Claude Code, Codex), una API local como Ollama, o una API remota con su clave.
+Abra los ajustes, sección **Asistente de IA** (en *Automatización*), y:
+
+1. Active **Activar el asistente**.
+2. Pulse **Nuevo proveedor** y rellene su formulario: un comando que ya use (Claude Code,
+   Codex), una API local como Ollama, o una API remota con su clave.
+3. Pulse **Probar** y después **Guardar**. La prueba envía una frase fija, nada de su
+   terminal.
+
+Una clave de API se guarda en el llavero del sistema y no se vuelve a mostrar. Sin llavero,
+póngala en una variable de entorno e indique su nombre en **Variable de la clave**. Con varios
+proveedores, **Proveedor predeterminado** elige aquel con el que empieza una conversación.
+**Eliminar** quita un proveedor y su clave guardada, tras una confirmación.
+
+Lo mismo se puede escribir en el archivo de configuración:
 
 ```toml
 [ai]

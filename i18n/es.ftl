@@ -202,6 +202,7 @@ settings-section = { $section ->
     [links] Enlaces
     [hints] Hints
    *[updates] Actualizaciones
+    [assistant] Asistente de IA
 }
 settings-sidebar-group = { $group ->
     [appearance] Apariencia
@@ -265,6 +266,8 @@ settings-field = { $field ->
     [default-profile] Perfil predeterminado
     [file-paths] Rutas de archivos clicables
    *[quick-terminal-autostart] Iniciar con la sesión
+    [ai-enabled] Activar el asistente
+    [ai-provider] Proveedor predeterminado
 }
 # Title of a group of fields in a section of the settings tab.
 settings-group = { $group ->
@@ -285,6 +288,7 @@ settings-group = { $group ->
     [open-rules] Reglas de apertura
     [hint-patterns] Patrones propios
    *[behavior] Comportamiento
+    [providers] Proveedores
 }
 # Línea bajo cada campo de la pestaña de ajustes: su efecto y su valor predeterminado.
 # $default: valor predeterminado de un campo numérico, con el formato del idioma.
@@ -343,6 +347,8 @@ settings-field-hint = { $field ->
     [default-profile] Perfil de los paneles abiertos sin ninguno, de la carpeta profiles. Predeterminado: ninguno.
     [file-paths] Las rutas de archivos existentes en la salida se abren en su editor, en la línea indicada. Activado por defecto.
    *[quick-terminal-autostart] Lo inicia oculto al abrir la sesión. Predeterminado: desactivado.
+    [ai-enabled] Pedir a un modelo que explique, corrija o proponga un comando. Predeterminado: desactivado.
+    [ai-provider] Proveedor con el que empieza una conversación. Predeterminado: el primero.
 }
 choice-effect = { $effect ->
    *[off] Ninguno
@@ -1108,7 +1114,7 @@ assistant-title = Asistente
 assistant-local = local
 assistant-remote = remoto
 assistant-checking = comprobando…
-assistant-no-provider = No hay ningún proveedor configurado. Añade uno en las tablas [ai.providers] del archivo de configuración.
+assistant-no-provider = No hay ningún proveedor configurado. Añada uno en los ajustes, en Asistente de IA.
 assistant-you = Tú
 assistant-sent = Contenido enviado
 assistant-will-send = Contenido que se enviará
@@ -1148,3 +1154,50 @@ assistant-insert = Insertar
 assistant-insert-not-at-prompt = El shell debe estar esperando en su prompt, con la integración del shell.
 assistant-insert-control-character = Esta orden contiene caracteres de control: cópiela y revísela.
 assistant-insert-several-lines = Varias líneas: sin «bracketed paste», se ejecutarían.
+
+## Assistant section of the settings
+
+choice-ai-type = { $kind ->
+   *[claude-code] Claude Code
+    [codex] Codex
+    [openai] API compatible con OpenAI
+    [anthropic] API de Anthropic
+}
+choice-ai-preview = { $preview ->
+   *[auto] Antes de enviar a un proveedor remoto
+    [always] Antes de cada envío
+}
+settings-ai-first-provider = El primero de la lista
+settings-ai-providers-hint = Los modelos que el asistente puede consultar: un comando ya instalado o una API.
+settings-ai-no-providers = Todavía no hay ningún proveedor.
+settings-ai-new-provider = Nuevo proveedor
+settings-ai-name = Nombre
+settings-ai-name-hint = Letras, cifras, - y _. No se puede cambiar después.
+settings-ai-name-taken = Ya hay un proveedor con este nombre.
+settings-ai-type = Tipo
+settings-ai-type-hint = Un comando usa su propia cuenta; una API necesita una clave, salvo si es local.
+settings-ai-model = Modelo
+settings-ai-model-hint = Obligatorio para una API. Un comando tiene el suyo por defecto.
+settings-ai-address = Dirección
+settings-ai-address-hint = Predeterminado: la dirección pública de la API. http solo hacia este equipo.
+settings-ai-key-variable = Variable de la clave
+settings-ai-key-variable-hint = Variable de entorno que contiene la clave. Si se indica, no se lee el llavero.
+settings-ai-key = Clave de API
+settings-ai-key-hint = Se guarda en el llavero del sistema y no se vuelve a mostrar.
+settings-ai-key-placeholder = Escriba una clave para guardarla
+settings-ai-key-remove = Quitar la clave
+settings-ai-key-stored = Clave guardada en el llavero.
+settings-ai-key-removed = Clave quitada del llavero.
+settings-ai-use-variable = Sin llavero, ponga la clave en una variable de entorno e indique su nombre arriba.
+settings-ai-command = Comando
+settings-ai-command-hint = Ruta del comando. Predeterminado: se busca en PATH.
+settings-ai-preview = Mostrar el contenido
+settings-ai-preview-hint = Una API local lo recibe directamente, salvo con «antes de cada envío».
+settings-ai-save = Guardar
+settings-ai-delete = Eliminar
+settings-ai-delete-confirm = ¿Eliminar este proveedor y su clave guardada?
+settings-ai-cancel = Cancelar
+settings-ai-test = Probar
+settings-ai-test-hint = Envía una frase fija, nada de su terminal.
+settings-ai-testing = Probando…
+settings-ai-test-ok = El proveedor respondió.

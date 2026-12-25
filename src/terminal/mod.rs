@@ -71,6 +71,8 @@ pub enum UserEvent {
         crate::assistant::RequestId,
         crate::assistant::provider::Event,
     ),
+    /// What the keychain or the test request of the assistant settings replies.
+    AssistantSettings(crate::settings::Reply),
     /// Where the content of an assistant provider goes: its name and the generation of
     /// the configuration asked.
     AssistantLocality(String, u64, crate::assistant::provider::Locality),

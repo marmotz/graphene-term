@@ -485,6 +485,8 @@ Each `[ai.providers.<name>]` table describes a provider. Its name only has unacc
 
 An API key never goes in this file: an `api_key` key is reported and ignored. A provider with an invalid value or without a required key is ignored as a whole, or stays as it was when the file is reloaded.
 
+These keys also have their controls in the **Assistant** section of the settings, which saves an API key to the system keychain and tests a provider.
+
 ```toml
 [ai]
 enabled = true

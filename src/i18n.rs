@@ -31,9 +31,9 @@ use unic_langid::LanguageIdentifier;
 use crate::assistant::answer::Refusal;
 use crate::assistant::provider::{Addition, Failure};
 use crate::config::{
-    BuiltinEffect, Config, CursorShape, Language, NotPrivateReason, OnClose, OpenMode,
-    QuickTerminalEdge, SshMode, StartupMode, TabPosition, UpdateInterval, WindowScope,
-    WindowStartup,
+    AiPreview, AiProviderType, BuiltinEffect, Config, CursorShape, Language, NotPrivateReason,
+    OnClose, OpenMode, QuickTerminalEdge, SshMode, StartupMode, TabPosition, UpdateInterval,
+    WindowScope, WindowStartup,
 };
 use crate::help::shortcuts::{FixedGroup, SheetKey};
 use crate::help::tips::Tip;
@@ -201,6 +201,7 @@ pub enum SettingsSection {
     Snippets,
     Triggers,
     QuickTerminal,
+    Assistant,
     Profiles,
     Layouts,
     Ssh,
@@ -211,7 +212,7 @@ pub enum SettingsSection {
 
 impl SettingsSection {
     /// Every section, in sidebar order.
-    pub const ALL: [SettingsSection; 21] = [
+    pub const ALL: [SettingsSection; 22] = [
         SettingsSection::Theme,
         SettingsSection::Font,
         SettingsSection::Cursor,
@@ -227,6 +228,7 @@ impl SettingsSection {
         SettingsSection::Snippets,
         SettingsSection::Triggers,
         SettingsSection::QuickTerminal,
+        SettingsSection::Assistant,
         SettingsSection::Profiles,
         SettingsSection::Layouts,
         SettingsSection::Ssh,
@@ -279,6 +281,7 @@ impl SidebarGroup {
                 SettingsSection::Snippets,
                 SettingsSection::Triggers,
                 SettingsSection::QuickTerminal,
+                SettingsSection::Assistant,
             ],
             SidebarGroup::Sessions => &[
                 SettingsSection::Profiles,
@@ -292,6 +295,85 @@ impl SidebarGroup {
             ],
         }
     }
+}
+
+/// A fixed text of the providers of the assistant section of the settings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AiText {
+    FirstProvider,
+    ProvidersHint,
+    NoProviders,
+    NewProvider,
+    Name,
+    NameHint,
+    NameTaken,
+    Type,
+    TypeHint,
+    Model,
+    ModelHint,
+    Address,
+    AddressHint,
+    KeyVariable,
+    KeyVariableHint,
+    Key,
+    KeyHint,
+    KeyPlaceholder,
+    KeyRemove,
+    KeyStored,
+    KeyRemoved,
+    UseVariable,
+    Command,
+    CommandHint,
+    Preview,
+    PreviewHint,
+    Save,
+    Delete,
+    DeleteConfirm,
+    Cancel,
+    Test,
+    TestHint,
+    Testing,
+    TestOk,
+}
+
+impl AiText {
+    #[cfg(test)]
+    pub const ALL: [AiText; 34] = [
+        AiText::FirstProvider,
+        AiText::ProvidersHint,
+        AiText::NoProviders,
+        AiText::NewProvider,
+        AiText::Name,
+        AiText::NameHint,
+        AiText::NameTaken,
+        AiText::Type,
+        AiText::TypeHint,
+        AiText::Model,
+        AiText::ModelHint,
+        AiText::Address,
+        AiText::AddressHint,
+        AiText::KeyVariable,
+        AiText::KeyVariableHint,
+        AiText::Key,
+        AiText::KeyHint,
+        AiText::KeyPlaceholder,
+        AiText::KeyRemove,
+        AiText::KeyStored,
+        AiText::KeyRemoved,
+        AiText::UseVariable,
+        AiText::Command,
+        AiText::CommandHint,
+        AiText::Preview,
+        AiText::PreviewHint,
+        AiText::Save,
+        AiText::Delete,
+        AiText::DeleteConfirm,
+        AiText::Cancel,
+        AiText::Test,
+        AiText::TestHint,
+        AiText::Testing,
+        AiText::TestOk,
+    ];
 }
 
 /// A titled group of fields in a section of the settings tab.
@@ -314,11 +396,12 @@ pub enum SettingsGroup {
     LayoutList,
     BuiltInTriggers,
     OwnTriggers,
+    Providers,
 }
 
 impl SettingsGroup {
     #[cfg(test)]
-    pub const ALL: [SettingsGroup; 17] = [
+    pub const ALL: [SettingsGroup; 18] = [
         SettingsGroup::Startup,
         SettingsGroup::Appearance,
         SettingsGroup::Effects,
@@ -336,6 +419,7 @@ impl SettingsGroup {
         SettingsGroup::LayoutList,
         SettingsGroup::BuiltInTriggers,
         SettingsGroup::OwnTriggers,
+        SettingsGroup::Providers,
     ];
 }
 
@@ -399,11 +483,13 @@ pub enum SettingsField {
     SshIntegration,
     DefaultProfile,
     HelpTips,
+    AiEnabled,
+    AiProvider,
 }
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 54] = [
+    pub const ALL: [SettingsField; 56] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -458,6 +544,8 @@ impl SettingsField {
         SettingsField::SshIntegration,
         SettingsField::DefaultProfile,
         SettingsField::HelpTips,
+        SettingsField::AiEnabled,
+        SettingsField::AiProvider,
     ];
 }
 
@@ -1037,6 +1125,7 @@ pub enum Msg {
     AssistantWaiting,
     AssistantCancelled,
     AssistantError(Failure),
+    AiSettings(AiText),
     /// The button of a proposed command.
     AssistantInsert,
     /// Why a proposed command cannot be inserted.
@@ -1692,6 +1781,8 @@ pub enum ChoiceMsg {
     /// A built-in effect, `None` for no effect.
     Effect(Option<BuiltinEffect>),
     WindowScope(WindowScope),
+    AiProviderType(AiProviderType),
+    AiPreview(AiPreview),
 }
 
 macro_rules! choice_from {
@@ -1714,7 +1805,9 @@ choice_from!(
     OnClose,
     SshMode,
     OpenMode,
-    WindowScope
+    WindowScope,
+    AiProviderType,
+    AiPreview
 );
 
 /// Every language, in [`Lang`] order.
@@ -2163,6 +2256,7 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::AssistantWaiting => "assistant-waiting",
         Msg::AssistantCancelled => "assistant-cancelled",
         Msg::AssistantError(failure) => assistant_error(failure, &mut args),
+        Msg::AiSettings(text) => ai_key(*text),
         Msg::AssistantInsert => "assistant-insert",
         Msg::AssistantRefusal(refusal) => match refusal {
             Refusal::NotAtPrompt => "assistant-insert-not-at-prompt",
@@ -2901,6 +2995,14 @@ fn choice_fluent(choice: ChoiceMsg, args: &mut FluentArgs) -> &'static str {
             );
             "choice-window-startup"
         }
+        ChoiceMsg::AiProviderType(kind) => {
+            args.set("kind", kind.name());
+            "choice-ai-type"
+        }
+        ChoiceMsg::AiPreview(preview) => {
+            args.set("preview", preview.name());
+            "choice-ai-preview"
+        }
         ChoiceMsg::SshMode(mode) => {
             args.set("mode", mode.name());
             "choice-ssh-mode"
@@ -3371,6 +3473,7 @@ fn group_key(group: SettingsGroup) -> &'static str {
         SettingsGroup::LayoutList => "layout-list",
         SettingsGroup::BuiltInTriggers => "built-in-triggers",
         SettingsGroup::OwnTriggers => "own-triggers",
+        SettingsGroup::Providers => "providers",
     }
 }
 
@@ -3404,6 +3507,7 @@ fn section_key(section: SettingsSection) -> &'static str {
         SettingsSection::Notifications => "notifications",
         SettingsSection::Triggers => "triggers",
         SettingsSection::QuickTerminal => "quick-terminal",
+        SettingsSection::Assistant => "assistant",
         SettingsSection::Snippets => "snippets",
         SettingsSection::Ssh => "ssh",
         SettingsSection::Updates => "updates",
@@ -3497,6 +3601,48 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::SshIntegration => "ssh-integration",
         SettingsField::DefaultProfile => "default-profile",
         SettingsField::HelpTips => "help-tips",
+        SettingsField::AiEnabled => "ai-enabled",
+        SettingsField::AiProvider => "ai-provider",
+    }
+}
+
+/// Fluent identifier of a text of the providers of the assistant.
+fn ai_key(text: AiText) -> &'static str {
+    match text {
+        AiText::FirstProvider => "settings-ai-first-provider",
+        AiText::ProvidersHint => "settings-ai-providers-hint",
+        AiText::NoProviders => "settings-ai-no-providers",
+        AiText::NewProvider => "settings-ai-new-provider",
+        AiText::Name => "settings-ai-name",
+        AiText::NameHint => "settings-ai-name-hint",
+        AiText::NameTaken => "settings-ai-name-taken",
+        AiText::Type => "settings-ai-type",
+        AiText::TypeHint => "settings-ai-type-hint",
+        AiText::Model => "settings-ai-model",
+        AiText::ModelHint => "settings-ai-model-hint",
+        AiText::Address => "settings-ai-address",
+        AiText::AddressHint => "settings-ai-address-hint",
+        AiText::KeyVariable => "settings-ai-key-variable",
+        AiText::KeyVariableHint => "settings-ai-key-variable-hint",
+        AiText::Key => "settings-ai-key",
+        AiText::KeyHint => "settings-ai-key-hint",
+        AiText::KeyPlaceholder => "settings-ai-key-placeholder",
+        AiText::KeyRemove => "settings-ai-key-remove",
+        AiText::KeyStored => "settings-ai-key-stored",
+        AiText::KeyRemoved => "settings-ai-key-removed",
+        AiText::UseVariable => "settings-ai-use-variable",
+        AiText::Command => "settings-ai-command",
+        AiText::CommandHint => "settings-ai-command-hint",
+        AiText::Preview => "settings-ai-preview",
+        AiText::PreviewHint => "settings-ai-preview-hint",
+        AiText::Save => "settings-ai-save",
+        AiText::Delete => "settings-ai-delete",
+        AiText::DeleteConfirm => "settings-ai-delete-confirm",
+        AiText::Cancel => "settings-ai-cancel",
+        AiText::Test => "settings-ai-test",
+        AiText::TestHint => "settings-ai-test-hint",
+        AiText::Testing => "settings-ai-testing",
+        AiText::TestOk => "settings-ai-test-ok",
     }
 }
 
@@ -3794,6 +3940,7 @@ mod tests {
             Msg::AssistantWaiting => 376,
             Msg::AssistantCancelled => 377,
             Msg::AssistantError(_) => 378,
+            Msg::AiSettings(_) => 385,
             Msg::AssistantInsert => 379,
             Msg::AssistantRefusal(_) => 380,
             Msg::SshHostPlaceholder => 211,
@@ -3988,7 +4135,7 @@ mod tests {
             Msg::CreateTrigger => 324,
         }
     }
-    const VARIANT_COUNT: usize = 385;
+    const VARIANT_COUNT: usize = 386;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -4016,6 +4163,8 @@ mod tests {
             .map(ChoiceMsg::Effect)
             .to_vec(),
             list(&WindowScope::VALUES),
+            list(&AiProviderType::VALUES),
+            list(&AiPreview::VALUES),
         ];
         for (i, choices) in lists.iter().enumerate() {
             let index = match choices[0] {
@@ -4031,6 +4180,8 @@ mod tests {
                 ChoiceMsg::OpenMode(_) => 9,
                 ChoiceMsg::Effect(_) => 10,
                 ChoiceMsg::WindowScope(_) => 11,
+                ChoiceMsg::AiProviderType(_) => 12,
+                ChoiceMsg::AiPreview(_) => 13,
             };
             assert_eq!(index, i);
         }
@@ -4691,6 +4842,7 @@ mod tests {
         messages.extend(DIRECTIONS.map(Msg::ResizePane));
         messages.extend(TARGETS.map(Msg::ConfirmCloseTitle));
         messages.extend(SettingsSection::ALL.map(Msg::Section));
+        messages.extend(AiText::ALL.map(Msg::AiSettings));
         messages.extend(SidebarGroup::ALL.map(Msg::SidebarGroup));
         messages.extend(SettingsGroup::ALL.map(Msg::SettingsGroup));
         messages.extend(SettingsField::ALL.map(Msg::Field));
@@ -5571,6 +5723,10 @@ mod tests {
             Msg::AssistantAskAbout,
             Msg::AssistantTitle,
             Msg::AssistantLocal,
+            Msg::AiSettings(AiText::Type),
+            // Product names.
+            Msg::Choice(ChoiceMsg::AiProviderType(AiProviderType::ClaudeCode)),
+            Msg::Choice(ChoiceMsg::AiProviderType(AiProviderType::Codex)),
             Msg::LayoutTag,
             Msg::ModesTitle,
             Msg::SnippetGlobal,

@@ -445,6 +445,8 @@ src/
                      changes to write (pure)
     search.rs        what the search field finds: Query, the sections holding a match and what
                      matches in each (pure)
+    assistant.rs     assistant section: the provider being edited and its problems (pure), the
+                     keychain writes and the test request, each on its own thread
     model/modes.rs   the modes of the keyboard section: rows and changes of keybindings.toml (pure)
     trigger_editor.rs  the trigger being edited (pure but for the locks of PreviewSource):
                      validity, the TriggerOps saving it, the preview of its pattern
@@ -460,6 +462,7 @@ src/
       modes.rs         modes list under it: the keys of each mode, new, renamed, deleted and
                        restored modes
       marks.rs         what a search highlights in the page: marked texts, place of the first one
+      assistant.rs     assistant section: the providers, the form of one, its key and its test
       ssh.rs           SSH section: the [ssh.hosts] exceptions, under the mode field
       profiles.rs      profiles section: list of profiles, their fields, the ordered rules
       layouts.rs       layouts section: default layout, list, tabs, scaled preview and pane fields
@@ -1333,6 +1336,10 @@ Renderer::render(pane frames, interface rects)
   keychain, then ends: the call blocks for as long as the system asks the user to unlock the
   keychain, so it never runs on the UI thread. The job hands its result over itself. Code
   already on a thread of its own calls the `Keychain` directly.
+- An `assistant-test` thread (`settings::assistant::test`) runs the test request of the
+  settings. It and the `keychain` threads started there reply with
+  `UserEvent::AssistantSettings`, dropped once the settings tab is closed; closing it or
+  editing the provider cancels the test.
 - The `appearance` thread (`src/theme/appearance.rs`) follows the system light/dark
   appearance: winit 0.30 does not report the theme on X11 or Wayland, so it reads
   `color-scheme` from `org.freedesktop.portal.Settings` (`ReadOne`, else `Read` on older

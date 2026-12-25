@@ -23,7 +23,10 @@ mod ssh;
 mod triggers;
 mod values;
 pub mod watcher;
-pub use self::ai::{AiConfig, AiPreview, AiProvider, AiProviderType, is_local_host};
+pub use self::ai::{
+    AiConfig, AiPreview, AiProvider, AiProviderType, check_base_url, is_local_host,
+    is_provider_name, is_variable_name,
+};
 pub use self::error::{ConfigError, ConfigErrorKind, key_path};
 pub(crate) use self::files::reload_from;
 pub use self::files::{load, reload};

@@ -202,6 +202,7 @@ settings-section = { $section ->
     [links] Links
     [hints] Hints
    *[updates] Aktualisierungen
+    [assistant] KI-Assistent
 }
 settings-sidebar-group = { $group ->
     [appearance] Darstellung
@@ -265,6 +266,8 @@ settings-field = { $field ->
     [default-profile] Standardprofil
     [file-paths] Anklickbare Dateipfade
    *[quick-terminal-autostart] Mit der Sitzung starten
+    [ai-enabled] Assistenten einschalten
+    [ai-provider] Standardanbieter
 }
 # Title of a group of fields in a section of the settings tab.
 settings-group = { $group ->
@@ -285,6 +288,7 @@ settings-group = { $group ->
     [open-rules] Öffnungsregeln
     [hint-patterns] Eigene Muster
    *[behavior] Verhalten
+    [providers] Anbieter
 }
 # Zeile unter jedem Feld des Einstellungs-Tabs: seine Wirkung und sein Standardwert.
 # $default: Standardwert eines Zahlenfelds, im Format der Sprache.
@@ -343,6 +347,8 @@ settings-field-hint = { $field ->
     [default-profile] Profil der Bereiche, die ohne Profil geöffnet werden, aus dem Ordner profiles. Standard: keines.
     [file-paths] Pfade vorhandener Dateien in der Ausgabe öffnen sich in Ihrem Editor, in der richtigen Zeile. Standardmäßig an.
    *[quick-terminal-autostart] Startet es verborgen bei der Anmeldung. Standard: aus.
+    [ai-enabled] Ein Modell einen Befehl erklären, berichtigen oder vorschlagen lassen. Standard: aus.
+    [ai-provider] Anbieter, mit dem ein Gespräch beginnt. Standard: der erste.
 }
 choice-effect = { $effect ->
    *[off] Aus
@@ -1111,7 +1117,7 @@ assistant-title = Assistent
 assistant-local = lokal
 assistant-remote = entfernt
 assistant-checking = wird geprüft…
-assistant-no-provider = Kein Anbieter ist eingerichtet. Lege einen in den Tabellen [ai.providers] der Konfigurationsdatei an.
+assistant-no-provider = Kein Anbieter eingerichtet. Fügen Sie einen in den Einstellungen unter KI-Assistent hinzu.
 assistant-you = Du
 assistant-sent = Gesendeter Inhalt
 assistant-will-send = Zu sendender Inhalt
@@ -1151,3 +1157,50 @@ assistant-insert = Einfügen
 assistant-insert-not-at-prompt = Die Shell muss an ihrem Prompt warten, mit Shell-Integration.
 assistant-insert-control-character = Dieser Befehl enthält Steuerzeichen: Kopieren und prüfen Sie ihn.
 assistant-insert-several-lines = Mehrere Zeilen: Ohne „Bracketed Paste“ würden sie ausgeführt.
+
+## Assistant section of the settings
+
+choice-ai-type = { $kind ->
+   *[claude-code] Claude Code
+    [codex] Codex
+    [openai] OpenAI-kompatible API
+    [anthropic] Anthropic-API
+}
+choice-ai-preview = { $preview ->
+   *[auto] Vor dem Senden an einen entfernten Anbieter
+    [always] Vor jedem Senden
+}
+settings-ai-first-provider = Der erste in der Liste
+settings-ai-providers-hint = Die Modelle, die der Assistent fragen kann: ein bereits installierter Befehl oder eine API.
+settings-ai-no-providers = Noch kein Anbieter.
+settings-ai-new-provider = Neuer Anbieter
+settings-ai-name = Name
+settings-ai-name-hint = Buchstaben, Ziffern, - und _. Er lässt sich später nicht ändern.
+settings-ai-name-taken = Ein Anbieter heißt bereits so.
+settings-ai-type = Typ
+settings-ai-type-hint = Ein Befehl nutzt sein eigenes Konto; eine API braucht einen Schlüssel, außer sie ist lokal.
+settings-ai-model = Modell
+settings-ai-model-hint = Für eine API erforderlich. Ein Befehl hat seinen eigenen Standard.
+settings-ai-address = Adresse
+settings-ai-address-hint = Standard: die öffentliche Adresse der API. http nur zu diesem Rechner.
+settings-ai-key-variable = Schlüsselvariable
+settings-ai-key-variable-hint = Umgebungsvariable mit dem Schlüssel. Ist sie angegeben, wird der Schlüsselbund nicht gelesen.
+settings-ai-key = API-Schlüssel
+settings-ai-key-hint = Wird im Schlüsselbund des Systems gespeichert und nie wieder angezeigt.
+settings-ai-key-placeholder = Schlüssel zum Speichern eingeben
+settings-ai-key-remove = Schlüssel entfernen
+settings-ai-key-stored = Schlüssel im Schlüsselbund gespeichert.
+settings-ai-key-removed = Schlüssel aus dem Schlüsselbund entfernt.
+settings-ai-use-variable = Ohne Schlüsselbund legen Sie den Schlüssel in eine Umgebungsvariable und nennen sie oben.
+settings-ai-command = Befehl
+settings-ai-command-hint = Pfad des Befehls. Standard: wird in PATH gesucht.
+settings-ai-preview = Inhalt anzeigen
+settings-ai-preview-hint = Eine lokale API erhält ihn sofort, außer bei „vor jedem Senden“.
+settings-ai-save = Speichern
+settings-ai-delete = Löschen
+settings-ai-delete-confirm = Diesen Anbieter und seinen gespeicherten Schlüssel löschen?
+settings-ai-cancel = Abbrechen
+settings-ai-test = Testen
+settings-ai-test-hint = Sendet einen festen Satz, nichts aus Ihrem Terminal.
+settings-ai-testing = Test läuft…
+settings-ai-test-ok = Der Anbieter hat geantwortet.

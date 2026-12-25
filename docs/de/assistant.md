@@ -17,9 +17,22 @@ Einstellungen nichts von ihm, und es wird nie etwas gesendet.
 
 ## Einschalten
 
-Setze `enabled = true` und beschreibe in der Konfigurationsdatei einen Anbieter: einen
-Befehl, den du schon nutzt (Claude Code, Codex), eine lokale API wie Ollama oder eine
-entfernte API mit deinem Schlüssel.
+Öffne die Einstellungen, Abschnitt **KI-Assistent** (unter *Automatisierung*):
+
+1. Schalte **Assistenten einschalten** ein.
+2. Klicke auf **Neuer Anbieter** und fülle sein Formular aus: einen Befehl, den du schon nutzt
+   (Claude Code, Codex), eine lokale API wie Ollama oder eine entfernte API mit deinem
+   Schlüssel.
+3. Klicke auf **Testen**, dann auf **Speichern**. Der Test sendet einen festen Satz, nichts aus
+   deinem Terminal.
+
+Ein API-Schlüssel wird im Schlüsselbund des Systems gespeichert und nie wieder angezeigt. Ohne
+Schlüsselbund legst du ihn in eine Umgebungsvariable und nennst sie unter
+**Schlüsselvariable**. Bei mehreren Anbietern bestimmt **Standardanbieter**, mit welchem ein
+Gespräch beginnt. **Löschen** entfernt einen Anbieter und seinen gespeicherten Schlüssel, nach
+einer Bestätigung.
+
+Dasselbe lässt sich in die Konfigurationsdatei schreiben:
 
 ```toml
 [ai]

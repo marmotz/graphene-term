@@ -15,9 +15,22 @@ réglages et rien n'est jamais envoyé.
 
 ## L'activer
 
-Mettez `enabled = true` et décrivez un fournisseur dans le fichier de configuration : une
-commande que vous utilisez déjà (Claude Code, Codex), une API locale comme Ollama, ou une
-API distante avec votre clé.
+Ouvrez les réglages, section **Assistant IA** (sous *Automatisation*), puis :
+
+1. Activez **Activer l'assistant**.
+2. Cliquez sur **Nouveau fournisseur** et remplissez son formulaire : une commande que vous
+   utilisez déjà (Claude Code, Codex), une API locale comme Ollama, ou une API distante avec
+   votre clé.
+3. Cliquez sur **Tester**, puis sur **Enregistrer**. Le test envoie une phrase fixe, rien de
+   votre terminal.
+
+Une clé d'API est enregistrée dans le trousseau du système et n'est jamais réaffichée. Sans
+trousseau, placez-la dans une variable d'environnement et indiquez son nom dans **Variable de
+la clé**. Avec plusieurs fournisseurs, **Fournisseur par défaut** désigne celui avec lequel
+commence une conversation. **Supprimer** retire un fournisseur et sa clé enregistrée, après
+confirmation.
+
+La même chose s'écrit dans le fichier de configuration :
 
 ```toml
 [ai]

@@ -1,0 +1,529 @@
+//! The providers of the assistant section: the list of `[ai.providers]`, then the form of
+//! the one being edited, with its key and its test.
+
+use egui::{ComboBox, Grid, TextEdit, Ui};
+
+use super::{FIELD_WIDTH, HINT_GAP, ROW_GAP, View, error_label, group, warn_label};
+use crate::assistant::provider::{Cancel, Failure};
+use crate::config::{AiPreview, AiProvider, AiProviderType};
+use crate::i18n::{
+    self, AiText, ChoiceMsg, ConfigMsg, Lang, Msg, SettingsGroup, UiText, ValueError,
+};
+use crate::platform::keychain::KeychainError;
+use crate::renderer::egui_layer::text::{Style, Texts};
+use crate::settings::assistant::{AssistantOp, Form, KeyDone, KeyInput, Problem, Reply, test_id};
+use crate::settings::model::SettingsModel;
+
+/// Space between the columns of the form, in points.
+const COLUMN_GAP: f32 = 16.0;
+
+/// Where the test of the provider shown stands.
+#[derive(Debug, Default)]
+enum Test {
+    #[default]
+    Idle,
+    Running(u64, Cancel),
+    Done(Result<(), Failure>),
+}
+
+/// The provider being edited.
+#[derive(Debug, Default)]
+pub(super) struct AssistantUi {
+    form: Option<Form>,
+    key: KeyInput,
+    /// Changes the identity of the key field, so that egui forgets what was typed in it.
+    generation: u64,
+    confirm_delete: bool,
+    /// What the last change of the key did.
+    key_status: Option<Result<KeyDone, KeychainError>>,
+    test: Test,
+}
+
+impl Drop for AssistantUi {
+    fn drop(&mut self) {
+        self.stop_test();
+    }
+}
+
+impl AssistantUi {
+    fn stop_test(&mut self) {
+        if let Test::Running(_, cancel) = std::mem::take(&mut self.test) {
+            cancel.cancel();
+        }
+    }
+
+    fn clear_key(&mut self) {
+        self.key = KeyInput::default();
+        self.generation += 1;
+    }
+
+    /// Shows `form`, leaving behind what belonged to the previous one.
+    fn open(&mut self, form: Option<Form>) {
+        self.stop_test();
+        self.clear_key();
+        self.confirm_delete = false;
+        self.key_status = None;
+        self.form = form;
+    }
+
+    /// Keeps the form in step with the file: a provider changed there is shown again
+    /// unless it is being edited, a removed one is closed, and with none open the default
+    /// one is.
+    fn follow(&mut self, model: &SettingsModel) {
+        let ai = &model.config().ai;
+        if let Some(form) = &mut self.form
+            && let Some((name, shown)) = &form.original
+        {
+            match ai.providers.get(name) {
+                None => self.open(None),
+                Some(provider) if provider != shown => {
+                    if form.modified() {
+                        form.original = Some((name.clone(), provider.clone()));
+                    } else {
+                        let new = Form::of(name, provider);
+                        self.open(Some(new));
+                    }
+                }
+                Some(_) => {}
+            }
+        }
+        if self.form.is_none() {
+            let first = ai.default_provider().or_else(|| {
+                let first = ai.providers.first_key_value();
+                first.map(|(name, provider)| (name.as_str(), provider))
+            });
+            if let Some((name, provider)) = first {
+                self.open(Some(Form::of(name, provider)));
+            }
+        }
+    }
+}
+
+impl View {
+    /// The provider `name` was written: its form now shows the file.
+    pub(in crate::settings) fn provider_saved(&mut self, name: &str, provider: &AiProvider) {
+        let ui = &mut self.assistant;
+        if ui.form.as_ref().is_some_and(|form| form.name() == name) {
+            ui.form = Some(Form::of(name, provider));
+            ui.clear_key();
+            ui.key_status = None;
+        }
+    }
+
+    /// The token of the test `id`, `None` once it is no longer waited for.
+    pub(in crate::settings) fn test_cancel(&self, id: u64) -> Option<Cancel> {
+        match &self.assistant.test {
+            Test::Running(running, cancel) if *running == id => Some(cancel.clone()),
+            _ => None,
+        }
+    }
+
+    #[cfg(test)]
+    pub(in crate::settings) fn start_test_for_tests(&mut self) -> Cancel {
+        let cancel = Cancel::default();
+        self.assistant.test = Test::Running(test_id(), cancel.clone());
+        cancel
+    }
+
+    /// Takes what a thread of the section replied; a reply for another provider or an
+    /// older test is dropped.
+    pub(in crate::settings) fn assistant_reply(&mut self, reply: Reply) {
+        let ui = &mut self.assistant;
+        match reply {
+            Reply::Key { name, result } => {
+                if ui.form.as_ref().is_some_and(|form| form.name() == name) {
+                    ui.key_status = Some(result);
+                }
+            }
+            Reply::Test { id, result } => {
+                if matches!(ui.test, Test::Running(running, _) if running == id) {
+                    ui.test = Test::Done(result);
+                }
+            }
+        }
+    }
+
+    pub(super) fn assistant_providers(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        ops: &mut Vec<AssistantOp>,
+    ) {
+        self.assistant.follow(model);
+        let label = |text: AiText| i18n::text(lang, &Msg::AiSettings(text));
+        self.marks.title(ui, lang, SettingsGroup::Providers);
+        group(ui, None, |ui| {
+            let hint = self.marks.text(label(AiText::ProvidersHint));
+            self.marks.label(ui, hint.weak().small());
+            ui.add_space(ROW_GAP);
+            let providers = &model.config().ai.providers;
+            if providers.is_empty() {
+                ui.show_label(label(AiText::NoProviders).weak());
+                ui.add_space(ROW_GAP);
+            }
+            let mut opened = None;
+            ui.horizontal_wrapped(|ui| {
+                let form = self.assistant.form.as_ref();
+                let shown = form.and_then(|form| form.original.as_ref());
+                for (name, provider) in providers {
+                    let selected = shown.is_some_and(|(shown, _)| shown == name);
+                    let text = self.marks.text(UiText::user(name.as_str()));
+                    if self.marks.selectable(ui, selected, text).clicked() && !selected {
+                        opened = Some(Form::of(name, provider));
+                    }
+                }
+                ui.add_space(COLUMN_GAP);
+                let new = self.marks.text(label(AiText::NewProvider));
+                if ui.show_button(new).clicked() {
+                    opened = Some(Form::new());
+                }
+            });
+            if let Some(form) = opened {
+                self.assistant.open(Some(form));
+            }
+            if self.assistant.form.is_some() {
+                ui.separator();
+                self.provider_form(ui, lang, model, ops);
+            }
+        });
+    }
+
+    fn provider_form(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        ops: &mut Vec<AssistantOp>,
+    ) {
+        let label = |text: AiText| i18n::text(lang, &Msg::AiSettings(text));
+        let state = &mut self.assistant;
+        let marks = &self.marks;
+        let Some(form) = state.form.as_mut() else {
+            return;
+        };
+        let before = (form.clone(), state.key.clone());
+        let providers = &model.config().ai.providers;
+        let new = form.original.is_none();
+        let problems = form.problems(new && providers.contains_key(form.name()));
+        // A field left empty in a new form is not an error yet.
+        let show = |ui: &mut Ui, typed: &str, wanted: fn(&Problem) -> bool| {
+            if new && typed.trim().is_empty() {
+                return;
+            }
+            for problem in problems.iter().filter(|problem| wanted(problem)) {
+                error_label(ui, problem_text(lang, problem));
+            }
+        };
+        let row = |ui: &mut Ui, title: AiText, hint: AiText, add: &mut dyn FnMut(&mut Ui)| {
+            marks.label(ui, marks.text(label(title)));
+            ui.vertical(|ui| add(ui));
+            ui.end_row();
+            ui.allocate_space(egui::Vec2::ZERO);
+            ui.vertical(|ui| {
+                marks.wrapped(ui, marks.text(label(hint)).weak().small());
+                ui.add_space(HINT_GAP);
+            });
+            ui.end_row();
+        };
+        let mut remove_key = false;
+        Grid::new(("settings_ai_provider", state.generation))
+            .num_columns(2)
+            .spacing([COLUMN_GAP, ROW_GAP])
+            .show(ui, |ui| {
+                row(ui, AiText::Name, AiText::NameHint, &mut |ui| {
+                    if new {
+                        ui.add(field(&mut form.name));
+                        show(ui, &form.name, |problem| {
+                            matches!(problem, Problem::Name(_) | Problem::NameTaken)
+                        });
+                    } else {
+                        ui.show_label(UiText::user(form.name.as_str()));
+                    }
+                });
+                row(ui, AiText::Type, AiText::TypeHint, &mut |ui| {
+                    combo(
+                        ui,
+                        lang,
+                        "settings_ai_type",
+                        &mut form.kind,
+                        &AiProviderType::VALUES,
+                        ChoiceMsg::AiProviderType,
+                    );
+                });
+                row(ui, AiText::Model, AiText::ModelHint, &mut |ui| {
+                    ui.add(field(&mut form.model));
+                    show(ui, &form.model, |problem| *problem == Problem::Model);
+                });
+                if form.kind.is_cli() {
+                    row(ui, AiText::Command, AiText::CommandHint, &mut |ui| {
+                        ui.add(field(&mut form.command));
+                    });
+                } else {
+                    row(ui, AiText::Address, AiText::AddressHint, &mut |ui| {
+                        ui.add(field(&mut form.base_url));
+                        show(ui, &form.base_url, |problem| {
+                            matches!(problem, Problem::Address(_))
+                        });
+                    });
+                    row(
+                        ui,
+                        AiText::KeyVariable,
+                        AiText::KeyVariableHint,
+                        &mut |ui| {
+                            ui.add(field(&mut form.api_key_env));
+                            show(ui, &form.api_key_env, |problem| {
+                                *problem == Problem::KeyVariable
+                            });
+                        },
+                    );
+                    row(ui, AiText::Key, AiText::KeyHint, &mut |ui| {
+                        ui.horizontal(|ui| {
+                            ui.add(
+                                TextEdit::singleline(&mut state.key.0)
+                                    .id_salt(("settings_ai_key", state.generation))
+                                    .password(true)
+                                    .hint_text(label(AiText::KeyPlaceholder))
+                                    .desired_width(FIELD_WIDTH),
+                            );
+                            if !new && ui.show_button(label(AiText::KeyRemove)).clicked() {
+                                remove_key = true;
+                            }
+                        });
+                        key_status(ui, lang, state.key_status.as_ref());
+                    });
+                }
+                row(ui, AiText::Preview, AiText::PreviewHint, &mut |ui| {
+                    combo(
+                        ui,
+                        lang,
+                        "settings_ai_preview",
+                        &mut form.preview,
+                        &AiPreview::VALUES,
+                        ChoiceMsg::AiPreview,
+                    );
+                });
+            });
+        if before != (form.clone(), state.key.clone()) {
+            // The result shown was for other values.
+            if let Test::Running(_, cancel) = std::mem::take(&mut state.test) {
+                cancel.cancel();
+            }
+            state.confirm_delete = false;
+        }
+        self.provider_buttons(ui, lang, model, ops);
+        if remove_key && let Some(form) = &self.assistant.form {
+            ops.push(AssistantOp::RemoveKey(form.name().to_owned()));
+            self.assistant.key_status = None;
+        }
+    }
+
+    /// Save, test and delete, then the result of the test.
+    fn provider_buttons(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        ops: &mut Vec<AssistantOp>,
+    ) {
+        let label = |text: AiText| i18n::text(lang, &Msg::AiSettings(text));
+        let state = &mut self.assistant;
+        let Some(form) = &state.form else {
+            return;
+        };
+        let new = form.original.is_none();
+        let taken = new && model.config().ai.providers.contains_key(form.name());
+        let valid = form.problems(taken).is_empty();
+        let key = (!form.kind.is_cli()).then(|| state.key.secret()).flatten();
+        let save = valid && (form.modified() || key.is_some());
+        let running = matches!(state.test, Test::Running(..));
+        let (mut saved, mut tested, mut cancelled, mut deleted) = (false, false, false, false);
+        ui.horizontal_wrapped(|ui| {
+            ui.add_enabled_ui(save, |ui| {
+                saved = ui.show_button(label(AiText::Save)).clicked();
+            });
+            ui.add_enabled_ui(valid && !running, |ui| {
+                tested = ui
+                    .show_button(label(AiText::Test))
+                    .on_hover_text(label(AiText::TestHint))
+                    .clicked();
+            });
+            if new {
+                cancelled = ui.show_button(label(AiText::Cancel)).clicked();
+            } else {
+                deleted = ui.show_button(label(AiText::Delete)).clicked();
+            }
+            match &state.test {
+                Test::Idle => {}
+                Test::Running(..) => {
+                    ui.spinner();
+                    ui.show_label(label(AiText::Testing).weak());
+                }
+                Test::Done(Ok(())) => {
+                    ui.show_label(label(AiText::TestOk).strong());
+                }
+                Test::Done(Err(failure)) => {
+                    error_label(ui, i18n::text(lang, &Msg::AssistantError(failure.clone())));
+                }
+            }
+        });
+        if let Test::Done(Err(Failure::Keychain(KeychainError::Unavailable))) = &state.test {
+            warn_label(ui, label(AiText::UseVariable));
+        }
+        let name = form.name().to_owned();
+        let provider = Box::new(form.provider());
+        let kind = form.kind;
+        if tested {
+            let id = test_id();
+            state.test = Test::Running(id, Cancel::default());
+            ops.push(AssistantOp::Test {
+                id,
+                name: name.clone(),
+                provider: provider.clone(),
+                key: key.clone(),
+            });
+        }
+        if saved {
+            ops.push(AssistantOp::Save {
+                name: name.clone(),
+                provider,
+                key,
+            });
+        }
+        if cancelled {
+            state.open(None);
+            return;
+        }
+        state.confirm_delete |= deleted;
+        if state.confirm_delete {
+            let (mut confirmed, mut kept) = (false, false);
+            ui.horizontal_wrapped(|ui| {
+                warn_label(ui, label(AiText::DeleteConfirm));
+                confirmed = ui.show_button(label(AiText::Delete)).clicked();
+                kept = ui.show_button(label(AiText::Cancel)).clicked();
+            });
+            state.confirm_delete = !(confirmed || kept);
+            if confirmed {
+                state.stop_test();
+                ops.push(AssistantOp::Remove { name, kind });
+            }
+        }
+    }
+}
+
+fn key_status(ui: &mut Ui, lang: Lang, status: Option<&Result<KeyDone, KeychainError>>) {
+    let label = |text: AiText| i18n::text(lang, &Msg::AiSettings(text));
+    match status {
+        None => {}
+        Some(Ok(KeyDone::Stored)) => {
+            ui.show_label(label(AiText::KeyStored).small());
+        }
+        Some(Ok(KeyDone::Removed)) => {
+            ui.show_label(label(AiText::KeyRemoved).small());
+        }
+        Some(Err(error)) => {
+            let failure = Failure::Keychain(error.clone());
+            error_label(ui, i18n::text(lang, &Msg::AssistantError(failure)));
+            if *error == KeychainError::Unavailable {
+                warn_label(ui, label(AiText::UseVariable));
+            }
+        }
+    }
+}
+
+fn problem_text(lang: Lang, problem: &Problem) -> UiText {
+    let invalid = |path: &str, reason: ValueError| {
+        i18n::text(
+            lang,
+            &Msg::Config(ConfigMsg::InvalidValue {
+                path: path.to_owned(),
+                reason,
+            }),
+        )
+    };
+    match problem {
+        Problem::Name(reason) => invalid("name", reason.clone()),
+        Problem::NameTaken => i18n::text(lang, &Msg::AiSettings(AiText::NameTaken)),
+        Problem::Model => invalid("model", ValueError::NotEmpty),
+        Problem::Address(reason) => invalid("base_url", reason.clone()),
+        Problem::KeyVariable => invalid("api_key_env", ValueError::VariableName),
+    }
+}
+
+fn field(text: &mut String) -> TextEdit<'_> {
+    TextEdit::singleline(text).desired_width(FIELD_WIDTH)
+}
+
+/// A combo box of the values of a key.
+fn combo<T: Copy + PartialEq>(
+    ui: &mut Ui,
+    lang: Lang,
+    id: &str,
+    current: &mut T,
+    values: &[(&str, T)],
+    msg: fn(T) -> ChoiceMsg,
+) {
+    let label = |value: T| i18n::text(lang, &Msg::Choice(msg(value)));
+    ComboBox::from_id_salt(id)
+        .width(FIELD_WIDTH)
+        .selected_text(label(*current))
+        .show_ui(ui, |ui| {
+            for &(_, value) in values {
+                if ui
+                    .show_selectable(value == *current, label(value))
+                    .clicked()
+                {
+                    *current = value;
+                }
+            }
+        });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::Config;
+    use crate::settings::model::LoadErrors;
+    use crate::theme::appearance::Appearance;
+
+    fn model(providers: &str) -> SettingsModel {
+        let file = std::path::PathBuf::from("/tmp/config.toml");
+        let (config, _) = Config::parse(providers, &Config::default(), &file);
+        SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark)
+    }
+
+    fn table(name: &str, command: &str) -> String {
+        format!("[ai.providers.{name}]\ntype = \"claude-code\"\ncommand = \"{command}\"\n")
+    }
+
+    #[test]
+    fn the_form_follows_the_file_unless_it_is_being_edited() {
+        let mut ui = AssistantUi::default();
+        ui.follow(&model(&table("a", "old")));
+        assert_eq!(ui.form.as_ref().unwrap().command, "old");
+        ui.follow(&model(&table("a", "new")));
+        assert_eq!(ui.form.as_ref().unwrap().command, "new");
+        ui.form.as_mut().unwrap().command = "typed".into();
+        ui.follow(&model(&table("a", "other")));
+        assert_eq!(ui.form.as_ref().unwrap().command, "typed");
+        assert!(ui.form.as_ref().unwrap().modified());
+        // Removed from the file: the next one is shown.
+        ui.follow(&model(&table("b", "b")));
+        assert_eq!(ui.form.as_ref().unwrap().name, "b");
+        ui.follow(&model(""));
+        assert!(ui.form.is_none());
+    }
+
+    #[test]
+    fn a_saved_provider_is_shown_from_the_file_without_its_typed_key() {
+        let mut view = View::default();
+        let mut form = Form::new();
+        form.name = "new".into();
+        view.assistant.open(Some(form.clone()));
+        view.assistant.key = KeyInput("secret".into());
+        view.provider_saved("new", &form.provider());
+        let shown = view.assistant.form.as_ref().unwrap();
+        assert!(!shown.modified());
+        assert_eq!(view.assistant.key, KeyInput::default());
+    }
+}

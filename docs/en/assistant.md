@@ -15,9 +15,20 @@ and nothing is ever sent.
 
 ## Turning it on
 
-Set `enabled = true` and describe a provider in the configuration file: a command you
-already use (Claude Code, Codex), a local API such as Ollama, or a remote API with your
-key.
+Open the settings, section **Assistant** (under *Automation*), and:
+
+1. Turn **Turn the assistant on** on.
+2. Press **New provider** and fill in its form: a command you already use (Claude Code,
+   Codex), a local API such as Ollama, or a remote API with your key.
+3. Press **Test**, then **Save**. The test sends one fixed sentence, nothing from your
+   terminal.
+
+An API key is saved to the system keychain and never shown again. Without a keychain, put it
+in an environment variable and name it in **Key variable**. With several providers,
+**Default provider** picks the one a conversation starts with. **Delete** removes a provider
+and its stored key, after a confirmation.
+
+The same can be written in the configuration file:
 
 ```toml
 [ai]

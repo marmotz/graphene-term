@@ -25,6 +25,7 @@ settings-group = { $group ->
     [display] Display
     [hosts] Hosts
    *[behavior] Behaviour
+    [providers] Providers
 }
 
 ## Theme editor
