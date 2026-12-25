@@ -9,6 +9,7 @@ use crate::platform::editor::{self, Plan};
 use crate::platform::opener;
 use crate::renderer::chrome::search_bar::SearchBarHit;
 use crate::renderer::chrome::tip::TipHit;
+use crate::renderer::chrome::tmux_card::TmuxCardHit;
 use crate::renderer::chrome::tooltip::TooltipLayout;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::{UiFont, chrome};
@@ -122,6 +123,8 @@ impl Session {
                 SearchBarHit::Bar => winit::window::CursorIcon::Default,
                 _ => winit::window::CursorIcon::Pointer,
             }
+        } else if self.tmux_card_under_mouse().is_some() {
+            winit::window::CursorIcon::Default
         } else {
             let id = layout
                 .pane_at(x, y)
@@ -150,7 +153,8 @@ impl Session {
         self.set_pointer(icon);
     }
 
-    /// The close button of a tab or a pane bar, or the `+` button, under the mouse; none
+    /// The close button of a tab or a pane bar, the `+` button, or a button of the card of
+    /// a tmux control pane, under the mouse; none
     /// while an overlay is open or a gesture is in progress.
     pub(super) fn button_under_mouse(&self) -> Option<chrome::ChromeButton> {
         if self.overlay.is_some() || self.drag.is_some() {
@@ -159,14 +163,23 @@ impl Session {
         let (x, y) = self.mouse_pixel();
         let layout = self.shown_layout();
         let metrics = self.ui_metrics(UiFont::Chrome);
-        chrome::button_at(Some(&self.tab_bar()), &layout.panes, x, y, metrics)
+        chrome::button_at(Some(&self.tab_bar()), &layout.panes, x, y, metrics).or_else(
+            || match self.tmux_card_under_mouse()? {
+                (pane, TmuxCardHit::Button(button)) => {
+                    Some(chrome::ChromeButton::Tmux(pane, button))
+                }
+                (_, TmuxCardHit::Backdrop) => None,
+            },
+        )
     }
 
     /// Looks the link under the mouse up again when the grid cell under it changed, or
     /// always with `force` (the content may have changed). No link while an overlay is
     /// open or a gesture is in progress. Redraws when the link changed.
     pub(super) fn update_hover(&mut self, force: bool) {
-        let cell = if self.overlay.is_some() || self.drag.is_some() {
+        let covered =
+            self.overlay.is_some() || self.drag.is_some() || self.tmux_card_under_mouse().is_some();
+        let cell = if covered {
             None
         } else {
             let position = self.mouse_position;
@@ -176,7 +189,7 @@ impl Session {
             })
         };
         // The card under the pointer offers to mark its block.
-        let card = if self.overlay.is_some() || self.drag.is_some() {
+        let card = if covered {
             None
         } else {
             let position = self.mouse_position;

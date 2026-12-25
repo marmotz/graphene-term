@@ -32,6 +32,7 @@ mod rules;
 mod settings_tab;
 mod ssh;
 mod tips;
+mod tmux;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -69,6 +70,7 @@ use crate::renderer::chrome::context_menu::ContextMenu;
 use crate::renderer::chrome::dialog::{ConfirmClose, SshModeRequest};
 use crate::renderer::chrome::name_box::NameBox;
 use crate::renderer::chrome::tip::{TipHit, TipLayout};
+use crate::renderer::chrome::tmux_card::TmuxCardLayout;
 use crate::renderer::cursor_blink::CursorBlink;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::frame_cache::FrameCache;
@@ -329,6 +331,11 @@ struct Session {
     config_banner: Option<Banner>,
     /// The last `ssh` host without command blocks, shown by a banner until closed.
     ssh_unsupported: Option<SshUnsupported>,
+    /// The version of the last tmux too old for its control mode, `None` inside when it is
+    /// unreadable; shown by a banner until closed.
+    tmux_too_old: Option<Option<String>>,
+    /// The cards of the tmux control panes as drawn last, for the mouse.
+    tmux_cards_drawn: Vec<TmuxCardLayout>,
     /// Whether the banner saying that the programs stop with the window shows: the
     /// panes run in this process, and the user did not close it.
     local_banner: bool,

@@ -175,6 +175,8 @@ impl Session {
         let Some(pane) = self.workspace.pane_mut(id) else {
             return;
         };
+        // The control mode ends with the program, whether or not tmux said so.
+        pane.tmux = None;
         match pane.hold.program_ended() {
             HoldStep::Close => self.close_pane(id, event_loop),
             HoldStep::ShowExit => {

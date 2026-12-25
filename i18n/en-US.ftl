@@ -714,6 +714,24 @@ ssh-unsupported = Command blocks unavailable on { $host }: { $reason ->
 }
 ssh-disable = Disable
 
+## Card of a tmux control pane, the one tmux -CC runs in
+
+# $name: the tmux session.
+tmux-session = tmux session { $name }
+# Title of the card until tmux answers.
+tmux-connecting = Connecting to tmux…
+tmux-host = Host
+# Label of the number of windows of the session.
+tmux-windows = Windows
+tmux-hint = Detaching leaves the session and its programs running in tmux. Force the exit only if tmux no longer answers.
+tmux-detach = Detach
+# The button after a click, until tmux leaves.
+tmux-detaching = Detaching…
+tmux-force-exit = Force exit
+# Banner. $version: the version of tmux.
+tmux-too-old = tmux { $version } is too old for tmux -CC: version 3.2 or newer is required
+tmux-unreadable = The version of tmux cannot be read: tmux -CC requires version 3.2 or newer
+
 ## Icon of the windows kept in the background
 
 # Entry of the menu of the icon, and action of its notification: opens Graphene, which

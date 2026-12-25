@@ -90,6 +90,15 @@ impl Session {
             }
             return;
         }
+        // The screen under the card of a tmux control pane is frozen.
+        if let Some((pane, hit)) = self.tmux_card_under_mouse() {
+            match button {
+                mouse::Button::Left => self.tmux_card_press(pane, hit),
+                mouse::Button::Right => self.open_pane_menu(pane, Hit::Blank),
+                mouse::Button::Middle => {}
+            }
+            return;
+        }
         // A press in an inactive pane makes it active, then acts as in the active one.
         let Some(target) = layout.pane_at(x, y) else {
             return;

@@ -37,12 +37,21 @@ pub struct Detector {
 }
 
 impl Detector {
+    /// Whether the bytes to come are read as the protocol.
+    pub fn in_control(&self) -> bool {
+        self.control
+    }
+
+    /// Leaves the control mode, if on, without waiting for its end: the bytes to come are
+    /// for the terminal. The start of its end marker, if one was kept, is dropped.
+    pub fn leave(&mut self) {
+        if self.control {
+            *self = Self::default();
+        }
+    }
+
     /// Splits one read. The start of a marker at the end of `bytes` is kept for the next
     /// call.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by the tmux gateway, not written yet")
-    )]
     pub fn feed<'a>(&mut self, bytes: &'a [u8]) -> Vec<Chunk<'a>> {
         let mut out = Vec::new();
         // Length of the recognised marker coming from earlier reads.
@@ -229,6 +238,29 @@ mod tests {
         let mut bytes = ENTER.to_vec();
         bytes.extend_from_slice(lines);
         assert_every_split(&bytes, &[Out::Enter, control(lines)]);
+    }
+
+    #[test]
+    fn a_forced_exit_sends_the_rest_to_the_terminal() {
+        let mut detector = Detector::default();
+        detector.feed(b"\x1bP1000p%begin 1 1 0\r\n\x1b");
+        assert!(detector.in_control());
+        detector.leave();
+        assert!(!detector.in_control());
+        let rest = b"%exit\r\n\x1b\\$ ";
+        assert_eq!(
+            detector.feed(rest),
+            [Chunk::Terminal(Cow::Borrowed(&rest[..]))]
+        );
+        assert_eq!(detector.feed(b"\x1bP1000p"), [Chunk::Enter]);
+    }
+
+    #[test]
+    fn leaving_outside_the_control_mode_changes_nothing() {
+        let mut detector = Detector::default();
+        detector.feed(b"\x1bP10");
+        detector.leave();
+        assert_eq!(detector.feed(b"00p"), [Chunk::Enter]);
     }
 
     #[test]

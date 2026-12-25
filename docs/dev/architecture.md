@@ -142,6 +142,7 @@ src/
                      the mode dialog, its requests waiting their turn
     tips.rs          contextual tips of the session: triggers, bubble shown, laid out, clicked,
                      tips seen written to help.json
+    tmux.rs          tmux control mode: events of the gateways, card of the control panes, its clicks
   config/
     mod.rs           Config: the model of config.toml, key-by-key parsing and validation
     error.rs         errors found in the files, with their place and key path
@@ -344,6 +345,8 @@ src/
       tab_bar.rs       tab bar layout, hit-testing, dragged tab slots (pure)
       tip.rs           bubble of a contextual tip: card in the bottom right corner of the panes,
                        label, title, wrapped text, rows of key caps, link, hit-testing (pure)
+      tmux_card.rs     card of a tmux control pane: session, host, windows, buttons, details left out
+                       of a small pane, hit-testing (pure)
       tooltip.rs       link tooltip layout: box near the mouse, inside the window, URI truncated
                        (pure)
     graphics/
@@ -459,8 +462,9 @@ src/
     progress.rs      OSC 9;4 progress: parsing, state, transitions and expiry (pure, time passed in)
     pty.rs           PTY thread: poller, write queue, read; OutputReader: split (`process`) and
                      parse (`feed`) into Term, whatever the source of the bytes
-    tmux/            tmux control mode (`tmux -CC`), not wired to the panes yet
-      mod.rs           the submodules below
+    tmux/            tmux control mode (`tmux -CC`), see **tmux control mode**
+      mod.rs           Gateway (reader thread): replies matched with the commands, output of the
+                       tmux panes routed to their sinks; GatewayHandle shared with the UI thread
       command.rs       commands sent to tmux: quoting, `send-keys -H` cut at 512 bytes,
                        `refresh-client`, `capture-pane`, version (3.2 at least) (pure)
       detect.rs        start (`ESC P1000p`) and end (`%exit`, `ESC \`) of the control mode in the
@@ -468,6 +472,8 @@ src/
       layout.rs        layout string of a tmux window: checksum, cells, binary split tree (pure)
       protocol.rs      lines of the protocol: notifications, replies to the commands, octal escapes
                        of `%output` (pure)
+      session.rs       ControlSession: what the window knows of a session, the commands its events
+                       ask for (pure)
   snippets/
     mod.rs           Snippet, Param, Origin: a command with its metadata and parameters (pure)
     file.rs          one file, root form or [[snippets]]: snippets, errors and warnings (pure)
@@ -557,7 +563,7 @@ Pure modules (`config/mod`, `config/reader`, `config/values`, `i18n`, `input/ime
 `renderer/banner`, `renderer/chrome`, `renderer/cursor_blink`, `renderer/frame`,
 `renderer/graphics/sequence`, `renderer/graphics/store`, `renderer/scene`, `search/mod`,
 `search/pane_search`, `search/selection`, `settings/model`, `settings/search`, `renderer/egui_layer/visuals`,
-`terminal/layout`, `terminal/links`, `theme/mod`, `theme/palette`,
+`terminal/layout`, `terminal/links`, `terminal/tmux` but its gateway, `theme/mod`, `theme/palette`,
 `timeline/block_actions`, `timeline/fold_animation`, `timeline/mod`, `timeline/pane_text`,
 `timeline/signals`,
 `timeline/view`, `timeline/export`, `timeline/structured`, `update`, `workspace`) hold the logic and are unit tested. GPU, window
@@ -1762,12 +1768,13 @@ file, with the count of the others when there are several (`Msg::MoreConfigError
 plural), in the interface language; every error is also logged, in English. A click
 hides it.
 
-`Shown::all` returns the banners to stack, top to bottom: configuration errors, then the one of a window whose
+`Shown::all` returns the banners to stack, top to bottom: configuration errors, the one of an `ssh` host without
+command blocks (`Shown::Ssh`), the one of a tmux too old (`Shown::Tmux`), then the one of a window whose
 programs run in it rather than in the multiplexing server (`Shown::Local`, closed by
 its "×"), then the one of a newer version installed (`Shown::Restart`), then the update
-banner, which leaves out a release already installed (at most four, one per kind; closing
+banner, which leaves out a release already installed (at most six, one per kind; closing
 one leaves the others). When `config::runtime_dir_refusal` tells that the
-runtime folder is refused (`Session.runtime_refusal`), the second one names the folder
+runtime folder is refused (`Session.runtime_refusal`), the `Shown::Local` one names the folder
 and the reason (`Msg::LocalProgramsRefused`), the path last since the end is what a
 narrow window cuts.
 
@@ -2336,6 +2343,42 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
   `Patch`, after the replies and before the `Trim`, whose offset counts them. Data over
   `MAX_INLINE` (16 MiB of base64) is shown but not kept. A replay rewrites the same way
   an image sent while no window was attached, when its source is still there.
+
+### tmux control mode
+
+`tmux -CC` writes a text protocol instead of drawing its screen. The pane it runs in, local
+or on the multiplexing server, is its **control pane**. The tmux windows are not shown as
+tabs yet.
+
+- **Detection**: `tmux::detect::Detector`, in the `OutputReader`, cuts each piece of the
+  output before the image splitter: the bytes before `ESC P1000p` go to the `Term` as usual,
+  the lines of the protocol are kept aside, and the bytes after `ESC \` go to the `Term`
+  again. The count of the reader (`received`) includes the protocol, so the offsets stay
+  those of the journal. `OutputReader::shows` leaves it out: it asks for no redraw.
+- **Gateway** (reader thread): once the `Term` of the control pane is released, the caller of
+  `parse` runs `OutputReader::dispatch_tmux`, which hands the lines to `tmux::Gateway`. It
+  matches each reply with the oldest command waiting (`Request`; a reply nobody waits for,
+  and the block of the command tmux was started with, are ignored), sends the output of each
+  tmux pane to its `PaneSink` (kept until the pane is registered, 1 MiB at most, then dropped
+  whole), and passes the rest as `UserEvent::Tmux(PaneId, TmuxEvent)`.
+- **GatewayHandle** (`Terminal::tmux`): shared with the UI thread. `send` queues the request
+  then writes the command, both under one lock (`turn`), so that the two orders are the
+  same; the reader thread never takes that lock, and so never waits for a write. After a
+  `detach-client`, nothing more is sent: it would reach the shell. While the control mode is
+  on, `Terminal::write` drops what is typed, which tmux would run as commands.
+- **Locks**: routes, then the sink of a pane, then its `Term`. The `Term` of the control pane
+  is never locked meanwhile.
+- **Replay**: the protocol of a journal is only read to know whether it is over
+  (`replay_tmux`); when it is not, `end_tmux_replay` starts the control mode.
+- **UI thread** (`app::tmux`): `Pane::tmux` holds the `ControlSession`. At `Started`, it asks
+  for the version (`tmux::command::VERSION`), then for the session, its host and its number of
+  windows, again at each window added or closed. Under 3.2, or with an unreadable version, it
+  detaches and shows a banner (`Shown::Tmux`): the card goes away with the control mode.
+- **Card** (`chrome::tmux_card`): centered over the frozen screen of the pane, faded. The
+  layout drawn last (`Session.tmux_cards_drawn`) is the one the mouse hits; the rest of the
+  pane takes no click. **Detach** sends `detach-client`. **Force exit**
+  (`GatewayHandle::force_exit`) is for a tmux that no longer answers: nothing is sent, the
+  detector leaves the control mode at the next read, and the stream is shown as is.
 
 ### Detached windows
 

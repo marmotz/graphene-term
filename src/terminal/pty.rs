@@ -25,6 +25,8 @@ use polling::{Event as PollingEvent, Events, PollMode, Poller};
 use crate::input::keyboard_protocol::ModifyOtherKeys;
 use crate::renderer::graphics::sequence::{self, Splitter};
 use crate::renderer::graphics::{Handler, Image, ImageStore, StoreHandler};
+use crate::terminal::tmux::Gateway;
+use crate::terminal::tmux::detect::{self, Detector};
 use crate::timeline::Timeline;
 use crate::timeline::signals::{Chunk, Scanner};
 
@@ -236,6 +238,8 @@ pub struct PtyLoop<T, L: EventListener> {
     size: WindowSize,
     /// The modifyOtherKeys level set by the program, read by the keyboard path.
     modify_other_keys: ModifyOtherKeys,
+    /// Reads the tmux control mode, given to the reader when the thread starts.
+    tmux: Option<Gateway>,
     event_proxy: L,
 }
 
@@ -260,6 +264,21 @@ pub struct OutputReader {
     after_esc: bool,
     /// Kitty images rewritten in line since the last [`take_patches`](Self::take_patches).
     patches: Vec<OutputPatch>,
+    /// Takes the protocol of `tmux -CC` out of the output.
+    detector: Detector,
+    /// Reads that protocol; without one, it is dropped.
+    tmux: Option<Gateway>,
+    /// The protocol found since the last [`dispatch_tmux`](Self::dispatch_tmux).
+    tmux_steps: Vec<TmuxStep>,
+    /// Bytes of the protocol among those parsed since the last [`shows`](Self::shows).
+    hidden: usize,
+}
+
+/// A piece of the tmux protocol, waiting for the terminal to be released.
+enum TmuxStep {
+    Enter,
+    Bytes(Vec<u8>),
+    Exit,
 }
 
 /// A kitty image sequence of the output sent by temporary file or shared memory, and
@@ -292,7 +311,17 @@ impl OutputReader {
             received: 0,
             after_esc: false,
             patches: Vec::new(),
+            detector: Detector::default(),
+            tmux: None,
+            tmux_steps: Vec::new(),
+            hidden: 0,
         }
+    }
+
+    /// Hands the protocol of `tmux -CC` to `gateway`.
+    pub fn with_tmux(mut self, gateway: Gateway) -> Self {
+        self.tmux = Some(gateway);
+        self
     }
 
     /// Shares the modifyOtherKeys level the reader keeps up to date with `level`, read
@@ -348,6 +377,9 @@ impl OutputReader {
     /// The bytes are parsed in pieces that each end with a string terminator (`BEL` or
     /// `ESC \`), so the signal a piece holds ends with it: the timeline is told the
     /// offset of that end, where the block the signal opens starts.
+    ///
+    /// The protocol of `tmux -CC` never reaches `term`. It is counted, then kept for
+    /// [`OutputReader::dispatch_tmux`], to call once `term` is released.
     pub fn parse<L: EventListener>(
         &mut self,
         term: &mut Term<L>,
@@ -355,20 +387,43 @@ impl OutputReader {
         bytes: &[u8],
         now: Instant,
     ) -> Option<Vec<u8>> {
+        if let Some(gateway) = &self.tmux
+            && gateway.handle().take_forced()
+        {
+            self.detector.leave();
+        }
         for piece in terminated_pieces(bytes, self.after_esc) {
             self.received += piece.len() as u64;
             timeline.set_offset(self.received);
-            handle_output(
-                &mut self.splitter,
-                &mut self.scanner,
-                &mut self.processor,
-                timeline,
-                &mut self.keyboard,
-                &mut self.graphics,
-                term,
-                piece,
-                now,
-            );
+            for chunk in self.detector.feed(piece) {
+                let bytes = match chunk {
+                    detect::Chunk::Terminal(bytes) => bytes,
+                    detect::Chunk::Control(bytes) => {
+                        self.hidden += bytes.len();
+                        self.keep_tmux(&bytes);
+                        continue;
+                    }
+                    detect::Chunk::Enter => {
+                        self.tmux_steps.push(TmuxStep::Enter);
+                        continue;
+                    }
+                    detect::Chunk::Exit => {
+                        self.tmux_steps.push(TmuxStep::Exit);
+                        continue;
+                    }
+                };
+                handle_output(
+                    &mut self.splitter,
+                    &mut self.scanner,
+                    &mut self.processor,
+                    timeline,
+                    &mut self.keyboard,
+                    &mut self.graphics,
+                    term,
+                    &bytes,
+                    now,
+                );
+            }
             // A kitty sequence ends with its piece.
             if let Some(inline) = self.graphics.take_inline() {
                 let end = self.received;
@@ -394,10 +449,67 @@ impl OutputReader {
         replies
     }
 
-    /// Whether some of the last `parsed` bytes reach the screen: `false` when a
-    /// synchronized update holds all of them back, so no redraw is due.
-    pub fn shows(&self, parsed: usize) -> bool {
-        parsed > 0 && self.processor.sync_bytes_count() < parsed
+    /// Keeps `bytes` of the tmux protocol for the gateway, if there is one.
+    fn keep_tmux(&mut self, bytes: &[u8]) {
+        if self.tmux.is_none() {
+            return;
+        }
+        if let Some(TmuxStep::Bytes(last)) = self.tmux_steps.last_mut() {
+            last.extend_from_slice(bytes);
+        } else {
+            self.tmux_steps.push(TmuxStep::Bytes(bytes.to_vec()));
+        }
+    }
+
+    /// Hands the tmux protocol found by [`OutputReader::parse`] to the gateway, which
+    /// parses the output of the tmux panes into their own terminals. To call without any
+    /// terminal locked.
+    pub fn dispatch_tmux(&mut self) {
+        self.run_tmux(false);
+    }
+
+    /// The same for the protocol of a replay, which only tells whether the pane is still
+    /// in control mode.
+    pub fn replay_tmux(&mut self) {
+        self.run_tmux(true);
+    }
+
+    fn run_tmux(&mut self, replaying: bool) {
+        let steps = std::mem::take(&mut self.tmux_steps);
+        let Some(gateway) = &mut self.tmux else {
+            return;
+        };
+        for step in steps {
+            match step {
+                TmuxStep::Enter => gateway.enter(replaying),
+                TmuxStep::Bytes(bytes) => gateway.feed(&bytes),
+                TmuxStep::Exit => gateway.exit(),
+            }
+        }
+    }
+
+    /// The replay is over: starts the control mode when its output ends in it.
+    pub fn end_tmux_replay(&mut self) {
+        self.replay_tmux();
+        if self.detector.in_control()
+            && let Some(gateway) = &self.tmux
+        {
+            gateway.start();
+        }
+    }
+
+    /// Leaves the tmux control mode, if on: the bytes to come do not follow the last ones.
+    pub fn leave_tmux(&mut self) {
+        self.detector.leave();
+        self.tmux_steps.clear();
+    }
+
+    /// Whether some of the last `parsed` bytes, those since the last call, reach the
+    /// screen: `false` when a synchronized update holds all of them back, or when they are
+    /// all of the tmux protocol, so no redraw is due.
+    pub fn shows(&mut self, parsed: usize) -> bool {
+        let shown = parsed.saturating_sub(std::mem::take(&mut self.hidden));
+        shown > 0 && self.processor.sync_bytes_count() < shown
     }
 
     /// When the synchronized update in progress, if any, times out.
@@ -470,8 +582,15 @@ where
             images,
             size,
             modify_other_keys: ModifyOtherKeys::default(),
+            tmux: None,
             event_proxy,
         })
+    }
+
+    /// Hands the protocol of `tmux -CC` to `gateway`.
+    pub fn with_tmux(mut self, gateway: Gateway) -> Self {
+        self.tmux = Some(gateway);
+        self
     }
 
     pub fn sender(&self) -> Sender {
@@ -491,10 +610,12 @@ where
     }
 
     fn run(&mut self) {
+        let mut reader = OutputReader::new(&self.token, self.images.clone(), self.size)
+            .with_modify_other_keys(self.modify_other_keys.clone());
+        reader.tmux = self.tmux.take();
         let mut state = State {
             writes: WriteQueue::default(),
-            reader: OutputReader::new(&self.token, self.images.clone(), self.size)
-                .with_modify_other_keys(self.modify_other_keys.clone()),
+            reader,
         };
         let mut buf = vec![0u8; READ_BUFFER_SIZE];
         let mode = PollMode::Level;
@@ -682,6 +803,9 @@ where
             }
         }
 
+        drop(term);
+        state.reader.dispatch_tmux();
+
         // Redraw unless every parsed byte is held by a synchronized update.
         if state.reader.shows(processed) {
             self.event_proxy.send_event(Event::Wakeup);
@@ -699,6 +823,7 @@ mod tests {
     use alacritty_terminal::term::test::TermSize;
 
     use crate::terminal::progress::ProgressState;
+    use crate::terminal::tmux::{GatewayHandle, Notification, Request, TmuxEvent};
     use crate::timeline::Status;
     use crate::timeline::testing::{TOKEN, end, start, texts};
 
@@ -741,6 +866,155 @@ mod tests {
         assert!(screen(&term).starts_with("hello"));
         assert!(!reader.shows(0));
         assert_eq!(reader.sync_deadline(), None);
+    }
+
+    /// A reader with a tmux gateway, its handle and its events.
+    fn tmux_reader() -> (OutputReader, GatewayHandle, Receiver<TmuxEvent>) {
+        let size = WindowSize {
+            num_lines: 5,
+            num_cols: 20,
+            cell_width: 8,
+            cell_height: 16,
+        };
+        let handle = GatewayHandle::default();
+        let (sender, events) = mpsc::channel();
+        let gateway = Gateway::new(handle.clone(), move |event| sender.send(event).unwrap());
+        let images = Arc::new(Mutex::new(ImageStore::new()));
+        let reader = OutputReader::new(TOKEN, images, size).with_tmux(gateway);
+        (reader, handle, events)
+    }
+
+    #[test]
+    fn a_tmux_session_leaves_the_terminal_alone_until_it_ends() {
+        let stream = b"$ tmux -CC\r\n\x1bP1000p%window-add @1\r\n%exit\r\n\x1b\\back";
+        for at in 0..=stream.len() {
+            let (mut reader, handle, events) = tmux_reader();
+            let mut term = term();
+            let mut timeline = Timeline::new(100);
+            for read in [&stream[..at], &stream[at..]] {
+                reader.parse(&mut term, &mut timeline, read, Instant::now());
+                reader.dispatch_tmux();
+            }
+            assert_eq!(reader.received(), stream.len() as u64);
+            assert_eq!(
+                events.try_iter().collect::<Vec<_>>(),
+                [
+                    TmuxEvent::Started,
+                    TmuxEvent::Notification(Notification::WindowAdd(1)),
+                    TmuxEvent::Exited(None),
+                ],
+                "split at {at}"
+            );
+            assert!(!handle.active());
+            let screen = screen(&term);
+            let lines: Vec<_> = screen.lines().map(str::trim_end).collect();
+            assert_eq!(lines[..3], ["$ tmux -CC", "back", ""], "split at {at}");
+        }
+    }
+
+    #[test]
+    fn the_tmux_protocol_asks_for_no_redraw() {
+        let (mut reader, _, _events) = tmux_reader();
+        let mut term = term();
+        let mut timeline = Timeline::new(100);
+        let mut shows = |bytes: &[u8]| {
+            reader.parse(&mut term, &mut timeline, bytes, Instant::now());
+            reader.dispatch_tmux();
+            reader.shows(bytes.len())
+        };
+        assert!(shows(b"$ \x1bP1000p"));
+        assert!(!shows(b"%output %1 a\n"));
+        assert!(shows(b"%exit\n\x1b\\$ "));
+        assert!(shows(b"a"));
+    }
+
+    #[test]
+    fn a_forced_exit_shows_the_rest_of_the_protocol() {
+        let (mut reader, handle, events) = tmux_reader();
+        let mut term = term();
+        let mut timeline = Timeline::new(100);
+        let mut read = |bytes: &[u8]| {
+            reader.parse(&mut term, &mut timeline, bytes, Instant::now());
+            reader.dispatch_tmux();
+        };
+        read(b"\x1bP1000p%output %1 a\r\n");
+        assert!(handle.force_exit());
+        read(b"%window-add @1\r\n");
+        read(b"$ ");
+        assert_eq!(events.try_iter().collect::<Vec<_>>(), [TmuxEvent::Started]);
+        assert!(screen(&term).starts_with("%window-add @1"));
+    }
+
+    #[test]
+    fn without_a_gateway_the_tmux_protocol_is_dropped() {
+        let (mut reader, ..) = tmux_reader();
+        reader.tmux = None;
+        let mut term = term();
+        let mut timeline = Timeline::new(100);
+        let stream = b"a\x1bP1000p%output %1 x\r\n%exit\r\n\x1b\\b";
+        reader.parse(&mut term, &mut timeline, stream, Instant::now());
+        reader.dispatch_tmux();
+        assert!(screen(&term).starts_with("ab "));
+    }
+
+    /// A program that speaks the protocol as tmux does, in a real PTY: it answers one
+    /// command, then leaves.
+    #[test]
+    fn the_pty_loop_talks_to_a_program_in_control_mode() {
+        let script = r#"stty raw -echo
+printf '\033P1000p%%begin 1 1 0\r\n%%end 1 1 0\r\n'
+IFS= read -r line
+printf '%%begin 2 2 1\r\ngot %s\r\n%%end 2 2 1\r\n%%exit\r\n\033\\back' "$line"
+sleep 5"#;
+        let options = tty::Options {
+            shell: Some(tty::Shell::new(
+                "/bin/sh".into(),
+                vec!["-c".into(), script.into()],
+            )),
+            ..Default::default()
+        };
+        let size = WindowSize {
+            num_lines: 5,
+            num_cols: 20,
+            cell_width: 8,
+            cell_height: 16,
+        };
+        let term = Arc::new(FairMutex::new(term()));
+        let handle = GatewayHandle::default();
+        let (sender, events) = mpsc::channel();
+        let pty_loop = PtyLoop::new(
+            term.clone(),
+            Arc::new(Mutex::new(Timeline::new(100))),
+            TOKEN.to_owned(),
+            Arc::new(Mutex::new(ImageStore::new())),
+            size,
+            VoidListener,
+            tty::new(&options, size, 0).unwrap(),
+        )
+        .unwrap()
+        .with_tmux(Gateway::new(handle.clone(), move |event| {
+            sender.send(event).unwrap()
+        }));
+        let input = pty_loop.sender();
+        handle.connect({
+            let input = input.clone();
+            move |bytes| input.send(Msg::Input(bytes.into()))
+        });
+        let thread = pty_loop.spawn();
+        let next = || events.recv_timeout(std::time::Duration::from_secs(10));
+        assert_eq!(next(), Ok(TmuxEvent::Started));
+        assert!(handle.send("display-message -p x", Request::Version));
+        assert_eq!(
+            next(),
+            Ok(TmuxEvent::Reply {
+                request: Request::Version,
+                result: Ok(vec!["got display-message -p x".into()]),
+            })
+        );
+        assert_eq!(next(), Ok(TmuxEvent::Exited(None)));
+        input.send(Msg::Shutdown);
+        thread.join().unwrap();
+        assert!(screen(&term.lock()).starts_with("back"));
     }
 
     /// A kitty image sent by temporary file, between `ab` and `cd`, the sequence it

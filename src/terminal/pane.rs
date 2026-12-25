@@ -42,6 +42,7 @@ use crate::terminal::hints::HintMode;
 use crate::terminal::layout::{GridLayout, Hit};
 use crate::terminal::links::{self, Link};
 use crate::terminal::progress::{self, Progress};
+use crate::terminal::tmux::session::ControlSession;
 use crate::terminal::{EventProxy, PaneId, Terminal};
 use crate::timeline::ShellEnv;
 use crate::timeline::block_actions::{self, Direction, Part};
@@ -170,6 +171,8 @@ pub struct Pane {
     progress_seen: Option<Progress>,
     /// What the pane does once its program ends (see `-E`).
     pub hold: Hold,
+    /// The tmux session the pane controls, `None` outside of `tmux -CC`.
+    pub tmux: Option<ControlSession>,
     /// The open search bar, `None` while it is closed.
     pub search: Option<SearchState>,
     /// The hint mode, `None` while it is off.
@@ -255,6 +258,7 @@ impl Pane {
             outbox: Outbox::default(),
             progress_seen: None,
             hold: Hold::Off,
+            tmux: None,
             search: None,
             hints: None,
             sent_keys: SentKeys::default(),

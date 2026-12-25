@@ -12,11 +12,13 @@ pub mod search_bar;
 pub mod snippet_popup;
 pub mod tab_bar;
 pub mod tip;
+pub mod tmux_card;
 pub mod tooltip;
 
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use tab_bar::{TabBarHit, TabBarLayout, UiMetrics};
+use tmux_card::TmuxButton;
 
 /// A button of the chrome drawn hovered under the mouse: the settings tab, the close
 /// button of a tab, by index, or of a pane bar, or the `+` button of the tab bar.
@@ -27,6 +29,8 @@ pub enum ChromeButton {
     PaneClose(PaneId),
     NewTab,
     NewTabMenu,
+    /// A button of the card of a tmux control pane.
+    Tmux(PaneId, TmuxButton),
 }
 
 /// The button under the pixel `(x, y)`: in the tab bar `tab_bar`, then in the bars of

@@ -1545,6 +1545,20 @@ pub enum Msg {
         reason: String,
         detail: String,
     },
+    // Card of a tmux control pane.
+    /// Its title: the name of the session.
+    TmuxSession(String),
+    /// Its title until tmux answers.
+    TmuxConnecting,
+    TmuxHost,
+    TmuxWindows,
+    TmuxHint,
+    TmuxDetach,
+    TmuxDetaching,
+    TmuxForceExit,
+    /// Banner of a tmux too old for its control mode: its version, `None` when it is
+    /// unreadable.
+    TmuxTooOld(Option<String>),
     // Icon of the windows kept in the background.
     /// Entry of the menu of the icon, and action of its notification: opens Graphene,
     /// which takes the detached windows back.
@@ -2591,6 +2605,22 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             args.set("detail", detail.as_str());
             "ssh-unsupported"
         }
+        Msg::TmuxSession(name) => {
+            args.set("name", name.as_str());
+            "tmux-session"
+        }
+        Msg::TmuxConnecting => "tmux-connecting",
+        Msg::TmuxHost => "tmux-host",
+        Msg::TmuxWindows => "tmux-windows",
+        Msg::TmuxHint => "tmux-hint",
+        Msg::TmuxDetach => "tmux-detach",
+        Msg::TmuxDetaching => "tmux-detaching",
+        Msg::TmuxForceExit => "tmux-force-exit",
+        Msg::TmuxTooOld(None) => "tmux-unreadable",
+        Msg::TmuxTooOld(Some(version)) => {
+            args.set("version", version.as_str());
+            "tmux-too-old"
+        }
         Msg::Reopen => "reopen",
         Msg::WindowsInBackground(count) => {
             args.set("count", *count);
@@ -3542,6 +3572,15 @@ mod tests {
             Msg::SshNoTrace => 208,
             Msg::SshDisable => 209,
             Msg::SshUnsupported { .. } => 210,
+            Msg::TmuxSession(_) => 349,
+            Msg::TmuxConnecting => 350,
+            Msg::TmuxHost => 351,
+            Msg::TmuxWindows => 352,
+            Msg::TmuxHint => 353,
+            Msg::TmuxDetach => 354,
+            Msg::TmuxDetaching => 355,
+            Msg::TmuxForceExit => 356,
+            Msg::TmuxTooOld(_) => 357,
             Msg::SshHostPlaceholder => 211,
             Msg::SshHostAdd => 212,
             Msg::SshHostRemove => 213,
@@ -3734,7 +3773,7 @@ mod tests {
             Msg::CreateTrigger => 324,
         }
     }
-    const VARIANT_COUNT: usize = 349;
+    const VARIANT_COUNT: usize = 358;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -4445,6 +4484,18 @@ mod tests {
         messages.extend(
             [NameError::Empty, NameError::Invalid, NameError::Taken].map(Msg::ModeNameError),
         );
+        messages.extend([
+            Msg::TmuxSession("work".into()),
+            Msg::TmuxConnecting,
+            Msg::TmuxHost,
+            Msg::TmuxWindows,
+            Msg::TmuxHint,
+            Msg::TmuxDetach,
+            Msg::TmuxDetaching,
+            Msg::TmuxForceExit,
+            Msg::TmuxTooOld(Some("3.1c".into())),
+            Msg::TmuxTooOld(None),
+        ]);
         messages.push(Msg::TipBadge);
         messages.extend(Tip::ALL.map(Msg::TipTitle));
         messages.extend(Tip::ALL.map(Msg::TipText));

@@ -13,7 +13,7 @@ pub mod paths;
 pub mod process;
 pub mod progress;
 pub mod pty;
-mod tmux;
+pub mod tmux;
 
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -42,6 +42,7 @@ use crate::mux::protocol::{DetachedWindow, ServerPaneId, WindowId};
 use crate::renderer::graphics::ImageStore;
 use crate::state::session::{WindowKind, nearest_existing_dir};
 use crate::terminal::pty::{Msg, OutputReader, PtyLoop};
+use crate::terminal::tmux::{Gateway, GatewayHandle, TmuxEvent};
 use crate::timeline::Timeline;
 use crate::timeline::shell_integration;
 
@@ -55,6 +56,8 @@ pub struct PaneId(pub u64);
 pub enum UserEvent {
     /// An event from the terminal of a pane.
     Terminal(PaneId, Event),
+    /// The tmux control mode of a pane, the one `tmux -CC` runs in.
+    Tmux(PaneId, TmuxEvent),
     /// Release to show in the update banner, `None` to hide it.
     Update(Option<crate::update::Release>),
     /// The file of the executable was replaced: its version when it is newer than this
@@ -151,6 +154,18 @@ impl EventProxy {
             wakeup: WakeupGate::default(),
             replay: ReplayGate::default(),
         }
+    }
+
+    /// The gateway of the pane, for its reader thread, sharing `handle` with the UI thread.
+    fn gateway(&self, handle: &GatewayHandle) -> Gateway {
+        let (proxy, pane) = (self.proxy.clone(), self.pane);
+        Gateway::new(handle.clone(), move |event| {
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "the event loop may already be closed during shutdown"
+            )]
+            let _ = proxy.send_event(UserEvent::Tmux(pane, event));
+        })
     }
 }
 
@@ -485,6 +500,8 @@ pub struct Terminal {
     pub images: Arc<Mutex<ImageStore>>,
     /// The modifyOtherKeys level set by the program, kept up to date by its reader.
     modify_other_keys: ModifyOtherKeys,
+    /// The tmux control mode of the pane, while `tmux -CC` runs in it.
+    pub tmux: GatewayHandle,
     backend: Backend,
     wakeup: WakeupGate,
     /// Whether the shell integration runs in it, its prompts then being signaled.
@@ -531,6 +548,7 @@ impl Terminal {
         let images = Arc::new(Mutex::new(ImageStore::new()));
 
         let modify_other_keys;
+        let tmux = GatewayHandle::default();
         let backend = match host {
             Host::Local => {
                 let options = tty::Options {
@@ -541,6 +559,7 @@ impl Terminal {
                 };
                 let pty = tty::new(&options, size, 0)?;
                 let shell_pid = pty.child().id();
+                let gateway = proxy.gateway(&tmux);
                 let pty_loop = PtyLoop::new(
                     term.clone(),
                     timeline.clone(),
@@ -549,8 +568,11 @@ impl Terminal {
                     size,
                     proxy,
                     pty,
-                )?;
+                )?
+                .with_tmux(gateway);
                 let sender = pty_loop.sender();
+                let input = sender.clone();
+                tmux.connect(move |bytes| input.send(Msg::Input(bytes.into())));
                 modify_other_keys = pty_loop.modify_other_keys();
                 pty_loop.spawn();
                 Backend::Local { sender, shell_pid }
@@ -564,7 +586,8 @@ impl Terminal {
                     term: term.clone(),
                     timeline: timeline.clone(),
                     reader: remote_reader(&token, &images, size)
-                        .with_modify_other_keys(modify_other_keys.clone()),
+                        .with_modify_other_keys(modify_other_keys.clone())
+                        .with_tmux(proxy.gateway(&tmux)),
                     listener: proxy.clone(),
                     gate: proxy.replay.clone(),
                     size,
@@ -585,6 +608,7 @@ impl Terminal {
                         output,
                     )
                     .map_err(anyhow::Error::msg)?;
+                connect_tmux(&tmux, connection, pane);
                 Backend::Remote {
                     connection: connection.clone(),
                     pane,
@@ -602,6 +626,7 @@ impl Terminal {
             timeline,
             images,
             modify_other_keys,
+            tmux,
             backend,
             wakeup,
             integrated,
@@ -626,13 +651,16 @@ impl Terminal {
         let images = Arc::new(Mutex::new(ImageStore::new()));
         // Set again by the replay, as the program left it.
         let modify_other_keys = ModifyOtherKeys::default();
+        let tmux = GatewayHandle::default();
+        connect_tmux(&tmux, connection, saved.pane);
         connection.adopt(
             saved.pane,
             PaneOutput {
                 term: term.clone(),
                 timeline: timeline.clone(),
                 reader: remote_reader(&saved.token, &images, size)
-                    .with_modify_other_keys(modify_other_keys.clone()),
+                    .with_modify_other_keys(modify_other_keys.clone())
+                    .with_tmux(proxy.gateway(&tmux)),
                 listener: proxy.clone(),
                 gate: proxy.replay.clone(),
                 size,
@@ -646,6 +674,7 @@ impl Terminal {
             timeline,
             images,
             modify_other_keys,
+            tmux,
             backend: Backend::Remote {
                 connection: connection.clone(),
                 pane: saved.pane,
@@ -783,10 +812,15 @@ impl Terminal {
         !self.integrated || pane::lock(&self.timeline).current().editing
     }
 
-    /// Sends bytes to the shell.
+    /// Sends bytes to the shell. Dropped while tmux controls the pane: it would run them as
+    /// commands, and an empty line would detach the session.
     pub fn write(&self, bytes: impl Into<Cow<'static, [u8]>>) {
         let bytes = bytes.into();
         if bytes.is_empty() {
+            return;
+        }
+        if self.tmux.active() {
+            log::debug!("input dropped: tmux controls the pane");
             return;
         }
         match &self.backend {
@@ -970,6 +1004,21 @@ fn remote_reader(token: &str, images: &Arc<Mutex<ImageStore>>, size: WindowSize)
     let mut reader = OutputReader::new(token, images.clone(), size);
     reader.set_inline_images(true);
     reader
+}
+
+/// Lets `tmux` write to `pane`. The connection holds the reader of the pane, which holds
+/// `tmux`: a strong reference would keep the connection open for ever.
+fn connect_tmux(
+    tmux: &GatewayHandle,
+    connection: &Arc<Connection<EventProxy>>,
+    pane: ServerPaneId,
+) {
+    let connection = Arc::downgrade(connection);
+    tmux.connect(move |bytes| {
+        if let Some(connection) = connection.upgrade() {
+            connection.input(pane, bytes);
+        }
+    });
 }
 
 /// A new session token: 32 random hex characters, so a signal printed by a program (a
@@ -1177,6 +1226,7 @@ mod tests {
         // Closing such a window has nothing to tell a server.
         host.close_window();
         let shown = crate::renderer::banner::Shown::all(
+            None,
             None,
             None,
             host.is_local(),

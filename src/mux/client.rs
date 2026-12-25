@@ -618,6 +618,9 @@ impl<L: EventListener> PaneOutput<L> {
                 parsed.replies.extend(reply);
             }
             parsed.trim = timeline.take_trim().or(parsed.trim);
+            drop(timeline);
+            drop(term);
+            self.reader.dispatch_tmux();
         }
         parsed.patches = self.reader.take_patches();
         if self.reader.shows(bytes.len()) {
@@ -684,6 +687,8 @@ impl<L: EventListener> PaneOutput<L> {
                 .parse(&mut term, &mut timeline, LEAVE_ALTERNATE_SCREEN, now);
         }
         timeline.close_unfinished(&mut term, end);
+        // The range may stop in the middle of a tmux session.
+        self.reader.leave_tmux();
         self.reader.set_inline_images(inline);
     }
 
@@ -720,6 +725,9 @@ impl<L: EventListener> PaneOutput<L> {
             let mut timeline = lock(&self.timeline);
             let _ = self.reader.parse(&mut term, &mut timeline, chunk, now);
             parsed.trim = timeline.take_trim().or(parsed.trim);
+            drop(timeline);
+            drop(term);
+            self.reader.replay_tmux();
         }
         parsed.patches = self.reader.take_patches();
         if self.recorded.is_some() {
@@ -744,6 +752,7 @@ impl<L: EventListener> PaneOutput<L> {
         if let Some(title) = self.gate.end() {
             self.listener.send_event(title);
         }
+        self.reader.end_tmux_replay();
         self.listener.send_event(Event::Wakeup);
         parsed
     }
@@ -2110,6 +2119,7 @@ mod tests {
 
     use crate::mux::journal::Journal;
     use crate::renderer::graphics::ImageStore;
+    use crate::terminal::tmux::{Gateway, GatewayHandle, Notification, PaneSink, TmuxEvent};
     use crate::timeline::PaneNotice;
     use crate::timeline::testing::{TOKEN, end, prompt, start, texts};
 
@@ -2510,6 +2520,80 @@ mod tests {
                 .collect()
         };
         assert_eq!(opened(&replayed), opened(&live));
+    }
+
+    /// A pane whose reader has a tmux gateway, its handle and its events.
+    fn tmux_pane() -> (
+        PaneOutput<Recorder>,
+        GatewayHandle,
+        std::sync::mpsc::Receiver<TmuxEvent>,
+    ) {
+        let (mut output, _) = pane(100);
+        let handle = GatewayHandle::default();
+        let (sender, events) = std::sync::mpsc::channel();
+        let gateway = Gateway::new(handle.clone(), move |event| sender.send(event).unwrap());
+        output.reader = OutputReader::new(TOKEN, Arc::default(), SIZE).with_tmux(gateway);
+        (output, handle, events)
+    }
+
+    #[test]
+    fn a_tmux_session_over_in_the_journal_leaves_no_trace() {
+        let (mut output, handle, events) = tmux_pane();
+        output.replay(
+            0,
+            false,
+            b"$ \x1bP1000p%window-add @1\r\n%exit\r\n\x1b\\back",
+        );
+        assert_eq!(events.try_iter().count(), 0);
+        assert!(!handle.active());
+        assert_eq!(texts(&*output.term.lock())[0], "$ back");
+    }
+
+    #[test]
+    fn a_tmux_session_still_on_at_the_end_of_the_journal_starts_after_the_replay() {
+        let (mut output, handle, events) = tmux_pane();
+        // The journal stops in the middle of a reply.
+        output.replay(
+            0,
+            false,
+            b"$ \x1bP1000p%window-add @1\r\n%begin 1 1 1\r\n%window-a",
+        );
+        assert_eq!(events.try_iter().collect::<Vec<_>>(), [TmuxEvent::Started]);
+        assert!(handle.active());
+        output.parse(b"dd @2\r\n%end 1 1 1\r\n%window-add @3\r\n");
+        assert_eq!(
+            events.try_iter().collect::<Vec<_>>(),
+            [TmuxEvent::Notification(Notification::WindowAdd(3))]
+        );
+        assert_eq!(texts(&*output.term.lock())[0], "$");
+    }
+
+    #[test]
+    fn a_kept_range_cut_in_a_tmux_session_does_not_hide_the_journal() {
+        let (mut output, handle, events) = tmux_pane();
+        output.replay_kept(0, b"a\r\n\x1bP1000p%window-add @1\r\n");
+        output.replay(4096, true, b"b\r\n");
+        assert_eq!(events.try_iter().count(), 0);
+        assert!(!handle.active());
+        assert!(shown(&output).iter().any(|line| line == "b"));
+    }
+
+    /// The sink of a tmux pane, which needs the terminal of the control pane: it is
+    /// released while the output of the tmux panes is parsed.
+    #[test]
+    fn the_control_terminal_is_free_while_a_tmux_pane_takes_its_output() {
+        struct Sink(Arc<FairMutex<Term<Recorder>>>, bool);
+        impl PaneSink for Sink {
+            fn output(&mut self, _: &[u8]) {
+                self.1 = self.0.try_lock_unfair().is_some();
+            }
+        }
+        let (mut output, handle, _events) = tmux_pane();
+        output.parse(b"\x1bP1000p");
+        let sink = Arc::new(Mutex::new(Sink(output.term.clone(), false)));
+        handle.register(1, sink.clone());
+        output.parse(b"%output %1 a\r\n");
+        assert!(lock(&sink).1);
     }
 
     #[test]

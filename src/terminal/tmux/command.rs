@@ -12,14 +12,9 @@ const MAX_SEND_KEYS: usize = 512;
 const MAX_SIDE: usize = 10_000;
 
 /// Asks for the version, read by [`Version::parse`].
-#[expect(dead_code, reason = "used by the tmux gateway, not written yet")]
 pub const VERSION: &str = "display-message -p '#{version}'";
 
 /// Oldest supported version: `refresh-client` gained `-B` and `pause-after`.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the tmux gateway, not written yet")
-)]
 pub const MIN_VERSION: Version = Version { major: 3, minor: 2 };
 
 /// Version of tmux, without its patch letter.
@@ -31,10 +26,6 @@ pub struct Version {
 
 impl Version {
     /// Reads `3.2`, `3.2a`, `3.2-rc3` or `next-3.4` (development version).
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by the tmux gateway, not written yet")
-    )]
     pub fn parse(version: &str) -> Option<Self> {
         let version = version.trim();
         let (major, rest) = version

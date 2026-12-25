@@ -48,6 +48,8 @@ pub enum Notification {
         session: u32,
         name: String,
     },
+    /// A session was renamed. Older versions do not tell which one.
+    SessionRenamed,
     SubscriptionChanged {
         name: String,
         session: u32,
@@ -94,10 +96,6 @@ pub struct Parser {
 
 impl Parser {
     /// Messages finished by `bytes`. An incomplete line is kept for the next call.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by the tmux gateway, not written yet")
-    )]
     pub fn feed(&mut self, bytes: &[u8]) -> Vec<Message> {
         let mut out = Vec::new();
         for piece in bytes.split_inclusive(|&b| b == b'\n') {
@@ -211,6 +209,7 @@ fn known(line: &[u8]) -> Option<Notification> {
                 name: text(name),
             }
         }
+        b"%session-renamed" => Notification::SessionRenamed,
         b"%subscription-changed" => {
             let (arguments, value) = cut_value(rest)?;
             // The names given to the subscriptions hold no space.
@@ -310,6 +309,14 @@ mod tests {
 
     fn lines(lines: &[&str]) -> Vec<Vec<u8>> {
         lines.iter().map(|line| line.as_bytes().to_vec()).collect()
+    }
+
+    #[test]
+    fn a_renamed_session_is_told_without_its_name() {
+        assert_eq!(
+            one("%session-renamed $1 new name"),
+            Notification::SessionRenamed
+        );
     }
 
     #[test]

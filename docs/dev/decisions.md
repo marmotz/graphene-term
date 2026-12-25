@@ -11,6 +11,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Own PTY loop](#own-pty-loop)
   - [Environment for the shell](#environment-for-the-shell)
   - [Remote panes: one connection per window, parsed in the window](#remote-panes-one-connection-per-window-parsed-in-the-window)
+  - [tmux control mode: decoded in the window, tmux 3.2 at least](#tmux-control-mode-decoded-in-the-window-tmux-32-at-least)
   - [Detached windows: replayed, offsets at string terminators](#detached-windows-replayed-offsets-at-string-terminators)
   - [Runtime folder: checked and closed through its descriptor](#runtime-folder-checked-and-closed-through-its-descriptor)
   - [Remote control: routed through the server](#remote-control-routed-through-the-server)
@@ -126,6 +127,25 @@ output. The current folder used by titles is read in the background and cached f
 250 ms, since titles are computed on every frame and a round trip from the UI thread
 could wait for a reader thread busy parsing; new panes and close requests ask the
 server and wait for its answer (500 ms at most).
+
+### tmux control mode: decoded in the window, tmux 3.2 at least
+
+The protocol of `tmux -CC` is decoded by the reader of the control pane, in the window: the
+multiplexing server only relays bytes, as for every pane. Decoding it there would need a
+terminal and a journal per tmux pane in the server, and another handover format, for nothing:
+tmux gives its state back at any time.
+
+tmux 3.2 is required: `refresh-client` gained there the flow control (`-f pause-after`) and the
+subscriptions to formats (`-B`). An older one is left at once, and a banner says why: the
+control pane goes back to its shell, a message shown in its card would vanish with it.
+
+The protocol is read once the terminal of the control pane is released, not while it is
+parsed: the output of the tmux panes goes to terminals of their own, and no thread ever holds
+two of them.
+
+The end of the control mode is `ESC \` at the start of a line. A tmux killed without writing it
+leaves the pane in control mode: that is what **Force exit** is for, no timeout can tell it from
+a quiet session.
 
 ### Detached windows: replayed, offsets at string terminators
 
