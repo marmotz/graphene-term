@@ -1174,6 +1174,7 @@ pub enum Msg {
     AiSettings(AiText),
     /// The button of a proposed command.
     AssistantInsert,
+    AssistantExecute,
     /// Why a proposed command cannot be inserted.
     AssistantRefusal(Refusal),
     // Existing terminal actions.
@@ -2311,10 +2312,12 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::AssistantError(failure) => assistant_error(failure, &mut args),
         Msg::AiSettings(text) => ai_key(*text),
         Msg::AssistantInsert => "assistant-insert",
+        Msg::AssistantExecute => "assistant-execute",
         Msg::AssistantRefusal(refusal) => match refusal {
             Refusal::NotAtPrompt => "assistant-insert-not-at-prompt",
             Refusal::ControlCharacter => "assistant-insert-control-character",
             Refusal::SeveralLines => "assistant-insert-several-lines",
+            Refusal::CannotKeepLine => "assistant-execute-cannot-keep-line",
         },
         Msg::Copy => "copy",
         Msg::CreateTrigger => "create-trigger",
@@ -4023,6 +4026,7 @@ mod tests {
             Msg::AiSettings(_) => 385,
             Msg::AssistantInsert => 379,
             Msg::AssistantRefusal(_) => 380,
+            Msg::AssistantExecute => 386,
             Msg::SshHostPlaceholder => 211,
             Msg::SshHostAdd => 212,
             Msg::SshHostRemove => 213,
@@ -4215,7 +4219,7 @@ mod tests {
             Msg::CreateTrigger => 324,
         }
     }
-    const VARIANT_COUNT: usize = 386;
+    const VARIANT_COUNT: usize = 387;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -5018,6 +5022,8 @@ mod tests {
             Msg::AssistantRefusal(Refusal::NotAtPrompt),
             Msg::AssistantRefusal(Refusal::ControlCharacter),
             Msg::AssistantRefusal(Refusal::SeveralLines),
+            Msg::AssistantRefusal(Refusal::CannotKeepLine),
+            Msg::AssistantExecute,
             Msg::AssistantError(Failure::MissingKey),
             Msg::AssistantError(Failure::MissingVariable("KEY".into())),
             Msg::AssistantError(Failure::MissingHeader("x-team".into())),

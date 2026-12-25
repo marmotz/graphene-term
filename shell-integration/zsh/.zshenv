@@ -78,7 +78,7 @@ if [[ -o interactive && -n $_graphene_token ]]; then
     _graphene_line_finished=0
     _graphene_prompt_pwd=$PWD
     _graphene_cwd
-    builtin print -rn -- $'\e]6973;'"$_graphene_token;prompt"$'\e\\'
+    builtin print -rn -- $'\e]6973;'"$_graphene_token;prompt;run"$'\e\\'
     return $ret
   }
 
@@ -119,6 +119,43 @@ if [[ -o interactive && -n $_graphene_token ]]; then
   _graphene_buffer_end() { CURSOR=$#BUFFER }
   _graphene_insert_newline() { LBUFFER+=$'\n' }
 
+  # Running a command from Graphene (the Execute button of the assistant): what is typed
+  # is put aside, and `stashed` tells Graphene that the line is empty and takes text.
+  # Only then does it send the command. The next command line gets the text back. A
+  # continuation line cannot be emptied: the bell rings and nothing is sent.
+  typeset -gi _graphene_stash_set=0
+  _graphene_stash() {
+    if [[ $CONTEXT != start ]]; then
+      zle .beep
+      return 0
+    fi
+    if [[ -n $BUFFER ]]; then
+      _graphene_stash_set=1
+      typeset -g _graphene_stashed=$BUFFER
+      typeset -gi _graphene_stashed_cursor=$CURSOR
+    fi
+    BUFFER=''
+    REGION_ACTIVE=0
+    # A command sent in vi command mode would be read as vi commands.
+    [[ $KEYMAP == (vicmd|visual|viopp) ]] && zle -K main
+    zle -R
+    builtin print -rn -- $'\e]6973;'"$_graphene_token;stashed"$'\e\\' >$TTY
+    return 0
+  }
+  _graphene_unstash() {
+    (( _graphene_stash_set )) && [[ $CONTEXT == start ]] || return 0
+    _graphene_stash_set=0
+    if [[ -z $BUFFER ]]; then
+      BUFFER=$_graphene_stashed
+      CURSOR=$_graphene_stashed_cursor
+    else
+      BUFFER=$_graphene_stashed$BUFFER
+      CURSOR=$#BUFFER
+    fi
+    unset _graphene_stashed
+    return 0
+  }
+
   typeset -ga _graphene_bindings=(
     $'\e[59136u' _graphene_char_left
     $'\e[59137u' _graphene_char_right
@@ -146,7 +183,13 @@ if [[ -o interactive && -n $_graphene_token ]]; then
       builtin zle -N _graphene_line_finish
       builtin autoload -Uz add-zle-hook-widget
       add-zle-hook-widget line-finish _graphene_line_finish
+      builtin zle -N _graphene_unstash
+      add-zle-hook-widget line-init _graphene_unstash
     fi
+    builtin zle -N _graphene_stash
+    for keymap in emacs viins vicmd; do
+      builtin bindkey -M $keymap $'\e[59150u' _graphene_stash
+    done
     for seq widget in "${_graphene_bindings[@]}"; do
       builtin zle -N $widget
       for keymap in emacs viins; do

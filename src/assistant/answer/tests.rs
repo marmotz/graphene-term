@@ -113,6 +113,7 @@ fn a_command_is_inserted_only_when_it_cannot_run_by_itself() {
     let prompt = Prompt {
         editing: true,
         bracketed: false,
+        runnable: false,
     };
     let bracketed = Prompt {
         bracketed: true,
@@ -136,6 +137,29 @@ fn a_command_is_inserted_only_when_it_cannot_run_by_itself() {
     let running = Prompt {
         editing: false,
         bracketed: true,
+        runnable: true,
     };
     assert_eq!(insertion("ls", running), Err(Refusal::NotAtPrompt));
+}
+
+#[test]
+fn a_command_runs_only_in_a_shell_which_puts_the_typed_line_aside() {
+    let prompt = Prompt {
+        editing: true,
+        bracketed: true,
+        runnable: true,
+    };
+    assert_eq!(execution("a\nb\n", prompt), Ok("a\nb".to_owned()));
+    let kept = Prompt {
+        runnable: false,
+        ..prompt
+    };
+    assert_eq!(execution("ls", kept), Err(Refusal::CannotKeepLine));
+    // The conditions of an insertion hold too.
+    let running = Prompt {
+        editing: false,
+        ..prompt
+    };
+    assert_eq!(execution("ls", running), Err(Refusal::NotAtPrompt));
+    assert_eq!(execution("a\x03", prompt), Err(Refusal::ControlCharacter));
 }

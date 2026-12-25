@@ -66,6 +66,7 @@ const REMOTE: Seen = Seen {
     prompt: Prompt {
         editing: true,
         bracketed: false,
+        runnable: true,
     },
 };
 
@@ -208,6 +209,7 @@ fn an_answer_is_drawn_from_its_markdown_with_the_buttons_of_its_command() {
         "https://example.com",
         "one",
         "ls -la",
+        "Execute",
         "Insert",
         "Copy",
     ] {
@@ -221,6 +223,10 @@ fn a_block_that_is_no_command_can_only_be_copied() {
     for answer in ["```rust\nfn main() {}\n```", "```sh\nrm -rf /tmp/x"] {
         let mut chat = answered(answer);
         let texts = drawn(&mut AssistantPanel::default(), Some(&mut chat), REMOTE);
-        assert!(has(&texts, "Copy") && !has(&texts, "Insert"), "{texts:?}");
+        assert!(has(&texts, "Copy"), "{texts:?}");
+        assert!(
+            !has(&texts, "Insert") && !has(&texts, "Execute"),
+            "{texts:?}"
+        );
     }
 }

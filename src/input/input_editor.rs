@@ -266,6 +266,13 @@ pub const SEQUENCES: [(Sequence, &[u8]); 14] = [
     (Sequence::WordEnd, b"\x1b[59149u"),
 ];
 
+/// Asks the shell to put the typed line aside before a command Graphene runs. Bound by
+/// the three scripts; it answers with the `stashed` signal.
+pub const STASH_LINE: &[u8] = b"\x1b[59150u";
+
+/// Asks the shell to put that line back, after `prompt;restore` (bash).
+pub const RESTORE_LINE: &[u8] = b"\x1b[59151u";
+
 impl Sequence {
     /// Bytes written to the PTY for this sequence.
     pub fn bytes(self) -> &'static [u8] {

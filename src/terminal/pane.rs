@@ -967,6 +967,23 @@ impl Pane {
         Ok(())
     }
 
+    /// Runs `command`, proposed by the assistant, on the click of the user, at the prompt
+    /// of this pane only. What is typed is put aside by the shell, which puts it back at
+    /// the next prompt; the command is sent once it has (see [`crate::timeline::run`]).
+    pub fn execute_command(&mut self, command: &str) -> Result<(), Refusal> {
+        let text = answer::execution(command, self.prompt_state())?;
+        if !lock(&self.terminal.timeline)
+            .line_run
+            .request(text, Instant::now())
+        {
+            return Ok(());
+        }
+        self.clear_selection();
+        self.scroll_to_bottom();
+        self.terminal.write(input_editor::STASH_LINE);
+        Ok(())
+    }
+
     /// Cleaned text of the selected blocks, or of the text selection.
     pub fn selected_text(&self) -> Option<String> {
         let term = self.terminal.term.lock();
@@ -1922,6 +1939,7 @@ fn prompt_state(timeline: &Timeline, mode: TermMode) -> Prompt {
     Prompt {
         editing: current.phase == Phase::Prompt && current.editing,
         bracketed: mode.contains(TermMode::BRACKETED_PASTE),
+        runnable: current.runnable,
     }
 }
 

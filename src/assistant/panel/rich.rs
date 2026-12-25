@@ -1,11 +1,12 @@
 //! An answer drawn from its Markdown (`assistant::answer`): text, lists, quotes and
-//! code, each proposed command with its **Insert** and **Copy** buttons.
+//! code, each proposed command with its **Execute**, **Insert** and **Copy** buttons. They
+//! are actions of the user: nothing runs without a click.
 
 use egui::text::LayoutJob;
 use egui::{Align, FontSelection, Frame, Label, Layout, Margin, Stroke, TextFormat, TextStyle, Ui};
 
 use super::Requests;
-use crate::assistant::answer::{self, Block, Code, Inline, Prompt};
+use crate::assistant::answer::{self, Block, Code, Inline, Prompt, Refusal};
 use crate::help::theme::Faces;
 use crate::i18n::{self, Lang, Msg, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
@@ -141,6 +142,7 @@ impl View<'_> {
                     }
                     if code.command {
                         self.insert(ui, &code.text);
+                        self.execute(ui, &code.text);
                     }
                 });
             });
@@ -149,18 +151,33 @@ impl View<'_> {
     /// The **Insert** button of `command`, greyed with the reason when it cannot be.
     fn insert(&mut self, ui: &mut Ui, command: &str) {
         let refusal = answer::insertion(command, self.prompt).err();
+        if self.command_button(ui, &Msg::AssistantInsert, refusal) {
+            self.requests.insert = Some(command.to_owned());
+        }
+    }
+
+    /// The **Execute** button of `command`: the same, for running it.
+    fn execute(&mut self, ui: &mut Ui, command: &str) {
+        let refusal = answer::execution(command, self.prompt).err();
+        if self.command_button(ui, &Msg::AssistantExecute, refusal) {
+            self.requests.run = Some(command.to_owned());
+        }
+    }
+
+    /// Whether the button `label` was clicked; disabled with its reason on `refusal`.
+    fn command_button(&mut self, ui: &mut Ui, label: &Msg, refusal: Option<Refusal>) -> bool {
         let response = ui
             .add_enabled_ui(refusal.is_none(), |ui| {
-                ui.show_button(i18n::text(self.lang, &Msg::AssistantInsert))
+                ui.show_button(i18n::text(self.lang, label))
             })
             .inner;
         match refusal {
             Some(refusal) => {
                 let reason = i18n::text(self.lang, &Msg::AssistantRefusal(refusal));
                 response.on_disabled_hover_text(reason);
+                false
             }
-            None if response.clicked() => self.requests.insert = Some(command.to_owned()),
-            None => {}
+            None => response.clicked(),
         }
     }
 }

@@ -1322,6 +1322,30 @@ on a thread per request. The Anthropic requests use the API version `2026-10-21`
 - An error body is masked, the key removed, then cut at 500 characters. The logs only get the
   kind of the failure, since a server may quote the request.
 
+### Running a proposed command: the shell puts the typed line aside
+
+**Execute** is a click of the user: the assistant runs nothing. The command must run alone
+even when a line is half typed, and Graphene cannot read that line reliably from the grid,
+so the shell integration handles it (`timeline::run`):
+
+- Graphene sends a private sequence only. The script saves the line, empties it, leaves vi
+  command mode and answers `stashed`; the command is pasted and entered only then. A shell
+  which does not answer (binding removed, continuation line, pager) is sent nothing to run.
+- Scripts offer it with `prompt;run`, so a shell started by an older version, without the
+  binding, has the button disabled. Without it Graphene never runs a command: it cannot
+  tell whether something is typed.
+- zsh restores the line in `zle-line-init` and fish on `fish_prompt`. readline cannot be
+  filled before it reads, so bash says `prompt;restore` and Graphene answers with a second
+  sequence once bracketed paste is on, which is readline reading. bash therefore offers to
+  run only with bracketed paste.
+- `Ctrl+U` and the kill ring are not used: their meaning depends on the keymap and they
+  would replace what the user killed.
+- A command block of its own, outside the shell, was rejected: the command must run in the
+  user's shell, with its directory and variables.
+
+Limits: keys typed while the command runs come after the restored line; if the window is
+closed while bash holds the line, it is asked back at the next prompt seen live.
+
 ### Commands of the assistant: checked, not trusted
 
 A command such as `claude` can read files and run programs. Graphene only uses it when it can

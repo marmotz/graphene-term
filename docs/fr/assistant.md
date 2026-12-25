@@ -118,8 +118,12 @@ Les réponses sont mises en forme : texte, listes et code. Les images et le HTML
 texte et rien n'est téléchargé. L'adresse d'un lien est affichée sous son paragraphe et ne
 s'ouvre qu'au clic.
 
-Chaque commande proposée a deux boutons :
+Chaque commande proposée a trois boutons. Ce sont vos actions : l'assistant n'exécute
+rien.
 
+- **Exécuter** l'insère à l'invite du panneau actif, et de lui seul, puis la lance, à
+  votre clic et sans confirmation. Ce que vous y aviez saisi sans le valider est mis de
+  côté et revient à l'invite suivante.
 - **Insérer** l'écrit au curseur de l'invite du panneau actif, et de lui seul, même quand la
   saisie est diffusée. Elle n'est pas exécutée : relisez-la, puis appuyez vous-même sur
   `Entrée`.
@@ -129,6 +133,12 @@ Chaque commande proposée a deux boutons :
 d'elle-même : le shell n'attend pas à son invite (ou n'a pas
 [l'intégration shell](command-blocks.md#intégration-shell)), la commande contient des caractères de
 contrôle, ou elle tient sur plusieurs lignes que le shell ne reçoit pas comme un collage.
+
+**Exécuter** suit les mêmes règles et demande en plus un shell capable de mettre votre
+saisie de côté : zsh, fish, ou bash 4.4 ou plus récent avec le collage entre crochets, avec
+une [intégration shell](command-blocks.md#intégration-shell) lancée par cette version de Graphene (ouvrez
+un nouveau panneau après une mise à jour). Dans une commande inachevée (ligne de
+continuation) ou dans la recherche du shell, rien n'est exécuté et la cloche sonne.
 
 ## Avec le panneau d'aide
 

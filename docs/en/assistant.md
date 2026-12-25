@@ -112,8 +112,12 @@ never received.
 Answers are shown formatted: text, lists and code. Images and HTML stay text and nothing is
 downloaded. The address of a link is shown under its paragraph and opens only on a click.
 
-Each proposed command has two buttons:
+Each proposed command has three buttons. They are actions of yours: the assistant runs
+nothing.
 
+- **Execute** inserts it at the prompt of the active pane, and only that one, then runs
+  it, on your click and without confirmation. What you had typed there without running it
+  is put aside, and comes back at the next prompt.
 - **Insert** writes it at the cursor of the prompt of the active pane, and only that one,
   even while typing is broadcast. It is not run: read it, then press `Enter` yourself.
 - **Copy** puts it in the clipboard.
@@ -122,6 +126,12 @@ Each proposed command has two buttons:
 the shell is not waiting at its prompt (or has no
 [shell integration](command-blocks.md#shell-integration)), the command holds control characters, or it has
 several lines and the shell does not take them as a paste.
+
+**Execute** follows the same rules, and also needs a shell which can put your typed line
+aside: zsh, fish, or bash 4.4 or later with bracketed paste, with a
+[shell integration](command-blocks.md#shell-integration) started by this version of Graphene (open a new
+pane after an update). In an unfinished command (a continuation line) or in the search of
+the shell, nothing is run and the bell rings.
 
 ## With the help panel
 

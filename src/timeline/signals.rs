@@ -8,13 +8,17 @@
 //! ESC ] 6973 ; <token> ; start ; <command line, base64> ST
 //! ESC ] 6973 ; <token> ; duration ; <milliseconds> ST
 //! ESC ] 6973 ; <token> ; end ; <exit status> ST
-//! ESC ] 6973 ; <token> ; prompt [; indented] ST
+//! ESC ] 6973 ; <token> ; prompt [; indented] [; run] [; restore] ST
+//! ESC ] 6973 ; <token> ; stashed ST
 //! ```
 //!
 //! `duration` comes just before `end`, when the shell can time its commands.
 //! `prompt` is sent before each prompt: the shell's line editor is about to read a
 //! command line, with Graphene's editor key bindings installed. `indented` says the
 //! shell indents the next lines of a command by the width of the prompt (fish).
+//! `run` says the script can put the typed line aside for a command Graphene runs
+//! (see [`crate::timeline::run`]): it answers `stashed` once the line is empty.
+//! `restore` asks Graphene to have the line put back (bash).
 //!
 //! The signals of the remote sessions (`ssh-mode`, `enter`, `leave`, `cwd`,
 //! `unsupported`) are described in [`crate::timeline::ssh`].
@@ -79,7 +83,15 @@ pub enum Signal {
     /// The shell is about to draw its prompt and read a command line. `indented`: the
     /// lines after the first one of the command are indented by the width of the
     /// prompt, blanks the shell draws and the command does not hold.
-    Prompt { indented: bool },
+    Prompt {
+        indented: bool,
+        /// The script puts the typed line aside on demand.
+        run: bool,
+        /// The script holds a typed line to put back.
+        restore: bool,
+    },
+    /// The typed line is put aside: the command line is empty.
+    Stashed,
     /// The `ssh` wrapper asks for the integration mode of `host` (`user@host`).
     SshMode { id: u64, host: String },
     /// The shell integration runs on `host`, whose home directory is `home`.
@@ -446,9 +458,15 @@ fn parse(rest: &[u8], overflowed: bool) -> Option<Signal> {
             Some(Signal::End { status })
         }
         b"cancel" if !overflowed => Some(Signal::Cancel),
-        b"prompt" if !overflowed => Some(Signal::Prompt {
-            indented: value == b"indented",
-        }),
+        b"prompt" if !overflowed => {
+            let has = |flag: &[u8]| value.split(|&b| b == b';').any(|field| field == flag);
+            Some(Signal::Prompt {
+                indented: has(b"indented"),
+                run: has(b"run"),
+                restore: has(b"restore"),
+            })
+        }
+        b"stashed" if !overflowed => Some(Signal::Stashed),
         b"env" if !overflowed => parse_env(value),
         kind if !overflowed => ssh::parse(kind, value),
         _ => None,
@@ -725,8 +743,16 @@ mod tests {
         assert_eq!(
             events(&[stream.as_bytes()]),
             [
-                Seen::Signal(Signal::Prompt { indented: false }),
-                Seen::Signal(Signal::Prompt { indented: false })
+                Seen::Signal(Signal::Prompt {
+                    indented: false,
+                    run: false,
+                    restore: false,
+                }),
+                Seen::Signal(Signal::Prompt {
+                    indented: false,
+                    run: false,
+                    restore: false,
+                })
             ]
         );
     }
@@ -736,7 +762,11 @@ mod tests {
         let stream = format!("\x1b]6973;{TOKEN};prompt;indented\x1b\\");
         assert_eq!(
             events(&[stream.as_bytes()]),
-            [Seen::Signal(Signal::Prompt { indented: true })]
+            [Seen::Signal(Signal::Prompt {
+                indented: true,
+                run: false,
+                restore: false,
+            })]
         );
     }
 
@@ -747,7 +777,11 @@ mod tests {
             events(&[stream.as_bytes()]),
             [
                 Seen::Signal(Signal::Cancel),
-                Seen::Signal(Signal::Prompt { indented: false })
+                Seen::Signal(Signal::Prompt {
+                    indented: false,
+                    run: false,
+                    restore: false,
+                })
             ]
         );
     }
@@ -905,7 +939,11 @@ mod tests {
             events(&[prompt.as_bytes()]),
             [
                 Seen::ModifyOtherKeys(1),
-                Seen::Signal(Signal::Prompt { indented: false })
+                Seen::Signal(Signal::Prompt {
+                    indented: false,
+                    run: false,
+                    restore: false,
+                })
             ]
         );
     }

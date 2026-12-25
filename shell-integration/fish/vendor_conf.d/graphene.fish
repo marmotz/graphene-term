@@ -67,7 +67,7 @@ if status is-interactive; and test -n "$__graphene_token"
     function __graphene_prompt --on-event fish_prompt
         set -g __graphene_prompt_pwd $PWD
         __graphene_cwd
-        printf '\e]6973;%s;prompt;indented\e\\' $__graphene_token
+        printf '\e]6973;%s;prompt;indented;run\e\\' $__graphene_token
     end
 
     # `ssh` keeps the integration on the remote host; `command ssh` bypasses it. A
@@ -97,6 +97,37 @@ if status is-interactive; and test -n "$__graphene_token"
         end
     end
 
+    # Running a command from Graphene (the Execute button of the assistant): what is
+    # typed is put aside, and `stashed` tells Graphene that the line is empty and takes
+    # text. Only then does it send the command. The next command line gets the text
+    # back. In the search or the completion pager, the bell rings and nothing is sent.
+    function __graphene_stash
+        if commandline --search-mode; or commandline --paging-mode
+            printf '\a'
+            return
+        end
+        set -l typed (commandline | string collect --no-trim-newlines --allow-empty)
+        set typed (string replace -r '\n$' '' -- $typed | string collect --no-trim-newlines --allow-empty)
+        if test -n "$typed"
+            set -g __graphene_stashed $typed
+            set -g __graphene_stashed_cursor (commandline -C)
+        end
+        commandline -r ''
+        # In vi normal mode, the command would be read as vi commands.
+        if test "$fish_key_bindings" != fish_default_key_bindings; and contains -- $fish_bind_mode default visual replace replace_one
+            set fish_bind_mode insert
+            commandline -f repaint-mode
+        end
+        printf '\e]6973;%s;stashed\e\\' $__graphene_token
+    end
+
+    function __graphene_unstash --on-event fish_prompt
+        set -q __graphene_stashed; or return
+        commandline -r -- $__graphene_stashed
+        commandline -C $__graphene_stashed_cursor
+        set -e __graphene_stashed
+    end
+
     function __graphene_bind
         # The -passive functions come with fish 4.0.
         set -l left backward-char
@@ -106,6 +137,9 @@ if status is-interactive; and test -n "$__graphene_token"
             set right forward-char-passive
         end
         # Raw sequences starting with \e keep the old bind syntax in fish 4.
+        for mode in default insert visual replace replace_one
+            bind -M $mode \e\[59150u __graphene_stash
+        end
         for mode in default insert
             bind -M $mode \e\[59136u $left
             bind -M $mode \e\[59137u $right
@@ -131,7 +165,7 @@ if status is-interactive; and test -n "$__graphene_token"
     # Before each prompt, after the user's configuration: switching key bindings
     # (fish_vi_key_bindings, fish_key_bindings) erases them, so bind again when gone.
     function __graphene_rebind --on-event fish_prompt
-        if not bind -M default \e\[59148u >/dev/null 2>&1
+        if not bind -M default \e\[59150u >/dev/null 2>&1
             __graphene_bind
         end
     end

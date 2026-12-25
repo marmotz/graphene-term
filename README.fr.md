@@ -108,8 +108,8 @@ décommenter la ligne ci-dessous.
   côté du terminal (`Ctrl+Shift+A`), avec Claude Code, Codex, Ollama ou une API OpenAI ou
   Anthropic (ses modèles chargés depuis le serveur), avec des en-têtes HTTP en plus quand un service les demande, les secrets dans le
   trousseau du système. Ce qui part vers un fournisseur distant est montré avant, secrets masqués, et
-  rien n'est exécuté. Une commande proposée peut être insérée à l’invite, sans être
-  lancée, et une commande en échec peut être expliquée ou corrigée depuis son bloc :
+  l'assistant n'exécute rien. À votre clic, une commande proposée est insérée à l’invite, ou
+  exécutée en conservant ce que vous aviez saisi, et une commande en échec peut être expliquée ou corrigée depuis son bloc :
   [assistant](docs/fr/assistant.md).
 - **Guide d'utilisation intégré** : cette documentation dans un panneau à droite de la
   fenêtre, hors ligne et avec recherche, clair ou sombre, en anglais, français, espagnol, allemand ou

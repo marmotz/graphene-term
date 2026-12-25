@@ -556,6 +556,8 @@ src/
       html.rs        HTML with inline styles, colors of the active theme
       ansi.rs        text with SGR sequences, from the colors the program set
     fold_animation.rs  fold chevron animations, per pane (pure, time passed in)
+    run.rs           command run for the user (**Execute** of the assistant): the typed line put
+                     aside by the shell, the command and the restore written after its answers (pure)
     shell_integration.rs  zsh / bash / fish integration: scripts written at startup, injection env
     ssh.rs           remote sessions: levels pushed by the ssh signals, events for the UI thread (pure)
     structured/      structured output of a command (pure, apart from its detection thread)

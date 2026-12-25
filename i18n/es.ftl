@@ -1162,6 +1162,8 @@ assistant-insert = Insertar
 assistant-insert-not-at-prompt = El shell debe estar esperando en su prompt, con la integración del shell.
 assistant-insert-control-character = Esta orden contiene caracteres de control: cópiela y revísela.
 assistant-insert-several-lines = Varias líneas: sin «bracketed paste», se ejecutarían.
+assistant-execute = Ejecutar
+assistant-execute-cannot-keep-line = Este shell no puede apartar lo escrito: abra un panel nuevo, con la integración del shell y el pegado entre corchetes.
 
 ## Assistant section of the settings
 

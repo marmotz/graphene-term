@@ -120,8 +120,12 @@ Antworten werden formatiert angezeigt: Text, Listen und Code. Bilder und HTML bl
 und nichts wird heruntergeladen. Die Adresse eines Links steht unter seinem Absatz und wird
 erst beim Klicken geöffnet.
 
-Jeder vorgeschlagene Befehl hat zwei Schaltflächen:
+Jeder vorgeschlagene Befehl hat drei Schaltflächen. Es sind deine Aktionen: Der Assistent
+führt nichts aus.
 
+- **Ausführen** fügt ihn am Prompt des aktiven Bereichs ein, und nur dort, und startet
+  ihn, auf deinen Klick und ohne Rückfrage. Was du dort getippt, aber nicht abgeschickt
+  hattest, wird zurückgelegt und erscheint beim nächsten Prompt wieder.
 - **Einfügen** schreibt ihn an den Cursor des Prompts des aktiven Bereichs, und nur in
   diesen, auch wenn die Eingabe an mehrere Bereiche geht. Er wird nicht ausgeführt: Lies ihn
   und drücke dann selbst `Enter`.
@@ -131,6 +135,13 @@ Jeder vorgeschlagene Befehl hat zwei Schaltflächen:
 ausführen könnte: Die Shell wartet nicht an ihrem Prompt (oder hat keine
 [Shell-Integration](command-blocks.md#shell-integration)), der Befehl enthält Steuerzeichen, oder er hat
 mehrere Zeilen, die die Shell nicht als Einfügung entgegennimmt.
+
+Für **Ausführen** gelten dieselben Regeln, und die Shell muss deine Eingabe zurücklegen
+können: zsh, fish oder bash ab 4.4 mit Bracketed Paste, mit einer
+[Shell-Integration](command-blocks.md#shell-integration), die von dieser Version von Graphene gestartet wurde
+(nach einem Update einen neuen Bereich öffnen). In einem unfertigen Befehl
+(Fortsetzungszeile) oder in der Suche der Shell wird nichts ausgeführt, und die Glocke
+ertönt.
 
 ## Mit dem Hilfe-Panel
 

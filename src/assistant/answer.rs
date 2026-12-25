@@ -291,6 +291,8 @@ pub struct Prompt {
     pub editing: bool,
     /// The pane takes a paste as text, line breaks included.
     pub bracketed: bool,
+    /// Its integration puts the typed line aside, so a command can run alone.
+    pub runnable: bool,
 }
 
 /// Why a command cannot be inserted.
@@ -300,6 +302,8 @@ pub enum Refusal {
     ControlCharacter,
     /// A line break would run the command.
     SeveralLines,
+    /// The integration cannot put the typed line aside: it would run with the command.
+    CannotKeepLine,
 }
 
 /// The text to paste to insert `command` at `prompt`, without running it.
@@ -319,6 +323,16 @@ pub fn insertion(command: &str, prompt: Prompt) -> Result<String, Refusal> {
         return Err(Refusal::SeveralLines);
     }
     Ok(text.to_owned())
+}
+
+/// The text to run at `prompt` as `command`, what is typed there being put aside: the
+/// conditions of [`insertion`], and a shell able to do so.
+pub fn execution(command: &str, prompt: Prompt) -> Result<String, Refusal> {
+    let text = insertion(command, prompt)?;
+    if !prompt.runnable {
+        return Err(Refusal::CannotKeepLine);
+    }
+    Ok(text)
 }
 
 #[cfg(test)]

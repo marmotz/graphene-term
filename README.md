@@ -97,8 +97,9 @@ uncomment the line below.
 - **AI assistant** (optional, off by default): ask a question in a panel beside the
   terminal (`Ctrl+Shift+A`), with Claude Code, Codex, Ollama or an OpenAI or Anthropic
   API (its models loaded from the server), with extra HTTP headers when a service asks for them, secret ones kept in the system
-  keychain. The content sent to a remote provider is previewed, secrets masked, and nothing is
-  run. A proposed command can be inserted at the prompt, never run, and a failed command can
+  keychain. The content sent to a remote provider is previewed, secrets masked, and the
+  assistant runs nothing. On your click, a proposed command is inserted at the prompt, or
+  executed while what you had typed is kept, and a failed command can
   be explained or fixed from its block: [assistant](docs/en/assistant.md).
 - **Built-in user guide**: this documentation in a panel on the right of the window,
   offline and searchable, light or dark, in English, French, Spanish, German or Italian, opened with

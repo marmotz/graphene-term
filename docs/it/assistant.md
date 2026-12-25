@@ -116,8 +116,12 @@ Le risposte sono mostrate formattate: testo, elenchi e codice. Le immagini e l'H
 testo e nulla viene scaricato. L'indirizzo di un link è mostrato sotto il suo paragrafo e si
 apre solo con un clic.
 
-Ogni comando proposto ha due pulsanti:
+Ogni comando proposto ha tre pulsanti. Sono azioni vostre: l'assistente non esegue
+nulla.
 
+- **Esegui** lo inserisce al prompt del riquadro attivo, e solo in quello, poi lo avvia,
+  al vostro clic e senza conferma. Quanto avevate digitato senza eseguirlo viene messo da
+  parte e ritorna al prompt successivo.
 - **Inserisci** lo scrive al cursore del prompt del riquadro attivo, e solo in quello, anche
   quando la digitazione è trasmessa a più riquadri. Non viene eseguito: rileggerlo, poi
   premere `Enter`.
@@ -127,6 +131,12 @@ Ogni comando proposto ha due pulsanti:
 eseguirsi da solo: la shell non è in attesa al prompt (o non ha
 l'[integrazione della shell](command-blocks.md#integrazione-con-la-shell)), il comando contiene caratteri di
 controllo, o ha più righe che la shell non riceve come un incollaggio.
+
+**Esegui** segue le stesse regole e richiede inoltre una shell capace di mettere da parte
+quanto digitato: zsh, fish o bash 4.4 o successivo con il bracketed paste, con
+un'[integrazione della shell](command-blocks.md#integrazione-con-la-shell) avviata da questa versione di Graphene
+(aprite un nuovo riquadro dopo un aggiornamento). In un comando non terminato (riga di
+continuazione) o nella ricerca della shell, non viene eseguito nulla e suona il campanello.
 
 ## Con il pannello di aiuto
 

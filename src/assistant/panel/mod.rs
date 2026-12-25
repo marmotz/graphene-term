@@ -63,6 +63,8 @@ pub struct Requests {
     pub resized: bool,
     /// The command to insert at the prompt of the pane.
     pub insert: Option<String>,
+    /// The command the user runs at that prompt.
+    pub run: Option<String>,
     /// The command to copy.
     pub copy: Option<String>,
     /// The address clicked, a web page.

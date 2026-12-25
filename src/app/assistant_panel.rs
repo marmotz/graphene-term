@@ -472,6 +472,18 @@ impl Session {
             }
             self.window.request_redraw();
         }
+        if let Some(command) = requests.run
+            && let Some(pane) = active.and_then(|id| self.workspace.pane_mut(id))
+        {
+            match pane.execute_command(&command) {
+                Ok(()) => {
+                    self.reset_blink();
+                    self.unfocus_assistant();
+                }
+                Err(refusal) => log::warn!("the command was not run: {refusal:?}"),
+            }
+            self.window.request_redraw();
+        }
         if let Some(command) = requests.copy {
             self.set_clipboard(Some(command));
         }

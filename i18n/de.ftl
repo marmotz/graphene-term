@@ -1165,6 +1165,8 @@ assistant-insert = Einfügen
 assistant-insert-not-at-prompt = Die Shell muss an ihrem Prompt warten, mit Shell-Integration.
 assistant-insert-control-character = Dieser Befehl enthält Steuerzeichen: Kopieren und prüfen Sie ihn.
 assistant-insert-several-lines = Mehrere Zeilen: Ohne „Bracketed Paste“ würden sie ausgeführt.
+assistant-execute = Ausführen
+assistant-execute-cannot-keep-line = Diese Shell kann die Eingabe nicht zurücklegen: Öffnen Sie einen neuen Bereich mit Shell-Integration und Bracketed Paste.
 
 ## Assistant section of the settings
 

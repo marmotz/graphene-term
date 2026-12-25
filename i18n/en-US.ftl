@@ -1214,6 +1214,8 @@ assistant-insert = Insert
 assistant-insert-not-at-prompt = The shell must be waiting at its prompt, with shell integration.
 assistant-insert-control-character = This command holds control characters: copy and check it.
 assistant-insert-several-lines = Several lines: without bracketed paste, they would run.
+assistant-execute = Execute
+assistant-execute-cannot-keep-line = This shell cannot set aside what is typed: open a new pane, with shell integration and bracketed paste.
 
 ## Assistant section of the settings
 

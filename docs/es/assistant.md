@@ -117,8 +117,12 @@ Las respuestas se muestran con formato: texto, listas y código. Las imágenes y
 siguen siendo texto y no se descarga nada. La dirección de un enlace aparece bajo su párrafo
 y solo se abre con un clic.
 
-Cada comando propuesto tiene dos botones:
+Cada comando propuesto tiene tres botones. Son acciones suyas: el asistente no ejecuta
+nada.
 
+- **Ejecutar** lo inserta en el prompt del panel activo, y solo en ese, y lo lanza, con
+  su clic y sin confirmación. Lo que había escrito allí sin ejecutarlo se aparta y vuelve
+  en el prompt siguiente.
 - **Insertar** lo escribe en el cursor del prompt del panel activo, y solo en ese, incluso
   cuando la escritura se difunde. No se ejecuta: revíselo y pulse `Enter` usted mismo.
 - **Copiar** lo pone en el portapapeles.
@@ -127,6 +131,12 @@ Cada comando propuesto tiene dos botones:
 ejecutarse solo: el shell no está esperando en su prompt (o no tiene
 [integración del shell](command-blocks.md#integración-con-el-shell)), el comando contiene caracteres de control, o
 tiene varias líneas que el shell no recibe como un pegado.
+
+**Ejecutar** sigue las mismas reglas y además necesita un shell capaz de apartar lo
+escrito: zsh, fish o bash 4.4 o posterior con el pegado entre corchetes, con una
+[integración del shell](command-blocks.md#integración-con-el-shell) iniciada por esta versión de Graphene (abra un panel
+nuevo después de actualizar). En un comando sin terminar (línea de continuación) o en la
+búsqueda del shell, no se ejecuta nada y suena la campana.
 
 ## Con el panel de ayuda
 
