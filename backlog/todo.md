@@ -20,12 +20,12 @@ _terminé — voir [technical.md](features/remote-control/technical.md)_ — 9/9
 
 ## Intégration tmux -CC ·  [overview](features/tmux-control-mode/overview.md)
 
-_tâches créées — voir [technical.md](features/tmux-control-mode/technical.md)_ — 1/5 tasks done
+_tâches créées — voir [technical.md](features/tmux-control-mode/technical.md)_ — 2/5 tasks done
 
 | Done | Issue                                                       | Title                                                            | Blocked by |
 |------|-------------------------------------------------------------|------------------------------------------------------------------|------------|
 | [x]  | [#425](https://github.com/marmotz/graphene-term/issues/425) | tmux -CC : protocole, layout et commandes (modules purs)         | —          |
-| [ ]  | [#426](https://github.com/marmotz/graphene-term/issues/426) | tmux -CC : détection, passerelle et pane de contrôle             | #425       |
+| [x]  | [#426](https://github.com/marmotz/graphene-term/issues/426) | tmux -CC : détection, passerelle et pane de contrôle             | #425       |
 | [ ]  | [#427](https://github.com/marmotz/graphene-term/issues/427) | tmux -CC : onglets et panes tmux (affichage, saisie, historique) | #426       |
 | [ ]  | [#428](https://github.com/marmotz/graphene-term/issues/428) | tmux -CC : actions sur tmux depuis Graphene                      | #427       |
 | [ ]  | [#429](https://github.com/marmotz/graphene-term/issues/429) | tmux -CC : détachement, rattachement et persistance              | #427       |
