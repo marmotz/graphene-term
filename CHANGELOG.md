@@ -2,6 +2,67 @@
 
 _This file is generated from `changelog.toml`: do not edit it by hand._
 
+## 0.9.0 - 2026-12-25
+
+### Features
+
+- Click a file path in the output, such as `src/main.rs:12:5`, to open it at its line in your editor, in a split pane for a terminal editor. ([#507](https://github.com/marmotz/graphene-term/pull/507))
+- The settings have a new **Links** section: switch clickable file paths on or off and edit the rules that choose how files open by extension. ([#507](https://github.com/marmotz/graphene-term/pull/507))
+- Label the URLs, identifiers, numbers and your own patterns on screen with Ctrl+Shift+Space, then copy, open or insert one or several from the keyboard. ([#508](https://github.com/marmotz/graphene-term/pull/508))
+- The hint mode also labels the existing file paths shown on screen, to copy, insert or open them at their line. ([#508](https://github.com/marmotz/graphene-term/pull/508))
+- Your own hint patterns can be edited in the new Hints section of the settings. ([#508](https://github.com/marmotz/graphene-term/pull/508))
+- Bookmark command blocks: mark them with their icon or Ctrl+Shift+M, move between bookmarks with Ctrl+Alt+PageUp/PageDown, and keep them when the history is full. ([#513](https://github.com/marmotz/graphene-term/pull/513))
+- Bookmarks, their names and their blocks come back when a window is taken back after a crash, a close that keeps its programs or an update. ([#513](https://github.com/marmotz/graphene-term/pull/513))
+- List the bookmarked blocks of a pane with Ctrl+Alt+B or the command palette, filter them and jump to one. ([#513](https://github.com/marmotz/graphene-term/pull/513))
+- Name a bookmark: from the right-click menu or the command palette, or with a double click on the name, shown at the top right of the block. ([#513](https://github.com/marmotz/graphene-term/pull/513))
+- In the structured view, fold the nodes of a tree, sort a table by clicking a column header, and filter rows or nodes from the line at the top of the view. ([#515](https://github.com/marmotz/graphene-term/pull/515))
+- Right-click in the structured view to copy a value, a row, a subtree, a jq path or the whole output, or to export it as JSON, YAML, TOML, CSV or Markdown, as shown or in full. ([#515](https://github.com/marmotz/graphene-term/pull/515))
+- Show a JSON, YAML, TOML, CSV or column aligned output as a tree or a table inside its block, with the label on its command line, the right-click menu or Ctrl+Shift+J. ([#515](https://github.com/marmotz/graphene-term/pull/515))
+- Show the structured view of a running command for CSV, TSV, JSON Lines and aligned tables; it follows the output as it comes. ([#515](https://github.com/marmotz/graphene-term/pull/515))
+- Create a trigger from the selected text, with the right-click menu or the command palette. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Get a desktop notification when the output of a running command matches a trigger, such as a password prompt or the end of a build. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Highlight the matches of your own patterns, or their whole line, in the output of commands. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Triggers can bookmark the command block whose output matches them, under their name. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Turn the built-in triggers on and off, and turn off or delete your own, in the Triggers section of the settings. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Write your own triggers in the settings, with a live preview of the lines of the active pane that match, or customize a built-in one. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Bind actions to key sequences such as Ctrl+A V, and switch to modes where single keys resize panes, move between them, manage tabs or scroll (keybindings.toml). ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- Capture key sequences in the settings: click +, type the keys, then Enter. A shortcut that would also start a sequence is refused. ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- Manage the modes in the Keyboard section of the settings: change their keys, choose which ones leave the mode, create, rename and delete your own modes, and restore the built-in ones. ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- New actions to bind to a key: scroll one line up or down, and move the tab to the left or right. ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- The command palette lists an entry to enter each mode, with the shortcut bound to it. ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- While typing a key sequence or in a mode, a badge shows where you are and a list of the next keys appears after a short delay. ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- Find an action or a mode from the search of the settings: the shortcuts list only keeps the actions found, and the modes found unfold with their keys. ([#525](https://github.com/marmotz/graphene-term/pull/525))
+- Find your profiles, layouts, snippets and triggers by name from the search of the settings, as well as the colors of the theme editor, the built-in triggers, the fields of a profile or a layout and the texts of the other lists. A snippet found shows in its location, its folders open. ([#525](https://github.com/marmotz/graphene-term/pull/525))
+- Search the settings: the field above the sidebar keeps the sections holding a name, a setting or a key of the configuration file. It has the keyboard when the settings open, and `Ctrl+Shift+F` goes back to it. ([#525](https://github.com/marmotz/graphene-term/pull/525))
+- See what a search finds in the settings: the text is highlighted in the page, which scrolls to the first match. Titles of boxes are searched too. ([#525](https://github.com/marmotz/graphene-term/pull/525))
+- The sidebar of the settings sorts its sections into titled groups: Appearance, Terminal, Keyboard and automation, Sessions and Application. ([#525](https://github.com/marmotz/graphene-term/pull/525))
+- Control Graphene from the command line: `graphene ctl list` lists the windows, tabs and panes with their ids, directories and running commands, as a tree or as JSON for your scripts, and narrows the list with `--match`. The new setting **Allow remote control** turns it off. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Drive a window closed with its programs kept in the background: `graphene ctl` reads its panes (`get-text`), types in them (`send-text`, `send-key`) and closes them (`close`) without opening it, and `graphene ctl show` opens it again. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Drive your windows from a script: `graphene ctl` opens tabs (`new-tab`), splits, closes and focuses panes (`split`, `close`, `focus`), and types text or keys in them (`send-text`, `send-key`). Choose the target by id or with `--match`; the new ids are printed, as JSON with `--json`. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Follow what happens in your windows from a script: `graphene ctl watch` prints a line, or a JSON object with `--json`, when a command ends, when a window, tab or pane opens or closes, and when the focus moves. `--event` only keeps the types you want. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Open a window from a script: `graphene ctl new-window` starts Graphene if needed, runs your program in the folder you choose, and prints the ids of the window, tab and pane. `graphene ctl new-tab` opens a window too when none is open. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Open profiles and layouts from a script: `graphene ctl new-window`, `new-tab` and `split` take `--profile <name>`, `new-window --layout <name>` opens a window on a layout, and `open-layout <name>` adds its tabs to an open window. The ids of every tab and pane opened are printed. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Read a pane from a script: `graphene ctl get-text` prints its screen, its whole history (`--history`) or a command block with its output and exit code (`--block 1` for the last one), with its colors if you add `--ansi`, or as JSON with `--json`. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Show or hide the quick terminal from a script: `graphene ctl show --match kind:quick` brings it up, starting it if needed, and `graphene ctl hide --match kind:quick` puts it away, whatever its state. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+
+### Changes
+
+- `file:` links to a file now open like file paths: in your editor for a text file, or by your rule for its extension. ([#507](https://github.com/marmotz/graphene-term/pull/507))
+- The pattern field of the trigger editor takes the full width and wraps on several lines. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- The sidebar of the settings tab is wider. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+
+### Fixes
+
+- Click in the field of the command palette, the name box, the search bar or a snippet value to place the caret there. ([#514](https://github.com/marmotz/graphene-term/pull/514))
+- In the command palette and the box that names a tab, a bookmark or a layout, move the caret, select, copy, cut and paste to correct the typed text. ([#514](https://github.com/marmotz/graphene-term/pull/514))
+- In the search bar, select part of the text, move by word, copy and cut to correct the typed query. ([#514](https://github.com/marmotz/graphene-term/pull/514))
+- In the values of a snippet, select part of the text, move by word, copy, cut and paste. ([#514](https://github.com/marmotz/graphene-term/pull/514))
+- Scrolling past the start of a long command output goes on to the previous commands. ([#517](https://github.com/marmotz/graphene-term/pull/517))
+- A history search for a regular expression starting with ^ now finds every line, not only the first ones. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- The notification of a trigger is no longer replaced by the one of the finished command. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Exporting command blocks as ANSI text keeps double, curly, dotted and dashed underlines instead of turning them into plain ones. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Quitting the quick terminal while it shows no longer slides it in again before asking for the confirmation. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+
 ## 0.8.0 - 2026-12-14
 
 ### Features

@@ -2,6 +2,67 @@
 
 _Este archivo se genera desde `changelog.toml`: no lo edite a mano._
 
+## 0.9.0 - 2026-12-25
+
+### Novedades
+
+- Haga clic en una ruta de archivo de la salida, como `src/main.rs:12:5`, para abrirla en su línea en su editor, en un panel dividido para un editor de terminal. ([#507](https://github.com/marmotz/graphene-term/pull/507))
+- Los ajustes tienen una nueva sección **Enlaces**: active o desactive las rutas de archivos clicables y edite las reglas que eligen cómo se abren los archivos según su extensión. ([#507](https://github.com/marmotz/graphene-term/pull/507))
+- Etiqueta las URL, identificadores, números y tus propios patrones en pantalla con Ctrl+Shift+Space y copia, abre o inserta uno o varios desde el teclado. ([#508](https://github.com/marmotz/graphene-term/pull/508))
+- El modo de etiquetas marca también las rutas de archivos existentes en pantalla, para copiarlas, insertarlas o abrirlas en su línea. ([#508](https://github.com/marmotz/graphene-term/pull/508))
+- Sus propios patrones de hints se editan en la nueva sección Hints de los ajustes. ([#508](https://github.com/marmotz/graphene-term/pull/508))
+- Marcadores en los bloques de comandos: márquelos con su icono o Ctrl+Shift+M, vaya de marcador en marcador con Ctrl+Alt+PageUp/PageDown y consérvelos cuando el historial está lleno. ([#513](https://github.com/marmotz/graphene-term/pull/513))
+- Los marcadores, sus nombres y sus bloques vuelven cuando se recupera una ventana tras un fallo, un cierre que conserva sus programas o una actualización. ([#513](https://github.com/marmotz/graphene-term/pull/513))
+- Lista los bloques marcados de un panel con Ctrl+Alt+B o la paleta de comandos, fíltralos y salta a uno. ([#513](https://github.com/marmotz/graphene-term/pull/513))
+- Ponga nombre a un marcador: desde el menú del clic derecho o la paleta de comandos, o con doble clic en el nombre, que aparece arriba a la derecha del bloque. ([#513](https://github.com/marmotz/graphene-term/pull/513))
+- En la vista estructurada, pliegue los nodos de un árbol, ordene una tabla haciendo clic en el encabezado de una columna y filtre las filas o los nodos desde la línea superior de la vista. ([#515](https://github.com/marmotz/graphene-term/pull/515))
+- Haga clic derecho en la vista estructurada para copiar un valor, una fila, un subárbol, una ruta jq o toda la salida, o exportarla como JSON, YAML, TOML, CSV o Markdown, tal como se muestra o completa. ([#515](https://github.com/marmotz/graphene-term/pull/515))
+- Muestra una salida JSON, YAML, TOML, CSV o alineada en columnas como árbol o tabla dentro de su bloque, con la etiqueta de su línea de comando, el menú contextual o Ctrl+Shift+J. ([#515](https://github.com/marmotz/graphene-term/pull/515))
+- Muestra la vista estructurada de un comando en ejecución para CSV, TSV, JSON Lines y tablas alineadas; sigue la salida a medida que llega. ([#515](https://github.com/marmotz/graphene-term/pull/515))
+- Cree un disparador a partir del texto seleccionado, con el menú del clic derecho o la paleta de comandos. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Reciba una notificación cuando la salida de un comando en ejecución coincida con un trigger, como una petición de contraseña o el fin de una compilación. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Resalte las coincidencias de sus propios patrones, o la línea entera, en la salida de los comandos. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Los disparadores pueden poner un marcador, con su nombre, en el bloque del comando cuya salida coincide. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Active o desactive los disparadores incluidos, y desactive o elimine los suyos, en la sección Disparadores de los ajustes. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Escriba sus propios disparadores en los ajustes, con una vista previa en directo de las líneas del panel activo que coinciden, o personalice uno incluido. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Asigne acciones a secuencias de teclas como Ctrl+A V y entre en modos donde teclas simples redimensionan los paneles, se mueven entre ellos, gestionan las pestañas o desplazan la vista (keybindings.toml). ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- Capture secuencias de teclas en los ajustes: haga clic en +, teclee las teclas y pulse Intro. Se rechaza un atajo que además iniciaría una secuencia. ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- Gestione los modos en la sección Teclado de los ajustes: cambie sus teclas, elija cuáles salen del modo, cree, renombre y elimine sus modos y restablezca los integrados. ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- Nuevas acciones para asignar a una tecla: desplazar una línea arriba o abajo y mover la pestaña a la izquierda o a la derecha. ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- La paleta de comandos ofrece entrar en cada modo, con el atajo asignado. ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- Durante una secuencia de teclas o en un modo, una insignia indica dónde está y la lista de las teclas siguientes aparece tras una breve espera. ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- Encuentre una acción o un modo desde la búsqueda de los ajustes: la lista de atajos solo conserva las acciones encontradas, y los modos encontrados se despliegan con sus teclas. ([#525](https://github.com/marmotz/graphene-term/pull/525))
+- Encuentre sus perfiles, diseños, snippets y disparadores por su nombre desde la búsqueda de los ajustes, así como los colores del editor de temas, los disparadores integrados, los campos de un perfil o de un diseño y los textos de las demás listas. Un snippet encontrado se muestra en su ubicación, con sus carpetas abiertas. ([#525](https://github.com/marmotz/graphene-term/pull/525))
+- Busque en los ajustes: el campo sobre la barra lateral conserva las secciones que contienen un nombre, un ajuste o una clave del archivo de configuración. Tiene el teclado al abrir los ajustes, y `Ctrl+Shift+F` vuelve a él. ([#525](https://github.com/marmotz/graphene-term/pull/525))
+- Vea lo que una búsqueda encuentra en los ajustes: el texto se resalta en la página, que se desplaza hasta la primera coincidencia. También se buscan los títulos de los recuadros. ([#525](https://github.com/marmotz/graphene-term/pull/525))
+- La barra lateral de los ajustes ordena sus secciones en grupos con título: Apariencia, Terminal, Teclado y automatización, Sesiones y Aplicación. ([#525](https://github.com/marmotz/graphene-term/pull/525))
+- Controle Graphene desde la línea de comandos: `graphene ctl list` lista las ventanas, pestañas y paneles con sus identificadores, directorios y comandos en ejecución, en árbol o en JSON para sus scripts, y acota la lista con `--match`. El nuevo ajuste **Permitir el control remoto** permite desactivarlo. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Controle una ventana cerrada cuyos programas siguen en segundo plano: `graphene ctl` lee sus paneles (`get-text`), escribe en ellos (`send-text`, `send-key`) y los cierra (`close`) sin abrirla, y `graphene ctl show` la vuelve a abrir. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Controle sus ventanas desde un script: `graphene ctl` abre pestañas (`new-tab`), divide, cierra y da el foco a los paneles (`split`, `close`, `focus`), y escribe texto o teclas en ellos (`send-text`, `send-key`). Elija el destino por identificador o con `--match`; los nuevos identificadores se muestran, en JSON con `--json`. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Siga lo que ocurre en sus ventanas desde un script: `graphene ctl watch` muestra una línea, o un objeto JSON con `--json`, cuando termina un comando, cuando se abre o se cierra una ventana, una pestaña o un panel, y cuando cambia el foco. `--event` solo conserva los tipos que quiera. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Abra una ventana desde un script: `graphene ctl new-window` inicia Graphene si hace falta, ejecuta su programa en la carpeta elegida y muestra los identificadores de la ventana, la pestaña y el panel. `graphene ctl new-tab` también abre una ventana cuando no hay ninguna abierta. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Abra sus perfiles y disposiciones desde un script: `graphene ctl new-window`, `new-tab` y `split` aceptan `--profile <nombre>`, `new-window --layout <nombre>` abre una ventana con una disposición, y `open-layout <nombre>` añade sus pestañas a una ventana abierta. Se muestran los identificadores de todas las pestañas y paneles abiertos. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Lea un panel desde un script: `graphene ctl get-text` muestra su pantalla, todo su historial (`--history`) o un bloque de comando con su salida y su código de salida (`--block 1` para el último), con sus colores si añade `--ansi`, o en JSON con `--json`. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Muestre u oculte el quick terminal desde un script: `graphene ctl show --match kind:quick` lo hace aparecer, iniciándolo si es necesario, y `graphene ctl hide --match kind:quick` lo oculta, sea cual sea su estado. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+
+### Cambios
+
+- Los enlaces `file:` a un archivo se abren ahora como las rutas de archivos: en su editor para un archivo de texto, o según su regla para su extensión. ([#507](https://github.com/marmotz/graphene-term/pull/507))
+- El campo del patrón del editor de triggers ocupa todo el ancho y ajusta en varias líneas. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- La barra lateral de la pestaña de ajustes es más ancha. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+
+### Correcciones
+
+- Haga clic en el campo de la paleta de comandos, del cuadro de nombre, de la barra de búsqueda o en un valor de snippet para colocar allí el cursor. ([#514](https://github.com/marmotz/graphene-term/pull/514))
+- En la paleta de comandos y en el cuadro que nombra una pestaña, un marcador o una disposición, mueva el cursor, seleccione, copie, corte y pegue para corregir el texto escrito. ([#514](https://github.com/marmotz/graphene-term/pull/514))
+- En la barra de búsqueda, seleccione parte del texto, muévase por palabras, copie y corte para corregir la consulta escrita. ([#514](https://github.com/marmotz/graphene-term/pull/514))
+- En los valores de un snippet, seleccione parte del texto, muévase por palabras, copie, corte y pegue. ([#514](https://github.com/marmotz/graphene-term/pull/514))
+- Al llegar al principio de una salida larga, el desplazamiento sigue hacia los comandos anteriores. ([#517](https://github.com/marmotz/graphene-term/pull/517))
+- La búsqueda en el historial de una expresión regular que empieza por ^ encuentra ahora todas las líneas, no solo las primeras. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- La notificación de un trigger ya no la sustituye la del comando terminado. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- La exportación de los bloques de comando como texto ANSI conserva los subrayados dobles, ondulados, punteados y discontinuos en lugar de convertirlos en simples. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Salir del quick terminal mientras se muestra ya no lo vuelve a deslizar en la pantalla antes de pedir la confirmación. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+
 ## 0.8.0 - 2026-12-14
 
 ### Novedades

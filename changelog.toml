@@ -1,4 +1,502 @@
 [[versions]]
+version = "0.9.0"
+date = "2026-12-25"
+
+[[versions.entries]]
+type = "feature"
+pr = 507
+guide = "images-and-links.md#file-paths"
+en = "Click a file path in the output, such as `src/main.rs:12:5`, to open it at its line in your editor, in a split pane for a terminal editor."
+fr = "Cliquez sur un chemin de fichier dans une sortie, comme `src/main.rs:12:5`, pour l'ouvrir à sa ligne dans votre éditeur, dans un panneau divisé pour un éditeur de terminal."
+es = "Haga clic en una ruta de archivo de la salida, como `src/main.rs:12:5`, para abrirla en su línea en su editor, en un panel dividido para un editor de terminal."
+de = "Klicken Sie auf einen Dateipfad in der Ausgabe, etwa `src/main.rs:12:5`, um ihn in seiner Zeile in Ihrem Editor zu öffnen, bei einem Terminal-Editor in einem geteilten Bereich."
+it = "Fai clic su un percorso di file nell'output, come `src/main.rs:12:5`, per aprirlo alla sua riga nel tuo editor, in un riquadro diviso per un editor di terminale."
+
+[[versions.entries]]
+type = "change"
+pr = 507
+guide = "images-and-links.md#file-paths"
+en = "`file:` links to a file now open like file paths: in your editor for a text file, or by your rule for its extension."
+fr = "Les liens `file:` vers un fichier s'ouvrent désormais comme les chemins de fichiers : dans votre éditeur pour un fichier texte, ou selon votre règle pour son extension."
+es = "Los enlaces `file:` a un archivo se abren ahora como las rutas de archivos: en su editor para un archivo de texto, o según su regla para su extensión."
+de = "`file:`-Links auf eine Datei öffnen sich jetzt wie Dateipfade: bei Textdateien in Ihrem Editor oder nach Ihrer Regel für die Endung."
+it = "I link `file:` a un file si aprono ora come i percorsi di file: nel tuo editor per un file di testo, o secondo la tua regola per l'estensione."
+
+[[versions.entries]]
+type = "feature"
+pr = 507
+guide = "configuration.md#links"
+en = "The settings have a new **Links** section: switch clickable file paths on or off and edit the rules that choose how files open by extension."
+fr = "Les réglages ont une nouvelle section **Liens** : activez ou désactivez les chemins de fichiers cliquables et modifiez les règles qui choisissent comment les fichiers s’ouvrent selon leur extension."
+es = "Los ajustes tienen una nueva sección **Enlaces**: active o desactive las rutas de archivos clicables y edite las reglas que eligen cómo se abren los archivos según su extensión."
+de = "Die Einstellungen haben einen neuen Abschnitt **Links**: Schalten Sie anklickbare Dateipfade ein oder aus und bearbeiten Sie die Regeln, die je nach Endung wählen, wie Dateien geöffnet werden."
+it = "Le impostazioni hanno una nuova sezione **Collegamenti**: attiva o disattiva i percorsi di file cliccabili e modifica le regole che scelgono come si aprono i file in base all’estensione."
+
+[[versions.entries]]
+type = "feature"
+pr = 508
+guide = "hints.md#entering-the-mode"
+en = "Label the URLs, identifiers, numbers and your own patterns on screen with Ctrl+Shift+Space, then copy, open or insert one or several from the keyboard."
+fr = "Étiquetez les URL, identifiants, nombres et vos propres motifs à l'écran avec Ctrl+Shift+Space, puis copiez, ouvrez ou insérez-en un ou plusieurs au clavier."
+es = "Etiqueta las URL, identificadores, números y tus propios patrones en pantalla con Ctrl+Shift+Space y copia, abre o inserta uno o varios desde el teclado."
+de = "Beschrifte URLs, Kennungen, Zahlen und eigene Muster auf dem Bildschirm mit Ctrl+Shift+Space und kopiere, öffne oder füge eines oder mehrere per Tastatur ein."
+it = "Etichetta URL, identificatori, numeri e i tuoi modelli a schermo con Ctrl+Shift+Space, poi copiane, aprine o inseriscine uno o più dalla tastiera."
+
+[[versions.entries]]
+type = "feature"
+pr = 508
+guide = "hints.md#what-is-detected"
+en = "The hint mode also labels the existing file paths shown on screen, to copy, insert or open them at their line."
+fr = "Le mode hints étiquette aussi les chemins de fichiers existants affichés à l'écran, pour les copier, les insérer ou les ouvrir à leur ligne."
+es = "El modo de etiquetas marca también las rutas de archivos existentes en pantalla, para copiarlas, insertarlas o abrirlas en su línea."
+de = "Der Hinweismodus beschriftet auch die vorhandenen Dateipfade auf dem Bildschirm, um sie zu kopieren, einzufügen oder an ihrer Zeile zu öffnen."
+it = "La modalità etichette contrassegna anche i percorsi di file esistenti a schermo, per copiarli, inserirli o aprirli alla loro riga."
+
+[[versions.entries]]
+type = "feature"
+pr = 508
+guide = "configuration.md#hints"
+en = "Your own hint patterns can be edited in the new Hints section of the settings."
+fr = "Vos propres motifs de hints se modifient dans la nouvelle section Hints des réglages."
+es = "Sus propios patrones de hints se editan en la nueva sección Hints de los ajustes."
+de = "Eigene Hint-Muster lassen sich im neuen Bereich Hints der Einstellungen bearbeiten."
+it = "I tuoi modelli di hint si modificano nella nuova sezione Hints delle impostazioni."
+
+[[versions.entries]]
+type = "feature"
+pr = 513
+guide = "command-blocks.md#bookmarks"
+en = "Bookmark command blocks: mark them with their icon or Ctrl+Shift+M, move between bookmarks with Ctrl+Alt+PageUp/PageDown, and keep them when the history is full."
+fr = "Signets sur les blocs de commande : marquez-les par leur icône ou Ctrl+Shift+M, allez de signet en signet avec Ctrl+Alt+PageUp/PageDown, et gardez-les quand l'historique est plein."
+es = "Marcadores en los bloques de comandos: márquelos con su icono o Ctrl+Shift+M, vaya de marcador en marcador con Ctrl+Alt+PageUp/PageDown y consérvelos cuando el historial está lleno."
+de = "Lesezeichen für Befehlsblöcke: mit ihrem Symbol oder Ctrl+Shift+M setzen, mit Ctrl+Alt+PageUp/PageDown zwischen ihnen wechseln und sie behalten, wenn der Verlauf voll ist."
+it = "Segnalibri sui blocchi di comando: aggiungeteli con la loro icona o Ctrl+Shift+M, passate da uno all'altro con Ctrl+Alt+PageUp/PageDown e conservateli quando la cronologia è piena."
+
+[[versions.entries]]
+type = "feature"
+pr = 513
+guide = "command-blocks.md#bookmarks"
+en = "Bookmarks, their names and their blocks come back when a window is taken back after a crash, a close that keeps its programs or an update."
+fr = "Les signets, leurs noms et leurs blocs reviennent quand une fenêtre est reprise après un plantage, une fermeture qui garde ses programmes ou une mise à jour."
+es = "Los marcadores, sus nombres y sus bloques vuelven cuando se recupera una ventana tras un fallo, un cierre que conserva sus programas o una actualización."
+de = "Lesezeichen, ihre Namen und ihre Blöcke kommen zurück, wenn ein Fenster nach einem Absturz, einem Schließen mit erhaltenen Programmen oder einer Aktualisierung wieder übernommen wird."
+it = "I segnalibri, i loro nomi e i loro blocchi tornano quando una finestra viene ripresa dopo un crash, una chiusura che conserva i programmi o un aggiornamento."
+
+[[versions.entries]]
+type = "feature"
+pr = 513
+guide = "command-blocks.md#bookmarks"
+en = "List the bookmarked blocks of a pane with Ctrl+Alt+B or the command palette, filter them and jump to one."
+fr = "Listez les blocs marqués d'un panneau avec Ctrl+Alt+B ou la palette de commandes, filtrez-les et allez à l'un d'eux."
+es = "Lista los bloques marcados de un panel con Ctrl+Alt+B o la paleta de comandos, fíltralos y salta a uno."
+de = "Die markierten Blöcke eines Bereichs mit Ctrl+Alt+B oder der Befehlspalette auflisten, filtern und anspringen."
+it = "Elenca i blocchi contrassegnati di un riquadro con Ctrl+Alt+B o la tavolozza dei comandi, filtrali e salta a uno."
+
+[[versions.entries]]
+type = "feature"
+pr = 513
+guide = "command-blocks.md#bookmarks"
+en = "Name a bookmark: from the right-click menu or the command palette, or with a double click on the name, shown at the top right of the block."
+fr = "Nommez un signet : depuis le menu du clic droit ou la palette de commandes, ou par un double clic sur le nom, affiché en haut à droite du bloc."
+es = "Ponga nombre a un marcador: desde el menú del clic derecho o la paleta de comandos, o con doble clic en el nombre, que aparece arriba a la derecha del bloque."
+de = "Benennen Sie ein Lesezeichen: über das Rechtsklickmenü oder die Befehlspalette oder per Doppelklick auf den Namen, der oben rechts am Block steht."
+it = "Dai un nome a un segnalibro: dal menu del clic destro o dalla tavolozza dei comandi, o con un doppio clic sul nome, mostrato in alto a destra del blocco."
+
+[[versions.entries]]
+type = "fix"
+pr = 514
+guide = "keybindings.md#text-fields"
+en = "Click in the field of the command palette, the name box, the search bar or a snippet value to place the caret there."
+fr = "Cliquez dans le champ de la palette de commandes, de la boîte de nommage, de la barre de recherche ou dans une valeur de snippet pour y placer le curseur."
+es = "Haga clic en el campo de la paleta de comandos, del cuadro de nombre, de la barra de búsqueda o en un valor de snippet para colocar allí el cursor."
+de = "Ein Klick in das Feld der Befehlspalette, des Namensdialogs, der Suchleiste oder in einen Snippet-Wert setzt den Cursor an diese Stelle."
+it = "Fai clic nel campo della palette dei comandi, della finestra del nome, della barra di ricerca o in un valore di uno snippet per posizionarvi il cursore."
+
+[[versions.entries]]
+type = "fix"
+pr = 514
+guide = "keybindings.md#text-fields"
+en = "In the command palette and the box that names a tab, a bookmark or a layout, move the caret, select, copy, cut and paste to correct the typed text."
+fr = "Dans la palette de commandes et la boîte qui nomme un onglet, un signet ou une disposition, déplacez le curseur, sélectionnez, copiez, coupez et collez pour corriger le texte saisi."
+es = "En la paleta de comandos y en el cuadro que nombra una pestaña, un marcador o una disposición, mueva el cursor, seleccione, copie, corte y pegue para corregir el texto escrito."
+de = "In der Befehlspalette und im Fenster, das einen Tab, ein Lesezeichen oder ein Layout benennt, lässt sich der getippte Text korrigieren: Cursor bewegen, markieren, kopieren, ausschneiden und einfügen."
+it = "Nella tavolozza dei comandi e nella casella che dà un nome a una scheda, a un segnalibro o a una disposizione, sposta il cursore, seleziona, copia, taglia e incolla per correggere il testo digitato."
+
+[[versions.entries]]
+type = "fix"
+pr = 514
+guide = "command-blocks.md#searching-the-history"
+en = "In the search bar, select part of the text, move by word, copy and cut to correct the typed query."
+fr = "Dans la barre de recherche, sélectionnez une partie du texte, déplacez-vous par mot, copiez et coupez pour corriger la requête saisie."
+es = "En la barra de búsqueda, seleccione parte del texto, muévase por palabras, copie y corte para corregir la consulta escrita."
+de = "In der Suchleiste lässt sich der Suchtext korrigieren: einen Teil markieren, wortweise bewegen, kopieren und ausschneiden."
+it = "Nella barra di ricerca, seleziona parte del testo, spostati per parole, copia e taglia per correggere la ricerca digitata."
+
+[[versions.entries]]
+type = "fix"
+pr = 514
+guide = "snippets.md#filling-the-parameters"
+en = "In the values of a snippet, select part of the text, move by word, copy, cut and paste."
+fr = "Dans les valeurs d'un snippet, sélectionnez une partie du texte, déplacez-vous par mot, copiez, coupez et collez."
+es = "En los valores de un snippet, seleccione parte del texto, muévase por palabras, copie, corte y pegue."
+de = "In den Werten eines Snippets lässt sich ein Teil markieren, wortweise bewegen, kopieren, ausschneiden und einfügen."
+it = "Nei valori di uno snippet, seleziona parte del testo, spostati per parole, copia, taglia e incolla."
+
+[[versions.entries]]
+type = "feature"
+pr = 515
+guide = "command-blocks.md#structured-view"
+en = "In the structured view, fold the nodes of a tree, sort a table by clicking a column header, and filter rows or nodes from the line at the top of the view."
+fr = "Dans la vue structurée, repliez les nœuds d'un arbre, triez un tableau en cliquant sur un en-tête de colonne, et filtrez les lignes ou les nœuds depuis la ligne en tête de la vue."
+es = "En la vista estructurada, pliegue los nodos de un árbol, ordene una tabla haciendo clic en el encabezado de una columna y filtre las filas o los nodos desde la línea superior de la vista."
+de = "In der strukturierten Ansicht Knoten eines Baums einklappen, eine Tabelle per Klick auf eine Spaltenüberschrift sortieren und Zeilen oder Knoten in der Zeile oben in der Ansicht filtern."
+it = "Nella vista strutturata comprimi i nodi di un albero, ordina una tabella con un clic sull'intestazione di una colonna e filtra righe o nodi dalla riga in cima alla vista."
+
+[[versions.entries]]
+type = "feature"
+pr = 515
+guide = "command-blocks.md#structured-view"
+en = "Right-click in the structured view to copy a value, a row, a subtree, a jq path or the whole output, or to export it as JSON, YAML, TOML, CSV or Markdown, as shown or in full."
+fr = "Faites un clic droit dans la vue structurée pour copier une valeur, une ligne, un sous-arbre, un chemin jq ou toute la sortie, ou l'exporter en JSON, YAML, TOML, CSV ou Markdown, tel qu'affiché ou en entier."
+es = "Haga clic derecho en la vista estructurada para copiar un valor, una fila, un subárbol, una ruta jq o toda la salida, o exportarla como JSON, YAML, TOML, CSV o Markdown, tal como se muestra o completa."
+de = "Per Rechtsklick in der strukturierten Ansicht einen Wert, eine Zeile, einen Teilbaum, einen jq-Pfad oder die ganze Ausgabe kopieren oder als JSON, YAML, TOML, CSV oder Markdown exportieren, wie angezeigt oder vollständig."
+it = "Con un clic destro nella vista strutturata copia un valore, una riga, un sottoalbero, un percorso jq o tutto l'output, oppure esportalo come JSON, YAML, TOML, CSV o Markdown, come visualizzato o completo."
+
+[[versions.entries]]
+type = "feature"
+pr = 515
+guide = "command-blocks.md#structured-view"
+en = "Show a JSON, YAML, TOML, CSV or column aligned output as a tree or a table inside its block, with the label on its command line, the right-click menu or Ctrl+Shift+J."
+fr = "Affiche une sortie JSON, YAML, TOML, CSV ou alignée en colonnes en arbre ou en tableau dans son bloc, par l'étiquette de sa ligne de commande, le menu du clic droit ou Ctrl+Shift+J."
+es = "Muestra una salida JSON, YAML, TOML, CSV o alineada en columnas como árbol o tabla dentro de su bloque, con la etiqueta de su línea de comando, el menú contextual o Ctrl+Shift+J."
+de = "Zeigt eine JSON-, YAML-, TOML-, CSV- oder in Spalten ausgerichtete Ausgabe als Baum oder Tabelle in ihrem Block an, über das Etikett der Befehlszeile, das Kontextmenü oder Ctrl+Shift+J."
+it = "Mostra un output JSON, YAML, TOML, CSV o allineato in colonne come albero o tabella nel suo blocco, con l'etichetta della riga di comando, il menu contestuale o Ctrl+Shift+J."
+
+[[versions.entries]]
+type = "feature"
+pr = 515
+guide = "command-blocks.md#structured-view"
+en = "Show the structured view of a running command for CSV, TSV, JSON Lines and aligned tables; it follows the output as it comes."
+fr = "Affiche la vue structurée d'une commande en cours pour le CSV, le TSV, le JSON Lines et les tableaux alignés ; elle suit la sortie au fur et à mesure."
+es = "Muestra la vista estructurada de un comando en ejecución para CSV, TSV, JSON Lines y tablas alineadas; sigue la salida a medida que llega."
+de = "Zeigt die strukturierte Ansicht eines laufenden Befehls für CSV, TSV, JSON Lines und ausgerichtete Tabellen; sie folgt der Ausgabe."
+it = "Mostra la vista strutturata di un comando in esecuzione per CSV, TSV, JSON Lines e tabelle allineate; segue l'output man mano che arriva."
+
+[[versions.entries]]
+type = "fix"
+pr = 517
+guide = "command-blocks.md#scrolling"
+en = "Scrolling past the start of a long command output goes on to the previous commands."
+fr = "Au début d'une longue sortie de commande, le défilement continue vers les commandes précédentes."
+es = "Al llegar al principio de una salida larga, el desplazamiento sigue hacia los comandos anteriores."
+de = "Am Anfang einer langen Befehlsausgabe scrollt man weiter zu den vorherigen Befehlen."
+it = "All'inizio di un lungo output, lo scorrimento continua verso i comandi precedenti."
+
+[[versions.entries]]
+type = "fix"
+pr = 518
+en = "A history search for a regular expression starting with ^ now finds every line, not only the first ones."
+fr = "La recherche dans l'historique d'une expression régulière commençant par ^ trouve désormais toutes les lignes, et non plus seulement les premières."
+es = "La búsqueda en el historial de una expresión regular que empieza por ^ encuentra ahora todas las líneas, no solo las primeras."
+de = "Die Verlaufssuche nach einem regulären Ausdruck, der mit ^ beginnt, findet jetzt alle Zeilen und nicht nur die ersten."
+it = "La ricerca nella cronologia di un'espressione regolare che inizia con ^ ora trova tutte le righe, non solo le prime."
+
+[[versions.entries]]
+type = "feature"
+pr = 518
+guide = "triggers.md#creating-a-trigger-from-a-selection"
+en = "Create a trigger from the selected text, with the right-click menu or the command palette."
+fr = "Créer un trigger depuis le texte sélectionné, avec le menu du clic droit ou la palette de commandes."
+es = "Cree un disparador a partir del texto seleccionado, con el menú del clic derecho o la paleta de comandos."
+de = "Aus dem ausgewählten Text lässt sich ein Trigger erstellen, über das Rechtsklickmenü oder die Befehlspalette."
+it = "Crea un trigger dal testo selezionato, dal menu del clic destro o dalla tavolozza dei comandi."
+
+[[versions.entries]]
+type = "feature"
+pr = 518
+guide = "triggers.md#notifications"
+en = "Get a desktop notification when the output of a running command matches a trigger, such as a password prompt or the end of a build."
+fr = "Recevez une notification quand la sortie d'une commande en cours correspond à un trigger, par exemple une demande de mot de passe ou la fin d'une compilation."
+es = "Reciba una notificación cuando la salida de un comando en ejecución coincida con un trigger, como una petición de contraseña o el fin de una compilación."
+de = "Erhalten Sie eine Benachrichtigung, wenn die Ausgabe eines laufenden Befehls zu einem Trigger passt, etwa bei einer Passwortabfrage oder am Ende eines Builds."
+it = "Ricevete una notifica quando l'output di un comando in esecuzione corrisponde a un trigger, per esempio una richiesta di password o la fine di una compilazione."
+
+[[versions.entries]]
+type = "feature"
+pr = 518
+guide = "triggers.md#highlighting"
+en = "Highlight the matches of your own patterns, or their whole line, in the output of commands."
+fr = "Surlignez les correspondances de vos propres motifs, ou leur ligne entière, dans la sortie des commandes."
+es = "Resalte las coincidencias de sus propios patrones, o la línea entera, en la salida de los comandos."
+de = "Heben Sie die Treffer eigener Muster, oder ihre ganze Zeile, in der Ausgabe von Befehlen hervor."
+it = "Evidenziate le corrispondenze dei vostri modelli, o la loro riga intera, nell'output dei comandi."
+
+[[versions.entries]]
+type = "fix"
+pr = 518
+en = "The notification of a trigger is no longer replaced by the one of the finished command."
+fr = "La notification d'un trigger n'est plus remplacée par celle de la fin de la commande."
+es = "La notificación de un trigger ya no la sustituye la del comando terminado."
+de = "Die Benachrichtigung eines Triggers wird nicht mehr durch die des beendeten Befehls ersetzt."
+it = "La notifica di un trigger non viene più sostituita da quella del comando terminato."
+
+[[versions.entries]]
+type = "change"
+pr = 518
+en = "The pattern field of the trigger editor takes the full width and wraps on several lines."
+fr = "Le champ du motif, dans l'éditeur de trigger, prend toute la largeur et passe à la ligne."
+es = "El campo del patrón del editor de triggers ocupa todo el ancho y ajusta en varias líneas."
+de = "Das Musterfeld im Trigger-Editor nutzt die ganze Breite und bricht über mehrere Zeilen um."
+it = "Il campo del motivo nell'editor dei trigger occupa tutta la larghezza e va a capo su più righe."
+
+[[versions.entries]]
+type = "change"
+pr = 518
+en = "The sidebar of the settings tab is wider."
+fr = "La barre latérale de l'onglet des réglages est plus large."
+es = "La barra lateral de la pestaña de ajustes es más ancha."
+de = "Die Seitenleiste des Einstellungs-Tabs ist breiter."
+it = "La barra laterale della scheda delle impostazioni è più larga."
+
+[[versions.entries]]
+type = "feature"
+pr = 518
+guide = "triggers.md#bookmarks"
+en = "Triggers can bookmark the command block whose output matches them, under their name."
+fr = "Les déclencheurs peuvent poser un signet, à leur nom, sur le bloc de commande dont la sortie correspond."
+es = "Los disparadores pueden poner un marcador, con su nombre, en el bloque del comando cuya salida coincide."
+de = "Trigger können auf dem Befehlsblock, dessen Ausgabe passt, ein Lesezeichen mit ihrem Namen setzen."
+it = "I trigger possono mettere un segnalibro, con il loro nome, sul blocco del comando il cui output corrisponde."
+
+[[versions.entries]]
+type = "feature"
+pr = 518
+guide = "triggers.md#in-the-settings"
+en = "Turn the built-in triggers on and off, and turn off or delete your own, in the Triggers section of the settings."
+fr = "Activez ou désactivez les triggers prêts à l'emploi, et désactivez ou supprimez les vôtres, dans la section Triggers des paramètres."
+es = "Active o desactive los disparadores incluidos, y desactive o elimine los suyos, en la sección Disparadores de los ajustes."
+de = "Im Abschnitt Trigger der Einstellungen schalten Sie die mitgelieferten Trigger ein und aus und deaktivieren oder löschen Ihre eigenen."
+it = "Attiva o disattiva i trigger inclusi, e disattiva o elimina i tuoi, nella sezione Trigger delle impostazioni."
+
+[[versions.entries]]
+type = "feature"
+pr = 518
+guide = "triggers.md#the-trigger-editor"
+en = "Write your own triggers in the settings, with a live preview of the lines of the active pane that match, or customize a built-in one."
+fr = "Écrivez vos propres triggers dans les paramètres, avec un aperçu en direct des lignes du panneau actif qui correspondent, ou personnalisez un trigger prêt à l'emploi."
+es = "Escriba sus propios disparadores en los ajustes, con una vista previa en directo de las líneas del panel activo que coinciden, o personalice uno incluido."
+de = "Schreiben Sie eigene Trigger in den Einstellungen, mit einer Live-Vorschau der passenden Zeilen des aktiven Bereichs, oder passen Sie einen mitgelieferten an."
+it = "Scrivi i tuoi trigger nelle impostazioni, con un'anteprima in tempo reale delle righe corrispondenti del riquadro attivo, o personalizzane uno incluso."
+
+[[versions.entries]]
+type = "feature"
+pr = 519
+guide = "keybindings.md#key-sequences"
+en = "Bind actions to key sequences such as Ctrl+A V, and switch to modes where single keys resize panes, move between them, manage tabs or scroll (keybindings.toml)."
+fr = "Liez des actions à des séquences de touches comme Ctrl+A V, et passez dans des modes où de simples touches redimensionnent les panneaux, les parcourent, gèrent les onglets ou font défiler (keybindings.toml)."
+es = "Asigne acciones a secuencias de teclas como Ctrl+A V y entre en modos donde teclas simples redimensionan los paneles, se mueven entre ellos, gestionan las pestañas o desplazan la vista (keybindings.toml)."
+de = "Belegen Sie Aktionen mit Tastenfolgen wie Ctrl+A V und wechseln Sie in Modi, in denen einzelne Tasten Bereiche vergrößern, zwischen ihnen wechseln, Tabs verwalten oder scrollen (keybindings.toml)."
+it = "Assegna azioni a sequenze di tasti come Ctrl+A V ed entra in modalità in cui singoli tasti ridimensionano i riquadri, si spostano tra di essi, gestiscono le schede o scorrono (keybindings.toml)."
+
+[[versions.entries]]
+type = "feature"
+pr = 519
+guide = "keybindings.md#changing-shortcuts"
+en = "Capture key sequences in the settings: click +, type the keys, then Enter. A shortcut that would also start a sequence is refused."
+fr = "Saisissez des séquences de touches dans les paramètres : cliquez sur +, tapez les touches, puis Entrée. Un raccourci qui commencerait aussi une séquence est refusé."
+es = "Capture secuencias de teclas en los ajustes: haga clic en +, teclee las teclas y pulse Intro. Se rechaza un atajo que además iniciaría una secuencia."
+de = "Erfassen Sie Tastensequenzen in den Einstellungen: Klicken Sie auf +, tippen Sie die Tasten und dann die Eingabetaste. Ein Kürzel, das zugleich eine Sequenz beginnen würde, wird abgelehnt."
+it = "Acquisisci sequenze di tasti nelle impostazioni: fai clic su +, digita i tasti e poi Invio. Una scorciatoia che inizierebbe anche una sequenza viene rifiutata."
+
+[[versions.entries]]
+type = "feature"
+pr = 519
+guide = "keybindings.md#modes"
+en = "Manage the modes in the Keyboard section of the settings: change their keys, choose which ones leave the mode, create, rename and delete your own modes, and restore the built-in ones."
+fr = "Gérez les modes dans la section Clavier des paramètres : modifiez leurs touches, choisissez celles qui quittent le mode, créez, renommez et supprimez vos modes, et rétablissez les modes intégrés."
+es = "Gestione los modos en la sección Teclado de los ajustes: cambie sus teclas, elija cuáles salen del modo, cree, renombre y elimine sus modos y restablezca los integrados."
+de = "Verwalten Sie die Modi im Abschnitt Tastatur der Einstellungen: Ändern Sie ihre Tasten, legen Sie fest, welche den Modus verlassen, erstellen, benennen und löschen Sie eigene Modi und stellen Sie die eingebauten wieder her."
+it = "Gestisci le modalità nella sezione Tastiera delle impostazioni: modifica i loro tasti, scegli quali escono dalla modalità, crea, rinomina ed elimina le tue modalità e ripristina quelle integrate."
+
+[[versions.entries]]
+type = "feature"
+pr = 519
+guide = "keybindings.md#action-names"
+en = "New actions to bind to a key: scroll one line up or down, and move the tab to the left or right."
+fr = "Nouvelles actions à associer à une touche : défiler d'une ligne vers le haut ou le bas, et déplacer l'onglet vers la gauche ou la droite."
+es = "Nuevas acciones para asignar a una tecla: desplazar una línea arriba o abajo y mover la pestaña a la izquierda o a la derecha."
+de = "Neue Aktionen zum Belegen mit einer Taste: eine Zeile nach oben oder unten blättern und den Tab nach links oder rechts verschieben."
+it = "Nuove azioni da assegnare a un tasto: scorrere di una riga su o giù e spostare la scheda a sinistra o a destra."
+
+[[versions.entries]]
+type = "feature"
+pr = 519
+guide = "tabs-and-panes.md#command-palette"
+en = "The command palette lists an entry to enter each mode, with the shortcut bound to it."
+fr = "La palette de commandes propose d'entrer dans chaque mode, avec le raccourci qui y mène."
+es = "La paleta de comandos ofrece entrar en cada modo, con el atajo asignado."
+de = "Die Befehlspalette bietet an, in jeden Modus zu wechseln, mit dem dafür belegten Tastenkürzel."
+it = "La tavolozza dei comandi permette di entrare in ogni modalità, con la scorciatoia che la attiva."
+
+[[versions.entries]]
+type = "feature"
+pr = 519
+guide = "keybindings.md#key-help"
+en = "While typing a key sequence or in a mode, a badge shows where you are and a list of the next keys appears after a short delay."
+fr = "Pendant une séquence de touches ou dans un mode, un badge indique où vous en êtes et la liste des touches suivantes apparaît après un court délai."
+es = "Durante una secuencia de teclas o en un modo, una insignia indica dónde está y la lista de las teclas siguientes aparece tras una breve espera."
+de = "Während einer Tastenfolge oder in einem Modus zeigt eine Markierung, wo Sie sind, und nach kurzer Wartezeit erscheint die Liste der nächsten Tasten."
+it = "Durante una sequenza di tasti o in una modalità, un indicatore mostra dove ci si trova e dopo una breve attesa compare l'elenco dei tasti successivi."
+
+[[versions.entries]]
+type = "feature"
+pr = 525
+guide = "configuration.md#settings-tab"
+en = "Find an action or a mode from the search of the settings: the shortcuts list only keeps the actions found, and the modes found unfold with their keys."
+fr = "Trouvez une action ou un mode depuis la recherche des paramètres : la liste des raccourcis ne garde que les actions trouvées, et les modes trouvés se déplient avec leurs touches."
+es = "Encuentre una acción o un modo desde la búsqueda de los ajustes: la lista de atajos solo conserva las acciones encontradas, y los modos encontrados se despliegan con sus teclas."
+de = "Finden Sie eine Aktion oder einen Modus über die Suche der Einstellungen: Die Liste der Tastenkürzel behält nur die gefundenen Aktionen, und die gefundenen Modi klappen mit ihren Tasten aus."
+it = "Trova un'azione o una modalità dalla ricerca delle impostazioni: l'elenco delle scorciatoie tiene solo le azioni trovate, e le modalità trovate si espandono con i loro tasti."
+
+[[versions.entries]]
+type = "feature"
+pr = 525
+guide = "configuration.md#settings-tab"
+en = "Find your profiles, layouts, snippets and triggers by name from the search of the settings, as well as the colors of the theme editor, the built-in triggers, the fields of a profile or a layout and the texts of the other lists. A snippet found shows in its location, its folders open."
+fr = "Trouvez vos profils, layouts, snippets et triggers par leur nom depuis la recherche des paramètres, ainsi que les couleurs de l'éditeur de thème, les triggers prêts à l'emploi, les champs d'un profil ou d'un layout et les textes des autres listes. Un snippet trouvé s'affiche dans son emplacement, ses dossiers ouverts."
+es = "Encuentre sus perfiles, diseños, snippets y disparadores por su nombre desde la búsqueda de los ajustes, así como los colores del editor de temas, los disparadores integrados, los campos de un perfil o de un diseño y los textos de las demás listas. Un snippet encontrado se muestra en su ubicación, con sus carpetas abiertas."
+de = "Finden Sie Ihre Profile, Layouts, Snippets und Trigger über die Suche der Einstellungen nach Namen, ebenso die Farben des Design-Editors, die mitgelieferten Trigger, die Felder eines Profils oder Layouts und die Texte der anderen Listen. Ein gefundenes Snippet erscheint an seinem Speicherort mit geöffneten Ordnern."
+it = "Trova i tuoi profili, layout, snippet e trigger per nome dalla ricerca delle impostazioni, oltre ai colori dell'editor dei temi, ai trigger integrati, ai campi di un profilo o di un layout e ai testi degli altri elenchi. Uno snippet trovato è mostrato nella sua posizione, con le cartelle aperte."
+
+[[versions.entries]]
+type = "feature"
+pr = 525
+guide = "configuration.md#settings-tab"
+en = "Search the settings: the field above the sidebar keeps the sections holding a name, a setting or a key of the configuration file. It has the keyboard when the settings open, and `Ctrl+Shift+F` goes back to it."
+fr = "Recherchez dans les paramètres : le champ au-dessus de la barre latérale garde les sections qui contiennent un nom, un paramètre ou une clé du fichier de configuration. Il a le clavier à l'ouverture des paramètres, et `Ctrl+Shift+F` y revient."
+es = "Busque en los ajustes: el campo sobre la barra lateral conserva las secciones que contienen un nombre, un ajuste o una clave del archivo de configuración. Tiene el teclado al abrir los ajustes, y `Ctrl+Shift+F` vuelve a él."
+de = "Durchsuchen Sie die Einstellungen: Das Feld über der Seitenleiste behält die Abschnitte, die einen Namen, eine Einstellung oder einen Schlüssel der Konfigurationsdatei enthalten. Es hat beim Öffnen der Einstellungen die Tastatur, und `Ctrl+Shift+F` führt dorthin zurück."
+it = "Cerca nelle impostazioni: il campo sopra la barra laterale tiene le sezioni che contengono un nome, un'impostazione o una chiave del file di configurazione. Ha la tastiera all'apertura delle impostazioni, e `Ctrl+Shift+F` ci torna."
+
+[[versions.entries]]
+type = "feature"
+pr = 525
+guide = "configuration.md#settings-tab"
+en = "See what a search finds in the settings: the text is highlighted in the page, which scrolls to the first match. Titles of boxes are searched too."
+fr = "Voyez ce qu'une recherche trouve dans les paramètres : le texte est surligné dans la page, qui défile jusqu'à la première correspondance. Les titres des cadres sont aussi cherchés."
+es = "Vea lo que una búsqueda encuentra en los ajustes: el texto se resalta en la página, que se desplaza hasta la primera coincidencia. También se buscan los títulos de los recuadros."
+de = "Sehen Sie, was eine Suche in den Einstellungen findet: Der Text wird auf der Seite hervorgehoben, die zum ersten Treffer rollt. Auch die Titel der Rahmen werden durchsucht."
+it = "Vedi ciò che una ricerca trova nelle impostazioni: il testo è evidenziato nella pagina, che scorre fino alla prima corrispondenza. Si cercano anche i titoli dei riquadri."
+
+[[versions.entries]]
+type = "feature"
+pr = 525
+guide = "configuration.md#settings-tab"
+en = "The sidebar of the settings sorts its sections into titled groups: Appearance, Terminal, Keyboard and automation, Sessions and Application."
+fr = "La barre latérale des paramètres range ses sections dans des groupes titrés : Apparence, Terminal, Clavier et automatisation, Sessions et Application."
+es = "La barra lateral de los ajustes ordena sus secciones en grupos con título: Apariencia, Terminal, Teclado y automatización, Sesiones y Aplicación."
+de = "Die Seitenleiste der Einstellungen ordnet ihre Abschnitte in betitelte Gruppen: Darstellung, Terminal, Tastatur und Automatisierung, Sitzungen und Anwendung."
+it = "La barra laterale delle impostazioni ordina le sue sezioni in gruppi con titolo: Aspetto, Terminale, Tastiera e automazione, Sessioni e Applicazione."
+
+[[versions.entries]]
+type = "feature"
+pr = 526
+guide = "remote-control.md"
+en = "Control Graphene from the command line: `graphene ctl list` lists the windows, tabs and panes with their ids, directories and running commands, as a tree or as JSON for your scripts, and narrows the list with `--match`. The new setting **Allow remote control** turns it off."
+fr = "Pilotez Graphene depuis la ligne de commande : `graphene ctl list` liste les fenêtres, onglets et panneaux avec leurs identifiants, répertoires et commandes en cours, en arbre ou en JSON pour vos scripts, et restreint la liste avec `--match`. Le nouveau paramètre **Autoriser le pilotage** permet de le désactiver."
+es = "Controle Graphene desde la línea de comandos: `graphene ctl list` lista las ventanas, pestañas y paneles con sus identificadores, directorios y comandos en ejecución, en árbol o en JSON para sus scripts, y acota la lista con `--match`. El nuevo ajuste **Permitir el control remoto** permite desactivarlo."
+de = "Steuern Sie Graphene von der Befehlszeile aus: `graphene ctl list` listet Fenster, Tabs und Bereiche mit ihren Kennungen, Verzeichnissen und laufenden Befehlen auf, als Baum oder als JSON für Ihre Skripte, und grenzt die Liste mit `--match` ein. Die neue Einstellung **Fernsteuerung erlauben** schaltet es aus."
+it = "Controlla Graphene dalla riga di comando: `graphene ctl list` elenca finestre, schede e riquadri con i loro identificatori, directory e comandi in esecuzione, ad albero o in JSON per i tuoi script, e restringe l'elenco con `--match`. La nuova impostazione **Consenti il controllo remoto** lo disattiva."
+
+[[versions.entries]]
+type = "feature"
+pr = 526
+guide = "remote-control.md#act-on-a-detached-window"
+en = "Drive a window closed with its programs kept in the background: `graphene ctl` reads its panes (`get-text`), types in them (`send-text`, `send-key`) and closes them (`close`) without opening it, and `graphene ctl show` opens it again."
+fr = "Pilotez une fenêtre fermée dont les programmes continuent en arrière-plan : `graphene ctl` lit ses panneaux (`get-text`), y tape du texte ou des touches (`send-text`, `send-key`) et les ferme (`close`) sans l'ouvrir, et `graphene ctl show` la rouvre."
+es = "Controle una ventana cerrada cuyos programas siguen en segundo plano: `graphene ctl` lee sus paneles (`get-text`), escribe en ellos (`send-text`, `send-key`) y los cierra (`close`) sin abrirla, y `graphene ctl show` la vuelve a abrir."
+de = "Steuern Sie ein geschlossenes Fenster, dessen Programme im Hintergrund weiterlaufen: `graphene ctl` liest seine Bereiche (`get-text`), schreibt in sie (`send-text`, `send-key`) und schließt sie (`close`), ohne es zu öffnen, und `graphene ctl show` öffnet es wieder."
+it = "Controlla una finestra chiusa i cui programmi continuano in background: `graphene ctl` legge i suoi riquadri (`get-text`), vi scrive (`send-text`, `send-key`) e li chiude (`close`) senza aprirla, e `graphene ctl show` la riapre."
+
+[[versions.entries]]
+type = "feature"
+pr = 526
+guide = "remote-control.md#open-windows-tabs-and-panes"
+en = "Drive your windows from a script: `graphene ctl` opens tabs (`new-tab`), splits, closes and focuses panes (`split`, `close`, `focus`), and types text or keys in them (`send-text`, `send-key`). Choose the target by id or with `--match`; the new ids are printed, as JSON with `--json`."
+fr = "Pilotez vos fenêtres depuis un script : `graphene ctl` ouvre des onglets (`new-tab`), divise, ferme les panneaux ou leur donne le focus (`split`, `close`, `focus`), et y tape du texte ou des touches (`send-text`, `send-key`). Choisissez la cible par identifiant ou avec `--match` ; les nouveaux identifiants sont affichés, en JSON avec `--json`."
+es = "Controle sus ventanas desde un script: `graphene ctl` abre pestañas (`new-tab`), divide, cierra y da el foco a los paneles (`split`, `close`, `focus`), y escribe texto o teclas en ellos (`send-text`, `send-key`). Elija el destino por identificador o con `--match`; los nuevos identificadores se muestran, en JSON con `--json`."
+de = "Steuern Sie Ihre Fenster aus einem Skript: `graphene ctl` öffnet Tabs (`new-tab`), teilt, schließt und fokussiert Bereiche (`split`, `close`, `focus`) und schreibt Text oder Tasten in sie (`send-text`, `send-key`). Wählen Sie das Ziel per Kennung oder mit `--match`; die neuen Kennungen werden ausgegeben, als JSON mit `--json`."
+it = "Controlla le tue finestre da uno script: `graphene ctl` apre schede (`new-tab`), divide, chiude e dà il focus ai riquadri (`split`, `close`, `focus`), e vi digita testo o tasti (`send-text`, `send-key`). Scegli la destinazione per identificatore o con `--match`; i nuovi identificatori vengono mostrati, in JSON con `--json`."
+
+[[versions.entries]]
+type = "fix"
+pr = 526
+en = "Exporting command blocks as ANSI text keeps double, curly, dotted and dashed underlines instead of turning them into plain ones."
+fr = "L'export des blocs de commande en texte ANSI garde les soulignements doubles, ondulés, pointillés et en tirets au lieu de les rendre simples."
+es = "La exportación de los bloques de comando como texto ANSI conserva los subrayados dobles, ondulados, punteados y discontinuos en lugar de convertirlos en simples."
+de = "Der Export von Befehlsblöcken als ANSI-Text behält doppelte, gewellte, gepunktete und gestrichelte Unterstreichungen, statt sie durch einfache zu ersetzen."
+it = "L'esportazione dei blocchi di comando come testo ANSI mantiene le sottolineature doppie, ondulate, punteggiate e tratteggiate invece di renderle semplici."
+
+[[versions.entries]]
+type = "feature"
+pr = 526
+guide = "remote-control.md#watch-what-happens"
+en = "Follow what happens in your windows from a script: `graphene ctl watch` prints a line, or a JSON object with `--json`, when a command ends, when a window, tab or pane opens or closes, and when the focus moves. `--event` only keeps the types you want."
+fr = "Suivez ce qui se passe dans vos fenêtres depuis un script : `graphene ctl watch` affiche une ligne, ou un objet JSON avec `--json`, quand une commande se termine, quand une fenêtre, un onglet ou un panneau s'ouvre ou se ferme, et quand le focus change. `--event` ne garde que les types voulus."
+es = "Siga lo que ocurre en sus ventanas desde un script: `graphene ctl watch` muestra una línea, o un objeto JSON con `--json`, cuando termina un comando, cuando se abre o se cierra una ventana, una pestaña o un panel, y cuando cambia el foco. `--event` solo conserva los tipos que quiera."
+de = "Verfolgen Sie aus einem Skript, was in Ihren Fenstern geschieht: `graphene ctl watch` gibt eine Zeile aus, oder mit `--json` ein JSON-Objekt, wenn ein Befehl endet, wenn ein Fenster, ein Tab oder ein Bereich geöffnet oder geschlossen wird und wenn der Fokus wechselt. `--event` behält nur die gewünschten Typen."
+it = "Segui ciò che accade nelle tue finestre da uno script: `graphene ctl watch` mostra una riga, o un oggetto JSON con `--json`, quando termina un comando, quando si apre o si chiude una finestra, una scheda o un riquadro, e quando cambia il focus. `--event` conserva solo i tipi che vuoi."
+
+[[versions.entries]]
+type = "feature"
+pr = 526
+guide = "remote-control.md#open-windows-tabs-and-panes"
+en = "Open a window from a script: `graphene ctl new-window` starts Graphene if needed, runs your program in the folder you choose, and prints the ids of the window, tab and pane. `graphene ctl new-tab` opens a window too when none is open."
+fr = "Ouvrez une fenêtre depuis un script : `graphene ctl new-window` démarre Graphene si besoin, lance votre programme dans le dossier choisi et affiche les identifiants de la fenêtre, de l'onglet et du panneau. `graphene ctl new-tab` ouvre aussi une fenêtre quand aucune n'est ouverte."
+es = "Abra una ventana desde un script: `graphene ctl new-window` inicia Graphene si hace falta, ejecuta su programa en la carpeta elegida y muestra los identificadores de la ventana, la pestaña y el panel. `graphene ctl new-tab` también abre una ventana cuando no hay ninguna abierta."
+de = "Öffnen Sie ein Fenster aus einem Skript: `graphene ctl new-window` startet Graphene bei Bedarf, führt Ihr Programm im gewählten Ordner aus und gibt die Kennungen von Fenster, Tab und Bereich aus. `graphene ctl new-tab` öffnet ebenfalls ein Fenster, wenn keines offen ist."
+it = "Apri una finestra da uno script: `graphene ctl new-window` avvia Graphene se necessario, esegue il tuo programma nella cartella scelta e mostra gli identificatori della finestra, della scheda e del riquadro. `graphene ctl new-tab` apre anche una finestra quando nessuna è aperta."
+
+[[versions.entries]]
+type = "feature"
+pr = 526
+guide = "remote-control.md#open-windows-tabs-and-panes"
+en = "Open profiles and layouts from a script: `graphene ctl new-window`, `new-tab` and `split` take `--profile <name>`, `new-window --layout <name>` opens a window on a layout, and `open-layout <name>` adds its tabs to an open window. The ids of every tab and pane opened are printed."
+fr = "Ouvrez vos profils et vos layouts depuis un script : `graphene ctl new-window`, `new-tab` et `split` acceptent `--profile <nom>`, `new-window --layout <nom>` ouvre une fenêtre sur un layout, et `open-layout <nom>` ajoute ses onglets à une fenêtre ouverte. Les identifiants de tous les onglets et panneaux ouverts sont affichés."
+es = "Abra sus perfiles y disposiciones desde un script: `graphene ctl new-window`, `new-tab` y `split` aceptan `--profile <nombre>`, `new-window --layout <nombre>` abre una ventana con una disposición, y `open-layout <nombre>` añade sus pestañas a una ventana abierta. Se muestran los identificadores de todas las pestañas y paneles abiertos."
+de = "Öffnen Sie Ihre Profile und Layouts aus einem Skript: `graphene ctl new-window`, `new-tab` und `split` nehmen `--profile <Name>` an, `new-window --layout <Name>` öffnet ein Fenster mit einem Layout, und `open-layout <Name>` fügt dessen Tabs einem offenen Fenster hinzu. Die Kennungen aller geöffneten Tabs und Bereiche werden ausgegeben."
+it = "Apri i tuoi profili e layout da uno script: `graphene ctl new-window`, `new-tab` e `split` accettano `--profile <nome>`, `new-window --layout <nome>` apre una finestra su un layout, e `open-layout <nome>` aggiunge le sue schede a una finestra aperta. Vengono mostrati gli identificatori di tutte le schede e i riquadri aperti."
+
+[[versions.entries]]
+type = "fix"
+pr = 526
+en = "Quitting the quick terminal while it shows no longer slides it in again before asking for the confirmation."
+fr = "Quitter le quick terminal pendant qu'il est affiché ne le fait plus glisser de nouveau à l'écran avant de demander la confirmation."
+es = "Salir del quick terminal mientras se muestra ya no lo vuelve a deslizar en la pantalla antes de pedir la confirmación."
+de = "Beim Beenden des sichtbaren Quick terminals gleitet es vor der Rückfrage nicht mehr erneut herein."
+it = "Uscire dal quick terminal mentre è visibile non lo fa più scorrere di nuovo sullo schermo prima di chiedere la conferma."
+
+[[versions.entries]]
+type = "feature"
+pr = 526
+guide = "remote-control.md#read-a-pane"
+en = "Read a pane from a script: `graphene ctl get-text` prints its screen, its whole history (`--history`) or a command block with its output and exit code (`--block 1` for the last one), with its colors if you add `--ansi`, or as JSON with `--json`."
+fr = "Lisez un panneau depuis un script : `graphene ctl get-text` affiche son écran, tout son historique (`--history`) ou un bloc de commande avec sa sortie et son code de sortie (`--block 1` pour le dernier), avec ses couleurs en ajoutant `--ansi`, ou en JSON avec `--json`."
+es = "Lea un panel desde un script: `graphene ctl get-text` muestra su pantalla, todo su historial (`--history`) o un bloque de comando con su salida y su código de salida (`--block 1` para el último), con sus colores si añade `--ansi`, o en JSON con `--json`."
+de = "Lesen Sie einen Bereich aus einem Skript: `graphene ctl get-text` gibt seinen Bildschirm, seinen ganzen Verlauf (`--history`) oder einen Befehlsblock mit Ausgabe und Exit-Code aus (`--block 1` für den letzten), mit Farben über `--ansi` oder als JSON mit `--json`."
+it = "Leggi un riquadro da uno script: `graphene ctl get-text` mostra il suo schermo, tutta la sua cronologia (`--history`) o un blocco di comando con il suo output e il codice di uscita (`--block 1` per l'ultimo), con i colori aggiungendo `--ansi`, o in JSON con `--json`."
+
+[[versions.entries]]
+type = "feature"
+pr = 526
+guide = "remote-control.md#show-and-hide-the-quick-terminal"
+en = "Show or hide the quick terminal from a script: `graphene ctl show --match kind:quick` brings it up, starting it if needed, and `graphene ctl hide --match kind:quick` puts it away, whatever its state."
+fr = "Affichez ou masquez le quick terminal depuis un script : `graphene ctl show --match kind:quick` le fait apparaître, en le démarrant au besoin, et `graphene ctl hide --match kind:quick` le masque, quel que soit son état."
+es = "Muestre u oculte el quick terminal desde un script: `graphene ctl show --match kind:quick` lo hace aparecer, iniciándolo si es necesario, y `graphene ctl hide --match kind:quick` lo oculta, sea cual sea su estado."
+de = "Blenden Sie das Quick terminal aus einem Skript ein oder aus: `graphene ctl show --match kind:quick` zeigt es an und startet es bei Bedarf, `graphene ctl hide --match kind:quick` blendet es aus, unabhängig von seinem Zustand."
+it = "Mostra o nascondi il quick terminal da uno script: `graphene ctl show --match kind:quick` lo fa apparire, avviandolo se serve, e `graphene ctl hide --match kind:quick` lo nasconde, qualunque sia il suo stato."
+
+[[versions]]
 version = "0.8.0"
 date = "2026-12-14"
 

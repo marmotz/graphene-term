@@ -2,6 +2,67 @@
 
 _Questo file è generato da `changelog.toml`: non modificarlo a mano._
 
+## 0.9.0 - 2026-12-25
+
+### Novità
+
+- Fai clic su un percorso di file nell'output, come `src/main.rs:12:5`, per aprirlo alla sua riga nel tuo editor, in un riquadro diviso per un editor di terminale. ([#507](https://github.com/marmotz/graphene-term/pull/507))
+- Le impostazioni hanno una nuova sezione **Collegamenti**: attiva o disattiva i percorsi di file cliccabili e modifica le regole che scelgono come si aprono i file in base all’estensione. ([#507](https://github.com/marmotz/graphene-term/pull/507))
+- Etichetta URL, identificatori, numeri e i tuoi modelli a schermo con Ctrl+Shift+Space, poi copiane, aprine o inseriscine uno o più dalla tastiera. ([#508](https://github.com/marmotz/graphene-term/pull/508))
+- La modalità etichette contrassegna anche i percorsi di file esistenti a schermo, per copiarli, inserirli o aprirli alla loro riga. ([#508](https://github.com/marmotz/graphene-term/pull/508))
+- I tuoi modelli di hint si modificano nella nuova sezione Hints delle impostazioni. ([#508](https://github.com/marmotz/graphene-term/pull/508))
+- Segnalibri sui blocchi di comando: aggiungeteli con la loro icona o Ctrl+Shift+M, passate da uno all'altro con Ctrl+Alt+PageUp/PageDown e conservateli quando la cronologia è piena. ([#513](https://github.com/marmotz/graphene-term/pull/513))
+- I segnalibri, i loro nomi e i loro blocchi tornano quando una finestra viene ripresa dopo un crash, una chiusura che conserva i programmi o un aggiornamento. ([#513](https://github.com/marmotz/graphene-term/pull/513))
+- Elenca i blocchi contrassegnati di un riquadro con Ctrl+Alt+B o la tavolozza dei comandi, filtrali e salta a uno. ([#513](https://github.com/marmotz/graphene-term/pull/513))
+- Dai un nome a un segnalibro: dal menu del clic destro o dalla tavolozza dei comandi, o con un doppio clic sul nome, mostrato in alto a destra del blocco. ([#513](https://github.com/marmotz/graphene-term/pull/513))
+- Nella vista strutturata comprimi i nodi di un albero, ordina una tabella con un clic sull'intestazione di una colonna e filtra righe o nodi dalla riga in cima alla vista. ([#515](https://github.com/marmotz/graphene-term/pull/515))
+- Con un clic destro nella vista strutturata copia un valore, una riga, un sottoalbero, un percorso jq o tutto l'output, oppure esportalo come JSON, YAML, TOML, CSV o Markdown, come visualizzato o completo. ([#515](https://github.com/marmotz/graphene-term/pull/515))
+- Mostra un output JSON, YAML, TOML, CSV o allineato in colonne come albero o tabella nel suo blocco, con l'etichetta della riga di comando, il menu contestuale o Ctrl+Shift+J. ([#515](https://github.com/marmotz/graphene-term/pull/515))
+- Mostra la vista strutturata di un comando in esecuzione per CSV, TSV, JSON Lines e tabelle allineate; segue l'output man mano che arriva. ([#515](https://github.com/marmotz/graphene-term/pull/515))
+- Crea un trigger dal testo selezionato, dal menu del clic destro o dalla tavolozza dei comandi. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Ricevete una notifica quando l'output di un comando in esecuzione corrisponde a un trigger, per esempio una richiesta di password o la fine di una compilazione. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Evidenziate le corrispondenze dei vostri modelli, o la loro riga intera, nell'output dei comandi. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- I trigger possono mettere un segnalibro, con il loro nome, sul blocco del comando il cui output corrisponde. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Attiva o disattiva i trigger inclusi, e disattiva o elimina i tuoi, nella sezione Trigger delle impostazioni. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Scrivi i tuoi trigger nelle impostazioni, con un'anteprima in tempo reale delle righe corrispondenti del riquadro attivo, o personalizzane uno incluso. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Assegna azioni a sequenze di tasti come Ctrl+A V ed entra in modalità in cui singoli tasti ridimensionano i riquadri, si spostano tra di essi, gestiscono le schede o scorrono (keybindings.toml). ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- Acquisisci sequenze di tasti nelle impostazioni: fai clic su +, digita i tasti e poi Invio. Una scorciatoia che inizierebbe anche una sequenza viene rifiutata. ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- Gestisci le modalità nella sezione Tastiera delle impostazioni: modifica i loro tasti, scegli quali escono dalla modalità, crea, rinomina ed elimina le tue modalità e ripristina quelle integrate. ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- Nuove azioni da assegnare a un tasto: scorrere di una riga su o giù e spostare la scheda a sinistra o a destra. ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- La tavolozza dei comandi permette di entrare in ogni modalità, con la scorciatoia che la attiva. ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- Durante una sequenza di tasti o in una modalità, un indicatore mostra dove ci si trova e dopo una breve attesa compare l'elenco dei tasti successivi. ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- Trova un'azione o una modalità dalla ricerca delle impostazioni: l'elenco delle scorciatoie tiene solo le azioni trovate, e le modalità trovate si espandono con i loro tasti. ([#525](https://github.com/marmotz/graphene-term/pull/525))
+- Trova i tuoi profili, layout, snippet e trigger per nome dalla ricerca delle impostazioni, oltre ai colori dell'editor dei temi, ai trigger integrati, ai campi di un profilo o di un layout e ai testi degli altri elenchi. Uno snippet trovato è mostrato nella sua posizione, con le cartelle aperte. ([#525](https://github.com/marmotz/graphene-term/pull/525))
+- Cerca nelle impostazioni: il campo sopra la barra laterale tiene le sezioni che contengono un nome, un'impostazione o una chiave del file di configurazione. Ha la tastiera all'apertura delle impostazioni, e `Ctrl+Shift+F` ci torna. ([#525](https://github.com/marmotz/graphene-term/pull/525))
+- Vedi ciò che una ricerca trova nelle impostazioni: il testo è evidenziato nella pagina, che scorre fino alla prima corrispondenza. Si cercano anche i titoli dei riquadri. ([#525](https://github.com/marmotz/graphene-term/pull/525))
+- La barra laterale delle impostazioni ordina le sue sezioni in gruppi con titolo: Aspetto, Terminale, Tastiera e automazione, Sessioni e Applicazione. ([#525](https://github.com/marmotz/graphene-term/pull/525))
+- Controlla Graphene dalla riga di comando: `graphene ctl list` elenca finestre, schede e riquadri con i loro identificatori, directory e comandi in esecuzione, ad albero o in JSON per i tuoi script, e restringe l'elenco con `--match`. La nuova impostazione **Consenti il controllo remoto** lo disattiva. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Controlla una finestra chiusa i cui programmi continuano in background: `graphene ctl` legge i suoi riquadri (`get-text`), vi scrive (`send-text`, `send-key`) e li chiude (`close`) senza aprirla, e `graphene ctl show` la riapre. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Controlla le tue finestre da uno script: `graphene ctl` apre schede (`new-tab`), divide, chiude e dà il focus ai riquadri (`split`, `close`, `focus`), e vi digita testo o tasti (`send-text`, `send-key`). Scegli la destinazione per identificatore o con `--match`; i nuovi identificatori vengono mostrati, in JSON con `--json`. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Segui ciò che accade nelle tue finestre da uno script: `graphene ctl watch` mostra una riga, o un oggetto JSON con `--json`, quando termina un comando, quando si apre o si chiude una finestra, una scheda o un riquadro, e quando cambia il focus. `--event` conserva solo i tipi che vuoi. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Apri una finestra da uno script: `graphene ctl new-window` avvia Graphene se necessario, esegue il tuo programma nella cartella scelta e mostra gli identificatori della finestra, della scheda e del riquadro. `graphene ctl new-tab` apre anche una finestra quando nessuna è aperta. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Apri i tuoi profili e layout da uno script: `graphene ctl new-window`, `new-tab` e `split` accettano `--profile <nome>`, `new-window --layout <nome>` apre una finestra su un layout, e `open-layout <nome>` aggiunge le sue schede a una finestra aperta. Vengono mostrati gli identificatori di tutte le schede e i riquadri aperti. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Leggi un riquadro da uno script: `graphene ctl get-text` mostra il suo schermo, tutta la sua cronologia (`--history`) o un blocco di comando con il suo output e il codice di uscita (`--block 1` per l'ultimo), con i colori aggiungendo `--ansi`, o in JSON con `--json`. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Mostra o nascondi il quick terminal da uno script: `graphene ctl show --match kind:quick` lo fa apparire, avviandolo se serve, e `graphene ctl hide --match kind:quick` lo nasconde, qualunque sia il suo stato. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+
+### Modifiche
+
+- I link `file:` a un file si aprono ora come i percorsi di file: nel tuo editor per un file di testo, o secondo la tua regola per l'estensione. ([#507](https://github.com/marmotz/graphene-term/pull/507))
+- Il campo del motivo nell'editor dei trigger occupa tutta la larghezza e va a capo su più righe. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- La barra laterale della scheda delle impostazioni è più larga. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+
+### Correzioni
+
+- Fai clic nel campo della palette dei comandi, della finestra del nome, della barra di ricerca o in un valore di uno snippet per posizionarvi il cursore. ([#514](https://github.com/marmotz/graphene-term/pull/514))
+- Nella tavolozza dei comandi e nella casella che dà un nome a una scheda, a un segnalibro o a una disposizione, sposta il cursore, seleziona, copia, taglia e incolla per correggere il testo digitato. ([#514](https://github.com/marmotz/graphene-term/pull/514))
+- Nella barra di ricerca, seleziona parte del testo, spostati per parole, copia e taglia per correggere la ricerca digitata. ([#514](https://github.com/marmotz/graphene-term/pull/514))
+- Nei valori di uno snippet, seleziona parte del testo, spostati per parole, copia, taglia e incolla. ([#514](https://github.com/marmotz/graphene-term/pull/514))
+- All'inizio di un lungo output, lo scorrimento continua verso i comandi precedenti. ([#517](https://github.com/marmotz/graphene-term/pull/517))
+- La ricerca nella cronologia di un'espressione regolare che inizia con ^ ora trova tutte le righe, non solo le prime. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- La notifica di un trigger non viene più sostituita da quella del comando terminato. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- L'esportazione dei blocchi di comando come testo ANSI mantiene le sottolineature doppie, ondulate, punteggiate e tratteggiate invece di renderle semplici. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Uscire dal quick terminal mentre è visibile non lo fa più scorrere di nuovo sullo schermo prima di chiedere la conferma. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+
 ## 0.8.0 - 2026-12-14
 
 ### Novità
