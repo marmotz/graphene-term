@@ -160,7 +160,8 @@ src/
       mod.rs         header, conversation, draft doubling as preview, question field
       rich.rs        an answer drawn from its Markdown, the buttons of its commands
       layout.rs      terminal, assistant and help side by side, or one area with tabs (pure)
-    context.rs       context of a block, a selection or a description, long texts cut (pure)
+    context.rs       which block or selection an action is about, context of a block, a
+                     selection or a description, long texts cut (pure)
     prompt.rs        system prompt and text of each action (pure)
     secrets.rs       secret detection and masking, one number per value (pure)
     provider/        what answers a request

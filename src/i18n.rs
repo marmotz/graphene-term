@@ -1011,6 +1011,11 @@ impl SnippetHint {
 pub enum Msg {
     // The assistant panel.
     ToggleAssistant,
+    AssistantExplain,
+    AssistantFix,
+    AssistantSuggest,
+    /// The menu entry of a free question.
+    AssistantAskAbout,
     AssistantTitle,
     AssistantLocal,
     AssistantRemote,
@@ -2122,6 +2127,10 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
     let mut args = FluentArgs::new();
     let id = match msg {
         Msg::ToggleAssistant => "toggle-assistant",
+        Msg::AssistantExplain => "assistant-explain",
+        Msg::AssistantFix => "assistant-fix",
+        Msg::AssistantSuggest => "assistant-suggest",
+        Msg::AssistantAskAbout => "assistant-ask-about",
         Msg::AssistantTitle => "assistant-title",
         Msg::AssistantLocal => "assistant-local",
         Msg::AssistantRemote => "assistant-remote",
@@ -3763,6 +3772,10 @@ mod tests {
             Msg::TmuxTab { .. } => 358,
             Msg::TmuxNested => 359,
             Msg::ToggleAssistant => 360,
+            Msg::AssistantExplain => 381,
+            Msg::AssistantFix => 382,
+            Msg::AssistantSuggest => 383,
+            Msg::AssistantAskAbout => 384,
             Msg::AssistantTitle => 361,
             Msg::AssistantLocal => 362,
             Msg::AssistantRemote => 363,
@@ -3975,7 +3988,7 @@ mod tests {
             Msg::CreateTrigger => 324,
         }
     }
-    const VARIANT_COUNT: usize = 381;
+    const VARIANT_COUNT: usize = 385;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -4728,6 +4741,10 @@ mod tests {
             },
             Msg::TmuxNested,
             Msg::ToggleAssistant,
+            Msg::AssistantExplain,
+            Msg::AssistantFix,
+            Msg::AssistantSuggest,
+            Msg::AssistantAskAbout,
             Msg::AssistantTitle,
             Msg::AssistantLocal,
             Msg::AssistantRemote,
@@ -5548,6 +5565,10 @@ mod tests {
             Msg::ActionGroup(ActionGroup::Application),
             Msg::TipViaPalette,
             Msg::ToggleAssistant,
+            Msg::AssistantExplain,
+            Msg::AssistantFix,
+            Msg::AssistantSuggest,
+            Msg::AssistantAskAbout,
             Msg::AssistantTitle,
             Msg::AssistantLocal,
             Msg::LayoutTag,

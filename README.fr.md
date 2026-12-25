@@ -107,7 +107,9 @@ décommenter la ligne ci-dessous.
 - **Assistant IA** (facultatif, désactivé par défaut) : posez une question dans un panneau à
   côté du terminal (`Ctrl+Shift+A`), avec Claude Code, Codex, Ollama ou une API OpenAI ou
   Anthropic. Ce qui part vers un fournisseur distant est montré avant, secrets masqués, et
-  rien n'est exécuté : [assistant](docs/fr/assistant.md). Une commande proposée peut être insérée à l’invite, sans être lancée.
+  rien n'est exécuté. Une commande proposée peut être insérée à l’invite, sans être
+  lancée, et une commande en échec peut être expliquée ou corrigée depuis son bloc :
+  [assistant](docs/fr/assistant.md).
 - **Guide d'utilisation intégré** : cette documentation dans un panneau à droite de la
   fenêtre, hors ligne et avec recherche, clair ou sombre, en anglais, français, espagnol, allemand ou
   italien, ouvert avec `Ctrl+Shift+F1`, avec un aide-mémoire des raccourcis en usage
@@ -213,6 +215,7 @@ machine de test et la façon de les reproduire sont dans
 | Lister les fenêtres, onglets et panneaux en ligne de commande                               | ✅             | ❌               | ⚠️²¹        | ✅               | ⚠️²²            | ❌                    |
 | Écrire dans un panneau et lire son texte depuis la ligne de commande                        | ✅             | ❌               | ⚠️²¹        | ✅               | ❌               | ❌                    |
 | Fenêtres tmux en onglets et panneaux (`tmux -CC`)                                           | ✅             | ❌               | ❌           | ✅               | ❌               | ❌                    |
+| Assistant IA sur vos blocs de commande (facultatif) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Interaction**                                                                             |                |                  |              |                  |                  |                       |
 | Liens cliquables (OSC 8 et URL détectées)                                                   | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |
 | Hints au clavier : étiquettes sur les URL à l'écran pour les copier ou les ouvrir | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |

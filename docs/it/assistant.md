@@ -10,6 +10,7 @@ impostazioni non compare nulla di esso e non viene mai inviato nulla.
 
 - [Attivarlo](#attivarlo)
 - [Il pannello](#il-pannello)
+- [Da un blocco](#da-un-blocco)
 - [Cosa viene inviato](#cosa-viene-inviato)
 - [Risposte e comandi](#risposte-e-comandi)
 - [Con il pannello di aiuto](#con-il-pannello-di-aiuto)
@@ -45,6 +46,23 @@ bordo sinistro per cambiarne la larghezza.
 - Scrivere una domanda e premere `Enter` per inviarla; `Shift+Enter` aggiunge una riga.
 - **Annulla** ferma la risposta in arrivo.
 - `Escape`, o un clic in un riquadro, restituisce la tastiera al terminale.
+
+## Da un blocco
+
+Con l'assistente attivo, puoi interrogarlo su ciò che mostra il terminale:
+
+- Il menu contestuale di un blocco o di una selezione propone **Spiega con
+  l’assistente**, **Fai una domanda all’assistente** e, su un comando fallito, **Correggi
+  con l’assistente**.
+- Un comando fallito ha un pulsante `?` a destra della sua scheda, sotto la freccia di
+  compressione: chiede una correzione.
+- La tavolozza dei comandi elenca **Spiega con l’assistente**, **Correggi con
+  l’assistente** e **Proponi un comando**. Non hanno una scorciatoia predefinita: vedi
+  [Scorciatoie da tastiera](keybindings.md).
+
+Senza selezione, la tavolozza e le scorciatoie prendono l'ultimo comando. Una richiesta
+invia un blocco o una selezione, mai gli altri blocchi. **Proponi un comando** invia solo
+la tua descrizione, la directory, la shell e il sistema.
 
 ## Cosa viene inviato
 

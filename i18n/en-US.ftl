@@ -601,6 +601,9 @@ action-description = { $action ->
     [open-settings] Changes Graphene in a tab, without editing a file.
     [toggle-help] Opens the user guide beside the terminal, or closes it.
     [toggle-assistant] Opens the assistant beside the terminal, or closes it.
+    [assistant-explain] Asks the assistant to explain the selection, or the selected or last command.
+    [assistant-fix] Asks the assistant to correct the failed command, the selected or last one.
+    [assistant-suggest] Asks the assistant for a command from your description.
     [show-shortcuts] Lists every shortcut by group, as they are set now.
     [show-welcome] Opens the help on the welcome page: the key features at a glance.
     [changelog] Opens the help on the version log: what each version changed, from the latest to the first.
@@ -1149,6 +1152,10 @@ config-trigger-unknown = `{ $path }`: invalid value "{ $value }", expected one o
 ## Assistant
 
 toggle-assistant = Assistant
+assistant-explain = Explain with the assistant
+assistant-fix = Fix with the assistant
+assistant-suggest = Propose a command
+assistant-ask-about = Ask the assistant a question
 assistant-title = Assistant
 assistant-local = local
 assistant-remote = remote

@@ -373,6 +373,9 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `open_settings`                          | Mostrare la scheda delle impostazioni             |
 | `toggle_help`                            | Aprire o chiudere il pannello di aiuto            |
 | `toggle_assistant`                       | Aprire o chiudere l'assistente, se attivo         |
+| `assistant_explain`                      | Chiedere all'assistente di spiegare un blocco o la selezione |
+| `assistant_fix`                          | Chiedere all'assistente di correggere un comando fallito |
+| `assistant_suggest`                      | Chiedere un comando all'assistente                |
 | `show_shortcuts`                         | Aprire o chiudere il promemoria delle scorciatoie |
 | `show_welcome`                           | Aprire il pannello di aiuto sulla pagina di benvenuto |
 | `changelog`                              | Aprire il pannello di aiuto sul registro delle versioni, tutta la cronologia (nessuna scorciatoia predefinita) |

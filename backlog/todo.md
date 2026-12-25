@@ -32,7 +32,7 @@ _terminé — voir [technical.md](features/tmux-control-mode/technical.md)_ — 
 
 ## Assistant IA optionnel ·  [overview](features/ai-assistant/overview.md)
 
-_tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ — 8/11 tasks done
+_tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ — 9/11 tasks done
 
 | Done | Issue                                                       | Title                                                       | Blocked by                   |
 |------|-------------------------------------------------------------|-------------------------------------------------------------|------------------------------|
@@ -44,7 +44,7 @@ _tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ �
 | [x]  | [#347](https://github.com/marmotz/graphene-term/issues/347) | feat(assistant): answer with Codex                          | #346                         |
 | [x]  | [#349](https://github.com/marmotz/graphene-term/issues/349) | feat(assistant): add the side panel                         | #342, #345, #399             |
 | [x]  | [#350](https://github.com/marmotz/graphene-term/issues/350) | feat(assistant): insert suggested commands at the prompt    | #349                         |
-| [ ]  | [#351](https://github.com/marmotz/graphene-term/issues/351) | feat(assistant): explain and fix a command from its block   | #349, #341                   |
+| [x]  | [#351](https://github.com/marmotz/graphene-term/issues/351) | feat(assistant): explain and fix a command from its block   | #349, #341                   |
 | [ ]  | [#352](https://github.com/marmotz/graphene-term/issues/352) | feat(settings): configure the assistant                     | #343, #344, #346, #347, #399 |
 | [x]  | [#348](https://github.com/marmotz/graphene-term/issues/348) | refactor(settings): share the egui drawing with other views | —                            |
 

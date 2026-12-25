@@ -303,6 +303,14 @@ pub fn badge_under<T>(
         .then_some((id, badge))
 }
 
+/// Button of the assistant on the card of a failed command.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AssistantButton {
+    /// View row it is drawn on.
+    pub row: usize,
+    pub hovered: bool,
+}
+
 /// Card drawn behind the consecutive view rows of one block.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Card {
@@ -319,6 +327,8 @@ pub struct Card {
     pub chevron: Option<Fold>,
     /// Bookmark icon left of the chevron, on a card whose first row is shown.
     pub bookmark: Option<BookmarkMark>,
+    /// Button asking the assistant about a failed command, under the chevron.
+    pub assistant: Option<AssistantButton>,
     /// How far the chevron went from the other fold to `chevron`, from 0 (the fold just
     /// changed) to 1 (settled).
     pub fold_progress: f32,
@@ -662,6 +672,7 @@ impl Frame {
                 status: Some(exported.status),
                 chevron: None,
                 bookmark: None,
+                assistant: None,
                 fold_progress: 1.0,
                 selected: false,
                 scroll: None,
@@ -1015,6 +1026,7 @@ pub fn marks<T>(
                         .map(|bookmark| BookmarkMark::Set {
                             name: bookmark.name.as_deref().map(Arc::from),
                         }),
+                    assistant: None,
                     fold_progress: 1.0,
                     selected: false,
                     scroll: None,
@@ -1108,6 +1120,59 @@ pub fn offer_bookmark(cards: &mut [Card], timeline: &Timeline, view: &[ViewRow],
             card.bookmark.get_or_insert(BookmarkMark::Offered);
         }
     }
+}
+
+/// Puts the assistant button on the cards of the failed commands of `cards`, over the
+/// rows `view`: in the chevron's column, on the first row of a card without a chevron,
+/// else on the second one. The scroll indicator starts below it. `hovered` is the block
+/// whose button is under the pointer.
+pub fn offer_assistant(
+    cards: &mut [Card],
+    timeline: &Timeline,
+    view: &[ViewRow],
+    hovered: Option<BlockId>,
+) {
+    for card in cards {
+        let Some(id) = view[card.rows.start].block else {
+            continue;
+        };
+        let failed = timeline
+            .block(id)
+            .is_some_and(|block| matches!(block.status, Status::Failure(_)));
+        let row = card.rows.start + usize::from(card.chevron.is_some());
+        if !failed || row >= card.rows.end {
+            continue;
+        }
+        card.assistant = Some(AssistantButton {
+            row,
+            hovered: hovered == Some(id),
+        });
+        if let Some(scroll) = &mut card.scroll
+            && scroll.rows.contains(&row)
+        {
+            scroll.rows.start = row + 1;
+            if scroll.rows.is_empty() {
+                card.scroll = None;
+            }
+        }
+    }
+}
+
+/// The view rows of `view` holding an assistant button, with their block.
+pub fn assistant_buttons<T>(
+    live: &Term<T>,
+    timeline: &Timeline,
+    view: &[ViewRow],
+) -> Vec<(usize, BlockId)> {
+    let (_, mut cards) = marks(live, timeline, view);
+    offer_assistant(&mut cards, timeline, view, None);
+    cards
+        .iter()
+        .filter_map(|card| {
+            let row = card.assistant?.row;
+            Some((row, view[row].block?))
+        })
+        .collect()
 }
 
 /// Host of block `id`, `None` for a local one.
@@ -1947,6 +2012,7 @@ mod tests {
             status,
             chevron,
             bookmark: None,
+            assistant: None,
             fold_progress: 1.0,
             selected: false,
             scroll: None,
@@ -2972,5 +3038,64 @@ mod tests {
         let before = frame.clone();
         frame.with_preedit(&preedit("x", Some(1)), true);
         assert_eq!(frame, before);
+    }
+
+    #[test]
+    fn the_assistant_button_sits_under_the_chevron_of_a_failed_command() {
+        let mut session = Session::sized(20, 20, 100);
+        session.command("false", &[], 1);
+        session.command("make", &["a", "b"], 2);
+        session.command("true", &[], 0);
+        session.feed("$ ");
+        let timeline = &session.timeline;
+        let rows = view_rows(&session);
+        let (_, mut cards) = marks(&session.term, timeline, &rows);
+        offer_assistant(&mut cards, timeline, &rows, Some(BlockId(1)));
+        let buttons: Vec<_> = cards.iter().map(|card| card.assistant).collect();
+        let at = |index: usize, offset, hovered| {
+            Some(AssistantButton {
+                row: cards[index].rows.start + offset,
+                hovered,
+            })
+        };
+        // No output: first row. Output: second row. A success and the prompt: none.
+        assert_eq!(buttons, [at(0, 0, false), at(1, 1, true), None, None]);
+    }
+
+    #[test]
+    fn the_assistant_button_of_folded_and_clipped_cards() {
+        let mut session = Session::sized(20, 20, 100);
+        session.command("make", &["a", "b"], 2);
+        session.timeline.toggle_fold(BlockId(0));
+        session.feed("$ ");
+        let timeline = &session.timeline;
+        let rows = view_rows(&session);
+        // Folded: under the chevron, on the summary row.
+        assert_eq!(
+            assistant_buttons(&session.term, timeline, &rows),
+            [(1, BlockId(0))]
+        );
+        // Cut at the top: no chevron, so the first row shown holds it.
+        assert_eq!(
+            assistant_buttons(&session.term, timeline, &rows[1..]),
+            [(0, BlockId(0))]
+        );
+    }
+
+    #[test]
+    fn the_scroll_indicator_starts_below_the_assistant_button() {
+        let mut session = Session::sized(20, 20, 100);
+        session.command("make", &["a", "b"], 2);
+        session.feed("$ ");
+        let timeline = &session.timeline;
+        let rows = view_rows(&session);
+        let (_, mut cards) = marks(&session.term, timeline, &rows);
+        cards[0].scroll = Some(ScrollBar {
+            rows: 1..3,
+            start: 0.0,
+            length: 0.5,
+        });
+        offer_assistant(&mut cards, timeline, &rows, None);
+        assert_eq!(cards[0].scroll.as_ref().map(|s| s.rows.clone()), Some(2..3));
     }
 }

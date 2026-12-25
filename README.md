@@ -97,7 +97,8 @@ uncomment the line below.
 - **AI assistant** (optional, off by default): ask a question in a panel beside the
   terminal (`Ctrl+Shift+A`), with Claude Code, Codex, Ollama or an OpenAI or Anthropic
   API. The content sent to a remote provider is previewed, secrets masked, and nothing is
-  run: [assistant](docs/en/assistant.md). A proposed command can be inserted at the prompt, never run.
+  run. A proposed command can be inserted at the prompt, never run, and a failed command can
+  be explained or fixed from its block: [assistant](docs/en/assistant.md).
 - **Built-in user guide**: this documentation in a panel on the right of the window,
   offline and searchable, light or dark, in English, French, Spanish, German or Italian, opened with
   `Ctrl+Shift+F1`, with a cheat sheet of the shortcuts in use (`Ctrl+Shift+?`):
@@ -196,6 +197,7 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 | List the windows, tabs and panes from the command line | ✅ | ❌ | ⚠️²¹ | ✅ | ⚠️²² | ❌ |
 | Type in a pane and read its text from the command line | ✅ | ❌ | ⚠️²¹ | ✅ | ❌ | ❌ |
 | tmux windows as tabs and panes (`tmux -CC`) | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| AI assistant on your command blocks (optional) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Interaction** | | | | | | |
 | Clickable links (OSC 8 and detected URLs) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Keyboard hints: label URLs on screen to copy or open them | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |

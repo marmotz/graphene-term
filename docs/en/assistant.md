@@ -8,6 +8,7 @@ and nothing is ever sent.
 
 - [Turning it on](#turning-it-on)
 - [The panel](#the-panel)
+- [From a block](#from-a-block)
 - [What is sent](#what-is-sent)
 - [Answers and commands](#answers-and-commands)
 - [With the help panel](#with-the-help-panel)
@@ -43,6 +44,22 @@ edge to change its width.
 - Type a question, then press `Enter` to send it; `Shift+Enter` adds a line.
 - **Cancel** stops the answer being received.
 - `Escape`, or a click in a pane, gives the keyboard back to the terminal.
+
+## From a block
+
+With the assistant on, you can ask about what the terminal shows:
+
+- The context menu of a block or of a selection offers **Explain with the assistant**,
+  **Ask the assistant a question** and, on a failed command, **Fix with the assistant**.
+- A failed command has a `?` button on the right of its card, under the fold chevron: it
+  asks for a fix.
+- The command palette lists **Explain with the assistant**, **Fix with the assistant** and
+  **Propose a command**. They have no default shortcut: see
+  [Keybindings](keybindings.md).
+
+Without a selection, the palette and the shortcuts take the last command. A request sends
+one block or one selection, never the other blocks. **Propose a command** sends only your
+description, the directory, the shell and the system.
 
 ## What is sent
 

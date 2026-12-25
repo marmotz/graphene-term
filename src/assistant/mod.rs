@@ -19,10 +19,6 @@ use crate::assistant::secrets::Masker;
 
 /// What the user asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "built by the block actions (#351)")
-)]
 pub enum Action {
     Explain,
     Fix,

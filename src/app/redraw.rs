@@ -49,6 +49,8 @@ pub(super) struct FrameKey {
     link: Option<(RowSource, RangeInclusive<Point>)>,
     /// Block under the pointer, whose card offers to mark it.
     hovered: Option<BlockId>,
+    /// `None` while the assistant is off, else the block whose button is hovered.
+    assistant: Option<Option<BlockId>>,
     /// Progress of the pane drawn on the card of its running block, with the bar's
     /// thickness: an indeterminate one changes at each frame of its animation.
     progress: Option<(ProgressView, f32)>,
@@ -276,6 +278,7 @@ impl Session {
                     banner: banner.clone(),
                     link: None,
                     hovered: None,
+                    assistant: None,
                     progress: None,
                     search: None,
                     preedit: None,
@@ -327,6 +330,11 @@ impl Session {
                 .hovered_card
                 .filter(|(pane, _)| *pane == id)
                 .map(|(_, block)| block);
+            let assistant = self.assistant_enabled().then(|| {
+                self.hovered_assistant
+                    .filter(|(pane, _)| *pane == id)
+                    .map(|(_, block)| block)
+            });
             let progress = self
                 .workspace
                 .pane_progress(id)
@@ -348,6 +356,7 @@ impl Session {
                 banner: banner.clone(),
                 link: link.clone(),
                 hovered,
+                assistant,
                 progress,
                 search: pane.search.as_ref().map(SearchState::revision),
                 preedit: preedit.clone(),
@@ -374,6 +383,9 @@ impl Session {
                 }
                 if let Some(block) = hovered {
                     frame::offer_bookmark(&mut frame.cards, &timeline, &rows, block);
+                }
+                if let Some(hovered) = assistant {
+                    frame::offer_assistant(&mut frame.cards, &timeline, &rows, hovered);
                 }
                 pane.fold_animations
                     .borrow_mut()

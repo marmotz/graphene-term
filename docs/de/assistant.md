@@ -10,6 +10,7 @@ Einstellungen nichts von ihm, und es wird nie etwas gesendet.
 
 - [Einschalten](#einschalten)
 - [Das Panel](#das-panel)
+- [Von einem Block aus](#von-einem-block-aus)
 - [Was gesendet wird](#was-gesendet-wird)
 - [Antworten und Befehle](#antworten-und-befehle)
 - [Mit dem Hilfe-Panel](#mit-dem-hilfe-panel)
@@ -45,6 +46,23 @@ an seinem linken Rand, um die Breite zu ändern.
 - Tippe eine Frage und drücke `Enter`, um sie zu senden; `Shift+Enter` fügt eine Zeile ein.
 - **Abbrechen** stoppt die Antwort, die gerade eintrifft.
 - `Escape` oder ein Klick in einen Bereich gibt die Tastatur an das Terminal zurück.
+
+## Von einem Block aus
+
+Ist der Assistent eingeschaltet, können Sie ihn zum Inhalt des Terminals befragen:
+
+- Das Kontextmenü eines Blocks oder einer Auswahl bietet **Vom Assistenten erklären
+  lassen**, **Dem Assistenten eine Frage stellen** und bei einem fehlgeschlagenen Befehl
+  **Vom Assistenten korrigieren lassen**.
+- Ein fehlgeschlagener Befehl hat rechts auf seiner Karte, unter dem Einklapp-Pfeil, eine
+  Schaltfläche `?`: Sie fragt nach einer Korrektur.
+- Die Befehlspalette listet **Vom Assistenten erklären lassen**, **Vom Assistenten
+  korrigieren lassen** und **Befehl vorschlagen**. Sie haben kein Standardkürzel: siehe
+  [Tastenkürzel](keybindings.md).
+
+Ohne Auswahl nehmen die Palette und die Kürzel den letzten Befehl. Eine Anfrage sendet
+einen Block oder eine Auswahl, nie die anderen Blöcke. **Befehl vorschlagen** sendet nur
+Ihre Beschreibung, das Verzeichnis, die Shell und das System.
 
 ## Was gesendet wird
 

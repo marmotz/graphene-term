@@ -153,9 +153,11 @@ impl Session {
                 .is_some_and(|hovered| hovered.pane == pane.id);
             self.slow_view_hovered = badge == Some(true);
             let over_view = pane.view_control_hover(self.mouse_position);
+            let over_button =
+                self.assistant_enabled() && pane.assistant_button_at(self.mouse_position).is_some();
             mouse::pointer_icon(
                 captured,
-                over_control || over_link || badge.is_some() || over_view,
+                over_control || over_link || badge.is_some() || over_view || over_button,
             )
         };
         self.set_pointer(icon);
@@ -206,6 +208,17 @@ impl Session {
         };
         if card != self.hovered_card {
             self.hovered_card = card;
+            self.window.request_redraw();
+        }
+        let button = if covered || !self.assistant_enabled() {
+            None
+        } else {
+            let position = self.mouse_position;
+            self.pane_under_mouse()
+                .and_then(|id| Some((id, self.workspace.pane(id)?.assistant_button_at(position)?)))
+        };
+        if button != self.hovered_assistant {
+            self.hovered_assistant = button;
             self.window.request_redraw();
         }
         if !force && cell == self.hovered_cell {
@@ -330,7 +343,7 @@ impl Session {
     /// The mouse left the window: nothing is hovered any more.
     pub(super) fn cursor_left(&mut self) {
         self.hovered_cell = None;
-        if self.hovered_card.take().is_some() {
+        if self.hovered_card.take().is_some() | self.hovered_assistant.take().is_some() {
             self.window.request_redraw();
         }
         if self.hovered_link.take().is_some() {

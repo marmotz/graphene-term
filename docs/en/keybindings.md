@@ -357,6 +357,9 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `open_settings`                          | Show the settings tab                             |
 | `toggle_help`                            | Open or close the help panel                      |
 | `toggle_assistant`                       | Open or close the assistant panel, when on        |
+| `assistant_explain`                      | Ask the assistant to explain a block or the selection |
+| `assistant_fix`                          | Ask the assistant to fix a failed command         |
+| `assistant_suggest`                      | Ask the assistant for a command                   |
 | `show_shortcuts`                         | Open or close the cheat sheet of the shortcuts    |
 | `show_welcome`                           | Open the help panel on the welcome page |
 | `changelog`                              | Open the help panel on the version log, the whole history (no default shortcut) |

@@ -1,0 +1,22 @@
+type = "feature"
+guide = "assistant.md#from-a-block"
+
+en = """
+Ask the assistant to explain or fix a command from its block: context menu, command palette and a button on failed commands.
+"""
+
+fr = """
+Demandez à l'assistant d'expliquer ou de corriger une commande depuis son bloc : menu contextuel, palette de commandes et bouton sur les commandes en échec.
+"""
+
+es = """
+Pida al asistente que explique o corrija un comando desde su bloque: menú contextual, paleta de comandos y un botón en los comandos fallidos.
+"""
+
+de = """
+Lassen Sie den Assistenten einen Befehl von seinem Block aus erklären oder korrigieren: Kontextmenü, Befehlspalette und eine Schaltfläche bei fehlgeschlagenen Befehlen.
+"""
+
+it = """
+Chiedi all'assistente di spiegare o correggere un comando dal suo blocco: menu contestuale, tavolozza dei comandi e un pulsante sui comandi falliti.
+"""

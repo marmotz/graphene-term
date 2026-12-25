@@ -380,6 +380,9 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `open_settings`                          | Den Einstellungs-Tab anzeigen                     |
 | `toggle_help`                            | Das Hilfe-Panel öffnen oder schließen             |
 | `toggle_assistant`                       | Den Assistenten öffnen oder schließen, wenn eingeschaltet|
+| `assistant_explain`                      | Den Assistenten einen Block oder die Auswahl erklären lassen |
+| `assistant_fix`                          | Den Assistenten einen fehlgeschlagenen Befehl korrigieren lassen |
+| `assistant_suggest`                      | Den Assistenten nach einem Befehl fragen                 |
 | `show_shortcuts`                         | Den Spickzettel der Tastenkürzel öffnen oder schließen |
 | `show_welcome`                           | Das Hilfe-Panel auf der Willkommensseite öffnen |
 | `changelog`                              | Das Hilfe-Panel auf dem Versionsprotokoll öffnen, die ganze Historie (kein Standardkürzel) |

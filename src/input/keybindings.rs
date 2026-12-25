@@ -1618,6 +1618,9 @@ mod tests {
                             | Action::RenameTab
                             | Action::NameBookmark
                             | Action::ListBookmarks
+                            | Action::AssistantExplain
+                            | Action::AssistantFix
+                            | Action::AssistantSuggest
                             | Action::CreateTrigger
                             | Action::ShowWelcome
                             | Action::Changelog

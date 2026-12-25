@@ -584,6 +584,9 @@ action-description = { $action ->
     [open-settings] Stellt Graphene in einem Tab ein, ohne eine Datei zu bearbeiten.
     [toggle-help] Öffnet das Handbuch neben dem Terminal, oder schließt es.
     [toggle-assistant] Öffnet den Assistenten neben dem Terminal oder schließt ihn.
+    [assistant-explain] Lässt den Assistenten die Auswahl oder den ausgewählten bzw. letzten Befehl erklären.
+    [assistant-fix] Lässt den Assistenten den fehlgeschlagenen Befehl korrigieren, den ausgewählten oder letzten.
+    [assistant-suggest] Fragt den Assistenten nach einem Befehl zu Ihrer Beschreibung.
     [show-shortcuts] Listet alle Tastenkürzel nach Gruppen, wie sie eingestellt sind.
     [show-welcome] Öffnet die Hilfe auf der Willkommensseite: die wichtigsten Funktionen auf einen Blick.
     [changelog] Öffnet die Hilfe auf dem Versionsprotokoll: was jede Version geändert hat, von der neuesten bis zur ersten.
@@ -1100,6 +1103,10 @@ config-trigger-unknown = `{ $path }`: ungültiger Wert „{ $value }“, erwarte
 ## Assistant
 
 toggle-assistant = Assistent
+assistant-explain = Vom Assistenten erklären lassen
+assistant-fix = Vom Assistenten korrigieren lassen
+assistant-suggest = Befehl vorschlagen
+assistant-ask-about = Dem Assistenten eine Frage stellen
 assistant-title = Assistent
 assistant-local = lokal
 assistant-remote = entfernt

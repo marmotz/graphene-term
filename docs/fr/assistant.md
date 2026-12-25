@@ -8,6 +8,7 @@ réglages et rien n'est jamais envoyé.
 
 - [L'activer](#lactiver)
 - [Le panneau](#le-panneau)
+- [Depuis un bloc](#depuis-un-bloc)
 - [Ce qui est envoyé](#ce-qui-est-envoyé)
 - [Réponses et commandes](#réponses-et-commandes)
 - [Avec le panneau d'aide](#avec-le-panneau-daide)
@@ -43,6 +44,23 @@ laisser la place. Tirez son bord gauche pour changer sa largeur.
 - Saisissez une question, puis `Entrée` pour l'envoyer ; `Maj+Entrée` ajoute une ligne.
 - **Annuler** arrête la réponse en cours de réception.
 - `Échap`, ou un clic dans un panneau du terminal, rend le clavier au terminal.
+
+## Depuis un bloc
+
+Quand l'assistant est activé, vous pouvez l'interroger sur ce que le terminal affiche :
+
+- Le menu contextuel d'un bloc ou d'une sélection propose **Expliquer avec l’assistant**,
+  **Poser une question à l’assistant** et, sur une commande en échec, **Corriger avec
+  l’assistant**.
+- Une commande en échec a un bouton `?` à droite de sa carte, sous le chevron de
+  repliage : il demande une correction.
+- La palette de commandes liste **Expliquer avec l’assistant**, **Corriger avec
+  l’assistant** et **Proposer une commande**. Elles n'ont pas de raccourci par défaut :
+  voir [Raccourcis clavier](keybindings.md).
+
+Sans sélection, la palette et les raccourcis prennent la dernière commande. Une demande
+envoie un bloc ou une sélection, jamais les autres blocs. **Proposer une commande**
+n'envoie que votre description, le répertoire, le shell et le système.
 
 ## Ce qui est envoyé
 

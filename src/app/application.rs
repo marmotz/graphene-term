@@ -440,6 +440,7 @@ impl App {
             mouse_position: PhysicalPosition::default(),
             hovered_cell: None,
             hovered_card: None,
+            hovered_assistant: None,
             hovered_link: None,
             path_hover: None,
             lookup: PathLookup::spawn(self.proxy.clone()),

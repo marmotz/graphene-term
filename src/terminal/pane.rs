@@ -20,7 +20,9 @@ use winit::event::MouseScrollDelta;
 use winit::keyboard::{ModifiersState, PhysicalKey};
 
 use super::path_lookup::{self, PathKey};
+use crate::assistant::Action as Asked;
 use crate::assistant::answer::{self, Prompt, Refusal};
+use crate::assistant::context::{self as block_context, Context};
 use crate::config::{MAX_FONT_SIZE, MIN_FONT_SIZE};
 use crate::i18n::{self, Lang, Msg};
 use crate::input;
@@ -600,6 +602,58 @@ impl Pane {
             _ => false,
         };
         (hit, over_control)
+    }
+
+    /// What `action` of the assistant is about on this pane, asked on the `clicked`
+    /// block or on none (see [`block_context::target`]).
+    pub fn assistant_target(
+        &self,
+        action: Asked,
+        clicked: Option<BlockId>,
+    ) -> Option<block_context::Target> {
+        let timeline = lock(&self.terminal.timeline);
+        block_context::target(
+            &timeline,
+            &self.block_selection,
+            self.selection.is_some(),
+            action,
+            clicked,
+        )
+    }
+
+    /// What a request of `action` sends about this pane, `None` when there is nothing
+    /// to ask about.
+    pub fn assistant_context(&self, action: Asked, clicked: Option<BlockId>) -> Option<Context> {
+        let shell = self.terminal.shell_name();
+        let directory = || {
+            let directory = self.terminal.current_dir()?;
+            Some(directory.to_string_lossy().into_owned())
+        };
+        if action == Asked::Suggest {
+            return Some(Context::description(directory(), shell));
+        }
+        match self.assistant_target(action, clicked)? {
+            block_context::Target::Block(id) => {
+                Context::block(&lock(&self.terminal.timeline), id, shell)
+            }
+            block_context::Target::Selection => Some(Context::selection(
+                self.selected_text()?,
+                directory(),
+                shell,
+            )),
+        }
+    }
+
+    /// Block whose assistant button is under the pixel `position`.
+    pub fn assistant_button_at(&self, position: PhysicalPosition<f64>) -> Option<BlockId> {
+        let term = self.terminal.term.lock();
+        let mut timeline = lock(&self.terminal.timeline);
+        let rows = shown_rows(&self.anchor, &term, &mut timeline);
+        let (x, y) = (position.x as f32, position.y as f32);
+        frame::assistant_buttons(&*term, &timeline, &rows)
+            .into_iter()
+            .find(|&(row, _)| self.layout.over_card_button(x, y, rows[row].top))
+            .map(|(_, id)| id)
     }
 
     /// Block of the card under the pixel `position`, `None` off the cards.

@@ -244,6 +244,14 @@ impl GridLayout {
         self.card_right() - 2.0 * self.card_pad - self.chevron_width
     }
 
+    /// Whether the pixel (`x`, `y`) is over the button drawn in the right card padding
+    /// of the row placed `top` half-lines below the view top.
+    pub fn over_card_button(&self, x: f32, y: f32, top: u32) -> bool {
+        let top = self.row_top(top);
+        (self.chevron_left()..self.card_right()).contains(&x)
+            && (top..top + self.cell.height).contains(&y)
+    }
+
     /// Left pixel edge of grid column `column`.
     pub fn cell_x(&self, column: usize) -> f32 {
         self.grid_left() + column as f32 * self.cell.width
@@ -830,5 +838,15 @@ mod tests {
             (ws.num_cols, ws.num_lines, ws.cell_width, ws.cell_height),
             (80, 20, 10, 20)
         );
+    }
+
+    #[test]
+    fn a_card_button_takes_the_chevron_column_of_its_row() {
+        let l = layout();
+        assert!(l.over_card_button(l.chevron_left(), l.row_top(2), 2));
+        assert!(l.over_card_button(l.card_right() - 0.1, l.row_top(4) - 0.1, 2));
+        assert!(!l.over_card_button(l.chevron_left() - 0.1, l.row_top(2), 2));
+        assert!(!l.over_card_button(l.card_right(), l.row_top(2), 2));
+        assert!(!l.over_card_button(l.chevron_left(), l.row_top(4), 2));
     }
 }

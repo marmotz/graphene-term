@@ -10,6 +10,7 @@ los ajustes y nunca se envía nada.
 
 - [Activarlo](#activarlo)
 - [El panel](#el-panel)
+- [Desde un bloque](#desde-un-bloque)
 - [Qué se envía](#qué-se-envía)
 - [Respuestas y comandos](#respuestas-y-comandos)
 - [Con el panel de ayuda](#con-el-panel-de-ayuda)
@@ -44,6 +45,23 @@ Arrastre su borde izquierdo para cambiar su anchura.
 - Escriba una pregunta y pulse `Enter` para enviarla; `Shift+Enter` añade una línea.
 - **Cancelar** detiene la respuesta que se está recibiendo.
 - `Escape`, o un clic en un panel del terminal, devuelve el teclado al terminal.
+
+## Desde un bloque
+
+Con el asistente activado, puede preguntarle por lo que muestra el terminal:
+
+- El menú contextual de un bloque o de una selección ofrece **Explicar con el
+  asistente**, **Hacer una pregunta al asistente** y, en un comando fallido, **Corregir
+  con el asistente**.
+- Un comando fallido tiene un botón `?` a la derecha de su tarjeta, bajo el indicador de
+  plegado: pide una corrección.
+- La paleta de comandos muestra **Explicar con el asistente**, **Corregir con el
+  asistente** y **Proponer un comando**. No tienen atajo por defecto: vea
+  [Atajos de teclado](keybindings.md).
+
+Sin selección, la paleta y los atajos toman el último comando. Una petición envía un
+bloque o una selección, nunca los demás bloques. **Proponer un comando** solo envía su
+descripción, el directorio, el shell y el sistema.
 
 ## Qué se envía
 

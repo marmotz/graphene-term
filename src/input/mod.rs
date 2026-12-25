@@ -90,6 +90,12 @@ pub enum Action {
     ToggleHelp,
     /// Opens the assistant panel, or closes it; nothing while the assistant is off.
     ToggleAssistant,
+    /// Asks the assistant to explain a block or the selection.
+    AssistantExplain,
+    /// Asks the assistant to fix a failed command.
+    AssistantFix,
+    /// Asks the assistant for a command from a description.
+    AssistantSuggest,
     /// Opens the help panel on the cheat sheet of the shortcuts, or closes it.
     ShowShortcuts,
     /// Opens the help panel on the welcome page.
@@ -108,7 +114,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 61] = [
+    pub const ALL: [Action; 64] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -164,6 +170,9 @@ impl Action {
         Action::OpenSettings,
         Action::ToggleHelp,
         Action::ToggleAssistant,
+        Action::AssistantExplain,
+        Action::AssistantFix,
+        Action::AssistantSuggest,
         Action::ShowShortcuts,
         Action::ShowWelcome,
         Action::Changelog,
@@ -235,6 +244,9 @@ impl Action {
             Action::OpenSettings => "open_settings",
             Action::ToggleHelp => "toggle_help",
             Action::ToggleAssistant => "toggle_assistant",
+            Action::AssistantExplain => "assistant_explain",
+            Action::AssistantFix => "assistant_fix",
+            Action::AssistantSuggest => "assistant_suggest",
             Action::ShowShortcuts => "show_shortcuts",
             Action::ShowWelcome => "show_welcome",
             Action::Changelog => "changelog",
@@ -316,6 +328,9 @@ impl Action {
             Action::OpenSettings => Msg::OpenSettings,
             Action::ToggleHelp => Msg::ToggleHelp,
             Action::ToggleAssistant => Msg::ToggleAssistant,
+            Action::AssistantExplain => Msg::AssistantExplain,
+            Action::AssistantFix => Msg::AssistantFix,
+            Action::AssistantSuggest => Msg::AssistantSuggest,
             Action::ShowShortcuts => Msg::ShowShortcuts,
             Action::ShowWelcome => Msg::ShowWelcome,
             Action::Changelog => Msg::WhatsNewTitle,
@@ -361,7 +376,13 @@ impl ActionGroup {
 impl Action {
     /// Whether the action only exists while the assistant is on.
     pub fn is_assistant(self) -> bool {
-        self == Action::ToggleAssistant
+        matches!(
+            self,
+            Action::ToggleAssistant
+                | Action::AssistantExplain
+                | Action::AssistantFix
+                | Action::AssistantSuggest
+        )
     }
 }
 
@@ -422,6 +443,9 @@ impl Action {
             | Action::OpenSettings
             | Action::ToggleHelp
             | Action::ToggleAssistant
+            | Action::AssistantExplain
+            | Action::AssistantFix
+            | Action::AssistantSuggest
             | Action::ShowShortcuts
             | Action::ShowWelcome
             | Action::Changelog

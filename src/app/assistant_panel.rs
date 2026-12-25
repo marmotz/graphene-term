@@ -18,6 +18,7 @@ use crate::help::MIN_COLUMNS;
 use crate::platform::opener;
 use crate::terminal::layout::Rect;
 use crate::terminal::{PaneId, UserEvent};
+use crate::timeline::BlockId;
 
 use super::Session;
 use super::help_panel::{HelpKey, help_key};
@@ -326,7 +327,6 @@ impl Session {
 
     /// Opens the panel on `draft` for the active pane. An action to a local provider
     /// leaves at once.
-    #[expect(dead_code, reason = "used by the block actions (#351)")]
     pub(super) fn ask_assistant(&mut self, event_loop: &ActiveEventLoop, draft: Draft) {
         self.open_assistant(event_loop);
         if !self.assistant.panel.is_open() {
@@ -352,6 +352,28 @@ impl Session {
             && sends_directly(locality, preview, action)
         {
             self.send_assistant(id, &name);
+        }
+    }
+
+    /// Asks `action` about the active pane: about the `clicked` block, or about its
+    /// selection or last command. Nothing while the assistant is off or without
+    /// anything to ask about.
+    pub(super) fn ask_about(
+        &mut self,
+        event_loop: &ActiveEventLoop,
+        action: Asked,
+        clicked: Option<BlockId>,
+    ) {
+        if !self.assistant_enabled() {
+            return;
+        }
+        // Read before the panel opens: it narrows the panes.
+        let context = self
+            .workspace
+            .active_pane()
+            .and_then(|pane| pane.assistant_context(action, clicked));
+        if let Some(context) = context {
+            self.ask_assistant(event_loop, Draft::new(action, Some(context)));
         }
     }
 

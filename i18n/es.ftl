@@ -584,6 +584,9 @@ action-description = { $action ->
     [open-settings] Ajusta Graphene en una pestaña, sin editar ningún archivo.
     [toggle-help] Abre la guía junto al terminal, o la cierra.
     [toggle-assistant] Abre el asistente junto al terminal, o lo cierra.
+    [assistant-explain] Pide al asistente que explique la selección, o el comando seleccionado o el último.
+    [assistant-fix] Pide al asistente que corrija el comando fallido, el seleccionado o el último.
+    [assistant-suggest] Pide al asistente un comando a partir de su descripción.
     [show-shortcuts] Lista todos los atajos por grupo, tal como están definidos.
     [show-welcome] Abre la ayuda en la página de bienvenida: las funciones clave de un vistazo.
     [changelog] Abre la ayuda en el registro de versiones: lo que cambió cada versión, de la más reciente a la primera.
@@ -1097,6 +1100,10 @@ config-trigger-unknown = `{ $path }`: valor "{ $value }" no válido, se esperaba
 ## Assistant
 
 toggle-assistant = Asistente
+assistant-explain = Explicar con el asistente
+assistant-fix = Corregir con el asistente
+assistant-suggest = Proponer un comando
+assistant-ask-about = Hacer una pregunta al asistente
 assistant-title = Asistente
 assistant-local = local
 assistant-remote = remoto

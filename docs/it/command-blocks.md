@@ -138,6 +138,8 @@ blocco, solo a quello.
 Il testo va negli appunti, ripulito come qualsiasi copia (vedi
 [Selezione e appunti](selection-and-clipboard.md#cosa-viene-copiato)).
 
+L'assistente può essere interrogato su un blocco: vedi [Da un blocco](assistant.md#da-un-blocco).
+
 ## Esportare blocchi
 
 `Ctrl+Shift+Alt+S`, o **Esporta blocco…** nel menu del clic destro, apre una finestra che

@@ -292,6 +292,8 @@ struct Session {
     hovered_cell: Option<HoverCell>,
     /// Card under the pointer, which offers to mark its block.
     hovered_card: Option<(PaneId, BlockId)>,
+    /// The assistant button under the pointer.
+    hovered_assistant: Option<(PaneId, BlockId)>,
     /// Link under the mouse, Graphene's or not (see [`Session::active_link`]).
     hovered_link: Option<HoveredLink>,
     /// Lookup of the path under the pointer, kept during a press on it.

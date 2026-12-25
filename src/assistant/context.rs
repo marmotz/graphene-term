@@ -4,8 +4,10 @@
 
 use std::collections::BTreeSet;
 
+use crate::assistant::Action;
 use crate::assistant::secrets::Masker;
 use crate::timeline::block_actions::{self, Part};
+use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::{BlockId, Status, Timeline};
 
 /// Length above which an output or a selection is cut.
@@ -15,10 +17,6 @@ const TAIL: usize = 16 * 1024;
 
 /// What the context is about.
 #[derive(Clone, PartialEq, Eq)]
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "built by the block actions (#351)")
-)]
 pub enum Source {
     Block {
         command: String,
@@ -28,6 +26,51 @@ pub enum Source {
     Selection(String),
     /// A command to propose from a description: nothing of the terminal's content.
     Description,
+}
+
+/// What an action asked about the terminal is about.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Target {
+    Block(BlockId),
+    /// The text selection, or the selected blocks.
+    Selection,
+}
+
+/// What `action` is about, when asked on the `clicked` block or, without one, from the
+/// palette or a shortcut: the selection first, else the last finished block. A fix only
+/// takes one failed command. `None` when there is nothing to ask about.
+pub fn target(
+    timeline: &Timeline,
+    selection: &BlockSelection,
+    has_text_selection: bool,
+    action: Action,
+    clicked: Option<BlockId>,
+) -> Option<Target> {
+    let selected = selection.present(timeline);
+    let text = |id, part| block_actions::text(timeline, id, part);
+    let filled = |id| text(id, Part::Command).is_some() || text(id, Part::Output).is_some();
+    let last = || {
+        let mut blocks = timeline.blocks().iter().rev();
+        blocks.find(|block| filled(block.id)).map(|block| block.id)
+    };
+    if action == Action::Fix {
+        let id = match (clicked, selected.as_slice()) {
+            (Some(id), _) | (None, &[id]) => Some(id),
+            (None, []) if !has_text_selection => last(),
+            (None, _) => None,
+        }?;
+        let failed = timeline
+            .block(id)
+            .is_some_and(|block| matches!(block.status, Status::Failure(_)));
+        return (failed && text(id, Part::Command).is_some()).then_some(Target::Block(id));
+    }
+    match clicked {
+        Some(id) if selected.len() > 1 && selection.contains(id) => Some(Target::Selection),
+        Some(_) if has_text_selection => Some(Target::Selection),
+        Some(id) => filled(id).then_some(Target::Block(id)),
+        None if has_text_selection || selected.len() > 1 => Some(Target::Selection),
+        None => selected.first().copied().or_else(last).map(Target::Block),
+    }
 }
 
 /// Not `Debug`: what it holds must not reach the logs.
@@ -40,10 +83,6 @@ pub struct Context {
 }
 
 impl Context {
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by the block actions (#351)")
-    )]
     /// The block `id`, `None` when it has neither command nor output.
     pub fn block(timeline: &Timeline, id: BlockId, shell: Option<String>) -> Option<Context> {
         let command = block_actions::text(timeline, id, Part::Command);
@@ -66,26 +105,14 @@ impl Context {
         ))
     }
 
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by the block actions (#351)")
-    )]
     pub fn selection(text: String, directory: Option<String>, shell: Option<String>) -> Context {
         Self::new(Source::Selection(text), directory, shell)
     }
 
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by the block actions (#351)")
-    )]
     pub fn description(directory: Option<String>, shell: Option<String>) -> Context {
         Self::new(Source::Description, directory, shell)
     }
 
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by the block actions (#351)")
-    )]
     fn new(source: Source, directory: Option<String>, shell: Option<String>) -> Context {
         Context {
             source,
@@ -304,5 +331,70 @@ mod tests {
         let sent = render(&context);
         assert!(!sent.contains("ghp_"), "{sent}");
         assert!(sent.contains("[secret"), "{sent}");
+    }
+
+    fn ran(commands: &[(&str, &[&str], i32)]) -> Session {
+        let mut session = Session::sized(20, 20, 100);
+        for (command, output, status) in commands {
+            session.command(command, output, *status);
+        }
+        session.feed("$ ");
+        session
+    }
+
+    #[test]
+    fn without_a_selection_the_last_block_is_the_target() {
+        let session = ran(&[("make", &["boom"], 2), ("ls", &["a"], 0)]);
+        let none = BlockSelection::default();
+        let ask = |action, clicked| target(&session.timeline, &none, false, action, clicked);
+        assert_eq!(ask(Action::Explain, None), Some(Target::Block(BlockId(1))));
+        // The last command succeeded: nothing to fix, unless the failed one is clicked.
+        assert_eq!(ask(Action::Fix, None), None);
+        assert_eq!(
+            ask(Action::Fix, Some(BlockId(0))),
+            Some(Target::Block(BlockId(0)))
+        );
+        assert_eq!(ask(Action::Fix, Some(BlockId(1))), None);
+        assert_eq!(
+            ask(Action::Ask, Some(BlockId(0))),
+            Some(Target::Block(BlockId(0)))
+        );
+    }
+
+    #[test]
+    fn a_selection_comes_before_the_last_block() {
+        let session = ran(&[("make", &["boom"], 2), ("ls", &["a"], 0)]);
+        let mut blocks = BlockSelection::default();
+        let ask = |blocks: &BlockSelection, text, action, clicked| {
+            target(&session.timeline, blocks, text, action, clicked)
+        };
+        assert_eq!(
+            ask(&blocks, true, Action::Explain, Some(BlockId(0))),
+            Some(Target::Selection)
+        );
+        // A fix takes the failed command, not the selected text.
+        assert_eq!(
+            ask(&blocks, true, Action::Fix, Some(BlockId(0))),
+            Some(Target::Block(BlockId(0)))
+        );
+        assert_eq!(ask(&blocks, true, Action::Fix, None), None);
+        blocks.press(&session.timeline, BlockId(0), false, false);
+        assert_eq!(
+            ask(&blocks, false, Action::Explain, None),
+            Some(Target::Block(BlockId(0)))
+        );
+        assert_eq!(
+            ask(&blocks, false, Action::Fix, None),
+            Some(Target::Block(BlockId(0)))
+        );
+    }
+
+    #[test]
+    fn nothing_ran_gives_nothing_to_ask_about() {
+        let session = ran(&[]);
+        let none = BlockSelection::default();
+        for action in [Action::Explain, Action::Fix] {
+            assert_eq!(target(&session.timeline, &none, false, action, None), None);
+        }
     }
 }
