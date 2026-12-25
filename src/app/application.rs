@@ -1352,6 +1352,35 @@ fn takes_back_detached(mode: &WindowMode, program: bool, restore: &Restore) -> b
         && restore.control.is_none()
 }
 
+/// What a launch does with the saved session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SavedSession {
+    /// The window is neither saved nor reopened from it.
+    Outside,
+    /// The window is saved; it opens a saved one when `reopen`.
+    Kept { reopen: bool },
+}
+
+/// What a launch does with the saved session, `startup` being `window.startup` and
+/// `taken_back` whether it takes back a detached window. One that runs `-e` (`program`)
+/// or that `graphene ctl` started opens what it was asked for, and nothing else.
+fn saved_session(
+    startup: WindowStartup,
+    program: bool,
+    grid: GridSize,
+    restore: &Restore,
+    taken_back: bool,
+) -> SavedSession {
+    let asked = program || restore.control.is_some();
+    if crate::state::session::participates(asked, grid.is_set(), restore.no_restore) {
+        SavedSession::Kept {
+            reopen: startup == WindowStartup::Session && restore.layout.is_none() && !taken_back,
+        }
+    } else {
+        SavedSession::Outside
+    }
+}
+
 /// The exit code of a `--quick` process that must not run for `config`, before it takes
 /// the lock: `DISABLED_EXIT_CODE` when the quick terminal is disabled. Checked before
 /// Wayland, so that a disabled quick terminal never reports the platform.
@@ -1489,9 +1518,14 @@ fn run_app(
     };
     // What the window opens was asked by the command that started it.
     let asked = first_program.is_some() || restore.control.is_some();
-    let participates =
-        crate::state::session::participates(asked, grid.is_set(), restore.no_restore);
     let taken_back = attaching.is_some() || restore.attach.is_some();
+    let saved = saved_session(
+        config.window.startup,
+        first_program.is_some(),
+        grid,
+        &restore,
+        taken_back,
+    );
     let opening = opening(
         &config,
         restore.layout.clone(),
@@ -1499,17 +1533,12 @@ fn run_app(
         asked || restore.no_restore,
         taken_back || restore.handed_over.is_some(),
     );
-    let session_saver = participates
-        .then(|| {
-            start_session(
-                kind,
-                restore.handed_over.as_deref(),
-                config.window.startup == WindowStartup::Session
-                    && restore.layout.is_none()
-                    && !taken_back,
-            )
-        })
-        .flatten();
+    let session_saver = match saved {
+        SavedSession::Outside => None,
+        SavedSession::Kept { reopen } => {
+            start_session(kind, restore.handed_over.as_deref(), reopen)
+        }
+    };
     let (session_saver, restored) = match session_saver {
         Some((saver, restored)) => (Some(saver), restored),
         // A restart reopens its window even outside the session.
@@ -1518,7 +1547,7 @@ fn run_app(
             restore
                 .handed_over
                 .as_deref()
-                .filter(|_| participates)
+                .filter(|_| saved != SavedSession::Outside)
                 .zip(crate::state::session::sessions_dir())
                 .and_then(|(file, dir)| crate::state::session::take(&dir, file)),
         ),
@@ -1695,6 +1724,52 @@ mod tests {
         };
         assert!(asked.control.is_some());
         assert!(!takes_back_detached(&WindowMode::Normal, false, &asked));
+    }
+
+    #[test]
+    fn a_window_opened_by_ctl_does_not_restore_the_saved_session() {
+        let saved = |restore: &Restore| {
+            saved_session(
+                WindowStartup::Session,
+                false,
+                GridSize::default(),
+                restore,
+                false,
+            )
+        };
+        assert_eq!(
+            saved(&Restore::default()),
+            SavedSession::Kept { reopen: true }
+        );
+        let asked = Restore {
+            control: ControlLaunch::parse("00000000-0000-0000-0000-000000000007", None).ok(),
+            ..Restore::default()
+        };
+        assert!(asked.control.is_some());
+        assert_eq!(saved(&asked), SavedSession::Outside);
+    }
+
+    #[test]
+    fn a_launch_that_opens_something_else_leaves_the_saved_session_alone() {
+        let saved = |startup, program, layout: Option<&str>, taken_back| {
+            let restore = Restore {
+                layout: layout.map(str::to_owned),
+                ..Restore::default()
+            };
+            saved_session(startup, program, GridSize::default(), &restore, taken_back)
+        };
+        let session = WindowStartup::Session;
+        assert_eq!(saved(session, true, None, false), SavedSession::Outside);
+        for (startup, layout, taken_back) in [
+            (session, Some("dev"), false),
+            (session, None, true),
+            (WindowStartup::Fresh, None, false),
+        ] {
+            assert_eq!(
+                saved(startup, false, layout, taken_back),
+                SavedSession::Kept { reopen: false }
+            );
+        }
     }
 
     #[test]
