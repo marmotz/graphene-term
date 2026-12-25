@@ -225,7 +225,16 @@ impl Session {
             &self.keybindings,
             &profiles,
             &layouts,
-            |action| command_palette::available(action, &self.workspace, self.geometry(), &context),
+            // tmux starts the programs of its panes, whatever the profile.
+            |action| {
+                self.active_tmux_pane().is_none()
+                    && command_palette::available(
+                        action,
+                        &self.workspace,
+                        self.geometry(),
+                        &context,
+                    )
+            },
         ));
         entries.extend(command_palette::mode_entries(self.lang, &self.keybindings));
         self.overlay = Some(Overlay::Palette {
@@ -327,10 +336,8 @@ impl Session {
         self.update_pointer();
         match outcome {
             NameOutcome::Rename { pane, title } => {
-                if let Some(index) = self.workspace.tab_of(pane)
-                    && self.workspace.rename_tab(index, &title)
-                {
-                    self.refresh_title();
+                if let Some(index) = self.workspace.tab_of(pane) {
+                    self.rename_tab(index, &title);
                 }
             }
             NameOutcome::SaveLayout { name } => self.save_layout(&name),

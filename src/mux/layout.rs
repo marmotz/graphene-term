@@ -18,7 +18,7 @@ use crate::state::window_state::WindowState;
 pub const LAYOUT_VERSION: u32 = 1;
 
 /// What a window keeps of one of its panes to take it back.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct PaneLayout {
     pub pane: ServerPaneId,
@@ -32,6 +32,10 @@ pub struct PaneLayout {
     pub bookmarks: Vec<BookmarkLayout>,
     /// Name of the editor the pane was started on, closing it then asking first.
     pub editor: Option<String>,
+    /// `tmux -CC` runs in the pane, which controls its session.
+    pub tmux_control: bool,
+    /// Font size of the panes of that session, in points from the configured one.
+    pub tmux_font_offset: f32,
 }
 
 /// A bookmarked block of a pane.
@@ -185,6 +189,8 @@ mod tests {
                         name: Some("build".to_owned()),
                     }],
                     editor: Some("vim".into()),
+                    tmux_control: true,
+                    tmux_font_offset: 1.5,
                 }),
                 None,
             ],
@@ -198,10 +204,11 @@ mod tests {
     }
 
     #[test]
-    fn a_pane_layout_without_editor_is_still_read() {
+    fn a_pane_layout_of_an_older_version_is_still_read() {
         let pane: PaneLayout = serde_json::from_str(r#"{"token":"t","folded":[1]}"#).unwrap();
         assert!(pane.bookmarks.is_empty());
         assert_eq!(pane.editor, None);
+        assert!(!pane.tmux_control && pane.tmux_font_offset == 0.0);
         assert_eq!(pane.folded, [1]);
     }
 

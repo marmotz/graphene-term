@@ -4,6 +4,7 @@
 //! which pane, which is active, zoom) is tested without spawning shells.
 
 pub mod drop;
+pub mod tmux;
 pub mod tree;
 
 use std::collections::{BTreeSet, HashMap};
@@ -17,6 +18,8 @@ use crate::state::session::{NodeSnapshot, TabSnapshot};
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use crate::terminal::progress::Progress;
+use drop::DropTarget;
+use tmux::TabOrigin;
 use tree::{Axis, Branch, Geometry, Layout, Node};
 
 /// Thickness of the divider between two panes, in physical pixels.
@@ -97,8 +100,9 @@ pub struct Tab {
     /// is off. Only ever holds panes of this tab.
     pub broadcast: BTreeSet<PaneId>,
     /// Title given by the user, shown instead of the automatic one; `None` for the
-    /// automatic title.
+    /// automatic title. For a tmux tab, the name of its window.
     pub custom_title: Option<String>,
+    pub origin: TabOrigin,
 }
 
 impl Tab {
@@ -110,17 +114,22 @@ impl Tab {
             zoomed: false,
             broadcast: BTreeSet::new(),
             custom_title: None,
+            origin: TabOrigin::Local,
         }
     }
 
     /// Rectangles of the panes shown in `geometry.area`: only the active pane, over the
-    /// whole area and without dividers, while zoomed.
+    /// whole area and without dividers, while zoomed. Those of a tmux tab are where tmux
+    /// puts them.
     pub fn layout(&self, geometry: Geometry) -> Layout {
-        if self.zoomed {
+        if let Some(layout) = self.tmux_layout(geometry) {
+            layout
+        } else if self.zoomed {
             Layout {
                 panes: vec![(self.active, geometry.area)],
                 dividers: Vec::new(),
                 divider: geometry.divider,
+                title_bar: None,
             }
         } else {
             self.tree.layout(geometry)
@@ -129,7 +138,9 @@ impl Tab {
 
     /// Whether the pane `id` is shown when this tab is the active one.
     pub fn shows(&self, id: PaneId) -> bool {
-        if self.zoomed {
+        if let Some(shown) = self.tmux_shows(id) {
+            shown
+        } else if self.zoomed {
             id == self.active
         } else {
             self.tree.contains(id)
@@ -376,6 +387,7 @@ impl<P> Workspace<P> {
                 zoomed,
                 broadcast: BTreeSet::new(),
                 custom_title: saved.title.clone(),
+                origin: TabOrigin::Local,
             });
         }
         let opened = self.tabs.len() > first;
@@ -517,7 +529,7 @@ impl<P> Workspace<P> {
     /// Gives tab `index` the title `title`, trimmed; an empty one goes back to the
     /// automatic title. `false` when the index is out of range.
     pub fn rename_tab(&mut self, index: usize, title: &str) -> bool {
-        let Some(tab) = self.tabs.get_mut(index) else {
+        let Some(tab) = self.tabs.get_mut(index).filter(|tab| !tab.is_tmux()) else {
             return false;
         };
         let title = title.trim();
@@ -558,7 +570,7 @@ impl<P> Workspace<P> {
         let Some(index) = self.tab_of(id) else {
             return false;
         };
-        if self.tabs[index].is_single() {
+        if self.tabs[index].is_single() || self.tabs[index].is_tmux() {
             return false;
         }
         self.take_out(index, id);
@@ -591,6 +603,7 @@ impl<P> Workspace<P> {
             zoomed: false,
             broadcast,
             custom_title,
+            origin: TabOrigin::Local,
         };
         if source != index {
             if self.tabs[source].is_single() {
@@ -606,8 +619,8 @@ impl<P> Workspace<P> {
         true
     }
 
-    /// Whether [`Self::move_pane`] would accept moving `id` next to `target` on `side`,
-    /// without changing anything.
+    /// Whether [`Self::move_pane`] would accept moving `id` next to `target` on `side`, or
+    /// tmux for one of its panes, without changing anything.
     pub fn can_move_pane(
         &self,
         id: PaneId,
@@ -615,7 +628,11 @@ impl<P> Workspace<P> {
         side: Direction,
         geometry: Geometry,
     ) -> bool {
-        self.moved_tree(id, target, side, geometry).is_some()
+        let edge = DropTarget::Edge { pane: target, side };
+        match self.tmux_can_drop(id, edge) {
+            Some(can) => can,
+            None => self.moved_tree(id, target, side, geometry).is_some(),
+        }
     }
 
     /// The tree of the tab of `target` once `id` is inserted next to it on `side` (and
@@ -632,6 +649,9 @@ impl<P> Workspace<P> {
             return None;
         }
         let (source, index) = (self.tab_of(id)?, self.tab_of(target)?);
+        if self.tabs[source].is_tmux() || self.tabs[index].is_tmux() {
+            return None;
+        }
         let mut tree = self.tabs[index].tree.clone();
         if source == index && !tree.remove(id) {
             return None;
@@ -640,12 +660,26 @@ impl<P> Workspace<P> {
             .then_some((source, index, tree))
     }
 
+    /// Whether the pane `id` can be dropped on `target`, on the edge of a pane only when
+    /// it fits (see [`Self::can_move_pane`]): a pane of tmux stays in its session, and no
+    /// other one gets there.
+    pub fn can_drop(&self, id: PaneId, target: DropTarget) -> bool {
+        if let Some(can) = self.tmux_can_drop(id, target) {
+            return can;
+        }
+        match target {
+            DropTarget::Edge { pane, .. } | DropTarget::Center { pane } => !self.is_tmux_pane(pane),
+            DropTarget::Tab(index) => self.tabs.get(index).is_some_and(|tab| !tab.is_tmux()),
+            DropTarget::NewTab => true,
+        }
+    }
+
     /// Exchanges the places of the panes `a` (the one moved) and `b`, in one tab or
     /// across two. `a` gets the focus in the tab of `b`, which is shown; in the tab of
     /// `a`, `b` stays active when `a` was. `false` when either pane is unknown or they
     /// are the same pane.
     pub fn swap_panes(&mut self, a: PaneId, b: PaneId) -> bool {
-        if a == b {
+        if a == b || self.is_tmux_pane(a) || self.is_tmux_pane(b) {
             return false;
         }
         let (Some(source), Some(index)) = (self.tab_of(a), self.tab_of(b)) else {
@@ -696,9 +730,15 @@ impl<P> Workspace<P> {
     }
 
     /// Moves the pane `id` into a new last tab, and shows it. For the only pane of its
-    /// tab, the tab itself moves last. `false` when the pane is unknown.
+    /// tab, the tab itself moves last. `false` when the pane is unknown, or for one of the
+    /// panes of a tmux tab, which tmux moves.
     pub fn move_pane_to_new_tab(&mut self, id: PaneId) -> bool {
-        let Some(source) = self.tab_of(id) else {
+        let Some(source) = self
+            .tab_of(id)
+            .map(|index| (index, &self.tabs[index]))
+            .filter(|(_, tab)| tab.is_single() || !tab.is_tmux())
+            .map(|(index, _)| index)
+        else {
             return false;
         };
         let last = self.tabs.len() - 1;
@@ -835,7 +875,10 @@ impl<P> Workspace<P> {
     ) -> Option<PaneId> {
         let target = self.active_pane_id()?;
         let id = self.allocate_id();
-        let tab = self.tabs.get_mut(self.active)?;
+        let tab = self
+            .tabs
+            .get_mut(self.active)
+            .filter(|tab| !tab.is_tmux())?;
         if !tab.tree.split_at(target, axis, id, share, geometry) {
             return None;
         }
@@ -870,9 +913,10 @@ impl<P> Workspace<P> {
         } else {
             [Axis::Vertical, Axis::Horizontal]
         };
+        // Only tmux opens panes in its tabs.
         if let Some(axis) = axes
             .into_iter()
-            .find(|&axis| self.can_split(axis, geometry))
+            .find(|&axis| !self.is_tmux_pane(target) && self.can_split(axis, geometry))
         {
             return self.split(axis, geometry, spawn);
         }
@@ -907,12 +951,15 @@ impl<P> Workspace<P> {
     /// [`Node::resize`]). `false` when nothing moved, or while zoomed.
     pub fn resize_active(&mut self, direction: Direction, step: usize, geometry: Geometry) -> bool {
         match self.tabs.get_mut(self.active) {
-            Some(tab) if !tab.zoomed => tab.tree.resize(tab.active, direction, step, geometry),
+            Some(tab) if !tab.zoomed && !tab.is_tmux() => {
+                tab.tree.resize(tab.active, direction, step, geometry)
+            }
             _ => false,
         }
     }
 
-    /// Whether [`Self::split`] along `axis` would fit the active pane of the shown tab.
+    /// Whether [`Self::split`] along `axis` would fit the active pane of the shown tab, or
+    /// tmux could split it when it is one of its own.
     pub fn can_split(&self, axis: Axis, geometry: Geometry) -> bool {
         self.can_split_at(axis, 0.5, geometry)
     }
@@ -922,14 +969,19 @@ impl<P> Workspace<P> {
         let Some(tab) = self.active_tab() else {
             return false;
         };
+        if let Some(can) = tab.tmux_splits(tab.active, axis) {
+            return can;
+        }
         let mut tree = tab.tree.clone();
         let probe = PaneId(self.next_id);
         tree.split_at(tab.active, axis, probe, share, geometry)
     }
 
-    /// Whether [`Self::resize_active`] toward `direction` would move a divider.
+    /// Whether [`Self::resize_active`] toward `direction` would move a divider, or tmux one
+    /// of its borders.
     pub fn can_resize_active(&self, direction: Direction, step: usize, geometry: Geometry) -> bool {
         match self.active_tab() {
+            Some(tab) if tab.is_tmux() => self.tmux_resize(direction, step).is_some(),
             Some(tab) if !tab.zoomed => tab
                 .tree
                 .clone()
@@ -942,16 +994,16 @@ impl<P> Workspace<P> {
     /// `position` along its axis (see [`Node::set_divider`]). `false` when nothing
     /// moved.
     pub fn set_divider(&mut self, node_path: &[Branch], position: f32, geometry: Geometry) -> bool {
-        self.tabs
-            .get_mut(self.active)
-            .is_some_and(|tab| tab.tree.set_divider(node_path, position, geometry))
+        self.tabs.get_mut(self.active).is_some_and(|tab| {
+            !tab.is_tmux() && tab.tree.set_divider(node_path, position, geometry)
+        })
     }
 
     /// Gives the panes of the shown tab equal shares (see [`Node::equalise`]) and
     /// unzooms it. `false` with a single pane.
     pub fn equalise(&mut self) -> bool {
         match self.tabs.get_mut(self.active) {
-            Some(tab) if !tab.is_single() => {
+            Some(tab) if !tab.is_single() && !tab.is_tmux() => {
                 tab.tree.equalise();
                 tab.zoomed = false;
                 true
@@ -964,7 +1016,7 @@ impl<P> Workspace<P> {
     /// the tab has a single pane, which has nothing to zoom over.
     pub fn toggle_zoom(&mut self) -> bool {
         match self.tabs.get_mut(self.active) {
-            Some(tab) if !tab.is_single() => {
+            Some(tab) if !tab.is_single() && !tab.is_tmux() => {
                 tab.zoomed = !tab.zoomed;
                 true
             }
@@ -1021,11 +1073,24 @@ impl<P: TitleSource> Workspace<P> {
 impl<P: TitleSource + FontOffsetSource + ProfileSource> Workspace<P> {
     /// What the session saves of the tabs: each split tree with its ratios and the
     /// current directory and font offset of each pane, the custom title, the active pane by its rank
-    /// among the leaves, the zoom, the id; and the index of the shown tab.
+    /// among the leaves, the zoom, the id; and the index of the shown tab. The tmux tabs
+    /// are left out, that of their control pane standing for them.
     pub fn snapshot(&self) -> (Vec<TabSnapshot>, usize) {
+        let shown = self
+            .active_tab()
+            .and_then(Tab::tmux_control)
+            .and_then(|control| self.tab_of(control))
+            .unwrap_or(self.active);
+        let active = self
+            .tabs
+            .iter()
+            .take(shown)
+            .filter(|tab| !tab.is_tmux())
+            .count();
         let tabs = self
             .tabs
             .iter()
+            .filter(|tab| !tab.is_tmux())
             .map(|tab| TabSnapshot {
                 id: tab.id,
                 title: tab.custom_title.clone(),
@@ -1039,7 +1104,7 @@ impl<P: TitleSource + FontOffsetSource + ProfileSource> Workspace<P> {
                 zoomed: tab.zoomed,
             })
             .collect();
-        (tabs, self.active)
+        (tabs, active)
     }
 
     fn node_snapshot(&self, node: &Node) -> NodeSnapshot {
@@ -1283,6 +1348,35 @@ mod tests {
         }
         ws.select(0);
         ws
+    }
+
+    #[test]
+    fn a_snapshot_leaves_the_tmux_tabs_out() {
+        use crate::terminal::tmux::layout::{Cell, Content};
+        let mut ws = workspace(&[1, 2, 1]);
+        let control = ws.tabs()[1].tree.leaves()[0];
+        let cell = Cell {
+            x: 0,
+            y: 0,
+            width: 80,
+            height: 24,
+            content: Content::Pane(1),
+        };
+        for window in 1..=2 {
+            let id = ws.allocate_id();
+            let layout = tmux::WindowLayout::new(&cell, &cell, &|_| Some(id)).unwrap();
+            let panes = vec![(id, Fake::default())];
+            assert!(ws.insert_tmux_tab((control, window), "w", layout, id, panes));
+        }
+        let ids = |ws: &Workspace<Fake>| ws.tabs().iter().map(|tab| tab.id).collect::<Vec<_>>();
+        let all = ids(&ws);
+        for (shown, saved) in [(0, 0), (1, 1), (2, 1), (3, 1), (4, 2)] {
+            ws.select(shown);
+            let (tabs, active) = ws.snapshot();
+            let kept: Vec<_> = tabs.iter().map(|tab| tab.id).collect();
+            assert_eq!(kept, [all[0], all[1], all[4]]);
+            assert_eq!(active, saved, "tab {shown} shown");
+        }
     }
 
     #[test]

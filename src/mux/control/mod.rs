@@ -477,6 +477,8 @@ pub enum ControlError {
     InvalidKey { key: String },
     /// The pane has only `count` finished command blocks.
     NoBlock { count: usize },
+    /// The pane controls a tmux session, which would run what is typed as commands.
+    TmuxControl,
     /// The text does not fit in a message.
     TextTooLong,
     /// The output of a detached pane could not be replayed.
@@ -568,6 +570,10 @@ impl fmt::Display for ControlError {
             Self::NoBlock { count } => {
                 write!(f, "the pane has only {count} finished command blocks")
             }
+            Self::TmuxControl => f.write_str(
+                "the pane controls a tmux session (tmux -CC), which would run what is typed as \
+                 its commands; use 'tmux send-keys' instead",
+            ),
             Self::TextTooLong => {
                 f.write_str("the text is too long to be sent; read the screen or a block instead")
             }

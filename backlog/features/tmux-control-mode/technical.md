@@ -48,7 +48,7 @@ thread UI (app::tmux)
 - La taille par fenêtre (`refresh-client -C @id:WxH`, 3.3+) n'est pas utilisée : tous les
   onglets d'une fenêtre Graphene ont la même zone de contenu, et le zoom de police vaut
   pour toute la session (décision produit). Une seule taille de client suffit.
-- Première commande envoyée : `display-message -p '#{version}'`. En dessous de 3.2 (ou
+- Première commande envoyée : `display-message -p '<marqueur> #{version}'`. En dessous de 3.2 (ou
   réponse illisible), le pane de contrôle affiche « tmux 3.2 ou plus récent requis » et
   envoie `detach-client`.
 
@@ -95,20 +95,22 @@ Les modules rejoignent les familles de
 - Fenêtre absente (plantage) : le protocole s'accumule dans le journal, jusqu'à
   `JOURNAL_CAP`. Au replay, le lecteur retrouve `ESC P1000p`, passe en mode contrôle,
   et la `Gateway` ignore toutes les lignes rejouées (`ReplayGate` actif). Le premier
-  `Patch` après le replay efface ce protocole.
+  `Patch` après le replay efface ce protocole. Un bloc `%begin` inachevé est gardé en entier.
 - Journal tronqué au-delà de `ESC P1000p` : `PaneLayout`
   ([src/mux/layout.rs:20](../../../src/mux/layout.rs)) gagne `tmux_control: bool`
   (`#[serde(default)]`, pas de changement de `LAYOUT_VERSION`). Un pane marqué dont le
-  replay est `truncated` démarre en mode contrôle et ignore tout jusqu'au premier `\n`.
+  replay est `truncated` et contient une ligne du protocole avant tout `ESC P1000p` (tmux a pu
+  se terminer entre-temps) démarre en mode contrôle ; le premier `Patch` remet
+  `ESC P1000p` en tête du journal.
 - Hôte local (`Host::Local`) : pas de journal, pas de `Patch`.
 
 ## Gateway (thread lecteur)
 
 - Découpe en lignes ; une ligne incomplète attend la lecture suivante.
 - **Commandes** : chaque commande envoyée pousse un `Pending` (ce qu'il faut faire de la
-  réponse) dans une file. tmux répond dans l'ordre et ne mélange jamais deux blocs ; un
-  `%begin` sans `Pending` (réponse d'une commande d'avant un rattachement) est ignoré
-  jusqu'à son `%end`/`%error`.
+  réponse) dans une file. tmux répond dans l'ordre et ne mélange jamais deux blocs. Les
+  réponses aux commandes d'avant un rattachement sont ignorées jusqu'à celle qui commence par
+  le marqueur, tiré à chaque `Started`.
 - **`%output %N valeur`** et **`%extended-output %N âge ... : valeur`** : valeur décodée
   (`\ooo` octal), puis parsée dans le `Term` du pane `%N` avec son propre
   `OutputReader`, sous le verrou de son `Term`, comme `PaneOutput::parse`
@@ -126,8 +128,9 @@ Les modules rejoignent les familles de
   leurs réponses (images kitty, modifyOtherKeys) et les `Event::PtyWrite` de leur `Term`
   sont jetés, sinon le programme recevrait deux réponses.
 - **Contrôle de flux** : `refresh-client -f pause-after=10` à l'attachement. Sur
-  `%pause %N`, le pane est resynchronisé (voir **Historique**) puis
-  `refresh-client -A '%N:continue'`.
+  `%pause %N`, `refresh-client -A '%N:continue'` puis la capture du pane (voir
+  **Historique**), en une seule écriture : dans l'autre sens, ce qui arrive entre les deux
+  serait perdu.
 
 ## Commandes envoyées
 
@@ -138,17 +141,17 @@ un `Mutex`, poussée avant l'écriture).
 
 | Action dans Graphene | Commande tmux |
 |----------------------|---------------|
-| Attachement, rattachement | `display-message -p '#{version}'`, `refresh-client -f pause-after=10`, `refresh-client -C WxH`, `refresh-client -B` sur `#{pane_current_command}` et `#{pane_current_path}` (`%*`), `list-windows -F ...` |
+| Attachement, rattachement | `display-message -p '<marqueur> #{version}'`, `refresh-client -f pause-after=10`, `refresh-client -C WxH`, `refresh-client -B` sur `#{pane_current_command}` et `#{pane_current_path}` (`%*`), `list-windows -F ...` |
 | Touche, collage, diffusion | `send-keys -t %N -H 1b 5b 41 ...`, découpé en commandes de 512 octets au plus |
-| Nouvel onglet depuis un onglet tmux | `new-window` |
+| Nouvel onglet depuis un onglet tmux | `new-window -P -F '#{window_id}'`, pour montrer la fenêtre créée |
 | Découpe | `split-window -h` / `-v -t %N` |
 | Fermer un pane / un onglet | `kill-pane -t %N` / `kill-window -t @N` |
-| Renommer l'onglet | `rename-window -t @N 'titre'` |
+| Renommer l'onglet | `rename-window -t @N -- 'titre'`, chaque `#` doublé (tmux développe les formats) ; titre vide : `set-option -w -u -t @N automatic-rename` |
 | Focus d'un pane | `select-pane -t %N` |
 | Glisser un séparateur, redimensionner au clavier | `resize-pane -t %N -x C` / `-y L` |
-| Égaliser | `select-layout -E` |
+| Égaliser | `select-layout -E -t %N` (le pane et ses voisins directs) |
 | Zoom d'un pane | `resize-pane -Z -t %N` |
-| Glisser un pane : échange / bord d'un pane / nouvel onglet | `swap-pane` / `join-pane -h\|-v -s %A -t %B` / `break-pane -s %N` |
+| Glisser un pane : échange / bord d'un pane / nouvel onglet | `swap-pane -d` puis `select-pane` / `join-pane -h\|-v [-b] -s %A -t %B` / `break-pane -s %N` ; `list-windows` ensuite, tmux 3.2 n'annonçant pas l'échange |
 | Taille de la fenêtre ou de la police | `refresh-client -C WxH` |
 | **Détacher**, fermer le pane de contrôle, fermer la fenêtre | `detach-client` |
 
@@ -172,8 +175,9 @@ un `Mutex`, poussée avant l'écriture).
   - `foreground_program` et `current_dir` lisent le cache des abonnements `-B`
     (`pane_current_command`, `pane_current_path`) : la confirmation de fermeture suit donc
     la règle locale (`request_close`, [src/app/panes.rs:182](../../../src/app/panes.rs)) ;
-  - `Drop` ([src/terminal/mod.rs:811](../../../src/terminal/mod.rs)) envoie `kill-pane`,
-    sauf quand la `Gateway` est en train de détacher ou de quitter, ou pendant un panic.
+  - `Drop` ([src/terminal/mod.rs](../../../src/terminal/mod.rs)) n'envoie jamais `kill-pane` :
+    un `Terminal` disparaît aussi au détachement, à `%exit` ou quand tmux déplace le pane.
+    Seule l'action de fermeture (`TmuxAction::Close`) envoie `kill-pane` ou `kill-window`.
 - Nouvel onglet et découpe (`split`, `new_tab`, [src/app/panes.rs:91](../../../src/app/panes.rs))
   regardent l'onglet actif : tmux, ils envoient la commande et n'ouvrent rien ; le pane
   apparaît quand tmux renvoie `%layout-change` ou `%window-add`.
@@ -184,7 +188,7 @@ un `Mutex`, poussée avant l'écriture).
   l'onglet donne la session et l'hôte (`#{session_name}`, `#{host}`).
 - **Fermeture du pane de contrôle ou de la fenêtre** : `detach-client`, puis les onglets
   tmux de la session sont retirés sans `kill-pane`. `App::exiting` envoie
-  `detach-client` avant `CloseWindow` ; le serveur envoie ensuite `SIGHUP` au client
+  `detach-client` et attend la fin du mode contrôle (500 ms au plus) avant `CloseWindow` ; le serveur envoie ensuite `SIGHUP` au client
   tmux, déjà détaché. Avec `close_keeping`, rien n'est envoyé : la session reste attachée
   dans le serveur.
 - **Forcer la sortie** : la `Gateway` quitte le mode contrôle localement sans rien
@@ -222,13 +226,22 @@ un `Mutex`, poussée avant l'écriture).
 
 Pour chaque pane tmux nouveau (ou en pause, ou rattaché) :
 
-1. `display-message -p -t %N '#{alternate_on} #{cursor_x} #{cursor_y} #{pane_width} #{pane_height}'`
-2. `capture-pane -p -e -J -S - -E - -t %N` : historique et écran normal ;
-   si `alternate_on`, aussi `capture-pane -p -e -a -t %N`.
-3. Le tout est écrit dans un `Term` neuf : historique puis écran, passage à l'écran
-   alterné si besoin, curseur placé (`CUP`).
+1. `display-message -p -t %N` : taille, historique, curseur, écran alterné, curseur
+   sauvegardé, région de défilement et modes (souris, clavier, etc.) ;
+2. `capture-pane -p -e -J -S -<n> -E -1 -t %N` : l'historique ;
+3. `capture-pane -p -e -J -a -q -t %N` : l'écran normal sauvegardé pendant que l'écran
+   alterné est affiché (vide sans écran alterné) ;
+4. `capture-pane -p -e -J -t %N` : l'écran affiché, **alterné compris**. Sans `-a`, tmux
+   donne toujours l'écran affiché ; `-a` donne l'écran normal sauvegardé.
 
-- Les `%output` du pane reçus entre l'envoi de la capture et son `%end` sont jetés : la
+Les commandes partent en une seule écriture : rien ne change dans le pane entre deux. Le tout
+est écrit dans un `Term` neuf : historique, écran normal sauvegardé puis passage à l'écran
+alterné si besoin, écran affiché, modes, curseur placé (`CUP`).
+
+`bracket_paste_flag` n'existe pas dans tmux 3.6 et antérieurs : le collage entre crochets déjà
+actif à l'attachement n'y est pas connu.
+
+- Les `%output` du pane reçus entre l'envoi de la capture et le dernier `%end` sont jetés : la
   capture contient déjà leur effet. Ceux d'après sont appliqués.
 - `-J` joint les lignes repliées : l'historique se replie à la largeur Graphene.
 - La capture la plus longue est bornée par `scrolling_history` : `-S -<n>`.
@@ -239,7 +252,8 @@ Pour chaque pane tmux nouveau (ou en pause, ou rattaché) :
   laisse de côté les onglets tmux : ni le blob de layout (`Session::sync_layout`,
   [src/app/attach.rs:240](../../../src/app/attach.rs)) ni la session sauvegardée
   (`window.restore_session`) ne les contiennent. Le pane de contrôle y est un pane
-  ordinaire, marqué `tmux_control`.
+  ordinaire, marqué `tmux_control`, avec la taille de police de sa session
+  (`tmux_font_offset`).
 - **Rattachement** (`attach_workspace`, [src/app/attach.rs:112](../../../src/app/attach.rs)) :
   le replay du pane de contrôle repasse en mode contrôle (voir **Journal**) ; à la fin du
   replay (`ReplayGate::end`), la `Gateway` envoie `TmuxEvent::Started` et le thread UI

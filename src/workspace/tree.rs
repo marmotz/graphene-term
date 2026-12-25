@@ -186,6 +186,9 @@ pub struct Layout {
     pub dividers: Vec<Divider>,
     /// Divider thickness the layout was computed with.
     pub divider: f32,
+    /// Height of the title bars when the layout imposes it, that of a tmux window. `None`
+    /// for the one of the interface.
+    pub title_bar: Option<f32>,
 }
 
 impl Layout {
@@ -422,6 +425,7 @@ impl Node {
     pub fn layout(&self, geometry: Geometry) -> Layout {
         let mut layout = Layout {
             divider: geometry.divider,
+            title_bar: None,
             ..Layout::default()
         };
         let mut path = Vec::new();
@@ -1069,6 +1073,7 @@ mod tests {
             ],
             dividers: Vec::new(),
             divider: 1.0,
+            title_bar: None,
         };
         // Both overlap pane 1 by 50 px; its centre line (y = 50) is in pane 3.
         assert_eq!(neighbour(id(1), Direction::Right, &layout), Some(id(3)));

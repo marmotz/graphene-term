@@ -118,3 +118,25 @@ fn pull_requests_require_a_changeset_except_those_of_dependabot() {
         "the changesets must be compared with the base of the pull request"
     );
 }
+
+/// The test on a real tmux passes without running when tmux is not there.
+#[test]
+fn tmux_is_installed_before_the_tests() {
+    let workflow = workflow();
+    for job in JOBS {
+        let lines = job_lines(&workflow, job);
+        let step = |name: &str| {
+            let header = format!("- name: {name}");
+            lines.iter().position(|line| line.trim() == header)
+        };
+        let (install, test) = (step("Install tmux"), step("Test"));
+        assert!(install.is_some() && install < test, "{job}");
+        let install = step_lines(&lines, "Install tmux");
+        assert!(
+            install
+                .iter()
+                .any(|line| line.contains("install") && line.trim().ends_with("tmux")),
+            "{job}"
+        );
+    }
+}

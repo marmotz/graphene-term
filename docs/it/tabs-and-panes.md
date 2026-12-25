@@ -70,6 +70,8 @@ parte con il titolo automatico. La casella si modifica con i
 
 Per spostarti, dividere o ridimensionare più volte di seguito, o gestire le schede, assegna una scorciatoia alla [modalità](keybindings.md#modalità) `panes`, `resize` o `tabs`.
 
+Anche le finestre di una sessione tmux possono essere schede: vedi [Sessioni tmux](tmux.md).
+
 ## Barra del titolo del riquadro
 
 Ogni riquadro ha in alto una barra del titolo che mostra il suo titolo (impostato dalla

@@ -14,10 +14,12 @@ use crate::state::session::{Placement, SESSION_VERSION, WindowKind, WindowSnapsh
 use crate::state::window_state::{self, WindowState};
 use crate::terminal::layout::GridLayout;
 use crate::terminal::pane::Pane;
+use crate::terminal::tmux;
 use crate::terminal::{EventProxy, PaneId, SpawnSpec, Terminal};
 use crate::workspace::tree::Axis;
 use crate::workspace::{self, Workspace};
 
+use super::tmux_actions::{TmuxAction, program_to_kill};
 use super::{Drag, Overlay, Session};
 
 impl Session {
@@ -43,6 +45,7 @@ impl Session {
                 }
             }
         }
+        self.select_tmux_pane();
         self.relayout();
         self.refresh_title();
         self.update_pointer();
@@ -103,13 +106,19 @@ impl Session {
         }
     }
 
-    /// Splits the active pane along `axis`; the new pane takes the focus.
+    /// Splits the active pane along `axis`; the new pane takes the focus. tmux splits its
+    /// own ones.
     pub(super) fn split(&mut self, axis: Axis) {
+        if let Some(id) = self.active_tmux_pane() {
+            self.act_on_tmux(id, &TmuxAction::Split(id, axis));
+            return;
+        }
         self.split_with(axis, 0.5, PaneStart::default());
     }
 
     /// [`Self::split`], the new pane started as `start` asks and taking the `share` of
-    /// the active one, between 0 and 1. The new pane, `None` when it did not open.
+    /// the active one, between 0 and 1. The new pane, `None` when it did not open: never in a
+    /// tab of tmux, which starts the programs of its panes itself.
     pub(super) fn split_with(
         &mut self,
         axis: Axis,
@@ -170,8 +179,14 @@ impl Session {
         }
     }
 
-    /// Opens a tab after the last one and shows it.
+    /// Opens a tab after the last one and shows it; from a tab of tmux, a window of its
+    /// session.
     pub(super) fn new_tab(&mut self) {
+        if let Some(id) = self.active_tmux_pane() {
+            self.leave_settings();
+            self.act_on_tmux(id, &TmuxAction::NewWindow(id));
+            return;
+        }
         self.new_tab_with(PaneStart::default());
     }
 
@@ -256,13 +271,17 @@ impl Session {
     /// Asks to close `target`: at once when none of its panes runs a program other
     /// than its shell, otherwise once the user confirms in a dialog.
     pub(super) fn request_close(&mut self, target: Target, event_loop: &ActiveEventLoop) {
+        let tmux = self.tmux_target(&target).is_some();
         let programs: Vec<_> = target
             .panes(&self.workspace)
             .into_iter()
             .map(|id| {
-                self.workspace
-                    .pane(id)
-                    .and_then(|pane| pane.terminal.foreground_program())
+                let pane = self.workspace.pane(id)?;
+                if tmux {
+                    program_to_kill(pane)
+                } else {
+                    pane.program_to_end()
+                }
             })
             .collect();
         // The quick terminal starts over when it closes: its programs never go on.
@@ -294,6 +313,12 @@ impl Session {
             Target::Restart => return self.restart_local(event_loop),
             Target::Pane(_) | Target::Tab(_) => {}
         }
+        // The user closed them: tmux ends their programs, then its notifications close them
+        // here. Nothing else ends a program of tmux.
+        if let Some(id) = self.tmux_target(target) {
+            self.act_on_tmux(id, &TmuxAction::Close(target));
+            return;
+        }
         for id in target.panes(&self.workspace) {
             if event_loop.exiting() || self.quick_closed {
                 return;
@@ -302,9 +327,25 @@ impl Session {
         }
     }
 
+    /// The first pane of `target` when it is a pane or a tab of tmux.
+    fn tmux_target(&self, target: &Target) -> Option<PaneId> {
+        if target.whole_window() {
+            return None;
+        }
+        target
+            .panes(&self.workspace)
+            .into_iter()
+            .find(|&id| self.workspace.is_tmux_pane(id))
+    }
+
     /// Closes the pane `id`; the window ends with the last one (see
     /// [`Session::end_window`]).
     pub(super) fn close_pane(&mut self, id: PaneId, event_loop: &ActiveEventLoop) {
+        // The tabs of the session it controls go with it: tmux keeps them.
+        if let Some(pane) = self.workspace.pane(id) {
+            tmux::leave([&pane.terminal.tmux]);
+        }
+        self.close_tmux_tabs(id);
         // The closed pane's selection, and a divider of the tree it leaves, are dropped.
         // A dragged tab may be the one closing: the drag is dropped. A dragged pane is
         // put back, whichever pane closes: the tab indices it holds may shift.
@@ -313,12 +354,7 @@ impl Session {
         }
         let shown_tab = self.workspace.tab_of(id) == Some(self.workspace.active_index());
         match self.drag {
-            Some(Drag::Selection { pane, .. } | Drag::BroadcastClick { pane, .. })
-                if pane == id =>
-            {
-                self.drag = None
-            }
-            Some(Drag::Divider { .. }) if shown_tab => self.drag = None,
+            Some(Drag::Divider { .. } | Drag::TmuxBorder { .. }) if shown_tab => self.drag = None,
             Some(Drag::Tab { .. }) => self.drag = None,
             _ => {}
         }
@@ -327,7 +363,19 @@ impl Session {
             self.end_window(event_loop);
             return;
         }
-        // The closed pane's unseen notices leave the window's total.
+        self.forget_closed_panes();
+        // The new active pane gets the focus-in; the closed one is gone.
+        self.focus_changed(old);
+    }
+
+    /// Drops what the window still does with panes that are gone.
+    pub(super) fn forget_closed_panes(&mut self) {
+        if let Some(Drag::Selection { pane, .. } | Drag::BroadcastClick { pane, .. }) = self.drag
+            && self.workspace.pane(pane).is_none()
+        {
+            self.drag = None;
+        }
+        // The closed panes' unseen notices leave the window's total.
         self.sync_badge(Instant::now());
         // A dialog about panes that are all gone has nothing left to close.
         if let Some(Overlay::Confirm(confirm)) = &self.overlay
@@ -338,12 +386,10 @@ impl Session {
         }
         // Nothing waits for the mode in a closed pane.
         if let Some(Overlay::SshMode(request)) = &self.overlay
-            && request.pane == id
+            && self.workspace.pane(request.pane).is_none()
         {
             self.overlay = None;
         }
-        // The new active pane gets the focus-in; the closed one is gone.
-        self.focus_changed(old);
     }
 }
 

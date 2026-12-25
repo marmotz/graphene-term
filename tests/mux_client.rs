@@ -704,3 +704,181 @@ fn a_window_is_told_that_someone_watches_even_before_it_listens() {
     assert!(!watching.recv_timeout(TIMEOUT).unwrap().on);
     shell.close_window();
 }
+
+/// A program that speaks the protocol of `tmux -CC` as tmux does, and writes the commands it
+/// gets down in the file `commands` of `root`. It answers `slow` once the file `go` is there.
+fn fake_tmux(root: &Root) -> String {
+    format!(
+        r#"cd '{}' || exit; stty raw -echo
+printf '\033P1000p%%begin 1 1 0\r\n%%end 1 1 0\r\n'
+n=1
+while IFS= read -r line; do
+  printf '%s\n' "$line" >> commands
+  n=$((n + 1)); text=${{line#*\'}}; text=${{text%\'}}
+  case $line in
+    slow) while [ ! -e go ]; do sleep 0.02; done;;
+  esac
+  printf '%%begin 1 %s 1\r\n%s\r\n%%end 1 %s 1\r\n' $n "$text" $n
+  case $line in
+    detach-client) printf '%%exit\r\n\033\\back at the shell'; exec sleep 30;;
+  esac
+done"#,
+        root.0.display()
+    )
+}
+
+/// What [`fake_tmux`] was sent so far, without what asks for its version.
+fn tmux_commands(root: &Root) -> Vec<String> {
+    std::fs::read_to_string(root.0.join("commands"))
+        .unwrap_or_default()
+        .lines()
+        .filter(|line| !line.ends_with("#{version}'"))
+        .map(str::to_owned)
+        .collect()
+}
+
+#[test]
+fn closing_the_window_detaches_tmux_before_its_programs_stop() {
+    let root = Root::new();
+    let window = root.start(&["sh", "-c", &fake_tmux(&root)]);
+    assert_eq!(window.greet_tmux(TIMEOUT).unwrap(), "#{version}");
+    window.leave_tmux();
+    assert!(!window.in_tmux());
+    // Read by tmux before the pane is told to close.
+    assert_eq!(tmux_commands(&root), ["detach-client"]);
+    window.close_window();
+    drop(window);
+    assert!(eventually(|| !socket(&root.dir()).exists()));
+    assert_eq!(tmux_commands(&root), ["detach-client"]);
+}
+
+#[test]
+fn a_window_kept_or_that_crashes_leaves_tmux_attached() {
+    type Leave = fn(RemoteShell);
+    let ways: [(&str, Leave); 4] = [
+        ("kept in the background", RemoteShell::detach),
+        ("handed over", |window| assert!(window.leave(""))),
+        ("its socket closes", drop),
+        ("it panics", |window| {
+            let crash = std::thread::spawn(move || {
+                let _window = window;
+                panic!("on purpose");
+            });
+            assert!(crash.join().is_err());
+        }),
+    ];
+    for (name, leave) in ways {
+        let root = Root::new();
+        let window = root.start(&["sh", "-c", &fake_tmux(&root)]);
+        window.greet_tmux(TIMEOUT).unwrap();
+        leave(window);
+        let window = reattach(&root);
+        assert_eq!(window.greet_tmux(TIMEOUT).unwrap(), "#{version}", "{name}");
+        assert_eq!(
+            window.ask_tmux("ask 'again'", TIMEOUT),
+            Ok(vec!["again".to_owned()]),
+            "{name}"
+        );
+        assert_eq!(tmux_commands(&root), ["ask 'again'"], "{name}");
+        window.close_window();
+    }
+}
+
+#[test]
+fn a_reply_to_the_window_before_is_not_taken_for_one_to_this_window() {
+    let root = Root::new();
+    let window = root.start(&["sh", "-c", &fake_tmux(&root)]);
+    window.greet_tmux(TIMEOUT).unwrap();
+    assert!(window.send_tmux("slow"));
+    assert!(eventually(|| tmux_commands(&root) == ["slow"]));
+    drop(window);
+    let window = reattach(&root);
+    let go = root.0.join("go");
+    let late = std::thread::spawn(move || {
+        // The version is asked before the late reply comes.
+        std::thread::sleep(Duration::from_millis(100));
+        std::fs::write(go, "").unwrap();
+    });
+    assert_eq!(window.greet_tmux(TIMEOUT).unwrap(), "#{version}");
+    late.join().unwrap();
+    window.close_window();
+}
+
+/// A tmux server of its own, stopped at the end of the test.
+struct TmuxServer(PathBuf);
+
+impl TmuxServer {
+    fn run(&self, args: &[&str]) -> String {
+        let output = std::process::Command::new("tmux")
+            .args(["-f", "/dev/null", "-S"])
+            .arg(&self.0)
+            .args(args)
+            .env_remove("TMUX")
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{args:?}: {output:?}");
+        String::from_utf8(output.stdout).unwrap()
+    }
+}
+
+impl Drop for TmuxServer {
+    fn drop(&mut self) {
+        let _ = std::process::Command::new("tmux")
+            .arg("-S")
+            .arg(&self.0)
+            .arg("kill-server")
+            .output();
+    }
+}
+
+/// The control pane of a real tmux goes on when the socket of its window closes, and the next
+/// window finds the session as it is then. Skipped without tmux.
+#[test]
+fn a_real_tmux_is_taken_back_after_the_window_crashed() {
+    if std::process::Command::new("tmux")
+        .arg("-V")
+        .output()
+        .is_err()
+    {
+        eprintln!("skipped: tmux is not installed");
+        return;
+    }
+    let root = Root::new();
+    let tmux = TmuxServer(root.0.join("tmux"));
+    tmux.run(&["new-session", "-d", "-s", "work", "exec cat"]);
+    let attach = format!(
+        "unset TMUX; exec tmux -S '{}' -f /dev/null -CC attach-session -t work",
+        tmux.0.display()
+    );
+    let windows = "list-windows -F '#{window_name}'";
+    let clients = || tmux.run(&["list-clients"]).lines().count();
+
+    let window = root.start(&["sh", "-c", &attach]);
+    let version = window.greet_tmux(TIMEOUT).unwrap();
+    assert!(version.contains('.'), "{version}");
+    assert_eq!(window.ask_tmux(windows, TIMEOUT).unwrap().len(), 1);
+    // Its reply is never read by this window, or is by the next one.
+    assert!(window.send_tmux(windows));
+    drop(window);
+    tmux.run(&[
+        "new-window",
+        "-d",
+        "-t",
+        "work",
+        "-n",
+        "meanwhile",
+        "exec cat",
+    ]);
+
+    let window = reattach(&root);
+    assert_eq!(window.greet_tmux(TIMEOUT).unwrap(), version);
+    let names = window.ask_tmux(windows, TIMEOUT).unwrap();
+    assert_eq!(names.len(), 2);
+    assert_eq!(names[1], "meanwhile");
+    assert_eq!(clients(), 1);
+    window.leave_tmux();
+    assert!(!window.in_tmux());
+    window.close_window();
+    assert!(eventually(|| clients() == 0));
+    assert!(tmux.run(&["list-sessions"]).starts_with("work:"));
+}

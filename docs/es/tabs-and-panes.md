@@ -70,6 +70,8 @@ con el título automático. El cuadro se edita con las
 
 Para moverse, dividir o redimensionar varias veces seguidas, o gestionar las pestañas, asigne un atajo al [modo](keybindings.md#modos) `panes`, `resize` o `tabs`.
 
+Las ventanas de una sesión de tmux también pueden ser pestañas: véase [Sesiones de tmux](tmux.md).
+
 ## Barra de título del panel
 
 Cada panel tiene arriba una barra de título que muestra su título (fijado por el shell o

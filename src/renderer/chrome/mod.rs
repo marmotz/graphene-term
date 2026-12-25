@@ -12,11 +12,13 @@ pub mod search_bar;
 pub mod snippet_popup;
 pub mod tab_bar;
 pub mod tip;
+pub mod tmux_card;
 pub mod tooltip;
 
 use crate::terminal::PaneId;
-use crate::terminal::layout::Rect;
+use crate::workspace::tree::Layout;
 use tab_bar::{TabBarHit, TabBarLayout, UiMetrics};
+use tmux_card::TmuxButton;
 
 /// A button of the chrome drawn hovered under the mouse: the settings tab, the close
 /// button of a tab, by index, or of a pane bar, or the `+` button of the tab bar.
@@ -27,13 +29,15 @@ pub enum ChromeButton {
     PaneClose(PaneId),
     NewTab,
     NewTabMenu,
+    /// A button of the card of a tmux control pane.
+    Tmux(PaneId, TmuxButton),
 }
 
 /// The button under the pixel `(x, y)`: in the tab bar `tab_bar`, then in the bars of
-/// the panes `panes` (pane and rectangle, as a split layout gives them).
+/// the panes of `layout`.
 pub fn button_at(
     tab_bar: Option<&TabBarLayout>,
-    panes: &[(PaneId, Rect)],
+    layout: &Layout,
     x: f32,
     y: f32,
     metrics: UiMetrics,
@@ -45,7 +49,7 @@ pub fn button_at(
         Some(TabBarHit::Settings) => return Some(ChromeButton::Settings),
         _ => {}
     }
-    match pane_bar::hit_at(panes, x, y, metrics) {
+    match pane_bar::hit_at(layout, x, y, metrics) {
         Some((pane, pane_bar::PaneBarHit::Close)) => Some(ChromeButton::PaneClose(pane)),
         _ => None,
     }
@@ -54,6 +58,7 @@ pub fn button_at(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::terminal::layout::Rect;
     use crate::workspace::TabBarPosition;
     use pane_bar::PaneBarLayout;
 
@@ -77,12 +82,15 @@ mod tests {
         TabBarLayout::new(window, TabBarPosition::Top, &titles, 0, METRICS)
     }
 
-    fn panes(bar: &TabBarLayout) -> Vec<(PaneId, Rect)> {
+    fn panes(bar: &TabBarLayout) -> Layout {
         let top = bar.rect.height;
-        vec![
-            (PaneId(1), rect(0.0, top, 500.0, 300.0)),
-            (PaneId(2), rect(501.0, top, 499.0, 300.0)),
-        ]
+        Layout {
+            panes: vec![
+                (PaneId(1), rect(0.0, top, 500.0, 300.0)),
+                (PaneId(2), rect(501.0, top, 499.0, 300.0)),
+            ],
+            ..Layout::default()
+        }
     }
 
     #[test]
@@ -105,7 +113,15 @@ mod tests {
     fn finds_the_close_button_of_a_pane_bar() {
         let bar = tab_bar();
         let panes = panes(&bar);
-        let close = PaneBarLayout::new(PaneId(2), panes[1].1, String::new(), false, METRICS).close;
+        let close = PaneBarLayout::new(
+            PaneId(2),
+            panes.panes[1].1,
+            String::new(),
+            false,
+            pane_bar::height(METRICS),
+            METRICS,
+        )
+        .close;
         let (x, y) = (close.x + 1.0, close.y + 1.0);
         assert_eq!(
             button_at(Some(&bar), &panes, x, y, METRICS),
@@ -138,7 +154,14 @@ mod tests {
         let bar = tab_bar();
         let panes = panes(&bar);
         let tab = bar.tabs[0].rect;
-        let title = PaneBarLayout::new(PaneId(1), panes[0].1, String::new(), false, METRICS);
+        let title = PaneBarLayout::new(
+            PaneId(1),
+            panes.panes[0].1,
+            String::new(),
+            false,
+            pane_bar::height(METRICS),
+            METRICS,
+        );
         for (x, y) in [
             (tab.x + 1.0, tab.y + 1.0),
             (title.title_x, title.rect.y + 1.0),

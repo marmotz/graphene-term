@@ -9,6 +9,7 @@ use crate::platform::editor::{self, Plan};
 use crate::platform::opener;
 use crate::renderer::chrome::search_bar::SearchBarHit;
 use crate::renderer::chrome::tip::TipHit;
+use crate::renderer::chrome::tmux_card::TmuxCardHit;
 use crate::renderer::chrome::tooltip::TooltipLayout;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::{UiFont, chrome};
@@ -67,6 +68,11 @@ impl Session {
             }
             return;
         }
+        let tmux_tab = self.tmux_tab_under_mouse();
+        if tmux_tab != self.hovered_tmux_tab {
+            self.hovered_tmux_tab = tmux_tab;
+            self.window.request_redraw();
+        }
         let button = self.button_under_mouse();
         if button != self.hovered_button {
             self.hovered_button = button;
@@ -110,6 +116,7 @@ impl Session {
         let layout = self.shown_layout();
         let divider = match &self.drag {
             Some(Drag::Divider { axis, .. }) => Some(*axis),
+            Some(Drag::TmuxBorder { border, .. }) => Some(border.axis),
             _ => layout.divider_at(x, y).map(|divider| divider.axis),
         };
         let icon = if let Some(axis) = divider {
@@ -122,6 +129,8 @@ impl Session {
                 SearchBarHit::Bar => winit::window::CursorIcon::Default,
                 _ => winit::window::CursorIcon::Pointer,
             }
+        } else if self.tmux_card_under_mouse().is_some() {
+            winit::window::CursorIcon::Default
         } else {
             let id = layout
                 .pane_at(x, y)
@@ -150,7 +159,8 @@ impl Session {
         self.set_pointer(icon);
     }
 
-    /// The close button of a tab or a pane bar, or the `+` button, under the mouse; none
+    /// The close button of a tab or a pane bar, the `+` button, or a button of the card of
+    /// a tmux control pane, under the mouse; none
     /// while an overlay is open or a gesture is in progress.
     pub(super) fn button_under_mouse(&self) -> Option<chrome::ChromeButton> {
         if self.overlay.is_some() || self.drag.is_some() {
@@ -159,14 +169,23 @@ impl Session {
         let (x, y) = self.mouse_pixel();
         let layout = self.shown_layout();
         let metrics = self.ui_metrics(UiFont::Chrome);
-        chrome::button_at(Some(&self.tab_bar()), &layout.panes, x, y, metrics)
+        chrome::button_at(Some(&self.tab_bar()), &layout, x, y, metrics).or_else(|| {
+            match self.tmux_card_under_mouse()? {
+                (pane, TmuxCardHit::Button(button)) => {
+                    Some(chrome::ChromeButton::Tmux(pane, button))
+                }
+                (_, TmuxCardHit::Backdrop) => None,
+            }
+        })
     }
 
     /// Looks the link under the mouse up again when the grid cell under it changed, or
     /// always with `force` (the content may have changed). No link while an overlay is
     /// open or a gesture is in progress. Redraws when the link changed.
     pub(super) fn update_hover(&mut self, force: bool) {
-        let cell = if self.overlay.is_some() || self.drag.is_some() {
+        let covered =
+            self.overlay.is_some() || self.drag.is_some() || self.tmux_card_under_mouse().is_some();
+        let cell = if covered {
             None
         } else {
             let position = self.mouse_position;
@@ -176,7 +195,7 @@ impl Session {
             })
         };
         // The card under the pointer offers to mark its block.
-        let card = if self.overlay.is_some() || self.drag.is_some() {
+        let card = if covered {
             None
         } else {
             let position = self.mouse_position;
@@ -283,14 +302,15 @@ impl Session {
             .filter(|_| hovered.link.explicit && !self.tooltip_hidden)
     }
 
-    /// The link tooltip laid out near the mouse, `None` while no tooltip is shown.
+    /// The tooltip of the link, or of the tmux tab, under the mouse laid out near it, `None`
+    /// while no tooltip is shown.
     pub(super) fn tooltip_layout(&mut self) -> Option<TooltipLayout> {
         let uri = match self.tooltip_uri() {
             Some(uri) => uri.to_owned(),
             None if self.slow_view_hovered => {
                 i18n::text(self.lang, &Msg::StructuredSlow).to_string()
             }
-            None => return None,
+            None => self.tmux_tab_tooltip()?,
         };
         let size = self.window.inner_size();
         let metrics = self.ui_metrics(UiFont::Chrome);
@@ -316,6 +336,9 @@ impl Session {
         }
         self.update_pointer();
         self.slow_view_hovered = false;
+        if self.hovered_tmux_tab.take().is_some() {
+            self.window.request_redraw();
+        }
         if self.hovered_button.take().is_some() {
             self.window.request_redraw();
         }

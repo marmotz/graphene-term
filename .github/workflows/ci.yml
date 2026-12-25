@@ -55,6 +55,10 @@ jobs:
       - name: Clippy
         run: cargo clippy --all-targets --locked -- -D warnings
 
+      # A test attaches to a real tmux, and is skipped without it.
+      - name: Install tmux
+        run: sudo apt-get update && sudo apt-get install --yes tmux
+
       - name: Test
         run: cargo test --locked
 
@@ -86,6 +90,12 @@ jobs:
       # macOS-only cfg branches: warnings there are invisible to the Linux job.
       - name: Clippy
         run: cargo clippy --all-targets --locked -- -D warnings
+
+      # A test attaches to a real tmux, and is skipped without it. Homebrew has no Intel
+      # bottle of tmux: it would be compiled there with its dependencies.
+      - name: Install tmux
+        if: matrix.arch == 'arm64'
+        run: brew install tmux
 
       - name: Test
         run: cargo test --locked

@@ -23,7 +23,7 @@ use crate::terminal::PaneId;
 use crate::terminal::pane::{Pane, lock};
 use crate::timeline::{Phase, Status};
 use crate::workspace::tree::Axis;
-use crate::workspace::{TitleSource, Workspace};
+use crate::workspace::{Tab, TitleSource, Workspace};
 
 use super::panes::PaneStart;
 use super::quick::WindowMode;
@@ -113,6 +113,15 @@ impl Session {
         launch: &PaneLaunch,
     ) -> Result<Reply, ControlError> {
         let start = pane_start(launch, Path::is_dir)?;
+        // tmux starts the programs of its panes, which have no id here.
+        let tmux = match place {
+            Place::Pane(id) => self.workspace.is_tmux_pane(id),
+            Place::Tab(index) => self.workspace.tabs().get(index).is_some_and(Tab::is_tmux),
+            Place::Window => self.active_tmux_pane().is_some(),
+        };
+        if tmux {
+            return Err(ControlError::Unsupported);
+        }
         let axis = match side {
             SplitSide::Right => Axis::Horizontal,
             SplitSide::Down => Axis::Vertical,
@@ -176,7 +185,7 @@ impl Session {
             && self
                 .workspace
                 .panes()
-                .any(|(_, pane)| pane.terminal.foreground_program().is_some());
+                .any(|(_, pane)| pane.program_to_end().is_some());
         if keeps_programs(self.on_close, background) {
             self.close_keeping(event_loop);
         } else {
@@ -215,10 +224,12 @@ impl Session {
     }
 
     /// Gives up a gesture on the tabs or the panes, about to change under it.
-    fn end_drag(&mut self) {
+    pub(super) fn end_drag(&mut self) {
         match self.drag {
             Some(Drag::Pane { .. }) => self.cancel_pane_drag(),
-            Some(Drag::Tab { .. } | Drag::Divider { .. }) => self.drag = None,
+            Some(Drag::Tab { .. } | Drag::Divider { .. } | Drag::TmuxBorder { .. }) => {
+                self.drag = None;
+            }
             _ => {}
         }
     }
@@ -234,6 +245,9 @@ impl Session {
             return Err(ControlError::Unsupported);
         };
         let pane = self.workspace.pane_mut(id).ok_or(ControlError::NotFound)?;
+        if pane.terminal.tmux.active() {
+            return Err(ControlError::TmuxControl);
+        }
         for bytes in bytes(pane.mode(), pane.modify_other_keys())? {
             pane.type_bytes(bytes);
         }
@@ -390,6 +404,7 @@ fn shape<P>(
     Shape {
         tabs: tabs
             .iter()
+            .filter(|tab| !tab.is_tmux())
             .map(|tab| {
                 let panes = tab.tree.leaves().into_iter().filter_map(uuid).collect();
                 (tab.id, panes)
@@ -506,6 +521,8 @@ fn tabs<P: TitleSource>(
         .tabs()
         .iter()
         .enumerate()
+        // The server knows nothing of the panes of tmux.
+        .filter(|(_, tab)| !tab.is_tmux())
         .map(|(index, tab)| TabInfo {
             id: tab.id,
             title: workspace.tab_title(index).unwrap_or_default(),

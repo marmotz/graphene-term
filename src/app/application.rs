@@ -64,7 +64,7 @@ use super::attach::{Attaching, LayoutSync, WindowGone, spawn_attached_window};
 use super::layouts::{Opening, opening, restored_pane};
 use super::panes::{PaneStart, launch_spec, with_program};
 use super::quick::{QuickState, WindowMode};
-use super::restart::Plan;
+use super::restart::{Plan, stops_programs};
 use super::{APPEARANCE_STARTUP_WAIT, DEFAULT_TITLE, Session, control, hotkey, quick, redraw};
 
 /// Window size asked on the command line, in cells of the first pane's grid. A
@@ -462,6 +462,9 @@ impl App {
             window_title: title,
             config_banner: self.config_banner.clone(),
             ssh_unsupported: None,
+            tmux_too_old: None,
+            tmux_cards_drawn: Vec::new(),
+            hovered_tmux_tab: None,
             restart_banner: RestartBanner::default(),
             server_lost: false,
             update: UpdateBanner::default(),
@@ -620,7 +623,7 @@ impl App {
         }
         let (_, content) = pane_bar::split(
             banner::below_banner(Rect::from_size(size.width, size.height), banner_height),
-            ui,
+            pane_bar::height(ui),
         );
         let layout = GridLayout::new(
             content,
@@ -944,6 +947,10 @@ impl ApplicationHandler<UserEvent> for App {
         // in the server.
         let mut reopened = false;
         if let Some(session) = &self.session {
+            if stops_programs(session.restart.as_ref(), session.keep_programs) {
+                // Their programs go on in tmux.
+                session.leave_tmux_sessions();
+            }
             match &session.restart {
                 Some(reopen) => {
                     reopened = session.hand_window_over(reopen);
@@ -995,6 +1002,7 @@ impl ApplicationHandler<UserEvent> for App {
             let deadline = earliest(deadline, session.rules_tick(now));
             let deadline = earliest(deadline, session.hint_tick(now));
             let deadline = earliest(deadline, session.keys_tick(now));
+            let deadline = earliest(deadline, session.tmux_tick(now));
             session.flush_panes();
             if !event_loop.exiting() {
                 session.tell_changes(self.mode);
@@ -1044,6 +1052,7 @@ impl ApplicationHandler<UserEvent> for App {
                 return;
             }
             UserEvent::Terminal(..)
+            | UserEvent::Tmux(..)
             | UserEvent::Control(_)
             | UserEvent::Watching(_)
             | UserEvent::PathFound { .. }
@@ -1077,6 +1086,7 @@ impl ApplicationHandler<UserEvent> for App {
                 }
                 session.handle_terminal_event(pane, event, event_loop)
             }
+            UserEvent::Tmux(pane, event) => session.handle_tmux_event(pane, &event),
             UserEvent::Control(command) => session.control(command, self.mode, event_loop),
             UserEvent::Watching(watching) => session.set_watched(watching, self.mode),
             UserEvent::Update(release) => {

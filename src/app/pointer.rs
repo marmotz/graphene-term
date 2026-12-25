@@ -72,9 +72,16 @@ impl Session {
         if button == mouse::Button::Left
             && let Some(divider) = layout.divider_at(x, y)
         {
-            self.drag = Some(Drag::Divider {
-                node_path: divider.node_path.clone(),
-                axis: divider.axis,
+            let geometry = self.tab_geometry(self.workspace.active_index());
+            self.drag = Some(match self.workspace.tmux_border_at(x, y, geometry) {
+                Some(border) => Drag::TmuxBorder {
+                    border: border.clone(),
+                    asked: None,
+                },
+                None => Drag::Divider {
+                    node_path: divider.node_path.clone(),
+                    axis: divider.axis,
+                },
             });
             self.update_pointer();
             return;
@@ -87,6 +94,15 @@ impl Session {
         if let Some((pane, hit)) = self.search_bar_at(&layout, x, y) {
             if button == mouse::Button::Left {
                 self.search_bar_press(pane, hit);
+            }
+            return;
+        }
+        // The screen under the card of a tmux control pane is frozen.
+        if let Some((pane, hit)) = self.tmux_card_under_mouse() {
+            match button {
+                mouse::Button::Left => self.tmux_card_press(pane, hit),
+                mouse::Button::Right => self.open_pane_menu(pane, Hit::Blank),
+                mouse::Button::Middle => {}
             }
             return;
         }
@@ -326,9 +342,8 @@ impl Session {
                 if self.workspace.active_pane_id() != Some(pane) {
                     self.focus_pane(pane);
                 }
-                if zoom && self.workspace.toggle_zoom() {
-                    self.relayout();
-                    self.update_pointer();
+                if zoom {
+                    self.toggle_zoom();
                 }
                 // The pane is dragged once the pointer moves past the threshold.
                 self.drag = Some(Drag::Pane {
@@ -434,7 +449,12 @@ impl Session {
             self.drop_pane();
             return;
         }
-        if button == mouse::Button::Left && matches!(self.drag, Some(Drag::Divider { .. })) {
+        if button == mouse::Button::Left
+            && matches!(
+                self.drag,
+                Some(Drag::Divider { .. } | Drag::TmuxBorder { .. })
+            )
+        {
             self.drag = None;
             self.update_pointer();
             return;
@@ -512,6 +532,10 @@ impl Session {
             if self.workspace.set_divider(&node_path, along, geometry) {
                 self.relayout();
             }
+            return;
+        }
+        if matches!(self.drag, Some(Drag::TmuxBorder { .. })) {
+            self.tmux_border_moved();
             return;
         }
         if let Some(Drag::Selection { pane: id, .. }) = self.drag

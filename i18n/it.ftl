@@ -687,6 +687,28 @@ ssh-unsupported = Blocchi non disponibili su { $host }: { $reason ->
 }
 ssh-disable = Disattiva
 
+## Card of a tmux control pane, the one tmux -CC runs in
+
+# $name: the tmux session.
+tmux-session = Sessione tmux { $name }
+# Title of the card until tmux answers.
+tmux-connecting = Connessione a tmux…
+tmux-host = Host
+# Label of the number of windows of the session.
+tmux-windows = Finestre
+tmux-hint = Scollegandoti, la sessione e i suoi programmi restano in esecuzione in tmux. Forza l’uscita solo se tmux non risponde più.
+tmux-detach = Scollega
+# The button after a click, until tmux leaves.
+tmux-detaching = Scollegamento…
+tmux-force-exit = Forza l’uscita
+# Banner. $version: the version of tmux.
+tmux-too-old = tmux { $version } è troppo vecchio per tmux -CC: è richiesta la versione 3.2 o successiva
+tmux-unreadable = La versione di tmux non è leggibile: tmux -CC richiede la versione 3.2 o successiva
+# Tooltip of a tmux tab. $session: the tmux session, $host: the machine it runs on.
+tmux-tab = Sessione tmux { $session } su { $host }
+# Written in a pane of tmux where tmux -CC is started again.
+tmux-nested = tmux -CC non funziona in un riquadro di tmux: avvia tmux senza -CC
+
 ## Icona delle finestre mantenute in background
 
 reopen = Riapri

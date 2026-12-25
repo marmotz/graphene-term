@@ -133,6 +133,7 @@ impl App {
                 );
                 let mut pane = Pane::new(id, terminal, layout, restored.font_offset);
                 pane.profile = restored.profile;
+                pane.tmux_font_offset = saved?.tmux_font_offset;
                 Some(pane)
             },
         );
@@ -235,11 +236,18 @@ impl Session {
             .workspace
             .tabs()
             .iter()
+            // As the snapshot, which the panes follow in order.
+            .filter(|tab| !tab.is_tmux())
             .flat_map(|tab| tab.tree.leaves())
             .map(|id| {
-                self.workspace
-                    .pane(id)
-                    .and_then(|pane| pane.terminal.layout())
+                let pane = self.workspace.pane(id)?;
+                Some(PaneLayout {
+                    tmux_font_offset: pane
+                        .tmux
+                        .as_ref()
+                        .map_or(pane.tmux_font_offset, |session| session.font_offset),
+                    ..pane.terminal.layout()?
+                })
             })
             .collect();
         Layout::new(self.window_snapshot(None), panes).to_blob()

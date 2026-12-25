@@ -11,6 +11,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Own PTY loop](#own-pty-loop)
   - [Environment for the shell](#environment-for-the-shell)
   - [Remote panes: one connection per window, parsed in the window](#remote-panes-one-connection-per-window-parsed-in-the-window)
+  - [tmux control mode: decoded in the window, tmux 3.2 at least](#tmux-control-mode-decoded-in-the-window-tmux-32-at-least)
   - [Detached windows: replayed, offsets at string terminators](#detached-windows-replayed-offsets-at-string-terminators)
   - [Runtime folder: checked and closed through its descriptor](#runtime-folder-checked-and-closed-through-its-descriptor)
   - [Remote control: routed through the server](#remote-control-routed-through-the-server)
@@ -126,6 +127,55 @@ output. The current folder used by titles is read in the background and cached f
 250 ms, since titles are computed on every frame and a round trip from the UI thread
 could wait for a reader thread busy parsing; new panes and close requests ask the
 server and wait for its answer (500 ms at most).
+
+### tmux control mode: decoded in the window, tmux 3.2 at least
+
+The protocol of `tmux -CC` is decoded by the reader of the control pane, in the window: the
+multiplexing server only relays bytes, as for every pane. Decoding it there would need a
+terminal and a journal per tmux pane in the server, and another handover format, for nothing:
+tmux gives its state back at any time.
+
+tmux 3.2 is required: `refresh-client` gained there the flow control (`-f pause-after`) and the
+subscriptions to formats (`-B`). An older one is left at once, and a banner says why: the
+control pane goes back to its shell, a message shown in its card would vanish with it.
+
+The protocol is read once the terminal of the control pane is released, not while it is
+parsed: the output of the tmux panes goes to terminals of their own, and no thread ever holds
+two of them.
+
+tmux is the only one to decide of the windows, layouts and sizes: a tmux tab keeps the
+rectangles it gave, in cells, instead of the ratios of a split tree. Its title bars take the
+line of the borders, so that no cell is lost but the first line. A program in such a pane gets
+its answers from tmux: those of Graphene are dropped, or it would read them twice.
+
+Closing a tmux pane sends `kill-pane` from the action of the user, not when its `Terminal` is
+dropped as for the panes of the multiplexing server: a terminal is dropped for many reasons, a
+detach among them, and a kill sent by mistake would destroy remote work.
+
+`tmux -CC` in a pane of tmux is left at once: its gateway would sit behind another one, whose
+keys are commands written one byte at a time.
+
+The end of the control mode is `ESC \` at the start of a line. A tmux killed without writing it
+leaves the pane in control mode: that is what **Force exit** is for, no timeout can tell it from
+a quiet session.
+
+The journal of the control pane does not keep the protocol: the window takes the messages it
+read out of it with `Patch`, as it rewrites the images. Replaying it would read again up to
+64 MiB of a state that is no longer true, and the cap would cut the start of the mode. tmux
+gives its state back at each attach, so nothing of it is saved with the window, but the font
+size.
+
+Closing waits for tmux to leave, half a second at most, rather than write `detach-client` and
+stop the programs at once: the command would still be in the input of the pane when its program
+is killed. tmux survives that too, seeing its terminal gone; the wait makes the end clean, and
+its limit keeps a dead connection from holding the window.
+
+The replies carry nothing of the command they answer. After a crash, those asked by the window
+before would be taken for the ones to the new window: the first command prints a marker, and
+what comes before it is ignored. Counting them is not possible, nobody knows how many are left.
+
+A paused pane goes on before it is captured, not after: tmux drops what the pane writes while
+it is paused, and what came between the capture and the resumption would be lost.
 
 ### Detached windows: replayed, offsets at string terminators
 

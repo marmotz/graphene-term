@@ -2,6 +2,67 @@
 
 _Diese Datei wird aus `changelog.toml` erzeugt: bitte nicht von Hand bearbeiten._
 
+## 0.9.0 - 2026-12-25
+
+### Neuerungen
+
+- Klicken Sie auf einen Dateipfad in der Ausgabe, etwa `src/main.rs:12:5`, um ihn in seiner Zeile in Ihrem Editor zu öffnen, bei einem Terminal-Editor in einem geteilten Bereich. ([#507](https://github.com/marmotz/graphene-term/pull/507))
+- Die Einstellungen haben einen neuen Abschnitt **Links**: Schalten Sie anklickbare Dateipfade ein oder aus und bearbeiten Sie die Regeln, die je nach Endung wählen, wie Dateien geöffnet werden. ([#507](https://github.com/marmotz/graphene-term/pull/507))
+- Beschrifte URLs, Kennungen, Zahlen und eigene Muster auf dem Bildschirm mit Ctrl+Shift+Space und kopiere, öffne oder füge eines oder mehrere per Tastatur ein. ([#508](https://github.com/marmotz/graphene-term/pull/508))
+- Der Hinweismodus beschriftet auch die vorhandenen Dateipfade auf dem Bildschirm, um sie zu kopieren, einzufügen oder an ihrer Zeile zu öffnen. ([#508](https://github.com/marmotz/graphene-term/pull/508))
+- Eigene Hint-Muster lassen sich im neuen Bereich Hints der Einstellungen bearbeiten. ([#508](https://github.com/marmotz/graphene-term/pull/508))
+- Lesezeichen für Befehlsblöcke: mit ihrem Symbol oder Ctrl+Shift+M setzen, mit Ctrl+Alt+PageUp/PageDown zwischen ihnen wechseln und sie behalten, wenn der Verlauf voll ist. ([#513](https://github.com/marmotz/graphene-term/pull/513))
+- Lesezeichen, ihre Namen und ihre Blöcke kommen zurück, wenn ein Fenster nach einem Absturz, einem Schließen mit erhaltenen Programmen oder einer Aktualisierung wieder übernommen wird. ([#513](https://github.com/marmotz/graphene-term/pull/513))
+- Die markierten Blöcke eines Bereichs mit Ctrl+Alt+B oder der Befehlspalette auflisten, filtern und anspringen. ([#513](https://github.com/marmotz/graphene-term/pull/513))
+- Benennen Sie ein Lesezeichen: über das Rechtsklickmenü oder die Befehlspalette oder per Doppelklick auf den Namen, der oben rechts am Block steht. ([#513](https://github.com/marmotz/graphene-term/pull/513))
+- In der strukturierten Ansicht Knoten eines Baums einklappen, eine Tabelle per Klick auf eine Spaltenüberschrift sortieren und Zeilen oder Knoten in der Zeile oben in der Ansicht filtern. ([#515](https://github.com/marmotz/graphene-term/pull/515))
+- Per Rechtsklick in der strukturierten Ansicht einen Wert, eine Zeile, einen Teilbaum, einen jq-Pfad oder die ganze Ausgabe kopieren oder als JSON, YAML, TOML, CSV oder Markdown exportieren, wie angezeigt oder vollständig. ([#515](https://github.com/marmotz/graphene-term/pull/515))
+- Zeigt eine JSON-, YAML-, TOML-, CSV- oder in Spalten ausgerichtete Ausgabe als Baum oder Tabelle in ihrem Block an, über das Etikett der Befehlszeile, das Kontextmenü oder Ctrl+Shift+J. ([#515](https://github.com/marmotz/graphene-term/pull/515))
+- Zeigt die strukturierte Ansicht eines laufenden Befehls für CSV, TSV, JSON Lines und ausgerichtete Tabellen; sie folgt der Ausgabe. ([#515](https://github.com/marmotz/graphene-term/pull/515))
+- Aus dem ausgewählten Text lässt sich ein Trigger erstellen, über das Rechtsklickmenü oder die Befehlspalette. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Erhalten Sie eine Benachrichtigung, wenn die Ausgabe eines laufenden Befehls zu einem Trigger passt, etwa bei einer Passwortabfrage oder am Ende eines Builds. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Heben Sie die Treffer eigener Muster, oder ihre ganze Zeile, in der Ausgabe von Befehlen hervor. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Trigger können auf dem Befehlsblock, dessen Ausgabe passt, ein Lesezeichen mit ihrem Namen setzen. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Im Abschnitt Trigger der Einstellungen schalten Sie die mitgelieferten Trigger ein und aus und deaktivieren oder löschen Ihre eigenen. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Schreiben Sie eigene Trigger in den Einstellungen, mit einer Live-Vorschau der passenden Zeilen des aktiven Bereichs, oder passen Sie einen mitgelieferten an. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Belegen Sie Aktionen mit Tastenfolgen wie Ctrl+A V und wechseln Sie in Modi, in denen einzelne Tasten Bereiche vergrößern, zwischen ihnen wechseln, Tabs verwalten oder scrollen (keybindings.toml). ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- Erfassen Sie Tastensequenzen in den Einstellungen: Klicken Sie auf +, tippen Sie die Tasten und dann die Eingabetaste. Ein Kürzel, das zugleich eine Sequenz beginnen würde, wird abgelehnt. ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- Verwalten Sie die Modi im Abschnitt Tastatur der Einstellungen: Ändern Sie ihre Tasten, legen Sie fest, welche den Modus verlassen, erstellen, benennen und löschen Sie eigene Modi und stellen Sie die eingebauten wieder her. ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- Neue Aktionen zum Belegen mit einer Taste: eine Zeile nach oben oder unten blättern und den Tab nach links oder rechts verschieben. ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- Die Befehlspalette bietet an, in jeden Modus zu wechseln, mit dem dafür belegten Tastenkürzel. ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- Während einer Tastenfolge oder in einem Modus zeigt eine Markierung, wo Sie sind, und nach kurzer Wartezeit erscheint die Liste der nächsten Tasten. ([#519](https://github.com/marmotz/graphene-term/pull/519))
+- Finden Sie eine Aktion oder einen Modus über die Suche der Einstellungen: Die Liste der Tastenkürzel behält nur die gefundenen Aktionen, und die gefundenen Modi klappen mit ihren Tasten aus. ([#525](https://github.com/marmotz/graphene-term/pull/525))
+- Finden Sie Ihre Profile, Layouts, Snippets und Trigger über die Suche der Einstellungen nach Namen, ebenso die Farben des Design-Editors, die mitgelieferten Trigger, die Felder eines Profils oder Layouts und die Texte der anderen Listen. Ein gefundenes Snippet erscheint an seinem Speicherort mit geöffneten Ordnern. ([#525](https://github.com/marmotz/graphene-term/pull/525))
+- Durchsuchen Sie die Einstellungen: Das Feld über der Seitenleiste behält die Abschnitte, die einen Namen, eine Einstellung oder einen Schlüssel der Konfigurationsdatei enthalten. Es hat beim Öffnen der Einstellungen die Tastatur, und `Ctrl+Shift+F` führt dorthin zurück. ([#525](https://github.com/marmotz/graphene-term/pull/525))
+- Sehen Sie, was eine Suche in den Einstellungen findet: Der Text wird auf der Seite hervorgehoben, die zum ersten Treffer rollt. Auch die Titel der Rahmen werden durchsucht. ([#525](https://github.com/marmotz/graphene-term/pull/525))
+- Die Seitenleiste der Einstellungen ordnet ihre Abschnitte in betitelte Gruppen: Darstellung, Terminal, Tastatur und Automatisierung, Sitzungen und Anwendung. ([#525](https://github.com/marmotz/graphene-term/pull/525))
+- Steuern Sie Graphene von der Befehlszeile aus: `graphene ctl list` listet Fenster, Tabs und Bereiche mit ihren Kennungen, Verzeichnissen und laufenden Befehlen auf, als Baum oder als JSON für Ihre Skripte, und grenzt die Liste mit `--match` ein. Die neue Einstellung **Fernsteuerung erlauben** schaltet es aus. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Steuern Sie ein geschlossenes Fenster, dessen Programme im Hintergrund weiterlaufen: `graphene ctl` liest seine Bereiche (`get-text`), schreibt in sie (`send-text`, `send-key`) und schließt sie (`close`), ohne es zu öffnen, und `graphene ctl show` öffnet es wieder. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Steuern Sie Ihre Fenster aus einem Skript: `graphene ctl` öffnet Tabs (`new-tab`), teilt, schließt und fokussiert Bereiche (`split`, `close`, `focus`) und schreibt Text oder Tasten in sie (`send-text`, `send-key`). Wählen Sie das Ziel per Kennung oder mit `--match`; die neuen Kennungen werden ausgegeben, als JSON mit `--json`. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Verfolgen Sie aus einem Skript, was in Ihren Fenstern geschieht: `graphene ctl watch` gibt eine Zeile aus, oder mit `--json` ein JSON-Objekt, wenn ein Befehl endet, wenn ein Fenster, ein Tab oder ein Bereich geöffnet oder geschlossen wird und wenn der Fokus wechselt. `--event` behält nur die gewünschten Typen. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Öffnen Sie ein Fenster aus einem Skript: `graphene ctl new-window` startet Graphene bei Bedarf, führt Ihr Programm im gewählten Ordner aus und gibt die Kennungen von Fenster, Tab und Bereich aus. `graphene ctl new-tab` öffnet ebenfalls ein Fenster, wenn keines offen ist. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Öffnen Sie Ihre Profile und Layouts aus einem Skript: `graphene ctl new-window`, `new-tab` und `split` nehmen `--profile <Name>` an, `new-window --layout <Name>` öffnet ein Fenster mit einem Layout, und `open-layout <Name>` fügt dessen Tabs einem offenen Fenster hinzu. Die Kennungen aller geöffneten Tabs und Bereiche werden ausgegeben. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Lesen Sie einen Bereich aus einem Skript: `graphene ctl get-text` gibt seinen Bildschirm, seinen ganzen Verlauf (`--history`) oder einen Befehlsblock mit Ausgabe und Exit-Code aus (`--block 1` für den letzten), mit Farben über `--ansi` oder als JSON mit `--json`. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Blenden Sie das Quick terminal aus einem Skript ein oder aus: `graphene ctl show --match kind:quick` zeigt es an und startet es bei Bedarf, `graphene ctl hide --match kind:quick` blendet es aus, unabhängig von seinem Zustand. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+
+### Änderungen
+
+- `file:`-Links auf eine Datei öffnen sich jetzt wie Dateipfade: bei Textdateien in Ihrem Editor oder nach Ihrer Regel für die Endung. ([#507](https://github.com/marmotz/graphene-term/pull/507))
+- Das Musterfeld im Trigger-Editor nutzt die ganze Breite und bricht über mehrere Zeilen um. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Die Seitenleiste des Einstellungs-Tabs ist breiter. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+
+### Fehlerbehebungen
+
+- Ein Klick in das Feld der Befehlspalette, des Namensdialogs, der Suchleiste oder in einen Snippet-Wert setzt den Cursor an diese Stelle. ([#514](https://github.com/marmotz/graphene-term/pull/514))
+- In der Befehlspalette und im Fenster, das einen Tab, ein Lesezeichen oder ein Layout benennt, lässt sich der getippte Text korrigieren: Cursor bewegen, markieren, kopieren, ausschneiden und einfügen. ([#514](https://github.com/marmotz/graphene-term/pull/514))
+- In der Suchleiste lässt sich der Suchtext korrigieren: einen Teil markieren, wortweise bewegen, kopieren und ausschneiden. ([#514](https://github.com/marmotz/graphene-term/pull/514))
+- In den Werten eines Snippets lässt sich ein Teil markieren, wortweise bewegen, kopieren, ausschneiden und einfügen. ([#514](https://github.com/marmotz/graphene-term/pull/514))
+- Am Anfang einer langen Befehlsausgabe scrollt man weiter zu den vorherigen Befehlen. ([#517](https://github.com/marmotz/graphene-term/pull/517))
+- Die Verlaufssuche nach einem regulären Ausdruck, der mit ^ beginnt, findet jetzt alle Zeilen und nicht nur die ersten. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Die Benachrichtigung eines Triggers wird nicht mehr durch die des beendeten Befehls ersetzt. ([#518](https://github.com/marmotz/graphene-term/pull/518))
+- Der Export von Befehlsblöcken als ANSI-Text behält doppelte, gewellte, gepunktete und gestrichelte Unterstreichungen, statt sie durch einfache zu ersetzen. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+- Beim Beenden des sichtbaren Quick terminals gleitet es vor der Rückfrage nicht mehr erneut herein. ([#526](https://github.com/marmotz/graphene-term/pull/526))
+
 ## 0.8.0 - 2026-12-14
 
 ### Neuerungen

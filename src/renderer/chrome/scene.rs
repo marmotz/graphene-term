@@ -16,6 +16,9 @@ use super::snippet_popup::{Line, PopupColors, RunStyle, SnippetPopupLayout};
 use super::tab_bar::TabBarLayout;
 use super::tab_bar::UiMetrics;
 use super::tip::{CAP_RADIUS as TIP_CAP_RADIUS, RADIUS as TIP_RADIUS, TextLine, TipHit, TipLayout};
+use super::tmux_card::{
+    BUTTON_RADIUS as TMUX_BUTTON_RADIUS, RADIUS as TMUX_RADIUS, TmuxButton, TmuxCardLayout,
+};
 use super::tooltip::TooltipLayout;
 use crate::easter_eggs::art::ArtLayout;
 use crate::i18n::UiText;
@@ -943,6 +946,77 @@ pub fn tip(tip: &TipLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLay
     }
 }
 
+/// Opacity of the background over the frozen screen of a tmux control pane.
+const TMUX_BACKDROP: f32 = 0.6;
+
+/// The card of a tmux control pane, over its frozen screen and under the overlay: the
+/// screen faded, the rounded card and its border, the title, the rows with their labels
+/// dimmed, the hint dimmed, then the buttons, **Detach** in the accent color. A disabled
+/// button is dimmed, the `hovered` one lightened.
+pub fn tmux_card(
+    card: &TmuxCardLayout,
+    hovered: Option<TmuxButton>,
+    colors: &UiColors,
+    srgb_target: bool,
+    ui: &mut UiLayer,
+) {
+    let color = |c| gpu_color(c, srgb_target);
+    let px = |logical: f32| (logical * card.scale).round();
+    let text = color(colors.palette_text);
+    let dim = color(colors.tab_inactive_text);
+    let [r, g, b, _] = color(colors.palette_background);
+    ui.rects.push(rect(card.backdrop, [r, g, b, TMUX_BACKDROP]));
+    let edge = px(1.0).max(1.0);
+    let radius = px(TMUX_RADIUS);
+    ui.rects
+        .push(rect(card.rect, color(colors.pane_border)).with_radius(radius));
+    ui.rects.push(
+        rect(inset(card.rect, edge), color(colors.palette_background))
+            .with_radius((radius - edge).max(0.0)),
+    );
+    let mut line = |line: &TextLine, color: [f32; 4], font: UiFont| {
+        ui.texts.push(UiTextItem {
+            text: line.text.clone(),
+            x: line.x,
+            y: line.y,
+            color,
+            max_width: line.width,
+            font,
+        });
+    };
+    if !card.title.text.is_empty() {
+        line(&card.title, text, UiFont::Palette);
+    }
+    for label in card.labels.iter().chain(&card.hint) {
+        line(label, dim, UiFont::Chrome);
+    }
+    for value in &card.values {
+        line(value, text, UiFont::Chrome);
+    }
+    for button in &card.buttons {
+        let (fill, label) = match (button.button, button.enabled) {
+            (TmuxButton::Detach, true) => (
+                colors.palette_match,
+                color(readable_on(colors.palette_background, colors.palette_match)),
+            ),
+            (_, true) => (colors.tab_bar_background, text),
+            (_, false) => (colors.tab_bar_background, dim),
+        };
+        line(&button.label, label, UiFont::Chrome);
+        let fill = if hovered == Some(button.button) && button.enabled {
+            blend(fill, colors.palette_text, BUTTON_HOVER)
+        } else {
+            fill
+        };
+        let radius = px(TMUX_BUTTON_RADIUS);
+        ui.rects
+            .push(rect(button.rect, color(colors.pane_border)).with_radius(radius));
+        ui.rects.push(
+            rect(inset(button.rect, edge), color(fill)).with_radius((radius - edge).max(0.0)),
+        );
+    }
+}
+
 /// How far above the bottom of the link's area its underline is, in logical pixels.
 const TIP_UNDERLINE_LIFT: f32 = 5.0;
 
@@ -973,6 +1047,9 @@ fn tabs(bar: &TabBarLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLay
         };
         if tab.close_hovered {
             button_hover(tab.close, text, ui);
+        }
+        if let Some(icon) = tab.tmux_icon {
+            tmux_icon(icon, text, ui);
         }
         if let Some(pill) = &tab.pill {
             let (fill, label) = badge_colors(colors, colors.palette_match);
@@ -1021,6 +1098,35 @@ fn tabs(bar: &TabBarLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLay
         text,
     ));
     chevron(bar, text, ui);
+}
+
+/// The icon of a tmux tab: a window split in two panes, over its status line.
+fn tmux_icon(icon: Rect, color: [f32; 4], ui: &mut UiLayer) {
+    let stroke = (icon.width * PLUS_STROKE).round().max(1.0);
+    ui.rects.extend(border(icon, stroke, color));
+    let status = (icon.height / 4.0).round().max(stroke);
+    let inner = Rect {
+        x: icon.x + stroke,
+        y: icon.y + stroke,
+        width: icon.width - 2.0 * stroke,
+        height: icon.height - 2.0 * stroke - status,
+    };
+    ui.rects.push(rect(
+        Rect {
+            x: (icon.x + (icon.width - stroke) / 2.0).round(),
+            width: stroke,
+            ..inner
+        },
+        color,
+    ));
+    ui.rects.push(rect(
+        Rect {
+            y: inner.y + inner.height,
+            height: status,
+            ..inner
+        },
+        color,
+    ));
 }
 
 /// The chevron opening the new tab menu: a small triangle pointing down, its rows
@@ -1096,6 +1202,8 @@ pub fn panes(
     if layout.panes.len() < 2 {
         return;
     }
+    // In a tmux window the grids touch their edges: the bar alone tells the active pane.
+    let active = active.filter(|_| layout.title_bar.is_none());
     let [r, g, b, _] = gpu_color(colors.tab_inactive_text, srgb_target);
     let divider = [r, g, b, DIVIDER_OPACITY];
     ui.rects
@@ -1231,6 +1339,7 @@ fn border(r: Rect, thickness: f32, color: [f32; 4]) -> [RectInstance; 4] {
 
 #[cfg(test)]
 mod tests {
+    use crate::renderer::chrome::pane_bar;
     use alacritty_terminal::vte::ansi::Rgb;
 
     use super::*;
@@ -1280,6 +1389,7 @@ mod tests {
                 rect: area(100.0, 0.0, 1.0, 100.0),
             }],
             divider: 1.0,
+            title_bar: None,
         }
     }
 
@@ -1310,6 +1420,7 @@ mod tests {
             panes: vec![(PaneId(1), area(0.0, 0.0, 200.0, 100.0))],
             dividers: Vec::new(),
             divider: 1.0,
+            title_bar: None,
         };
         assert!(pane_rects(&layout, Some(PaneId(1)), &[], &colors(), false).is_empty());
         assert_eq!(
@@ -1391,6 +1502,7 @@ mod tests {
             panes: vec![(PaneId(1), area(0.0, 30.0, 1000.0, 100.0))],
             dividers: Vec::new(),
             divider: 1.0,
+            title_bar: None,
         };
         let bar = bar();
         let ui = build(
@@ -1452,6 +1564,7 @@ mod tests {
             panes: vec![(PaneId(1), area(0.0, 30.0, 1000.0, 100.0))],
             dividers: Vec::new(),
             divider: 1.0,
+            title_bar: None,
         };
         let colors = UiColors {
             palette_background: LABEL,
@@ -1528,6 +1641,53 @@ mod tests {
 
     const LABEL: Rgb = Rgb { r: 70, g: 0, b: 0 };
 
+    #[test]
+    fn a_tmux_window_draws_its_dividers_but_no_active_border() {
+        let layout = Layout {
+            title_bar: Some(18.0),
+            ..two_columns()
+        };
+        let colors = tab_colors();
+        let bars = pane_bars_of(&layout, Some(PaneId(2)));
+        let rects = pane_rects(&layout, Some(PaneId(2)), &bars, &colors, false);
+        // The two bars, the active one in the accent color, then the divider.
+        assert_eq!(rects.len(), 3);
+        assert_eq!(rects[1].color, gpu_color(ACCENT, false));
+    }
+
+    #[test]
+    fn a_tmux_tab_shows_a_split_window_before_its_title() {
+        let titles = ["one".to_owned(), "two".to_owned()];
+        let window = area(0.0, 0.0, 1000.0, 600.0);
+        let metrics = pane_bar_metrics();
+        let mut bar = TabBarLayout::new(window, TabBarPosition::Top, &titles, 0, metrics);
+        let plain = bar_rects(&bar);
+        bar.set_tmux(&[true, false]);
+        let icon = bar.tabs[0].tmux_icon.unwrap();
+        let rects: Vec<_> = bar_rects(&bar)
+            .into_iter()
+            .filter(|rect| !plain.contains(rect))
+            .collect();
+        // The frame, the border between the panes and the status line, all in the icon.
+        assert_eq!(rects.len(), 4 + 2);
+        for (position, size) in &rects {
+            assert!(position[0] >= icon.x && position[1] >= icon.y);
+            assert!(position[0] + size[0] <= icon.x + icon.width);
+            assert!(position[1] + size[1] <= icon.y + icon.height);
+            assert!(size.iter().all(|side| *side >= 1.0));
+        }
+        let (split, status) = (rects[4], rects[5]);
+        assert_eq!(split.0[1] + split.1[1], status.0[1], "they touch");
+        assert!(icon.x + icon.width < bar.tabs[0].title_x);
+    }
+
+    /// Position and size of the rectangles of a tab bar.
+    fn bar_rects(bar: &TabBarLayout) -> Vec<([f32; 2], [f32; 2])> {
+        let mut ui = UiLayer::default();
+        tabs(bar, &tab_colors(), false, &mut ui);
+        ui.rects.iter().map(|r| (r.position, r.size)).collect()
+    }
+
     fn pane_bar_metrics() -> UiMetrics {
         UiMetrics {
             line_height: 18.0,
@@ -1541,7 +1701,14 @@ mod tests {
             .iter()
             .map(|&(id, rect)| {
                 let title = format!("pane {}", id.0);
-                PaneBarLayout::new(id, rect, title, Some(id) == active, pane_bar_metrics())
+                PaneBarLayout::new(
+                    id,
+                    rect,
+                    title,
+                    Some(id) == active,
+                    pane_bar::height(pane_bar_metrics()),
+                    pane_bar_metrics(),
+                )
             })
             .collect()
     }
@@ -1552,6 +1719,7 @@ mod tests {
             panes: vec![(PaneId(1), area(0.0, 0.0, 200.0, 100.0))],
             dividers: Vec::new(),
             divider: 1.0,
+            title_bar: None,
         };
         let colors = UiColors {
             palette_background: LABEL,
@@ -1895,6 +2063,7 @@ mod tests {
             panes: vec![(PaneId(1), area(0.0, 30.0, 1000.0, 100.0))],
             dividers: Vec::new(),
             divider: 1.0,
+            title_bar: None,
         };
         let mut bar = bar();
         bar.tabs[0].close_hovered = true;
@@ -1920,6 +2089,7 @@ mod tests {
             panes: vec![(PaneId(1), area(0.0, 30.0, 1000.0, 100.0))],
             dividers: Vec::new(),
             divider: 1.0,
+            title_bar: None,
         };
         let mut bar = bar();
         bar.new_tab_hovered = true;
@@ -2848,6 +3018,70 @@ mod tests {
             .filter(|r| r.radius == TIP_CAP_RADIUS && r.color == gpu_color(BORDER, false))
             .count();
         assert_eq!(caps, 2);
+    }
+
+    #[test]
+    fn a_tmux_card_is_drawn_over_its_faded_pane_under_the_overlay() {
+        use crate::renderer::chrome::tmux_card::TmuxCardContent;
+        let colors = UiColors {
+            palette_background: DIALOG_BACKGROUND,
+            palette_text: DIALOG_TEXT,
+            ..colors()
+        };
+        let metrics = UiMetrics {
+            line_height: 18.0,
+            scale: 1.0,
+        };
+        let drawn = |detaching, hovered| {
+            let content = TmuxCardContent {
+                title: "work".to_owned(),
+                rows: vec![("Host".to_owned(), "prod".to_owned())],
+                hint: "Leaves the programs running.".to_owned(),
+                detach: "Detach".to_owned(),
+                detaching,
+                force_exit: "Force exit".to_owned(),
+            };
+            let pane = area(0.0, 0.0, 800.0, 600.0);
+            let card =
+                TmuxCardLayout::new(PaneId(1), pane, &content, metrics, metrics, |_, text| {
+                    text.chars().count() as f32 * 8.0
+                });
+            let mut ui = UiLayer::default();
+            tmux_card(&card, hovered, &colors, false, &mut ui);
+            assert!(ui.overlay_rects.is_empty() && ui.overlay_texts.is_empty());
+            (card, ui)
+        };
+        let (card, ui) = drawn(false, None);
+        let backdrop = &ui.rects[0];
+        assert_eq!(backdrop.size, [800.0, 600.0]);
+        assert_eq!(backdrop.color[3], TMUX_BACKDROP);
+        assert_eq!(ui.rects[1].position, [card.rect.x, card.rect.y]);
+        assert_eq!(ui.rects[1].radius, TMUX_RADIUS);
+        let background = gpu_color(DIALOG_BACKGROUND, false);
+        assert_eq!(ui.rects[2].color, background);
+        let text = |ui: &UiLayer, s: &str| {
+            ui.texts
+                .iter()
+                .find(|t| t.text == s)
+                .map(|t| (t.color, t.font))
+                .unwrap()
+        };
+        let (strong, dim) = (gpu_color(DIALOG_TEXT, false), gpu_color(MUTED, false));
+        assert_eq!(text(&ui, "work"), (strong, UiFont::Palette));
+        assert_eq!(text(&ui, "Host"), (dim, UiFont::Chrome));
+        assert_eq!(text(&ui, "prod"), (strong, UiFont::Chrome));
+        // The face of each button is the second of its two rectangles.
+        let face = |ui: &UiLayer, button: usize| ui.rects[4 + 2 * button].color;
+        assert_eq!(face(&ui, 1), gpu_color(ACCENT, false));
+        assert_ne!(face(&ui, 0), face(&ui, 1));
+
+        let (_, hovered) = drawn(false, Some(TmuxButton::ForceExit));
+        assert_ne!(face(&hovered, 0), face(&ui, 0));
+        assert_eq!(face(&hovered, 1), face(&ui, 1));
+
+        let (_, waiting) = drawn(true, Some(TmuxButton::Detach));
+        assert_eq!(text(&waiting, "Detach").0, dim);
+        assert_eq!(face(&waiting, 1), face(&ui, 0));
     }
 
     #[test]

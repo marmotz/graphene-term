@@ -20,6 +20,7 @@ use crate::mux::control::typing::typed_text;
 use crate::mux::control::{Action, ControlError, Reply, Target};
 use crate::mux::layout::{Layout, PaneLayout};
 use crate::mux::protocol::{PtySize, ServerPaneId};
+use crate::terminal::tmux::detect::{ends_inside, starts_inside};
 
 /// How long an action may wait for its replay, the ones before it included.
 const REPLAY_TIMEOUT: Duration = Duration::from_secs(10);
@@ -187,12 +188,35 @@ impl Server {
         });
     }
 
-    /// Writes `bytes` to the program of `pane`, after what waits to be written.
+    /// Writes `bytes` to the program of `pane`, after what waits to be written. Refused while
+    /// `tmux -CC` runs in it, which would read them as its commands.
     fn type_in(&mut self, pane: ServerPaneId, bytes: &[u8]) -> Result<Reply, ControlError> {
+        if self.controls_tmux(pane) {
+            return Err(ControlError::TmuxControl);
+        }
         let pane = self.panes.get_mut(&pane).ok_or(ControlError::NotFound)?;
         pane.input.extend(bytes);
         pane.flush_input();
         Ok(Reply::Done)
+    }
+
+    /// Whether the output of `pane` ends inside the protocol of `tmux -CC`.
+    fn controls_tmux(&self, id: ServerPaneId) -> bool {
+        let Some(pane) = self.panes.get(&id) else {
+            return false;
+        };
+        let journal = &pane.journal;
+        let inside = journal.is_truncated()
+            && self.saved(id).is_some_and(|saved| saved.tmux_control)
+            && starts_inside(&journal.replay().bytes);
+        let (first, second) = journal.as_slices();
+        ends_inside(inside, [first, second])
+    }
+
+    /// What the layout of its window keeps of the pane `id`, `None` for a pane without window.
+    fn saved(&self, id: ServerPaneId) -> Option<PaneLayout> {
+        let window = self.registry.get(self.registry.window_of_pane(id)?)?;
+        Some(saved_pane(&window.layout, id))
     }
 
     /// Goes on with the actions on detached panes: answers the one whose replay ended and
@@ -284,7 +308,7 @@ impl Server {
     /// A copy of what the server keeps of `pane`, `None` when it ended.
     fn recording(&self, id: ServerPaneId) -> Option<Recording> {
         let pane = self.panes.get(&id)?;
-        let window = self.registry.get(self.registry.window_of_pane(id)?)?;
+        let saved = self.saved(id)?;
         let size = pane.pty.size().map(pty_size).unwrap_or_else(|error| {
             log::debug!("cannot read the size of pane {}: {error}", id.0);
             PtySize::default()
@@ -293,7 +317,7 @@ impl Server {
             kept: pane.journal.kept().cloned().collect(),
             journal: pane.journal.replay(),
             size,
-            saved: saved_pane(&window.layout, id),
+            saved,
         })
     }
 }

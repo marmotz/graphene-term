@@ -90,6 +90,14 @@ impl Terminal {
                 Some(None) => (process::current_user(), self.shell_name()),
                 Some(Some(program)) => (program.user, Some(program.name)),
             },
+            // Neither the user nor the home directory there is known.
+            Backend::Tmux { command, .. } => {
+                return RuleContext {
+                    dir: self.title_dir().map(text),
+                    command: command.clone(),
+                    ..RuleContext::default()
+                };
+            }
         };
         RuleContext {
             user,

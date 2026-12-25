@@ -42,6 +42,7 @@ use crate::terminal::hints::HintMode;
 use crate::terminal::layout::{GridLayout, Hit};
 use crate::terminal::links::{self, Link};
 use crate::terminal::progress::{self, Progress};
+use crate::terminal::tmux::session::ControlSession;
 use crate::terminal::{EventProxy, PaneId, Terminal};
 use crate::timeline::ShellEnv;
 use crate::timeline::block_actions::{self, Direction, Part};
@@ -170,6 +171,10 @@ pub struct Pane {
     progress_seen: Option<Progress>,
     /// What the pane does once its program ends (see `-E`).
     pub hold: Hold,
+    /// The tmux session the pane controls, `None` outside of `tmux -CC`.
+    pub tmux: Option<ControlSession>,
+    /// The font offset of the session to come, the one it had before the window was closed.
+    pub tmux_font_offset: f32,
     /// The open search bar, `None` while it is closed.
     pub search: Option<SearchState>,
     /// The hint mode, `None` while it is off.
@@ -255,11 +260,22 @@ impl Pane {
             outbox: Outbox::default(),
             progress_seen: None,
             hold: Hold::Off,
+            tmux: None,
+            tmux_font_offset: 0.0,
             search: None,
             hints: None,
             sent_keys: SentKeys::default(),
             trigger_generation: Cell::new(0),
         }
+    }
+
+    /// The program that closing the pane ends, `None` when it only runs its shell or goes on
+    /// in tmux.
+    pub fn program_to_end(&self) -> Option<String> {
+        if self.terminal.tmux_pane().is_some() {
+            return None;
+        }
+        self.terminal.foreground_program()
     }
 
     /// Types [`Self::startup_line`] once, when the shell reads a line.
@@ -273,9 +289,8 @@ impl Pane {
         }
     }
 
-    /// Writes the end message of the program, `text`, in the live grid, and redraws.
-    /// The PTY loop has stopped, so nothing else writes there.
-    pub fn show_exit(&self, text: &str) {
+    /// Writes the message `text` on lines of its own in the live grid, and redraws.
+    pub fn show_message(&self, text: &str) {
         write_exit(&mut self.terminal.term.lock(), text);
         self.request_redraw();
     }
@@ -636,7 +651,7 @@ impl Pane {
             source,
             point,
             || self.terminal.foreground_program(),
-            || self.terminal.title_dir(),
+            || self.terminal.local_dir(),
         )?;
         Some(PathKey {
             pane: self.id,
@@ -662,7 +677,7 @@ impl Pane {
         );
         drop(timeline);
         known
-            .or_else(|| self.terminal.title_dir())
+            .or_else(|| self.terminal.local_dir())
             .into_iter()
             .collect()
     }

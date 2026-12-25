@@ -175,11 +175,19 @@ impl Session {
         let Some(pane) = self.workspace.pane_mut(id) else {
             return;
         };
+        // The control mode ends with the program, whether or not tmux said so.
+        if pane.tmux.take().is_some() {
+            self.close_tmux_tabs(id);
+        }
+        let Some(pane) = self.workspace.pane_mut(id) else {
+            return;
+        };
         match pane.hold.program_ended() {
             HoldStep::Close => self.close_pane(id, event_loop),
             HoldStep::ShowExit => {
                 let text = i18n::text(lang, &Msg::ProgramExited(Exit::from(status)));
-                pane.show_exit(&text);
+                // The PTY loop has stopped: nothing else writes there.
+                pane.show_message(&text);
                 if self.workspace.is_visible(id) {
                     self.window.request_redraw();
                 }

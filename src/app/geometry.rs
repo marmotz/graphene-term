@@ -17,19 +17,20 @@ use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use crate::terminal::pane::{self, Pane};
 use crate::terminal::progress::ProgressColors;
-use crate::workspace::DIVIDER_THICKNESS;
 use crate::workspace::tree::{Geometry, Layout};
+use crate::workspace::{DIVIDER_THICKNESS, Tab};
 
 use super::{DEFAULT_TITLE, Drag, Session};
 
 impl Session {
     /// Banners shown at the top of the window, top to bottom: the configuration errors,
-    /// the host without command blocks, the programs that stop with the window, the newer version installed, then the
-    /// update notice.
+    /// the host without command blocks, the tmux too old, the programs that stop with the
+    /// window, the newer version installed, then the update notice.
     pub(super) fn shown_banners(&self) -> Vec<Shown> {
         Shown::all(
             self.config_banner.as_ref(),
             self.ssh_unsupported.as_ref(),
+            self.tmux_too_old.as_ref(),
             self.local_banner,
             self.runtime_refusal.as_ref(),
             &self.restart_banner,
@@ -69,6 +70,8 @@ impl Session {
             (Shown::Config(_), _) => self.config_banner = None,
             (Shown::Ssh(_), BannerHit::Action(_)) => self.ssh_unsupported = None,
             (Shown::Ssh(_), BannerHit::Body) => {}
+            (Shown::Tmux(_), BannerHit::Action(_)) => self.tmux_too_old = None,
+            (Shown::Tmux(_), BannerHit::Body) => {}
             (Shown::Local(_), BannerHit::Action(_)) => self.local_banner = false,
             (Shown::Local(_), BannerHit::Body) => {}
             (Shown::Restart(_), BannerHit::Action(index)) => {
@@ -143,6 +146,8 @@ impl Session {
             self.ui_metrics(UiFont::Chrome),
         );
         bar.set_badges(&badges);
+        let tmux: Vec<_> = self.workspace.tabs().iter().map(Tab::is_tmux).collect();
+        bar.set_tmux(&tmux);
         let now = Instant::now();
         let progress: Vec<_> = (0..count)
             .map(|index| {
@@ -173,11 +178,28 @@ impl Session {
         }
     }
 
+    /// [`Self::geometry`] for the tab `index`: a tmux one is laid out in the cells of the font
+    /// of its session.
+    pub(super) fn tab_geometry(&self, index: usize) -> Geometry {
+        let geometry = self.geometry();
+        let cell = self
+            .workspace
+            .tabs()
+            .get(index)
+            .and_then(Tab::tmux_control)
+            .and_then(|control| self.workspace.pane(control)?.tmux.as_ref()?.cell);
+        Geometry {
+            cell: cell.unwrap_or(geometry.cell),
+            ..geometry
+        }
+    }
+
     /// Title bars of the panes of `layout`, the `active` one highlighted.
     pub(super) fn pane_bars(&self, layout: &Layout, active: Option<PaneId>) -> Vec<PaneBarLayout> {
         let metrics = self.ui_metrics(UiFont::Chrome);
         let colors = self.progress_colors();
         let now = Instant::now();
+        let height = pane_bar::height_in(layout, metrics);
         layout
             .panes
             .iter()
@@ -191,9 +213,10 @@ impl Session {
                     .workspace
                     .pane_progress(id)
                     .map(|progress| self.progress_view(progress, now));
-                let mut bar = PaneBarLayout::new(id, rect, title, Some(id) == active, metrics)
-                    .with_badge(unseen, metrics)
-                    .with_progress(progress, colors, metrics);
+                let mut bar =
+                    PaneBarLayout::new(id, rect, title, Some(id) == active, height, metrics)
+                        .with_badge(unseen, metrics)
+                        .with_progress(progress, colors, metrics);
                 let (rules, profile) = self.workspace.pane(id).map_or((&[][..], None), |pane| {
                     (&pane.rule_profiles[..], pane.profile.as_deref())
                 });
@@ -217,6 +240,7 @@ impl Session {
     pub(super) fn search_bars(&mut self, layout: &Layout) -> Vec<SearchBarLayout> {
         let metrics = self.ui_metrics(UiFont::Chrome);
         let lang = self.lang;
+        let height = pane_bar::height_in(layout, metrics);
         let renderer = &mut self.renderer;
         layout
             .panes
@@ -225,7 +249,7 @@ impl Session {
                 let pane = self.workspace.pane(id)?;
                 let search = pane.search.as_ref()?;
                 let filters = search::filters_available(&pane::lock(&pane.terminal.timeline));
-                let (_, content) = pane_bar::split(rect, metrics);
+                let (_, content) = pane_bar::split(rect, height);
                 Some(SearchBarLayout::new(
                     id,
                     content,
@@ -265,8 +289,8 @@ impl Session {
         if self.settings_shown() {
             return Layout::default();
         }
-        self.workspace
-            .layout(self.workspace.active_index(), self.geometry())
+        let index = self.workspace.active_index();
+        self.workspace.layout(index, self.tab_geometry(index))
     }
 
     /// The mouse position as a pixel, in physical pixels.
@@ -293,6 +317,6 @@ impl Session {
         x: f32,
         y: f32,
     ) -> Option<(PaneId, PaneBarHit)> {
-        pane_bar::hit_at(&layout.panes, x, y, self.ui_metrics(UiFont::Chrome))
+        pane_bar::hit_at(layout, x, y, self.ui_metrics(UiFont::Chrome))
     }
 }

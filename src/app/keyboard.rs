@@ -27,6 +27,7 @@ use crate::workspace::tree::Axis;
 use crate::renderer::chrome::dialog::{ReplaceLayout, SshModeRequest};
 
 use super::key_state::Routed;
+use super::tmux_actions::TmuxAction;
 use super::{Overlay, Session};
 
 impl Session {
@@ -111,34 +112,19 @@ impl Session {
                     .resize_active(direction, RESIZE_STEP_CELLS, geometry)
                 {
                     self.relayout();
+                } else if let Some(size) = self.workspace.tmux_resize(direction, RESIZE_STEP_CELLS)
+                {
+                    self.act_on_tmux(size.pane, &TmuxAction::Resize(size));
                 }
             }
-            Action::ToggleZoom => {
-                if self.workspace.toggle_zoom() {
-                    self.relayout();
-                    self.update_pointer();
-                }
-            }
+            Action::ToggleZoom => self.toggle_zoom(),
             Action::ToggleBroadcastAll => {
                 if self.workspace.toggle_broadcast_all() {
                     self.window.request_redraw();
                 }
             }
-            Action::EqualisePanes => {
-                if self.workspace.equalise() {
-                    self.relayout();
-                    self.update_pointer();
-                }
-            }
-            Action::DetachPane => {
-                if let Some(id) = self.workspace.active_pane_id()
-                    && self.workspace.detach(id)
-                {
-                    self.relayout();
-                    self.refresh_title();
-                    self.update_pointer();
-                }
-            }
+            Action::EqualisePanes => self.equalise(),
+            Action::DetachPane => self.detach_active_pane(),
             Action::RenameTab => self.open_rename_tab(self.workspace.active_index()),
             Action::NameBookmark => {
                 if let Some(block) = self

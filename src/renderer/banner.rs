@@ -118,6 +118,17 @@ impl Banner {
     }
 }
 
+impl Banner {
+    /// Banner telling that the control mode of tmux `version` (`None` when it is
+    /// unreadable) is not supported. Its only action closes it.
+    pub fn tmux_too_old(version: Option<&str>, lang: Lang) -> Self {
+        Self {
+            text: i18n::text(lang, &Msg::TmuxTooOld(version.map(str::to_owned))),
+            actions: vec![UiText::symbol(CLOSE_SYMBOL)],
+        }
+    }
+}
+
 /// A host reached by `ssh` without command blocks.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SshUnsupported {
@@ -128,12 +139,13 @@ pub struct SshUnsupported {
 }
 
 /// The banners shown, stacked from the top of the window in this order: the configuration
-/// error banner, the one of a host without command blocks, the one of the programs that
-/// stop with the window, the one of a newer version installed, then the update banner.
+/// error banner, the one of a host without command blocks, the one of a tmux too old, the
+/// one of the programs that stop with the window, the one of a newer version installed, then the update banner.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Shown {
     Config(Banner),
     Ssh(Banner),
+    Tmux(Banner),
     Local(Banner),
     Restart(Banner),
     Update(Banner),
@@ -144,21 +156,26 @@ impl Shown {
     /// stop with it and the user did not close that banner, `refusal` that it is because
     /// the runtime folder is refused. A release already installed is not announced again
     /// by the update banner.
+    #[expect(clippy::too_many_arguments, reason = "what each kind of banner needs")]
     pub fn all(
         config: Option<&Banner>,
         ssh: Option<&SshUnsupported>,
+        tmux: Option<&Option<String>>,
         local: bool,
         refusal: Option<&NotPrivateDir>,
         restart: &RestartBanner,
         update: &UpdateBanner,
         lang: Lang,
     ) -> Vec<Self> {
-        let mut shown = Vec::with_capacity(5);
+        let mut shown = Vec::with_capacity(6);
         if let Some(banner) = config {
             shown.push(Shown::Config(banner.clone()));
         }
         if let Some(SshUnsupported { host, reason }) = ssh {
             shown.push(Shown::Ssh(Banner::ssh_unsupported(host, reason, lang)));
+        }
+        if let Some(version) = tmux {
+            shown.push(Shown::Tmux(Banner::tmux_too_old(version.as_deref(), lang)));
         }
         if local {
             shown.push(Shown::Local(Banner::local_programs(lang, refusal)));
@@ -176,6 +193,7 @@ impl Shown {
         match self {
             Shown::Config(banner)
             | Shown::Ssh(banner)
+            | Shown::Tmux(banner)
             | Shown::Local(banner)
             | Shown::Restart(banner)
             | Shown::Update(banner) => banner,
@@ -567,6 +585,7 @@ mod tests {
         let all = Shown::all(
             Some(&config),
             None,
+            None,
             true,
             None,
             &restart,
@@ -586,6 +605,7 @@ mod tests {
         let all = Shown::all(
             None,
             None,
+            None,
             false,
             None,
             &RestartBanner::default(),
@@ -601,6 +621,7 @@ mod tests {
         );
         assert!(
             Shown::all(
+                None,
                 None,
                 None,
                 false,
@@ -643,6 +664,7 @@ mod tests {
         let shown = Shown::all(
             config.as_ref(),
             Some(&ssh),
+            Some(&Some("3.1c".to_owned())),
             true,
             None,
             &RestartBanner::default(),
@@ -651,13 +673,28 @@ mod tests {
         );
         assert!(matches!(
             shown.as_slice(),
-            [Shown::Config(_), Shown::Ssh(_), Shown::Local(_)]
+            [
+                Shown::Config(_),
+                Shown::Ssh(_),
+                Shown::Tmux(_),
+                Shown::Local(_)
+            ]
         ));
         assert_eq!(
             shown[1].banner().text,
             "Command blocks unavailable on me@prod: shell sh is not supported"
         );
         assert_eq!(shown[1].banner().actions, vec!["×"]);
+    }
+
+    #[test]
+    fn a_tmux_too_old_is_named_with_the_version_it_needs() {
+        let text = |version| Banner::tmux_too_old(version, Lang::EnUs).text;
+        assert_eq!(
+            text(Some("3.1c")),
+            "tmux 3.1c is too old for tmux -CC: version 3.2 or newer is required"
+        );
+        assert!(text(None).starts_with("The version of tmux cannot be read"));
     }
 
     #[test]
@@ -692,7 +729,7 @@ mod tests {
         let mut restart = installed("0.7.0");
         let mut update = UpdateBanner::default();
         let all = |restart: &RestartBanner, update: &UpdateBanner| {
-            Shown::all(None, None, false, None, restart, update, Lang::EnUs)
+            Shown::all(None, None, None, false, None, restart, update, Lang::EnUs)
         };
         let kinds = |shown: Vec<Shown>| -> Vec<&'static str> {
             shown
@@ -700,6 +737,7 @@ mod tests {
                 .map(|shown| match shown {
                     Shown::Config(_) => "config",
                     Shown::Ssh(_) => "ssh",
+                    Shown::Tmux(_) => "tmux",
                     Shown::Local(_) => "local",
                     Shown::Restart(_) => "restart",
                     Shown::Update(_) => "update",
@@ -807,6 +845,7 @@ mod tests {
         let all = |config, local| {
             Shown::all(
                 config,
+                None,
                 None,
                 local,
                 Some(&refused),

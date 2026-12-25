@@ -416,6 +416,7 @@ impl Session {
         let window = self.effects.window_frame(now, self.focused, cursor);
         self.renderer.set_window_frame(window);
         let search_bars = self.search_bars(&layout);
+        let tmux_cards = self.tmux_cards(&layout);
         let chrome_metrics = self.ui_metrics(UiFont::Chrome);
         let tab_bar_rect = self.tab_bar().rect;
         let hint_help = self.hint_help(tab_bar_rect);
@@ -459,7 +460,7 @@ impl Session {
             }
             Some(chrome::ChromeButton::NewTab) => bar.new_tab_hovered = true,
             Some(chrome::ChromeButton::NewTabMenu) => bar.new_tab_menu_hovered = true,
-            None => {}
+            Some(chrome::ChromeButton::Tmux(..)) | None => {}
         }
         let highlight = match &self.drag {
             Some(Drag::Pane {
@@ -479,6 +480,19 @@ impl Session {
             self.renderer.is_srgb(),
         );
         ui.background = Some(gpu_color(self.palette.background, self.renderer.is_srgb()));
+        for card in &tmux_cards {
+            let hovered = match self.hovered_button {
+                Some(chrome::ChromeButton::Tmux(pane, button)) if pane == card.pane => Some(button),
+                _ => None,
+            };
+            chrome::scene::tmux_card(
+                card,
+                hovered,
+                &self.palette.ui,
+                self.renderer.is_srgb(),
+                &mut ui,
+            );
+        }
         let error = self.progress_colors().error;
         for search_bar in &search_bars {
             chrome::scene::search_bar(
@@ -529,6 +543,7 @@ impl Session {
             }
         }
         self.tip_drawn = tip;
+        self.tmux_cards_drawn = tmux_cards;
         if let Some(tooltip) = &tooltip {
             chrome::scene::tooltip(tooltip, &self.palette.ui, self.renderer.is_srgb(), &mut ui);
         }
@@ -549,12 +564,12 @@ impl Session {
             let dirs = self
                 .workspace
                 .panes()
-                .filter_map(|(_, pane)| pane.terminal.title_dir())
+                .filter_map(|(_, pane)| pane.terminal.local_dir())
                 .collect();
             let active = self
                 .workspace
                 .active_pane()
-                .and_then(|pane| pane.terminal.title_dir());
+                .and_then(|pane| pane.terminal.local_dir());
             settings.set_snippet_dirs(dirs, active);
         }
         let mut links = Vec::new();
