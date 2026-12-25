@@ -91,8 +91,10 @@ jobs:
       - name: Clippy
         run: cargo clippy --all-targets --locked -- -D warnings
 
-      # A test attaches to a real tmux, and is skipped without it.
+      # A test attaches to a real tmux, and is skipped without it. Homebrew has no Intel
+      # bottle of tmux: it would be compiled there with its dependencies.
       - name: Install tmux
+        if: matrix.arch == 'arm64'
         run: brew install tmux
 
       - name: Test
