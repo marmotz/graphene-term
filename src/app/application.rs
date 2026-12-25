@@ -31,6 +31,7 @@ use crate::mux::control::{Action, ControlLaunch};
 use crate::perf;
 use crate::platform::notifications::limit::Bucket;
 use crate::platform::notifications::{self, Badge};
+use crate::quick_terminal::QuickCommand;
 use crate::renderer::banner::{self, Banner, BannerLayout, RestartBanner, UpdateBanner};
 use crate::renderer::chrome::dialog::Target;
 use crate::renderer::chrome::pane_bar;
@@ -1051,7 +1052,7 @@ impl ApplicationHandler<UserEvent> for App {
             && command.action == Action::Focus
             && self.quick_state().is_some()
         {
-            self.show_quick(event_loop);
+            self.quick_command(event_loop, QuickCommand::Show);
         }
         let Some(session) = self.session.as_mut() else {
             return;
