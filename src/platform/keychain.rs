@@ -71,6 +71,12 @@ impl fmt::Display for KeychainError {
 
 impl std::error::Error for KeychainError {}
 
+/// The account of the secret header `header` of a provider. Header names ignore case, and
+/// a provider name holds no `/`: no header shares the account of a key.
+pub fn header_account(provider: &str, header: &str) -> String {
+    format!("{provider}/{}", header.to_ascii_lowercase())
+}
+
 /// Where the secrets are kept: the system, or a map in the tests.
 pub trait Keychain: Send {
     /// The secret of `account`.

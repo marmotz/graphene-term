@@ -837,6 +837,7 @@ config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [header-secret] sa valeur est secrète et ne peut pas être écrite en clair
     [header-value] uniquement des caractères sans accent sur une ligne
     [header-twice] cet en-tête est déjà défini, quelle que soit sa casse
+    [header-list] une liste de noms d’en-têtes est attendue
     [font-size] une taille de { $min } à { $max }, ou une chaîne signée comme "+2"
     [not-one-of] valeur invalide « { $value } », valeurs possibles : { $expected }
     [provider-name] un nom de fournisseur ne contient que des lettres sans accent, des chiffres, « - » et « _ »
@@ -1154,6 +1155,7 @@ assistant-error-interrupted = La réponse a été interrompue.
 assistant-error-refused = Le modèle a refusé de répondre.
 assistant-error-truncated = La réponse a été coupée à sa taille maximale.
 assistant-error-not-found = La commande { $name } est introuvable. Indiquez son chemin avec la clé command.
+assistant-error-missing-header = Le trousseau n’a pas de valeur pour l’en-tête { $name }. Saisissez-la dans les réglages du fournisseur.
 assistant-error-old-version = La version { $found } de la commande est trop ancienne : il faut la { $needed } ou une plus récente.
 assistant-error-unrestricted = La commande n'était pas limitée à répondre et a été arrêtée.
 assistant-error-unsupported = Cette commande n'est pas prise en charge sur ce système.
@@ -1197,17 +1199,19 @@ settings-ai-key-variable-hint = Variable d’environnement qui contient la clé.
 settings-ai-auth = En-tête de la clé
 settings-ai-auth-hint = Façon d'envoyer la clé. Chaque format a la sienne par défaut.
 settings-ai-headers = En-têtes HTTP
-settings-ai-headers-hint = Envoyés en clair avec chaque demande. {"{session_id}"} désigne un identifiant de la conversation.
+settings-ai-headers-hint = Envoyés avec chaque demande. {"{session_id}"} désigne un identifiant de la conversation. La valeur d’un en-tête secret est gardée dans le trousseau du système, pas dans le fichier, et n’est jamais réaffichée.
 settings-ai-header-name = Nom
 settings-ai-header-value = Valeur
 settings-ai-header-add = Ajouter un en-tête
 settings-ai-header-remove = Retirer
+settings-ai-header-secret = Secret
+settings-ai-header-stored = Enregistrée dans le trousseau
 settings-ai-key = Clé d’API
 settings-ai-key-hint = Enregistrée dans le trousseau du système, jamais réaffichée.
 settings-ai-key-placeholder = Saisir une clé à enregistrer
 settings-ai-key-remove = Retirer la clé
-settings-ai-key-stored = Clé enregistrée dans le trousseau.
-settings-ai-key-removed = Clé retirée du trousseau.
+settings-ai-key-stored = Enregistré dans le trousseau.
+settings-ai-key-removed = Retiré du trousseau.
 settings-ai-use-variable = Sans trousseau, placez la clé dans une variable d’environnement et indiquez son nom ci-dessus.
 settings-ai-command = Commande
 settings-ai-command-hint = Chemin de la commande. Par défaut : cherchée dans le PATH.
@@ -1215,7 +1219,7 @@ settings-ai-preview = Montrer le contenu
 settings-ai-preview-hint = Une API locale le reçoit directement, sauf avec « avant chaque envoi ».
 settings-ai-save = Enregistrer
 settings-ai-delete = Supprimer
-settings-ai-delete-confirm = Supprimer ce fournisseur et sa clé enregistrée ?
+settings-ai-delete-confirm = Supprimer ce fournisseur et ce que le trousseau garde pour lui ?
 settings-ai-cancel = Annuler
 settings-ai-test = Tester
 settings-ai-test-hint = Envoie une phrase fixe, rien de votre terminal.

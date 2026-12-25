@@ -18,6 +18,21 @@ fn next(receiver: &Receiver<Reply>) -> Reply {
     receiver.recv_timeout(Duration::from_secs(5)).unwrap()
 }
 
+fn line((name, value): (&str, &str)) -> HeaderLine {
+    HeaderLine {
+        name: name.to_owned(),
+        value: value.to_owned(),
+        secret: false,
+    }
+}
+
+fn secret_line(name: &str, value: &str) -> HeaderLine {
+    HeaderLine {
+        secret: true,
+        ..line((name, value))
+    }
+}
+
 fn api_form() -> Form {
     Form {
         name: "work".into(),
@@ -75,7 +90,7 @@ fn the_key_header_follows_the_type_unless_chosen() {
 fn the_header_lines_give_the_table_and_their_problems() {
     let mut form = api_form();
     form.headers = [(" x-a ", " 1 "), ("", ""), ("x-b", "{session_id}")]
-        .map(|(name, value)| (name.to_owned(), value.to_owned()))
+        .map(line)
         .into();
     assert_eq!(form.problems(false), []);
     let provider = form.provider();
@@ -94,7 +109,7 @@ fn the_header_lines_give_the_table_and_their_problems() {
         ("x-a", "1"),
         ("X-A", "2"),
     ]
-    .map(|(name, value)| (name.to_owned(), value.to_owned()))
+    .map(line)
     .into();
     assert_eq!(
         form.problems(false),
@@ -148,49 +163,126 @@ fn a_typed_key_is_trimmed_and_never_shown() {
         name: "work".into(),
         provider: Box::new(api_form().provider()),
         key: input.secret(),
+        headers: Vec::new(),
+        forgotten: Vec::new(),
     };
     assert!(!format!("{input:?} {op:?}").contains("sk-secret"));
 }
 
 #[test]
-fn a_key_is_stored_then_removed_off_the_ui_thread() {
-    let (replies, receiver) = replies();
-    store_key(
-        FakeKeychain::default(),
-        "work".into(),
-        Secret::new("key"),
-        replies.clone(),
+fn a_secret_header_keeps_its_value_out_of_the_provider_and_the_logs() {
+    let mut form = api_form();
+    form.headers = vec![secret_line("Authorization", " token-value ")];
+    assert_eq!(form.problems(false), []);
+    let provider = form.provider();
+    assert!(provider.headers.is_empty());
+    assert_eq!(
+        provider.secret_headers.iter().collect::<Vec<_>>(),
+        ["Authorization"]
     );
     assert_eq!(
-        next(&receiver),
-        Reply::Key {
-            name: "work".into(),
-            result: Ok(KeyDone::Stored)
-        }
+        form.secret_values(),
+        [("Authorization".to_owned(), Secret::new("token-value"))]
     );
-    // A key that was not there is as removed.
-    remove_key(
-        FakeKeychain::default(),
+    assert!(!format!("{form:?} {provider:?}").contains("token-value"));
+
+    // Saved: the field is empty, and keeps what is stored.
+    let shown = Form::of("work", &provider);
+    assert_eq!(shown.headers, [secret_line("Authorization", "")]);
+    assert!(shown.problems(false).is_empty());
+    assert!(shown.secret_values().is_empty());
+    assert!(!shown.modified());
+    assert!(shown.forgotten_headers().is_empty());
+
+    for (headers, forgotten) in [
+        (Vec::new(), vec!["Authorization"]),
+        (vec![line(("x-a", "1"))], vec!["Authorization"]),
+        // Unticked, the value is typed again in clear.
+        (vec![line(("Authorization", ""))], vec!["Authorization"]),
+        // Header names ignore case: it is the same entry.
+        (vec![secret_line("authorization", "")], Vec::new()),
+    ] {
+        let form = Form {
+            headers,
+            ..shown.clone()
+        };
+        assert_eq!(form.forgotten_headers(), forgotten);
+    }
+    let cli = Form {
+        kind: AiProviderType::Codex,
+        ..shown
+    };
+    assert_eq!(cli.forgotten_headers(), ["Authorization"]);
+    assert!(cli.secret_values().is_empty());
+}
+
+#[test]
+fn a_new_secret_header_needs_a_value_which_can_be_sent() {
+    let mut form = api_form();
+    form.headers = vec![secret_line("x-a", "")];
+    assert_eq!(
+        form.problems(false),
+        [Problem::Header(ValueError::NotEmpty)]
+    );
+    form.headers = vec![secret_line("x-a", "é")];
+    assert_eq!(
+        form.problems(false),
+        [Problem::Header(ValueError::HeaderValue)]
+    );
+    form.headers = vec![secret_line("host", "1")];
+    assert_eq!(
+        form.problems(false),
+        [Problem::Header(ValueError::HeaderReserved)]
+    );
+    form.headers = vec![line(("x-a", "1")), secret_line("X-A", "2")];
+    assert_eq!(
+        form.problems(false),
+        [Problem::Header(ValueError::HeaderTwice)]
+    );
+}
+
+#[test]
+fn the_keychain_is_changed_off_the_ui_thread() {
+    let (replies, receiver) = replies();
+    let keychain = FakeKeychain::default();
+    let done = |result| Reply::Key {
+        name: "work".into(),
+        result,
+    };
+    change_keychain(
+        keychain.clone(),
         "work".into(),
+        vec![
+            ("work".into(), Secret::new("key")),
+            ("work/x-a".into(), Secret::new("value")),
+        ],
+        Vec::new(),
         Some(replies.clone()),
     );
-    assert_eq!(
-        next(&receiver),
-        Reply::Key {
-            name: "work".into(),
-            result: Ok(KeyDone::Removed)
-        }
+    assert_eq!(next(&receiver), done(Ok(KeyDone::Stored)));
+    assert_eq!(keychain.read("work/x-a"), Ok(Secret::new("value")));
+    // An entry that was not there is as removed.
+    change_keychain(
+        keychain.clone(),
+        "work".into(),
+        Vec::new(),
+        vec!["work/x-a".into(), "work/x-b".into()],
+        Some(replies),
     );
+    assert_eq!(next(&receiver), done(Ok(KeyDone::Removed)));
+    assert_eq!(keychain.read("work/x-a"), Err(KeychainError::Missing));
+    assert_eq!(keychain.read("work"), Ok(Secret::new("key")));
 }
 
 #[test]
 fn a_keychain_that_fails_is_reported() {
     let (replies, receiver) = replies();
-    store_key(
+    change_keychain(
         FakeKeychain::failing(KeychainError::Unavailable),
         "work".into(),
-        Secret::new("key"),
-        replies,
+        vec![("work".into(), Secret::new("key"))],
+        Vec::new(),
+        Some(replies),
     );
     assert_eq!(
         next(&receiver),
@@ -199,6 +291,19 @@ fn a_keychain_that_fails_is_reported() {
             result: Err(KeychainError::Unavailable)
         }
     );
+}
+
+#[test]
+fn what_was_typed_replaces_what_is_stored_for_a_test() {
+    let stored = FakeKeychain::default();
+    stored.write("work", &Secret::new("old")).unwrap();
+    stored.write("work/x-a", &Secret::new("kept")).unwrap();
+    let typed = Typed {
+        typed: BTreeMap::from([("work".to_owned(), Secret::new("new"))]),
+        stored: Box::new(stored),
+    };
+    assert_eq!(typed.read("work"), Ok(Secret::new("new")));
+    assert_eq!(typed.read("work/x-a"), Ok(Secret::new("kept")));
 }
 
 /// Answers with `end`, after checking that only the fixed text is sent.
@@ -243,7 +348,10 @@ fn a_cancelled_test_replies_nothing() {
 fn every_type_of_provider_can_be_tested() {
     for kind in AiProviderType::VALUES.map(|(_, kind)| kind) {
         let table = Form { kind, ..api_form() }.provider();
-        assert!(tested("work", &table, None).is_some(), "{kind:?}");
-        assert!(tested("work", &table, Some(Secret::new("k"))).is_some());
+        assert!(
+            tested("work", &table, None, Vec::new()).is_some(),
+            "{kind:?}"
+        );
+        assert!(tested("work", &table, Some(Secret::new("k")), Vec::new()).is_some());
     }
 }

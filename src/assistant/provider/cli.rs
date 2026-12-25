@@ -104,7 +104,7 @@ pub fn check_version(file: &Path, minimum: Version, cancel: &Cancel) -> Result<(
 
 /// A failure of the command, with what it said.
 pub fn command_failure(said: &str) -> Failure {
-    Failure::Command(detail(said, None))
+    Failure::Command(detail(said, &[]))
 }
 
 /// The whole conversation as one text: the commands keep nothing between two requests.

@@ -28,15 +28,21 @@ Abra los ajustes, sección **Asistente de IA** (en *Automatización*), y:
 Una clave de API se guarda en el llavero del sistema y no se vuelve a mostrar. Sin llavero,
 póngala en una variable de entorno e indique su nombre en **Variable de la clave**. Con varios
 proveedores, **Proveedor predeterminado** elige aquel con el que empieza una conversación.
-**Eliminar** quita un proveedor y su clave guardada, tras una confirmación.
+**Eliminar** quita un proveedor y lo que el llavero guarda para él, tras una
+confirmación.
 
 Una API la recibe en la cabecera habitual de su formato; **Cabecera de la clave** elige la otra,
 para un servicio que la espere.
 
 **Cabeceras HTTP** añade cabeceras a cada petición, para un servicio que las exija. Sus valores
-se escriben en claro en el archivo de configuración, así que no debe haber secretos en ellos.
+se escriben en claro en el archivo de configuración.
 `{session_id}` en un valor representa un identificador que se mantiene durante una conversación y
 cambia en cada una.
+
+Marque **Secreta** para una cabecera cuyo valor no debe leerse, como un token: su valor se
+guarda en el llavero del sistema y no en el archivo, y no vuelve a mostrarse. Una cabecera
+que autentica por sí sola (`authorization`, `x-api-key` o `api-key`) hace opcional la clave
+de API.
 
 Lo mismo se puede escribir en el archivo de configuración:
 

@@ -481,7 +481,8 @@ Each `[ai.providers.<name>]` table describes a provider. Its name only has unacc
 | `base_url` | API | Address of the API, in `https`. `http` is only accepted for this computer (`localhost`, `127.0.0.0/8`, `::1`). Without it, the public API of OpenAI or Anthropic. |
 | `api_key_env` | API | Name of the environment variable holding the API key. Without it, the key comes from the system keychain. |
 | `auth` | API | Header carrying the key: `"bearer"` (`Authorization: Bearer`) or `"x-api-key"`. Without it, `bearer` for `openai` and `x-api-key` for `anthropic`. |
-| `headers` | API | Table of extra HTTP headers, sent in clear with each request. One of the same name as a header of Graphene replaces it. `{session_id}` in a value is replaced by an identifier of the conversation. `content-type`, `content-length`, `host`, `connection` and `transfer-encoding` are refused, and so are `authorization`, `x-api-key`, `api-key` and `cookie`, whose value is secret. |
+| `headers` | API | Table of extra HTTP headers, sent in clear with each request. One of the same name as a header of Graphene replaces it. `{session_id}` in a value is replaced by an identifier of the conversation. `content-type`, `content-length`, `host`, `connection` and `transfer-encoding` are refused, and so are `authorization`, `x-api-key`, `api-key` and `cookie`, whose value is secret and goes in `secret_headers`. |
+| `secret_headers` | API | Names of the HTTP headers whose value is secret, such as `["authorization"]`. The values are in the system keychain, typed in the settings, never in this file. A request stops when one is missing. With `authorization`, `x-api-key` or `api-key`, the API key is optional. |
 | `command` | command | Path of the command, when it is not in the `PATH` of Graphene. |
 | `preview` | all | `"auto"` (default) shows the content before it is sent to a remote provider, `"always"` to a local one too. |
 

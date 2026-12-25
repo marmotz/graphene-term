@@ -21,8 +21,8 @@ use uuid::Uuid;
 
 use crate::assistant::secrets::Masker;
 use crate::assistant::{Message, Role};
-use crate::config::{AiAuth, AiPreview, AiProvider, AiProviderType, is_local_host};
-use crate::platform::keychain::{Keychain, KeychainError, Secret, SystemKeychain};
+use crate::config::{AiAuth, AiPreview, AiProvider, AiProviderType, is_auth_header, is_local_host};
+use crate::platform::keychain::{Keychain, KeychainError, Secret, SystemKeychain, header_account};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 /// Longest silence of a server. No limit on the whole request, which would cut a long
@@ -76,6 +76,8 @@ pub enum Failure {
     Refused,
     /// The answer reached its longest size.
     Truncated,
+    /// The keychain has no value for this secret header.
+    MissingHeader(String),
     /// The command of a provider was found neither in `PATH` nor at `command`.
     NotFound(String),
     /// The command is older than the version whose restrictions were checked.
@@ -105,6 +107,7 @@ impl fmt::Display for Failure {
             Self::Interrupted => f.write_str("the answer was interrupted"),
             Self::Refused => f.write_str("the model declined to answer"),
             Self::Truncated => f.write_str("the answer was cut off"),
+            Self::MissingHeader(name) => write!(f, "no value for the header {name}"),
             Self::NotFound(name) => write!(f, "the command {name} was not found"),
             Self::OldVersion { found, needed } => {
                 write!(f, "version {found} of the command is older than {needed}")
@@ -274,19 +277,21 @@ fn read_stream(
     });
 }
 
-/// `text`, from a server or the system, fit to be shown: secrets masked, `key` removed,
-/// then cut.
-fn detail(text: &str, key: Option<&Secret>) -> String {
-    let text = match key.map(Secret::expose).filter(|key| !key.is_empty()) {
-        Some(key) => text.replace(key, "[key]"),
-        None => text.to_owned(),
-    };
+/// `text`, from a server or the system, fit to be shown: secrets masked, those of the
+/// request removed, then cut.
+fn detail(text: &str, secrets: &[&Secret]) -> String {
+    let mut text = text.to_owned();
+    for secret in secrets.iter().map(|secret| secret.expose()) {
+        if !secret.is_empty() {
+            text = text.replace(secret, "[key]");
+        }
+    }
     let masked = Masker::default().mask(&text, &BTreeSet::new()).text;
     masked.trim().chars().take(DETAIL_CHARS).collect()
 }
 
 fn network(error: &str) -> Failure {
-    Failure::Network(detail(error, None))
+    Failure::Network(detail(error, &[]))
 }
 
 /// The start of a body, `None` when it cannot be read.
@@ -329,6 +334,8 @@ pub struct Api {
     auth: AiAuth,
     /// The configured headers, as written.
     extra_headers: BTreeMap<String, String>,
+    /// The names of the headers whose value is in the keychain.
+    secret_headers: BTreeSet<String>,
     keychain: Box<dyn Keychain>,
     env: fn(&str) -> Option<String>,
 }
@@ -350,6 +357,7 @@ impl Api {
             api_key_env: provider.api_key_env.clone(),
             auth: provider.auth.unwrap_or(provider.kind.default_auth()),
             extra_headers: provider.headers.clone(),
+            secret_headers: provider.secret_headers.clone(),
             keychain,
             env: |name| std::env::var(name).ok(),
         })
@@ -363,7 +371,12 @@ impl Api {
 
     /// The headers of a request of the conversation `session`: those of Graphene, then
     /// the configured ones, which replace those of the same name.
-    fn headers(&self, key: Option<&Secret>, session: Uuid) -> Vec<(String, String)> {
+    fn headers(
+        &self,
+        key: Option<&Secret>,
+        secrets: &[(&str, Secret)],
+        session: Uuid,
+    ) -> Vec<(String, String)> {
         let mut headers = vec![(
             "user-agent".to_owned(),
             format!("graphene/{}", crate::VERSION),
@@ -380,9 +393,14 @@ impl Api {
                 .map(|(name, value)| (name.to_owned(), value)),
         );
         let session = session.to_string();
-        for (name, value) in &self.extra_headers {
+        let clear = self
+            .extra_headers
+            .iter()
+            .map(|(name, value)| (name.as_str(), value.as_str()));
+        let secret = secrets.iter().map(|(name, value)| (*name, value.expose()));
+        for (name, value) in clear.chain(secret) {
             headers.retain(|(sent, _)| !sent.eq_ignore_ascii_case(name));
-            headers.push((name.clone(), value.replace(SESSION_ID, &session)));
+            headers.push((name.to_owned(), value.replace(SESSION_ID, &session)));
         }
         headers
     }
@@ -392,8 +410,22 @@ impl Api {
             .is_some_and(|uri| uri.host().is_some_and(is_local_host))
     }
 
+    /// The values of the secret headers, all from the keychain.
+    fn secret_values(&self) -> Result<Vec<(&str, Secret)>, Failure> {
+        self.secret_headers
+            .iter()
+            .map(
+                |header| match self.keychain.read(&header_account(&self.name, header)) {
+                    Ok(value) => Ok((header.as_str(), value)),
+                    Err(KeychainError::Missing) => Err(Failure::MissingHeader(header.clone())),
+                    Err(error) => Err(Failure::Keychain(error)),
+                },
+            )
+            .collect()
+    }
+
     /// The key to send: from the variable `api_key_env` names, else from the keychain. A
-    /// local API may have none.
+    /// local API may have none, as one authenticated by a secret header.
     fn key(&self) -> Result<Option<Secret>, Failure> {
         if let Some(variable) = &self.api_key_env {
             return match (self.env)(variable).map(|value| value.trim().to_owned()) {
@@ -401,11 +433,12 @@ impl Api {
                 _ => Err(Failure::MissingVariable(variable.clone())),
             };
         }
+        let optional = self.is_local_host()
+            || (self.extra_headers.keys().chain(&self.secret_headers))
+                .any(|name| is_auth_header(name));
         match self.keychain.read(&self.name) {
             Ok(key) => Ok(Some(key)),
-            Err(KeychainError::Missing | KeychainError::Unavailable) if self.is_local_host() => {
-                Ok(None)
-            }
+            Err(KeychainError::Missing | KeychainError::Unavailable) if optional => Ok(None),
             Err(KeychainError::Missing) => Err(Failure::MissingKey),
             Err(error) => Err(Failure::Keychain(error)),
         }
@@ -489,10 +522,19 @@ impl Provider for Api {
     }
 
     fn run(&self, request: &Request, cancel: &Cancel, emit: &mut dyn FnMut(Event)) {
-        let key = match self.key() {
-            Ok(key) => key,
+        let read = self
+            .secret_values()
+            .and_then(|secrets| Ok((secrets, self.key()?)));
+        let (secrets, key) = match read {
+            Ok(read) => read,
             Err(failure) => return emit(Event::Failed(failure)),
         };
+        // Removed from whatever is shown of an error.
+        let hidden: Vec<&Secret> = secrets
+            .iter()
+            .map(|(_, value)| value)
+            .chain(key.as_ref())
+            .collect();
         // Reading the key may have waited for the user to unlock the keychain.
         if cancel.is_cancelled() {
             return;
@@ -511,7 +553,7 @@ impl Provider for Api {
             .agent(None)
             .post(&url)
             .header("content-type", "application/json");
-        for (name, value) in self.headers(key.as_ref(), request.session) {
+        for (name, value) in self.headers(key.as_ref(), &secrets, request.session) {
             post = post.header(name, value);
         }
         let response = post.send(body.to_string());
@@ -521,7 +563,7 @@ impl Provider for Api {
         let mut response = match response {
             Ok(response) => response,
             Err(error) => {
-                let failure = Failure::Network(detail(&error.to_string(), key.as_ref()));
+                let failure = Failure::Network(detail(&error.to_string(), &hidden));
                 return emit(Event::Failed(failure));
             }
         };
@@ -538,7 +580,7 @@ impl Provider for Api {
             });
             return emit(Event::Failed(Failure::Status {
                 code: status.as_u16(),
-                detail: detail(message.unwrap_or(&body), key.as_ref()),
+                detail: detail(message.unwrap_or(&body), &hidden),
             }));
         }
         let steps = match self.format {
@@ -549,7 +591,7 @@ impl Provider for Api {
         read_stream(reader, steps, cancel, &mut |event| {
             emit(match event {
                 Event::Failed(Failure::Server(text)) => {
-                    Event::Failed(Failure::Server(detail(&text, key.as_ref())))
+                    Event::Failed(Failure::Server(detail(&text, &hidden)))
                 }
                 event => event,
             });

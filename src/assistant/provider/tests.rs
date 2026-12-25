@@ -79,6 +79,7 @@ fn provider(kind: AiProviderType, base_url: &str) -> AiProvider {
         api_key_env: None,
         auth: None,
         headers: Default::default(),
+        secret_headers: Default::default(),
         command: None,
         preview: AiPreview::Auto,
     }
@@ -472,4 +473,58 @@ fn configured_headers_are_sent_with_the_session_and_replace_those_of_graphene() 
         assert!(head.contains(&format!("{name}: {value}\r\n")), "{head}");
     }
     assert!(head.contains("x-api-key: the-key\r\n"), "{head}");
+}
+
+fn with_secret_header(url: &str, header: &str, keychain: FakeKeychain) -> Api {
+    let mut table = provider(AiProviderType::OpenAi, url);
+    table.secret_headers = [header.to_owned()].into();
+    Api::new("name", &table, Box::new(keychain)).expect("an API")
+}
+
+#[test]
+fn a_secret_header_is_sent_from_the_keychain_and_can_replace_the_key() {
+    let (url, received) = serve(|_| stream(&[OPENAI_TEXT, OPENAI_STOP, "[DONE]"]));
+    let stored = FakeKeychain::default();
+    stored
+        .write("name/authorization", &Secret::new("Token {session_id}"))
+        .expect("fake keychain");
+    // No key is stored: the header authenticates, so a remote API would not miss it.
+    let events = run(&with_secret_header(&url, "Authorization", stored));
+    assert_eq!(events, [text("Hé"), Event::Done]);
+    let sent = received.recv().expect("a request");
+    assert!(
+        sent.head
+            .contains(&format!("authorization: token {SESSION}"))
+    );
+    let remote = with_secret_header("https://example.com", "x-api-key", FakeKeychain::default());
+    assert_eq!(remote.key(), Ok(None));
+}
+
+#[test]
+fn a_missing_secret_header_stops_the_request_before_it_is_sent() {
+    let (url, received) = serve(|_| stream(&[OPENAI_TEXT, OPENAI_STOP, "[DONE]"]));
+    let api = with_secret_header(&url, "x-team", FakeKeychain::default());
+    assert_eq!(
+        run(&api),
+        [Event::Failed(Failure::MissingHeader("x-team".into()))]
+    );
+    assert!(received.try_recv().is_err());
+}
+
+#[test]
+fn the_value_of_a_secret_header_is_removed_from_errors() {
+    let (url, _received) =
+        serve(|_| response("401 Unauthorized", "", "{\"error\":\"bad team-value\"}"));
+    let stored = FakeKeychain::default();
+    stored
+        .write("name/x-team", &Secret::new("team-value"))
+        .expect("fake keychain");
+    let events = run(&with_secret_header(&url, "x-team", stored));
+    assert_eq!(
+        events,
+        [Event::Failed(Failure::Status {
+            code: 401,
+            detail: "bad [key]".into()
+        })]
+    );
 }

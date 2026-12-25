@@ -6813,6 +6813,23 @@ mod tests {
     }
 
     #[test]
+    fn a_secret_header_is_drawn_without_any_value() {
+        let toml = "[ai.providers.web]\ntype = \"openai\"\nmodel = \"m\"\n\
+                    secret_headers = [\"x-team\"]\n";
+        let (texts, _) = section_texts(View::default(), SettingsSection::Assistant, toml);
+        let texts = in_section(&texts);
+        for shown in [AiText::HeaderSecret, AiText::HeaderStored] {
+            assert_eq!(count(&texts, &assistant_text(shown)), 1, "{shown:?}");
+        }
+        assert_eq!(count(&texts, "x-team"), 1);
+        let name = rect_of(&texts, "x-team");
+        let secret = rect_of(&texts, &assistant_text(AiText::HeaderSecret));
+        let remove = rect_of(&texts, &assistant_text(AiText::HeaderRemove));
+        assert!(name.right() < secret.left() && secret.right() < remove.left());
+        assert!((name.center().y - secret.center().y).abs() < 4.0);
+    }
+
+    #[test]
     fn without_provider_the_assistant_section_offers_to_add_one() {
         let (texts, _) = section_texts(View::default(), SettingsSection::Assistant, "");
         let texts = in_section(&texts);
@@ -6956,6 +6973,7 @@ mod tests {
             [AssistantOp::Remove {
                 name: "cli".into(),
                 kind: crate::config::AiProviderType::ClaudeCode,
+                headers: Vec::new(),
             }]
         );
     }

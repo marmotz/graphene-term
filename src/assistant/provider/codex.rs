@@ -140,7 +140,7 @@ impl Reader {
             Some("turn.completed") => return ControlFlow::Break(Event::Done),
             Some("turn.failed") => {
                 let said = value["error"]["message"].as_str();
-                return fail(Failure::Server(detail(said.unwrap_or_default(), None)));
+                return fail(Failure::Server(detail(said.unwrap_or_default(), &[])));
             }
             Some("error") => self.error = value["message"].as_str().map(str::to_owned),
             _ => {}

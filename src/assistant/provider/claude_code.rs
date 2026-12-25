@@ -115,7 +115,7 @@ impl Reader {
                 let result = value["result"].as_str();
                 if value["is_error"] != false {
                     let said = result.or_else(|| value["subtype"].as_str());
-                    return fail(Failure::Server(detail(said.unwrap_or_default(), None)));
+                    return fail(Failure::Server(detail(said.unwrap_or_default(), &[])));
                 }
                 if !self.restricted {
                     return fail(Failure::Unrestricted);

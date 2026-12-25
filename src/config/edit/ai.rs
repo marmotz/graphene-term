@@ -67,6 +67,7 @@ fn set(edit: &mut ConfigEdit, name: &str, provider: &AiProvider) -> Result<(), C
         command,
         auth,
         headers,
+        secret_headers,
         preview,
     } = provider;
     // `auto` is the default: it is not written.
@@ -86,6 +87,13 @@ fn set(edit: &mut ConfigEdit, name: &str, provider: &AiProvider) -> Result<(), C
             Some(value) => edit.set(&path, value)?,
             None => edit.remove(&path),
         }
+    }
+    let path = ["ai", "providers", name, "secret_headers"];
+    if secret_headers.is_empty() {
+        edit.remove(&path);
+    } else {
+        let names: toml_edit::Array = secret_headers.iter().map(String::as_str).collect();
+        edit.set(&path, names)?;
     }
     set_headers(edit, name, headers)
 }
@@ -131,6 +139,7 @@ mod tests {
             command: None,
             auth: None,
             headers: BTreeMap::new(),
+            secret_headers: Default::default(),
             preview: AiPreview::Auto,
         }
     }

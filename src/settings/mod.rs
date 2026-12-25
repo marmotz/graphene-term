@@ -34,6 +34,7 @@ use crate::theme;
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
 
+use crate::platform::keychain::header_account;
 use assistant::AssistantOp;
 pub use assistant::{Replies, Reply};
 use model::{Change, SettingsModel, ThemeOp};
@@ -350,6 +351,8 @@ impl SettingsTab {
                     name,
                     provider,
                     key,
+                    headers,
+                    forgotten,
                 } => {
                     let write = AiOp::Set {
                         name: name.clone(),
@@ -357,36 +360,67 @@ impl SettingsTab {
                     };
                     if self.write_ai(&write) {
                         self.view.provider_saved(name, provider);
-                        if let Some(key) = key {
-                            let replies = self.replies.clone();
-                            assistant::store_key(
-                                SystemKeychain,
-                                name.clone(),
-                                key.clone(),
-                                replies,
-                            );
-                        }
+                        let mut writes: Vec<_> = headers
+                            .iter()
+                            .map(|(header, value)| (header_account(name, header), value.clone()))
+                            .collect();
+                        writes.extend(key.clone().map(|key| (name.clone(), key)));
+                        let deletes = forgotten
+                            .iter()
+                            .map(|header| header_account(name, header))
+                            .collect();
+                        let replies = Some(self.replies.clone());
+                        assistant::change_keychain(
+                            SystemKeychain,
+                            name.clone(),
+                            writes,
+                            deletes,
+                            replies,
+                        );
                     }
                 }
-                AssistantOp::Remove { name, kind } => {
+                AssistantOp::Remove {
+                    name,
+                    kind,
+                    headers,
+                } => {
                     if self.write_ai(&AiOp::Remove(name.clone())) && !kind.is_cli() {
-                        assistant::remove_key(SystemKeychain, name.clone(), None);
+                        let mut deletes: Vec<_> = headers
+                            .iter()
+                            .map(|header| header_account(name, header))
+                            .collect();
+                        deletes.push(name.clone());
+                        assistant::change_keychain(
+                            SystemKeychain,
+                            name.clone(),
+                            Vec::new(),
+                            deletes,
+                            None,
+                        );
                     }
                 }
                 AssistantOp::RemoveKey(name) => {
                     let replies = Some(self.replies.clone());
-                    assistant::remove_key(SystemKeychain, name.clone(), replies);
+                    let deletes = vec![name.clone()];
+                    assistant::change_keychain(
+                        SystemKeychain,
+                        name.clone(),
+                        Vec::new(),
+                        deletes,
+                        replies,
+                    );
                 }
                 AssistantOp::Test {
                     id,
                     name,
                     provider,
                     key,
+                    headers,
                 } => {
                     let Some(cancel) = self.view.test_cancel(*id) else {
                         continue;
                     };
-                    match assistant::tested(name, provider, key.clone()) {
+                    match assistant::tested(name, provider, key.clone(), headers.clone()) {
                         Some(tested) => {
                             assistant::test(tested, *id, cancel, self.replies.clone());
                         }

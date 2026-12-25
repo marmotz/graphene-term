@@ -3,6 +3,7 @@
 
 use egui::{ComboBox, Grid, TextEdit, Ui};
 
+use super::marks::Marks;
 use super::{FIELD_WIDTH, HINT_GAP, ROW_GAP, View, error_label, group, warn_label};
 use crate::assistant::provider::{Cancel, Failure};
 use crate::config::{AiAuth, AiPreview, AiProvider, AiProviderType};
@@ -11,7 +12,9 @@ use crate::i18n::{
 };
 use crate::platform::keychain::KeychainError;
 use crate::renderer::egui_layer::text::{Style, Texts};
-use crate::settings::assistant::{AssistantOp, Form, KeyDone, KeyInput, Problem, Reply, test_id};
+use crate::settings::assistant::{
+    AssistantOp, Form, HeaderLine, KeyDone, KeyInput, Problem, Reply, test_id,
+};
 use crate::settings::model::SettingsModel;
 
 /// Space between the columns of the form, in points.
@@ -295,7 +298,7 @@ impl View {
                         }
                     });
                     row(ui, AiText::Headers, AiText::HeadersHint, &mut |ui| {
-                        header_lines(ui, lang, &mut form.headers);
+                        header_lines(ui, lang, marks, state.generation, form);
                         for problem in &problems {
                             if matches!(problem, Problem::Header(_)) {
                                 error_label(ui, problem_text(lang, problem));
@@ -360,7 +363,8 @@ impl View {
         let taken = new && model.config().ai.providers.contains_key(form.name());
         let valid = form.problems(taken).is_empty();
         let key = (!form.kind.is_cli()).then(|| state.key.secret()).flatten();
-        let save = valid && (form.modified() || key.is_some());
+        let headers = form.secret_values();
+        let save = valid && (form.modified() || key.is_some() || !headers.is_empty());
         let running = matches!(state.test, Test::Running(..));
         let (mut saved, mut tested, mut cancelled, mut deleted) = (false, false, false, false);
         ui.horizontal_wrapped(|ui| {
@@ -398,6 +402,11 @@ impl View {
         let name = form.name().to_owned();
         let provider = Box::new(form.provider());
         let kind = form.kind;
+        let forgotten = form.forgotten_headers();
+        // Those of the file, which the keychain may hold a value for.
+        let stored: Vec<String> = form.original.as_ref().map_or_else(Vec::new, |(_, shown)| {
+            shown.secret_headers.iter().cloned().collect()
+        });
         if tested {
             let id = test_id();
             state.test = Test::Running(id, Cancel::default());
@@ -406,6 +415,7 @@ impl View {
                 name: name.clone(),
                 provider: provider.clone(),
                 key: key.clone(),
+                headers: headers.clone(),
             });
         }
         if saved {
@@ -413,6 +423,8 @@ impl View {
                 name: name.clone(),
                 provider,
                 key,
+                headers,
+                forgotten,
             });
         }
         if cancelled {
@@ -430,36 +442,56 @@ impl View {
             state.confirm_delete = !(confirmed || kept);
             if confirmed {
                 state.stop_test();
-                ops.push(AssistantOp::Remove { name, kind });
+                ops.push(AssistantOp::Remove {
+                    name,
+                    kind,
+                    headers: stored,
+                });
             }
         }
     }
 }
 
-/// One line per header, name then value, then the button adding one.
-fn header_lines(ui: &mut Ui, lang: Lang, headers: &mut Vec<(String, String)>) {
+/// One line per header, name, value and whether it is secret, then the button adding one.
+fn header_lines(ui: &mut Ui, lang: Lang, marks: &Marks, generation: u64, form: &mut Form) {
     let label = |text: AiText| i18n::text(lang, &Msg::AiSettings(text));
+    let stored: Vec<bool> = form
+        .headers
+        .iter()
+        .map(|line| form.is_stored(&line.name))
+        .collect();
     let mut removed = None;
-    for (index, (name, value)) in headers.iter_mut().enumerate() {
+    for (index, line) in form.headers.iter_mut().enumerate() {
         ui.horizontal(|ui| {
-            let edit = |text, hint, width| {
-                TextEdit::singleline(text)
-                    .hint_text(hint)
-                    .desired_width(width)
+            let width = FIELD_WIDTH * 0.4;
+            let name = TextEdit::singleline(&mut line.name)
+                .hint_text(label(AiText::HeaderName))
+                .desired_width(width);
+            ui.add(name);
+            // A stored value is never read back: an empty field keeps it.
+            let hint = if line.secret && stored[index] {
+                AiText::HeaderStored
+            } else {
+                AiText::HeaderValue
             };
-            let width = (FIELD_WIDTH - COLUMN_GAP) / 2.0;
-            ui.add(edit(name, label(AiText::HeaderName), width));
-            ui.add(edit(value, label(AiText::HeaderValue), width));
+            let value = TextEdit::singleline(&mut line.value)
+                .id_salt(("settings_ai_header", generation, index))
+                .password(line.secret)
+                .hint_text(label(hint))
+                .desired_width(width);
+            ui.add(value);
+            let secret = marks.text(label(AiText::HeaderSecret));
+            marks.checkbox(ui, &mut line.secret, secret);
             if ui.show_button(label(AiText::HeaderRemove)).clicked() {
                 removed = Some(index);
             }
         });
     }
     if let Some(index) = removed {
-        headers.remove(index);
+        form.headers.remove(index);
     }
     if ui.show_button(label(AiText::HeaderAdd)).clicked() {
-        headers.push((String::new(), String::new()));
+        form.headers.push(HeaderLine::default());
     }
 }
 

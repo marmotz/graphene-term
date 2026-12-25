@@ -27,16 +27,21 @@ Ouvrez les réglages, section **Assistant IA** (sous *Automatisation*), puis :
 Une clé d'API est enregistrée dans le trousseau du système et n'est jamais réaffichée. Sans
 trousseau, placez-la dans une variable d'environnement et indiquez son nom dans **Variable de
 la clé**. Avec plusieurs fournisseurs, **Fournisseur par défaut** désigne celui avec lequel
-commence une conversation. **Supprimer** retire un fournisseur et sa clé enregistrée, après
-confirmation.
+commence une conversation. **Supprimer** retire un fournisseur et ce que le trousseau garde pour
+lui, après confirmation.
 
 Une API la reçoit dans l'en-tête habituel de son format ; **En-tête de la clé** choisit l'autre,
 pour un service qui l'attend.
 
 **En-têtes HTTP** ajoute des en-têtes à chaque demande, pour un service qui les exige. Leurs
-valeurs sont écrites en clair dans le fichier de configuration : aucun secret n’y a sa place.
+valeurs sont écrites en clair dans le fichier de configuration.
 `{session_id}` dans une valeur désigne un identifiant qui reste le même pour une conversation et
 change à chaque nouvelle.
+
+Cochez **Secret** pour un en-tête dont la valeur ne doit pas être lue, comme un jeton : sa
+valeur est gardée dans le trousseau du système et non dans le fichier, et n’est jamais
+réaffichée. Un en-tête qui authentifie à lui seul (`authorization`, `x-api-key` ou
+`api-key`) rend la clé d’API facultative.
 
 La même chose s'écrit dans le fichier de configuration :
 

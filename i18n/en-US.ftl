@@ -885,6 +885,7 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [header-secret] its value is secret and cannot be written in clear
     [header-value] only unaccented characters on one line
     [header-twice] this header is already set, whatever its case
+    [header-list] expected a list of header names
     [font-size] a size from { $min } to { $max }, or a signed string such as "+2"
     [not-one-of] invalid value "{ $value }", expected one of { $expected }
     [provider-name] a provider name only has unaccented letters, digits, "-" and "_"
@@ -1203,6 +1204,7 @@ assistant-error-interrupted = The answer was interrupted.
 assistant-error-refused = The model declined to answer.
 assistant-error-truncated = The answer was cut off at its longest size.
 assistant-error-not-found = The command { $name } was not found. Set its path with the command key.
+assistant-error-missing-header = The keychain has no value for the header { $name }. Type it in the settings of the provider.
 assistant-error-old-version = Version { $found } of the command is too old: { $needed } or newer is needed.
 assistant-error-unrestricted = The command was not limited to answering and was stopped.
 assistant-error-unsupported = This command is not supported on this system.
@@ -1246,17 +1248,19 @@ settings-ai-key-variable-hint = Environment variable holding the key. When set, 
 settings-ai-auth = Key header
 settings-ai-auth-hint = How the key is sent. Each format has its usual one.
 settings-ai-headers = HTTP headers
-settings-ai-headers-hint = Sent with each request, in clear. {"{session_id}"} stands for an identifier of the conversation.
+settings-ai-headers-hint = Sent with each request. {"{session_id}"} stands for an identifier of the conversation. The value of a secret header is kept in the system keychain, not in the file, and never shown again.
 settings-ai-header-name = Name
 settings-ai-header-value = Value
 settings-ai-header-add = Add a header
 settings-ai-header-remove = Remove
+settings-ai-header-secret = Secret
+settings-ai-header-stored = Stored in the keychain
 settings-ai-key = API key
 settings-ai-key-hint = Saved to the system keychain, never shown again.
 settings-ai-key-placeholder = Type a key to store it
 settings-ai-key-remove = Remove the key
-settings-ai-key-stored = Key stored in the keychain.
-settings-ai-key-removed = Key removed from the keychain.
+settings-ai-key-stored = Saved to the keychain.
+settings-ai-key-removed = Removed from the keychain.
 settings-ai-use-variable = Without a keychain, put the key in an environment variable and name it above.
 settings-ai-command = Command
 settings-ai-command-hint = Path of the command. Default: searched in PATH.
@@ -1264,7 +1268,7 @@ settings-ai-preview = Show the content
 settings-ai-preview-hint = A local API receives it at once unless set to every sending.
 settings-ai-save = Save
 settings-ai-delete = Delete
-settings-ai-delete-confirm = Delete this provider and its stored key?
+settings-ai-delete-confirm = Delete this provider and what the keychain holds for it?
 settings-ai-cancel = Cancel
 settings-ai-test = Test
 settings-ai-test-hint = Sends one fixed sentence, nothing from your terminal.

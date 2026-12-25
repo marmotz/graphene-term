@@ -837,6 +837,7 @@ config-invalid-value = ungültiger Wert für `{ $path }`: { $reason ->
     [header-secret] sein Wert ist geheim und darf nicht im Klartext stehen
     [header-value] nur Zeichen ohne Akzente in einer Zeile
     [header-twice] dieser Header ist bereits gesetzt, unabhängig von der Schreibweise
+    [header-list] eine Liste von Header-Namen wird erwartet
     [font-size] eine Größe von { $min } bis { $max } oder eine Zeichenkette mit Vorzeichen wie "+2"
     [not-one-of] ungültiger Wert „{ $value }“, möglich sind { $expected }
     [provider-name] ein Anbietername enthält nur Buchstaben ohne Akzente, Ziffern, „-“ und „_“
@@ -1154,6 +1155,7 @@ assistant-error-interrupted = Die Antwort wurde unterbrochen.
 assistant-error-refused = Das Modell hat die Antwort abgelehnt.
 assistant-error-truncated = Die Antwort wurde bei ihrer Höchstlänge abgeschnitten.
 assistant-error-not-found = Der Befehl { $name } wurde nicht gefunden. Gib seinen Pfad mit dem Schlüssel command an.
+assistant-error-missing-header = Der Schlüsselbund hat keinen Wert für den Header { $name }. Gib ihn in den Einstellungen des Anbieters ein.
 assistant-error-old-version = Version { $found } des Befehls ist zu alt: nötig ist { $needed } oder neuer.
 assistant-error-unrestricted = Der Befehl war nicht auf das Antworten beschränkt und wurde beendet.
 assistant-error-unsupported = Dieser Befehl wird auf diesem System nicht unterstützt.
@@ -1197,17 +1199,19 @@ settings-ai-key-variable-hint = Umgebungsvariable mit dem Schlüssel. Ist sie an
 settings-ai-auth = Header für den Schlüssel
 settings-ai-auth-hint = Wie der Schlüssel gesendet wird. Jedes Format hat seinen üblichen.
 settings-ai-headers = HTTP-Header
-settings-ai-headers-hint = Werden im Klartext mit jeder Anfrage gesendet. {"{session_id}"} steht für eine Kennung der Unterhaltung.
+settings-ai-headers-hint = Werden mit jeder Anfrage gesendet. {"{session_id}"} steht für eine Kennung der Unterhaltung. Der Wert eines geheimen Headers liegt im Schlüsselbund des Systems, nicht in der Datei, und wird nie wieder angezeigt.
 settings-ai-header-name = Name
 settings-ai-header-value = Wert
 settings-ai-header-add = Header hinzufügen
 settings-ai-header-remove = Entfernen
+settings-ai-header-secret = Geheim
+settings-ai-header-stored = Im Schlüsselbund gespeichert
 settings-ai-key = API-Schlüssel
 settings-ai-key-hint = Wird im Schlüsselbund des Systems gespeichert und nie wieder angezeigt.
 settings-ai-key-placeholder = Schlüssel zum Speichern eingeben
 settings-ai-key-remove = Schlüssel entfernen
-settings-ai-key-stored = Schlüssel im Schlüsselbund gespeichert.
-settings-ai-key-removed = Schlüssel aus dem Schlüsselbund entfernt.
+settings-ai-key-stored = Im Schlüsselbund gespeichert.
+settings-ai-key-removed = Aus dem Schlüsselbund entfernt.
 settings-ai-use-variable = Ohne Schlüsselbund legen Sie den Schlüssel in eine Umgebungsvariable und nennen sie oben.
 settings-ai-command = Befehl
 settings-ai-command-hint = Pfad des Befehls. Standard: wird in PATH gesucht.
@@ -1215,7 +1219,7 @@ settings-ai-preview = Inhalt anzeigen
 settings-ai-preview-hint = Eine lokale API erhält ihn sofort, außer bei „vor jedem Senden“.
 settings-ai-save = Speichern
 settings-ai-delete = Löschen
-settings-ai-delete-confirm = Diesen Anbieter und seinen gespeicherten Schlüssel löschen?
+settings-ai-delete-confirm = Diesen Anbieter und das, was der Schlüsselbund für ihn speichert, löschen?
 settings-ai-cancel = Abbrechen
 settings-ai-test = Testen
 settings-ai-test-hint = Sendet einen festen Satz, nichts aus Ihrem Terminal.

@@ -29,16 +29,21 @@ Einstellungen nichts von ihm, und es wird nie etwas gesendet.
 Ein API-Schlüssel wird im Schlüsselbund des Systems gespeichert und nie wieder angezeigt. Ohne
 Schlüsselbund legst du ihn in eine Umgebungsvariable und nennst sie unter
 **Schlüsselvariable**. Bei mehreren Anbietern bestimmt **Standardanbieter**, mit welchem ein
-Gespräch beginnt. **Löschen** entfernt einen Anbieter und seinen gespeicherten Schlüssel, nach
-einer Bestätigung.
+Gespräch beginnt. **Löschen** entfernt einen Anbieter und was der Schlüsselbund für ihn
+speichert, nach einer Bestätigung.
 
 Eine API erhält ihn im üblichen Header ihres Formats; **Header für den Schlüssel** wählt den
 anderen, für einen Dienst, der ihn erwartet.
 
 **HTTP-Header** fügt jeder Anfrage Header hinzu, für einen Dienst, der sie verlangt. Ihre Werte
-stehen im Klartext in der Konfigurationsdatei, Geheimnisse gehören also nicht hinein.
+stehen im Klartext in der Konfigurationsdatei.
 `{session_id}` in einem Wert steht für eine Kennung, die während einer Unterhaltung gleich bleibt
 und sich mit jeder neuen ändert.
+
+Aktiviere **Geheim** für einen Header, dessen Wert niemand lesen soll, etwa ein Token: Sein
+Wert liegt im Schlüsselbund des Systems statt in der Datei und wird nie wieder angezeigt.
+Ein Header, der allein authentifiziert (`authorization`, `x-api-key` oder `api-key`), macht
+den API-Schlüssel optional.
 
 Dasselbe lässt sich in die Konfigurationsdatei schreiben:
 

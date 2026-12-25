@@ -13,9 +13,12 @@ use uuid::Uuid;
 use crate::assistant::provider::{self, Api, Cancel, Event, Failure, Provider, Request};
 use crate::assistant::{Message, Role};
 use crate::config::{AiAuth, AiPreview, AiProvider, AiProviderType};
-use crate::config::{check_base_url, check_header, is_provider_name, is_variable_name};
+use crate::config::{check_base_url, check_header, check_header_name, check_header_value};
+use crate::config::{is_provider_name, is_variable_name};
 use crate::i18n::ValueError;
-use crate::platform::keychain::{self, Keychain, KeychainError, Secret};
+use crate::platform::keychain::{
+    self, Keychain, KeychainError, Secret, SystemKeychain, header_account,
+};
 
 /// The whole of a test request: nothing of the terminal goes with it.
 const TEST_SYSTEM: &str = "You are being tested. Answer in one word.";
@@ -36,6 +39,24 @@ impl KeyInput {
 impl fmt::Debug for KeyInput {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("KeyInput(..)")
+    }
+}
+
+/// A header line of the form, as typed. The value of a secret one is only what is to be
+/// stored: the stored one is never read back.
+#[derive(Default, Clone, PartialEq, Eq)]
+pub struct HeaderLine {
+    pub name: String,
+    pub value: String,
+    pub secret: bool,
+}
+
+impl fmt::Debug for HeaderLine {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("HeaderLine")
+            .field("name", &self.name)
+            .field("secret", &self.secret)
+            .finish_non_exhaustive()
     }
 }
 
@@ -63,8 +84,8 @@ pub struct Form {
     pub command: String,
     /// `None` follows the type.
     pub auth: Option<AiAuth>,
-    /// The lines of the headers, name then value.
-    pub headers: Vec<(String, String)>,
+    /// The lines of the headers.
+    pub headers: Vec<HeaderLine>,
     pub preview: AiPreview,
 }
 
@@ -97,11 +118,19 @@ impl Form {
             api_key_env: text(&provider.api_key_env),
             command: text(&provider.command),
             auth: provider.auth,
-            headers: provider
-                .headers
-                .iter()
-                .map(|(name, value)| (name.clone(), value.clone()))
-                .collect(),
+            headers: {
+                let clear = provider.headers.iter().map(|(name, value)| HeaderLine {
+                    name: name.clone(),
+                    value: value.clone(),
+                    secret: false,
+                });
+                let secret = provider.secret_headers.iter().map(|name| HeaderLine {
+                    name: name.clone(),
+                    value: String::new(),
+                    secret: true,
+                });
+                clear.chain(secret).collect()
+            },
             preview: provider.preview,
         }
     }
@@ -126,34 +155,82 @@ impl Form {
             auth: self.auth.filter(|_| api),
             headers: self
                 .header_lines()
-                .filter(|_| api)
-                .map(|(name, value)| (name.to_owned(), value.to_owned()))
+                .filter(|(_, _, secret)| api && !secret)
+                .map(|(name, value, _)| (name.to_owned(), value.to_owned()))
                 .collect::<BTreeMap<_, _>>(),
+            secret_headers: self
+                .header_lines()
+                .filter(|(name, _, secret)| api && *secret && !name.is_empty())
+                .map(|(name, _, _)| name.to_owned())
+                .collect::<BTreeSet<_>>(),
             preview: self.preview,
         }
     }
 
-    /// The header lines with something typed in them, trimmed.
-    fn header_lines(&self) -> impl Iterator<Item = (&str, &str)> {
+    /// The header lines with something typed in them, trimmed: name, value, secret.
+    fn header_lines(&self) -> impl Iterator<Item = (&str, &str, bool)> {
         self.headers
             .iter()
-            .map(|(name, value)| (name.trim(), value.trim()))
-            .filter(|(name, value)| !name.is_empty() || !value.is_empty())
+            .map(|line| (line.name.trim(), line.value.trim(), line.secret))
+            .filter(|(name, value, _)| !name.is_empty() || !value.is_empty())
+    }
+
+    /// Whether the keychain has, as far as the file tells, a value for this header.
+    pub fn is_stored(&self, header: &str) -> bool {
+        self.original.as_ref().is_some_and(|(_, provider)| {
+            provider
+                .secret_headers
+                .iter()
+                .any(|name| name.eq_ignore_ascii_case(header.trim()))
+        })
+    }
+
+    /// The values of the secret headers typed, to be stored in the keychain.
+    pub fn secret_values(&self) -> Vec<(String, Secret)> {
+        self.header_lines()
+            .filter(|(name, value, secret)| {
+                !self.kind.is_cli() && *secret && !name.is_empty() && !value.is_empty()
+            })
+            .map(|(name, value, _)| (name.to_owned(), Secret::new(value)))
+            .collect()
+    }
+
+    /// The secret headers of the file the form no longer has: their values are to be
+    /// removed from the keychain.
+    pub fn forgotten_headers(&self) -> Vec<String> {
+        let Some((_, original)) = &self.original else {
+            return Vec::new();
+        };
+        let kept = self.provider().secret_headers;
+        original
+            .secret_headers
+            .iter()
+            .filter(|name| !kept.iter().any(|kept| kept.eq_ignore_ascii_case(name)))
+            .cloned()
+            .collect()
     }
 
     /// The first thing wrong with each header line.
     fn header_problems(&self) -> impl Iterator<Item = Problem> {
         let mut seen = BTreeSet::new();
-        self.header_lines().filter_map(move |(name, value)| {
-            let checked = check_header(name, value).and_then(|()| {
-                if seen.insert(name.to_ascii_lowercase()) {
-                    Ok(())
+        self.header_lines()
+            .filter_map(move |(name, value, secret)| {
+                let checked = if !secret {
+                    check_header(name, value)
+                } else if value.is_empty() && !self.is_stored(name) {
+                    check_header_name(name).and(Err(ValueError::NotEmpty))
                 } else {
-                    Err(ValueError::HeaderTwice)
-                }
-            });
-            checked.err().map(Problem::Header)
-        })
+                    check_header_name(name).and_then(|()| check_header_value(value))
+                };
+                let checked = checked.and_then(|()| {
+                    if seen.insert(name.to_ascii_lowercase()) {
+                        Ok(())
+                    } else {
+                        Err(ValueError::HeaderTwice)
+                    }
+                });
+                checked.err().map(Problem::Header)
+            })
     }
 
     /// Whether the fields differ from the file.
@@ -199,14 +276,21 @@ impl Form {
 /// What the section asks of the keychain or of a provider.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AssistantOp {
-    /// Writes the provider to the file, then its key to the keychain when one is typed.
+    /// Writes the provider to the file, then the key and the secret headers typed to the
+    /// keychain, and removes there those the provider no longer has.
     Save {
         name: String,
         provider: Box<AiProvider>,
         key: Option<Secret>,
+        headers: Vec<(String, Secret)>,
+        forgotten: Vec<String>,
     },
-    /// Removes the provider from the file, and its key.
-    Remove { name: String, kind: AiProviderType },
+    /// Removes the provider from the file, with its key and its secret headers.
+    Remove {
+        name: String,
+        kind: AiProviderType,
+        headers: Vec<String>,
+    },
     /// Forgets the key of a provider.
     RemoveKey(String),
     /// Sends the test request to the provider as typed.
@@ -215,6 +299,7 @@ pub enum AssistantOp {
         name: String,
         provider: Box<AiProvider>,
         key: Option<Secret>,
+        headers: Vec<(String, Secret)>,
     },
 }
 
@@ -247,40 +332,48 @@ pub fn test_id() -> u64 {
     NEXT.fetch_add(1, Ordering::Relaxed)
 }
 
-/// Stores the key of the provider `name`, off the UI thread.
-pub fn store_key<K: Keychain + 'static>(keychain: K, name: String, key: Secret, replies: Replies) {
-    let spawned = keychain::in_background(keychain, move |keychain| {
-        let result = keychain.write(&name, &key).map(|()| KeyDone::Stored);
-        if let Err(error) = &result {
-            log::warn!("cannot store the key of {name}: {error}");
-        }
-        replies(Reply::Key { name, result });
-    });
-    if let Err(error) = spawned {
-        log::warn!("cannot start the keychain thread: {error}");
+/// Stores `writes` then removes `deletes`, accounts of the keychain belonging to the
+/// provider `name`, off the UI thread. `replies` is told once, with the first failure;
+/// without it only the log tells, as for a provider removed, which maybe had nothing.
+pub fn change_keychain<K: Keychain + 'static>(
+    keychain: K,
+    name: String,
+    writes: Vec<(String, Secret)>,
+    deletes: Vec<String>,
+    replies: Option<Replies>,
+) {
+    if writes.is_empty() && deletes.is_empty() {
+        return;
     }
-}
-
-/// Forgets the key of the provider `name`, off the UI thread. A provider removed had
-/// maybe none: `replies` is then `None`, and only the log tells.
-pub fn remove_key<K: Keychain + 'static>(keychain: K, name: String, replies: Option<Replies>) {
     let spawned = keychain::in_background(keychain, move |keychain| {
-        let result = match keychain.delete(&name) {
-            Ok(()) | Err(KeychainError::Missing) => Ok(KeyDone::Removed),
-            Err(error) => Err(error),
+        let done = if writes.is_empty() {
+            KeyDone::Removed
+        } else {
+            KeyDone::Stored
         };
-        match replies {
-            Some(replies) => {
-                if let Err(error) = &result {
-                    log::warn!("cannot remove the key of {name}: {error}");
+        let written = writes
+            .iter()
+            .map(|(account, value)| keychain.write(account, value));
+        let deleted = deletes
+            .iter()
+            .map(|account| match keychain.delete(account) {
+                Ok(()) | Err(KeychainError::Missing) => Ok(()),
+                Err(error) => Err(error),
+            });
+        // Every account is tried, whatever fails.
+        let mut result = Ok(done);
+        for outcome in written.chain(deleted) {
+            if let Err(error) = outcome {
+                if replies.is_some() {
+                    log::warn!("cannot change the keychain for {name}: {error}");
+                } else {
+                    log::debug!("nothing removed from the keychain for {name}: {error}");
                 }
-                replies(Reply::Key { name, result });
+                result = result.and(Err(error));
             }
-            None => {
-                if let Err(error) = result {
-                    log::debug!("no key removed for {name}: {error}");
-                }
-            }
+        }
+        if let Some(replies) = replies {
+            replies(Reply::Key { name, result });
         }
     });
     if let Err(error) = spawned {
@@ -288,12 +381,19 @@ pub fn remove_key<K: Keychain + 'static>(keychain: K, name: String, replies: Opt
     }
 }
 
-/// A keychain holding the key just typed, so that it is tested before being saved.
-struct Typed(Secret);
+/// The keychain, with what was just typed in place of what it holds, so that it is tested
+/// before being saved.
+struct Typed {
+    typed: BTreeMap<String, Secret>,
+    stored: Box<dyn Keychain>,
+}
 
 impl Keychain for Typed {
-    fn read(&self, _: &str) -> Result<Secret, KeychainError> {
-        Ok(self.0.clone())
+    fn read(&self, account: &str) -> Result<Secret, KeychainError> {
+        match self.typed.get(account) {
+            Some(value) => Ok(value.clone()),
+            None => self.stored.read(account),
+        }
     }
 
     fn write(&self, _: &str, _: &Secret) -> Result<(), KeychainError> {
@@ -305,13 +405,26 @@ impl Keychain for Typed {
     }
 }
 
-/// The provider to test: with the key typed when there is one, else the stored one.
-pub fn tested(name: &str, table: &AiProvider, key: Option<Secret>) -> Option<Box<dyn Provider>> {
-    match key {
-        Some(key) if !table.kind.is_cli() => Api::new(name, table, Box::new(Typed(key)))
-            .map(|api| Box::new(api) as Box<dyn Provider>),
-        _ => provider::create(name, table),
+/// The provider to test: with what was typed, else what is stored.
+pub fn tested(
+    name: &str,
+    table: &AiProvider,
+    key: Option<Secret>,
+    headers: Vec<(String, Secret)>,
+) -> Option<Box<dyn Provider>> {
+    let mut typed: BTreeMap<String, Secret> = headers
+        .into_iter()
+        .map(|(header, value)| (header_account(name, &header), value))
+        .collect();
+    typed.extend(key.map(|key| (name.to_owned(), key)));
+    if typed.is_empty() || table.kind.is_cli() {
+        return provider::create(name, table);
     }
+    let keychain = Typed {
+        typed,
+        stored: Box::new(SystemKeychain),
+    };
+    Api::new(name, table, Box::new(keychain)).map(|api| Box::new(api) as Box<dyn Provider>)
 }
 
 /// Sends the test request to `provider` on a thread of its own. Nothing is replied once

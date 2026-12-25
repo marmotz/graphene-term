@@ -26,14 +26,20 @@ Open the settings, section **Assistant** (under *Automation*), and:
 An API key is saved to the system keychain and never shown again. Without a keychain, put it
 in an environment variable and name it in **Key variable**. With several providers,
 **Default provider** picks the one a conversation starts with. **Delete** removes a provider
-and its stored key, after a confirmation.
+and what the keychain holds for it, after a
+confirmation.
 
 An API receives it in the usual header of its format;
 **Key header** chooses the other one, for a service that expects it.
 
 **HTTP headers** adds headers to each request, for a service that asks for them. Their values
-are written in clear in the configuration file, so no secret goes there. `{session_id}` in a value
+are written in clear in the configuration file. `{session_id}` in a value
 stands for an identifier which stays the same for a conversation and changes with each one.
+
+Tick **Secret** for a header whose value must not be read, such as a token: its value is
+kept in the system keychain instead of the file, and is never shown again. A header
+authenticating by itself (`authorization`, `x-api-key` or `api-key`) makes the API key
+optional.
 
 The same can be written in the configuration file:
 

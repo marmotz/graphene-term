@@ -837,6 +837,7 @@ config-invalid-value = valore non valido per `{ $path }`: { $reason ->
     [header-secret] il suo valore è segreto e non può essere scritto in chiaro
     [header-value] solo caratteri senza accenti su una riga
     [header-twice] questa intestazione è già impostata, maiuscole o minuscole
+    [header-list] è richiesto un elenco di nomi di intestazioni
     [font-size] una dimensione da { $min } a { $max }, o una stringa con segno come "+2"
     [not-one-of] valore non valido «{ $value }», valori possibili: { $expected }
     [provider-name] il nome di un provider contiene solo lettere senza accenti, cifre, «-» e «_»
@@ -1154,6 +1155,7 @@ assistant-error-interrupted = La risposta è stata interrotta.
 assistant-error-refused = Il modello ha rifiutato di rispondere.
 assistant-error-truncated = La risposta è stata troncata alla dimensione massima.
 assistant-error-not-found = Comando { $name } non trovato. Indicane il percorso con la chiave command.
+assistant-error-missing-header = Il portachiavi non ha un valore per l’intestazione { $name }. Inseriscilo nelle impostazioni del fornitore.
 assistant-error-old-version = La versione { $found } del comando è troppo vecchia: serve la { $needed } o una successiva.
 assistant-error-unrestricted = Il comando non era limitato a rispondere ed è stato fermato.
 assistant-error-unsupported = Questo comando non è supportato su questo sistema.
@@ -1197,17 +1199,19 @@ settings-ai-key-variable-hint = Variabile d’ambiente che contiene la chiave. S
 settings-ai-auth = Intestazione della chiave
 settings-ai-auth-hint = Come viene inviata la chiave. Ogni formato ha la sua abituale.
 settings-ai-headers = Intestazioni HTTP
-settings-ai-headers-hint = Inviate in chiaro con ogni richiesta. {"{session_id}"} indica un identificativo della conversazione.
+settings-ai-headers-hint = Inviate con ogni richiesta. {"{session_id}"} indica un identificativo della conversazione. Il valore di un’intestazione segreta è conservato nel portachiavi di sistema, non nel file, e non viene più mostrato.
 settings-ai-header-name = Nome
 settings-ai-header-value = Valore
 settings-ai-header-add = Aggiungi un’intestazione
 settings-ai-header-remove = Rimuovi
+settings-ai-header-secret = Segreta
+settings-ai-header-stored = Salvato nel portachiavi
 settings-ai-key = Chiave API
 settings-ai-key-hint = Salvata nel portachiavi di sistema e mai più mostrata.
 settings-ai-key-placeholder = Scrivi una chiave da salvare
 settings-ai-key-remove = Rimuovi la chiave
-settings-ai-key-stored = Chiave salvata nel portachiavi.
-settings-ai-key-removed = Chiave rimossa dal portachiavi.
+settings-ai-key-stored = Salvato nel portachiavi.
+settings-ai-key-removed = Rimosso dal portachiavi.
 settings-ai-use-variable = Senza portachiavi, metti la chiave in una variabile d’ambiente e indicane il nome sopra.
 settings-ai-command = Comando
 settings-ai-command-hint = Percorso del comando. Predefinito: cercato in PATH.
@@ -1215,7 +1219,7 @@ settings-ai-preview = Mostra il contenuto
 settings-ai-preview-hint = Un’API locale lo riceve subito, salvo con «prima di ogni invio».
 settings-ai-save = Salva
 settings-ai-delete = Elimina
-settings-ai-delete-confirm = Eliminare questo fornitore e la chiave salvata?
+settings-ai-delete-confirm = Eliminare questo fornitore e ciò che il portachiavi conserva per lui?
 settings-ai-cancel = Annulla
 settings-ai-test = Prova
 settings-ai-test-hint = Invia una frase fissa, niente del tuo terminale.

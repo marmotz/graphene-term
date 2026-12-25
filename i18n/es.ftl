@@ -837,6 +837,7 @@ config-invalid-value = valor no válido para `{ $path }`: { $reason ->
     [header-secret] su valor es secreto y no puede escribirse en claro
     [header-value] solo caracteres sin acentos en una línea
     [header-twice] esta cabecera ya está definida, sin distinguir mayúsculas
+    [header-list] se esperaba una lista de nombres de cabeceras
     [font-size] un tamaño de { $min } a { $max }, o una cadena con signo como "+2"
     [not-one-of] valor no válido «{ $value }», valores posibles: { $expected }
     [provider-name] el nombre de un proveedor solo admite letras sin acento, cifras, «-» y «_»
@@ -1151,6 +1152,7 @@ assistant-error-interrupted = La respuesta se interrumpió.
 assistant-error-refused = El modelo se negó a responder.
 assistant-error-truncated = La respuesta se cortó al alcanzar su tamaño máximo.
 assistant-error-not-found = No se encontró el comando { $name }. Indica su ruta con la clave command.
+assistant-error-missing-header = El llavero no tiene ningún valor para la cabecera { $name }. Escríbelo en los ajustes del proveedor.
 assistant-error-old-version = La versión { $found } del comando es demasiado antigua: se necesita la { $needed } o una posterior.
 assistant-error-unrestricted = El comando no estaba limitado a responder y se detuvo.
 assistant-error-unsupported = Este comando no es compatible con este sistema.
@@ -1194,17 +1196,19 @@ settings-ai-key-variable-hint = Variable de entorno que contiene la clave. Si se
 settings-ai-auth = Cabecera de la clave
 settings-ai-auth-hint = Cómo se envía la clave. Cada formato tiene la suya habitual.
 settings-ai-headers = Cabeceras HTTP
-settings-ai-headers-hint = Se envían en claro con cada petición. {"{session_id}"} representa un identificador de la conversación.
+settings-ai-headers-hint = Se envían con cada petición. {"{session_id}"} representa un identificador de la conversación. El valor de una cabecera secreta se guarda en el llavero del sistema, no en el archivo, y no vuelve a mostrarse.
 settings-ai-header-name = Nombre
 settings-ai-header-value = Valor
 settings-ai-header-add = Añadir una cabecera
 settings-ai-header-remove = Quitar
+settings-ai-header-secret = Secreta
+settings-ai-header-stored = Guardado en el llavero
 settings-ai-key = Clave de API
 settings-ai-key-hint = Se guarda en el llavero del sistema y no se vuelve a mostrar.
 settings-ai-key-placeholder = Escriba una clave para guardarla
 settings-ai-key-remove = Quitar la clave
-settings-ai-key-stored = Clave guardada en el llavero.
-settings-ai-key-removed = Clave quitada del llavero.
+settings-ai-key-stored = Guardado en el llavero.
+settings-ai-key-removed = Quitado del llavero.
 settings-ai-use-variable = Sin llavero, ponga la clave en una variable de entorno e indique su nombre arriba.
 settings-ai-command = Comando
 settings-ai-command-hint = Ruta del comando. Predeterminado: se busca en PATH.
@@ -1212,7 +1216,7 @@ settings-ai-preview = Mostrar el contenido
 settings-ai-preview-hint = Una API local lo recibe directamente, salvo con «antes de cada envío».
 settings-ai-save = Guardar
 settings-ai-delete = Eliminar
-settings-ai-delete-confirm = ¿Eliminar este proveedor y su clave guardada?
+settings-ai-delete-confirm = ¿Eliminar este proveedor y lo que el llavero guarda para él?
 settings-ai-cancel = Cancelar
 settings-ai-test = Probar
 settings-ai-test-hint = Envía una frase fija, nada de su terminal.

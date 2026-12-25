@@ -17,6 +17,7 @@ fn provider(command: &str) -> AiProvider {
         api_key_env: None,
         auth: None,
         headers: Default::default(),
+        secret_headers: Default::default(),
         command: Some(command.to_owned()),
         preview: AiPreview::Auto,
     }

@@ -27,15 +27,21 @@ Aprire le impostazioni, sezione **Assistente IA** (in *Automazione*), poi:
 Una chiave API viene salvata nel portachiavi di sistema e non viene più mostrata. Senza
 portachiavi, metterla in una variabile d'ambiente e indicarne il nome in **Variabile della
 chiave**. Con più fornitori, **Fornitore predefinito** sceglie quello con cui inizia una
-conversazione. **Elimina** rimuove un fornitore e la chiave salvata, dopo una conferma.
+conversazione. **Elimina** rimuove un fornitore e ciò che il portachiavi conserva per lui, dopo
+una conferma.
 
 Un'API la riceve nell'intestazione abituale del suo formato; **Intestazione della chiave** sceglie
 l'altra, per un servizio che la richiede.
 
 **Intestazioni HTTP** aggiunge intestazioni a ogni richiesta, per un servizio che le richiede. I
-loro valori sono scritti in chiaro nel file di configurazione, quindi nessun segreto va lì.
+loro valori sono scritti in chiaro nel file di configurazione.
 `{session_id}` in un valore indica un identificativo che resta lo stesso per una conversazione e
 cambia a ogni nuova.
+
+Spuntare **Segreta** per un’intestazione il cui valore non deve essere letto, come un token:
+il valore è conservato nel portachiavi di sistema e non nel file, e non viene più mostrato.
+Un’intestazione che autentica da sola (`authorization`, `x-api-key` o `api-key`) rende
+facoltativa la chiave API.
 
 Lo stesso si può scrivere nel file di configurazione:
 

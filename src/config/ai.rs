@@ -63,7 +63,7 @@ impl AiProviderType {
     /// Whether the key `key` of a provider means something for this type.
     fn takes(self, key: &str) -> bool {
         match key {
-            "base_url" | "api_key_env" | "auth" | "headers" => !self.is_cli(),
+            "base_url" | "api_key_env" | "auth" | "headers" | "secret_headers" => !self.is_cli(),
             "command" => self.is_cli(),
             _ => true,
         }
@@ -133,6 +133,8 @@ pub struct AiProvider {
     pub auth: Option<AiAuth>,
     /// Extra HTTP headers of an API, sent in clear. Names are unique whatever their case.
     pub headers: BTreeMap<String, String>,
+    /// Names of the HTTP headers whose value is in the keychain. None is in `headers`.
+    pub secret_headers: BTreeSet<String>,
     pub preview: AiPreview,
 }
 
@@ -221,20 +223,45 @@ const RESERVED_HEADERS: [&str; 5] = [
 /// Headers whose value is a secret, never written in the file.
 const SECRET_HEADERS: [&str; 4] = ["authorization", "x-api-key", "api-key", "cookie"];
 
-/// Checks a configured HTTP header. The error never holds the value.
-pub fn check_header(name: &str, value: &str) -> Result<(), ValueError> {
-    let is = |names: &[&str]| names.iter().any(|n| name.eq_ignore_ascii_case(n));
+/// Headers which authenticate a request by themselves: with one, the key is optional.
+const AUTH_HEADERS: [&str; 3] = ["authorization", "x-api-key", "api-key"];
+
+/// Whether `name` authenticates a request.
+pub fn is_auth_header(name: &str) -> bool {
+    AUTH_HEADERS.iter().any(|n| name.eq_ignore_ascii_case(n))
+}
+
+/// Checks the name of a header whose value is secret.
+pub fn check_header_name(name: &str) -> Result<(), ValueError> {
     let token = |b: u8| b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b);
     if name.is_empty() || !name.bytes().all(token) {
         Err(ValueError::HeaderName)
-    } else if is(&RESERVED_HEADERS) {
+    } else if RESERVED_HEADERS
+        .iter()
+        .any(|n| name.eq_ignore_ascii_case(n))
+    {
         Err(ValueError::HeaderReserved)
-    } else if is(&SECRET_HEADERS) {
-        Err(ValueError::HeaderSecret)
-    } else if !value.bytes().all(|b| b == b' ' || b.is_ascii_graphic()) {
-        Err(ValueError::HeaderValue)
     } else {
         Ok(())
+    }
+}
+
+/// Checks the value of a header. The error never holds it.
+pub fn check_header_value(value: &str) -> Result<(), ValueError> {
+    if value.bytes().all(|b| b == b' ' || b.is_ascii_graphic()) {
+        Ok(())
+    } else {
+        Err(ValueError::HeaderValue)
+    }
+}
+
+/// Checks a header written in clear. The error never holds the value.
+pub fn check_header(name: &str, value: &str) -> Result<(), ValueError> {
+    check_header_name(name)?;
+    if SECRET_HEADERS.iter().any(|n| name.eq_ignore_ascii_case(n)) {
+        Err(ValueError::HeaderSecret)
+    } else {
+        check_header_value(value)
     }
 }
 
@@ -322,6 +349,8 @@ impl Reader<'_> {
         let mut command = None;
         let mut auth = None;
         let mut headers = BTreeMap::new();
+        let mut secret_headers = BTreeSet::new();
+        let mut secrets_item = None;
         let mut preview = AiPreview::default();
         for (key, value) in table.iter() {
             let name = key.get_ref().as_ref();
@@ -340,6 +369,7 @@ impl Reader<'_> {
                     | "command"
                     | "auth"
                     | "headers"
+                    | "secret_headers"
                     | "preview"
             ) {
                 self.unknown_key(
@@ -352,6 +382,10 @@ impl Reader<'_> {
             }
             if name == "headers" {
                 valid &= self.read_ai_headers(value, &key_path, &mut headers);
+                continue;
+            }
+            if name == "secret_headers" {
+                secrets_item = Some((value, key_path));
                 continue;
             }
             let read = match value.get_ref() {
@@ -378,6 +412,9 @@ impl Reader<'_> {
                 };
                 self.ai_error(value, key_path, detail);
             }
+        }
+        if let Some((value, path)) = secrets_item {
+            valid &= self.read_ai_secret_headers(value, &path, &headers, &mut secret_headers);
         }
         // One error is enough: the keys below depend on the type.
         if !valid {
@@ -419,8 +456,50 @@ impl Reader<'_> {
             } else {
                 BTreeMap::new()
             },
+            secret_headers: if kind.takes("secret_headers") {
+                secret_headers
+            } else {
+                BTreeSet::new()
+            },
             preview,
         })
+    }
+
+    /// Reads the `secret_headers` list into `secrets`, `false` when a name is refused.
+    fn read_ai_secret_headers(
+        &mut self,
+        value: &Spanned<DeValue<'_>>,
+        path: &str,
+        headers: &BTreeMap<String, String>,
+        secrets: &mut BTreeSet<String>,
+    ) -> bool {
+        let mut seen: BTreeSet<String> = headers
+            .keys()
+            .map(|name| name.to_ascii_lowercase())
+            .collect();
+        let checked = match value.get_ref() {
+            DeValue::Array(items) => items.iter().try_for_each(|item| {
+                let DeValue::String(name) = item.get_ref() else {
+                    return Err(ValueError::NotString);
+                };
+                check_header_name(name)?;
+                if !seen.insert(name.to_ascii_lowercase()) {
+                    return Err(ValueError::HeaderTwice);
+                }
+                secrets.insert(name.to_string());
+                Ok(())
+            }),
+            _ => Err(ValueError::HeaderList),
+        };
+        let Err(reason) = checked else {
+            return true;
+        };
+        let detail = ConfigMsg::InvalidValue {
+            path: path.to_owned(),
+            reason,
+        };
+        self.ai_error(value, path.to_owned(), detail);
+        false
     }
 
     /// Reads a `headers` table into `headers`, `false` when one of them is refused.
@@ -533,6 +612,7 @@ mod tests {
             command: None,
             auth: None,
             headers: BTreeMap::new(),
+            secret_headers: BTreeSet::new(),
             preview: AiPreview::Auto,
         }
     }
@@ -592,6 +672,33 @@ mod tests {
         }
         let (_, errors) = parse("[ai.providers.a]\ntype = \"openai\"\nheaders = 3\n");
         assert_eq!(places(&errors), [(3, "ai.providers.a.headers")]);
+    }
+
+    #[test]
+    fn secret_header_names_are_read_without_their_values() {
+        let table = "[ai.providers.a]\ntype = \"openai\"\nmodel = \"m\"\n";
+        let (ai, errors) = parse(&format!(
+            "{table}secret_headers = [\"Authorization\", \"x-team\"]\n"
+        ));
+        assert_eq!(places(&errors), []);
+        let names: Vec<_> = ai.providers["a"].secret_headers.iter().collect();
+        assert_eq!(names, ["Authorization", "x-team"]);
+        for line in [
+            "secret_headers = \"x-team\"",
+            "secret_headers = [1]",
+            "secret_headers = [\"host\"]",
+            "secret_headers = [\"a b\"]",
+            "secret_headers = [\"x-a\", \"X-A\"]",
+            "secret_headers = [\"x-a\"]\nheaders = { X-A = \"1\" }",
+        ] {
+            let (ai, errors) = parse(&format!("{table}{line}\n"));
+            assert!(ai.providers.is_empty(), "{line}");
+            assert_eq!(errors.len(), 1, "{line}");
+        }
+        let (ai, errors) =
+            parse("[ai.providers.c]\ntype = \"codex\"\nsecret_headers = [\"x-a\"]\n");
+        assert!(ai.providers["c"].secret_headers.is_empty());
+        assert_eq!(places(&errors), [(3, "ai.providers.c.secret_headers")]);
     }
 
     #[test]

@@ -25,7 +25,8 @@ mod values;
 pub mod watcher;
 pub use self::ai::{
     AiAuth, AiConfig, AiPreview, AiProvider, AiProviderType, check_base_url, check_header,
-    is_local_host, is_provider_name, is_variable_name,
+    check_header_name, check_header_value, is_auth_header, is_local_host, is_provider_name,
+    is_variable_name,
 };
 pub use self::error::{ConfigError, ConfigErrorKind, key_path};
 pub(crate) use self::files::reload_from;
@@ -1018,6 +1019,7 @@ when = 'user == "root"'
                             api_key_env: None,
                             auth: None,
                             headers: BTreeMap::new(),
+                            secret_headers: Default::default(),
                             command: None,
                             preview: AiPreview::Auto,
                         },

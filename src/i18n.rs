@@ -323,6 +323,8 @@ pub enum AiText {
     HeaderValue,
     HeaderAdd,
     HeaderRemove,
+    HeaderSecret,
+    HeaderStored,
     Key,
     KeyHint,
     KeyPlaceholder,
@@ -346,7 +348,7 @@ pub enum AiText {
 
 impl AiText {
     #[cfg(test)]
-    pub const ALL: [AiText; 42] = [
+    pub const ALL: [AiText; 44] = [
         AiText::FirstProvider,
         AiText::ProvidersHint,
         AiText::NoProviders,
@@ -370,6 +372,8 @@ impl AiText {
         AiText::HeaderValue,
         AiText::HeaderAdd,
         AiText::HeaderRemove,
+        AiText::HeaderSecret,
+        AiText::HeaderStored,
         AiText::Key,
         AiText::KeyHint,
         AiText::KeyPlaceholder,
@@ -821,6 +825,8 @@ pub enum ValueError {
     HeaderValue,
     /// The same header twice, whatever the case.
     HeaderTwice,
+    /// `secret_headers` which is not a list.
+    HeaderList,
     /// The `font.size` of a profile: points from `min` to `max`, or a signed string.
     FontSize {
         min: f64,
@@ -2223,6 +2229,10 @@ fn assistant_error<'a>(failure: &'a Failure, args: &mut FluentArgs<'a>) -> &'sta
         Failure::Interrupted => "assistant-error-interrupted",
         Failure::Refused => "assistant-error-refused",
         Failure::Truncated => "assistant-error-truncated",
+        Failure::MissingHeader(name) => {
+            args.set("name", name.as_str());
+            "assistant-error-missing-header"
+        }
         Failure::NotFound(name) => {
             args.set("name", name.as_str());
             "assistant-error-not-found"
@@ -3438,6 +3448,7 @@ fn reason_fluent<'a>(reason: &'a ValueError, args: &mut FluentArgs<'a>) -> &'sta
         ValueError::HeaderSecret => "header-secret",
         ValueError::HeaderValue => "header-value",
         ValueError::HeaderTwice => "header-twice",
+        ValueError::HeaderList => "header-list",
         ValueError::FontSize { min, max } => {
             args.set("min", *min);
             args.set("max", *max);
@@ -3669,6 +3680,8 @@ fn ai_key(text: AiText) -> &'static str {
         AiText::HeaderValue => "settings-ai-header-value",
         AiText::HeaderAdd => "settings-ai-header-add",
         AiText::HeaderRemove => "settings-ai-header-remove",
+        AiText::HeaderSecret => "settings-ai-header-secret",
+        AiText::HeaderStored => "settings-ai-header-stored",
         AiText::Key => "settings-ai-key",
         AiText::KeyHint => "settings-ai-key-hint",
         AiText::KeyPlaceholder => "settings-ai-key-placeholder",
@@ -4320,9 +4333,10 @@ mod tests {
             ValueError::HeaderSecret => 31,
             ValueError::HeaderValue => 32,
             ValueError::HeaderTwice => 33,
+            ValueError::HeaderList => 34,
         }
     }
-    const REASON_COUNT: usize = 34;
+    const REASON_COUNT: usize = 35;
 
     /// Every reason of a rejected value.
     fn reasons() -> Vec<ValueError> {
@@ -4343,6 +4357,7 @@ mod tests {
             ValueError::HeaderSecret,
             ValueError::HeaderValue,
             ValueError::HeaderTwice,
+            ValueError::HeaderList,
             ValueError::NotANumber,
             ValueError::NotNegative,
             ValueError::AtLeast(1.0),
@@ -4983,6 +4998,7 @@ mod tests {
             Msg::AssistantRefusal(Refusal::SeveralLines),
             Msg::AssistantError(Failure::MissingKey),
             Msg::AssistantError(Failure::MissingVariable("KEY".into())),
+            Msg::AssistantError(Failure::MissingHeader("x-team".into())),
             Msg::AssistantError(Failure::Keychain(KeychainError::Missing)),
             Msg::AssistantError(Failure::Keychain(KeychainError::Unavailable)),
             Msg::AssistantError(Failure::Keychain(KeychainError::Locked)),
@@ -5781,6 +5797,7 @@ mod tests {
             Msg::AssistantTitle,
             Msg::AssistantLocal,
             Msg::AiSettings(AiText::Type),
+            Msg::AiSettings(AiText::HeaderSecret),
             // Product names.
             Msg::Choice(ChoiceMsg::AiProviderType(AiProviderType::ClaudeCode)),
             Msg::Choice(ChoiceMsg::AiProviderType(AiProviderType::Codex)),

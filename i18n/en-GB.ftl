@@ -72,6 +72,7 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [header-secret] its value is secret and cannot be written in clear
     [header-value] only unaccented characters on one line
     [header-twice] this header is already set, whatever its case
+    [header-list] expected a list of header names
     [font-size] a size from { $min } to { $max }, or a signed string such as "+2"
     [not-one-of] invalid value "{ $value }", expected one of { $expected }
     [provider-name] a provider name only has unaccented letters, digits, "-" and "_"
