@@ -207,7 +207,11 @@ fn level_of(action: &Action, target: &Target) -> Option<Level> {
         | Action::SendKey { .. }
         | Action::GetText { .. } => Some(Level::Pane),
         Action::Close | Action::Focus => Some(target.level()),
-        Action::List | Action::Describe | Action::NewWindow { .. } | Action::Unknown => None,
+        Action::List
+        | Action::Describe
+        | Action::NewWindow { .. }
+        | Action::Watch { .. }
+        | Action::Unknown => None,
     }
 }
 
@@ -238,6 +242,7 @@ impl Server {
                 return self.describe_windows(id, request.request, None, request.target);
             }
             Action::NewWindow { .. } => return self.ask_for_window(id, request.request),
+            Action::Watch { events } => return self.watch(id, request.request, events),
             Action::NewTab { .. }
                 if !request.target.is_explicit() && !self.has_controllable_window() =>
             {
@@ -251,12 +256,17 @@ impl Server {
         self.reply(id, request.request, Err(error));
     }
 
-    fn reply(&mut self, id: ClientId, request: u64, result: Result<Reply, ControlError>) {
+    pub(super) fn reply(
+        &mut self,
+        id: ClientId,
+        request: u64,
+        result: Result<Reply, ControlError>,
+    ) {
         self.send(id, &ServerMessage::ControlReply { request, result });
     }
 
     /// Whether the window of `client` takes [`ServerMessage::Command`].
-    fn is_controllable(&self, client: ClientId) -> bool {
+    pub(super) fn is_controllable(&self, client: ClientId) -> bool {
         self.clients
             .get(&client)
             .is_some_and(|client| client.handoff_format >= CONTROL_HANDOFF_FORMAT)
@@ -636,10 +646,17 @@ impl Server {
                 self.answer(client, request, Ok(Reply::Attach { window, kind }));
             }
             Action::Close => {
-                // The window goes with its last pane.
-                for pane in panes {
-                    self.registry.remove_pane(pane);
-                    self.close_pane(pane);
+                if let Some(window) = panes
+                    .first()
+                    .and_then(|pane| self.registry.window_of_pane(*pane))
+                {
+                    // The window goes with its last pane.
+                    self.change_window(window, |server| {
+                        for pane in panes {
+                            server.registry.remove_pane(pane);
+                            server.close_pane(pane);
+                        }
+                    });
                 }
                 self.answer(client, request, Ok(Reply::Done));
             }
@@ -710,7 +727,7 @@ impl Server {
     }
 
     /// The state of the detached window `id`, from its layout and its running panes.
-    fn describe_detached(&mut self, id: WindowId) -> Option<WindowInfo> {
+    pub(super) fn describe_detached(&mut self, id: WindowId) -> Option<WindowInfo> {
         let window = self.registry.get(id)?.clone();
         let layout = Layout::from_blob(&window.layout);
         // A layout written before the tabs had an id is given new ones on each reading:

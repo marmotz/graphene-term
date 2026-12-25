@@ -27,6 +27,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::control::events::Event;
 use super::control::{Action, ControlError, Reply, Request, Target};
 
 /// Size of the frame header: the `u32` length and the `u8` type.
@@ -232,6 +233,9 @@ pub enum ClientMessage {
         request: u64,
         result: Result<Reply, ControlError>,
     },
+    /// Something that happened in the window. Only sent between a
+    /// [`ServerMessage::Watching`] that is `on` and the next one.
+    Event(Event),
     /// Tells the server to hand over to the binary `exe`. Frozen for life.
     Upgrade {
         exe: PathBuf,
@@ -313,6 +317,15 @@ pub enum ServerMessage {
         action: Action,
         target: Target,
     },
+    /// An event told to a `graphene ctl watch` ([`Action::Watch`]).
+    ControlEvent(Event),
+    /// Whether the window is to tell what happens in it. Only sent to a window whose
+    /// `handoff_format` is at least [`CONTROL_HANDOFF_FORMAT`].
+    Watching {
+        on: bool,
+        /// The window just opened or was just attached: the focus it has is news too.
+        opened: bool,
+    },
 }
 
 /// Type bytes of the client messages. `HELLO` and `UPGRADE` are frozen for life.
@@ -335,6 +348,7 @@ mod client_type {
     pub const KEEP: u8 = 0x10;
     pub const CONTROL: u8 = 0x11;
     pub const COMMAND_DONE: u8 = 0x12;
+    pub const EVENT: u8 = 0x13;
     pub const UPGRADE: u8 = 0xFF;
 }
 
@@ -353,6 +367,8 @@ mod server_type {
     pub const REPLAY_KEPT: u8 = 0x0B;
     pub const CONTROL_REPLY: u8 = 0x0C;
     pub const COMMAND: u8 = 0x0D;
+    pub const CONTROL_EVENT: u8 = 0x0E;
+    pub const WATCHING: u8 = 0x0F;
 }
 
 /// Why a frame could not be read or understood.
@@ -586,6 +602,13 @@ mod json {
 
     #[derive(Default, Serialize, Deserialize)]
     #[serde(default)]
+    pub struct Watching {
+        pub on: bool,
+        pub opened: bool,
+    }
+
+    #[derive(Default, Serialize, Deserialize)]
+    #[serde(default)]
     pub struct CreateWindow {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub token: Option<Uuid>,
@@ -771,6 +794,7 @@ impl ClientMessage {
             Self::CommandDone { request, result } => {
                 json_frame(t::COMMAND_DONE, &json::Outcome::new(*request, result))
             }
+            Self::Event(event) => json_frame(t::EVENT, event),
             Self::Upgrade { exe } => json_frame(t::UPGRADE, &json::Upgrade { exe: exe.clone() }),
         }
     }
@@ -855,6 +879,7 @@ impl ClientMessage {
                     result: outcome.result(),
                 }
             }
+            t::EVENT => Self::Event(from_json(payload)?),
             t::UPGRADE => Self::Upgrade {
                 exe: from_json::<json::Upgrade>(payload)?.exe,
             },
@@ -964,6 +989,14 @@ impl ServerMessage {
                     target: target.clone(),
                 },
             ),
+            Self::ControlEvent(event) => json_frame(t::CONTROL_EVENT, event),
+            Self::Watching { on, opened } => json_frame(
+                t::WATCHING,
+                &json::Watching {
+                    on: *on,
+                    opened: *opened,
+                },
+            ),
         }
     }
 
@@ -1071,6 +1104,14 @@ impl ServerMessage {
                     target: command.target,
                 }
             }
+            t::CONTROL_EVENT => Self::ControlEvent(from_json(payload)?),
+            t::WATCHING => {
+                let watching: json::Watching = from_json(payload)?;
+                Self::Watching {
+                    on: watching.on,
+                    opened: watching.opened,
+                }
+            }
             t::CWD => {
                 let cwd: json::Cwd = from_json(payload)?;
                 Self::Cwd {
@@ -1086,6 +1127,7 @@ impl ServerMessage {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::mux::control::events::{Change, EventKind};
     use crate::mux::control::{
         BlockStatus, BlockText, Candidate, Created, Filter, Focused, Kind, PaneInfo, PaneLaunch,
         Share, Snapshot, SplitSide, TabInfo, TextRange, WindowInfo,
@@ -1211,15 +1253,45 @@ mod tests {
                 request: 5,
                 result: Err(ControlError::Unsupported),
             },
+            ClientMessage::Control(Request {
+                request: 9,
+                action: Action::Watch {
+                    events: vec![EventKind::TabOpened, EventKind::CommandFinished],
+                },
+                target: Target::default(),
+            }),
+            ClientMessage::Event(finished()),
             ClientMessage::Upgrade {
                 exe: PathBuf::from("/usr/bin/graphene"),
             },
         ]
     }
 
+    fn finished() -> Event {
+        Event {
+            change: Change::CommandFinished {
+                tab: Uuid::from_u128(1),
+                pane: Uuid::from_u128(2),
+                command: "make".into(),
+                exit_code: Some(2),
+                duration_ms: 1500,
+            },
+            window: Uuid::from_u128(3),
+        }
+    }
+
     fn server_messages() -> Vec<ServerMessage> {
         let pane = ServerPaneId(7);
         vec![
+            ServerMessage::ControlEvent(finished()),
+            ServerMessage::Watching {
+                on: true,
+                opened: true,
+            },
+            ServerMessage::Watching {
+                on: false,
+                opened: false,
+            },
             ServerMessage::Hello(Hello {
                 version: "1.2.3".into(),
                 handoff_format: 2,

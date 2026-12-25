@@ -226,6 +226,13 @@ An unknown message closes the connection, so a peer is only sent the messages of
 control when its `Hello` reads the handover format that shipped with them, as for `Keep`:
 the version string does not tell, since development builds can carry any version.
 
+The events of `graphene ctl watch` come from comparing states (the registry in the server,
+the tabs, panes and focus in a window) rather than from a call at each place that changes
+them: a new shortcut or gesture cannot forget one, and each change is told once. A window
+only does so while someone watches. A watcher that does not keep up is dropped with an error
+rather than slowed down for (it would hold back the windows) or served with holes (a script
+could not tell).
+
 The arguments are parsed by hand like the other options: `clap` would be a dependency for a
 table of a few actions.
 

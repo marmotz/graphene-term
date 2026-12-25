@@ -6,7 +6,7 @@
 
 El comando `graphene ctl` se comunica con el Graphene en ejecución desde un shell o un
 script. Lista las ventanas, las pestañas y los paneles, los abre, los cierra, les da el foco,
-escribe en ellos y lee su texto.
+escribe en ellos, lee su texto e indica lo que ocurre en ellos.
 
 `graphene ctl --help` lista las acciones, y `graphene ctl <acción> --help` las opciones de
 una de ellas.
@@ -194,6 +194,52 @@ graphene ctl show --match title:build
 `get-text` y `send-key` recorren toda la salida conservada del panel: tras una salida muy
 larga, pueden tardar unos segundos. Se abandonan con un error al cabo de 10 segundos.
 
+## Seguir lo que ocurre
+
+```bash
+graphene ctl watch
+graphene ctl watch --event command-finished --event pane-exited
+```
+
+`watch` muestra una línea por evento, en cuanto llega, hasta que pulse `Ctrl+C`. `--event`
+solo conserva los eventos de un tipo; repítalo para conservar varios.
+
+```text
+tab-opened  window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04  tab 0197a3c5-91aa-7f03-9d8e-1b2c3d4e5f60
+command-finished  window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04  tab 0197a3c2-5f12-7a90-8c55-0e1d2c3b4a59  pane 0197a3c2-5f11-7b3d-a1e2-6f7a8b9c0d1e  [exit code 101]  4.2s  cargo test
+```
+
+| Evento                       | Cuándo                                                                                                              | Campos de `--json`, además de `type` y `window` |
+|------------------------------|---------------------------------------------------------------------------------------------------------------------|-------------------------------------------------|
+| `window-opened`              | Se abrió una ventana, o se volvió a abrir una separada                                                              | Ninguno |
+| `window-detached`            | Se cerró una ventana, con sus programas conservados en segundo plano                                                | Ninguno |
+| `window-closed`              | Se cerró una ventana, o terminó el último programa de una separada                                                  | Ninguno |
+| `tab-opened`, `tab-closed`   | Se abrió o se cerró una pestaña                                                                                     | `tab` |
+| `pane-opened`, `pane-closed` | Se abrió o se cerró un panel                                                                                        | `tab`, `pane` |
+| `pane-exited`                | El programa de un panel terminó por sí solo                                                                         | `pane`, `exit_code` (`null` cuando lo detuvo una señal) |
+| `command-finished`           | Terminó un comando en un panel (necesita la [integración con el shell](command-blocks.md#integración-con-el-shell)) | `tab`, `pane`, `command`, `exit_code` (`null` si se desconoce), `duration_ms` |
+| `focus-changed`              | Otro panel recibió el foco del teclado                                                                              | `tab`, `pane` |
+
+- Una ventana que se abre o se cierra con sus pestañas y paneles solo da el evento de la
+  ventana.
+- `pane-exited` precede al `pane-closed` de su panel, o al `window-closed` de su ventana. Un
+  panel que usted cierra no da ningún `pane-exited`.
+- Un panel movido a otra pestaña no se abre ni se cierra; solo puede hacerlo su pestaña.
+- En una ventana separada, los comandos no se siguen: solo se indican los programas que
+  terminan y lo que se cierra.
+
+Con `--json`, cada línea es un objeto JSON:
+
+```bash
+graphene ctl watch --event command-finished --json | jq -r '"\(.exit_code) \(.command)"'
+```
+
+`watch` no inicia Graphene, y termina con el código de salida 3 cuando Graphene se detiene o
+su proceso en segundo plano se actualiza o se reinicia: vuelva a ejecutarlo para continuar.
+Si lo que lee su salida es demasiado lento, termina con un error en lugar de saltarse
+eventos. Mientras se ejecuta, el proceso en segundo plano sigue en ejecución, incluso sin
+ninguna ventana.
+
 ## Usarlo en un script
 
 `--json` muestra un objeto JSON. El de `list` contiene `windows`, cada una con sus `tabs`,
@@ -230,7 +276,7 @@ Los errores van a la salida de error, y el código de salida los distingue:
 | 0      | Hecho                                                                              |
 | 1      | Rechazado: ningún destino o varios coinciden, o la acción es imposible             |
 | 2      | Argumentos incorrectos                                                             |
-| 3      | Graphene no se está ejecutando, y solo `new-window` y `new-tab` lo inician         |
+| 3      | Graphene no se está ejecutando, y solo `new-window` y `new-tab` lo inician; o se detuvo durante `watch` |
 | 4      | El control remoto está desactivado                                                 |
 
 ## Desactivarlo
@@ -244,7 +290,8 @@ sus programas, desactive **Permitir el control remoto** en la sección **Ventana
 remote_control = false
 ```
 
-El cambio se aplica al comando siguiente, sin reiniciar Graphene.
+El cambio se aplica al comando siguiente, sin reiniciar Graphene. Un `watch` en ejecución
+termina con el evento siguiente.
 
 ## Límites
 

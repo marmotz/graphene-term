@@ -37,6 +37,7 @@ use semver::Version;
 
 use uuid::Uuid;
 
+use super::control::events::{Change, Event as ControlEvent};
 use super::control::{Action, ControlError, Reply, Target};
 use super::layout::BookmarkLayout;
 use super::protocol::{
@@ -821,6 +822,24 @@ pub struct ControlCommand {
 /// Takes the actions of the remote control, on the reader thread.
 type CommandHandler = Box<dyn Fn(ControlCommand) + Send>;
 
+/// Whether the server wants the events of the window ([`ServerMessage::Watching`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Watching {
+    pub on: bool,
+    /// The window just opened: the focus it has is news too.
+    pub opened: bool,
+}
+
+/// Takes what [`Watching`] says, on the reader thread.
+type WatchingHandler = Box<dyn Fn(Watching) + Send>;
+
+/// The last [`Watching`] received, and who takes it.
+#[derive(Default)]
+struct WatchingSlot {
+    last: Option<Watching>,
+    handler: Option<WatchingHandler>,
+}
+
 /// What the window and its reader thread share.
 struct Inner<L: EventListener> {
     writer: Mutex<UnixStream>,
@@ -838,6 +857,7 @@ struct Inner<L: EventListener> {
     uuids: Mutex<HashMap<ServerPaneId, Uuid>>,
     /// `None` until the window can take them.
     commands: Mutex<Option<CommandHandler>>,
+    watching: Mutex<WatchingSlot>,
     pending: Mutex<HashMap<u64, Pending<L>>>,
     /// The server takes [`ClientMessage::Keep`].
     keeps: bool,
@@ -925,6 +945,7 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
             panes: Mutex::new(HashMap::new()),
             uuids: Mutex::new(HashMap::new()),
             commands: Mutex::new(None),
+            watching: Mutex::new(WatchingSlot::default()),
             pending: Mutex::new(HashMap::new()),
             keeps: hello.handoff_format >= KEEP_HANDOFF_FORMAT,
             keep_turn: Mutex::new(()),
@@ -1064,6 +1085,24 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
     pub fn command_done(&self, request: u64, result: Result<Reply, ControlError>) {
         self.inner
             .send(&ClientMessage::CommandDone { request, result });
+    }
+
+    /// Has `handler` told whether the server wants the events of the window, at once when
+    /// it already said so: the window is created before it can take them.
+    pub fn on_watching(&self, handler: impl Fn(Watching) + Send + 'static) {
+        let mut slot = lock(&self.inner.watching);
+        if let Some(last) = slot.last {
+            handler(last);
+        }
+        slot.handler = Some(Box::new(handler));
+    }
+
+    /// Tells the server what happened in the window, which it asked for
+    /// ([`Connection::on_watching`]).
+    pub fn tell(&self, change: Change) {
+        let window = Uuid::nil();
+        self.inner
+            .send(&ClientMessage::Event(ControlEvent { change, window }));
     }
 
     /// The id of `pane` shown to the user, `None` when the server is too old to tell.
@@ -1489,6 +1528,14 @@ impl<L: EventListener + Clone> Inner<L> {
                     });
                 }
             },
+            ServerMessage::Watching { on, opened } => {
+                let watching = Watching { on, opened };
+                let mut slot = lock(&self.watching);
+                slot.last = Some(watching);
+                if let Some(handler) = &slot.handler {
+                    handler(watching);
+                }
+            }
             other => log::debug!("unexpected message of the multiplexing server: {other:?}"),
         }
     }
@@ -2692,11 +2739,13 @@ pub mod testing {
     use alacritty_terminal::sync::FairMutex;
     use alacritty_terminal::term::test::TermSize;
     use alacritty_terminal::term::{Config, Term};
+    use uuid::Uuid;
 
     use super::{
         Connection, ControlCommand, HANDSHAKE_TIMEOUT, Launcher, PaneOutput, ReplayGate,
-        RestartOutcome, greet, hand_over, lock, restart_server,
+        RestartOutcome, Watching, greet, hand_over, lock, restart_server,
     };
+    use crate::mux::control::events::Change;
     use crate::mux::control::{PaneInfo, Reply, TabInfo, WindowInfo};
     use crate::mux::protocol::{ServerPaneId, WindowId};
     use crate::renderer::graphics::ImageStore;
@@ -2884,6 +2933,24 @@ pub mod testing {
                 let _ = sender.send(command);
             });
             commands
+        }
+
+        /// Takes whether the server wants the events of the window.
+        pub fn take_watching(&self) -> Receiver<Watching> {
+            let (sender, watching) = mpsc::channel();
+            self.connection.on_watching(move |told| {
+                #[expect(
+                    clippy::let_underscore_must_use,
+                    reason = "the test may already be over"
+                )]
+                let _ = sender.send(told);
+            });
+            watching
+        }
+
+        /// Tells the server that the tab `tab` opened.
+        pub fn tell_tab_opened(&self, tab: Uuid) {
+            self.connection.tell(Change::TabOpened { tab });
         }
 
         /// Answers `command` with a window of one tab, `title`, holding the pane.

@@ -39,7 +39,8 @@ Tout rejoint des familles existantes (`docs/dev/architecture.md`, **Modules**) :
 
 | Module                     | Rôle                                                                  |
 |----------------------------|-----------------------------------------------------------------------|
-| `mux::control::mod`        | Types du pilotage : `Request`, `Reply`, `Target`, `Snapshot` (purs, serde) ; `Event` avec `watch` |
+| `mux::control::mod`        | Types du pilotage : `Request`, `Reply`, `Target`, `Snapshot` (purs, serde) |
+| `mux::control::events`     | Événements de `watch` et comparaison de deux états d'une fenêtre (pur) |
 | `mux::control::cli`        | Analyse des arguments de `graphene ctl`, sortie lisible ou `--json` (pur) |
 | `mux::control::client`     | Connexion, `Hello`, passation à un serveur plus ancien, requête, flux `watch` |
 | `mux::control::target`     | Résolution d'une cible (id, filtres, pane courant) sur un `Snapshot` (pur) |
@@ -47,7 +48,8 @@ Tout rejoint des familles existantes (`docs/dev/architecture.md`, **Modules**) :
 | `mux::control::typing`     | Octets écrits par `send-text` et `send-key` (pur)                     |
 | `mux::control::headless`   | Rejeu d'un journal dans un `Term` + `Timeline` sans affichage (fenêtres détachées) |
 | `mux::server::replays`     | Actions sur les panes détachés : file d'attente et thread de rejeu    |
-| `mux::server::control`     | Côté serveur : clients de pilotage, relais, attente des réponses, abonnés |
+| `mux::server::control`     | Côté serveur : clients de pilotage, relais, attente des réponses |
+| `mux::server::watchers`    | Abonnés de `watch`, événements du serveur, lecteurs trop lents        |
 | `app::control`             | Côté fenêtre : exécution d'une `Request`, description de l'état, événements |
 
 `platform::cli_output` reste le seul module qui imprime.
@@ -96,8 +98,9 @@ Ajouts à [src/mux/protocol.rs](../../../src/mux/protocol.rs). Messages JSON
 - `Request { request: u64, action: Action, target: Target }`, réponse
   `ServerMessage::ControlReply { request, result: Result<Reply, ControlError> }` (`0x0C`),
   `Reply` étant une énumération typée (`Windows`, `Described`...).
-- `Action::Watch` ne reçoit pas une réponse unique : `ServerMessage::ControlEvent(Event)`
-  (`0x0E`) jusqu'à la fermeture de la connexion.
+- `Action::Watch { events }` (types voulus, tous si vide) reçoit `Reply::Done`, puis un
+  `ServerMessage::ControlEvent(Event)` (`0x0E`) par événement jusqu'à la fermeture de la
+  connexion, ou un `ControlReply` en erreur (`Disabled`, `EventsLost`).
 
 ### Serveur → fenêtre
 
@@ -109,9 +112,11 @@ Ajouts à [src/mux/protocol.rs](../../../src/mux/protocol.rs). Messages JSON
   part sans répondre a fait un `close`, sinon `ControlError::WindowGone`.
 - Les créations répondent `Reply::Created { window, tab, pane }`, `focus` répond
   `Reply::Focused { raised }`, le reste `Reply::Done`.
-- `ServerMessage::Watching { on: bool }` (`0x0F`) : envoyé à chaque fenêtre quand le premier
-  abonné arrive ou que le dernier part ; une fenêtre n'émet ses événements que si `on`.
-- `ClientMessage::Event(Event)` (`0x13`) : événement d'une fenêtre, diffusé aux abonnés.
+- `ServerMessage::Watching { on, opened }` (`0x0F`) : envoyé à chaque fenêtre pilotable quand
+  le premier abonné arrive ou que le dernier part, et à celle qui s'ouvre ou se rattache
+  entre-temps (`opened` : son focus est alors un événement) ; une fenêtre n'émet ses événements que si `on`.
+- `ClientMessage::Event(Event)` (`0x13`) : événement d'une fenêtre, diffusé aux abonnés
+  avec l'id de la fenêtre, que le serveur remplit.
 - `CreateWindow` gagne `token: Option<Uuid>` (`serde(default)`) : voir [Nouvelle fenêtre](#nouvelle-fenêtre).
 
 ### Versions
@@ -172,14 +177,15 @@ les règles des autres options. `--help` sur `ctl` et sur chaque action.
   `watch`). Les erreurs vont sur stderr dans les deux cas.
 - **Codes de sortie** : 0 succès, 1 action refusée (cible introuvable, ambiguë, délai
   dépassé), 2 erreur d'usage (comme `main` aujourd'hui), 3 aucun serveur joignable,
-  4 pilotage désactivé.
+  4 pilotage désactivé. `watch` interrompu par l'arrêt ou la passation du serveur : 3, sans
+  reconnexion.
 
 ## Côté serveur
 
 `mux::server::control` dans la boucle `poll` existante (un seul thread, rien de bloquant) :
 
 - `Client` ([src/mux/server/mod.rs:265](../../../src/mux/server/mod.rs)) gagne un `role`
-  (`Window` / `Control`) et, pour un client de pilotage, `watching: bool`.
+  (`Window` / `Control`) et, pour un client de pilotage, `watch: Option<Watch>` (types voulus).
 - **`list`** : le serveur envoie `Command { action: Describe }` à chaque fenêtre attachée
   pilotable et attend toutes les réponses (2 s au plus, une fenêtre muette est listée sans
   détail avec `"responding": false`). La fenêtre donne ses onglets, ses titres et la commande
@@ -201,8 +207,11 @@ les règles des autres options. `--help` sur `ctl` et sur chaque action.
   plus). Fenêtre normale déjà ouverte : succès immédiat.
   `new-tab`, `split`, `focus`, `open-layout` : `ControlError::Detached`.
 - **Événements du serveur** : `window-opened` (`CreateWindow`, `Attach`), `window-detached`,
-  `window-closed`, `pane-exited` (`PaneExited`, avec le code de sortie). Ceux des fenêtres
-  arrivent par `ClientMessage::Event` et sont recopiés tels quels aux abonnés.
+  `window-closed`, trouvés en comparant le registre d'un tour de boucle à l'autre, et
+  `pane-exited` (`PaneExited`, avec le code de sortie). Pour une fenêtre détachée, aussi
+  `pane-closed` et `tab-closed`. Ceux des fenêtres arrivent par `ClientMessage::Event`.
+- **Lecteur lent** : au-delà de 1 Mio d'événements en attente, l'abonné est abandonné avec
+  `EventsLost` ; ni le serveur ni les fenêtres ne l'attendent.
 
 ### Rejeu headless (fenêtres détachées)
 
@@ -262,7 +271,9 @@ pour un `Replay`. Construits à la demande, jetés après la réponse : aucun é
     là où les notices sont déjà relevées ([src/app/terminal_events.rs:38](../../../src/app/terminal_events.rs)) ;
   - `tab-opened` / `tab-closed`, `pane-opened` / `pane-closed`, `focus-changed`, émis par
     `app::control` à partir des changements du `Workspace` (comparaison avec l'état envoyé
-    au dernier événement, pour ne rien rater quelle que soit l'origine du changement).
+    au dernier événement, pour ne rien rater quelle que soit l'origine du changement) ;
+  - une fenêtre qui s'ouvre ou se ferme vaut pour ses onglets et ses panes ; un pane changé
+    d'onglet ne donne que l'événement de l'onglet.
 - Une fenêtre en repli local n'a pas de `Connection` : rien de tout cela ne s'y active.
 
 ## Nouvelle fenêtre

@@ -101,7 +101,8 @@ src/
     attach.rs        a detached window taken back (layout rebuilt, panes attached), the others
                      reopened with --attach, the layout kept on the server
     control.rs       remote control: the actions the server asks for `graphene ctl` (open, split,
-                     close, focus, type, read), the window described with the ids of its tabs and panes
+                     close, focus, type, read), the window described with the ids of its tabs and panes,
+                     its events told while `graphene ctl watch` runs
     copy_paste.rs    clipboard and primary selection, paste fan-out to the broadcast targets
     effects.rs       Effects: what the cursor effect paints and when its next frame is due
     egui.rs          egui layer of the session: created for a view and dropped without any,
@@ -197,7 +198,9 @@ src/
       mod.rs           remote control: requests, replies, targets, errors and the Snapshot of the
                        windows that `--json` prints (pure)
       cli.rs           `graphene ctl`: actions, arguments, help, readable tree and JSON (pure)
-      client.rs        one request to the server and its answer, failures and exit codes
+      client.rs        one request to the server and its answer, or the events of `watch`; failures
+                       and exit codes
+      events.rs        the events of `watch`, drawn by comparing two states of a window (pure)
       headless.rs      a detached pane replayed from a copy of its journal, to read it or to
                        encode keys for the mode of its program
       target.rs        what a target (ids, filters, current pane) designates in a Snapshot (pure)
@@ -216,6 +219,8 @@ src/
       control.rs       connections of `graphene ctl`, targets resolved and actions relayed to the
                        windows, detached windows described from their layout
       replays.rs       actions on detached panes: queue, replay thread, one at a time
+      watchers.rs      the `graphene ctl watch` connected: windows compared at each turn, events of
+                       the windows and of the server told, slow readers given up
       handoff.rs       state handed over to the new binary through exec: header and pane bytes, one
                        reader per format (pure)
       pty.rs           PanePty: openpty + fork/setsid/TIOCSCTTY/exec, resize, foreground
@@ -2073,7 +2078,9 @@ is reset with the glyph cache, and the frame is resolved again.
 - Requests that need an answer carry a `request` number echoed back: `Spawn` ->
   `Spawned` (the new `ServerPaneId` or the error), `QueryForeground` -> `Foreground`,
   `QueryCwd` -> `Cwd`, `Control` -> `ControlReply`, and from the server to a window,
-  `Command` -> `CommandDone` (see [Remote control](#remote-control)). `CreateWindow` is
+  `Command` -> `CommandDone` (see [Remote control](#remote-control)). `Watching` (server to
+  window), `Event` (window to server) and `ControlEvent` (server to `graphene ctl`) have no
+  answer. `CreateWindow` is
   answered by `WindowCreated`, `ListDetached` by `Windows`.
 - Frozen for life: `Hello` (type `0x01` both ways, `{"version","handoff_format"}`) and
   `Upgrade` (type `0xFF`, `{"exe"}`). Their exact bytes are fixed by tests, so any
@@ -2492,6 +2499,29 @@ command line and its JSON are for the users.
   --attach <id>` (with `--quick` for the quick terminal) as it does for `new-window`. The
   final answer comes once a window attached it, under the same 10 s. A normal window already
   attached is answered at once.
+- **Events** (`watch`, `mux::server::watchers`): `Action::Watch` is answered by
+  `Reply::Done`, then by one `ControlEvent` for each event of the types asked, until the
+  connection closes or a `ControlReply` gives an error. The server finds the windows opened,
+  detached and closed by comparing the registry at the end of each turn (`settle_events`), so
+  no path is missed nor told twice; it tells `pane-exited` when it reaps a program, and
+  compares the description of a detached window around what closes a part of it
+  (`change_window`). The windows tell the rest: `Watching { on }` reaches those that read
+  `CONTROL_HANDOFF_FORMAT` with the first watcher, after the last one, and when a window
+  opens meanwhile (`opened`: the focus it has is then news). Nothing is compared nor sent
+  otherwise. The server fills in the id of the window and only takes the types that are for
+  a window to tell.
+- **Events of a window** (`app::control`): `Session::tell_changes` compares, once the events
+  of a turn are handled, the ids of the tabs, panes and focused pane (`events::Shape`) with
+  the ones of the last time (`events::changes`), whatever changed them; `command-finished`
+  comes from `PaneNotice::CommandFinished`. A window that closes tells nothing:
+  `window-closed` stands for its tabs and panes.
+- **Slow or gone readers**: a watcher with more than 1 MiB of events waiting (`BACKLOG`) gets
+  `EventsLost` and is no longer told anything, so neither the memory of the server nor the
+  windows depend on it. The command polls its standard output along with the socket, to end
+  as soon as its reader is gone and not at the next event. `window.remote_control` is read
+  again with the events, once per second at most. A server that closes the connection
+  (stop, handover) ends the command with the code 3: it does not connect again, since the
+  events in between would be lost without a word.
 - **Who knows what**: the window gives its tabs, titles, focus and the command line of the
   running block; the server adds the UUID of the window, and the directory and foreground
   program of each pane, read from its PTYs, so that the UI thread never waits for them.

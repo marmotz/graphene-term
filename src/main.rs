@@ -180,8 +180,8 @@ Usage: graphene [options] [-e|-E <program> [args...]]
 
 Commands:
   ctl                       Drive the running Graphene: list, open, focus and close its
-                            windows, tabs and panes, type in them. See
-                            `graphene ctl --help`.
+                            windows, tabs and panes, type in them, watch
+                            what happens. See `graphene ctl --help`.
 
 Options:
   --columns <n>             Size the window to <n> columns

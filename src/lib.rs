@@ -124,6 +124,7 @@ pub fn parse_ctl(args: &[String]) -> Result<CtlInvocation, String> {
 
 /// `graphene ctl`: has the multiplexing server do what `invocation` says, and returns
 /// the text to print. Starts the server and a window only for an action that opens one.
+/// The events of `watch` are printed as they come instead.
 pub fn ctl(invocation: CtlInvocation) -> Result<String, CtlFailure> {
     let (mut action, target, json, stdin) = match invocation {
         CtlInvocation::Help(text) => return Ok(text),
@@ -139,6 +140,17 @@ pub fn ctl(invocation: CtlInvocation) -> Result<String, CtlFailure> {
     }
     let dir = config::runtime_dir()
         .map_err(|error| CtlFailure::NoServer(format!("no runtime folder: {error}")))?;
+    if let mux::control::Action::Watch { events } = action {
+        use std::os::fd::AsFd;
+        mux::control::client::watch(
+            &dir,
+            mux::client::Launcher::current,
+            events,
+            std::io::stdout().as_fd(),
+            |event| platform::cli_output::write_more(&mux::control::cli::event_line(event, json)),
+        )?;
+        return Ok(String::new());
+    }
     let reply =
         mux::control::client::request(&dir, mux::client::Launcher::current, action, target)?;
     Ok(mux::control::cli::output(reply, json))
@@ -171,6 +183,7 @@ pub fn run_mux(resume: Option<i32>) -> anyhow::Result<()> {
 /// The multiplexing protocol, for the integration tests of the server. Not a stable API.
 #[doc(hidden)]
 pub mod mux_protocol {
+    pub use crate::mux::control::events::{Change, Event, EventKind};
     pub use crate::mux::control::{
         Action, BlockStatus, BlockText, ControlError, Created, Focused, Kind, PaneInfo, PaneLaunch,
         Reply, Request, Share, SplitSide, TabInfo, Target, TextRange, WindowInfo,

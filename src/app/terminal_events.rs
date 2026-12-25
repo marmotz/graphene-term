@@ -148,7 +148,14 @@ impl Session {
             TermEvent::Exit => self.program_ended(id, None, event_loop),
         }
         for notice in notices {
-            if let Notice::Pane(PaneNotice::CommandFinished { duration, .. }) = &notice {
+            if let Notice::Pane(PaneNotice::CommandFinished {
+                command,
+                status,
+                duration,
+                ..
+            }) = &notice
+            {
+                self.tell_command(id, command, *status, *duration);
                 let threshold = Duration::from_secs(self.notifications.command_threshold);
                 self.tips.command_finished(*duration, threshold);
             }

@@ -6,7 +6,7 @@
 
 Der Befehl `graphene ctl` spricht das laufende Graphene aus einer Shell oder einem Skript
 an. Er listet die Fenster, Tabs und Bereiche auf, öffnet und schließt sie, gibt ihnen den
-Fokus, schreibt in sie und liest ihren Text.
+Fokus, schreibt in sie, liest ihren Text und meldet, was in ihnen geschieht.
 
 `graphene ctl --help` listet die Aktionen auf, `graphene ctl <Aktion> --help` die Optionen
 einer Aktion.
@@ -199,6 +199,53 @@ graphene ctl show --match title:build
 einer sehr langen Ausgabe kann das einige Sekunden dauern. Nach 10 Sekunden werden sie mit
 einem Fehler aufgegeben.
 
+## Verfolgen, was geschieht
+
+```bash
+graphene ctl watch
+graphene ctl watch --event command-finished --event pane-exited
+```
+
+`watch` gibt für jedes Ereignis sofort eine Zeile aus, bis Sie `Ctrl+C` drücken. `--event`
+behält nur die Ereignisse eines Typs; wiederholen Sie die Option für mehrere.
+
+```text
+tab-opened  window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04  tab 0197a3c5-91aa-7f03-9d8e-1b2c3d4e5f60
+command-finished  window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04  tab 0197a3c2-5f12-7a90-8c55-0e1d2c3b4a59  pane 0197a3c2-5f11-7b3d-a1e2-6f7a8b9c0d1e  [exit code 101]  4.2s  cargo test
+```
+
+| Ereignis                     | Wann                                                                                                      | Felder mit `--json`, neben `type` und `window` |
+|------------------------------|-----------------------------------------------------------------------------------------------------------|------------------------------------------------|
+| `window-opened`              | Ein Fenster wurde geöffnet, oder ein abgetrenntes wieder geöffnet                                         | Keine |
+| `window-detached`            | Ein Fenster wurde geschlossen, seine Programme laufen im Hintergrund weiter                               | Keine |
+| `window-closed`              | Ein Fenster wurde geschlossen, oder das letzte Programm eines abgetrennten endete                         | Keine |
+| `tab-opened`, `tab-closed`   | Ein Tab wurde geöffnet oder geschlossen                                                                   | `tab` |
+| `pane-opened`, `pane-closed` | Ein Bereich wurde geöffnet oder geschlossen                                                               | `tab`, `pane` |
+| `pane-exited`                | Das Programm eines Bereichs endete von selbst                                                             | `pane`, `exit_code` (`null`, wenn ein Signal es beendete) |
+| `command-finished`           | Ein Befehl endete in einem Bereich (braucht die [Shell-Integration](command-blocks.md#shell-integration)) | `tab`, `pane`, `command`, `exit_code` (`null`, wenn unbekannt), `duration_ms` |
+| `focus-changed`              | Ein anderer Bereich erhielt den Tastaturfokus                                                             | `tab`, `pane` |
+
+- Ein Fenster, das sich mit seinen Tabs und Bereichen öffnet oder schließt, ergibt nur das
+  Ereignis des Fensters.
+- `pane-exited` kommt vor dem `pane-closed` seines Bereichs oder dem `window-closed` seines
+  Fensters. Ein Bereich, den Sie schließen, ergibt kein `pane-exited`.
+- Ein in einen anderen Tab verschobener Bereich wird weder geöffnet noch geschlossen; nur
+  sein Tab kann es werden.
+- In einem abgetrennten Fenster werden die Befehle nicht verfolgt: Gemeldet werden nur die
+  Programme, die enden, und was geschlossen wird.
+
+Mit `--json` ist jede Zeile ein JSON-Objekt:
+
+```bash
+graphene ctl watch --event command-finished --json | jq -r '"\(.exit_code) \(.command)"'
+```
+
+`watch` startet Graphene nicht und endet mit dem Exit-Code 3, wenn Graphene endet oder sein
+Hintergrundprozess aktualisiert oder neu gestartet wird: Führen Sie es erneut aus, um
+fortzufahren. Ist das Programm, das seine Ausgabe liest, zu langsam, endet es mit einem
+Fehler, statt Ereignisse auszulassen. Solange es läuft, läuft auch der Hintergrundprozess
+weiter, selbst ohne Fenster.
+
 ## In einem Skript verwenden
 
 `--json` gibt ein JSON-Objekt aus. Das von `list` enthält `windows`, jedes mit seinen
@@ -235,7 +282,7 @@ Fehler gehen auf die Standardfehlerausgabe, und der Exit-Code unterscheidet sie:
 | 0    | Erledigt                                                                             |
 | 1    | Abgelehnt: kein oder mehrere Ziele passen, oder die Aktion ist nicht möglich         |
 | 2    | Falsche Argumente                                                                    |
-| 3    | Graphene läuft nicht, und nur `new-window` und `new-tab` starten es                  |
+| 3    | Graphene läuft nicht, und nur `new-window` und `new-tab` starten es; oder es endete während `watch` |
 | 4    | Die Fernsteuerung ist ausgeschaltet                                                  |
 
 ## Ausschalten
@@ -250,7 +297,8 @@ des [Einstellungs-Tabs](configuration.md#einstellungs-tab) aus, oder schreiben S
 remote_control = false
 ```
 
-Die Änderung gilt ab dem nächsten Befehl, ohne Neustart von Graphene.
+Die Änderung gilt ab dem nächsten Befehl, ohne Neustart von Graphene. Ein laufendes `watch`
+endet beim nächsten Ereignis.
 
 ## Grenzen
 

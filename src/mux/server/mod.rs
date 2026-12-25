@@ -13,7 +13,8 @@
 //! Graphene or stops the programs of the detached windows.
 //!
 //! `graphene ctl` connects too, to list the windows and act on them ([`control`]). The
-//! panes of the detached ones are read in a thread ([`replays`]).
+//! panes of the detached ones are read in a thread ([`replays`]), and what happens in the
+//! windows is told to those who watch it ([`watchers`]).
 
 mod control;
 mod handoff;
@@ -22,6 +23,7 @@ mod registry;
 mod replays;
 mod tray;
 mod wake;
+mod watchers;
 
 use std::collections::{BTreeMap, VecDeque};
 use std::fs::File;
@@ -42,8 +44,10 @@ use self::registry::{ClientId, Registry, Window};
 use self::replays::Replays;
 use self::tray::Tray;
 use self::wake::Wake;
+use self::watchers::{Watch, Watched};
 use super::client::close_on_exec_from;
 use super::control::PANE_ID_VAR;
+use super::control::events::Change;
 use super::journal::{Journal, Segment};
 use super::protocol::{
     AttachedPane, AttachedWindow, ClientMessage, FrameDecoder, Hello, KEEP_HANDOFF_FORMAT, PtySize,
@@ -275,6 +279,8 @@ fn reopen() {
 /// A connection of a window, or of a `graphene ctl`.
 struct Client {
     role: Role,
+    /// The events a `graphene ctl` watches, if any.
+    watch: Option<Watch>,
     stream: UnixStream,
     decoder: FrameDecoder,
     /// The newest handover format the binary of the window reads, from its `Hello`.
@@ -296,6 +302,7 @@ impl Client {
     fn new(stream: UnixStream) -> Self {
         Self {
             role: Role::default(),
+            watch: None,
             stream,
             decoder: FrameDecoder::new(),
             handoff_format: 0,
@@ -425,6 +432,8 @@ struct Server {
     relays: Relays,
     /// What it waits for in the detached panes.
     replays: Replays,
+    /// What the events told to `graphene ctl watch` are drawn from.
+    watched: Watched,
     next_client: u64,
     next_pane: u64,
     started: Instant,
@@ -453,6 +462,7 @@ impl Server {
             registry: Registry::new(),
             relays: Relays::default(),
             replays: Replays::default(),
+            watched: Watched::default(),
             next_client: 0,
             next_pane: 0,
             started: Instant::now(),
@@ -600,6 +610,7 @@ impl Server {
             }
             self.drop_closed_clients();
             self.settle_controls(Instant::now());
+            self.settle_events();
         }
     }
 
@@ -932,6 +943,7 @@ impl Server {
             ClientMessage::CommandDone { request, result } => {
                 self.command_done(id, request, result);
             }
+            ClientMessage::Event(event) => self.window_event(id, event),
             ClientMessage::Upgrade { exe } => self.upgrade(id, &exe),
         }
     }
@@ -1205,8 +1217,19 @@ impl Server {
                     },
                 );
             }
-            self.registry.remove_pane(pane);
-            self.panes.remove(&pane);
+            let Some(window) = self.registry.window_of_pane(pane) else {
+                self.panes.remove(&pane);
+                continue;
+            };
+            let ids = self.registry.get(window).zip(self.panes.get(&pane));
+            if let Some((window, pane)) = ids.map(|(window, pane)| (window.uuid, pane.uuid)) {
+                let exit_code = exit_code(status);
+                self.tell(Change::PaneExited { pane, exit_code }, window);
+            }
+            self.change_window(window, |server| {
+                server.registry.remove_pane(pane);
+                server.panes.remove(&pane);
+            });
         }
     }
 

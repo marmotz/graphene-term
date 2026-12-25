@@ -15,11 +15,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use graphene::mux_protocol::{
-    Action, AttachedPane, AttachedWindow, BlockStatus, BlockText, CONTROL_HANDOFF_FORMAT,
-    ClientMessage, ControlError, Created, HANDOFF_FORMAT, Hello, KEEP_HANDOFF_FORMAT, Kind,
-    PaneInfo, PaneLaunch, PtySize, Reply, Request, ServerMessage, ServerPaneId, Share, Spawn,
-    SpawnedPane, SplitSide, TabInfo, Target, TextRange, WindowId, WindowInfo, read_frame,
-    write_frame,
+    Action, AttachedPane, AttachedWindow, BlockStatus, BlockText, CONTROL_HANDOFF_FORMAT, Change,
+    ClientMessage, ControlError, Created, Event, EventKind, HANDOFF_FORMAT, Hello,
+    KEEP_HANDOFF_FORMAT, Kind, PaneInfo, PaneLaunch, PtySize, Reply, Request, ServerMessage,
+    ServerPaneId, Share, Spawn, SpawnedPane, SplitSide, TabInfo, Target, TextRange, WindowId,
+    WindowInfo, read_frame, write_frame,
 };
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -2022,4 +2022,357 @@ fn a_handover_during_a_replay_ends_the_command_and_not_the_programs() {
     queued.wait_closed();
     let mut again = server.ask(screen(), target);
     assert!(holds(&again.answered(), "ready"));
+}
+
+/// The `count` events told to `client`, and those that would follow them at once: none is
+/// expected.
+fn told(client: &mut Client, count: usize) -> Vec<Event> {
+    let event = |message| match message {
+        ServerMessage::ControlEvent(event) => event,
+        other => panic!("expected ControlEvent, got {other:?}"),
+    };
+    let mut events: Vec<_> = (0..count).map(|_| event(client.recv())).collect();
+    let quiet = Duration::from_millis(300);
+    client.stream.set_read_timeout(Some(quiet)).unwrap();
+    while let Ok(Some(frame)) = read_frame(&mut client.stream) {
+        events.push(event(ServerMessage::from_frame(&frame).unwrap()));
+    }
+    client.stream.set_read_timeout(Some(TIMEOUT)).unwrap();
+    events
+}
+
+fn changes(client: &mut Client, count: usize) -> Vec<Change> {
+    let events = told(client, count).into_iter();
+    events.map(|event| event.change).collect()
+}
+
+fn watching(on: bool, opened: bool) -> ServerMessage {
+    ServerMessage::Watching { on, opened }
+}
+
+fn event(change: Change) -> ClientMessage {
+    // The server knows better.
+    let window = Uuid::nil();
+    ClientMessage::Event(Event { change, window })
+}
+
+fn tab_opened(id: u128) -> Change {
+    let tab = Uuid::from_u128(id);
+    Change::TabOpened { tab }
+}
+
+fn finished(command: &str) -> Change {
+    Change::CommandFinished {
+        tab: Uuid::from_u128(1),
+        pane: Uuid::from_u128(2),
+        command: command.into(),
+        exit_code: Some(0),
+        duration_ms: 1,
+    }
+}
+
+impl Server {
+    /// A `graphene ctl` that watches the events of these `kinds`.
+    fn watch(&self, kinds: &[EventKind]) -> Client {
+        let events = kinds.to_vec();
+        let mut ctl = self.ask(Action::Watch { events }, Target::default());
+        assert_eq!(ctl.answered(), Ok(Reply::Done));
+        ctl
+    }
+
+    fn turn_remote_control_off(&self) {
+        let config = self.root.join("config/graphene");
+        std::fs::create_dir_all(&config).unwrap();
+        std::fs::write(
+            config.join("config.toml"),
+            "[window]\nremote_control = false\n",
+        )
+        .unwrap();
+    }
+}
+
+/// Reads the next line of `output`.
+fn next_line(output: &mut impl std::io::BufRead) -> String {
+    let mut line = String::new();
+    output.read_line(&mut line).unwrap();
+    line
+}
+
+#[test]
+fn a_window_is_told_opened_detached_and_closed_once() {
+    let server = Server::start();
+    let mut watch = server.watch(&[]);
+    let mut first = server.connect();
+    let (window, uuid) = first.create_identified_window();
+    let pane = first.spawn(window, "sleep", &["60"]);
+    assert_eq!(
+        told(&mut watch, 1),
+        [Event {
+            change: Change::WindowOpened,
+            window: uuid
+        }]
+    );
+    first.send(ClientMessage::Detach);
+    assert_eq!(changes(&mut watch, 1), [Change::WindowDetached]);
+    drop(first);
+    assert_eq!(changes(&mut watch, 0), []);
+    let mut second = server.connect();
+    second.attach(window, pane);
+    assert_eq!(changes(&mut watch, 1), [Change::WindowOpened]);
+    // Its pane closes with it.
+    second.send(ClientMessage::CloseWindow);
+    drop(second);
+    assert_eq!(changes(&mut watch, 1), [Change::WindowClosed]);
+}
+
+#[test]
+fn the_end_of_a_program_is_told_with_its_exit_code() {
+    let server = Server::start();
+    let mut watch = server.watch(&[]);
+    let mut client = server.connect();
+    let window = client.create_window();
+    let kept = client.spawn(window, "sleep", &["60"]);
+    let exited = client.spawn_in(window, "sh", &["-c", "exit 3"], None).uuid;
+    assert_eq!(
+        changes(&mut watch, 2),
+        [
+            Change::WindowOpened,
+            Change::PaneExited {
+                pane: exited,
+                exit_code: Some(3)
+            }
+        ]
+    );
+    assert!(matches!(
+        client.recv_control(),
+        ServerMessage::PaneExited {
+            status: Some(3),
+            ..
+        }
+    ));
+    let killed = client
+        .spawn_in(window, "sh", &["-c", "kill -KILL $$"], None)
+        .uuid;
+    assert_eq!(
+        changes(&mut watch, 1),
+        [Change::PaneExited {
+            pane: killed,
+            exit_code: None
+        }]
+    );
+    // A pane the user closes did not end by itself: its window tells that it closed.
+    client.send(ClientMessage::ClosePane { pane: kept });
+    assert_eq!(changes(&mut watch, 0), []);
+}
+
+#[test]
+fn what_closes_in_a_detached_window_is_told_by_the_server() {
+    let server = Server::start();
+    let script = "printf ready; exec sleep 60";
+    let kept = server.keep(&[script, "printf ready; read line; exit 4", script]);
+    let mut watch = server.watch(&[]);
+    let (tab, pane) = (Uuid::from_u128(1), kept.panes[0].uuid);
+    let close = |target| server.ask(Action::Close, target).answered();
+    assert_eq!(close(on_pane(kept.panes[0])), Ok(Reply::Done));
+    let closed = |tab, pane| [Change::PaneClosed { tab, pane }, Change::TabClosed { tab }];
+    assert_eq!(changes(&mut watch, 2), closed(tab, pane));
+
+    let (tab, pane) = (Uuid::from_u128(2), kept.panes[1].uuid);
+    let answer = server.ask(typed("\n"), on_pane(kept.panes[1])).answered();
+    assert_eq!(answer, Ok(Reply::Done));
+    let events = changes(&mut watch, 3);
+    let exit_code = Some(4);
+    assert_eq!(events[0], Change::PaneExited { pane, exit_code });
+    assert_eq!(events[1..], closed(tab, pane));
+
+    // The window stands for the last of its tabs.
+    assert_eq!(close(on_window(kept.uuid)), Ok(Reply::Done));
+    assert_eq!(changes(&mut watch, 1), [Change::WindowClosed]);
+}
+
+#[test]
+fn a_window_tells_its_events_only_while_someone_watches() {
+    let server = Server::start();
+    let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    let (id, uuid) = window.create_identified_window();
+    window.spawn(id, "sleep", &["60"]);
+    window.settle(Duration::from_millis(200));
+
+    let mut all = server.watch(&[]);
+    assert_eq!(window.recv_control(), watching(true, false));
+    // Told once, whatever the number of commands.
+    let mut some = server.watch(&[EventKind::CommandFinished]);
+    window.settle(Duration::from_millis(200));
+    window.send(event(tab_opened(7)));
+    window.send(event(finished("make")));
+    // Not for the window to tell.
+    window.send(event(Change::WindowClosed));
+    let told_by_window = |change| Event {
+        change,
+        window: uuid,
+    };
+    assert_eq!(
+        told(&mut all, 2),
+        [
+            told_by_window(tab_opened(7)),
+            told_by_window(finished("make"))
+        ]
+    );
+    assert_eq!(told(&mut some, 1), [told_by_window(finished("make"))]);
+
+    drop(all);
+    window.settle(Duration::from_millis(200));
+    drop(some);
+    assert_eq!(window.recv_control(), watching(false, false));
+    // One sent meanwhile is lost, and disturbs nothing.
+    window.send(event(finished("late")));
+    window.send(ClientMessage::ListDetached);
+    assert!(matches!(
+        window.recv_control(),
+        ServerMessage::Windows { .. }
+    ));
+    let mut again = server.watch(&[]);
+    assert_eq!(window.recv_control(), watching(true, false));
+    window.send(event(finished("again")));
+    assert_eq!(changes(&mut again, 1), [finished("again")]);
+}
+
+#[test]
+fn a_window_that_opens_while_someone_watches_is_told_so() {
+    let server = Server::start();
+    let _watch = server.watch(&[EventKind::TabOpened]);
+    let mut first = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    let window = first.create_window();
+    assert_eq!(first.recv_control(), watching(true, true));
+    let pane = first.spawn(window, "sleep", &["60"]);
+    first.send(ClientMessage::Detach);
+    drop(first);
+
+    let mut second = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    second.attach(window, pane);
+    assert_eq!(second.recv_control(), watching(true, true));
+
+    // It would not know the message.
+    let mut older = server.connect_reading(CONTROL_HANDOFF_FORMAT - 1);
+    older.create_window();
+    older.settle(Duration::from_millis(300));
+}
+
+#[test]
+fn a_command_that_does_not_read_its_events_is_given_up_alone() {
+    let server = Server::start();
+    let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    let id = window.create_window();
+    let pane = window.spawn(id, "sh", &[]);
+    window.settle(Duration::from_millis(200));
+    let mut slow = server.watch(&[EventKind::CommandFinished]);
+    let mut other = server.watch(&[EventKind::TabOpened]);
+    assert_eq!(window.recv_control(), watching(true, false));
+    let long = "a".repeat(100_000);
+    for _ in 0..60 {
+        window.send(event(finished(&long)));
+    }
+    // Neither the window nor the other command waits for it.
+    window.send(event(tab_opened(1)));
+    assert_eq!(changes(&mut other, 1), [tab_opened(1)]);
+    window.type_text(pane, "echo mux-$((40 + 2))\n");
+    window.wait_output("mux-42");
+
+    let mut read = 0;
+    loop {
+        match slow.recv() {
+            ServerMessage::ControlEvent(_) => read += 1,
+            ServerMessage::ControlReply { request: 5, result } => {
+                assert_eq!(result, Err(ControlError::EventsLost));
+                break;
+            }
+            other => panic!("expected an event or the end, got {other:?}"),
+        }
+    }
+    assert!((1..60).contains(&read), "{read} events");
+}
+
+#[test]
+fn watching_ends_when_the_remote_control_is_turned_off() {
+    let server = Server::start();
+    let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    window.create_window();
+    let ctl = ctl(&server.root, &["watch"]).spawn().unwrap();
+    assert_eq!(window.recv_control(), watching(true, false));
+    server.turn_remote_control_off();
+    std::thread::sleep(Duration::from_millis(1100));
+    window.send(event(tab_opened(1)));
+    let (code, stdout, stderr) = outcome(ctl);
+    assert_eq!((code, stdout.as_str()), (4, ""), "{stderr}");
+    assert_eq!(window.recv_control(), watching(false, false));
+    let (code, ..) = run_ctl(&server, &["watch"]);
+    assert_eq!(code, 4);
+}
+
+#[test]
+fn ctl_prints_each_event_as_it_comes_until_the_server_goes() {
+    let server = Server::start();
+    let mut window = server.connect_reading(HANDOFF_FORMAT);
+    let (id, uuid) = window.create_identified_window();
+    window.spawn(id, "sleep", &["60"]);
+    let mut json = ctl(&server.root, &["watch", "--json"]).spawn().unwrap();
+    assert_eq!(window.recv_control(), watching(true, false));
+    let mut text = ctl(&server.root, &["watch", "--event", "tab-opened"])
+        .spawn()
+        .unwrap();
+    let mut json_lines = std::io::BufReader::new(json.stdout.take().unwrap());
+    let mut text_lines = std::io::BufReader::new(text.stdout.take().unwrap());
+    // The second command may still be starting: its events are told until it prints one.
+    let printed = std::thread::spawn(move || (next_line(&mut text_lines), text_lines));
+    let deadline = Instant::now() + TIMEOUT;
+    while !printed.is_finished() {
+        assert!(Instant::now() < deadline, "no event printed");
+        window.send(event(tab_opened(1)));
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let tab = Uuid::from_u128(1);
+    let (line, _text_lines) = printed.join().unwrap();
+    assert_eq!(line, format!("tab-opened  window {uuid}  tab {tab}\n"));
+    let line: Value = serde_json::from_str(&next_line(&mut json_lines)).unwrap();
+    assert_eq!(
+        line,
+        json!({ "type": "tab-opened", "window": uuid, "tab": tab })
+    );
+
+    // The new server knows nothing of the commands of the previous one.
+    window.send(ClientMessage::Upgrade {
+        exe: env!("CARGO_BIN_EXE_graphene").into(),
+    });
+    window.wait_closed();
+    for ctl in [json, text] {
+        let (code, _, stderr) = outcome(ctl);
+        assert_eq!(code, 3, "{stderr}");
+        assert!(stderr.contains("stopped or was updated"), "{stderr}");
+    }
+}
+
+#[test]
+fn ctl_stops_watching_once_nobody_reads_it() {
+    let server = Server::start();
+    let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    window.create_window();
+    let mut ctl = ctl(&server.root, &["watch"]).spawn().unwrap();
+    assert_eq!(window.recv_control(), watching(true, false));
+    // As `head` when it has its lines: no other event comes.
+    drop(ctl.stdout.take());
+    let (code, _, stderr) = outcome(ctl);
+    assert_eq!((code, stderr.as_str()), (0, ""));
+    assert_eq!(window.recv_control(), watching(false, false));
+}
+
+#[test]
+fn ctl_tells_an_unknown_event_or_a_missing_server_at_once() {
+    let mut server = Server::start();
+    let (code, stdout, stderr) = run_ctl(&server, &["watch", "--event", "tab"]);
+    assert_eq!((code, stdout.as_str()), (2, ""));
+    assert!(stderr.contains("unknown event 'tab'"), "{stderr}");
+    drop(server.connect());
+    assert!(server.exits());
+    let (code, _, stderr) = run_ctl(&server, &["watch"]);
+    assert_eq!(code, 3, "{stderr}");
 }

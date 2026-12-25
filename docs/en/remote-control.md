@@ -3,7 +3,8 @@
 # Remote control
 
 The `graphene ctl` command talks to the running Graphene from a shell or a script. It
-lists the windows, tabs and panes, opens, closes and focuses them, types in them and reads their text.
+lists the windows, tabs and panes, opens, closes and focuses them, types in them, reads
+their text and tells what happens in them.
 
 `graphene ctl --help` lists the actions, and `graphene ctl <action> --help` the options of
 one of them.
@@ -189,6 +190,50 @@ graphene ctl show --match title:build
 `get-text` and `send-key` go through all the output kept for the pane: after a very long
 output, they may take a few seconds. They are given up with an error after 10 seconds.
 
+## Watch what happens
+
+```bash
+graphene ctl watch
+graphene ctl watch --event command-finished --event pane-exited
+```
+
+`watch` prints a line for each event as it comes, until you press `Ctrl+C`. `--event` only
+keeps the events of one type; repeat it for several.
+
+```text
+tab-opened  window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04  tab 0197a3c5-91aa-7f03-9d8e-1b2c3d4e5f60
+command-finished  window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04  tab 0197a3c2-5f12-7a90-8c55-0e1d2c3b4a59  pane 0197a3c2-5f11-7b3d-a1e2-6f7a8b9c0d1e  [exit code 101]  4.2s  cargo test
+```
+
+| Event                        | When                                                                                           | `--json` fields, besides `type` and `window` |
+|------------------------------|------------------------------------------------------------------------------------------------|----------------------------------------------|
+| `window-opened`              | A window opened, or a detached one opened again                                                | None |
+| `window-detached`            | A window closed, its programs kept in the background                                           | None |
+| `window-closed`              | A window closed, or the last program of a detached one ended                                   | None |
+| `tab-opened`, `tab-closed`   | A tab opened or closed                                                                         | `tab` |
+| `pane-opened`, `pane-closed` | A pane opened or closed                                                                        | `tab`, `pane` |
+| `pane-exited`                | The program of a pane ended by itself                                                          | `pane`, `exit_code` (`null` when a signal ended it) |
+| `command-finished`           | A command ended in a pane (needs the [shell integration](command-blocks.md#shell-integration)) | `tab`, `pane`, `command`, `exit_code` (`null` when unknown), `duration_ms` |
+| `focus-changed`              | Another pane got the keyboard focus                                                            | `tab`, `pane` |
+
+- A window that opens or closes with its tabs and panes only gives the event of the window.
+- `pane-exited` comes before the `pane-closed` of its pane, or the `window-closed` of its
+  window. A pane that you close gives no `pane-exited`.
+- A pane moved to another tab neither opens nor closes; only its tab may.
+- In a detached window, the commands are not followed: only the programs that end and what
+  closes are told.
+
+With `--json`, each line is a JSON object:
+
+```bash
+graphene ctl watch --event command-finished --json | jq -r '"\(.exit_code) \(.command)"'
+```
+
+`watch` does not start Graphene, and ends with the exit code 3 when Graphene stops or its
+background process is updated or restarted: run it again to go on. If what reads its
+output is too slow, it ends with an error rather than skip events. While it runs, the
+background process keeps running, even without any window.
+
 ## Use it in a script
 
 `--json` prints a JSON object. The one of `list` holds `windows`, each with its `tabs`,
@@ -225,7 +270,7 @@ Errors go to the standard error, and the exit code tells them apart:
 | 0    | Done                                                                                 |
 | 1    | Refused: nothing or several targets match, or the action cannot be done              |
 | 2    | Wrong arguments                                                                      |
-| 3    | Graphene is not running, and only `new-window` and `new-tab` start it                |
+| 3    | Graphene is not running, and only `new-window` and `new-tab` start it; or it stopped during `watch` |
 | 4    | Remote control is turned off                                                         |
 
 ## Turn it off
@@ -239,7 +284,8 @@ too, turn off **Allow remote control** in the **Window** section of the
 remote_control = false
 ```
 
-The change applies to the next command, without restarting Graphene.
+The change applies to the next command, without restarting Graphene. A running `watch` ends
+at the next event.
 
 ## Limits
 

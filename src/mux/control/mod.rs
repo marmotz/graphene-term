@@ -9,6 +9,7 @@
 //! - [`target`]: which windows, tabs and panes a [`Target`] designates.
 //! - [`text`]: what [`Action::GetText`] reads in a pane.
 //! - [`typing`]: what is written to a pane to type a text or press keys.
+//! - [`events`]: what [`Action::Watch`] tells.
 //! - [`headless`]: a detached pane replayed without a window, to read it or type in it.
 //!
 //! The server side is `mux::server::control`, the window side `app::control`. These
@@ -16,6 +17,7 @@
 
 pub mod cli;
 pub mod client;
+pub mod events;
 pub mod headless;
 pub mod target;
 pub mod text;
@@ -106,6 +108,14 @@ pub enum Action {
     /// Opens a detached window again, answered by [`Reply::Attach`] then
     /// [`Reply::Done`]; at once by the latter for a window already open.
     Show,
+    /// Tells what happens in the windows, answered by [`Reply::Done`] then by one
+    /// [`ControlEvent`](crate::mux::protocol::ServerMessage::ControlEvent) for each event
+    /// until the connection closes, or an error.
+    Watch {
+        /// The types of the events to tell, all of them when empty.
+        #[serde(default)]
+        events: Vec<events::EventKind>,
+    },
     #[default]
     #[serde(other)]
     Unknown,
@@ -418,6 +428,8 @@ pub enum ControlError {
     ReplayFailed,
     /// The output of a detached pane was not replayed in time.
     ReplayTimeout,
+    /// The events were not read fast enough to be all told.
+    EventsLost,
 }
 
 /// One of the matches of an ambiguous target.
@@ -489,6 +501,7 @@ impl fmt::Display for ControlError {
             Self::ReplayTimeout => {
                 f.write_str("the output of the detached pane took too long to read")
             }
+            Self::EventsLost => f.write_str("the events were not read fast enough: some are lost"),
         }
     }
 }

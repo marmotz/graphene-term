@@ -2,14 +2,15 @@
 //! `graphene ctl`, done on the UI thread.
 
 use std::path::Path;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use alacritty_terminal::term::TermMode;
 use uuid::Uuid;
 use winit::event_loop::ActiveEventLoop;
 
 use crate::config::OnClose;
-use crate::mux::client::ControlCommand;
+use crate::mux::client::{ControlCommand, Watching};
+use crate::mux::control::events::{Change, Shape, changes};
 use crate::mux::control::typing::{key_presses, typed_text};
 use crate::mux::control::{
     Action, ControlError, Created, Focused, Kind, PaneInfo, PaneLaunch, Reply, Share, SplitSide,
@@ -19,7 +20,7 @@ use crate::renderer::chrome::dialog;
 use crate::settings::is_wayland;
 use crate::terminal::PaneId;
 use crate::terminal::pane::{Pane, lock};
-use crate::timeline::Phase;
+use crate::timeline::{Phase, Status};
 use crate::workspace::tree::Axis;
 use crate::workspace::{TitleSource, Workspace};
 
@@ -59,9 +60,11 @@ impl Session {
             Action::GetText { range, ansi } => {
                 place().and_then(|place| self.remote_read(place, range, ansi))
             }
-            Action::List | Action::NewWindow { .. } | Action::Show | Action::Unknown => {
-                Err(ControlError::Unsupported)
-            }
+            Action::List
+            | Action::NewWindow { .. }
+            | Action::Show
+            | Action::Watch { .. }
+            | Action::Unknown => Err(ControlError::Unsupported),
         };
         if let Some(connection) = self.host.connection() {
             connection.command_done(command.request, result);
@@ -242,11 +245,11 @@ impl Session {
     /// The state of this window. The server adds what it knows itself: the id of the
     /// window, the directories and the programs of its panes.
     fn describe(&self, mode: WindowMode) -> WindowInfo {
-        let (kind, shown) = match mode {
-            WindowMode::Normal => (Kind::Normal, true),
-            WindowMode::Quick(state) => (Kind::Quick, state.shown),
+        let kind = match mode {
+            WindowMode::Normal => Kind::Normal,
+            WindowMode::Quick(_) => Kind::Quick,
         };
-        let focused = self.focused && shown;
+        let focused = self.has_focus(mode);
         let focused_at = if focused {
             Some(SystemTime::now())
         } else {
@@ -261,6 +264,114 @@ impl Session {
             }),
             ..WindowInfo::default()
         }
+    }
+
+    /// Whether the window has the keyboard focus, and shows.
+    fn has_focus(&self, mode: WindowMode) -> bool {
+        let shown = match mode {
+            WindowMode::Normal => true,
+            WindowMode::Quick(state) => state.shown,
+        };
+        self.focused && shown
+    }
+
+    /// Starts or stops telling what happens in the window. It starts from what is open
+    /// now, the focus of a window that just opened apart.
+    pub(super) fn set_watched(&mut self, watching: Watching, mode: WindowMode) {
+        self.watched = watching.on.then(|| {
+            let mut shape = self.shape(mode);
+            if watching.opened {
+                shape.focus = None;
+            }
+            shape
+        });
+    }
+
+    /// Tells the tabs and panes opened or closed and the focus moved since the last call,
+    /// when someone watches. Called after the events of the window, unless it closes: its
+    /// end stands for the one of its tabs.
+    pub(super) fn tell_changes(&mut self, mode: WindowMode) {
+        if self.watched.is_none() {
+            return;
+        }
+        let after = self.shape(mode);
+        let Some(before) = self.watched.replace(after.clone()) else {
+            return;
+        };
+        if let Some(connection) = self.host.connection() {
+            for change in changes(&before, &after) {
+                connection.tell(change);
+            }
+        }
+    }
+
+    /// Tells that `command` ended in the pane `id`, when someone watches.
+    pub(super) fn tell_command(
+        &self,
+        id: PaneId,
+        command: &str,
+        status: Status,
+        duration: Duration,
+    ) {
+        if self.watched.is_none() {
+            return;
+        }
+        let tab = self
+            .workspace
+            .tab_of(id)
+            .and_then(|index| self.workspace.tabs().get(index));
+        let pane = self
+            .workspace
+            .pane(id)
+            .and_then(|pane| pane.terminal.uuid());
+        if let (Some(tab), Some(pane), Some(connection)) = (tab, pane, self.host.connection()) {
+            connection.tell(Change::CommandFinished {
+                tab: tab.id,
+                pane,
+                command: command.to_owned(),
+                exit_code: exit_code(status),
+                duration_ms: duration.as_millis() as u64,
+            });
+        }
+    }
+
+    fn shape(&self, mode: WindowMode) -> Shape {
+        shape(&self.workspace, self.has_focus(mode), |pane| {
+            pane.terminal.uuid()
+        })
+    }
+}
+
+/// The exit code of a finished command, `None` when the shell did not tell.
+fn exit_code(status: Status) -> Option<i32> {
+    match status {
+        Status::Success => Some(0),
+        Status::Failure(code) => Some(code),
+        Status::Unknown | Status::Cancelled | Status::Empty | Status::Running => None,
+    }
+}
+
+/// The ids of the tabs and panes of `workspace`, `identify` telling the one of a pane,
+/// and the pane that has the keyboard focus in a `focused` window.
+fn shape<P>(
+    workspace: &Workspace<P>,
+    focused: bool,
+    identify: impl Fn(&P) -> Option<Uuid>,
+) -> Shape {
+    let uuid = |id: PaneId| identify(workspace.pane(id)?);
+    let tabs = workspace.tabs();
+    Shape {
+        tabs: tabs
+            .iter()
+            .map(|tab| {
+                let panes = tab.tree.leaves().into_iter().filter_map(uuid).collect();
+                (tab.id, panes)
+            })
+            .collect(),
+        focus: tabs
+            .get(workspace.active_index())
+            .filter(|_| focused)
+            .and_then(|tab| Some((tab.id, uuid(tab.active)?))),
     }
 }
 
@@ -459,6 +570,49 @@ mod tests {
         assert_eq!(find(by_tab(workspace.tabs()[1].id)), Ok(Place::Tab(1)));
         assert_eq!(find(by_tab(Uuid::nil())), Err(ControlError::NotFound));
         assert_eq!(find(Target::default()), Ok(Place::Window));
+    }
+
+    #[test]
+    fn the_shape_holds_the_ids_and_the_pane_with_the_keyboard_focus() {
+        let mut workspace = Workspace::new();
+        let mut open = |id| {
+            let pane = workspace.allocate_id();
+            let fake = Fake {
+                id,
+                title: "",
+                command: None,
+            };
+            workspace.new_tab(pane, fake);
+        };
+        open(Some(1));
+        open(Some(2));
+        // A pane that the server does not know yet.
+        open(None);
+        let id = Uuid::from_u128;
+        let tabs: Vec<_> = workspace.tabs().iter().map(|tab| tab.id).collect();
+        let shape_of = |workspace: &Workspace<Fake>, focused| {
+            shape(workspace, focused, |pane| pane.id.map(id))
+        };
+        let shown = shape_of(&workspace, true);
+        assert_eq!(
+            shown.tabs,
+            [
+                (tabs[0], vec![id(1)]),
+                (tabs[1], vec![id(2)]),
+                (tabs[2], vec![])
+            ]
+        );
+        assert_eq!(shown.focus, None);
+        workspace.select(1);
+        assert_eq!(shape_of(&workspace, true).focus, Some((tabs[1], id(2))));
+        assert_eq!(shape_of(&workspace, false).focus, None);
+    }
+
+    #[test]
+    fn the_exit_code_of_a_command_is_told_when_known() {
+        assert_eq!(exit_code(Status::Success), Some(0));
+        assert_eq!(exit_code(Status::Failure(2)), Some(2));
+        assert_eq!(exit_code(Status::Unknown), None);
     }
 
     #[test]

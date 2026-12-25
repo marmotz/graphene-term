@@ -674,3 +674,33 @@ fn an_image_sent_while_detached_is_lost_once_its_source_is_gone() {
     assert!(!taken.has_image(9));
     taken.close_window();
 }
+
+#[test]
+fn a_window_is_told_that_someone_watches_even_before_it_listens() {
+    use std::io::BufRead;
+    let root = Root::new();
+    let shell = root.start(&["sleep", "30"]);
+    let mut ctl = std::process::Command::new(env!("CARGO_BIN_EXE_graphene"))
+        .args(["ctl", "watch"])
+        .envs(root.launcher().env)
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let told = shell.take_watching().recv_timeout(TIMEOUT).unwrap();
+    assert!(told.on && !told.opened);
+    // The last one is told again to who listens from now on.
+    let watching = shell.take_watching();
+    assert_eq!(watching.try_recv(), Ok(told));
+
+    let tab = uuid::Uuid::from_u128(1);
+    shell.tell_tab_opened(tab);
+    let mut line = String::new();
+    std::io::BufReader::new(ctl.stdout.take().unwrap())
+        .read_line(&mut line)
+        .unwrap();
+    assert!(line.starts_with("tab-opened  window "), "{line}");
+    assert!(line.ends_with(&format!("  tab {tab}\n")), "{line}");
+    assert!(ctl.wait().unwrap().success());
+    assert!(!watching.recv_timeout(TIMEOUT).unwrap().on);
+    shell.close_window();
+}

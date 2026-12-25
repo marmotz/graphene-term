@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use uuid::Uuid;
 
+use super::events::{Change, Event, EventKind};
 use super::{
     Action, BlockStatus, BlockText, Created, Filter, Kind, PANE_ID_VAR, PaneInfo, PaneLaunch,
     Reply, Share, Snapshot, SplitSide, Target, TextRange, WindowInfo,
@@ -73,16 +74,17 @@ enum Verb {
     SendKey,
     GetText,
     Show,
+    Watch,
 }
 
 impl Verb {
     /// Whether it applies to something that exists.
     fn takes_target(self) -> bool {
-        self != Self::NewWindow
+        !matches!(self, Self::NewWindow | Self::Watch)
     }
 }
 
-const ACTIONS: [ActionSpec; 10] = [
+const ACTIONS: [ActionSpec; 11] = [
     ActionSpec {
         verb: Verb::List,
         name: "list",
@@ -203,6 +205,24 @@ Opens the target window again when it is detached, with its programs still runni
 nothing to a window already open.
 ",
     },
+    ActionSpec {
+        verb: Verb::Watch,
+        name: "watch",
+        usage: "[options]",
+        summary: "Print what happens in the windows, as it happens",
+        help: "\
+Prints a line for each event, until you stop it with Ctrl+C or Graphene stops. With
+--json, each line is a JSON object.
+
+  --event <type>       Only print the events of this type; repeat it for several:
+                         window-opened, window-detached, window-closed
+                         tab-opened, tab-closed
+                         pane-opened, pane-closed
+                         pane-exited       a program ended, with its exit code
+                         command-finished  a command ended, with its exit code
+                         focus-changed     another pane has the keyboard focus
+",
+    },
 ];
 
 /// The options of the actions that take a target.
@@ -232,7 +252,7 @@ Exit codes:
   0  done
   1  refused: nothing matches, several targets match, the action cannot be done
   2  wrong arguments
-  3  no Graphene server runs
+  3  no Graphene server runs, or it ended while its events were watched
   4  remote control is disabled (window.remote_control)
 ";
 
@@ -353,6 +373,7 @@ struct Extras {
     stdin: bool,
     range: Option<TextRange>,
     ansi: bool,
+    events: Vec<EventKind>,
     /// The program, the text or the keys.
     words: Vec<String>,
 }
@@ -401,6 +422,13 @@ impl Extras {
                 self.set_range(TextRange::Block { number })?;
             }
             (Verb::GetText, "--ansi") => self.ansi = true,
+            (Verb::Watch, "--event") => {
+                let name = value()?;
+                self.events.push(EventKind::parse(name).ok_or_else(|| {
+                    let names = EventKind::ALL.map(EventKind::name).join(", ");
+                    format!("unknown event '{name}': expected one of {names}")
+                })?);
+            }
             (Verb::SendText | Verb::SendKey, word) if !word.starts_with('-') || word == "-" => {
                 self.words.push(word.to_owned());
             }
@@ -473,6 +501,9 @@ impl Extras {
                 ansi: self.ansi,
             },
             Verb::Show => Action::Show,
+            Verb::Watch => Action::Watch {
+                events: self.events,
+            },
         })
     }
 }
@@ -571,6 +602,69 @@ pub fn output(reply: Reply, json: bool) -> String {
             String::new()
         }
     }
+}
+
+/// The line to print for `event`, with its line break.
+pub fn event_line(event: &Event, json: bool) -> String {
+    let mut line = if json {
+        #[expect(
+            clippy::expect_used,
+            reason = "the events only hold types that serialize to JSON"
+        )]
+        serde_json::to_string(event).expect("the event serializes")
+    } else {
+        readable_event(event)
+    };
+    line.push('\n');
+    line
+}
+
+/// The type of `event`, the ids it is about, then its details.
+fn readable_event(event: &Event) -> String {
+    let (tab, pane) = match event.change {
+        Change::TabOpened { tab } | Change::TabClosed { tab } => (Some(tab), None),
+        Change::PaneOpened { tab, pane }
+        | Change::PaneClosed { tab, pane }
+        | Change::CommandFinished { tab, pane, .. }
+        | Change::FocusChanged { tab, pane } => (Some(tab), Some(pane)),
+        Change::PaneExited { pane, .. } => (None, Some(pane)),
+        Change::WindowOpened | Change::WindowDetached | Change::WindowClosed | Change::Unknown => {
+            (None, None)
+        }
+    };
+    let mut parts = vec![
+        event
+            .change
+            .kind()
+            .map_or("unknown", EventKind::name)
+            .to_owned(),
+        format!("window {}", event.window),
+    ];
+    parts.extend(tab.map(|tab| format!("tab {tab}")));
+    parts.extend(pane.map(|pane| format!("pane {pane}")));
+    match &event.change {
+        Change::PaneExited { exit_code, .. } => parts.push(match exit_code {
+            Some(code) => format!("[exit code {code}]"),
+            None => "[ended by a signal]".to_owned(),
+        }),
+        Change::CommandFinished {
+            command,
+            exit_code,
+            duration_ms,
+            ..
+        } => {
+            parts.push(match exit_code {
+                Some(code) => format!("[exit code {code}]"),
+                None => "[unknown exit code]".to_owned(),
+            });
+            parts.push(format!("{:.1}s", *duration_ms as f64 / 1000.0));
+            if !command.is_empty() {
+                parts.push(printable(command));
+            }
+        }
+        _ => {}
+    }
+    parts.join("  ")
 }
 
 /// `text` with its last line break, nothing for an empty one.
@@ -865,6 +959,90 @@ mod tests {
         assert_eq!(
             action(&["get-text", "--block", "2"]),
             get(TextRange::Block { number: 2 }, false)
+        );
+    }
+
+    #[test]
+    fn watch_takes_the_types_of_the_events_and_no_target() {
+        let watch = |events: &[EventKind]| Action::Watch {
+            events: events.to_vec(),
+        };
+        assert_eq!(action(&["watch"]).0, watch(&[]));
+        assert_eq!(
+            action(&["watch", "--event", "tab-opened", "--event", "pane-exited"]).0,
+            watch(&[EventKind::TabOpened, EventKind::PaneExited])
+        );
+        let error = parsed(&["watch", "--event", "tab"]).unwrap_err();
+        assert!(
+            error.contains("unknown event 'tab'") && error.contains("command-finished"),
+            "{error}"
+        );
+        assert!(parsed(&["watch", "--event"]).is_err());
+        assert!(parsed(&["list", "--event", "tab-opened"]).is_err());
+        let error = parsed(&["watch", "--pane", ID]).unwrap_err();
+        assert!(error.contains("takes no target"), "{error}");
+        let Ok(Invocation::Help(help)) = parsed(&["watch", "--help"]) else {
+            panic!("no help");
+        };
+        for kind in EventKind::ALL {
+            assert!(help.contains(kind.name()), "{}", kind.name());
+        }
+    }
+
+    #[test]
+    fn an_event_is_printed_on_one_line() {
+        let id = Uuid::from_u128;
+        let line = |change, json| {
+            let window = id(1);
+            event_line(&Event { change, window }, json)
+        };
+        let short = |line: String| line.replace("00000000-0000-0000-0000-00000000000", "");
+        let finished = |exit_code| Change::CommandFinished {
+            tab: id(2),
+            pane: id(3),
+            command: "echo a\n\x1b[31mb".into(),
+            exit_code,
+            duration_ms: 1250,
+        };
+        let text = short(line(finished(Some(2)), false));
+        assert!(
+            text.starts_with(
+                "command-finished  window 1  tab 2  pane 3  [exit code 2]  1.2s  echo a"
+            ),
+            "{text}"
+        );
+        assert!(!text.contains('\x1b'), "{text:?}");
+        assert_eq!(text.matches('\n').count(), 1, "{text:?}");
+        assert!(line(finished(None), false).contains("[unknown exit code]"));
+        let exited = |exit_code| Change::PaneExited {
+            pane: id(3),
+            exit_code,
+        };
+        assert_eq!(
+            short(line(exited(Some(0)), false)),
+            "pane-exited  window 1  pane 3  [exit code 0]\n"
+        );
+        assert_eq!(
+            short(line(exited(None), false)),
+            "pane-exited  window 1  pane 3  [ended by a signal]\n"
+        );
+        assert_eq!(
+            short(line(Change::WindowOpened, false)),
+            "window-opened  window 1\n"
+        );
+        let json = line(finished(None), true);
+        assert_eq!(json.matches('\n').count(), 1, "{json:?}");
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&json).unwrap(),
+            serde_json::json!({
+                "type": "command-finished",
+                "window": id(1),
+                "tab": id(2),
+                "pane": id(3),
+                "command": "echo a\n\x1b[31mb",
+                "exit_code": null,
+                "duration_ms": 1250,
+            })
         );
     }
 

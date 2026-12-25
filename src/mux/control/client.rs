@@ -1,16 +1,19 @@
 //! The connection of `graphene ctl` to the multiplexing server: one request, one
-//! answer, and the window it opens in between when the server asks for one.
+//! answer, and the window it opens in between when the server asks for one; or the events
+//! that follow the answer ([`watch`]).
 
 use std::ffi::OsString;
 use std::fmt;
 use std::io::{self, Read};
 use std::net::Shutdown;
+use std::os::fd::{AsRawFd, BorrowedFd};
 use std::os::unix::net::UnixStream;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+use super::events::{Event, EventKind};
 use super::{Action, ControlError, ControlLaunch, Kind, Reply, Request, Target, WindowStart};
 use crate::mux::client::{ConnectError, Launcher, open_running, receive, send, unexpected};
 use crate::mux::protocol::{CONTROL_HANDOFF_FORMAT, ClientMessage, ServerMessage};
@@ -40,19 +43,25 @@ pub enum Failure {
     Window(String),
     /// The text to send cannot be read from the standard input.
     Input(String),
+    /// The server stopped, or handed over to another binary, while its events were
+    /// watched.
+    Ended,
+    /// The events cannot be printed.
+    Output(io::Error),
 }
 
 impl Failure {
     /// The exit code of the command, documented in its help.
     pub fn exit_code(&self) -> i32 {
         match self {
-            Self::NoServer(_) => 3,
+            Self::NoServer(_) | Self::Ended => 3,
             Self::Refused(ControlError::Disabled) => 4,
             Self::TooOld(_)
             | Self::Server(_)
             | Self::Refused(_)
             | Self::Window(_)
-            | Self::Input(_) => 1,
+            | Self::Input(_)
+            | Self::Output(_) => 1,
         }
     }
 }
@@ -70,6 +79,10 @@ impl fmt::Display for Failure {
             ),
             Self::Server(error) => write!(f, "{error}"),
             Self::Refused(error) => write!(f, "{error}"),
+            Self::Ended => {
+                f.write_str("Graphene stopped or was updated: its events are no longer watched")
+            }
+            Self::Output(error) => write!(f, "cannot print the events: {error}"),
         }
     }
 }
@@ -104,27 +117,8 @@ pub fn request(
         Action::NewTab { .. } => !target.is_explicit(),
         _ => false,
     };
-    let opened = open_running(dir, &launcher, start).map_err(|error| match error {
-        ConnectError::Unreachable(_) | ConnectError::NoRuntimeDir(_) => {
-            Failure::NoServer(error.to_string())
-        }
-        error => Failure::Server(error),
-    })?;
-    let Some((mut stream, hello)) = opened else {
-        return Err(Failure::NoServer("no Graphene server is running".into()));
-    };
-    if hello.handoff_format < CONTROL_HANDOFF_FORMAT {
-        return Err(Failure::TooOld(hello.version));
-    }
-    stream
-        .set_read_timeout(Some(ANSWER_TIMEOUT))
-        .map_err(|error| Failure::Server(ConnectError::Unreachable(error)))?;
-    let request = Request {
-        request: 1,
-        action: action.clone(),
-        target,
-    };
-    send(&mut stream, &ClientMessage::Control(request)).map_err(Failure::Server)?;
+    let mut stream = connect(dir, &launcher, start)?;
+    ask(&mut stream, action.clone(), target)?;
     match answer(&mut stream)? {
         Reply::Open { token } => {
             let (Action::NewWindow { title, launch } | Action::NewTab { title, launch }) = action
@@ -145,11 +139,119 @@ pub fn request(
     }
 }
 
+/// Connects to the server of the runtime folder `dir`, started when none runs and `start`
+/// says so.
+fn connect(
+    dir: &Path,
+    launcher: impl Fn() -> io::Result<Launcher>,
+    start: bool,
+) -> Result<UnixStream, Failure> {
+    let opened = open_running(dir, &launcher, start).map_err(|error| match error {
+        ConnectError::Unreachable(_) | ConnectError::NoRuntimeDir(_) => {
+            Failure::NoServer(error.to_string())
+        }
+        error => Failure::Server(error),
+    })?;
+    let Some((stream, hello)) = opened else {
+        return Err(Failure::NoServer("no Graphene server is running".into()));
+    };
+    if hello.handoff_format < CONTROL_HANDOFF_FORMAT {
+        return Err(Failure::TooOld(hello.version));
+    }
+    Ok(stream)
+}
+
+/// Sends the request of the command, whose answer is then awaited for [`ANSWER_TIMEOUT`].
+fn ask(stream: &mut UnixStream, action: Action, target: Target) -> Result<(), Failure> {
+    stream
+        .set_read_timeout(Some(ANSWER_TIMEOUT))
+        .map_err(|error| Failure::Server(ConnectError::Unreachable(error)))?;
+    let request = Request {
+        request: 1,
+        action,
+        target,
+    };
+    send(stream, &ClientMessage::Control(request)).map_err(Failure::Server)
+}
+
 /// Reads one answer of the server.
 fn answer(stream: &mut UnixStream) -> Result<Reply, Failure> {
     match receive(stream).map_err(Failure::Server)? {
         ServerMessage::ControlReply { result, .. } => result.map_err(Failure::Refused),
         other => Err(Failure::Server(unexpected(&other))),
+    }
+}
+
+/// Asks the server of `dir` for its events of these `kinds`, all of them when empty, and
+/// has `print` show each one as it comes, until it says that nobody reads them any more
+/// or the reader of `output`, where they go, is gone.
+pub fn watch(
+    dir: &Path,
+    launcher: impl Fn() -> io::Result<Launcher>,
+    kinds: Vec<EventKind>,
+    output: BorrowedFd<'_>,
+    mut print: impl FnMut(&Event) -> io::Result<bool>,
+) -> Result<(), Failure> {
+    let mut stream = connect(dir, launcher, false)?;
+    ask(
+        &mut stream,
+        Action::Watch { events: kinds },
+        Target::default(),
+    )?;
+    answer(&mut stream)?;
+    let broken = |error| Failure::Server(ConnectError::Unreachable(error));
+    // The next event may be hours away.
+    stream.set_read_timeout(None).map_err(broken)?;
+    while wait_event(&stream, output).map_err(broken)? {
+        let event = match receive(&mut stream) {
+            Ok(ServerMessage::ControlEvent(event)) => event,
+            Ok(ServerMessage::ControlReply {
+                result: Err(error), ..
+            }) => return Err(Failure::Refused(error)),
+            Ok(other) => return Err(Failure::Server(unexpected(&other))),
+            Err(ConnectError::Unreachable(error)) => {
+                log::debug!("the server is gone: {error}");
+                return Err(Failure::Ended);
+            }
+            Err(error) => return Err(Failure::Server(error)),
+        };
+        if !print(&event).map_err(Failure::Output)? {
+            break;
+        }
+    }
+    Ok(())
+}
+
+/// Waits for something to read on `stream`. `false` when the reader of `output` is gone
+/// first (`| head`): without this, the command would only see it at the next event.
+fn wait_event(stream: &UnixStream, output: BorrowedFd<'_>) -> io::Result<bool> {
+    let entry = |fd, events| libc::pollfd {
+        fd,
+        events,
+        revents: 0,
+    };
+    // Without any event asked, `output` only reports its end.
+    let mut fds = [
+        entry(stream.as_raw_fd(), libc::POLLIN),
+        entry(output.as_raw_fd(), 0),
+    ];
+    loop {
+        // SAFETY: `fds` is a valid array of `fds.len()` entries.
+        if unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, -1) } < 0 {
+            let error = io::Error::last_os_error();
+            if error.kind() == io::ErrorKind::Interrupted {
+                continue;
+            }
+            return Err(error);
+        }
+        if fds[1].revents & (libc::POLLERR | libc::POLLHUP) != 0 {
+            return Ok(false);
+        }
+        if fds[0].revents != 0 {
+            return Ok(true);
+        }
+        // A file that cannot be polled (`POLLNVAL`) is left out.
+        fds[1].fd = -1;
     }
 }
 

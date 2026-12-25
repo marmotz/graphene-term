@@ -428,6 +428,7 @@ impl App {
             clipboard,
             focused: true,
             focus_lost_at: None,
+            watched: None,
             cursor_blink: CursorBlink::new(Instant::now()),
             effects,
             modifiers: ModifiersState::empty(),
@@ -567,6 +568,12 @@ impl App {
             let proxy = self.proxy.clone();
             connection.on_command(move |command| {
                 if proxy.send_event(UserEvent::Control(command)).is_err() {
+                    log::debug!("remote control: the window closes");
+                }
+            });
+            let proxy = self.proxy.clone();
+            connection.on_watching(move |watching| {
+                if proxy.send_event(UserEvent::Watching(watching)).is_err() {
                     log::debug!("remote control: the window closes");
                 }
             });
@@ -979,6 +986,9 @@ impl ApplicationHandler<UserEvent> for App {
             let deadline = earliest(deadline, session.hint_tick(now));
             let deadline = earliest(deadline, session.keys_tick(now));
             session.flush_panes();
+            if !event_loop.exiting() {
+                session.tell_changes(self.mode);
+            }
             deadline
         });
         let deadline = earliest(deadline, self.quick_tick(event_loop, now));
@@ -1025,6 +1035,7 @@ impl ApplicationHandler<UserEvent> for App {
             }
             UserEvent::Terminal(..)
             | UserEvent::Control(_)
+            | UserEvent::Watching(_)
             | UserEvent::PathFound { .. }
             | UserEvent::PathsFound { .. }
             | UserEvent::OpenFile { .. }
@@ -1059,6 +1070,7 @@ impl ApplicationHandler<UserEvent> for App {
                 session.handle_terminal_event(pane, event, event_loop)
             }
             UserEvent::Control(command) => session.control(command, self.mode, event_loop),
+            UserEvent::Watching(watching) => session.set_watched(watching, self.mode),
             UserEvent::Update(release) => {
                 session.update.set(release);
                 // The banner may show or hide: the panes make room for it.

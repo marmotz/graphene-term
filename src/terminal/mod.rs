@@ -69,6 +69,8 @@ pub enum UserEvent {
         allow(dead_code, reason = "sent by the OS notification backends")
     )]
     NotificationClicked(PaneId),
+    /// Whether `graphene ctl watch` wants the events of the window.
+    Watching(crate::mux::client::Watching),
     /// The answer of the save dialog of an export window: `None` when dismissed.
     ExportPath {
         window: u64,
