@@ -1087,8 +1087,8 @@ impl ServerMessage {
 mod tests {
     use super::*;
     use crate::mux::control::{
-        Candidate, Created, Filter, Focused, Kind, PaneInfo, PaneLaunch, Share, Snapshot,
-        SplitSide, TabInfo, WindowInfo,
+        BlockStatus, BlockText, Candidate, Created, Filter, Focused, Kind, PaneInfo, PaneLaunch,
+        Share, Snapshot, SplitSide, TabInfo, TextRange, WindowInfo,
     };
 
     fn client_messages() -> Vec<ClientMessage> {
@@ -1373,6 +1373,33 @@ mod tests {
                     keys: vec!["ctrl+c".into()],
                 },
                 target: Target::default(),
+            },
+            ServerMessage::Command {
+                request: 12,
+                action: Action::GetText {
+                    range: TextRange::Block { number: 2 },
+                    ansi: true,
+                },
+                target: Target::default(),
+            },
+            ServerMessage::ControlReply {
+                request: 13,
+                result: Ok(Reply::Text {
+                    text: "\x1b[1mé\n".into(),
+                }),
+            },
+            ServerMessage::ControlReply {
+                request: 14,
+                result: Ok(Reply::Block(BlockText {
+                    command: Some("make".into()),
+                    output: "a".into(),
+                    status: BlockStatus::Failure,
+                    exit_code: Some(2),
+                })),
+            },
+            ServerMessage::ControlReply {
+                request: 15,
+                result: Err(ControlError::NoBlock { count: 3 }),
             },
         ]
     }

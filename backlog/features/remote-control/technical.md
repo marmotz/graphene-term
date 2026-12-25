@@ -43,6 +43,7 @@ Tout rejoint des familles existantes (`docs/dev/architecture.md`, **Modules**) :
 | `mux::control::cli`        | Analyse des arguments de `graphene ctl`, sortie lisible ou `--json` (pur) |
 | `mux::control::client`     | Connexion, `Hello`, passation à un serveur plus ancien, requête, flux `watch` |
 | `mux::control::target`     | Résolution d'une cible (id, filtres, pane courant) sur un `Snapshot` (pur) |
+| `mux::control::text`       | Réponse de `get-text` depuis un `Term` et sa `Timeline` (pur)         |
 | `mux::control::headless`   | Rejeu d'un journal dans un `Term` + `Timeline` sans affichage (fenêtres détachées) |
 | `mux::server::control`     | Côté serveur : clients de pilotage, relais, attente des réponses, abonnés |
 | `app::control`             | Côté fenêtre : exécution d'une `Request`, description de l'état, événements |
@@ -234,11 +235,17 @@ pour un `Replay`. Construits à la demande, jetés après la réponse : aucun é
 - `focus` montre l'onglet, donne le focus au pane, puis `Window::focus_window` (sous
   Wayland, le compositeur peut le refuser ; la réponse le signale par `"raised": false`
   quand winit ne peut pas le garantir).
-- **`get-text`** : `--screen` lit la grille visible du `Term` ; `--history` tout le
+- **`get-text`** : `--screen` donne les dernières lignes du pane, autant que l'écran en
+  compte et depuis le dernier effacement, à travers les blocs (la grille du `Term` ne contient
+  que le bloc courant : après une commande, elle se réduit au prompt) ; sur l'écran
+  alternatif, sa grille. `--history` donne tout le
   défilement (blocs repliés compris, dépliés dans le texte) ; `--block <n>` réutilise
   `block_actions::text` ([src/timeline/block_actions.rs:79](../../../src/timeline/block_actions.rs))
   pour la commande et la sortie, et ajoute le `Status`. `--ansi` reconstruit les SGR depuis
-  les attributs des cellules.
+  les attributs des cellules, par le rendu ANSI de l'export. Tout est dans
+  `timeline::pane_text` et `mux::control::text::read`, qui ne prennent qu'un `Term` et une
+  `Timeline` : le rejeu headless les réutilise. Un texte trop long pour un message est refusé
+  (`TextTooLong`).
 - **Événements** (si `Watching { on: true }`) :
   - `command-finished` (commande, code, durée) depuis `PaneNotice::CommandFinished`, pris
     là où les notices sont déjà relevées ([src/app/terminal_events.rs:38](../../../src/app/terminal_events.rs)) ;

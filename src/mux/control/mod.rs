@@ -7,6 +7,7 @@
 //! - [`cli`]: the arguments of `graphene ctl`, and what it prints.
 //! - [`client`]: the connection of the command to the server.
 //! - [`target`]: which windows, tabs and panes a [`Target`] designates.
+//! - [`text`]: what [`Action::GetText`] reads in a pane.
 //!
 //! The server side is `mux::server::control`, the window side `app::control`. These
 //! messages are internal: only the command line is documented for the users.
@@ -14,6 +15,7 @@
 pub mod cli;
 pub mod client;
 pub mod target;
+pub mod text;
 
 use std::fmt;
 
@@ -88,9 +90,32 @@ pub enum Action {
         #[serde(default)]
         keys: Vec<String>,
     },
+    /// Reads the text of a pane, answered by [`Reply::Text`], or by [`Reply::Block`] for
+    /// a block.
+    GetText {
+        #[serde(default)]
+        range: TextRange,
+        /// Keeps the colors and attributes, as ANSI sequences.
+        #[serde(default)]
+        ansi: bool,
+    },
     #[default]
     #[serde(other)]
     Unknown,
+}
+
+/// The part of a pane [`Action::GetText`] reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "kebab-case")]
+pub enum TextRange {
+    /// As many rows as the screen has.
+    #[default]
+    Screen,
+    History,
+    /// A finished command block, 1 being the last one.
+    Block {
+        number: usize,
+    },
 }
 
 /// What a new pane runs, and where; by default, as one opened from the window.
@@ -283,6 +308,12 @@ pub enum Reply {
     },
     Created(Created),
     Focused(Focused),
+    /// The text of the screen or of the history. The name of the field is the one of
+    /// `--json`.
+    Text {
+        text: String,
+    },
+    Block(BlockText),
     /// The action was done, with nothing to tell.
     Done,
 }
@@ -304,6 +335,33 @@ pub struct Created {
 pub struct Focused {
     /// `false` when the desktop may have left the window behind the others.
     pub raised: bool,
+}
+
+/// A finished command block. The names of the fields are those of `--json`.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BlockText {
+    /// `None` for an empty command line.
+    pub command: Option<String>,
+    pub output: String,
+    pub status: BlockStatus,
+    /// `None` when no command ran, or when the shell did not tell.
+    pub exit_code: Option<i32>,
+}
+
+/// How the command of a block ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum BlockStatus {
+    Success,
+    Failure,
+    /// The shell did not tell.
+    #[default]
+    Unknown,
+    /// The command line was given up before it ran.
+    Cancelled,
+    /// The command line was empty.
+    Empty,
 }
 
 /// Why an action was refused.
@@ -338,6 +396,10 @@ pub enum ControlError {
     NoDirectory { path: String },
     /// The key is not one, or types nothing in the program of the pane.
     InvalidKey { key: String },
+    /// The pane has only `count` finished command blocks.
+    NoBlock { count: usize },
+    /// The text does not fit in a message.
+    TextTooLong,
 }
 
 /// One of the matches of an ambiguous target.
@@ -392,6 +454,18 @@ impl fmt::Display for ControlError {
             }
             Self::InvalidKey { key } => {
                 write!(f, "the key '{}' cannot be sent", cli::printable(key))
+            }
+            Self::NoBlock { count: 0 } => f.write_str(
+                "the pane has no finished command block; they need the shell integration",
+            ),
+            Self::NoBlock { count: 1 } => {
+                f.write_str("the pane has only one finished command block")
+            }
+            Self::NoBlock { count } => {
+                write!(f, "the pane has only {count} finished command blocks")
+            }
+            Self::TextTooLong => {
+                f.write_str("the text is too long to be sent; read the screen or a block instead")
             }
         }
     }

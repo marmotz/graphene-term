@@ -175,10 +175,20 @@ impl ExportBlock {
 
 /// Lines of a frozen output, without the blank ones at its end.
 fn lines<L>(term: &Term<L>) -> Vec<Vec<Span>> {
+    let mut lines = styled_lines(term, term.topmost_line(), term.bottommost_line());
+    while lines.last().is_some_and(Vec::is_empty) {
+        lines.pop();
+    }
+    lines
+}
+
+/// The lines of the rows `first` to `last` of `term`, those cut by the width joined
+/// again. A blank one has no span.
+pub(crate) fn styled_lines<L>(term: &Term<L>, first: Line, last: Line) -> Vec<Vec<Span>> {
     let grid = term.grid();
     let mut lines = Vec::new();
     let mut cells: Vec<&Cell> = Vec::new();
-    for line in grid.topmost_line().0..=grid.bottommost_line().0 {
+    for line in first.0..=last.0 {
         let row = &grid[Line(line)];
         cells.extend((0..grid.columns()).map(|column| &row[Column(column)]));
         let wrapped = cells
@@ -191,9 +201,6 @@ fn lines<L>(term: &Term<L>) -> Vec<Vec<Span>> {
     }
     if !cells.is_empty() {
         lines.push(spans(&cells));
-    }
-    while lines.last().is_some_and(Vec::is_empty) {
-        lines.pop();
     }
     lines
 }

@@ -189,9 +189,10 @@ fn shown_in(window: Uuid, info: &WindowInfo) -> Option<Created> {
 fn level_of(action: &Action, target: &Target) -> Option<Level> {
     match action {
         Action::NewTab { .. } => Some(Level::Window),
-        Action::Split { .. } | Action::SendText { .. } | Action::SendKey { .. } => {
-            Some(Level::Pane)
-        }
+        Action::Split { .. }
+        | Action::SendText { .. }
+        | Action::SendKey { .. }
+        | Action::GetText { .. } => Some(Level::Pane),
         Action::Close | Action::Focus => Some(target.level()),
         Action::List | Action::Describe | Action::NewWindow { .. } | Action::Unknown => None,
     }

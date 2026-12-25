@@ -6,7 +6,7 @@
 
 Der Befehl `graphene ctl` spricht das laufende Graphene aus einer Shell oder einem Skript
 an. Er listet die Fenster, Tabs und Bereiche auf, öffnet und schließt sie, gibt ihnen den
-Fokus und schreibt in sie.
+Fokus, schreibt in sie und liest ihren Text.
 
 `graphene ctl --help` listet die Aktionen auf, `graphene ctl <Aktion> --help` die Optionen
 einer Aktion.
@@ -143,6 +143,40 @@ beginnt.
 
 Nur der Zielbereich erhält sie, auch wenn die Eingabe an mehrere Bereiche geht.
 
+## Einen Bereich lesen
+
+```bash
+graphene ctl get-text --match title:build
+graphene ctl get-text --pane "$pane" --history > history.txt
+graphene ctl get-text --pane "$pane" --block 1 --ansi
+```
+
+`get-text` gibt den Text des Zielbereichs aus:
+
+| Option            | Text                                                                             |
+|-------------------|----------------------------------------------------------------------------------|
+| `--screen`        | Die letzten Zeilen, so viele wie der Bildschirm hat, ab dem letzten Löschen (Standard) |
+| `--history`       | Alles, was der Bereich behält, auch [eingeklappte Blöcke](command-blocks.md)      |
+| `--block <Zahl>`  | Ein beendeter Befehlsblock: `1` ist der letzte, `2` der davor                     |
+| `--ansi`          | Behält Farben und Attribute als ANSI-Sequenzen; mit den anderen Optionen kombinierbar |
+
+- Zeilen, die an der Breite des Bereichs umbrechen, werden wieder zusammengefügt, und die
+  Leerzeichen an ihrem Ende entfallen, wie beim Kopieren.
+- Die Zeilen hängen nicht davon ab, was Sie im Fenster gescrollt oder eingeklappt haben. Ein
+  Vollbildprogramm, etwa ein Editor, liefert seinen eigenen Bildschirm.
+- Ein Block besteht aus seinem Befehl, seiner Ausgabe und der Art, wie er endete. Der
+  laufende Befehl zählt nicht: Seine Ausgabe steht im Bildschirm und im Verlauf. Die Ausgabe
+  ist die, die Sie kopieren würden, ohne die allen Zeilen gemeinsame Einrückung; `--ansi`
+  behält sie.
+
+```text
+cargo test
+error: could not compile `app`
+[exit code 101]
+```
+
+Blöcke brauchen die [Shell-Integration](command-blocks.md#shell-integration).
+
 ## In einem Skript verwenden
 
 `--json` gibt ein JSON-Objekt aus. Das von `list` enthält `windows`, jedes mit seinen
@@ -159,13 +193,18 @@ graphene ctl list --json
 | Bereich | `id`, `title`, `cwd` und `command` (`null`, wenn unbekannt), `active`             |
 
 `new-window`, `new-tab` und `split` geben die Kennungen `window`, `tab` und `pane` aus;
-`focus` gibt `raised` aus, `false`, wenn das Fenster hinter den anderen geblieben sein kann; die anderen
-Aktionen geben ein leeres Objekt aus.
+`focus` gibt `raised` aus, `false`, wenn das Fenster hinter den anderen geblieben sein kann; `get-text`
+gibt `text` aus oder bei einem Block `command` (`null`, wenn leer), `output`, `status`
+(`success`, `failure`, `unknown`, `cancelled` oder `empty`) und `exit_code` (`null`, wenn
+unbekannt); die anderen Aktionen geben ein leeres Objekt aus.
 
 ```bash
 pane=$(graphene ctl split --json | jq -r .pane)
 graphene ctl send-text --pane "$pane" $'make\n'
+graphene ctl get-text --pane "$pane" --block 1 --json | jq .exit_code
 ```
+
+`send-text` wartet nicht auf das Ende des Befehls: Bis dahin ist Block 1 der vorherige.
 
 Fehler gehen auf die Standardfehlerausgabe, und der Exit-Code unterscheidet sie:
 
@@ -194,7 +233,9 @@ Die Änderung gilt ab dem nächsten Befehl, ohne Neustart von Graphene.
 ## Grenzen
 
 - Ein abgetrenntes Fenster wird nur aufgelistet: Öffnen Sie es wieder, bevor Sie darauf
-  einwirken.
+  einwirken oder es lesen.
+- Ein Verlauf von mehr als etwa 80 MB, Farben eingeschlossen, wird abgelehnt: Lesen Sie den
+  Bildschirm oder einen Block.
 - Ein Fenster, das nicht innerhalb von 2 Sekunden antwortet, wird mit einem Fehler
   aufgegeben, kann die Aktion aber später noch ausführen. Ein neues Fenster hat 10 Sekunden,
   um sich zu öffnen.

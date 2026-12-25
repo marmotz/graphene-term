@@ -14,7 +14,7 @@ use crate::input::keyboard_protocol;
 use crate::mux::client::ControlCommand;
 use crate::mux::control::{
     Action, ControlError, Created, Focused, Kind, PaneInfo, PaneLaunch, Reply, Share, SplitSide,
-    TabInfo, Target, WindowInfo,
+    TabInfo, Target, TextRange, WindowInfo, text,
 };
 use crate::renderer::chrome::dialog;
 use crate::settings::is_wayland;
@@ -57,6 +57,9 @@ impl Session {
             Action::SendKey { keys } => place().and_then(|place| {
                 self.remote_type(place, |mode, level| key_presses(&keys, mode, level))
             }),
+            Action::GetText { range, ansi } => {
+                place().and_then(|place| self.remote_read(place, range, ansi))
+            }
             Action::List | Action::NewWindow { .. } | Action::Unknown => {
                 Err(ControlError::Unsupported)
             }
@@ -218,6 +221,23 @@ impl Session {
         }
         self.window.request_redraw();
         Ok(Reply::Done)
+    }
+
+    /// Reads `range` of the pane at `place`.
+    fn remote_read(
+        &self,
+        place: Place,
+        range: TextRange,
+        ansi: bool,
+    ) -> Result<Reply, ControlError> {
+        let Place::Pane(id) = place else {
+            return Err(ControlError::Unsupported);
+        };
+        let pane = self.workspace.pane(id).ok_or(ControlError::NotFound)?;
+        // Lock order: the terminal, then the timeline.
+        let term = pane.terminal.term.lock();
+        let timeline = lock(&pane.terminal.timeline);
+        text::read(&timeline, &term, range, ansi)
     }
 
     /// The state of this window. The server adds what it knows itself: the id of the

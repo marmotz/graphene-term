@@ -15,10 +15,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use graphene::mux_protocol::{
-    Action, AttachedPane, AttachedWindow, CONTROL_HANDOFF_FORMAT, ClientMessage, ControlError,
-    Created, HANDOFF_FORMAT, Hello, KEEP_HANDOFF_FORMAT, PaneInfo, PaneLaunch, PtySize, Reply,
-    Request, ServerMessage, ServerPaneId, Spawn, SpawnedPane, TabInfo, Target, WindowId,
-    WindowInfo, read_frame, write_frame,
+    Action, AttachedPane, AttachedWindow, BlockStatus, BlockText, CONTROL_HANDOFF_FORMAT,
+    ClientMessage, ControlError, Created, HANDOFF_FORMAT, Hello, KEEP_HANDOFF_FORMAT, PaneInfo,
+    PaneLaunch, PtySize, Reply, Request, ServerMessage, ServerPaneId, Spawn, SpawnedPane, TabInfo,
+    Target, TextRange, WindowId, WindowInfo, read_frame, write_frame,
 };
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -1264,6 +1264,51 @@ fn ctl_sends_the_text_of_its_input() {
     assert_eq!(target, on_pane(pane));
     window.done(request, Ok(Reply::Done));
     assert_eq!(outcome(send), (0, String::new(), String::new()));
+}
+
+#[test]
+fn ctl_prints_the_text_of_a_pane() {
+    let server = Server::start();
+    let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    let (id, _) = window.create_identified_window();
+    let pane = window.spawn_in(id, "sleep", &["60"], None);
+    let uuid = pane.uuid.to_string();
+    let mut get = |options: &[&str], range, ansi, result| {
+        let args = [&["get-text", "--pane", &uuid], options].concat();
+        let get = ctl(&server.root, &args).spawn().unwrap();
+        let (request, action, target) = window.relayed(&[pane]);
+        assert_eq!(action, Action::GetText { range, ansi });
+        assert_eq!(target, on_pane(pane));
+        window.done(request, result);
+        outcome(get)
+    };
+
+    // More than what the server lets wait for a window before it stops reading its panes.
+    let long = "é \"quoted\"\n".repeat(600_000);
+    let text = long.trim_end().to_owned();
+    let (code, stdout, stderr) = get(
+        &["--history", "--ansi"],
+        TextRange::History,
+        true,
+        Ok(Reply::Text { text }),
+    );
+    assert_eq!(code, 0, "{stderr}");
+    assert!(stdout == long, "{} bytes printed", stdout.len());
+
+    let block = TextRange::Block { number: 2 };
+    let make = BlockText {
+        command: Some("make".into()),
+        output: "failed".into(),
+        status: BlockStatus::Failure,
+        exit_code: Some(2),
+    };
+    let (code, stdout, _) = get(&["--block", "2"], block, false, Ok(Reply::Block(make)));
+    assert_eq!((code, &*stdout), (0, "make\nfailed\n[exit code 2]\n"));
+
+    let refused = Err(ControlError::NoBlock { count: 1 });
+    let (code, stdout, stderr) = get(&["--block", "2"], block, false, refused);
+    assert_eq!((code, &*stdout), (1, ""));
+    assert!(stderr.contains("only one finished"), "{stderr}");
 }
 
 #[test]

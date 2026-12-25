@@ -101,7 +101,7 @@ src/
     attach.rs        a detached window taken back (layout rebuilt, panes attached), the others
                      reopened with --attach, the layout kept on the server
     control.rs       remote control: the actions the server asks for `graphene ctl` (open, split,
-                     close, focus, type), the window described with the ids of its tabs and panes
+                     close, focus, type, read), the window described with the ids of its tabs and panes
     copy_paste.rs    clipboard and primary selection, paste fan-out to the broadcast targets
     effects.rs       Effects: what the cursor effect paints and when its next frame is due
     egui.rs          egui layer of the session: created for a view and dropped without any,
@@ -199,6 +199,7 @@ src/
       cli.rs           `graphene ctl`: actions, arguments, help, readable tree and JSON (pure)
       client.rs        one request to the server and its answer, failures and exit codes
       target.rs        what a target (ids, filters, current pane) designates in a Snapshot (pure)
+      text.rs          what `get-text` answers, from a Term and its Timeline (pure)
     journal.rs       per-pane journal of the server: raw output ring in absolute offsets, trim, 64
                      MiB cap cut at a newline, patch, protected ranges kept as segments (pure)
     layout.rs        layout blob of a window kept by the server: saved window and, per pane, its
@@ -479,6 +480,8 @@ src/
     block_actions.rs  target blocks, block navigation, copied block / command / output (pure)
     block_selection.rs  selected blocks of a pane: range anchor and last block targeted (pure)
     bookmarks.rs     bookmarks of the blocks: mark, unmark, name (pure)
+    pane_text.rs     text of a pane read by a program: screen, history, one block, plain or with
+                     its SGR sequences (pure)
     export/          exported blocks (pure)
       mod.rs         Document::capture: command, status, duration and styled lines of the
                      finished blocks; unstyled text
@@ -536,7 +539,8 @@ Pure modules (`config/mod`, `config/reader`, `config/values`, `i18n`, `input/ime
 `renderer/graphics/sequence`, `renderer/graphics/store`, `renderer/scene`, `search/mod`,
 `search/pane_search`, `search/selection`, `settings/model`, `settings/search`, `renderer/egui_layer/visuals`,
 `terminal/layout`, `terminal/links`, `theme/mod`, `theme/palette`,
-`timeline/block_actions`, `timeline/fold_animation`, `timeline/mod`, `timeline/signals`,
+`timeline/block_actions`, `timeline/fold_animation`, `timeline/mod`, `timeline/pane_text`,
+`timeline/signals`,
 `timeline/view`, `timeline/export`, `timeline/structured`, `update`, `workspace`) hold the logic and are unit tested. GPU, window
 and HTTP code (`update::fetch_latest`) stay thin.
 
@@ -2420,7 +2424,8 @@ command line and its JSON are for the users.
   in `Relays`. At the end of each turn, `Server::settle_controls` answers the requests whose
   windows all answered or left, or whose 2 s (`RELAY_TIMEOUT`) are over; the `poll` timeout
   is the nearest deadline. Then `target::narrow` keeps what the target designates.
-- **Actions** (`new-tab`, `split`, `close`, `focus`, `send-text`, `send-key`): the windows
+- **Actions** (`new-tab`, `split`, `close`, `focus`, `send-text`, `send-key`,
+  `get-text`): the windows
   describe themselves first, only the one concerned when the target gives a window or a pane
   (the server knows the window of each pane), so that a stuck window does not hold back the
   others. `target::resolve` then finds the single target at the level of the action
@@ -2449,6 +2454,16 @@ command line and its JSON are for the users.
   never opens the dialog, and `on_close = "ask"` stops the programs. `send-key` parses a
   `Shortcut` and encodes its `press` for the mode of the pane, like a key of the keyboard;
   what is typed goes to the target pane only, never to the broadcast ones.
+- **Reading** (`get-text`): `mux::control::text::read` only takes a `Term` and its
+  `Timeline`, so that a pane replayed without a window answers the same. `pane_text` lines up
+  the header and the output of each block, then the live grid, whatever the view folds or
+  scrolls. The screen is the last rows of that, from the block pinned by the last clear on:
+  the live grid alone only holds the current block. On the alternate screen, it is the live
+  grid, and the history leaves out what the current command printed before, which
+  `alacritty_terminal` keeps private. Plain text is what copying gives (`bounds_to_string`,
+  `block_actions::text`), styled text what the ANSI export draws (`export::styled_lines`,
+  `export::ansi`). A text over `MAX_TEXT`, 1 MiB under the largest frame, is refused
+  (`TextTooLong`): the peer would close the connection.
 - **Who knows what**: the window gives its tabs, titles, focus and the command line of the
   running block; the server adds the UUID of the window, and the directory and foreground
   program of each pane, read from its PTYs, so that the UI thread never waits for them.

@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
 use super::{
-    Action, Created, Filter, Kind, PANE_ID_VAR, PaneInfo, PaneLaunch, Reply, Share, Snapshot,
-    SplitSide, Target, WindowInfo,
+    Action, BlockStatus, BlockText, Created, Filter, Kind, PANE_ID_VAR, PaneInfo, PaneLaunch,
+    Reply, Share, Snapshot, SplitSide, Target, TextRange, WindowInfo,
 };
 use crate::input::keybindings::Shortcut;
 
@@ -71,6 +71,7 @@ enum Verb {
     Focus,
     SendText,
     SendKey,
+    GetText,
 }
 
 impl Verb {
@@ -80,7 +81,7 @@ impl Verb {
     }
 }
 
-const ACTIONS: [ActionSpec; 8] = [
+const ACTIONS: [ActionSpec; 9] = [
     ActionSpec {
         verb: Verb::List,
         name: "list",
@@ -174,6 +175,21 @@ waits with the text at its prompt.
         help: "\
 Presses each <key> in the target pane, in order. A key is written as in the keyboard
 shortcuts of the configuration: enter, escape, up, f5, ctrl+c, alt+shift+x.
+",
+    },
+    ActionSpec {
+        verb: Verb::GetText,
+        name: "get-text",
+        usage: "[target] [options]",
+        summary: "Print the text of a pane",
+        help: "\
+Prints the text of the target pane: its screen, or what one of these options asks for.
+
+  --screen             The last lines, as many as the screen has (the default)
+  --history            Everything the pane keeps, folded blocks included
+  --block <number>     A finished command: its command line, its output and its exit code;
+                       1 is the last one, 2 the one before
+  --ansi               Keep the colors and the text attributes, as ANSI sequences
 ",
     },
 ];
@@ -324,6 +340,8 @@ struct Extras {
     side: SplitSide,
     share: Share,
     stdin: bool,
+    range: Option<TextRange>,
+    ansi: bool,
     /// The program, the text or the keys.
     words: Vec<String>,
 }
@@ -361,12 +379,31 @@ impl Extras {
                 })?;
             }
             (Verb::SendText, "--stdin") => self.stdin = true,
+            (Verb::GetText, "--screen") => self.set_range(TextRange::Screen)?,
+            (Verb::GetText, "--history") => self.set_range(TextRange::History)?,
+            (Verb::GetText, "--block") => {
+                let text = value()?;
+                let number = text.parse().ok().filter(|number| *number > 0);
+                let number = number.ok_or_else(|| {
+                    format!("--block requires a number from 1, the last block, not '{text}'")
+                })?;
+                self.set_range(TextRange::Block { number })?;
+            }
+            (Verb::GetText, "--ansi") => self.ansi = true,
             (Verb::SendText | Verb::SendKey, word) if !word.starts_with('-') || word == "-" => {
                 self.words.push(word.to_owned());
             }
             _ => return Ok(false),
         }
         Ok(true)
+    }
+
+    fn set_range(&mut self, range: TextRange) -> Result<(), String> {
+        if self.range.is_some() {
+            return Err("get-text takes one of --screen, --history and --block".to_owned());
+        }
+        self.range = Some(range);
+        Ok(())
     }
 
     /// The action `verb` with these arguments.
@@ -420,6 +457,10 @@ impl Extras {
                 }
                 Action::SendKey { keys: self.words }
             }
+            Verb::GetText => Action::GetText {
+                range: self.range.unwrap_or_default(),
+                ansi: self.ansi,
+            },
         })
     }
 }
@@ -505,11 +546,36 @@ pub fn output(reply: Reply, json: bool) -> String {
         Reply::Focused(focused) if json => to_json(&focused),
         Reply::Focused(focused) if focused.raised => String::new(),
         Reply::Focused(_) => "the desktop may have left the window behind the others\n".to_owned(),
+        Reply::Text { text } if json => to_json(&serde_json::json!({ "text": text })),
+        Reply::Text { text } => lines(&text),
+        Reply::Block(block) if json => to_json(&block),
+        Reply::Block(block) => block_lines(&block),
         // The server asks the windows for the first one, and never forwards it; the
         // client answers the second itself.
         Reply::Described(_) | Reply::Open { .. } | Reply::Done if json => "{}\n".to_owned(),
         Reply::Described(_) | Reply::Open { .. } | Reply::Done => String::new(),
     }
+}
+
+/// `text` with its last line break, nothing for an empty one.
+fn lines(text: &str) -> String {
+    if text.is_empty() {
+        String::new()
+    } else {
+        format!("{text}\n")
+    }
+}
+
+/// The command of `block`, its output, then how it ended.
+fn block_lines(block: &BlockText) -> String {
+    let status = match (block.status, block.exit_code) {
+        (_, Some(code)) => format!("exit code {code}"),
+        (BlockStatus::Cancelled, None) => "cancelled".to_owned(),
+        (BlockStatus::Empty, None) => "no command".to_owned(),
+        (_, None) => "unknown exit code".to_owned(),
+    };
+    let command = block.command.as_deref().unwrap_or_default();
+    format!("{}{}[{status}]\n", lines(command), lines(&block.output))
 }
 
 #[expect(
@@ -769,6 +835,61 @@ mod tests {
     }
 
     #[test]
+    fn get_text_reads_the_screen_unless_told_otherwise() {
+        let get = |range, ansi| (Action::GetText { range, ansi }, false);
+        assert_eq!(action(&["get-text"]), get(TextRange::Screen, false));
+        assert_eq!(
+            action(&["get-text", "--screen", "--ansi"]),
+            get(TextRange::Screen, true)
+        );
+        assert_eq!(
+            action(&["get-text", "--pane", ID, "--history"]),
+            get(TextRange::History, false)
+        );
+        assert_eq!(
+            action(&["get-text", "--block", "2"]),
+            get(TextRange::Block { number: 2 }, false)
+        );
+    }
+
+    #[test]
+    fn texts_are_printed_as_they_are_or_as_json() {
+        let json =
+            |reply| -> serde_json::Value { serde_json::from_str(&output(reply, true)).unwrap() };
+        let text = |text: &str| Reply::Text { text: text.into() };
+        assert_eq!(output(text("a\n\x1b[31mb"), false), "a\n\x1b[31mb\n");
+        assert_eq!(output(text(""), false), "");
+        assert_eq!(json(text("a\nb")), serde_json::json!({ "text": "a\nb" }));
+
+        let block = |command: Option<&str>, output: &str, status, exit_code| {
+            Reply::Block(BlockText {
+                command: command.map(str::to_owned),
+                output: output.into(),
+                status,
+                exit_code,
+            })
+        };
+        let failed = block(Some("make"), "a\nb", BlockStatus::Failure, Some(2));
+        assert_eq!(output(failed.clone(), false), "make\na\nb\n[exit code 2]\n");
+        assert_eq!(
+            json(failed),
+            serde_json::json!({
+                "command": "make",
+                "output": "a\nb",
+                "status": "failure",
+                "exit_code": 2,
+            })
+        );
+        for (status, expected) in [
+            (BlockStatus::Unknown, "[unknown exit code]\n"),
+            (BlockStatus::Cancelled, "[cancelled]\n"),
+            (BlockStatus::Empty, "[no command]\n"),
+        ] {
+            assert_eq!(output(block(None, "", status, None), false), expected);
+        }
+    }
+
+    #[test]
     fn list_takes_a_target_and_the_json_flag() {
         assert_eq!(parsed(&["list"]), list(Target::default(), false));
         assert_eq!(parsed(&["list", "--json"]), list(Target::default(), true));
@@ -855,6 +976,11 @@ mod tests {
             (&["send-text", "a", "--stdin"], "not both"),
             (&["send-key"], "requires a key"),
             (&["send-key", "enter", "foo"], "unknown key 'foo'"),
+            (&["get-text", "--block", "0"], "a number from 1"),
+            (&["get-text", "--block", "last"], "a number from 1"),
+            (&["get-text", "--screen", "--history"], "takes one of"),
+            (&["get-text", "--", "x"], "unknown argument '--'"),
+            (&["list", "--ansi"], "unknown argument '--ansi'"),
         ] {
             let error = parsed(args).expect_err(expected);
             assert!(error.contains(expected), "{args:?}: {error}");

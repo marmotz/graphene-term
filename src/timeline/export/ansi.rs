@@ -18,14 +18,14 @@ pub fn render(document: &Document, lang: Lang) -> String {
 
 fn render_block(block: &ExportBlock, lang: Lang) -> String {
     let mut lines: Vec<String> = block.prompted_command().into_iter().collect();
-    lines.extend(
-        block
-            .lines
-            .iter()
-            .map(|spans| spans.iter().map(render_span).collect::<String>()),
-    );
+    lines.extend(block.lines.iter().map(|spans| render_line(spans)));
     lines.extend(block.status_line(lang));
     lines.iter().map(|line| format!("{line}\n")).collect()
+}
+
+/// One line, its style reset at its end.
+pub(crate) fn render_line(spans: &[Span]) -> String {
+    spans.iter().map(render_span).collect()
 }
 
 fn render_span(span: &Span) -> String {
@@ -33,7 +33,11 @@ fn render_span(span: &Span) -> String {
         (Flags::BOLD, "1"),
         (Flags::DIM, "2"),
         (Flags::ITALIC, "3"),
-        (Flags::ALL_UNDERLINES, "4"),
+        (Flags::UNDERLINE, "4"),
+        (Flags::DOUBLE_UNDERLINE, "4:2"),
+        (Flags::UNDERCURL, "4:3"),
+        (Flags::DOTTED_UNDERLINE, "4:4"),
+        (Flags::DASHED_UNDERLINE, "4:5"),
         (Flags::INVERSE, "7"),
         (Flags::HIDDEN, "8"),
         (Flags::STRIKEOUT, "9"),

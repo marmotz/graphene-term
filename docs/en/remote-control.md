@@ -3,7 +3,7 @@
 # Remote control
 
 The `graphene ctl` command talks to the running Graphene from a shell or a script. It
-lists the windows, tabs and panes, opens, closes and focuses them, and types in them.
+lists the windows, tabs and panes, opens, closes and focuses them, types in them and reads their text.
 
 `graphene ctl --help` lists the actions, and `graphene ctl <action> --help` the options of
 one of them.
@@ -138,6 +138,39 @@ prompt. `send-key` presses keys one after the other, written as in the
 
 Only the target pane receives them, even when the input goes to several panes.
 
+## Read a pane
+
+```bash
+graphene ctl get-text --match title:build
+graphene ctl get-text --pane "$pane" --history > history.txt
+graphene ctl get-text --pane "$pane" --block 1 --ansi
+```
+
+`get-text` prints the text of the target pane:
+
+| Option             | Text                                                                            |
+|--------------------|---------------------------------------------------------------------------------|
+| `--screen`         | The last lines, as many as the screen has, from the last clear on (by default)   |
+| `--history`        | Everything the pane keeps, [folded blocks](command-blocks.md) included           |
+| `--block <number>` | A finished command block: `1` is the last one, `2` the one before                |
+| `--ansi`           | Keeps the colors and attributes, as ANSI sequences; goes with the other options  |
+
+- Lines cut by the width of the pane are joined again, and the blanks at their end are left
+  out, as when you copy them.
+- The rows do not depend on what you scrolled or folded in the window. A full-screen
+  program, such as an editor, gives its own screen.
+- A block is its command, its output, then how it ended. The running command is not counted:
+  its output is in the screen and the history. The output is the one you would copy, without
+  the indentation common to all its lines; `--ansi` keeps it.
+
+```text
+cargo test
+error: could not compile `app`
+[exit code 101]
+```
+
+Blocks need the [shell integration](command-blocks.md#shell-integration).
+
 ## Use it in a script
 
 `--json` prints a JSON object. The one of `list` holds `windows`, each with its `tabs`,
@@ -154,13 +187,18 @@ graphene ctl list --json
 | Pane   | `id`, `title`, `cwd` and `command` (`null` when unknown), `active`                 |
 
 `new-window`, `new-tab` and `split` print the ids `window`, `tab` and `pane`; `focus` prints `raised`,
-`false` when the window may have stayed behind the others; the other actions print an empty
-object.
+`false` when the window may have stayed behind the others; `get-text` prints `text`, or, for a
+block, `command` (`null` when empty), `output`, `status` (`success`, `failure`, `unknown`,
+`cancelled` or `empty`) and `exit_code` (`null` when unknown); the other actions print an
+empty object.
 
 ```bash
 pane=$(graphene ctl split --json | jq -r .pane)
 graphene ctl send-text --pane "$pane" $'make\n'
+graphene ctl get-text --pane "$pane" --block 1 --json | jq .exit_code
 ```
+
+`send-text` does not wait for the command to end: until then, block 1 is the one before.
 
 Errors go to the standard error, and the exit code tells them apart:
 
@@ -187,7 +225,8 @@ The change applies to the next command, without restarting Graphene.
 
 ## Limits
 
-- A detached window is only listed: open it again before acting on it.
+- A detached window is only listed: open it again before acting on it or reading it.
+- A history of more than about 80 MB, colors included, is refused: read the screen or a block.
 - A window that does not answer within 2 seconds is given up with an error, but may still
   do the action later. A new window has 10 seconds to open.
 - A window that runs its programs itself, as the banner at its top says (see

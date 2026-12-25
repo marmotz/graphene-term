@@ -4,7 +4,7 @@
 
 La commande `graphene ctl` s'adresse au Graphene en cours d'exécution depuis un shell ou un
 script. Elle liste les fenêtres, les onglets et les panneaux, les ouvre, les ferme, leur
-donne le focus et y écrit.
+donne le focus, y écrit et lit leur texte.
 
 `graphene ctl --help` liste les actions, et `graphene ctl <action> --help` les options de
 l'une d'elles.
@@ -139,6 +139,39 @@ son invite. `send-key` appuie sur des touches l'une après l'autre, écrites com
 
 Seul le panneau cible les reçoit, même quand la saisie va à plusieurs panneaux.
 
+## Lire un panneau
+
+```bash
+graphene ctl get-text --match title:build
+graphene ctl get-text --pane "$pane" --history > history.txt
+graphene ctl get-text --pane "$pane" --block 1 --ansi
+```
+
+`get-text` affiche le texte du panneau cible :
+
+| Option             | Texte                                                                           |
+|--------------------|---------------------------------------------------------------------------------|
+| `--screen`         | Les dernières lignes, autant que l'écran en compte, depuis le dernier effacement (par défaut) |
+| `--history`        | Tout ce que le panneau garde, [blocs repliés](command-blocks.md) compris         |
+| `--block <nombre>` | Un bloc de commande terminé : `1` est le dernier, `2` l'avant-dernier            |
+| `--ansi`           | Garde les couleurs et les attributs, en séquences ANSI ; se combine aux autres options |
+
+- Les lignes coupées par la largeur du panneau sont recollées, et les blancs à leur fin
+  sont retirés, comme quand vous les copiez.
+- Les lignes ne dépendent pas de ce que vous avez fait défiler ou replié dans la fenêtre. Un
+  programme en plein écran, comme un éditeur, donne son propre écran.
+- Un bloc, c'est sa commande, sa sortie, puis la façon dont il s'est terminé. La commande en
+  cours ne compte pas : sa sortie est dans l'écran et l'historique. La sortie est celle que
+  vous copieriez, sans l'indentation commune à toutes ses lignes ; `--ansi` la garde.
+
+```text
+cargo test
+error: could not compile `app`
+[exit code 101]
+```
+
+Les blocs ont besoin de l'[intégration shell](command-blocks.md#intégration-shell).
+
 ## L'utiliser dans un script
 
 `--json` affiche un objet JSON. Celui de `list` contient `windows`, chacune avec ses
@@ -155,13 +188,18 @@ graphene ctl list --json
 | Panneau | `id`, `title`, `cwd` et `command` (`null` quand ils sont inconnus), `active`      |
 
 `new-window`, `new-tab` et `split` affichent les identifiants `window`, `tab` et `pane` ;
-`focus` affiche `raised`, `false` quand la fenêtre a pu rester derrière les autres ; les autres actions
-affichent un objet vide.
+`focus` affiche `raised`, `false` quand la fenêtre a pu rester derrière les autres ; `get-text`
+affiche `text` ou, pour un bloc, `command` (`null` si elle est vide), `output`, `status`
+(`success`, `failure`, `unknown`, `cancelled` ou `empty`) et `exit_code` (`null` s'il est
+inconnu) ; les autres actions affichent un objet vide.
 
 ```bash
 pane=$(graphene ctl split --json | jq -r .pane)
 graphene ctl send-text --pane "$pane" $'make\n'
+graphene ctl get-text --pane "$pane" --block 1 --json | jq .exit_code
 ```
+
+`send-text` n'attend pas la fin de la commande : d'ici là, le bloc 1 est le précédent.
 
 Les erreurs vont sur la sortie d'erreur, et le code de sortie les distingue :
 
@@ -189,7 +227,9 @@ Le changement s'applique à la commande suivante, sans redémarrer Graphene.
 
 ## Limites
 
-- Une fenêtre détachée est seulement listée : rouvrez-la avant d'agir dessus.
+- Une fenêtre détachée est seulement listée : rouvrez-la avant d'agir dessus ou de la lire.
+- Un historique de plus de 80 Mo environ, couleurs comprises, est refusé : lisez l'écran ou
+  un bloc.
 - Une fenêtre qui ne répond pas en 2 secondes est abandonnée avec une erreur, mais peut
   encore exécuter l'action plus tard. Une nouvelle fenêtre a 10 secondes pour s'ouvrir.
 - Une fenêtre qui fait tourner ses programmes elle-même, comme le dit le bandeau en haut

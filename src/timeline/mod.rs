@@ -13,6 +13,7 @@ pub mod block_selection;
 pub mod bookmarks;
 pub mod export;
 pub mod fold_animation;
+pub mod pane_text;
 pub mod shell_integration;
 pub mod signals;
 pub mod ssh;

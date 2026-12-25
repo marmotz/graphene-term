@@ -5,7 +5,8 @@
 # Controllo remoto
 
 Il comando `graphene ctl` parla con il Graphene in esecuzione da una shell o da uno script.
-Elenca le finestre, le schede e i riquadri, li apre, li chiude, dà loro il focus e vi scrive.
+Elenca le finestre, le schede e i riquadri, li apre, li chiude, dà loro il focus, vi scrive
+e ne legge il testo.
 
 `graphene ctl --help` elenca le azioni, e `graphene ctl <azione> --help` le opzioni di una
 di esse.
@@ -141,6 +142,39 @@ trattino.
 
 Solo il riquadro di destinazione li riceve, anche quando l'input va a più riquadri.
 
+## Leggere un riquadro
+
+```bash
+graphene ctl get-text --match title:build
+graphene ctl get-text --pane "$pane" --history > history.txt
+graphene ctl get-text --pane "$pane" --block 1 --ansi
+```
+
+`get-text` mostra il testo del riquadro di destinazione:
+
+| Opzione            | Testo                                                                           |
+|--------------------|---------------------------------------------------------------------------------|
+| `--screen`         | Le ultime righe, tante quante ne ha lo schermo, dall'ultima cancellazione (predefinito) |
+| `--history`        | Tutto ciò che il riquadro conserva, [blocchi compressi](command-blocks.md) inclusi |
+| `--block <numero>` | Un blocco di comando terminato: `1` è l'ultimo, `2` quello prima                 |
+| `--ansi`           | Conserva colori e attributi, come sequenze ANSI; si combina con le altre opzioni |
+
+- Le righe tagliate dalla larghezza del riquadro vengono riunite, e gli spazi alla loro fine
+  tolti, come quando le copi.
+- Le righe non dipendono da ciò che hai fatto scorrere o compresso nella finestra. Un
+  programma a schermo intero, come un editor, dà il proprio schermo.
+- Un blocco è il suo comando, il suo output, poi com'è terminato. Il comando in esecuzione
+  non conta: il suo output è nello schermo e nella cronologia. L'output è quello che
+  copieresti, senza il rientro comune a tutte le sue righe; `--ansi` lo conserva.
+
+```text
+cargo test
+error: could not compile `app`
+[exit code 101]
+```
+
+I blocchi richiedono l'[integrazione con la shell](command-blocks.md#integrazione-con-la-shell).
+
 ## Usarlo in uno script
 
 `--json` mostra un oggetto JSON. Quello di `list` contiene `windows`, ognuna con le sue
@@ -157,13 +191,18 @@ graphene ctl list --json
 | Riquadro | `id`, `title`, `cwd` e `command` (`null` quando sono sconosciuti), `active`      |
 
 `new-window`, `new-tab` e `split` mostrano gli identificatori `window`, `tab` e `pane`;
-`focus` mostra `raised`, `false` quando la finestra può essere rimasta dietro le altre; le altre azioni
-mostrano un oggetto vuoto.
+`focus` mostra `raised`, `false` quando la finestra può essere rimasta dietro le altre; `get-text`
+mostra `text` o, per un blocco, `command` (`null` se vuoto), `output`, `status` (`success`,
+`failure`, `unknown`, `cancelled` o `empty`) e `exit_code` (`null` se sconosciuto); le altre
+azioni mostrano un oggetto vuoto.
 
 ```bash
 pane=$(graphene ctl split --json | jq -r .pane)
 graphene ctl send-text --pane "$pane" $'make\n'
+graphene ctl get-text --pane "$pane" --block 1 --json | jq .exit_code
 ```
+
+`send-text` non aspetta la fine del comando: fino ad allora, il blocco 1 è il precedente.
 
 Gli errori vanno sullo standard error, e il codice di uscita li distingue:
 
@@ -191,7 +230,9 @@ La modifica vale dal comando successivo, senza riavviare Graphene.
 
 ## Limiti
 
-- Una finestra staccata è soltanto elencata: riaprila prima di agire su di essa.
+- Una finestra staccata è soltanto elencata: riaprila prima di agire su di essa o leggerla.
+- Una cronologia di oltre 80 MB circa, colori inclusi, viene rifiutata: leggi lo schermo o
+  un blocco.
 - Una finestra che non risponde entro 2 secondi viene abbandonata con un errore, ma può
   ancora eseguire l'azione più tardi. Una nuova finestra ha 10 secondi per aprirsi.
 - Una finestra che esegue da sola i suoi programmi, come dice l'avviso in alto (vedi

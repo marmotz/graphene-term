@@ -208,8 +208,8 @@ fn strip_placeholders(text: &str) -> String {
 /// trailing whitespace removed from every line, common indentation of non-blank lines
 /// removed, no trailing newline.
 pub fn clean_copied_text(text: &str) -> String {
-    let text = strip_placeholders(text);
-    let lines: Vec<&str> = text.split('\n').map(str::trim_end).collect();
+    let text = trim_copied_text(text);
+    let lines: Vec<&str> = text.split('\n').collect();
 
     let indent_of = |line: &str| line.len() - line.trim_start().len();
     let common = lines
@@ -219,13 +219,24 @@ pub fn clean_copied_text(text: &str) -> String {
         .reduce(|acc, indent| common_prefix(acc, indent))
         .unwrap_or("");
 
-    let mut cleaned = lines
+    lines
         .iter()
         .map(|line| line.strip_prefix(common).unwrap_or(line))
         .collect::<Vec<_>>()
-        .join("\n");
-    cleaned.truncate(cleaned.trim_end_matches('\n').len());
-    cleaned
+        .join("\n")
+}
+
+/// `text` without the image placeholders, the whitespace at the end of its lines and the
+/// blank lines at its end; its indentation is kept.
+pub fn trim_copied_text(text: &str) -> String {
+    let text = strip_placeholders(text);
+    let mut trimmed = String::with_capacity(text.len());
+    for line in text.split('\n') {
+        trimmed.push_str(line.trim_end());
+        trimmed.push('\n');
+    }
+    trimmed.truncate(trimmed.trim_end_matches('\n').len());
+    trimmed
 }
 
 /// Longest common prefix of two strings, compared character by character.

@@ -83,8 +83,9 @@ décommenter la ligne ci-dessous.
   [onglets et panneaux](docs/fr/tabs-and-panes.md#fermeture-et-confirmation).
 - **Pilotage** : depuis la ligne de commande ou un script, `graphene ctl` liste les
   fenêtres, onglets et panneaux avec leurs répertoires et leurs commandes en cours, ouvre
-  des fenêtres et des onglets, divise, ferme les panneaux ou leur donne le focus, et y tape
-  du texte ou des touches, avec une sortie JSON : [pilotage](docs/fr/remote-control.md).
+  des fenêtres et des onglets, divise, ferme les panneaux ou leur donne le focus, y tape du
+  texte ou des touches, et lit leur écran, leur historique ou leurs blocs de commande, avec
+  une sortie JSON : [pilotage](docs/fr/remote-control.md).
 - **Taille de police par panneau**, avec `Ctrl+=` / `Ctrl+-` ou `Ctrl` + molette :
   [raccourcis clavier](docs/fr/keybindings.md#défilement-et-taille-de-police).
 - **Ligatures** et fonctionnalités OpenType des polices :
