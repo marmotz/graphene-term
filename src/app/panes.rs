@@ -14,6 +14,7 @@ use crate::state::session::{Placement, SESSION_VERSION, WindowKind, WindowSnapsh
 use crate::state::window_state::{self, WindowState};
 use crate::terminal::layout::GridLayout;
 use crate::terminal::pane::Pane;
+use crate::terminal::tmux;
 use crate::terminal::{EventProxy, PaneId, SpawnSpec, Terminal};
 use crate::workspace::tree::Axis;
 use crate::workspace::{self, Workspace};
@@ -341,6 +342,9 @@ impl Session {
     /// [`Session::end_window`]).
     pub(super) fn close_pane(&mut self, id: PaneId, event_loop: &ActiveEventLoop) {
         // The tabs of the session it controls go with it: tmux keeps them.
+        if let Some(pane) = self.workspace.pane(id) {
+            tmux::leave([&pane.terminal.tmux]);
+        }
         self.close_tmux_tabs(id);
         // The closed pane's selection, and a divider of the tree it leaves, are dropped.
         // A dragged tab may be the one closing: the drag is dropped. A dragged pane is

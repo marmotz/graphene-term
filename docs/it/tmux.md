@@ -59,10 +59,16 @@ collegamento con tmux. Le schede della sessione si aprono dopo la sua.
 
 - **Scollega**, nel riquadro di controllo, chiude le schede della sessione. tmux conserva la
   sessione e i suoi programmi.
-- Chiudere il riquadro di controllo fa lo stesso.
-- **Forza l’uscita** serve quando tmux non risponde più.
+- Chiudere il riquadro di controllo, o la finestra con **Arresta tutto**, fa lo stesso.
+- **Forza l’uscita** serve quando tmux non risponde più, per esempio dopo una connessione `ssh`
+  persa.
 
 `tmux -CC attach-session` riporta le schede, con la loro cronologia.
+
+Non serve digitarlo quando il riquadro di controllo continua
+[in background](tabs-and-panes.md#chiusura-e-conferma): dopo un crash, una finestra chiusa con
+**Mantieni in background** o un aggiornamento di Graphene, le schede della sessione tornano da
+sole, come tmux le ha in quel momento, con la dimensione del carattere che avevano.
 
 ## Limiti
 
@@ -74,6 +80,14 @@ collegamento con tmux. Le schede della sessione si aprono dopo la sua.
 - I [blocchi di comandi](command-blocks.md) e l'[editor di input](input-editor.md) non funzionano
   nei riquadri di tmux.
 - `tmux -CC` avviato in un riquadro di tmux viene lasciato subito: lì usa `tmux` senza `-CC`.
-- Le schede di tmux non fanno parte della sessione ripristinata: ricollegati.
+- Una volta fermati i programmi della finestra, una
+  [sessione ripristinata](configuration.md#window) apre una shell al posto del riquadro di
+  controllo: ricollegati.
+- In alcune disposizioni annidate, tmux non ha un comando per spostare un dato bordo: resta
+  dov'è. Sposta un altro bordo della finestra, o cambia la disposizione.
+- Un riquadro che scrive più in fretta di quanto Graphene legga, con oltre 10 secondi di ritardo,
+  salta a ciò che mostra ora e alla cronologia conservata da tmux.
+- [`graphene ctl`](remote-control.md) non digita nulla in un riquadro di controllo: usa
+  `tmux send-keys`.
 - Con tmux 3.6 o precedente, un programma che attende già un testo incollato quando ti colleghi lo
   riceve come se fosse digitato, finché non ridisegna il suo prompt.

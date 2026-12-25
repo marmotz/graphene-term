@@ -173,6 +173,8 @@ pub struct Pane {
     pub hold: Hold,
     /// The tmux session the pane controls, `None` outside of `tmux -CC`.
     pub tmux: Option<ControlSession>,
+    /// The font offset of the session to come, the one it had before the window was closed.
+    pub tmux_font_offset: f32,
     /// The open search bar, `None` while it is closed.
     pub search: Option<SearchState>,
     /// The hint mode, `None` while it is off.
@@ -259,6 +261,7 @@ impl Pane {
             progress_seen: None,
             hold: Hold::Off,
             tmux: None,
+            tmux_font_offset: 0.0,
             search: None,
             hints: None,
             sent_keys: SentKeys::default(),

@@ -14,10 +14,10 @@ use crate::renderer::chrome::tmux_card::{
 };
 use crate::terminal::layout::GridLayout;
 use crate::terminal::pane::Pane;
-use crate::terminal::tmux::command::Window;
+use crate::terminal::tmux::command::{self, Window};
 use crate::terminal::tmux::pane::grid_size;
 use crate::terminal::tmux::session::{ControlSession, Step};
-use crate::terminal::tmux::{Notification, TmuxEvent, layout};
+use crate::terminal::tmux::{self, Notification, Request, TmuxEvent, layout};
 use crate::terminal::{EventProxy, PaneId, Terminal};
 use crate::workspace::Workspace;
 use crate::workspace::tmux::WindowLayout;
@@ -42,11 +42,15 @@ impl Session {
         };
         let steps = match event {
             TmuxEvent::Started => {
-                pane.tmux = Some(ControlSession::default());
+                let font_offset = std::mem::take(&mut pane.tmux_font_offset);
+                pane.tmux = Some(ControlSession::new(font_offset));
                 // What the mouse and the search were doing in the pane is over.
                 pane.clear_selection();
                 pane.close_search();
-                vec![ControlSession::FIRST]
+                if !pane.terminal.tmux.greet() {
+                    log::debug!("tmux left its control mode at once");
+                }
+                Vec::new()
             }
             TmuxEvent::Exited(reason) => {
                 if pane.tmux.take().is_none() {
@@ -61,6 +65,7 @@ impl Session {
             },
         };
         if *event == TmuxEvent::Started {
+            self.measure_tmux_cells();
             self.want_tmux_size(self.geometry());
         }
         self.run_tmux_steps(id, steps);
@@ -347,6 +352,7 @@ impl Session {
                         show_windows(workspace, session, id, &windows, spawn);
                     });
                 }
+                Step::Resume(tmux_pane) => self.resume_tmux_pane(id, tmux_pane),
                 Step::Show(window) => {
                     let session = self.workspace.pane_mut(id).and_then(|p| p.tmux.as_mut());
                     if let Some(session) = session {
@@ -358,6 +364,33 @@ impl Session {
                 }
             }
         }
+    }
+
+    /// tmux paused `tmux_pane`, a pane of the session of `control`, whose output was read too
+    /// slowly: it goes on, from what the pane now shows.
+    fn resume_tmux_pane(&self, control: PaneId, tmux_pane: u32) {
+        let Some(control) = self.workspace.pane(control) else {
+            return;
+        };
+        let shown = control
+            .tmux
+            .as_ref()
+            .and_then(|session| self.workspace.pane(*session.panes.get(&tmux_pane)?));
+        match shown {
+            Some(pane) => pane.terminal.resume_tmux(),
+            // It is captured once it is shown.
+            None => {
+                control
+                    .terminal
+                    .tmux
+                    .send(&command::continue_pane(tmux_pane), Request::Done);
+            }
+        }
+    }
+
+    /// Detaches the tmux sessions of the window before its programs stop.
+    pub(super) fn leave_tmux_sessions(&self) {
+        tmux::leave(self.workspace.panes().map(|(_, pane)| &pane.terminal.tmux));
     }
 
     /// The card of the pane `id` appears, changes or goes away.

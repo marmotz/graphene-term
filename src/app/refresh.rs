@@ -86,7 +86,7 @@ impl Session {
     }
 
     /// Measures the cells the tabs of each tmux session are laid out with.
-    fn measure_tmux_cells(&mut self) {
+    pub(super) fn measure_tmux_cells(&mut self) {
         let offsets: Vec<_> = self
             .workspace
             .panes()

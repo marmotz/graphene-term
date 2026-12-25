@@ -61,10 +61,17 @@ Verbindung zu tmux. Die Tabs der Sitzung öffnen sich hinter seinem Tab.
 
 - **Trennen** auf der Karte des Steuerbereichs schließt die Tabs der Sitzung. tmux behält die
   Sitzung und ihre Programme.
-- Das Schließen des Steuerbereichs bewirkt dasselbe.
-- **Beenden erzwingen** ist für ein tmux gedacht, das nicht mehr antwortet.
+- Das Schließen des Steuerbereichs, oder des Fensters mit **Alle beenden**, bewirkt dasselbe.
+- **Beenden erzwingen** ist für ein tmux gedacht, das nicht mehr antwortet, etwa nach einer
+  verlorenen `ssh`-Verbindung.
 
 `tmux -CC attach-session` bringt die Tabs mit ihrem Verlauf zurück.
+
+Sie müssen es nicht eingeben, wenn der Steuerbereich
+[im Hintergrund](tabs-and-panes.md#schließen-und-bestätigung) weiterläuft: Nach einem Absturz,
+einem mit **Im Hintergrund behalten** geschlossenen Fenster oder einem Update von Graphene kommen
+die Tabs der Sitzung von selbst zurück, so wie tmux sie dann hat, mit ihrer bisherigen
+Schriftgröße.
 
 ## Grenzen
 
@@ -79,6 +86,15 @@ Verbindung zu tmux. Die Tabs der Sitzung öffnen sich hinter seinem Tab.
   in den Bereichen von tmux nicht.
 - Ein in einem tmux-Bereich gestartetes `tmux -CC` wird sofort verlassen: Verwenden Sie dort
   `tmux` ohne `-CC`.
-- Die Tabs von tmux gehören nicht zur wiederhergestellten Sitzung: Verbinden Sie sich erneut.
+- Sind die Programme des Fensters beendet, öffnet eine
+  [wiederhergestellte Sitzung](configuration.md#window) eine Shell anstelle des Steuerbereichs:
+  Verbinden Sie sich erneut.
+- In einigen verschachtelten Anordnungen hat tmux keinen Befehl, um einen bestimmten Rand zu
+  verschieben: Er bleibt, wo er ist. Verschieben Sie einen anderen Rand des Fensters oder ändern
+  Sie die Anordnung.
+- Ein Bereich, der schneller schreibt, als Graphene liest, und mehr als 10 Sekunden im Rückstand
+  ist, springt zu dem, was er jetzt zeigt, und zum Verlauf, den tmux behalten hat.
+- [`graphene ctl`](remote-control.md) tippt nichts in einen Steuerbereich: Verwenden Sie
+  `tmux send-keys`.
 - Mit tmux 3.6 oder älter erhält ein Programm, das beim Verbinden schon auf eingefügten Text
   wartet, diesen wie getippt, bis es seine Eingabezeile neu zeichnet.

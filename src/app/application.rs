@@ -64,7 +64,7 @@ use super::attach::{Attaching, LayoutSync, WindowGone, spawn_attached_window};
 use super::layouts::{Opening, opening, restored_pane};
 use super::panes::{PaneStart, launch_spec, with_program};
 use super::quick::{QuickState, WindowMode};
-use super::restart::Plan;
+use super::restart::{Plan, stops_programs};
 use super::{APPEARANCE_STARTUP_WAIT, DEFAULT_TITLE, Session, control, hotkey, quick, redraw};
 
 /// Window size asked on the command line, in cells of the first pane's grid. A
@@ -947,6 +947,10 @@ impl ApplicationHandler<UserEvent> for App {
         // in the server.
         let mut reopened = false;
         if let Some(session) = &self.session {
+            if stops_programs(session.restart.as_ref(), session.keep_programs) {
+                // Their programs go on in tmux.
+                session.leave_tmux_sessions();
+            }
             match &session.restart {
                 Some(reopen) => {
                     reopened = session.hand_window_over(reopen);

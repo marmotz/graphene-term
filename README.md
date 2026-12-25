@@ -76,7 +76,7 @@ uncomment the line below.
   [tabs and panes](docs/en/tabs-and-panes.md#closing-and-confirmation).
 - **tmux sessions**: run `tmux -CC` and the windows and panes of the session are tabs and
   panes of Graphene, with their history, even through `ssh`. Split, move, resize, rename and
-  close them as any other: [tmux sessions](docs/en/tmux.md).
+  close them as any other; they come back by themselves after a crash or an update: [tmux sessions](docs/en/tmux.md).
 - **Remote control**: from the command line or a script, `graphene ctl` lists the windows,
   tabs and panes with their directories and running commands, opens windows and tabs, with a
   profile or a whole layout, splits, focuses and closes panes, types text or keys in them, reads their screen,

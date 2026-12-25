@@ -262,7 +262,7 @@ pub struct OutputReader {
     received: u64,
     /// The last byte parsed was `ESC`: a `\` first in the next bytes ends a sequence.
     after_esc: bool,
-    /// Kitty images rewritten in line since the last [`take_patches`](Self::take_patches).
+    /// Changes to the journal since the last [`take_patches`](Self::take_patches).
     patches: Vec<OutputPatch>,
     /// Takes the protocol of `tmux -CC` out of the output.
     detector: Detector,
@@ -272,6 +272,11 @@ pub struct OutputReader {
     tmux_steps: Vec<TmuxStep>,
     /// Bytes of the protocol among those parsed since the last [`shows`](Self::shows).
     hidden: usize,
+    /// Offset of the first byte of the protocol the journal of the pane still holds, while
+    /// in control mode.
+    protocol: u64,
+    /// The journal lost the start of the mode: the next patch puts it back.
+    unmarked: bool,
 }
 
 /// A piece of the tmux protocol, waiting for the terminal to be released.
@@ -281,11 +286,12 @@ enum TmuxStep {
     Exit,
 }
 
-/// A kitty image sequence of the output sent by temporary file or shared memory, and
-/// its in-line form: the journal of the pane on the multiplexing server replaces
-/// `start..end` (absolute offsets) with `bytes`, since the source is gone when it is
-/// replayed. The bytes after it move by the change in length, and so does the count
-/// of the reader.
+/// A change to the output kept by the journal of the pane: a kitty image sequence sent by
+/// temporary file or shared memory gets its in-line form, and the lines of the tmux protocol
+/// already read go away. The journal of the pane on the multiplexing server replaces
+/// `start..end` (absolute offsets) with `bytes`, since the source of the image is gone when
+/// it is replayed, and what tmux told is no longer true. The bytes after it move by the
+/// change in length, and so does the count of the reader.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OutputPatch {
     pub start: u64,
@@ -315,6 +321,8 @@ impl OutputReader {
             tmux: None,
             tmux_steps: Vec::new(),
             hidden: 0,
+            protocol: 0,
+            unmarked: false,
         }
     }
 
@@ -332,8 +340,9 @@ impl OutputReader {
     }
 
     /// Whether the kitty images sent by temporary file or shared memory are rewritten in
-    /// line, as [`OutputPatch`]es: on for a pane of the multiplexing server, off while
-    /// its journal is replayed (the journal already holds what it can of them).
+    /// line, and the tmux protocol forgotten, as [`OutputPatch`]es: on for a pane of the
+    /// multiplexing server, whose journal takes them; off while its kept ranges, which the
+    /// server does not patch, are replayed.
     pub fn set_inline_images(&mut self, inline: bool) {
         self.graphics.set_inline_media(inline);
     }
@@ -349,7 +358,7 @@ impl OutputReader {
         self.graphics.inline_media()
     }
 
-    /// The images rewritten in line since the last call, in stream order.
+    /// The changes to the journal since the last call, in stream order.
     pub fn take_patches(&mut self) -> Vec<OutputPatch> {
         std::mem::take(&mut self.patches)
     }
@@ -389,25 +398,43 @@ impl OutputReader {
     ) -> Option<Vec<u8>> {
         if let Some(gateway) = &self.tmux
             && gateway.handle().take_forced()
+            && self.detector.in_control()
         {
             self.detector.leave();
+            if self.inline_images() {
+                // With its start: replayed, the journal would enter the mode again.
+                let start = self.protocol.saturating_sub(detect::ENTER.len() as u64);
+                self.patch(start, self.received, Vec::new());
+            }
         }
         for piece in terminated_pieces(bytes, self.after_esc) {
+            // Offset of the end of each chunk.
+            let mut at = self.received - self.detector.held() as u64;
             self.received += piece.len() as u64;
             timeline.set_offset(self.received);
             for chunk in self.detector.feed(piece) {
                 let bytes = match chunk {
-                    detect::Chunk::Terminal(bytes) => bytes,
+                    detect::Chunk::Terminal(bytes) => {
+                        at += bytes.len() as u64;
+                        bytes
+                    }
                     detect::Chunk::Control(bytes) => {
+                        at += bytes.len() as u64;
                         self.hidden += bytes.len();
                         self.keep_tmux(&bytes);
                         continue;
                     }
                     detect::Chunk::Enter => {
+                        at += detect::ENTER.len() as u64;
+                        self.protocol = at;
                         self.tmux_steps.push(TmuxStep::Enter);
                         continue;
                     }
                     detect::Chunk::Exit => {
+                        // At once, for the blocks that follow to have their offsets.
+                        self.forget_protocol(at);
+                        at = self.protocol + detect::EXIT.len() as u64;
+                        timeline.set_offset(self.received);
                         self.tmux_steps.push(TmuxStep::Exit);
                         continue;
                     }
@@ -432,9 +459,8 @@ impl OutputReader {
                 bytes.extend_from_slice(b"\x1b_G");
                 bytes.extend_from_slice(&inline.payload);
                 bytes.extend_from_slice(b"\x1b\\");
-                self.received = start + bytes.len() as u64;
+                self.patch(start, end, bytes);
                 timeline.set_offset(self.received);
-                self.patches.push(OutputPatch { start, end, bytes });
             }
         }
         timeline.scan_triggers(term);
@@ -447,6 +473,54 @@ impl OutputReader {
             replies.get_or_insert_with(Vec::new).extend(keyboard);
         }
         replies
+    }
+
+    /// Has the journal replace `start..end` with `bytes`, and counts what follows from there.
+    fn patch(&mut self, start: u64, end: u64, bytes: Vec<u8>) {
+        self.received = self.received - (end - start) + bytes.len() as u64;
+        self.patches.push(OutputPatch { start, end, bytes });
+    }
+
+    /// Takes the protocol up to the offset `end` out of the journal, except the start of the
+    /// mode, which a replay needs to find itself in it.
+    fn forget_protocol(&mut self, end: u64) {
+        if !self.inline_images() {
+            self.protocol = end;
+            return;
+        }
+        let start = self.protocol;
+        let mark = if std::mem::take(&mut self.unmarked) {
+            detect::ENTER.to_vec()
+        } else {
+            Vec::new()
+        };
+        if end > start || !mark.is_empty() {
+            self.protocol = start + mark.len() as u64;
+            self.patch(start, end, mark);
+        }
+    }
+
+    /// Takes the whole messages of tmux read so far out of the journal: tmux tells its state
+    /// again to the next window. The message in progress stays, for that window to read its
+    /// end. To call once they are dispatched.
+    pub fn forget_tmux(&mut self) {
+        if !self.detector.in_control() {
+            return;
+        }
+        let Some(gateway) = &self.tmux else {
+            return;
+        };
+        let kept = (gateway.unfinished() + self.detector.held()) as u64;
+        self.forget_protocol(self.received - kept);
+    }
+
+    /// The output to come, replayed from the offset given to [`OutputReader::seek`], starts
+    /// inside the tmux protocol.
+    pub fn start_in_tmux(&mut self) {
+        self.detector = Detector::inside();
+        self.protocol = self.received;
+        self.unmarked = true;
+        self.tmux_steps.push(TmuxStep::Enter);
     }
 
     /// Keeps `bytes` of the tmux protocol for the gateway, if there is one.
@@ -502,6 +576,7 @@ impl OutputReader {
     pub fn leave_tmux(&mut self) {
         self.detector.leave();
         self.tmux_steps.clear();
+        self.unmarked = false;
     }
 
     /// Whether some of the last `parsed` bytes, those since the last call, reach the
@@ -1123,7 +1198,8 @@ mod tests {
         let script = r#"stty raw -echo
 printf '\033P1000p%%begin 1 1 0\r\n%%end 1 1 0\r\n'
 IFS= read -r line
-printf '%%begin 2 2 1\r\ngot %s\r\n%%end 2 2 1\r\n%%exit\r\n\033\\back' "$line"
+line=${line#*\'}
+printf '%%begin 2 2 1\r\n%s\r\n%%end 2 2 1\r\n%%exit\r\n\033\\back' "${line%\'}"
 sleep 5"#;
         let options = tty::Options {
             shell: Some(tty::Shell::new(
@@ -1162,12 +1238,12 @@ sleep 5"#;
         let thread = pty_loop.spawn();
         let next = || events.recv_timeout(std::time::Duration::from_secs(10));
         assert_eq!(next(), Ok(TmuxEvent::Started));
-        assert!(handle.send("display-message -p x", Request::Version));
+        assert!(handle.greet());
         assert_eq!(
             next(),
             Ok(TmuxEvent::Reply {
                 request: Request::Version,
-                result: Ok(vec!["got display-message -p x".into()]),
+                result: Ok(vec!["#{version}".into()]),
             })
         );
         assert_eq!(next(), Ok(TmuxEvent::Exited(None)));
@@ -1180,7 +1256,7 @@ sleep 5"#;
     /// without tmux.
     #[test]
     fn a_real_tmux_shows_its_history_and_takes_keys() {
-        use super::super::tmux::command::{self, CapturePart};
+        use super::super::tmux::command;
         use super::super::tmux::layout::parse;
         use super::super::tmux::pane::PaneOutput;
         use super::super::tmux::session::{ControlSession, Step};
@@ -1259,7 +1335,10 @@ sleep 5"#;
                         lock(&output).resize(size(cell.width as usize, cell.height as usize));
                     }
                     let steps = match event {
-                        TmuxEvent::Started => vec![ControlSession::FIRST],
+                        TmuxEvent::Started => {
+                            assert!(handle.greet());
+                            Vec::new()
+                        }
                         event => session.apply(&event),
                     };
                     for step in steps {
@@ -1267,6 +1346,7 @@ sleep 5"#;
                             Step::Send(command, request) => assert!(handle.send(&command, request)),
                             Step::TooOld(version) => panic!("tmux is too old: {version:?}"),
                             Step::Show(window) => panic!("no window was opened: {window}"),
+                            Step::Resume(pane) => panic!("%{pane} was read too slowly"),
                             Step::Windows(windows) => {
                                 assert_eq!(windows.len(), 1);
                                 let cell = parse(&windows[0].visible).unwrap();
@@ -1274,12 +1354,7 @@ sleep 5"#;
                                 lock(&output).resize(cells);
                                 let number = windows[0].pane;
                                 handle.register(number, output.clone());
-                                let capture: Vec<(String, Request)> = command::capture(number, 100)
-                                    .into_iter()
-                                    .map(|(command, part): (String, CapturePart)| {
-                                        (command, Request::Capture { pane: number, part })
-                                    })
-                                    .collect();
+                                let capture = command::capture_requests(number, 100);
                                 assert!(handle.send_all(&capture));
                                 *pane = Some(number);
                             }

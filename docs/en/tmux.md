@@ -57,10 +57,16 @@ tmux. The tabs of the session open after its tab.
 
 - **Detach**, on the card of the control pane, closes the tabs of the session. tmux keeps the
   session and its programs.
-- Closing the control pane does the same.
-- **Force exit** is for a tmux that no longer answers.
+- Closing the control pane, or the window with **Stop all**, does the same.
+- **Force exit** is for a tmux that no longer answers, after a lost `ssh` connection for
+  instance.
 
 `tmux -CC attach-session` brings the tabs back, with their history.
+
+You do not have to type it when the control pane goes on
+[in the background](tabs-and-panes.md#closing-and-confirmation): after a crash, a window closed
+with **Keep in background** or an update of Graphene, the tabs of the session come back by
+themselves, as tmux has them then, with the font size they had.
 
 ## Limits
 
@@ -72,6 +78,12 @@ tmux. The tabs of the session open after its tab.
 - [Command blocks](command-blocks.md) and the [input editor](input-editor.md) do not work in
   the panes of tmux.
 - `tmux -CC` started in a pane of tmux is left at once: use `tmux` without `-CC` there.
-- The tabs of tmux are not part of the restored session: attach again.
+- Once the programs of the window stopped, a [restored session](configuration.md#window) opens
+  a shell in place of the control pane: attach again.
+- In a few nested layouts, tmux has no command to move a given border: it stays where it is.
+  Move another border of the window, or change the layout.
+- A pane that writes faster than Graphene reads, by more than 10 seconds, jumps to what it shows
+  now and to the history tmux kept.
+- [`graphene ctl`](remote-control.md) types nothing in a control pane: use `tmux send-keys`.
 - With tmux 3.6 or older, a program already waiting for a paste when you attach gets the
   pasted text as if it were typed, until it redraws its prompt.

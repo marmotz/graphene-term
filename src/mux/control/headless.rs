@@ -95,6 +95,7 @@ fn replay(recording: &Recording, config: Config) -> Replayed {
         recorded: None,
         folds: Vec::new(),
         bookmarks: recording.saved.bookmarks.clone(),
+        tmux_control: recording.saved.tmux_control,
     };
     for segment in &recording.kept {
         output.replay_kept(segment.start, &segment.bytes);

@@ -17,8 +17,6 @@ use super::{Notification, Request, TmuxEvent};
 /// Lists what [`ControlSession`] shows: the name comes last, it may hold spaces.
 const SUMMARY: &str = "display-message -p '#{session_windows} #{host} #{session_name}'";
 
-const DETACH: &str = "detach-client";
-
 /// Subscriptions to the current command and directory of the panes, by name and format.
 const COMMAND: (&str, &str) = ("graphene-command", "#{pane_current_command}");
 const DIRECTORY: (&str, &str) = ("graphene-dir", "#{pane_current_path}");
@@ -26,6 +24,10 @@ const DIRECTORY: (&str, &str) = ("graphene-dir", "#{pane_current_path}");
 /// How long the size of the window has to stay the same before tmux is told: every program
 /// of the session redraws then.
 const SIZE_CALM: Duration = Duration::from_millis(100);
+
+/// How late the output of a pane may be, in seconds, before tmux stops sending it: the window
+/// then catches up with a capture instead of reading everything.
+const PAUSE_AFTER: u32 = 10;
 
 /// The session of a control pane.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -121,6 +123,8 @@ pub enum Step {
     Windows(Vec<Window>),
     /// This window is to be shown, as soon as it has its tab.
     Show(u32),
+    /// tmux paused this pane, whose output goes on once it was captured again.
+    Resume(u32),
 }
 
 impl Step {
@@ -130,8 +134,14 @@ impl Step {
 }
 
 impl ControlSession {
-    /// The first command of a session.
-    pub const FIRST: Step = Step::Send(Cow::Borrowed(command::VERSION), Request::Version);
+    /// A session whose panes have the font offset `font_offset`.
+    pub fn new(font_offset: f32) -> Self {
+        Self {
+            font_offset,
+            ..Self::default()
+        }
+    }
+
     /// Lists the windows again, when tmux does not tell a change.
     pub const LIST: Step = Step::Send(Cow::Borrowed(command::LIST_WINDOWS), Request::Windows);
 
@@ -210,7 +220,10 @@ impl ControlSession {
     fn attach(&mut self) -> Vec<Step> {
         self.size.ready = true;
         let size = self.size.due.and_then(|due| self.size.tick(due));
-        let mut steps = vec![Step::send(SUMMARY, Request::Summary)];
+        let mut steps = vec![
+            Step::send(SUMMARY, Request::Summary),
+            Step::send(command::pause_after(PAUSE_AFTER), Request::Done),
+        ];
         steps.extend(size);
         steps.extend([COMMAND, DIRECTORY].map(|(name, format)| {
             Step::send(command::subscribe_panes(name, format), Request::Done)
@@ -249,6 +262,7 @@ impl ControlSession {
             Notification::WindowAdd(_) | Notification::SessionChanged { .. } => {
                 vec![Step::send(SUMMARY, Request::Summary), Self::LIST]
             }
+            Notification::Pause(pane) => vec![Step::Resume(*pane)],
             // tmux may say that a window of the session is unlinked once it is closed.
             Notification::WindowClose(_)
             | Notification::UnlinkedWindowClose(_)
@@ -292,7 +306,7 @@ impl ControlSession {
             return None;
         }
         self.detaching = true;
-        Some(Step::send(DETACH, Request::Detach))
+        Some(Step::send(command::DETACH, Request::Detach))
     }
 }
 
@@ -313,7 +327,7 @@ mod tests {
 
     const ASK: Step = Step::Send(Cow::Borrowed(SUMMARY), Request::Summary);
     const LIST: Step = ControlSession::LIST;
-    const LEAVE: Step = Step::Send(Cow::Borrowed(DETACH), Request::Detach);
+    const LEAVE: Step = Step::Send(Cow::Borrowed(command::DETACH), Request::Detach);
 
     fn sent(command: &str) -> Step {
         Step::send(command.to_owned(), Request::Done)
@@ -342,6 +356,7 @@ mod tests {
             session.apply(&reply(Request::Version, "3.2a")),
             [
                 ASK,
+                sent("refresh-client -f pause-after=10"),
                 sent("refresh-client -C 80x24"),
                 sent("refresh-client -B 'graphene-command:%*:#{pane_current_command}'"),
                 sent("refresh-client -B 'graphene-dir:%*:#{pane_current_path}'"),
@@ -378,6 +393,13 @@ mod tests {
     fn nothing_is_asked_before_the_version_is_known() {
         let added = TmuxEvent::Notification(Notification::WindowAdd(1));
         assert!(ControlSession::default().apply(&added).is_empty());
+    }
+
+    #[test]
+    fn a_paused_pane_goes_on() {
+        let mut session = attached(Instant::now());
+        let paused = TmuxEvent::Notification(Notification::Pause(3));
+        assert_eq!(session.apply(&paused), [Step::Resume(3)]);
     }
 
     #[test]
@@ -432,7 +454,7 @@ mod tests {
     fn a_first_size_known_late_is_told_at_once() {
         let now = Instant::now();
         let mut session = ControlSession::default();
-        assert_eq!(session.apply(&reply(Request::Version, "3.4")).len(), 4);
+        assert_eq!(session.apply(&reply(Request::Version, "3.4")).len(), 5);
         session.size.want(Some((80, 24)), now);
         assert_eq!(
             session.size.tick(now),

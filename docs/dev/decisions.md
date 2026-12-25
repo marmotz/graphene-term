@@ -159,6 +159,24 @@ The end of the control mode is `ESC \` at the start of a line. A tmux killed wit
 leaves the pane in control mode: that is what **Force exit** is for, no timeout can tell it from
 a quiet session.
 
+The journal of the control pane does not keep the protocol: the window takes the messages it
+read out of it with `Patch`, as it rewrites the images. Replaying it would read again up to
+64 MiB of a state that is no longer true, and the cap would cut the start of the mode. tmux
+gives its state back at each attach, so nothing of it is saved with the window, but the font
+size.
+
+Closing waits for tmux to leave, half a second at most, rather than write `detach-client` and
+stop the programs at once: the command would still be in the input of the pane when its program
+is killed. tmux survives that too, seeing its terminal gone; the wait makes the end clean, and
+its limit keeps a dead connection from holding the window.
+
+The replies carry nothing of the command they answer. After a crash, those asked by the window
+before would be taken for the ones to the new window: the first command prints a marker, and
+what comes before it is ignored. Counting them is not possible, nobody knows how many are left.
+
+A paused pane goes on before it is captured, not after: tmux drops what the pane writes while
+it is paused, and what came between the capture and the resumption would be lost.
+
 ### Detached windows: replayed, offsets at string terminators
 
 A window taken back replays the raw journal of each pane into a fresh terminal rather

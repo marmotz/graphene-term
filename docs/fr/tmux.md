@@ -58,10 +58,16 @@ avec tmux. Les onglets de la session s'ouvrent après le sien.
 
 - **Détacher**, sur la carte du panneau de contrôle, ferme les onglets de la session. tmux
   garde la session et ses programmes.
-- Fermer le panneau de contrôle fait de même.
-- **Forcer la sortie** sert quand tmux ne répond plus.
+- Fermer le panneau de contrôle, ou la fenêtre avec **Tout arrêter**, fait de même.
+- **Forcer la sortie** sert quand tmux ne répond plus, après une connexion `ssh` perdue par
+  exemple.
 
 `tmux -CC attach-session` ramène les onglets, avec leur historique.
+
+Inutile de la taper quand le panneau de contrôle continue
+[en arrière-plan](tabs-and-panes.md#fermeture-et-confirmation) : après un plantage, une fenêtre
+fermée avec **Garder en arrière-plan** ou une mise à jour de Graphene, les onglets de la session
+reviennent d'eux-mêmes, tels que tmux les a alors, avec la taille de police qu'ils avaient.
 
 ## Limites
 
@@ -74,6 +80,14 @@ avec tmux. Les onglets de la session s'ouvrent après le sien.
 - Les [blocs de commande](command-blocks.md) et l'[éditeur de saisie](input-editor.md) ne
   fonctionnent pas dans les panneaux tmux.
 - `tmux -CC` lancé dans un panneau tmux est quitté aussitôt : utilisez-y `tmux` sans `-CC`.
-- Les onglets tmux ne font pas partie de la session restaurée : rattachez-vous.
+- Une fois les programmes de la fenêtre arrêtés, une [session restaurée](configuration.md#window)
+  ouvre un shell à la place du panneau de contrôle : rattachez-vous.
+- Dans quelques dispositions imbriquées, tmux n'a pas de commande pour déplacer une bordure
+  donnée : elle reste où elle est. Déplacez une autre bordure de la fenêtre, ou changez la
+  disposition.
+- Un panneau qui écrit plus vite que Graphene ne lit, avec plus de 10 secondes de retard, saute à
+  ce qu'il affiche maintenant et à l'historique gardé par tmux.
+- [`graphene ctl`](remote-control.md) ne tape rien dans un panneau de contrôle : utilisez
+  `tmux send-keys`.
 - Avec tmux 3.6 ou plus ancien, un programme qui attend déjà un collage quand vous vous
   attachez reçoit le texte collé comme s'il était tapé, jusqu'à ce qu'il réaffiche son invite.

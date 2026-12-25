@@ -522,6 +522,8 @@ enum Backend {
         /// Its identifier for tmux.
         pane: u32,
         output: Arc<Mutex<tmux::pane::PaneOutput<EventProxy>>>,
+        /// Lines of history a capture asks for.
+        history: usize,
         /// tmux runs on this machine: its directories are those of this machine.
         here: bool,
         /// The current command and directory, as tmux last told them.
@@ -633,6 +635,7 @@ impl Terminal {
                     recorded: None,
                     folds: Vec::new(),
                     bookmarks: Vec::new(),
+                    tmux_control: false,
                 };
                 let current_dir = std::env::current_dir()
                     .inspect_err(|error| log::debug!("cannot read the current folder: {error}"))
@@ -706,6 +709,7 @@ impl Terminal {
                 recorded: None,
                 folds: saved.folded.clone(),
                 bookmarks: saved.bookmarks.clone(),
+                tmux_control: saved.tmux_control,
             },
         );
         Self {
@@ -758,11 +762,8 @@ impl Terminal {
         let modify_other_keys = output.modify_other_keys();
         let output = Arc::new(Mutex::new(output));
         gateway.register(pane, output.clone());
-        let capture: Vec<_> = tmux::command::capture(pane, history)
-            .into_iter()
-            .map(|(command, part)| (command, tmux::Request::Capture { pane, part }))
-            .collect();
-        gateway.send_all(&capture);
+        // A window that crashed may have left the pane paused.
+        gateway.send_all(&tmux::command::resume_requests(pane, history));
         Self {
             term,
             timeline,
@@ -773,6 +774,7 @@ impl Terminal {
                 gateway: gateway.clone(),
                 pane,
                 output,
+                history,
                 here,
                 command: None,
                 dir: None,
@@ -780,6 +782,21 @@ impl Terminal {
             wakeup,
             integrated: false,
             editor: None,
+        }
+    }
+
+    /// Shows again the output of its tmux pane, which was paused. It goes on first, then the
+    /// pane is captured: what came before the capture is in it, and dropped here; the other
+    /// way round, what comes between the two commands would be lost.
+    pub fn resume_tmux(&self) {
+        if let Backend::Tmux {
+            gateway,
+            pane,
+            history,
+            ..
+        } = &self.backend
+        {
+            gateway.send_all(&tmux::command::resume_requests(*pane, *history));
         }
     }
 
@@ -854,6 +871,9 @@ impl Terminal {
                     folded,
                     bookmarks,
                     editor: self.editor.clone(),
+                    tmux_control: self.tmux.active(),
+                    // Of the session of the pane, not of its terminal.
+                    tmux_font_offset: 0.0,
                 })
             }
         }

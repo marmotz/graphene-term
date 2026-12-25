@@ -574,6 +574,7 @@ mod tests {
                         &mut |_, n, _| n,
                     ),
                     Step::Show(window) => self.session.awaited = Some(window),
+                    Step::Resume(pane) => panic!("%{pane} was read too slowly"),
                 }
             }
         }
@@ -609,7 +610,10 @@ mod tests {
                     continue;
                 };
                 let steps = match &event {
-                    TmuxEvent::Started => vec![ControlSession::FIRST],
+                    TmuxEvent::Started => {
+                        assert!(self.client.handle.greet());
+                        Vec::new()
+                    }
                     event => self.session.apply(event),
                 };
                 self.run(steps);

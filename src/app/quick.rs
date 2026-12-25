@@ -683,6 +683,7 @@ impl Session {
         let padding = self.padding * self.window.scale_factor() as f32;
         let layout = GridLayout::new(geometry.area, geometry.cell, padding);
         let home = std::env::var_os("HOME").map(PathBuf::from);
+        self.leave_tmux_sessions();
         let spawn = self.pane_spawner(PaneStart::default(), home, layout, 0.0);
         if !reset_workspace(&mut self.workspace, spawn) {
             return false;

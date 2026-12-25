@@ -2361,8 +2361,8 @@ or on the multiplexing server, is its **control pane**. Each tmux window is a ta
 - **Detection**: `tmux::detect::Detector`, in the `OutputReader`, cuts each piece of the
   output before the image splitter: the bytes before `ESC P1000p` go to the `Term` as usual,
   the lines of the protocol are kept aside, and the bytes after `ESC \` go to the `Term`
-  again. The count of the reader (`received`) includes the protocol, so the offsets stay
-  those of the journal. `OutputReader::shows` leaves it out: it asks for no redraw.
+  again. The count of the reader (`received`) includes the protocol the journal still holds
+  (**Journal** below). `OutputReader::shows` leaves it out: it asks for no redraw.
 - **Gateway** (reader thread): once the `Term` of the control pane is released, the caller of
   `parse` runs `OutputReader::dispatch_tmux`, which hands the lines to `tmux::Gateway`. It
   matches each reply with the oldest command waiting (`Request`; a reply nobody waits for,
@@ -2382,6 +2382,31 @@ or on the multiplexing server, is its **control pane**. Each tmux window is a ta
   for the version (`tmux::command::VERSION`), then for the session, its host and its number of
   windows, again at each window added or closed. Under 3.2, or with an unreadable version, it
   detaches and shows a banner (`Shown::Tmux`): the card goes away with the control mode.
+- **Journal** (pane of the multiplexing server): once a read is dispatched,
+  `OutputReader::forget_tmux` records an empty `OutputPatch` over the whole messages read, and
+  moves its count back. The journal keeps `ESC P1000p` and the message in progress
+  (`Parser::unfinished`: a line without its end, or a reply from its `%begin`). At the end of
+  the mode, the patch is recorded inside `parse`, before the blocks that follow get their
+  offsets. A forced exit also takes `ESC P1000p` out. A window that crashed may leave whole
+  messages: the next one reads them, does nothing of them, and forgets them.
+- **Cut journal**: without a window, the protocol piles up and the cap may cut `ESC P1000p`.
+  `PaneLayout::tmux_control` tells that the pane was in control mode; since tmux may have left
+  meanwhile, `detect::starts_inside` also wants a line of the protocol before any
+  `ESC P1000p`. The replay then starts in the mode, and its first patch puts the marker back.
+- **Detach**: `tmux::leave` sends `detach-client` to control panes and waits for the end of
+  their mode, 500 ms for all of them (`LEAVE_TIMEOUT`), before their programs are stopped:
+  `Session::close_pane`, the quick terminal starting over, and `App::exiting` when
+  `stops_programs` (`CloseWindow` comes after). The reader threads need nothing from the UI
+  thread meanwhile. Nothing is sent for a window kept in the background, left to the process
+  that replaces it, or that crashes. `Terminal::drop` sends no command.
+- **Reattach**: the end of the replay gives `Started`, and everything is asked again as for a
+  first attach. Replies to the window before may still come: `GatewayHandle::greet` asks for
+  the version after a marker drawn at each `Started`, and every reply before the one that
+  starts with it is ignored. `PaneLayout::tmux_font_offset` gives the font offset back.
+- **Flow control**: `refresh-client -f pause-after=10`. At `%pause`, `Terminal::resume_tmux`
+  writes the `continue` of the pane, then its capture, in one write. In that order, nothing is
+  lost between the two: what comes before the capture is in it, and is replaced or dropped. The
+  first capture of a pane does the same, a window that crashed may have left it paused.
 - **Attach**: a supported version is answered with the size of the client, the subscriptions to
   the command and directory of the panes, and `list-windows`. `show_windows` then gives each
   window its tab; `%window-add` lists them again, `%layout-change`, `%window-close`,
@@ -2417,7 +2442,9 @@ or on the multiplexing server, is its **control pane**. Each tmux window is a ta
 - **Font**: one offset for a session (`ControlSession::font_offset`), whose cell
   (`Session::tab_geometry`) lays its tabs out and gives the size of the client.
 - **Left out**: the snapshot of a window (saved session, layout blob) and `graphene ctl` leave the
-  tmux tabs out. A tab opened with a profile, a layout or `graphene ctl` is a local one.
+  tmux tabs out, and `graphene ctl` types nothing in a control pane
+  (`ControlError::TmuxControl`; in a detached one, `Server::controls_tmux` reads the journal). A
+  tab opened with a profile, a layout or `graphene ctl` is a local one.
 - **Nested**: `tmux -CC` in a pane of tmux gets an empty line, which detaches it, and the pane a
   message (`TmuxEvent::Nested`).
 - **Card** (`chrome::tmux_card`): centered over the frozen screen of the pane, faded. The
@@ -2587,7 +2614,7 @@ command line and its JSON are for the users.
 - **Detached windows** (`mux::server::replays`): `target::resolve` finds the target as for
   the others, and `Destination::Detached` has the server do the action itself. `close` takes
   the panes out of the registry and hangs them up, whatever `on_close` says; `send-text`
-  writes to the input queue of the pane; `new-tab`, `open-layout`, `split` and `focus` are refused
+  writes to the input queue of the pane, unless it controls tmux (`TmuxControl`); `new-tab`, `open-layout`, `split` and `focus` are refused
   (`ControlError::Detached`), for only a window changes its layout. `get-text` and `send-key`
   need the terminal, which nobody keeps up to date: `mux::control::headless::run` replays the
   journal, and the segments kept for the bookmarks, with the `PaneOutput` of the windows, at

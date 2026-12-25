@@ -59,10 +59,16 @@ con tmux. Las pestañas de la sesión se abren después de la suya.
 
 - **Desacoplar**, en la tarjeta del panel de control, cierra las pestañas de la sesión. tmux
   conserva la sesión y sus programas.
-- Cerrar el panel de control hace lo mismo.
-- **Forzar la salida** sirve cuando tmux ya no responde.
+- Cerrar el panel de control, o la ventana con **Detener todo**, hace lo mismo.
+- **Forzar la salida** sirve cuando tmux ya no responde, por ejemplo tras perder una conexión
+  `ssh`.
 
 `tmux -CC attach-session` recupera las pestañas, con su historial.
+
+No hace falta escribirlo cuando el panel de control sigue
+[en segundo plano](tabs-and-panes.md#cierre-y-confirmación): tras un fallo, una ventana cerrada
+con **Mantener en segundo plano** o una actualización de Graphene, las pestañas de la sesión
+vuelven solas, tal como las tiene tmux en ese momento, con el tamaño de letra que tenían.
 
 ## Límites
 
@@ -74,6 +80,13 @@ con tmux. Las pestañas de la sesión se abren después de la suya.
 - Los [bloques de comandos](command-blocks.md) y el [editor de entrada](input-editor.md) no
   funcionan en los paneles de tmux.
 - `tmux -CC` iniciado en un panel de tmux se abandona enseguida: use allí `tmux` sin `-CC`.
-- Las pestañas de tmux no forman parte de la sesión restaurada: vuelva a conectarse.
+- Una vez detenidos los programas de la ventana, una [sesión restaurada](configuration.md#window)
+  abre un shell en lugar del panel de control: vuelva a conectarse.
+- En algunas disposiciones anidadas, tmux no tiene ningún comando para mover un borde concreto: se
+  queda donde está. Mueva otro borde de la ventana, o cambie la disposición.
+- Un panel que escribe más rápido de lo que Graphene lee, con más de 10 segundos de retraso, salta
+  a lo que muestra ahora y al historial que guardó tmux.
+- [`graphene ctl`](remote-control.md) no escribe nada en un panel de control: use
+  `tmux send-keys`.
 - Con tmux 3.6 o anterior, un programa que ya espera un pegado cuando se conecta recibe el texto
   pegado como si se escribiera, hasta que vuelve a mostrar su prompt.

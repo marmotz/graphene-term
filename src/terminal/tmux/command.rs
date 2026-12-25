@@ -8,14 +8,22 @@ use std::fmt::Write as _;
 use crate::i18n::Direction;
 use crate::workspace::tree::Axis;
 
+use super::Request;
+
 /// Longest `send-keys` command, line feed included.
 const MAX_SEND_KEYS: usize = 512;
 
 /// Largest side of a window (`WINDOW_MAXIMUM` of tmux).
 const MAX_SIDE: usize = 10_000;
 
-/// Asks for the version, read by [`Version::parse`].
-pub const VERSION: &str = "display-message -p '#{version}'";
+/// Leaves the session, whose programs go on.
+pub const DETACH: &str = "detach-client";
+
+/// Asks for the version, read by [`Version::parse`] once `marker` and the space after it are
+/// removed.
+pub fn version(marker: &str) -> String {
+    format!("display-message -p '{marker} #{{version}}'")
+}
 
 /// Oldest supported version: `refresh-client` gained `-B` and `pause-after`.
 pub const MIN_VERSION: Version = Version { major: 3, minor: 2 };
@@ -88,20 +96,12 @@ pub fn client_size(columns: usize, lines: usize) -> String {
     format!("refresh-client -C {columns}x{lines}")
 }
 
-/// Pauses a pane whose output is `seconds` late.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the flow control, not written yet")
-)]
+/// Pauses the panes whose output is `seconds` late.
 pub fn pause_after(seconds: u32) -> String {
     format!("refresh-client -f pause-after={seconds}")
 }
 
-/// Resumes the output of a paused pane.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the flow control, not written yet")
-)]
+/// Resumes the output of a paused pane, from now on: what it wrote meanwhile is lost.
 pub fn continue_pane(pane: u32) -> String {
     format!("refresh-client -A '%{pane}:continue'")
 }
@@ -298,6 +298,21 @@ pub fn capture(pane: u32, history: usize) -> Vec<(String, CapturePart)> {
     commands
 }
 
+/// The commands of [`capture`] with what their replies are for.
+pub fn capture_requests(pane: u32, history: usize) -> Vec<(String, Request)> {
+    capture(pane, history)
+        .into_iter()
+        .map(|(command, part)| (command, Request::Capture { pane, part }))
+        .collect()
+}
+
+/// Resumes the output of a pane, which does nothing unless it is paused, then captures it.
+pub fn resume_requests(pane: u32, history: usize) -> Vec<(String, Request)> {
+    let mut commands = vec![(continue_pane(pane), Request::Done)];
+    commands.extend(capture_requests(pane, history));
+    commands
+}
+
 /// What [`PaneState`] reads, in the order of its fields. tmux gives nothing for a variable
 /// it does not know: `bracket_paste_flag` is more recent than its version 3.6.
 const PANE_STATE: &str = "#{pane_width} #{pane_height} #{history_size} #{cursor_x} #{cursor_y} \
@@ -430,6 +445,7 @@ mod tests {
         assert_eq!(pause_after(10), "refresh-client -f pause-after=10");
         assert_eq!(select_pane(4), "select-pane -t %4");
         assert_eq!(continue_pane(4), "refresh-client -A '%4:continue'");
+        assert_eq!(version("m"), "display-message -p 'm #{version}'");
         assert_eq!(
             subscribe_panes("path", "#{pane_current_path}"),
             "refresh-client -B 'path:%*:#{pane_current_path}'"
@@ -590,5 +606,25 @@ mod tests {
         assert_eq!(Window::parse("3 %7 1 a b c"), None);
         assert_eq!(Window::parse("@3 %7 1 a b"), None);
         assert!(!LIST_WINDOWS.contains("  "));
+    }
+
+    #[test]
+    fn a_paused_pane_goes_on_before_it_is_captured() {
+        let commands = resume_requests(4, 100);
+        assert_eq!(
+            commands[0],
+            ("refresh-client -A '%4:continue'".to_owned(), Request::Done)
+        );
+        let parts: Vec<_> = commands[1..].iter().map(|(_, request)| *request).collect();
+        let part = |part| Request::Capture { pane: 4, part };
+        assert_eq!(
+            parts,
+            [
+                part(CapturePart::State),
+                part(CapturePart::History),
+                part(CapturePart::Saved),
+                part(CapturePart::Screen),
+            ]
+        );
     }
 }

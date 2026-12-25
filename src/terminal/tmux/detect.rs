@@ -6,9 +6,9 @@
 use std::borrow::Cow;
 
 /// Written by `tmux -CC` before its first line.
-const ENTER: &[u8] = b"\x1bP1000p";
+pub const ENTER: &[u8] = b"\x1bP1000p";
 /// Written by `tmux -CC` after its `%exit` line.
-const EXIT: &[u8] = b"\x1b\\";
+pub const EXIT: &[u8] = b"\x1b\\";
 
 const ESC: u8 = 0x1b;
 
@@ -37,6 +37,20 @@ pub struct Detector {
 }
 
 impl Detector {
+    /// A detector whose first byte is one of the protocol, at the start of a line.
+    pub fn inside() -> Self {
+        Self {
+            control: true,
+            matched: 0,
+            line_start: true,
+        }
+    }
+
+    /// Bytes read that may start a marker, and are in no [`Chunk`] yet.
+    pub fn held(&self) -> usize {
+        self.matched
+    }
+
     /// Whether the bytes to come are read as the protocol.
     pub fn in_control(&self) -> bool {
         self.control
@@ -119,6 +133,29 @@ impl Detector {
             Chunk::Terminal(bytes)
         }
     }
+}
+
+/// Whether `bytes`, the output of a pane without its beginning, starts inside the protocol:
+/// a line of tmux comes before any start of the mode. To ask only for a pane known to have
+/// been in the mode: a program may print such a line.
+pub fn starts_inside(bytes: &[u8]) -> bool {
+    const LINES: [&[u8]; 5] = [
+        b"%output %",
+        b"%extended-output %",
+        b"%begin ",
+        b"%end ",
+        b"%exit",
+    ];
+    if bytes.starts_with(EXIT) {
+        return true;
+    }
+    let enter = bytes
+        .windows(ENTER.len())
+        .position(|window| window == ENTER)
+        .unwrap_or(bytes.len());
+    bytes[..enter]
+        .split(|&b| b == b'\n')
+        .any(|line| LINES.iter().any(|start| line.starts_with(start)))
 }
 
 /// Index after the first `byte` of `bytes[from..]`, or the end.
@@ -271,5 +308,27 @@ mod tests {
             [Chunk::Terminal(Cow::Borrowed(&b"ab"[..]))]
         );
         assert_eq!(detector.feed(b"00p"), [Chunk::Enter]);
+    }
+
+    #[test]
+    fn a_cut_output_starts_inside_the_protocol_when_a_line_of_tmux_comes_first() {
+        for inside in [
+            &b"%output %1 a\r\n"[..],
+            b"captured\r\nlines\r\n%end 1 1 1\r\n",
+            b"%exit\r\n\x1b\\$ ",
+            b"\x1b\\$ ls\r\n",
+            b"%begin 1 1 1\r\n%exit\r\n\x1b\\$ \x1bP1000p%exit\r\n",
+        ] {
+            assert!(starts_inside(inside), "{}", inside.escape_ascii());
+        }
+        for outside in [
+            &b""[..],
+            b"$ ls\r\na\r\n",
+            b"% ls\r\n100%\r\n%done\r\n",
+            b"\x1bP1000p%output %1 a\r\n",
+            b"$ tmux -CC\r\n\x1bP1000p%begin 1 1 0\r\n",
+        ] {
+            assert!(!starts_inside(outside), "{}", outside.escape_ascii());
+        }
     }
 }

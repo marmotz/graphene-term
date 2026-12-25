@@ -92,13 +92,22 @@ pub struct Parser {
     /// Line not finished at the end of the last read.
     partial: Vec<u8>,
     block: Option<Block>,
+    /// Bytes read since the end of the last message.
+    unfinished: usize,
 }
 
 impl Parser {
+    /// Bytes at the end of those read that make no whole message yet: a line without its end,
+    /// or a reply, from its `%begin`.
+    pub fn unfinished(&self) -> usize {
+        self.unfinished
+    }
+
     /// Messages finished by `bytes`. An incomplete line is kept for the next call.
     pub fn feed(&mut self, bytes: &[u8]) -> Vec<Message> {
         let mut out = Vec::new();
         for piece in bytes.split_inclusive(|&b| b == b'\n') {
+            self.unfinished += piece.len();
             let Some(end) = piece.strip_suffix(b"\n") else {
                 self.partial.extend_from_slice(piece);
                 break;
@@ -109,6 +118,9 @@ impl Parser {
                 let mut line = std::mem::take(&mut self.partial);
                 line.extend_from_slice(end);
                 out.extend(self.line(&line));
+            }
+            if self.block.is_none() {
+                self.unfinished = 0;
             }
         }
         out
@@ -503,5 +515,27 @@ mod tests {
         assert_eq!(unescape(br"\000\177\377"), [0, 0x7f, 0xff]);
         assert_eq!(unescape(br"\400\08\1\"), br"\400\08\1\");
         assert_eq!(unescape(br"\134033"), br"\033");
+    }
+
+    #[test]
+    fn the_message_in_progress_is_counted_wherever_a_read_stops() {
+        let lines: [&[u8]; 3] = [
+            b"%window-add @1\r\n",
+            b"%begin 1 1 1\r\na\r\n\r\n%end 1 1 1\r\n",
+            b"%output %1 x\r\n",
+        ];
+        let stream = lines.concat();
+        for at in 0..=stream.len() {
+            let mut parser = Parser::default();
+            parser.feed(&stream[..at]);
+            let mut start = 0;
+            for line in lines {
+                if start + line.len() > at {
+                    break;
+                }
+                start += line.len();
+            }
+            assert_eq!(parser.unfinished(), at - start, "cut at {at}");
+        }
     }
 }

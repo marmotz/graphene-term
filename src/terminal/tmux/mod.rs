@@ -11,7 +11,7 @@
 //! locks are taken in the order routes, sink of the pane, then its terminal.
 
 pub mod command;
-pub(super) mod detect;
+pub(crate) mod detect;
 pub mod layout;
 pub mod pane;
 mod protocol;
@@ -19,12 +19,18 @@ pub mod session;
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
-use std::time::Instant;
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
+use std::time::{Duration, Instant};
+
+use uuid::Uuid;
 
 use command::CapturePart;
 pub use protocol::Notification;
 use protocol::{Message, Parser, Reply};
+
+/// How long the closing of control panes waits for tmux to leave them. Past it, tmux is not
+/// told: it notices that its terminal is gone, and keeps the session all the same.
+const LEAVE_TIMEOUT: Duration = Duration::from_millis(500);
 
 /// What tells the UI thread about the control mode of a pane.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -95,6 +101,9 @@ struct State {
     leaving: bool,
     /// What the replies to come are for, in the order the commands were written.
     pending: VecDeque<Request>,
+    /// What the reply to [`GatewayHandle::greet`] starts with, until it comes. The ones before
+    /// answer commands of a window that is gone, which had the pane before this one.
+    marker: Option<String>,
 }
 
 #[derive(Default)]
@@ -102,6 +111,8 @@ struct Shared {
     /// The pane is in control mode. Written with `state` locked.
     active: AtomicBool,
     state: Mutex<State>,
+    /// Told when the control mode is over, with `state`.
+    left: Condvar,
     /// Held from queueing a request to writing its command, so that both orders are the
     /// same. Taken before `state`, and never by the reader thread, which must not wait
     /// for a write.
@@ -131,6 +142,37 @@ impl GatewayHandle {
     /// tmux commands.
     pub fn active(&self) -> bool {
         self.shared.active.load(Ordering::Acquire)
+    }
+
+    /// Sends the first command, which asks for the version of tmux: the replies read before
+    /// its own, those of a window that had the pane before this one, are not for this one.
+    pub fn greet(&self) -> bool {
+        let marker = lock(&self.shared.state).marker.clone().unwrap_or_default();
+        self.send(&command::version(&marker), Request::Version)
+    }
+
+    /// Asks tmux to detach, once: nothing is sent when it was already asked, nor when the
+    /// control mode is off.
+    fn detach(&self) {
+        self.send(command::DETACH, Request::Detach);
+    }
+
+    /// Waits for the control mode to end, until `deadline`. Whether it did.
+    fn wait_left(&self, deadline: Instant) -> bool {
+        let mut state = lock(&self.shared.state);
+        while self.active() {
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return false;
+            }
+            state = self
+                .shared
+                .left
+                .wait_timeout(state, left)
+                .unwrap_or_else(PoisonError::into_inner)
+                .0;
+        }
+        true
     }
 
     /// Sends `command`, a single one: tmux replies to each command of a line apart.
@@ -234,7 +276,10 @@ impl GatewayHandle {
 
     fn open(&self) {
         let mut state = lock(&self.shared.state);
-        *state = State::default();
+        *state = State {
+            marker: Some(Uuid::now_v7().simple().to_string()),
+            ..State::default()
+        };
         lock(&self.shared.routes).clear();
         self.shared.active.store(true, Ordering::Release);
     }
@@ -243,17 +288,39 @@ impl GatewayHandle {
         self.shared.active.store(false, Ordering::Release);
         state.pending.clear();
         lock(&self.shared.routes).clear();
+        self.shared.left.notify_all();
     }
 
-    /// What the reply just read is for, `None` when no command waits for one. `failed`
-    /// says that it is an error.
-    fn replied(&self, failed: bool) -> Option<Request> {
+    /// What the reply just read is for, `None` when no command of this window waits for one.
+    /// Takes the marker out of the one to [`GatewayHandle::greet`].
+    fn replied(&self, result: &mut Result<Vec<Vec<u8>>, Vec<Vec<u8>>>) -> Option<Request> {
         let mut state = lock(&self.shared.state);
+        if let Some(marker) = &state.marker {
+            let line = result.as_mut().ok()?.first_mut()?;
+            *line = line.strip_prefix(marker.as_bytes())?.trim_ascii().to_vec();
+            state.marker = None;
+        }
         let request = state.pending.pop_front();
-        if request == Some(Request::Detach) && failed {
+        if request == Some(Request::Detach) && result.is_err() {
             state.leaving = false;
         }
         request
+    }
+}
+
+/// Detaches the control panes of `gateways` before they are closed, and waits for tmux to
+/// leave them, [`LEAVE_TIMEOUT`] at most: closing a pane kills its program, which may not
+/// have read the command yet. No program of tmux ends.
+pub fn leave<'a>(gateways: impl IntoIterator<Item = &'a GatewayHandle>) {
+    let gateways: Vec<_> = gateways.into_iter().filter(|g| g.active()).collect();
+    for gateway in &gateways {
+        gateway.detach();
+    }
+    let deadline = Instant::now() + LEAVE_TIMEOUT;
+    for gateway in gateways {
+        if !gateway.wait_left(deadline) {
+            log::warn!("tmux did not leave its control pane in time");
+        }
     }
 }
 
@@ -303,6 +370,11 @@ impl Gateway {
         (self.events)(TmuxEvent::Started);
     }
 
+    /// Bytes at the end of the protocol read so far that make no whole message yet.
+    pub(super) fn unfinished(&self) -> usize {
+        self.parser.unfinished()
+    }
+
     /// Reads `bytes` of the protocol.
     pub(super) fn feed(&mut self, bytes: &[u8]) {
         for message in self.parser.feed(bytes) {
@@ -331,11 +403,11 @@ impl Gateway {
         (self.events)(TmuxEvent::Exited(reason));
     }
 
-    fn reply(&self, reply: Reply) {
+    fn reply(&self, mut reply: Reply) {
         if !reply.requested {
             return;
         }
-        let Some(request) = self.handle.replied(reply.result.is_err()) else {
+        let Some(request) = self.handle.replied(&mut reply.result) else {
             log::debug!("tmux replied to a command that is not waited for");
             return;
         };
@@ -459,7 +531,23 @@ mod tests {
             };
             fixture.gateway.enter(false);
             assert_eq!(fixture.events(), [TmuxEvent::Started]);
+            let answer = fixture.greet();
+            fixture.gateway.feed(answer.as_bytes());
+            assert_eq!(fixture.events(), [reply(Request::Version, &["3.4"])]);
             fixture
+        }
+
+        /// Asks for the version: the answer of tmux 3.4, to be read.
+        fn greet(&self) -> String {
+            assert!(self.handle.greet());
+            let command = self.written();
+            let line = command
+                .strip_prefix("display-message -p '")
+                .and_then(|rest| rest.strip_suffix("'\n"))
+                .unwrap()
+                .replace("#{version}", "3.4");
+            assert!(line.len() > " 3.4".len(), "no marker: {line}");
+            format!("%begin 9 9 1\r\n{line}\r\n%end 9 9 1\r\n")
         }
 
         fn events(&self) -> Vec<TmuxEvent> {
@@ -691,6 +779,126 @@ mod tests {
         f.gateway.enter(false);
         assert_eq!(f.events(), [TmuxEvent::Started]);
         assert!(f.handle.active());
+        assert_eq!(f.written(), "");
+    }
+
+    #[test]
+    fn the_replies_to_a_window_that_is_gone_are_not_taken_for_those_to_this_one() {
+        let mut f = Fixture::new();
+        // Another window takes the pane back: what the first one asked is still to come.
+        f.gateway.enter(false);
+        f.events();
+        let answer = f.greet();
+        assert!(f.handle.send("summary", Request::Summary));
+        f.gateway.feed(
+            b"%begin 1 1 1\n1 host old\n%end 1 1 1\n%begin 1 2 1\n%end 1 2 1\n\
+              %begin 1 3 1\nno pane\n%error 1 3 1\n%window-add @1\n",
+        );
+        assert_eq!(
+            f.events(),
+            [TmuxEvent::Notification(Notification::WindowAdd(1))]
+        );
+        f.gateway.feed(answer.as_bytes());
+        f.gateway.feed(b"%begin 1 4 1\n1 host new\n%end 1 4 1\n");
+        assert_eq!(
+            f.events(),
+            [
+                reply(Request::Version, &["3.4"]),
+                reply(Request::Summary, &["1 host new"]),
+            ]
+        );
+    }
+
+    #[test]
+    fn closing_control_panes_waits_for_tmux_to_leave_them() {
+        let (mut a, b) = (Fixture::new(), Fixture::new());
+        let off = GatewayHandle::default();
+        let (handles, written) = ([a.handle.clone(), off], a.written.clone());
+        let closing = std::thread::spawn(move || {
+            let start = Instant::now();
+            leave(&handles);
+            (handles[0].active(), start.elapsed())
+        });
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while lock(&written).is_empty() {
+            assert!(Instant::now() < deadline, "tmux was not told");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        a.gateway.feed(b"%begin 1 1 1\n%end 1 1 1\n%exit\n");
+        a.gateway.exit();
+        let (active, waited) = closing.join().unwrap();
+        assert!(!active && waited < LEAVE_TIMEOUT, "{waited:?}");
+        assert_eq!(a.written(), "detach-client\n");
+
+        // A tmux that no longer answers does not hold the window.
+        let start = Instant::now();
+        leave([&b.handle]);
+        assert!(b.handle.active() && start.elapsed() >= LEAVE_TIMEOUT);
+        assert_eq!(b.written(), "detach-client\n");
+        // Already asked, by the card for instance.
+        leave([&b.handle]);
+        assert_eq!(b.written(), "");
+    }
+
+    #[test]
+    fn a_paused_pane_is_shown_again_without_loss_nor_repeat() {
+        use alacritty_terminal::event::{VoidListener, WindowSize};
+        use alacritty_terminal::sync::FairMutex;
+        use alacritty_terminal::term::test::TermSize;
+        use alacritty_terminal::term::{Config, Term};
+
+        let mut f = Fixture::new();
+        let size = WindowSize {
+            num_lines: 2,
+            num_cols: 20,
+            cell_width: 8,
+            cell_height: 16,
+        };
+        let term = Term::new(Config::default(), &TermSize::new(20, 2), VoidListener);
+        let term = Arc::new(FairMutex::new(term));
+        let pane = pane::PaneOutput::new(
+            term.clone(),
+            Arc::new(Mutex::new(crate::timeline::Timeline::new(100))),
+            Arc::default(),
+            "token".into(),
+            size,
+            VoidListener,
+            || {},
+        );
+        f.handle.register(1, Arc::new(Mutex::new(pane)));
+        let captured = |screen: &str| {
+            format!(
+                "%begin 1 2 1\n20 2 0 {} 0 0 0 0 0 1 1 0 0 0 0 1 0 0 0 0 0 0\n%end 1 2 1\n\
+                 %extended-output %1 0 : during\n\
+                 %begin 1 3 1\n%end 1 3 1\n%begin 1 4 1\n%end 1 4 1\n\
+                 %begin 1 5 1\n{screen}\n\n%end 1 5 1\n",
+                screen.len()
+            )
+        };
+        let shown = || -> String {
+            let term = term.lock();
+            let row = &term.grid()[alacritty_terminal::index::Line(0)];
+            let columns = (0..20).map(alacritty_terminal::index::Column);
+            let text: String = columns.map(|column| row[column].c).collect();
+            text.trim_end().to_owned()
+        };
+        assert!(f.handle.send_all(&command::capture_requests(1, 100)));
+        f.gateway.feed(captured("a").as_bytes());
+        f.gateway.feed(b"%extended-output %1 0 : b\n%pause %1\n");
+        assert_eq!(shown(), "ab");
+        assert_eq!(
+            f.events(),
+            [TmuxEvent::Notification(Notification::Pause(1))]
+        );
+        f.written();
+        assert!(f.handle.send_all(&command::resume_requests(1, 100)));
+        assert!(f.written().starts_with("refresh-client -A '%1:continue'\n"));
+        // `c` was lost by the pause, `d` came between the two commands.
+        f.gateway
+            .feed(b"%begin 1 1 1\n%continue %1\n%end 1 1 1\n%extended-output %1 0 : d\n");
+        f.gateway.feed(captured("abcd").as_bytes());
+        f.gateway.feed(b"%extended-output %1 0 : e\n");
+        assert_eq!(shown(), "abcde");
     }
 
     #[test]

@@ -197,6 +197,16 @@ impl Session {
     }
 }
 
+/// Whether the programs of a window stop with it: neither left to the process that reopens
+/// it, as `restart` says, nor kept in the background, as `keep` does.
+pub(super) fn stops_programs(restart: Option<&Reopen>, keep: bool) -> bool {
+    match restart {
+        Some(Reopen::Attach(_)) => false,
+        Some(Reopen::Restore(_)) => true,
+        None => !keep,
+    }
+}
+
 /// Whether a server that closed the connection handed over to another binary: it still
 /// `listens`, where one that crashed does not, and either a `newer` version is installed
 /// or it is the `same_server` as at the opening of the connection (a handover asked for
@@ -228,6 +238,16 @@ mod tests {
             .into_iter()
             .map(|arg| arg.into_string().unwrap())
             .collect()
+    }
+
+    #[test]
+    fn only_a_window_whose_programs_stop_leaves_its_tmux_sessions() {
+        let attach = Reopen::Attach(ServerWindowId(7));
+        let restore = Reopen::Restore("/s.json".into());
+        assert!(stops_programs(None, false));
+        assert!(!stops_programs(None, true));
+        assert!(!stops_programs(Some(&attach), false));
+        assert!(stops_programs(Some(&restore), false));
     }
 
     #[test]
