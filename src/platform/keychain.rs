@@ -25,6 +25,11 @@ impl Secret {
         Self(value.into())
     }
 
+    /// A value read from an environment variable.
+    pub fn from_env(value: String) -> Self {
+        Self(value)
+    }
+
     /// The value itself, to hand to what needs it.
     pub fn expose(&self) -> &str {
         &self.0

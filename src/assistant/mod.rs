@@ -4,11 +4,14 @@
 
 pub mod context;
 pub mod prompt;
+pub mod provider;
 pub mod secrets;
+pub mod worker;
 
 use std::collections::BTreeSet;
 
 use crate::assistant::context::Context;
+use crate::assistant::provider::Failure;
 use crate::assistant::secrets::Masker;
 
 /// What the user asks for.
@@ -93,7 +96,7 @@ pub enum State {
     #[default]
     Idle,
     Running(RequestId),
-    Failed(String),
+    Failed(Failure),
     Cancelled,
 }
 
@@ -199,9 +202,9 @@ impl Conversation {
     }
 
     /// Request `id` failed with `error`.
-    pub fn fail(&mut self, id: RequestId, error: String) {
+    pub fn fail(&mut self, id: RequestId, failure: Failure) {
         if self.state == State::Running(id) {
-            self.end(State::Failed(error));
+            self.end(State::Failed(failure));
         }
     }
 
@@ -286,8 +289,8 @@ mod tests {
     fn a_failure_without_answer_gives_the_draft_back() {
         let mut conversation = asking("why?");
         let id = conversation.send().expect("sent");
-        conversation.fail(id, "offline".into());
-        assert_eq!(conversation.state(), &State::Failed("offline".into()));
+        conversation.fail(id, Failure::Interrupted);
+        assert_eq!(conversation.state(), &State::Failed(Failure::Interrupted));
         assert!(conversation.messages().is_empty());
         assert_eq!(
             conversation.draft().map(|d| d.question.as_str()),
@@ -304,7 +307,7 @@ mod tests {
         conversation.cancel();
         conversation.receive(id, "cause");
         conversation.finish(id);
-        conversation.fail(id, "late".into());
+        conversation.fail(id, Failure::Refused);
         assert_eq!(conversation.state(), &State::Cancelled);
         assert_eq!(
             contents(&conversation),

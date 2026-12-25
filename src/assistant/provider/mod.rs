@@ -1,0 +1,479 @@
+//! What answers a request: the common types, and the HTTP APIs. A call blocks until the
+//! whole answer is there: it runs on a thread of its own, see `assistant::worker`.
+
+pub mod anthropic;
+pub mod openai;
+pub mod sse;
+
+use std::collections::BTreeSet;
+use std::fmt;
+use std::io::Read;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+
+use serde_json::Value;
+use ureq::http::Uri;
+
+use crate::assistant::secrets::Masker;
+use crate::assistant::{Message, Role};
+use crate::config::{AiPreview, AiProvider, AiProviderType, is_local_host};
+use crate::platform::keychain::{Keychain, KeychainError, Secret};
+
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+/// Longest silence of a server. No limit on the whole request, which would cut a long
+/// answer.
+const READ_TIMEOUT: Duration = Duration::from_secs(120);
+/// Longest wait for a local server asked what it serves.
+const PROBE_TIMEOUT: Duration = Duration::from_secs(5);
+/// Longest text of a server error shown to the user.
+const DETAIL_CHARS: usize = 500;
+/// How much of an error or of a list of models is read.
+const BODY_LIMIT: u64 = 1 << 20;
+
+/// Where the content of a request goes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Locality {
+    /// Stays on this computer.
+    Local,
+    /// Leaves this computer.
+    Remote,
+}
+
+impl Locality {
+    /// Whether the content is shown to the user before it is sent.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "used by the assistant panel (#349)")
+    )]
+    pub fn needs_preview(self, preview: AiPreview) -> bool {
+        self == Locality::Remote || preview == AiPreview::Always
+    }
+}
+
+/// Why there is no answer, or only the start of one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Failure {
+    /// Neither `api_key_env` nor the keychain gives a key to a remote API.
+    MissingKey,
+    /// The variable `api_key_env` names holds nothing.
+    MissingVariable(String),
+    Keychain(KeychainError),
+    /// The server could not be reached, or stopped answering.
+    Network(String),
+    /// The server sent the request elsewhere, which is not followed.
+    Redirected,
+    /// An HTTP error, with what the server said.
+    Status {
+        code: u16,
+        detail: String,
+    },
+    /// An error sent in the middle of the answer.
+    Server(String),
+    /// The answer stopped before its end.
+    Interrupted,
+    /// The model declined to answer.
+    Refused,
+    /// The answer reached its longest size.
+    Truncated,
+}
+
+/// For the logs: without what the server said, which may quote the request.
+impl fmt::Display for Failure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::MissingKey => f.write_str("no API key"),
+            Self::MissingVariable(name) => write!(f, "the variable {name} is not set"),
+            Self::Keychain(error) => error.fmt(f),
+            Self::Network(_) => f.write_str("the server did not answer"),
+            Self::Redirected => f.write_str("the server redirected the request"),
+            Self::Status { code, .. } => write!(f, "HTTP {code}"),
+            Self::Server(_) => f.write_str("the server reported an error"),
+            Self::Interrupted => f.write_str("the answer was interrupted"),
+            Self::Refused => f.write_str("the model declined to answer"),
+            Self::Truncated => f.write_str("the answer was cut off"),
+        }
+    }
+}
+
+/// What a running request tells. `Done` or `Failed` comes last, and nothing after a
+/// cancellation.
+#[derive(Clone, PartialEq, Eq)]
+pub enum Event {
+    Text(String),
+    Done,
+    Failed(Failure),
+}
+
+/// The text of an answer may quote the terminal: it is only shown to the tests.
+impl fmt::Debug for Event {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Text(text) if cfg!(test) => write!(f, "Text({text:?})"),
+            Self::Text(text) => write!(f, "Text({} bytes)", text.len()),
+            Self::Done => f.write_str("Done"),
+            Self::Failed(failure) => write!(f, "Failed({failure})"),
+        }
+    }
+}
+
+/// Asks a running request to stop. Every copy is the same request.
+#[derive(Debug, Clone, Default)]
+pub struct Cancel(Arc<AtomicBool>);
+
+impl Cancel {
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "used by the assistant panel (#349)")
+    )]
+    pub fn cancel(&self) {
+        self.0.store(true, Ordering::Relaxed);
+    }
+
+    pub fn is_cancelled(&self) -> bool {
+        self.0.load(Ordering::Relaxed)
+    }
+}
+
+/// Everything a provider needs: nothing is kept on its side between two requests.
+#[derive(Clone)]
+pub struct Request {
+    /// The system prompt, see `assistant::prompt::system`.
+    pub system: String,
+    /// The conversation, ending with the question.
+    pub messages: Vec<Message>,
+}
+
+impl Request {
+    /// The messages an API accepts: an empty answer is left out.
+    fn sent(&self) -> impl Iterator<Item = &Message> {
+        self.messages
+            .iter()
+            .filter(|message| !message.content.is_empty())
+    }
+}
+
+pub trait Provider: Send {
+    /// Where the content goes. May ask the server: never on the UI thread.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "used by the assistant panel (#349)")
+    )]
+    fn locality(&self) -> Locality;
+
+    /// Sends `request` and gives the answer to `emit` as it comes.
+    fn run(&self, request: &Request, cancel: &Cancel, emit: &mut dyn FnMut(Event));
+}
+
+fn role(role: Role) -> &'static str {
+    match role {
+        Role::User => "user",
+        Role::Assistant => "assistant",
+    }
+}
+
+/// What one event of a stream means, whatever the format.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Step {
+    Text(String),
+    /// The answer is whole, even if the stream ends without saying so.
+    Complete,
+    End,
+    Fail(Failure),
+}
+
+/// Reads a stream until it ends, fails or is cancelled.
+fn read_stream(
+    mut body: impl Read,
+    steps: fn(&str) -> Vec<Step>,
+    cancel: &Cancel,
+    emit: &mut dyn FnMut(Event),
+) {
+    let mut parser = sse::Parser::default();
+    let mut buffer = [0; 8192];
+    let mut complete = false;
+    loop {
+        let read = body.read(&mut buffer);
+        if cancel.is_cancelled() {
+            return;
+        }
+        let events = match read {
+            Ok(0) => break,
+            Ok(length) => parser.push(&buffer[..length]),
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(error) if complete => {
+                log::debug!("assistant stream closed after its end: {error}");
+                break;
+            }
+            Err(error) => return emit(Event::Failed(network(&error.to_string()))),
+        };
+        let Ok(events) = events else {
+            return emit(Event::Failed(Failure::Interrupted));
+        };
+        for step in events.iter().flat_map(|data| steps(data)) {
+            match step {
+                Step::Text(text) => emit(Event::Text(text)),
+                Step::Complete => complete = true,
+                Step::End => return emit(Event::Done),
+                Step::Fail(failure) => return emit(Event::Failed(failure)),
+            }
+        }
+    }
+    emit(if complete {
+        Event::Done
+    } else {
+        Event::Failed(Failure::Interrupted)
+    });
+}
+
+/// `text`, from a server or the system, fit to be shown: secrets masked, `key` removed,
+/// then cut.
+fn detail(text: &str, key: Option<&Secret>) -> String {
+    let text = match key.map(Secret::expose).filter(|key| !key.is_empty()) {
+        Some(key) => text.replace(key, "[key]"),
+        None => text.to_owned(),
+    };
+    let masked = Masker::default().mask(&text, &BTreeSet::new()).text;
+    masked.trim().chars().take(DETAIL_CHARS).collect()
+}
+
+fn network(error: &str) -> Failure {
+    Failure::Network(detail(error, None))
+}
+
+/// The start of a body, `None` when it cannot be read.
+fn read_body(response: &mut ureq::http::Response<ureq::Body>) -> Option<String> {
+    let mut bytes = Vec::new();
+    let reader = response.body_mut().as_reader();
+    if let Err(error) = reader.take(BODY_LIMIT).read_to_end(&mut bytes) {
+        log::debug!("cannot read the answer of the assistant server: {error}");
+        return None;
+    }
+    Some(String::from_utf8_lossy(&bytes).into_owned())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Format {
+    OpenAi,
+    Anthropic,
+}
+
+/// An HTTP API, as an `[ai.providers.<name>]` table describes it.
+pub struct Api {
+    format: Format,
+    /// Without a trailing `/`.
+    base_url: String,
+    model: String,
+    /// The account of the key in the keychain.
+    name: String,
+    api_key_env: Option<String>,
+    keychain: Box<dyn Keychain>,
+    env: fn(&str) -> Option<String>,
+}
+
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the assistant panel (#349)")
+)]
+impl Api {
+    /// The API of the provider `name`, `None` for a command or without a model.
+    pub fn new(name: &str, provider: &AiProvider, keychain: Box<dyn Keychain>) -> Option<Self> {
+        let (format, public) = match provider.kind {
+            AiProviderType::OpenAi => (Format::OpenAi, openai::BASE_URL),
+            AiProviderType::Anthropic => (Format::Anthropic, anthropic::BASE_URL),
+            AiProviderType::ClaudeCode | AiProviderType::Codex => return None,
+        };
+        let base_url = provider.base_url.as_deref().unwrap_or(public);
+        Some(Self {
+            format,
+            base_url: base_url.trim_end_matches('/').to_owned(),
+            model: provider.model.clone()?,
+            name: name.to_owned(),
+            api_key_env: provider.api_key_env.clone(),
+            keychain,
+            env: |name| std::env::var(name).ok(),
+        })
+    }
+}
+
+impl Api {
+    fn address(&self) -> Option<Uri> {
+        self.base_url.parse().ok()
+    }
+
+    fn is_local_host(&self) -> bool {
+        self.address()
+            .is_some_and(|uri| uri.host().is_some_and(is_local_host))
+    }
+
+    /// The key to send: from the variable `api_key_env` names, else from the keychain. A
+    /// local API may have none.
+    fn key(&self) -> Result<Option<Secret>, Failure> {
+        if let Some(variable) = &self.api_key_env {
+            return match (self.env)(variable).map(|value| value.trim().to_owned()) {
+                Some(value) if !value.is_empty() => Ok(Some(Secret::from_env(value))),
+                _ => Err(Failure::MissingVariable(variable.clone())),
+            };
+        }
+        match self.keychain.read(&self.name) {
+            Ok(key) => Ok(Some(key)),
+            Err(KeychainError::Missing | KeychainError::Unavailable) if self.is_local_host() => {
+                Ok(None)
+            }
+            Err(KeychainError::Missing) => Err(Failure::MissingKey),
+            Err(error) => Err(Failure::Keychain(error)),
+        }
+    }
+
+    /// An agent which follows no redirect, so that the key and the content only go to the
+    /// configured host, and uses no proxy to reach this computer.
+    fn agent(&self, total: Option<Duration>) -> ureq::Agent {
+        let mut config = ureq::Agent::config_builder()
+            .timeout_connect(Some(CONNECT_TIMEOUT))
+            .timeout_per_read(Some(READ_TIMEOUT))
+            .timeout_global(total)
+            .max_redirects(0)
+            .http_status_as_error(false);
+        if self.is_local_host() {
+            config = config.proxy(None);
+        }
+        config.build().into()
+    }
+
+    /// The body of a successful `GET` of `path` on the server of a local API, `None` when
+    /// it answers anything else. An error when it does not answer.
+    fn probe(&self, path: &str) -> Result<Option<String>, ()> {
+        let uri = self.address().ok_or(())?;
+        let (Some(scheme), Some(authority)) = (uri.scheme_str(), uri.authority()) else {
+            return Err(());
+        };
+        let url = format!("{scheme}://{authority}{path}");
+        let mut response = self
+            .agent(Some(PROBE_TIMEOUT))
+            .get(&url)
+            .call()
+            .map_err(|error| log::debug!("cannot ask the local server: {error}"))?;
+        if response.status().as_u16() != 200 {
+            return Ok(None);
+        }
+        read_body(&mut response).map(Some).ok_or(())
+    }
+
+    /// Where a model served on this computer runs: Ollama also serves remote ones.
+    fn local_model(&self) -> Locality {
+        if self.model.ends_with(":cloud") || self.model.ends_with("-cloud") {
+            return Locality::Remote;
+        }
+        let Ok(tags) = self.probe("/api/tags") else {
+            return Locality::Remote;
+        };
+        let tags: Option<Value> = tags.and_then(|body| serde_json::from_str(&body).ok());
+        if let Some(models) = tags.as_ref().and_then(|tags| tags["models"].as_array()) {
+            let latest = format!("{}:latest", self.model);
+            let is_model = |name: &Value| {
+                name.as_str()
+                    .is_some_and(|name| name == self.model || name == latest)
+            };
+            let entry = models
+                .iter()
+                .find(|entry| is_model(&entry["name"]) || is_model(&entry["model"]));
+            return match entry {
+                Some(entry) if entry["remote_host"].as_str().is_none_or(str::is_empty) => {
+                    Locality::Local
+                }
+                _ => Locality::Remote,
+            };
+        }
+        // No list: only Ollama is known to serve remote models.
+        match self.probe("/") {
+            Ok(Some(body)) if body.contains("Ollama") => Locality::Remote,
+            Ok(_) => Locality::Local,
+            Err(()) => Locality::Remote,
+        }
+    }
+}
+
+impl Provider for Api {
+    fn locality(&self) -> Locality {
+        if self.is_local_host() {
+            self.local_model()
+        } else {
+            Locality::Remote
+        }
+    }
+
+    fn run(&self, request: &Request, cancel: &Cancel, emit: &mut dyn FnMut(Event)) {
+        let key = match self.key() {
+            Ok(key) => key,
+            Err(failure) => return emit(Event::Failed(failure)),
+        };
+        // Reading the key may have waited for the user to unlock the keychain.
+        if cancel.is_cancelled() {
+            return;
+        }
+        let exposed = key.as_ref().map(Secret::expose);
+        let (url, headers, body) = match self.format {
+            Format::OpenAi => (
+                openai::url(&self.base_url),
+                exposed.map(openai::headers).unwrap_or_default(),
+                openai::body(&self.model, request),
+            ),
+            Format::Anthropic => (
+                anthropic::url(&self.base_url),
+                anthropic::headers(exposed),
+                anthropic::body(&self.model, request),
+            ),
+        };
+        let mut post = self
+            .agent(None)
+            .post(&url)
+            .header("content-type", "application/json")
+            .header("user-agent", format!("graphene/{}", crate::VERSION));
+        for (name, value) in headers {
+            post = post.header(name, value);
+        }
+        let response = post.send(body.to_string());
+        if cancel.is_cancelled() {
+            return;
+        }
+        let mut response = match response {
+            Ok(response) => response,
+            Err(error) => {
+                let failure = Failure::Network(detail(&error.to_string(), key.as_ref()));
+                return emit(Event::Failed(failure));
+            }
+        };
+        let status = response.status();
+        if status.is_redirection() {
+            return emit(Event::Failed(Failure::Redirected));
+        }
+        if !status.is_success() {
+            let body = read_body(&mut response).unwrap_or_default();
+            let parsed: Option<Value> = serde_json::from_str(&body).ok();
+            let message = parsed.as_ref().and_then(|value| {
+                let error = &value["error"];
+                error["message"].as_str().or_else(|| error.as_str())
+            });
+            return emit(Event::Failed(Failure::Status {
+                code: status.as_u16(),
+                detail: detail(message.unwrap_or(&body), key.as_ref()),
+            }));
+        }
+        let steps = match self.format {
+            Format::OpenAi => openai::steps,
+            Format::Anthropic => anthropic::steps,
+        };
+        let reader = response.body_mut().as_reader();
+        read_stream(reader, steps, cancel, &mut |event| {
+            emit(match event {
+                Event::Failed(Failure::Server(text)) => {
+                    Event::Failed(Failure::Server(detail(&text, key.as_ref())))
+                }
+                event => event,
+            });
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests;

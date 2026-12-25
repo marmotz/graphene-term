@@ -1053,6 +1053,7 @@ impl ApplicationHandler<UserEvent> for App {
             }
             UserEvent::Terminal(..)
             | UserEvent::Tmux(..)
+            | UserEvent::Assistant(..)
             | UserEvent::Control(_)
             | UserEvent::Watching(_)
             | UserEvent::PathFound { .. }
@@ -1087,6 +1088,8 @@ impl ApplicationHandler<UserEvent> for App {
                 session.handle_terminal_event(pane, event, event_loop)
             }
             UserEvent::Tmux(pane, event) => session.handle_tmux_event(pane, &event),
+            // No pane holds a conversation yet: the panel brings them.
+            UserEvent::Assistant(..) => {}
             UserEvent::Control(command) => session.control(command, self.mode, event_loop),
             UserEvent::Watching(watching) => session.set_watched(watching, self.mode),
             UserEvent::Update(release) => {

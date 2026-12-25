@@ -57,7 +57,7 @@ its family is its `mod.rs` (`terminal::Terminal` is in `src/terminal/mod.rs`).
 
 | Family      | Role                                                                          |
 |-------------|-------------------------------------------------------------------------------|
-| `assistant` | Assistant: conversation of a pane, request context, secret masking, prompts   |
+| `assistant` | Assistant: conversation of a pane, request context, secret masking, prompts, providers   |
 | `config`    | Configuration files: parsing, text-preserving edits, hot reload               |
 | `input`     | Keys, shortcuts, input method and mouse turned into actions or terminal bytes |
 | `platform`  | System and desktop: files, CLI output, clipboard, notifications, keychain     |
@@ -153,6 +153,13 @@ src/
     context.rs       context of a block, a selection or a description, long texts cut (pure)
     prompt.rs        system prompt and text of each action (pure)
     secrets.rs       secret detection and masking, one number per value (pure)
+    provider/        what answers a request
+      mod.rs         `Provider`, `Request`, `Event`, `Failure`, `Locality`; `Api`: the HTTP call,
+                     its key, its timeouts, and whether a local server serves a remote model
+      openai.rs      chat completions format: request body, stream events (pure)
+      anthropic.rs   Messages API format: request body, stream events (pure)
+      sse.rs         server-sent events cut at any byte (pure)
+    worker.rs        thread of a request, texts grouped, `UserEvent::Assistant`
   config/
     mod.rs           Config: the model of config.toml, key-by-key parsing and validation
     ai.rs            the [ai] section: assistant and [ai.providers.<name>] tables, their checks (pure)
@@ -1293,6 +1300,14 @@ Renderer::render(pane frames, interface rects)
   them), the padding, the background
   opacity, the palette and the keybindings, then lays the panes out again. `width`,
   `height` and `startup_mode` only affect windows created afterwards.
+- A request of the assistant runs on two threads (`assistant::worker`). `assistant-read` runs
+  the provider: the key, the HTTP call and the blocking reads of the stream. `assistant`
+  takes its events from a channel, groups the texts received within 30 ms and sends
+  `UserEvent::Assistant(pane, request, event)` to the UI thread, which ignores a request
+  that is no longer the current one. `Cancel` is an atomic flag: the UI does not wait for the
+  threads, which send nothing more and end at the next read, at the latest when the read
+  times out (120 s). Where the content of a local API goes (`Provider::locality`) asks its
+  server, so it is never read on the UI thread either.
 - A `keychain` thread (`platform::keychain::in_background`) runs one access to the system
   keychain, then ends: the call blocks for as long as the system asks the user to unlock the
   keychain, so it never runs on the UI thread. The job hands its result over itself. Code

@@ -1278,3 +1278,25 @@ only see encrypted values. A `Secret` does not show its value with `Debug` and h
 An unlock dialog the user closes is a locked keychain, not a failure: nothing is retried.
 Writing replaces the item that reading returns, whichever collection it is in, so an older
 copy never hides the new value.
+
+### Assistant APIs: `ureq` and no SDK
+
+There is no official Rust SDK for all the accepted services, and both formats come down to one
+JSON request and one stream of server-sent events: `ureq`, already used by the update check,
+on a thread per request. The Anthropic requests use the API version `2026-10-21`, which refuses
+`temperature`, `top_p` and `top_k`: none is sent.
+
+- No limit on the whole request, which would cut a long answer: 10 s to connect, then 120 s
+  for each read.
+- No redirect is followed, so the key and the content only reach the configured host.
+- No proxy of the environment is used to reach this computer.
+- An error body is masked, the key removed, then cut at 500 characters. The logs only get the
+  kind of the failure, since a server may quote the request.
+
+### Local or remote: ask Ollama
+
+An API on a local host is local, except that Ollama also serves remote models from
+`localhost`: those named `:cloud` or `-cloud`, and those `GET /api/tags` gives a
+`remote_host`. Every doubt counts as remote (no answer, model not listed, no list on a server
+that says it is Ollama), since the cost is only a preview. A local relay to an external
+service cannot be detected: `preview = "always"` is there for it.
