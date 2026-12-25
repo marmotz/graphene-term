@@ -459,6 +459,15 @@ src/
     progress.rs      OSC 9;4 progress: parsing, state, transitions and expiry (pure, time passed in)
     pty.rs           PTY thread: poller, write queue, read; OutputReader: split (`process`) and
                      parse (`feed`) into Term, whatever the source of the bytes
+    tmux/            tmux control mode (`tmux -CC`), not wired to the panes yet
+      mod.rs           the submodules below
+      command.rs       commands sent to tmux: quoting, `send-keys -H` cut at 512 bytes,
+                       `refresh-client`, `capture-pane`, version (3.2 at least) (pure)
+      detect.rs        start (`ESC P1000p`) and end (`%exit`, `ESC \`) of the control mode in the
+                       PTY stream, cut between two reads or not (pure)
+      layout.rs        layout string of a tmux window: checksum, cells, binary split tree (pure)
+      protocol.rs      lines of the protocol: notifications, replies to the commands, octal escapes
+                       of `%output` (pure)
   snippets/
     mod.rs           Snippet, Param, Origin: a command with its metadata and parameters (pure)
     file.rs          one file, root form or [[snippets]]: snippets, errors and warnings (pure)

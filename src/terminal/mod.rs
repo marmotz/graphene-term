@@ -13,6 +13,7 @@ pub mod paths;
 pub mod process;
 pub mod progress;
 pub mod pty;
+mod tmux;
 
 use std::borrow::Cow;
 use std::collections::HashMap;

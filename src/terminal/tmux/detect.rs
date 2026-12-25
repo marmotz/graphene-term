@@ -1,0 +1,243 @@
+//! Incremental detector of the tmux control mode in the PTY stream (pure).
+//!
+//! `tmux -CC` writes `ESC P1000p`, then the lines of its protocol, then a `%exit` line
+//! followed by `ESC \`. The state survives across reads.
+
+use std::borrow::Cow;
+
+/// Written by `tmux -CC` before its first line.
+const ENTER: &[u8] = b"\x1bP1000p";
+/// Written by `tmux -CC` after its `%exit` line.
+const EXIT: &[u8] = b"\x1b\\";
+
+const ESC: u8 = 0x1b;
+
+/// A piece of the PTY stream, in stream order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Chunk<'a> {
+    /// Bytes for the terminal. Borrowed from the read, or owned when they are the start
+    /// of a marker carried over from the previous read.
+    Terminal(Cow<'a, [u8]>),
+    /// Control mode starts.
+    Enter,
+    /// Bytes of the protocol, the `%exit` line included.
+    Control(Cow<'a, [u8]>),
+    /// Control mode is over.
+    Exit,
+}
+
+/// Splits the PTY stream between the terminal and the tmux protocol.
+#[derive(Debug, Default)]
+pub struct Detector {
+    control: bool,
+    /// Bytes of the expected marker recognised so far. They are not emitted yet.
+    matched: usize,
+    /// In control mode, the next byte is the first of a line.
+    line_start: bool,
+}
+
+impl Detector {
+    /// Splits one read. The start of a marker at the end of `bytes` is kept for the next
+    /// call.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "used by the tmux gateway, not written yet")
+    )]
+    pub fn feed<'a>(&mut self, bytes: &'a [u8]) -> Vec<Chunk<'a>> {
+        let mut out = Vec::new();
+        // Length of the recognised marker coming from earlier reads.
+        let mut carried = self.matched;
+        // Start of the bytes not emitted yet.
+        let mut run = 0;
+        let mut i = 0;
+        while i < bytes.len() {
+            let marker = if self.control { EXIT } else { ENTER };
+            if self.matched > 0 {
+                if bytes[i] != marker[self.matched] {
+                    if carried > 0 {
+                        out.push(self.chunk(Cow::Borrowed(&marker[..carried])));
+                        carried = 0;
+                    }
+                    self.matched = 0;
+                    self.line_start = false;
+                    continue;
+                }
+                self.matched += 1;
+                i += 1;
+                if self.matched == marker.len() {
+                    let start = i - (marker.len() - carried);
+                    if start > run {
+                        out.push(self.chunk(Cow::Borrowed(&bytes[run..start])));
+                    }
+                    out.push(if self.control {
+                        Chunk::Exit
+                    } else {
+                        Chunk::Enter
+                    });
+                    self.control = !self.control;
+                    self.matched = 0;
+                    self.line_start = true;
+                    carried = 0;
+                    run = i;
+                }
+            } else if self.control && !(self.line_start && bytes[i] == ESC) {
+                // tmux escapes the control characters of `%output`, but the reply of
+                // `capture-pane -e` holds raw sequences, `ESC \` included: only the start
+                // of a line can end the mode.
+                i = after(bytes, i, b'\n');
+                self.line_start = bytes[i - 1] == b'\n';
+            } else if bytes[i] == ESC {
+                self.matched = 1;
+                i += 1;
+            } else {
+                i += bytes[i..]
+                    .iter()
+                    .position(|&b| b == ESC)
+                    .unwrap_or(bytes.len() - i);
+            }
+        }
+        let end = bytes.len() - (self.matched - carried);
+        if end > run {
+            out.push(self.chunk(Cow::Borrowed(&bytes[run..end])));
+        }
+        out
+    }
+
+    fn chunk<'a>(&self, bytes: Cow<'a, [u8]>) -> Chunk<'a> {
+        if self.control {
+            Chunk::Control(bytes)
+        } else {
+            Chunk::Terminal(bytes)
+        }
+    }
+}
+
+/// Index after the first `byte` of `bytes[from..]`, or the end.
+fn after(bytes: &[u8], from: usize, byte: u8) -> usize {
+    bytes[from..]
+        .iter()
+        .position(|&b| b == byte)
+        .map_or(bytes.len(), |at| from + at + 1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(Debug, PartialEq, Eq)]
+    enum Out {
+        Terminal(Vec<u8>),
+        Enter,
+        Control(Vec<u8>),
+        Exit,
+    }
+
+    /// Feeds `reads`, merging the consecutive pieces of the same destination.
+    fn split(reads: &[&[u8]]) -> Vec<Out> {
+        let mut detector = Detector::default();
+        let mut out: Vec<Out> = Vec::new();
+        for read in reads {
+            for chunk in detector.feed(read) {
+                match (chunk, out.last_mut()) {
+                    (Chunk::Terminal(bytes), Some(Out::Terminal(last)))
+                    | (Chunk::Control(bytes), Some(Out::Control(last))) => {
+                        last.extend_from_slice(&bytes);
+                    }
+                    (Chunk::Terminal(bytes), _) => out.push(Out::Terminal(bytes.into_owned())),
+                    (Chunk::Control(bytes), _) => out.push(Out::Control(bytes.into_owned())),
+                    (Chunk::Enter, _) => out.push(Out::Enter),
+                    (Chunk::Exit, _) => out.push(Out::Exit),
+                }
+            }
+        }
+        out
+    }
+
+    /// Asserts that every two-read split and the byte-by-byte split of `bytes` give
+    /// `expected`.
+    fn assert_every_split(bytes: &[u8], expected: &[Out]) {
+        for at in 0..=bytes.len() {
+            let (a, b) = bytes.split_at(at);
+            assert_eq!(split(&[a, b]), expected, "split at {at}");
+        }
+        let single: Vec<&[u8]> = bytes.chunks(1).collect();
+        assert_eq!(split(&single), expected, "byte by byte");
+    }
+
+    fn terminal(bytes: &[u8]) -> Out {
+        Out::Terminal(bytes.to_vec())
+    }
+
+    fn control(bytes: &[u8]) -> Out {
+        Out::Control(bytes.to_vec())
+    }
+
+    #[test]
+    fn plain_bytes_are_borrowed_in_one_chunk() {
+        let bytes = b"hello\r\n\x1b[31mred\x1b]0;t\x07";
+        let chunks = Detector::default().feed(bytes);
+        assert!(matches!(&chunks[..], [Chunk::Terminal(Cow::Borrowed(b))] if b == bytes));
+    }
+
+    #[test]
+    fn splits_a_session_from_the_shell_around_it() {
+        assert_every_split(
+            b"$ tmux -CC\r\n\x1bP1000p%begin 1 2 0\r\n%end 1 2 0\r\n%exit\r\n\x1b\\$ ",
+            &[
+                terminal(b"$ tmux -CC\r\n"),
+                Out::Enter,
+                control(b"%begin 1 2 0\r\n%end 1 2 0\r\n%exit\r\n"),
+                Out::Exit,
+                terminal(b"$ "),
+            ],
+        );
+    }
+
+    #[test]
+    fn finds_two_sessions_in_a_row() {
+        assert_every_split(
+            b"\x1bP1000p%exit\r\n\x1b\\\x1bP1000p%exit detached\r\n\x1b\\",
+            &[
+                Out::Enter,
+                control(b"%exit\r\n"),
+                Out::Exit,
+                Out::Enter,
+                control(b"%exit detached\r\n"),
+                Out::Exit,
+            ],
+        );
+    }
+
+    #[test]
+    fn passes_other_sequences_byte_for_byte() {
+        let bytes = b"\x1b\x1bP100\x1bP1000q\x1bP1$r0m\x1b\\\x1b[1m";
+        assert_every_split(bytes, &[terminal(bytes)]);
+    }
+
+    #[test]
+    fn an_escape_restarts_the_marker() {
+        assert_every_split(
+            b"\x1bP10\x1bP1000px",
+            &[terminal(b"\x1bP10"), Out::Enter, control(b"x")],
+        );
+    }
+
+    #[test]
+    fn a_terminator_inside_a_line_does_not_end_the_mode() {
+        // Link of a captured line, and a line starting with another sequence.
+        let lines = b"\x1b]8;;http://a\x1b\\a\x1b]8;;\x1b\\\r\n\x1b[1mb\r\n%exit";
+        let mut bytes = ENTER.to_vec();
+        bytes.extend_from_slice(lines);
+        assert_every_split(&bytes, &[Out::Enter, control(lines)]);
+    }
+
+    #[test]
+    fn a_marker_at_the_end_of_a_read_is_held() {
+        let mut detector = Detector::default();
+        assert_eq!(
+            detector.feed(b"ab\x1bP10"),
+            [Chunk::Terminal(Cow::Borrowed(&b"ab"[..]))]
+        );
+        assert_eq!(detector.feed(b"00p"), [Chunk::Enter]);
+    }
+}
