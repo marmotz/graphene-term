@@ -186,8 +186,9 @@ pub fn run_mux(resume: Option<i32>) -> anyhow::Result<()> {
 pub mod mux_protocol {
     pub use crate::mux::control::events::{Change, Event, EventKind};
     pub use crate::mux::control::{
-        Action, BlockStatus, BlockText, ControlError, Created, Filter, Focused, Kind, PaneInfo,
-        PaneLaunch, Reply, Request, Share, SplitSide, TabInfo, Target, TextRange, WindowInfo,
+        Action, BlockStatus, BlockText, ControlError, Created, CreatedTab, Filter, Focused, Kind,
+        PaneInfo, PaneLaunch, Reply, Request, Share, SplitSide, TabInfo, Target, TextRange,
+        WindowInfo,
     };
     pub use crate::mux::protocol::{
         AttachedPane, AttachedWindow, CONTROL_HANDOFF_FORMAT, ClientMessage, Hello,

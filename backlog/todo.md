@@ -4,7 +4,7 @@
 
 ## Pilotage externe ·  [overview](features/remote-control/overview.md)
 
-_tâches créées — voir [technical.md](features/remote-control/technical.md)_ — 8/9 tasks done
+_terminé — voir [technical.md](features/remote-control/technical.md)_ — 9/9 tasks done
 
 | Done | Issue                                                       | Title                                                                         | Blocked by             |
 |------|-------------------------------------------------------------|-------------------------------------------------------------------------------|------------------------|
@@ -16,7 +16,7 @@ _tâches créées — voir [technical.md](features/remote-control/technical.md)_
 | [x]  | [#421](https://github.com/marmotz/graphene-term/issues/421) | Pilotage : fenêtres détachées (rejeu headless, texte, fermeture, réouverture) | #418, #420             |
 | [x]  | [#422](https://github.com/marmotz/graphene-term/issues/422) | Pilotage : flux d'événements graphene ctl watch                               | #417                   |
 | [x]  | [#423](https://github.com/marmotz/graphene-term/issues/423) | Pilotage : terminal rapide (list, show, hide)                                 | #418                   |
-| [ ]  | [#424](https://github.com/marmotz/graphene-term/issues/424) | Pilotage : layouts et profils (--profile, --layout, open-layout)              | #418, #419, #382, #384 |
+| [x]  | [#424](https://github.com/marmotz/graphene-term/issues/424) | Pilotage : layouts et profils (--profile, --layout, open-layout)              | #418, #419, #382, #384 |
 
 ## Intégration tmux -CC ·  [overview](features/tmux-control-mode/overview.md)
 

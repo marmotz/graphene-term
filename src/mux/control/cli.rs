@@ -67,6 +67,7 @@ enum Verb {
     List,
     NewWindow,
     NewTab,
+    OpenLayout,
     Split,
     Close,
     Focus,
@@ -85,7 +86,7 @@ impl Verb {
     }
 }
 
-const ACTIONS: [ActionSpec; 12] = [
+const ACTIONS: [ActionSpec; 13] = [
     ActionSpec {
         verb: Verb::List,
         name: "list",
@@ -103,10 +104,14 @@ commands. With a target, only what matches is listed.
         summary: "Open a window, and print its ids",
         help: "\
 Opens a window and prints the ids of the window, its tab and its pane, starting Graphene
-if needed. The pane runs <program>, or your shell without one.
+if needed. The pane runs <program>, else the one of its profile or your shell. With
+--layout, prints the ids of all the tabs and panes of the layout.
 
   --cwd <folder>       Start in <folder>
   --title <text>       Name the tab <text>
+  --profile <name>     Use the profile <name>; --cwd and <program> win over its own
+  --layout <name>      Open the tabs of the layout <name>; only --cwd goes with it, for
+                       its panes without a folder
 ",
     },
     ActionSpec {
@@ -116,11 +121,23 @@ if needed. The pane runs <program>, or your shell without one.
         summary: "Open a tab in a window, and print its ids",
         help: "\
 Opens a tab in the target window and prints the ids of the window, the tab and its pane.
-The pane runs <program>, or your shell without one. When no window is open and no target
-is given, opens a window.
+The pane runs <program>, else the one of its profile or your shell. When no window is
+open and no target is given, opens a window.
 
   --cwd <folder>       Start in <folder>
   --title <text>       Name the tab <text>
+  --profile <name>     Use the profile <name>; --cwd and <program> win over its own
+",
+    },
+    ActionSpec {
+        verb: Verb::OpenLayout,
+        name: "open-layout",
+        usage: "[target] [options] [--] <name>",
+        summary: "Open the tabs of a layout in a window, and print their ids",
+        help: "\
+Opens the tabs of the layout <name> after those of the target window, and prints the ids
+of the window and of all the tabs and panes opened. When no window is open and no target
+is given, opens a window.
 ",
     },
     ActionSpec {
@@ -130,12 +147,13 @@ is given, opens a window.
         summary: "Split a pane in two, and print the ids of the new one",
         help: "\
 Splits the target pane and prints the ids of the window, the tab and the new pane. The
-new pane runs <program>, or your shell without one.
+new pane runs <program>, else the one of its profile or your shell.
 
   --direction <side>   Put the new pane on the right (right, the default) or below (down)
   --ratio <number>     Give the new pane this part of the split one, between 0 and 1
                        (0.5 by default)
   --cwd <folder>       Start in <folder>
+  --profile <name>     Use the profile <name>; --cwd and <program> win over its own
 ",
     },
     ActionSpec {
@@ -353,7 +371,12 @@ pub fn parse(args: &[String], env: &Env) -> Result<Invocation, String> {
     if let Some(words) = words {
         if !matches!(
             spec.verb,
-            Verb::NewWindow | Verb::NewTab | Verb::Split | Verb::SendText | Verb::SendKey
+            Verb::NewWindow
+                | Verb::NewTab
+                | Verb::OpenLayout
+                | Verb::Split
+                | Verb::SendText
+                | Verb::SendKey
         ) {
             return Err(unknown_argument("--", name));
         }
@@ -380,13 +403,15 @@ fn unknown_argument(argument: &str, action: &str) -> String {
 struct Extras {
     cwd: Option<String>,
     title: Option<String>,
+    profile: Option<String>,
+    layout: Option<String>,
     side: SplitSide,
     share: Share,
     stdin: bool,
     range: Option<TextRange>,
     ansi: bool,
     events: Vec<EventKind>,
-    /// The program, the text or the keys.
+    /// The program, the text, the keys or the name of the layout.
     words: Vec<String>,
 }
 
@@ -407,6 +432,10 @@ impl Extras {
             (Verb::NewWindow | Verb::NewTab, "--title") => {
                 self.title = Some(value()?.clone());
             }
+            (Verb::NewWindow | Verb::NewTab | Verb::Split, "--profile") => {
+                self.profile = Some(value()?.clone());
+            }
+            (Verb::NewWindow, "--layout") => self.layout = Some(value()?.clone()),
             (Verb::Split, "--direction") => {
                 self.side = match value()?.as_str() {
                     "right" => SplitSide::Right,
@@ -441,7 +470,9 @@ impl Extras {
                     format!("unknown event '{name}': expected one of {names}")
                 })?);
             }
-            (Verb::SendText | Verb::SendKey, word) if !word.starts_with('-') || word == "-" => {
+            (Verb::SendText | Verb::SendKey | Verb::OpenLayout, word)
+                if !word.starts_with('-') || word == "-" =>
+            {
                 self.words.push(word.to_owned());
             }
             _ => return Ok(false),
@@ -461,18 +492,42 @@ impl Extras {
     fn action(mut self, verb: Verb) -> Result<Action, String> {
         let command = (!self.words.is_empty()).then(|| self.words.clone());
         let launch = PaneLaunch {
+            profile: self.profile,
             cwd: self.cwd,
             command,
         };
         Ok(match verb {
             Verb::List => Action::List,
-            Verb::NewWindow => Action::NewWindow {
-                title: self.title,
-                launch,
-            },
+            Verb::NewWindow => {
+                // The layout says all this for each of its panes.
+                let excluded = [
+                    (self.title.is_some(), "--title"),
+                    (launch.profile.is_some(), "--profile"),
+                    (launch.command.is_some(), "a program"),
+                ];
+                if self.layout.is_some()
+                    && let Some((_, what)) = excluded.iter().find(|(given, _)| *given)
+                {
+                    return Err(format!("--layout cannot be combined with {what}"));
+                }
+                Action::NewWindow {
+                    title: self.title,
+                    layout: self.layout,
+                    launch,
+                }
+            }
             Verb::NewTab => Action::NewTab {
                 title: self.title,
                 launch,
+            },
+            Verb::OpenLayout => match self.words.len() {
+                0 => return Err("open-layout requires the name of a layout".to_owned()),
+                1 => Action::OpenLayout {
+                    name: self.words.remove(0),
+                },
+                _ => {
+                    return Err("open-layout takes a single name: put it between quotes".to_owned());
+                }
             },
             Verb::Split => Action::Split {
                 side: self.side,
@@ -596,9 +651,7 @@ pub fn output(reply: Reply, json: bool) -> String {
         Reply::Windows(snapshot) if json => to_json(&snapshot),
         Reply::Windows(snapshot) => tree(&snapshot),
         Reply::Created(created) if json => to_json(&created),
-        Reply::Created(Created { window, tab, pane }) => {
-            format!("window {window}\ntab {tab}\npane {pane}\n")
-        }
+        Reply::Created(created) => created_lines(&created),
         Reply::Focused(focused) if json => to_json(&focused),
         Reply::Focused(focused) if focused.raised => String::new(),
         Reply::Focused(_) => "the desktop may have left the window behind the others\n".to_owned(),
@@ -614,6 +667,24 @@ pub fn output(reply: Reply, json: bool) -> String {
         | Reply::StartQuick
         | Reply::Done => if json { "{}\n" } else { "" }.to_owned(),
     }
+}
+
+/// The ids of what was created, one on each line: the panes after their tab.
+fn created_lines(created: &Created) -> String {
+    let mut text = format!("window {}\n", created.window);
+    let mut add = |tab: Uuid, panes: &[Uuid]| {
+        text.push_str(&format!("tab {tab}\n"));
+        for pane in panes {
+            text.push_str(&format!("pane {pane}\n"));
+        }
+    };
+    if created.tabs.is_empty() {
+        add(created.tab, &[created.pane]);
+    }
+    for tab in &created.tabs {
+        add(tab.tab, &tab.panes);
+    }
+    text
 }
 
 /// The line to print for `event`, with its line break.
@@ -813,6 +884,7 @@ fn window_marks(window: &WindowInfo) -> Vec<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::mux::control::CreatedTab;
     use crate::mux::control::tests::{pane, tab, window};
 
     const ID: &str = "00000000-0000-0000-0000-00000000000a";
@@ -859,7 +931,9 @@ mod tests {
             action(&args).0,
             Action::NewWindow {
                 title: Some("-e".into()),
+                layout: None,
                 launch: PaneLaunch {
+                    profile: None,
                     cwd: Some("/work/a".into()),
                     command: Some(words(&["top"])),
                 },
@@ -884,6 +958,7 @@ mod tests {
     fn new_panes_take_a_directory_and_a_program() {
         let new_tab = |title: Option<&str>, cwd: Option<&str>, command: Option<&[&str]>| {
             let launch = PaneLaunch {
+                profile: None,
                 cwd: cwd.map(str::to_owned),
                 command: command.map(words),
             };
@@ -927,10 +1002,82 @@ mod tests {
                 side: SplitSide::Down,
                 share: Share::parse("0.25").unwrap(),
                 launch: PaneLaunch {
-                    cwd: None,
                     command: Some(words(&["top"])),
+                    ..PaneLaunch::default()
                 },
             }
+        );
+    }
+
+    #[test]
+    fn panes_take_a_profile_and_windows_a_layout() {
+        let profile = |action| match action {
+            Action::NewWindow { launch, .. }
+            | Action::NewTab { launch, .. }
+            | Action::Split { launch, .. } => launch.profile,
+            other => panic!("{other:?}"),
+        };
+        for verb in ["new-window", "new-tab", "split"] {
+            let (action, _) = action(&[verb, "--profile", "my work", "--cwd", "/", "--", "top"]);
+            assert_eq!(profile(action).as_deref(), Some("my work"), "{verb}");
+        }
+        assert_eq!(
+            action(&["new-window", "--layout", "dev", "--cwd", "a"]).0,
+            Action::NewWindow {
+                title: None,
+                layout: Some("dev".into()),
+                launch: PaneLaunch {
+                    cwd: Some("/work/a".into()),
+                    ..PaneLaunch::default()
+                },
+            }
+        );
+        let open = |name: &str| (Action::OpenLayout { name: name.into() }, false);
+        assert_eq!(action(&["open-layout", "my dev"]), open("my dev"));
+        assert_eq!(action(&["open-layout", "--", "-dev"]), open("-dev"));
+        for (args, excluded) in [
+            (&["--title", "a"][..], "--title"),
+            (&["--profile", "a"], "--profile"),
+            (&["--", "top"], "a program"),
+        ] {
+            let args = [&["new-window", "--layout", "dev"], args].concat();
+            let error = parsed(&args).unwrap_err();
+            assert_eq!(
+                error,
+                format!("--layout cannot be combined with {excluded}")
+            );
+        }
+    }
+
+    #[test]
+    fn a_layout_prints_the_ids_of_all_it_opened() {
+        let id = Uuid::from_u128;
+        let tab = |tab, panes: &[u128]| CreatedTab {
+            tab: id(tab),
+            panes: panes.iter().copied().map(id).collect(),
+        };
+        let reply = Reply::Created(Created {
+            window: id(1),
+            tab: id(3),
+            pane: id(6),
+            tabs: vec![tab(2, &[4]), tab(3, &[5, 6])],
+        });
+        let text = output(reply.clone(), false);
+        assert_eq!(
+            text.replace("00000000-0000-0000-0000-00000000000", ""),
+            "window 1\ntab 2\npane 4\ntab 3\npane 5\npane 6\n"
+        );
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&output(reply, true)).unwrap(),
+            serde_json::json!({
+                "window": id(1),
+                "tab": id(3),
+                "pane": id(6),
+                "tabs": [
+                    { "tab": id(2), "panes": [id(4)] },
+                    { "tab": id(3), "panes": [id(5), id(6)] },
+                ],
+            })
         );
     }
 
@@ -1198,6 +1345,11 @@ mod tests {
             (&["get-text", "--", "x"], "unknown argument '--'"),
             (&["list", "--ansi"], "unknown argument '--ansi'"),
             (&["show", "--cwd", "/"], "unknown argument '--cwd'"),
+            (&["new-tab", "--layout", "a"], "unknown argument '--layout'"),
+            (&["new-tab", "--profile"], "--profile requires a value"),
+            (&["open-layout"], "requires the name of a layout"),
+            (&["open-layout", "a", "b"], "a single name"),
+            (&["open-layout", "a", "--profile", "b"], "unknown argument"),
         ] {
             let error = parsed(args).expect_err(expected);
             assert!(error.contains(expected), "{args:?}: {error}");
@@ -1230,6 +1382,7 @@ mod tests {
             window: id(1),
             tab: id(2),
             pane: id(10),
+            tabs: Vec::new(),
         });
         assert_eq!(
             output(created.clone(), false),

@@ -682,7 +682,9 @@ impl Session {
     /// banner and opens nothing.
     pub(super) fn run_launch(&mut self, launch: Launch) {
         match launch {
-            Launch::OpenLayout(name) => self.open_layout(&name, false),
+            Launch::OpenLayout(name) => {
+                self.open_layout(&name, false);
+            }
             Launch::NewTab(name) => {
                 if self.profile_found(&name) {
                     self.new_tab_with(PaneStart::profile(&name));

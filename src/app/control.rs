@@ -1,20 +1,20 @@
 //! The window side of the remote control: the actions the multiplexing server asks for
 //! `graphene ctl`, done on the UI thread.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use alacritty_terminal::term::TermMode;
 use uuid::Uuid;
 use winit::event_loop::ActiveEventLoop;
 
-use crate::config::OnClose;
+use crate::config::{self, OnClose};
 use crate::mux::client::{ControlCommand, Watching};
 use crate::mux::control::events::{Change, Shape, changes};
 use crate::mux::control::typing::{key_presses, typed_text};
 use crate::mux::control::{
-    Action, ControlError, Created, Focused, Kind, PaneInfo, PaneLaunch, Reply, Share, SplitSide,
-    TabInfo, Target, TextRange, WindowInfo, text,
+    Action, ControlError, Created, CreatedTab, Focused, Kind, PaneInfo, PaneLaunch, Reply, Share,
+    SplitSide, TabInfo, Target, TextRange, WindowInfo, named, text,
 };
 use crate::quick_terminal::QuickCommand;
 use crate::renderer::chrome::dialog;
@@ -44,12 +44,13 @@ impl Session {
         };
         let result = match command.action {
             Action::Describe => Ok(Reply::Described(self.describe(mode))),
-            Action::NewTab { title, launch } => self.remote_new_tab(title.as_deref(), launch),
+            Action::NewTab { title, launch } => self.remote_new_tab(title.as_deref(), &launch),
+            Action::OpenLayout { name } => self.remote_open_layout(&name),
             Action::Split {
                 side,
                 share,
                 launch,
-            } => place().and_then(|place| self.remote_split(place, side, share, launch)),
+            } => place().and_then(|place| self.remote_split(place, side, share, &launch)),
             Action::Close => place().map(|place| self.remote_close(place, event_loop)),
             Action::Focus => place().map(|place| self.remote_focus(place, event_loop)),
             Action::SendText { text } => place().and_then(|place| {
@@ -79,7 +80,7 @@ impl Session {
     fn remote_new_tab(
         &mut self,
         title: Option<&str>,
-        launch: PaneLaunch,
+        launch: &PaneLaunch,
     ) -> Result<Reply, ControlError> {
         let start = pane_start(launch, Path::is_dir)?;
         self.end_drag();
@@ -92,13 +93,24 @@ impl Session {
         self.created(id)
     }
 
+    /// Opens the tabs of the layout `name` as the command palette does.
+    fn remote_open_layout(&mut self, name: &str) -> Result<Reply, ControlError> {
+        let (dir, home) = (config::config_dir(), home());
+        let (layout, errors) = named::load_layout(dir.as_deref(), name, home.as_deref())?;
+        self.end_drag();
+        let tabs = self.append_layout(name, &layout, errors, false);
+        created_tabs(&self.workspace, &tabs, |pane| pane.terminal.uuid())
+            .map(Reply::Created)
+            .ok_or(ControlError::SpawnFailed)
+    }
+
     /// Splits the pane at `place` as the shortcut does once it has the focus.
     fn remote_split(
         &mut self,
         place: Place,
         side: SplitSide,
         share: Share,
-        launch: PaneLaunch,
+        launch: &PaneLaunch,
     ) -> Result<Reply, ControlError> {
         let start = pane_start(launch, Path::is_dir)?;
         let axis = match side {
@@ -421,17 +433,52 @@ fn place<P>(
     found.ok_or(ControlError::NotFound)
 }
 
+/// The ids of the new tabs `opened` of `workspace`, which shows one of them, and of their
+/// panes; `None` when none opened. `identify` tells the id of a pane.
+fn created_tabs<P>(
+    workspace: &Workspace<P>,
+    opened: &[Uuid],
+    identify: impl Fn(&P) -> Option<Uuid>,
+) -> Option<Created> {
+    let uuid = |id: PaneId| identify(workspace.pane(id)?);
+    let shown = workspace.tabs().get(workspace.active_index())?;
+    let tabs: Vec<_> = workspace
+        .tabs()
+        .iter()
+        .filter(|tab| opened.contains(&tab.id))
+        .map(|tab| CreatedTab {
+            tab: tab.id,
+            panes: tab.tree.leaves().into_iter().filter_map(uuid).collect(),
+        })
+        .collect();
+    (!tabs.is_empty()).then_some(Created {
+        tab: shown.id,
+        pane: uuid(shown.active)?,
+        tabs,
+        ..Created::default()
+    })
+}
+
+fn home() -> Option<PathBuf> {
+    std::env::var_os("HOME").map(PathBuf::from)
+}
+
 /// What a new pane asked by `launch` starts with, refused when its directory is not one
-/// for `is_dir`.
+/// for `is_dir` or when its profile has no file.
 fn pane_start(
-    launch: PaneLaunch,
+    launch: &PaneLaunch,
     is_dir: impl Fn(&Path) -> bool,
-) -> Result<PaneStart<'static>, ControlError> {
+) -> Result<PaneStart<'_>, ControlError> {
     if let Some(path) = &launch.cwd
         && !is_dir(Path::new(path))
     {
         return Err(ControlError::NoDirectory { path: path.clone() });
     }
+    named::check_profile(
+        config::config_dir().as_deref(),
+        launch.profile.as_deref(),
+        home().as_deref(),
+    )?;
     Ok(PaneStart::of(launch))
 }
 
@@ -635,18 +682,52 @@ mod tests {
         let launch = PaneLaunch {
             cwd: Some("/work".into()),
             command: Some(vec!["top".into()]),
+            ..PaneLaunch::default()
         };
-        let start = pane_start(launch.clone(), |_| true).unwrap();
+        let start = pane_start(&launch, |_| true).unwrap();
         assert_eq!(start.cwd, Some(PathBuf::from("/work")));
         assert_eq!(start.program, Some(vec!["top".to_owned()]));
         assert_eq!(
-            pane_start(launch, |_| false).unwrap_err(),
+            pane_start(&launch, |_| false).unwrap_err(),
             ControlError::NoDirectory {
                 path: "/work".into()
             }
         );
-        let start = pane_start(PaneLaunch::default(), |_| false).unwrap();
+        let launch = PaneLaunch::default();
+        let start = pane_start(&launch, |_| false).unwrap();
         assert_eq!((start.cwd, start.program), (None, None));
+    }
+
+    #[test]
+    fn a_layout_is_known_by_the_ids_of_its_tabs_and_panes() {
+        let mut workspace = Workspace::new();
+        for id in 1..=3 {
+            let pane = workspace.allocate_id();
+            let fake = Fake {
+                id: Some(id),
+                title: "",
+                command: None,
+            };
+            workspace.new_tab(pane, fake);
+        }
+        workspace.select(1);
+        let tabs: Vec<_> = workspace.tabs().iter().map(|tab| tab.id).collect();
+        let created =
+            |opened: &[Uuid]| created_tabs(&workspace, opened, |pane| pane.id.map(Uuid::from_u128));
+        let tab = |index: usize, pane| CreatedTab {
+            tab: tabs[index],
+            panes: vec![Uuid::from_u128(pane)],
+        };
+        assert_eq!(
+            created(&tabs[1..]),
+            Some(Created {
+                window: Uuid::nil(),
+                tab: tabs[1],
+                pane: Uuid::from_u128(2),
+                tabs: vec![tab(1, 2), tab(2, 3)],
+            })
+        );
+        assert_eq!(created(&[]), None);
     }
 
     #[test]

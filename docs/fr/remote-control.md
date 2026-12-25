@@ -70,7 +70,7 @@ Le texte est cherché tel quel, en distinguant majuscules et minuscules. Quand r
 correspond, la commande affiche une erreur et se termine avec le code 1.
 
 `list` affiche tout ce qui correspond, et tout sans cible. Les actions qui suivent prennent
-une seule cible, sauf `new-window`, qui n'en prend pas :
+une seule cible, sauf `new-window` et `watch`, qui n'en prennent pas :
 
 - Sans cible, elles s'appliquent au panneau où tourne la commande ou, hors de Graphene, au
   panneau actif de la dernière fenêtre qui a eu le focus. Un
@@ -85,31 +85,45 @@ une seule cible, sauf `new-window`, qui n'en prend pas :
 graphene ctl new-window --cwd ~/app
 graphene ctl new-tab --title logs --cwd /var/log -- tail -f syslog
 graphene ctl split --direction down --ratio 0.3
+graphene ctl new-tab --profile prod
+graphene ctl open-layout dev
 ```
 
 `new-window` ouvre une fenêtre, `new-tab` un onglet dans la fenêtre cible, et `split` coupe
-le panneau cible en deux. Le nouveau panneau lance le programme écrit après `--`, ou votre
-shell sans programme, et prend le focus.
+le panneau cible en deux. Le nouveau panneau prend le
+[profil par défaut](profiles-and-layouts.md#profil-par-défaut), ou celui de `--profile`. Il
+lance le programme écrit après `--`, sinon celui de son profil ou votre shell, et prend le
+focus. `open-layout` ouvre les onglets d'un
+[layout](profiles-and-layouts.md#fichiers-de-layout) après ceux de la fenêtre cible.
 
-`new-window` démarre Graphene quand il ne tourne pas. `new-tab` sans cible aussi : il
-ouvre une fenêtre quand aucune n'est à l'écran, même avec un quick terminal masqué. La
-fenêtre s'ouvre à côté des fenêtres détachées, sans les reprendre, et reste en dehors de
-la [session enregistrée](configuration.md#window).
+`new-window` démarre Graphene quand il ne tourne pas. `new-tab` et `open-layout` sans cible
+aussi : ils ouvrent une fenêtre quand aucune n'est à l'écran, même avec un quick terminal
+masqué. La fenêtre s'ouvre à côté des fenêtres détachées, sans les reprendre, et reste en
+dehors de la [session enregistrée](configuration.md#window).
 
 | Option               | Action             | Effet                                                                                  |
 |----------------------|--------------------|----------------------------------------------------------------------------------------|
-| `--cwd <dossier>`    | les trois          | Démarre dans ce dossier, au lieu de celui du panneau actif ou, pour `new-window`, de celui de la commande |
+| `--cwd <dossier>`    | `new-window`, `new-tab`, `split` | Démarre dans ce dossier, au lieu de celui du profil, sinon du panneau actif ou, pour `new-window`, de la commande |
 | `--title <texte>`    | `new-window`, `new-tab` | Nomme l'onglet                                                                    |
+| `--profile <nom>`    | `new-window`, `new-tab`, `split` | Utilise ce [profil](profiles-and-layouts.md) ; `--cwd` et le programme après `--` l'emportent sur les siens |
+| `--layout <nom>`     | `new-window`       | Ouvre les onglets de ce layout. Seul `--cwd` l'accompagne, pour les panneaux auxquels le layout ne donne pas de dossier |
 | `--direction <côté>` | `split`            | Place le nouveau panneau à droite (`right`, par défaut) ou en dessous (`down`)         |
 | `--ratio <nombre>`   | `split`            | Donne au nouveau panneau cette part du panneau divisé, entre 0 et 1 (`0.5` par défaut) |
 
-Les trois affichent les identifiants de la fenêtre, de l'onglet et du nouveau panneau :
+Elles affichent les identifiants de la fenêtre, de l'onglet et du nouveau panneau :
 
 ```text
 window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04
 tab 0197a3c8-22b1-7c40-a5d6-4e3f2a1b0c9d
 pane 0197a3c8-22b0-7f12-91c3-8d7e6f5a4b3c
 ```
+
+Un layout affiche les identifiants de tous les onglets qu'il a ouverts, chacun suivi de ses
+panneaux.
+
+Un profil ou un layout qui n'existe pas, ou un fichier de layout qui ne donne rien à ouvrir,
+est une erreur : rien ne s'ouvre. Avec une erreur moins grave dans le fichier, le reste
+s'ouvre et le bandeau de la fenêtre dit ce qui ne va pas.
 
 ## Donner le focus et fermer
 
@@ -189,7 +203,7 @@ graphene ctl show --match title:build
   valeur de `on_close`.
 - `show` rouvre la fenêtre, ses programmes toujours en cours. Une fenêtre déjà ouverte reste
   telle quelle.
-- `new-tab`, `split` et `focus` sont refusés : rouvrez d'abord la fenêtre avec `show`.
+- `new-tab`, `open-layout`, `split` et `focus` sont refusés : rouvrez d'abord la fenêtre avec `show`.
 
 `get-text` et `send-key` parcourent toute la sortie gardée pour le panneau : après une très
 longue sortie, ils peuvent prendre quelques secondes. Ils sont abandonnés avec une erreur au
@@ -279,11 +293,13 @@ graphene ctl list --json
 | Onglet  | `id`, `title`, `active`, `panes`                                                  |
 | Panneau | `id`, `title`, `cwd` et `command` (`null` quand ils sont inconnus), `active`      |
 
-`new-window`, `new-tab` et `split` affichent les identifiants `window`, `tab` et `pane` ;
-`focus` affiche `raised`, `false` quand la fenêtre a pu rester derrière les autres ; `get-text`
-affiche `text` ou, pour un bloc, `command` (`null` si elle est vide), `output`, `status`
-(`success`, `failure`, `unknown`, `cancelled` ou `empty`) et `exit_code` (`null` s'il est
-inconnu) ; les autres actions affichent un objet vide.
+`new-window`, `new-tab`, `open-layout` et `split` affichent les identifiants `window`, `tab`
+et `pane` ; un layout donne ceux qu'il montre, et `tabs`, tous les onglets ouverts, avec leur
+identifiant `tab` et ceux de leurs `panes`. `focus` affiche `raised`, `false` quand la
+fenêtre a pu rester derrière les autres ; `get-text` affiche `text` ou, pour un bloc,
+`command` (`null` si elle est vide), `output`, `status` (`success`, `failure`, `unknown`,
+`cancelled` ou `empty`) et `exit_code` (`null` s'il est inconnu) ; les autres actions
+affichent un objet vide.
 
 ```bash
 pane=$(graphene ctl split --json | jq -r .pane)
@@ -300,7 +316,7 @@ Les erreurs vont sur la sortie d'erreur, et le code de sortie les distingue :
 | 0    | Fait                                                                                 |
 | 1    | Refusé : aucune ou plusieurs cibles correspondent, ou l'action est impossible        |
 | 2    | Arguments incorrects                                                                 |
-| 3    | Graphene ne tourne pas, et seuls `new-window`, `new-tab` et `show --match kind:quick` le démarrent ; ou il s'est arrêté pendant `watch` |
+| 3    | Graphene ne tourne pas, et seuls `new-window`, `new-tab`, `open-layout` et `show --match kind:quick` le démarrent ; ou il s'est arrêté pendant `watch` |
 | 4    | Le pilotage est désactivé                                                            |
 
 ## Le désactiver

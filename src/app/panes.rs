@@ -369,11 +369,11 @@ impl<'a> PaneStart<'a> {
     }
 
     /// A pane started by `graphene ctl` as `launch` asks.
-    pub(super) fn of(launch: PaneLaunch) -> Self {
+    pub(super) fn of(launch: &'a PaneLaunch) -> Self {
         Self {
-            profile: None,
-            cwd: launch.cwd.map(PathBuf::from),
-            program: launch.command.filter(|command| !command.is_empty()),
+            profile: launch.profile.as_deref(),
+            cwd: launch.cwd.as_ref().map(PathBuf::from),
+            program: launch.command.clone().filter(|command| !command.is_empty()),
         }
     }
 

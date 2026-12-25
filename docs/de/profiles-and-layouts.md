@@ -274,6 +274,8 @@ Sobald Profile und Layouts vorhanden sind, starten Sie sie über:
   **Als Layout speichern**;
 - die [Befehlspalette](tabs-and-panes.md#befehlspalette): **Layout öffnen**, **Neuer Tab**,
   **Rechts teilen** und **Unten teilen** je Profil sowie **Als Layout speichern**;
+- ein Skript, mit [`graphene ctl`](remote-control.md#fenster-tabs-und-bereiche-öffnen):
+  `new-tab --profile prod` oder `open-layout dev`;
 - ein eigenes Tastenkürzel, festgelegt in der Gruppe **Layouts und Profile** des Abschnitts
   **Tastatur** im [Einstellungs-Tab](configuration.md#einstellungs-tab) oder in
   [`keybindings.toml`](keybindings.md#aktionsnamen):

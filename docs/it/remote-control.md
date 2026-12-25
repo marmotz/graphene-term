@@ -5,7 +5,7 @@
 # Controllo remoto
 
 Il comando `graphene ctl` parla con il Graphene in esecuzione da una shell o da uno script.
-Elenca le finestre, le schede e i riquadri, li apre, li chiude, dà loro il focus, vi scrive
+Elenca le finestre, le schede e i riquadri, li apre, li chiude, dà loro il focus, vi scrive,
 ne legge il testo e segnala ciò che vi accade.
 
 `graphene ctl --help` elenca le azioni, e `graphene ctl <azione> --help` le opzioni di una
@@ -72,7 +72,7 @@ Il testo è cercato così com'è, distinguendo maiuscole e minuscole. Quando nul
 il comando mostra un errore e termina con il codice 1.
 
 `list` mostra tutto ciò che corrisponde, e tutto senza destinazione. Le azioni seguenti
-accettano una sola destinazione, tranne `new-window`, che non ne accetta:
+accettano una sola destinazione, tranne `new-window` e `watch`, che non ne accettano:
 
 - Senza destinazione, si applicano al riquadro in cui gira il comando o, fuori da Graphene,
   al riquadro attivo dell'ultima finestra che ha avuto il focus. Un
@@ -87,31 +87,45 @@ accettano una sola destinazione, tranne `new-window`, che non ne accetta:
 graphene ctl new-window --cwd ~/app
 graphene ctl new-tab --title logs --cwd /var/log -- tail -f syslog
 graphene ctl split --direction down --ratio 0.3
+graphene ctl new-tab --profile prod
+graphene ctl open-layout dev
 ```
 
 `new-window` apre una finestra, `new-tab` una scheda nella finestra di destinazione, e
-`split` taglia in due il riquadro di destinazione. Il nuovo riquadro esegue il programma
-scritto dopo `--`, o la tua shell se non c'è, e prende il focus.
+`split` taglia in due il riquadro di destinazione. Il nuovo riquadro prende il
+[profilo predefinito](profiles-and-layouts.md#profilo-predefinito), o quello di `--profile`.
+Esegue il programma scritto dopo `--`, altrimenti quello del suo profilo o la tua shell, e
+prende il focus. `open-layout` apre le schede di un
+[layout](profiles-and-layouts.md#file-dei-layout) dopo quelle della finestra di destinazione.
 
-`new-window` avvia Graphene quando non è in esecuzione. Anche `new-tab` senza
-destinazione, che apre una finestra quando nessuna è sullo schermo, anche con un quick
-terminal nascosto. La finestra si apre accanto a quelle staccate, senza riprenderle, e
+`new-window` avvia Graphene quando non è in esecuzione. Anche `new-tab` e `open-layout`
+senza destinazione, che aprono una finestra quando nessuna è sullo schermo, anche con un
+quick terminal nascosto. La finestra si apre accanto a quelle staccate, senza riprenderle, e
 resta fuori dalla [sessione salvata](configuration.md#window).
 
 | Opzione              | Azione             | Effetto                                                                           |
 |----------------------|--------------------|-----------------------------------------------------------------------------------|
-| `--cwd <cartella>`   | tutte e tre        | Parte in questa cartella, invece che in quella del riquadro attivo o, per `new-window`, in quella del comando |
+| `--cwd <cartella>`   | `new-window`, `new-tab`, `split` | Parte in questa cartella, invece che in quella del profilo, altrimenti del riquadro attivo o, per `new-window`, del comando |
 | `--title <testo>`    | `new-window`, `new-tab` | Dà un nome alla scheda                                                       |
+| `--profile <nome>`   | `new-window`, `new-tab`, `split` | Usa questo [profilo](profiles-and-layouts.md); `--cwd` e il programma dopo `--` prevalgono sui suoi |
+| `--layout <nome>`    | `new-window`       | Apre le schede di questo layout. Solo `--cwd` lo accompagna, per i riquadri a cui il layout non dà una cartella |
 | `--direction <lato>` | `split`            | Mette il nuovo riquadro a destra (`right`, predefinito) o sotto (`down`)          |
 | `--ratio <numero>`   | `split`            | Dà al nuovo riquadro questa parte di quello diviso, tra 0 e 1 (`0.5` predefinito) |
 
-Tutte e tre mostrano gli identificatori della finestra, della scheda e del nuovo riquadro:
+Mostrano gli identificatori della finestra, della scheda e del nuovo riquadro:
 
 ```text
 window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04
 tab 0197a3c8-22b1-7c40-a5d6-4e3f2a1b0c9d
 pane 0197a3c8-22b0-7f12-91c3-8d7e6f5a4b3c
 ```
+
+Un layout mostra gli identificatori di tutte le schede che ha aperto, ciascuna seguita dai
+suoi riquadri.
+
+Un profilo o un layout che non esiste, o un file di layout che non dà nulla da aprire, è un
+errore: non si apre nulla. Con un errore minore nel file, il resto si apre e il banner della
+finestra dice cosa non va.
 
 ## Dare il focus e chiudere
 
@@ -192,7 +206,7 @@ graphene ctl show --match title:build
   valore di `on_close`.
 - `show` riapre la finestra, con i suoi programmi ancora in esecuzione. Una finestra già
   aperta resta com'è.
-- `new-tab`, `split` e `focus` vengono rifiutati: riapri prima la finestra con `show`.
+- `new-tab`, `open-layout`, `split` e `focus` vengono rifiutati: riapri prima la finestra con `show`.
 
 `get-text` e `send-key` percorrono tutto l'output conservato del riquadro: dopo un output
 molto lungo, possono richiedere qualche secondo. Vengono abbandonati con un errore dopo 10
@@ -281,11 +295,12 @@ graphene ctl list --json
 | Scheda   | `id`, `title`, `active`, `panes`                                                 |
 | Riquadro | `id`, `title`, `cwd` e `command` (`null` quando sono sconosciuti), `active`      |
 
-`new-window`, `new-tab` e `split` mostrano gli identificatori `window`, `tab` e `pane`;
-`focus` mostra `raised`, `false` quando la finestra può essere rimasta dietro le altre; `get-text`
-mostra `text` o, per un blocco, `command` (`null` se vuoto), `output`, `status` (`success`,
-`failure`, `unknown`, `cancelled` o `empty`) e `exit_code` (`null` se sconosciuto); le altre
-azioni mostrano un oggetto vuoto.
+`new-window`, `new-tab`, `open-layout` e `split` mostrano gli identificatori `window`, `tab`
+e `pane`; un layout dà quelli che mostra, e `tabs`, tutte le schede aperte, con il loro
+identificatore `tab` e quelli dei loro `panes`. `focus` mostra `raised`, `false` quando la
+finestra può essere rimasta dietro le altre; `get-text` mostra `text` o, per un blocco,
+`command` (`null` se vuoto), `output`, `status` (`success`, `failure`, `unknown`, `cancelled`
+o `empty`) e `exit_code` (`null` se sconosciuto); le altre azioni mostrano un oggetto vuoto.
 
 ```bash
 pane=$(graphene ctl split --json | jq -r .pane)
@@ -302,7 +317,7 @@ Gli errori vanno sullo standard error, e il codice di uscita li distingue:
 | 0      | Fatto                                                                              |
 | 1      | Rifiutato: nessuna o più destinazioni corrispondono, o l'azione è impossibile      |
 | 2      | Argomenti errati                                                                   |
-| 3      | Graphene non è in esecuzione, e solo `new-window`, `new-tab` e `show --match kind:quick` lo avviano; o si è fermato durante `watch` |
+| 3      | Graphene non è in esecuzione, e solo `new-window`, `new-tab`, `open-layout` e `show --match kind:quick` lo avviano; o si è fermato durante `watch` |
 | 4      | Il controllo remoto è disattivato                                                  |
 
 ## Disattivarlo

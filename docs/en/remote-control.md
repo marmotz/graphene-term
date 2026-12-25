@@ -70,7 +70,7 @@ The text is searched as is, upper and lower case apart. When nothing matches, th
 prints an error and exits with the code 1.
 
 `list` shows everything that matches, and everything without a target. The actions below
-take a single target, except `new-window`, which takes none:
+take a single target, except `new-window` and `watch`, which take none:
 
 - Without a target, they apply to the pane the command runs in, or, outside Graphene, to
   the active pane of the window that had the focus last. A hidden
@@ -85,31 +85,43 @@ take a single target, except `new-window`, which takes none:
 graphene ctl new-window --cwd ~/app
 graphene ctl new-tab --title logs --cwd /var/log -- tail -f syslog
 graphene ctl split --direction down --ratio 0.3
+graphene ctl new-tab --profile prod
+graphene ctl open-layout dev
 ```
 
 `new-window` opens a window, `new-tab` a tab in the target window, and `split` cuts the
-target pane in two. The new pane runs the program written after `--`, or your shell without
-one, and takes the focus.
+target pane in two. The new pane takes the [default profile](profiles-and-layouts.md#default-profile),
+or the one of `--profile`. It runs the program written after `--`, else the one of its
+profile or your shell, and takes the focus. `open-layout` opens the tabs of a
+[layout](profiles-and-layouts.md#layout-files) after those of the target window.
 
-`new-window` starts Graphene when it is not running. So does `new-tab` without a target,
-which opens a window when none is on the screen, even with a hidden quick terminal. The
-window opens next to the detached ones, without taking them back, and stays out of the
-[saved session](configuration.md#window).
+`new-window` starts Graphene when it is not running. So do `new-tab` and `open-layout`
+without a target, which open a window when none is on the screen, even with a hidden quick
+terminal. The window opens next to the detached ones, without taking them back, and stays
+out of the [saved session](configuration.md#window).
 
 | Option               | Action             | Effect                                                                            |
 |----------------------|--------------------|-----------------------------------------------------------------------------------|
-| `--cwd <folder>`     | all three          | Starts in this folder, instead of the one of the active pane, or, for `new-window`, the one of the command |
+| `--cwd <folder>`     | `new-window`, `new-tab`, `split` | Starts in this folder, instead of the one of the profile, else of the active pane, or, for `new-window`, of the command |
 | `--title <text>`     | `new-window`, `new-tab` | Names the tab                                                                |
+| `--profile <name>`   | `new-window`, `new-tab`, `split` | Uses this [profile](profiles-and-layouts.md); `--cwd` and the program after `--` win over its own |
+| `--layout <name>`    | `new-window`       | Opens the tabs of this layout. Only `--cwd` goes with it, for the panes whose layout gives no folder |
 | `--direction <side>` | `split`            | Puts the new pane on the right (`right`, by default) or below (`down`)            |
 | `--ratio <number>`   | `split`            | Gives the new pane this part of the split one, between 0 and 1 (`0.5` by default) |
 
-All three print the ids of the window, the tab and the new pane:
+They print the ids of the window, the tab and the new pane:
 
 ```text
 window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04
 tab 0197a3c8-22b1-7c40-a5d6-4e3f2a1b0c9d
 pane 0197a3c8-22b0-7f12-91c3-8d7e6f5a4b3c
 ```
+
+A layout prints the ids of all the tabs it opened, each followed by its panes.
+
+A profile or a layout that does not exist, or a layout file that gives nothing to open, is
+an error: nothing opens. With a smaller mistake in the file, the rest opens and the banner
+of the window tells what is wrong.
 
 ## Focus and close
 
@@ -188,7 +200,7 @@ graphene ctl show --match title:build
 - `close` stops the programs of the pane, tab or window, whatever `on_close` says.
 - `show` opens the window again, with its programs still running. A window already open is
   left as it is.
-- `new-tab`, `split` and `focus` are refused: `show` the window first.
+- `new-tab`, `open-layout`, `split` and `focus` are refused: `show` the window first.
 
 `get-text` and `send-key` go through all the output kept for the pane: after a very long
 output, they may take a few seconds. They are given up with an error after 10 seconds.
@@ -274,11 +286,12 @@ graphene ctl list --json
 | Tab    | `id`, `title`, `active`, `panes`                                                   |
 | Pane   | `id`, `title`, `cwd` and `command` (`null` when unknown), `active`                 |
 
-`new-window`, `new-tab` and `split` print the ids `window`, `tab` and `pane`; `focus` prints `raised`,
-`false` when the window may have stayed behind the others; `get-text` prints `text`, or, for a
-block, `command` (`null` when empty), `output`, `status` (`success`, `failure`, `unknown`,
-`cancelled` or `empty`) and `exit_code` (`null` when unknown); the other actions print an
-empty object.
+`new-window`, `new-tab`, `open-layout` and `split` print the ids `window`, `tab` and `pane`; a
+layout gives those it shows, and `tabs`, every tab it opened, with its id `tab` and the ids
+of its `panes`. `focus` prints `raised`, `false` when the window may have stayed behind the
+others; `get-text` prints `text`, or, for a block, `command` (`null` when empty), `output`,
+`status` (`success`, `failure`, `unknown`, `cancelled` or `empty`) and `exit_code` (`null`
+when unknown); the other actions print an empty object.
 
 ```bash
 pane=$(graphene ctl split --json | jq -r .pane)
@@ -295,7 +308,7 @@ Errors go to the standard error, and the exit code tells them apart:
 | 0    | Done                                                                                 |
 | 1    | Refused: nothing or several targets match, or the action cannot be done              |
 | 2    | Wrong arguments                                                                      |
-| 3    | Graphene is not running, and only `new-window`, `new-tab` and `show --match kind:quick` start it; or it stopped during `watch` |
+| 3    | Graphene is not running, and only `new-window`, `new-tab`, `open-layout` and `show --match kind:quick` start it; or it stopped during `watch` |
 | 4    | Remote control is turned off                                                         |
 
 ## Turn it off

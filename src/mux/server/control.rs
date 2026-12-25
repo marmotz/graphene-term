@@ -25,8 +25,8 @@ use uuid::Uuid;
 use super::Server;
 use super::registry::{ClientId, Window};
 use crate::mux::control::{
-    Action, ControlError, Created, Kind, Level, PaneInfo, Reply, Request, Snapshot, TabInfo,
-    Target, WindowInfo, target,
+    Action, ControlError, Created, CreatedTab, Kind, Level, PaneInfo, Reply, Request, Snapshot,
+    TabInfo, Target, WindowInfo, target,
 };
 use crate::mux::layout::Layout;
 use crate::mux::protocol::{CONTROL_HANDOFF_FORMAT, ServerMessage, ServerPaneId, WindowId};
@@ -75,6 +75,8 @@ struct PendingWindow {
     request: u64,
     /// What the window gives when it is created.
     token: Uuid,
+    /// The window opens a layout: the answer tells all its tabs and panes.
+    layout: bool,
     /// The window, its client and its id for the user, once created.
     opened: Option<(WindowId, ClientId, Uuid)>,
     /// The number of the [`Action::Describe`] sent once its pane started, for the id of
@@ -154,7 +156,7 @@ impl Relays {
             let window = pending.opened.map(|(_, _, uuid)| uuid).unwrap_or_default();
             pending.result = Some(
                 description(result)
-                    .and_then(|info| shown_in(window, &info))
+                    .and_then(|info| shown_in(window, &info, pending.layout))
                     .map(Reply::Created)
                     .ok_or(ControlError::SpawnFailed),
             );
@@ -188,21 +190,50 @@ fn description(result: Result<Reply, ControlError>) -> Option<WindowInfo> {
     }
 }
 
-/// The ids of what the window `window`, described as `info`, shows.
-fn shown_in(window: Uuid, info: &WindowInfo) -> Option<Created> {
+/// The ids of what the window `window`, described as `info`, shows, and with `all` of
+/// everything in it.
+fn shown_in(window: Uuid, info: &WindowInfo, all: bool) -> Option<Created> {
     let tab = info.tabs.iter().find(|tab| tab.active)?;
     let pane = tab.panes.iter().find(|pane| pane.active)?;
     Some(Created {
         window,
         tab: tab.id,
         pane: pane.id,
+        tabs: info
+            .tabs
+            .iter()
+            .filter(|_| all)
+            .map(|tab| CreatedTab {
+                tab: tab.id,
+                panes: tab.panes.iter().map(|pane| pane.id).collect(),
+            })
+            .collect(),
     })
+}
+
+/// Whether `action` opens tabs in a window, or in a new one when there is none.
+fn opens_tabs(action: &Action) -> bool {
+    matches!(action, Action::NewTab { .. } | Action::OpenLayout { .. })
+}
+
+/// Whether a window opened for `action` opens a layout.
+fn opens_layout(action: &Action) -> bool {
+    matches!(
+        action,
+        Action::OpenLayout { .. }
+            | Action::NewWindow {
+                layout: Some(_),
+                ..
+            }
+    )
 }
 
 /// The level `action` applies to on `target`, `None` for one that is not relayed.
 fn level_of(action: &Action, target: &Target) -> Option<Level> {
     match action {
-        Action::NewTab { .. } | Action::Show | Action::Hide => Some(Level::Window),
+        Action::NewTab { .. } | Action::OpenLayout { .. } | Action::Show | Action::Hide => {
+            Some(Level::Window)
+        }
         Action::Split { .. }
         | Action::SendText { .. }
         | Action::SendKey { .. }
@@ -242,12 +273,16 @@ impl Server {
             Action::List => {
                 return self.describe_windows(id, request.request, None, request.target);
             }
-            Action::NewWindow { .. } => return self.ask_for_window(id, request.request),
+            action @ Action::NewWindow { .. } => {
+                return self.ask_for_window(id, request.request, &action);
+            }
             Action::Watch { events } => return self.watch(id, request.request, events),
-            Action::NewTab { .. }
-                if !request.target.is_explicit() && !self.has_controllable_window() =>
+            action
+                if opens_tabs(&action)
+                    && !request.target.is_explicit()
+                    && !self.has_controllable_window() =>
             {
-                return self.ask_for_window(id, request.request);
+                return self.ask_for_window(id, request.request, &action);
             }
             action if level_of(&action, &request.target).is_some() => {
                 return self.describe_windows(id, request.request, Some(action), request.target);
@@ -283,13 +318,14 @@ impl Server {
     }
 
     /// Has the `graphene ctl` of `id` start a window for its request numbered `request`,
-    /// answered once the window opened.
-    fn ask_for_window(&mut self, id: ClientId, request: u64) {
+    /// which asks for `action`, answered once the window opened.
+    fn ask_for_window(&mut self, id: ClientId, request: u64, action: &Action) {
         let token = Uuid::now_v7();
         self.relays.windows.push(PendingWindow {
             client: id,
             request,
             token,
+            layout: opens_layout(action),
             opened: None,
             command: None,
             result: None,
@@ -580,7 +616,7 @@ impl Server {
                 return Ok(());
             }
             Destination::NewWindow => {
-                self.ask_for_window(list.client, list.request);
+                self.ask_for_window(list.client, list.request, &action);
                 return Ok(());
             }
             Destination::StartQuick => {
@@ -811,7 +847,7 @@ fn resolve(
         error => error,
     })?;
     // Nothing is on the screen: the user would not see the tab open.
-    if matches!(action, Action::NewTab { .. })
+    if opens_tabs(action)
         && !target.is_explicit()
         && target.current.is_none()
         && found.window.hidden
@@ -835,9 +871,10 @@ fn resolve(
         let panes = |tab: &TabInfo| tab.panes.iter().map(|pane| pane.id).collect::<Vec<_>>();
         return match action {
             // They need the layout, which only a window changes.
-            Action::NewTab { .. } | Action::Split { .. } | Action::Focus => {
-                Err(ControlError::Detached)
-            }
+            Action::NewTab { .. }
+            | Action::OpenLayout { .. }
+            | Action::Split { .. }
+            | Action::Focus => Err(ControlError::Detached),
             _ => Ok(Destination::Detached {
                 window: found.window.id,
                 kind: found.window.kind,
@@ -1187,11 +1224,12 @@ mod tests {
 
     /// A window waited for, created by the client `A` and asked to describe itself by the
     /// command 1.
-    fn waited(deadline: Instant) -> PendingWindow {
+    fn waited(deadline: Instant, layout: bool) -> PendingWindow {
         PendingWindow {
             client: ClientId(9),
             request: 1,
             token: Uuid::from_u128(7),
+            layout,
             opened: Some((WindowId(A.0), A, Uuid::from_u128(1))),
             command: Some(1),
             result: None,
@@ -1207,9 +1245,9 @@ mod tests {
             None,
             vec![tab(11, "", 0, vec![pane(111, "", "/", None)])],
         );
-        let result = |info| {
+        let result = |info, layout| {
             let mut relays = Relays::default();
-            relays.windows.push(waited(Instant::now()));
+            relays.windows.push(waited(Instant::now(), layout));
             relays.answered(B, 1, Ok(Reply::Done));
             assert_eq!(relays.windows[0].result, None);
             relays.answered(A, 1, Ok(Reply::Described(info)));
@@ -1219,10 +1257,22 @@ mod tests {
             window: Uuid::from_u128(1),
             tab: Uuid::from_u128(11),
             pane: Uuid::from_u128(111),
+            tabs: Vec::new(),
         };
-        assert_eq!(result(info), Some(Ok(Reply::Created(created))));
         assert_eq!(
-            result(WindowInfo::default()),
+            result(info.clone(), false),
+            Some(Ok(Reply::Created(created.clone())))
+        );
+        let with_layout = Created {
+            tabs: vec![CreatedTab {
+                tab: created.tab,
+                panes: vec![created.pane],
+            }],
+            ..created
+        };
+        assert_eq!(result(info, true), Some(Ok(Reply::Created(with_layout))));
+        assert_eq!(
+            result(WindowInfo::default(), false),
             Some(Err(ControlError::SpawnFailed))
         );
     }
@@ -1345,6 +1395,8 @@ mod tests {
         };
         assert_eq!(panes(&split, &by_pane), Err(ControlError::Detached));
         assert_eq!(panes(&Action::Focus, &by_tab), Err(ControlError::Detached));
+        let layout = Action::OpenLayout { name: "dev".into() };
+        assert_eq!(panes(&layout, &by_window), Err(ControlError::Detached));
 
         // An open window is shown already, but the quick terminal may be hidden: it is
         // told so either way, and the window does nothing when it is.
@@ -1465,8 +1517,13 @@ mod tests {
                 title: None,
                 launch: Default::default(),
             };
-            let windows = windows.to_vec();
-            resolve(&Snapshot { windows }, &action, target, None)
+            let snapshot = Snapshot {
+                windows: windows.to_vec(),
+            };
+            let layout = Action::OpenLayout { name: "dev".into() };
+            let destination = resolve(&snapshot, &action, target, None);
+            assert_eq!(resolve(&snapshot, &layout, target, None), destination);
+            destination
         };
         let none = Target::default();
         let kept = single(3, Kind::Normal, false);
@@ -1505,7 +1562,7 @@ mod tests {
         assert_eq!(relays.timeout(now + RELAY_TIMEOUT), Some(Duration::ZERO));
 
         let mut relays = Relays::default();
-        relays.windows.push(waited(now + OPEN_TIMEOUT));
+        relays.windows.push(waited(now + OPEN_TIMEOUT, false));
         assert_eq!(relays.timeout(now), Some(OPEN_TIMEOUT));
     }
 }

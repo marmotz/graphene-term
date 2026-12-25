@@ -263,6 +263,8 @@ Once profiles and layouts exist, run them from:
   layout**;
 - the [command palette](tabs-and-panes.md#command-palette): **Open layout**, **New tab**,
   **Split right** and **Split down** for each profile, and **Save as layout**;
+- a script, with [`graphene ctl`](remote-control.md#open-windows-tabs-and-panes):
+  `new-tab --profile prod` or `open-layout dev`;
 - a shortcut of yours, set in the **Layouts and profiles** group of the **Keyboard**
   section of the [settings tab](configuration.md#settings-tab), or in
   [`keybindings.toml`](keybindings.md#action-names):

@@ -8,6 +8,7 @@
 //! - [`client`]: the connection of the command to the server.
 //! - [`target`]: which windows, tabs and panes a [`Target`] designates.
 //! - [`text`]: what [`Action::GetText`] reads in a pane.
+//! - [`named`]: the profiles and layouts an action names, checked before it opens anything.
 //! - [`typing`]: what is written to a pane to type a text or press keys.
 //! - [`events`]: what [`Action::Watch`] tells.
 //! - [`headless`]: a detached pane replayed without a window, to read it or type in it.
@@ -19,6 +20,7 @@ pub mod cli;
 pub mod client;
 pub mod events;
 pub mod headless;
+pub mod named;
 pub mod target;
 pub mod text;
 pub mod typing;
@@ -60,6 +62,9 @@ pub enum Action {
         /// The title given to its tab, as if the user renamed it.
         #[serde(default)]
         title: Option<String>,
+        /// The layout it opens, instead of a single pane.
+        #[serde(default)]
+        layout: Option<String>,
         #[serde(default)]
         launch: PaneLaunch,
     },
@@ -71,6 +76,11 @@ pub enum Action {
         title: Option<String>,
         #[serde(default)]
         launch: PaneLaunch,
+    },
+    /// Opens the tabs of the layout `name` in a window, answered as [`Action::NewTab`].
+    OpenLayout {
+        #[serde(default)]
+        name: String,
     },
     /// Splits a pane, answered by [`Reply::Created`].
     Split {
@@ -142,9 +152,11 @@ pub enum TextRange {
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct PaneLaunch {
+    /// Its profile, else the default one.
+    pub profile: Option<String>,
     /// An absolute directory.
     pub cwd: Option<String>,
-    /// The program then its arguments, instead of the shell.
+    /// The program then its arguments, instead of the shell or of the one of the profile.
     pub command: Option<Vec<String>>,
 }
 
@@ -162,6 +174,8 @@ pub struct ControlLaunch {
 pub struct WindowStart {
     /// The title given to its tab.
     pub title: Option<String>,
+    /// The layout that takes the place of its pane.
+    pub layout: Option<String>,
     pub launch: PaneLaunch,
 }
 
@@ -358,15 +372,28 @@ pub enum Reply {
     Done,
 }
 
-/// The ids of a new pane, of its tab and of its window. The names of the fields are those
-/// of `--json`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+/// The ids of a new pane, of its tab and of its window. For a layout, those of the pane
+/// and the tab it shows, then of all it opened. The names of the fields are those of
+/// `--json`.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Created {
     /// Added by the server: a window does not know its own id.
     pub window: Uuid,
     pub tab: Uuid,
     pub pane: Uuid,
+    /// Every tab of the layout, in order; empty for anything else.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tabs: Vec<CreatedTab>,
+}
+
+/// The ids of a tab opened by a layout, and of its panes. The names of the fields are
+/// those of `--json`.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CreatedTab {
+    pub tab: Uuid,
+    pub panes: Vec<Uuid>,
 }
 
 /// How far a focus went. The name of the field is the one of `--json`.
@@ -440,6 +467,12 @@ pub enum ControlError {
     SpawnFailed,
     /// The directory of the new pane does not exist.
     NoDirectory { path: String },
+    /// No profile has this name.
+    UnknownProfile { name: String },
+    /// No layout has this name.
+    UnknownLayout { name: String },
+    /// The file of the layout gives nothing to open.
+    InvalidLayout { name: String, reason: String },
     /// The key is not one, or types nothing in the program of the pane.
     InvalidKey { key: String },
     /// The pane has only `count` finished command blocks.
@@ -511,6 +544,18 @@ impl fmt::Display for ControlError {
             Self::NoDirectory { path } => {
                 write!(f, "no such directory: {}", cli::printable(path))
             }
+            Self::UnknownProfile { name } => {
+                write!(f, "no profile is named '{}'", cli::printable(name))
+            }
+            Self::UnknownLayout { name } => {
+                write!(f, "no layout is named '{}'", cli::printable(name))
+            }
+            Self::InvalidLayout { name, reason } => write!(
+                f,
+                "the layout '{}' cannot be opened: {}",
+                cli::printable(name),
+                cli::printable(reason)
+            ),
             Self::InvalidKey { key } => {
                 write!(f, "the key '{}' cannot be sent", cli::printable(key))
             }
@@ -658,7 +703,9 @@ pub(crate) mod tests {
             token: Uuid::from_u128(7),
             start: WindowStart {
                 title: Some("-e".into()),
+                layout: Some("my dev".into()),
                 launch: PaneLaunch {
+                    profile: Some("work".into()),
                     cwd: Some("/a b".into()),
                     command: Some(vec!["vim".into(), "--help".into()]),
                 },

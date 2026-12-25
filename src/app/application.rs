@@ -350,6 +350,7 @@ impl App {
         // PTY reader thread then parses the shell output while the renderer is being
         // created, so the first frame shows it complete.
         let display = event_loop.owned_display_handle();
+        let by_ctl = self.control.is_some();
         let (gpu, first_pane) = gpu_alongside(window.clone(), display.clone(), || {
             self.spawn_workspace(&window, restored.as_ref())
         });
@@ -539,7 +540,13 @@ impl App {
         }
         match std::mem::take(&mut self.opening) {
             Opening::Fresh => {}
-            Opening::Layout(Some(name)) => session.open_layout(&name, true),
+            Opening::Layout(Some(name)) => {
+                // Without its layout, the window is not the one `graphene ctl` waits for.
+                if !session.open_layout(&name, true) && by_ctl {
+                    session.host.close_window();
+                    anyhow::bail!("the layout `{name}` cannot be opened");
+                }
+            }
             Opening::Layout(None) => session.show_no_default_layout(),
             Opening::Picker => session.open_startup_picker(),
         }
@@ -645,13 +652,15 @@ impl App {
             let start = self.control.take().map(|control| control.start);
             let (spec, profile) = launch_spec(
                 config::config_dir().as_deref(),
-                None,
+                start
+                    .as_ref()
+                    .and_then(|start| start.launch.profile.as_deref()),
                 self.config.profiles.default.as_deref(),
                 None,
                 std::env::var_os("HOME").map(PathBuf::from),
             );
             let (spec, title) = match start {
-                Some(start) => (PaneStart::of(start.launch).over(spec), start.title),
+                Some(start) => (PaneStart::of(&start.launch).over(spec), start.title),
                 None => (
                     with_program(spec, program.map(|program| program.argv)),
                     None,
@@ -1350,6 +1359,16 @@ struct Restore {
     control: Option<ControlLaunch>,
 }
 
+impl Restore {
+    /// The layout asked for, by `--layout` or by `graphene ctl`.
+    fn requested_layout(&self) -> Option<String> {
+        let by_ctl = self.control.as_ref().map(|control| &control.start);
+        self.layout
+            .clone()
+            .or_else(|| by_ctl.and_then(|start| start.layout.clone()))
+    }
+}
+
 /// Whether a launch takes back detached windows: an ordinary window, without `-e`
 /// (which runs its own program), not started by `graphene ctl` (which waits for a new
 /// one), nor a saved window handed over to reopen. The quick
@@ -1545,7 +1564,7 @@ fn run_app(
     );
     let opening = opening(
         &config,
-        restore.layout.clone(),
+        restore.requested_layout(),
         kind,
         asked || restore.no_restore,
         taken_back || restore.handed_over.is_some(),
@@ -1764,6 +1783,23 @@ mod tests {
         };
         assert!(asked.control.is_some());
         assert_eq!(saved(&asked), SavedSession::Outside);
+    }
+
+    #[test]
+    fn the_layout_comes_from_the_command_line_or_from_ctl() {
+        let by_ctl = |start| Restore {
+            control: ControlLaunch::parse("00000000-0000-0000-0000-000000000007", start).ok(),
+            ..Restore::default()
+        };
+        assert_eq!(Restore::default().requested_layout(), None);
+        assert_eq!(by_ctl(None).requested_layout(), None);
+        let asked = by_ctl(Some(r#"{"layout":"my dev"}"#));
+        assert_eq!(asked.requested_layout().as_deref(), Some("my dev"));
+        let launched = Restore {
+            layout: Some("ops".into()),
+            ..Restore::default()
+        };
+        assert_eq!(launched.requested_layout().as_deref(), Some("ops"));
     }
 
     #[test]

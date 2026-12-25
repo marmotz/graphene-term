@@ -203,6 +203,7 @@ src/
       events.rs        the events of `watch`, drawn by comparing two states of a window (pure)
       headless.rs      a detached pane replayed from a copy of its journal, to read it or to
                        encode keys for the mode of its program
+      named.rs         profile or layout asked by name: read and checked before anything opens
       target.rs        what a target (ids, filters, current pane) designates in a Snapshot (pure)
       text.rs          what `get-text` answers, from a Term and its Timeline (pure)
       typing.rs        what `send-text` and `send-key` write to a pane (pure)
@@ -613,8 +614,8 @@ and HTTP code (`update::fetch_latest`) stay thin.
 
 - `config::layouts::LayoutFile` is a list of tabs, each a tree shaped like
   `NodeSnapshot` whose leaves also carry `command` and `env` (`LeafSpec`).
-- `Session::open_layout` turns it into `TabSnapshot`s plus one `LeafSpec` per leaf, depth
-  first, and appends them with `Workspace::append`, the path of session restore. Each leaf
+- `Session::open_layout` reads it and `append_layout` turns it into `TabSnapshot`s plus one
+  `LeafSpec` per leaf, depth first, and appends them with `Workspace::append`, the path of session restore. Each leaf
   starts from its profile (else the default one) under its own command, directory and
   variables. Layouts are read when opened, nothing is cached.
 - `Session::save_layout` captures `Workspace::snapshot` into a `LayoutFile` and writes it
@@ -2422,8 +2423,8 @@ user documentation is `docs/en/remote-control.md`. The messages are internal, on
 command line and its JSON are for the users.
 
 - **Command** (`mux::control::client`): `open_running` connects to `mux.sock`, starting a
-  server only for `new-window` and for a `new-tab` without target, hands an older one over to the installed binary as a window does, then
-  sends its `Hello` and one `Control(Request { request, action, target })`, answered by
+  server only for `new-window` and for a `new-tab` or an `open-layout` without target, hands
+  an older one over to the installed binary as a window does, then sends its `Hello` and one `Control(Request { request, action, target })`, answered by
   `ControlReply` with a `Reply` or a `ControlError`. `Failure::exit_code` gives the exit
   code. A server whose `handoff_format` is below `CONTROL_HANDOFF_FORMAT` (3) does not know
   these messages: nothing is sent to it.
@@ -2435,8 +2436,8 @@ command line and its JSON are for the users.
   in `Relays`. At the end of each turn, `Server::settle_controls` answers the requests whose
   windows all answered or left, or whose 2 s (`RELAY_TIMEOUT`) are over; the `poll` timeout
   is the nearest deadline. Then `target::narrow` keeps what the target designates.
-- **Actions** (`new-tab`, `split`, `close`, `focus`, `send-text`, `send-key`,
-  `get-text`): the windows
+- **Actions** (`new-tab`, `open-layout`, `split`, `close`, `focus`, `send-text`,
+  `send-key`, `get-text`): the windows
   describe themselves first, only the one concerned when the target gives a window or a pane
   (the server knows the window of each pane), so that a stuck window does not hold back the
   others. `target::resolve` then finds the single target at the level of the action
@@ -2445,11 +2446,11 @@ command line and its JSON are for the users.
   (`PendingAction`). The number of a command is never used again: the late answer to one
   given up is ignored. A window that leaves instead of answering did a `close`, and nothing
   else (`WindowGone`). The server adds the id of the window to `Reply::Created`.
-- **New window** (`new-window`, and `new-tab` without target when no attached window can be
-  controlled): the server draws a token, keeps the request (`PendingWindow`) and answers
+- **New window** (`new-window`, and `new-tab` or `open-layout` without target when no
+  attached window can be controlled): the server draws a token, keeps the request (`PendingWindow`) and answers
   `Reply::Open { token }`. The command then starts `graphene --control-token <id>
   --control-start <json>` (`Launcher::open_window`, `setsid`; the JSON is a `WindowStart`:
-  title, directory, program), and waits for the final answer on the same connection. The
+  title, directory, program, profile, layout), and waits for the final answer on the same connection. The
   window neither restores the session, nor takes a detached window back, nor saves itself, as
   with `-e`; it gives the token in `CreateWindow { token }`. Its first `Spawned` is followed
   by a `Describe`, whose answer gives the ids of the tab and the pane: the handler of the
@@ -2460,8 +2461,18 @@ command line and its JSON are for the users.
   for its process: it gives up 1 s after its end (`EXIT_GRACE`), the time for the server to
   tell more. With the remote control turned off, `Disabled` comes instead of `Open`, so no
   window is started.
+- **Profiles and layouts** (`mux::control::named`): the names are the ones of the files, as in
+  the interface. The command checks them between `Reply::Open` and the start of the window, so
+  that a wrong name leaves no window behind and `Disabled` still comes first; an attached
+  window checks them before it changes anything. `UnknownProfile`, `UnknownLayout` and
+  `InvalidLayout` (a file that gives no tab) are the errors; a smaller mistake only shows the
+  banner. A window started with a layout opens it as `--layout` does
+  (`Restore::requested_layout`), and closes itself when none of its panes starts.
+  `Reply::Created` then lists every tab with its panes in `tabs`; `window`, `tab` and `pane`
+  are the ones shown.
 - **In the window**: an action takes the path of the shortcuts (`new_tab_with`,
-  `split_with`, `close`), `PaneStart` carrying the directory and program asked for. `close`
+  `split_with`, `append_layout`, `close`), `PaneStart` carrying the profile, and the directory
+  and program that win over its own. `close`
   never opens the dialog, and `on_close = "ask"` stops the programs. `send-key` parses a
   `Shortcut` and encodes its `press` for the mode of the pane, like a key of the keyboard;
   what is typed goes to the target pane only, never to the broadcast ones.
@@ -2478,7 +2489,7 @@ command line and its JSON are for the users.
 - **Detached windows** (`mux::server::replays`): `target::resolve` finds the target as for
   the others, and `Destination::Detached` has the server do the action itself. `close` takes
   the panes out of the registry and hangs them up, whatever `on_close` says; `send-text`
-  writes to the input queue of the pane; `new-tab`, `split` and `focus` are refused
+  writes to the input queue of the pane; `new-tab`, `open-layout`, `split` and `focus` are refused
   (`ControlError::Detached`), for only a window changes its layout. `get-text` and `send-key`
   need the terminal, which nobody keeps up to date: `mux::control::headless::run` replays the
   journal, and the segments kept for the bookmarks, with the `PaneOutput` of the windows, at
@@ -2509,7 +2520,7 @@ command line and its JSON are for the users.
   --show`, which passes `show`, never `toggle`, to the process that holds the lock. So
   several `show` at once, a quick terminal still starting or one in `Host::Local` all end up
   shown. Without explicit target, a hidden window comes after those on the screen, and
-  `new-tab` opens a window rather than a tab nobody sees (`Destination::NewWindow`).
+  `new-tab` and `open-layout` open a window rather than tabs nobody sees (`Destination::NewWindow`).
 - **Events** (`watch`, `mux::server::watchers`): `Action::Watch` is answered by
   `Reply::Done`, then by one `ControlEvent` for each event of the types asked, until the
   connection closes or a `ControlReply` gives an error. The server finds the windows opened,

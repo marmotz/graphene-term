@@ -72,7 +72,7 @@ El texto se busca tal cual, distinguiendo mayúsculas y minúsculas. Cuando nada
 comando muestra un error y termina con el código 1.
 
 `list` muestra todo lo que coincide, y todo si no hay destino. Las acciones siguientes
-aceptan un solo destino, salvo `new-window`, que no acepta ninguno:
+aceptan un solo destino, salvo `new-window` y `watch`, que no aceptan ninguno:
 
 - Sin destino, se aplican al panel donde se ejecuta el comando o, fuera de Graphene, al
   panel activo de la última ventana que tuvo el foco. Un
@@ -87,31 +87,45 @@ aceptan un solo destino, salvo `new-window`, que no acepta ninguno:
 graphene ctl new-window --cwd ~/app
 graphene ctl new-tab --title logs --cwd /var/log -- tail -f syslog
 graphene ctl split --direction down --ratio 0.3
+graphene ctl new-tab --profile prod
+graphene ctl open-layout dev
 ```
 
 `new-window` abre una ventana, `new-tab` una pestaña en la ventana de destino, y `split`
-corta en dos el panel de destino. El panel nuevo ejecuta el programa escrito después de
-`--`, o su shell si no hay ninguno, y toma el foco.
+corta en dos el panel de destino. El panel nuevo toma el
+[perfil predeterminado](profiles-and-layouts.md#perfil-predeterminado), o el de `--profile`.
+Ejecuta el programa escrito después de `--`, si no el de su perfil o su shell, y toma el
+foco. `open-layout` abre las pestañas de una
+[disposición](profiles-and-layouts.md#archivos-de-disposición) después de las de la ventana de destino.
 
-`new-window` inicia Graphene cuando no se está ejecutando. También `new-tab` sin destino,
-que abre una ventana cuando no hay ninguna en pantalla, aunque haya un quick terminal
-oculto. La ventana se abre junto a las separadas, sin recuperarlas, y queda fuera de la
-[sesión guardada](configuration.md#window).
+`new-window` inicia Graphene cuando no se está ejecutando. También `new-tab` y `open-layout`
+sin destino, que abren una ventana cuando no hay ninguna en pantalla, aunque haya un quick
+terminal oculto. La ventana se abre junto a las separadas, sin recuperarlas, y queda fuera
+de la [sesión guardada](configuration.md#window).
 
 | Opción               | Acción             | Efecto                                                                           |
 |----------------------|--------------------|----------------------------------------------------------------------------------|
-| `--cwd <carpeta>`    | las tres           | Empieza en esta carpeta, en lugar de la del panel activo o, para `new-window`, la del comando |
+| `--cwd <carpeta>`    | `new-window`, `new-tab`, `split` | Empieza en esta carpeta, en lugar de la del perfil, si no del panel activo o, para `new-window`, del comando |
 | `--title <texto>`    | `new-window`, `new-tab` | Da nombre a la pestaña                                                      |
+| `--profile <nombre>` | `new-window`, `new-tab`, `split` | Usa este [perfil](profiles-and-layouts.md); `--cwd` y el programa después de `--` prevalecen sobre los suyos |
+| `--layout <nombre>`  | `new-window`       | Abre las pestañas de esta disposición. Solo `--cwd` la acompaña, para los paneles a los que la disposición no da carpeta |
 | `--direction <lado>` | `split`            | Pone el panel nuevo a la derecha (`right`, por defecto) o debajo (`down`)        |
 | `--ratio <número>`   | `split`            | Da al panel nuevo esta parte del panel dividido, entre 0 y 1 (`0.5` por defecto) |
 
-Las tres muestran los identificadores de la ventana, la pestaña y el panel nuevo:
+Muestran los identificadores de la ventana, la pestaña y el panel nuevo:
 
 ```text
 window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04
 tab 0197a3c8-22b1-7c40-a5d6-4e3f2a1b0c9d
 pane 0197a3c8-22b0-7f12-91c3-8d7e6f5a4b3c
 ```
+
+Una disposición muestra los identificadores de todas las pestañas que abrió, cada una seguida
+de sus paneles.
+
+Un perfil o una disposición que no existe, o un archivo de disposición que no da nada que
+abrir, es un error: no se abre nada. Con un error menor en el archivo, el resto se abre y el
+aviso superior de la ventana indica lo que falla.
 
 ## Dar el foco y cerrar
 
@@ -191,7 +205,7 @@ graphene ctl show --match title:build
   `on_close`.
 - `show` vuelve a abrir la ventana, con sus programas aún en ejecución. Una ventana ya
   abierta queda como está.
-- `new-tab`, `split` y `focus` se rechazan: vuelva a abrir antes la ventana con `show`.
+- `new-tab`, `open-layout`, `split` y `focus` se rechazan: vuelva a abrir antes la ventana con `show`.
 
 `get-text` y `send-key` recorren toda la salida conservada del panel: tras una salida muy
 larga, pueden tardar unos segundos. Se abandonan con un error al cabo de 10 segundos.
@@ -279,11 +293,13 @@ graphene ctl list --json
 | Pestaña | `id`, `title`, `active`, `panes`                                                  |
 | Panel   | `id`, `title`, `cwd` y `command` (`null` cuando se desconocen), `active`          |
 
-`new-window`, `new-tab` y `split` muestran los identificadores `window`, `tab` y `pane`;
-`focus` muestra `raised`, `false` cuando la ventana puede haber quedado detrás de las demás; `get-text`
-muestra `text` o, para un bloque, `command` (`null` si está vacío), `output`, `status`
-(`success`, `failure`, `unknown`, `cancelled` o `empty`) y `exit_code` (`null` si se
-desconoce); las otras acciones muestran un objeto vacío.
+`new-window`, `new-tab`, `open-layout` y `split` muestran los identificadores `window`, `tab`
+y `pane`; una disposición da los que muestra, y `tabs`, todas las pestañas abiertas, con su
+identificador `tab` y los de sus `panes`. `focus` muestra `raised`, `false` cuando la ventana
+puede haber quedado detrás de las demás; `get-text` muestra `text` o, para un bloque,
+`command` (`null` si está vacío), `output`, `status` (`success`, `failure`, `unknown`,
+`cancelled` o `empty`) y `exit_code` (`null` si se desconoce); las otras acciones muestran un
+objeto vacío.
 
 ```bash
 pane=$(graphene ctl split --json | jq -r .pane)
@@ -300,7 +316,7 @@ Los errores van a la salida de error, y el código de salida los distingue:
 | 0      | Hecho                                                                              |
 | 1      | Rechazado: ningún destino o varios coinciden, o la acción es imposible             |
 | 2      | Argumentos incorrectos                                                             |
-| 3      | Graphene no se está ejecutando, y solo `new-window`, `new-tab` y `show --match kind:quick` lo inician; o se detuvo durante `watch` |
+| 3      | Graphene no se está ejecutando, y solo `new-window`, `new-tab`, `open-layout` y `show --match kind:quick` lo inician; o se detuvo durante `watch` |
 | 4      | El control remoto está desactivado                                                 |
 
 ## Desactivarlo

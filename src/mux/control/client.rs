@@ -8,12 +8,15 @@ use std::io::{self, Read};
 use std::net::Shutdown;
 use std::os::fd::{AsRawFd, BorrowedFd};
 use std::os::unix::net::UnixStream;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use super::events::{Event, EventKind};
-use super::{Action, ControlError, ControlLaunch, Kind, Reply, Request, Target, WindowStart};
+use super::{
+    Action, ControlError, ControlLaunch, Kind, Reply, Request, Target, WindowStart, named,
+};
+use crate::config;
 use crate::mux::client::{ConnectError, Launcher, open_running, receive, send, unexpected};
 use crate::mux::protocol::{CONTROL_HANDOFF_FORMAT, ClientMessage, ServerMessage};
 use crate::quick_terminal::control as quick_terminal;
@@ -114,7 +117,7 @@ pub fn request(
 ) -> Result<Reply, Failure> {
     let start = match action {
         Action::NewWindow { .. } => true,
-        Action::NewTab { .. } => !target.is_explicit(),
+        Action::NewTab { .. } | Action::OpenLayout { .. } => !target.is_explicit(),
         Action::Show => target.is_quick_terminal(),
         _ => false,
     };
@@ -122,17 +125,8 @@ pub fn request(
     ask(&mut stream, action.clone(), target)?;
     match answer(&mut stream)? {
         Reply::Open { token } => {
-            let (Action::NewWindow { title, launch } | Action::NewTab { title, launch }) = action
-            else {
-                return Err(Failure::Refused(ControlError::Unsupported));
-            };
-            if let Some(path) = &launch.cwd
-                && !Path::new(path).is_dir()
-            {
-                let path = path.clone();
-                return Err(Failure::Refused(ControlError::NoDirectory { path }));
-            }
-            let start = WindowStart { title, launch };
+            let start =
+                window_start(action, config::config_dir().as_deref()).map_err(Failure::Refused)?;
             open_window(stream, launcher, &ControlLaunch { token, start }.args())
         }
         Reply::Attach { window, kind } => open_window(stream, launcher, &attach_args(window, kind)),
@@ -143,6 +137,43 @@ pub fn request(
             .map_err(|error| Failure::Window(error.to_string())),
         reply => Ok(reply),
     }
+}
+
+/// What the window opened for `action` starts with, refused when its folder, its profile
+/// or its layout, read from `config_dir`, is missing: the window would open without it.
+fn window_start(action: Action, config_dir: Option<&Path>) -> Result<WindowStart, ControlError> {
+    let start = match action {
+        Action::NewWindow {
+            title,
+            layout,
+            launch,
+        } => WindowStart {
+            title,
+            layout,
+            launch,
+        },
+        Action::NewTab { title, launch } => WindowStart {
+            title,
+            layout: None,
+            launch,
+        },
+        Action::OpenLayout { name } => WindowStart {
+            layout: Some(name),
+            ..WindowStart::default()
+        },
+        _ => return Err(ControlError::Unsupported),
+    };
+    if let Some(path) = &start.launch.cwd
+        && !Path::new(path).is_dir()
+    {
+        return Err(ControlError::NoDirectory { path: path.clone() });
+    }
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    named::check_profile(config_dir, start.launch.profile.as_deref(), home.as_deref())?;
+    if let Some(layout) = &start.layout {
+        named::load_layout(config_dir, layout, home.as_deref())?;
+    }
+    Ok(start)
 }
 
 /// Connects to the server of the runtime folder `dir`, started when none runs and `start`
@@ -326,9 +357,9 @@ fn open_window(
 #[cfg(test)]
 mod tests {
     use std::os::unix::net::UnixListener;
-    use std::path::PathBuf;
 
     use super::*;
+    use crate::mux::control::PaneLaunch;
     use crate::mux::protocol::{Hello, read_frame, write_frame};
     use crate::mux::server::socket_path;
 
@@ -439,9 +470,10 @@ mod tests {
         };
         let action = Action::NewWindow {
             title: None,
-            launch: crate::mux::control::PaneLaunch {
+            layout: None,
+            launch: PaneLaunch {
                 cwd: cwd.map(str::to_owned),
-                command: None,
+                ..PaneLaunch::default()
             },
         };
         let answer = request(&dir.0, launcher, action, Target::default());
@@ -480,6 +512,45 @@ mod tests {
     }
 
     #[test]
+    fn a_window_does_not_start_without_its_profile_or_its_layout() {
+        let dir = Dir::new("start");
+        std::fs::create_dir_all(dir.0.join("profiles")).unwrap();
+        std::fs::create_dir_all(dir.0.join("layouts")).unwrap();
+        std::fs::write(dir.0.join("profiles/work.toml"), "").unwrap();
+        std::fs::write(dir.0.join("layouts/dev.toml"), "[[tab]]\n").unwrap();
+        let start = |action| window_start(action, Some(&dir.0));
+
+        let with_profile = |name: &str| Action::NewTab {
+            title: Some("logs".into()),
+            launch: PaneLaunch {
+                profile: Some(name.into()),
+                ..PaneLaunch::default()
+            },
+        };
+        let tab = start(with_profile("work")).unwrap();
+        assert_eq!(tab.launch.profile.as_deref(), Some("work"));
+        assert_eq!((tab.title.as_deref(), tab.layout), (Some("logs"), None));
+        let name = "prod".to_owned();
+        assert_eq!(
+            start(with_profile(&name)),
+            Err(ControlError::UnknownProfile { name })
+        );
+
+        let open = |name: &str| Action::OpenLayout { name: name.into() };
+        assert_eq!(start(open("dev")).unwrap().layout.as_deref(), Some("dev"));
+        let name = "ops".to_owned();
+        let unknown = Err(ControlError::UnknownLayout { name: name.clone() });
+        assert_eq!(start(open(&name)), unknown);
+        let window = Action::NewWindow {
+            title: None,
+            layout: Some(name),
+            launch: PaneLaunch::default(),
+        };
+        assert_eq!(start(window), unknown);
+        assert_eq!(start(Action::List), Err(ControlError::Unsupported));
+    }
+
+    #[test]
     fn only_an_action_that_opens_a_window_starts_a_server() {
         let new_tab = || Action::NewTab {
             title: None,
@@ -487,8 +558,10 @@ mod tests {
         };
         let new_window = Action::NewWindow {
             title: None,
+            layout: None,
             launch: Default::default(),
         };
+        let open_layout = || Action::OpenLayout { name: "dev".into() };
         let by_id = Target {
             window: Some(uuid::Uuid::from_u128(7)),
             ..Target::default()
@@ -496,7 +569,9 @@ mod tests {
         for (action, target, starts) in [
             (new_window, Target::default(), true),
             (new_tab(), Target::default(), true),
-            (new_tab(), by_id, false),
+            (new_tab(), by_id.clone(), false),
+            (open_layout(), Target::default(), true),
+            (open_layout(), by_id, false),
             (Action::Focus, Target::default(), false),
         ] {
             let dir = Dir::new("starts");

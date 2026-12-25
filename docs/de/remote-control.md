@@ -72,7 +72,7 @@ Der Text wird unverändert gesucht, Groß- und Kleinschreibung zählen. Passt ni
 Befehl einen Fehler und endet mit dem Code 1.
 
 `list` zeigt alles, was passt, und ohne Ziel alles. Die folgenden Aktionen nehmen ein
-einziges Ziel, außer `new-window`, das keines nimmt:
+einziges Ziel, außer `new-window` und `watch`, die keines nehmen:
 
 - Ohne Ziel gelten sie für den Bereich, in dem der Befehl läuft, oder außerhalb von Graphene
   für den aktiven Bereich des Fensters, das zuletzt den Fokus hatte. Ein ausgeblendetes
@@ -87,31 +87,44 @@ einziges Ziel, außer `new-window`, das keines nimmt:
 graphene ctl new-window --cwd ~/app
 graphene ctl new-tab --title logs --cwd /var/log -- tail -f syslog
 graphene ctl split --direction down --ratio 0.3
+graphene ctl new-tab --profile prod
+graphene ctl open-layout dev
 ```
 
 `new-window` öffnet ein Fenster, `new-tab` einen Tab im Zielfenster, und `split` teilt den
-Zielbereich in zwei. Der neue Bereich führt das nach `--` geschriebene Programm aus, ohne
-Programm Ihre Shell, und erhält den Fokus.
+Zielbereich in zwei. Der neue Bereich nimmt das
+[Standardprofil](profiles-and-layouts.md#standardprofil) oder das von `--profile`. Er führt
+das nach `--` geschriebene Programm aus, sonst das seines Profils oder Ihre Shell, und erhält
+den Fokus. `open-layout` öffnet die Tabs eines
+[Layouts](profiles-and-layouts.md#layoutdateien) nach denen des Zielfensters.
 
-`new-window` startet Graphene, wenn es nicht läuft. Ebenso `new-tab` ohne Ziel, das ein
-Fenster öffnet, wenn keines auf dem Bildschirm ist, auch bei ausgeblendetem Quick
-terminal. Das Fenster öffnet sich neben den abgetrennten, ohne sie zurückzuholen, und
+`new-window` startet Graphene, wenn es nicht läuft. Ebenso `new-tab` und `open-layout` ohne
+Ziel, die ein Fenster öffnen, wenn keines auf dem Bildschirm ist, auch bei ausgeblendetem
+Quick terminal. Das Fenster öffnet sich neben den abgetrennten, ohne sie zurückzuholen, und
 bleibt außerhalb der [gespeicherten Sitzung](configuration.md#window).
 
 | Option                | Aktion             | Wirkung                                                                               |
 |-----------------------|--------------------|---------------------------------------------------------------------------------------|
-| `--cwd <Ordner>`      | alle drei          | Startet in diesem Ordner statt in dem des aktiven Bereichs oder, bei `new-window`, in dem des Befehls |
+| `--cwd <Ordner>`      | `new-window`, `new-tab`, `split` | Startet in diesem Ordner statt in dem des Profils, sonst des aktiven Bereichs oder, bei `new-window`, des Befehls |
 | `--title <Text>`      | `new-window`, `new-tab` | Benennt den Tab                                                                  |
+| `--profile <Name>`    | `new-window`, `new-tab`, `split` | Verwendet dieses [Profil](profiles-and-layouts.md); `--cwd` und das Programm nach `--` haben Vorrang vor seinen eigenen |
+| `--layout <Name>`     | `new-window`       | Öffnet die Tabs dieses Layouts. Nur `--cwd` passt dazu, für die Bereiche, denen das Layout keinen Ordner gibt |
 | `--direction <Seite>` | `split`            | Setzt den neuen Bereich nach rechts (`right`, Standard) oder nach unten (`down`)      |
 | `--ratio <Zahl>`      | `split`            | Gibt dem neuen Bereich diesen Anteil des geteilten, zwischen 0 und 1 (Standard `0.5`) |
 
-Alle drei geben die Kennungen des Fensters, des Tabs und des neuen Bereichs aus:
+Sie geben die Kennungen des Fensters, des Tabs und des neuen Bereichs aus:
 
 ```text
 window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04
 tab 0197a3c8-22b1-7c40-a5d6-4e3f2a1b0c9d
 pane 0197a3c8-22b0-7f12-91c3-8d7e6f5a4b3c
 ```
+
+Ein Layout gibt die Kennungen aller geöffneten Tabs aus, jeweils gefolgt von ihren Bereichen.
+
+Ein Profil oder Layout, das es nicht gibt, oder eine Layoutdatei, die nichts zu öffnen gibt,
+ist ein Fehler: Nichts öffnet sich. Bei einem kleineren Fehler in der Datei öffnet sich der
+Rest, und der Hinweisbalken des Fensters sagt, was nicht stimmt.
 
 ## Fokus geben und schließen
 
@@ -194,7 +207,7 @@ graphene ctl show --match title:build
   `on_close`.
 - `show` öffnet das Fenster wieder, seine Programme laufen weiter. Ein bereits offenes
   Fenster bleibt, wie es ist.
-- `new-tab`, `split` und `focus` werden abgelehnt: Öffnen Sie das Fenster zuerst mit `show`.
+- `new-tab`, `open-layout`, `split` und `focus` werden abgelehnt: Öffnen Sie das Fenster zuerst mit `show`.
 
 `get-text` und `send-key` gehen die gesamte für den Bereich behaltene Ausgabe durch: Nach
 einer sehr langen Ausgabe kann das einige Sekunden dauern. Nach 10 Sekunden werden sie mit
@@ -284,11 +297,13 @@ graphene ctl list --json
 | Tab     | `id`, `title`, `active`, `panes`                                                  |
 | Bereich | `id`, `title`, `cwd` und `command` (`null`, wenn unbekannt), `active`             |
 
-`new-window`, `new-tab` und `split` geben die Kennungen `window`, `tab` und `pane` aus;
-`focus` gibt `raised` aus, `false`, wenn das Fenster hinter den anderen geblieben sein kann; `get-text`
-gibt `text` aus oder bei einem Block `command` (`null`, wenn leer), `output`, `status`
-(`success`, `failure`, `unknown`, `cancelled` oder `empty`) und `exit_code` (`null`, wenn
-unbekannt); die anderen Aktionen geben ein leeres Objekt aus.
+`new-window`, `new-tab`, `open-layout` und `split` geben die Kennungen `window`, `tab` und
+`pane` aus; ein Layout gibt die angezeigten an, und in `tabs` alle geöffneten Tabs, mit ihrer
+Kennung `tab` und denen ihrer `panes`. `focus` gibt `raised` aus, `false`, wenn das Fenster
+hinter den anderen geblieben sein kann; `get-text` gibt `text` aus oder bei einem Block
+`command` (`null`, wenn leer), `output`, `status` (`success`, `failure`, `unknown`,
+`cancelled` oder `empty`) und `exit_code` (`null`, wenn unbekannt); die anderen Aktionen geben
+ein leeres Objekt aus.
 
 ```bash
 pane=$(graphene ctl split --json | jq -r .pane)
@@ -305,7 +320,7 @@ Fehler gehen auf die Standardfehlerausgabe, und der Exit-Code unterscheidet sie:
 | 0    | Erledigt                                                                             |
 | 1    | Abgelehnt: kein oder mehrere Ziele passen, oder die Aktion ist nicht möglich         |
 | 2    | Falsche Argumente                                                                    |
-| 3    | Graphene läuft nicht, und nur `new-window`, `new-tab` und `show --match kind:quick` starten es; oder es endete während `watch` |
+| 3    | Graphene läuft nicht, und nur `new-window`, `new-tab`, `open-layout` und `show --match kind:quick` starten es; oder es endete während `watch` |
 | 4    | Die Fernsteuerung ist ausgeschaltet                                                  |
 
 ## Ausschalten

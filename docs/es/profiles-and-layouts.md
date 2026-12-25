@@ -270,6 +270,8 @@ Una vez creados los perfiles y las disposiciones, ejecútelos desde:
 - la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos): **Abrir la disposición**,
   **Nueva pestaña**, **Dividir a la derecha** y **Dividir abajo** para cada perfil, y
   **Guardar como disposición**;
+- un script, con [`graphene ctl`](remote-control.md#abrir-ventanas-pestañas-y-paneles):
+  `new-tab --profile prod` u `open-layout dev`;
 - un atajo propio, definido en el grupo **Disposiciones y perfiles** de la sección
   **Teclado** de la [pestaña de ajustes](configuration.md#pestaña-de-ajustes), o en
   [`keybindings.toml`](keybindings.md#nombres-de-las-acciones):

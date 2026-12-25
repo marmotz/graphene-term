@@ -1,0 +1,22 @@
+type = "feature"
+guide = "remote-control.md#open-windows-tabs-and-panes"
+
+en = """
+Open profiles and layouts from a script: `graphene ctl new-window`, `new-tab` and `split` take `--profile <name>`, `new-window --layout <name>` opens a window on a layout, and `open-layout <name>` adds its tabs to an open window. The ids of every tab and pane opened are printed.
+"""
+
+fr = """
+Ouvrez vos profils et vos layouts depuis un script : `graphene ctl new-window`, `new-tab` et `split` acceptent `--profile <nom>`, `new-window --layout <nom>` ouvre une fenêtre sur un layout, et `open-layout <nom>` ajoute ses onglets à une fenêtre ouverte. Les identifiants de tous les onglets et panneaux ouverts sont affichés.
+"""
+
+es = """
+Abra sus perfiles y disposiciones desde un script: `graphene ctl new-window`, `new-tab` y `split` aceptan `--profile <nombre>`, `new-window --layout <nombre>` abre una ventana con una disposición, y `open-layout <nombre>` añade sus pestañas a una ventana abierta. Se muestran los identificadores de todas las pestañas y paneles abiertos.
+"""
+
+de = """
+Öffnen Sie Ihre Profile und Layouts aus einem Skript: `graphene ctl new-window`, `new-tab` und `split` nehmen `--profile <Name>` an, `new-window --layout <Name>` öffnet ein Fenster mit einem Layout, und `open-layout <Name>` fügt dessen Tabs einem offenen Fenster hinzu. Die Kennungen aller geöffneten Tabs und Bereiche werden ausgegeben.
+"""
+
+it = """
+Apri i tuoi profili e layout da uno script: `graphene ctl new-window`, `new-tab` e `split` accettano `--profile <nome>`, `new-window --layout <nome>` apre una finestra su un layout, e `open-layout <nome>` aggiunge le sue schede a una finestra aperta. Vengono mostrati gli identificatori di tutte le schede e i riquadri aperti.
+"""

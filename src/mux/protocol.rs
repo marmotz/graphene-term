@@ -1129,8 +1129,8 @@ mod tests {
     use super::*;
     use crate::mux::control::events::{Change, EventKind};
     use crate::mux::control::{
-        BlockStatus, BlockText, Candidate, Created, Filter, Focused, Kind, PaneInfo, PaneLaunch,
-        Share, Snapshot, SplitSide, TabInfo, TextRange, WindowInfo,
+        BlockStatus, BlockText, Candidate, Created, CreatedTab, Filter, Focused, Kind, PaneInfo,
+        PaneLaunch, Share, Snapshot, SplitSide, TabInfo, TextRange, WindowInfo,
     };
 
     fn client_messages() -> Vec<ClientMessage> {
@@ -1211,18 +1211,46 @@ mod tests {
                 action: Action::NewTab {
                     title: Some("logs".into()),
                     launch: PaneLaunch {
+                        profile: Some("work".into()),
                         cwd: Some("/tmp".into()),
                         command: Some(vec!["top".into()]),
                     },
                 },
                 target: Target::default(),
             }),
+            ClientMessage::Control(Request {
+                request: 10,
+                action: Action::NewWindow {
+                    title: None,
+                    layout: Some("dev".into()),
+                    launch: PaneLaunch::default(),
+                },
+                target: Target::default(),
+            }),
+            ClientMessage::Control(Request {
+                request: 11,
+                action: Action::OpenLayout {
+                    name: "my dev".into(),
+                },
+                target: Target::default(),
+            }),
+            ClientMessage::CommandDone {
+                request: 11,
+                result: Err(ControlError::InvalidLayout {
+                    name: "my dev".into(),
+                    reason: "it has no tab".into(),
+                }),
+            },
             ClientMessage::CommandDone {
                 request: 6,
                 result: Ok(Reply::Created(Created {
                     window: Uuid::from_u128(1),
                     tab: Uuid::from_u128(2),
                     pane: Uuid::from_u128(3),
+                    tabs: vec![CreatedTab {
+                        tab: Uuid::from_u128(2),
+                        panes: vec![Uuid::from_u128(3)],
+                    }],
                 })),
             },
             ClientMessage::CommandDone {

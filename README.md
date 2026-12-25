@@ -75,8 +75,8 @@ uncomment the line below.
   in the notification area (the menu bar on macOS) reopens them or stops them:
   [tabs and panes](docs/en/tabs-and-panes.md#closing-and-confirmation).
 - **Remote control**: from the command line or a script, `graphene ctl` lists the windows,
-  tabs and panes with their directories and running commands, opens windows and tabs,
-  splits, focuses and closes panes, types text or keys in them, reads their screen,
+  tabs and panes with their directories and running commands, opens windows and tabs, with a
+  profile or a whole layout, splits, focuses and closes panes, types text or keys in them, reads their screen,
   history or command blocks, even in the windows kept in the background, shows and hides
   the quick terminal, and prints what happens as it happens (command ended, pane closed,
   focus moved), with JSON output: [remote control](docs/en/remote-control.md).
@@ -187,6 +187,7 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 | Command palette (fuzzy) | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
 | Programs survive closing or a crash of the window | ✅ | ❌ | ❌ | ⚠️¹⁰ | ❌ | ❌ |
 | List the windows, tabs and panes from the command line | ✅ | ❌ | ⚠️²¹ | ✅ | ⚠️²² | ❌ |
+| Type in a pane and read its text from the command line | ✅ | ❌ | ⚠️²¹ | ✅ | ❌ | ❌ |
 | **Interaction** | | | | | | |
 | Clickable links (OSC 8 and detected URLs) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Keyboard hints: label URLs on screen to copy or open them | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
@@ -228,7 +229,7 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 18. GNOME Terminal copies a selection made by hand as HTML.
 19. Kitty: from the keyboard (`Ctrl+Shift+P`, then `N`), not with a click.
 20. Kitty: with marks, turned on by a shortcut or a command.
-21. Kitty: with `kitten @ ls`, once `allow_remote_control` is on.
+21. Kitty: with `kitten @`, once `allow_remote_control` is on.
 22. Terminator: `remotinator` lists the ids of the terminals, then tells the tab and the
     window of one at a time.
 

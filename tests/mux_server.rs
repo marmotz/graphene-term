@@ -16,8 +16,8 @@ use std::time::{Duration, Instant};
 
 use graphene::mux_protocol::{
     Action, AttachedPane, AttachedWindow, BlockStatus, BlockText, CONTROL_HANDOFF_FORMAT, Change,
-    ClientMessage, ControlError, Created, Event, EventKind, Filter, HANDOFF_FORMAT, Hello,
-    KEEP_HANDOFF_FORMAT, Kind, PaneInfo, PaneLaunch, PtySize, Reply, Request, ServerMessage,
+    ClientMessage, ControlError, Created, CreatedTab, Event, EventKind, Filter, HANDOFF_FORMAT,
+    Hello, KEEP_HANDOFF_FORMAT, Kind, PaneInfo, PaneLaunch, PtySize, Reply, Request, ServerMessage,
     ServerPaneId, Share, Spawn, SpawnedPane, SplitSide, TabInfo, Target, TextRange, WindowId,
     WindowInfo, read_frame, write_frame,
 };
@@ -1198,7 +1198,18 @@ fn ctl_has_the_window_do_an_action_and_prints_the_ids_created() {
     let pane = window.spawn_in(id, "sleep", &["60"], None);
 
     let args = [
-        "new-tab", "--json", "--title", "logs", "--cwd", "/", "--", "top", "-d", "1",
+        "new-tab",
+        "--json",
+        "--title",
+        "logs",
+        "--profile",
+        "my work",
+        "--cwd",
+        "/",
+        "--",
+        "top",
+        "-d",
+        "1",
     ];
     let new_tab = ctl(&server.root, &args).spawn().unwrap();
     let (request, action, target) = window.relayed(&[pane]);
@@ -1207,6 +1218,7 @@ fn ctl_has_the_window_do_an_action_and_prints_the_ids_created() {
         Action::NewTab {
             title: Some("logs".into()),
             launch: PaneLaunch {
+                profile: Some("my work".into()),
                 cwd: Some("/".into()),
                 command: Some(vec!["top".into(), "-d".into(), "1".into()]),
             },
@@ -1219,7 +1231,7 @@ fn ctl_has_the_window_do_an_action_and_prints_the_ids_created() {
         pane: Uuid::from_u128(8),
         ..Created::default()
     };
-    window.done(request, Ok(Reply::Created(created)));
+    window.done(request, Ok(Reply::Created(created.clone())));
     let (code, stdout, stderr) = outcome(new_tab);
     assert_eq!(code, 0, "{stderr}");
     assert_eq!(
@@ -1401,6 +1413,7 @@ fn control_request(action: Action, target: Target) -> ClientMessage {
 fn new_window() -> ClientMessage {
     let action = Action::NewWindow {
         title: None,
+        layout: None,
         launch: PaneLaunch::default(),
     };
     control_request(action, Target::default())
@@ -1464,9 +1477,68 @@ fn ctl_gets_the_ids_of_the_window_it_started_not_of_another() {
             window: uuid,
             tab: Uuid::from_u128(1),
             pane: pane.uuid,
+            tabs: Vec::new(),
         };
         assert_eq!(ctls[index].answered(), Ok(Reply::Created(created)));
     }
+}
+
+#[test]
+fn ctl_gets_the_ids_of_all_the_tabs_of_a_layout() {
+    let server = Server::start();
+    let with_layout = Action::NewWindow {
+        title: None,
+        layout: Some("dev".into()),
+        launch: PaneLaunch::default(),
+    };
+    let open_layout = Action::OpenLayout { name: "dev".into() };
+    // Without any window, both open one.
+    let mut windows = Vec::new();
+    let mut ctls = [with_layout, open_layout.clone()].map(|action| {
+        let mut ctl = server.connect();
+        ctl.send(control_request(action, Target::default()));
+        let token = ctl.told_to_open();
+        (ctl, token)
+    });
+    for (ctl, token) in &mut ctls {
+        let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+        let (id, uuid) = window.open_with(*token);
+        let first = window.spawn_in(id, "sleep", &["60"], None);
+        let request = window.asked_to_describe();
+        let panes = [first, window.spawn_in(id, "sleep", &["60"], None)];
+        window.describe(request, &panes);
+        let Ok(Reply::Created(created)) = ctl.answered() else {
+            panic!("the window opened");
+        };
+        assert_eq!(created.window, uuid);
+        let opened: Vec<_> = created.tabs.iter().flat_map(|tab| &tab.panes).collect();
+        assert_eq!(opened, [&panes[0].uuid, &panes[1].uuid]);
+        assert!(created.tabs.iter().any(|tab| tab.tab == created.tab));
+        assert!(opened.contains(&&created.pane));
+        windows.push((window, uuid, panes));
+    }
+
+    // In an open window, the window tells what it opened.
+    let (window, uuid, panes) = &mut windows[1];
+    let mut ctl = server.connect();
+    ctl.send(control_request(open_layout.clone(), on_window(*uuid)));
+    let (request, action, _) = window.relayed(panes);
+    assert_eq!(action, open_layout);
+    let created = Created {
+        tab: Uuid::from_u128(5),
+        pane: Uuid::from_u128(6),
+        tabs: vec![CreatedTab {
+            tab: Uuid::from_u128(5),
+            panes: vec![Uuid::from_u128(6)],
+        }],
+        ..Created::default()
+    };
+    window.done(request, Ok(Reply::Created(created.clone())));
+    let expected = Created {
+        window: *uuid,
+        ..created
+    };
+    assert_eq!(ctl.answered(), Ok(Reply::Created(expected)));
 }
 
 #[test]
@@ -1618,6 +1690,34 @@ fn ctl_starts_the_server_for_a_new_window_and_tells_that_it_cannot_open() {
         assert_eq!((code, stdout.as_str()), (1, ""), "{stderr}");
         assert!(stderr.contains("ended before it opened"), "{stderr}");
         assert!(started.elapsed() < Duration::from_secs(8));
+    }
+
+    // Refused before any window starts.
+    let layouts = root.0.join("config/graphene/layouts");
+    std::fs::create_dir_all(&layouts).unwrap();
+    std::fs::write(layouts.join("broken.toml"), "[[tab").unwrap();
+    for (args, error) in [
+        (
+            &["new-window", "--profile", "my prod"][..],
+            "no profile is named 'my prod'",
+        ),
+        (
+            &["new-tab", "--profile", "prod"],
+            "no profile is named 'prod'",
+        ),
+        (
+            &["new-window", "--layout", "dev"],
+            "no layout is named 'dev'",
+        ),
+        (&["open-layout", "dev"], "no layout is named 'dev'"),
+        (
+            &["open-layout", "broken"],
+            "the layout 'broken' cannot be opened",
+        ),
+    ] {
+        let (code, stdout, stderr) = run(args);
+        assert_eq!((code, stdout.as_str()), (1, ""), "{args:?}: {stderr}");
+        assert!(stderr.contains(error), "{args:?}: {stderr}");
     }
 
     std::fs::write(
@@ -1890,7 +1990,8 @@ fn ctl_does_not_change_the_layout_of_a_detached_window() {
         title: None,
         launch: PaneLaunch::default(),
     };
-    for action in [split, new_tab, Action::Focus] {
+    let layout = Action::OpenLayout { name: "dev".into() };
+    for action in [split, new_tab, layout, Action::Focus] {
         assert_eq!(
             server.ask(action, on_window(kept.uuid)).answered(),
             Err(ControlError::Detached)

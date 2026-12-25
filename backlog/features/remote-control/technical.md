@@ -43,6 +43,7 @@ Tout rejoint des familles existantes (`docs/dev/architecture.md`, **Modules**) :
 | `mux::control::events`     | Événements de `watch` et comparaison de deux états d'une fenêtre (pur) |
 | `mux::control::cli`        | Analyse des arguments de `graphene ctl`, sortie lisible ou `--json` (pur) |
 | `mux::control::client`     | Connexion, `Hello`, passation à un serveur plus ancien, requête, flux `watch` |
+| `mux::control::named`      | Profil ou layout demandé par son nom : lu et vérifié avant d'ouvrir    |
 | `mux::control::target`     | Résolution d'une cible (id, filtres, pane courant) sur un `Snapshot` (pur) |
 | `mux::control::text`       | Réponse de `get-text` depuis un `Term` et sa `Timeline` (pur)         |
 | `mux::control::typing`     | Octets écrits par `send-text` et `send-key` (pur)                     |
@@ -110,7 +111,8 @@ Ajouts à [src/mux/protocol.rs](../../../src/mux/protocol.rs). Messages JSON
   (après 2 s au plus pour la description de la fenêtre), puis répond `ControlError::Timeout`.
   Un numéro de commande ne resert jamais : une réponse tardive est ignorée. Une fenêtre qui
   part sans répondre a fait un `close`, sinon `ControlError::WindowGone`.
-- Les créations répondent `Reply::Created { window, tab, pane }`, `focus` répond
+- Les créations répondent `Reply::Created { window, tab, pane, tabs }` (`tabs` : tous les
+  onglets et panes ouverts, seulement pour un layout ; `tab` et `pane` sont ceux affichés), `focus` répond
   `Reply::Focused { raised }`, le reste `Reply::Done`.
 - `ServerMessage::Watching { on, opened }` (`0x0F`) : envoyé à chaque fenêtre pilotable quand
   le premier abonné arrive ou que le dernier part, et à celle qui s'ouvre ou se rattache
@@ -246,8 +248,8 @@ pour un `Replay`. Construits à la demande, jetés après la réponse : aucun é
   identique à un raccourci ; `run_action` lui-même ne rend ni les ids créés ni les échecs, et
   `ClosePane` / `Quit` peuvent ouvrir une boîte de dialogue. `PaneStart`
   ([src/app/panes.rs](../../../src/app/panes.rs)) porte le profil et les surcharges `--cwd` et
-  `-- <commande>` du pane créé ; les variantes avec layout passeront par
-  `Session::open_layout` de [Layouts](../layouts/technical.md#accès-une-fois-lancé).
+  `-- <commande>` du pane créé, qui l'emportent sur ceux du profil ; les layouts passent par
+  `Session::append_layout`, commun avec `open_layout` de [Layouts](../layouts/technical.md#accès-une-fois-lancé).
 - `send-text` et `send-key` n'écrivent que dans le pane cible, jamais dans ceux de la saisie
   groupée ; un retour à la ligne est la touche `Entrée`, sans collage encadré.
 - `close` d'une fenêtre suit `window.on_close` sans boîte de dialogue : `ask` vaut `stop`
@@ -284,9 +286,8 @@ jeton et répond d'abord `Reply::Open { token }`, puis `ctl` lance
 `Launcher::open_window`, commun avec `spawn_window`) et attend la réponse finale sur la même
 connexion. Pilotage désactivé : `Disabled` au lieu de `Open`, aucune fenêtre n'est lancée.
 
-- `--control-start` porte titre, répertoire et commande (`WindowStart`) en un seul argument
-  JSON, qu'aucune valeur de l'utilisateur ne peut faire prendre pour une autre option ;
-  profil et layout s'y ajouteront.
+- `--control-start` porte titre, répertoire, commande, profil et layout (`WindowStart`) en un seul argument
+  JSON, qu'aucune valeur de l'utilisateur ne peut faire prendre pour une autre option.
 - `--control-token` rejoint `HIDDEN_VALUED` ([src/main.rs:165](../../../src/main.rs)) : la
   fenêtre ne restaure pas la session et ne reprend pas de fenêtre détachée (comme un
   lancement avec `-e`), et envoie le jeton dans son `CreateWindow`.
@@ -298,6 +299,17 @@ connexion. Pilotage désactivé : `Disabled` au lieu de `Open`, aucune fenêtre 
   (`SpawnFailed`), processus terminé avant (vu par `ctl`, qui l'attend). `ctl` parti : la
   requête est oubliée, la fenêtre reste une fenêtre comme les autres.
 - `new-window` ne prend pas de cible.
+- `open-layout` sans cible ouvre une fenêtre dans les mêmes cas que `new-tab`.
+
+## Profils et layouts
+
+- Un nom est celui du fichier, comme dans l'interface. `mux::control::named` le vérifie avant
+  toute ouverture : dans `ctl` après `Reply::Open` pour une nouvelle fenêtre, sinon dans la
+  fenêtre. Erreurs `UnknownProfile`, `UnknownLayout`, `InvalidLayout` (fichier qui ne donne
+  aucun onglet), code 1. Une erreur partielle ouvre le reste, avec le bandeau.
+- `--layout` exclut `--profile`, `--title` et `-- <commande>` (erreur d'usage, code 2) : un
+  layout les donne pour chaque pane. `--cwd` reste permis, pour les panes sans répertoire.
+- Aucun pane du layout ne démarre : la nouvelle fenêtre se ferme et `ctl` reçoit une erreur.
 - Aucun serveur joignable : `ctl` le démarre par le même `Launcher` que les fenêtres, puis
   continue. Les autres actions sans serveur échouent avec le code 3.
 
