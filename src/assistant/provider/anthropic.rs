@@ -11,6 +11,11 @@ pub const VERSION: &str = "2026-10-21";
 /// Longest answer asked for. The API requires a value.
 const MAX_TOKENS: u32 = 16_000;
 
+/// The address of the list of models, in one page of the longest size.
+pub fn models_url(base_url: &str) -> String {
+    format!("{base_url}/v1/models?limit=1000")
+}
+
 pub fn url(base_url: &str) -> String {
     format!("{base_url}/v1/messages")
 }

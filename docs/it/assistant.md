@@ -33,6 +33,13 @@ una conferma.
 Un'API la riceve nell'intestazione abituale del suo formato; **Intestazione della chiave** sceglie
 l'altra, per un servizio che la richiede.
 
+Per un’API, **Carica i modelli** accanto a **Modello** chiede al server i suoi modelli, con la
+chiave e le intestazioni digitate: scegline uno nell’elenco, che un filtro restringe, o continua
+a scrivere il nome. Nulla viene richiesto finché non premi il pulsante.
+
+Un comando non ha un elenco simile: lascia **Modello** vuoto per il suo predefinito. Claude Code
+accetta anche un alias come `sonnet` o `opus`, o un nome completo come `claude-sonnet-5-6`.
+
 **Intestazioni HTTP** aggiunge intestazioni a ogni richiesta, per un servizio che le richiede. I
 loro valori sono scritti in chiaro nel file di configurazione.
 `{session_id}` in un valore indica un identificativo che resta lo stesso per una conversazione e

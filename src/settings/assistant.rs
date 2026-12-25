@@ -233,6 +233,17 @@ impl Form {
             })
     }
 
+    /// Whether the models of the server can be asked with what is typed: no name of a
+    /// model is needed, nor one of a new provider, which has nothing stored.
+    pub fn can_load_models(&self, taken: bool) -> bool {
+        !self.kind.is_cli()
+            && self.problems(taken).iter().all(|problem| match problem {
+                Problem::Model => true,
+                Problem::Name(_) => self.name().is_empty(),
+                _ => false,
+            })
+    }
+
     /// Whether the fields differ from the file.
     pub fn modified(&self) -> bool {
         match &self.original {
@@ -293,6 +304,14 @@ pub enum AssistantOp {
     },
     /// Forgets the key of a provider.
     RemoveKey(String),
+    /// Asks the server of the API as typed for its models.
+    Models {
+        id: u64,
+        name: String,
+        provider: Box<AiProvider>,
+        key: Option<Secret>,
+        headers: Vec<(String, Secret)>,
+    },
     /// Sends the test request to the provider as typed.
     Test {
         id: u64,
@@ -321,13 +340,17 @@ pub enum Reply {
         id: u64,
         result: Result<(), Failure>,
     },
+    Models {
+        id: u64,
+        result: Result<Vec<String>, Failure>,
+    },
 }
 
 /// Where the threads send their replies.
 pub type Replies = Arc<dyn Fn(Reply) + Send + Sync>;
 
-/// A number no other test request of the process has.
-pub fn test_id() -> u64 {
+/// A number no other test or list of models of the process has.
+pub fn request_id() -> u64 {
     static NEXT: AtomicU64 = AtomicU64::new(0);
     NEXT.fetch_add(1, Ordering::Relaxed)
 }
@@ -405,6 +428,28 @@ impl Keychain for Typed {
     }
 }
 
+/// The API `table` describes, with what was typed, else what is stored.
+pub fn typed_api(
+    name: &str,
+    table: &AiProvider,
+    key: Option<Secret>,
+    headers: Vec<(String, Secret)>,
+) -> Option<Api> {
+    let mut typed: BTreeMap<String, Secret> = headers
+        .into_iter()
+        .map(|(header, value)| (header_account(name, &header), value))
+        .collect();
+    typed.extend(key.map(|key| (name.to_owned(), key)));
+    if typed.is_empty() {
+        return Api::new(name, table, Box::new(SystemKeychain));
+    }
+    let keychain = Typed {
+        typed,
+        stored: Box::new(SystemKeychain),
+    };
+    Api::new(name, table, Box::new(keychain))
+}
+
 /// The provider to test: with what was typed, else what is stored.
 pub fn tested(
     name: &str,
@@ -412,19 +457,25 @@ pub fn tested(
     key: Option<Secret>,
     headers: Vec<(String, Secret)>,
 ) -> Option<Box<dyn Provider>> {
-    let mut typed: BTreeMap<String, Secret> = headers
-        .into_iter()
-        .map(|(header, value)| (header_account(name, &header), value))
-        .collect();
-    typed.extend(key.map(|key| (name.to_owned(), key)));
-    if typed.is_empty() || table.kind.is_cli() {
+    if table.kind.is_cli() {
         return provider::create(name, table);
     }
-    let keychain = Typed {
-        typed,
-        stored: Box::new(SystemKeychain),
-    };
-    Api::new(name, table, Box::new(keychain)).map(|api| Box::new(api) as Box<dyn Provider>)
+    typed_api(name, table, key, headers).map(|api| Box::new(api) as Box<dyn Provider>)
+}
+
+/// Asks `api` for its models on a thread of its own. Nothing is replied once cancelled.
+pub fn load_models(api: Api, id: u64, cancel: Cancel, replies: Replies) {
+    let spawned = thread::Builder::new()
+        .name("assistant-models".to_owned())
+        .spawn(move || {
+            let result = api.models();
+            if !cancel.is_cancelled() {
+                replies(Reply::Models { id, result });
+            }
+        });
+    if let Err(error) = spawned {
+        log::warn!("cannot start the thread listing the models: {error}");
+    }
 }
 
 /// Sends the test request to `provider` on a thread of its own. Nothing is replied once

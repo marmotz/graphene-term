@@ -509,6 +509,8 @@ Una clave de API nunca se escribe en este archivo: una clave `api_key` se señal
 
 Estas claves también tienen sus controles en la sección **Asistente de IA** de los ajustes, que guarda una clave de API en el llavero del sistema y prueba un proveedor.
 
+En una API, la configuración también puede cargar la lista de modelos del servidor (`GET <base_url>/models`, o `<base_url>/v1/models` para `anthropic`), con la clave y las cabeceras de una solicitud.
+
 ```toml
 [ai]
 enabled = true

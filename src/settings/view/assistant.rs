@@ -1,7 +1,7 @@
 //! The providers of the assistant section: the list of `[ai.providers]`, then the form of
 //! the one being edited, with its key and its test.
 
-use egui::{ComboBox, Grid, TextEdit, Ui};
+use egui::{ComboBox, Grid, ScrollArea, TextEdit, Ui};
 
 use super::marks::Marks;
 use super::{FIELD_WIDTH, HINT_GAP, ROW_GAP, View, error_label, group, warn_label};
@@ -13,12 +13,14 @@ use crate::i18n::{
 use crate::platform::keychain::KeychainError;
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::assistant::{
-    AssistantOp, Form, HeaderLine, KeyDone, KeyInput, Problem, Reply, test_id,
+    AssistantOp, Form, HeaderLine, KeyDone, KeyInput, Problem, Reply, request_id,
 };
 use crate::settings::model::SettingsModel;
 
 /// Space between the columns of the form, in points.
 const COLUMN_GAP: f32 = 16.0;
+/// Height of the list of models before it scrolls, in points.
+const MODELS_HEIGHT: f32 = 160.0;
 
 /// Where the test of the provider shown stands.
 #[derive(Debug, Default)]
@@ -27,6 +29,15 @@ enum Test {
     Idle,
     Running(u64, Cancel),
     Done(Result<(), Failure>),
+}
+
+/// Where the list of the models of the provider shown stands.
+#[derive(Debug, Default)]
+enum Models {
+    #[default]
+    Idle,
+    Running(u64, Cancel),
+    Done(Result<Vec<String>, Failure>),
 }
 
 /// The provider being edited.
@@ -40,11 +51,15 @@ pub(super) struct AssistantUi {
     /// What the last change of the key did.
     key_status: Option<Result<KeyDone, KeychainError>>,
     test: Test,
+    models: Models,
+    /// What is typed to narrow the list of models.
+    filter: String,
 }
 
 impl Drop for AssistantUi {
     fn drop(&mut self) {
         self.stop_test();
+        self.drop_models();
     }
 }
 
@@ -55,6 +70,11 @@ impl AssistantUi {
         }
     }
 
+    /// Forgets the list of models, and the one being asked.
+    fn drop_models(&mut self) {
+        forget(&mut self.models, &mut self.filter);
+    }
+
     fn clear_key(&mut self) {
         self.key = KeyInput::default();
         self.generation += 1;
@@ -63,6 +83,7 @@ impl AssistantUi {
     /// Shows `form`, leaving behind what belonged to the previous one.
     fn open(&mut self, form: Option<Form>) {
         self.stop_test();
+        self.drop_models();
         self.clear_key();
         self.confirm_delete = false;
         self.key_status = None;
@@ -121,10 +142,25 @@ impl View {
         }
     }
 
+    /// The token of the list of models `id`, `None` once it is no longer waited for.
+    pub(in crate::settings) fn models_cancel(&self, id: u64) -> Option<Cancel> {
+        match &self.assistant.models {
+            Models::Running(running, cancel) if *running == id => Some(cancel.clone()),
+            _ => None,
+        }
+    }
+
+    #[cfg(test)]
+    pub(in crate::settings) fn start_models_for_tests(&mut self) -> (u64, Cancel) {
+        let (id, cancel) = (request_id(), Cancel::default());
+        self.assistant.models = Models::Running(id, cancel.clone());
+        (id, cancel)
+    }
+
     #[cfg(test)]
     pub(in crate::settings) fn start_test_for_tests(&mut self) -> Cancel {
         let cancel = Cancel::default();
-        self.assistant.test = Test::Running(test_id(), cancel.clone());
+        self.assistant.test = Test::Running(request_id(), cancel.clone());
         cancel
     }
 
@@ -136,6 +172,11 @@ impl View {
             Reply::Key { name, result } => {
                 if ui.form.as_ref().is_some_and(|form| form.name() == name) {
                     ui.key_status = Some(result);
+                }
+            }
+            Reply::Models { id, result } => {
+                if matches!(ui.models, Models::Running(running, _) if running == id) {
+                    ui.models = Models::Done(result);
                 }
             }
             Reply::Test { id, result } => {
@@ -230,6 +271,8 @@ impl View {
             ui.end_row();
         };
         let mut remove_key = false;
+        let loadable = form.can_load_models(new && providers.contains_key(form.name()));
+        let mut load = false;
         Grid::new(("settings_ai_provider", state.generation))
             .num_columns(2)
             .spacing([COLUMN_GAP, ROW_GAP])
@@ -254,9 +297,32 @@ impl View {
                         ChoiceMsg::AiProviderType,
                     );
                 });
-                row(ui, AiText::Model, AiText::ModelHint, &mut |ui| {
-                    ui.add(field(&mut form.model));
+                let hint = match form.kind {
+                    AiProviderType::ClaudeCode => AiText::ModelHintClaude,
+                    AiProviderType::Codex => AiText::ModelHintCodex,
+                    AiProviderType::OpenAi | AiProviderType::Anthropic => AiText::ModelHint,
+                };
+                row(ui, AiText::Model, hint, &mut |ui| {
+                    ui.horizontal(|ui| {
+                        ui.add(field(&mut form.model));
+                        if form.kind.is_cli() {
+                            return;
+                        }
+                        let idle = !matches!(state.models, Models::Running(..));
+                        ui.add_enabled_ui(loadable && idle, |ui| {
+                            load = ui.show_button(label(AiText::ModelsLoad)).clicked();
+                        });
+                    });
                     show(ui, &form.model, |problem| *problem == Problem::Model);
+                    if !form.kind.is_cli() {
+                        model_list(
+                            ui,
+                            lang,
+                            &mut state.models,
+                            &mut state.filter,
+                            &mut form.model,
+                        );
+                    }
                 });
                 if form.kind.is_cli() {
                     row(ui, AiText::Command, AiText::CommandHint, &mut |ui| {
@@ -339,6 +405,28 @@ impl View {
             }
             state.confirm_delete = false;
         }
+        // The list stays while a model is chosen, not once another server could answer.
+        let server = |(form, key): &(Form, KeyInput)| {
+            let mut form = form.clone();
+            form.model.clear();
+            form.preview = AiPreview::default();
+            (form, key.clone())
+        };
+        if server(&before) != server(&(form.clone(), state.key.clone())) {
+            forget(&mut state.models, &mut state.filter);
+        }
+        if load {
+            let id = request_id();
+            forget(&mut state.models, &mut state.filter);
+            state.models = Models::Running(id, Cancel::default());
+            ops.push(AssistantOp::Models {
+                id,
+                name: form.name().to_owned(),
+                provider: Box::new(form.provider()),
+                key: state.key.secret(),
+                headers: form.secret_values(),
+            });
+        }
         self.provider_buttons(ui, lang, model, ops);
         if remove_key && let Some(form) = &self.assistant.form {
             ops.push(AssistantOp::RemoveKey(form.name().to_owned()));
@@ -408,7 +496,7 @@ impl View {
             shown.secret_headers.iter().cloned().collect()
         });
         if tested {
-            let id = test_id();
+            let id = request_id();
             state.test = Test::Running(id, Cancel::default());
             ops.push(AssistantOp::Test {
                 id,
@@ -449,6 +537,73 @@ impl View {
                 });
             }
         }
+    }
+}
+
+/// Cancels the list of models being asked, and forgets the one shown.
+fn forget(models: &mut Models, filter: &mut String) {
+    if let Models::Running(_, cancel) = std::mem::take(models) {
+        cancel.cancel();
+    }
+    filter.clear();
+}
+
+/// Under the model field: the wait for the list of models, why there is none, or the
+/// list, narrowed by its filter. A model chosen in it fills the field and closes it.
+fn model_list(
+    ui: &mut Ui,
+    lang: Lang,
+    models: &mut Models,
+    filter: &mut String,
+    model: &mut String,
+) {
+    let label = |text: AiText| i18n::text(lang, &Msg::AiSettings(text));
+    let names = match models {
+        Models::Idle => return,
+        Models::Running(..) => {
+            ui.horizontal(|ui| {
+                ui.spinner();
+                ui.show_label(label(AiText::ModelsLoading).weak());
+            });
+            return;
+        }
+        Models::Done(Err(failure)) => {
+            error_label(ui, i18n::text(lang, &Msg::AssistantError(failure.clone())));
+            return;
+        }
+        Models::Done(Ok(names)) => names,
+    };
+    if names.is_empty() {
+        ui.show_label(label(AiText::ModelsEmpty).weak());
+        return;
+    }
+    ui.add(field(filter).hint_text(label(AiText::ModelsFilter)));
+    let wanted = filter.trim().to_lowercase();
+    let mut chosen = None;
+    let mut matching = names
+        .iter()
+        .filter(|name| name.to_lowercase().contains(&wanted))
+        .peekable();
+    if matching.peek().is_none() {
+        ui.show_label(label(AiText::ModelsNoMatch).weak());
+        return;
+    }
+    ScrollArea::vertical()
+        .id_salt("settings_ai_models")
+        .max_height(MODELS_HEIGHT)
+        .show(ui, |ui| {
+            for name in matching {
+                let selected = name == model;
+                let text = UiText::user(name.as_str());
+                if ui.show_selectable(selected, text).clicked() {
+                    chosen = Some(name.clone());
+                }
+            }
+        });
+    if let Some(name) = chosen {
+        *model = name;
+        *models = Models::Idle;
+        filter.clear();
     }
 }
 

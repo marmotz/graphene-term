@@ -6830,6 +6830,22 @@ mod tests {
     }
 
     #[test]
+    fn the_models_are_loaded_from_an_api_and_not_from_a_command() {
+        let toml = format!("[ai]\nprovider = \"web\"\n{PROVIDERS}");
+        let (texts, _) = section_texts(View::default(), SettingsSection::Assistant, &toml);
+        let texts = in_section(&texts);
+        let load = rect_of(&texts, &assistant_text(AiText::ModelsLoad));
+        let hint = |text| count(&texts, &assistant_text(text));
+        assert_eq!(hint(AiText::ModelHint), 1);
+        assert!(load.bottom() <= rect_of(&texts, &assistant_text(AiText::Address)).top());
+
+        let (texts, _) = section_texts(View::default(), SettingsSection::Assistant, PROVIDERS);
+        let texts = in_section(&texts);
+        assert_eq!(count(&texts, &assistant_text(AiText::ModelsLoad)), 0);
+        assert_eq!(count(&texts, &assistant_text(AiText::ModelHint)), 0);
+    }
+
+    #[test]
     fn without_provider_the_assistant_section_offers_to_add_one() {
         let (texts, _) = section_texts(View::default(), SettingsSection::Assistant, "");
         let texts = in_section(&texts);
@@ -6887,6 +6903,66 @@ mod tests {
         let (_, texts) = run(&mut view, Vec::new());
         assert_eq!(count(&texts, &assistant_text(AiText::TestOk)), 1);
         assert!(!cancel.is_cancelled());
+    }
+
+    #[test]
+    fn a_model_chosen_in_the_loaded_list_fills_the_field() {
+        let toml = format!("[ai]\nprovider = \"web\"\n{PROVIDERS}");
+        let model = model(&toml);
+        let ctx = context();
+        let mut view = View {
+            section: SettingsSection::Assistant,
+            ..View::default()
+        };
+        let run = |view: &mut View, events: Vec<egui::Event>| {
+            let mut edits = Edits::default();
+            let input = egui::RawInput {
+                events,
+                ..egui::RawInput::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                edits = view.show(ui, Lang::Fr, &model);
+            });
+            output.textures_delta.clear();
+            (edits, drawn_texts(&output))
+        };
+        let click = |view: &mut View, text: &str| {
+            let (_, texts) = run(view, Vec::new());
+            let at = rect_of(&texts, text).center();
+            let button = |pressed| egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::default(),
+            };
+            run(view, vec![egui::Event::PointerMoved(at), button(true)]);
+            run(view, vec![button(false)]).0
+        };
+        run(&mut view, Vec::new());
+        let edits = click(&mut view, &assistant_text(AiText::ModelsLoad));
+        let [AssistantOp::Models { id, name, .. }] = edits.assistant_ops.as_slice() else {
+            panic!("{:?}", edits.assistant_ops);
+        };
+        assert_eq!(name, "web");
+        let id = *id;
+        let (_, texts) = run(&mut view, Vec::new());
+        assert_eq!(count(&texts, &assistant_text(AiText::ModelsLoading)), 1);
+        view.assistant_reply(Reply::Models {
+            id,
+            result: Ok(vec!["model-a".into(), "model-b".into()]),
+        });
+        let (_, texts) = run(&mut view, Vec::new());
+        assert!(rect_of(&texts, "model-a").bottom() <= rect_of(&texts, "model-b").top());
+        click(&mut view, "model-b");
+        let (_, texts) = run(&mut view, Vec::new());
+        // In the field, without the list.
+        assert_eq!(count(&texts, "model-b"), 1);
+        assert_eq!(count(&texts, "model-a"), 0);
+
+        // A list which is no longer waited for is cancelled.
+        let (_, cancel) = view.start_models_for_tests();
+        drop(view);
+        assert!(cancel.is_cancelled());
     }
 
     #[test]

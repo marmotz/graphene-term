@@ -410,6 +410,27 @@ impl SettingsTab {
                         replies,
                     );
                 }
+                AssistantOp::Models {
+                    id,
+                    name,
+                    provider,
+                    key,
+                    headers,
+                } => {
+                    let Some(cancel) = self.view.models_cancel(*id) else {
+                        continue;
+                    };
+                    // The name of the model, which may not be typed yet, is not sent.
+                    let mut provider = provider.clone();
+                    provider.model.get_or_insert_default();
+                    match assistant::typed_api(name, &provider, key.clone(), headers.clone()) {
+                        Some(api) => {
+                            assistant::load_models(api, *id, cancel, self.replies.clone());
+                        }
+                        // The button is only shown for an API.
+                        None => log::warn!("the provider {name} has no list of models"),
+                    }
+                }
                 AssistantOp::Test {
                     id,
                     name,

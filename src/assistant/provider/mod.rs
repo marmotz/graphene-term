@@ -30,6 +30,8 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const READ_TIMEOUT: Duration = Duration::from_secs(120);
 /// Longest wait for a local server asked what it serves.
 const PROBE_TIMEOUT: Duration = Duration::from_secs(5);
+/// Longest wait for the whole list of models.
+const MODELS_TIMEOUT: Duration = Duration::from_secs(30);
 /// Longest text of a server error shown to the user.
 const DETAIL_CHARS: usize = 500;
 /// How much of an error or of a list of models is read.
@@ -76,6 +78,8 @@ pub enum Failure {
     Refused,
     /// The answer reached its longest size.
     Truncated,
+    /// The server answered something else than a list of models.
+    NoModelList,
     /// The keychain has no value for this secret header.
     MissingHeader(String),
     /// The command of a provider was found neither in `PATH` nor at `command`.
@@ -107,6 +111,7 @@ impl fmt::Display for Failure {
             Self::Interrupted => f.write_str("the answer was interrupted"),
             Self::Refused => f.write_str("the model declined to answer"),
             Self::Truncated => f.write_str("the answer was cut off"),
+            Self::NoModelList => f.write_str("the server did not give a list of models"),
             Self::MissingHeader(name) => write!(f, "no value for the header {name}"),
             Self::NotFound(name) => write!(f, "the command {name} was not found"),
             Self::OldVersion { found, needed } => {
@@ -294,6 +299,49 @@ fn network(error: &str) -> Failure {
     Failure::Network(detail(error, &[]))
 }
 
+/// The response to a request when the server accepted it, else why it did not, without
+/// the secrets `hidden`.
+fn accepted(
+    response: Result<ureq::http::Response<ureq::Body>, ureq::Error>,
+    hidden: &[&Secret],
+) -> Result<ureq::http::Response<ureq::Body>, Failure> {
+    let mut response =
+        response.map_err(|error| Failure::Network(detail(&error.to_string(), hidden)))?;
+    let status = response.status();
+    if status.is_redirection() {
+        return Err(Failure::Redirected);
+    }
+    if !status.is_success() {
+        let body = read_body(&mut response).unwrap_or_default();
+        let parsed: Option<Value> = serde_json::from_str(&body).ok();
+        let message = parsed.as_ref().and_then(|value| {
+            let error = &value["error"];
+            error["message"].as_str().or_else(|| error.as_str())
+        });
+        return Err(Failure::Status {
+            code: status.as_u16(),
+            detail: detail(message.unwrap_or(&body), hidden),
+        });
+    }
+    Ok(response)
+}
+
+/// The names of the models in `data[].id`, sorted.
+fn model_ids(body: &str) -> Result<Vec<String>, Failure> {
+    let value: Value = serde_json::from_str(body).map_err(|_| Failure::NoModelList)?;
+    let data = value["data"].as_array().ok_or(Failure::NoModelList)?;
+    let mut ids: Vec<String> = data
+        .iter()
+        .filter_map(|model| model["id"].as_str().map(str::to_owned))
+        .collect();
+    if ids.is_empty() && !data.is_empty() {
+        return Err(Failure::NoModelList);
+    }
+    ids.sort_unstable();
+    ids.dedup();
+    Ok(ids)
+}
+
 /// The start of a body, `None` when it cannot be read.
 fn read_body(response: &mut ureq::http::Response<ureq::Body>) -> Option<String> {
     let mut bytes = Vec::new();
@@ -403,6 +451,28 @@ impl Api {
             headers.push((name.to_owned(), value.replace(SESSION_ID, &session)));
         }
         headers
+    }
+
+    /// The models the server lists, asked with the headers and the key of a request.
+    /// Blocks: never on the UI thread.
+    pub fn models(&self) -> Result<Vec<String>, Failure> {
+        let secrets = self.secret_values()?;
+        let key = self.key()?;
+        let hidden: Vec<&Secret> = secrets
+            .iter()
+            .map(|(_, value)| value)
+            .chain(key.as_ref())
+            .collect();
+        let url = match self.format {
+            Format::OpenAi => openai::models_url(&self.base_url),
+            Format::Anthropic => anthropic::models_url(&self.base_url),
+        };
+        let mut get = self.agent(Some(MODELS_TIMEOUT)).get(&url);
+        for (name, value) in self.headers(key.as_ref(), &secrets, Uuid::now_v7()) {
+            get = get.header(name, value);
+        }
+        let mut response = accepted(get.call(), &hidden)?;
+        model_ids(&read_body(&mut response).ok_or(Failure::Interrupted)?)
     }
 
     fn is_local_host(&self) -> bool {
@@ -560,29 +630,10 @@ impl Provider for Api {
         if cancel.is_cancelled() {
             return;
         }
-        let mut response = match response {
+        let mut response = match accepted(response, &hidden) {
             Ok(response) => response,
-            Err(error) => {
-                let failure = Failure::Network(detail(&error.to_string(), &hidden));
-                return emit(Event::Failed(failure));
-            }
+            Err(failure) => return emit(Event::Failed(failure)),
         };
-        let status = response.status();
-        if status.is_redirection() {
-            return emit(Event::Failed(Failure::Redirected));
-        }
-        if !status.is_success() {
-            let body = read_body(&mut response).unwrap_or_default();
-            let parsed: Option<Value> = serde_json::from_str(&body).ok();
-            let message = parsed.as_ref().and_then(|value| {
-                let error = &value["error"];
-                error["message"].as_str().or_else(|| error.as_str())
-            });
-            return emit(Event::Failed(Failure::Status {
-                code: status.as_u16(),
-                detail: detail(message.unwrap_or(&body), &hidden),
-            }));
-        }
         let steps = match self.format {
             Format::OpenAi => openai::steps,
             Format::Anthropic => anthropic::steps,

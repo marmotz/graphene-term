@@ -34,6 +34,13 @@ confirmación.
 Una API la recibe en la cabecera habitual de su formato; **Cabecera de la clave** elige la otra,
 para un servicio que la espere.
 
+En una API, **Cargar modelos**, junto a **Modelo**, pide al servidor sus modelos, con la clave
+y las cabeceras escritas: elija uno en la lista, que un filtro reduce, o siga escribiendo el
+nombre usted mismo. No se pide nada hasta que pulse el botón.
+
+Un comando no tiene esa lista: deje **Modelo** vacío para su modelo predeterminado. Claude Code
+acepta también un alias como `sonnet` u `opus`, o un nombre completo como `claude-sonnet-5-6`.
+
 **Cabeceras HTTP** añade cabeceras a cada petición, para un servicio que las exija. Sus valores
 se escriben en claro en el archivo de configuración.
 `{session_id}` en un valor representa un identificador que se mantiene durante una conversación y

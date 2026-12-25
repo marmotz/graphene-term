@@ -35,6 +35,15 @@ speichert, nach einer Bestätigung.
 Eine API erhält ihn im üblichen Header ihres Formats; **Header für den Schlüssel** wählt den
 anderen, für einen Dienst, der ihn erwartet.
 
+Bei einer API fragt **Modelle laden** neben **Modell** den Server nach seinen Modellen, mit dem
+eingegebenen Schlüssel und den Headern: Wählen Sie eines aus der Liste, die ein Filter
+einschränkt, oder tippen Sie den Namen selbst. Nichts wird angefragt, bevor Sie die
+Schaltfläche drücken.
+
+Ein Befehl hat keine solche Liste: Lassen Sie **Modell** für seinen Standard leer. Claude Code
+akzeptiert auch einen Alias wie `sonnet` oder `opus` oder einen vollständigen Namen wie
+`claude-sonnet-5-6`.
+
 **HTTP-Header** fügt jeder Anfrage Header hinzu, für einen Dienst, der sie verlangt. Ihre Werte
 stehen im Klartext in der Konfigurationsdatei.
 `{session_id}` in einem Wert steht für eine Kennung, die während einer Unterhaltung gleich bleibt

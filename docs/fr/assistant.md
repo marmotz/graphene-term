@@ -33,6 +33,15 @@ lui, après confirmation.
 Une API la reçoit dans l'en-tête habituel de son format ; **En-tête de la clé** choisit l'autre,
 pour un service qui l'attend.
 
+Pour une API, **Charger les modèles**, à côté de **Modèle**, demande au serveur ses modèles,
+avec la clé et les en-têtes saisis : choisissez-en un dans la liste, qu’un filtre réduit, ou
+continuez à saisir le nom vous-même. Rien n’est demandé tant que vous n’appuyez pas sur le
+bouton.
+
+Une commande n’a pas de telle liste : laissez **Modèle** vide pour son modèle par défaut.
+Claude Code accepte aussi un alias comme `sonnet` ou `opus`, ou un nom complet comme
+`claude-sonnet-5-6`.
+
 **En-têtes HTTP** ajoute des en-têtes à chaque demande, pour un service qui les exige. Leurs
 valeurs sont écrites en clair dans le fichier de configuration.
 `{session_id}` dans une valeur désigne un identifiant qui reste le même pour une conversation et

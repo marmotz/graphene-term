@@ -355,3 +355,31 @@ fn every_type_of_provider_can_be_tested() {
         assert!(tested("work", &table, Some(Secret::new("k")), Vec::new()).is_some());
     }
 }
+
+#[test]
+fn the_models_need_an_api_and_an_address_but_no_model_name() {
+    let form = Form {
+        model: String::new(),
+        ..api_form()
+    };
+    assert!(form.can_load_models(false));
+    // A new provider may not be named yet, but not take the name of another one.
+    let mut new = Form {
+        original: None,
+        name: String::new(),
+        ..form.clone()
+    };
+    assert!(new.can_load_models(false));
+    new.name = "taken".into();
+    assert!(!new.can_load_models(true));
+    let wrong = Form {
+        base_url: "http://example.com".into(),
+        ..form.clone()
+    };
+    assert!(!wrong.can_load_models(false));
+    let command = Form {
+        kind: AiProviderType::ClaudeCode,
+        ..form
+    };
+    assert!(!command.can_load_models(false));
+}

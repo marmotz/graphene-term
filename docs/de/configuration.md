@@ -514,6 +514,8 @@ Ein API-Schlüssel gehört nie in diese Datei: ein Schlüssel `api_key` wird gem
 
 Diese Schlüssel haben auch Bedienelemente im Abschnitt **KI-Assistent** der Einstellungen, der einen API-Schlüssel im Schlüsselbund des Systems speichert und einen Anbieter testet.
 
+Bei einer API können die Einstellungen auch die Modellliste des Servers laden (`GET <base_url>/models`, für `anthropic` `<base_url>/v1/models`), mit dem Schlüssel und den Headern einer Anfrage.
+
 ```toml
 [ai]
 enabled = true

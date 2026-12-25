@@ -490,6 +490,8 @@ An API key never goes in this file: an `api_key` key is reported and ignored. A 
 
 These keys also have their controls in the **Assistant** section of the settings, which saves an API key to the system keychain and tests a provider.
 
+For an API, the settings can also load the list of the models of the server (`GET <base_url>/models`, or `<base_url>/v1/models` for `anthropic`), with the key and the headers of a request.
+
 ```toml
 [ai]
 enabled = true

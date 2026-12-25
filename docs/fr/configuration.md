@@ -512,6 +512,8 @@ Une clé d'API ne s'écrit jamais dans ce fichier : une clé `api_key` est signa
 
 Ces clés ont aussi leurs contrôles dans la section **Assistant IA** des réglages, qui enregistre une clé d’API dans le trousseau du système et teste un fournisseur.
 
+Pour une API, les réglages peuvent aussi charger la liste des modèles du serveur (`GET <base_url>/models`, ou `<base_url>/v1/models` pour `anthropic`), avec la clé et les en-têtes d’une demande.
+
 ```toml
 [ai]
 enabled = true

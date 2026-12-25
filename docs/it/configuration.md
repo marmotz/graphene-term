@@ -511,6 +511,8 @@ Una chiave API non va mai scritta in questo file: una chiave `api_key` viene seg
 
 Queste chiavi hanno anche i loro controlli nella sezione **Assistente IA** delle impostazioni, che salva una chiave API nel portachiavi di sistema e prova un fornitore.
 
+Per un’API, le impostazioni possono anche caricare l’elenco dei modelli del server (`GET <base_url>/models`, o `<base_url>/v1/models` per `anthropic`), con la chiave e le intestazioni di una richiesta.
+
 ```toml
 [ai]
 enabled = true

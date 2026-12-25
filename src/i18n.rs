@@ -311,6 +311,13 @@ pub enum AiText {
     TypeHint,
     Model,
     ModelHint,
+    ModelHintClaude,
+    ModelHintCodex,
+    ModelsLoad,
+    ModelsLoading,
+    ModelsFilter,
+    ModelsEmpty,
+    ModelsNoMatch,
     Address,
     AddressHint,
     KeyVariable,
@@ -348,7 +355,7 @@ pub enum AiText {
 
 impl AiText {
     #[cfg(test)]
-    pub const ALL: [AiText; 44] = [
+    pub const ALL: [AiText; 51] = [
         AiText::FirstProvider,
         AiText::ProvidersHint,
         AiText::NoProviders,
@@ -360,6 +367,13 @@ impl AiText {
         AiText::TypeHint,
         AiText::Model,
         AiText::ModelHint,
+        AiText::ModelHintClaude,
+        AiText::ModelHintCodex,
+        AiText::ModelsLoad,
+        AiText::ModelsLoading,
+        AiText::ModelsFilter,
+        AiText::ModelsEmpty,
+        AiText::ModelsNoMatch,
         AiText::Address,
         AiText::AddressHint,
         AiText::KeyVariable,
@@ -2229,6 +2243,7 @@ fn assistant_error<'a>(failure: &'a Failure, args: &mut FluentArgs<'a>) -> &'sta
         Failure::Interrupted => "assistant-error-interrupted",
         Failure::Refused => "assistant-error-refused",
         Failure::Truncated => "assistant-error-truncated",
+        Failure::NoModelList => "assistant-error-no-model-list",
         Failure::MissingHeader(name) => {
             args.set("name", name.as_str());
             "assistant-error-missing-header"
@@ -3668,6 +3683,13 @@ fn ai_key(text: AiText) -> &'static str {
         AiText::TypeHint => "settings-ai-type-hint",
         AiText::Model => "settings-ai-model",
         AiText::ModelHint => "settings-ai-model-hint",
+        AiText::ModelHintClaude => "settings-ai-model-hint-claude",
+        AiText::ModelHintCodex => "settings-ai-model-hint-codex",
+        AiText::ModelsLoad => "settings-ai-models-load",
+        AiText::ModelsLoading => "settings-ai-models-loading",
+        AiText::ModelsFilter => "settings-ai-models-filter",
+        AiText::ModelsEmpty => "settings-ai-models-empty",
+        AiText::ModelsNoMatch => "settings-ai-models-no-match",
         AiText::Address => "settings-ai-address",
         AiText::AddressHint => "settings-ai-address-hint",
         AiText::KeyVariable => "settings-ai-key-variable",
@@ -5005,6 +5027,7 @@ mod tests {
             Msg::AssistantError(Failure::Keychain(KeychainError::Failed("x".into()))),
             Msg::AssistantError(Failure::Network("x".into())),
             Msg::AssistantError(Failure::Redirected),
+            Msg::AssistantError(Failure::NoModelList),
             Msg::AssistantError(Failure::Status {
                 code: 401,
                 detail: "x".into(),

@@ -1352,6 +1352,14 @@ Codex has no option which removes every tool, and no event listing them:
 - An ignored test replays tool calls against the installed `codex`, with a fake server and an
   empty home, so without an account: run it before each release.
 
+### List of models: only on a click
+
+`Api::models` asks `<base_url>/models` (`/v1/models?limit=1000` for Anthropic, whose pages
+default to 20) with the headers and the key of a request, on the `assistant-models` thread. It
+is never asked by itself, so that nothing leaves the computer without an action of the user, and
+the model can always be typed: not every server has a list. A command has none, so its hint
+only says which names it takes.
+
 ### Local or remote: ask Ollama
 
 An API on a local host is local, except that Ollama also serves remote models from

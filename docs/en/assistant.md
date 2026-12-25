@@ -32,6 +32,13 @@ confirmation.
 An API receives it in the usual header of its format;
 **Key header** chooses the other one, for a service that expects it.
 
+For an API, **Load models** next to **Model** asks the server for its models, with the key and
+the headers typed: pick one in the list, which a filter narrows, or keep typing the name
+yourself. Nothing is asked until you press the button.
+
+A command has no such list: leave **Model** empty for its default. Claude Code also accepts an
+alias such as `sonnet` or `opus`, or a full name such as `claude-sonnet-5-6`.
+
 **HTTP headers** adds headers to each request, for a service that asks for them. Their values
 are written in clear in the configuration file. `{session_id}` in a value
 stands for an identifier which stays the same for a conversation and changes with each one.

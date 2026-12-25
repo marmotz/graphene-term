@@ -528,3 +528,52 @@ fn the_value_of_a_secret_header_is_removed_from_errors() {
         })]
     );
 }
+
+#[test]
+fn the_models_are_listed_with_the_headers_and_the_key_of_a_request() {
+    let (address, received) = serve(|_| {
+        response(
+            "200 OK",
+            "",
+            r#"{"data":[{"id":"b"},{"id":"a"},{"id":"b"},{"name":"x"}]}"#,
+        )
+    });
+    for (kind, path, header) in [
+        (
+            AiProviderType::OpenAi,
+            "/models",
+            "authorization: bearer secret",
+        ),
+        (
+            AiProviderType::Anthropic,
+            "/v1/models?limit=1000",
+            "x-api-key: secret",
+        ),
+    ] {
+        let listed = api(kind, &address, Some("secret")).models();
+        assert_eq!(listed, Ok(vec!["a".to_owned(), "b".to_owned()]));
+        let request = received.recv().expect("a request");
+        assert_eq!(request.path, path);
+        assert!(request.head.starts_with("get "), "{}", request.head);
+        assert!(request.head.contains(header), "{}", request.head);
+    }
+}
+
+#[test]
+fn a_list_of_models_which_cannot_be_read_is_an_error() {
+    let models = |status: &'static str, body: &'static str| {
+        let (address, _received) = serve(move |_| response(status, "", body));
+        api(AiProviderType::OpenAi, &address, None).models()
+    };
+    assert_eq!(
+        models("404 Not Found", r#"{"error":"no such page"}"#),
+        Err(Failure::Status {
+            code: 404,
+            detail: "no such page".to_owned()
+        })
+    );
+    for body in ["<html>", r#"{"models":[]}"#, r#"{"data":[{"name":"x"}]}"#] {
+        assert_eq!(models("200 OK", body), Err(Failure::NoModelList), "{body}");
+    }
+    assert_eq!(models("200 OK", r#"{"data":[]}"#), Ok(Vec::new()));
+}

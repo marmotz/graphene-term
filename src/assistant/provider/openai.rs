@@ -8,6 +8,11 @@ use super::{Failure, Request, Step, role};
 /// Public API, when `base_url` is not set.
 pub const BASE_URL: &str = "https://api.openai.com/v1";
 
+/// The address of the list of models.
+pub fn models_url(base_url: &str) -> String {
+    format!("{base_url}/models")
+}
+
 pub fn url(base_url: &str) -> String {
     format!("{base_url}/chat/completions")
 }
