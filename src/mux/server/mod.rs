@@ -779,7 +779,7 @@ impl Server {
                 let windows = self.registry.detached();
                 self.send(id, &ServerMessage::Windows { windows });
             }
-            ClientMessage::CreateWindow => {
+            ClientMessage::CreateWindow { token } => {
                 let window = self.registry.create(id, now_ms());
                 let uuid = self
                     .registry
@@ -787,6 +787,9 @@ impl Server {
                     .map(|window| window.uuid)
                     .unwrap_or_default();
                 self.send(id, &ServerMessage::WindowCreated { window, uuid });
+                if let Some(token) = token {
+                    self.window_opened(id, window, token);
+                }
             }
             ClientMessage::Attach { window } => match self.registry.attach(window, id, now_ms()) {
                 Ok(()) => {
@@ -1077,6 +1080,7 @@ impl Server {
                 Err(error) => Err(pty::spawn_error(&spawn.program, &error)),
             }
         };
+        let started = result.is_ok();
         self.send(
             id,
             &ServerMessage::Spawned {
@@ -1084,6 +1088,7 @@ impl Server {
                 result,
             },
         );
+        self.window_started(id, started);
     }
 
     /// Sends the journal of each pane of `window` to `id`, which just attached. The

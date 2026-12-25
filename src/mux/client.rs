@@ -15,6 +15,7 @@
 //! clipboard, bell).
 
 use std::collections::HashMap;
+use std::ffi::OsString;
 use std::fmt;
 use std::io::{self, Read};
 use std::net::Shutdown;
@@ -22,7 +23,7 @@ use std::os::unix::fs::MetadataExt;
 use std::os::unix::net::UnixStream;
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitStatus, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, SyncSender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -160,6 +161,28 @@ impl Launcher {
         let mut intermediate = command.spawn()?;
         intermediate.wait()?;
         Ok(())
+    }
+
+    /// Starts `program` with `args`, a window, in a session of its own: it outlives this
+    /// process and its terminal. The caller waits for it, or leaves it to `init`.
+    pub fn open_window(&self, args: &[OsString]) -> io::Result<Child> {
+        let mut command = Command::new(&self.program);
+        command
+            .args(args)
+            .envs(self.env.iter().map(|(key, value)| (key, value)))
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        // SAFETY: `setsid` is async-signal-safe, as `pre_exec` requires.
+        unsafe {
+            command.pre_exec(|| {
+                if libc::setsid() == -1 {
+                    return Err(io::Error::last_os_error());
+                }
+                Ok(())
+            });
+        }
+        command.spawn()
     }
 }
 
@@ -352,22 +375,30 @@ fn connect_existing(dir: &Path) -> io::Result<Option<UnixStream>> {
     }
 }
 
-/// Connects to the server of `dir` for `graphene ctl` and greets it, `None` when none
-/// runs: it never starts one. A server of an older version is first handed over to the
-/// binary `exe` gives, as [`Connection::open`] does; one that cannot be is used as it is.
+/// Connects to the server of `dir` for `graphene ctl` and greets it. When none runs, it is
+/// started if `start`, else `None`. A server of an older version is first handed over to
+/// the binary of `launcher`, as [`Connection::open`] does; one that cannot be is used as it is.
 pub(super) fn open_running(
     dir: &Path,
-    exe: impl FnOnce() -> io::Result<PathBuf>,
+    launcher: impl Fn() -> io::Result<Launcher>,
+    start: bool,
 ) -> Result<Option<(UnixStream, Hello)>, ConnectError> {
-    let connect = || connect_existing(dir).map_err(ConnectError::Unreachable);
-    let Some(stream) = connect()? else {
+    let reach = || {
+        let stream = match connect_existing(dir) {
+            Ok(None) if start => launcher().and_then(|launcher| connect(dir, &launcher).map(Some)),
+            stream => stream,
+        };
+        stream.map_err(ConnectError::Unreachable)
+    };
+    let Some(stream) = reach()? else {
         return Ok(None);
     };
     // It may be handing over already, and greets once the new binary runs.
     let (mut stream, mut hello) = greet_on(stream, UPGRADE_TIMEOUT)?;
     if upgradable(&hello, &crate::update::current_version()) {
-        hand_over(stream, &exe().map_err(ConnectError::Unreachable)?)?;
-        let Some(again) = connect()? else {
+        let launcher = launcher().map_err(ConnectError::Unreachable)?;
+        hand_over(stream, &launcher.program)?;
+        let Some(again) = reach()? else {
             return Ok(None);
         };
         (stream, hello) = greet_on(again, UPGRADE_TIMEOUT)?;
@@ -828,10 +859,14 @@ pub struct Connection<L: EventListener> {
 
 impl<L: EventListener + Clone + Send + 'static> Connection<L> {
     /// Connects to the server of `dir` (see [`connect`]), greets it and creates the
-    /// window of this connection.
-    pub fn open_window(dir: &Path, launcher: &Launcher) -> Result<Self, ConnectError> {
+    /// window of this connection, with `token` (see [`Connection::create_window`]).
+    pub fn open_window(
+        dir: &Path,
+        launcher: &Launcher,
+        token: Option<Uuid>,
+    ) -> Result<Self, ConnectError> {
         let connection = Self::open(dir, launcher)?;
-        connection.create_window()?;
+        connection.create_window(token)?;
         Ok(connection)
     }
 
@@ -902,9 +937,10 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
         Ok(Self { inner })
     }
 
-    /// Creates the server window of this connection, empty.
-    pub fn create_window(&self) -> Result<WindowId, ConnectError> {
-        match self.inner.control(&ClientMessage::CreateWindow)? {
+    /// Creates the server window of this connection, empty. `token` is the one given by
+    /// the `graphene ctl` that started this window.
+    pub fn create_window(&self, token: Option<Uuid>) -> Result<WindowId, ConnectError> {
+        match self.inner.control(&ClientMessage::CreateWindow { token })? {
             ServerMessage::WindowCreated { window, .. } => {
                 *lock(&self.inner.window) = Some(window);
                 Ok(window)
@@ -2754,7 +2790,7 @@ pub mod testing {
     impl RemoteShell {
         pub fn start(dir: &Path, launcher: &Launcher, argv: &[&str]) -> Result<Self, String> {
             let connection =
-                Connection::open_window(dir, launcher).map_err(|error| error.to_string())?;
+                Connection::open_window(dir, launcher, None).map_err(|error| error.to_string())?;
             let (output, term, timeline, events, images) = output(SIZE);
             let pane = connection.spawn(
                 argv[0].to_owned(),

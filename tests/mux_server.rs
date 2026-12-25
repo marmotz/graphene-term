@@ -210,7 +210,7 @@ impl Client {
 
     /// Creates a window, returning the id shown to the user too.
     fn create_identified_window(&mut self) -> (WindowId, Uuid) {
-        self.send(ClientMessage::CreateWindow);
+        self.send(ClientMessage::CreateWindow { token: None });
         match self.recv_control() {
             ServerMessage::WindowCreated { window, uuid } => (window, uuid),
             other => panic!("expected WindowCreated, got {other:?}"),
@@ -666,7 +666,11 @@ fn a_client_must_say_hello_first() {
         ServerMessage::from_frame(&frame).unwrap(),
         ServerMessage::Hello(_)
     ));
-    write_frame(&mut stream, &ClientMessage::CreateWindow.to_frame()).unwrap();
+    write_frame(
+        &mut stream,
+        &ClientMessage::CreateWindow { token: None }.to_frame(),
+    )
+    .unwrap();
     assert!(matches!(read_frame(&mut stream), Ok(None) | Err(_)));
 }
 
@@ -1344,6 +1348,246 @@ fn ctl_only_waits_for_the_window_it_acts_on() {
     assert!(started.elapsed() < Duration::from_secs(2));
 }
 
+/// The request `action` on `target`, as `graphene ctl` sends it.
+fn control_request(action: Action, target: Target) -> ClientMessage {
+    ClientMessage::Control(Request {
+        request: 5,
+        action,
+        target,
+    })
+}
+
+fn new_window() -> ClientMessage {
+    let action = Action::NewWindow {
+        title: None,
+        launch: PaneLaunch::default(),
+    };
+    control_request(action, Target::default())
+}
+
+fn new_tab(target: Target) -> ClientMessage {
+    let action = Action::NewTab {
+        title: None,
+        launch: PaneLaunch::default(),
+    };
+    control_request(action, target)
+}
+
+impl Client {
+    /// The answer to the request of this `graphene ctl`.
+    fn answered(&mut self) -> Result<Reply, ControlError> {
+        match self.recv() {
+            ServerMessage::ControlReply { request: 5, result } => result,
+            other => panic!("expected ControlReply, got {other:?}"),
+        }
+    }
+
+    /// The token of the window this `graphene ctl` is told to start.
+    fn told_to_open(&mut self) -> Uuid {
+        match self.answered() {
+            Ok(Reply::Open { token }) => token,
+            other => panic!("expected Open, got {other:?}"),
+        }
+    }
+
+    /// Creates the window started with `token`.
+    fn open_with(&mut self, token: Uuid) -> (WindowId, Uuid) {
+        self.send(ClientMessage::CreateWindow { token: Some(token) });
+        match self.recv_control() {
+            ServerMessage::WindowCreated { window, uuid } => (window, uuid),
+            other => panic!("expected WindowCreated, got {other:?}"),
+        }
+    }
+}
+
+#[test]
+fn ctl_gets_the_ids_of_the_window_it_started_not_of_another() {
+    let server = Server::start();
+    let mut ctls = [(); 2].map(|()| server.connect());
+    let tokens = ctls.each_mut().map(|ctl| {
+        ctl.send(new_window());
+        ctl.told_to_open()
+    });
+    assert_ne!(tokens[0], tokens[1]);
+    // A window the user opens meanwhile, then the two asked, the last one first.
+    server
+        .connect_reading(CONTROL_HANDOFF_FORMAT)
+        .create_window();
+    for index in [1, 0] {
+        let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+        let (id, uuid) = window.open_with(tokens[index]);
+        let pane = window.spawn_in(id, "sleep", &["60"], None);
+        let request = window.asked_to_describe();
+        window.describe(request, &[pane]);
+        let created = Created {
+            window: uuid,
+            tab: Uuid::from_u128(1),
+            pane: pane.uuid,
+        };
+        assert_eq!(ctls[index].answered(), Ok(Reply::Created(created)));
+    }
+}
+
+#[test]
+fn ctl_is_told_when_the_window_it_started_fails() {
+    let server = Server::start();
+    let mut ctl = server.connect();
+
+    ctl.send(new_window());
+    let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    let (id, _) = window.open_with(ctl.told_to_open());
+    window.send(ClientMessage::Spawn(Spawn {
+        request: 7,
+        window: id,
+        program: "/nonexistent/program".into(),
+        size: SIZE,
+        ..Spawn::default()
+    }));
+    assert_eq!(ctl.answered(), Err(ControlError::SpawnFailed));
+
+    ctl.send(new_window());
+    let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    window.open_with(ctl.told_to_open());
+    drop(window);
+    assert_eq!(ctl.answered(), Err(ControlError::WindowGone));
+}
+
+#[test]
+fn a_window_that_never_opens_is_given_up_and_may_still_open_later() {
+    let server = Server::start();
+    let mut ctl = server.connect();
+    ctl.stream
+        .set_read_timeout(Some(Duration::from_secs(20)))
+        .unwrap();
+    ctl.send(new_window());
+    let token = ctl.told_to_open();
+    let started = Instant::now();
+    assert_eq!(ctl.answered(), Err(ControlError::NotOpened));
+    assert!(started.elapsed() >= Duration::from_secs(9));
+
+    // The late window is one like the others: nobody asks it to describe itself.
+    let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    let (id, _) = window.open_with(token);
+    window.spawn(id, "sleep", &["60"]);
+    window.send(ClientMessage::ListDetached);
+    assert!(matches!(
+        window.recv_control(),
+        ServerMessage::Windows { .. }
+    ));
+}
+
+#[test]
+fn a_ctl_that_leaves_is_forgotten_and_its_window_served() {
+    let server = Server::start();
+    // The server stops with its last client.
+    let mut other = server.connect();
+    let mut ctl = server.connect();
+    ctl.send(new_window());
+    let token = ctl.told_to_open();
+    drop(ctl);
+    // The server saw it leave before it answers this one.
+    std::thread::sleep(Duration::from_millis(200));
+    other.send(ClientMessage::ListDetached);
+    other.recv();
+
+    let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    let (id, _) = window.open_with(token);
+    window.spawn(id, "sleep", &["60"]);
+    window.send(ClientMessage::ListDetached);
+    assert!(matches!(
+        window.recv_control(),
+        ServerMessage::Windows { .. }
+    ));
+}
+
+#[test]
+fn a_new_tab_opens_a_window_only_when_none_can_take_it() {
+    let server = Server::start();
+    let mut older = server.connect_reading(CONTROL_HANDOFF_FORMAT - 1);
+    let id = older.create_window();
+    older.spawn(id, "sleep", &["60"]);
+    let mut kept = server.connect();
+    let id = kept.create_window();
+    let pane = kept.spawn_in(id, "sleep", &["60"], None);
+    kept.send(ClientMessage::Detach);
+
+    let mut ctl = server.connect();
+    ctl.send(new_tab(Target::default()));
+    ctl.told_to_open();
+    // Run from a pane of the detached window.
+    let mut ctl = server.connect();
+    ctl.send(new_tab(Target {
+        current: Some(pane.uuid),
+        ..Target::default()
+    }));
+    ctl.told_to_open();
+    // What the user designates is never replaced by a new window.
+    let mut ctl = server.connect();
+    ctl.send(new_tab(on_pane(pane)));
+    assert_eq!(ctl.answered(), Err(ControlError::Detached));
+
+    let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    let id = window.create_window();
+    let pane = window.spawn_in(id, "sleep", &["60"], None);
+    let mut ctl = server.connect();
+    ctl.send(new_tab(Target::default()));
+    let (_, action, _) = window.relayed(&[pane]);
+    assert!(matches!(action, Action::NewTab { .. }));
+}
+
+/// A runtime folder without server, removed at the end of the test.
+#[cfg(target_os = "linux")]
+struct NoServer(PathBuf);
+
+#[cfg(target_os = "linux")]
+impl Drop for NoServer {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+// On macOS, the window would open on the screen of the user.
+#[cfg(target_os = "linux")]
+#[test]
+fn ctl_starts_the_server_for_a_new_window_and_tells_that_it_cannot_open() {
+    let root = PathBuf::from("/tmp").join(format!("gmux-none-{}", std::process::id()));
+    std::fs::create_dir_all(root.join("config/graphene")).unwrap();
+    let root = NoServer(root);
+    let run = |args: &[&str]| {
+        outcome(
+            ctl(&root.0, args)
+                .env("XDG_STATE_HOME", root.0.join("state"))
+                .env("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent")
+                // No window can open.
+                .env_remove("DISPLAY")
+                .env_remove("WAYLAND_DISPLAY")
+                .env_remove("WAYLAND_SOCKET")
+                .spawn()
+                .unwrap(),
+        )
+    };
+    assert_eq!(run(&["list"]).0, 3);
+    let unknown = Uuid::from_u128(1).to_string();
+    assert_eq!(run(&["new-tab", "--window", &unknown]).0, 3);
+    assert!(!runtime_dir(&root.0).join("mux.sock").exists());
+
+    for action in ["new-window", "new-tab"] {
+        let started = Instant::now();
+        let (code, stdout, stderr) = run(&[action]);
+        assert_eq!((code, stdout.as_str()), (1, ""), "{stderr}");
+        assert!(stderr.contains("ended before it opened"), "{stderr}");
+        assert!(started.elapsed() < Duration::from_secs(8));
+    }
+
+    std::fs::write(
+        root.0.join("config/graphene/config.toml"),
+        "[window]\nremote_control = false\n",
+    )
+    .unwrap();
+    let (code, _, stderr) = run(&["new-window"]);
+    assert_eq!(code, 4, "{stderr}");
+}
+
 #[test]
 fn ctl_tells_why_it_fails_by_its_exit_code() {
     let mut server = Server::start();
@@ -1410,6 +1654,6 @@ fn a_connection_is_the_one_of_a_window_or_of_ctl_never_both() {
             result: Err(ControlError::Unsupported),
         }
     );
-    control.send(ClientMessage::CreateWindow);
+    control.send(ClientMessage::CreateWindow { token: None });
     control.wait_closed();
 }

@@ -27,7 +27,7 @@ use crate::i18n::Lang;
 use crate::input::ime::Composition;
 use crate::input::keybindings::Keybindings;
 use crate::input::mouse;
-use crate::mux::control::Action;
+use crate::mux::control::{Action, ControlLaunch};
 use crate::perf;
 use crate::platform::notifications::limit::Bucket;
 use crate::platform::notifications::{self, Badge};
@@ -61,7 +61,7 @@ use crate::workspace::Workspace;
 
 use super::attach::{Attaching, LayoutSync, WindowGone, spawn_attached_window};
 use super::layouts::{Opening, opening, restored_pane};
-use super::panes::{launch_spec, with_program};
+use super::panes::{PaneStart, launch_spec, with_program};
 use super::quick::{QuickState, WindowMode};
 use super::restart::Plan;
 use super::{APPEARANCE_STARTUP_WAIT, DEFAULT_TITLE, Session, hotkey, quick, redraw};
@@ -193,6 +193,9 @@ pub struct App {
     /// Program given by `-e` or `-E`, run by the first pane instead of the shell; taken
     /// when that pane spawns.
     pub(super) first_program: Option<Program>,
+    /// What the `graphene ctl` that started this window asked; taken when its pane
+    /// spawns.
+    pub(super) control: Option<ControlLaunch>,
     /// Size of the first window asked by `--columns` and `--lines`.
     pub(super) grid: GridSize,
     /// An ordinary window, or the quick terminal of `graphene --quick`.
@@ -558,7 +561,8 @@ impl App {
         Host,
         Option<crate::mux::protocol::WindowId>,
     )> {
-        let host = self.host.take().unwrap_or_else(Host::connect);
+        let token = self.control.as_ref().map(|control| control.token);
+        let host = self.host.take().unwrap_or_else(|| Host::connect(token));
         if let Some(connection) = host.connection() {
             let proxy = self.proxy.clone();
             connection.on_command(move |command| {
@@ -617,7 +621,7 @@ impl App {
                     return Err(WindowGone.into());
                 } else if workspace.tabs().is_empty() {
                     // Every pane ended: a fresh shell in a window of its own.
-                    connection.create_window()?;
+                    connection.create_window(None)?;
                 } else {
                     attach = Some(attaching.window);
                 }
@@ -630,6 +634,7 @@ impl App {
             let id = workspace.allocate_id();
             let program = self.first_program.take();
             let hold = program.as_ref().is_some_and(|program| program.hold);
+            let start = self.control.take().map(|control| control.start);
             let (spec, profile) = launch_spec(
                 config::config_dir().as_deref(),
                 None,
@@ -637,12 +642,19 @@ impl App {
                 None,
                 std::env::var_os("HOME").map(PathBuf::from),
             );
+            let (spec, title) = match start {
+                Some(start) => (PaneStart::of(start.launch).over(spec), start.title),
+                None => (
+                    with_program(spec, program.map(|program| program.argv)),
+                    None,
+                ),
+            };
             let terminal = Terminal::spawn(
                 &host,
                 EventProxy::new(self.proxy.clone(), id),
                 layout.window_size(),
                 self.config.term_config(),
-                with_program(spec, program.map(|program| program.argv)),
+                spec,
             )?;
             let mut pane = Pane::new(id, terminal, layout, 0.0);
             pane.profile = profile;
@@ -650,6 +662,9 @@ impl App {
                 pane.hold = Hold::Armed;
             }
             workspace.new_tab(id, pane);
+            if let Some(title) = title {
+                workspace.rename_tab(workspace.active_index(), &title);
+            }
         }
         workspace.set_progress_shown(self.config.window.progress);
         perf::mark("shell spawned");
@@ -1275,6 +1290,7 @@ pub fn run(
     restore_session: Option<PathBuf>,
     attach: Option<u64>,
     layout: Option<String>,
+    control: Option<ControlLaunch>,
 ) -> anyhow::Result<()> {
     installed::remember();
     let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
@@ -1288,6 +1304,7 @@ pub fn run(
             handed_over: restore_session,
             attach: attach.map(crate::mux::protocol::WindowId),
             layout,
+            control,
         },
     )?;
     if let Some(plan) = ended.restart {
@@ -1317,14 +1334,22 @@ struct Restore {
     attach: Option<crate::mux::protocol::WindowId>,
     /// `--layout <name>`: the layout the window opens. Nothing is taken back then.
     layout: Option<String>,
+    /// `--control-token <id>`: what the `graphene ctl` that started this window asked.
+    /// Nothing is taken back then.
+    control: Option<ControlLaunch>,
 }
 
 /// Whether a launch takes back detached windows: an ordinary window, without `-e`
-/// (which runs its own program), nor a saved window handed over to reopen. The quick
+/// (which runs its own program), not started by `graphene ctl` (which waits for a new
+/// one), nor a saved window handed over to reopen. The quick
 /// terminal only takes back the one it is given (`--attach`).
 fn takes_back_detached(mode: &WindowMode, program: bool, restore: &Restore) -> bool {
     let allowed = *mode == WindowMode::Normal || restore.attach.is_some();
-    allowed && !program && restore.handed_over.is_none() && restore.layout.is_none()
+    allowed
+        && !program
+        && restore.handed_over.is_none()
+        && restore.layout.is_none()
+        && restore.control.is_none()
 }
 
 /// The exit code of a `--quick` process that must not run for `config`, before it takes
@@ -1368,6 +1393,7 @@ pub fn run_quick(
             handed_over: restore_session,
             attach: attach.map(crate::mux::protocol::WindowId),
             layout: None,
+            control: None,
         },
     );
     // The process that takes the place of this one needs the lock.
@@ -1461,17 +1487,16 @@ fn run_app(
     } else {
         (None, None)
     };
-    let participates = crate::state::session::participates(
-        first_program.is_some(),
-        grid.is_set(),
-        restore.no_restore,
-    );
+    // What the window opens was asked by the command that started it.
+    let asked = first_program.is_some() || restore.control.is_some();
+    let participates =
+        crate::state::session::participates(asked, grid.is_set(), restore.no_restore);
     let taken_back = attaching.is_some() || restore.attach.is_some();
     let opening = opening(
         &config,
         restore.layout.clone(),
         kind,
-        first_program.is_some() || restore.no_restore,
+        asked || restore.no_restore,
         taken_back || restore.handed_over.is_some(),
     );
     let session_saver = participates
@@ -1539,6 +1564,7 @@ fn run_app(
         appearance: Appearance::default(),
         appearance_watched: false,
         first_program,
+        control: restore.control,
         grid,
         mode,
         exit_code: 0,
@@ -1608,24 +1634,7 @@ pub(super) fn spawn_restored_window(file: &std::path::Path) -> std::io::Result<(
 /// Starts `graphene <args>`, another window, in a session of its own and without
 /// waiting for it. A thread reaps it when it exits.
 pub(super) fn spawn_window(args: &[std::ffi::OsString]) -> std::io::Result<()> {
-    use std::os::unix::process::CommandExt;
-    use std::process::{Command, Stdio};
-    let mut command = Command::new(installed::executable()?);
-    command
-        .args(args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
-    // SAFETY: `setsid` is async-signal-safe, as `pre_exec` requires.
-    unsafe {
-        command.pre_exec(|| {
-            if libc::setsid() == -1 {
-                return Err(std::io::Error::last_os_error());
-            }
-            Ok(())
-        });
-    }
-    let mut child = command.spawn()?;
+    let mut child = crate::mux::client::Launcher::current()?.open_window(args)?;
     // The window runs already: a thread that cannot start only leaves it unreaped.
     if let Err(error) = std::thread::Builder::new()
         .name("window-reaper".to_owned())
@@ -1679,6 +1688,13 @@ mod tests {
         };
         assert!(!takes_back_detached(&WindowMode::Normal, false, &saved));
         assert!(!takes_back_detached(&quick, false, &saved));
+        // `graphene ctl` waits for a new window.
+        let asked = Restore {
+            control: ControlLaunch::parse("00000000-0000-0000-0000-000000000007", None).ok(),
+            ..Restore::default()
+        };
+        assert!(asked.control.is_some());
+        assert!(!takes_back_detached(&WindowMode::Normal, false, &asked));
     }
 
     #[test]

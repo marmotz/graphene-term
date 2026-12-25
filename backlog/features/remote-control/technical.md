@@ -109,7 +109,7 @@ Ajouts à [src/mux/protocol.rs](../../../src/mux/protocol.rs). Messages JSON
 - `ServerMessage::Watching { on: bool }` (`0x0F`) : envoyé à chaque fenêtre quand le premier
   abonné arrive ou que le dernier part ; une fenêtre n'émet ses événements que si `on`.
 - `ClientMessage::Event(Event)` (`0x13`) : événement d'une fenêtre, diffusé aux abonnés.
-- `CreateWindow` gagne `token: Option<String>` (`serde(default)`) : voir [Nouvelle fenêtre](#nouvelle-fenêtre).
+- `CreateWindow` gagne `token: Option<Uuid>` (`serde(default)`) : voir [Nouvelle fenêtre](#nouvelle-fenêtre).
 
 ### Versions
 
@@ -249,16 +249,26 @@ pour un `Replay`. Construits à la demande, jetés après la réponse : aucun é
 
 ## Nouvelle fenêtre
 
-`new-window` (et `new-tab` sans fenêtre pilotable) : `ctl` lance
-`graphene --control-token <uuid> [options de la fenêtre]` détaché (`setsid`, comme
-`spawn_window`, [src/app/application.rs:1347](../../../src/app/application.rs)).
+`new-window` (et `new-tab` sans cible ni fenêtre attachée pilotable) : le serveur tire un
+jeton et répond d'abord `Reply::Open { token }`, puis `ctl` lance
+`graphene --control-token <uuid> --control-start <json>` détaché (`setsid`,
+`Launcher::open_window`, commun avec `spawn_window`) et attend la réponse finale sur la même
+connexion. Pilotage désactivé : `Disabled` au lieu de `Open`, aucune fenêtre n'est lancée.
 
+- `--control-start` porte titre, répertoire et commande (`WindowStart`) en un seul argument
+  JSON, qu'aucune valeur de l'utilisateur ne peut faire prendre pour une autre option ;
+  profil et layout s'y ajouteront.
 - `--control-token` rejoint `HIDDEN_VALUED` ([src/main.rs:165](../../../src/main.rs)) : la
   fenêtre ne restaure pas la session et ne reprend pas de fenêtre détachée (comme un
   lancement avec `-e`), et envoie le jeton dans son `CreateWindow`.
 - Le serveur garde la requête de `ctl` jusqu'au `CreateWindow` qui porte son jeton, puis
-  répond avec les ids de la fenêtre, de son onglet et de son pane. Délai : 10 s (un premier
-  lancement démarre le serveur et le GPU).
+  répond avec les ids de la fenêtre, de son onglet et de son pane. L'onglet n'est connu que
+  de la fenêtre : après son premier `Spawned`, le serveur lui envoie `Describe`. Délai : 10 s
+  (un premier lancement démarre le serveur et le GPU), `ControlError::NotOpened`.
+- Échecs : fenêtre partie après son `CreateWindow` (`WindowGone`), programme introuvable
+  (`SpawnFailed`), processus terminé avant (vu par `ctl`, qui l'attend). `ctl` parti : la
+  requête est oubliée, la fenêtre reste une fenêtre comme les autres.
+- `new-window` ne prend pas de cible.
 - Aucun serveur joignable : `ctl` le démarre par le même `Launcher` que les fenêtres, puis
   continue. Les autres actions sans serveur échouent avec le code 3.
 

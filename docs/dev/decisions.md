@@ -216,6 +216,12 @@ The server answers from its single `poll` loop, so a request waits in a list for
 instead of blocking. What the server can read itself (directory, foreground program) is not
 asked to the window, whose UI thread would have to ask the server back.
 
+A new window is started by `graphene ctl`, not by the server: it has the display, the
+folder and the environment of the shell or script that asks, where those of the server date
+from the first window. The server still decides (setting, need of a window) and draws the
+token, so nothing starts when it refuses. The token goes through `CreateWindow` rather than
+matching the process id, which an AppImage or a wrapper script would change.
+
 An unknown message closes the connection, so a peer is only sent the messages of the remote
 control when its `Hello` reads the handover format that shipped with them, as for `Keep`:
 the version string does not tell, since development builds can carry any version.

@@ -7,6 +7,10 @@
 //! detached ones. An action on a pane, a tab or a window is resolved on that state, then
 //! relayed to the window concerned. Nothing blocks its loop: a request waits in
 //! [`Relays`] for the windows, [`RELAY_TIMEOUT`] at most for each of the two steps.
+//!
+//! The server never starts a window itself, for its display, folder and environment are
+//! not those of the command: it has the `graphene ctl` that wants one do it
+//! ([`Reply::Open`]), and recognizes the window by its token.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -27,6 +31,8 @@ use crate::workspace::title_for;
 
 /// How long a window may take to answer.
 const RELAY_TIMEOUT: Duration = Duration::from_secs(2);
+/// How long a new window may take to open: its process starts, then the GPU.
+const OPEN_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// What a connection is for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -47,6 +53,28 @@ pub(super) struct Relays {
     last: u64,
     lists: Vec<PendingList>,
     actions: Vec<PendingAction>,
+    windows: Vec<PendingWindow>,
+}
+
+/// A window that a `graphene ctl` was told to start.
+struct PendingWindow {
+    client: ClientId,
+    request: u64,
+    /// What the window gives when it is created.
+    token: Uuid,
+    /// The window, its client and its id for the user, once created.
+    opened: Option<(WindowId, ClientId, Uuid)>,
+    /// The number of the [`Action::Describe`] sent once its pane started, for the id of
+    /// its tab.
+    command: Option<u64>,
+    result: Option<Result<Reply, ControlError>>,
+    deadline: Instant,
+}
+
+impl PendingWindow {
+    fn is_of(&self, client: ClientId) -> bool {
+        self.opened.is_some_and(|(_, asked, _)| asked == client)
+    }
 }
 
 /// An action relayed to the window it applies to.
@@ -88,6 +116,7 @@ impl Relays {
             .iter()
             .map(|list| list.deadline)
             .chain(self.actions.iter().map(|action| action.deadline))
+            .chain(self.windows.iter().map(|window| window.deadline))
             .map(|deadline| deadline.saturating_duration_since(now))
             .min()
     }
@@ -101,6 +130,20 @@ impl Relays {
             .find(|action| action.command == command && action.asked == client)
         {
             action.result = Some(result);
+            return;
+        }
+        if let Some(pending) = self
+            .windows
+            .iter_mut()
+            .find(|pending| pending.command == Some(command) && pending.is_of(client))
+        {
+            let window = pending.opened.map(|(_, _, uuid)| uuid).unwrap_or_default();
+            pending.result = Some(
+                description(result)
+                    .and_then(|info| shown_in(window, &info))
+                    .map(Reply::Created)
+                    .ok_or(ControlError::SpawnFailed),
+            );
             return;
         }
         for list in &mut self.lists {
@@ -131,6 +174,17 @@ fn description(result: Result<Reply, ControlError>) -> Option<WindowInfo> {
     }
 }
 
+/// The ids of what the window `window`, described as `info`, shows.
+fn shown_in(window: Uuid, info: &WindowInfo) -> Option<Created> {
+    let tab = info.tabs.iter().find(|tab| tab.active)?;
+    let pane = tab.panes.iter().find(|pane| pane.active)?;
+    Some(Created {
+        window,
+        tab: tab.id,
+        pane: pane.id,
+    })
+}
+
 /// The level `action` applies to on `target`, `None` for one that is not relayed.
 fn level_of(action: &Action, target: &Target) -> Option<Level> {
     match action {
@@ -139,7 +193,7 @@ fn level_of(action: &Action, target: &Target) -> Option<Level> {
             Some(Level::Pane)
         }
         Action::Close | Action::Focus => Some(target.level()),
-        Action::List | Action::Describe | Action::Unknown => None,
+        Action::List | Action::Describe | Action::NewWindow { .. } | Action::Unknown => None,
     }
 }
 
@@ -169,6 +223,12 @@ impl Server {
             Action::List => {
                 return self.describe_windows(id, request.request, None, request.target);
             }
+            Action::NewWindow { .. } => return self.ask_for_window(id, request.request),
+            Action::NewTab { .. }
+                if !request.target.is_explicit() && !self.has_controllable_window() =>
+            {
+                return self.ask_for_window(id, request.request);
+            }
             action if level_of(&action, &request.target).is_some() => {
                 return self.describe_windows(id, request.request, Some(action), request.target);
             }
@@ -186,6 +246,66 @@ impl Server {
         self.clients
             .get(&client)
             .is_some_and(|client| client.handoff_format >= CONTROL_HANDOFF_FORMAT)
+    }
+
+    /// Whether a window can take an action.
+    fn has_controllable_window(&self) -> bool {
+        self.registry
+            .windows()
+            .values()
+            .filter_map(|window| window.client)
+            .any(|client| self.is_controllable(client))
+    }
+
+    /// Has the `graphene ctl` of `id` start a window for its request numbered `request`,
+    /// answered once the window opened.
+    fn ask_for_window(&mut self, id: ClientId, request: u64) {
+        let token = Uuid::now_v7();
+        self.relays.windows.push(PendingWindow {
+            client: id,
+            request,
+            token,
+            opened: None,
+            command: None,
+            result: None,
+            deadline: Instant::now() + OPEN_TIMEOUT,
+        });
+        self.reply(id, request, Ok(Reply::Open { token }));
+    }
+
+    /// The client `id` created `window` with `token`. One given up meanwhile is a window
+    /// like the others.
+    pub(super) fn window_opened(&mut self, id: ClientId, window: WindowId, token: Uuid) {
+        let uuid = self.registry.get(window).map(|window| window.uuid);
+        let pending = self
+            .relays
+            .windows
+            .iter_mut()
+            .find(|pending| pending.token == token && pending.opened.is_none());
+        match (pending, uuid) {
+            (Some(pending), Some(uuid)) => pending.opened = Some((window, id, uuid)),
+            _ => log::debug!("no request waits for the window {}", window.0),
+        }
+    }
+
+    /// The window of the client `id` spawned a pane, which `started` or not: the first
+    /// one of a window that is waited for ends its opening. Called after the window was
+    /// told, so that it knows its pane when it describes itself.
+    pub(super) fn window_started(&mut self, id: ClientId, started: bool) {
+        let Some(index) = self
+            .relays
+            .windows
+            .iter()
+            .position(|pending| pending.is_of(id) && pending.command.is_none())
+        else {
+            return;
+        };
+        if started {
+            let command = self.command(id, Action::Describe, Target::default());
+            self.relays.windows[index].command = Some(command);
+        } else {
+            self.relays.windows[index].result = Some(Err(ControlError::SpawnFailed));
+        }
     }
 
     /// The window of the pane that `target` designates by its id, or by default as the
@@ -289,6 +409,7 @@ impl Server {
     /// answered or left, or the time is up. Called at the end of each turn of the loop.
     pub(super) fn settle_controls(&mut self, now: Instant) {
         self.settle_actions(now);
+        self.settle_windows(now);
         let mut lists = std::mem::take(&mut self.relays.lists);
         lists.retain_mut(|list| {
             if !self.clients.contains_key(&list.client) {
@@ -347,6 +468,31 @@ impl Server {
             false
         });
         self.relays.actions = actions;
+    }
+
+    /// Answers the requests whose new window opened or left, or whose time is up at `now`.
+    fn settle_windows(&mut self, now: Instant) {
+        let mut windows = std::mem::take(&mut self.relays.windows);
+        windows.retain_mut(|pending| {
+            if !self.clients.contains_key(&pending.client) {
+                return false;
+            }
+            let left = pending
+                .opened
+                .is_some_and(|(window, asked, _)| self.registry.window_of(asked) != Some(window));
+            let result = match pending.result.take() {
+                Some(result) => result,
+                None if left => Err(ControlError::WindowGone),
+                None if now >= pending.deadline => {
+                    log::warn!("a window asked by the remote control did not open");
+                    Err(ControlError::NotOpened)
+                }
+                None => return true,
+            };
+            self.answer(pending.client, pending.request, result);
+            false
+        });
+        self.relays.windows = windows;
     }
 
     /// Answers the request numbered `request` of `id` at once.
@@ -801,6 +947,48 @@ mod tests {
         assert_eq!(relays.actions[0].result, Some(Ok(Reply::Done)));
     }
 
+    /// A window waited for, created by the client `A` and asked to describe itself by the
+    /// command 1.
+    fn waited(deadline: Instant) -> PendingWindow {
+        PendingWindow {
+            client: ClientId(9),
+            request: 1,
+            token: Uuid::from_u128(7),
+            opened: Some((WindowId(A.0), A, Uuid::from_u128(1))),
+            command: Some(1),
+            result: None,
+            deadline,
+        }
+    }
+
+    #[test]
+    fn a_new_window_is_known_by_the_tab_and_the_pane_it_shows() {
+        use crate::mux::control::tests::{pane, tab, window};
+        let info = window(
+            0,
+            None,
+            vec![tab(11, "", 0, vec![pane(111, "", "/", None)])],
+        );
+        let result = |info| {
+            let mut relays = Relays::default();
+            relays.windows.push(waited(Instant::now()));
+            relays.answered(B, 1, Ok(Reply::Done));
+            assert_eq!(relays.windows[0].result, None);
+            relays.answered(A, 1, Ok(Reply::Described(info)));
+            relays.windows.remove(0).result
+        };
+        let created = Created {
+            window: Uuid::from_u128(1),
+            tab: Uuid::from_u128(11),
+            pane: Uuid::from_u128(111),
+        };
+        assert_eq!(result(info), Some(Ok(Reply::Created(created))));
+        assert_eq!(
+            result(WindowInfo::default()),
+            Some(Err(ControlError::SpawnFailed))
+        );
+    }
+
     #[test]
     fn an_action_is_relayed_on_the_ids_of_its_level() {
         use crate::mux::control::tests::{pane, tab, window};
@@ -881,5 +1069,9 @@ mod tests {
             .push(pending(now + RELAY_TIMEOUT / 2, &[(2, B)]));
         assert_eq!(relays.timeout(now), Some(RELAY_TIMEOUT / 2));
         assert_eq!(relays.timeout(now + RELAY_TIMEOUT), Some(Duration::ZERO));
+
+        let mut relays = Relays::default();
+        relays.windows.push(waited(now + OPEN_TIMEOUT));
+        assert_eq!(relays.timeout(now), Some(OPEN_TIMEOUT));
     }
 }

@@ -69,7 +69,7 @@ Le texte est cherché tel quel, en distinguant majuscules et minuscules. Quand r
 correspond, la commande affiche une erreur et se termine avec le code 1.
 
 `list` affiche tout ce qui correspond, et tout sans cible. Les actions qui suivent prennent
-une seule cible :
+une seule cible, sauf `new-window`, qui n'en prend pas :
 
 - Sans cible, elles s'appliquent au panneau où tourne la commande ou, hors de Graphene, au
   panneau actif de la dernière fenêtre qui a eu le focus.
@@ -77,25 +77,30 @@ une seule cible :
 - Quand `--match` trouve plusieurs cibles, rien n'est fait : l'erreur les liste avec leurs
   identifiants.
 
-## Ouvrir des onglets et diviser des panneaux
+## Ouvrir des fenêtres, onglets et panneaux
 
 ```bash
+graphene ctl new-window --cwd ~/app
 graphene ctl new-tab --title logs --cwd /var/log -- tail -f syslog
 graphene ctl split --direction down --ratio 0.3
 ```
 
-`new-tab` ouvre un onglet dans la fenêtre cible, `split` coupe le panneau cible en deux. Le
-nouveau panneau lance le programme écrit après `--`, ou votre shell sans programme, et prend
-le focus.
+`new-window` ouvre une fenêtre, `new-tab` un onglet dans la fenêtre cible, et `split` coupe
+le panneau cible en deux. Le nouveau panneau lance le programme écrit après `--`, ou votre
+shell sans programme, et prend le focus.
+
+`new-window` démarre Graphene quand il ne tourne pas. `new-tab` sans cible aussi : il ouvre
+une fenêtre quand aucune n'est ouverte. La fenêtre s'ouvre à côté des fenêtres détachées,
+sans les reprendre, et reste en dehors de la [session enregistrée](configuration.md#window).
 
 | Option               | Action             | Effet                                                                                  |
 |----------------------|--------------------|----------------------------------------------------------------------------------------|
-| `--cwd <dossier>`    | `new-tab`, `split` | Démarre dans ce dossier, au lieu de celui du panneau actif                             |
-| `--title <texte>`    | `new-tab`          | Nomme l'onglet                                                                         |
+| `--cwd <dossier>`    | les trois          | Démarre dans ce dossier, au lieu de celui du panneau actif ou, pour `new-window`, de celui de la commande |
+| `--title <texte>`    | `new-window`, `new-tab` | Nomme l'onglet                                                                    |
 | `--direction <côté>` | `split`            | Place le nouveau panneau à droite (`right`, par défaut) ou en dessous (`down`)         |
 | `--ratio <nombre>`   | `split`            | Donne au nouveau panneau cette part du panneau divisé, entre 0 et 1 (`0.5` par défaut) |
 
-Les deux affichent les identifiants de la fenêtre, de l'onglet et du nouveau panneau :
+Les trois affichent les identifiants de la fenêtre, de l'onglet et du nouveau panneau :
 
 ```text
 window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04
@@ -149,8 +154,8 @@ graphene ctl list --json
 | Onglet  | `id`, `title`, `active`, `panes`                                                  |
 | Panneau | `id`, `title`, `cwd` et `command` (`null` quand ils sont inconnus), `active`      |
 
-`new-tab` et `split` affichent les identifiants `window`, `tab` et `pane` ; `focus` affiche
-`raised`, `false` quand la fenêtre a pu rester derrière les autres ; les autres actions
+`new-window`, `new-tab` et `split` affichent les identifiants `window`, `tab` et `pane` ;
+`focus` affiche `raised`, `false` quand la fenêtre a pu rester derrière les autres ; les autres actions
 affichent un objet vide.
 
 ```bash
@@ -165,7 +170,7 @@ Les erreurs vont sur la sortie d'erreur, et le code de sortie les distingue :
 | 0    | Fait                                                                                 |
 | 1    | Refusé : aucune ou plusieurs cibles correspondent, ou l'action est impossible        |
 | 2    | Arguments incorrects                                                                 |
-| 3    | Graphene ne tourne pas : `graphene ctl` ne le démarre jamais                         |
+| 3    | Graphene ne tourne pas, et seuls `new-window` et `new-tab` le démarrent              |
 | 4    | Le pilotage est désactivé                                                            |
 
 ## Le désactiver
@@ -186,7 +191,7 @@ Le changement s'applique à la commande suivante, sans redémarrer Graphene.
 
 - Une fenêtre détachée est seulement listée : rouvrez-la avant d'agir dessus.
 - Une fenêtre qui ne répond pas en 2 secondes est abandonnée avec une erreur, mais peut
-  encore exécuter l'action plus tard.
+  encore exécuter l'action plus tard. Une nouvelle fenêtre a 10 secondes pour s'ouvrir.
 - Une fenêtre qui fait tourner ses programmes elle-même, comme le dit le bandeau en haut
   (voir [Fermeture](tabs-and-panes.md#fermeture-et-confirmation)), n'est pas listée.
 - Après une mise à jour de Graphene, le premier `graphene ctl` fait passer le processus

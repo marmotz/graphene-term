@@ -29,6 +29,7 @@ use alacritty_terminal::sync::FairMutex;
 use alacritty_terminal::term::test::TermSize;
 use alacritty_terminal::term::{Config, Term};
 use alacritty_terminal::tty;
+use uuid::Uuid;
 use winit::event_loop::EventLoopProxy;
 
 use crate::config::profiles::Profile;
@@ -218,11 +219,12 @@ pub enum Host {
 impl Host {
     /// Connects to the multiplexing server of this user, starting it when none runs;
     /// [`Host::Local`] when it cannot be reached within [`client::CONNECT_WAIT`] or is of
-    /// a newer version.
-    pub fn connect() -> Self {
+    /// a newer version. `token` is the one given by the `graphene ctl` that started this
+    /// window.
+    pub fn connect(token: Option<Uuid>) -> Self {
         let host = match crate::config::runtime_dir() {
             Ok(dir) => match Launcher::current() {
-                Ok(launcher) => Self::connect_to(&dir, &launcher),
+                Ok(launcher) => Self::connect_to(&dir, &launcher, token),
                 Err(error) => {
                     log::warn!("programs run in the window: no path to this binary: {error}");
                     Self::Local
@@ -241,8 +243,8 @@ impl Host {
     }
 
     /// Connects to the server of the runtime folder `dir`, started by `launcher`.
-    pub fn connect_to(dir: &Path, launcher: &Launcher) -> Self {
-        match Connection::open_window(dir, launcher) {
+    pub fn connect_to(dir: &Path, launcher: &Launcher, token: Option<Uuid>) -> Self {
+        match Connection::open_window(dir, launcher, token) {
             Ok(connection) => Self::Remote(Arc::new(connection)),
             Err(error) => {
                 log::warn!("programs run in the window: {error}");
@@ -313,7 +315,7 @@ impl Host {
             reopen(window.id);
         }
         if taken.is_none()
-            && let Err(error) = connection.create_window()
+            && let Err(error) = connection.create_window(None)
         {
             log::warn!("programs run in the window: {error}");
             return Some((Self::Local, None));
@@ -1166,7 +1168,7 @@ mod tests {
             program: PathBuf::from("/nonexistent/graphene"),
             env: Vec::new(),
         };
-        let host = Host::connect_to(&dir, &launcher);
+        let host = Host::connect_to(&dir, &launcher, None);
         std::fs::remove_dir_all(&dir).unwrap();
         assert!(host.is_local());
         // Closing such a window has nothing to tell a server.

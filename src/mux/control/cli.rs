@@ -64,6 +64,7 @@ struct ActionSpec {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Verb {
     List,
+    NewWindow,
     NewTab,
     Split,
     Close,
@@ -72,7 +73,14 @@ enum Verb {
     SendKey,
 }
 
-const ACTIONS: [ActionSpec; 7] = [
+impl Verb {
+    /// Whether it applies to something that exists.
+    fn takes_target(self) -> bool {
+        self != Self::NewWindow
+    }
+}
+
+const ACTIONS: [ActionSpec; 8] = [
     ActionSpec {
         verb: Verb::List,
         name: "list",
@@ -84,13 +92,27 @@ commands. With a target, only what matches is listed.
 ",
     },
     ActionSpec {
+        verb: Verb::NewWindow,
+        name: "new-window",
+        usage: "[options] [-- <program> [args...]]",
+        summary: "Open a window, and print its ids",
+        help: "\
+Opens a window and prints the ids of the window, its tab and its pane, starting Graphene
+if needed. The pane runs <program>, or your shell without one.
+
+  --cwd <folder>       Start in <folder>
+  --title <text>       Name the tab <text>
+",
+    },
+    ActionSpec {
         verb: Verb::NewTab,
         name: "new-tab",
         usage: "[target] [options] [-- <program> [args...]]",
         summary: "Open a tab in a window, and print its ids",
         help: "\
 Opens a tab in the target window and prints the ids of the window, the tab and its pane.
-The pane runs <program>, or your shell without one.
+The pane runs <program>, or your shell without one. When no window is open and no target
+is given, opens a window.
 
   --cwd <folder>       Start in <folder>
   --title <text>       Name the tab <text>
@@ -156,8 +178,8 @@ shortcuts of the configuration: enter, escape, up, f5, ctrl+c, alt+shift+x.
     },
 ];
 
-/// The options every action takes.
-const OPTIONS: &str = "\
+/// The options of the actions that take a target.
+const TARGET: &str = "\
 Target:
   --window <id>        The window <id>
   --tab <id>           The tab <id>
@@ -168,6 +190,10 @@ Target:
                          cmd:<text>    in the command running in the pane
                          kind:quick    the quick terminal (kind:normal: the others)
 
+";
+
+/// The options every action takes.
+const OPTIONS: &str = "\
 Options:
   --json               Print JSON, for scripts
   -h, --help           Print this help and exit
@@ -197,6 +223,7 @@ Actions:
         text.push_str(&format!("  {:<19}  {}\n", spec.name, spec.summary));
     }
     text.push_str("\nRun 'graphene ctl <action> --help' for the help of an action.\n\n");
+    text.push_str(TARGET);
     text.push_str(OPTIONS);
     text.push('\n');
     text.push_str(EXIT_CODES);
@@ -205,8 +232,9 @@ Actions:
 
 /// The help of the action `spec`.
 fn action_help(spec: &ActionSpec) -> String {
+    let target = if spec.verb.takes_target() { TARGET } else { "" };
     format!(
-        "Usage: graphene ctl {} {}\n\n{}\n{OPTIONS}",
+        "Usage: graphene ctl {} {}\n\n{}\n{target}{OPTIONS}",
         spec.name, spec.usage, spec.help
     )
 }
@@ -260,10 +288,13 @@ pub fn parse(args: &[String], env: &Env) -> Result<Invocation, String> {
             _ => return Err(unknown_argument(option, name)),
         }
     }
+    if !spec.verb.takes_target() && target.is_explicit() {
+        return Err(format!("{name} takes no target"));
+    }
     if let Some(words) = words {
         if !matches!(
             spec.verb,
-            Verb::NewTab | Verb::Split | Verb::SendText | Verb::SendKey
+            Verb::NewWindow | Verb::NewTab | Verb::Split | Verb::SendText | Verb::SendKey
         ) {
             return Err(unknown_argument("--", name));
         }
@@ -308,10 +339,12 @@ impl Extras {
         env: &Env,
     ) -> Result<bool, String> {
         match (verb, option) {
-            (Verb::NewTab | Verb::Split, "--cwd") => {
+            (Verb::NewWindow | Verb::NewTab | Verb::Split, "--cwd") => {
                 self.cwd = Some(directory(value()?, env.cwd.as_deref())?);
             }
-            (Verb::NewTab, "--title") => self.title = Some(value()?.clone()),
+            (Verb::NewWindow | Verb::NewTab, "--title") => {
+                self.title = Some(value()?.clone());
+            }
             (Verb::Split, "--direction") => {
                 self.side = match value()?.as_str() {
                     "right" => SplitSide::Right,
@@ -345,6 +378,10 @@ impl Extras {
         };
         Ok(match verb {
             Verb::List => Action::List,
+            Verb::NewWindow => Action::NewWindow {
+                title: self.title,
+                launch,
+            },
             Verb::NewTab => Action::NewTab {
                 title: self.title,
                 launch,
@@ -468,9 +505,10 @@ pub fn output(reply: Reply, json: bool) -> String {
         Reply::Focused(focused) if json => to_json(&focused),
         Reply::Focused(focused) if focused.raised => String::new(),
         Reply::Focused(_) => "the desktop may have left the window behind the others\n".to_owned(),
-        // The server asks the windows for the first one, and never forwards it.
-        Reply::Described(_) | Reply::Done if json => "{}\n".to_owned(),
-        Reply::Described(_) | Reply::Done => String::new(),
+        // The server asks the windows for the first one, and never forwards it; the
+        // client answers the second itself.
+        Reply::Described(_) | Reply::Open { .. } | Reply::Done if json => "{}\n".to_owned(),
+        Reply::Described(_) | Reply::Open { .. } | Reply::Done => String::new(),
     }
 }
 
@@ -623,6 +661,34 @@ mod tests {
 
     fn words(words: &[&str]) -> Vec<String> {
         words.iter().map(|word| (*word).to_owned()).collect()
+    }
+
+    #[test]
+    fn a_new_window_takes_a_directory_and_a_program_but_no_target() {
+        let args = ["new-window", "--title", "-e", "--cwd", "a", "--", "top"];
+        assert_eq!(
+            action(&args).0,
+            Action::NewWindow {
+                title: Some("-e".into()),
+                launch: PaneLaunch {
+                    cwd: Some("/work/a".into()),
+                    command: Some(words(&["top"])),
+                },
+            }
+        );
+        for target in [["--pane", ID], ["--match", "kind:quick"]] {
+            let error = parsed(&["new-window", target[0], target[1]]).unwrap_err();
+            assert!(error.contains("takes no target"), "{error}");
+        }
+        // The pane the command runs in is not one.
+        assert!(parsed_in(&["new-window"], Some(ID)).is_ok());
+        assert!(parsed(&["new-window", "--ratio", "0.5"]).is_err());
+        let help = |action| match parsed(&[action, "--help"]) {
+            Ok(Invocation::Help(text)) => text,
+            other => panic!("{other:?}"),
+        };
+        assert!(!help("new-window").contains("--pane <id>"));
+        assert!(help("new-tab").contains("--pane <id>"));
     }
 
     #[test]
@@ -808,7 +874,8 @@ mod tests {
             assert!(general.contains(spec.name) && general.contains(spec.summary));
             let text = help(&[spec.name, "--window", "--help"]);
             assert!(text.starts_with(&format!("Usage: graphene ctl {} ", spec.name)));
-            assert!(text.contains("--match"));
+            assert_eq!(text.contains("--match"), spec.verb.takes_target());
+            assert!(text.contains("--json"));
         }
         assert!(general.lines().all(|line| line.chars().count() <= 90));
     }

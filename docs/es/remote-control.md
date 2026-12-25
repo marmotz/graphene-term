@@ -71,7 +71,7 @@ El texto se busca tal cual, distinguiendo mayúsculas y minúsculas. Cuando nada
 comando muestra un error y termina con el código 1.
 
 `list` muestra todo lo que coincide, y todo si no hay destino. Las acciones siguientes
-aceptan un solo destino:
+aceptan un solo destino, salvo `new-window`, que no acepta ninguno:
 
 - Sin destino, se aplican al panel donde se ejecuta el comando o, fuera de Graphene, al
   panel activo de la última ventana que tuvo el foco.
@@ -79,25 +79,30 @@ aceptan un solo destino:
 - Cuando `--match` encuentra varios destinos, no se hace nada: el error los lista con sus
   identificadores.
 
-## Abrir pestañas y dividir paneles
+## Abrir ventanas, pestañas y paneles
 
 ```bash
+graphene ctl new-window --cwd ~/app
 graphene ctl new-tab --title logs --cwd /var/log -- tail -f syslog
 graphene ctl split --direction down --ratio 0.3
 ```
 
-`new-tab` abre una pestaña en la ventana de destino, `split` corta en dos el panel de
-destino. El panel nuevo ejecuta el programa escrito después de `--`, o su shell si no hay
-ninguno, y toma el foco.
+`new-window` abre una ventana, `new-tab` una pestaña en la ventana de destino, y `split`
+corta en dos el panel de destino. El panel nuevo ejecuta el programa escrito después de
+`--`, o su shell si no hay ninguno, y toma el foco.
+
+`new-window` inicia Graphene cuando no se está ejecutando. También `new-tab` sin destino,
+que abre una ventana cuando no hay ninguna abierta. La ventana se abre junto a las
+separadas, sin recuperarlas, y queda fuera de la [sesión guardada](configuration.md#window).
 
 | Opción               | Acción             | Efecto                                                                           |
 |----------------------|--------------------|----------------------------------------------------------------------------------|
-| `--cwd <carpeta>`    | `new-tab`, `split` | Empieza en esta carpeta, en lugar de la del panel activo                         |
-| `--title <texto>`    | `new-tab`          | Da nombre a la pestaña                                                           |
+| `--cwd <carpeta>`    | las tres           | Empieza en esta carpeta, en lugar de la del panel activo o, para `new-window`, la del comando |
+| `--title <texto>`    | `new-window`, `new-tab` | Da nombre a la pestaña                                                      |
 | `--direction <lado>` | `split`            | Pone el panel nuevo a la derecha (`right`, por defecto) o debajo (`down`)        |
 | `--ratio <número>`   | `split`            | Da al panel nuevo esta parte del panel dividido, entre 0 y 1 (`0.5` por defecto) |
 
-Ambas muestran los identificadores de la ventana, la pestaña y el panel nuevo:
+Las tres muestran los identificadores de la ventana, la pestaña y el panel nuevo:
 
 ```text
 window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04
@@ -151,8 +156,8 @@ graphene ctl list --json
 | Pestaña | `id`, `title`, `active`, `panes`                                                  |
 | Panel   | `id`, `title`, `cwd` y `command` (`null` cuando se desconocen), `active`          |
 
-`new-tab` y `split` muestran los identificadores `window`, `tab` y `pane`; `focus` muestra
-`raised`, `false` cuando la ventana puede haber quedado detrás de las demás; las otras
+`new-window`, `new-tab` y `split` muestran los identificadores `window`, `tab` y `pane`;
+`focus` muestra `raised`, `false` cuando la ventana puede haber quedado detrás de las demás; las otras
 acciones muestran un objeto vacío.
 
 ```bash
@@ -167,7 +172,7 @@ Los errores van a la salida de error, y el código de salida los distingue:
 | 0      | Hecho                                                                              |
 | 1      | Rechazado: ningún destino o varios coinciden, o la acción es imposible             |
 | 2      | Argumentos incorrectos                                                             |
-| 3      | Graphene no se está ejecutando: `graphene ctl` nunca lo inicia                     |
+| 3      | Graphene no se está ejecutando, y solo `new-window` y `new-tab` lo inician         |
 | 4      | El control remoto está desactivado                                                 |
 
 ## Desactivarlo
@@ -187,7 +192,7 @@ El cambio se aplica al comando siguiente, sin reiniciar Graphene.
 
 - Una ventana separada solo se lista: vuelva a abrirla antes de actuar sobre ella.
 - Una ventana que no responde en 2 segundos se abandona con un error, pero aún puede
-  realizar la acción más tarde.
+  realizar la acción más tarde. Una ventana nueva tiene 10 segundos para abrirse.
 - Una ventana que ejecuta ella misma sus programas, como dice el aviso en su parte superior
   (consulte [Cierre](tabs-and-panes.md#cierre-y-confirmación)), no se lista.
 - Tras una actualización de Graphene, el primer `graphene ctl` pasa el proceso en segundo

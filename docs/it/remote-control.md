@@ -70,7 +70,7 @@ Il testo è cercato così com'è, distinguendo maiuscole e minuscole. Quando nul
 il comando mostra un errore e termina con il codice 1.
 
 `list` mostra tutto ciò che corrisponde, e tutto senza destinazione. Le azioni seguenti
-accettano una sola destinazione:
+accettano una sola destinazione, tranne `new-window`, che non ne accetta:
 
 - Senza destinazione, si applicano al riquadro in cui gira il comando o, fuori da Graphene,
   al riquadro attivo dell'ultima finestra che ha avuto il focus.
@@ -78,25 +78,30 @@ accettano una sola destinazione:
 - Quando `--match` trova più destinazioni, non viene fatto nulla: l'errore le elenca con i
   loro identificatori.
 
-## Aprire schede e dividere riquadri
+## Aprire finestre, schede e riquadri
 
 ```bash
+graphene ctl new-window --cwd ~/app
 graphene ctl new-tab --title logs --cwd /var/log -- tail -f syslog
 graphene ctl split --direction down --ratio 0.3
 ```
 
-`new-tab` apre una scheda nella finestra di destinazione, `split` taglia in due il riquadro
-di destinazione. Il nuovo riquadro esegue il programma scritto dopo `--`, o la tua shell se
-non c'è, e prende il focus.
+`new-window` apre una finestra, `new-tab` una scheda nella finestra di destinazione, e
+`split` taglia in due il riquadro di destinazione. Il nuovo riquadro esegue il programma
+scritto dopo `--`, o la tua shell se non c'è, e prende il focus.
+
+`new-window` avvia Graphene quando non è in esecuzione. Anche `new-tab` senza destinazione,
+che apre una finestra quando nessuna è aperta. La finestra si apre accanto a quelle
+staccate, senza riprenderle, e resta fuori dalla [sessione salvata](configuration.md#window).
 
 | Opzione              | Azione             | Effetto                                                                           |
 |----------------------|--------------------|-----------------------------------------------------------------------------------|
-| `--cwd <cartella>`   | `new-tab`, `split` | Parte in questa cartella, invece che in quella del riquadro attivo                |
-| `--title <testo>`    | `new-tab`          | Dà un nome alla scheda                                                            |
+| `--cwd <cartella>`   | tutte e tre        | Parte in questa cartella, invece che in quella del riquadro attivo o, per `new-window`, in quella del comando |
+| `--title <testo>`    | `new-window`, `new-tab` | Dà un nome alla scheda                                                       |
 | `--direction <lato>` | `split`            | Mette il nuovo riquadro a destra (`right`, predefinito) o sotto (`down`)          |
 | `--ratio <numero>`   | `split`            | Dà al nuovo riquadro questa parte di quello diviso, tra 0 e 1 (`0.5` predefinito) |
 
-Entrambe mostrano gli identificatori della finestra, della scheda e del nuovo riquadro:
+Tutte e tre mostrano gli identificatori della finestra, della scheda e del nuovo riquadro:
 
 ```text
 window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04
@@ -151,8 +156,8 @@ graphene ctl list --json
 | Scheda   | `id`, `title`, `active`, `panes`                                                 |
 | Riquadro | `id`, `title`, `cwd` e `command` (`null` quando sono sconosciuti), `active`      |
 
-`new-tab` e `split` mostrano gli identificatori `window`, `tab` e `pane`; `focus` mostra
-`raised`, `false` quando la finestra può essere rimasta dietro le altre; le altre azioni
+`new-window`, `new-tab` e `split` mostrano gli identificatori `window`, `tab` e `pane`;
+`focus` mostra `raised`, `false` quando la finestra può essere rimasta dietro le altre; le altre azioni
 mostrano un oggetto vuoto.
 
 ```bash
@@ -167,7 +172,7 @@ Gli errori vanno sullo standard error, e il codice di uscita li distingue:
 | 0      | Fatto                                                                              |
 | 1      | Rifiutato: nessuna o più destinazioni corrispondono, o l'azione è impossibile      |
 | 2      | Argomenti errati                                                                   |
-| 3      | Graphene non è in esecuzione: `graphene ctl` non lo avvia mai                      |
+| 3      | Graphene non è in esecuzione, e solo `new-window` e `new-tab` lo avviano           |
 | 4      | Il controllo remoto è disattivato                                                  |
 
 ## Disattivarlo
@@ -188,7 +193,7 @@ La modifica vale dal comando successivo, senza riavviare Graphene.
 
 - Una finestra staccata è soltanto elencata: riaprila prima di agire su di essa.
 - Una finestra che non risponde entro 2 secondi viene abbandonata con un errore, ma può
-  ancora eseguire l'azione più tardi.
+  ancora eseguire l'azione più tardi. Una nuova finestra ha 10 secondi per aprirsi.
 - Una finestra che esegue da sola i suoi programmi, come dice l'avviso in alto (vedi
   [Chiusura](tabs-and-panes.md#chiusura-e-conferma)), non è elencata.
 - Dopo un aggiornamento di Graphene, il primo `graphene ctl` porta il processo in background

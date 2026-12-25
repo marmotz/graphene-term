@@ -160,7 +160,10 @@ pub enum ClientMessage {
     /// Asks for [`ServerMessage::Windows`].
     ListDetached,
     /// Creates an empty server window, answered by [`ServerMessage::WindowCreated`].
-    CreateWindow,
+    CreateWindow {
+        /// Given to the window by the `graphene ctl` that started it.
+        token: Option<Uuid>,
+    },
     /// Attaches this client to a detached window: the server answers with
     /// [`ServerMessage::Attached`], then sends a [`ServerMessage::Replay`] for each
     /// pane, then its [`ServerMessage::Output`].
@@ -583,6 +586,13 @@ mod json {
 
     #[derive(Default, Serialize, Deserialize)]
     #[serde(default)]
+    pub struct CreateWindow {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub token: Option<Uuid>,
+    }
+
+    #[derive(Default, Serialize, Deserialize)]
+    #[serde(default)]
     pub struct WindowCreated {
         pub window: WindowId,
         pub uuid: Uuid,
@@ -701,7 +711,9 @@ impl ClientMessage {
         match self {
             Self::Hello(hello) => json_frame(t::HELLO, hello),
             Self::ListDetached => json_frame(t::LIST_DETACHED, &json::Empty {}),
-            Self::CreateWindow => json_frame(t::CREATE_WINDOW, &json::Empty {}),
+            Self::CreateWindow { token } => {
+                json_frame(t::CREATE_WINDOW, &json::CreateWindow { token: *token })
+            }
             Self::Attach { window } => json_frame(t::ATTACH, &json::Window { window: *window }),
             Self::Spawn(spawn) => json_frame(t::SPAWN, spawn),
             Self::Input { pane, bytes } => raw_frame(t::INPUT, &[pane.0], bytes),
@@ -769,7 +781,9 @@ impl ClientMessage {
         Ok(match frame.kind {
             t::HELLO => Self::Hello(from_json(payload)?),
             t::LIST_DETACHED => Self::ListDetached,
-            t::CREATE_WINDOW => Self::CreateWindow,
+            t::CREATE_WINDOW => Self::CreateWindow {
+                token: from_json::<json::CreateWindow>(payload)?.token,
+            },
             t::ATTACH => Self::Attach {
                 window: from_json::<json::Window>(payload)?.window,
             },
@@ -1085,7 +1099,10 @@ mod tests {
                 handoff_format: 2,
             }),
             ClientMessage::ListDetached,
-            ClientMessage::CreateWindow,
+            ClientMessage::CreateWindow { token: None },
+            ClientMessage::CreateWindow {
+                token: Some(Uuid::from_u128(5)),
+            },
             ClientMessage::Attach {
                 window: WindowId(3),
             },

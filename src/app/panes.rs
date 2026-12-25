@@ -7,6 +7,7 @@ use winit::event_loop::ActiveEventLoop;
 
 use crate::config::{self, profiles};
 use crate::input::mouse;
+use crate::mux::control::PaneLaunch;
 use crate::platform::editor::Launch;
 use crate::renderer::chrome::dialog::{Answer, CloseRequest, Target};
 use crate::state::session::{Placement, SESSION_VERSION, WindowKind, WindowSnapshot};
@@ -367,8 +368,17 @@ impl<'a> PaneStart<'a> {
         }
     }
 
+    /// A pane started by `graphene ctl` as `launch` asks.
+    pub(super) fn of(launch: PaneLaunch) -> Self {
+        Self {
+            profile: None,
+            cwd: launch.cwd.map(PathBuf::from),
+            program: launch.command.filter(|command| !command.is_empty()),
+        }
+    }
+
     /// `spec` with the directory and the program asked for.
-    fn over(self, mut spec: SpawnSpec) -> SpawnSpec {
+    pub(super) fn over(self, mut spec: SpawnSpec) -> SpawnSpec {
         spec.cwd = self.cwd.or(spec.cwd);
         spec.program = self.program.or(spec.program);
         spec

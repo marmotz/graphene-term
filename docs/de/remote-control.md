@@ -71,7 +71,7 @@ Der Text wird unverändert gesucht, Groß- und Kleinschreibung zählen. Passt ni
 Befehl einen Fehler und endet mit dem Code 1.
 
 `list` zeigt alles, was passt, und ohne Ziel alles. Die folgenden Aktionen nehmen ein
-einziges Ziel:
+einziges Ziel, außer `new-window`, das keines nimmt:
 
 - Ohne Ziel gelten sie für den Bereich, in dem der Befehl läuft, oder außerhalb von Graphene
   für den aktiven Bereich des Fensters, das zuletzt den Fokus hatte.
@@ -79,25 +79,31 @@ einziges Ziel:
 - Findet `--match` mehrere Ziele, geschieht nichts: Der Fehler listet sie mit ihren
   Kennungen auf.
 
-## Tabs öffnen und Bereiche teilen
+## Fenster, Tabs und Bereiche öffnen
 
 ```bash
+graphene ctl new-window --cwd ~/app
 graphene ctl new-tab --title logs --cwd /var/log -- tail -f syslog
 graphene ctl split --direction down --ratio 0.3
 ```
 
-`new-tab` öffnet einen Tab im Zielfenster, `split` teilt den Zielbereich in zwei. Der neue
-Bereich führt das nach `--` geschriebene Programm aus, ohne Programm Ihre Shell, und erhält
-den Fokus.
+`new-window` öffnet ein Fenster, `new-tab` einen Tab im Zielfenster, und `split` teilt den
+Zielbereich in zwei. Der neue Bereich führt das nach `--` geschriebene Programm aus, ohne
+Programm Ihre Shell, und erhält den Fokus.
+
+`new-window` startet Graphene, wenn es nicht läuft. Ebenso `new-tab` ohne Ziel, das ein
+Fenster öffnet, wenn keines offen ist. Das Fenster öffnet sich neben den abgetrennten, ohne
+sie zurückzuholen, und bleibt außerhalb der
+[gespeicherten Sitzung](configuration.md#window).
 
 | Option                | Aktion             | Wirkung                                                                               |
 |-----------------------|--------------------|---------------------------------------------------------------------------------------|
-| `--cwd <Ordner>`      | `new-tab`, `split` | Startet in diesem Ordner statt in dem des aktiven Bereichs                            |
-| `--title <Text>`      | `new-tab`          | Benennt den Tab                                                                       |
+| `--cwd <Ordner>`      | alle drei          | Startet in diesem Ordner statt in dem des aktiven Bereichs oder, bei `new-window`, in dem des Befehls |
+| `--title <Text>`      | `new-window`, `new-tab` | Benennt den Tab                                                                  |
 | `--direction <Seite>` | `split`            | Setzt den neuen Bereich nach rechts (`right`, Standard) oder nach unten (`down`)      |
 | `--ratio <Zahl>`      | `split`            | Gibt dem neuen Bereich diesen Anteil des geteilten, zwischen 0 und 1 (Standard `0.5`) |
 
-Beide geben die Kennungen des Fensters, des Tabs und des neuen Bereichs aus:
+Alle drei geben die Kennungen des Fensters, des Tabs und des neuen Bereichs aus:
 
 ```text
 window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04
@@ -152,8 +158,8 @@ graphene ctl list --json
 | Tab     | `id`, `title`, `active`, `panes`                                                  |
 | Bereich | `id`, `title`, `cwd` und `command` (`null`, wenn unbekannt), `active`             |
 
-`new-tab` und `split` geben die Kennungen `window`, `tab` und `pane` aus; `focus` gibt
-`raised` aus, `false`, wenn das Fenster hinter den anderen geblieben sein kann; die anderen
+`new-window`, `new-tab` und `split` geben die Kennungen `window`, `tab` und `pane` aus;
+`focus` gibt `raised` aus, `false`, wenn das Fenster hinter den anderen geblieben sein kann; die anderen
 Aktionen geben ein leeres Objekt aus.
 
 ```bash
@@ -168,7 +174,7 @@ Fehler gehen auf die Standardfehlerausgabe, und der Exit-Code unterscheidet sie:
 | 0    | Erledigt                                                                             |
 | 1    | Abgelehnt: kein oder mehrere Ziele passen, oder die Aktion ist nicht möglich         |
 | 2    | Falsche Argumente                                                                    |
-| 3    | Graphene läuft nicht: `graphene ctl` startet es nie                                  |
+| 3    | Graphene läuft nicht, und nur `new-window` und `new-tab` starten es                  |
 | 4    | Die Fernsteuerung ist ausgeschaltet                                                  |
 
 ## Ausschalten
@@ -190,7 +196,8 @@ Die Änderung gilt ab dem nächsten Befehl, ohne Neustart von Graphene.
 - Ein abgetrenntes Fenster wird nur aufgelistet: Öffnen Sie es wieder, bevor Sie darauf
   einwirken.
 - Ein Fenster, das nicht innerhalb von 2 Sekunden antwortet, wird mit einem Fehler
-  aufgegeben, kann die Aktion aber später noch ausführen.
+  aufgegeben, kann die Aktion aber später noch ausführen. Ein neues Fenster hat 10 Sekunden,
+  um sich zu öffnen.
 - Ein Fenster, das seine Programme selbst ausführt, wie der Hinweis an seinem oberen Rand
   sagt (siehe [Schließen](tabs-and-panes.md#schließen-und-bestätigung)), wird nicht
   aufgelistet.

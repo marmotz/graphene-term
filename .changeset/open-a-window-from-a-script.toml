@@ -1,0 +1,22 @@
+type = "feature"
+guide = "remote-control.md#open-windows-tabs-and-panes"
+
+en = """
+Open a window from a script: `graphene ctl new-window` starts Graphene if needed, runs your program in the folder you choose, and prints the ids of the window, tab and pane. `graphene ctl new-tab` opens a window too when none is open.
+"""
+
+fr = """
+Ouvrez une fenêtre depuis un script : `graphene ctl new-window` démarre Graphene si besoin, lance votre programme dans le dossier choisi et affiche les identifiants de la fenêtre, de l'onglet et du panneau. `graphene ctl new-tab` ouvre aussi une fenêtre quand aucune n'est ouverte.
+"""
+
+es = """
+Abra una ventana desde un script: `graphene ctl new-window` inicia Graphene si hace falta, ejecuta su programa en la carpeta elegida y muestra los identificadores de la ventana, la pestaña y el panel. `graphene ctl new-tab` también abre una ventana cuando no hay ninguna abierta.
+"""
+
+de = """
+Öffnen Sie ein Fenster aus einem Skript: `graphene ctl new-window` startet Graphene bei Bedarf, führt Ihr Programm im gewählten Ordner aus und gibt die Kennungen von Fenster, Tab und Bereich aus. `graphene ctl new-tab` öffnet ebenfalls ein Fenster, wenn keines offen ist.
+"""
+
+it = """
+Apri una finestra da uno script: `graphene ctl new-window` avvia Graphene se necessario, esegue il tuo programma nella cartella scelta e mostra gli identificatori della finestra, della scheda e del riquadro. `graphene ctl new-tab` apre anche una finestra quando nessuna è aperta.
+"""

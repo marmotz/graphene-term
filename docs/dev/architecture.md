@@ -84,8 +84,8 @@ src/
   main.rs          binary entry point: --help, --version, --prune-config, --quick-toggle,
                    --quick-quit, --quick [--hidden] [--restore-session <file>], --restart (controller
                    without a window, alone), ctl <action> (first argument),
-                   -e <program>, internal --mux [--resume <fd>] and --attach <window> (also with
-                   --quick),
+                   -e <program>, internal --mux [--resume <fd>], --attach <window> (also with
+                   --quick) and --control-token <id> [--control-start <json>],
                    logger setup, calls lib::run
   lib.rs           library root (modules, VERSION, run); `bench` re-exports for benches/
   build_version.rs  version string from the crate version and GRAPHENE_CHANNEL, shared with build.rs
@@ -192,7 +192,7 @@ src/
                      Hello, CreateWindow / ListDetached / Attach, reader thread parsing each pane's
                      output and replaying the journals (ReplayGate), Trim, requests and answers;
                      `ServerIdentity` (socket file), `restart_server` (two-connection controller),
-                     `open_running` (`graphene ctl`, never starts a server)
+                     `open_running` (`graphene ctl`, starts a server only to open a window)
     control/
       mod.rs           remote control: requests, replies, targets, errors and the Snapshot of the
                        windows that `--json` prints (pure)
@@ -2406,8 +2406,8 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
 user documentation is `docs/en/remote-control.md`. The messages are internal, only the
 command line and its JSON are for the users.
 
-- **Command** (`mux::control::client`): `open_running` connects to `mux.sock` without ever
-  starting a server, hands an older one over to the installed binary as a window does, then
+- **Command** (`mux::control::client`): `open_running` connects to `mux.sock`, starting a
+  server only for `new-window` and for a `new-tab` without target, hands an older one over to the installed binary as a window does, then
   sends its `Hello` and one `Control(Request { request, action, target })`, answered by
   `ControlReply` with a `Reply` or a `ControlError`. `Failure::exit_code` gives the exit
   code. A server whose `handoff_format` is below `CONTROL_HANDOFF_FORMAT` (3) does not know
@@ -2429,6 +2429,21 @@ command line and its JSON are for the users.
   (`PendingAction`). The number of a command is never used again: the late answer to one
   given up is ignored. A window that leaves instead of answering did a `close`, and nothing
   else (`WindowGone`). The server adds the id of the window to `Reply::Created`.
+- **New window** (`new-window`, and `new-tab` without target when no attached window can be
+  controlled): the server draws a token, keeps the request (`PendingWindow`) and answers
+  `Reply::Open { token }`. The command then starts `graphene --control-token <id>
+  --control-start <json>` (`Launcher::open_window`, `setsid`; the JSON is a `WindowStart`:
+  title, directory, program), and waits for the final answer on the same connection. The
+  window neither restores the session, nor takes a detached window back, nor saves itself, as
+  with `-e`; it gives the token in `CreateWindow { token }`. Its first `Spawned` is followed
+  by a `Describe`, whose answer gives the ids of the tab and the pane: the handler of the
+  window is set before it spawns, and the event waits for the session. The server gives up
+  after 10 s (`OPEN_TIMEOUT`, `NotOpened`), at once when the window leaves (`WindowGone`) or
+  its program does not start (`SpawnFailed`), and forgets the request when the command
+  leaves. A window that ends before `CreateWindow` is only seen by the command, which waits
+  for its process: it gives up 1 s after its end (`EXIT_GRACE`), the time for the server to
+  tell more. With the remote control turned off, `Disabled` comes instead of `Open`, so no
+  window is started.
 - **In the window**: an action takes the path of the shortcuts (`new_tab_with`,
   `split_with`, `close`), `PaneStart` carrying the directory and program asked for. `close`
   never opens the dialog, and `on_close = "ask"` stops the programs. `send-key` parses a

@@ -1,5 +1,5 @@
 type = "feature"
-guide = "remote-control.md#open-tabs-and-split-panes"
+guide = "remote-control.md#open-windows-tabs-and-panes"
 
 en = """
 Drive your windows from a script: `graphene ctl` opens tabs (`new-tab`), splits, closes and focuses panes (`split`, `close`, `focus`), and types text or keys in them (`send-text`, `send-key`). Choose the target by id or with `--match`; the new ids are printed, as JSON with `--json`.

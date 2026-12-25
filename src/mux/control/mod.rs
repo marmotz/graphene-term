@@ -47,7 +47,16 @@ pub enum Action {
     /// Asked by the server to a window: its tabs and panes, answered by
     /// [`Reply::Described`].
     Describe,
-    /// Opens a tab in a window, answered by [`Reply::Created`].
+    /// Opens a window, answered by [`Reply::Open`] then [`Reply::Created`].
+    NewWindow {
+        /// The title given to its tab, as if the user renamed it.
+        #[serde(default)]
+        title: Option<String>,
+        #[serde(default)]
+        launch: PaneLaunch,
+    },
+    /// Opens a tab in a window, answered by [`Reply::Created`]; by
+    /// [`Reply::Open`] first when there is no window to open it in.
     NewTab {
         /// The title given to the tab, as if the user renamed it.
         #[serde(default)]
@@ -92,6 +101,59 @@ pub struct PaneLaunch {
     pub cwd: Option<String>,
     /// The program then its arguments, instead of the shell.
     pub command: Option<Vec<String>>,
+}
+
+/// What the window started by `graphene ctl` is told on its command line.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ControlLaunch {
+    /// The token of [`Reply::Open`], which the window gives back when it is created.
+    pub token: Uuid,
+    pub start: WindowStart,
+}
+
+/// What a window started by `graphene ctl` opens with.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct WindowStart {
+    /// The title given to its tab.
+    pub title: Option<String>,
+    pub launch: PaneLaunch,
+}
+
+impl ControlLaunch {
+    /// Internal option of `graphene` holding the token.
+    pub const TOKEN_OPTION: &str = "--control-token";
+    /// Internal option of `graphene` holding the [`WindowStart`], in JSON: a value that
+    /// is never taken for another option, whatever the user wrote.
+    pub const START_OPTION: &str = "--control-start";
+
+    /// The arguments [`ControlLaunch::parse`] reads back.
+    pub fn args(&self) -> Vec<std::ffi::OsString> {
+        #[expect(
+            clippy::expect_used,
+            reason = "the start only holds types that serialize to JSON"
+        )]
+        let start = serde_json::to_string(&self.start).expect("the start serializes");
+        vec![
+            Self::TOKEN_OPTION.into(),
+            self.token.to_string().into(),
+            Self::START_OPTION.into(),
+            start.into(),
+        ]
+    }
+
+    /// Reads the values of [`Self::TOKEN_OPTION`] and [`Self::START_OPTION`].
+    pub fn parse(token: &str, start: Option<&str>) -> Result<Self, String> {
+        Ok(Self {
+            token: Uuid::parse_str(token)
+                .map_err(|_| format!("{} requires an id", Self::TOKEN_OPTION))?,
+            start: start
+                .map(serde_json::from_str)
+                .transpose()
+                .map_err(|error| format!("{}: {error}", Self::START_OPTION))?
+                .unwrap_or_default(),
+        })
+    }
 }
 
 /// Where the new pane of a split goes.
@@ -214,6 +276,11 @@ impl From<WindowKind> for Kind {
 pub enum Reply {
     Windows(Snapshot),
     Described(WindowInfo),
+    /// The command is to start a window with this token (see [`ControlLaunch`]); the
+    /// final answer follows once that window opened.
+    Open {
+        token: Uuid,
+    },
     Created(Created),
     Focused(Focused),
     /// The action was done, with nothing to tell.
@@ -255,6 +322,8 @@ pub enum ControlError {
     Ambiguous { candidates: Vec<Candidate> },
     /// The window did not answer in time. It may still do the action later.
     Timeout,
+    /// The new window did not open in time. It may still open later.
+    NotOpened,
     /// The window closed before it answered.
     WindowGone,
     /// The window is of a version older than the remote control.
@@ -304,6 +373,9 @@ impl fmt::Display for ControlError {
             }
             Self::Timeout => {
                 f.write_str("the window did not answer in time; it may still do the action")
+            }
+            Self::NotOpened => {
+                f.write_str("the new window did not open in time; it may still open")
             }
             Self::WindowGone => f.write_str("the window closed before it answered"),
             Self::WindowTooOld => f.write_str(
@@ -438,6 +510,33 @@ pub(crate) mod tests {
         assert_eq!(request.request, 3);
         assert_eq!(request.action, Action::Unknown);
         assert!(!request.target.is_explicit());
+    }
+
+    #[test]
+    fn a_window_reads_back_what_it_is_started_with() {
+        let launch = ControlLaunch {
+            token: Uuid::from_u128(7),
+            start: WindowStart {
+                title: Some("-e".into()),
+                launch: PaneLaunch {
+                    cwd: Some("/a b".into()),
+                    command: Some(vec!["vim".into(), "--help".into()]),
+                },
+            },
+        };
+        let args: Vec<_> = launch
+            .args()
+            .into_iter()
+            .map(|arg| arg.into_string().unwrap())
+            .collect();
+        assert_eq!(args[0], ControlLaunch::TOKEN_OPTION);
+        assert_eq!(args[2], ControlLaunch::START_OPTION);
+        assert_eq!(ControlLaunch::parse(&args[1], Some(&args[3])), Ok(launch));
+
+        let bare = ControlLaunch::parse(&args[1], None).unwrap();
+        assert_eq!(bare.start, WindowStart::default());
+        assert!(ControlLaunch::parse("7", None).is_err());
+        assert!(ControlLaunch::parse(&args[1], Some("vim")).is_err());
     }
 
     #[test]

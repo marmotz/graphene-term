@@ -200,7 +200,7 @@ impl Session {
         layout: GridLayout,
     ) -> anyhow::Result<()> {
         self.workspace = Workspace::new();
-        if let Err(error) = connection.create_window() {
+        if let Err(error) = connection.create_window(None) {
             log::warn!("programs run in the window: {error}");
             self.host = Host::Local;
             self.local_banner = true;

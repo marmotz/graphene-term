@@ -1,18 +1,27 @@
 //! The connection of `graphene ctl` to the multiplexing server: one request, one
-//! answer.
+//! answer, and the window it opens in between when the server asks for one.
 
 use std::fmt;
-use std::io::Read;
+use std::io::{self, Read};
+use std::net::Shutdown;
+use std::os::unix::net::UnixStream;
 use std::path::Path;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use super::{Action, ControlError, Reply, Request, Target};
+use super::{Action, ControlError, ControlLaunch, Reply, Request, Target, WindowStart};
 use crate::mux::client::{ConnectError, Launcher, open_running, receive, send, unexpected};
 use crate::mux::protocol::{CONTROL_HANDOFF_FORMAT, ClientMessage, ServerMessage};
 
 /// How long the answer may take: longer than the server waits for the windows, first to
 /// describe themselves, then to do the action.
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long a new window may take: longer than the server waits for it.
+const OPEN_TIMEOUT: Duration = Duration::from_secs(12);
+/// How long the server has to tell what became of a window whose process ended: it may
+/// still read its last messages.
+const EXIT_GRACE: Duration = Duration::from_secs(1);
 
 /// Why `graphene ctl` failed.
 #[derive(Debug)]
@@ -25,6 +34,8 @@ pub enum Failure {
     Server(ConnectError),
     /// The server refused the action.
     Refused(ControlError),
+    /// The new window cannot be started, or ended before it opened.
+    Window(String),
     /// The text to send cannot be read from the standard input.
     Input(String),
 }
@@ -35,7 +46,11 @@ impl Failure {
         match self {
             Self::NoServer(_) => 3,
             Self::Refused(ControlError::Disabled) => 4,
-            Self::TooOld(_) | Self::Server(_) | Self::Refused(_) | Self::Input(_) => 1,
+            Self::TooOld(_)
+            | Self::Server(_)
+            | Self::Refused(_)
+            | Self::Window(_)
+            | Self::Input(_) => 1,
         }
     }
 }
@@ -43,7 +58,9 @@ impl Failure {
 impl fmt::Display for Failure {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NoServer(reason) | Self::Input(reason) => f.write_str(reason),
+            Self::NoServer(reason) | Self::Window(reason) | Self::Input(reason) => {
+                f.write_str(reason)
+            }
             Self::TooOld(version) => write!(
                 f,
                 "the running server ({version}) is too old for remote control; \
@@ -72,10 +89,20 @@ pub fn read_text(input: impl Read) -> Result<String, Failure> {
 }
 
 /// Asks the server of the runtime folder `dir` for `action` on `target`. A server of an
-/// older version is first handed over to the installed binary; none is ever started.
-pub fn request(dir: &Path, action: Action, target: Target) -> Result<Reply, Failure> {
-    let exe = || Launcher::current().map(|launcher| launcher.program);
-    let opened = open_running(dir, exe).map_err(|error| match error {
+/// older version is first handed over to the binary of `launcher`. None is started,
+/// except for an action that opens a window when there is none.
+pub fn request(
+    dir: &Path,
+    launcher: impl Fn() -> io::Result<Launcher>,
+    action: Action,
+    target: Target,
+) -> Result<Reply, Failure> {
+    let start = match action {
+        Action::NewWindow { .. } => true,
+        Action::NewTab { .. } => !target.is_explicit(),
+        _ => false,
+    };
+    let opened = open_running(dir, &launcher, start).map_err(|error| match error {
         ConnectError::Unreachable(_) | ConnectError::NoRuntimeDir(_) => {
             Failure::NoServer(error.to_string())
         }
@@ -92,14 +119,71 @@ pub fn request(dir: &Path, action: Action, target: Target) -> Result<Reply, Fail
         .map_err(|error| Failure::Server(ConnectError::Unreachable(error)))?;
     let request = Request {
         request: 1,
-        action,
+        action: action.clone(),
         target,
     };
     send(&mut stream, &ClientMessage::Control(request)).map_err(Failure::Server)?;
-    match receive(&mut stream).map_err(Failure::Server)? {
+    match answer(&mut stream)? {
+        Reply::Open { token } => {
+            let (Action::NewWindow { title, launch } | Action::NewTab { title, launch }) = action
+            else {
+                return Err(Failure::Refused(ControlError::Unsupported));
+            };
+            let start = WindowStart { title, launch };
+            open_window(stream, launcher, ControlLaunch { token, start })
+        }
+        reply => Ok(reply),
+    }
+}
+
+/// Reads one answer of the server.
+fn answer(stream: &mut UnixStream) -> Result<Reply, Failure> {
+    match receive(stream).map_err(Failure::Server)? {
         ServerMessage::ControlReply { result, .. } => result.map_err(Failure::Refused),
         other => Err(Failure::Server(unexpected(&other))),
     }
+}
+
+/// Starts the window of `launch`, then waits for the server to tell its ids on `stream`.
+/// A window whose process ends is not waited for any longer.
+fn open_window(
+    mut stream: UnixStream,
+    launcher: impl Fn() -> io::Result<Launcher>,
+    launch: ControlLaunch,
+) -> Result<Reply, Failure> {
+    if let Some(path) = &launch.start.launch.cwd
+        && !Path::new(path).is_dir()
+    {
+        let path = path.clone();
+        return Err(Failure::Refused(ControlError::NoDirectory { path }));
+    }
+    let broken = |error| Failure::Server(ConnectError::Unreachable(error));
+    stream
+        .set_read_timeout(Some(OPEN_TIMEOUT))
+        .map_err(broken)?;
+    let watched = stream.try_clone().map_err(broken)?;
+    let mut window = launcher()
+        .and_then(|launcher| launcher.open_window(&launch.args()))
+        .map_err(|error| Failure::Window(format!("cannot start the new window: {error}")))?;
+    let ended = Arc::new(AtomicBool::new(false));
+    let tell = ended.clone();
+    std::thread::spawn(move || {
+        if let Err(error) = window.wait() {
+            log::debug!("cannot wait for the new window: {error}");
+            return;
+        }
+        std::thread::sleep(EXIT_GRACE);
+        tell.store(true, Ordering::Release);
+        if let Err(error) = watched.shutdown(Shutdown::Both) {
+            log::debug!("the server closed the connection first: {error}");
+        }
+    });
+    answer(&mut stream).map_err(|failure| match failure {
+        Failure::Server(_) if ended.load(Ordering::Acquire) => {
+            Failure::Window("the new window ended before it opened".to_owned())
+        }
+        failure => failure,
+    })
 }
 
 #[cfg(test)]
@@ -156,7 +240,7 @@ mod tests {
                 }
             }
         });
-        let answer = request(&dir.0, Action::List, Target::default());
+        let answer = request(&dir.0, Launcher::current, Action::List, Target::default());
         server.join().unwrap();
         answer
     }
@@ -173,6 +257,114 @@ mod tests {
         assert_eq!(answer.unwrap(), reply);
     }
 
+    /// Asks for a window in `cwd`, started by running `program`, to a server that wants
+    /// one opened, then answers `last` when given.
+    fn window_from(
+        name: &str,
+        program: &str,
+        cwd: Option<&str>,
+        last: Option<Result<Reply, ControlError>>,
+    ) -> Result<Reply, Failure> {
+        let dir = Dir::new(name);
+        let listener = UnixListener::bind(socket_path(&dir.0)).unwrap();
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let hello = ServerMessage::Hello(Hello {
+                version: crate::VERSION.to_owned(),
+                handoff_format: CONTROL_HANDOFF_FORMAT,
+            });
+            write_frame(&mut stream, &hello.to_frame()).unwrap();
+            for _ in 0..2 {
+                read_frame(&mut stream).unwrap().unwrap();
+            }
+            let token = uuid::Uuid::from_u128(7);
+            for result in std::iter::once(Ok(Reply::Open { token })).chain(last) {
+                let reply = ServerMessage::ControlReply { request: 1, result };
+                write_frame(&mut stream, &reply.to_frame()).unwrap();
+            }
+            // Until the command leaves.
+            assert!(!matches!(read_frame(&mut stream), Ok(Some(_))));
+        });
+        let launcher = || {
+            Ok(Launcher {
+                program: program.into(),
+                env: Vec::new(),
+            })
+        };
+        let action = Action::NewWindow {
+            title: None,
+            launch: crate::mux::control::PaneLaunch {
+                cwd: cwd.map(str::to_owned),
+                command: None,
+            },
+        };
+        let answer = request(&dir.0, launcher, action, Target::default());
+        server.join().unwrap();
+        answer
+    }
+
+    #[test]
+    fn a_new_window_is_started_then_waited_for() {
+        let created = Reply::Created(Default::default());
+        // The answer counts, even once the process ended.
+        let opened = window_from("opened", "true", Some("/"), Some(Ok(created.clone())));
+        assert_eq!(opened.unwrap(), created);
+
+        let started = std::time::Instant::now();
+        let ended = window_from("ended", "false", None, None).unwrap_err();
+        assert!(
+            ended.to_string().contains("ended before it opened"),
+            "{ended}"
+        );
+        assert_eq!(ended.exit_code(), 1);
+        assert!(started.elapsed() < ANSWER_TIMEOUT);
+
+        let missing = window_from("missing", "/nonexistent/graphene", None, None).unwrap_err();
+        assert!(matches!(missing, Failure::Window(_)), "{missing}");
+        let folder = window_from(
+            "folder",
+            "/nonexistent/graphene",
+            Some("/nonexistent"),
+            None,
+        );
+        assert!(matches!(
+            folder,
+            Err(Failure::Refused(ControlError::NoDirectory { .. }))
+        ));
+    }
+
+    #[test]
+    fn only_an_action_that_opens_a_window_starts_a_server() {
+        let new_tab = || Action::NewTab {
+            title: None,
+            launch: Default::default(),
+        };
+        let new_window = Action::NewWindow {
+            title: None,
+            launch: Default::default(),
+        };
+        let by_id = Target {
+            window: Some(uuid::Uuid::from_u128(7)),
+            ..Target::default()
+        };
+        for (action, target, starts) in [
+            (new_window, Target::default(), true),
+            (new_tab(), Target::default(), true),
+            (new_tab(), by_id, false),
+            (Action::Focus, Target::default(), false),
+        ] {
+            let dir = Dir::new("starts");
+            let asked = std::cell::Cell::new(false);
+            let launcher = || {
+                asked.set(true);
+                Err(io::ErrorKind::NotFound.into())
+            };
+            let error = request(&dir.0, launcher, action.clone(), target).unwrap_err();
+            assert_eq!(error.exit_code(), 3, "{action:?}: {error}");
+            assert_eq!(asked.get(), starts, "{action:?}");
+        }
+    }
+
     #[test]
     fn the_text_to_send_is_utf8_of_a_bounded_length() {
         assert_eq!(read_text("é\n".as_bytes()).unwrap(), "é\n");
@@ -187,7 +379,7 @@ mod tests {
     #[test]
     fn each_failure_has_its_exit_code() {
         let dir = Dir::new("none");
-        let none = request(&dir.0, Action::List, Target::default()).unwrap_err();
+        let none = request(&dir.0, Launcher::current, Action::List, Target::default()).unwrap_err();
         assert_eq!(none.exit_code(), 3, "{none}");
         // No server was started.
         assert!(!socket_path(&dir.0).exists());
@@ -249,7 +441,7 @@ mod tests {
             write_frame(&mut new, &reply.to_frame()).unwrap();
             upgrade
         });
-        let answer = request(&dir.0, Action::List, Target::default());
+        let answer = request(&dir.0, Launcher::current, Action::List, Target::default());
         assert_eq!(answer.unwrap(), expected);
         assert!(matches!(
             server.join().unwrap(),

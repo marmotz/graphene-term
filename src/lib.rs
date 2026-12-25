@@ -28,6 +28,7 @@ mod workspace;
 
 pub use app::{GridSize, Program};
 pub use mux::client::RestartOutcome;
+pub use mux::control::ControlLaunch;
 pub use mux::control::cli::Invocation as CtlInvocation;
 pub use mux::control::client::Failure as CtlFailure;
 
@@ -43,7 +44,8 @@ pub const VERSION: &str = env!("GRAPHENE_VERSION");
 /// `attach` is a detached window of the multiplexing server handed over by the launch
 /// that took back the most recent one (`--attach`): nothing opens when it is gone or
 /// already taken back. `layout` (`--layout`) is the layout the window opens, instead of
-/// what `window.startup` says.
+/// what `window.startup` says. `control` is what the `graphene ctl` that started this
+/// window asked (`--control-token`): a new window, outside the saved session.
 pub fn run(
     program: Option<Program>,
     grid: GridSize,
@@ -51,8 +53,17 @@ pub fn run(
     restore_session: Option<std::path::PathBuf>,
     attach: Option<u64>,
     layout: Option<String>,
+    control: Option<ControlLaunch>,
 ) -> anyhow::Result<()> {
-    app::run(program, grid, no_restore, restore_session, attach, layout)
+    app::run(
+        program,
+        grid,
+        no_restore,
+        restore_session,
+        attach,
+        layout,
+        control,
+    )
 }
 
 /// Runs the resident quick terminal process (`graphene --quick`), hidden at startup
@@ -112,7 +123,7 @@ pub fn parse_ctl(args: &[String]) -> Result<CtlInvocation, String> {
 }
 
 /// `graphene ctl`: has the multiplexing server do what `invocation` says, and returns
-/// the text to print. Starts nothing.
+/// the text to print. Starts the server and a window only for an action that opens one.
 pub fn ctl(invocation: CtlInvocation) -> Result<String, CtlFailure> {
     let (mut action, target, json, stdin) = match invocation {
         CtlInvocation::Help(text) => return Ok(text),
@@ -128,7 +139,8 @@ pub fn ctl(invocation: CtlInvocation) -> Result<String, CtlFailure> {
     }
     let dir = config::runtime_dir()
         .map_err(|error| CtlFailure::NoServer(format!("no runtime folder: {error}")))?;
-    let reply = mux::control::client::request(&dir, action, target)?;
+    let reply =
+        mux::control::client::request(&dir, mux::client::Launcher::current, action, target)?;
     Ok(mux::control::cli::output(reply, json))
 }
 

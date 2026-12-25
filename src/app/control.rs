@@ -1,7 +1,7 @@
 //! The window side of the remote control: the actions the multiplexing server asks for
 //! `graphene ctl`, done on the UI thread.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use alacritty_terminal::term::TermMode;
@@ -57,7 +57,9 @@ impl Session {
             Action::SendKey { keys } => place().and_then(|place| {
                 self.remote_type(place, |mode, level| key_presses(&keys, mode, level))
             }),
-            Action::List | Action::Unknown => Err(ControlError::Unsupported),
+            Action::List | Action::NewWindow { .. } | Action::Unknown => {
+                Err(ControlError::Unsupported)
+            }
         };
         if let Some(connection) = self.host.connection() {
             connection.command_done(command.request, result);
@@ -285,11 +287,7 @@ fn pane_start(
     {
         return Err(ControlError::NoDirectory { path: path.clone() });
     }
-    Ok(PaneStart {
-        profile: None,
-        cwd: launch.cwd.map(PathBuf::from),
-        program: launch.command.filter(|command| !command.is_empty()),
-    })
+    Ok(PaneStart::of(launch))
 }
 
 /// Whether closing the window keeps its programs, `background` telling whether it can:

@@ -68,7 +68,7 @@ The text is searched as is, upper and lower case apart. When nothing matches, th
 prints an error and exits with the code 1.
 
 `list` shows everything that matches, and everything without a target. The actions below
-take a single target:
+take a single target, except `new-window`, which takes none:
 
 - Without a target, they apply to the pane the command runs in, or, outside Graphene, to
   the active pane of the window that had the focus last.
@@ -76,24 +76,30 @@ take a single target:
 - When `--match` finds several targets, nothing is done: the error lists them with their
   ids.
 
-## Open tabs and split panes
+## Open windows, tabs and panes
 
 ```bash
+graphene ctl new-window --cwd ~/app
 graphene ctl new-tab --title logs --cwd /var/log -- tail -f syslog
 graphene ctl split --direction down --ratio 0.3
 ```
 
-`new-tab` opens a tab in the target window, `split` cuts the target pane in two. The new
-pane runs the program written after `--`, or your shell without one, and takes the focus.
+`new-window` opens a window, `new-tab` a tab in the target window, and `split` cuts the
+target pane in two. The new pane runs the program written after `--`, or your shell without
+one, and takes the focus.
+
+`new-window` starts Graphene when it is not running. So does `new-tab` without a target,
+which opens a window when none is open. The window opens next to the detached ones, without
+taking them back, and stays out of the [saved session](configuration.md#window).
 
 | Option               | Action             | Effect                                                                            |
 |----------------------|--------------------|-----------------------------------------------------------------------------------|
-| `--cwd <folder>`     | `new-tab`, `split` | Starts in this folder, instead of the one of the active pane                      |
-| `--title <text>`     | `new-tab`          | Names the tab                                                                     |
+| `--cwd <folder>`     | all three          | Starts in this folder, instead of the one of the active pane, or, for `new-window`, the one of the command |
+| `--title <text>`     | `new-window`, `new-tab` | Names the tab                                                                |
 | `--direction <side>` | `split`            | Puts the new pane on the right (`right`, by default) or below (`down`)            |
 | `--ratio <number>`   | `split`            | Gives the new pane this part of the split one, between 0 and 1 (`0.5` by default) |
 
-Both print the ids of the window, the tab and the new pane:
+All three print the ids of the window, the tab and the new pane:
 
 ```text
 window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04
@@ -147,7 +153,7 @@ graphene ctl list --json
 | Tab    | `id`, `title`, `active`, `panes`                                                   |
 | Pane   | `id`, `title`, `cwd` and `command` (`null` when unknown), `active`                 |
 
-`new-tab` and `split` print the ids `window`, `tab` and `pane`; `focus` prints `raised`,
+`new-window`, `new-tab` and `split` print the ids `window`, `tab` and `pane`; `focus` prints `raised`,
 `false` when the window may have stayed behind the others; the other actions print an empty
 object.
 
@@ -163,7 +169,7 @@ Errors go to the standard error, and the exit code tells them apart:
 | 0    | Done                                                                                 |
 | 1    | Refused: nothing or several targets match, or the action cannot be done              |
 | 2    | Wrong arguments                                                                      |
-| 3    | Graphene is not running: `graphene ctl` never starts it                              |
+| 3    | Graphene is not running, and only `new-window` and `new-tab` start it                |
 | 4    | Remote control is turned off                                                         |
 
 ## Turn it off
@@ -183,7 +189,7 @@ The change applies to the next command, without restarting Graphene.
 
 - A detached window is only listed: open it again before acting on it.
 - A window that does not answer within 2 seconds is given up with an error, but may still
-  do the action later.
+  do the action later. A new window has 10 seconds to open.
 - A window that runs its programs itself, as the banner at its top says (see
   [Closing](tabs-and-panes.md#closing-and-confirmation)), is not listed.
 - After an update of Graphene, the first `graphene ctl` moves the background process to

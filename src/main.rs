@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use graphene::{CtlInvocation, GridSize, Program, RestartOutcome, cli_output};
+use graphene::{ControlLaunch, CtlInvocation, GridSize, Program, RestartOutcome, cli_output};
 
 fn main() -> anyhow::Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
@@ -74,11 +74,20 @@ fn dispatch(command: Command) -> anyhow::Result<()> {
             restore_session,
             attach,
             layout,
+            control,
         } => {
             graphene::start_perf_clock();
             env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn"))
                 .init();
-            graphene::run(program, grid, no_restore, restore_session, attach, layout)
+            graphene::run(
+                program,
+                grid,
+                no_restore,
+                restore_session,
+                attach,
+                layout,
+                control,
+            )
         }
     }
 }
@@ -96,6 +105,7 @@ fn restart_next(result: Result<RestartOutcome, String>) -> Result<Option<Command
             restore_session: None,
             attach: None,
             layout: None,
+            control: None,
         })),
     }
 }
@@ -149,7 +159,9 @@ enum Command {
     /// <window>`, internal, left out of the help) is a detached window of the
     /// multiplexing server handed over by the launch that took back the most recent one;
     /// nothing opens when it is gone or already taken back. `layout` (`--layout <name>`)
-    /// is the layout the window opens, instead of what `window.startup` says.
+    /// is the layout the window opens, instead of what `window.startup` says. `control`
+    /// (`--control-token <id>` and `--control-start <json>`, internal, left out of the
+    /// help) is what the `graphene ctl` that started this window asked.
     Run {
         program: Option<Program>,
         grid: GridSize,
@@ -157,6 +169,7 @@ enum Command {
         restore_session: Option<PathBuf>,
         attach: Option<u64>,
         layout: Option<String>,
+        control: Option<ControlLaunch>,
     },
 }
 
@@ -218,7 +231,12 @@ const HIDDEN: [&str; 1] = ["--mux"];
 const VALUED: [&str; 4] = ["--columns", "--lines", "--restore-session", "--layout"];
 
 /// Internal options followed by a value, left out of the help.
-const HIDDEN_VALUED: [&str; 2] = ["--attach", "--resume"];
+const HIDDEN_VALUED: [&str; 4] = [
+    "--attach",
+    "--resume",
+    ControlLaunch::TOKEN_OPTION,
+    ControlLaunch::START_OPTION,
+];
 
 /// Parses the arguments. `-e` (or `-E`, which keeps the window open once the program
 /// ends) takes every following argument as the program and its arguments, so options
@@ -306,6 +324,7 @@ fn command(args: &[String]) -> Result<Command, String> {
             restore_session: session_file(options)?,
             attach: window(options)?,
             layout,
+            control: control(options)?,
         }
     })
 }
@@ -347,6 +366,18 @@ fn window(options: &[String]) -> Result<Option<u64>, String> {
         Some(Ok(window)) => Ok(Some(window)),
         _ => Err("--attach requires a window number".to_owned()),
     }
+}
+
+/// What the `graphene ctl` that started this window asked, given to `--control-token` and
+/// `--control-start`.
+fn control(options: &[String]) -> Result<Option<ControlLaunch>, String> {
+    let value = |name: &str| {
+        let index = options.iter().position(|arg| arg == name)?;
+        Some(options.get(index + 1).map_or("", String::as_str))
+    };
+    value(ControlLaunch::TOKEN_OPTION)
+        .map(|token| ControlLaunch::parse(token, value(ControlLaunch::START_OPTION)))
+        .transpose()
 }
 
 /// The descriptor given to `--resume`, as the next argument.
@@ -403,6 +434,7 @@ mod tests {
             restore_session: None,
             attach: None,
             layout: None,
+            control: None,
         }
     }
 
@@ -440,6 +472,33 @@ mod tests {
     }
 
     #[test]
+    fn a_window_started_by_ctl_reads_what_it_asked() {
+        let token = "00000000-0000-0000-0000-000000000007";
+        let start = r#"{"title":"-e","launch":{"command":["vim","--help"]}}"#;
+        let list = ["--control-token", token, "--control-start", start];
+        let Ok(Command::Run {
+            program: None,
+            control: Some(control),
+            ..
+        }) = command(&args(&list))
+        else {
+            panic!("not a window started by ctl");
+        };
+        assert_eq!(control, ControlLaunch::parse(token, Some(start)).unwrap());
+        assert_eq!(
+            control.args(),
+            ControlLaunch::parse(token, Some(start)).unwrap().args()
+        );
+        for list in [
+            &["--control-token"][..],
+            &["--control-token", "7"],
+            &["--control-token", token, "--control-start"],
+        ] {
+            assert!(command(&args(list)).is_err(), "{list:?}");
+        }
+    }
+
+    #[test]
     fn help_after_execute_belongs_to_the_program() {
         assert_eq!(
             command(&args(&["-e", "vim", "--help"])),
@@ -450,6 +509,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
     }
@@ -538,6 +598,7 @@ mod tests {
                 restore_session: None,
                 attach: Some(12),
                 layout: None,
+                control: None,
             })
         );
         for option in HIDDEN_VALUED {
@@ -608,6 +669,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
     }
@@ -623,6 +685,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
     }
@@ -638,6 +701,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
     }
@@ -685,6 +749,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
     }
@@ -719,6 +784,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
     }
@@ -749,6 +815,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
         assert_eq!(
@@ -763,6 +830,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
     }
@@ -778,6 +846,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
         // After `-e`, it belongs to the program.
@@ -790,6 +859,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
     }
@@ -832,6 +902,7 @@ mod tests {
                 restore_session: Some(PathBuf::from("/state/sessions/pending-0.json")),
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
         assert!(command(&args(&["--restore-session"])).is_err());
@@ -846,6 +917,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
     }
@@ -875,6 +947,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             })
         );
     }
@@ -944,6 +1017,7 @@ mod tests {
                 restore_session: None,
                 attach: None,
                 layout: None,
+                control: None,
             }))
         );
     }
