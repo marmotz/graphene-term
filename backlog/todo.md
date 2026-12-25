@@ -32,7 +32,7 @@ _terminé — voir [technical.md](features/tmux-control-mode/technical.md)_ — 
 
 ## Assistant IA optionnel ·  [overview](features/ai-assistant/overview.md)
 
-_tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ — 5/11 tasks done
+_tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ — 6/11 tasks done
 
 | Done | Issue                                                       | Title                                                       | Blocked by                   |
 |------|-------------------------------------------------------------|-------------------------------------------------------------|------------------------------|
@@ -41,7 +41,7 @@ _tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ �
 | [x]  | [#344](https://github.com/marmotz/graphene-term/issues/344) | feat(platform): store secrets in the system keychain        | —                            |
 | [x]  | [#345](https://github.com/marmotz/graphene-term/issues/345) | feat(assistant): call OpenAI-compatible and Anthropic APIs  | #342, #343, #344             |
 | [ ]  | [#346](https://github.com/marmotz/graphene-term/issues/346) | feat(assistant): answer with Claude Code                    | #345                         |
-| [ ]  | [#347](https://github.com/marmotz/graphene-term/issues/347) | feat(assistant): answer with Codex                          | #346                         |
+| [x]  | [#347](https://github.com/marmotz/graphene-term/issues/347) | feat(assistant): answer with Codex                          | #346                         |
 | [ ]  | [#349](https://github.com/marmotz/graphene-term/issues/349) | feat(assistant): add the side panel                         | #342, #345, #399             |
 | [ ]  | [#350](https://github.com/marmotz/graphene-term/issues/350) | feat(assistant): insert suggested commands at the prompt    | #349                         |
 | [ ]  | [#351](https://github.com/marmotz/graphene-term/issues/351) | feat(assistant): explain and fix a command from its block   | #349, #341                   |

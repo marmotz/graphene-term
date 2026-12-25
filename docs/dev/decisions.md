@@ -1311,6 +1311,18 @@ It adds by itself the e-mail of the account, the working directory, the system, 
 the model and the date, which no option removes: `Provider::additions` lists them for the
 preview.
 
+Codex has no option which removes every tool, and no event listing them:
+
+- Its tool features are turned off, and it gets a permission profile which only reads the
+  basic system files. `-s read-only` is not enough: `apply_patch` then confirms a guessed
+  line of any file.
+- The first item which is not a message, a reasoning or a warning kills it.
+- It takes no system prompt: ours leads the text. It adds its own, of several thousand
+  tokens, which the preview tells.
+- It is refused on macOS, where this was not checked.
+- An ignored test replays tool calls against the installed `codex`, with a fake server and an
+  empty home, so without an account: run it before each release.
+
 ### Local or remote: ask Ollama
 
 An API on a local host is local, except that Ollama also serves remote models from

@@ -7,15 +7,17 @@ use super::*;
 use crate::platform::keychain::fake::FakeKeychain;
 
 /// A request as a test server received it.
-struct Received {
-    path: String,
+pub(super) struct Received {
+    pub path: String,
     /// The head, lowercase.
     head: String,
-    body: String,
+    pub body: String,
 }
 
 /// Serves `respond(path)` to each connection, the raw HTTP response.
-fn serve(respond: impl Fn(&str) -> String + Send + 'static) -> (String, mpsc::Receiver<Received>) {
+pub(super) fn serve(
+    respond: impl Fn(&str) -> String + Send + 'static,
+) -> (String, mpsc::Receiver<Received>) {
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
     let address = format!("http://{}", listener.local_addr().expect("address"));
     let (sender, receiver) = mpsc::channel();
@@ -61,7 +63,7 @@ fn response(status: &str, headers: &str, body: &str) -> String {
     )
 }
 
-fn stream(events: &[&str]) -> String {
+pub(super) fn stream(events: &[&str]) -> String {
     let body: String = events
         .iter()
         .map(|data| format!("data: {data}\n\n"))

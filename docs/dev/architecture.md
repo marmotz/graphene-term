@@ -162,6 +162,7 @@ src/
       cli.rs         what the command providers share: search, version, empty directory,
                      standard input, process group
       claude_code.rs the `claude` command: arguments, `stream-json` events, restriction check
+      codex.rs       the `codex` command: options, JSON events, stopped at its first tool
     worker.rs        thread of a request, texts grouped, `UserEvent::Assistant`
   config/
     mod.rs           Config: the model of config.toml, key-by-key parsing and validation

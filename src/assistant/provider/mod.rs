@@ -4,6 +4,7 @@
 pub mod anthropic;
 pub mod claude_code;
 pub mod cli;
+pub mod codex;
 pub mod openai;
 pub mod sse;
 
@@ -87,6 +88,8 @@ pub enum Failure {
     },
     /// The command announced tools or MCP servers, and was stopped.
     Unrestricted,
+    /// The command of this provider cannot be restricted on this system.
+    Unsupported,
     /// The command failed, with what it said.
     Command(String),
 }
@@ -110,6 +113,7 @@ impl fmt::Display for Failure {
                 write!(f, "version {found} of the command is older than {needed}")
             }
             Self::Unrestricted => f.write_str("the command was not limited to answering"),
+            Self::Unsupported => f.write_str("the command is not supported on this system"),
             Self::Command(_) => f.write_str("the command failed"),
         }
     }
@@ -124,6 +128,8 @@ pub enum Addition {
     Shell,
     Model,
     Date,
+    /// Codex adds its own instructions, several thousand tokens.
+    CodexInstructions,
 }
 
 /// What a running request tells. `Done` or `Failed` comes last, and nothing after a
