@@ -52,6 +52,8 @@ pub(super) struct AssistantUi {
     key_status: Option<Result<KeyDone, KeychainError>>,
     test: Test,
     models: Models,
+    /// Whether the list was asked from the offered models, and not from the model.
+    offering: bool,
     /// What is typed to narrow the list of models.
     filter: String,
 }
@@ -272,7 +274,8 @@ impl View {
         };
         let mut remove_key = false;
         let loadable = form.can_load_models(new && providers.contains_key(form.name()));
-        let mut load = false;
+        // Set to whether the list is for the offered models.
+        let mut load = None;
         Grid::new(("settings_ai_provider", state.generation))
             .num_columns(2)
             .spacing([COLUMN_GAP, ROW_GAP])
@@ -374,25 +377,49 @@ impl View {
                         }
                         let idle = !matches!(state.models, Models::Running(..));
                         ui.add_enabled_ui(loadable && idle, |ui| {
-                            load = ui.show_button(label(AiText::ModelsLoad)).clicked();
+                            if ui.show_button(label(AiText::ModelsLoad)).clicked() {
+                                load = Some(false);
+                            }
                         });
                     });
                     show(ui, &form.model, |problem| *problem == Problem::Model);
-                    if !form.kind.is_cli() {
+                    if !form.kind.is_cli() && !state.offering {
                         model_list(
                             ui,
                             lang,
                             &mut state.models,
                             &mut state.filter,
-                            &mut form.model,
-                            &mut form.models,
+                            Pick::Model(&mut form.model),
                         );
                     }
                 });
                 row(ui, AiText::Offered, AiText::OfferedHint, &mut |ui| {
                     model_lines(ui, lang, marks, &mut form.models);
+                    ui.horizontal(|ui| {
+                        if ui.show_button(label(AiText::OfferedAdd)).clicked() {
+                            form.models.push(AiModel::default());
+                        }
+                        if form.kind.is_cli() {
+                            return;
+                        }
+                        let idle = !matches!(state.models, Models::Running(..));
+                        ui.add_enabled_ui(loadable && idle, |ui| {
+                            if ui.show_button(label(AiText::ModelsLoad)).clicked() {
+                                load = Some(true);
+                            }
+                        });
+                    });
                     if problems.contains(&Problem::ModelTwice) {
                         error_label(ui, problem_text(lang, &Problem::ModelTwice));
+                    }
+                    if !form.kind.is_cli() && state.offering {
+                        model_list(
+                            ui,
+                            lang,
+                            &mut state.models,
+                            &mut state.filter,
+                            Pick::Offered(&mut form.models),
+                        );
                     }
                 });
                 row(ui, AiText::Preview, AiText::PreviewHint, &mut |ui| {
@@ -424,7 +451,8 @@ impl View {
         if server(&before) != server(&(form.clone(), state.key.clone())) {
             forget(&mut state.models, &mut state.filter);
         }
-        if load {
+        if let Some(offering) = load {
+            state.offering = offering;
             let id = request_id();
             forget(&mut state.models, &mut state.filter);
             state.models = Models::Running(id, Cancel::default());
@@ -578,21 +606,24 @@ fn model_lines(ui: &mut Ui, lang: Lang, marks: &Marks, models: &mut Vec<AiModel>
     if let Some(index) = removed {
         models.remove(index);
     }
-    if ui.show_button(label(AiText::OfferedAdd)).clicked() {
-        models.push(AiModel::default());
-    }
 }
 
-/// Under the model field: the wait for the list of models, why there is none, or the
-/// list, narrowed by its filter. A model chosen in it fills the field and closes it; one
-/// ticked in it is offered in the panel.
+/// What the list of models is shown for.
+enum Pick<'a> {
+    /// Choosing a name fills the field and closes the list.
+    Model(&'a mut String),
+    /// Ticking a name offers it in the panel, and the list stays.
+    Offered(&'a mut Vec<AiModel>),
+}
+
+/// Under the button that asked for them: the wait for the list of models, why there is
+/// none, or the list, narrowed by its filter.
 fn model_list(
     ui: &mut Ui,
     lang: Lang,
     models: &mut Models,
     filter: &mut String,
-    model: &mut String,
-    offered: &mut Vec<AiModel>,
+    mut pick: Pick<'_>,
 ) {
     let label = |text: AiText| i18n::text(lang, &Msg::AiSettings(text));
     let names = match models {
@@ -616,7 +647,7 @@ fn model_list(
     }
     ui.add(field(filter).hint_text(label(AiText::ModelsFilter)));
     let wanted = filter.trim().to_lowercase();
-    let mut chosen = None;
+    let mut chosen = false;
     let mut matching = names
         .iter()
         .filter(|name| name.to_lowercase().contains(&wanted))
@@ -630,30 +661,33 @@ fn model_list(
         .max_height(MODELS_HEIGHT)
         .show(ui, |ui| {
             for name in matching {
-                ui.horizontal(|ui| {
-                    let at = offered.iter().position(|line| line.name.trim() == name);
-                    let mut ticked = at.is_some();
-                    if ui.checkbox(&mut ticked, UiText::user("")).changed() {
-                        match at {
-                            Some(index) => {
-                                offered.remove(index);
-                            }
-                            None => offered.push(AiModel {
-                                name: name.clone(),
-                                images: false,
-                            }),
+                let text = UiText::user(name.as_str());
+                match &mut pick {
+                    Pick::Model(model) => {
+                        if ui.show_selectable(name == *model, text).clicked() {
+                            model.clone_from(name);
+                            chosen = true;
                         }
                     }
-                    let selected = name == model;
-                    let text = UiText::user(name.as_str());
-                    if ui.show_selectable(selected, text).clicked() {
-                        chosen = Some(name.clone());
+                    Pick::Offered(offered) => {
+                        let at = offered.iter().position(|line| line.name.trim() == name);
+                        let mut ticked = at.is_some();
+                        if ui.checkbox(&mut ticked, text).changed() {
+                            match at {
+                                Some(index) => {
+                                    offered.remove(index);
+                                }
+                                None => offered.push(AiModel {
+                                    name: name.clone(),
+                                    images: false,
+                                }),
+                            }
+                        }
                     }
-                });
+                }
             }
         });
-    if let Some(name) = chosen {
-        *model = name;
+    if chosen {
         *models = Models::Idle;
         filter.clear();
     }

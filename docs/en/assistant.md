@@ -40,7 +40,7 @@ A command has no such list: leave **Model** empty for its default. Claude Code a
 alias such as `sonnet` or `opus`, or a full name such as `claude-sonnet-5-6`.
 
 The **Model** of a provider is the one asked by default. **Offered models** adds others to
-choose in the panel, without setting the provider up again: tick them in the loaded list, or type
+choose in the panel, without setting the provider up again: click **Load models** on that line and tick them, or type
 their names with **Add a model** (the only way for a command). Tick **Accepts images** for a model
 that reads them.
 

@@ -42,8 +42,8 @@ Un comando no tiene esa lista: deje **Modelo** vacío para su modelo predetermin
 acepta también un alias como `sonnet` u `opus`, o un nombre completo como `claude-sonnet-5-6`.
 
 El **Modelo** de un proveedor es el que se le pide de forma predeterminada. **Modelos propuestos**
-añade otros para elegir en el panel, sin volver a configurar el proveedor: márquelos en la lista
-cargada, o escriba sus nombres con **Añadir un modelo** (la única forma para un comando). Marque
+añade otros para elegir en el panel, sin volver a configurar el proveedor: pulse **Cargar modelos** en esa línea y márquelos,
+o escriba sus nombres con **Añadir un modelo** (la única forma para un comando). Marque
 **Acepta imágenes** en un modelo que sepa leerlas.
 
 **Cabeceras HTTP** añade cabeceras a cada petición, para un servicio que las exija. Sus valores

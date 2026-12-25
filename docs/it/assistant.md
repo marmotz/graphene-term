@@ -42,7 +42,7 @@ accetta anche un alias come `sonnet` o `opus`, o un nome completo come `claude-s
 
 Il **Modello** di un fornitore è quello richiesto per impostazione predefinita. **Modelli
 proposti** ne aggiunge altri da scegliere nel pannello, senza configurare di nuovo il fornitore:
-spuntali nell’elenco caricato, oppure scrivi i loro nomi con **Aggiungi un modello** (l’unico modo
+clicca **Carica i modelli** su quella riga e spuntali, oppure scrivi i loro nomi con **Aggiungi un modello** (l’unico modo
 per un comando). Spunta **Accetta immagini** per un modello che le sa leggere.
 
 **Intestazioni HTTP** aggiunge intestazioni a ogni richiesta, per un servizio che le richiede. I

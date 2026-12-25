@@ -45,8 +45,8 @@ akzeptiert auch einen Alias wie `sonnet` oder `opus` oder einen vollständigen N
 `claude-sonnet-5-6`.
 
 Das **Modell** eines Anbieters ist das standardmäßig angefragte. **Angebotene Modelle** fügt
-weitere zur Auswahl im Panel hinzu, ohne den Anbieter erneut einzurichten: Haken Sie sie in der
-geladenen Liste an oder tippen Sie ihre Namen mit **Modell hinzufügen** ein (bei einem Befehl der
+weitere zur Auswahl im Panel hinzu, ohne den Anbieter erneut einzurichten: Klicken Sie in dieser Zeile auf
+**Modelle laden** und haken Sie sie an, oder tippen Sie ihre Namen mit **Modell hinzufügen** ein (bei einem Befehl der
 einzige Weg). Haken Sie bei einem Modell, das Bilder lesen kann, **Nimmt Bilder an** an.
 
 **HTTP-Header** fügt jeder Anfrage Header hinzu, für einen Dienst, der sie verlangt. Ihre Werte

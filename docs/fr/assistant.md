@@ -44,7 +44,7 @@ Claude Code accepte aussi un alias comme `sonnet` ou `opus`, ou un nom complet c
 
 Le **Modèle** d’un fournisseur est celui qui lui est demandé par défaut. **Modèles proposés** en
 ajoute d’autres à choisir dans le panneau, sans configurer le fournisseur une seconde fois :
-cochez-les dans la liste chargée, ou saisissez leurs noms avec **Ajouter un modèle** (la seule façon
+cliquez sur **Charger les modèles** sous cette ligne et cochez-les, ou saisissez leurs noms avec **Ajouter un modèle** (la seule façon
 pour une commande). Cochez **Accepte les images** pour un modèle qui sait en lire.
 
 **En-têtes HTTP** ajoute des en-têtes à chaque demande, pour un service qui les exige. Leurs

@@ -6965,30 +6965,48 @@ mod tests {
         });
         let (_, texts) = run(&mut view, Vec::new());
         assert!(rect_of(&texts, "model-a").bottom() <= rect_of(&texts, "model-b").top());
-        // The box before a name offers it in the panel, and keeps the list open.
+        // Chosen for the model: in the field, without the list.
+        click(&mut view, "model-b");
         let (_, texts) = run(&mut view, Vec::new());
-        let name = rect_of(&texts, "model-a");
-        let ticked = egui::pos2(name.left() - 18.0, name.center().y);
-        let button = |pressed| egui::Event::PointerButton {
-            pos: ticked,
-            button: egui::PointerButton::Primary,
-            pressed,
-            modifiers: egui::Modifiers::default(),
+        assert_eq!(count(&texts, "model-b"), 1);
+        assert_eq!(count(&texts, "model-a"), 0);
+
+        // Asked from the offered models: ticking a name offers it, and the list stays.
+        let load_offered = |view: &mut View| {
+            let (_, texts) = run(view, Vec::new());
+            let at = texts
+                .iter()
+                .filter(|(text, _)| *text == assistant_text(AiText::ModelsLoad))
+                .map(|(_, rect)| rect.center())
+                .max_by(|a, b| a.y.total_cmp(&b.y))
+                .expect("a button");
+            let button = |pressed| egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::default(),
+            };
+            run(view, vec![egui::Event::PointerMoved(at), button(true)]);
+            run(view, vec![button(false)]).0
         };
-        run(
-            &mut view,
-            vec![egui::Event::PointerMoved(ticked), button(true)],
-        );
-        run(&mut view, vec![button(false)]);
+        let edits = load_offered(&mut view);
+        let [AssistantOp::Models { id, .. }] = edits.assistant_ops.as_slice() else {
+            panic!("{:?}", edits.assistant_ops);
+        };
+        view.assistant_reply(Reply::Models {
+            id: *id,
+            result: Ok(vec!["model-a".into(), "model-c".into()]),
+        });
+        run(&mut view, Vec::new());
+        let (_, texts) = run(&mut view, Vec::new());
+        let add = rect_of(&texts, &assistant_text(AiText::OfferedAdd));
+        assert!(add.bottom() <= rect_of(&texts, "model-a").top());
+        click(&mut view, "model-a");
         let (_, texts) = run(&mut view, Vec::new());
         assert_eq!(count(&texts, &assistant_text(AiText::OfferedImages)), 1);
         // Its line, then the list still there.
         assert_eq!(count(&texts, "model-a"), 2);
-        click(&mut view, "model-b");
-        let (_, texts) = run(&mut view, Vec::new());
-        // In the field, without the list.
-        assert_eq!(count(&texts, "model-b"), 1);
-        assert_eq!(count(&texts, "model-a"), 1);
+        assert_eq!(count(&texts, "model-c"), 1);
 
         // A list which is no longer waited for is cancelled.
         let (_, cancel) = view.start_models_for_tests();
