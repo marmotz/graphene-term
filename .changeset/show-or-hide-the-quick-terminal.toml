@@ -1,0 +1,22 @@
+type = "feature"
+guide = "remote-control.md#show-and-hide-the-quick-terminal"
+
+en = """
+Show or hide the quick terminal from a script: `graphene ctl show --match kind:quick` brings it up, starting it if needed, and `graphene ctl hide --match kind:quick` puts it away, whatever its state.
+"""
+
+fr = """
+Affichez ou masquez le quick terminal depuis un script : `graphene ctl show --match kind:quick` le fait apparaître, en le démarrant au besoin, et `graphene ctl hide --match kind:quick` le masque, quel que soit son état.
+"""
+
+es = """
+Muestre u oculte el quick terminal desde un script: `graphene ctl show --match kind:quick` lo hace aparecer, iniciándolo si es necesario, y `graphene ctl hide --match kind:quick` lo oculta, sea cual sea su estado.
+"""
+
+de = """
+Blenden Sie das Quick terminal aus einem Skript ein oder aus: `graphene ctl show --match kind:quick` zeigt es an und startet es bei Bedarf, `graphene ctl hide --match kind:quick` blendet es aus, unabhängig von seinem Zustand.
+"""
+
+it = """
+Mostra o nascondi il quick terminal da uno script: `graphene ctl show --match kind:quick` lo fa apparire, avviandolo se serve, e `graphene ctl hide --match kind:quick` lo nasconde, qualunque sia il suo stato.
+"""

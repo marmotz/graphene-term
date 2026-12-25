@@ -74,6 +74,7 @@ enum Verb {
     SendKey,
     GetText,
     Show,
+    Hide,
     Watch,
 }
 
@@ -84,7 +85,7 @@ impl Verb {
     }
 }
 
-const ACTIONS: [ActionSpec; 11] = [
+const ACTIONS: [ActionSpec; 12] = [
     ActionSpec {
         verb: Verb::List,
         name: "list",
@@ -199,10 +200,21 @@ Prints the text of the target pane: its screen, or what one of these options ask
         verb: Verb::Show,
         name: "show",
         usage: "[target] [options]",
-        summary: "Open a detached window again",
+        summary: "Show the quick terminal, or open a detached window again",
         help: "\
 Opens the target window again when it is detached, with its programs still running. Does
-nothing to a window already open.
+nothing to a window already open. With --match kind:quick, shows the quick terminal,
+starting it if needed; one already shown stays so and takes the focus.
+",
+    },
+    ActionSpec {
+        verb: Verb::Hide,
+        name: "hide",
+        usage: "[target] [options]",
+        summary: "Hide the quick terminal",
+        help: "\
+Hides the quick terminal, whose programs go on: --match kind:quick designates it. Does
+nothing when it is already hidden. No other window can be hidden.
 ",
     },
     ActionSpec {
@@ -501,6 +513,7 @@ impl Extras {
                 ansi: self.ansi,
             },
             Verb::Show => Action::Show,
+            Verb::Hide => Action::Hide,
             Verb::Watch => Action::Watch {
                 events: self.events,
             },
@@ -594,13 +607,12 @@ pub fn output(reply: Reply, json: bool) -> String {
         Reply::Block(block) if json => to_json(&block),
         Reply::Block(block) => block_lines(&block),
         // The server asks the windows for the first one, and never forwards it; the
-        // client answers the next two itself.
-        Reply::Described(_) | Reply::Open { .. } | Reply::Attach { .. } | Reply::Done if json => {
-            "{}\n".to_owned()
-        }
-        Reply::Described(_) | Reply::Open { .. } | Reply::Attach { .. } | Reply::Done => {
-            String::new()
-        }
+        // client answers the next three itself.
+        Reply::Described(_)
+        | Reply::Open { .. }
+        | Reply::Attach { .. }
+        | Reply::StartQuick
+        | Reply::Done => if json { "{}\n" } else { "" }.to_owned(),
     }
 }
 
@@ -787,6 +799,7 @@ fn pane_details(pane: &PaneInfo) -> String {
 fn window_marks(window: &WindowInfo) -> Vec<&'static str> {
     [
         (window.kind == Kind::Quick, "quick terminal"),
+        (window.hidden, "hidden"),
         (window.focused, "focused"),
         (!window.attached, "detached"),
         (!window.controllable, "too old to be controlled"),
@@ -1050,6 +1063,9 @@ mod tests {
     fn show_takes_a_target_and_no_option() {
         assert_eq!(action(&["show", "--window", ID]), (Action::Show, false));
         assert_eq!(output(Reply::Done, false), "");
+        let quick = action(&["hide", "--match", "kind:quick"]);
+        assert_eq!(quick, (Action::Hide, false));
+        assert!(parsed(&["hide", "--title", "a"]).is_err());
     }
 
     #[test]
@@ -1253,6 +1269,13 @@ mod tests {
         let mut kept = window(7, None, vec![tab(8, "", 0, vec![pane(9, "", "/", None)])]);
         kept.attached = false;
         kept.kind = Kind::Quick;
+        let mut quick = window(
+            11,
+            None,
+            vec![tab(12, "", 0, vec![pane(13, "", "/", None)])],
+        );
+        quick.kind = Kind::Quick;
+        quick.hidden = true;
         let silent = WindowInfo {
             id: Uuid::from_u128(10),
             attached: true,
@@ -1260,7 +1283,7 @@ mod tests {
             ..WindowInfo::default()
         };
         Snapshot {
-            windows: vec![shown, kept, silent],
+            windows: vec![shown, kept, silent, quick],
         }
     }
 
@@ -1281,6 +1304,9 @@ window #7  [quick terminal, detached]
 └─ tab #8  [active]
    └─ pane #9  cwd:/  [active]
 window #a  [not responding]
+window #b  [quick terminal, hidden]
+└─ tab #c  [active]
+   └─ pane #d  cwd:/  [active]
 "
         );
         assert_eq!(output(Reply::Windows(Snapshot::default()), false), "");
@@ -1311,5 +1337,7 @@ window #a  [not responding]
             })
         );
         assert_eq!(json["windows"][1]["kind"], "quick");
+        assert_eq!(window["hidden"], false);
+        assert_eq!(json["windows"][3]["hidden"], true);
     }
 }

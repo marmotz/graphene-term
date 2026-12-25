@@ -16,6 +16,7 @@ use crate::mux::control::{
     Action, ControlError, Created, Focused, Kind, PaneInfo, PaneLaunch, Reply, Share, SplitSide,
     TabInfo, Target, TextRange, WindowInfo, text,
 };
+use crate::quick_terminal::QuickCommand;
 use crate::renderer::chrome::dialog;
 use crate::settings::is_wayland;
 use crate::terminal::PaneId;
@@ -60,9 +61,12 @@ impl Session {
             Action::GetText { range, ansi } => {
                 place().and_then(|place| self.remote_read(place, range, ansi))
             }
-            Action::List
+            // Done by the application, which holds the state of the quick terminal.
+            Action::Show | Action::Hide if self.quick => Ok(Reply::Done),
+            Action::Show
+            | Action::Hide
+            | Action::List
             | Action::NewWindow { .. }
-            | Action::Show
             | Action::Watch { .. }
             | Action::Unknown => Err(ControlError::Unsupported),
         };
@@ -245,9 +249,9 @@ impl Session {
     /// The state of this window. The server adds what it knows itself: the id of the
     /// window, the directories and the programs of its panes.
     fn describe(&self, mode: WindowMode) -> WindowInfo {
-        let kind = match mode {
-            WindowMode::Normal => Kind::Normal,
-            WindowMode::Quick(_) => Kind::Quick,
+        let (kind, hidden) = match mode {
+            WindowMode::Normal => (Kind::Normal, false),
+            WindowMode::Quick(state) => (Kind::Quick, !state.shown),
         };
         let focused = self.has_focus(mode);
         let focused_at = if focused {
@@ -257,6 +261,7 @@ impl Session {
         };
         WindowInfo {
             kind,
+            hidden,
             focused,
             focused_at_ms: focused_at.map(unix_ms),
             tabs: tabs(&self.workspace, |pane| {
@@ -339,6 +344,16 @@ impl Session {
         shape(&self.workspace, self.has_focus(mode), |pane| {
             pane.terminal.uuid()
         })
+    }
+}
+
+/// What `action` first does to the quick terminal: hidden, it has nothing to give the
+/// focus to.
+pub(super) fn quick_command(action: &Action) -> Option<QuickCommand> {
+    match action {
+        Action::Focus | Action::Show => Some(QuickCommand::Show),
+        Action::Hide => Some(QuickCommand::Hide),
+        _ => None,
     }
 }
 
@@ -662,5 +677,14 @@ mod tests {
     fn times_count_from_the_epoch() {
         assert_eq!(unix_ms(UNIX_EPOCH + Duration::from_millis(1500)), 1500);
         assert_eq!(unix_ms(UNIX_EPOCH - Duration::from_secs(1)), 0);
+    }
+
+    #[test]
+    fn only_what_shows_or_hides_the_quick_terminal_does() {
+        assert_eq!(quick_command(&Action::Focus), Some(QuickCommand::Show));
+        assert_eq!(quick_command(&Action::Show), Some(QuickCommand::Show));
+        assert_eq!(quick_command(&Action::Hide), Some(QuickCommand::Hide));
+        assert_eq!(quick_command(&Action::Close), None);
+        assert_eq!(quick_command(&Action::Describe), None);
     }
 }

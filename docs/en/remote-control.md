@@ -34,6 +34,7 @@ the program. The marks in brackets tell what is special:
 | `focused`                 | The window has the keyboard focus                                    |
 | `active`                  | The tab shown by the window, the pane with the focus in its tab      |
 | `quick terminal`          | The window is the [quick terminal](quick-terminal.md)                |
+| `hidden`                  | The quick terminal is running, but not on the screen                 |
 | `detached`                | The window is closed, its programs kept in the background            |
 | `not responding`          | The window did not answer within 2 seconds: its tabs are not listed  |
 | `too old to be controlled` | The window runs a version without remote control: its tabs are not listed |
@@ -72,7 +73,8 @@ prints an error and exits with the code 1.
 take a single target, except `new-window`, which takes none:
 
 - Without a target, they apply to the pane the command runs in, or, outside Graphene, to
-  the active pane of the window that had the focus last.
+  the active pane of the window that had the focus last. A hidden
+  [quick terminal](quick-terminal.md) comes after the windows on the screen.
 - A window stands for its active tab, and a tab for its active pane.
 - When `--match` finds several targets, nothing is done: the error lists them with their
   ids.
@@ -90,8 +92,9 @@ target pane in two. The new pane runs the program written after `--`, or your sh
 one, and takes the focus.
 
 `new-window` starts Graphene when it is not running. So does `new-tab` without a target,
-which opens a window when none is open. The window opens next to the detached ones, without
-taking them back, and stays out of the [saved session](configuration.md#window).
+which opens a window when none is on the screen, even with a hidden quick terminal. The
+window opens next to the detached ones, without taking them back, and stays out of the
+[saved session](configuration.md#window).
 
 | Option               | Action             | Effect                                                                            |
 |----------------------|--------------------|-----------------------------------------------------------------------------------|
@@ -184,11 +187,31 @@ graphene ctl show --match title:build
 - `send-text`, `send-key` and `get-text` work as in an open window.
 - `close` stops the programs of the pane, tab or window, whatever `on_close` says.
 - `show` opens the window again, with its programs still running. A window already open is
-  left as it is, but `show` is refused on an open [quick terminal](quick-terminal.md).
+  left as it is.
 - `new-tab`, `split` and `focus` are refused: `show` the window first.
 
 `get-text` and `send-key` go through all the output kept for the pane: after a very long
 output, they may take a few seconds. They are given up with an error after 10 seconds.
+
+## Show and hide the quick terminal
+
+```bash
+graphene ctl show --match kind:quick
+graphene ctl hide --match kind:quick
+```
+
+The [quick terminal](quick-terminal.md) answers as any other window, with `kind:quick` to
+designate it. Two actions show it and hide it:
+
+- `show` slides it in and gives it the focus. When it is not running, `show` starts it,
+  and Graphene with it. It needs to be
+  [enabled](quick-terminal.md#enable-the-quick-terminal).
+- `hide` slides it out; its programs go on. It fails when the quick terminal is not
+  running, and on any other window.
+
+Unlike `graphene --quick-toggle`, they may be repeated: `show` never hides a quick terminal
+that shows, and `hide` never shows it. While it is hidden, the other actions work in it
+without showing it, except `focus`.
 
 ## Watch what happens
 
@@ -219,6 +242,8 @@ command-finished  window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04  tab 0197a3c2-5f12
 - A window that opens or closes with its tabs and panes only gives the event of the window.
 - `pane-exited` comes before the `pane-closed` of its pane, or the `window-closed` of its
   window. A pane that you close gives no `pane-exited`.
+- Showing the quick terminal gives `focus-changed` once it has the focus; hiding it gives no
+  event of its own.
 - A pane moved to another tab neither opens nor closes; only its tab may.
 - In a detached window, the commands are not followed: only the programs that end and what
   closes are told.
@@ -245,7 +270,7 @@ graphene ctl list --json
 
 | Object | Fields                                                                             |
 |--------|------------------------------------------------------------------------------------|
-| Window | `id`, `kind` (`normal` or `quick`), `title`, `attached` (`false` when detached), `focused`, `focused_at_ms` (last focus, in milliseconds since 1970, or `null`), `controllable`, `responding`, `tabs` |
+| Window | `id`, `kind` (`normal` or `quick`), `title`, `attached` (`false` when detached), `hidden` (`true` for a hidden quick terminal), `focused`, `focused_at_ms` (last focus, in milliseconds since 1970, or `null`), `controllable`, `responding`, `tabs` |
 | Tab    | `id`, `title`, `active`, `panes`                                                   |
 | Pane   | `id`, `title`, `cwd` and `command` (`null` when unknown), `active`                 |
 
@@ -270,7 +295,7 @@ Errors go to the standard error, and the exit code tells them apart:
 | 0    | Done                                                                                 |
 | 1    | Refused: nothing or several targets match, or the action cannot be done              |
 | 2    | Wrong arguments                                                                      |
-| 3    | Graphene is not running, and only `new-window` and `new-tab` start it; or it stopped during `watch` |
+| 3    | Graphene is not running, and only `new-window`, `new-tab` and `show --match kind:quick` start it; or it stopped during `watch` |
 | 4    | Remote control is turned off                                                         |
 
 ## Turn it off

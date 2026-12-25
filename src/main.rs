@@ -46,13 +46,14 @@ fn dispatch(command: Command) -> anyhow::Result<()> {
         },
         Command::Quick {
             hidden,
+            show,
             restore_session,
             attach,
         } => {
             graphene::start_perf_clock();
             env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn"))
                 .init();
-            match graphene::run_quick(hidden, restore_session, attach)? {
+            match graphene::run_quick(hidden, show, restore_session, attach)? {
                 0 => Ok(()),
                 code => {
                     if let Some(message) = graphene::quick_exit_message(code) {
@@ -137,10 +138,12 @@ enum Command {
     /// Quits the quick terminal when it runs.
     QuickQuit,
     /// Runs the resident quick terminal process (internal, started by `QuickToggle`),
-    /// its window hidden until a command shows it when `hidden`. `restore_session` and
-    /// `attach` are the window it reopens, as for `Run`.
+    /// its window hidden until a command shows it when `hidden`. With `show` (`--show`,
+    /// internal, left out of the help), one that runs already is shown, not toggled.
+    /// `restore_session` and `attach` are the window it reopens, as for `Run`.
     Quick {
         hidden: bool,
+        show: bool,
         restore_session: Option<PathBuf>,
         attach: Option<u64>,
     },
@@ -225,7 +228,7 @@ const FLAGS: [&str; 9] = [
 ];
 
 /// Internal options without a value, left out of the help.
-const HIDDEN: [&str; 1] = ["--mux"];
+const HIDDEN: [&str; 2] = ["--mux", "--show"];
 
 /// Options followed by a value, checked by `count` and `value`.
 const VALUED: [&str; 4] = ["--columns", "--lines", "--restore-session", "--layout"];
@@ -310,6 +313,7 @@ fn command(args: &[String]) -> Result<Command, String> {
     } else if options.iter().any(|arg| arg == "--quick") {
         Command::Quick {
             hidden: options.iter().any(|arg| arg == "--hidden"),
+            show: options.iter().any(|arg| arg == "--show"),
             restore_session: session_file(options)?,
             attach: window(options)?,
         }
@@ -628,6 +632,7 @@ mod tests {
     fn quick(hidden: bool, restore_session: Option<&str>, attach: Option<u64>) -> Command {
         Command::Quick {
             hidden,
+            show: false,
             restore_session: restore_session.map(PathBuf::from),
             attach,
         }
@@ -659,6 +664,8 @@ mod tests {
             command(&args(&["--quick", "--hidden"])),
             Ok(quick(true, None, None))
         );
+        let shown = command(&args(&["--quick", "--show"]));
+        assert!(matches!(shown, Ok(Command::Quick { show: true, .. })));
         // `--hidden` alone is not an option of an ordinary window.
         assert_eq!(
             command(&args(&["--hidden"])),

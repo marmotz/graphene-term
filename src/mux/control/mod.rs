@@ -106,8 +106,11 @@ pub enum Action {
         ansi: bool,
     },
     /// Opens a detached window again, answered by [`Reply::Attach`] then
-    /// [`Reply::Done`]; at once by the latter for a window already open.
+    /// [`Reply::Done`]; at once by the latter for a window already open. Shows the quick
+    /// terminal, answered by [`Reply::StartQuick`] when it does not run.
     Show,
+    /// Hides the quick terminal, answered by [`Reply::Done`].
+    Hide,
     /// Tells what happens in the windows, answered by [`Reply::Done`] then by one
     /// [`ControlEvent`](crate::mux::protocol::ServerMessage::ControlEvent) for each event
     /// until the connection closes, or an error.
@@ -253,6 +256,16 @@ impl Target {
             || !self.filters.is_empty()
     }
 
+    /// Whether it designates the quick terminal, whichever it is, by its kind alone.
+    pub fn is_quick_terminal(&self) -> bool {
+        let by_kind = |filter: &Filter| *filter == Filter::Kind(Kind::Quick);
+        self.window.is_none()
+            && self.tab.is_none()
+            && self.pane.is_none()
+            && !self.filters.is_empty()
+            && self.filters.iter().all(by_kind)
+    }
+
     /// What the conditions designate, for an action that takes a pane, a tab or a
     /// window: the smallest of them. The filters read the panes, except the kind, which
     /// is the one of a window. A pane without any condition.
@@ -330,6 +343,9 @@ pub enum Reply {
         window: u64,
         kind: Kind,
     },
+    /// The command is to start the quick terminal, which does not run. Nothing follows:
+    /// the command sees by itself when it listens.
+    StartQuick,
     Created(Created),
     Focused(Focused),
     /// The text of the screen or of the history. The name of the field is the one of
@@ -412,6 +428,12 @@ pub enum ControlError {
     WindowTooOld,
     /// The window is kept in the background, where the action cannot be done.
     Detached,
+    /// The window to hide is not the quick terminal.
+    NotQuick,
+    /// The quick terminal to hide does not run.
+    NoQuick,
+    /// Another quick terminal than the detached one to open again is running.
+    QuickRunning,
     /// The pane is too small for the split.
     NoRoom,
     /// The program of the new pane could not be started.
@@ -477,6 +499,13 @@ impl fmt::Display for ControlError {
             Self::Detached => f.write_str(
                 "the window is detached: open it again with 'show' to do this action in it",
             ),
+            Self::NotQuick => f.write_str(
+                "only the quick terminal can be hidden; choose it with --match kind:quick",
+            ),
+            Self::NoQuick => f.write_str("the quick terminal is not running"),
+            Self::QuickRunning => {
+                f.write_str("another quick terminal is running, and there is only one at a time")
+            }
             Self::NoRoom => f.write_str("the pane is too small to be split this way"),
             Self::SpawnFailed => f.write_str("the program of the new pane cannot be started"),
             Self::NoDirectory { path } => {
@@ -523,6 +552,8 @@ pub struct WindowInfo {
     pub title: String,
     /// `false` for a window kept in the background without being shown.
     pub attached: bool,
+    /// `true` for a quick terminal that is running but not on the screen.
+    pub hidden: bool,
     pub focused: bool,
     /// When it last had the focus, in milliseconds since the Unix epoch.
     pub focused_at_ms: Option<u64>,
@@ -675,6 +706,11 @@ pub(crate) mod tests {
         assert_eq!(target(id, id, id, &[]).level(), Level::Pane);
         let by_kind = target(None, None, None, std::slice::from_ref(&quick));
         assert_eq!(by_kind.level(), Level::Window);
+        assert!(by_kind.is_quick_terminal());
+        assert!(!target(None, None, None, &[]).is_quick_terminal());
+        assert!(!target(id, None, None, std::slice::from_ref(&quick)).is_quick_terminal());
+        let both = [quick.clone(), title.clone()];
+        assert!(!target(None, None, None, &both).is_quick_terminal());
         assert_eq!(target(id, None, None, &[quick, title]).level(), Level::Pane);
     }
 

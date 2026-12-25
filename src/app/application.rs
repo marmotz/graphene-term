@@ -27,7 +27,7 @@ use crate::i18n::Lang;
 use crate::input::ime::Composition;
 use crate::input::keybindings::Keybindings;
 use crate::input::mouse;
-use crate::mux::control::{Action, ControlLaunch};
+use crate::mux::control::ControlLaunch;
 use crate::perf;
 use crate::platform::notifications::limit::Bucket;
 use crate::platform::notifications::{self, Badge};
@@ -65,7 +65,7 @@ use super::layouts::{Opening, opening, restored_pane};
 use super::panes::{PaneStart, launch_spec, with_program};
 use super::quick::{QuickState, WindowMode};
 use super::restart::Plan;
-use super::{APPEARANCE_STARTUP_WAIT, DEFAULT_TITLE, Session, hotkey, quick, redraw};
+use super::{APPEARANCE_STARTUP_WAIT, DEFAULT_TITLE, Session, control, hotkey, quick, redraw};
 
 /// Window size asked on the command line, in cells of the first pane's grid. A
 /// dimension left unset keeps the size from the configuration.
@@ -1047,12 +1047,10 @@ impl ApplicationHandler<UserEvent> for App {
             | UserEvent::NotificationClicked(_)
             | UserEvent::ExportPath { .. } => {}
         }
-        // Hidden, the quick terminal has nothing to give the focus to.
         if let UserEvent::Control(command) = &event
-            && command.action == Action::Focus
-            && self.quick_state().is_some()
+            && let Some(command) = control::quick_command(&command.action)
         {
-            self.quick_command(event_loop, QuickCommand::Show);
+            self.quick_command(event_loop, command);
         }
         let Some(session) = self.session.as_mut() else {
             return;
@@ -1404,6 +1402,7 @@ fn quick_allowed(config: &Config) -> Option<i32> {
 /// Runs the quick terminal process: see [`crate::run_quick`].
 pub fn run_quick(
     hidden: bool,
+    show: bool,
     restore_session: Option<PathBuf>,
     attach: Option<u64>,
 ) -> anyhow::Result<i32> {
@@ -1413,7 +1412,12 @@ pub fn run_quick(
         return Ok(code);
     }
     let dir = config::runtime_dir()?;
-    let Some(lock) = crate::quick_terminal::control::claim(&dir, hidden)? else {
+    let running = match (hidden, show) {
+        (true, _) => None,
+        (false, true) => Some(QuickCommand::Show),
+        (false, false) => Some(QuickCommand::Toggle),
+    };
+    let Some(lock) = crate::quick_terminal::control::claim(&dir, running)? else {
         return Ok(0);
     };
     let mut builder = EventLoop::<UserEvent>::with_user_event();

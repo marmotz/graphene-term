@@ -95,7 +95,7 @@ pub fn narrow(mut snapshot: Snapshot, target: &Target) -> Result<Snapshot, Contr
 /// The one target of an action on a `level`.
 ///
 /// - Without explicit target: the pane the command was started from, else the active
-///   pane of the window that had the focus last.
+///   pane of the window that had the focus last, one that is on the screen first.
 /// - With ids only: that pane, or the active one of the window or tab designated.
 /// - With filters: the pane, tab or window that matches, an error when several do. The
 ///   active pane stands for a window designated by its kind alone.
@@ -112,7 +112,10 @@ pub fn resolve<'a>(
             None => panes(snapshot)
                 .filter(|found| found.tab.active && found.pane.active)
                 // The most recent window when none had the focus: v7 ids are sorted.
-                .max_by_key(|found| (found.window.focused_at_ms, found.window.id))
+                .max_by_key(|Found { window, .. }| {
+                    let on_screen = window.attached && !window.hidden;
+                    (on_screen, window.focused_at_ms, window.id)
+                })
                 .ok_or(ControlError::NotFound),
         };
     }
@@ -325,6 +328,14 @@ mod tests {
         };
         assert_eq!(resolved(&current, Level::Pane), Ok(121));
         assert_eq!(resolved(&Target::default(), Level::Pane), Ok(211));
+        // Out of the screen, it comes last.
+        let without = |change: fn(&mut WindowInfo)| {
+            let mut snapshot = snapshot();
+            change(&mut snapshot.windows[1]);
+            resolve(&snapshot, &Target::default(), Level::Pane).map(|found| found.pane.id)
+        };
+        assert_eq!(without(|quick| quick.hidden = true).ok(), id(112));
+        assert_eq!(without(|quick| quick.attached = false).ok(), id(112));
         let gone = Target {
             current: id(999),
             ..Target::default()

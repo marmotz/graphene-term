@@ -70,15 +70,16 @@ pub fn run(
 /// when `hidden`, and returns its exit code: `4` when the quick terminal is disabled,
 /// `3` under Wayland, where it cannot run.
 /// Exits at once, with `0`, when another quick terminal process runs, after asking it
-/// to toggle its window unless `hidden`.
+/// to toggle its window, or to show it with `show`, unless `hidden`.
 ///
 /// `restore_session` and `attach` are the window it reopens, as for [`run`].
 pub fn run_quick(
     hidden: bool,
+    show: bool,
     restore_session: Option<std::path::PathBuf>,
     attach: Option<u64>,
 ) -> anyhow::Result<i32> {
-    app::run_quick(hidden, restore_session, attach)
+    app::run_quick(hidden, show, restore_session, attach)
 }
 
 /// The message to print for the exit code `code` of [`run_quick`], if any.
@@ -185,8 +186,8 @@ pub fn run_mux(resume: Option<i32>) -> anyhow::Result<()> {
 pub mod mux_protocol {
     pub use crate::mux::control::events::{Change, Event, EventKind};
     pub use crate::mux::control::{
-        Action, BlockStatus, BlockText, ControlError, Created, Focused, Kind, PaneInfo, PaneLaunch,
-        Reply, Request, Share, SplitSide, TabInfo, Target, TextRange, WindowInfo,
+        Action, BlockStatus, BlockText, ControlError, Created, Filter, Focused, Kind, PaneInfo,
+        PaneLaunch, Reply, Request, Share, SplitSide, TabInfo, Target, TextRange, WindowInfo,
     };
     pub use crate::mux::protocol::{
         AttachedPane, AttachedWindow, CONTROL_HANDOFF_FORMAT, ClientMessage, Hello,

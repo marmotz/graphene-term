@@ -36,6 +36,7 @@ programma. Le indicazioni tra parentesi quadre segnalano ciò che è particolare
 | `focused`                 | La finestra ha il focus della tastiera                               |
 | `active`                  | La scheda mostrata dalla finestra, il riquadro con il focus nella sua scheda |
 | `quick terminal`          | La finestra è il [quick terminal](quick-terminal.md)                 |
+| `hidden`                  | Il quick terminal è in esecuzione, ma non è sullo schermo            |
 | `detached`                | La finestra è chiusa, i suoi programmi conservati in background      |
 | `not responding`          | La finestra non ha risposto entro 2 secondi: le sue schede non sono elencate |
 | `too old to be controlled` | La finestra ha una versione senza controllo remoto: le sue schede non sono elencate |
@@ -74,7 +75,8 @@ il comando mostra un errore e termina con il codice 1.
 accettano una sola destinazione, tranne `new-window`, che non ne accetta:
 
 - Senza destinazione, si applicano al riquadro in cui gira il comando o, fuori da Graphene,
-  al riquadro attivo dell'ultima finestra che ha avuto il focus.
+  al riquadro attivo dell'ultima finestra che ha avuto il focus. Un
+  [quick terminal](quick-terminal.md) nascosto viene dopo le finestre sullo schermo.
 - Una finestra indica la sua scheda attiva, e una scheda il suo riquadro attivo.
 - Quando `--match` trova più destinazioni, non viene fatto nulla: l'errore le elenca con i
   loro identificatori.
@@ -91,9 +93,10 @@ graphene ctl split --direction down --ratio 0.3
 `split` taglia in due il riquadro di destinazione. Il nuovo riquadro esegue il programma
 scritto dopo `--`, o la tua shell se non c'è, e prende il focus.
 
-`new-window` avvia Graphene quando non è in esecuzione. Anche `new-tab` senza destinazione,
-che apre una finestra quando nessuna è aperta. La finestra si apre accanto a quelle
-staccate, senza riprenderle, e resta fuori dalla [sessione salvata](configuration.md#window).
+`new-window` avvia Graphene quando non è in esecuzione. Anche `new-tab` senza
+destinazione, che apre una finestra quando nessuna è sullo schermo, anche con un quick
+terminal nascosto. La finestra si apre accanto a quelle staccate, senza riprenderle, e
+resta fuori dalla [sessione salvata](configuration.md#window).
 
 | Opzione              | Azione             | Effetto                                                                           |
 |----------------------|--------------------|-----------------------------------------------------------------------------------|
@@ -188,13 +191,32 @@ graphene ctl show --match title:build
 - `close` ferma i programmi del riquadro, della scheda o della finestra, qualunque sia il
   valore di `on_close`.
 - `show` riapre la finestra, con i suoi programmi ancora in esecuzione. Una finestra già
-  aperta resta com'è, ma `show` viene rifiutato su un
-  [quick terminal](quick-terminal.md) aperto.
+  aperta resta com'è.
 - `new-tab`, `split` e `focus` vengono rifiutati: riapri prima la finestra con `show`.
 
 `get-text` e `send-key` percorrono tutto l'output conservato del riquadro: dopo un output
 molto lungo, possono richiedere qualche secondo. Vengono abbandonati con un errore dopo 10
 secondi.
+
+## Mostrare e nascondere il quick terminal
+
+```bash
+graphene ctl show --match kind:quick
+graphene ctl hide --match kind:quick
+```
+
+Il [quick terminal](quick-terminal.md) risponde come ogni altra finestra, con `kind:quick`
+per indicarlo. Due azioni lo mostrano e lo nascondono:
+
+- `show` lo fa scorrere sullo schermo e gli dà il focus. Quando non è in esecuzione, `show`
+  lo avvia, e Graphene con lui. Deve essere
+  [attivato](quick-terminal.md#attivare-il-quick-terminal).
+- `hide` lo fa scorrere fuori dallo schermo; i suoi programmi continuano. L'azione fallisce
+  quando il quick terminal non è in esecuzione, e su ogni altra finestra.
+
+A differenza di `graphene --quick-toggle`, si possono ripetere: `show` non nasconde mai un
+quick terminal visibile, e `hide` non lo mostra mai. Finché è nascosto, le altre azioni vi
+agiscono senza mostrarlo, tranne `focus`.
 
 ## Seguire ciò che accade
 
@@ -226,6 +248,8 @@ command-finished  window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04  tab 0197a3c2-5f12
   della finestra.
 - `pane-exited` precede il `pane-closed` del suo riquadro, o il `window-closed` della sua
   finestra. Un riquadro che chiudi tu non dà alcun `pane-exited`.
+- Mostrare il quick terminal dà `focus-changed` una volta che ha il focus; nasconderlo non dà
+  alcun evento proprio.
 - Un riquadro spostato in un'altra scheda non si apre né si chiude; può farlo solo la sua
   scheda.
 - In una finestra staccata, i comandi non vengono seguiti: vengono segnalati solo i programmi
@@ -253,7 +277,7 @@ graphene ctl list --json
 
 | Oggetto  | Campi                                                                            |
 |----------|----------------------------------------------------------------------------------|
-| Finestra | `id`, `kind` (`normal` o `quick`), `title`, `attached` (`false` quando è staccata), `focused`, `focused_at_ms` (ultimo focus, in millisecondi dal 1970, o `null`), `controllable`, `responding`, `tabs` |
+| Finestra | `id`, `kind` (`normal` o `quick`), `title`, `attached` (`false` quando è staccata), `hidden` (`true` per un quick terminal nascosto), `focused`, `focused_at_ms` (ultimo focus, in millisecondi dal 1970, o `null`), `controllable`, `responding`, `tabs` |
 | Scheda   | `id`, `title`, `active`, `panes`                                                 |
 | Riquadro | `id`, `title`, `cwd` e `command` (`null` quando sono sconosciuti), `active`      |
 
@@ -278,7 +302,7 @@ Gli errori vanno sullo standard error, e il codice di uscita li distingue:
 | 0      | Fatto                                                                              |
 | 1      | Rifiutato: nessuna o più destinazioni corrispondono, o l'azione è impossibile      |
 | 2      | Argomenti errati                                                                   |
-| 3      | Graphene non è in esecuzione, e solo `new-window` e `new-tab` lo avviano; o si è fermato durante `watch` |
+| 3      | Graphene non è in esecuzione, e solo `new-window`, `new-tab` e `show --match kind:quick` lo avviano; o si è fermato durante `watch` |
 | 4      | Il controllo remoto è disattivato                                                  |
 
 ## Disattivarlo

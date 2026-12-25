@@ -9,14 +9,14 @@ use std::net::Shutdown;
 use std::os::fd::{AsRawFd, BorrowedFd};
 use std::os::unix::net::UnixStream;
 use std::path::Path;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use super::events::{Event, EventKind};
 use super::{Action, ControlError, ControlLaunch, Kind, Reply, Request, Target, WindowStart};
 use crate::mux::client::{ConnectError, Launcher, open_running, receive, send, unexpected};
 use crate::mux::protocol::{CONTROL_HANDOFF_FORMAT, ClientMessage, ServerMessage};
+use crate::quick_terminal::control as quick_terminal;
 
 /// How long the answer may take: longer than the server waits for the windows to describe
 /// themselves, for a detached pane to be replayed, then for the window that took it back
@@ -105,7 +105,7 @@ pub fn read_text(input: impl Read) -> Result<String, Failure> {
 
 /// Asks the server of the runtime folder `dir` for `action` on `target`. A server of an
 /// older version is first handed over to the binary of `launcher`. None is started,
-/// except for an action that opens a window when there is none.
+/// except for an action that opens a window, or the quick terminal, when there is none.
 pub fn request(
     dir: &Path,
     launcher: impl Fn() -> io::Result<Launcher>,
@@ -115,6 +115,7 @@ pub fn request(
     let start = match action {
         Action::NewWindow { .. } => true,
         Action::NewTab { .. } => !target.is_explicit(),
+        Action::Show => target.is_quick_terminal(),
         _ => false,
     };
     let mut stream = connect(dir, &launcher, start)?;
@@ -135,6 +136,11 @@ pub fn request(
             open_window(stream, launcher, &ControlLaunch { token, start }.args())
         }
         Reply::Attach { window, kind } => open_window(stream, launcher, &attach_args(window, kind)),
+        // Not through the server: a quick terminal that is starting, or that runs its
+        // programs itself, is only known by its lock and its socket.
+        Reply::StartQuick => quick_terminal::show(dir)
+            .map(|()| Reply::Done)
+            .map_err(|error| Failure::Window(error.to_string())),
         reply => Ok(reply),
     }
 }
@@ -257,9 +263,13 @@ fn wait_event(stream: &UnixStream, output: BorrowedFd<'_>) -> io::Result<bool> {
 
 /// The arguments of the window that takes back the detached `window`.
 fn attach_args(window: u64, kind: Kind) -> Vec<OsString> {
-    let quick = (kind == Kind::Quick).then(|| "--quick".into());
+    let quick: &[&str] = match kind {
+        Kind::Normal => &[],
+        Kind::Quick => &["--quick", quick_terminal::SHOW_OPTION],
+    };
     quick
-        .into_iter()
+        .iter()
+        .map(OsString::from)
         .chain(["--attach".into(), window.to_string().into()])
         .collect()
 }
@@ -279,23 +289,36 @@ fn open_window(
     let mut window = launcher()
         .and_then(|launcher| launcher.open_window(args))
         .map_err(|error| Failure::Window(format!("cannot start the new window: {error}")))?;
-    let ended = Arc::new(AtomicBool::new(false));
+    let quick = args.first().is_some_and(|arg| arg == "--quick");
+    let ended = Arc::new(OnceLock::new());
     let tell = ended.clone();
     std::thread::spawn(move || {
-        if let Err(error) = window.wait() {
-            log::debug!("cannot wait for the new window: {error}");
-            return;
-        }
+        let status = match window.wait() {
+            Ok(status) => status,
+            Err(error) => {
+                log::debug!("cannot wait for the new window: {error}");
+                return;
+            }
+        };
         std::thread::sleep(EXIT_GRACE);
-        tell.store(true, Ordering::Release);
+        let refusal = status
+            .code()
+            .filter(|_| quick)
+            .and_then(quick_terminal::refusal);
+        let reason = refusal.map_or_else(
+            || "the new window ended before it opened".to_owned(),
+            |refusal| refusal.to_string(),
+        );
+        tell.get_or_init(|| reason);
         if let Err(error) = watched.shutdown(Shutdown::Both) {
             log::debug!("the server closed the connection first: {error}");
         }
     });
     answer(&mut stream).map_err(|failure| match failure {
-        Failure::Server(_) if ended.load(Ordering::Acquire) => {
-            Failure::Window("the new window ended before it opened".to_owned())
-        }
+        Failure::Server(error) => match ended.get() {
+            Some(reason) => Failure::Window(reason.clone()),
+            None => Failure::Server(error),
+        },
         failure => failure,
     })
 }
@@ -362,7 +385,10 @@ mod tests {
     #[test]
     fn a_quick_terminal_is_taken_back_as_one() {
         assert_eq!(attach_args(12, Kind::Normal), ["--attach", "12"]);
-        assert_eq!(attach_args(12, Kind::Quick), ["--quick", "--attach", "12"]);
+        assert_eq!(
+            attach_args(12, Kind::Quick),
+            ["--quick", "--show", "--attach", "12"]
+        );
     }
 
     #[test]

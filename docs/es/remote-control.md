@@ -36,6 +36,7 @@ programa. Las marcas entre corchetes indican lo que es particular:
 | `focused`                 | La ventana tiene el foco del teclado                                 |
 | `active`                  | La pestaña que muestra la ventana, el panel con el foco en su pestaña |
 | `quick terminal`          | La ventana es el [quick terminal](quick-terminal.md)                 |
+| `hidden`                  | El quick terminal se está ejecutando, pero no está en la pantalla    |
 | `detached`                | La ventana está cerrada, con sus programas conservados en segundo plano |
 | `not responding`          | La ventana no respondió en 2 segundos: sus pestañas no se listan     |
 | `too old to be controlled` | La ventana usa una versión sin control remoto: sus pestañas no se listan |
@@ -74,7 +75,8 @@ comando muestra un error y termina con el código 1.
 aceptan un solo destino, salvo `new-window`, que no acepta ninguno:
 
 - Sin destino, se aplican al panel donde se ejecuta el comando o, fuera de Graphene, al
-  panel activo de la última ventana que tuvo el foco.
+  panel activo de la última ventana que tuvo el foco. Un
+  [quick terminal](quick-terminal.md) oculto va después de las ventanas en pantalla.
 - Una ventana designa su pestaña activa, y una pestaña su panel activo.
 - Cuando `--match` encuentra varios destinos, no se hace nada: el error los lista con sus
   identificadores.
@@ -92,8 +94,9 @@ corta en dos el panel de destino. El panel nuevo ejecuta el programa escrito des
 `--`, o su shell si no hay ninguno, y toma el foco.
 
 `new-window` inicia Graphene cuando no se está ejecutando. También `new-tab` sin destino,
-que abre una ventana cuando no hay ninguna abierta. La ventana se abre junto a las
-separadas, sin recuperarlas, y queda fuera de la [sesión guardada](configuration.md#window).
+que abre una ventana cuando no hay ninguna en pantalla, aunque haya un quick terminal
+oculto. La ventana se abre junto a las separadas, sin recuperarlas, y queda fuera de la
+[sesión guardada](configuration.md#window).
 
 | Opción               | Acción             | Efecto                                                                           |
 |----------------------|--------------------|----------------------------------------------------------------------------------|
@@ -187,12 +190,31 @@ graphene ctl show --match title:build
 - `close` detiene los programas del panel, la pestaña o la ventana, sea cual sea el valor de
   `on_close`.
 - `show` vuelve a abrir la ventana, con sus programas aún en ejecución. Una ventana ya
-  abierta queda como está, pero `show` se rechaza en un
-  [quick terminal](quick-terminal.md) abierto.
+  abierta queda como está.
 - `new-tab`, `split` y `focus` se rechazan: vuelva a abrir antes la ventana con `show`.
 
 `get-text` y `send-key` recorren toda la salida conservada del panel: tras una salida muy
 larga, pueden tardar unos segundos. Se abandonan con un error al cabo de 10 segundos.
+
+## Mostrar y ocultar el quick terminal
+
+```bash
+graphene ctl show --match kind:quick
+graphene ctl hide --match kind:quick
+```
+
+El [quick terminal](quick-terminal.md) responde como cualquier otra ventana, con
+`kind:quick` para designarlo. Dos acciones lo muestran y lo ocultan:
+
+- `show` lo desliza en la pantalla y le da el foco. Cuando no se está ejecutando, `show` lo
+  inicia, y Graphene con él. Debe estar
+  [activado](quick-terminal.md#activar-el-quick-terminal).
+- `hide` lo desliza fuera de la pantalla; sus programas continúan. Falla cuando el quick
+  terminal no se está ejecutando, y en cualquier otra ventana.
+
+A diferencia de `graphene --quick-toggle`, se pueden repetir: `show` nunca oculta un quick
+terminal visible, y `hide` nunca lo muestra. Mientras está oculto, las demás acciones
+funcionan en él sin mostrarlo, salvo `focus`.
 
 ## Seguir lo que ocurre
 
@@ -224,6 +246,8 @@ command-finished  window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04  tab 0197a3c2-5f12
   ventana.
 - `pane-exited` precede al `pane-closed` de su panel, o al `window-closed` de su ventana. Un
   panel que usted cierra no da ningún `pane-exited`.
+- Mostrar el quick terminal da `focus-changed` una vez que tiene el foco; ocultarlo no da
+  ningún evento propio.
 - Un panel movido a otra pestaña no se abre ni se cierra; solo puede hacerlo su pestaña.
 - En una ventana separada, los comandos no se siguen: solo se indican los programas que
   terminan y lo que se cierra.
@@ -251,7 +275,7 @@ graphene ctl list --json
 
 | Objeto  | Campos                                                                            |
 |---------|-----------------------------------------------------------------------------------|
-| Ventana | `id`, `kind` (`normal` o `quick`), `title`, `attached` (`false` cuando está separada), `focused`, `focused_at_ms` (último foco, en milisegundos desde 1970, o `null`), `controllable`, `responding`, `tabs` |
+| Ventana | `id`, `kind` (`normal` o `quick`), `title`, `attached` (`false` cuando está separada), `hidden` (`true` para un quick terminal oculto), `focused`, `focused_at_ms` (último foco, en milisegundos desde 1970, o `null`), `controllable`, `responding`, `tabs` |
 | Pestaña | `id`, `title`, `active`, `panes`                                                  |
 | Panel   | `id`, `title`, `cwd` y `command` (`null` cuando se desconocen), `active`          |
 
@@ -276,7 +300,7 @@ Los errores van a la salida de error, y el código de salida los distingue:
 | 0      | Hecho                                                                              |
 | 1      | Rechazado: ningún destino o varios coinciden, o la acción es imposible             |
 | 2      | Argumentos incorrectos                                                             |
-| 3      | Graphene no se está ejecutando, y solo `new-window` y `new-tab` lo inician; o se detuvo durante `watch` |
+| 3      | Graphene no se está ejecutando, y solo `new-window`, `new-tab` y `show --match kind:quick` lo inician; o se detuvo durante `watch` |
 | 4      | El control remoto está desactivado                                                 |
 
 ## Desactivarlo

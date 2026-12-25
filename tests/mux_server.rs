@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 
 use graphene::mux_protocol::{
     Action, AttachedPane, AttachedWindow, BlockStatus, BlockText, CONTROL_HANDOFF_FORMAT, Change,
-    ClientMessage, ControlError, Created, Event, EventKind, HANDOFF_FORMAT, Hello,
+    ClientMessage, ControlError, Created, Event, EventKind, Filter, HANDOFF_FORMAT, Hello,
     KEEP_HANDOFF_FORMAT, Kind, PaneInfo, PaneLaunch, PtySize, Reply, Request, ServerMessage,
     ServerPaneId, Share, Spawn, SpawnedPane, SplitSide, TabInfo, Target, TextRange, WindowId,
     WindowInfo, read_frame, write_frame,
@@ -1932,6 +1932,124 @@ fn ctl_opens_a_detached_window_again() {
     let mut close = server.ask(Action::Close, on_window(kept.uuid));
     assert_eq!(close.answered(), Ok(Reply::Done));
     assert_eq!(ctl.answered(), Err(ControlError::WindowGone));
+}
+
+fn on_quick() -> Target {
+    Target {
+        filters: vec![Filter::Kind(Kind::Quick)],
+        ..Target::default()
+    }
+}
+
+/// The description of a quick terminal of one tab.
+fn quick(pane: SpawnedPane, hidden: bool) -> Result<Reply, ControlError> {
+    Ok(Reply::Described(WindowInfo {
+        kind: Kind::Quick,
+        hidden,
+        tabs: vec![TabInfo {
+            id: Uuid::from_u128(1),
+            active: true,
+            panes: vec![PaneInfo {
+                id: pane.uuid,
+                active: true,
+                ..PaneInfo::default()
+            }],
+            ..TabInfo::default()
+        }],
+        ..WindowInfo::default()
+    }))
+}
+
+#[test]
+fn ctl_shows_and_hides_the_quick_terminal() {
+    let server = Server::start();
+    let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    let (id, uuid) = window.create_identified_window();
+    let pane = window.spawn_in(id, "sleep", &["60"], None);
+    for (action, hidden) in [
+        (Action::Show, true),
+        (Action::Show, false),
+        (Action::Hide, false),
+        (Action::Hide, true),
+    ] {
+        let mut ctl = server.ask(action.clone(), on_quick());
+        let request = window.asked_to_describe();
+        window.done(request, quick(pane, hidden));
+        // Relayed as it is, whatever the state told: it may change meanwhile.
+        match window.recv_control() {
+            ServerMessage::Command {
+                request,
+                action: relayed,
+                target,
+            } => {
+                assert_eq!((relayed, target), (action, on_window(uuid)));
+                window.done(request, Ok(Reply::Done));
+            }
+            other => panic!("expected Command, got {other:?}"),
+        }
+        assert_eq!(ctl.answered(), Ok(Reply::Done));
+    }
+
+    // Hidden, it does not take the tab of a command that designates nothing.
+    let mut ctl = server.connect();
+    ctl.send(new_tab(Target::default()));
+    let request = window.asked_to_describe();
+    window.done(request, quick(pane, true));
+    ctl.told_to_open();
+}
+
+#[test]
+fn ctl_reaches_the_quick_terminal_the_server_does_not_know() {
+    let server = Server::start();
+    let show = ["show", "--match", "kind:quick"];
+    let hide = ["hide", "--match", "kind:quick"];
+    let mut ctl = server.ask(Action::Show, on_quick());
+    assert_eq!(ctl.answered(), Ok(Reply::StartQuick));
+    let (code, _, stderr) = run_ctl(&server, &hide);
+    assert_eq!(code, 1);
+    assert!(stderr.contains("not running"), "{stderr}");
+
+    // It runs its programs itself, or is starting.
+    let socket = runtime_dir(&server.root).join("quick.sock");
+    let listener = std::os::unix::net::UnixListener::bind(socket).unwrap();
+    let received = std::thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        std::io::read_to_string(stream).unwrap()
+    });
+    assert_eq!(run_ctl(&server, &show).0, 0);
+    assert_eq!(received.join().unwrap(), "show\n");
+
+    // Refused by the server, which starts nothing.
+    server.turn_remote_control_off();
+    assert_eq!(run_ctl(&server, &show).0, 4);
+    assert_eq!(run_ctl(&server, &hide).0, 4);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn ctl_starts_the_quick_terminal_and_tells_that_it_is_disabled() {
+    let root = PathBuf::from("/tmp").join(format!("gmux-quick-{}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    let root = NoServer(root);
+    let run = |args: &[&str]| {
+        outcome(
+            ctl(&root.0, args)
+                .env("XDG_STATE_HOME", root.0.join("state"))
+                .env_remove("DISPLAY")
+                .env_remove("WAYLAND_DISPLAY")
+                .env_remove("WAYLAND_SOCKET")
+                .spawn()
+                .unwrap(),
+        )
+    };
+    // Without a server, only the one that starts something starts it.
+    assert_eq!(run(&["hide", "--match", "kind:quick"]).0, 3);
+    let (code, _, stderr) = run(&["show", "--match", "kind:quick"]);
+    assert_eq!(code, 1, "{stderr}");
+    assert!(
+        stderr.contains("the quick terminal is disabled"),
+        "{stderr}"
+    );
 }
 
 // On macOS, the window would open on the screen of the user.

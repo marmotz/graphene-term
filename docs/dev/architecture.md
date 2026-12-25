@@ -85,7 +85,7 @@ src/
                    --quick-quit, --quick [--hidden] [--restore-session <file>], --restart (controller
                    without a window, alone), ctl <action> (first argument),
                    -e <program>, internal --mux [--resume <fd>], --attach <window> (also with
-                   --quick) and --control-token <id> [--control-start <json>],
+                   --quick), --show (with --quick) and --control-token <id> [--control-start <json>],
                    logger setup, calls lib::run
   lib.rs           library root (modules, VERSION, run); `bench` re-exports for benches/
   build_version.rs  version string from the crate version and GRAPHENE_CHANNEL, shared with build.rs
@@ -277,7 +277,7 @@ src/
                      (hidden_origin, slide_position, Slide) (pure)
     autostart.rs     session autostart entry following quick_terminal.autostart
     control.rs       quick.lock single instance (flock), quick.sock command thread, --quick-toggle
-                     and --quick-quit clients, hidden start for the hotkey; --quick exit codes (3 Wayland, 4 disabled)
+                     and --quick-quit clients, `show` for graphene ctl, hidden start for the hotkey; --quick exit codes (3 Wayland, 4 disabled)
     macos.rs         macOS: cursor (NSEvent), visible screen area (NSScreen), Spaces behavior
                      (NSWindow)
   renderer/
@@ -2499,6 +2499,17 @@ command line and its JSON are for the users.
   --attach <id>` (with `--quick` for the quick terminal) as it does for `new-window`. The
   final answer comes once a window attached it, under the same 10 s. A normal window already
   attached is answered at once.
+- **Quick terminal** (`show`, `hide`): it describes itself with its kind and `hidden`, and
+  takes both actions by the relay: `App::user_event` turns them into the `QuickCommand` of
+  its socket (`app::control::quick_command`, `focus` too) before `Session::control` answers.
+  `QuickStep::of` makes them safe to repeat. `kind:quick` alone designates the one that runs,
+  whatever another left detached (`resolve_quick`). When the server knows none, `show` is
+  answered by `Reply::StartQuick`, and the command does the rest without the server
+  (`quick_terminal::control::show`): it sends `show` on `quick.sock`, else starts `--quick
+  --show`, which passes `show`, never `toggle`, to the process that holds the lock. So
+  several `show` at once, a quick terminal still starting or one in `Host::Local` all end up
+  shown. Without explicit target, a hidden window comes after those on the screen, and
+  `new-tab` opens a window rather than a tab nobody sees (`Destination::NewWindow`).
 - **Events** (`watch`, `mux::server::watchers`): `Action::Watch` is answered by
   `Reply::Done`, then by one `ControlEvent` for each event of the types asked, until the
   connection closes or a `ControlReply` gives an error. The server finds the windows opened,

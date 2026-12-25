@@ -44,6 +44,9 @@ manager or in the keyboard shortcuts of your system (for example `F12`).
 There is only ever one quick terminal per user: running the command several times at
 once never opens a second one.
 
+To show it or hide it whatever its state, for example from a script, use
+[`graphene ctl show` and `graphene ctl hide`](remote-control.md#show-and-hide-the-quick-terminal).
+
 ## Global shortcut
 
 Instead of binding the command in your system, you can give the quick terminal a global

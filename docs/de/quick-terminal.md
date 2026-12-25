@@ -50,6 +50,10 @@ Fenstermanager oder in den Tastenkürzeln Ihres Systems auf eine Taste (zum Beis
 Es gibt immer nur ein Quick terminal pro Benutzer: Den Befehl mehrmals gleichzeitig
 auszuführen öffnet nie ein zweites.
 
+Um es unabhängig von seinem Zustand ein- oder auszublenden, zum Beispiel aus einem Skript,
+verwenden Sie
+[`graphene ctl show` und `graphene ctl hide`](remote-control.md#das-quick-terminal-ein--und-ausblenden).
+
 ## Globales Tastenkürzel
 
 Statt den Befehl in Ihrem System zu belegen, können Sie dem Quick terminal ein eigenes

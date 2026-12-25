@@ -13,7 +13,8 @@
 //! The server never starts a window itself, for its display, folder and environment are
 //! not those of the command: it has the `graphene ctl` that wants one do it
 //! ([`Reply::Open`]), and recognizes the window by its token. It does the same to open a
-//! detached window again ([`Reply::Attach`]).
+//! detached window again ([`Reply::Attach`]), or to start the quick terminal
+//! ([`Reply::StartQuick`]).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -201,7 +202,7 @@ fn shown_in(window: Uuid, info: &WindowInfo) -> Option<Created> {
 /// The level `action` applies to on `target`, `None` for one that is not relayed.
 fn level_of(action: &Action, target: &Target) -> Option<Level> {
     match action {
-        Action::NewTab { .. } | Action::Show => Some(Level::Window),
+        Action::NewTab { .. } | Action::Show | Action::Hide => Some(Level::Window),
         Action::Split { .. }
         | Action::SendText { .. }
         | Action::SendKey { .. }
@@ -294,7 +295,7 @@ impl Server {
             result: None,
             deadline: Instant::now() + OPEN_TIMEOUT,
         });
-        self.reply(id, request, Ok(Reply::Open { token }));
+        self.answer(id, request, Ok(Reply::Open { token }));
     }
 
     /// The client `id` created `window` with `token`. One given up meanwhile is a window
@@ -578,6 +579,14 @@ impl Server {
                 self.answer(list.client, list.request, Ok(Reply::Done));
                 return Ok(());
             }
+            Destination::NewWindow => {
+                self.ask_for_window(list.client, list.request);
+                return Ok(());
+            }
+            Destination::StartQuick => {
+                self.answer(list.client, list.request, Ok(Reply::StartQuick));
+                return Ok(());
+            }
             Destination::Detached {
                 window,
                 kind,
@@ -761,6 +770,10 @@ enum Destination {
     Attached { window: Uuid, target: Target },
     /// Nowhere: the window to show is.
     Shown,
+    /// In a window to open.
+    NewWindow,
+    /// In the quick terminal to start.
+    StartQuick,
     /// By the server, on `panes` of the detached window `window`.
     Detached {
         window: Uuid,
@@ -778,6 +791,12 @@ fn resolve(
     owner: Option<Uuid>,
 ) -> Result<Destination, ControlError> {
     let level = level_of(action, target).ok_or(ControlError::Unsupported)?;
+    if matches!(action, Action::Show | Action::Hide)
+        && target.is_quick_terminal()
+        && let Some(destination) = resolve_quick(snapshot, action, target)
+    {
+        return destination;
+    }
     // The window that had the focus last may be one that did not answer: no guess.
     if !target.is_explicit()
         && target.current.is_none()
@@ -791,7 +810,28 @@ fn resolve(
         }
         error => error,
     })?;
+    // Nothing is on the screen: the user would not see the tab open.
+    if matches!(action, Action::NewTab { .. })
+        && !target.is_explicit()
+        && target.current.is_none()
+        && found.window.hidden
+    {
+        return Ok(Destination::NewWindow);
+    }
+    if *action == Action::Hide {
+        match (found.window.kind, found.window.attached) {
+            (Kind::Normal, _) => return Err(ControlError::NotQuick),
+            (Kind::Quick, false) => return Err(ControlError::NoQuick),
+            (Kind::Quick, true) => {}
+        }
+    }
     if !found.window.attached {
+        if *action == Action::Show
+            && found.window.kind == Kind::Quick
+            && open_quick(snapshot).is_some()
+        {
+            return Err(ControlError::QuickRunning);
+        }
         let panes = |tab: &TabInfo| tab.panes.iter().map(|pane| pane.id).collect::<Vec<_>>();
         return match action {
             // They need the layout, which only a window changes.
@@ -809,12 +849,8 @@ fn resolve(
             }),
         };
     }
-    if *action == Action::Show {
-        return match found.window.kind {
-            Kind::Normal => Ok(Destination::Shown),
-            // It may be hidden.
-            Kind::Quick => Err(ControlError::Unsupported),
-        };
+    if *action == Action::Show && found.window.kind == Kind::Normal {
+        return Ok(Destination::Shown);
     }
     let mut relayed = Target::default();
     match level {
@@ -826,6 +862,46 @@ fn resolve(
         window: found.window.id,
         target: relayed,
     })
+}
+
+/// The quick terminal that runs.
+fn open_quick(snapshot: &Snapshot) -> Option<&WindowInfo> {
+    snapshot
+        .windows
+        .iter()
+        .find(|window| window.attached && window.kind == Kind::Quick)
+}
+
+/// Where to do `action`, a [`Action::Show`] or [`Action::Hide`], on the quick terminal
+/// that `target` designates by its kind: the one that runs, whatever was left detached
+/// by another. `None` when only detached ones may do.
+fn resolve_quick(
+    snapshot: &Snapshot,
+    action: &Action,
+    target: &Target,
+) -> Option<Result<Destination, ControlError>> {
+    if let Some(quick) = open_quick(snapshot) {
+        return Some(if !quick.controllable {
+            Err(ControlError::WindowTooOld)
+        } else if !quick.responding {
+            Err(ControlError::Timeout)
+        } else {
+            Ok(Destination::Attached {
+                window: quick.id,
+                target: Target {
+                    window: Some(quick.id),
+                    ..Target::default()
+                },
+            })
+        });
+    }
+    if *action == Action::Hide {
+        // A silent window may be the quick terminal, before it told its kind.
+        let unknown = target::unknown_tabs(snapshot, target, None);
+        return Some(Err(unknown.unwrap_or(ControlError::NoQuick)));
+    }
+    let detached = |window: &WindowInfo| window.kind == Kind::Quick;
+    (!snapshot.windows.iter().any(detached)).then_some(Ok(Destination::StartQuick))
 }
 
 /// The state of the detached window `window`, saved as `layout`: `running` tells the id,
@@ -1270,7 +1346,8 @@ mod tests {
         assert_eq!(panes(&split, &by_pane), Err(ControlError::Detached));
         assert_eq!(panes(&Action::Focus, &by_tab), Err(ControlError::Detached));
 
-        // An open window is shown already, but the quick terminal may be hidden.
+        // An open window is shown already, but the quick terminal may be hidden: it is
+        // told so either way, and the window does nothing when it is.
         let show = |snapshot: &Snapshot| {
             let target = Target {
                 window: id(1),
@@ -1278,9 +1355,141 @@ mod tests {
             };
             resolve(snapshot, &Action::Show, &target, None)
         };
-        assert_eq!(show(&snapshot), Err(ControlError::Unsupported));
+        assert_eq!(show(&snapshot), Ok(on_quick(1)));
         snapshot.windows[1].kind = Kind::Normal;
         assert_eq!(show(&snapshot), Ok(Destination::Shown));
+    }
+
+    /// Where an action on the running quick terminal `id` goes.
+    fn on_quick(id: u128) -> Destination {
+        let window = Uuid::from_u128(id);
+        Destination::Attached {
+            window,
+            target: Target {
+                window: Some(window),
+                ..Target::default()
+            },
+        }
+    }
+
+    /// A window of one pane, whose ids follow `id`.
+    fn single(id: u128, kind: Kind, attached: bool) -> WindowInfo {
+        use crate::mux::control::tests::{pane, tab, window};
+        let panes = vec![pane(id * 100, "", "/", None)];
+        WindowInfo {
+            kind,
+            attached,
+            ..window(id, None, vec![tab(id * 10, "", 0, panes)])
+        }
+    }
+
+    #[test]
+    fn the_quick_terminal_is_found_by_its_kind_or_started() {
+        let by_kind = Target {
+            filters: vec![crate::mux::control::Filter::Kind(Kind::Quick)],
+            // The command may run in any pane.
+            current: Some(Uuid::from_u128(100)),
+            ..Target::default()
+        };
+        let to = |action: Action, target: &Target, windows: &[WindowInfo]| {
+            let windows = windows.to_vec();
+            resolve(&Snapshot { windows }, &action, target, None)
+        };
+        let normal = single(1, Kind::Normal, true);
+        let open = single(2, Kind::Quick, true);
+        let kept = single(3, Kind::Quick, false);
+        let show = |windows: &[WindowInfo]| to(Action::Show, &by_kind, windows);
+        let hide = |windows: &[WindowInfo]| to(Action::Hide, &by_kind, windows);
+
+        assert_eq!(show(&[]), Ok(Destination::StartQuick));
+        assert_eq!(
+            show(std::slice::from_ref(&normal)),
+            Ok(Destination::StartQuick)
+        );
+        assert_eq!(
+            hide(std::slice::from_ref(&normal)),
+            Err(ControlError::NoQuick)
+        );
+        // The running one, whatever another left behind.
+        let both = [kept.clone(), open.clone()];
+        assert_eq!(show(&both), Ok(on_quick(2)));
+        assert_eq!(hide(&both), Ok(on_quick(2)));
+        assert!(matches!(
+            show(std::slice::from_ref(&kept)),
+            Ok(Destination::Detached {
+                kind: Kind::Quick,
+                ..
+            })
+        ));
+        assert_eq!(
+            hide(std::slice::from_ref(&kept)),
+            Err(ControlError::NoQuick)
+        );
+        let on = |id| Target {
+            window: Some(Uuid::from_u128(id)),
+            ..Target::default()
+        };
+        assert_eq!(
+            to(Action::Show, &on(3), &both),
+            Err(ControlError::QuickRunning)
+        );
+        assert_eq!(
+            to(Action::Hide, &on(1), std::slice::from_ref(&normal)),
+            Err(ControlError::NotQuick)
+        );
+
+        let silent = |kind| WindowInfo {
+            tabs: Vec::new(),
+            responding: false,
+            ..single(4, kind, true)
+        };
+        assert_eq!(show(&[silent(Kind::Quick)]), Err(ControlError::Timeout));
+        assert_eq!(hide(&[silent(Kind::Normal)]), Err(ControlError::Timeout));
+        let old = WindowInfo {
+            tabs: Vec::new(),
+            controllable: false,
+            ..open
+        };
+        assert_eq!(show(&[old]), Err(ControlError::WindowTooOld));
+    }
+
+    #[test]
+    fn a_new_tab_does_not_open_unseen() {
+        let hidden = WindowInfo {
+            hidden: true,
+            focused_at_ms: Some(9),
+            ..single(2, Kind::Quick, true)
+        };
+        let new_tab = |target: &Target, windows: &[WindowInfo]| {
+            let action = Action::NewTab {
+                title: None,
+                launch: Default::default(),
+            };
+            let windows = windows.to_vec();
+            resolve(&Snapshot { windows }, &action, target, None)
+        };
+        let none = Target::default();
+        let kept = single(3, Kind::Normal, false);
+        assert_eq!(
+            new_tab(&none, &[hidden.clone(), kept]),
+            Ok(Destination::NewWindow)
+        );
+        let normal = single(1, Kind::Normal, true);
+        assert_eq!(new_tab(&none, &[hidden.clone(), normal]), Ok(on_quick(1)));
+        // Asked for, or from one of its panes.
+        let current = Target {
+            current: Some(Uuid::from_u128(200)),
+            ..Target::default()
+        };
+        assert_eq!(
+            new_tab(&current, std::slice::from_ref(&hidden)),
+            Ok(on_quick(2))
+        );
+        let by_id = Target {
+            window: Some(Uuid::from_u128(2)),
+            ..Target::default()
+        };
+        assert_eq!(new_tab(&by_id, &[hidden]), Ok(on_quick(2)));
     }
 
     #[test]

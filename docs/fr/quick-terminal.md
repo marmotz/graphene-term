@@ -47,6 +47,10 @@ système (par exemple `F12`).
 Il n'y a jamais qu'un quick terminal par utilisateur : lancer la commande plusieurs fois
 en même temps n'en ouvre jamais un second.
 
+Pour l'afficher ou le masquer quel que soit son état, par exemple depuis un script,
+utilisez
+[`graphene ctl show` et `graphene ctl hide`](remote-control.md#afficher-et-masquer-le-quick-terminal).
+
 ## Raccourci global
 
 Au lieu d'associer la commande dans votre système, vous pouvez donner au quick terminal

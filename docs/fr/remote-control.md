@@ -34,6 +34,7 @@ programme. Les marques entre crochets signalent ce qui est particulier :
 | `focused`                 | La fenêtre a le focus du clavier                                     |
 | `active`                  | L'onglet affiché par la fenêtre, le panneau qui a le focus dans son onglet |
 | `quick terminal`          | La fenêtre est le [quick terminal](quick-terminal.md)                |
+| `hidden`                  | Le quick terminal tourne, mais n'est pas à l'écran                    |
 | `detached`                | La fenêtre est fermée, ses programmes gardés en arrière-plan         |
 | `not responding`          | La fenêtre n'a pas répondu en 2 secondes : ses onglets ne sont pas listés |
 | `too old to be controlled` | La fenêtre a une version sans pilotage : ses onglets ne sont pas listés |
@@ -72,7 +73,8 @@ correspond, la commande affiche une erreur et se termine avec le code 1.
 une seule cible, sauf `new-window`, qui n'en prend pas :
 
 - Sans cible, elles s'appliquent au panneau où tourne la commande ou, hors de Graphene, au
-  panneau actif de la dernière fenêtre qui a eu le focus.
+  panneau actif de la dernière fenêtre qui a eu le focus. Un
+  [quick terminal](quick-terminal.md) masqué passe après les fenêtres à l'écran.
 - Une fenêtre désigne son onglet actif, et un onglet son panneau actif.
 - Quand `--match` trouve plusieurs cibles, rien n'est fait : l'erreur les liste avec leurs
   identifiants.
@@ -89,9 +91,10 @@ graphene ctl split --direction down --ratio 0.3
 le panneau cible en deux. Le nouveau panneau lance le programme écrit après `--`, ou votre
 shell sans programme, et prend le focus.
 
-`new-window` démarre Graphene quand il ne tourne pas. `new-tab` sans cible aussi : il ouvre
-une fenêtre quand aucune n'est ouverte. La fenêtre s'ouvre à côté des fenêtres détachées,
-sans les reprendre, et reste en dehors de la [session enregistrée](configuration.md#window).
+`new-window` démarre Graphene quand il ne tourne pas. `new-tab` sans cible aussi : il
+ouvre une fenêtre quand aucune n'est à l'écran, même avec un quick terminal masqué. La
+fenêtre s'ouvre à côté des fenêtres détachées, sans les reprendre, et reste en dehors de
+la [session enregistrée](configuration.md#window).
 
 | Option               | Action             | Effet                                                                                  |
 |----------------------|--------------------|----------------------------------------------------------------------------------------|
@@ -185,12 +188,32 @@ graphene ctl show --match title:build
 - `close` arrête les programmes du panneau, de l'onglet ou de la fenêtre, quelle que soit la
   valeur de `on_close`.
 - `show` rouvre la fenêtre, ses programmes toujours en cours. Une fenêtre déjà ouverte reste
-  telle quelle, mais `show` est refusé sur un [quick terminal](quick-terminal.md) ouvert.
+  telle quelle.
 - `new-tab`, `split` et `focus` sont refusés : rouvrez d'abord la fenêtre avec `show`.
 
 `get-text` et `send-key` parcourent toute la sortie gardée pour le panneau : après une très
 longue sortie, ils peuvent prendre quelques secondes. Ils sont abandonnés avec une erreur au
 bout de 10 secondes.
+
+## Afficher et masquer le quick terminal
+
+```bash
+graphene ctl show --match kind:quick
+graphene ctl hide --match kind:quick
+```
+
+Le [quick terminal](quick-terminal.md) répond comme toute autre fenêtre, avec `kind:quick`
+pour le désigner. Deux actions l'affichent et le masquent :
+
+- `show` le fait glisser à l'écran et lui donne le focus. Quand il ne tourne pas, `show` le
+  démarre, et Graphene avec lui. Il doit être
+  [activé](quick-terminal.md#activer-le-quick-terminal).
+- `hide` le fait glisser hors de l'écran ; ses programmes continuent. L'action échoue quand
+  le quick terminal ne tourne pas, et sur toute autre fenêtre.
+
+Contrairement à `graphene --quick-toggle`, elles peuvent être répétées : `show` ne masque
+jamais un quick terminal affiché, et `hide` ne l'affiche jamais. Tant qu'il est masqué, les
+autres actions y agissent sans l'afficher, sauf `focus`.
 
 ## Suivre ce qui se passe
 
@@ -223,6 +246,8 @@ command-finished  window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04  tab 0197a3c2-5f12
   l'événement de la fenêtre.
 - `pane-exited` précède le `pane-closed` de son panneau, ou le `window-closed` de sa fenêtre.
   Un panneau que vous fermez ne donne pas de `pane-exited`.
+- Afficher le quick terminal donne `focus-changed` une fois qu'il a le focus ; le masquer ne
+  donne pas d'événement propre.
 - Un panneau déplacé dans un autre onglet ne s'ouvre ni ne se ferme ; seul son onglet le peut.
 - Dans une fenêtre détachée, les commandes ne sont pas suivies : seuls les programmes qui se
   terminent et ce qui se ferme sont signalés.
@@ -250,7 +275,7 @@ graphene ctl list --json
 
 | Objet   | Champs                                                                            |
 |---------|-----------------------------------------------------------------------------------|
-| Fenêtre | `id`, `kind` (`normal` ou `quick`), `title`, `attached` (`false` quand elle est détachée), `focused`, `focused_at_ms` (dernier focus, en millisecondes depuis 1970, ou `null`), `controllable`, `responding`, `tabs` |
+| Fenêtre | `id`, `kind` (`normal` ou `quick`), `title`, `attached` (`false` quand elle est détachée), `hidden` (`true` pour un quick terminal masqué), `focused`, `focused_at_ms` (dernier focus, en millisecondes depuis 1970, ou `null`), `controllable`, `responding`, `tabs` |
 | Onglet  | `id`, `title`, `active`, `panes`                                                  |
 | Panneau | `id`, `title`, `cwd` et `command` (`null` quand ils sont inconnus), `active`      |
 
@@ -275,7 +300,7 @@ Les erreurs vont sur la sortie d'erreur, et le code de sortie les distingue :
 | 0    | Fait                                                                                 |
 | 1    | Refusé : aucune ou plusieurs cibles correspondent, ou l'action est impossible        |
 | 2    | Arguments incorrects                                                                 |
-| 3    | Graphene ne tourne pas, et seuls `new-window` et `new-tab` le démarrent ; ou il s'est arrêté pendant `watch` |
+| 3    | Graphene ne tourne pas, et seuls `new-window`, `new-tab` et `show --match kind:quick` le démarrent ; ou il s'est arrêté pendant `watch` |
 | 4    | Le pilotage est désactivé                                                            |
 
 ## Le désactiver

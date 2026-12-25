@@ -36,6 +36,7 @@ Die Angaben in eckigen Klammern zeigen Besonderheiten:
 | `focused`                 | Das Fenster hat den Tastaturfokus                                    |
 | `active`                  | Der Tab, den das Fenster zeigt, der Bereich mit dem Fokus in seinem Tab |
 | `quick terminal`          | Das Fenster ist das [Quick terminal](quick-terminal.md)              |
+| `hidden`                  | Das Quick terminal läuft, ist aber nicht auf dem Bildschirm          |
 | `detached`                | Das Fenster ist geschlossen, seine Programme laufen im Hintergrund weiter |
 | `not responding`          | Das Fenster hat nicht binnen 2 Sekunden geantwortet: seine Tabs fehlen |
 | `too old to be controlled` | Das Fenster hat eine Version ohne Fernsteuerung: seine Tabs fehlen   |
@@ -74,7 +75,8 @@ Befehl einen Fehler und endet mit dem Code 1.
 einziges Ziel, außer `new-window`, das keines nimmt:
 
 - Ohne Ziel gelten sie für den Bereich, in dem der Befehl läuft, oder außerhalb von Graphene
-  für den aktiven Bereich des Fensters, das zuletzt den Fokus hatte.
+  für den aktiven Bereich des Fensters, das zuletzt den Fokus hatte. Ein ausgeblendetes
+  [Quick terminal](quick-terminal.md) kommt nach den Fenstern auf dem Bildschirm.
 - Ein Fenster steht für seinen aktiven Tab, ein Tab für seinen aktiven Bereich.
 - Findet `--match` mehrere Ziele, geschieht nichts: Der Fehler listet sie mit ihren
   Kennungen auf.
@@ -92,9 +94,9 @@ Zielbereich in zwei. Der neue Bereich führt das nach `--` geschriebene Programm
 Programm Ihre Shell, und erhält den Fokus.
 
 `new-window` startet Graphene, wenn es nicht läuft. Ebenso `new-tab` ohne Ziel, das ein
-Fenster öffnet, wenn keines offen ist. Das Fenster öffnet sich neben den abgetrennten, ohne
-sie zurückzuholen, und bleibt außerhalb der
-[gespeicherten Sitzung](configuration.md#window).
+Fenster öffnet, wenn keines auf dem Bildschirm ist, auch bei ausgeblendetem Quick
+terminal. Das Fenster öffnet sich neben den abgetrennten, ohne sie zurückzuholen, und
+bleibt außerhalb der [gespeicherten Sitzung](configuration.md#window).
 
 | Option                | Aktion             | Wirkung                                                                               |
 |-----------------------|--------------------|---------------------------------------------------------------------------------------|
@@ -191,13 +193,32 @@ graphene ctl show --match title:build
 - `close` beendet die Programme des Bereichs, des Tabs oder des Fensters, unabhängig von
   `on_close`.
 - `show` öffnet das Fenster wieder, seine Programme laufen weiter. Ein bereits offenes
-  Fenster bleibt, wie es ist, bei einem offenen [Quick terminal](quick-terminal.md) wird
-  `show` jedoch abgelehnt.
+  Fenster bleibt, wie es ist.
 - `new-tab`, `split` und `focus` werden abgelehnt: Öffnen Sie das Fenster zuerst mit `show`.
 
 `get-text` und `send-key` gehen die gesamte für den Bereich behaltene Ausgabe durch: Nach
 einer sehr langen Ausgabe kann das einige Sekunden dauern. Nach 10 Sekunden werden sie mit
 einem Fehler aufgegeben.
+
+## Das Quick terminal ein- und ausblenden
+
+```bash
+graphene ctl show --match kind:quick
+graphene ctl hide --match kind:quick
+```
+
+Das [Quick terminal](quick-terminal.md) antwortet wie jedes andere Fenster, `kind:quick`
+bezeichnet es. Zwei Aktionen blenden es ein und aus:
+
+- `show` lässt es hereingleiten und gibt ihm den Fokus. Läuft es nicht, startet `show` es,
+  und Graphene mit ihm. Es muss
+  [aktiviert](quick-terminal.md#das-quick-terminal-aktivieren) sein.
+- `hide` lässt es hinausgleiten; seine Programme laufen weiter. Die Aktion schlägt fehl,
+  wenn das Quick terminal nicht läuft, und bei jedem anderen Fenster.
+
+Anders als `graphene --quick-toggle` lassen sie sich wiederholen: `show` blendet ein
+sichtbares Quick terminal nie aus, und `hide` blendet es nie ein. Solange es ausgeblendet
+ist, wirken die anderen Aktionen darin, ohne es einzublenden, außer `focus`.
 
 ## Verfolgen, was geschieht
 
@@ -229,6 +250,8 @@ command-finished  window 0197a3c2-5f10-7c1e-9b7a-3d2f8e6a1b04  tab 0197a3c2-5f12
   Ereignis des Fensters.
 - `pane-exited` kommt vor dem `pane-closed` seines Bereichs oder dem `window-closed` seines
   Fensters. Ein Bereich, den Sie schließen, ergibt kein `pane-exited`.
+- Das Einblenden des Quick terminal ergibt `focus-changed`, sobald es den Fokus hat; das
+  Ausblenden ergibt kein eigenes Ereignis.
 - Ein in einen anderen Tab verschobener Bereich wird weder geöffnet noch geschlossen; nur
   sein Tab kann es werden.
 - In einem abgetrennten Fenster werden die Befehle nicht verfolgt: Gemeldet werden nur die
@@ -257,7 +280,7 @@ graphene ctl list --json
 
 | Objekt  | Felder                                                                            |
 |---------|-----------------------------------------------------------------------------------|
-| Fenster | `id`, `kind` (`normal` oder `quick`), `title`, `attached` (`false`, wenn es abgetrennt ist), `focused`, `focused_at_ms` (letzter Fokus, in Millisekunden seit 1970, oder `null`), `controllable`, `responding`, `tabs` |
+| Fenster | `id`, `kind` (`normal` oder `quick`), `title`, `attached` (`false`, wenn es abgetrennt ist), `hidden` (`true` bei einem ausgeblendeten Quick terminal), `focused`, `focused_at_ms` (letzter Fokus, in Millisekunden seit 1970, oder `null`), `controllable`, `responding`, `tabs` |
 | Tab     | `id`, `title`, `active`, `panes`                                                  |
 | Bereich | `id`, `title`, `cwd` und `command` (`null`, wenn unbekannt), `active`             |
 
@@ -282,7 +305,7 @@ Fehler gehen auf die Standardfehlerausgabe, und der Exit-Code unterscheidet sie:
 | 0    | Erledigt                                                                             |
 | 1    | Abgelehnt: kein oder mehrere Ziele passen, oder die Aktion ist nicht möglich         |
 | 2    | Falsche Argumente                                                                    |
-| 3    | Graphene läuft nicht, und nur `new-window` und `new-tab` starten es; oder es endete während `watch` |
+| 3    | Graphene läuft nicht, und nur `new-window`, `new-tab` und `show --match kind:quick` starten es; oder es endete während `watch` |
 | 4    | Die Fernsteuerung ist ausgeschaltet                                                  |
 
 ## Ausschalten

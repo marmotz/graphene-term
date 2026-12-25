@@ -76,10 +76,10 @@ uncomment the line below.
   [tabs and panes](docs/en/tabs-and-panes.md#closing-and-confirmation).
 - **Remote control**: from the command line or a script, `graphene ctl` lists the windows,
   tabs and panes with their directories and running commands, opens windows and tabs,
-  splits, focuses and closes panes, types text or keys in them, reads
-  their screen, history or command blocks, even in the windows kept in the background, and
-  prints what happens as it happens (command ended, pane closed, focus moved), with JSON
-  output: [remote control](docs/en/remote-control.md).
+  splits, focuses and closes panes, types text or keys in them, reads their screen,
+  history or command blocks, even in the windows kept in the background, shows and hides
+  the quick terminal, and prints what happens as it happens (command ended, pane closed,
+  focus moved), with JSON output: [remote control](docs/en/remote-control.md).
 - **Per-pane font size**, zoomed with `Ctrl+=` / `Ctrl+-` or `Ctrl` + mouse wheel:
   [keyboard shortcuts](docs/en/keybindings.md#scrolling-and-font-size).
 - **Font ligatures** and OpenType features: [font settings](docs/en/configuration.md#font).

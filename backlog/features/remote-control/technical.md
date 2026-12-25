@@ -305,10 +305,22 @@ connexion. Pilotage désactivé : `Disabled` au lieu de `Open`, aucune fenêtre 
 
 Pilotable comme une fenêtre : son `Layout` est de `WindowKind::Quick`
 ([src/state/session.rs:43](../../../src/state/session.rs)), `list` le montre avec
-`"kind": "quick"` (`--match kind:quick`). `show` / `hide` envoient `QuickCommand::Show` /
-`Hide` au thread UI ([src/quick_terminal/mod.rs:29](../../../src/quick_terminal/mod.rs)), par le
-relais (`UserEvent::Quick`). Terminal rapide non lancé : `show` lance
-`graphene --quick-toggle`, comme le raccourci.
+`"kind": "quick"` (`--match kind:quick`) et `"hidden": true` quand il est masqué. `show` /
+`hide` sont relayés à sa fenêtre, qui en fait un `QuickCommand::Show` / `Hide`
+([src/quick_terminal/mod.rs:29](../../../src/quick_terminal/mod.rs)) avant de répondre. Les
+deux sont idempotents (`QuickStep`).
+
+- **Non lancé** : `show --match kind:quick` reçoit `Reply::StartQuick` (`ctl` démarre le
+  serveur au besoin) et passe par le socket du terminal rapide, sinon lance
+  `graphene --quick --show`. Pas `--quick-toggle` : deux `show` simultanés, ou un terminal
+  rapide en cours de démarrage, le masqueraient. `hide` répond `NoQuick`.
+- **Détaché** (processus tué) : `show` le rouvre par `--attach`, refusé (`QuickRunning`) si un
+  autre tourne ; `hide` répond `NoQuick`. `kind:quick` désigne d'abord celui qui tourne.
+- **Fenêtre normale** : `hide` répond `NotQuick`.
+- **`new-tab` sans cible** : un terminal rapide masqué ne compte pas comme une fenêtre
+  ouverte, une nouvelle fenêtre s'ouvre. Pour les autres actions sans cible, il passe après
+  les fenêtres à l'écran.
+- **Événements** : pas de type propre ; `show` donne `focus-changed` quand il reçoit le focus.
 
 ## Conséquences vérifiées
 
