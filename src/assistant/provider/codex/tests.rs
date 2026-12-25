@@ -376,7 +376,7 @@ fn images_are_private_files_of_the_directory_removed_with_it() {
     let codex = codex(
         &fakes,
         &format!(
-            "pwd > '{directory}/cwd'\nstat -c '%a' image-1.png > '{directory}/mode'\ncp image-1.png '{directory}/copy'"
+            "pwd > '{directory}/cwd'\nls -l image-1.png > '{directory}/mode'\ncp image-1.png '{directory}/copy'"
         ),
     );
     let mut request = request();
@@ -384,7 +384,8 @@ fn images_are_private_files_of_the_directory_removed_with_it() {
     codex.run(&request, &Cancel::default(), &mut |_| {});
     let args = fakes.read("args");
     assert!(args.ends_with("--image=image-1.png\n-\n"), "{args}");
-    assert_eq!(fakes.read("mode").trim(), "600");
+    // `ls` and not `stat`, whose options differ on macOS.
+    assert!(fakes.read("mode").starts_with("-rw-------"));
     let copy = std::fs::read(fakes.0.join("copy")).expect("copy");
     assert_eq!(copy, request.messages[0].images[0].png());
     assert!(!std::path::Path::new(fakes.read("cwd").trim()).exists());
