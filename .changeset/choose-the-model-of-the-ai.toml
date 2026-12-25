@@ -1,0 +1,22 @@
+type = "feature"
+guide = "assistant.md"
+
+en = """
+Choose the model of the AI assistant in its panel, among those you list for a provider.
+"""
+
+fr = """
+Choisissez le modèle de l'assistant IA dans son panneau, parmi ceux que vous listez pour un fournisseur.
+"""
+
+es = """
+Elija el modelo del asistente de IA en su panel, entre los que liste para un proveedor.
+"""
+
+de = """
+Wähle das Modell des KI-Assistenten in seinem Panel, unter denen, die du für einen Anbieter auflistest.
+"""
+
+it = """
+Scegli il modello dell'assistente IA nel suo pannello, tra quelli elencati per un fornitore.
+"""

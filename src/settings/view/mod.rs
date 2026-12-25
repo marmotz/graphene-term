@@ -6965,16 +6965,51 @@ mod tests {
         });
         let (_, texts) = run(&mut view, Vec::new());
         assert!(rect_of(&texts, "model-a").bottom() <= rect_of(&texts, "model-b").top());
+        // The box before a name offers it in the panel, and keeps the list open.
+        let (_, texts) = run(&mut view, Vec::new());
+        let name = rect_of(&texts, "model-a");
+        let ticked = egui::pos2(name.left() - 18.0, name.center().y);
+        let button = |pressed| egui::Event::PointerButton {
+            pos: ticked,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::default(),
+        };
+        run(
+            &mut view,
+            vec![egui::Event::PointerMoved(ticked), button(true)],
+        );
+        run(&mut view, vec![button(false)]);
+        let (_, texts) = run(&mut view, Vec::new());
+        assert_eq!(count(&texts, &assistant_text(AiText::OfferedImages)), 1);
+        // Its line, then the list still there.
+        assert_eq!(count(&texts, "model-a"), 2);
         click(&mut view, "model-b");
         let (_, texts) = run(&mut view, Vec::new());
         // In the field, without the list.
         assert_eq!(count(&texts, "model-b"), 1);
-        assert_eq!(count(&texts, "model-a"), 0);
+        assert_eq!(count(&texts, "model-a"), 1);
 
         // A list which is no longer waited for is cancelled.
         let (_, cancel) = view.start_models_for_tests();
         drop(view);
         assert!(cancel.is_cancelled());
+    }
+
+    #[test]
+    fn each_offered_model_has_its_line_with_the_images_box() {
+        let toml = "[ai.providers.cli]\ntype = \"claude-code\"\n\
+                    models = [{ name = \"opus\", images = true }, { name = \"sonnet\" }]\n";
+        let (texts, width) = section_texts(View::default(), SettingsSection::Assistant, toml);
+        let texts = in_section(&texts);
+        let offered = rect_of(&texts, &assistant_text(AiText::Offered));
+        let add = rect_of(&texts, &assistant_text(AiText::OfferedAdd));
+        let (opus, sonnet) = (rect_of(&texts, "opus"), rect_of(&texts, "sonnet"));
+        // The lines are beside their label, above the button adding one.
+        assert!(offered.right() < opus.left() && opus.bottom() <= sonnet.top());
+        assert!(sonnet.bottom() <= add.top());
+        assert_eq!(count(&texts, &assistant_text(AiText::OfferedImages)), 2);
+        assert!(texts.iter().all(|(_, rect)| rect.right() <= width));
     }
 
     #[test]

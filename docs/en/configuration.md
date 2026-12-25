@@ -470,7 +470,7 @@ Both keys can also be edited in the **Hints** section of the settings: the label
 | Setting | Default | Values |
 |---|---|---|
 | `enabled` | `false` | `true` or `false`: the AI assistant. |
-| `provider` | `""` | Default provider: the name of an `[ai.providers.<name>]` table. Empty for the first one in alphabetical order. `"@last-used"` for the one the last request was sent to. |
+| `provider` | `""` | Default provider: the name of an `[ai.providers.<name>]` table. Empty for the first one in alphabetical order. `"@last-used"` for the one the last request was sent to. With `"@last-used"`, the chosen model is remembered too. |
 
 Each `[ai.providers.<name>]` table describes a provider. Its name only has unaccented letters, digits, `-` and `_`.
 
@@ -478,6 +478,7 @@ Each `[ai.providers.<name>]` table describes a provider. Its name only has unacc
 |---|---|---|
 | `type` | all | `"claude-code"` or `"codex"` for the command of that name and its own account, `"openai"` or `"anthropic"` for an API in that format. Required. |
 | `model` | all | Name of the model. Required for an API; a command has its own default. |
+| `models` | all | Models offered in the panel besides `model`: one `[[ai.providers.<name>.models]]` table each, with `name` and `images` (`true` when the model reads images, `false` by default). No name twice. |
 | `base_url` | API | Address of the API, in `https`. `http` is only accepted for this computer (`localhost`, `127.0.0.0/8`, `::1`). Without it, the public API of OpenAI or Anthropic. |
 | `api_key_env` | API | Name of the environment variable holding the API key. Without it, the key comes from the system keychain. |
 | `auth` | API | Header carrying the key: `"bearer"` (`Authorization: Bearer`) or `"x-api-key"`. Without it, `bearer` for `openai` and `x-api-key` for `anthropic`. |
@@ -509,6 +510,10 @@ model = "<model>"
 type = "anthropic"
 model = "<model>"
 api_key_env = "ANTHROPIC_API_KEY"
+
+[[ai.providers.work.models]]
+name = "<model>"
+images = true
 
 [ai.providers.work.headers]
 x-session = "{session_id}"

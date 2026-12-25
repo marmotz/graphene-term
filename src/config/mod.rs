@@ -24,7 +24,7 @@ mod triggers;
 mod values;
 pub mod watcher;
 pub use self::ai::{
-    AiAuth, AiConfig, AiPreview, AiProvider, AiProviderType, LAST_USED, check_base_url,
+    AiAuth, AiConfig, AiModel, AiPreview, AiProvider, AiProviderType, LAST_USED, check_base_url,
     check_header, check_header_name, check_header_value, is_auth_header, is_local_host,
     is_provider_name, is_variable_name,
 };
@@ -1022,6 +1022,7 @@ when = 'user == "root"'
                             secret_headers: Default::default(),
                             command: None,
                             preview: AiPreview::Auto,
+                            models: Vec::new(),
                         },
                     )]),
                 },

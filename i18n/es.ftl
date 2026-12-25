@@ -837,6 +837,8 @@ config-invalid-value = valor no válido para `{ $path }`: { $reason ->
     [header-secret] su valor es secreto y no puede escribirse en claro
     [header-value] solo caracteres sin acentos en una línea
     [header-twice] esta cabecera ya está definida, sin distinguir mayúsculas
+    [model-list] una lista de tablas, cada una con un name y, si se quiere, images = true o false
+    [model-twice] este modelo ya está en la lista
     [header-list] se esperaba una lista de nombres de cabeceras
     [font-size] un tamaño de { $min } a { $max }, o una cadena con signo como "+2"
     [not-one-of] valor no válido «{ $value }», valores posibles: { $expected }
@@ -1122,6 +1124,7 @@ assistant-remote = remoto
 assistant-checking = comprobando…
 assistant-no-provider = No hay ningún proveedor configurado. Añada uno en los ajustes, en Asistente de IA.
 assistant-you = Tú
+assistant-default-model = Modelo predeterminado
 assistant-sent = Contenido enviado
 assistant-will-send = Contenido que se enviará
 assistant-history = Mensajes anteriores, también se envían
@@ -1214,6 +1217,10 @@ settings-ai-header-add = Añadir una cabecera
 settings-ai-header-remove = Quitar
 settings-ai-header-secret = Secreta
 settings-ai-header-stored = Guardado en el llavero
+settings-ai-offered = Modelos propuestos
+settings-ai-offered-hint = Aparecen en el panel, con el modelo predeterminado. Márquelos en la lista cargada del servidor, o escriba sus nombres.
+settings-ai-offered-add = Añadir un modelo
+settings-ai-offered-images = Acepta imágenes
 settings-ai-key = Clave de API
 settings-ai-key-hint = Se guarda en el llavero del sistema y no se vuelve a mostrar.
 settings-ai-key-placeholder = Escriba una clave para guardarla

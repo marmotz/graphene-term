@@ -439,8 +439,9 @@ impl Session {
             self.probe_provider();
         }
         let providers = self.assistant_providers();
-        let selected = self.assistant_provider();
-        let (locality, preview_always, additions) = self.assistant_view(selected.as_deref());
+        let selected = self.assistant_choice();
+        let (models, default_model) = self.assistant_models(selected.as_ref());
+        let (locality, preview_always, additions) = self.assistant_view(selected.as_ref());
         // Taken out of its pane for the frame: the panes to draw borrow the workspace.
         let mut chat = assistant_shown
             .then(|| self.workspace.active_pane_id())
@@ -651,7 +652,9 @@ impl Session {
                         let view = assistant_panel::View {
                             chat: chat.as_mut().map(|(_, chat)| chat),
                             providers: &providers,
-                            selected: selected.as_deref(),
+                            selected: selected.as_ref(),
+                            models: &models,
+                            default_model: default_model.as_deref(),
                             locality,
                             preview_always,
                             prompt,

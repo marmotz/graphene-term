@@ -4,10 +4,12 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use toml_edit::Item;
+
 use super::{ConfigEdit, default_file_text, write};
 use crate::config::ai::is_provider_name;
 use crate::config::error::{ConfigErrorKind, key_path};
-use crate::config::{AiPreview, AiProvider, CONFIG_FILE, ConfigError};
+use crate::config::{AiModel, AiPreview, AiProvider, CONFIG_FILE, ConfigError};
 use crate::i18n::{ConfigMsg, ValueError};
 
 /// One change to the providers of the assistant.
@@ -69,6 +71,7 @@ fn set(edit: &mut ConfigEdit, name: &str, provider: &AiProvider) -> Result<(), C
         headers,
         secret_headers,
         preview,
+        models,
     } = provider;
     // `auto` is the default: it is not written.
     let preview = (*preview != AiPreview::default()).then(|| preview.name());
@@ -95,7 +98,75 @@ fn set(edit: &mut ConfigEdit, name: &str, provider: &AiProvider) -> Result<(), C
         let names: toml_edit::Array = secret_headers.iter().map(String::as_str).collect();
         edit.set(&path, names)?;
     }
-    set_headers(edit, name, headers)
+    set_headers(edit, name, headers)?;
+    set_models(edit, name, models);
+    Ok(())
+}
+
+/// Writes the `[[ai.providers.<name>.models]]` tables. The one of a model kept stays as
+/// written, with its comments.
+fn set_models(edit: &mut ConfigEdit, name: &str, models: &[AiModel]) {
+    let Some(provider) = ["ai", "providers", name]
+        .iter()
+        .try_fold(edit.document_mut().as_item_mut(), |item, key| {
+            item.get_mut(key)
+        })
+    else {
+        return;
+    };
+    let inline = provider.is_inline_table();
+    let Some(provider) = provider.as_table_like_mut() else {
+        return;
+    };
+    let written: Vec<toml_edit::Table> = match provider.get("models") {
+        Some(Item::ArrayOfTables(tables)) => tables.iter().cloned().collect(),
+        Some(Item::Value(toml_edit::Value::Array(array))) => array
+            .iter()
+            .filter_map(toml_edit::Value::as_inline_table)
+            .map(|table| table.clone().into_table())
+            .collect(),
+        _ => Vec::new(),
+    };
+    let read = |table: &toml_edit::Table| AiModel {
+        name: table
+            .get("name")
+            .and_then(Item::as_str)
+            .unwrap_or_default()
+            .trim()
+            .to_owned(),
+        images: table.get("images").and_then(Item::as_bool) == Some(true),
+    };
+    if written.iter().map(read).eq(models.iter().cloned()) {
+        return;
+    }
+    if models.is_empty() {
+        provider.remove("models");
+        return;
+    }
+    let tables = models.iter().map(|model| {
+        let mut table = written
+            .iter()
+            .find(|table| read(table).name == model.name)
+            .cloned()
+            .unwrap_or_else(|| {
+                let mut table = toml_edit::Table::new();
+                table.insert("name", toml_edit::value(model.name.as_str()));
+                table
+            });
+        if model.images {
+            table.insert("images", toml_edit::value(true));
+        } else {
+            table.remove("images");
+        }
+        table
+    });
+    let item = if inline {
+        let array: toml_edit::Array = tables.map(toml_edit::Table::into_inline_table).collect();
+        toml_edit::value(array)
+    } else {
+        Item::ArrayOfTables(tables.collect())
+    };
+    provider.insert("models", item);
 }
 
 /// Writes the `headers` table key by key, so that its comments stay.
@@ -141,6 +212,7 @@ mod tests {
             headers: BTreeMap::new(),
             secret_headers: Default::default(),
             preview: AiPreview::Auto,
+            models: Vec::new(),
         }
     }
 
@@ -270,5 +342,38 @@ mod tests {
         sent.headers.clear();
         let text = apply(&text, &op("local", sent));
         assert!(!text.contains("headers"), "{text}");
+    }
+
+    #[test]
+    fn the_offered_models_are_written_keeping_their_comments() {
+        let offered = |names: &[(&str, bool)]| AiProvider {
+            models: names
+                .iter()
+                .map(|&(name, images)| AiModel {
+                    name: name.to_owned(),
+                    images,
+                })
+                .collect(),
+            ..ollama()
+        };
+        let read = |text: &str| {
+            let (config, errors) = Config::parse(text, &Config::default(), Path::new(CONFIG_FILE));
+            assert_eq!(errors, vec![], "{text}");
+            config.ai.providers["a"].models.clone()
+        };
+        let both = offered(&[("small", false), ("eyes", true)]);
+        let text = apply(DEFAULT_CONFIG, &op("a", both.clone()));
+        assert!(text.contains("[[ai.providers.a.models]]"), "{text}");
+        assert_eq!(read(&text), both.models);
+
+        let commented = text.replace("name = \"eyes\"", "name = \"eyes\" # mine");
+        let fewer = offered(&[("eyes", false), ("new", true)]);
+        let text = apply(&commented, &op("a", fewer.clone()));
+        assert!(text.contains("# mine"), "{text}");
+        assert_eq!(read(&text), fewer.models);
+
+        let none = apply(&text, &op("a", offered(&[])));
+        assert!(!none.contains("[[ai.providers.a.models]]"), "{none}");
+        assert_eq!(read(&none), []);
     }
 }

@@ -75,7 +75,11 @@ pub enum UserEvent {
     AssistantSettings(crate::settings::Reply),
     /// Where the content of an assistant provider goes: its name and the generation of
     /// the configuration asked.
-    AssistantLocality(String, u64, crate::assistant::provider::Locality),
+    AssistantLocality(
+        crate::assistant::chat::Choice,
+        u64,
+        crate::assistant::provider::Locality,
+    ),
     /// The system light/dark appearance, at startup and on each change.
     Appearance(crate::theme::appearance::Appearance),
     /// The user clicked the desktop notification of a pane.

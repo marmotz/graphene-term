@@ -333,6 +333,10 @@ pub enum AiText {
     HeaderRemove,
     HeaderSecret,
     HeaderStored,
+    Offered,
+    OfferedHint,
+    OfferedAdd,
+    OfferedImages,
     Key,
     KeyHint,
     KeyPlaceholder,
@@ -356,7 +360,7 @@ pub enum AiText {
 
 impl AiText {
     #[cfg(test)]
-    pub const ALL: [AiText; 52] = [
+    pub const ALL: [AiText; 56] = [
         AiText::FirstProvider,
         AiText::LastUsedProvider,
         AiText::ProvidersHint,
@@ -390,6 +394,10 @@ impl AiText {
         AiText::HeaderRemove,
         AiText::HeaderSecret,
         AiText::HeaderStored,
+        AiText::Offered,
+        AiText::OfferedHint,
+        AiText::OfferedAdd,
+        AiText::OfferedImages,
         AiText::Key,
         AiText::KeyHint,
         AiText::KeyPlaceholder,
@@ -841,6 +849,10 @@ pub enum ValueError {
     HeaderValue,
     /// The same header twice, whatever the case.
     HeaderTwice,
+    /// `models` of a provider which is not a list of tables with a name and `images`.
+    ModelList,
+    /// The same model twice.
+    ModelTwice,
     /// `secret_headers` which is not a list.
     HeaderList,
     /// The `font.size` of a profile: points from `min` to `max`, or a signed string.
@@ -1177,6 +1189,8 @@ pub enum Msg {
     /// The button of a proposed command.
     AssistantInsert,
     AssistantExecute,
+    /// The default model of a provider which names none.
+    AssistantDefaultModel,
     /// Why a proposed command cannot be inserted.
     AssistantRefusal(Refusal),
     // Existing terminal actions.
@@ -2315,6 +2329,7 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::AiSettings(text) => ai_key(*text),
         Msg::AssistantInsert => "assistant-insert",
         Msg::AssistantExecute => "assistant-execute",
+        Msg::AssistantDefaultModel => "assistant-default-model",
         Msg::AssistantRefusal(refusal) => match refusal {
             Refusal::NotAtPrompt => "assistant-insert-not-at-prompt",
             Refusal::ControlCharacter => "assistant-insert-control-character",
@@ -3468,6 +3483,8 @@ fn reason_fluent<'a>(reason: &'a ValueError, args: &mut FluentArgs<'a>) -> &'sta
         ValueError::HeaderSecret => "header-secret",
         ValueError::HeaderValue => "header-value",
         ValueError::HeaderTwice => "header-twice",
+        ValueError::ModelList => "model-list",
+        ValueError::ModelTwice => "model-twice",
         ValueError::HeaderList => "header-list",
         ValueError::FontSize { min, max } => {
             args.set("min", *min);
@@ -3710,6 +3727,10 @@ fn ai_key(text: AiText) -> &'static str {
         AiText::HeaderRemove => "settings-ai-header-remove",
         AiText::HeaderSecret => "settings-ai-header-secret",
         AiText::HeaderStored => "settings-ai-header-stored",
+        AiText::Offered => "settings-ai-offered",
+        AiText::OfferedHint => "settings-ai-offered-hint",
+        AiText::OfferedAdd => "settings-ai-offered-add",
+        AiText::OfferedImages => "settings-ai-offered-images",
         AiText::Key => "settings-ai-key",
         AiText::KeyHint => "settings-ai-key-hint",
         AiText::KeyPlaceholder => "settings-ai-key-placeholder",
@@ -4030,6 +4051,7 @@ mod tests {
             Msg::AssistantInsert => 379,
             Msg::AssistantRefusal(_) => 380,
             Msg::AssistantExecute => 386,
+            Msg::AssistantDefaultModel => 387,
             Msg::SshHostPlaceholder => 211,
             Msg::SshHostAdd => 212,
             Msg::SshHostRemove => 213,
@@ -4222,7 +4244,7 @@ mod tests {
             Msg::CreateTrigger => 324,
         }
     }
-    const VARIANT_COUNT: usize = 387;
+    const VARIANT_COUNT: usize = 388;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -4362,10 +4384,12 @@ mod tests {
             ValueError::HeaderSecret => 31,
             ValueError::HeaderValue => 32,
             ValueError::HeaderTwice => 33,
+            ValueError::ModelList => 35,
+            ValueError::ModelTwice => 36,
             ValueError::HeaderList => 34,
         }
     }
-    const REASON_COUNT: usize = 35;
+    const REASON_COUNT: usize = 37;
 
     /// Every reason of a rejected value.
     fn reasons() -> Vec<ValueError> {
@@ -4386,6 +4410,8 @@ mod tests {
             ValueError::HeaderSecret,
             ValueError::HeaderValue,
             ValueError::HeaderTwice,
+            ValueError::ModelList,
+            ValueError::ModelTwice,
             ValueError::HeaderList,
             ValueError::NotANumber,
             ValueError::NotNegative,
@@ -5027,6 +5053,7 @@ mod tests {
             Msg::AssistantRefusal(Refusal::SeveralLines),
             Msg::AssistantRefusal(Refusal::CannotKeepLine),
             Msg::AssistantExecute,
+            Msg::AssistantDefaultModel,
             Msg::AssistantError(Failure::MissingKey),
             Msg::AssistantError(Failure::MissingVariable("KEY".into())),
             Msg::AssistantError(Failure::MissingHeader("x-team".into())),

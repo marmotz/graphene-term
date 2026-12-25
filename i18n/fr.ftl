@@ -837,6 +837,8 @@ config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [header-secret] sa valeur est secrète et ne peut pas être écrite en clair
     [header-value] uniquement des caractères sans accent sur une ligne
     [header-twice] cet en-tête est déjà défini, quelle que soit sa casse
+    [model-list] une liste de tables, chacune avec un name et au besoin images = true ou false
+    [model-twice] ce modèle est déjà dans la liste
     [header-list] une liste de noms d’en-têtes est attendue
     [font-size] une taille de { $min } à { $max }, ou une chaîne signée comme "+2"
     [not-one-of] valeur invalide « { $value } », valeurs possibles : { $expected }
@@ -1125,6 +1127,7 @@ assistant-remote = distant
 assistant-checking = vérification…
 assistant-no-provider = Aucun fournisseur n'est configuré. Ajoutez-en un dans les réglages, sous Assistant IA.
 assistant-you = Vous
+assistant-default-model = Modèle par défaut
 assistant-sent = Contenu envoyé
 assistant-will-send = Contenu à envoyer
 assistant-history = Messages précédents, envoyés aussi
@@ -1217,6 +1220,10 @@ settings-ai-header-add = Ajouter un en-tête
 settings-ai-header-remove = Retirer
 settings-ai-header-secret = Secret
 settings-ai-header-stored = Enregistrée dans le trousseau
+settings-ai-offered = Modèles proposés
+settings-ai-offered-hint = Listés dans le panneau, avec le modèle par défaut. Cochez-les dans la liste chargée du serveur, ou saisissez leurs noms.
+settings-ai-offered-add = Ajouter un modèle
+settings-ai-offered-images = Accepte les images
 settings-ai-key = Clé d’API
 settings-ai-key-hint = Enregistrée dans le trousseau du système, jamais réaffichée.
 settings-ai-key-placeholder = Saisir une clé à enregistrer

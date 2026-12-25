@@ -12,7 +12,7 @@ use uuid::Uuid;
 
 use crate::assistant::provider::{self, Api, Cancel, Event, Failure, Provider, Request};
 use crate::assistant::{Message, Role};
-use crate::config::{AiAuth, AiPreview, AiProvider, AiProviderType};
+use crate::config::{AiAuth, AiModel, AiPreview, AiProvider, AiProviderType};
 use crate::config::{check_base_url, check_header, check_header_name, check_header_value};
 use crate::config::{is_provider_name, is_variable_name};
 use crate::i18n::ValueError;
@@ -69,6 +69,7 @@ pub enum Problem {
     Address(ValueError),
     KeyVariable,
     Header(ValueError),
+    ModelTwice,
 }
 
 /// The fields of the provider being edited, as typed.
@@ -87,6 +88,8 @@ pub struct Form {
     /// The lines of the headers.
     pub headers: Vec<HeaderLine>,
     pub preview: AiPreview,
+    /// The lines of the offered models.
+    pub models: Vec<AiModel>,
 }
 
 impl Form {
@@ -103,6 +106,7 @@ impl Form {
             auth: None,
             headers: Vec::new(),
             preview: AiPreview::default(),
+            models: Vec::new(),
         }
     }
 
@@ -132,6 +136,7 @@ impl Form {
                 clear.chain(secret).collect()
             },
             preview: provider.preview,
+            models: provider.models.clone(),
         }
     }
 
@@ -164,6 +169,15 @@ impl Form {
                 .map(|(name, _, _)| name.to_owned())
                 .collect::<BTreeSet<_>>(),
             preview: self.preview,
+            models: self
+                .models
+                .iter()
+                .map(|model| AiModel {
+                    name: model.name.trim().to_owned(),
+                    images: model.images,
+                })
+                .filter(|model| !model.name.is_empty())
+                .collect(),
         }
     }
 
@@ -238,7 +252,7 @@ impl Form {
     pub fn can_load_models(&self, taken: bool) -> bool {
         !self.kind.is_cli()
             && self.problems(taken).iter().all(|problem| match problem {
-                Problem::Model => true,
+                Problem::Model | Problem::ModelTwice => true,
                 Problem::Name(_) => self.name().is_empty(),
                 _ => false,
             })
@@ -279,6 +293,14 @@ impl Form {
         }
         if !self.kind.is_cli() {
             problems.extend(self.header_problems());
+        }
+        let mut names = BTreeSet::new();
+        if !provider
+            .models
+            .iter()
+            .all(|model| names.insert(model.name.as_str()))
+        {
+            problems.push(Problem::ModelTwice);
         }
         problems
     }

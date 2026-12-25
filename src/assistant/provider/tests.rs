@@ -4,6 +4,7 @@ use std::sync::mpsc;
 use std::thread;
 
 use super::*;
+use crate::config::AiModel;
 use crate::platform::keychain::fake::FakeKeychain;
 
 /// A request as a test server received it.
@@ -82,6 +83,7 @@ fn provider(kind: AiProviderType, base_url: &str) -> AiProvider {
         secret_headers: Default::default(),
         command: None,
         preview: AiPreview::Auto,
+        models: Vec::new(),
     }
 }
 
@@ -441,6 +443,27 @@ fn a_local_server_may_serve_a_remote_model() {
     assert_eq!(locality("near", absent, "other server"), Locality::Local);
     let silent = api(AiProviderType::OpenAi, "http://127.0.0.1:1/v1", None);
     assert_eq!(silent.locality(), Locality::Remote);
+}
+
+#[test]
+fn the_chosen_model_decides_where_the_content_goes() {
+    let (url, _received) = serve(|_| response("404 Not Found", "", "other server"));
+    let mut config = provider(AiProviderType::OpenAi, &format!("{url}/v1"));
+    config.model = Some("near".to_owned());
+    config.models = vec![AiModel {
+        name: "far:cloud".to_owned(),
+        images: false,
+    }];
+    let locality = |picked| {
+        Api::new(
+            "work",
+            &config.with_model(picked),
+            Box::new(FakeKeychain::default()),
+        )
+        .map(|api| api.locality())
+    };
+    assert_eq!(locality(None), Some(Locality::Local));
+    assert_eq!(locality(Some("far:cloud")), Some(Locality::Remote));
 }
 
 #[test]

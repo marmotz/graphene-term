@@ -1520,7 +1520,20 @@ impl SettingsModel {
         let providers = &self.config.ai.providers;
         let mut texts = vec![AiText::ProvidersHint, AiText::NewProvider];
         if !providers.is_empty() {
-            texts.extend([AiText::Name, AiText::Type, AiText::Model, AiText::Preview]);
+            texts.extend([
+                AiText::Name,
+                AiText::Type,
+                AiText::Model,
+                AiText::Offered,
+                AiText::OfferedAdd,
+                AiText::Preview,
+            ]);
+            if providers
+                .values()
+                .any(|provider| !provider.models.is_empty())
+            {
+                texts.push(AiText::OfferedImages);
+            }
             if providers.values().any(|provider| !provider.kind.is_cli()) {
                 texts.extend([
                     AiText::ModelsLoad,

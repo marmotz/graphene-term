@@ -19,6 +19,15 @@ fn drawn(panel: &mut AssistantPanel, chat: Option<&mut Chat>, view: Seen) -> Vec
     let size = vec2(1000.0, 900.0);
     let rect = Rect::from_min_max(pos2(600.0, 20.0), pos2(1000.0, 880.0));
     let providers: Vec<String> = view.providers.iter().map(|&name| name.to_owned()).collect();
+    let selected = providers.first().map(|name| Choice {
+        provider: name.clone(),
+        model: view.model.map(str::to_owned),
+    });
+    let models: Vec<Option<String>> = view
+        .models
+        .iter()
+        .map(|model| model.map(str::to_owned))
+        .collect();
     let mut chat = chat;
     let mut shapes = Vec::new();
     // Several frames: the panels take their height from the previous one.
@@ -31,7 +40,9 @@ fn drawn(panel: &mut AssistantPanel, chat: Option<&mut Chat>, view: Seen) -> Vec
             let view = View {
                 chat: chat.as_deref_mut(),
                 providers: &providers,
-                selected: providers.first().map(String::as_str),
+                selected: selected.as_ref(),
+                models: &models,
+                default_model: view.default_model,
                 locality: view.locality,
                 preview_always: false,
                 additions: view.additions,
@@ -57,6 +68,9 @@ struct Seen {
     locality: Option<Locality>,
     additions: &'static [Addition],
     prompt: Prompt,
+    models: &'static [Option<&'static str>],
+    model: Option<&'static str>,
+    default_model: Option<&'static str>,
 }
 
 const REMOTE: Seen = Seen {
@@ -68,6 +82,9 @@ const REMOTE: Seen = Seen {
         bracketed: false,
         runnable: true,
     },
+    models: &[None],
+    model: None,
+    default_model: None,
 };
 
 fn has(texts: &[String], part: &str) -> bool {
@@ -129,7 +146,7 @@ fn a_conversation_shows_its_messages_the_waiting_and_the_failure() {
     let mut draft = Draft::new(Action::Ask, None);
     draft.question = "why?".into();
     chat.conversation.set_draft(Some(draft));
-    let sending = chat.start("work").expect("sent");
+    let sending = chat.start(&Choice::of("work")).expect("sent");
     let mut panel = AssistantPanel::default();
     let texts = drawn(&mut panel, Some(&mut chat), REMOTE);
     for part in ["You", "why?", "Waiting for the answer", "Cancel"] {
@@ -193,7 +210,7 @@ fn answered(answer: &str) -> Chat {
     let mut draft = Draft::new(Action::Ask, None);
     draft.question = "how?".into();
     chat.conversation.set_draft(Some(draft));
-    let sending = chat.start("work").expect("sent");
+    let sending = chat.start(&Choice::of("work")).expect("sent");
     chat.receive(sending.id, Event::Text(answer.into()));
     chat.receive(sending.id, Event::Done);
     chat
@@ -229,4 +246,31 @@ fn a_block_that_is_no_command_can_only_be_copied() {
             "{texts:?}"
         );
     }
+}
+
+#[test]
+fn the_models_are_offered_beside_the_provider_when_there_is_a_choice() {
+    let mut panel = AssistantPanel::default();
+    // Only the default model: nothing to choose.
+    let one = Seen {
+        default_model: Some("small"),
+        ..REMOTE
+    };
+    assert!(!has(&drawn(&mut panel, None, one), "small"));
+    let two = Seen {
+        models: &[None, Some("big")],
+        ..one
+    };
+    assert!(has(&drawn(&mut panel, None, two), "small"));
+    let picked = Seen {
+        model: Some("big"),
+        ..two
+    };
+    assert!(has(&drawn(&mut panel, None, picked), "big"));
+    // A command without a model of its own.
+    let command = Seen {
+        default_model: None,
+        ..two
+    };
+    assert!(has(&drawn(&mut panel, None, command), "Default model"));
 }

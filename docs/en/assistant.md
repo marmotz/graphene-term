@@ -39,6 +39,11 @@ yourself. Nothing is asked until you press the button.
 A command has no such list: leave **Model** empty for its default. Claude Code also accepts an
 alias such as `sonnet` or `opus`, or a full name such as `claude-sonnet-5-6`.
 
+The **Model** of a provider is the one asked by default. **Offered models** adds others to
+choose in the panel, without setting the provider up again: tick them in the loaded list, or type
+their names with **Add a model** (the only way for a command). Tick **Accepts images** for a model
+that reads them.
+
 **HTTP headers** adds headers to each request, for a service that asks for them. Their values
 are written in clear in the configuration file. `{session_id}` in a value
 stands for an identifier which stays the same for a conversation and changes with each one.
@@ -72,6 +77,9 @@ edge to change its width.
 - Each pane has its own conversation: the panel shows the one of the active pane, and
   closing the pane loses it.
 - The list at the top picks the provider, shown as **local** or **remote**.
+- When the provider has offered models, a second list picks the model. The choice belongs to
+  the conversation; after a change, the preview comes back, with the history, before a sending
+  to a remote model.
 - Type a question, then press `Enter` to send it; `Shift+Enter` adds a line.
 - **Cancel** stops the answer being received.
 - `Escape`, or a click in a pane, gives the keyboard back to the terminal.

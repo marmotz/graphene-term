@@ -1391,3 +1391,13 @@ An API on a local host is local, except that Ollama also serves remote models fr
 `remote_host`. Every doubt counts as remote (no answer, model not listed, no list on a server
 that says it is Ollama), since the cost is only a preview. A local relay to an external
 service cannot be detected: `preview = "always"` is there for it.
+
+### The model is chosen beside the provider, not a provider per model
+
+A provider is an access (address, key, headers); duplicating it for each model would copy
+those and its keychain entries. It keeps one default `model` and may list others
+(`[[ai.providers.<name>.models]]`), and the panel picks a `Choice` of provider and model.
+What depends on the model is keyed by that choice: whether the content leaves the computer
+(Ollama serves local and remote models) and the history shown before a sending, since the
+new model never received it. Which model reads images is declared by the user: compatible
+servers do not announce it reliably.

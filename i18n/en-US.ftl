@@ -885,6 +885,8 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [header-secret] its value is secret and cannot be written in clear
     [header-value] only unaccented characters on one line
     [header-twice] this header is already set, whatever its case
+    [model-list] a list of tables, each with a name and, if wanted, images = true or false
+    [model-twice] this model is already listed
     [header-list] expected a list of header names
     [font-size] a size from { $min } to { $max }, or a signed string such as "+2"
     [not-one-of] invalid value "{ $value }", expected one of { $expected }
@@ -1174,6 +1176,7 @@ assistant-remote = remote
 assistant-checking = checking…
 assistant-no-provider = No provider is configured. Add one in the settings, under Assistant.
 assistant-you = You
+assistant-default-model = Default model
 assistant-sent = Content sent
 assistant-will-send = Content to be sent
 assistant-history = Earlier messages, sent too
@@ -1266,6 +1269,10 @@ settings-ai-header-add = Add a header
 settings-ai-header-remove = Remove
 settings-ai-header-secret = Secret
 settings-ai-header-stored = Stored in the keychain
+settings-ai-offered = Offered models
+settings-ai-offered-hint = Listed in the panel, with the default model. Tick them in the list loaded from the server, or type their names.
+settings-ai-offered-add = Add a model
+settings-ai-offered-images = Accepts images
 settings-ai-key = API key
 settings-ai-key-hint = Saved to the system keychain, never shown again.
 settings-ai-key-placeholder = Type a key to store it

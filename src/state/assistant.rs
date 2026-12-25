@@ -1,5 +1,5 @@
 //! What the assistant remembers between launches: `assistant.json` in the state
-//! directory, with the provider used last. A missing or unreadable file means nothing
+//! directory, with the provider and model used last. A missing or unreadable file means nothing
 //! remembered: the unreadable one is logged.
 
 use std::io;
@@ -20,6 +20,9 @@ pub struct AssistantState {
     /// The provider the last request was sent to.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last_provider: Option<String>,
+    /// Its model, `None` for the default one of the provider.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_model: Option<String>,
 }
 
 /// `assistant.json` in the state directory ([`config::state_dir`]).
@@ -49,6 +52,7 @@ mod tests {
         assert_eq!(AssistantState::load(&file), AssistantState::default());
         let state = AssistantState {
             last_provider: Some("work".into()),
+            last_model: Some("big".into()),
         };
         state.save(&file).expect("saved");
         assert_eq!(AssistantState::load(&file), state);

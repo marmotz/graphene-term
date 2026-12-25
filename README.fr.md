@@ -106,7 +106,7 @@ décommenter la ligne ci-dessous.
   des paramètres : [snippets](docs/fr/snippets.md).
 - **Assistant IA** (facultatif, désactivé par défaut) : posez une question dans un panneau à
   côté du terminal (`Ctrl+Shift+A`), avec Claude Code, Codex, Ollama ou une API OpenAI ou
-  Anthropic (ses modèles chargés depuis le serveur), avec des en-têtes HTTP en plus quand un service les demande, les secrets dans le
+  Anthropic (ses modèles chargés depuis le serveur, celui interrogé choisi dans le panneau), avec des en-têtes HTTP en plus quand un service les demande, les secrets dans le
   trousseau du système. Ce qui part vers un fournisseur distant est montré avant, secrets masqués, et
   l'assistant n'exécute rien. À votre clic, une commande proposée est insérée à l’invite, ou
   exécutée en conservant ce que vous aviez saisi, et une commande en échec peut être expliquée ou corrigée depuis son bloc :

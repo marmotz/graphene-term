@@ -42,6 +42,11 @@ Une commande n’a pas de telle liste : laissez **Modèle** vide pour son modèl
 Claude Code accepte aussi un alias comme `sonnet` ou `opus`, ou un nom complet comme
 `claude-sonnet-5-6`.
 
+Le **Modèle** d’un fournisseur est celui qui lui est demandé par défaut. **Modèles proposés** en
+ajoute d’autres à choisir dans le panneau, sans configurer le fournisseur une seconde fois :
+cochez-les dans la liste chargée, ou saisissez leurs noms avec **Ajouter un modèle** (la seule façon
+pour une commande). Cochez **Accepte les images** pour un modèle qui sait en lire.
+
 **En-têtes HTTP** ajoute des en-têtes à chaque demande, pour un service qui les exige. Leurs
 valeurs sont écrites en clair dans le fichier de configuration.
 `{session_id}` dans une valeur désigne un identifiant qui reste le même pour une conversation et
@@ -76,6 +81,9 @@ laisser la place. Tirez son bord gauche pour changer sa largeur.
 - Chaque panneau du terminal a sa conversation : l'assistant montre celle du panneau actif,
   et la fermeture du panneau la perd.
 - La liste du haut choisit le fournisseur, indiqué **local** ou **distant**.
+- Quand le fournisseur a des modèles proposés, une seconde liste choisit le modèle. Le choix
+  appartient à la conversation ; après un changement, l’aperçu revient, avec l’historique, avant
+  un envoi à un modèle distant.
 - Saisissez une question, puis `Entrée` pour l'envoyer ; `Maj+Entrée` ajoute une ligne.
 - **Annuler** arrête la réponse en cours de réception.
 - `Échap`, ou un clic dans un panneau du terminal, rend le clavier au terminal.

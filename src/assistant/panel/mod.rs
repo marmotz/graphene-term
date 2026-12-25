@@ -17,7 +17,7 @@ use egui::{
 };
 
 use crate::assistant::answer::Prompt;
-use crate::assistant::chat::Chat;
+use crate::assistant::chat::{Chat, Choice};
 use crate::assistant::panel::layout::Side;
 use crate::assistant::provider::{Addition, Locality};
 use crate::assistant::{Action, Draft, Role, State};
@@ -37,8 +37,12 @@ pub struct View<'a> {
     pub chat: Option<&'a mut Chat>,
     /// Names of the providers configured.
     pub providers: &'a [String],
-    /// The provider of the chat.
-    pub selected: Option<&'a str>,
+    /// The provider and model of the chat.
+    pub selected: Option<&'a Choice>,
+    /// The models of its provider, `None` standing for the default one.
+    pub models: &'a [Option<String>],
+    /// The name of that default one, when the provider names it.
+    pub default_model: Option<&'a str>,
     /// Where its content goes, `None` while it is being asked.
     pub locality: Option<Locality>,
     /// Whether it asks for the preview even when local.
@@ -55,8 +59,8 @@ pub struct Requests {
     pub close: bool,
     pub send: bool,
     pub cancel: bool,
-    /// The provider picked.
-    pub provider: Option<String>,
+    /// The provider or the model picked.
+    pub choice: Option<Choice>,
     /// The grip was moved.
     pub width: bool,
     /// The grip was released.
@@ -172,7 +176,7 @@ impl AssistantPanel {
                             conversation(ui, lang, chat, view.prompt, &mut self.requests);
                             if !chat.is_running() {
                                 let history =
-                                    view.selected.is_some_and(|name| chat.shows_history(name));
+                                    view.selected.is_some_and(|to| chat.shows_history(to));
                                 preview(ui, lang, chat, &view, history);
                             }
                         }
@@ -199,18 +203,19 @@ impl AssistantPanel {
             ui.show_label(i18n::text(lang, &Msg::AssistantNoProvider).weak());
             return;
         }
-        ui.horizontal(|ui| {
-            let selected = view.selected.unwrap_or_default();
+        ui.horizontal_wrapped(|ui| {
+            let selected = view.selected.map_or("", |choice| choice.provider.as_str());
             ComboBox::from_id_salt("assistant_provider")
                 .selected_text(UiText::user(selected))
                 .show_ui(ui, |ui| {
                     for name in view.providers {
                         let chosen = name == selected;
                         if ui.show_selectable(chosen, UiText::user(name)).clicked() && !chosen {
-                            self.requests.provider = Some(name.clone());
+                            self.requests.choice = Some(Choice::of(name));
                         }
                     }
                 });
+            self.model_picker(ui, lang, view);
             if view.selected.is_some() {
                 let place = match view.locality {
                     Some(Locality::Local) => Msg::AssistantLocal,
@@ -220,6 +225,31 @@ impl AssistantPanel {
                 ui.show_label(i18n::text(lang, &place).weak());
             }
         });
+    }
+
+    /// The models of the provider shown, when there is more than its default one.
+    fn model_picker(&mut self, ui: &mut Ui, lang: Lang, view: &View<'_>) {
+        let Some(selected) = view.selected.filter(|_| view.models.len() > 1) else {
+            return;
+        };
+        let name = |model: &Option<String>| match model.as_deref().or(view.default_model) {
+            Some(name) => UiText::user(name),
+            None => i18n::text(lang, &Msg::AssistantDefaultModel),
+        };
+        ComboBox::from_id_salt("assistant_model")
+            .selected_text(name(&selected.model))
+            .truncate()
+            .show_ui(ui, |ui| {
+                for model in view.models {
+                    let chosen = *model == selected.model;
+                    if ui.show_selectable(chosen, name(model)).clicked() && !chosen {
+                        self.requests.choice = Some(Choice {
+                            provider: selected.provider.clone(),
+                            model: model.clone(),
+                        });
+                    }
+                }
+            });
     }
 
     fn draft(&mut self, ui: &mut Ui, lang: Lang, chat: &mut Chat, view: &View<'_>) {
@@ -383,8 +413,9 @@ fn preview(ui: &mut Ui, lang: Lang, chat: &mut Chat, view: &View<'_>, history: b
         return;
     }
     let open = view.preview_always || view.locality != Some(Locality::Local);
+    // Another choice, or another place for it, opens or folds it anew.
     CollapsingHeader::new(i18n::text(lang, &Msg::AssistantWillSend))
-        .id_salt("assistant_preview")
+        .id_salt(("assistant_preview", view.selected, open))
         .default_open(open)
         .show(ui, |ui| {
             Frame::new()

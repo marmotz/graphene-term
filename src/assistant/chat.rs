@@ -7,6 +7,24 @@ use uuid::Uuid;
 use crate::assistant::provider::{Cancel, Event, Failure};
 use crate::assistant::{Conversation, Message, RequestId, State};
 
+/// Who a question is asked to: a provider, and one of its models.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Choice {
+    pub provider: String,
+    /// `None` for the default model of the provider.
+    pub model: Option<String>,
+}
+
+impl Choice {
+    /// The default model of `provider`.
+    pub fn of(provider: &str) -> Self {
+        Self {
+            provider: provider.to_owned(),
+            model: None,
+        }
+    }
+}
+
 /// What a sending needs from the chat.
 pub struct Sending {
     pub id: RequestId,
@@ -20,36 +38,36 @@ pub struct Sending {
 #[derive(Default)]
 pub struct Chat {
     pub conversation: Conversation,
-    /// The provider picked in the panel, `None` for the default one.
-    pub provider: Option<String>,
+    /// The provider and model picked in the panel, `None` for the default ones.
+    pub picked: Option<Choice>,
     cancel: Option<Cancel>,
     /// Created by the first request, then kept whatever the provider.
     session: Option<Uuid>,
-    /// The provider the history was last sent to.
-    sent_to: Option<String>,
+    /// Who the history was last sent to.
+    sent_to: Option<Choice>,
     /// Send the draft as soon as its provider is known to be local.
     pub pending: bool,
 }
 
 impl Chat {
-    /// Whether a sending to `provider` must show the history with the draft: another
-    /// provider received it, and may have been a local one, without a preview.
-    pub fn shows_history(&self, provider: &str) -> bool {
+    /// Whether a sending to `to` must show the history with the draft: another
+    /// provider or model received it, and may have been a local one, without a preview.
+    pub fn shows_history(&self, to: &Choice) -> bool {
         !self.conversation.messages().is_empty()
-            && self.sent_to.as_deref().is_some_and(|sent| sent != provider)
+            && self.sent_to.as_ref().is_some_and(|sent| sent != to)
     }
 
     pub fn is_running(&self) -> bool {
         matches!(self.conversation.state(), State::Running(_))
     }
 
-    /// Starts the request of the draft, for `provider`. `None` when there is nothing
-    /// to send or a request runs.
-    pub fn start(&mut self, provider: &str) -> Option<Sending> {
+    /// Starts the request of the draft, for `to`. `None` when there is nothing to send
+    /// or a request runs.
+    pub fn start(&mut self, to: &Choice) -> Option<Sending> {
         let id = self.conversation.send()?;
         let cancel = Cancel::default();
         self.cancel = Some(cancel.clone());
-        self.sent_to = Some(provider.to_owned());
+        self.sent_to = Some(to.clone());
         self.pending = false;
         Some(Sending {
             id,
@@ -103,9 +121,9 @@ mod tests {
     #[test]
     fn a_request_is_started_fed_and_finished() {
         let mut chat = Chat::default();
-        assert!(chat.start("a").is_none(), "no draft");
+        assert!(chat.start(&Choice::of("a")).is_none(), "no draft");
         ask(&mut chat, "why?");
-        let sending = chat.start("a").expect("sent");
+        let sending = chat.start(&Choice::of("a")).expect("sent");
         assert_eq!(sending.messages.len(), 1);
         assert!(chat.is_running());
         chat.receive(sending.id, Event::Text("because".into()));
@@ -118,12 +136,12 @@ mod tests {
     fn cancelling_or_dropping_stops_the_request() {
         let mut chat = Chat::default();
         ask(&mut chat, "why?");
-        let sending = chat.start("a").expect("sent");
+        let sending = chat.start(&Choice::of("a")).expect("sent");
         chat.cancel();
         assert!(sending.cancel.is_cancelled());
         assert_eq!(chat.conversation.state(), &State::Cancelled);
 
-        let sending = chat.start("a").expect("the draft came back");
+        let sending = chat.start(&Choice::of("a")).expect("the draft came back");
         drop(chat);
         assert!(sending.cancel.is_cancelled());
     }
@@ -131,35 +149,56 @@ mod tests {
     #[test]
     fn the_history_is_shown_after_a_change_of_provider() {
         let mut chat = Chat::default();
-        assert!(!chat.shows_history("a"));
+        assert!(!chat.shows_history(&Choice::of("a")));
         ask(&mut chat, "why?");
-        let sending = chat.start("a").expect("sent");
+        let sending = chat.start(&Choice::of("a")).expect("sent");
         chat.receive(sending.id, Event::Text("because".into()));
         chat.receive(sending.id, Event::Done);
-        assert!(!chat.shows_history("a"));
-        assert!(chat.shows_history("b"));
+        assert!(!chat.shows_history(&Choice::of("a")));
+        assert!(chat.shows_history(&Choice::of("b")));
     }
 
     #[test]
     fn a_conversation_keeps_its_session() {
         let mut chat = Chat::default();
         ask(&mut chat, "why?");
-        let first = chat.start("a").expect("sent");
+        let first = chat.start(&Choice::of("a")).expect("sent");
         chat.receive(first.id, Event::Text("because".into()));
         chat.receive(first.id, Event::Done);
         ask(&mut chat, "and?");
-        assert_eq!(chat.start("b").expect("sent").session, first.session);
+        assert_eq!(
+            chat.start(&Choice::of("b")).expect("sent").session,
+            first.session
+        );
         let mut other = Chat::default();
         ask(&mut other, "why?");
-        assert_ne!(other.start("a").expect("sent").session, first.session);
+        assert_ne!(
+            other.start(&Choice::of("a")).expect("sent").session,
+            first.session
+        );
     }
 
     #[test]
     fn a_failure_is_kept() {
         let mut chat = Chat::default();
         ask(&mut chat, "why?");
-        let sending = chat.start("a").expect("sent");
+        let sending = chat.start(&Choice::of("a")).expect("sent");
         chat.receive(sending.id, Event::Failed(Failure::Refused));
         assert_eq!(chat.conversation.state(), &State::Failed(Failure::Refused));
+    }
+
+    #[test]
+    fn the_history_is_shown_after_a_change_of_model() {
+        let mut chat = Chat::default();
+        ask(&mut chat, "why?");
+        let sending = chat.start(&Choice::of("a")).expect("sent");
+        chat.receive(sending.id, Event::Text("because".into()));
+        chat.receive(sending.id, Event::Done);
+        let other = Choice {
+            model: Some("big".into()),
+            ..Choice::of("a")
+        };
+        assert!(chat.shows_history(&other));
+        assert!(!chat.shows_history(&Choice::of("a")));
     }
 }

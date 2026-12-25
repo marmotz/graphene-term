@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use super::*;
 use crate::assistant::provider::Locality;
-use crate::config::AiAuth;
+use crate::config::{AiAuth, AiModel};
 use crate::platform::keychain::fake::FakeKeychain;
 
 fn replies() -> (Replies, Receiver<Reply>) {
@@ -382,4 +382,25 @@ fn the_models_need_an_api_and_an_address_but_no_model_name() {
         ..form
     };
     assert!(!command.can_load_models(false));
+}
+
+#[test]
+fn the_offered_models_are_trimmed_kept_for_a_command_and_named_once() {
+    let line = |name: &str, images| AiModel {
+        name: name.to_owned(),
+        images,
+    };
+    let mut form = Form::new();
+    form.name = "cli".to_owned();
+    form.models = vec![
+        line(" opus ", true),
+        line("  ", true),
+        line("sonnet", false),
+    ];
+    let provider = form.provider();
+    assert_eq!(provider.models, [line("opus", true), line("sonnet", false)]);
+    assert_eq!(Form::of("cli", &provider).models, provider.models);
+    assert_eq!(form.problems(false), []);
+    form.models.push(line("opus", false));
+    assert_eq!(form.problems(false), [Problem::ModelTwice]);
 }

@@ -163,5 +163,5 @@
 # [ai]
 ## Turn the AI assistant on (true or false). Nothing is ever sent without an action of yours.
 # enabled = false
-## Default provider: the name of one of your [ai.providers.<name>] tables, described in the guide; empty for the first one, "@last-used" for the one used last.
+## Default provider: the name of one of your [ai.providers.<name>] tables, described in the guide; empty for the first one, "@last-used" for the one used last. A provider may list other models to choose in the panel ([[ai.providers.<name>.models]]).
 # provider = ""

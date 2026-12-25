@@ -837,6 +837,8 @@ config-invalid-value = ungültiger Wert für `{ $path }`: { $reason ->
     [header-secret] sein Wert ist geheim und darf nicht im Klartext stehen
     [header-value] nur Zeichen ohne Akzente in einer Zeile
     [header-twice] dieser Header ist bereits gesetzt, unabhängig von der Schreibweise
+    [model-list] eine Liste von Tabellen, jede mit einem name und bei Bedarf images = true oder false
+    [model-twice] dieses Modell steht schon in der Liste
     [header-list] eine Liste von Header-Namen wird erwartet
     [font-size] eine Größe von { $min } bis { $max } oder eine Zeichenkette mit Vorzeichen wie "+2"
     [not-one-of] ungültiger Wert „{ $value }“, möglich sind { $expected }
@@ -1125,6 +1127,7 @@ assistant-remote = entfernt
 assistant-checking = wird geprüft…
 assistant-no-provider = Kein Anbieter eingerichtet. Fügen Sie einen in den Einstellungen unter KI-Assistent hinzu.
 assistant-you = Du
+assistant-default-model = Standardmodell
 assistant-sent = Gesendeter Inhalt
 assistant-will-send = Zu sendender Inhalt
 assistant-history = Frühere Nachrichten, ebenfalls gesendet
@@ -1217,6 +1220,10 @@ settings-ai-header-add = Header hinzufügen
 settings-ai-header-remove = Entfernen
 settings-ai-header-secret = Geheim
 settings-ai-header-stored = Im Schlüsselbund gespeichert
+settings-ai-offered = Angebotene Modelle
+settings-ai-offered-hint = Im Panel aufgeführt, zusammen mit dem Standardmodell. Haken Sie sie in der vom Server geladenen Liste an oder tippen Sie ihre Namen ein.
+settings-ai-offered-add = Modell hinzufügen
+settings-ai-offered-images = Nimmt Bilder an
 settings-ai-key = API-Schlüssel
 settings-ai-key-hint = Wird im Schlüsselbund des Systems gespeichert und nie wieder angezeigt.
 settings-ai-key-placeholder = Schlüssel zum Speichern eingeben

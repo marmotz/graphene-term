@@ -41,6 +41,11 @@ nombre usted mismo. No se pide nada hasta que pulse el botón.
 Un comando no tiene esa lista: deje **Modelo** vacío para su modelo predeterminado. Claude Code
 acepta también un alias como `sonnet` u `opus`, o un nombre completo como `claude-sonnet-5-6`.
 
+El **Modelo** de un proveedor es el que se le pide de forma predeterminada. **Modelos propuestos**
+añade otros para elegir en el panel, sin volver a configurar el proveedor: márquelos en la lista
+cargada, o escriba sus nombres con **Añadir un modelo** (la única forma para un comando). Marque
+**Acepta imágenes** en un modelo que sepa leerlas.
+
 **Cabeceras HTTP** añade cabeceras a cada petición, para un servicio que las exija. Sus valores
 se escriben en claro en el archivo de configuración.
 `{session_id}` en un valor representa un identificador que se mantiene durante una conversación y
@@ -75,6 +80,9 @@ Arrastre su borde izquierdo para cambiar su anchura.
 - Cada panel del terminal tiene su conversación: el asistente muestra la del panel activo, y
   al cerrar el panel se pierde.
 - La lista de arriba elige el proveedor, indicado como **local** o **remoto**.
+- Cuando el proveedor tiene modelos propuestos, una segunda lista elige el modelo. La elección
+  pertenece a la conversación; tras un cambio, la vista previa vuelve, con el historial, antes de
+  un envío a un modelo remoto.
 - Escriba una pregunta y pulse `Enter` para enviarla; `Shift+Enter` añade una línea.
 - **Cancelar** detiene la respuesta que se está recibiendo.
 - `Escape`, o un clic en un panel del terminal, devuelve el teclado al terminal.

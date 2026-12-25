@@ -6,7 +6,7 @@ use egui::{ComboBox, Grid, ScrollArea, TextEdit, Ui};
 use super::marks::Marks;
 use super::{FIELD_WIDTH, HINT_GAP, ROW_GAP, View, error_label, group, warn_label};
 use crate::assistant::provider::{Cancel, Failure};
-use crate::config::{AiAuth, AiPreview, AiProvider, AiProviderType};
+use crate::config::{AiAuth, AiModel, AiPreview, AiProvider, AiProviderType};
 use crate::i18n::{
     self, AiText, ChoiceMsg, ConfigMsg, Lang, Msg, SettingsGroup, UiText, ValueError,
 };
@@ -385,7 +385,14 @@ impl View {
                             &mut state.models,
                             &mut state.filter,
                             &mut form.model,
+                            &mut form.models,
                         );
+                    }
+                });
+                row(ui, AiText::Offered, AiText::OfferedHint, &mut |ui| {
+                    model_lines(ui, lang, marks, &mut form.models);
+                    if problems.contains(&Problem::ModelTwice) {
+                        error_label(ui, problem_text(lang, &Problem::ModelTwice));
                     }
                 });
                 row(ui, AiText::Preview, AiText::PreviewHint, &mut |ui| {
@@ -410,6 +417,7 @@ impl View {
         let server = |(form, key): &(Form, KeyInput)| {
             let mut form = form.clone();
             form.model.clear();
+            form.models.clear();
             form.preview = AiPreview::default();
             (form, key.clone())
         };
@@ -549,14 +557,42 @@ fn forget(models: &mut Models, filter: &mut String) {
     filter.clear();
 }
 
+/// One line per offered model, its name and whether it reads images, then the button
+/// adding one.
+fn model_lines(ui: &mut Ui, lang: Lang, marks: &Marks, models: &mut Vec<AiModel>) {
+    let label = |text: AiText| i18n::text(lang, &Msg::AiSettings(text));
+    let mut removed = None;
+    for (index, model) in models.iter_mut().enumerate() {
+        ui.horizontal(|ui| {
+            let name = TextEdit::singleline(&mut model.name)
+                .hint_text(label(AiText::HeaderName))
+                .desired_width(FIELD_WIDTH * 0.8);
+            ui.add(name);
+            let images = marks.text(label(AiText::OfferedImages));
+            marks.checkbox(ui, &mut model.images, images);
+            if ui.show_button(label(AiText::HeaderRemove)).clicked() {
+                removed = Some(index);
+            }
+        });
+    }
+    if let Some(index) = removed {
+        models.remove(index);
+    }
+    if ui.show_button(label(AiText::OfferedAdd)).clicked() {
+        models.push(AiModel::default());
+    }
+}
+
 /// Under the model field: the wait for the list of models, why there is none, or the
-/// list, narrowed by its filter. A model chosen in it fills the field and closes it.
+/// list, narrowed by its filter. A model chosen in it fills the field and closes it; one
+/// ticked in it is offered in the panel.
 fn model_list(
     ui: &mut Ui,
     lang: Lang,
     models: &mut Models,
     filter: &mut String,
     model: &mut String,
+    offered: &mut Vec<AiModel>,
 ) {
     let label = |text: AiText| i18n::text(lang, &Msg::AiSettings(text));
     let names = match models {
@@ -594,11 +630,26 @@ fn model_list(
         .max_height(MODELS_HEIGHT)
         .show(ui, |ui| {
             for name in matching {
-                let selected = name == model;
-                let text = UiText::user(name.as_str());
-                if ui.show_selectable(selected, text).clicked() {
-                    chosen = Some(name.clone());
-                }
+                ui.horizontal(|ui| {
+                    let at = offered.iter().position(|line| line.name.trim() == name);
+                    let mut ticked = at.is_some();
+                    if ui.checkbox(&mut ticked, UiText::user("")).changed() {
+                        match at {
+                            Some(index) => {
+                                offered.remove(index);
+                            }
+                            None => offered.push(AiModel {
+                                name: name.clone(),
+                                images: false,
+                            }),
+                        }
+                    }
+                    let selected = name == model;
+                    let text = UiText::user(name.as_str());
+                    if ui.show_selectable(selected, text).clicked() {
+                        chosen = Some(name.clone());
+                    }
+                });
             }
         });
     if let Some(name) = chosen {
@@ -688,6 +739,7 @@ fn problem_text(lang: Lang, problem: &Problem) -> UiText {
         Problem::Address(reason) => invalid("base_url", reason.clone()),
         Problem::KeyVariable => invalid("api_key_env", ValueError::VariableName),
         Problem::Header(reason) => invalid("headers", reason.clone()),
+        Problem::ModelTwice => invalid("models", ValueError::ModelTwice),
     }
 }
 

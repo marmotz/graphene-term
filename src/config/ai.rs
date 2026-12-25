@@ -119,6 +119,14 @@ impl AiAuth {
     }
 }
 
+/// An `[[ai.providers.<name>.models]]` table: a model offered in the panel.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AiModel {
+    pub name: String,
+    /// Whether it reads images.
+    pub images: bool,
+}
+
 /// An `[ai.providers.<name>]` table.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AiProvider {
@@ -138,6 +146,50 @@ pub struct AiProvider {
     /// Names of the HTTP headers whose value is in the keychain. None is in `headers`.
     pub secret_headers: BTreeSet<String>,
     pub preview: AiPreview,
+    /// The models offered besides the default one. No name twice.
+    pub models: Vec<AiModel>,
+}
+
+impl AiProvider {
+    /// What a request is asked of when `picked` was chosen: `None` for the default
+    /// model, as for a name no longer offered.
+    pub fn offered<'a>(&'a self, picked: Option<&str>) -> Option<&'a str> {
+        self.models
+            .iter()
+            .map(|model| model.name.as_str())
+            .find(|&name| Some(name) == picked && self.model.as_deref() != picked)
+    }
+
+    /// What can be chosen: the default model (`None`), then the other offered ones.
+    pub fn choices(&self) -> Vec<Option<String>> {
+        let others = self
+            .models
+            .iter()
+            .filter(|model| Some(&model.name) != self.model.as_ref())
+            .map(|model| Some(model.name.clone()));
+        std::iter::once(None).chain(others).collect()
+    }
+
+    /// This provider asking the model `picked` (see [`Self::offered`]).
+    pub fn with_model(&self, picked: Option<&str>) -> AiProvider {
+        let mut provider = self.clone();
+        if let Some(name) = self.offered(picked) {
+            provider.model = Some(name.to_owned());
+        }
+        provider
+    }
+
+    /// Whether the model asked when `picked` was chosen reads images.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "used once images can be attached to a question")
+    )]
+    pub fn reads_images(&self, picked: Option<&str>) -> bool {
+        let asked = self.offered(picked).or(self.model.as_deref());
+        self.models
+            .iter()
+            .any(|model| model.images && Some(model.name.as_str()) == asked)
+    }
 }
 
 /// The `[ai]` section.
@@ -363,6 +415,7 @@ impl Reader<'_> {
         let mut secret_headers = BTreeSet::new();
         let mut secrets_item = None;
         let mut preview = AiPreview::default();
+        let mut models = Vec::new();
         for (key, value) in table.iter() {
             let name = key.get_ref().as_ref();
             let key_path = format!("{path}.{name}");
@@ -382,6 +435,7 @@ impl Reader<'_> {
                     | "headers"
                     | "secret_headers"
                     | "preview"
+                    | "models"
             ) {
                 self.unknown_key(
                     Some(path),
@@ -389,6 +443,10 @@ impl Reader<'_> {
                     matches!(value.get_ref(), DeValue::Table(_)),
                     Some(key.span()),
                 );
+                continue;
+            }
+            if name == "models" {
+                valid &= self.read_ai_models(value, &key_path, &mut models);
                 continue;
             }
             if name == "headers" {
@@ -473,7 +531,72 @@ impl Reader<'_> {
                 BTreeSet::new()
             },
             preview,
+            models,
         })
+    }
+
+    /// Reads the `models` tables into `models`, `false` when one of them is refused.
+    fn read_ai_models(
+        &mut self,
+        value: &Spanned<DeValue<'_>>,
+        path: &str,
+        models: &mut Vec<AiModel>,
+    ) -> bool {
+        let DeValue::Array(items) = value.get_ref() else {
+            return self.refuse_ai_model(value, path, ValueError::ModelList);
+        };
+        let mut valid = true;
+        for item in items.iter() {
+            let DeValue::Table(table) = item.get_ref() else {
+                valid = self.refuse_ai_model(item, path, ValueError::ModelList);
+                continue;
+            };
+            let mut model = AiModel::default();
+            let mut read = Ok(());
+            for (key, value) in table.iter() {
+                match (key.get_ref().as_ref(), value.get_ref()) {
+                    ("name", DeValue::String(name)) => model.name = name.trim().to_owned(),
+                    ("images", DeValue::Boolean(images)) => model.images = *images,
+                    ("name", _) => read = Err(ValueError::NotString),
+                    ("images", _) => read = Err(ValueError::ModelList),
+                    (name, _) => self.unknown_key(
+                        Some(path),
+                        name,
+                        matches!(value.get_ref(), DeValue::Table(_)),
+                        Some(key.span()),
+                    ),
+                }
+            }
+            let read = read.and_then(|()| {
+                if model.name.is_empty() {
+                    Err(ValueError::NotEmpty)
+                } else if models.iter().any(|other| other.name == model.name) {
+                    Err(ValueError::ModelTwice)
+                } else {
+                    Ok(())
+                }
+            });
+            match read {
+                Ok(()) => models.push(model),
+                Err(reason) => valid = self.refuse_ai_model(item, path, reason),
+            }
+        }
+        valid
+    }
+
+    /// Reports why `value` of the `models` of a provider is refused; returns `false`.
+    fn refuse_ai_model(
+        &mut self,
+        value: &Spanned<DeValue<'_>>,
+        path: &str,
+        reason: ValueError,
+    ) -> bool {
+        let detail = ConfigMsg::InvalidValue {
+            path: path.to_owned(),
+            reason,
+        };
+        self.ai_error(value, path.to_owned(), detail);
+        false
     }
 
     /// Reads the `secret_headers` list into `secrets`, `false` when a name is refused.
@@ -625,6 +748,7 @@ mod tests {
             headers: BTreeMap::new(),
             secret_headers: BTreeSet::new(),
             preview: AiPreview::Auto,
+            models: Vec::new(),
         }
     }
 
@@ -768,6 +892,7 @@ api_key_env = "ANTHROPIC_API_KEY"
                     base_url: Some("http://localhost:11434/v1".into()),
                     model: Some("local".into()),
                     preview: AiPreview::Always,
+                    models: Vec::new(),
                     ..cli(AiProviderType::OpenAi)
                 },
             ),
@@ -973,5 +1098,45 @@ api_key_env = "ANTHROPIC_API_KEY"
         assert_eq!(chosen(Some("b")), Some("b"));
         assert_eq!(chosen(Some("gone")), Some("a"));
         assert_eq!(chosen(None), Some("a"));
+    }
+
+    #[test]
+    fn the_offered_models_are_read_and_chosen() {
+        let (ai, errors) = parse(
+            "[ai.providers.a]\ntype = \"openai\"\nmodel = \"m\"\n\
+             [[ai.providers.a.models]]\nname = \"m\"\nimages = true\n\
+             [[ai.providers.a.models]]\nname = \"big\"\n\
+             [ai.providers.c]\ntype = \"codex\"\nmodels = [{ name = \"x\", images = true }]\n",
+        );
+        assert_eq!(errors, vec![]);
+        let a = &ai.providers["a"];
+        assert_eq!(a.choices(), [None, Some("big".to_owned())]);
+        assert_eq!(a.offered(Some("big")), Some("big"));
+        // The default one, and one no longer offered.
+        assert_eq!(a.offered(Some("m")), None);
+        assert_eq!(a.offered(Some("gone")), None);
+        assert_eq!(a.with_model(Some("big")).model.as_deref(), Some("big"));
+        assert_eq!(a.with_model(Some("gone")).model.as_deref(), Some("m"));
+        assert!(a.reads_images(None) && !a.reads_images(Some("big")));
+        let c = &ai.providers["c"];
+        assert_eq!(c.with_model(None).model, None);
+        assert!(!c.reads_images(None) && c.reads_images(Some("x")));
+    }
+
+    #[test]
+    fn a_refused_model_ignores_the_provider() {
+        let table = "[ai.providers.a]\ntype = \"openai\"\nmodel = \"m\"\n";
+        for models in [
+            "models = 3",
+            "models = [\"x\"]",
+            "models = [{ images = true }]",
+            "models = [{ name = 3 }]",
+            "models = [{ name = \"x\", images = \"yes\" }]",
+            "models = [{ name = \"x\" }, { name = \"x\" }]",
+        ] {
+            let (ai, errors) = parse(&format!("{table}{models}\n"));
+            assert!(ai.providers.is_empty(), "{models}");
+            assert_eq!(places(&errors), [(4, "ai.providers.a.models")], "{models}");
+        }
     }
 }

@@ -44,6 +44,11 @@ Ein Befehl hat keine solche Liste: Lassen Sie **Modell** für seinen Standard le
 akzeptiert auch einen Alias wie `sonnet` oder `opus` oder einen vollständigen Namen wie
 `claude-sonnet-5-6`.
 
+Das **Modell** eines Anbieters ist das standardmäßig angefragte. **Angebotene Modelle** fügt
+weitere zur Auswahl im Panel hinzu, ohne den Anbieter erneut einzurichten: Haken Sie sie in der
+geladenen Liste an oder tippen Sie ihre Namen mit **Modell hinzufügen** ein (bei einem Befehl der
+einzige Weg). Haken Sie bei einem Modell, das Bilder lesen kann, **Nimmt Bilder an** an.
+
 **HTTP-Header** fügt jeder Anfrage Header hinzu, für einen Dienst, der sie verlangt. Ihre Werte
 stehen im Klartext in der Konfigurationsdatei.
 `{session_id}` in einem Wert steht für eine Kennung, die während einer Unterhaltung gleich bleibt
@@ -78,6 +83,9 @@ an seinem linken Rand, um die Breite zu ändern.
 - Jeder Bereich hat sein eigenes Gespräch: Das Panel zeigt das des aktiven Bereichs, und mit
   dem Schließen des Bereichs geht es verloren.
 - Die Liste oben wählt den Anbieter, angezeigt als **lokal** oder **entfernt**.
+- Hat der Anbieter angebotene Modelle, wählt eine zweite Liste das Modell. Die Wahl gehört zum
+  Gespräch; nach einem Wechsel erscheint vor dem Senden an ein entferntes Modell wieder die
+  Vorschau, mit dem Verlauf.
 - Tippe eine Frage und drücke `Enter`, um sie zu senden; `Shift+Enter` fügt eine Zeile ein.
 - **Abbrechen** stoppt die Antwort, die gerade eintrifft.
 - `Escape` oder ein Klick in einen Bereich gibt die Tastatur an das Terminal zurück.

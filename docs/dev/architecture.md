@@ -154,8 +154,8 @@ src/
                      kept in memory only)
     answer.rs        Markdown of an answer, the commands it proposes, the conditions to
                      insert one at a prompt (pure)
-    chat.rs          assistant of a pane: its conversation, the provider picked, the running
-                     request, cancelled when the pane is dropped
+    chat.rs          assistant of a pane: its conversation, the provider and model picked
+                     (`Choice`), the running request, cancelled when the pane is dropped
     panel/           side panel (egui)
       mod.rs         header, conversation, draft doubling as preview, question field
       rich.rs        an answer drawn from its Markdown, the buttons of its commands

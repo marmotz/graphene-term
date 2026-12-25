@@ -29,6 +29,7 @@ fn provider(command: &str) -> AiProvider {
         secret_headers: Default::default(),
         command: Some(command.to_owned()),
         preview: AiPreview::Auto,
+        models: Vec::new(),
     }
 }
 

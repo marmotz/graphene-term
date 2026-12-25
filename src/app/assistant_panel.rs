@@ -9,6 +9,7 @@ use std::thread;
 use winit::event::{ElementState, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
 
+use crate::assistant::chat::Choice;
 use crate::assistant::panel::AssistantPanel;
 use crate::assistant::panel::layout::{self, Side, Sides};
 use crate::assistant::provider::{self, Event, Failure, Locality, Request};
@@ -30,17 +31,17 @@ pub(super) struct AssistantUi {
     config: AiConfig,
     /// The panel shown when the two share one area.
     pub front: Side,
-    /// Where each provider asked about sends its content.
-    localities: HashMap<String, Locality>,
-    /// The providers being asked.
-    probing: HashSet<String>,
+    /// Where each provider and model asked about sends its content.
+    localities: HashMap<Choice, Locality>,
+    /// Those being asked.
+    probing: HashSet<Choice>,
     /// Raised when the providers change: an older answer is ignored.
     generation: u64,
     /// The panel gave the keyboard back: the terminal's input method is restored after
     /// the next frame, past what egui asks in it.
     restore_ime: bool,
-    /// The provider the last request was sent to, in this window or a former one.
-    last_provider: Option<String>,
+    /// Who the last request was sent to, in this window or a former one.
+    last: Option<Choice>,
 }
 
 impl AssistantUi {
@@ -53,18 +54,45 @@ impl AssistantUi {
             probing: HashSet::new(),
             generation: 0,
             restore_ime: false,
-            last_provider: state::path().and_then(|file| AssistantState::load(&file).last_provider),
+            last: state::path().and_then(|file| {
+                let state = AssistantState::load(&file);
+                Some(Choice {
+                    provider: state.last_provider?,
+                    model: state.last_model,
+                })
+            }),
         }
     }
 }
 
-/// Writes the provider used last, for the next launch.
-fn remember(name: &str) {
+/// Who a pane asks: what was `picked` in it while it is still configured, else the
+/// default provider, with the model used `last` when the default is the last one used.
+fn choice_of(config: &AiConfig, picked: Option<&Choice>, last: Option<&Choice>) -> Option<Choice> {
+    let picked = picked.filter(|picked| config.providers.contains_key(&picked.provider));
+    let (name, provider) = match picked {
+        Some(picked) => config
+            .providers
+            .get_key_value(&picked.provider)
+            .map(|(name, provider)| (name.as_str(), provider))?,
+        None => config.default_provider(last.map(|last| last.provider.as_str()))?,
+    };
+    let remembered =
+        last.filter(|last| config.follows_last_used() && last.provider.as_str() == name);
+    let model = picked.or(remembered).and_then(|from| from.model.as_deref());
+    Some(Choice {
+        provider: name.to_owned(),
+        model: provider.offered(model).map(str::to_owned),
+    })
+}
+
+/// Writes who was used last, for the next launch.
+fn remember(choice: &Choice) {
     let Some(file) = state::path() else {
         return;
     };
     let written = AssistantState {
-        last_provider: Some(name.to_owned()),
+        last_provider: Some(choice.provider.clone()),
+        last_model: choice.model.clone(),
     };
     if let Err(error) = written.save(&file) {
         log::debug!("cannot remember the assistant provider: {error}");
@@ -233,19 +261,13 @@ impl Session {
         }
     }
 
-    /// Name of the provider of the active pane: the one picked in the panel, else the
-    /// default one.
-    pub(super) fn assistant_provider(&self) -> Option<String> {
+    /// Who the active pane asks.
+    pub(super) fn assistant_choice(&self) -> Option<Choice> {
         let picked = self
             .workspace
             .active_pane()
-            .and_then(|pane| pane.assistant.provider.as_ref())
-            .filter(|name| self.assistant.config.providers.contains_key(*name));
-        picked.cloned().or_else(|| {
-            let last = self.assistant.last_provider.as_deref();
-            let (name, _) = self.assistant.config.default_provider(last)?;
-            Some(name.to_owned())
-        })
+            .and_then(|pane| pane.assistant.picked.as_ref());
+        choice_of(&self.assistant.config, picked, self.assistant.last.as_ref())
     }
 
     /// The names of the providers configured.
@@ -253,51 +275,71 @@ impl Session {
         self.assistant.config.providers.keys().cloned().collect()
     }
 
-    /// What the panel shows of the provider `name`: where it sends its content when
-    /// known, whether it always previews, and what it adds by itself.
+    /// The models `choice`'s provider can be asked, and its default one.
+    pub(super) fn assistant_models(
+        &self,
+        choice: Option<&Choice>,
+    ) -> (Vec<Option<String>>, Option<String>) {
+        choice
+            .and_then(|choice| self.assistant.config.providers.get(&choice.provider))
+            .map_or_else(Default::default, |provider| {
+                (provider.choices(), provider.model.clone())
+            })
+    }
+
+    /// What the panel shows of `choice`: where its content goes when known, whether it
+    /// always previews, and what the provider adds by itself.
     pub(super) fn assistant_view(
         &self,
-        name: Option<&str>,
+        choice: Option<&Choice>,
     ) -> (Option<Locality>, bool, &'static [provider::Addition]) {
-        let Some((name, config)) =
-            name.and_then(|name| Some((name, self.assistant.config.providers.get(name)?)))
-        else {
+        let Some((choice, config)) = choice.and_then(|choice| {
+            Some((
+                choice,
+                self.assistant.config.providers.get(&choice.provider)?,
+            ))
+        }) else {
             return (None, false, &[]);
         };
         (
-            self.assistant.localities.get(name).copied(),
+            self.assistant.localities.get(choice).copied(),
             config.preview == AiPreview::Always,
             provider::additions(config.kind),
         )
     }
 
-    /// Finds where the provider of the active pane sends its content, when not known.
-    /// An API is asked on a thread of its own.
+    /// Finds where the content of the active pane goes, when not known. An API is asked
+    /// on a thread of its own.
     pub(super) fn probe_provider(&mut self) {
-        let Some(name) = self.assistant_provider() else {
+        let Some(choice) = self.assistant_choice() else {
             return;
         };
-        if self.assistant.localities.contains_key(&name) || self.assistant.probing.contains(&name) {
+        if self.assistant.localities.contains_key(&choice)
+            || self.assistant.probing.contains(&choice)
+        {
             return;
         }
-        let Some(config) = self.assistant.config.providers.get(&name) else {
+        let Some(config) = self.assistant.config.providers.get(&choice.provider) else {
             return;
         };
         let created = if config.kind.is_cli() {
             None
         } else {
-            provider::create(&name, config)
+            provider::create(
+                &choice.provider,
+                &config.with_model(choice.model.as_deref()),
+            )
         };
         let Some(created) = created else {
             // A command always sends elsewhere; a provider that cannot be created is
             // treated the same way.
-            self.assistant.localities.insert(name, Locality::Remote);
+            self.assistant.localities.insert(choice, Locality::Remote);
             return;
         };
-        self.assistant.probing.insert(name.clone());
+        self.assistant.probing.insert(choice.clone());
         let proxy = self.proxy.clone();
         let generation = self.assistant.generation;
-        let asked = name.clone();
+        let asked = choice.clone();
         let spawned = thread::Builder::new()
             .name("assistant-locality".to_owned())
             .spawn(move || {
@@ -310,28 +352,37 @@ impl Session {
             });
         if let Err(error) = spawned {
             log::warn!("cannot ask where the assistant provider is: {error}");
-            self.assistant.probing.remove(&name);
+            self.assistant.probing.remove(&choice);
         }
     }
 
-    /// The provider `name` answered where it is: a draft waiting for a local one is
+    /// Where `choice` sends its content is known: a draft waiting for a local one is
     /// sent.
-    pub(super) fn set_locality(&mut self, name: String, generation: u64, locality: Locality) {
+    pub(super) fn set_locality(&mut self, choice: Choice, generation: u64, locality: Locality) {
         if generation != self.assistant.generation {
             return;
         }
-        self.assistant.probing.remove(&name);
+        self.assistant.probing.remove(&choice);
         let preview = self
             .assistant
             .config
             .providers
-            .get(&name)
+            .get(&choice.provider)
             .map_or_else(AiPreview::default, |provider| provider.preview);
-        self.assistant.localities.insert(name.clone(), locality);
+        self.assistant.localities.insert(choice.clone(), locality);
         let waiting: Vec<PaneId> = self
             .workspace
             .panes()
-            .filter(|(_, pane)| pane.assistant.pending)
+            .filter(|(_, pane)| {
+                pane.assistant.pending
+                    && choice_of(
+                        &self.assistant.config,
+                        pane.assistant.picked.as_ref(),
+                        self.assistant.last.as_ref(),
+                    )
+                    .as_ref()
+                        == Some(&choice)
+            })
             .map(|(id, _)| id)
             .collect();
         for id in waiting {
@@ -345,7 +396,7 @@ impl Session {
                 .draft()
                 .is_some_and(|draft| sends_directly(locality, preview, draft.action));
             if direct {
-                self.send_assistant(id, &name);
+                self.send_assistant(id, &choice);
             }
         }
         self.window.request_redraw();
@@ -362,8 +413,8 @@ impl Session {
             return;
         };
         let action = draft.action;
-        let name = self.assistant_provider();
-        let (locality, always, _) = self.assistant_view(name.as_deref());
+        let choice = self.assistant_choice();
+        let (locality, always, _) = self.assistant_view(choice.as_ref());
         let preview = if always {
             AiPreview::Always
         } else {
@@ -374,10 +425,10 @@ impl Session {
         };
         pane.assistant.conversation.set_draft(Some(draft));
         pane.assistant.pending = locality.is_none();
-        if let (Some(name), Some(locality)) = (name, locality)
+        if let (Some(choice), Some(locality)) = (choice, locality)
             && sends_directly(locality, preview, action)
         {
-            self.send_assistant(id, &name);
+            self.send_assistant(id, &choice);
         }
     }
 
@@ -403,9 +454,16 @@ impl Session {
         }
     }
 
-    /// Sends the draft of the pane `pane` to the provider `name`.
-    fn send_assistant(&mut self, pane: PaneId, name: &str) {
-        let Some(config) = self.assistant.config.providers.get(name) else {
+    /// Sends the draft of the pane `pane` to `choice`.
+    fn send_assistant(&mut self, pane: PaneId, choice: &Choice) {
+        let name = choice.provider.as_str();
+        let Some(config) = self
+            .assistant
+            .config
+            .providers
+            .get(name)
+            .map(|config| config.with_model(choice.model.as_deref()))
+        else {
             return;
         };
         let Some(chat) = self
@@ -415,16 +473,16 @@ impl Session {
         else {
             return;
         };
-        let Some(sending) = chat.start(name) else {
+        let Some(sending) = chat.start(choice) else {
             return;
         };
         if self.assistant.config.follows_last_used() {
-            // The conversation keeps its provider when another pane uses another one.
-            chat.provider.get_or_insert_with(|| name.to_owned());
+            // The conversation keeps its choice when another pane uses another one.
+            chat.picked.get_or_insert_with(|| choice.clone());
         }
-        if self.assistant.last_provider.as_deref() != Some(name) {
-            self.assistant.last_provider = Some(name.to_owned());
-            remember(name);
+        if self.assistant.last.as_ref() != Some(choice) {
+            self.assistant.last = Some(choice.clone());
+            remember(choice);
         }
         let request = Request {
             system: prompt::system(prompt::language_name(self.lang)),
@@ -432,7 +490,7 @@ impl Session {
             session: sending.session,
         };
         let id = sending.id;
-        let spawned = provider::create(name, config).map(|provider| {
+        let spawned = provider::create(name, &config).map(|provider| {
             worker::spawn(
                 provider,
                 request,
@@ -473,10 +531,10 @@ impl Session {
             return;
         }
         let active = self.workspace.active_pane_id();
-        if let Some(name) = requests.provider
+        if let Some(choice) = requests.choice
             && let Some(pane) = active.and_then(|id| self.workspace.pane_mut(id))
         {
-            pane.assistant.provider = Some(name);
+            pane.assistant.picked = Some(choice);
             pane.assistant.pending = false;
             self.probe_provider();
             self.window.request_redraw();
@@ -489,9 +547,9 @@ impl Session {
         }
         if requests.send
             && let Some(id) = active
-            && let Some(name) = self.assistant_provider()
+            && let Some(choice) = self.assistant_choice()
         {
-            self.send_assistant(id, &name);
+            self.send_assistant(id, &choice);
         }
         if let Some(command) = requests.insert
             && let Some(pane) = active.and_then(|id| self.workspace.pane_mut(id))
@@ -578,7 +636,10 @@ impl Session {
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+
     use super::*;
+    use crate::config::Config;
 
     #[test]
     fn only_an_action_to_a_local_provider_leaves_at_once() {
@@ -590,5 +651,42 @@ mod tests {
         for action in [Asked::Suggest, Asked::Ask] {
             assert!(!sends_directly(Locality::Local, AiPreview::Auto, action));
         }
+    }
+
+    #[test]
+    fn a_pane_asks_what_it_picked_else_the_default_with_its_last_model() {
+        let toml = "[ai]\nprovider = \"@last-used\"\n\
+                    [ai.providers.a]\ntype = \"codex\"\nmodels = [{ name = \"x\" }]\n\
+                    [ai.providers.b]\ntype = \"codex\"\nmodels = [{ name = \"y\" }]\n";
+        let config = |text: &str| {
+            let previous = Config::default();
+            let (config, errors) = Config::parse(text, &previous, Path::new("config.toml"));
+            assert_eq!(errors, vec![]);
+            config.ai
+        };
+        let of = |provider: &str, model: &str| Choice {
+            model: Some(model.to_owned()),
+            ..Choice::of(provider)
+        };
+        let ai = config(toml);
+        let last = of("b", "y");
+        assert_eq!(choice_of(&ai, None, Some(&last)), Some(last.clone()));
+        // The default model picked in a pane stays, whatever was used last.
+        let picked = Choice::of("b");
+        assert_eq!(
+            choice_of(&ai, Some(&picked), Some(&last)),
+            Some(picked.clone())
+        );
+        // What is no longer configured falls back.
+        assert_eq!(
+            choice_of(&ai, Some(&of("a", "gone")), Some(&last)),
+            Some(Choice::of("a"))
+        );
+        assert_eq!(
+            choice_of(&ai, Some(&of("gone", "x")), Some(&last)),
+            Some(last.clone())
+        );
+        let fixed = config(&toml.replace("@last-used", "b"));
+        assert_eq!(choice_of(&fixed, None, Some(&last)), Some(Choice::of("b")));
     }
 }

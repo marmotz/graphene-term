@@ -40,6 +40,11 @@ a scrivere il nome. Nulla viene richiesto finché non premi il pulsante.
 Un comando non ha un elenco simile: lascia **Modello** vuoto per il suo predefinito. Claude Code
 accetta anche un alias come `sonnet` o `opus`, o un nome completo come `claude-sonnet-5-6`.
 
+Il **Modello** di un fornitore è quello richiesto per impostazione predefinita. **Modelli
+proposti** ne aggiunge altri da scegliere nel pannello, senza configurare di nuovo il fornitore:
+spuntali nell’elenco caricato, oppure scrivi i loro nomi con **Aggiungi un modello** (l’unico modo
+per un comando). Spunta **Accetta immagini** per un modello che le sa leggere.
+
 **Intestazioni HTTP** aggiunge intestazioni a ogni richiesta, per un servizio che le richiede. I
 loro valori sono scritti in chiaro nel file di configurazione.
 `{session_id}` in un valore indica un identificativo che resta lo stesso per una conversazione e
@@ -74,6 +79,9 @@ bordo sinistro per cambiarne la larghezza.
 - Ogni riquadro ha la sua conversazione: il pannello mostra quella del riquadro attivo, e
   chiudendo il riquadro si perde.
 - L'elenco in alto sceglie il fornitore, indicato come **locale** o **remoto**.
+- Quando il fornitore ha modelli proposti, un secondo elenco sceglie il modello. La scelta
+  appartiene alla conversazione; dopo un cambio, l’anteprima ritorna, con la cronologia, prima
+  di un invio a un modello remoto.
 - Scrivere una domanda e premere `Enter` per inviarla; `Shift+Enter` aggiunge una riga.
 - **Annulla** ferma la risposta in arrivo.
 - `Escape`, o un clic in un riquadro, restituisce la tastiera al terminale.

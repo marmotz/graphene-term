@@ -491,7 +491,7 @@ Entrambe le chiavi si possono modificare anche nella sezione **Hints** delle imp
 | Impostazione | Predefinito | Valori |
 |---|---|---|
 | `enabled` | `false` | `true` o `false`: l'assistente IA. |
-| `provider` | `""` | Provider predefinito: il nome di una tabella `[ai.providers.<nome>]`. Vuoto per il primo in ordine alfabetico. `"@last-used"` per quello dell’ultima richiesta inviata. |
+| `provider` | `""` | Provider predefinito: il nome di una tabella `[ai.providers.<nome>]`. Vuoto per il primo in ordine alfabetico. `"@last-used"` per quello dell’ultima richiesta inviata. Con `"@last-used"` viene ricordato anche il modello scelto. |
 
 Ogni tabella `[ai.providers.<nome>]` descrive un provider. Il suo nome contiene solo lettere senza accenti, cifre, `-` e `_`.
 
@@ -499,6 +499,7 @@ Ogni tabella `[ai.providers.<nome>]` descrive un provider. Il suo nome contiene 
 |---|---|---|
 | `type` | tutti | `"claude-code"` o `"codex"` per il comando con quel nome e il suo account, `"openai"` o `"anthropic"` per un'API in quel formato. Obbligatorio. |
 | `model` | tutti | Nome del modello. Obbligatorio per un'API; un comando ha il proprio predefinito. |
+| `models` | tutti | Modelli proposti nel pannello oltre a `model`: una tabella `[[ai.providers.<nome>.models]]` ciascuno, con `name` e `images` (`true` quando il modello legge le immagini, `false` per impostazione predefinita). Nessun nome ripetuto. |
 | `base_url` | API | Indirizzo dell'API, in `https`. `http` è accettato solo verso questo computer (`localhost`, `127.0.0.0/8`, `::1`). Senza, l'API pubblica di OpenAI o di Anthropic. |
 | `api_key_env` | API | Nome della variabile d'ambiente che contiene la chiave API. Senza, la chiave viene dal portachiavi del sistema. |
 | `auth` | API | Intestazione che porta la chiave: `"bearer"` (`Authorization: Bearer`) o `"x-api-key"`. Senza, `bearer` per `openai` e `x-api-key` per `anthropic`. |
@@ -530,6 +531,10 @@ model = "<model>"
 type = "anthropic"
 model = "<model>"
 api_key_env = "ANTHROPIC_API_KEY"
+
+[[ai.providers.work.models]]
+name = "<model>"
+images = true
 
 [ai.providers.work.headers]
 x-session = "{session_id}"
