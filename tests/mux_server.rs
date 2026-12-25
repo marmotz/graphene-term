@@ -15,9 +15,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use graphene::mux_protocol::{
-    AttachedPane, AttachedWindow, ClientMessage, HANDOFF_FORMAT, Hello, KEEP_HANDOFF_FORMAT,
-    PtySize, ServerMessage, ServerPaneId, Spawn, SpawnedPane, WindowId, read_frame, write_frame,
+    Action, AttachedPane, AttachedWindow, CONTROL_HANDOFF_FORMAT, ClientMessage, ControlError,
+    HANDOFF_FORMAT, Hello, KEEP_HANDOFF_FORMAT, PaneInfo, PtySize, Reply, Request, ServerMessage,
+    ServerPaneId, Spawn, SpawnedPane, TabInfo, WindowId, WindowInfo, read_frame, write_frame,
 };
+use serde_json::{Value, json};
 use uuid::Uuid;
 
 const TIMEOUT: Duration = Duration::from_secs(10);
@@ -126,6 +128,8 @@ fn spawn_server(root: &Path) -> Child {
         .arg("--mux")
         .env("XDG_RUNTIME_DIR", root)
         .env("TMPDIR", root)
+        // The server reads the configuration, never the user's.
+        .env("XDG_CONFIG_HOME", root.join("config"))
         .env("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -895,4 +899,330 @@ fn a_range_kept_is_replayed_before_the_journal_it_was_trimmed_from() {
     // A window that does not know the segments only gets the journal.
     let mut older = server.connect_reading(KEEP_HANDOFF_FORMAT - 1);
     older.attach(window, pane);
+}
+
+/// `graphene ctl` with `args`, on the runtime folder and the configuration of `root`.
+fn ctl(root: &Path, args: &[&str]) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_graphene"));
+    command
+        .arg("ctl")
+        .args(args)
+        .env("XDG_RUNTIME_DIR", root)
+        .env("TMPDIR", root)
+        .env("XDG_CONFIG_HOME", root.join("config"))
+        // The tests may run in a pane of the user.
+        .env_remove("GRAPHENE_PANE_ID")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    command
+}
+
+/// Runs `graphene ctl` with `args` against `server`: its exit code, its output and its
+/// errors.
+fn run_ctl(server: &Server, args: &[&str]) -> (i32, String, String) {
+    outcome(ctl(&server.root, args).spawn().unwrap())
+}
+
+fn outcome(ctl: Child) -> (i32, String, String) {
+    let output = ctl.wait_with_output().unwrap();
+    (
+        output.status.code().expect("an exit code"),
+        String::from_utf8(output.stdout).unwrap(),
+        String::from_utf8(output.stderr).unwrap(),
+    )
+}
+
+/// The windows printed by `graphene ctl list --json`, which must succeed.
+fn listed((code, stdout, stderr): (i32, String, String)) -> Vec<Value> {
+    assert_eq!(code, 0, "{stderr}");
+    let snapshot: Value = serde_json::from_str(&stdout).unwrap();
+    snapshot["windows"].as_array().unwrap().clone()
+}
+
+impl Client {
+    /// Waits for the server to ask this window to describe itself, and returns the
+    /// number of the command.
+    fn asked_to_describe(&mut self) -> u64 {
+        match self.recv_control() {
+            ServerMessage::Command {
+                request,
+                action: Action::Describe,
+                ..
+            } => request,
+            other => panic!("expected Command, got {other:?}"),
+        }
+    }
+
+    /// Answers the command `request` with a window of one tab per pane of `panes`.
+    fn describe(&mut self, request: u64, panes: &[SpawnedPane]) {
+        let tabs = panes
+            .iter()
+            .enumerate()
+            .map(|(index, pane)| TabInfo {
+                id: Uuid::from_u128(index as u128 + 1),
+                title: format!("tab {index}"),
+                active: index == 0,
+                panes: vec![PaneInfo {
+                    id: pane.uuid,
+                    title: format!("pane {index}"),
+                    active: true,
+                    ..PaneInfo::default()
+                }],
+            })
+            .collect();
+        self.send(ClientMessage::CommandDone {
+            request,
+            result: Ok(Reply::Described(WindowInfo {
+                focused: true,
+                tabs,
+                ..WindowInfo::default()
+            })),
+        });
+    }
+}
+
+/// A layout blob of tabs of one pane each, as a window writes it; the tabs have an id
+/// when `identified`.
+fn layout_of(panes: &[ServerPaneId], identified: bool) -> String {
+    let tabs: Vec<_> = (0..panes.len())
+        .map(|index| {
+            let mut tab = json!({
+                "title": format!("kept {index}"),
+                "tree": { "Pane": { "cwd": null } },
+                "active": 0,
+                "zoomed": false,
+            });
+            if identified {
+                tab["id"] = json!(Uuid::from_u128(index as u128 + 1));
+            }
+            tab
+        })
+        .collect();
+    json!({
+        "version": 1,
+        "window": {
+            "version": 1,
+            "kind": "Normal",
+            "window": { "width": 800, "height": 600, "maximized": false },
+            "placement": null,
+            "tabs": tabs,
+            "active_tab": panes.len() - 1,
+            "closed_at": null,
+        },
+        "panes": panes.iter().map(|pane| json!({ "pane": pane })).collect::<Vec<_>>(),
+    })
+    .to_string()
+}
+
+#[test]
+fn ctl_lists_the_attached_window_with_what_the_server_knows_of_its_panes() {
+    let server = Server::start();
+    let dir = server.root.join("project");
+    std::fs::create_dir(&dir).unwrap();
+    let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    let (id, uuid) = window.create_identified_window();
+    let first = window.spawn_in(id, "sh", &[], Some(dir.clone()));
+    let second = window.spawn_in(id, "sleep", &["60"], None);
+    window.type_text(first.pane, "echo mux-$((40 + 2)); sleep 60\n");
+    window.wait_output("mux-42");
+
+    // The shell puts `sleep` in the foreground right after its output.
+    let deadline = Instant::now() + TIMEOUT;
+    let windows = loop {
+        let ctl = ctl(&server.root, &["list", "--json"]).spawn().unwrap();
+        let request = window.asked_to_describe();
+        window.describe(request, &[first, second]);
+        let windows = listed(outcome(ctl));
+        if windows[0]["tabs"][0]["panes"][0]["command"] == "sleep" {
+            break windows;
+        }
+        assert!(Instant::now() < deadline, "no command: {windows:?}");
+    };
+    assert_eq!(windows.len(), 1);
+    let listed_window = &windows[0];
+    assert_eq!(listed_window["id"], json!(uuid));
+    assert_eq!(listed_window["title"], "tab 0");
+    for key in ["attached", "focused", "controllable", "responding"] {
+        assert_eq!(listed_window[key], true, "{key}");
+    }
+    let pane = &listed_window["tabs"][0]["panes"][0];
+    assert_eq!(pane["id"], json!(first.uuid));
+    let cwd = Path::new(pane["cwd"].as_str().unwrap());
+    assert_eq!(cwd, dir.canonicalize().unwrap());
+
+    // The conditions narrow the list down to what matches.
+    let ctl = ctl(
+        &server.root,
+        &["list", "--match", "cmd:sleep", "--match", "cwd:/project"],
+    )
+    .spawn()
+    .unwrap();
+    let request = window.asked_to_describe();
+    window.describe(request, &[first, second]);
+    let (code, text, _) = outcome(ctl);
+    assert_eq!(code, 0);
+    assert!(text.starts_with(&format!("window {uuid}  tab 0  [focused]\n")));
+    assert!(text.contains(&first.uuid.to_string()));
+    assert!(!text.contains(&second.uuid.to_string()));
+}
+
+#[test]
+fn ctl_describes_a_detached_window_from_its_layout_with_stable_ids() {
+    let server = Server::start();
+    let mut window = server.connect();
+    let (id, uuid) = window.create_identified_window();
+    let panes = [
+        window.spawn_in(id, "sleep", &["60"], None),
+        window.spawn_in(id, "sleep", &["60"], None),
+        window.spawn_in(id, "sleep", &["60"], None),
+    ];
+    // Written before the tabs had an id, and before the last pane opened.
+    window.send(ClientMessage::SetLayout {
+        layout: layout_of(&[panes[0].pane, panes[1].pane], false),
+    });
+    window.send(ClientMessage::Detach);
+
+    let first = listed(run_ctl(&server, &["list", "--json"]));
+    assert_eq!(first.len(), 1);
+    assert_eq!(first[0]["id"], json!(uuid));
+    assert_eq!(first[0]["attached"], false);
+    assert_eq!(first[0]["title"], "kept 1");
+    let tabs = first[0]["tabs"].as_array().unwrap();
+    assert_eq!(tabs.len(), 3);
+    for (tab, pane) in tabs.iter().zip(&panes) {
+        assert_eq!(tab["panes"][0]["id"], json!(pane.uuid));
+        assert_eq!(tab["panes"][0]["active"], true);
+    }
+    assert_eq!(tabs[1]["active"], true);
+    assert_eq!(tabs[2]["id"], json!(panes[2].uuid));
+
+    assert_eq!(listed(run_ctl(&server, &["list", "--json"])), first);
+    let tab = tabs[0]["id"].as_str().unwrap();
+    let narrowed = listed(run_ctl(&server, &["list", "--json", "--tab", tab]));
+    assert_eq!(narrowed[0]["tabs"].as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn ctl_describes_a_window_that_detaches_instead_of_answering() {
+    let server = Server::start();
+    let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    let (id, _) = window.create_identified_window();
+    let pane = window.spawn_in(id, "sleep", &["60"], None);
+    window.send(ClientMessage::SetLayout {
+        layout: layout_of(&[pane.pane], true),
+    });
+    let ctl = ctl(&server.root, &["list", "--json"]).spawn().unwrap();
+    window.asked_to_describe();
+    drop(window);
+    let windows = listed(outcome(ctl));
+    assert_eq!(windows[0]["attached"], false);
+    assert_eq!(windows[0]["tabs"][0]["id"], json!(Uuid::from_u128(1)));
+}
+
+#[test]
+fn ctl_does_not_wait_for_ever_for_a_silent_window_nor_ask_an_older_one() {
+    let server = Server::start();
+    let mut silent = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    let (id, silent_uuid) = silent.create_identified_window();
+    silent.spawn(id, "sleep", &["60"]);
+    let mut older = server.connect_reading(CONTROL_HANDOFF_FORMAT - 1);
+    let (id, older_uuid) = older.create_identified_window();
+    older.spawn(id, "sleep", &["60"]);
+
+    let started = Instant::now();
+    let windows = listed(run_ctl(&server, &["list", "--json"]));
+    assert!(started.elapsed() >= Duration::from_secs(2));
+    assert_eq!(windows.len(), 2);
+    assert_eq!(windows[0]["id"], json!(silent_uuid));
+    assert_eq!(windows[0]["controllable"], true);
+    assert_eq!(windows[0]["responding"], false);
+    assert_eq!(windows[1]["id"], json!(older_uuid));
+    assert_eq!(windows[1]["controllable"], false);
+    assert_eq!(windows[1]["responding"], true);
+
+    // The late answer is ignored, and the window still served.
+    let request = silent.asked_to_describe();
+    silent.describe(request, &[]);
+    silent.send(ClientMessage::ListDetached);
+    assert!(matches!(
+        silent.recv_control(),
+        ServerMessage::Windows { .. }
+    ));
+    // Nothing the older window would not understand was sent to it.
+    older.send(ClientMessage::ListDetached);
+    assert!(matches!(
+        older.recv_control(),
+        ServerMessage::Windows { .. }
+    ));
+}
+
+#[test]
+fn ctl_tells_why_it_fails_by_its_exit_code() {
+    let mut server = Server::start();
+    let mut window = server.connect();
+    let id = window.create_window();
+    window.spawn(id, "sleep", &["60"]);
+    window.send(ClientMessage::Detach);
+
+    let (code, stdout, stderr) = run_ctl(&server, &["list", "--match", "title:nothing"]);
+    assert_eq!((code, stdout.as_str()), (1, ""));
+    assert!(stderr.contains("no window, tab or pane matches"));
+
+    let (code, _, stderr) = run_ctl(&server, &["list", "--pane", "3"]);
+    assert_eq!(code, 2);
+    assert!(stderr.contains("--pane requires an id"));
+
+    let (code, stdout, _) = run_ctl(&server, &["list", "--help"]);
+    assert_eq!(code, 0);
+    assert!(stdout.starts_with("Usage: graphene ctl list"));
+
+    // Read again for each command.
+    let config = server.root.join("config/graphene");
+    std::fs::create_dir_all(&config).unwrap();
+    std::fs::write(
+        config.join("config.toml"),
+        "[window]\nremote_control = false\n",
+    )
+    .unwrap();
+    let (code, stdout, stderr) = run_ctl(&server, &["list"]);
+    assert_eq!((code, stdout.as_str()), (4, ""));
+    assert!(stderr.contains("window.remote_control"));
+
+    window.send(ClientMessage::Attach { window: id });
+    window.send(ClientMessage::CloseWindow);
+    drop(window);
+    assert!(server.exits());
+    let (code, _, stderr) = run_ctl(&server, &["list"]);
+    assert_eq!(code, 3, "{stderr}");
+}
+
+#[test]
+fn a_connection_is_the_one_of_a_window_or_of_ctl_never_both() {
+    let server = Server::start();
+    // The server stops with its last client: this one stays while the others are dropped.
+    let _other = server.connect();
+    let request = |action| {
+        ClientMessage::Control(Request {
+            request: 5,
+            action,
+            ..Request::default()
+        })
+    };
+    let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    window.create_window();
+    window.send(request(Action::List));
+    window.wait_closed();
+
+    let mut control = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    control.send(request(Action::Unknown));
+    assert_eq!(
+        control.recv(),
+        ServerMessage::ControlReply {
+            request: 5,
+            result: Err(ControlError::Unsupported),
+        }
+    );
+    control.send(ClientMessage::CreateWindow);
+    control.wait_closed();
 }

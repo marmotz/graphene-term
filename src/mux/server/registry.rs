@@ -20,7 +20,7 @@ pub struct Window {
     pub uuid: Uuid,
     /// Panes in creation order.
     pub panes: Vec<ServerPaneId>,
-    /// The opaque blob last written by `SetLayout`.
+    /// The blob last written by `SetLayout`.
     pub layout: String,
     /// The client attached to the window, `None` once it is detached.
     pub client: Option<ClientId>,
@@ -186,6 +186,15 @@ impl Registry {
         };
         window.layout = layout;
         true
+    }
+
+    /// Replaces the layout blob of the detached window `window`.
+    pub fn replace_layout(&mut self, window: WindowId, layout: String) {
+        if let Some(window) = self.windows.get_mut(&window)
+            && window.client.is_none()
+        {
+            window.layout = layout;
+        }
     }
 
     /// Forgets `window` and returns its panes, for `CloseWindow`.

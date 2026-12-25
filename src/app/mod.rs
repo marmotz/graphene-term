@@ -2,6 +2,7 @@
 
 mod application;
 mod attach;
+mod control;
 mod geometry;
 mod hotkey;
 mod notices;
@@ -259,6 +260,8 @@ struct Session {
     appearance: Appearance,
     clipboard: Option<arboard::Clipboard>,
     focused: bool,
+    /// When the window last lost the focus.
+    focus_lost_at: Option<std::time::SystemTime>,
     /// Blink phase of the active pane's cursor.
     cursor_blink: CursorBlink,
     /// Effect painted on the active pane's cursor.

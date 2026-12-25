@@ -5697,6 +5697,7 @@ mod tests {
         let ctx = marking_context();
         for (section, title) in [
             (SettingsSection::Window, SettingsGroup::Closing),
+            (SettingsSection::Window, SettingsGroup::RemoteControl),
             (SettingsSection::Links, SettingsGroup::OpenRules),
             (SettingsSection::Hints, SettingsGroup::HintPatterns),
             (SettingsSection::Ssh, SettingsGroup::Hosts),

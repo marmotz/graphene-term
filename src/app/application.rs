@@ -3,7 +3,7 @@
 use super::SettingsRequest;
 use std::path::PathBuf;
 use std::sync::{Arc, mpsc};
-use std::time::Instant;
+use std::time::{Instant, SystemTime};
 
 use alacritty_terminal::event::Event as TermEvent;
 use winit::application::ApplicationHandler;
@@ -423,6 +423,7 @@ impl App {
             appearance: self.appearance,
             clipboard,
             focused: true,
+            focus_lost_at: None,
             cursor_blink: CursorBlink::new(Instant::now()),
             effects,
             modifiers: ModifiersState::empty(),
@@ -557,6 +558,14 @@ impl App {
         Option<crate::mux::protocol::WindowId>,
     )> {
         let host = self.host.take().unwrap_or_else(Host::connect);
+        if let Some(connection) = host.connection() {
+            let proxy = self.proxy.clone();
+            connection.on_command(move |command| {
+                if proxy.send_event(UserEvent::Control(command)).is_err() {
+                    log::debug!("remote control: the window closes");
+                }
+            });
+        }
         let scale = window.scale_factor() as f32;
         let mut glyphs = Glyphs::new(
             &font_options(&self.config.font),
@@ -999,6 +1008,7 @@ impl ApplicationHandler<UserEvent> for App {
                 return;
             }
             UserEvent::Terminal(..)
+            | UserEvent::Control(_)
             | UserEvent::PathFound { .. }
             | UserEvent::PathsFound { .. }
             | UserEvent::OpenFile { .. }
@@ -1025,6 +1035,7 @@ impl ApplicationHandler<UserEvent> for App {
                 }
                 session.handle_terminal_event(pane, event, event_loop)
             }
+            UserEvent::Control(command) => session.control(command, self.mode),
             UserEvent::Update(release) => {
                 session.update.set(release);
                 // The banner may show or hide: the panes make room for it.
@@ -1147,6 +1158,9 @@ impl App {
                 session.apply_font_size(font_size);
             }
             WindowEvent::Focused(focused) => {
+                if session.focused && !focused {
+                    session.focus_lost_at = Some(SystemTime::now());
+                }
                 session.focused = focused;
                 if !focused {
                     session.cancel_pane_drag();
@@ -1794,6 +1808,7 @@ mod tests {
             progress: true,
             startup: Default::default(),
             on_close: crate::config::OnClose::Ask,
+            remote_control: true,
         }
     }
 

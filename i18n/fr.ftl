@@ -225,6 +225,7 @@ settings-field = { $field ->
     [background-opacity] Opacité du fond
     [window-progress] Afficher la progression des programmes
     [on-close] À la fermeture d'une fenêtre
+    [remote-control] Autoriser le pilotage
     [scrollback-lines] Lignes conservées
     [cursor-shape] Forme
     [cursor-blinking] Clignotement
@@ -276,6 +277,7 @@ settings-group = { $group ->
     [appearance] Apparence
     [effects] Effets
     [closing] Fermeture
+    [remote-control] Pilotage
     [triggers] Déclencheurs
     [limits] Limites
     [display] Affichage
@@ -301,6 +303,7 @@ settings-field-hint = { $field ->
     [background-opacity] De 0 (transparent) à 1 (opaque). Par défaut : { $default }.
     [window-progress] Progression dans les onglets et la barre des tâches. Par défaut : activé.
     [on-close] Ce que la fermeture d'une fenêtre fait des programmes encore lancés. Par défaut : demander.
+    [remote-control] La commande graphene ctl peut lister les fenêtres, onglets et panneaux. Par défaut : activé.
     [scrollback-lines] Lignes d'historique gardées par chaque panneau. Par défaut : { $default }.
     [cursor-shape] Forme du curseur ; les programmes peuvent la changer. Par défaut : bloc.
     [cursor-blinking] Fait clignoter le curseur ; les programmes peuvent le changer. Par défaut : désactivé.

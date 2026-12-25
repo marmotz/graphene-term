@@ -234,6 +234,7 @@ settings-field = { $field ->
     [background-opacity] Background opacity
     [window-progress] Show program progress
     [on-close] When a window closes
+    [remote-control] Allow remote control
     [scrollback-lines] Lines kept
     [cursor-shape] Shape
     [cursor-blinking] Blinking
@@ -285,6 +286,7 @@ settings-group = { $group ->
     [appearance] Appearance
     [effects] Effects
     [closing] Closing
+    [remote-control] Remote control
     [triggers] Triggers
     [limits] Limits
     [display] Display
@@ -310,6 +312,7 @@ settings-field-hint = { $field ->
     [background-opacity] From 0 (transparent) to 1 (opaque). Default: { $default }.
     [window-progress] Program progress in tabs and taskbar. Default: on.
     [on-close] What closing a window does to the programs still running. Default: ask.
+    [remote-control] The graphene ctl command can list the windows, tabs and panes. Default: on.
     [scrollback-lines] History lines kept by each pane. Default: { $default }.
     [cursor-shape] Shape of the cursor; programs can change it. Default: block.
     [cursor-blinking] Makes the cursor blink; programs can change it. Default: off.

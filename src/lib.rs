@@ -28,6 +28,8 @@ mod workspace;
 
 pub use app::{GridSize, Program};
 pub use mux::client::RestartOutcome;
+pub use mux::control::cli::Invocation as CtlInvocation;
+pub use mux::control::client::Failure as CtlFailure;
 
 /// Version of this build, computed by `build.rs`.
 pub const VERSION: &str = env!("GRAPHENE_VERSION");
@@ -104,6 +106,28 @@ pub fn restart() -> Result<RestartOutcome, String> {
     mux::client::restart_server(&dir, &launcher)
 }
 
+/// Reads the arguments that follow `graphene ctl`. The error is the message to print.
+pub fn parse_ctl(args: &[String]) -> Result<CtlInvocation, String> {
+    mux::control::cli::parse(args, &mux::control::cli::Env::current())
+}
+
+/// `graphene ctl`: has the multiplexing server do what `invocation` says, and returns
+/// the text to print. Starts nothing.
+pub fn ctl(invocation: CtlInvocation) -> Result<String, CtlFailure> {
+    let (action, target, json) = match invocation {
+        CtlInvocation::Help(text) => return Ok(text),
+        CtlInvocation::Run {
+            action,
+            target,
+            json,
+        } => (action, target, json),
+    };
+    let dir = config::runtime_dir()
+        .map_err(|error| CtlFailure::NoServer(format!("no runtime folder: {error}")))?;
+    let reply = mux::control::client::request(&dir, action, target)?;
+    Ok(mux::control::cli::output(reply, json))
+}
+
 /// Whether `--quick-toggle` may go on for `quick`: the error message when the quick
 /// terminal is disabled.
 fn toggle_gate(quick: &config::QuickTerminalConfig) -> Result<(), String> {
@@ -131,9 +155,13 @@ pub fn run_mux(resume: Option<i32>) -> anyhow::Result<()> {
 /// The multiplexing protocol, for the integration tests of the server. Not a stable API.
 #[doc(hidden)]
 pub mod mux_protocol {
+    pub use crate::mux::control::{
+        Action, ControlError, Kind, PaneInfo, Reply, Request, TabInfo, Target, WindowInfo,
+    };
     pub use crate::mux::protocol::{
-        AttachedPane, AttachedWindow, ClientMessage, Hello, KEEP_HANDOFF_FORMAT, PtySize,
-        ServerMessage, ServerPaneId, Spawn, SpawnedPane, WindowId, read_frame, write_frame,
+        AttachedPane, AttachedWindow, CONTROL_HANDOFF_FORMAT, ClientMessage, Hello,
+        KEEP_HANDOFF_FORMAT, PtySize, ServerMessage, ServerPaneId, Spawn, SpawnedPane, WindowId,
+        read_frame, write_frame,
     };
     pub use crate::mux::server::HANDOFF_FORMAT;
 }
@@ -148,7 +176,7 @@ pub mod mux_client {
 /// The command-line output, for the binary. Not a stable API.
 #[doc(hidden)]
 pub mod cli_output {
-    pub use crate::platform::cli_output::{eprintln, print, println};
+    pub use crate::platform::cli_output::{eprintln, print, println, write};
 }
 
 /// Lists and optionally removes unknown entries from the user's configuration file.

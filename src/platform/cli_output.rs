@@ -20,6 +20,16 @@ pub fn print(text: fmt::Arguments<'_>) {
     let _ = io::stdout().flush();
 }
 
+/// Writes `text` to the standard output. A reader that is gone (`| head`) wants no more
+/// of it: that is no error.
+pub fn write(text: &str) -> io::Result<()> {
+    let mut out = io::stdout().lock();
+    match out.write_all(text.as_bytes()).and_then(|()| out.flush()) {
+        Err(error) if error.kind() == io::ErrorKind::BrokenPipe => Ok(()),
+        result => result,
+    }
+}
+
 /// Writes the line `text` to the standard output.
 pub fn println(text: fmt::Arguments<'_>) {
     println!("{text}");

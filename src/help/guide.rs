@@ -89,6 +89,10 @@ macro_rules! pages {
                 include_str!(concat!("../../docs/", $folder, "/quick-terminal.md")),
             ),
             (
+                "remote-control.md",
+                include_str!(concat!("../../docs/", $folder, "/remote-control.md")),
+            ),
+            (
                 "configuration.md",
                 include_str!(concat!("../../docs/", $folder, "/configuration.md")),
             ),
@@ -108,11 +112,11 @@ macro_rules! pages {
     };
 }
 
-const EN: [Page; 19] = pages!("en");
-const FR: [Page; 19] = pages!("fr");
-const ES: [Page; 19] = pages!("es");
-const DE: [Page; 19] = pages!("de");
-const IT: [Page; 19] = pages!("it");
+const EN: [Page; 20] = pages!("en");
+const FR: [Page; 20] = pages!("fr");
+const ES: [Page; 20] = pages!("es");
+const DE: [Page; 20] = pages!("de");
+const IT: [Page; 20] = pages!("it");
 
 /// A language the guide is written in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

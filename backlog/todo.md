@@ -4,12 +4,12 @@
 
 ## Pilotage externe ·  [overview](features/remote-control/overview.md)
 
-_tâches créées — voir [technical.md](features/remote-control/technical.md)_ — 1/9 tasks done
+_tâches créées — voir [technical.md](features/remote-control/technical.md)_ — 2/9 tasks done
 
 | Done | Issue                                                       | Title                                                                         | Blocked by             |
 |------|-------------------------------------------------------------|-------------------------------------------------------------------------------|------------------------|
 | [x]  | [#416](https://github.com/marmotz/graphene-term/issues/416) | Pilotage : identifiants UUID des fenêtres, onglets et panes                   | —                      |
-| [ ]  | [#417](https://github.com/marmotz/graphene-term/issues/417) | Pilotage : graphene ctl, canal de pilotage du serveur, list et ciblage        | #416                   |
+| [x]  | [#417](https://github.com/marmotz/graphene-term/issues/417) | Pilotage : graphene ctl, canal de pilotage du serveur, list et ciblage        | #416                   |
 | [ ]  | [#418](https://github.com/marmotz/graphene-term/issues/418) | Pilotage : ouvrir, fermer, focus et envoi de texte dans une fenêtre attachée  | #417                   |
 | [ ]  | [#419](https://github.com/marmotz/graphene-term/issues/419) | Pilotage : nouvelle fenêtre et démarrage du serveur par graphene ctl          | #418                   |
 | [ ]  | [#420](https://github.com/marmotz/graphene-term/issues/420) | Pilotage : lire l'écran, l'historique et les blocs d'un pane attaché          | #417                   |

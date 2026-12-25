@@ -11,7 +11,10 @@
 //!
 //! While a window is detached, the server shows an icon ([`tray`]) whose menu reopens
 //! Graphene or stops the programs of the detached windows.
+//!
+//! `graphene ctl` connects too, to list the windows ([`control`]).
 
+mod control;
 mod handoff;
 mod pty;
 mod registry;
@@ -30,12 +33,14 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use uuid::Uuid;
 
+use self::control::{Relays, Role};
 use self::handoff::{Header, KeptState, PaneState, WindowState};
 use self::pty::{PanePty, pty_size};
 use self::registry::{ClientId, Registry, Window};
 use self::tray::Tray;
 use self::wake::Wake;
 use super::client::close_on_exec_from;
+use super::control::PANE_ID_VAR;
 use super::journal::{Journal, Segment};
 use super::protocol::{
     AttachedPane, AttachedWindow, ClientMessage, FrameDecoder, Hello, KEEP_HANDOFF_FORMAT, PtySize,
@@ -45,9 +50,6 @@ use super::protocol::{
 /// Newest handover state format this server writes and reads (see [`handoff`]); a
 /// window hands a server over to its own binary only when it reads the server's format.
 pub const HANDOFF_FORMAT: u32 = handoff::FORMAT;
-
-/// Variable that tells the programs of a pane its UUID.
-const PANE_ID_VAR: &str = "GRAPHENE_PANE_ID";
 
 /// How long a server started for a window waits for its first client before it gives
 /// up, when it has no pane.
@@ -267,8 +269,9 @@ fn reopen() {
     }
 }
 
-/// A connection of a window.
+/// A connection of a window, or of a `graphene ctl`.
 struct Client {
+    role: Role,
     stream: UnixStream,
     decoder: FrameDecoder,
     /// The newest handover format the binary of the window reads, from its `Hello`.
@@ -289,6 +292,7 @@ impl Client {
     /// A client on `stream`, which must be non-blocking.
     fn new(stream: UnixStream) -> Self {
         Self {
+            role: Role::default(),
             stream,
             decoder: FrameDecoder::new(),
             handoff_format: 0,
@@ -414,6 +418,8 @@ struct Server {
     clients: BTreeMap<ClientId, Client>,
     panes: BTreeMap<ServerPaneId, Pane>,
     registry: Registry,
+    /// What `graphene ctl` waits for the windows to answer.
+    relays: Relays,
     next_client: u64,
     next_pane: u64,
     started: Instant,
@@ -440,6 +446,7 @@ impl Server {
             clients: BTreeMap::new(),
             panes: BTreeMap::new(),
             registry: Registry::new(),
+            relays: Relays::default(),
             next_client: 0,
             next_pane: 0,
             started: Instant::now(),
@@ -531,7 +538,7 @@ impl Server {
                 }
             }
             let (mut fds, slots) = self.poll_set();
-            let timeout = if self.seen_client { -1 } else { 1000 };
+            let timeout = self.poll_timeout(Instant::now());
             // SAFETY: `fds` is a valid array of `fds.len()` entries.
             let ready = unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, timeout) };
             if ready < 0 {
@@ -586,7 +593,22 @@ impl Server {
                 }
             }
             self.drop_closed_clients();
+            self.settle_controls(Instant::now());
         }
+    }
+
+    /// How long the loop may sleep at `now`, in milliseconds, `-1` for ever: until a
+    /// request of `graphene ctl` is due, or the server may give up on its first client.
+    fn poll_timeout(&self, now: Instant) -> libc::c_int {
+        let startup = (!self.seen_client).then_some(Duration::from_secs(1));
+        startup
+            .into_iter()
+            .chain(self.relays.timeout(now))
+            .min()
+            // Rounded up, not to wake right before the deadline.
+            .map_or(-1, |wait| {
+                libc::c_int::try_from(wait.as_millis() + 1).unwrap_or(libc::c_int::MAX)
+            })
     }
 
     /// Whether the server has nothing left to keep and no one to serve.
@@ -725,7 +747,7 @@ impl Server {
         if !greeted {
             match message {
                 ClientMessage::Hello(hello) => {
-                    log::debug!("window of version {} connected", hello.version);
+                    log::debug!("client of version {} connected", hello.version);
                     if let Some(client) = self.clients.get_mut(&id) {
                         client.greeted = true;
                         client.handoff_format = hello.handoff_format;
@@ -737,6 +759,17 @@ impl Server {
                         client.closed = true;
                     }
                 }
+            }
+            return;
+        }
+        let is_control = self
+            .clients
+            .get(&id)
+            .is_some_and(|client| matches!(client.role, Role::Control { .. }));
+        if is_control && !matches!(message, ClientMessage::Hello(_) | ClientMessage::Control(_)) {
+            log::warn!("dropped a remote control client that acted as a window");
+            if let Some(client) = self.clients.get_mut(&id) {
+                client.closed = true;
             }
             return;
         }
@@ -884,6 +917,10 @@ impl Server {
                     .filter(|_| self.owns(id, pane))
                     .and_then(|pane| pane.pty.current_dir());
                 self.send(id, &ServerMessage::Cwd { request, path });
+            }
+            ClientMessage::Control(request) => self.control(id, request),
+            ClientMessage::CommandDone { request, result } => {
+                self.command_done(id, request, result);
             }
             ClientMessage::Upgrade { exe } => self.upgrade(id, &exe),
         }

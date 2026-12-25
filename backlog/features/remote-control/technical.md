@@ -39,7 +39,7 @@ Tout rejoint des familles existantes (`docs/dev/architecture.md`, **Modules**) :
 
 | Module                     | Rôle                                                                  |
 |----------------------------|-----------------------------------------------------------------------|
-| `mux::control::mod`        | Types du pilotage : `Request`, `Reply`, `Target`, `Event`, `Snapshot` (purs, serde) |
+| `mux::control::mod`        | Types du pilotage : `Request`, `Reply`, `Target`, `Snapshot` (purs, serde) ; `Event` avec `watch` |
 | `mux::control::cli`        | Analyse des arguments de `graphene ctl`, sortie lisible ou `--json` (pur) |
 | `mux::control::client`     | Connexion, `Hello`, passation à un serveur plus ancien, requête, flux `watch` |
 | `mux::control::target`     | Résolution d'une cible (id, filtres, pane courant) sur un `Snapshot` (pur) |
@@ -83,31 +83,34 @@ Ajouts à [src/mux/protocol.rs](../../../src/mux/protocol.rs). Messages JSON
 
 ### Client de pilotage → serveur
 
-- `Hello` inchangé (figé à vie). Puis `ClientMessage::Control(Request)` (type `0x10`) :
+- `Hello` inchangé (figé à vie). Puis `ClientMessage::Control(Request)` (type `0x11`) :
   le premier `Control` fait de la connexion un client de pilotage, qui n'aura jamais de
-  fenêtre. Un serveur plus ancien ne connaît pas `0x10` et coupe la connexion : `ctl` fait
-  alors comme `Host::connect` ([src/mux/client.rs](../../../src/mux/client.rs)) : `Upgrade` si le
-  format de passation le permet, puis reconnexion ; sinon erreur « serveur trop ancien ».
+  fenêtre. `ctl` fait d'abord comme `Host::connect`
+  ([src/mux/client.rs](../../../src/mux/client.rs)) avec un serveur plus ancien : `Upgrade` si le
+  format de passation le permet, puis reconnexion. Un serveur dont le `Hello` annonce un
+  format inférieur à `CONTROL_HANDOFF_FORMAT` (3) ne connaît pas `0x11` et couperait la
+  connexion : rien ne lui est envoyé, erreur « serveur trop ancien ».
 - `Request { request: u64, action: Action, target: Target }`, réponse
-  `ServerMessage::ControlReply { request, result: Result<Value, ControlError> }` (`0x0B`).
+  `ServerMessage::ControlReply { request, result: Result<Reply, ControlError> }` (`0x0C`),
+  `Reply` étant une énumération typée (`Windows`, `Described`...).
 - `Action::Watch` ne reçoit pas une réponse unique : `ServerMessage::ControlEvent(Event)`
-  (`0x0C`) jusqu'à la fermeture de la connexion.
+  (`0x0E`) jusqu'à la fermeture de la connexion.
 
 ### Serveur → fenêtre
 
 - `ServerMessage::Command { request, action, target }` (`0x0D`) : action à exécuter par la
   fenêtre, la cible déjà résolue en ids. Réponse `ClientMessage::CommandDone { request,
-  result }` (`0x11`). Le serveur attend 2 s au plus, puis répond `ControlError::Timeout`.
-- `ServerMessage::Watching { on: bool }` (`0x0E`) : envoyé à chaque fenêtre quand le premier
+  result }` (`0x12`). Le serveur attend 2 s au plus, puis répond `ControlError::Timeout`.
+- `ServerMessage::Watching { on: bool }` (`0x0F`) : envoyé à chaque fenêtre quand le premier
   abonné arrive ou que le dernier part ; une fenêtre n'émet ses événements que si `on`.
-- `ClientMessage::Event(Event)` (`0x12`) : événement d'une fenêtre, diffusé aux abonnés.
+- `ClientMessage::Event(Event)` (`0x13`) : événement d'une fenêtre, diffusé aux abonnés.
 - `CreateWindow` gagne `token: Option<String>` (`serde(default)`) : voir [Nouvelle fenêtre](#nouvelle-fenêtre).
 
 ### Versions
 
-- Le serveur garde la version de chaque fenêtre (son `Hello`). Une fenêtre antérieure au
-  pilotage n'est pas relayée : `list` la montre avec `"controllable": false`, une action sur
-  elle répond `ControlError::WindowTooOld`.
+- Le serveur garde le format de passation de chaque fenêtre (son `Hello`). Une fenêtre
+  antérieure au pilotage (format inférieur à 3) n'est pas relayée : `list` la montre avec
+  `"controllable": false`, une action sur elle répond `ControlError::WindowTooOld`.
 - Le protocole n'est pas figé (hors `Hello` / `Upgrade`) : il change avec les versions,
   comme le reste.
 
@@ -127,7 +130,7 @@ les règles des autres options. `--help` sur `ctl` et sur chaque action.
 
 | Action          | Options principales                                                        |
 |-----------------|-----------------------------------------------------------------------------|
-| `list`          | —                                                                           |
+| `list`          | cible (filtre ce qui est listé)                                             |
 | `new-window`    | `--cwd`, `--title`, `--profile`, `--layout`, `-- <commande> [args]`          |
 | `new-tab`       | cible fenêtre, `--cwd`, `--title`, `--profile`, `-- <commande>`              |
 | `split`         | cible pane, `--direction right\|down`, `--ratio`, `--cwd`, `--profile`, `-- <commande>` |
@@ -167,7 +170,9 @@ les règles des autres options. `--help` sur `ctl` et sur chaque action.
   (`Window` / `Control`) et, pour un client de pilotage, `watching: bool`.
 - **`list`** : le serveur envoie `Command { action: Describe }` à chaque fenêtre attachée
   pilotable et attend toutes les réponses (2 s au plus, une fenêtre muette est listée sans
-  détail avec `"responding": false`). Les fenêtres détachées sont décrites depuis leur blob
+  détail avec `"responding": false`). La fenêtre donne ses onglets, ses titres et la commande
+  en cours ; le serveur ajoute lui-même le répertoire et le programme au premier plan de
+  chaque pane, lus sur ses PTY. Les fenêtres détachées sont décrites depuis leur blob
   de layout (`mux::layout::Layout`, [src/mux/layout.rs:33](../../../src/mux/layout.rs)) :
   onglets, titres, et, par pane, répertoire et programme au premier plan déjà lus par
   `pty.rs` pour `QueryCwd` / `QueryForeground`.
@@ -203,7 +208,7 @@ pour un `Replay`. Construits à la demande, jetés après la réponse : aucun é
 `app::control` :
 
 - Le thread `mux reader` passe `Command` au thread UI par `UserEvent::Control { request,
-  action, target }` (nouveau variant à côté de `UserEvent::Quick`,
+  action, target }` (`client::ControlCommand`, variant à côté de `UserEvent::Quick`,
   [src/terminal/mod.rs:46](../../../src/terminal/mod.rs)). La réponse repart par la `Connection`
   en `CommandDone`.
 - **Exécution** : chaque action réutilise le chemin de l'interface, pour un résultat
@@ -287,10 +292,10 @@ relais (`UserEvent::Quick`). Terminal rapide non lancé : `show` lance
 
 ## Documentation
 
-- Nouvelle page `docs/en/remote-control.md` et `docs/fr/remote-control.md` (actions,
+- Page `remote-control.md` dans les cinq langues (actions,
   ciblage, sortie, codes de sortie, limites : repli local, fenêtres détachées, Wayland et le
-  focus), liée depuis les deux index.
-- `docs/en/configuration.md` / `docs/fr/configuration.md` : `window.remote_control`.
+  focus), liée depuis les index.
+- `configuration.md` dans les cinq langues : `window.remote_control`.
 - `README.md` / `README.fr.md` : **Features** et ligne **Comparison** (Kitty, WezTerm,
   iTerm2, Ghostty : à vérifier avant de remplir).
 - `docs/dev/architecture.md` : modules, protocole, serveur, fenêtre ; `docs/dev/decisions.md` :

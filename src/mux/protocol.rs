@@ -27,6 +27,8 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::control::{Action, ControlError, Reply, Request, Target};
+
 /// Size of the frame header: the `u32` length and the `u8` type.
 pub const HEADER_LEN: usize = 5;
 /// Largest payload accepted. It leaves room for the replay of a full 64 MiB pane
@@ -41,6 +43,10 @@ const RETAINED_CAPACITY: usize = 256 * 1024;
 /// Handover format from which both sides know [`ClientMessage::Keep`] and
 /// [`ServerMessage::ReplayKept`].
 pub const KEEP_HANDOFF_FORMAT: u32 = 2;
+
+/// Handover format from which both sides know the remote control:
+/// [`ClientMessage::Control`], [`ServerMessage::Command`] and their answers.
+pub const CONTROL_HANDOFF_FORMAT: u32 = 3;
 
 /// A pane of the server, unique for the life of the server (handovers included).
 /// Windows keep their own `PaneId` and map it to this one.
@@ -213,6 +219,16 @@ pub enum ClientMessage {
         request: u64,
         pane: ServerPaneId,
     },
+    /// Asks for an action of the remote control, answered by
+    /// [`ServerMessage::ControlReply`]. The first one makes the connection the one of
+    /// `graphene ctl`, which never has a window. Only understood by a server whose
+    /// `handoff_format` is at least [`CONTROL_HANDOFF_FORMAT`].
+    Control(Request),
+    /// The answer to the [`ServerMessage::Command`] numbered `request`.
+    CommandDone {
+        request: u64,
+        result: Result<Reply, ControlError>,
+    },
     /// Tells the server to hand over to the binary `exe`. Frozen for life.
     Upgrade {
         exe: PathBuf,
@@ -281,6 +297,19 @@ pub enum ServerMessage {
         request: u64,
         path: Option<PathBuf>,
     },
+    /// The answer to the [`ClientMessage::Control`] numbered `request`.
+    ControlReply {
+        request: u64,
+        result: Result<Reply, ControlError>,
+    },
+    /// Asks the window for an action of the remote control, answered by
+    /// [`ClientMessage::CommandDone`]. Only sent to a window whose `handoff_format` is
+    /// at least [`CONTROL_HANDOFF_FORMAT`].
+    Command {
+        request: u64,
+        action: Action,
+        target: Target,
+    },
 }
 
 /// Type bytes of the client messages. `HELLO` and `UPGRADE` are frozen for life.
@@ -301,6 +330,8 @@ mod client_type {
     pub const QUERY_FOREGROUND: u8 = 0x0E;
     pub const QUERY_CWD: u8 = 0x0F;
     pub const KEEP: u8 = 0x10;
+    pub const CONTROL: u8 = 0x11;
+    pub const COMMAND_DONE: u8 = 0x12;
     pub const UPGRADE: u8 = 0xFF;
 }
 
@@ -317,6 +348,8 @@ mod server_type {
     pub const CWD: u8 = 0x09;
     pub const ATTACHED: u8 = 0x0A;
     pub const REPLAY_KEPT: u8 = 0x0B;
+    pub const CONTROL_REPLY: u8 = 0x0C;
+    pub const COMMAND: u8 = 0x0D;
 }
 
 /// Why a frame could not be read or understood.
@@ -482,7 +515,9 @@ mod json {
     use serde::{Deserialize, Serialize};
     use uuid::Uuid;
 
-    use super::{DetachedWindow, ForegroundProgram, PtySize, ServerPaneId, WindowId};
+    use super::{
+        ControlError, DetachedWindow, ForegroundProgram, PtySize, Reply, ServerPaneId, WindowId,
+    };
 
     #[derive(Default, Serialize, Deserialize)]
     #[serde(default)]
@@ -597,6 +632,31 @@ mod json {
         pub request: u64,
         pub path: Option<PathBuf>,
     }
+
+    /// The answer to an action of the remote control: `reply`, else `error`.
+    #[derive(Default, Serialize, Deserialize)]
+    #[serde(default)]
+    pub struct Outcome {
+        pub request: u64,
+        pub reply: Option<Reply>,
+        pub error: Option<ControlError>,
+    }
+
+    impl Outcome {
+        pub fn new(request: u64, result: &Result<Reply, ControlError>) -> Self {
+            Self {
+                request,
+                reply: result.as_ref().ok().cloned(),
+                error: result.as_ref().err().cloned(),
+            }
+        }
+
+        /// The result, refused as not supported when it holds neither.
+        pub fn result(self) -> Result<Reply, ControlError> {
+            self.reply
+                .ok_or_else(|| self.error.unwrap_or(ControlError::Unsupported))
+        }
+    }
 }
 
 fn json_frame(kind: u8, value: &impl Serialize) -> Frame {
@@ -695,6 +755,10 @@ impl ClientMessage {
                     pane: *pane,
                 },
             ),
+            Self::Control(request) => json_frame(t::CONTROL, request),
+            Self::CommandDone { request, result } => {
+                json_frame(t::COMMAND_DONE, &json::Outcome::new(*request, result))
+            }
             Self::Upgrade { exe } => json_frame(t::UPGRADE, &json::Upgrade { exe: exe.clone() }),
         }
     }
@@ -767,6 +831,14 @@ impl ClientMessage {
                 Self::QueryCwd {
                     request: query.request,
                     pane: query.pane,
+                }
+            }
+            t::CONTROL => Self::Control(from_json(payload)?),
+            t::COMMAND_DONE => {
+                let outcome: json::Outcome = from_json(payload)?;
+                Self::CommandDone {
+                    request: outcome.request,
+                    result: outcome.result(),
                 }
             }
             t::UPGRADE => Self::Upgrade {
@@ -863,6 +935,21 @@ impl ServerMessage {
                     path: path.clone(),
                 },
             ),
+            Self::ControlReply { request, result } => {
+                json_frame(t::CONTROL_REPLY, &json::Outcome::new(*request, result))
+            }
+            Self::Command {
+                request,
+                action,
+                target,
+            } => json_frame(
+                t::COMMAND,
+                &Request {
+                    request: *request,
+                    action: action.clone(),
+                    target: target.clone(),
+                },
+            ),
         }
     }
 
@@ -955,6 +1042,21 @@ impl ServerMessage {
                     program: foreground.program,
                 }
             }
+            t::CONTROL_REPLY => {
+                let outcome: json::Outcome = from_json(payload)?;
+                Self::ControlReply {
+                    request: outcome.request,
+                    result: outcome.result(),
+                }
+            }
+            t::COMMAND => {
+                let command: Request = from_json(payload)?;
+                Self::Command {
+                    request: command.request,
+                    action: command.action,
+                    target: command.target,
+                }
+            }
             t::CWD => {
                 let cwd: json::Cwd = from_json(payload)?;
                 Self::Cwd {
@@ -970,6 +1072,7 @@ impl ServerMessage {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::mux::control::{Candidate, Filter, Kind, PaneInfo, Snapshot, TabInfo, WindowInfo};
 
     fn client_messages() -> Vec<ClientMessage> {
         let pane = ServerPaneId(7);
@@ -1036,6 +1139,31 @@ mod tests {
             ClientMessage::ClosePane { pane },
             ClientMessage::QueryForeground { request: 1, pane },
             ClientMessage::QueryCwd { request: 2, pane },
+            ClientMessage::Control(Request {
+                request: 3,
+                action: Action::List,
+                target: every_condition(),
+            }),
+            ClientMessage::CommandDone {
+                request: 4,
+                result: Ok(Reply::Described(WindowInfo {
+                    title: "build".into(),
+                    tabs: vec![TabInfo {
+                        id: Uuid::from_u128(1),
+                        panes: vec![PaneInfo {
+                            cwd: Some("/tmp".into()),
+                            command: Some("make".into()),
+                            ..PaneInfo::default()
+                        }],
+                        ..TabInfo::default()
+                    }],
+                    ..WindowInfo::default()
+                })),
+            },
+            ClientMessage::CommandDone {
+                request: 5,
+                result: Err(ControlError::Unsupported),
+            },
             ClientMessage::Upgrade {
                 exe: PathBuf::from("/usr/bin/graphene"),
             },
@@ -1142,7 +1270,58 @@ mod tests {
                 request: 3,
                 path: Some(PathBuf::from("/tmp")),
             },
+            ServerMessage::ControlReply {
+                request: 4,
+                result: Ok(Reply::Windows(Snapshot {
+                    windows: vec![WindowInfo::default()],
+                })),
+            },
+            ServerMessage::ControlReply {
+                request: 5,
+                result: Err(ControlError::Ambiguous {
+                    candidates: vec![Candidate {
+                        id: Uuid::from_u128(1),
+                        title: "vim".into(),
+                    }],
+                }),
+            },
+            ServerMessage::Command {
+                request: 6,
+                action: Action::Describe,
+                target: every_condition(),
+            },
         ]
+    }
+
+    /// A target with every kind of condition.
+    fn every_condition() -> Target {
+        Target {
+            window: Some(Uuid::from_u128(1)),
+            tab: Some(Uuid::from_u128(2)),
+            pane: Some(Uuid::from_u128(3)),
+            filters: vec![
+                Filter::Title("a".into()),
+                Filter::Cwd("/b".into()),
+                Filter::Cmd("c".into()),
+                Filter::Kind(Kind::Quick),
+            ],
+            current: Some(Uuid::from_u128(4)),
+        }
+    }
+
+    #[test]
+    fn an_empty_outcome_is_refused_as_not_supported() {
+        let frame = Frame {
+            kind: server_type::CONTROL_REPLY,
+            payload: br#"{"request":2,"new":true}"#.to_vec(),
+        };
+        assert_eq!(
+            ServerMessage::from_frame(&frame).unwrap(),
+            ServerMessage::ControlReply {
+                request: 2,
+                result: Err(ControlError::Unsupported),
+            }
+        );
     }
 
     /// Encodes `frame`, feeds the bytes through a decoder in one go and decodes it.

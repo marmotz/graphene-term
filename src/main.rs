@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use graphene::{GridSize, Program, RestartOutcome, cli_output};
+use graphene::{CtlInvocation, GridSize, Program, RestartOutcome, cli_output};
 
 fn main() -> anyhow::Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
@@ -25,6 +25,13 @@ fn dispatch(command: Command) -> anyhow::Result<()> {
             cli_output::println(format_args!("graphene {}", graphene::VERSION));
             Ok(())
         }
+        Command::Ctl(invocation) => match graphene::ctl(invocation) {
+            Ok(text) => Ok(cli_output::write(&text)?),
+            Err(failure) => {
+                cli_output::eprintln(format_args!("graphene: {failure}"));
+                std::process::exit(failure.exit_code())
+            }
+        },
         Command::PruneConfig { yes } => {
             env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn"))
                 .init();
@@ -107,6 +114,8 @@ enum Command {
     /// Prints the command line help.
     Help,
     Version,
+    /// Drives the running Graphene (`graphene ctl <action>`), without opening a window.
+    Ctl(CtlInvocation),
     PruneConfig {
         yes: bool,
     },
@@ -154,6 +163,11 @@ enum Command {
 /// Command line help, printed by `--help` and `-h`.
 const HELP: &str = "\
 Usage: graphene [options] [-e|-E <program> [args...]]
+       graphene ctl <action> [target] [options]
+
+Commands:
+  ctl                       Drive the running Graphene: list its windows, tabs and
+                            panes. See `graphene ctl --help`.
 
 Options:
   --columns <n>             Size the window to <n> columns
@@ -208,8 +222,14 @@ const HIDDEN_VALUED: [&str; 2] = ["--attach", "--resume"];
 /// Parses the arguments. `-e` (or `-E`, which keeps the window open once the program
 /// ends) takes every following argument as the program and its arguments, so options
 /// after it belong to the program; the first of `-e` and `-E` wins. `--help` wins over every other
-/// option, and any argument before `-e` that is not an option is an error.
+/// option, and any argument before `-e` that is not an option is an error. `ctl` as the
+/// first argument is a command with arguments of its own.
 fn command(args: &[String]) -> Result<Command, String> {
+    if let Some((first, rest)) = args.split_first()
+        && first == "ctl"
+    {
+        return graphene::parse_ctl(rest).map(Command::Ctl);
+    }
     let (options, program) = match args.iter().position(|arg| arg == "-e" || arg == "-E") {
         Some(index) => {
             let option = &args[index];
@@ -396,6 +416,26 @@ mod tests {
         ] {
             assert_eq!(command(&args(list)), Ok(Command::Help), "{list:?}");
         }
+    }
+
+    #[test]
+    fn ctl_has_arguments_of_its_own_and_shows_in_the_help() {
+        assert!(matches!(
+            command(&args(&["ctl", "list", "--json"])),
+            Ok(Command::Ctl(CtlInvocation::Run { json: true, .. }))
+        ));
+        assert!(matches!(
+            command(&args(&["ctl", "--help"])),
+            Ok(Command::Ctl(CtlInvocation::Help(_)))
+        ));
+        assert!(command(&args(&["ctl"])).is_err());
+        assert!(HELP.contains("graphene ctl <action>"));
+        // Only as the first argument.
+        assert_eq!(
+            command(&args(&["--no-restore", "ctl", "list"])),
+            Err("unknown argument 'ctl'; run 'graphene --help' for the options".to_owned())
+        );
+        assert_eq!(command(&args(&["-e", "ctl"])), Ok(run(execute(&["ctl"]))));
     }
 
     #[test]

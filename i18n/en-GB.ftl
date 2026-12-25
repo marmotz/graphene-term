@@ -19,6 +19,7 @@ settings-group = { $group ->
     [appearance] Appearance
     [effects] Effects
     [closing] Closing
+    [remote-control] Remote control
     [triggers] Triggers
     [limits] Limits
     [display] Display

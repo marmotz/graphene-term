@@ -34,6 +34,9 @@ use alacritty_terminal::term::test::TermSize;
 use alacritty_terminal::term::{Term, TermMode};
 use semver::Version;
 
+use uuid::Uuid;
+
+use super::control::{Action, ControlError, Reply, Target};
 use super::layout::BookmarkLayout;
 use super::protocol::{
     AttachedPane, ClientMessage, DetachedWindow, ForegroundProgram, FrameDecoder, Hello,
@@ -347,6 +350,30 @@ fn connect_existing(dir: &Path) -> io::Result<Option<UnixStream>> {
         }
         Err(error) => Err(error),
     }
+}
+
+/// Connects to the server of `dir` for `graphene ctl` and greets it, `None` when none
+/// runs: it never starts one. A server of an older version is first handed over to the
+/// binary `exe` gives, as [`Connection::open`] does; one that cannot be is used as it is.
+pub(super) fn open_running(
+    dir: &Path,
+    exe: impl FnOnce() -> io::Result<PathBuf>,
+) -> Result<Option<(UnixStream, Hello)>, ConnectError> {
+    let connect = || connect_existing(dir).map_err(ConnectError::Unreachable);
+    let Some(stream) = connect()? else {
+        return Ok(None);
+    };
+    // It may be handing over already, and greets once the new binary runs.
+    let (mut stream, mut hello) = greet_on(stream, UPGRADE_TIMEOUT)?;
+    if upgradable(&hello, &crate::update::current_version()) {
+        hand_over(stream, &exe().map_err(ConnectError::Unreachable)?)?;
+        let Some(again) = connect()? else {
+            return Ok(None);
+        };
+        (stream, hello) = greet_on(again, UPGRADE_TIMEOUT)?;
+    }
+    say_hello(&mut stream)?;
+    Ok(Some((stream, hello)))
 }
 
 /// Hands the server of `dir` over to the binary of `launcher`, whatever its version,
@@ -751,6 +778,18 @@ enum Pending<L: EventListener> {
     },
 }
 
+/// An action of the remote control the server asks the window for, to answer with
+/// [`Connection::command_done`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ControlCommand {
+    pub request: u64,
+    pub action: Action,
+    pub target: Target,
+}
+
+/// Takes the actions of the remote control, on the reader thread.
+type CommandHandler = Box<dyn Fn(ControlCommand) + Send>;
+
 /// What the window and its reader thread share.
 struct Inner<L: EventListener> {
     writer: Mutex<UnixStream>,
@@ -763,6 +802,11 @@ struct Inner<L: EventListener> {
     control_turn: Mutex<()>,
     next_request: AtomicU64,
     panes: Mutex<HashMap<ServerPaneId, Arc<Mutex<PaneOutput<L>>>>>,
+    /// The id shown to the user of each pane, kept once its program ended: the window
+    /// may still show it.
+    uuids: Mutex<HashMap<ServerPaneId, Uuid>>,
+    /// `None` until the window can take them.
+    commands: Mutex<Option<CommandHandler>>,
     pending: Mutex<HashMap<u64, Pending<L>>>,
     /// The server takes [`ClientMessage::Keep`].
     keeps: bool,
@@ -844,6 +888,8 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
             control_turn: Mutex::new(()),
             next_request: AtomicU64::new(0),
             panes: Mutex::new(HashMap::new()),
+            uuids: Mutex::new(HashMap::new()),
+            commands: Mutex::new(None),
             pending: Mutex::new(HashMap::new()),
             keeps: hello.handoff_format >= KEEP_HANDOFF_FORMAT,
             keep_turn: Mutex::new(()),
@@ -972,6 +1018,23 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
         })
     }
 
+    /// Has `handler` take the actions of the remote control. Those that came before are
+    /// refused.
+    pub fn on_command(&self, handler: impl Fn(ControlCommand) + Send + 'static) {
+        *lock(&self.inner.commands) = Some(Box::new(handler));
+    }
+
+    /// Answers the [`ControlCommand`] numbered `request`.
+    pub fn command_done(&self, request: u64, result: Result<Reply, ControlError>) {
+        self.inner
+            .send(&ClientMessage::CommandDone { request, result });
+    }
+
+    /// The id of `pane` shown to the user, `None` when the server is too old to tell.
+    pub fn pane_uuid(&self, pane: ServerPaneId) -> Option<Uuid> {
+        lock(&self.inner.uuids).get(&pane).copied()
+    }
+
     /// The server window of this connection, once created or attached.
     pub fn window(&self) -> Option<WindowId> {
         *lock(&self.inner.window)
@@ -1033,6 +1096,7 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
     /// Stops the program of `pane` and forgets its output.
     pub fn close_pane(&self, pane: ServerPaneId) {
         lock(&self.inner.panes).remove(&pane);
+        lock(&self.inner.uuids).remove(&pane);
         self.inner.send(&ClientMessage::ClosePane { pane });
     }
 
@@ -1307,6 +1371,9 @@ impl<L: EventListener + Clone> Inner<L> {
                 // that sends none) reads as no recorded size, and the replay
                 // runs in the grid of the pane as before (issue #461).
                 if let Ok(attached) = &result {
+                    for AttachedPane { pane, uuid, .. } in &attached.panes {
+                        self.identify(*pane, *uuid);
+                    }
                     let outputs = lock(&self.panes);
                     for AttachedPane { pane, size, .. } in &attached.panes {
                         if let Some(output) = outputs.get(pane) {
@@ -1324,6 +1391,9 @@ impl<L: EventListener + Clone> Inner<L> {
             }
             ServerMessage::Spawned { request, result } => {
                 let pending = lock(&self.pending).remove(&request);
+                if let Ok(spawned) = &result {
+                    self.identify(spawned.pane, spawned.uuid);
+                }
                 let result = result.map(|spawned| spawned.pane);
                 if let Some(Pending::Spawn { output, reply }) = pending {
                     if let Ok(pane) = result {
@@ -1366,7 +1436,31 @@ impl<L: EventListener + Clone> Inner<L> {
                 let pending = lock(&self.pending).remove(&request);
                 self.dir_answered(pending, path);
             }
+            ServerMessage::Command {
+                request,
+                action,
+                target,
+            } => match &*lock(&self.commands) {
+                Some(handler) => handler(ControlCommand {
+                    request,
+                    action,
+                    target,
+                }),
+                None => {
+                    self.send(&ClientMessage::CommandDone {
+                        request,
+                        result: Err(ControlError::Unsupported),
+                    });
+                }
+            },
             other => log::debug!("unexpected message of the multiplexing server: {other:?}"),
+        }
+    }
+
+    /// Records the id of `pane` shown to the user, nil from a server too old to tell.
+    fn identify(&self, pane: ServerPaneId, uuid: Uuid) {
+        if !uuid.is_nil() {
+            lock(&self.uuids).insert(pane, uuid);
         }
     }
 
@@ -1467,11 +1561,11 @@ fn window_size(size: PtySize) -> WindowSize {
     }
 }
 
-fn send(stream: &mut UnixStream, message: &ClientMessage) -> Result<(), ConnectError> {
+pub(super) fn send(stream: &mut UnixStream, message: &ClientMessage) -> Result<(), ConnectError> {
     write_frame(stream, &message.to_frame()).map_err(ConnectError::Unreachable)
 }
 
-fn receive(stream: &mut UnixStream) -> Result<ServerMessage, ConnectError> {
+pub(super) fn receive(stream: &mut UnixStream) -> Result<ServerMessage, ConnectError> {
     match read_frame(stream)? {
         Some(frame) => Ok(ServerMessage::from_frame(&frame)?),
         None => Err(ConnectError::Unreachable(
@@ -1480,7 +1574,7 @@ fn receive(stream: &mut UnixStream) -> Result<ServerMessage, ConnectError> {
     }
 }
 
-fn unexpected(message: &ServerMessage) -> ConnectError {
+pub(super) fn unexpected(message: &ServerMessage) -> ConnectError {
     ConnectError::Protocol(ProtocolError::Io(io::Error::other(format!(
         "unexpected {message:?}"
     ))))
@@ -2564,9 +2658,10 @@ pub mod testing {
     use alacritty_terminal::term::{Config, Term};
 
     use super::{
-        Connection, HANDSHAKE_TIMEOUT, Launcher, PaneOutput, ReplayGate, RestartOutcome, greet,
-        hand_over, lock, restart_server,
+        Connection, ControlCommand, HANDSHAKE_TIMEOUT, Launcher, PaneOutput, ReplayGate,
+        RestartOutcome, greet, hand_over, lock, restart_server,
     };
+    use crate::mux::control::{PaneInfo, Reply, TabInfo, WindowInfo};
     use crate::mux::protocol::{ServerPaneId, WindowId};
     use crate::renderer::graphics::ImageStore;
     use crate::terminal::pty::OutputReader;
@@ -2739,6 +2834,41 @@ pub mod testing {
         /// Whether the server closed the connection while the program ran.
         pub fn interrupted(&self) -> bool {
             self.connection.interrupted()
+        }
+
+        /// Has the window take the actions of the remote control, which it refuses until
+        /// then.
+        pub fn take_commands(&self) -> Receiver<ControlCommand> {
+            let (sender, commands) = mpsc::channel();
+            self.connection.on_command(move |command| {
+                #[expect(
+                    clippy::let_underscore_must_use,
+                    reason = "the test may already be over"
+                )]
+                let _ = sender.send(command);
+            });
+            commands
+        }
+
+        /// Answers `command` with a window of one tab, `title`, holding the pane.
+        pub fn describe(&self, command: &ControlCommand, title: &str) {
+            let pane = PaneInfo {
+                id: self.connection.pane_uuid(self.pane).unwrap_or_default(),
+                active: true,
+                ..PaneInfo::default()
+            };
+            let tab = TabInfo {
+                title: title.to_owned(),
+                active: true,
+                panes: vec![pane],
+                ..TabInfo::default()
+            };
+            let window = WindowInfo {
+                tabs: vec![tab],
+                ..WindowInfo::default()
+            };
+            self.connection
+                .command_done(command.request, Ok(Reply::Described(window)));
         }
 
         /// The id of the window on the server.

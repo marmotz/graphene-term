@@ -26,6 +26,7 @@ is called `graphene`.
 | [Snippets](snippets.md)                               | Commands saved in files, inserted from the command palette         |
 | [Snippet editor](snippet-editor.md)                   | Create and edit snippets in the settings tab                       |
 | [Quick terminal](quick-terminal.md)                   | A resident terminal attached to a screen edge, shown by a command  |
+| [Remote control](remote-control.md)                   | List the windows, tabs and panes from the command line or a script  |
 
 ## Customizing Graphene
 

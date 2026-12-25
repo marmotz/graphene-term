@@ -2,7 +2,8 @@
 //! when a later window takes it back: the saved window of the session (tabs, split
 //! trees and ratios, active tab and panes, custom titles, zoom, window size and place)
 //! and, for each pane, what is needed to show it again (its server pane, the token of
-//! its block signals, its folded blocks). The server never reads it.
+//! its block signals, its folded blocks). The server only reads it to describe a detached
+//! window to `graphene ctl`.
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
